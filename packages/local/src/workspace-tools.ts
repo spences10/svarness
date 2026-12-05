@@ -24,7 +24,7 @@ const dir_flags =
 	constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
 
 // A name policy, not a content scanner. Apply it to every component, not just the basename.
-function private_name(name: string) {
+export function private_name(name: string) {
 	return (
 		/^(?:\.git|\.ssh|\.aws|\.gnupg|\.kube|\.docker|\.azure|gcloud|\.direnv|\.password-store|\.htpasswd|\.env(?:rc)?|\.npmrc|\.pypirc|\.?netrc|_netrc|\.git-credentials|credentials?|\.?secrets?|auth\.json|kubeconfig|id_(?:rsa|dsa|ecdsa|ed25519))(?:[.~_-]|$)/i.test(
 			name,

@@ -9,5 +9,8 @@
 	"dependencies": {
 		"@earendil-works/pi-codemode": "1.7.0",
 		"@sth/core": "workspace:*"
+	},
+	"devDependencies": {
+		"svelte": "5.60.2"
 	}
 }
