@@ -1,24 +1,49 @@
 import { resolve } from 'node:path';
 
 export const usage = `Usage:
-  pnpm start                                  offline demo in a temporary directory
-  pnpm start [--workspace DIR] FILE -- COMMAND [ARG...]
+  pnpm start                                  chat using Pi login or OPENAI_API_KEY
+  pnpm start --demo                           offline chat and edit example
+  pnpm start [--workspace DIR] [FILE -- COMMAND [ARG...]]
 
-Live mode sends FILE contents and your instruction to OpenAI. It uses your Pi
-Codex login unless OPENAI_API_KEY is set for direct API access.
-Accepting a proposal replaces FILE and runs your command from the workspace.
-Declining does neither. Use a trusted project and check command.`;
+Chat keeps history until exit. To enable edits, select a target at launch or
+enter /target FILE -- COMMAND [ARG...] in chat. Selecting does not read it.
+Only an edit request sends the selected file contents to the model. Accepting
+replaces FILE and runs your chosen check. Use a trusted project and check.`;
 
-type Launch = { kind: 'demo' | 'help' } | { kind: 'live'; cwd: string; path: string; command: string[] };
+type TargetSpec = { path: string; command: string[] };
+type Launch = { kind: 'demo' } | { kind: 'help' } | { kind: 'live'; cwd: string; target?: TargetSpec };
+
+function target_from_args(args: string[]): TargetSpec {
+	const [path, separator, ...command] = args;
+	if (!path || separator !== '--' || !command[0]) throw new Error('Expected FILE -- COMMAND [ARG...]. Quote names containing spaces.');
+	return { path, command };
+}
+
+// Tokenize the in-chat /target arguments. Only quotes and backslash group
+// characters; no evaluation, variable expansion, pipes, or shell execution.
+export function parse_target(spec: string): TargetSpec {
+	const args: string[] = [];
+	let word = '', quote = '', escaped = false, started = false;
+	for (const char of spec) {
+		if (escaped) { word += char; escaped = false; }
+		else if (char === '\\' && quote !== "'") { escaped = true; started = true; }
+		else if (quote) { if (char === quote) quote = ''; else word += char; }
+		else if (char === '"' || char === "'") { quote = char; started = true; }
+		else if (/\s/.test(char)) { if (started) args.push(word); word = ''; started = false; }
+		else { word += char; started = true; }
+	}
+	if (escaped || quote) throw new Error('Unfinished quote or escape in /target.');
+	if (started) args.push(word);
+	return target_from_args(args);
+}
 
 export function parse_launch(args: string[], cwd: string): Launch {
-	if (args.length === 0 || (args.length === 1 && args[0] === '--demo')) return { kind: 'demo' };
+	if (args.length === 1 && args[0] === '--demo') return { kind: 'demo' };
 	if (args.length === 1 && ['--help', '-h'].includes(args[0])) return { kind: 'help' };
-	if (args[0] === '--workspace' && args[1]) {
+	if (args[0] === '--workspace') {
+		if (!args[1]) throw new Error(usage);
 		cwd = resolve(cwd, args[1]);
 		args = args.slice(2);
 	}
-	const [path, separator, ...command] = args;
-	if (!path || separator !== '--' || !command[0]) throw new Error(usage);
-	return { kind: 'live', cwd, path, command };
+	return args.length ? { kind: 'live', cwd, target: target_from_args(args) } : { kind: 'live', cwd };
 }

@@ -1,12 +1,12 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Model } from '@sth/core';
+import type { ChatModel, Model } from '@sth/core';
 
 const before = 'export function greet(name: string) {\n\treturn "Hello";\n}\n';
 const after = 'export function greet(name: string) {\n\treturn `Hello, ${name}!`;\n}\n';
 
-// Only the proposer is fake. Review, file I/O and the child check are real.
+// Only the model is simulated. Review, file I/O and the child check are real.
 export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svelte-terminal-harness-'));
 	const path = 'greet.ts';
@@ -15,7 +15,25 @@ export async function create_demo() {
 		await writeFile(join(cwd, path), before);
 		await writeFile(join(cwd, 'greet.test.ts'), `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`);
 	} catch (error) { await cleanup(); throw error; }
-	const model: Model = {
+	const model: Model & ChatModel = {
+		async reply(messages, target, on_text, signal) {
+			signal.throwIfAborted();
+			const users = messages.filter(message => message.role === 'user');
+			const prompt = users.at(-1)?.text ?? '';
+			if (target === path && /^(edit|change|fix|update)\b/i.test(prompt)) {
+				return { kind: 'edit', instruction: prompt };
+			}
+			const previous = users.at(-2);
+			const answer = previous && /\b(previous|last|before|just (ask|say|said))\b/i.test(prompt)
+				? `Your previous message was: ${previous.text}`
+				: 'Hello! This is the offline demo. Ask what you just said, or type **edit the greeting** to review a change.';
+			for (const word of answer.match(/\S+\s*/g) ?? []) {
+				signal.throwIfAborted();
+				on_text(word);
+				await Bun.sleep(10);
+			}
+			return { kind: 'answer' };
+		},
 		async propose() { return { after, summary: 'Use the name in the greeting (offline example).' }; },
 	};
 	return { cwd, path, command: [process.execPath, 'test', 'greet.test.ts'], model, cleanup };

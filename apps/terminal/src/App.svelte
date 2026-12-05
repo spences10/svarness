@@ -1,77 +1,122 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { createSubscriber } from 'svelte/reactivity';
-	import { onKeyPress } from 'opentui-svelte';
-	import type { ScrollBoxRenderable, TextareaRenderable } from 'opentui-svelte/core';
-	import type { Harness } from '@sth/core';
+	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import { SyntaxStyle, type ScrollBoxRenderable, type TextareaRenderable } from 'opentui-svelte/core';
+	import type { Conversation } from '@sth/core';
 	import Review from './Review.svelte';
+	import EditEvidence from './EditEvidence.svelte';
+	import ThemeSelector from './ThemeSelector.svelte';
+	import { markdown_styles, themes, type Theme } from './theme';
 
-	let { harness, path, mode, command }: { harness: Harness; path: string; mode: string; command?: string } = $props();
-	function observe(source: Harness) {
+	let { conversation, mode, configure }: { conversation: Conversation; mode: string; configure: (spec: string) => Promise<void> } = $props();
+	function observe(source: Conversation) {
 		const track = createSubscriber(update => source.subscribe(update));
 		return () => { track(); return source.getState(); };
 	}
-	let observe_state = $derived(observe(harness));
+	let observe_state = $derived(observe(conversation));
 	let snapshot = $derived(observe_state());
-	let can_start = $derived(['idle', 'checked', 'declined', 'stale', 'error'].includes(snapshot.phase));
+	let theme = $state.raw<Theme>(themes[0]);
+	let selecting = $state(false);
+	let configuring = $state(false);
+	let command_error = $state('');
+	let review = $derived(snapshot.edit?.phase === 'review' ? snapshot.edit.proposal : undefined);
+	let ready = $derived(!configuring && snapshot.phase === 'idle' && !review);
+	let status = $derived(configuring ? 'Setting target' : review ? 'Review required' : snapshot.phase === 'replying' ? 'Replying…' : snapshot.phase === 'editing' ? 'Editing…' : 'Ready');
+	const dimensions = new TerminalDimensions();
+	const renderer = getRenderer();
+	const styles = themes.map(t => SyntaxStyle.fromStyles(markdown_styles(t), renderer.nativeScene));
+	onDestroy(() => styles.forEach(style => style.destroy()));
+	let syntax = $derived(styles[themes.indexOf(theme)]);
+	let theme_hint = $derived(dimensions.width >= 84 ? 'F6 theme: ' + theme.name : 'F6 theme');
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
-	function submit() {
-		const instruction = input.plainText.trim();
-		if (can_start && instruction) {
+
+	async function submit() {
+		if (selecting || !ready) return;
+		const draft = input.plainText;
+		const text = draft.trim();
+		if (!text) return;
+		command_error = '';
+		if (/^\/target(?:\s|$)/.test(text)) {
+			configuring = true;
+			try {
+				await configure(text.slice('/target'.length).trim());
+				if (!input.isDestroyed && input.plainText === draft) input.clear();
+			} catch (error) { command_error = error instanceof Error ? error.message : String(error); }
+			finally { configuring = false; }
+		} else {
 			input.clear();
-			void harness.start(path, instruction);
+			log.scrollTo(Infinity);
+			await conversation.send(text);
+			if (conversation.getState().error && !input.isDestroyed && !input.plainText) input.insertText(draft);
 		}
 	}
 	onKeyPress(key => {
-		if (snapshot.phase === 'review') return;
-		if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
+		if (selecting) return;
+		if (key.name === 'f6') selecting = true;
+		else if (review) return;
+		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
+		else if (key.name === 'escape') input.focus();
 		else return;
 		key.preventDefault();
 	});
 </script>
 
-<box height="100%" paddingX={1}>
-	<text fg="#7cdcbb" flexShrink={0}>Edit harness · {mode} · {path}</text>
-	{#if snapshot.phase === 'review'}
-		{#if command}<text flexShrink={0} content={'Check after acceptance: ' + command}></text>{/if}
-		<Review {harness} proposal={snapshot.proposal} />
-	{:else}
-		<scrollbox flexGrow={1} flexBasis={0} minHeight={1} {@attach el => { log = el.renderable; }}>
-			{#if snapshot.phase === 'idle'}
-				<text>Describe a change to the selected file.</text>
-			{:else if snapshot.phase === 'planning'}
-				<text>Planning a change to {snapshot.path}…</text>
-			{:else if snapshot.phase === 'applying'}
-				<text>Applying the approved edit…</text>
-			{:else if snapshot.phase === 'checking'}
-				<text>Edit applied. Running the project check…</text>
-			{:else if snapshot.phase === 'checked'}
-				<text fg={snapshot.result.exitCode === 0 ? '#7cdcbb' : '#ff9e98'}>Applied · {snapshot.result.exitCode === 0 ? 'Check passed' : 'Check failed'}</text>
-				<text content={'Command: ' + snapshot.result.command}></text>
-				<text>Exit code: {snapshot.result.exitCode ?? 'none'}</text>
-				<text content={snapshot.result.output || '(no output)'}></text>
-			{:else if snapshot.phase === 'declined'}
-				<text>Declined. No change applied.</text>
-			{:else if snapshot.phase === 'stale'}
-				<text fg="#eac179">Stale proposal: the file changed. Nothing applied. Request a new proposal.</text>
-			{:else if snapshot.phase === 'error'}
-				<text fg="#ff9e98" content={'Error: ' + snapshot.message}></text>
-				<text>{snapshot.applied ? 'The edit was applied.' : 'No change applied.'}</text>
-			{/if}
+<box height="100%" alignItems="center" backgroundColor={theme.background}>
+	<box width="100%" maxWidth={100} height="100%" paddingX={dimensions.width >= 64 ? 2 : 1}>
+		<box flexDirection="row" height={1} flexShrink={0} justifyContent="space-between">
+			<text fg={theme.accent}><b>HARNESS</b> <span fg={theme.muted}>/</span> <span fg={theme.text}>Chat</span></text>
+			<text fg={theme.muted} content={mode}></text>
+		</box>
+		<text height={1} flexShrink={0} fg={theme.muted} content={snapshot.target ? 'Target · ' + snapshot.target.path : 'No edit target · /target to select a file'}></text>
+		<scrollbox flexGrow={1} flexBasis={0} minHeight={1} scrollX={false} stickyScroll stickyStart="bottom" {@attach el => { log = el.renderable; }}>
+			<!-- Each slot stays mounted as its assistant message streams. -->
+			{#each snapshot.messages as message, i (i)}
+				{@const streaming = snapshot.phase === 'replying' && i === snapshot.messages.length - 1}
+				{#if message.role === 'user'}
+					<box marginTop={1} paddingX={1} border={['left']} borderColor={theme.user} backgroundColor={theme.surface} flexShrink={0}>
+						<text fg={theme.user} content={message.text}></text>
+					</box>
+				{:else if message.text}
+					<markdown marginTop={1} flexShrink={0} syntaxStyle={syntax} fg={theme.text} conceal {streaming} content={message.text}></markdown>
+				{:else if streaming}
+					<text marginTop={1} fg={theme.muted}>Thinking…</text>
+				{/if}
+			{:else}
+				<box marginTop={1} paddingX={1} border={['left']} borderColor={theme.accent} flexShrink={0}>
+					<text fg={theme.text}><b>Start a conversation</b></text>
+					<text fg={theme.muted}>Ask a question, or describe an edit. You review every change.</text>
+					<text fg={theme.accent} content={snapshot.target ? 'Try: How do edit approvals work?' : 'To edit: /target "path to file" -- command [args]'}></text>
+				</box>
+			{/each}
+			{#if snapshot.edit && !review}<EditEvidence edit={snapshot.edit} {theme} />{/if}
+			{#if snapshot.error}<text marginTop={1} fg={theme.danger} content={'Request failed · ' + snapshot.error}></text>{/if}
 		</scrollbox>
-		{#if can_start}
-			<box border title="Instruction" height={4} flexShrink={0}>
-				<textarea focused flexGrow={1} placeholder="Describe the edit…"
+		{#if review}
+			<box height={Math.max(5, Math.floor(dimensions.height * 0.58))} flexShrink={0}>
+				<text fg={theme.muted} flexShrink={0} content={'Check after acceptance: ' + (snapshot.target?.command ?? 'not configured')}></text>
+				<Review proposal={review} harness={conversation} {theme} active={!selecting} />
+			</box>
+		{/if}
+		<box visible={!review} flexShrink={0}>
+			{#if command_error}<text fg={theme.danger} content={'Target not changed · ' + command_error}></text>{/if}
+			<box border borderStyle="rounded" borderColor={ready ? theme.accent : theme.border} title={' Message · ' + status + ' '} titleColor={theme.text} height={dimensions.height >= 18 ? 4 : 3} paddingX={1}>
+				<textarea focused={!selecting && !review} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} placeholderColor={theme.muted} cursorColor={theme.accent} selectionBg={theme.accent} selectionFg={theme.background}
+					placeholder={ready ? 'Ask a question or request an edit…' : 'Draft your next message…'}
 					keyBindings={[
 						{ name: 'return', action: 'submit' }, { name: 'return', shift: true, action: 'newline' },
 						{ name: 'kpenter', action: 'submit' }, { name: 'kpenter', shift: true, action: 'newline' }
-					]}
-					onSubmit={submit} {@attach el => { input = el.renderable; }}
+					]} onSubmit={submit} {@attach el => { input = el.renderable; }}
 				></textarea>
 			</box>
-			<text flexShrink={0}>Enter submit · Shift+Enter newline</text>
-		{/if}
+		</box>
+		<text fg={theme.muted} flexShrink={0} content={dimensions.width < 64 ? (review ? 'PgUp/Dn scroll' : 'Enter send') + ' · F6 theme · ^C quit' : (review ? 'Review the change' : 'Enter send · Shift+Enter newline') + ` · PgUp/Dn scroll · ${theme_hint} · ^C quit`}></text>
+	</box>
+	{#if selecting}
+		<box position="absolute" top={0} left={0} width="100%" height="100%" backgroundColor={theme.background} alignItems="center" justifyContent="center">
+			<ThemeSelector {theme} onchoose={chosen => { theme = chosen; selecting = false; }} onclose={() => { selecting = false; }} />
+		</box>
 	{/if}
-	<text fg="#a6b4c8" flexShrink={0}>PgUp/PgDn scroll · Ctrl+C quit</text>
 </box>
