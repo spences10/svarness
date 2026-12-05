@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { migrate_schema } from '../src/schema';
+import { migrate_schema } from './schema';
 
 function legacy_db(db: Database) {
 	db.run(

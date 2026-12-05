@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_store } from '../src';
+import { open_store } from './index';
 
 test('theme and only displayed transcript fields survive reopening the private state database', () => {
 	const state = mkdtempSync(join(tmpdir(), 'sth-storage-'));

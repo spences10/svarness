@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_store } from '../src';
+import { open_store } from './index';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 const answer = (text: string): ChatMessage => ({
