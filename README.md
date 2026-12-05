@@ -162,6 +162,35 @@ The check runs as an argv list in the workspace, **not** as a shell
 expression. Quote arguments with spaces. `/check` with no arguments
 clears it. A failing check does not undo the edits.
 
+### Undo, rewind and branch
+
+Every applied change records its path, the text before (none if the
+file was created) and the text after, on the reply that made it, and
+history keeps them, so this also works after resuming a session.
+
+- `/undo` (or Ctrl+Z with an empty composer) reverts the file changes
+  of the latest turn that has any. Run it again to go back another
+  turn. The conversation text stays; its changes show as `Reverted`,
+  and the next request tells the model they were reverted.
+- `/rewind` (or Esc twice with an empty composer) lists turns, newest
+  first. Choose one with ↑/↓, then Enter to rewind the conversation
+  and the files of that turn and later ones, `c` for the conversation
+  only (files stay as they are), or `b` to branch. Rewinding puts the
+  turn's message back in the composer. The usage of the dropped turns
+  is forgotten.
+- A branch is a new saved session holding the messages before that
+  turn; the original session is untouched and no files change.
+  `/history` shows it as `↳ title (from turn N)` under its parent and
+  marks the session you are in.
+
+Reverting is compare-and-swap, newest change first: a file is put back
+only if it still holds what the change wrote (a created file is
+deleted only if unchanged). A file you edited since is skipped and
+reported, for example
+`Reverted 2 changes · 1 skipped: greet.ts changed since`. Changes
+whose diff was too large to save cannot be reverted. Undo and rewind
+wait for an idle session.
+
 ### Try it without a model account
 
 ```sh
@@ -171,10 +200,10 @@ bun run start --demo
 This is a **scripted** chat in a temporary workspace, not a live
 model. Say `hello`, type `show me components` for every reply
 component, ask about the fixture README, type `fix the greeting` to
-edit `greet.ts` and run a real test, or `make a file`. Press Shift+Tab
-first to try the review panel. Replies report scripted usage, so the
-usage line and `/usage` have numbers. The scratch directory is removed
-on normal exit.
+edit `greet.ts` and run a real test (then try `/undo` or `/rewind`),
+or `make a file`. Press Shift+Tab first to try the review panel.
+Replies report scripted usage, so the usage line and `/usage` have
+numbers. The scratch directory is removed on normal exit.
 
 ## Terminal controls
 
@@ -185,6 +214,8 @@ on normal exit.
 | Tab in the composer picker | Complete the highlighted file or command without sending                  |
 | Shift+Tab                  | Toggle auto-apply / ask before each edit                                  |
 | Esc while replying         | Stop the turn                                                             |
+| Ctrl+Z (empty composer)    | Undo the last turn's file changes (`/undo`)                               |
+| Esc Esc (empty composer)   | Open the rewind panel (`/rewind`): Enter / c / b / Esc                    |
 | Enter / A / E / Esc        | In review: apply / apply all from now / edit contents / decline           |
 | F2 or `/settings`          | Open settings                                                             |
 | F6 or `/theme`             | Open the theme selector; choose with arrows and Enter, or cancel with Esc |
