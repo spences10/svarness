@@ -302,48 +302,6 @@ pre {
 }
 
 /* directives */
-.tree-prefix {
-	color: var(--border);
-}
-.tree-folder {
-	color: var(--accent);
-}
-.progress {
-	display: flex;
-	align-items: center;
-	gap: 0.6rem;
-}
-progress {
-	appearance: none;
-	width: 12rem;
-	height: 0.7rem;
-	border: 0;
-	background: var(--surface);
-	border-radius: 3px;
-	overflow: hidden;
-}
-progress::-webkit-progress-bar {
-	background: var(--surface);
-}
-progress::-webkit-progress-value {
-	background: var(--accent);
-}
-progress::-moz-progress-bar {
-	background: var(--accent);
-}
-progress.done::-webkit-progress-value {
-	background: var(--success);
-}
-progress.done::-moz-progress-bar {
-	background: var(--success);
-}
-.details > summary {
-	cursor: pointer;
-	color: var(--accent);
-}
-.details[open] > summary {
-	margin-bottom: 0.4rem;
-}
 .warn {
 	margin: 0;
 }

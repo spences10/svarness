@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { set_directive_data } from '@sth/ui';
 	import { onMount } from 'svelte';
 	import Composer from './Composer.svelte';
 	import { set_app } from './context';
@@ -13,6 +14,10 @@
 	const session = new Session();
 	set_app({
 		now: () => session.now,
+		usage: (scope) => session.usage(scope),
+		revision: () => session.revision,
+	});
+	set_directive_data({
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
 	});

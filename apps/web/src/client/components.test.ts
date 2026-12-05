@@ -1,4 +1,5 @@
 import { MarkdownDocument } from '@sth/markdown';
+import { DIRECTIVE_DATA } from '@sth/ui';
 import { expect, test } from 'bun:test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -8,6 +9,7 @@ import Markdown from './Markdown.svelte';
 import { box_style } from './primitives/style';
 import Reply from './Reply.svelte';
 import Review from './Review.svelte';
+import DetailsHost from './test/DetailsHost.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
 const html = (
@@ -131,10 +133,10 @@ test('directives render as DOM: callout, chart, tree, progress, details', () => 
 	expect(out).toContain(' 24');
 	expect(out).toContain('├─ ');
 	expect(out).toContain('util.ts');
-	expect(out).toContain('<progress');
+	expect(out).toContain('█');
 	expect(out).toContain('60%');
-	expect(out).toContain('<details class="details">');
-	expect(out).toContain('<summary>Full log</summary>');
+	expect(out).toContain('▸ Full log');
+	expect(out).toContain('(click to expand)');
 	expect(out).toContain('::nope');
 });
 
@@ -306,4 +308,85 @@ test('box props map cells to ch and lh, and borders to 1px lines', () => {
 			'padding-top:2lh;padding-right:1ch;padding-bottom:2lh;padding-left:1ch;' +
 			'margin-top:1lh;border-left:1px solid red;border-top:1px solid red;width:10ch;height:50%',
 	);
+});
+
+const box =
+	'display:flex;flex-direction:column;box-sizing:border-box;min-width:0';
+
+test('tree, progress and usage come from @sth/ui and draw cells as ch and lh', () => {
+	expect(
+		markdown(
+			':::tree(title=src)\n- lib/\n  - util.ts\n- main.ts\n:::',
+		),
+	).toBe(
+		`<div class="md"><div style="${box};flex-shrink:0">` +
+			'<div style="color:var(--text);font-weight:700">src</div> ' +
+			'<div style="color:var(--text);white-space:pre">' +
+			'<span style="color:var(--border)">├─ </span><span style="color:var(--accent);font-weight:700">lib/</span> ' +
+			'<span style="color:var(--border)">│ └─ </span>util.ts ' +
+			'<span style="color:var(--border)">└─ </span>main.ts</div> </div></div>',
+	);
+	expect(markdown('::progress(value=3, max=5, label="Steps")')).toBe(
+		'<div class="md"><div style="color:var(--text);white-space:pre">' +
+			'<span style="color:var(--muted)">Steps </span><span style="color:var(--accent)">' +
+			'█'.repeat(12) +
+			'░'.repeat(8) +
+			'</span> 60%</div></div>',
+	);
+	expect(markdown('::progress(value=9, max=5)')).toContain(
+		'<span style="color:var(--success)">' +
+			'█'.repeat(20) +
+			'</span> 100%',
+	);
+});
+
+test('usage reads the data context, says so when there is none, and waits for a promise', () => {
+	const usage = {
+		totals: {
+			turns: 2,
+			requests: 3,
+			tools: 4,
+			input_tokens: 12_000,
+			output_tokens: 800,
+			cost_usd: 0.0123,
+			duration_ms: 4200,
+		},
+	};
+	const source = '::usage(scope=workspace)';
+	const doc = (data?: object) =>
+		html(
+			Markdown,
+			{ node: MarkdownDocument.parse(source).root },
+			data && new Map([[DIRECTIVE_DATA, data]]),
+		);
+	expect(doc()).toBe(
+		'<div class="md"><div style="color:var(--muted)">Usage is not available.</div></div>',
+	);
+	expect(doc({ usage: () => usage })).toBe(
+		'<div class="md"><div style="color:var(--text)"><span style="color:var(--muted)">This workspace ·</span> ' +
+			'2 turns · 3 requests · 4 tool calls · 12k in / 800 out · $0.01 · 4.2s</div></div>',
+	);
+	// A promise has not settled when the page is first drawn.
+	expect(doc({ usage: () => Promise.resolve(usage) })).toContain(
+		'Loading usage…',
+	);
+});
+
+test('details render collapsed as a button, and the click handler expands them', () => {
+	const out = markdown(
+		':::details(summary="Full log")\nLong **text**\n:::',
+	);
+	expect(out).toBe(
+		`<div class="md"><div style="${box};flex-shrink:0">` +
+			`<div style="${box};flex-shrink:0;cursor:pointer" role="button" tabindex="0">` +
+			'<div style="color:var(--accent)">▸ Full log<span style="color:var(--muted)"> (click to expand)</span></div></div> </div></div>',
+	);
+	// No DOM here: the host's Box calls the handler once while rendering.
+	const node = MarkdownDocument.parse('Long **text**').root;
+	const clicked = html(DetailsHost, { node });
+	expect(clicked).toContain('▾ Full log');
+	expect(clicked).toContain('(click to collapse)');
+	expect(clicked).toContain('data-clicked="yes"');
+	expect(clicked).toContain('<strong>text</strong>');
+	expect(clicked).not.toContain('(click to expand)');
 });

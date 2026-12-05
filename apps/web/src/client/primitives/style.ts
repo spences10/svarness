@@ -12,7 +12,9 @@ const SIDES: readonly Side[] = ['top', 'right', 'bottom', 'left'];
 
 // Inline styles for a Box. Padding is the padding the cells asked for; a
 // border is a 1px line, not a cell.
-export function box_style(props: Omit<BoxProps, 'children'>): string {
+export function box_style(
+	props: Omit<BoxProps, 'children' | 'onclick'>,
+): string {
 	const css: string[] = [
 		'display:flex',
 		`flex-direction:${props.flexDirection ?? 'column'}`,
@@ -25,7 +27,9 @@ export function box_style(props: Omit<BoxProps, 'children'>): string {
 	const pad = (side: Side) => {
 		const horizontal = side === 'left' || side === 'right';
 		const cells =
-			(horizontal ? props.paddingX : props.paddingY) ?? props.padding;
+			(side === 'left' ? props.paddingLeft : undefined) ??
+			(horizontal ? props.paddingX : props.paddingY) ??
+			props.padding;
 		if (cells)
 			css.push(
 				`padding-${side}:${horizontal ? across(cells) : down(cells)}`,

@@ -4,14 +4,14 @@
 	import { set_primitives } from '@sth/ui';
 	import Callout from '@sth/ui/Callout.svelte';
 	import Chart from '@sth/ui/Chart.svelte';
+	import Details from '@sth/ui/Details.svelte';
+	import Progress from '@sth/ui/Progress.svelte';
+	import Tree from '@sth/ui/Tree.svelte';
+	import Usage from '@sth/ui/Usage.svelte';
 	import { web_primitives } from './primitives';
 	import type { MarkdownNode } from '@sth/markdown';
 	import ChangeView from './directives/ChangeView.svelte';
 	import CheckView from './directives/CheckView.svelte';
-	import Details from './directives/Details.svelte';
-	import Progress from './directives/Progress.svelte';
-	import Tree from './directives/Tree.svelte';
-	import Usage from './directives/Usage.svelte';
 	import WidgetView from './directives/WidgetView.svelte';
 	import Markdown from './Markdown.svelte';
 
@@ -51,13 +51,18 @@
 	{:else if name === 'chart'}
 		<Chart {node} args={checked.args} theme={css_theme} {streaming} />
 	{:else if name === 'tree'}
-		<Tree {node} args={checked.args} />
+		<Tree {node} args={checked.args} theme={css_theme} />
 	{:else if name === 'progress'}
-		<Progress args={checked.args} />
+		<Progress args={checked.args} theme={css_theme} />
 	{:else if name === 'details'}
-		<Details {node} args={checked.args} {streaming} />
+		<Details
+			{node}
+			args={checked.args}
+			theme={css_theme}
+			{streaming}
+		/>
 	{:else if name === 'usage'}
-		<Usage args={checked.args} />
+		<Usage args={checked.args} theme={css_theme} />
 	{:else if name === 'change'}
 		<ChangeView {node} args={checked.args} />
 	{:else if name === 'check'}
