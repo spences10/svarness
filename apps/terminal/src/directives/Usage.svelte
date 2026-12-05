@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@sth/directives';
-	import { compact, money } from '../commands';
-	import type { Theme } from '../theme';
+	import {
+		scope_label,
+		usage_totals_text,
+		type Theme,
+	} from '@sth/view';
 	import { directive_data } from './context';
 
 	let { args, theme }: { args: DirectiveArgs; theme: Theme } =
@@ -25,15 +28,8 @@
 {#if usage}
 	{@const t = usage.totals}
 	<text flexShrink={0} fg={theme.text} wrapMode="word"
-		><span fg={theme.muted}
-			>{scope === 'session' ? 'This session' : 'This workspace'} ·</span
-		>
-		{t.turns}
-		{t.turns === 1 ? 'turn' : 'turns'} · {t.requests}
-		{t.requests === 1 ? 'request' : 'requests'} · {t.tools} tool calls ·
-		{compact(t.input_tokens)} in / {compact(t.output_tokens)} out{t.cost_usd
-			? ' · ' + money(t.cost_usd)
-			: ''} · {(t.duration_ms / 1000).toFixed(1)}s</text
+		><span fg={theme.muted}>{scope_label(scope)} ·</span>
+		{usage_totals_text(t)}</text
 	>
 {:else}
 	<text flexShrink={0} fg={theme.muted}>Usage is not available.</text>

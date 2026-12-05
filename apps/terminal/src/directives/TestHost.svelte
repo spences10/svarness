@@ -2,7 +2,7 @@
 	// Test-only: mounts Markdown with the contexts the app sets.
 	import type { MarkdownNode } from '@sth/markdown';
 	import Markdown from '../Markdown.svelte';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
 	import {
 		set_directive_data,
 		set_reply_parts,

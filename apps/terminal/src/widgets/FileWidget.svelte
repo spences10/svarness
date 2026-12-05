@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { WidgetValue } from '@sth/core';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
 
 	let { value, theme }: { value: WidgetValue; theme: Theme } =
 		$props();

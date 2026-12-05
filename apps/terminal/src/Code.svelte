@@ -1,6 +1,10 @@
 <script lang="ts">
-	import { highlight, language_of } from './highlight';
-	import type { Theme } from './theme';
+	import {
+		highlight,
+		language_of,
+		token_color,
+		type Theme,
+	} from '@sth/view';
 
 	let {
 		code,
@@ -19,9 +23,7 @@
 	// A closing newline is not part of the code.
 	let body = $derived(code.replace(/\n$/, ''));
 	// While the block is open only whole lines are coloured, so tokens don't flash.
-	let segments = $derived(
-		highlight(body, language, theme, streaming),
-	);
+	let segments = $derived(highlight(body, language, streaming));
 </script>
 
 <box
@@ -33,8 +35,8 @@
 >
 	{#if label}<text fg={theme.muted} content={label}></text>{/if}
 	<text fg={theme.text} whiteSpace="pre"
-		>{#each segments as segment, i (i)}<span fg={segment.color}
-				>{segment.text}</span
+		>{#each segments as segment, i (i)}<span
+				fg={token_color(segment.token, theme)}>{segment.text}</span
 			>{/each}</text
 	>
 </box>

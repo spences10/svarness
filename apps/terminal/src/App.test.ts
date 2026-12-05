@@ -12,7 +12,7 @@ import { history_options, revert_text } from './commands';
 import { create_demo } from './demo';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
-import { themes } from './theme';
+import { themes } from '@sth/view';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {

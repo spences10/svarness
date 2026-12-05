@@ -1,6 +1,6 @@
 import type { Conversation, WidgetSource } from '@sth/core';
 import { untrack } from 'svelte';
-import { compact, money } from './commands';
+import { money, seconds, tokens_text } from '@sth/view';
 import type { AppServices } from './services';
 
 // Live telemetry totals. The app supplies it because the app owns telemetry:
@@ -38,9 +38,9 @@ export function create_usage_source(
 								text:
 									`${scope === 'session' ? 'This session' : 'This workspace'}: ` +
 									`${t.turns} turns, ${t.requests} requests, ${t.tools} tool calls, ` +
-									`${compact(t.input_tokens)} in / ${compact(t.output_tokens)} out` +
+									`${tokens_text(t.input_tokens, t.output_tokens)}` +
 									(t.cost_usd ? `, ${money(t.cost_usd)}` : '') +
-									`, ${(t.duration_ms / 1000).toFixed(1)}s`,
+									`, ${seconds(t.duration_ms)}`,
 								data: { scope, totals: t },
 							});
 						} catch {

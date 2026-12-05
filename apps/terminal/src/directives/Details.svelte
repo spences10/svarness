@@ -3,7 +3,7 @@
 	import type { MarkdownNode } from '@sth/markdown';
 	import { MouseButton } from 'opentui-svelte/core';
 	import Markdown from '../Markdown.svelte';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
 
 	let {
 		node,

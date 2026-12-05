@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
 import { gated_context, Settings } from './settings.svelte';
-import { themes } from './theme';
+import { themes } from '@sth/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
 	const data = new Map<string, string>();

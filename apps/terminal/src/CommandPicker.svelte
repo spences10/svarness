@@ -2,7 +2,7 @@
 	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import type { Choice } from './commands';
-	import type { Theme } from './theme';
+	import type { Theme } from '@sth/view';
 
 	let {
 		title,

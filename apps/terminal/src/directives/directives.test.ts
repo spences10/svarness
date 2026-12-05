@@ -3,7 +3,7 @@ import { MarkdownDocument } from '@sth/markdown';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { themes } from '../theme';
+import { themes } from '@sth/view';
 import type { DirectiveData } from './context';
 import TestHost from './TestHost.svelte';
 
@@ -360,4 +360,45 @@ test('a change restored without its diff says so', async () => {
 	expect(text).toContain('Edited big.ts');
 	expect(text).toContain('diff not saved');
 	expect(text).not.toContain('+0');
+});
+
+// Callout and chart are the shared @sth/ui components; the web test in
+// apps/web/src/client/components.test.ts draws the same source as DOM.
+test('callout and chart from @sth/ui draw the same frame as before they were shared', async () => {
+	expect(
+		await frame_of(
+			[
+				':::callout(kind=warning)',
+				'Mind the *gap*.',
+				':::',
+				'',
+				':::chart(type=bar, title=Sales)',
+				'| item | n |',
+				'|---|---|',
+				'| kiwi | 10 |',
+				'| fig | 5 |',
+				'| bad | lots |',
+				':::',
+				'',
+				':::chart(type=sparkline)',
+				'- a: 1',
+				'- b: 4',
+				'- c: 2',
+				':::',
+				'',
+			].join('\n'),
+		),
+	).toBe(
+		[
+			'│ Warning',
+			'│ Mind the gap.',
+			'',
+			'Sales',
+			'kiwi ████████████████████ 10',
+			'fig  ██████████░░░░░░░░░░ 5',
+			'1 row skipped (not a number)',
+			'',
+			'▁█▃ 1–4',
+		].join('\n'),
+	);
 });

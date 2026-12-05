@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { WidgetRecord } from '@sth/core';
-	import { ago, now } from '../clock.svelte';
-	import type { Theme } from '../theme';
+	import {
+		ago,
+		widget_args_text,
+		widget_tone,
+		type Theme,
+	} from '@sth/view';
+	import { now } from '../clock.svelte';
 	import CheckWidget from './CheckWidget.svelte';
 	import FileWidget from './FileWidget.svelte';
 	import GitWidget from './GitWidget.svelte';
@@ -17,25 +22,9 @@
 
 	const live = $derived(widget.live !== false);
 	const color = $derived(
-		!live
-			? theme.muted
-			: widget.value.status === 'ok'
-				? theme.success
-				: widget.value.status === 'running'
-					? theme.warning
-					: theme.danger,
+		theme[widget_tone(live, widget.value.status)],
 	);
-	const args = $derived(
-		Object.entries(widget.args)
-			.map(([key, value]) =>
-				/^[\w./:@-]+$/.test(value) && key === 'path'
-					? value
-					: /^[\w./:@-]+$/.test(value)
-						? `${key}=${value}`
-						: `${key}=${JSON.stringify(value)}`,
-			)
-			.join(' '),
-	);
+	const args = $derived(widget_args_text(widget.args));
 	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(live ? ago(widget.updated_at, now()) : '');
 </script>

@@ -1,7 +1,7 @@
 import type { Component } from 'svelte';
-import Callout from './Callout.svelte';
+import Callout from '@sth/ui/Callout.svelte';
+import Chart from '@sth/ui/Chart.svelte';
 import ChangeView from './ChangeView.svelte';
-import Chart from './Chart.svelte';
 import CheckView from './CheckView.svelte';
 import Details from './Details.svelte';
 import Progress from './Progress.svelte';

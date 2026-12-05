@@ -6,7 +6,7 @@
 		type Field,
 		type Settings,
 	} from './settings.svelte';
-	import type { Theme } from './theme';
+	import type { Theme } from '@sth/view';
 
 	let {
 		settings,

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { WidgetRecord } from '@sth/core';
 	import Usage from '../directives/Usage.svelte';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
 
 	let {
 		widget,

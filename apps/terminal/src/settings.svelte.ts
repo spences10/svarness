@@ -1,7 +1,7 @@
 import type { ContextStore, Mode } from '@sth/core';
 import type { SettingsStore } from '@sth/settings';
 import { parse_argv } from './args';
-import { themes } from './theme';
+import { themes } from '@sth/view';
 
 export type Field =
 	| {

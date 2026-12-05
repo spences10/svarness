@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Markdown from './Markdown.svelte';
-import { themes } from './theme';
+import { themes } from '@sth/view';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();

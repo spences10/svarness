@@ -8,7 +8,7 @@ import { rejects } from 'node:assert/strict';
 import { run_command } from './commands';
 import { bind_session_services } from './session-services.svelte';
 import { Settings } from './settings.svelte';
-import { themes } from './theme';
+import { themes } from '@sth/view';
 
 const opened: string[] = [];
 

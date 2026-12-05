@@ -24,7 +24,7 @@ import {
 	type SessionStores,
 } from './session-services.svelte';
 import { gated_context, Settings } from './settings.svelte';
-import { themes } from './theme';
+import { themes } from '@sth/view';
 import { create_usage_source } from './usage-source.svelte';
 
 async function main() {

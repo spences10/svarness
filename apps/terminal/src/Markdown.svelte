@@ -9,7 +9,7 @@
 	import Directive from './directives/Directive.svelte';
 	import { link_target, shown_text } from './markdown-text';
 	import Markdown from './Markdown.svelte';
-	import { markup_colors, type Theme } from './theme';
+	import { markup_colors, type Theme } from '@sth/view';
 
 	let {
 		node,

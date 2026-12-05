@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { WidgetValue } from '@sth/core';
-	import type { Theme } from '../theme';
+	import { git_tone, type Theme } from '@sth/view';
 
 	let { value, theme }: { value: WidgetValue; theme: Theme } =
 		$props();
@@ -15,14 +15,7 @@
 			| undefined,
 	);
 	const entries = $derived(data?.entries ?? []);
-	const color = (status: string) =>
-		status.includes('?') || status.includes('A')
-			? theme.success
-			: status.includes('D')
-				? theme.danger
-				: status.includes('U')
-					? theme.danger
-					: theme.warning;
+	const color = (status: string) => theme[git_tone(status)];
 </script>
 
 {#if data}

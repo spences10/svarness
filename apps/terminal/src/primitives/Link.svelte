@@ -1,0 +1,7 @@
+<script lang="ts">
+	import type { LinkProps } from '@sth/ui';
+
+	let { href, fg, children }: LinkProps = $props();
+</script>
+
+<a {href} {fg} underline>{@render children?.()}</a>

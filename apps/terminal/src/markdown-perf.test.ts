@@ -50,7 +50,9 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 		console.log(
 			`markdown stream: ${chunks} chunks, ${elapsed.toFixed(0)} ms`,
 		);
-		expect(elapsed).toBeLessThan(3000);
+		// Per chunk, so the budget doesn't shrink as the README grows. About
+		// 0.25 ms per chunk today; a quadratic re-render would be far above 1 ms.
+		expect(elapsed / chunks).toBeLessThan(1);
 		finish();
 		await ui.waitForFrame(() => chat.phase === 'idle');
 		const tail = readme.trimEnd().split('\n').at(-1)!.slice(0, 12);

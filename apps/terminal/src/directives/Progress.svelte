@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@sth/directives';
-	import type { Theme } from '../theme';
-	import { bar } from './bars';
+	import { bar, type Theme } from '@sth/view';
 
 	let { args, theme }: { args: DirectiveArgs; theme: Theme } =
 		$props();

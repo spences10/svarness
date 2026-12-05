@@ -2,7 +2,7 @@
 	import type { DirectiveArgs } from '@sth/directives';
 	import type { MarkdownNode } from '@sth/markdown';
 	import Change from '../Change.svelte';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
 	import { reply_parts } from './context';
 
 	let {

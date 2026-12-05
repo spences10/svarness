@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { FileChange } from '@sth/core';
-	import { diff_lines, line_color } from './preview';
-	import type { Theme } from './theme';
+	import { diff_lines, line_color } from '@sth/view/diff';
+	import type { Theme } from '@sth/view';
 
 	let {
 		change,

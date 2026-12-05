@@ -4,7 +4,7 @@
 	import { untrack } from 'svelte';
 	import { set_reply_parts } from './directives/context';
 	import Markdown from './Markdown.svelte';
-	import type { Theme } from './theme';
+	import type { Theme } from '@sth/view';
 
 	let {
 		message,

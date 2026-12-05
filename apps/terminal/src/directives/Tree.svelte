@@ -1,11 +1,7 @@
 <script lang="ts">
-	import {
-		tree_lines,
-		type DirectiveArgs,
-		type TreeEntry,
-	} from '@sth/directives';
-	import { plain_text, type MarkdownNode } from '@sth/markdown';
-	import type { Theme } from '../theme';
+	import { tree_lines, type DirectiveArgs } from '@sth/directives';
+	import type { MarkdownNode } from '@sth/markdown';
+	import { tree_entries, type Theme } from '@sth/view';
 
 	let {
 		node,
@@ -14,29 +10,12 @@
 	}: { node: MarkdownNode; args: DirectiveArgs; theme: Theme } =
 		$props();
 
-	function entries(list: MarkdownNode): TreeEntry[] {
-		return list.children
-			.filter(
-				(c): c is MarkdownNode =>
-					typeof c !== 'string' && c.kind === 'list_item',
-			)
-			.map((item) => {
-				const nested = item.children.filter(
-					(c): c is MarkdownNode =>
-						typeof c !== 'string' && c.kind === 'list',
-				);
-				const name = item.children
-					.filter((c) => typeof c === 'string' || c.kind !== 'list')
-					.map(plain_text)
-					.join('')
-					.trim();
-				return { name, children: nested.flatMap(entries) };
-			});
-	}
 	const lines = $derived(
 		tree_lines(
 			node.children.flatMap((c) =>
-				typeof c !== 'string' && c.kind === 'list' ? entries(c) : [],
+				typeof c !== 'string' && c.kind === 'list'
+					? tree_entries(c)
+					: [],
 			),
 		),
 	);

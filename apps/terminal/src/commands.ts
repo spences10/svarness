@@ -3,6 +3,7 @@ import type {
 	RevertSummary,
 	WidgetSourceInfo,
 } from '@sth/core';
+import { tokens_text, money, seconds } from '@sth/view';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
@@ -11,11 +12,6 @@ export type Choice = {
 	label: string;
 	description: string;
 };
-// 1234 -> 1.2k, 85 -> 85.
-export const compact = (n: number) =>
-	n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
-export const money = (usd: number) =>
-	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
 export const commands: readonly Choice[] = [
 	{ id: 'help', label: '/help', description: 'Browse commands' },
 	{
@@ -314,9 +310,9 @@ export async function run_command(
 						`${scope === 'session' ? 'This session' : 'This workspace'} · ` +
 						`${t.turns} turns · ${t.requests} requests · ${t.tools} tool calls` +
 						(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
-						` · ${compact(t.input_tokens)} in / ${compact(t.output_tokens)} out` +
+						` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
 						(t.cost_usd ? ` · ${money(t.cost_usd)}` : '') +
-						` · ${(t.duration_ms / 1000).toFixed(1)}s` +
+						` · ${seconds(t.duration_ms)}` +
 						(top ? `\n  Top tools · ${top}` : '')
 					);
 				},

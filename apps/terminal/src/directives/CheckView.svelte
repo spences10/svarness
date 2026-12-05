@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { MarkdownNode } from '@sth/markdown';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
 	import { reply_parts } from './context';
 
 	let { node, theme }: { node: MarkdownNode; theme: Theme } =

@@ -2,7 +2,7 @@
 	import type { Turn } from '@sth/core';
 	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { Theme } from './theme';
+	import type { Theme } from '@sth/view';
 
 	export type RewindAction = 'files' | 'conversation' | 'branch';
 

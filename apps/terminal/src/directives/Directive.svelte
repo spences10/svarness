@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { find_spec, validate } from '@sth/directives';
+	import { set_primitives } from '@sth/ui';
 	import type { MarkdownNode } from '@sth/markdown';
 	import Markdown from '../Markdown.svelte';
-	import type { Theme } from '../theme';
+	import type { Theme } from '@sth/view';
+	import { terminal_primitives } from '../primitives';
 	import { component_for } from './registry';
 
 	let {
@@ -14,6 +16,8 @@
 		theme: Theme;
 		streaming?: boolean;
 	} = $props();
+
+	set_primitives(terminal_primitives());
 
 	const name = $derived(String(node.attrs.name ?? ''));
 	const spec = $derived(find_spec(name));
