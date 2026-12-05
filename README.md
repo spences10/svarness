@@ -154,6 +154,13 @@ IDs, workspace, title, last-update time, message order, and theme. It
 does not invent timestamps or usage for historical turns. These tables
 store conversation history, not execution traces or tool output.
 
+The [numbered SQL files](packages/storage/src/migrations) define the
+schema. The [migration runner](packages/storage/src/schema.ts) uses
+SQLite’s `PRAGMA user_version` and applies the SQL and any data
+backfill in the same transaction. For future schema changes, add the
+next numbered migration and upgrade step rather than editing a
+released migration.
+
 ## Boundaries
 
 | Workspace package                               | Responsibility                                                                                                                                                                                                                                                                                                                             |

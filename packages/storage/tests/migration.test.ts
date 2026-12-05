@@ -1,20 +1,18 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { migrate_schema } from '../src/schema';
 
 function legacy_db(db: Database) {
-	db.run(`
-		CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-		CREATE TABLE sessions (
-			workspace TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
-			updated INTEGER NOT NULL, transcript TEXT NOT NULL, PRIMARY KEY (workspace, id)
-		);
-		CREATE INDEX sessions_recent ON sessions(workspace, updated DESC);
-		INSERT INTO settings VALUES ('theme', 'dark');
-	`);
+	db.run(
+		readFileSync(
+			new URL('./fixtures/legacy-transcripts.sql', import.meta.url),
+			'utf8',
+		),
+	);
+	db.run("INSERT INTO settings VALUES ('theme', 'dark')");
 }
 
 const transcript_rows = `SELECT s.workspace, t.ordinal, m.ordinal, m.role, m.text

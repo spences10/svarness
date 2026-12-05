@@ -1,5 +1,13 @@
 import type { ChatMessage } from '@sth/core';
 import type { Database } from 'bun:sqlite';
+import { readFileSync } from 'node:fs';
+
+function migration_sql(file: string) {
+	return readFileSync(
+		new URL(`./migrations/${file}`, import.meta.url),
+		'utf8',
+	);
+}
 
 export function starts_turn(
 	role: ChatMessage['role'],
@@ -54,7 +62,6 @@ function migrate_transcripts(db: Database) {
 			);
 		}
 	}
-	db.run('ALTER TABLE sessions DROP COLUMN transcript');
 }
 
 function schema_version(db: Database) {
@@ -82,36 +89,11 @@ export function migrate_schema(db: Database): void {
 				"SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'sessions'",
 			)
 			.get();
-		db.run(`
-			CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-			CREATE TABLE IF NOT EXISTS sessions (
-				workspace TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
-				updated INTEGER NOT NULL, PRIMARY KEY (workspace, id)
-			);
-			CREATE INDEX IF NOT EXISTS sessions_recent ON sessions(workspace, updated DESC);
-			CREATE TABLE turns (
-				id INTEGER PRIMARY KEY, workspace TEXT NOT NULL, session_id TEXT NOT NULL,
-				ordinal INTEGER NOT NULL CHECK (ordinal >= 0), UNIQUE (workspace, session_id, ordinal),
-				FOREIGN KEY (workspace, session_id) REFERENCES sessions(workspace, id) ON DELETE CASCADE
-			);
-			CREATE TABLE messages (
-				id INTEGER PRIMARY KEY, turn_id INTEGER NOT NULL REFERENCES turns(id) ON DELETE CASCADE,
-				ordinal INTEGER NOT NULL CHECK (ordinal >= 0), role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
-				text TEXT NOT NULL, UNIQUE (turn_id, ordinal)
-			);
-			CREATE VIRTUAL TABLE message_fts USING fts5(text, content='messages', content_rowid='id');
-			CREATE TRIGGER message_fts_insert AFTER INSERT ON messages BEGIN
-				INSERT INTO message_fts(rowid, text) VALUES (new.id, new.text);
-			END;
-			CREATE TRIGGER message_fts_delete AFTER DELETE ON messages BEGIN
-				INSERT INTO message_fts(message_fts, rowid, text) VALUES ('delete', old.id, old.text);
-			END;
-			CREATE TRIGGER message_fts_update AFTER UPDATE ON messages BEGIN
-				INSERT INTO message_fts(message_fts, rowid, text) VALUES ('delete', old.id, old.text);
-				INSERT INTO message_fts(rowid, text) VALUES (new.id, new.text);
-			END;
-		`);
-		if (legacy) migrate_transcripts(db);
+		db.run(migration_sql('001-session-history.sql'));
+		if (legacy) {
+			migrate_transcripts(db);
+			db.run(migration_sql('001-drop-legacy-transcript.sql'));
+		}
 		db.run('PRAGMA user_version = 1');
 	}).immediate();
 }
