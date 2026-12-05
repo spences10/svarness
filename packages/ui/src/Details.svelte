@@ -1,9 +1,8 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@sth/directives';
 	import type { MarkdownNode } from '@sth/markdown';
-	import { MouseButton } from 'opentui-svelte/core';
-	import Markdown from '../Markdown.svelte';
-	import type { Theme } from '@sth/view';
+	import type { ThemeColors } from '@sth/view';
+	import { get_primitives } from './primitives';
 
 	let {
 		node,
@@ -13,33 +12,34 @@
 	}: {
 		node: MarkdownNode;
 		args: DirectiveArgs;
-		theme: Theme;
+		theme: ThemeColors;
 		streaming?: boolean;
 	} = $props();
 
+	const { Box, Text, Span, Markdown } = get_primitives();
+
 	// Local UI state only: it is not saved with the reply.
 	let open = $state(false);
+	const toggle = () => (open = !open);
 </script>
 
-<box flexShrink={0}>
-	<text
-		flexShrink={0}
-		fg={theme.accent}
-		onMouseDown={(e) => {
-			if (e.button === MouseButton.LEFT) open = !open;
-		}}
-		>{open ? '▾ ' : '▸ '}{String(args.summary)}<span fg={theme.muted}
-			>{open ? ' (click to collapse)' : ' (click to expand)'}</span
-		></text
-	>
+<Box flexShrink={0}>
+	<Box flexShrink={0} onclick={toggle}>
+		<Text fg={theme.accent}
+			>{open ? '▾ ' : '▸ '}{String(args.summary)}<Span
+				fg={theme.muted}
+				>{open ? ' (click to collapse)' : ' (click to expand)'}</Span
+			></Text
+		>
+	</Box>
 	{#if open}
-		<box
+		<Box
 			flexShrink={0}
 			border={['left']}
 			borderColor={theme.border}
 			paddingLeft={1}
 		>
 			<Markdown {node} {theme} {streaming} />
-		</box>
+		</Box>
 	{/if}
-</box>
+</Box>

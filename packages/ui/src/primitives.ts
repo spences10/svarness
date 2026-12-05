@@ -1,5 +1,6 @@
 import type { MarkdownNode } from '@sth/markdown';
 import type { ThemeColors } from '@sth/view';
+export * from './data';
 import {
 	getContext,
 	setContext,
@@ -23,6 +24,7 @@ export type BoxProps = {
 	padding?: number;
 	paddingX?: number;
 	paddingY?: number;
+	paddingLeft?: number;
 	margin?: number;
 	marginTop?: number;
 	// true: all sides; or just these sides.
@@ -34,6 +36,9 @@ export type BoxProps = {
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
+	// Makes the box clickable: a left click in the terminal; a click or
+	// Enter/Space on the page.
+	onclick?: () => void;
 	children?: Snippet;
 };
 

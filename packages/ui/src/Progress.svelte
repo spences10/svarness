@@ -1,9 +1,12 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@sth/directives';
-	import { bar, type Theme } from '@sth/view';
+	import { bar, type ThemeColors } from '@sth/view';
+	import { get_primitives } from './primitives';
 
-	let { args, theme }: { args: DirectiveArgs; theme: Theme } =
+	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
 		$props();
+
+	const { Text, Span } = get_primitives();
 
 	const value = $derived(Number(args.value));
 	const max = $derived(Number(args.max));
@@ -13,9 +16,9 @@
 	const label = $derived(args.label ? String(args.label) : '');
 </script>
 
-<text flexShrink={0} fg={theme.text} whiteSpace="pre"
-	>{#if label}<span fg={theme.muted}>{label + '  '}</span>{/if}<span
+<Text fg={theme.text} pre
+	>{#if label}<Span fg={theme.muted}>{label + '  '}</Span>{/if}<Span
 		fg={fraction >= 1 ? theme.success : theme.accent}
-		>{bar(fraction, 20)}</span
-	>{' ' + Math.round(fraction * 100) + '%'}</text
+		>{bar(fraction, 20)}</Span
+	>{' ' + Math.round(fraction * 100) + '%'}</Text
 >

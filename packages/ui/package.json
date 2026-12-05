@@ -5,7 +5,11 @@
 	"exports": {
 		".": "./src/primitives.ts",
 		"./Callout.svelte": "./src/Callout.svelte",
-		"./Chart.svelte": "./src/Chart.svelte"
+		"./Chart.svelte": "./src/Chart.svelte",
+		"./Tree.svelte": "./src/Tree.svelte",
+		"./Progress.svelte": "./src/Progress.svelte",
+		"./Details.svelte": "./src/Details.svelte",
+		"./Usage.svelte": "./src/Usage.svelte"
 	},
 	"dependencies": {
 		"@sth/directives": "workspace:*",
