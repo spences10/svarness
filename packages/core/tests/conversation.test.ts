@@ -107,6 +107,26 @@ test('structured edit uses only the selected target, waits for review, and retai
 	expect(conversation.getState().edit).toBeUndefined();
 });
 
+test('tool activity is transient; restoring a transcript cannot replay edits or switch during a turn', async () => {
+	const { conversation, reply, read } = fixture();
+	const gate = Promise.withResolvers<ChatReply>();
+	reply.mockImplementationOnce(async (_messages, _path, _stream, _signal, on_tool) => {
+		on_tool?.('list');
+		return gate.promise;
+	});
+	const sending = conversation.send('list files');
+	expect(conversation.getState().activity).toBe('list');
+	expect(() => conversation.restore([])).toThrow('current turn');
+	gate.resolve({ kind: 'answer' });
+	await sending;
+	expect(conversation.getState().activity).toBeUndefined();
+	conversation.restore([{ role: 'user', text: 'old turn' }, { role: 'assistant', text: 'old answer' }]);
+	expect(conversation.getState().target).toBeUndefined();
+	expect(conversation.getState().messages.at(-1)?.text).toBe('old answer');
+	expect(reply).toHaveBeenCalledTimes(1);
+	expect(read).not.toHaveBeenCalled();
+});
+
 test('changing targets clears prior evidence but keeps the outcome in history', async () => {
 	const { conversation } = fixture();
 	await conversation.send('Edit this');
