@@ -1,4 +1,3 @@
-import { PFM_PROMPT } from '@sth/markdown/prompt';
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -12,6 +11,8 @@ import type {
 	ReplyInput,
 	WorkspaceTools,
 } from '@sth/core';
+import { DIRECTIVES_PROMPT } from '@sth/directives/prompt';
+import { PFM_PROMPT } from '@sth/markdown/prompt';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { createLiveModel } from './index';
@@ -435,6 +436,7 @@ for (const info of [
 		expect(second.tools).toEqual(first.tools);
 		expect(third.systemPrompt).toBe(first.systemPrompt);
 		expect(first.systemPrompt).toContain(PFM_PROMPT);
+		expect(first.systemPrompt).toContain(DIRECTIVES_PROMPT);
 		expect(second.messages[0]).toBe(first.messages[0]);
 		expect(second.messages[1]).toBe(list);
 		expect(second.messages[2]).toMatchObject({

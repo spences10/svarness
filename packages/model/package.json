@@ -10,6 +10,7 @@
 		"@earendil-works/pi-ai": "1.7.0",
 		"@earendil-works/pi-coding-agent": "1.7.0",
 		"@sth/core": "workspace:*",
+		"@sth/directives": "workspace:*",
 		"@sth/markdown": "workspace:*"
 	}
 }
