@@ -1,12 +1,9 @@
 {
-	"name": "@sth/storage",
+	"name": "@sth/sqlite",
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
 		"test": "bun test"
-	},
-	"dependencies": {
-		"@sth/core": "workspace:*"
 	}
 }

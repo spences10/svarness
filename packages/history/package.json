@@ -1,0 +1,13 @@
+{
+	"name": "@sth/history",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@sth/core": "workspace:*",
+		"@sth/sqlite": "workspace:*"
+	}
+}

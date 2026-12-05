@@ -14,10 +14,14 @@
     "apps/terminal": {
       "name": "@sth/terminal",
       "dependencies": {
+        "@sth/context": "workspace:*",
         "@sth/core": "workspace:*",
+        "@sth/history": "workspace:*",
         "@sth/local": "workspace:*",
         "@sth/model": "workspace:*",
-        "@sth/storage": "workspace:*",
+        "@sth/settings": "workspace:*",
+        "@sth/sqlite": "workspace:*",
+        "@sth/telemetry": "workspace:*",
         "opentui-svelte": "0.0.2",
         "svelte": "5.60.2",
       },
@@ -25,10 +29,24 @@
         "svelte-check": "^4.7.9",
       },
     },
+    "packages/context": {
+      "name": "@sth/context",
+      "dependencies": {
+        "@sth/core": "workspace:*",
+        "@sth/sqlite": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@sth/core",
       "dependencies": {
         "svelte": "5.60.2",
+      },
+    },
+    "packages/history": {
+      "name": "@sth/history",
+      "dependencies": {
+        "@sth/core": "workspace:*",
+        "@sth/sqlite": "workspace:*",
       },
     },
     "packages/local": {
@@ -46,10 +64,20 @@
         "@sth/core": "workspace:*",
       },
     },
-    "packages/storage": {
-      "name": "@sth/storage",
+    "packages/settings": {
+      "name": "@sth/settings",
+      "dependencies": {
+        "@sth/sqlite": "workspace:*",
+      },
+    },
+    "packages/sqlite": {
+      "name": "@sth/sqlite",
+    },
+    "packages/telemetry": {
+      "name": "@sth/telemetry",
       "dependencies": {
         "@sth/core": "workspace:*",
+        "@sth/sqlite": "workspace:*",
       },
     },
   },
@@ -289,13 +317,21 @@
 
     "@stablelib/wipe": ["@stablelib/wipe@1.0.1", "", {}, "sha512-WfqfX/eXGiAd3RJe4VU2snh/ZPwtSjLG4ynQ/vYzvghTh7dHFcI1wl+nrkWG6lGhukOxOsUHfv8dUXr58D0ayg=="],
 
+    "@sth/context": ["@sth/context@workspace:packages/context"],
+
     "@sth/core": ["@sth/core@workspace:packages/core"],
+
+    "@sth/history": ["@sth/history@workspace:packages/history"],
 
     "@sth/local": ["@sth/local@workspace:packages/local"],
 
     "@sth/model": ["@sth/model@workspace:packages/model"],
 
-    "@sth/storage": ["@sth/storage@workspace:packages/storage"],
+    "@sth/settings": ["@sth/settings@workspace:packages/settings"],
+
+    "@sth/sqlite": ["@sth/sqlite@workspace:packages/sqlite"],
+
+    "@sth/telemetry": ["@sth/telemetry@workspace:packages/telemetry"],
 
     "@sth/terminal": ["@sth/terminal@workspace:apps/terminal"],
 

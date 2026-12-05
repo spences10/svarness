@@ -1,0 +1,26 @@
+import { apply_schema } from '@sth/sqlite';
+import { Database } from 'bun:sqlite';
+import { expect, test } from 'bun:test';
+import { open_settings } from './index';
+
+test('settings are stored, replaced and removed', () => {
+	using db = new Database(':memory:');
+	const store = open_settings(db);
+	expect(store.getSetting('theme')).toBeUndefined();
+	store.setSetting('theme', 'dark');
+	store.setSetting('theme', 'light');
+	store.setSetting('model', 'x');
+	store.setSetting('model', undefined);
+	expect(store.getSetting('theme')).toBe('light');
+	expect(store.getSetting('model')).toBeUndefined();
+	// Reopening on the same database keeps the data.
+	expect(open_settings(db).getSetting('theme')).toBe('light');
+});
+
+test('a different recorded schema version is refused', () => {
+	using db = new Database(':memory:');
+	apply_schema(db, 'settings', 9, 'CREATE TABLE settings (x)');
+	expect(() => open_settings(db)).toThrow(
+		'settings schema is version 9, this build needs 1.',
+	);
+});

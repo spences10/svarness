@@ -1,17 +1,17 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { chunk_text, create_context, fts_query } from './context';
-import { apply_schema } from './schema';
+import { chunk_text, fts_query, open_context } from './context';
 
 const max = 4096;
 const bytes = (s: string) => Buffer.byteLength(s);
 
 function open() {
 	const db = new Database(':memory:');
-	apply_schema(db);
+	db.run('PRAGMA foreign_keys = ON');
+
 	return {
 		db,
-		...create_context(db),
+		...open_context(db),
 		[Symbol.dispose]: () => db.close(),
 	};
 }
@@ -61,7 +61,7 @@ test('chunking splits one huge line and long heading sections within the cap', (
 
 test('capture, search and get roundtrip within a session', () => {
 	using s = open();
-	const ctx = s.context('w', 'one');
+	const ctx = s.store('w', 'one');
 	const text = `# Setup\nInstall the widget.\n# Usage\nRun frobnicate --fast.\n`;
 	const receipt = ctx.capture({
 		tool: 'read',
@@ -87,14 +87,14 @@ test('capture, search and get roundtrip within a session', () => {
 	);
 	expect(ctx.get(receipt.id, 5)).toEqual([]);
 	// Another session or workspace sees nothing.
-	expect(s.context('w', 'two').search('frobnicate')).toEqual([]);
-	expect(s.context('w', 'two').get(receipt.id)).toEqual([]);
-	expect(s.context('x', 'one').get(receipt.id)).toEqual([]);
+	expect(s.store('w', 'two').search('frobnicate')).toEqual([]);
+	expect(s.store('w', 'two').get(receipt.id)).toEqual([]);
+	expect(s.store('x', 'one').get(receipt.id)).toEqual([]);
 });
 
 test('query text cannot inject fts syntax', () => {
 	using s = open();
-	const ctx = s.context('w', 'one');
+	const ctx = s.store('w', 'one');
 	ctx.capture({
 		tool: 'read',
 		summary: 's',
@@ -119,7 +119,7 @@ test('query text cannot inject fts syntax', () => {
 
 test('deleting a source cascades to its chunks and the index; purge removes only old sources of the workspace', () => {
 	using s = open();
-	const ctx = s.context('w', 'one');
+	const ctx = s.store('w', 'one');
 	const old = ctx.capture({
 		tool: 'read',
 		summary: 'old',
@@ -131,17 +131,17 @@ test('deleting a source cascades to its chunks and the index; purge removes only
 		text: '# B\nkeepme\n',
 	});
 	const other = s
-		.context('o', 'one')
+		.store('o', 'one')
 		.capture({ tool: 'read', summary: 'o', text: 'findme\n' });
 	s.db.run(
 		'UPDATE context_sources SET created_at = ? WHERE id IN (?, ?)',
 		[Date.now() - 10 * 86_400_000, old.id, other.id],
 	);
-	expect(s.purge_context('w', 7 * 86_400_000)).toBe(1);
+	expect(s.purge('w', 7 * 86_400_000)).toBe(1);
 	expect(ctx.get(old.id)).toEqual([]);
 	expect(ctx.search('findme')).toEqual([]);
 	expect(ctx.search('keepme')).toHaveLength(1);
-	expect(s.context('o', 'one').get(other.id)).toHaveLength(1);
+	expect(s.store('o', 'one').get(other.id)).toHaveLength(1);
 	s.db.run('DELETE FROM context_sources WHERE id = ?', [fresh.id]);
 	expect(
 		s.db

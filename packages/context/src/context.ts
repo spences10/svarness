@@ -1,6 +1,13 @@
 import type { ContextStore } from '@sth/core';
+import { apply_schema } from '@sth/sqlite';
 import type { Database } from 'bun:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const schema = readFileSync(
+	new URL('./schema.sql', import.meta.url),
+	'utf8',
+);
 
 export const chunk_bytes = 4096;
 
@@ -103,7 +110,8 @@ export function fts_query(query: string) {
 		.join(' OR ');
 }
 
-export function create_context(db: Database) {
+export function open_context(db: Database) {
+	apply_schema(db, 'context', 1, schema);
 	const add_source = db.prepare(
 		`INSERT INTO context_sources
 		(id, workspace, session_id, tool, summary, created_at, bytes, lines, content_hash)
@@ -130,7 +138,7 @@ export function create_context(db: Database) {
 		FROM context_chunks c JOIN context_sources s ON s.id = c.source_id
 		WHERE s.id = ?1 AND s.workspace = ?2 AND s.session_id = ?3
 			AND c.ordinal BETWEEN ?4 AND ?5 ORDER BY c.ordinal`);
-	const purge = db.prepare(
+	const delete_old = db.prepare(
 		'DELETE FROM context_sources WHERE workspace = ? AND created_at < ?',
 	);
 	const store = db.transaction(
@@ -163,10 +171,7 @@ export function create_context(db: Database) {
 		},
 	);
 	return {
-		context: (
-			workspace: string,
-			session_id: string,
-		): ContextStore => {
+		store: (workspace: string, session_id: string): ContextStore => {
 			return {
 				capture: (input) => store(workspace, session_id, input),
 				search(query, limit = 8) {
@@ -184,10 +189,7 @@ export function create_context(db: Database) {
 			};
 		},
 		// Deletes sources of this workspace created more than older_than_ms ago.
-		purge_context: (
-			workspace: string,
-			older_than_ms: number,
-		): number =>
-			purge.run(workspace, Date.now() - older_than_ms).changes,
+		purge: (workspace: string, older_than_ms: number): number =>
+			delete_old.run(workspace, Date.now() - older_than_ms).changes,
 	};
 }

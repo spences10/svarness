@@ -1,0 +1,12 @@
+{
+	"name": "@sth/settings",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@sth/sqlite": "workspace:*"
+	}
+}

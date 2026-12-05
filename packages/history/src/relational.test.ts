@@ -1,10 +1,11 @@
 import type { ChatMessage } from '@sth/core';
-import { Database } from 'bun:sqlite';
+import { open_database } from '@sth/sqlite';
+import type { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_store } from './index';
+import { open_history } from './index';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 const answer = (text: string): ChatMessage => ({
@@ -13,18 +14,12 @@ const answer = (text: string): ChatMessage => ({
 });
 
 function with_database(
-	run: (store: ReturnType<typeof open_store>, db: Database) => void,
+	run: (store: ReturnType<typeof open_history>, db: Database) => void,
 ) {
 	const dir = mkdtempSync(join(tmpdir(), 'sth-relational-'));
 	try {
-		const path = join(dir, 'history.db');
-		using store_db = new Database(path, { create: true });
-		const store = open_store(path);
-		try {
-			run(store, store_db);
-		} finally {
-			store.close();
-		}
+		using db = open_database(join(dir, 'state.db'));
+		run(open_history(db), db);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -99,8 +94,9 @@ test('replacement trims a suffix and atomically rolls back metadata, rows and se
 });
 
 test('search finds older sessions by literal prefix terms and title without crossing workspaces', () => {
-	const store = open_store(':memory:');
-	try {
+	using db = open_database(':memory:');
+	const store = open_history(db);
+	{
 		store.save('w', 'old', [
 			user('ticket'),
 			answer('Needle haystack'),
@@ -124,7 +120,5 @@ test('search finds older sessions by literal prefix terms and title without cros
 		]);
 		expect(store.list('w', 'needle OR missing')).toEqual([]);
 		expect(store.list('w', 'recent')).toHaveLength(100);
-	} finally {
-		store.close();
 	}
 });
