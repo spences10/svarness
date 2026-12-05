@@ -4,11 +4,15 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import type { WorkspaceTools } from '@sth/core';
+import type {
+	ChangeRequest,
+	ReplyInput,
+	WorkspaceTools,
+} from '@sth/core';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
-import { createLiveModel } from '../src/index';
-import { bind_model, consume_stream } from '../src/protocol';
+import { createLiveModel } from './index';
+import { bind_model, consume_stream } from './protocol';
 
 const model_info = {
 	api: 'openai-responses',
@@ -37,12 +41,6 @@ const answer: AssistantMessage = {
 			total: 0,
 		},
 	},
-};
-const call: ToolCall = {
-	type: 'toolCall',
-	id: '1',
-	name: 'request_edit',
-	arguments: { instruction: 'Fix the typo.' },
 };
 const signal = new AbortController().signal;
 const ignore = () => {};
@@ -73,6 +71,13 @@ function fixture(): WorkspaceTools {
 	};
 }
 
+function input(overrides: Partial<ReplyInput> = {}): ReplyInput {
+	return { messages: [], signal, on_text: ignore, ...overrides };
+}
+function answering(text: string): AssistantMessage {
+	return { ...answer, content: [{ type: 'text', text }] };
+}
+
 test('replays chat roles in order and delivers only text deltas before the answer completes', async () => {
 	const output: string[] = [];
 	let request: Context | undefined;
@@ -86,27 +91,21 @@ test('replays chat roles in order and delivers only text deltas before the answe
 		yield { type: 'text_end', content: 'Hello!', ...update };
 		yield { type: 'done', reason: 'stop', message: answer };
 	}
-	const model = bind_model(
-		async (build, choice, request_signal, on_text) => {
-			request = build(model_info);
-			expect(choice).toBe('auto');
-			expect(request_signal).toBe(signal);
-			return consume_stream(events(), request_signal, on_text);
-		},
+	const model = bind_model(async (build, request_signal, on_text) => {
+		request = build(model_info);
+		expect(request_signal).toBe(signal);
+		return consume_stream(events(), request_signal, on_text);
+	});
+	await model.reply(
+		input({
+			messages: [
+				{ role: 'user', text: 'Hi' },
+				{ role: 'assistant', text: 'Hello' },
+				{ role: 'user', text: 'Again?' },
+			],
+			on_text: (delta) => output.push(delta),
+		}),
 	);
-	const history = [
-		{ role: 'user', text: 'Hi' },
-		{ role: 'assistant', text: 'Hello' },
-		{ role: 'user', text: 'Again?' },
-	] as const;
-	expect(
-		await model.reply(
-			history,
-			undefined,
-			(delta) => output.push(delta),
-			signal,
-		),
-	).toEqual({ kind: 'answer' });
 	expect(
 		request?.messages.map(({ role, content }) => [role, content]),
 	).toEqual([
@@ -118,153 +117,165 @@ test('replays chat roles in order and delivers only text deltas before the answe
 	expect(output).toEqual(['Hello', '!']);
 });
 
-test('chat can propose a new file without a target; no direct writes or mixed proposals', async () => {
-	const proposal = tool_call('create', 'propose_create_file', {
-		path: 'notes.txt',
-		contents: '',
-	});
-	const model = bind_model(async (build) => {
-		expect(
-			build(model_info).tools?.some((t) => t.name === proposal.name),
-		).toBe(true);
-		return asking(proposal);
+test('change tools are offered only with on_change, and route edits and writes to it', async () => {
+	const offered: string[][] = [];
+	const without = bind_model(async (build) => {
+		offered.push(build(model_info).tools?.map((t) => t.name) ?? []);
+		return answer;
 	}, fixture());
-	expect(
-		await model.reply([], undefined, ignore, signal, ignore, true),
-	).toEqual({ kind: 'create', path: 'notes.txt', contents: '' });
-	for (const response of [
-		asking(proposal, call),
-		asking({ ...proposal, arguments: { path: 'notes.txt' } }),
-	]) {
-		await rejects(
-			bind_model(async () => response).reply(
-				[],
-				undefined,
-				ignore,
-				signal,
-				ignore,
-				true,
-			),
-			/Invalid create/,
-		);
-	}
-	await rejects(
-		bind_model(async () => asking(proposal)).reply(
-			[],
-			undefined,
-			ignore,
-			signal,
-		),
-		/Invalid create/,
-	);
-});
+	await without.reply(input());
+	expect(offered[0]).toEqual(['read', 'list', 'codemode']);
 
-test('selected target offers only optional request_edit; proposing forces a separate tool', async () => {
-	const requests: [string, Context][] = [];
-	const model = bind_model(async (build, choice) => {
-		requests.push([choice, build(model_info)]);
-		return {
-			...answer,
-			stopReason: 'toolUse',
-			content: [
-				choice === 'auto'
-					? call
-					: {
-							...call,
-							name: 'propose_edit',
-							arguments: { after: 'fixed', summary: 'Fixed typo' },
-						},
-			],
-		};
-	});
-	expect(await model.reply([], 'notes.md', ignore, signal)).toEqual({
-		kind: 'edit',
-		instruction: 'Fix the typo.',
-	});
-	expect(
-		await model.propose(
-			{
-				path: 'notes.md',
-				before: 'typo',
-				instruction: 'Fix the typo.',
+	const requests: Context[] = [];
+	const changes: ChangeRequest[] = [];
+	const status: string[] = [];
+	const model = bind_model(async (build) => {
+		requests.push(build(model_info));
+		if (requests.length === 1)
+			return asking(
+				tool_call('e', 'edit_file', {
+					path: 'a.ts',
+					old_text: 'x',
+					new_text: 'y',
+				}),
+				tool_call('w', 'write_file', { path: 'b.md', contents: '' }),
+				tool_call('d', 'write_file', { path: 'c.md', contents: 'z' }),
+			);
+		return answer;
+	}, fixture());
+	await model.reply(
+		input({
+			on_tool: (name) => status.push(name),
+			async on_change(request) {
+				changes.push(request);
+				if (request.path === 'a.ts') return 'Updated a.ts.';
+				if (request.path === 'b.md') return 'Created b.md.';
+				return 'The user declined the change to c.md.';
 			},
-			signal,
-		),
-	).toEqual({ after: 'fixed', summary: 'Fixed typo' });
-	const [[chat_choice, chat], [edit_choice, edit]] = requests;
-	expect(chat_choice).toBe('auto');
-	expect(chat.systemPrompt).toContain('notes.md');
-	expect(chat.tools?.map((tool) => tool.name)).toEqual([
-		'request_edit',
+		}),
+	);
+	expect(requests[0].tools?.map((t) => t.name)).toEqual([
+		'read',
+		'list',
+		'codemode',
+		'edit_file',
+		'write_file',
 	]);
-	expect(chat.tools?.[0].parameters).toMatchObject({
-		required: ['instruction'],
-		additionalProperties: false,
-	});
-	expect(edit_choice).toBe('propose_edit');
-	expect(edit.tools?.map((tool) => tool.name)).toEqual([
-		'propose_edit',
+	expect(changes).toEqual([
+		{ path: 'a.ts', old_text: 'x', new_text: 'y' },
+		{ path: 'b.md', contents: '' },
+		{ path: 'c.md', contents: 'z' },
+	]);
+	expect(status).toEqual(['edit_file', 'write_file', 'write_file']);
+	const results = requests[1].messages.filter(
+		(m) => m.role === 'toolResult',
+	);
+	expect(
+		results.map((m) => [
+			m.toolCallId,
+			m.isError,
+			m.content[0].type === 'text' && m.content[0].text,
+		]),
+	).toEqual([
+		['e', false, 'Updated a.ts.'],
+		['w', false, 'Created b.md.'],
+		['d', true, 'The user declined the change to c.md.'],
 	]);
 });
 
-test('never accepts an unsolicited, malformed, multiple or incomplete edit request', async () => {
-	const invalid: [
-		string | undefined,
-		AssistantMessage['stopReason'],
-		ToolCall[],
-	][] = [
-		[undefined, 'toolUse', [call]],
-		['file', 'toolUse', []],
-		['file', 'toolUse', [call, call]],
-		['file', 'toolUse', [{ ...call, name: 'propose_edit' }]],
-		['file', 'toolUse', [{ ...call, argumentsError: 'private' }]],
-		['file', 'toolUse', [{ ...call, arguments: {} }]],
-		[
-			'file',
-			'toolUse',
-			[{ ...call, arguments: { instruction: true } }],
-		],
-		[
-			'file',
-			'toolUse',
-			[{ ...call, arguments: { instruction: '  ' } }],
-		],
-		[
-			'file',
-			'toolUse',
-			[
-				{
-					...call,
-					arguments: { ...call.arguments, command: 'different' },
-				},
-			],
-		],
-		['file', 'stop', [call]],
-		['file', 'error', [call]],
-		['file', 'aborted', [call]],
-		['file', 'length', [call]],
+test('invalid change arguments become error results without calling on_change', async () => {
+	let calls = 0;
+	const requests: Context[] = [];
+	const cases = [
+		tool_call('1', 'edit_file', { path: 'a', old_text: 'x' }),
+		tool_call('2', 'edit_file', {
+			path: 'a',
+			old_text: 'x',
+			new_text: 1,
+		}),
+		tool_call('3', 'write_file', {
+			path: 'a',
+			contents: '',
+			extra: '',
+		}),
+		tool_call('4', 'write_file', { path: '  ', contents: '' }),
+		tool_call('5', 'write_file', {
+			path: 'a',
+			contents: 'x'.repeat(262_145),
+		}),
+		{
+			...tool_call('6', 'write_file', { path: 'a', contents: '' }),
+			argumentsError: 'sensitive malformed JSON',
+		},
 	];
-	for (const [target, stop_reason, content] of invalid) {
-		const model = bind_model(async () => ({
-			...answer,
-			stopReason: stop_reason,
-			content,
-		}));
-		await rejects(model.reply([], target, ignore, signal));
-	}
+	const model = bind_model(async (build) => {
+		requests.push(build(model_info));
+		return requests.length === 1 ? asking(...cases) : answer;
+	});
+	await model.reply(
+		input({
+			async on_change() {
+				calls++;
+				return 'Created a.';
+			},
+		}),
+	);
+	expect(calls).toBe(0);
+	const results = requests[1].messages.filter(
+		(m) => m.role === 'toolResult',
+	);
+	expect(results.map((m) => [m.toolCallId, m.isError])).toEqual(
+		cases.map((c) => [c.id, true]),
+	);
+	expect(JSON.stringify(results)).not.toMatch(/sensitive/);
+});
+
+test('change tool calls without on_change are not executed', async () => {
+	const requests: Context[] = [];
+	const model = bind_model(async (build) => {
+		requests.push(build(model_info));
+		return requests.length === 1
+			? asking(
+					tool_call('1', 'write_file', { path: 'a', contents: '' }),
+				)
+			: answer;
+	}, fixture());
+	await model.reply(input());
+	expect(requests[1].messages.at(-1)).toMatchObject({
+		role: 'toolResult',
+		isError: true,
+	});
+});
+
+test('text from separate hops is separated by a blank line', async () => {
+	const output: string[] = [];
+	let requests = 0;
+	const model = bind_model(async (_build, _signal, on_text) => {
+		requests++;
+		if (requests === 1) {
+			on_text?.('Looking.');
+			return asking(tool_call('1', 'list', { path: '.' }));
+		}
+		if (requests === 2)
+			return asking(tool_call('2', 'list', { path: '.' }));
+		on_text?.('Done.');
+		return answering('Done.');
+	}, fixture());
+	await model.reply(input({ on_text: (t) => output.push(t) }));
+	expect(output.join('')).toBe('Looking.\n\nDone.');
 });
 
 test('does not expose transport exceptions and preserves aborts before or during streaming', async () => {
 	const failing = bind_model(async () => {
 		throw new Error('sensitive provider detail');
 	});
-	await rejects(failing.reply([], undefined, ignore, signal), {
+	await rejects(failing.reply(input()), {
 		message: /^OpenAI request failed\.[^.]+\.$/,
 	});
 	const reason = new Error('Cancelled');
 	expect(
 		await createLiveModel()
-			.reply([], undefined, ignore, AbortSignal.abort(reason))
+			.reply(input({ signal: AbortSignal.abort(reason) }))
 			.catch((error) => error),
 	).toBe(reason);
 	const controller = new AbortController();
@@ -282,25 +293,41 @@ test('does not expose transport exceptions and preserves aborts before or during
 			contentIndex: 0,
 		};
 	}
-	const interrupted = bind_model(
-		async (_, __, request_signal, on_text) =>
-			consume_stream(events(), request_signal, on_text),
+	const interrupted = bind_model(async (_, request_signal, on_text) =>
+		consume_stream(events(), request_signal, on_text),
 	);
 	const output: string[] = [];
 	expect(
 		await interrupted
 			.reply(
-				[],
-				undefined,
-				(delta) => {
-					output.push(delta);
-					controller.abort(reason);
-				},
-				controller.signal,
+				input({
+					signal: controller.signal,
+					on_text(delta) {
+						output.push(delta);
+						controller.abort(reason);
+					},
+				}),
 			)
 			.catch((error) => error),
 	).toBe(reason);
 	expect(output).toEqual(['first']);
+});
+
+test('rejects incomplete replies', async () => {
+	for (const [stop_reason, content] of [
+		['toolUse', []],
+		['error', []],
+		['aborted', []],
+		['length', []],
+		['stop', [tool_call('1', 'list', { path: '.' })]],
+	] as [AssistantMessage['stopReason'], ToolCall[]][]) {
+		const model = bind_model(async () => ({
+			...answer,
+			stopReason: stop_reason,
+			content,
+		}));
+		await rejects(model.reply(input()));
+	}
 });
 
 for (const info of [
@@ -311,7 +338,7 @@ for (const info of [
 		id: 'test-codex',
 	} as const,
 ]) {
-	test(`workspace tools continue a README chat with native ${info.api} messages, no target`, async () => {
+	test(`workspace tools continue a README chat with native ${info.api} messages`, async () => {
 		const requests: Context[] = [],
 			status: string[] = [],
 			output: string[] = [];
@@ -337,10 +364,9 @@ for (const info of [
 		}
 		const files = fixture();
 		const model = bind_model(
-			async (build, choice, received, stream) => {
+			async (build, received, stream) => {
 				const ctx = build(info);
 				requests.push(ctx);
-				expect(choice).toBe('auto');
 				expect(received).toBe(signal);
 				if (requests.length === 1) return list;
 				if (requests.length === 2) return read;
@@ -352,35 +378,29 @@ for (const info of [
 					throw new Error('Expected README result');
 				const markdown = result.content[0].text + '\n\n**Lines:** 2';
 				stream?.(markdown);
-				return {
-					...answer,
-					content: [{ type: 'text', text: markdown }],
-				};
+				return answering(markdown);
 			},
 			{
 				...files,
-				async codemode(input, received) {
-					expect(input).toBe(code);
+				async codemode(code_input, received) {
+					expect(code_input).toBe(code);
 					expect(received).toBe(signal);
-					return files.codemode(input, received);
+					return files.codemode(code_input, received);
 				},
 			},
 		);
-		const history = [
-			{
-				role: 'user',
-				text: 'Summarise the README and count its lines.',
-			},
-		] as const;
-		expect(
-			await model.reply(
-				history,
-				undefined,
-				(t) => output.push(t),
-				signal,
-				(t) => status.push(t),
-			),
-		).toEqual({ kind: 'answer' });
+		await model.reply(
+			input({
+				messages: [
+					{
+						role: 'user',
+						text: 'Summarise the README and count its lines.',
+					},
+				],
+				on_text: (t) => output.push(t),
+				on_tool: (t) => status.push(t),
+			}),
+		);
 		expect(status).toEqual(['list', 'read', 'codemode']);
 		expect(output.join('')).toBe(
 			'# Widget\nAn offline fixture.\n\n**Lines:** 2',
@@ -440,14 +460,11 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 		tool_call('8', 'read', { path: 'large' }),
 	];
 	const model = bind_model(
-		async (build, _, __, stream) => {
+		async (build, _, stream) => {
 			requests.push(build(model_info));
 			if (requests.length === 1) return asking(...cases);
 			stream?.('Could not read it.');
-			return {
-				...answer,
-				content: [{ type: 'text', text: 'Could not read it.' }],
-			};
+			return answering('Could not read it.');
 		},
 		{
 			...fixture(),
@@ -459,9 +476,7 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 		},
 	);
 	const output: string[] = [];
-	expect(
-		await model.reply([], undefined, (t) => output.push(t), signal),
-	).toEqual({ kind: 'answer' });
+	await model.reply(input({ on_text: (t) => output.push(t) }));
 	expect(inputs).toEqual(['broken', 'large']);
 	expect(output).toEqual(['Could not read it.']);
 	const results = requests[1].messages.filter(
@@ -490,18 +505,16 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 		async () => asking(next(String(++requests))),
 		files,
 	);
-	await rejects(loop.reply([], undefined, ignore, signal), {
-		message: /round limit/,
-	});
-	expect(count).toBe(4);
+	await rejects(loop.reply(input()), { message: /round limit/ });
+	expect(count).toBe(24);
 	for (const batch of [
-		Array.from({ length: 9 }, (_, i) => next(String(i))),
+		Array.from({ length: 65 }, (_, i) => next(String(i))),
 		[next('a'), next('a')],
 		[next('')],
 	]) {
 		const model = bind_model(async () => asking(...batch), files);
-		await rejects(model.reply([], undefined, ignore, signal));
-		expect(count).toBe(4);
+		await rejects(model.reply(input()));
+		expect(count).toBe(24);
 	}
 });
 
@@ -533,41 +546,9 @@ test('cancellation during a tool prevents remaining tools and another provider r
 	);
 	expect(
 		await model
-			.reply([], undefined, ignore, controller.signal)
+			.reply(input({ signal: controller.signal }))
 			.catch((error) => error),
 	).toBe(reason);
 	expect(requests).toBe(1);
 	expect(reads).toBe(0);
-});
-
-test('workspace reads can precede a selected edit; tools cannot select, propose or write a target', async () => {
-	const requests: Context[] = [];
-	const model = bind_model(async (build) => {
-		requests.push(build(model_info));
-		return requests.length === 1
-			? asking(tool_call('read-1', 'read', { path: 'README.md' }))
-			: asking(call);
-	}, fixture());
-	expect(await model.reply([], 'README.md', ignore, signal)).toEqual({
-		kind: 'edit',
-		instruction: 'Fix the typo.',
-	});
-	expect(
-		requests.every(
-			(ctx) =>
-				ctx.tools?.map((t) => t.name).join(',') ===
-				'read,list,codemode,request_edit',
-		),
-	).toBe(true);
-	await rejects(model.reply([], undefined, ignore, signal), {
-		message: /Invalid edit/,
-	});
-	const mixed = bind_model(
-		async () =>
-			asking(call, tool_call('other', 'read', { path: 'file' })),
-		fixture(),
-	);
-	await rejects(mixed.reply([], 'README.md', ignore, signal), {
-		message: /Invalid edit/,
-	});
 });

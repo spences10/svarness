@@ -3,11 +3,12 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { WorkspaceTools } from '@sth/core';
+import type { ChangeRequest, WorkspaceTools } from '@sth/core';
 
 const path_limit = 4096;
 const code_limit = 16_384;
 const result_limit = 16_384;
+const contents_limit = 262_144;
 
 function define_tool(
 	name: keyof WorkspaceTools,
@@ -119,4 +120,91 @@ export async function run_tool(
 			true,
 		);
 	}
+}
+
+function string_fields(
+	fields: Record<string, string>,
+): Tool['parameters'] {
+	return {
+		type: 'object',
+		properties: Object.fromEntries(
+			Object.entries(fields).map(([name, description]) => [
+				name,
+				{ type: 'string', description },
+			]),
+		),
+		required: Object.keys(fields),
+		additionalProperties: false,
+	};
+}
+
+export const change_tools: Tool[] = [
+	{
+		name: 'edit_file',
+		description:
+			'Replace one exact, unique occurrence of old_text in an existing workspace file with new_text.',
+		parameters: string_fields({
+			path: 'Workspace-relative file path.',
+			old_text:
+				'Exact text currently in the file, with enough context to be unique.',
+			new_text: 'Replacement text.',
+		}),
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	},
+	{
+		name: 'write_file',
+		description:
+			'Create a workspace file, or replace an existing file with complete new contents. Missing parent folders are created.',
+		parameters: string_fields({
+			path: 'Workspace-relative file path.',
+			contents: 'Complete file contents, not a diff.',
+		}),
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	},
+];
+
+function change_request(call: ToolCall): ChangeRequest | undefined {
+	const args = call.arguments;
+	if (call.argumentsError !== undefined || !args) return;
+	const fields =
+		call.name === 'edit_file'
+			? ['path', 'old_text', 'new_text']
+			: ['path', 'contents'];
+	const values: Record<string, string> = {};
+	if (Object.keys(args).length !== fields.length) return;
+	for (const field of fields) {
+		const value = args[field];
+		if (typeof value !== 'string' || value.length > contents_limit)
+			return;
+		values[field] = value;
+	}
+	if (!values.path.trim() || values.path.length > path_limit) return;
+	return call.name === 'edit_file'
+		? {
+				path: values.path,
+				old_text: values.old_text,
+				new_text: values.new_text,
+			}
+		: { path: values.path, contents: values.contents };
+}
+
+export async function run_change(
+	call: ToolCall,
+	on_change: (request: ChangeRequest) => Promise<string>,
+	on_tool?: (name: string) => void,
+) {
+	const request = change_request(call);
+	if (!request)
+		return tool_result(
+			call,
+			`Invalid ${call.name} arguments: expected only bounded string fields.`,
+			true,
+		);
+	on_tool?.(call.name);
+	const outcome = await on_change(request);
+	return tool_result(
+		call,
+		outcome,
+		!/^(Created|Updated) /.test(outcome),
+	);
 }

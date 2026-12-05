@@ -12,7 +12,6 @@ import {
 // Use Pi's model transport and refresh logic, not its agent loop or tools.
 export const request_with_pi: Request = async (
 	context,
-	choice,
 	signal,
 	on_text,
 ) => {
@@ -49,7 +48,7 @@ export const request_with_pi: Request = async (
 		signal.throwIfAborted();
 		const events = runtime.stream(model, context(model), {
 			signal,
-			toolChoice: choice === 'auto' ? 'auto' : 'required',
+			toolChoice: 'auto',
 		});
 		return await consume_stream(events, signal, on_text);
 	} finally {
