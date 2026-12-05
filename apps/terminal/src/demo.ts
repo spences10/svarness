@@ -1,7 +1,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ChatModel, Model } from '@sth/core';
+import type { ChatModel, Model, WorkspaceTools } from '@sth/core';
+import { create_workspace_tools } from '@sth/local';
 
 const before = 'export function greet(name: string) {\n\treturn "Hello";\n}\n';
 const after = 'export function greet(name: string) {\n\treturn `Hello, ${name}!`;\n}\n';
@@ -11,17 +12,25 @@ export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svelte-terminal-harness-'));
 	const path = 'greet.ts';
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
+	let tools: WorkspaceTools;
 	try {
+		tools = await create_workspace_tools(cwd);
+		await writeFile(join(cwd, 'README.md'), '# Greeting demo\n\nAn offline workspace with a greeting function and a test.\n');
 		await writeFile(join(cwd, path), before);
 		await writeFile(join(cwd, 'greet.test.ts'), `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`);
 	} catch (error) { await cleanup(); throw error; }
 	const model: Model & ChatModel = {
-		async reply(messages, target, on_text, signal) {
+		async reply(messages, target, on_text, signal, on_tool) {
 			signal.throwIfAborted();
 			const users = messages.filter(message => message.role === 'user');
 			const prompt = users.at(-1)?.text ?? '';
 			if (target === path && /^(edit|change|fix|update)\b/i.test(prompt)) {
 				return { kind: 'edit', instruction: prompt };
+			}
+			if (/\breadme\b/i.test(prompt)) {
+				on_tool?.('read');
+				on_text(await tools.read('README.md', signal));
+				return { kind: 'answer' };
 			}
 			const previous = users.at(-2);
 			const answer = previous && /\b(previous|last|before|just (ask|say|said))\b/i.test(prompt)
@@ -36,5 +45,5 @@ export async function create_demo() {
 		},
 		async propose() { return { after, summary: 'Use the name in the greeting (offline example).' }; },
 	};
-	return { cwd, path, command: [process.execPath, 'test', 'greet.test.ts'], model, cleanup };
+	return { cwd, path, command: [process.execPath, 'test', 'greet.test.ts'], model, tools, cleanup };
 }

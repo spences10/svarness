@@ -5,10 +5,10 @@ export const usage = `Usage:
   pnpm start --demo                           offline chat and edit example
   pnpm start [--workspace DIR] [FILE -- COMMAND [ARG...]]
 
-Chat keeps history until exit. To enable edits, select a target at launch or
-enter /target FILE -- COMMAND [ARG...] in chat. Selecting does not read it.
-Only an edit request sends the selected file contents to the model. Accepting
-replaces FILE and runs your chosen check. Use a trusted project and check.`;
+Type / for commands. Chat can read or list workspace files and use codemode;
+results may be sent to the model. /history resumes a saved conversation and
+/theme changes the saved palette. To enable writes, set /target FILE -- COMMAND
+[ARG...] and approve the proposed edit. Use a trusted workspace and check.`;
 
 type TargetSpec = { path: string; command: string[] };
 type Launch = { kind: 'demo' } | { kind: 'help' } | { kind: 'live'; cwd: string; target?: TargetSpec };
