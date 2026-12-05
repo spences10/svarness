@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createConversation, type ChatMessage, type ChatModel, type WorkspaceTools } from '@sth/core';
+import { createConversation, type ChatMessage, type ChatModel } from '@sth/core';
 import { open_store } from '@sth/storage';
 import { bind_session_services } from '../src/session-services';
 
-const tools: WorkspaceTools = {
-	async read() { throw Error('Unexpected read'); }, async list() { throw Error('Unexpected list'); },
+const tools = {
+	async list_files() { throw Error('Unexpected list'); },
 	async codemode() { return 'local result'; },
 };
 

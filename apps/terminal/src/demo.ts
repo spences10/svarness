@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ChatModel, Model, WorkspaceTools } from '@sth/core';
+import type { ChatModel, Model } from '@sth/core';
 import { create_workspace_tools } from '@sth/local';
 
 const before = 'export function greet(name: string) {\n\treturn "Hello";\n}\n';
@@ -12,7 +12,7 @@ export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svelte-terminal-harness-'));
 	const path = 'greet.ts';
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
-	let tools: WorkspaceTools;
+	let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 	try {
 		tools = await create_workspace_tools(cwd);
 		await writeFile(join(cwd, 'README.md'), '# Greeting demo\n\nAn offline workspace with a greeting function and a test.\n');

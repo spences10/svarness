@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import type { ChatMessage, Conversation, WorkspaceTools } from '@sth/core';
+import type { ChatMessage, Conversation } from '@sth/core';
+import type { create_workspace_tools } from '@sth/local';
 import type { open_store } from '@sth/storage';
 import type { AppServices } from './services';
 
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool, restore an approval, or start a new record.
-export function bind_session_services(chat: Conversation, store: ReturnType<typeof open_store>, workspace: string, tools: WorkspaceTools) {
+export function bind_session_services(chat: Conversation, store: ReturnType<typeof open_store>, workspace: string, tools: Pick<Awaited<ReturnType<typeof create_workspace_tools>>, 'list_files' | 'codemode'>) {
 	const controller = new AbortController();
 	let id: string = randomUUID();
 	let saved = chat.getState().messages;
@@ -45,6 +46,7 @@ export function bind_session_services(chat: Conversation, store: ReturnType<type
 			switch_to(selected, messages);
 		},
 		newSession() { switch_to(randomUUID(), []); },
+		listFiles: directory => tools.list_files(directory, controller.signal),
 		runCode: code => tools.codemode(code, controller.signal),
 	};
 	return {

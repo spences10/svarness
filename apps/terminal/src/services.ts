@@ -5,5 +5,6 @@ export type AppServices = {
 	listSessions(): readonly { id: string; title: string; updated: number }[];
 	resumeSession(id: string): void;
 	newSession(): void;
+	listFiles(directory: string): Promise<{ entries: string[]; omitted: boolean }>;
 	runCode(code: string): Promise<string>;
 };

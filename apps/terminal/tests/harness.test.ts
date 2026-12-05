@@ -138,7 +138,7 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	const f = fixture();
 	const code: string[] = [], saved: string[] = [];
 	const ui = await mount(f.conversation, undefined, {
-		initialTheme: themes[1].name, chooseTheme(name) { saved.push(name); }, listSessions: () => [], resumeSession() {}, newSession() {},
+		async listFiles() { return { entries: [], omitted: false }; }, initialTheme: themes[1].name, chooseTheme(name) { saved.push(name); }, listSessions: () => [], resumeSession() {}, newSession() {},
 		async runCode(js) { code.push(js); return 'local result'; },
 	});
 	const keys = ui.mockInput;
@@ -170,11 +170,57 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	} finally { await ui.dispose(); f.conversation.dispose(); }
 });
 
+test('Tab completes a slash command without running it; Enter still runs it', async () => {
+	const specs: string[] = [];
+	const f = fixture();
+	const ui = await mount(f.conversation, async spec => { specs.push(spec); });
+	try {
+		await ui.mockInput.typeText('/ta');
+		await ui.waitForFrame(s => s.includes('› /target'));
+		ui.mockInput.pressTab();
+		await ui.waitForFrame(s => s.includes('/target') && !s.includes('› /target'));
+		expect(specs).toEqual([]);
+		await ui.mockInput.typeText('src/a.ts -- bun test'); ui.mockInput.pressEnter();
+		await ui.waitForFrame(() => specs.length === 1);
+		expect(specs).toEqual(['src/a.ts -- bun test']);
+	} finally { await ui.dispose(); f.conversation.dispose(); }
+});
+
+test('file picker navigates folders and inserts a quoted reference without changing the edit target or sending', async () => {
+	const directories: string[] = [], messages: string[] = [];
+	const f = fixture({ async reply(turn, target) {
+		expect(target).toBe('notes.txt'); messages.push(turn.at(-1)!.text); return { kind: 'answer' };
+	} });
+	const ui = await mount(f.conversation, async () => { throw Error('Unexpected target change'); }, {
+		initialTheme: '', chooseTheme() {}, listSessions: () => [], resumeSession() {}, newSession() {}, async runCode() { return ''; },
+		async listFiles(directory) {
+			directories.push(directory);
+			return { entries: directory === '.' ? ['README.md', 'my docs/'] : ['about us.md'], omitted: false };
+		},
+	});
+	const keys = ui.mockInput;
+	try {
+		await keys.typeText('ask me@example.org about  please');
+		for (let i = 0; i < 7; i++) keys.pressArrow('left');
+		await keys.typeText('@my');
+		await ui.waitForFrame(s => s.includes('› my docs/'));
+		keys.pressTab();
+		await ui.waitForFrame(s => s.includes('› about us.md'));
+		keys.pressEnter();
+		await ui.waitForFrame(s => !s.includes('Workspace files') && s.includes('@"my docs/about us.md"'));
+		expect(directories).toEqual(['.', 'my docs/']);
+		expect(messages).toEqual([]);
+		keys.pressEnter();
+		await ui.waitForFrame(() => messages.length === 1);
+		expect(messages).toEqual(['ask me@example.org about @"my docs/about us.md" please']);
+	} finally { await ui.dispose(); f.conversation.dispose(); }
+});
+
 test('history filters and resumes the selected session; /new starts fresh', async () => {
 	const f = fixture();
 	const resumed: string[] = [];
 	const ui = await mount(f.conversation, undefined, {
-		initialTheme: '', chooseTheme() {}, listSessions: () => [
+		async listFiles() { return { entries: [], omitted: false }; }, initialTheme: '', chooseTheme() {}, listSessions: () => [
 			{ id: 'a', title: 'First question', updated: 1 }, { id: 'b', title: 'Earlier thread', updated: 2 },
 		], resumeSession(id) { resumed.push(id); f.conversation.restore([{ role: 'user', text: 'Restored note' }]); },
 		newSession() { f.conversation.restore([]); }, async runCode() { return ''; },

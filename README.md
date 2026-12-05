@@ -15,7 +15,9 @@ Try `Read README.md and summarize it in Markdown`, then ask a follow-up. No edit
 
 ### Commands and tools
 
-Type `/` in the composer to filter commands. `/theme` chooses a palette, `/tools` explains the available tools, `/history` lists this workspace's saved conversations, and `/new` starts a fresh one. A new or resumed session does not restore an edit authorization. During review, `/` also offers `/amend`, `/approve`, and `/decline`; the function keys still work.
+Type `@` in a chat message to browse workspace files. Type to filter, use ↑/↓ to highlight a file or folder, then Tab or Enter to insert the path or open the folder. Esc dismisses the picker without changing the draft. A mention is a reference: picking it does not read the file, send the message, or change the edit target.
+
+Type `/` in the composer to filter commands. Tab completes the highlighted command without running it; Enter chooses it. `/theme` chooses a palette, `/tools` explains the available tools, `/history` lists this workspace's saved conversations, and `/new` starts a fresh one. A new or resumed session does not restore an edit authorization. During review, `/` also offers `/amend`, `/approve`, and `/decline`; the function keys still work.
 
 Live chat can request `read`, `list`, or `codemode`. To run code explicitly **without calling a model**, for example:
 
@@ -57,7 +59,8 @@ This is a **scripted** chat in a temporary workspace, not a live model. Say `hel
 | Key | Action |
 | --- | --- |
 | Enter / Shift+Enter | Send / insert a newline (terminal support varies) |
-| `/` | Browse slash commands |
+| `@` / `/` | Browse workspace files / slash commands |
+| Tab in the composer picker | Complete the highlighted file or command without sending |
 | F6 or `/theme` | Open the theme selector; choose with arrows and Enter, or cancel with Esc |
 | F2 in review | Switch between the diff and full replacement editor |
 | Esc in the replacement editor | Discard changes since entering the editor |

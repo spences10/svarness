@@ -75,20 +75,16 @@ async function list_directory(dir: FileHandle, signal: AbortSignal) {
 	}
 	signal.throwIfAborted();
 	entries.sort();
-	if (omitted) entries.push('[listing truncated]');
-	return bounded_output(entries.join('\n') || '(no visible entries)');
+	return { entries, omitted };
 }
 
-export async function create_workspace_tools(cwd: string): Promise<WorkspaceTools> {
+export async function create_workspace_tools(cwd: string) {
 	const root = await realpath(cwd);
 	const identity = await stat(root, { bigint: true });
 	if (!identity.isDirectory()) throw new Error('Expected a workspace directory.');
 
-	async function access(path: string, signal: AbortSignal, operation: 'list' | 'read') {
+	async function access<T>(parts: string[], signal: AbortSignal, visit: (dir: FileHandle) => Promise<T>) {
 		signal.throwIfAborted();
-		const parts = components(path);
-		const name = operation === 'read' ? parts.pop() : undefined;
-		if (operation === 'read' && !name) throw new Error('Expected a relative file path.');
 		let dir: FileHandle | undefined;
 		try {
 			const unsupported = 'Workspace tools require no-follow opens and directory descriptor paths (/proc/self/fd or /dev/fd).';
@@ -105,7 +101,7 @@ export async function create_workspace_tools(cwd: string): Promise<WorkspaceTool
 				await parent.close();
 			}
 			signal.throwIfAborted();
-			return name === undefined ? await list_directory(dir, signal) : await read_file(dir, name, signal);
+			return await visit(dir);
 		} catch (error) {
 			signal.throwIfAborted();
 			// Node filesystem errors include absolute host paths; do not return those to the VM/model.
@@ -113,9 +109,21 @@ export async function create_workspace_tools(cwd: string): Promise<WorkspaceTool
 			throw error;
 		} finally { await dir?.close(); }
 	}
-	const files = {
-		read: (path: string, signal: AbortSignal) => access(path, signal, 'read'),
-		list: (path: string, signal: AbortSignal) => access(path, signal, 'list'),
+	async function list_files(path: string, signal: AbortSignal) {
+		return access(components(path), signal, dir => list_directory(dir, signal));
+	}
+	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
+		async read(path, signal) {
+			const parts = components(path);
+			const name = parts.pop();
+			if (!name) throw new Error('Expected a relative file path.');
+			return access(parts, signal, dir => read_file(dir, name, signal));
+		},
+		async list(path, signal) {
+			const { entries, omitted } = await list_files(path, signal);
+			if (omitted) entries.push('[listing truncated]');
+			return bounded_output(entries.join('\n') || '(no visible entries)');
+		},
 	};
-	return { ...files, codemode: (code, signal) => run_codemode(files, code, signal) };
+	return { ...files, list_files, codemode: (code: string, signal: AbortSignal) => run_codemode(files, code, signal) };
 }

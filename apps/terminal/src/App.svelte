@@ -11,6 +11,7 @@
 
 	import CommandPicker from './CommandPicker.svelte';
 	import { commands, run_command, type Choice } from './commands';
+	import { insert_mention, mention_at } from './mentions';
 	import type { AppServices } from './services';
 
 	let { conversation, mode, configure, services }: { conversation: Conversation; mode: string; configure: (spec: string) => Promise<void>; services?: AppServices } = $props();
@@ -28,9 +29,13 @@
 	let command_error = $state('');
 	let draft = $state('');
 	let dismissed = $state('');
+	let caret = $state(0);
 	let review = $derived(snapshot.edit?.phase === 'review' ? snapshot.edit.proposal : undefined);
 	let ready = $derived(!busy && snapshot.phase === 'idle' && !review);
 	let picking = $derived(ready && !panel && /^\/\S*$/.test(draft) && draft !== dismissed);
+	let mention = $derived(ready && !panel && draft !== dismissed ? mention_at(draft, caret) : undefined);
+	let directory = $derived(mention?.directory);
+	let listing = $derived(directory !== undefined ? services?.listFiles(directory || '.') : undefined);
 	let status = $derived(busy || (review ? 'Review required' : snapshot.activity ? 'Using ' + snapshot.activity : snapshot.phase === 'replying' ? 'Replying…' : snapshot.phase === 'editing' ? 'Editing…' : 'Ready'));
 	const dimensions = new TerminalDimensions();
 	const renderer = getRenderer();
@@ -41,6 +46,24 @@
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
 
+	function sync_input() {
+		if (!input) return;
+		draft = input.plainText;
+		caret = input.editBuffer.cellOffsetToStringIndex(input.cursorOffset);
+		if (draft !== dismissed) dismissed = '';
+	}
+	function dismiss_picker() { dismissed = draft; input.focus(); }
+	function complete_command(option: Choice) {
+		input.clear(); input.insertText(option.label + ' '); input.focus();
+	}
+	function choose_file(option: Choice) {
+		if (!mention) return;
+		const next = insert_mention(draft, mention, option.id);
+		input.replaceText(next.text);
+		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(next.caret);
+		if (!option.id.endsWith('/')) dismissed = next.text;
+		input.focus();
+	}
 	function report(error: unknown) {
 		command_error = error instanceof Error ? error.message : String(error);
 	}
@@ -61,7 +84,7 @@
 		const original = input.plainText;
 		panel = undefined;
 		if (option.id === 'codemode' || (option.id === 'target' && original !== '/target')) {
-			input.clear(); input.insertText(option.label + ' '); input.focus();
+			complete_command(option);
 		} else void command(option.label, original);
 	}
 	function resume(option: Choice) {
@@ -83,7 +106,7 @@
 	onKeyPress(key => {
 		if (panel) return;
 		if (key.name === 'f6') panel = 'theme';
-		else if (review || picking) return;
+		else if (review || picking || listing) return;
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape') input.focus();
@@ -91,6 +114,12 @@
 		key.preventDefault();
 	});
 </script>
+
+{#snippet file_picker(entries: string[], query: string, empty = 'No matches', omitted = false)}
+	<CommandPicker title={'Workspace files · ' + (directory || '.') + (omitted ? ' (truncated)' : '')}
+		options={entries.map(name => ({ id: name, label: name, description: name.endsWith('/') ? 'Open folder' : 'Mention file' }))}
+		{query} {empty} {theme} onchoose={choose_file} oncomplete={choose_file} onclose={dismiss_picker} />
+{/snippet}
 
 <box height="100%" alignItems="center" backgroundColor={theme.background}>
 	<box width="100%" maxWidth={100} height="100%" paddingX={dimensions.width >= 64 ? 2 : 1}>
@@ -130,11 +159,21 @@
 			</box>
 		{/if}
 		<box visible={!review} flexShrink={0}>
-			{#if picking}<CommandPicker title="Commands" options={commands} query={draft} {theme} onchoose={choose} onclose={() => { dismissed = draft; input.focus(); }} />{/if}
+			{#if picking}
+				<CommandPicker title="Commands" options={commands} query={draft} {theme} onchoose={choose} oncomplete={complete_command} onclose={dismiss_picker} />
+			{:else if mention && listing}
+				{#await listing}
+					{@render file_picker([], mention.query, 'Loading…')}
+				{:then result}
+					{@render file_picker(result.entries, mention.query, 'No matches', result.omitted)}
+				{:catch}
+					{@render file_picker([], mention.query, 'Cannot list this directory')}
+				{/await}
+			{/if}
 			{#if command_error}<text fg={theme.danger} content={command_error}></text>{/if}
 			<box border borderStyle="rounded" borderColor={ready ? theme.accent : theme.border} title={' Message · ' + status + ' '} titleColor={theme.text} height={dimensions.height >= 18 ? 4 : 3} paddingX={1}>
-				<textarea focused={!panel && !review} onContentChange={() => { draft = input?.plainText ?? ''; if (draft !== dismissed) dismissed = ''; }} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} placeholderColor={theme.muted} cursorColor={theme.accent} selectionBg={theme.accent} selectionFg={theme.background}
-					placeholder={ready ? 'Ask a question or type / for commands…' : 'Draft your next message…'}
+				<textarea focused={!panel && !review} onContentChange={sync_input} onCursorChange={sync_input} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} placeholderColor={theme.muted} cursorColor={theme.accent} selectionBg={theme.accent} selectionFg={theme.background}
+					placeholder={ready ? 'Ask a question · @ file · / command…' : 'Draft your next message…'}
 					keyBindings={[
 						{ name: 'return', action: 'submit' }, { name: 'return', shift: true, action: 'newline' },
 						{ name: 'kpenter', action: 'submit' }, { name: 'kpenter', shift: true, action: 'newline' }
