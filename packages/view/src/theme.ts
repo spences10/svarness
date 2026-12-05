@@ -1,0 +1,186 @@
+import { neon_afterglow } from './neon-afterglow';
+
+export type Theme = {
+	name: string;
+	background: string;
+	surface: string;
+	text: string;
+	muted: string;
+	accent: string;
+	border: string;
+	success: string;
+	warning: string;
+	danger: string;
+	user: string;
+	// Colours for highlighted code, picked from the palette and checked for contrast.
+	syntax: Readonly<Record<SyntaxToken, string>>;
+	// Optional Markdown colours; headings use accent, quotes and rules use muted.
+	markup?: Partial<
+		Record<'link' | 'list' | 'quote' | 'code', string>
+	>;
+};
+
+// The colours shared components read. The terminal passes a real theme; the
+// page passes css_theme, whose values are CSS variables.
+export type ThemeColors = Pick<
+	Theme,
+	| 'surface'
+	| 'text'
+	| 'muted'
+	| 'accent'
+	| 'border'
+	| 'success'
+	| 'warning'
+	| 'danger'
+>;
+
+export const css_theme: ThemeColors = {
+	surface: 'var(--surface)',
+	text: 'var(--text)',
+	muted: 'var(--muted)',
+	accent: 'var(--accent)',
+	border: 'var(--border)',
+	success: 'var(--success)',
+	warning: 'var(--warning)',
+	danger: 'var(--danger)',
+};
+
+export const syntax_tokens = [
+	'keyword',
+	'string',
+	'number',
+	'comment',
+	'function',
+	'type',
+	'punctuation',
+	'operator',
+	'variable',
+] as const;
+export type SyntaxToken = (typeof syntax_tokens)[number];
+
+// Colours used by the Markdown renderer, with the palette as the fallback.
+export function markup_colors(theme: Theme) {
+	return {
+		heading: theme.accent,
+		link: theme.markup?.link ?? theme.accent,
+		list: theme.markup?.list ?? theme.accent,
+		quote: theme.markup?.quote ?? theme.muted,
+		code: theme.markup?.code ?? theme.warning,
+		rule: theme.border,
+	};
+}
+
+export const themes: readonly Theme[] = [
+	{
+		name: 'Midnight',
+		background: '#101724',
+		surface: '#1b2638',
+		text: '#eef3fa',
+		muted: '#adbad0',
+		accent: '#96c6ff',
+		border: '#74859e',
+		success: '#89dec1',
+		warning: '#f4c979',
+		danger: '#ffacac',
+		user: '#d4b7ff',
+		syntax: {
+			keyword: '#d4b7ff',
+			string: '#89dec1',
+			number: '#f4c979',
+			comment: '#adbad0',
+			function: '#96c6ff',
+			type: '#7fd9e8',
+			punctuation: '#adbad0',
+			operator: '#f0a8c0',
+			variable: '#eef3fa',
+		},
+	},
+	{
+		name: 'Paper',
+		background: '#fffaf0',
+		surface: '#f1e9d8',
+		text: '#322c27',
+		muted: '#635548',
+		accent: '#704194',
+		border: '#897b67',
+		success: '#286042',
+		warning: '#784a0a',
+		danger: '#982a3e',
+		user: '#135e81',
+		syntax: {
+			keyword: '#704194',
+			string: '#286042',
+			number: '#784a0a',
+			comment: '#635548',
+			function: '#135e81',
+			type: '#00676b',
+			punctuation: '#635548',
+			operator: '#8a3d5c',
+			variable: '#322c27',
+		},
+	},
+	{
+		name: 'Evergreen',
+		background: '#101e1a',
+		surface: '#1d302a',
+		text: '#ecf6e9',
+		muted: '#b2c6b6',
+		accent: '#aada87',
+		border: '#789382',
+		success: '#82dac3',
+		warning: '#ffd781',
+		danger: '#ffaf99',
+		user: '#a7d5f9',
+		syntax: {
+			keyword: '#a7d5f9',
+			string: '#aada87',
+			number: '#ffd781',
+			comment: '#b2c6b6',
+			function: '#82dac3',
+			type: '#f0b8e0',
+			punctuation: '#b2c6b6',
+			operator: '#ffaf99',
+			variable: '#ecf6e9',
+		},
+	},
+	neon_afterglow,
+];
+
+// A theme as it crosses the wire: the syntax table is keyed by plain strings.
+export type ThemeData = Omit<Theme, 'syntax'> & {
+	syntax: Readonly<Record<string, string>>;
+};
+
+// The theme as CSS custom properties; the page follows the terminal.
+export function theme_vars(theme: ThemeData): Record<string, string> {
+	const markup = markup_colors(theme as Theme);
+	const vars: Record<string, string> = {
+		'--bg': theme.background,
+		'--surface': theme.surface,
+		'--text': theme.text,
+		'--muted': theme.muted,
+		'--accent': theme.accent,
+		'--border': theme.border,
+		'--success': theme.success,
+		'--warning': theme.warning,
+		'--danger': theme.danger,
+		'--user': theme.user,
+		'--heading': markup.heading,
+		'--link': markup.link,
+		'--list': markup.list,
+		'--quote': markup.quote,
+		'--code': markup.code,
+	};
+	for (const [token, color] of Object.entries(theme.syntax))
+		vars[`--syntax-${token}`] = color;
+	return vars;
+}
+
+export function is_light(hex: string) {
+	const n = parseInt(hex.slice(1), 16);
+	if (!Number.isFinite(n)) return false;
+	const r = (n >> 16) & 255;
+	const g = (n >> 8) & 255;
+	const b = n & 255;
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
+}

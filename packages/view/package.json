@@ -1,0 +1,31 @@
+{
+	"name": "@sth/view",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./diff": "./src/diff.ts"
+	},
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@sth/core": "workspace:*",
+		"@sth/directives": "workspace:*",
+		"@sth/markdown": "workspace:*",
+		"@twinkleplop/bash": "^0.1.10",
+		"@twinkleplop/core": "^0.4.1",
+		"@twinkleplop/css": "^0.1.10",
+		"@twinkleplop/diff-basic": "^0.1.10",
+		"@twinkleplop/html": "^0.1.10",
+		"@twinkleplop/javascript": "^0.1.10",
+		"@twinkleplop/json": "^0.1.10",
+		"@twinkleplop/markdown": "^0.2.4",
+		"@twinkleplop/python": "^0.1.10",
+		"@twinkleplop/rust": "^0.1.10",
+		"@twinkleplop/sql": "^0.1.10",
+		"@twinkleplop/svelte": "^0.1.10",
+		"@twinkleplop/typescript": "^0.1.10",
+		"@twinkleplop/yaml": "^0.1.10"
+	}
+}
