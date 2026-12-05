@@ -188,6 +188,12 @@ importers:
 
   packages/core: {}
 
+  packages/local:
+    dependencies:
+      '@sth/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/model:
     dependencies:
       '@earendil-works/pi-ai':
