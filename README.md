@@ -231,6 +231,36 @@ Safety and limits:
   them, or quit. A resumed session shows each widget's last value as
   `● ended` and does not restart it.
 
+### Browser twin
+
+`/web` starts a local web page that mirrors this session next to the
+terminal and prints its link. The terminal process stays the single
+source of truth: the page only shows the conversation and calls the
+same methods the terminal does. Open the link on the same machine.
+
+Security model:
+
+- The server listens on `127.0.0.1` only, on a random port.
+- Every request needs a random 32-byte token. The link carries it for
+  the first page load; after that it lives in an `HttpOnly`,
+  `SameSite=Strict` cookie. A new `/web` after a restart has a new
+  token.
+- Requests whose `Host` is not `127.0.0.1:<port>` or
+  `localhost:<port>` get 403 (DNS rebinding). There are no CORS
+  headers. `POST` needs the token, `Content-Type: application/json`,
+  and a same-origin `Origin` if one is sent.
+- Actions are a fixed list, strictly validated. The page cannot read
+  or write files or run commands except through those actions.
+- The server stops when you exit the terminal.
+
+From the browser you can read the transcript (Markdown, highlighted
+code, directives, diffs, checks and live widgets), send messages
+(Enter sends, Shift+Enter adds a line), stop a reply, toggle auto/ask
+mode, undo the last turn's changes, and review a pending change with
+Apply, Apply all, Edit or Decline. `#/usage` shows session and
+workspace totals and a chart of tool time. The page follows the
+terminal's theme.
+
 ### Try it without a model account
 
 ```sh
