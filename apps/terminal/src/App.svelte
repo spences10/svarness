@@ -6,7 +6,7 @@
 		ScrollBoxRenderable,
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import Change from './Change.svelte';
+	import { set_directive_data } from './directives/context';
 	import Review from './Review.svelte';
 	import Reply from './Reply.svelte';
 	import { themes, type Theme } from './theme';
@@ -60,6 +60,16 @@
 		services?: AppServices;
 		settings?: Settings;
 	} = $props();
+	// Data the components in a reply may read; they never touch services or stores.
+	set_directive_data({
+		usage(scope) {
+			if (!services) throw new Error('Usage history unavailable.');
+			return services.usage(scope);
+		},
+		// Changes when a turn starts or finishes, so usage totals are re-read.
+		revision: () =>
+			chat.phase === 'idle' ? chat.messages.length : undefined,
+	});
 	let theme = $derived<Theme>(
 		themes.find((t) => t.name === settings.theme) ?? themes[0],
 	);
@@ -298,45 +308,20 @@
 						<text fg={theme.user} content={message.text}></text>
 					</box>
 				{:else if message.text}
-					<Reply text={message.text} {streaming} {theme} />
+					<Reply
+						{message}
+						{streaming}
+						{theme}
+						max_lines={Number(settings.diff_lines) || Infinity}
+					/>
 				{:else if streaming && !message.changes}
 					<text marginTop={1} fg={theme.muted}>Thinking…</text>
 				{/if}
-				{#each message.changes ?? [] as change, c (c)}
-					{#if change.status !== 'pending'}<Change
-							{change}
-							{theme}
-							max_lines={Number(settings.diff_lines) || Infinity}
-						/>{/if}
-				{/each}
 				{#if message.telemetry && !streaming}
 					<text
 						fg={theme.muted}
 						content={usage_line(message.telemetry)}
 					></text>
-				{/if}
-				{#if message.check}
-					{@const passed = message.check.exitCode === 0}
-					<box
-						marginTop={1}
-						border={['left']}
-						borderColor={passed ? theme.success : theme.danger}
-						paddingX={1}
-						flexShrink={0}
-						backgroundColor={theme.surface}
-					>
-						<text fg={passed ? theme.success : theme.danger}
-							><b>{passed ? 'Check passed' : 'Check failed'}</b>
-							<span fg={theme.muted}
-								>{message.check.command} · exit {message.check
-									.exitCode ?? 'none'}</span
-							></text
-						>
-						{#if !passed}<text
-								fg={theme.text}
-								content={message.check.output || '(no output)'}
-							></text>{/if}
-					</box>
 				{/if}
 			{:else}
 				<text marginTop={1} fg={theme.muted}

@@ -52,6 +52,7 @@ export async function create_demo() {
 					name: 'read',
 				});
 				await tools.read('greet.ts', signal);
+				await say('Fixing the greeting.\n\n', on_event, signal);
 				const result = await on_change({
 					path: 'greet.ts',
 					old_text: 'return "Hello";',

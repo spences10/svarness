@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { find_spec, validate } from '@sth/directives';
+	import type { MarkdownNode } from '@sth/markdown';
+	import Markdown from '../Markdown.svelte';
+	import type { Theme } from '../theme';
+	import { component_for } from './registry';
+
+	let {
+		node,
+		theme,
+		streaming = false,
+	}: {
+		node: MarkdownNode;
+		theme: Theme;
+		streaming?: boolean;
+	} = $props();
+
+	const name = $derived(String(node.attrs.name ?? ''));
+	const spec = $derived(find_spec(name));
+	const container = $derived(node.kind === 'directive_container');
+	const checked = $derived(
+		!spec
+			? ({ ok: false, error: 'unknown directive' } as const)
+			: spec.kind !== (container ? 'container' : 'leaf')
+				? ({
+						ok: false,
+						error: `is a ${spec.kind} directive; write it as ${spec.kind === 'leaf' ? '::' : ':::'}${name}`,
+					} as const)
+				: validate(
+						name,
+						node.attrs.args as Record<string, unknown> | undefined,
+					),
+	);
+	const Component = $derived(component_for(name));
+</script>
+
+{#if checked.ok && Component}
+	<Component
+		{node}
+		args={checked.ok ? checked.args : {}}
+		{theme}
+		{streaming}
+	/>
+{:else if !spec?.internal}
+	<text flexShrink={0} fg={theme.muted} wrapMode="word"
+		>{'⚠ ::' +
+			name +
+			': ' +
+			(checked.ok ? 'no component' : checked.error)}</text
+	>
+	{#if container}
+		<Markdown {node} {theme} {streaming} />
+	{/if}
+{/if}

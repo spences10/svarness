@@ -48,6 +48,8 @@ export function bind_session_services(
 		chat.messages.map((message) => ({
 			role: message.role,
 			text: transcript_text(message),
+			changes: $state.snapshot(message.changes),
+			check: $state.snapshot(message.check),
 			telemetry: $state.snapshot(message.telemetry),
 		}));
 	const flush = () => {

@@ -217,3 +217,63 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 		chat.dispose();
 	}
 });
+
+test('a resumed session shows its edits and check where they happened', async () => {
+	const stores = open_stores(':memory:');
+	const files: Record<string, string> = { 'a.ts': 'one' };
+	const model: ChatModel = {
+		async reply({ on_event, on_change }) {
+			on_event({ type: 'text', delta: 'Before.' });
+			await on_change!({ path: 'a.ts', contents: 'two' });
+			on_event({ type: 'text', delta: 'After.' });
+		},
+	};
+	const chat = new Conversation({
+		model,
+		writer: {
+			async snapshot(path) {
+				return files[path] ?? null;
+			},
+			async write(path, _before, after) {
+				files[path] = after;
+				return 'applied';
+			},
+		},
+		checker: async () => ({
+			command: 'bun test',
+			exitCode: 0,
+			output: '',
+		}),
+		check: () => ['bun', 'test'],
+	});
+	const session = bind_session_services(
+		chat,
+		stores,
+		'/project',
+		tools,
+	);
+	try {
+		await chat.send('go');
+		const original = chat.messages.at(-1)!.text;
+		const [{ id }] = session.services.listSessions();
+		session.services.newSession();
+		expect(chat.messages).toEqual([]);
+		session.services.resumeSession(id);
+		const reply = chat.messages.at(-1)!;
+		expect(reply.changes).toEqual([
+			{
+				path: 'a.ts',
+				before: 'one',
+				after: 'two',
+				status: 'applied',
+			},
+		]);
+		expect(reply.check?.exitCode).toBe(0);
+		expect(reply.text.trim()).toBe(original.trim());
+		expect(reply.text).toContain('Before.\n\n::change(index=0)');
+	} finally {
+		session.dispose();
+		chat.dispose();
+		stores.db.close();
+	}
+});

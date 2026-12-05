@@ -6,8 +6,9 @@
 		type MarkdownNode,
 	} from '@sth/markdown';
 	import Code from './Code.svelte';
-	import Markdown from './Markdown.svelte';
+	import Directive from './directives/Directive.svelte';
 	import { link_target, shown_text } from './markdown-text';
+	import Markdown from './Markdown.svelte';
 	import { markup_colors, type Theme } from './theme';
 
 	let {
@@ -298,7 +299,9 @@
 		></box>
 	{:else if n.kind === 'table'}
 		{@render table(n)}
-	{:else if n.kind !== 'directive_leaf'}
+	{:else if n.kind === 'directive_leaf' || n.kind === 'directive_container'}
+		<Directive node={n} {theme} {streaming} />
+	{:else}
 		<Markdown node={n} {theme} {streaming} {fg} />
 	{/if}
 {/snippet}

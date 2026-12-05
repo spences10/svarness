@@ -52,12 +52,13 @@
 >
 	<text fg={color}
 		><b>{label}</b> <span fg={theme.text}>{change.path}</span>
-		<span fg={theme.success}>+{added}</span>
-		<span fg={theme.danger}>−{removed}</span></text
+		{#if !change.omitted}<span fg={theme.success}>+{added}</span>
+			<span fg={theme.danger}>−{removed}</span>{/if}</text
 	>
 	{#if change.error}<text fg={theme.danger} content={change.error}
 		></text>{/if}
-	{#if change.status !== 'declined'}
+	{#if change.omitted}<text fg={theme.muted}>diff not saved</text>
+	{:else if change.status !== 'declined'}
 		<text whiteSpace="pre"
 			>{#each shown as line, row (row)}<span
 					fg={line_color(line, theme)}

@@ -1,21 +1,62 @@
 <script lang="ts">
+	import type { ChatMessage } from '@sth/core';
 	import { MarkdownDocument } from '@sth/markdown';
 	import { untrack } from 'svelte';
+	import { set_reply_parts } from './directives/context';
 	import Markdown from './Markdown.svelte';
 	import type { Theme } from './theme';
 
 	let {
-		text,
+		message,
 		streaming,
 		theme,
-	}: { text: string; streaming: boolean; theme: Theme } = $props();
+		max_lines = Infinity,
+	}: {
+		message: ChatMessage;
+		streaming: boolean;
+		theme: Theme;
+		max_lines?: number;
+	} = $props();
 
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
 	$effect.pre(() => {
-		const current = text;
+		const current = message.text;
 		const done = !streaming;
 		untrack(() => doc.sync(current, done));
+	});
+
+	// Only top-level markers the conversation inserted count, and the first one
+	// for each change (or the check) wins. A marker the model writes for a
+	// change that does not exist, or a second one, renders as nothing.
+	const owners = $derived.by(() => {
+		const ids = new Set<number>();
+		const seen = new Set<string>();
+		for (const child of doc.root.children) {
+			if (
+				typeof child === 'string' ||
+				child.kind !== 'directive_leaf'
+			)
+				continue;
+			const args = child.attrs.args as { index?: string } | undefined;
+			const key =
+				child.attrs.name === 'change' && args?.index !== undefined
+					? 'change' + Number(args.index)
+					: child.attrs.name === 'check'
+						? 'check'
+						: undefined;
+			if (key && !seen.has(key)) {
+				seen.add(key);
+				ids.add(child.id);
+			}
+		}
+		return ids;
+	});
+	set_reply_parts({
+		changes: () => message.changes,
+		check: () => message.check,
+		diff_lines: () => max_lines,
+		owns: (id) => owners.has(id),
 	});
 </script>
 

@@ -123,6 +123,74 @@ test('auto mode applies a demo edit, shows the inline diff and the check result'
 		expect(chat.mode).toBe('auto');
 	}));
 
+test('the demo edit shows its diff and check inside the reply text, in order', () =>
+	with_demo('auto', async (ui, chat) => {
+		await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+		await ui.mockInput.typeText('fix the greeting');
+		ui.mockInput.pressEnter();
+		await until(() => chat.messages.at(-1)?.check !== undefined);
+		const frame = await ui.waitForFrame(
+			(s) => s.includes('Check passed') && chat.phase === 'idle',
+		);
+		const at = (text: string) => frame.indexOf(text);
+		expect(at('Fixing the greeting.')).toBeGreaterThan(-1);
+		expect(at('Fixing the greeting.')).toBeLessThan(
+			at('Edited greet.ts'),
+		);
+		expect(at('Edited greet.ts')).toBeLessThan(
+			at('Updated greet.ts to greet by name.'),
+		);
+		expect(at('Updated greet.ts to greet by name.')).toBeLessThan(
+			at('Check passed'),
+		);
+		// Shown once, by the marker, not again below the message.
+		expect(frame.split('Edited greet.ts').length).toBe(2);
+		expect(chat.messages.at(-1)!.text).toContain('::change(index=0)');
+	}));
+
+test('a usage directive in a reply shows live totals from the app services', async () => {
+	let turns = 0;
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: '::usage(scope=session)' });
+			},
+		},
+	});
+	const ui = await mount(
+		chat,
+		services({
+			usage: () => ({
+				totals: {
+					turns: ++turns,
+					requests: 1,
+					tools: 0,
+					tool_errors: 0,
+					input_tokens: 10,
+					output_tokens: 5,
+					cache_read_tokens: 0,
+					cost_usd: 0,
+					duration_ms: 1000,
+				},
+				tools: [],
+			}),
+		}),
+	);
+	try {
+		await ui.mockInput.typeText('hi');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('This session · 1 turn'));
+		await ui.mockInput.typeText('again');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('This session · 3 turns'),
+		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('Shift+Tab switches to ask mode; decline leaves the file, amend writes the amended text', () =>
 	with_demo('auto', async (ui, chat, cwd) => {
 		const file = Bun.file(join(cwd, 'greet.ts'));

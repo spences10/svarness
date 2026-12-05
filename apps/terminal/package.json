@@ -10,6 +10,7 @@
 	"dependencies": {
 		"@sth/context": "workspace:*",
 		"@sth/core": "workspace:*",
+		"@sth/directives": "workspace:*",
 		"@sth/history": "workspace:*",
 		"@sth/local": "workspace:*",
 		"@sth/markdown": "workspace:*",
