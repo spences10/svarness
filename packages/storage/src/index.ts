@@ -18,7 +18,7 @@ function database_path(path: string | undefined) {
 	const state =
 		process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
 	const file = resolve(
-		path ?? join(state, 'svelte-terminal-harness', 'history.sqlite3'),
+		path ?? join(state, 'svelte-terminal-harness', 'history.db'),
 	);
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 	// SQLite's creation mode depends on the caller's umask. Create privately before opening it.

@@ -132,7 +132,7 @@ components. Your choice is saved for the next launch.
 
 The terminal stores settings and history with Bun’s built-in
 `bun:sqlite`. By default the database lives at
-`${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/history.sqlite3`.
+`${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/history.db`.
 Set `STH_DB_PATH` to use a different file, or `:memory:` for an
 ephemeral run. The theme is global, history is workspace-specific, and
 the offline demo has its own session list. Completed conversation text

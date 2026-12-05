@@ -32,7 +32,7 @@ test('theme and only displayed transcript fields survive reopening the private s
 			store.close();
 		}
 		const dir = join(state, 'svelte-terminal-harness'),
-			file = join(dir, 'history.sqlite3');
+			file = join(dir, 'history.db');
 		expect(statSync(dir).mode & 0o777).toBe(0o700);
 		expect(statSync(file).mode & 0o777).toBe(0o600);
 		expect(readFileSync(file).includes(user.raw)).toBe(false);
