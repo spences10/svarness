@@ -1,59 +1,69 @@
 # Svelte terminal harness
 
-**What the experiment established:** a Svelte component can own state, handle a mouse click or keypress, and update part of a terminal screen without a browser. The same UI can host a real Pi coding session: it shows file reads and renders Markdown as Pi streams its answer. This is a standalone project next to `../my-pi`, not a Pi extension or a replacement agent loop.
+A small coding harness with a Svelte terminal UI. Pick a file and a project check. Describe one change, review the proposed diff, amend or decline it, or accept it and see what the check actually reports. **The harness owns this workflow**; Pi's coding-agent runtime is not involved.
 
-## Run it
+## Try it offline
+
+From this repository, with pnpm and Bun installed (tested with pnpm 12.11.2 and Bun 1.4.6-canary.1):
 
 ```sh
-cd ~/repos/svelte-terminal-harness
-pnpm install
+pnpm install --frozen-lockfile
 pnpm start
 ```
 
-Use Bun as the runtime and pnpm as the package manager. The live mode uses your existing Pi model settings and credentials; a live prompt can incur provider charges. **There is no separate build step.** After changing the source, quit and restart the app.
+Type `Greet the caller by name` and hit **Enter**. Demo mode supplies the same fixture proposal for any instruction. Everything after that is real: **F3 Accept** writes `greet.ts` in a temporary directory, runs `bun test greet.test.ts` there, and shows the exit code and captured output. Try **F2 Edit**, change the greeting to something else, preview it with **F2**, then accept: the check should fail. No model or credentials are needed. The scratch directory is removed on normal exit.
 
-| Mode          | What to try                                                 | What happens                                                                                                                              |
-| ------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm start`  | `Read src/Counter.svelte and explain how the button works.` | Pi reads the file, the transcript reports the read, and the answer streams in. Ask a follow-up in the same session.                       |
-| `pnpm start`  | `Show src/main.ts in a fenced TypeScript block.`            | The Markdown renderer uses the fence language to highlight the code. Ask for `README.md` as Markdown to see the heading hierarchy.        |
-| `pnpm replay` | Submit any prompt.                                          | A local fixture streams a reply and an expandable edit preview. No Pi session or credentials are needed; the diff does not change a file. |
+| Key | Action |
+| --- | --- |
+| Enter / Shift+Enter | Submit an instruction / insert a newline (terminal support varies) |
+| F2 | Switch between the full replacement editor and its diff |
+| Esc in the editor | Discard changes since entering the editor |
+| F3 / F4 in review | Accept the displayed replacement / decline it |
+| PgUp / PgDn | Scroll the review or result |
+| Ctrl+C | Quit |
 
-### Controls and feedback
+Review actions are also clickable. A failed check does **not** undo an accepted edit. You can start another turn on the updated file.
 
-- **Enter** submits from the prompt. **Shift+Enter** inserts a newline if your terminal reports it separately from Enter. You can draft the next prompt while a reply streams; submitting is disabled until the current turn finishes.
-- **PgUp / PgDn** scroll the transcript without moving focus out of the prompt. At the bottom it follows new output; scroll up to keep reading older lines. The prompt stays available when you resize.
-- **Click `[ +1 ]`** to see Svelte component state update independently of the agent. **Tab** switches focus between the prompt and button; **Space** or **Enter** activates the focused button.
-- **F2** expands or collapses the edit preview in **replay mode**. **Ctrl+C** exits either mode.
-- A submitted prompt gets a shaded block rather than a `You:` label. Read activity shows the file path and whether the read succeeded. An animated spinner fills the wait before the first nonblank answer text; the Markdown reply then takes its place without an `Assistant:` label. Errors appear in the transcript.
+## Use a live proposer
 
-## How one turn works
-
-1. [`src/main.ts`](src/main.ts) chooses live or replay mode and mounts [`src/App.svelte`](src/App.svelte). The Pi SDK is imported only in live mode.
-2. In live mode, [`src/pi.ts`](src/pi.ts) creates one in-memory Pi session for the process. On each prompt it subscribes to Pi events, forwards text deltas and read start/finish events, and unsubscribes when the turn ends. Read events share a tool-call ID so completion updates the right status line. The session is disposed when the UI closes.
-3. `App.svelte` owns the transcript, draft input, scroll position behaviour, and shared Markdown theme. It updates the active turn as events arrive. [`Spinner.svelte`](src/Spinner.svelte) owns the waiting animation; [`Counter.svelte`](src/Counter.svelte) owns the interactive button. Neither needs to know anything about Pi.
-4. In replay mode, [`src/replay.ts`](src/replay.ts) supplies text and edit data instead. [`EditResult.svelte`](src/EditResult.svelte) turns that fixture into a terminal diff. **Seeing a diff in replay is not evidence of live edit support.**
-
-### What “read-only” means
-
-The SDK registers and activates **only `read`**. This is enforced by tool selection, not just by telling the model to avoid writes. The resource loader does not discover extensions, MCP tools, skills, prompt templates, or project instructions. There is no shell, editor, or write tool. Conversation history lasts until exit; the app does not save a session to resume later.
-
-**This is not a filesystem sandbox.** Relative paths start at the process working directory, but reads are not confined to it. File contents read by the agent can be sent to your configured model. Use replay for UI work that should not contact a provider.
-
-## Why these choices
-
-- **Svelte + OpenTUI:** Svelte handles state and component updates; `opentui-svelte` maps elements such as `box`, `textarea`, `markdown`, and `diff` to terminal widgets. The counter is a styled, focusable terminal box, not an HTML button. The terminal draws character cells, so layout and colour come from renderer attributes, not browser CSS.
-- **Bun rather than a build pipeline:** [`bunfig.toml`](bunfig.toml) preloads the adapter for both the app and tests. [`svelte.config.js`](svelte.config.js) selects the experimental custom renderer. This lets Bun run the TypeScript entry point directly. Vite+ was considered but wasn't needed for this experiment. The working Svelte, adapter, and Pi SDK versions are pinned in [`package.json`](package.json).
-- **Native streaming Markdown:** OpenTUI already handles partial Markdown and finalizes it when a turn ends. The theme uses level-specific heading scopes and Tree-sitter token colours for fenced code. For `const greeting: string = "hello";` in a `ts` fence, the rendered keyword is purple, the type blue, and the string literal green. MDsveX streaming and Twinkleplop grammars were considered, not installed. If more grammar coverage becomes important, OpenTUI's `renderBlock` hook is a place to experiment without replacing the transcript renderer.
-
-## Verification and handoff
+With `OPENAI_API_KEY` available in the environment, run from the repository root:
 
 ```sh
-pnpm check  # Svelte and TypeScript diagnostics
-pnpm test   # offline; no model call
+pnpm start packages/local/src/check.ts -- pnpm check
+# Or point at a different project:
+pnpm start --workspace ../my-project src/greet.ts -- bun test tests/greet.test.ts
 ```
 
-[`tests/harness.test.ts`](tests/harness.test.ts) drives keyboard and mouse events through OpenTUI's test renderer. It checks waiting-to-streaming transitions, read status and provider errors, Markdown split across chunks, actual foreground colours in captured terminal cells, counter interaction, and keeping a draft and scroll position while output arrives and the terminal resizes. [`tests/pi.test.ts`](tests/pi.test.ts) checks both the registered and active SDK tool lists.
+The part after `--` is **your check command and its arguments**, run in the chosen workspace, not a model-generated shell string. `OPENAI_MODEL` can select another tool-capable model in the pinned pi-ai OpenAI Responses catalog; the default is `gpt-4.1-mini`. This mode sends the selected file's full contents, its supplied path and your instruction to OpenAI, and can incur charges. It does not use Pi's login or session settings. `pnpm start --help` prints usage without starting the TUI.
 
-A live smoke test during the experiment confirmed that Pi read `src/Counter.svelte` and streamed an answer. The offline tests exercise the UI and tool configuration without repeating that provider call. To continue, use **replay** for layout and interaction changes, **`src/pi.ts`** for agent integration, and the live prompt above to check the full path. Live writes, session persistence, and performance over very long conversations have not been established by this prototype.
+## What owns what?
 
-**Upstream references:** [Svelte custom renderers](https://svelte.dev/docs/svelte/custom-renderers) · [OpenTUI Svelte adapter](https://github.com/paoloricciuti/opentui-svelte/tree/main/packages/opentui-svelte) · [OpenTUI Markdown](https://opentui.com/docs/components/markdown) · [MDsveX highlighting](https://mdsvex.pngwn.at/docs/reference/highlighting) · [Twinkleplop](https://github.com/pngwn/twinkleplop)
+| pnpm workspace package | Responsibility |
+| --- | --- |
+| [`@sth/core`](packages/core/src/harness.ts) | Owns turn state and decisions: read → propose → review → apply → check. Exposes [typed ports](packages/core/src/contracts.ts) and a state subscription. No runtime dependencies. |
+| [`@sth/model`](packages/model/src/index.ts) | Talks to OpenAI through `@earendil-works/pi-ai` and validates exactly one structured proposal. It returns replacement text and a summary; it cannot choose a target or execute a tool. |
+| [`@sth/local`](packages/local/src/index.ts) | Reads and replaces the selected UTF-8 file. Its [check runner](packages/local/src/check.ts) runs the configured argv and captures exit status and a bounded output tail. |
+| [`@sth/terminal`](apps/terminal/src/main.ts) | Wires the adapters together. The Svelte [screen](apps/terminal/src/App.svelte) and [review component](apps/terminal/src/Review.svelte) observe the same harness as headless tests and send it decisions; they neither write files nor invoke models. |
+
+For example, another model adapter only needs to implement `Model.propose`. A different UI subscribes to `Harness` and calls `approve` or `decline`; stale-file handling and checks still happen in the same place. A different terminal renderer changes the app, not the workflow. There is no plugin registry or shared mutable application singleton.
+
+OpenTUI is the current terminal backend, not part of the harness protocol. The app's [`bunfig.toml`](apps/terminal/bunfig.toml) preloads the Svelte adapter; it reads the app's [`svelte.config.js`](apps/terminal/svelte.config.js) to enable [Svelte custom rendering](https://svelte.dev/docs/svelte/custom-renderers). No Vite build is required. The core, model and local packages have no Svelte compiler configuration.
+
+## Boundaries of this version
+
+- One instruction, one existing text file, one proposed replacement, one explicit human decision. The model never runs a shell. There's no saved conversation, autonomous retry loop, or multi-file editing.
+- Declining runs no check and writes nothing. Applying re-reads the file against the reviewed contents and uses a same-directory rename, retaining normal permission bits. A stale or deleted file is not intentionally overwritten. This is an optimistic check, **not** a filesystem lock against a concurrent writer between the final read and rename.
+- Symlink paths and targets outside the workspace are rejected. This is **not a sandbox**: an accepted check runs as your account, inherits its environment, and may execute the code you just approved. Review the change and use a trusted check command.
+- On exit the harness aborts an active model request or running check. A write already in progress is not rolled back. Completed checks show process evidence, not a model's assessment of correctness.
+
+## Checks and history
+
+```sh
+pnpm check                    # TypeScript for packages; Svelte diagnostics for the app
+pnpm test                     # offline tests across all four packages
+pnpm --filter @sth/core test  # just the headless turn lifecycle
+```
+
+Tests include amended approvals, decline, stale files, duplicate decisions, cancellation, real writes and failing subprocesses, model response validation, and keyboard interaction through OpenTUI's test renderer. The default demo exercises the assembled system without contacting a provider.
+
+The original read-only Pi integration and Markdown/replay experiment is preserved in Git at **`cef146a`**. To inspect it without touching this checkout: `git show cef146a:README.md`.
