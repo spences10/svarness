@@ -5,9 +5,13 @@ export type {
 	ChatModel,
 	Checker,
 	CheckResult,
+	ContextStore,
 	FileChange,
 	Mode,
 	ReplyInput,
+	RequestRecord,
+	Telemetry,
+	ToolRecord,
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';

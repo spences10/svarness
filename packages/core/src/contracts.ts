@@ -24,12 +24,44 @@ export type FileChange = {
 	error?: string;
 };
 
+// One provider request. Never holds prompts, replies or provider errors.
+export type RequestRecord = {
+	provider?: string;
+	model?: string;
+	started_at: number;
+	ended_at: number;
+	stop_reason?: string;
+	input_tokens: number;
+	output_tokens: number;
+	cache_read_tokens: number;
+	cache_write_tokens: number;
+	cost_usd: number;
+	error?: string;
+};
+
+// One tool call. Never holds arguments or output, only its size.
+export type ToolRecord = {
+	call_id: string;
+	name: string;
+	started_at: number;
+	ended_at: number;
+	is_error: boolean;
+	result_bytes: number;
+};
+
+export type Telemetry = {
+	requests: RequestRecord[];
+	tools: ToolRecord[];
+};
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
 	// Live-session detail. Persistence and model replay use transcript_text().
 	changes?: FileChange[];
 	check?: CheckResult;
+	// Assistant messages only. Never part of transcript_text().
+	telemetry?: Telemetry;
 };
 
 export type ChangeRequest =
@@ -54,13 +86,45 @@ export type WorkspaceWriter = {
 	): Promise<'applied' | 'stale'>;
 };
 
+// Local searchable store for tool output too large to send to the model.
+export type ContextStore = {
+	capture(input: { tool: string; summary: string; text: string }): {
+		id: string;
+		bytes: number;
+		lines: number;
+		chunks: number;
+	};
+	search(
+		query: string,
+		limit?: number,
+	): {
+		id: string;
+		ordinal: number;
+		title: string;
+		snippet: string;
+	}[];
+	// Chunks with from <= ordinal <= to (0-based, inclusive), in order.
+	get(
+		id: string,
+		from?: number,
+		to?: number,
+	): { ordinal: number; title: string; content: string }[];
+};
+
 export type ReplyInput = {
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
 	on_text: (delta: string) => void;
 	on_tool?: (name: string) => void;
+	on_telemetry?: (
+		record:
+			| ({ kind: 'request' } & RequestRecord)
+			| ({ kind: 'tool' } & ToolRecord),
+	) => void;
 	// Resolves to the result text the model sees. Absent: no write tools.
 	on_change?: (request: ChangeRequest) => Promise<string>;
+	// Present: oversized tool output is stored here instead of failing.
+	context?: ContextStore;
 };
 
 export type ChatModel = {

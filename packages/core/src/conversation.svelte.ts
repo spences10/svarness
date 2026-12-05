@@ -3,8 +3,11 @@ import type {
 	ChatMessage,
 	ChatModel,
 	Checker,
+	ContextStore,
 	FileChange,
 	Mode,
+	RequestRecord,
+	ToolRecord,
 	WorkspaceWriter,
 } from './contracts';
 
@@ -19,6 +22,8 @@ export type ConversationOptions = {
 	mode?: Mode;
 	// Read at the end of each turn, so it can follow a setting.
 	check?: () => readonly string[] | undefined;
+	// Read at the start of each turn, so it can follow a setting.
+	context?: () => ContextStore | undefined;
 };
 
 const error_text = (error: unknown) =>
@@ -75,6 +80,7 @@ export class Conversation {
 	#writer?: WorkspaceWriter;
 	#checker?: Checker;
 	#check: () => readonly string[] | undefined;
+	#context: () => ContextStore | undefined;
 	#turn?: AbortController;
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
@@ -85,6 +91,7 @@ export class Conversation {
 		this.#checker = options.checker;
 		this.mode = options.mode ?? 'auto';
 		this.#check = options.check ?? (() => undefined);
+		this.#context = options.context ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 	}
@@ -97,6 +104,7 @@ export class Conversation {
 		this.error = undefined;
 		this.messages.push(user, { role: 'assistant', text: '' });
 		const reply = this.messages.at(-1)!;
+		const context = this.#context();
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
 		const live = () => this.#turn === turn && !this.#disposed;
@@ -108,11 +116,22 @@ export class Conversation {
 					text: transcript_text(message),
 				})),
 				signal,
+				context,
 				on_text: (delta) => {
 					if (live()) reply.text += delta;
 				},
 				on_tool: (name) => {
 					if (live()) this.activity = name;
+				},
+				on_telemetry: (record) => {
+					if (!live()) return;
+					// Assign then read back: `??=` would return the raw object, not the proxy.
+					reply.telemetry ??= { requests: [], tools: [] };
+					const telemetry = reply.telemetry;
+					const { kind, ...rest } = record;
+					if (kind === 'request')
+						telemetry.requests.push(rest as RequestRecord);
+					else telemetry.tools.push(rest as ToolRecord);
 				},
 				on_change: this.#writer
 					? (request) => this.#change(reply, request, signal)

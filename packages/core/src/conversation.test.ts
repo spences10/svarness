@@ -4,6 +4,7 @@ import {
 	transcript_text,
 	type ChangeRequest,
 	type ChatModel,
+	type ContextStore,
 	type ReplyInput,
 	type WorkspaceWriter,
 } from './index';
@@ -243,4 +244,63 @@ test('restore replaces the transcript only when idle', async () => {
 	expect(() => busy.restore([])).toThrow('Finish the current turn');
 	pending.resolve();
 	await turn;
+});
+
+test('attaches telemetry to the assistant message, keeps it out of the transcript, and drops late records', async () => {
+	const request = {
+		started_at: 1,
+		ended_at: 2,
+		input_tokens: 3,
+		output_tokens: 4,
+		cache_read_tokens: 0,
+		cache_write_tokens: 0,
+		cost_usd: 0,
+	};
+	const tool = {
+		call_id: 'c',
+		name: 'read',
+		started_at: 1,
+		ended_at: 2,
+		is_error: false,
+		result_bytes: 5,
+	};
+	let input!: ReplyInput;
+	const chat = new Conversation({
+		model: {
+			async reply(i) {
+				input = i;
+				i.on_text('hi');
+				i.on_telemetry!({ kind: 'request', ...request });
+				i.on_telemetry!({ kind: 'tool', ...tool });
+				i.on_telemetry!({ kind: 'request', ...request });
+			},
+		},
+	});
+	await chat.send('go');
+	expect(chat.messages[1].telemetry).toEqual({
+		requests: [request, request],
+		tools: [tool],
+	});
+	expect(transcript_text(chat.messages[1])).toBe('hi');
+	input.on_telemetry!({ kind: 'tool', ...tool });
+	expect(chat.messages[1].telemetry!.tools).toHaveLength(1);
+	chat.dispose();
+});
+
+test('reads the context getter at the start of each turn and passes it to the model', async () => {
+	const store: ContextStore = {
+		capture: () => ({ id: 'x', bytes: 0, lines: 0, chunks: 0 }),
+		search: () => [],
+		get: () => [],
+	};
+	let current: ContextStore | undefined = store;
+	const model = scripted('ok');
+	const chat = new Conversation({ model, context: () => current });
+	await chat.send('one');
+	current = undefined;
+	await chat.send('two');
+	expect(model.inputs.map((i) => i.context)).toEqual([
+		store,
+		undefined,
+	]);
 });
