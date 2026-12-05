@@ -151,6 +151,15 @@ export function open_history(db: Database) {
 		[string]
 	>(`SELECT id, title, updated, parent_id, parent_turn
 		FROM sessions WHERE workspace = ? ORDER BY updated DESC, rowid DESC LIMIT 100`);
+	const user_prompts = db.prepare<
+		{ text: string },
+		[string, string, number]
+	>(`SELECT m.text FROM messages m
+		JOIN turns t ON t.id = m.turn_id
+		JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
+		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
+		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
+		LIMIT ?`);
 	const search = db.prepare<
 		SessionSummary,
 		[string, string, string, string]
@@ -280,6 +289,17 @@ export function open_history(db: Database) {
 			const expression =
 				words.map((w) => `"${w}"*`).join(' AND ') || '""';
 			return search.all(workspace, needle, workspace, expression);
+		},
+		// User prompts from other sessions in the workspace, oldest first.
+		prompts(
+			workspace: string,
+			except_session: string,
+			limit = 200,
+		): string[] {
+			return user_prompts
+				.all(workspace, except_session, limit)
+				.map((row) => row.text)
+				.reverse();
 		},
 		load(workspace: string, id: string): ChatMessage[] | undefined {
 			const found = rows.all(workspace, id);

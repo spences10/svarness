@@ -262,3 +262,20 @@ test('a branch is a new session that remembers its parent and turn, leaving the 
 	).toThrow('not found');
 	expect(history.load('w', 'x')).toBeUndefined();
 });
+
+test('prompts lists user messages from other sessions in the workspace, oldest first', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const turn = (q: string): ChatMessage[] => [
+		{ role: 'user', text: q },
+		{ role: 'assistant', text: 'a' },
+	];
+	history.save('/w', 'old', [...turn('first'), ...turn('second')]);
+	history.save('/w', 'current', turn('now'));
+	history.save('/other', 'x', turn('elsewhere'));
+	expect(history.prompts('/w', 'current')).toEqual([
+		'first',
+		'second',
+	]);
+	expect(history.prompts('/w', 'current', 1)).toEqual(['second']);
+});
