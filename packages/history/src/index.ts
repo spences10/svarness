@@ -3,6 +3,7 @@ import type {
 	ChatMessage,
 	CheckResult,
 	FileChange,
+	WidgetRecord,
 } from '@sth/core';
 import { apply_schema } from '@sth/sqlite';
 import type { Database } from 'bun:sqlite';
@@ -44,7 +45,12 @@ type StoredChange = {
 	before?: string;
 	after?: string;
 };
-type Parts = { changes?: StoredChange[]; check?: CheckResult };
+type StoredWidget = Omit<WidgetRecord, 'live'>;
+type Parts = {
+	changes?: StoredChange[];
+	check?: CheckResult;
+	widgets?: StoredWidget[];
+};
 
 function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	if (
@@ -67,8 +73,11 @@ function title_of(messages: readonly ChatMessage[]) {
 	);
 }
 
-function parts_of({ role, changes, check }: ChatMessage) {
-	if (role !== 'assistant' || (!changes?.length && !check))
+function parts_of({ role, changes, check, widgets }: ChatMessage) {
+	if (
+		role !== 'assistant' ||
+		(!changes?.length && !check && !widgets?.length)
+	)
 		return null;
 	const parts: Parts = {};
 	if (changes?.length)
@@ -94,6 +103,14 @@ function parts_of({ role, changes, check }: ChatMessage) {
 			exitCode: check.exitCode,
 			output: check.output,
 		};
+	if (widgets?.length)
+		parts.widgets = widgets.map((w) => ({
+			id: w.id,
+			source: w.source,
+			args: w.args,
+			value: w.value,
+			updated_at: w.updated_at,
+		}));
 	return JSON.stringify(parts);
 }
 
@@ -114,6 +131,11 @@ function restored_message(row: StoredMessage): ChatMessage {
 			};
 		});
 	if (parts.check) message.check = parts.check;
+	if (parts.widgets)
+		message.widgets = parts.widgets.map((w) => ({
+			...w,
+			live: false,
+		}));
 	return message;
 }
 
@@ -216,6 +238,7 @@ export function open_history(db: Database) {
 			...displayed_message(m),
 			changes: m.changes,
 			check: m.check,
+			widgets: m.widgets,
 		}));
 		persist(workspace, id, title_of(transcript), transcript);
 	};

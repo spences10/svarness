@@ -158,6 +158,45 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 	expect(history.load('w', 's')![1].check?.exitCode).toBe(0);
 });
 
+test('a pinned widget keeps its last value across a reload, as ended', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const widget = {
+		id: 2,
+		source: 'file',
+		args: { path: 'greet.ts' },
+		value: {
+			text: 'Hello',
+			data: { lines: 1 },
+			status: 'ok' as const,
+		},
+		updated_at: 1234,
+		live: true,
+	};
+	history.save('w', 's', [
+		{ role: 'user', text: 'watch it' },
+		{
+			role: 'assistant',
+			text: 'Ok.\n\n_Watching file path=greet.ts; current value: Hello_',
+			widgets: [widget],
+		},
+	]);
+	expect(history.load('w', 's')![1].widgets).toEqual([
+		{ ...widget, live: false },
+	]);
+	history.save('w', 's', [
+		{ role: 'user', text: 'watch it' },
+		{
+			role: 'assistant',
+			text: 'Ok.\n\n_Watching file path=greet.ts; current value: Hi_',
+			widgets: [{ ...widget, value: { text: 'Hi', status: 'ok' } }],
+		},
+	]);
+	expect(history.load('w', 's')![1].widgets![0].value.text).toBe(
+		'Hi',
+	);
+});
+
 test('an older history schema asks for a fresh database', () => {
 	using db = open_database(':memory:');
 	db.run(
