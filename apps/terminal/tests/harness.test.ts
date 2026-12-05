@@ -6,8 +6,10 @@ import {
 	type State,
 } from '@sth/core';
 import { expect, test } from 'bun:test';
+import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from '../src/App.svelte';
+import { create_demo } from '../src/demo';
 import type { AppServices } from '../src/services';
 import { themes } from '../src/theme';
 
@@ -88,6 +90,42 @@ async function mount(
 		},
 	});
 }
+
+test('asking for a file at the root opens a create review without a target and writes only on approval', async () => {
+	const demo = await create_demo();
+	const chat = createConversation(
+		demo.model,
+		undefined,
+		demo.tools.prepare_create,
+	);
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+	const file = Bun.file(join(demo.cwd, 'NOTES.md'));
+	try {
+		const ask = async () => {
+			await keys.typeText('make a file in the root of the project');
+			keys.pressEnter();
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('Create file · NOTES.md') &&
+					s.includes('# Notes'),
+			);
+			expect(await file.exists()).toBe(false);
+		};
+		await ask();
+		keys.pressKey('F4');
+		await ui.waitForFrame((s) => s.includes('Declined.'));
+		await ask();
+		keys.pressKey('F3');
+		await ui.waitForFrame((s) => s.includes('Created NOTES.md.'));
+		expect(await file.text()).toBe('# Notes\n');
+		expect(chat.getState().target).toBeUndefined();
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+		await demo.cleanup();
+	}
+});
 
 test('streamed Markdown, scrolled transcript and draft survive updates and the theme picker', async () => {
 	let stream!: (delta: string) => void;

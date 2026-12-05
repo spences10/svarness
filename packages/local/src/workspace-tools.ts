@@ -1,11 +1,14 @@
-import type { WorkspaceTools } from '@sth/core';
+import type { PrepareCreate, WorkspaceTools } from '@sth/core';
+import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import {
+	link,
 	lstat,
 	open,
 	opendir,
 	realpath,
 	stat,
+	unlink,
 	type FileHandle,
 } from 'node:fs/promises';
 import { bounded_output, run_codemode } from './codemode';
@@ -238,8 +241,64 @@ export async function create_workspace_tools(cwd: string) {
 			);
 		},
 	};
+	// A separate approval-only capability, never passed into the read-only VM.
+	const prepare_create: PrepareCreate = async (path, signal) => {
+		const parts = components(path);
+		if (
+			!parts.length ||
+			path.endsWith('/') ||
+			path.endsWith('/.') ||
+			/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(path)
+		) {
+			throw new Error('Expected a workspace-relative filename.');
+		}
+		const name = parts.pop()!;
+		const parent = await access(parts, signal, async (dir) => {
+			try {
+				await lstat(`${descriptor(dir)}/${name}`);
+				throw new Error(
+					'File already exists; nothing was overwritten.',
+				);
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+					throw error;
+			}
+			return dir.stat({ bigint: true });
+		});
+		return (contents, approval) =>
+			access(parts, approval, async (dir) => {
+				const current = await dir.stat({ bigint: true });
+				if (parent.dev !== current.dev || parent.ino !== current.ino)
+					throw new Error(
+						'Destination directory changed since review.',
+					);
+				const prefix = descriptor(dir);
+				const staged = `${prefix}/.sth-${randomUUID()}.tmp`;
+				const file = await open(staged, 'wx', 0o600);
+				try {
+					try {
+						await file.writeFile(contents);
+					} finally {
+						await file.close();
+					}
+					approval.throwIfAborted();
+					// Publish the complete contents only if the destination is still absent.
+					try {
+						await link(staged, `${prefix}/${name}`);
+					} catch (error) {
+						if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+							return 'stale' as const;
+						throw error;
+					}
+					return 'applied' as const;
+				} finally {
+					await unlink(staged);
+				}
+			});
+	};
 	return {
 		...files,
+		prepare_create,
 		list_files,
 		codemode: (code: string, signal: AbortSignal) =>
 			run_codemode(files, code, signal),

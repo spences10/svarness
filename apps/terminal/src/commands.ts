@@ -47,7 +47,7 @@ export const review_commands: readonly Choice[] = [
 	{
 		id: 'approve',
 		label: '/approve',
-		description: 'Apply the reviewed change and run its check',
+		description: 'Apply the reviewed change',
 	},
 	{
 		id: 'decline',
@@ -61,7 +61,7 @@ export const tools_help = [
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',
 	"Example: /codemode return await tools.list({path:'.'})",
-	'Edits use the selected target and require your approval. Opening a picker changes no files.',
+	'Ask to create a file directly in chat. New files and edits both require approval. Opening a picker changes no files.',
 ].join('\n');
 
 export function history_options(

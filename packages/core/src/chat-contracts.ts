@@ -6,6 +6,7 @@ export type ChatMessage = {
 };
 export type ChatReply =
 	| { kind: 'answer' }
+	| { kind: 'create'; path: string; contents: string }
 	| { kind: 'edit'; instruction: string };
 export type WorkspaceTools = {
 	read(path: string, signal: AbortSignal): Promise<string>;
@@ -19,8 +20,20 @@ export type ChatModel = {
 		on_text: (delta: string) => void,
 		signal: AbortSignal,
 		on_tool?: (name: string) => void,
+		can_create?: boolean,
 	): Promise<ChatReply>;
 };
+
+// Only the review controller receives this writer; it is not a model tool.
+export type PrepareCreate = (
+	path: string,
+	signal: AbortSignal,
+) => Promise<
+	(
+		contents: string,
+		signal: AbortSignal,
+	) => Promise<'applied' | 'stale'>
+>;
 
 export type EditTarget = {
 	path: string;

@@ -7,8 +7,8 @@ export const usage = `Usage:
 
 Type / for commands. Chat can read or list workspace files and use codemode;
 results may be sent to the model. /history resumes a saved conversation and
-/theme changes the saved palette. To enable writes, set /target FILE -- COMMAND
-[ARG...] and approve the proposed edit. Use a trusted workspace and check.`;
+/theme changes the saved palette. Ask in chat to create a new file and review it.
+For checked replacements of existing files, use /target FILE -- COMMAND [ARG...]. Use a trusted workspace and check.`;
 
 type TargetSpec = { path: string; command: string[] };
 type Launch =

@@ -1,5 +1,6 @@
 // Ports and messages shared by the workflow and its adapters. No runtime dependencies.
 export type Proposal = {
+	kind?: 'create';
 	path: string;
 	before: string;
 	after: string;
@@ -17,6 +18,7 @@ export type State =
 	| { phase: 'planning'; path: string }
 	| { phase: 'review'; proposal: Proposal }
 	| { phase: 'applying'; proposal: Proposal }
+	| { phase: 'created'; proposal: Proposal }
 	| { phase: 'checking'; proposal: Proposal }
 	| { phase: 'checked'; proposal: Proposal; result: CheckResult }
 	| { phase: 'declined'; proposal: Proposal }

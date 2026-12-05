@@ -84,7 +84,8 @@
 	>
 {/snippet}
 
-<text fg={theme.warning} flexShrink={0}>Review · {proposal.path}</text
+<text fg={theme.warning} flexShrink={0}
+	>{proposal.kind === 'create' ? 'Create file' : 'Review'} · {proposal.path}</text
 >
 <text fg={theme.text} flexShrink={0} content={proposal.summary}
 ></text>

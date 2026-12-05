@@ -50,6 +50,7 @@ async function main() {
 		const conversation = createConversation(
 			model,
 			initial ? await make_target(initial) : undefined,
+			tools.prepare_create,
 		);
 		const store = open_store();
 		try {

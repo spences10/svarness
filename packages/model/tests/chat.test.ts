@@ -118,6 +118,47 @@ test('replays chat roles in order and delivers only text deltas before the answe
 	expect(output).toEqual(['Hello', '!']);
 });
 
+test('chat can propose a new file without a target; no direct writes or mixed proposals', async () => {
+	const proposal = tool_call('create', 'propose_create_file', {
+		path: 'notes.txt',
+		contents: '',
+	});
+	const model = bind_model(async (build) => {
+		expect(
+			build(model_info).tools?.some((t) => t.name === proposal.name),
+		).toBe(true);
+		return asking(proposal);
+	}, fixture());
+	expect(
+		await model.reply([], undefined, ignore, signal, ignore, true),
+	).toEqual({ kind: 'create', path: 'notes.txt', contents: '' });
+	for (const response of [
+		asking(proposal, call),
+		asking({ ...proposal, arguments: { path: 'notes.txt' } }),
+	]) {
+		await rejects(
+			bind_model(async () => response).reply(
+				[],
+				undefined,
+				ignore,
+				signal,
+				ignore,
+				true,
+			),
+			/Invalid create/,
+		);
+	}
+	await rejects(
+		bind_model(async () => asking(proposal)).reply(
+			[],
+			undefined,
+			ignore,
+			signal,
+		),
+		/Invalid create/,
+	);
+});
+
 test('selected target offers only optional request_edit; proposing forces a separate tool', async () => {
 	const requests: [string, Context][] = [];
 	const model = bind_model(async (build, choice) => {

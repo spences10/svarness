@@ -65,6 +65,34 @@ test('direct tools read relative UTF-8 and list only visible, ordinary workspace
 		await rejects(tools.list(path, signal));
 });
 
+test('approved creates cannot overwrite a competing file or follow a symlink out of the workspace', async () => {
+	const { prepare_create } = await create_workspace_tools(root);
+	const write = await prepare_create('./notes.txt', signal);
+	await writeFile(join(root, 'notes.txt'), 'external');
+	expect(await write('reviewed', signal)).toBe('stale');
+	expect(await Bun.file(join(root, 'notes.txt')).text()).toBe(
+		'external',
+	);
+	await symlink(parent, join(root, 'outside'));
+	for (const path of [
+		'notes.txt',
+		'outside/escaped',
+		'../escaped',
+		'.git/config',
+		'.env',
+		'/tmp/escaped',
+	]) {
+		await rejects(prepare_create(path, signal));
+	}
+	const nested = await prepare_create('src/new.txt', signal);
+	await rename(join(root, 'src'), join(root, 'original'));
+	await mkdir(join(root, 'src'));
+	await rejects(nested('reviewed', signal), /directory changed/);
+	expect(await Bun.file(join(root, 'src/new.txt')).exists()).toBe(
+		false,
+	);
+});
+
 test('a harmless-looking hard link cannot expose a private file', async () => {
 	await writeFile(join(root, '.env'), 'fixture');
 	await link(join(root, '.env'), join(root, 'public.txt'));

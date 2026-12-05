@@ -3,9 +3,8 @@
 A conversational coding harness for the terminal. Ask a question and
 get a streaming Markdown reply. Ask about the actual project, and the
 model can inspect it using read-only workspace tools. Type `/` to
-browse commands. When you want to change code, select a file and a
-check. The assistant can then propose an edit, but the harness waits
-for your decision before writing or running anything.
+browse commands. Ask directly for a new file; the assistant proposes a
+path and contents for you to review before writing.
 
 ## Start chatting
 
@@ -64,9 +63,16 @@ closed if the OS doesn't support safe traversal; tested on Linux.
 Codemode has a 2-second deadline, 16 MiB VM heap and up to 16 nested
 file calls per execution.
 
-### Move from chat to an edit
+### Create a file from chat
 
-From the prompt, **you** choose the file and the command:
+Say `Make a file in the root of the project`, or specify a name and
+contents. Review the proposed filename and contents, then approve,
+amend, or decline. No command or edit target is required. Creation
+never overwrites an existing file and does not run a project check.
+
+### Replace an existing file and run a check
+
+For this workflow, choose the file and the command:
 
 ```text
 /target src/greet.ts -- bun test tests/greet.test.ts
@@ -166,7 +172,7 @@ released migration.
 | Workspace package                               | Responsibility                                                                                                                                                                                                                                                                                                                             |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`@sth/core`](packages/core/src/index.ts)       | Owns conversation history, streamed turn state and routing. An edit request goes through the existing [review/apply/check lifecycle](packages/core/src/harness.ts). No runtime dependencies.                                                                                                                                               |
-| [`@sth/model`](packages/model/src/index.ts)     | Adapts OpenAI Responses and Pi Codex login to the chat and proposal ports. The model can call the injected read-only tools or request an edit to the selected target. It cannot select a write target or project check.                                                                                                                    |
+| [`@sth/model`](packages/model/src/index.ts)     | Adapts OpenAI Responses and Pi Codex login to the chat and proposal ports. The model can inspect files, propose a new file, or request a replacement for a selected existing file. It cannot write directly or select a project check.                                                                                                     |
 | [`@sth/local`](packages/local/src/index.ts)     | Provides [scoped read/list](packages/local/src/workspace-tools.ts) and [QuickJS codemode](packages/local/src/codemode.ts). Separately, its edit adapter reads and conditionally replaces the selected UTF-8 file. Its [check runner](packages/local/src/check.ts) runs the user's command and captures the exit status and bounded output. |
 | [`@sth/storage`](packages/storage/src/index.ts) | SQLite settings and completed chat history; no UI or model dependencies.                                                                                                                                                                                                                                                                   |
 | [`@sth/terminal`](apps/terminal/src/main.ts)    | Wires the adapters and renders the workflow using Svelte and OpenTUI. The components don't access files or talk to providers.                                                                                                                                                                                                              |

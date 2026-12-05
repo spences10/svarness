@@ -5,6 +5,7 @@ export type {
 	Conversation,
 	ConversationState,
 	EditTarget,
+	PrepareCreate,
 	WorkspaceTools,
 } from './chat-contracts';
 export type {

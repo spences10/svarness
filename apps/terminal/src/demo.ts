@@ -33,7 +33,14 @@ export async function create_demo() {
 		throw error;
 	}
 	const model: Model & ChatModel = {
-		async reply(messages, target, on_text, signal, on_tool) {
+		async reply(
+			messages,
+			target,
+			on_text,
+			signal,
+			on_tool,
+			can_create,
+		) {
 			signal.throwIfAborted();
 			const users = messages.filter(
 				(message) => message.role === 'user',
@@ -44,6 +51,21 @@ export async function create_demo() {
 				/^(edit|change|fix|update)\b/i.test(prompt)
 			) {
 				return { kind: 'edit', instruction: prompt };
+			}
+			if (
+				can_create &&
+				/^(?:make|create|add) (?:a |an |the )?(?:new )?file\b/i.test(
+					prompt,
+				)
+			) {
+				const filename =
+					prompt.match(/\b(?:called|named) ([\w.-]+)/i)?.[1] ??
+					'NOTES.md';
+				return {
+					kind: 'create',
+					path: filename,
+					contents: '# Notes\n',
+				};
 			}
 			if (/\breadme\b/i.test(prompt)) {
 				on_tool?.('read');

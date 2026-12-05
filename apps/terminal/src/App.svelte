@@ -276,7 +276,7 @@
 			fg={theme.muted}
 			content={snapshot.target
 				? 'Target · ' + snapshot.target.path
-				: 'No edit target · /target to select a file'}
+				: 'Workspace chat · file changes are reviewed'}
 		></text>
 		<scrollbox
 			flexGrow={1}
@@ -335,7 +335,7 @@
 						fg={theme.accent}
 						content={snapshot.target
 							? 'Try: How do edit approvals work?'
-							: 'To edit: /target "path to file" -- command [args]'}
+							: 'Try: Make a file in the root of the project.'}
 					></text>
 				</box>
 			{/each}
@@ -359,8 +359,10 @@
 				<text
 					fg={theme.muted}
 					flexShrink={0}
-					content={'Check after acceptance: ' +
-						(snapshot.target?.command ?? 'not configured')}
+					content={review.kind === 'create'
+						? 'New file · approval creates this path without overwriting'
+						: 'Check after acceptance: ' +
+							(snapshot.target?.command ?? 'not configured')}
 				></text>
 				<Review
 					proposal={review}

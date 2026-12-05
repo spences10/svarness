@@ -4,14 +4,20 @@ import type {
 	Conversation,
 	ConversationState,
 	EditTarget,
+	PrepareCreate,
 } from './chat-contracts';
-import type { State } from './contracts';
+import type { Harness, State } from './contracts';
+import { create_file_review } from './harness';
 
 function outcome(edit: State, path: string): string | undefined {
 	switch (edit.phase) {
+		case 'created':
+			return `Created ${path}.`;
 		case 'declined':
 			return `Edit to ${path} declined. Nothing was applied or checked.`;
 		case 'stale':
+			if (edit.proposal.kind === 'create')
+				return `Did not create ${path}: the path is already in use. Nothing overwritten.`;
 			return `Edit to ${path} not applied: the reviewed file changed. No check ran.`;
 		case 'error':
 			return `Edit to ${path} ${edit.applied ? 'applied, but the check failed' : 'not applied'}: ${edit.message}`;
@@ -25,8 +31,10 @@ function outcome(edit: State, path: string): string | undefined {
 function create_conversation(
 	model: ChatModel,
 	initial?: EditTarget,
+	prepare_create?: PrepareCreate,
 ): Conversation {
 	let target = initial;
+	let creation: Harness | undefined;
 	let state: ConversationState = {
 		messages: [],
 		phase: 'idle',
@@ -62,10 +70,10 @@ function create_conversation(
 		return [...state.messages.slice(0, -1), message];
 	}
 
-	function on_edit(edit: State) {
-		if (!target || !edit_turn || edit.phase === 'idle' || disposed)
+	function on_edit(edit: State, path = target?.path) {
+		if (!path || !edit_turn || edit.phase === 'idle' || disposed)
 			return;
-		const note = outcome(edit, target.path);
+		const note = outcome(edit, path);
 		if (note === undefined)
 			return publish({
 				...state,
@@ -74,6 +82,8 @@ function create_conversation(
 				edit,
 			});
 		edit_turn = undefined;
+		creation?.dispose();
+		creation = undefined;
 		publish({
 			...state,
 			phase: 'idle',
@@ -131,7 +141,22 @@ function create_conversation(
 						if (!disposed && reply === controller)
 							publish({ ...state, activity: name });
 					},
+					!!prepare_create,
 				);
+				if (result.kind === 'create') {
+					if (!prepare_create)
+						throw new Error(
+							'File creation is unavailable in this session.',
+						);
+					const { path, contents } = result;
+					const write = await prepare_create(path, controller.signal);
+					if (disposed) return;
+					reply = undefined;
+					edit_turn = {};
+					creation = create_file_review(path, contents, write);
+					creation.subscribe((edit) => on_edit(edit, path));
+					return;
+				}
 			} catch (error) {
 				reply = undefined;
 				publish({
@@ -197,7 +222,7 @@ function create_conversation(
 				state.phase === 'editing' &&
 				state.edit?.phase === 'review'
 			)
-				await target?.harness.approve(after);
+				await (creation ?? target?.harness)?.approve(after);
 		},
 		decline() {
 			if (
@@ -205,7 +230,7 @@ function create_conversation(
 				state.phase === 'editing' &&
 				state.edit?.phase === 'review'
 			)
-				target?.harness.decline();
+				(creation ?? target?.harness)?.decline();
 		},
 		dispose() {
 			if (disposed) return;
@@ -213,6 +238,7 @@ function create_conversation(
 			listeners.clear();
 			unsubscribe?.();
 			reply?.abort();
+			creation?.dispose();
 			target?.harness.dispose();
 		},
 	};
