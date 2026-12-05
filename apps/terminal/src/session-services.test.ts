@@ -363,3 +363,56 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 		chat.dispose();
 	}
 });
+
+test('a pinned widget saves its last value on a session switch and resumes as ended', async () => {
+	let value = 'one';
+	let emit!: (text: string) => void;
+	const chat = new Conversation({
+		model: {
+			async reply({ widgets, on_event }) {
+				on_event({ type: 'text', delta: 'Pinned.' });
+				await widgets!.watch('thing', {});
+			},
+		},
+		sources: [
+			{
+				name: 'thing',
+				description: 'A thing.',
+				args: {},
+				start(_args, send) {
+					emit = (text) => send({ text, status: 'ok' });
+					send({ text: value, status: 'ok' });
+				},
+			},
+		],
+	});
+	const stores = open_stores(':memory:');
+	const session = bind_session_services(
+		chat,
+		stores,
+		'/project',
+		tools,
+	);
+	try {
+		await chat.send('watch');
+		const id = session.services.currentSession();
+		value = 'two';
+		emit('two');
+		// Leaving the session saves the value it had then and stops the widget.
+		session.services.newSession();
+		expect(chat.widgets).toEqual([]);
+		session.services.resumeSession(id);
+		const widget = chat.messages[1].widgets![0];
+		expect(widget).toMatchObject({
+			source: 'thing',
+			live: false,
+			value: { text: 'two', status: 'ok' },
+		});
+		expect(chat.messages[1].text).toContain('::widget(id=1)');
+		expect(chat.widgets).toEqual([]);
+	} finally {
+		session.dispose();
+		chat.dispose();
+		stores.db.close();
+	}
+});

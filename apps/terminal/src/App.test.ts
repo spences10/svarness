@@ -3,7 +3,7 @@ import {
 	type ChatModel,
 	type ReplyInput,
 } from '@sth/core';
-import { run_check } from '@sth/local';
+import { create_local_sources, run_check } from '@sth/local';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
@@ -55,10 +55,11 @@ async function mount(
 	conversation: Conversation,
 	app_services?: AppServices,
 	settings = new Settings(),
+	height = 24,
 ) {
 	return testRender(App, {
 		width: 84,
-		height: 24,
+		height,
 		kittyKeyboard: true,
 		props: {
 			conversation,
@@ -85,6 +86,7 @@ async function with_demo(
 		chat: Conversation,
 		cwd: string,
 	) => Promise<void>,
+	height = 24,
 ) {
 	const demo = await create_demo();
 	const chat = new Conversation({
@@ -93,8 +95,13 @@ async function with_demo(
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
 		check: () => demo.check,
 		mode,
+		sources: create_local_sources({
+			cwd: demo.cwd,
+			read: demo.tools.read,
+			check: () => demo.check,
+		}),
 	});
-	const ui = await mount(chat);
+	const ui = await mount(chat, undefined, undefined, height);
 	try {
 		await run(ui, chat, demo.cwd);
 	} finally {
@@ -910,4 +917,121 @@ test('the undo notice names skipped and failed files', () => {
 	expect(
 		revert_text({ reverted: 0, stale: [], failed: ['a.ts'] }),
 	).toBe('Nothing reverted · 1 failed: a.ts');
+});
+
+test('watching the greeting pins a live file widget that updates when the greeting is fixed', () =>
+	with_demo(
+		'auto',
+		async (ui, chat) => {
+			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+			await ui.mockInput.typeText('watch the greeting');
+			ui.mockInput.pressEnter();
+			await until(
+				() => chat.widgets.length === 1 && chat.phase === 'idle',
+			);
+			const first = await ui.waitForFrame(
+				(s) =>
+					s.includes('live · file greet.ts') && chat.phase === 'idle',
+			);
+			expect(first).toContain('greet.ts · 3 lines');
+			expect(first).toContain('return "Hello";');
+			expect(first).toContain('updated');
+			expect(first).not.toContain('::widget');
+			expect(chat.widgets.map((w) => w.source)).toEqual(['file']);
+
+			await ui.mockInput.typeText('fix the greeting');
+			ui.mockInput.pressEnter();
+			await until(
+				() =>
+					chat.messages.at(-1)?.check !== undefined &&
+					chat.phase === 'idle' &&
+					chat.widgets[0].value.text.includes('Hello, ${name}!'),
+			);
+			const after = await ui.waitForFrame(
+				(s) =>
+					/2 │\s+return `Hello, \$\{name\}!`;/.test(s) &&
+					chat.phase === 'idle',
+			);
+			expect(after).toContain('live · file greet.ts');
+			expect(chat.widgets[0].value.text).toContain('Hello, ${name}!');
+			// The first reply keeps the widget; the new line is in it, not the old.
+			expect(chat.messages[1].widgets![0].value.text).toContain(
+				'Hello, ${name}!',
+			);
+		},
+		60,
+	));
+
+test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
+	with_demo(
+		'auto',
+		async (ui, chat) => {
+			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+			await ui.mockInput.typeText('/watch file greet.ts');
+			ui.mockInput.pressEnter();
+			const frame = await ui.waitForFrame((s) =>
+				s.includes('live · file greet.ts'),
+			);
+			expect(frame).toContain(
+				'Watching file path=greet.ts · widget 1',
+			);
+			expect(chat.messages).toEqual([]);
+			await ui.mockInput.typeText('/widgets');
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((s) =>
+				s.includes('1 · file path=greet.ts · ok'),
+			);
+			await ui.mockInput.typeText('/unwatch 1');
+			ui.mockInput.pressEnter();
+			const gone = await ui.waitForFrame((s) =>
+				s.includes('Stopped widget 1.'),
+			);
+			expect(gone).not.toContain('live · file');
+			expect(chat.widgets).toEqual([]);
+			await ui.mockInput.typeText('/watch shell ls');
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((s) =>
+				s.includes('Usage: /watch <source>'),
+			);
+		},
+		40,
+	));
+
+test('a widget in a resumed session renders its last value as ended', async () => {
+	const chat = new Conversation({ model: answer });
+	chat.restore([
+		{ role: 'user', text: 'watch' },
+		{
+			role: 'assistant',
+			text: 'Pinned.\n\n::widget(id=1)\n\n::widget(id=9)\n',
+			widgets: [
+				{
+					id: 1,
+					source: 'git_status',
+					args: {},
+					value: {
+						text: 'On branch main',
+						status: 'ok',
+						data: {
+							branch: 'main',
+							entries: [{ status: 'M', path: 'a.ts' }],
+						},
+					},
+					updated_at: 0,
+				},
+			],
+		},
+	]);
+	const ui = await mount(chat);
+	try {
+		const frame = await ui.waitForFrame((s) => s.includes('ended'));
+		expect(frame).toContain('● ended · git_status · last value');
+		expect(frame).toContain('branch main');
+		expect(frame).toContain('M  a.ts');
+		expect(frame).not.toContain('live');
+		expect(frame).not.toContain('::widget');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
 });

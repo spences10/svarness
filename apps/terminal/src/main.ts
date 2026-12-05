@@ -1,7 +1,12 @@
 import { open_context } from '@sth/context';
-import { Conversation, type ContextStore } from '@sth/core';
+import {
+	Conversation,
+	type ContextStore,
+	type WidgetSource,
+} from '@sth/core';
 import { open_history } from '@sth/history';
 import {
+	create_local_sources,
 	create_workspace_tools,
 	describe_command,
 	run_check,
@@ -19,6 +24,7 @@ import {
 	type SessionStores,
 } from './session-services.svelte';
 import { gated_context, Settings } from './settings.svelte';
+import { create_usage_source } from './usage-source.svelte';
 
 async function main() {
 	const launch = parse_launch(
@@ -64,6 +70,12 @@ async function main() {
 				() => settings.model || undefined,
 			);
 		let sidecar: (() => ContextStore) | undefined;
+		// The usage source needs the session services, which need the conversation.
+		const sources: WidgetSource[] = create_local_sources({
+			cwd,
+			read: tools.read,
+			check: () => settings.check_argv,
+		});
 		const conversation = new Conversation({
 			model,
 			writer: tools.writer,
@@ -74,6 +86,7 @@ async function main() {
 					: settings.edit_mode,
 			check: () => settings.check_argv,
 			context: gated_context(settings, () => sidecar?.()),
+			sources,
 		});
 		try {
 			const session = bind_session_services(
@@ -83,6 +96,9 @@ async function main() {
 				tools,
 			);
 			sidecar = session.context;
+			sources.push(
+				create_usage_source(conversation, session.services),
+			);
 			try {
 				const { renderer } = await render(App, {
 					props: {

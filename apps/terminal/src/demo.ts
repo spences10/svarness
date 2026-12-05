@@ -85,11 +85,30 @@ export async function create_demo() {
 		signal,
 		on_event,
 		on_change,
+		widgets,
 	}) => {
 		{
 			signal.throwIfAborted();
 			const users = messages.filter((m) => m.role === 'user');
 			const prompt = users.at(-1)?.text ?? '';
+			if (widgets && /^watch\b/i.test(prompt)) {
+				await say(
+					'Pinning `greet.ts` as a live widget.\n\n',
+					on_event,
+					signal,
+				);
+				on_event({
+					type: 'tool_start',
+					call_id: 'demo-watch',
+					name: 'watch',
+				});
+				await widgets.watch('file', { path: 'greet.ts' });
+				return say(
+					'It updates as the file changes. Ask me to *fix the greeting* and watch it.',
+					on_event,
+					signal,
+				);
+			}
 			if (on_change && /^(edit|change|fix|update)\b/i.test(prompt)) {
 				on_event({
 					type: 'tool_start',
@@ -146,7 +165,7 @@ export async function create_demo() {
 						prompt,
 					)
 					? `Your previous message was: ${previous.text}`
-					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *fix the greeting* to edit `greet.ts` and run its test, then `/undo` reverts it or `/rewind` goes back to an earlier turn\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
+					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *watch the greeting* to pin `greet.ts` as a live widget\n- *fix the greeting* to edit `greet.ts` and run its test, then `/undo` reverts it or `/rewind` goes back to an earlier turn\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
 				on_event,
 				signal,
 			);

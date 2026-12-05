@@ -9,6 +9,7 @@ import type { open_history } from '@sth/history';
 import type { create_workspace_tools } from '@sth/local';
 import type { open_telemetry } from '@sth/telemetry';
 import { randomUUID } from 'node:crypto';
+import { untrack } from 'svelte';
 import type { AppServices } from './services';
 
 export type SessionStores = {
@@ -50,6 +51,9 @@ export function bind_session_services(
 			text: transcript_text(message),
 			changes: $state.snapshot(message.changes),
 			check: $state.snapshot(message.check),
+			// A widget's value changes on its own; saving waits for a turn to
+			// end, a session switch or exit, not every update.
+			widgets: untrack(() => $state.snapshot(message.widgets)),
 			telemetry: $state.snapshot(message.telemetry),
 		}));
 	const flush = () => {

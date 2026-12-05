@@ -39,12 +39,17 @@
 			)
 				continue;
 			const args = child.attrs.args as { index?: string } | undefined;
+			const args_id = (
+				child.attrs.args as { id?: string } | undefined
+			)?.id;
 			const key =
 				child.attrs.name === 'change' && args?.index !== undefined
 					? 'change' + Number(args.index)
 					: child.attrs.name === 'check'
 						? 'check'
-						: undefined;
+						: child.attrs.name === 'widget' && args_id !== undefined
+							? 'widget' + Number(args_id)
+							: undefined;
 			if (key && !seen.has(key)) {
 				seen.add(key);
 				ids.add(child.id);
@@ -55,6 +60,7 @@
 	set_reply_parts({
 		changes: () => message.changes,
 		check: () => message.check,
+		widget: (id) => message.widgets?.find((w) => w.id === id),
 		diff_lines: () => max_lines,
 		owns: (id) => owners.has(id),
 	});

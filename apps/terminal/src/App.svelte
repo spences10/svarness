@@ -11,6 +11,7 @@
 	import Review from './Review.svelte';
 	import { themes, type Theme } from './theme';
 	import ThemeSelector from './ThemeSelector.svelte';
+	import WidgetBox from './widgets/WidgetBox.svelte';
 
 	import CommandPicker from './CommandPicker.svelte';
 	import {
@@ -191,7 +192,12 @@
 	function choose(option: Choice) {
 		const original = input.plainText;
 		panel = undefined;
-		if (option.id === 'codemode' || option.id === 'check') {
+		if (
+			option.id === 'codemode' ||
+			option.id === 'check' ||
+			option.id === 'watch' ||
+			option.id === 'unwatch'
+		) {
 			complete_command(option);
 		} else void command(option.label, original);
 	}
@@ -383,6 +389,9 @@
 			{/each}
 			{#if notice}<text marginTop={1} fg={theme.text} content={notice}
 				></text>{/if}
+			{#each chat.widgets.filter((w) => !w.in_reply) as widget (widget.id)}
+				<WidgetBox {widget} {theme} />
+			{/each}
 			{#if chat.error}<text
 					marginTop={1}
 					fg={theme.danger}

@@ -1,4 +1,8 @@
-import type { CheckResult, FileChange } from '@sth/core';
+import type {
+	CheckResult,
+	FileChange,
+	WidgetRecord,
+} from '@sth/core';
 import { getContext, setContext } from 'svelte';
 import type { AppServices } from '../services';
 
@@ -23,6 +27,7 @@ export const directive_data = () =>
 export type ReplyParts = {
 	changes(): readonly FileChange[] | undefined;
 	check(): CheckResult | undefined;
+	widget(id: number): WidgetRecord | undefined;
 	diff_lines(): number;
 	// Whether this marker node is the one that shows its change or the check.
 	owns(node_id: number): boolean;
