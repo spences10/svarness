@@ -7,6 +7,7 @@ import type {
 import type {
 	ChangeRequest,
 	ContextStore,
+	ReplyEvent,
 	ReplyInput,
 	WorkspaceTools,
 } from '@sth/core';
@@ -72,8 +73,22 @@ function fixture(): WorkspaceTools {
 	};
 }
 
+const texts =
+	(sink: (delta: string) => void) => (event: ReplyEvent) => {
+		if (event.type === 'text') sink(event.delta);
+	};
+type Handlers = {
+	[T in ReplyEvent['type']]?: (
+		event: Extract<ReplyEvent, { type: T }>,
+	) => void;
+};
+const events_of = (handlers: Handlers) => (event: ReplyEvent) =>
+	(handlers[event.type] as ((e: ReplyEvent) => void) | undefined)?.(
+		event,
+	);
+
 function input(overrides: Partial<ReplyInput> = {}): ReplyInput {
-	return { messages: [], signal, on_text: ignore, ...overrides };
+	return { messages: [], signal, on_event: ignore, ...overrides };
 }
 function answering(text: string): AssistantMessage {
 	return { ...answer, content: [{ type: 'text', text }] };
@@ -104,7 +119,7 @@ test('replays chat roles in order and delivers only text deltas before the answe
 				{ role: 'assistant', text: 'Hello' },
 				{ role: 'user', text: 'Again?' },
 			],
-			on_text: (delta) => output.push(delta),
+			on_event: texts((delta) => output.push(delta)),
 		}),
 	);
 	expect(
@@ -146,7 +161,7 @@ test('change tools are offered only with on_change, and route edits and writes t
 	}, fixture());
 	await model.reply(
 		input({
-			on_tool: (name) => status.push(name),
+			on_event: events_of({ tool_start: (e) => status.push(e.name) }),
 			async on_change(request) {
 				changes.push(request);
 				if (request.path === 'a.ts') return 'Updated a.ts.';
@@ -262,7 +277,9 @@ test('text from separate hops is separated by a blank line', async () => {
 		on_text?.('Done.');
 		return answering('Done.');
 	}, fixture());
-	await model.reply(input({ on_text: (t) => output.push(t) }));
+	await model.reply(
+		input({ on_event: texts((t) => output.push(t)) }),
+	);
 	expect(output.join('')).toBe('Looking.\n\nDone.');
 });
 
@@ -303,10 +320,10 @@ test('does not expose transport exceptions and preserves aborts before or during
 			.reply(
 				input({
 					signal: controller.signal,
-					on_text(delta) {
+					on_event: texts((delta) => {
 						output.push(delta);
 						controller.abort(reason);
-					},
+					}),
 				}),
 			)
 			.catch((error) => error),
@@ -398,8 +415,10 @@ for (const info of [
 						text: 'Summarise the README and count its lines.',
 					},
 				],
-				on_text: (t) => output.push(t),
-				on_tool: (t) => status.push(t),
+				on_event: events_of({
+					text: (e) => output.push(e.delta),
+					tool_start: (e) => status.push(e.name),
+				}),
 			}),
 		);
 		expect(status).toEqual(['list', 'read', 'codemode']);
@@ -477,7 +496,9 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 		},
 	);
 	const output: string[] = [];
-	await model.reply(input({ on_text: (t) => output.push(t) }));
+	await model.reply(
+		input({ on_event: texts((t) => output.push(t)) }),
+	);
 	expect(inputs).toEqual(['broken', 'large']);
 	expect(output).toEqual(['Could not read it.']);
 	const results = requests[1].messages.filter(
@@ -555,9 +576,10 @@ test('cancellation during a tool prevents remaining tools and another provider r
 });
 
 test('emits request and tool records with usage and sizes, never contents', async () => {
-	const records: Parameters<
-		NonNullable<ReplyInput['on_telemetry']>
-	>[0][] = [];
+	const records: Extract<
+		ReplyEvent,
+		{ type: 'request' | 'tool_end' }
+	>[] = [];
 	const usage = {
 		...answer.usage,
 		input: 120,
@@ -578,15 +600,22 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 			};
 		return { ...answering('done secret-answer'), usage };
 	}, fixture());
-	await model.reply(input({ on_telemetry: (r) => records.push(r) }));
-	expect(records.map((r) => r.kind)).toEqual([
+	await model.reply(
+		input({
+			on_event: (e) => {
+				if (e.type === 'request' || e.type === 'tool_end')
+					records.push(e);
+			},
+		}),
+	);
+	expect(records.map((r) => r.type)).toEqual([
 		'request',
-		'tool',
-		'tool',
+		'tool_end',
+		'tool_end',
 		'request',
 	]);
 	expect(records[0]).toMatchObject({
-		kind: 'request',
+		type: 'request',
 		provider: 'openai',
 		model: 'test',
 		stop_reason: 'toolUse',
@@ -597,7 +626,7 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 		cost_usd: 0.5,
 	});
 	expect(records[1]).toMatchObject({
-		kind: 'tool',
+		type: 'tool_end',
 		call_id: 't1',
 		name: 'read',
 		is_error: false,
@@ -618,19 +647,27 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 });
 
 test('a failed request emits a generic error record and still rethrows', async () => {
-	const records: Parameters<
-		NonNullable<ReplyInput['on_telemetry']>
-	>[0][] = [];
+	const records: Extract<
+		ReplyEvent,
+		{ type: 'request' | 'tool_end' }
+	>[] = [];
 	const model = bind_model(async () => {
 		throw new Error('sk-secret provider detail');
 	});
 	await rejects(
-		model.reply(input({ on_telemetry: (r) => records.push(r) })),
+		model.reply(
+			input({
+				on_event: (e) => {
+					if (e.type === 'request' || e.type === 'tool_end')
+						records.push(e);
+				},
+			}),
+		),
 		/OpenAI request failed/,
 	);
 	expect(records).toHaveLength(1);
 	expect(records[0]).toMatchObject({
-		kind: 'request',
+		type: 'request',
 		error: 'Request failed.',
 		input_tokens: 0,
 		output_tokens: 0,
@@ -789,4 +826,30 @@ test('context tool calls without a context store are not executed', async () => 
 		undefined,
 	);
 	expect(results[0].isError).toBe(true);
+});
+
+test('tool_start precedes tool_end for each call and carries its id', async () => {
+	const seen: string[] = [];
+	let n = 0;
+	const model = bind_model(async () => {
+		if (n++ === 0)
+			return asking(tool_call('t1', 'read', { path: 'README.md' }));
+		return answering('done');
+	}, fixture());
+	await model.reply(
+		input({
+			on_event: (e) => {
+				if (e.type === 'tool_start')
+					seen.push(`start ${e.call_id} ${e.name}`);
+				if (e.type === 'tool_end') seen.push(`end ${e.call_id}`);
+				if (e.type === 'request') seen.push('request');
+			},
+		}),
+	);
+	expect(seen).toEqual([
+		'request',
+		'start t1 read',
+		'end t1',
+		'request',
+	]);
 });

@@ -8,6 +8,7 @@ export type {
 	ContextStore,
 	FileChange,
 	Mode,
+	ReplyEvent,
 	ReplyInput,
 	RequestRecord,
 	Telemetry,

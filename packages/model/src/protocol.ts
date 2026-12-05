@@ -101,15 +101,7 @@ export function bind_model(
 		}
 	};
 	return {
-		async reply({
-			messages,
-			signal,
-			on_text,
-			on_tool,
-			on_change,
-			on_telemetry,
-			context,
-		}) {
+		async reply({ messages, signal, on_event, on_change, context }) {
 			const offered = [
 				...(tools ? workspace_tools : []),
 				...(on_change ? change_tools : []),
@@ -135,10 +127,10 @@ export function bind_model(
 				gap = false;
 			const text = (delta: string) => {
 				if (!delta) return;
-				if (gap) on_text('\n\n');
+				if (gap) on_event({ type: 'text', delta: '\n\n' });
 				gap = false;
 				streamed = true;
-				on_text(delta);
+				on_event({ type: 'text', delta });
 			};
 			for (let round = 0; ; round++) {
 				const started_at = Date.now();
@@ -157,8 +149,8 @@ export function bind_model(
 						text,
 					);
 				} catch (error) {
-					on_telemetry?.({
-						kind: 'request',
+					on_event({
+						type: 'request',
 						started_at,
 						ended_at: Date.now(),
 						input_tokens: 0,
@@ -172,8 +164,8 @@ export function bind_model(
 					});
 					throw error;
 				}
-				on_telemetry?.({
-					kind: 'request',
+				on_event({
+					type: 'request',
 					provider: reply.provider,
 					model: reply.model,
 					started_at,
@@ -208,6 +200,8 @@ export function bind_model(
 				for (const call of calls) {
 					signal.throwIfAborted();
 					const started_at = Date.now();
+					const on_tool = (name: string) =>
+						on_event({ type: 'tool_start', call_id: call.id, name });
 					const result =
 						on_change &&
 						change_tools.some((t) => t.name === call.name)
@@ -228,8 +222,8 @@ export function bind_model(
 											'No workspace tools available.',
 											true,
 										);
-					on_telemetry?.({
-						kind: 'tool',
+					on_event({
+						type: 'tool_end',
 						call_id: call.id,
 						name: call.name,
 						started_at,

@@ -7,7 +7,7 @@ test('an already aborted request needs neither credentials nor network', async (
 		.reply({
 			messages: [{ role: 'user', text: 'hi' }],
 			signal: AbortSignal.abort(reason),
-			on_text() {},
+			on_event() {},
 		})
 		.catch((error) => error);
 	expect(outcome).toBe(reason);

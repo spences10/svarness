@@ -6,8 +6,6 @@ import type {
 	ContextStore,
 	FileChange,
 	Mode,
-	RequestRecord,
-	ToolRecord,
 	WorkspaceWriter,
 } from './contracts';
 
@@ -117,21 +115,23 @@ export class Conversation {
 				})),
 				signal,
 				context,
-				on_text: (delta) => {
-					if (live()) reply.text += delta;
-				},
-				on_tool: (name) => {
-					if (live()) this.activity = name;
-				},
-				on_telemetry: (record) => {
+				on_event: (event) => {
 					if (!live()) return;
-					// Assign then read back: `??=` would return the raw object, not the proxy.
-					reply.telemetry ??= { requests: [], tools: [] };
-					const telemetry = reply.telemetry;
-					const { kind, ...rest } = record;
-					if (kind === 'request')
-						telemetry.requests.push(rest as RequestRecord);
-					else telemetry.tools.push(rest as ToolRecord);
+					if (event.type === 'text') reply.text += event.delta;
+					else if (event.type === 'tool_start')
+						this.activity = event.name;
+					else {
+						// Assign then read back: `??=` would return the raw object, not the proxy.
+						reply.telemetry ??= { requests: [], tools: [] };
+						const telemetry = reply.telemetry;
+						if (event.type === 'request') {
+							const { type: _, ...record } = event;
+							telemetry.requests.push(record);
+						} else {
+							const { type: _, ...record } = event;
+							telemetry.tools.push(record);
+						}
+					}
 				},
 				on_change: this.#writer
 					? (request) => this.#change(reply, request, signal)

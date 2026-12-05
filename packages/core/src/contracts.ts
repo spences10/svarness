@@ -111,16 +111,17 @@ export type ContextStore = {
 	): { ordinal: number; title: string; content: string }[];
 };
 
+// Everything the model reports while it works on a reply.
+export type ReplyEvent =
+	| { type: 'text'; delta: string }
+	| { type: 'tool_start'; call_id: string; name: string }
+	| ({ type: 'tool_end' } & ToolRecord)
+	| ({ type: 'request' } & RequestRecord);
+
 export type ReplyInput = {
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
-	on_text: (delta: string) => void;
-	on_tool?: (name: string) => void;
-	on_telemetry?: (
-		record:
-			| ({ kind: 'request' } & RequestRecord)
-			| ({ kind: 'tool' } & ToolRecord),
-	) => void;
+	on_event: (event: ReplyEvent) => void;
 	// Resolves to the result text the model sees. Absent: no write tools.
 	on_change?: (request: ChangeRequest) => Promise<string>;
 	// Present: oversized tool output is stored here instead of failing.

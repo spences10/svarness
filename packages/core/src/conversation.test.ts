@@ -37,7 +37,7 @@ function scripted(
 		results,
 		async reply(input) {
 			inputs.push(input);
-			input.on_text(text);
+			input.on_event({ type: 'text', delta: text });
 			for (const request of requests)
 				results.push(await input.on_change!(request));
 		},
@@ -61,9 +61,11 @@ test('streams into the assistant message and replays the transcript on the next 
 	expect(chat.messages).toEqual([]);
 	const sent = chat.send(' Hello ');
 	expect(chat.phase).toBe('replying');
-	input.on_text('Hi');
-	input.on_text(' there');
+	input.on_event({ type: 'text', delta: 'Hi' });
+	input.on_event({ type: 'text', delta: ' there' });
 	expect(chat.messages.at(-1)!.text).toBe('Hi there');
+	input.on_event({ type: 'tool_start', call_id: 'c', name: 'read' });
+	expect(chat.activity).toBe('read');
 	await chat.send('ignored while busy');
 	pending.resolve();
 	await sent;
@@ -208,10 +210,10 @@ test('the check runs only after turns that applied changes', async () => {
 	}));
 	const chat = new Conversation({
 		model: {
-			async reply({ messages, on_change, on_text }) {
+			async reply({ messages, on_change, on_event }) {
 				if (messages.at(-1)!.text === 'edit')
 					await on_change!({ path: 'a', contents: 'new' });
-				else on_text('just talk');
+				else on_event({ type: 'text', delta: 'just talk' });
 			},
 		},
 		writer,
@@ -269,10 +271,15 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 		model: {
 			async reply(i) {
 				input = i;
-				i.on_text('hi');
-				i.on_telemetry!({ kind: 'request', ...request });
-				i.on_telemetry!({ kind: 'tool', ...tool });
-				i.on_telemetry!({ kind: 'request', ...request });
+				i.on_event({ type: 'text', delta: 'hi' });
+				i.on_event({
+					type: 'tool_start',
+					call_id: 'c',
+					name: 'read',
+				});
+				i.on_event({ type: 'request', ...request });
+				i.on_event({ type: 'tool_end', ...tool });
+				i.on_event({ type: 'request', ...request });
 			},
 		},
 	});
@@ -282,7 +289,8 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 		tools: [tool],
 	});
 	expect(transcript_text(chat.messages[1])).toBe('hi');
-	input.on_telemetry!({ kind: 'tool', ...tool });
+	expect(chat.activity).toBeUndefined();
+	input.on_event({ type: 'tool_end', ...tool });
 	expect(chat.messages[1].telemetry!.tools).toHaveLength(1);
 	chat.dispose();
 });
