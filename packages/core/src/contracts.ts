@@ -58,12 +58,58 @@ export type Telemetry = {
 	tools: ToolRecord[];
 };
 
+export type WidgetStatus = 'ok' | 'error' | 'running';
+
+// What a live source reports. `text` is plain text the model can read; `data`
+// is JSON for rendering.
+export type WidgetValue = {
+	text: string;
+	data?: unknown;
+	status: WidgetStatus;
+};
+
+export type WidgetArgSpec = {
+	type: 'string';
+	required?: boolean;
+	description: string;
+};
+
+// Something a widget can watch. `start` runs until `signal` aborts and calls
+// `emit` each time the value changes.
+export type WidgetSource = {
+	name: string;
+	description: string;
+	args: Record<string, WidgetArgSpec>;
+	start(
+		args: Record<string, string>,
+		emit: (value: WidgetValue) => void,
+		signal: AbortSignal,
+	): void | Promise<void>;
+};
+
+export type WidgetSourceInfo = Pick<
+	WidgetSource,
+	'name' | 'description' | 'args'
+>;
+
+// What a reply keeps of a widget it pinned: the last value, for display and for
+// the transcript. `live` is false once the widget stopped or was restored.
+export type WidgetRecord = {
+	id: number;
+	source: string;
+	args: Record<string, string>;
+	value: WidgetValue;
+	updated_at: number;
+	live?: boolean;
+};
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
 	// Live-session detail. Persistence and model replay use transcript_text().
 	changes?: FileChange[];
 	check?: CheckResult;
+	widgets?: WidgetRecord[];
 	// Assistant messages only. Never part of transcript_text().
 	telemetry?: Telemetry;
 };
@@ -136,6 +182,21 @@ export type ReplyInput = {
 	on_change?: (request: ChangeRequest) => Promise<string>;
 	// Present: oversized tool output is stored here instead of failing.
 	context?: ContextStore;
+	// Present: the model can pin and read live widgets.
+	widgets?: WidgetPort;
+};
+
+// What the model may do with live widgets during a reply.
+export type WidgetPort = {
+	sources: WidgetSourceInfo[];
+	// Starts a widget and resolves to its id and current value text.
+	watch(
+		source: string,
+		args: Record<string, string>,
+	): Promise<string>;
+	// The current value text of a live widget.
+	read(id: number): string;
+	unwatch(id: number): string;
 };
 
 export type ChatModel = {

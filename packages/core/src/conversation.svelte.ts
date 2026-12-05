@@ -1,14 +1,20 @@
+import { untrack } from 'svelte';
 import type {
 	ChangeRequest,
-	CheckResult,
 	ChatMessage,
 	ChatModel,
 	Checker,
+	CheckResult,
 	ContextStore,
 	FileChange,
 	Mode,
+	WidgetPort,
+	WidgetRecord,
+	WidgetSource,
+	WidgetSourceInfo,
 	WorkspaceWriter,
 } from './contracts';
+import { Widget } from './widget.svelte';
 
 type Decision =
 	| { approve: true; after?: string }
@@ -23,6 +29,9 @@ export type ConversationOptions = {
 	check?: () => readonly string[] | undefined;
 	// Read at the start of each turn, so it can follow a setting.
 	context?: () => ContextStore | undefined;
+	// Live sources a widget can watch. The array is read each time, so the
+	// app may add a source after the conversation exists.
+	sources?: WidgetSource[];
 };
 
 const error_text = (error: unknown) =>
@@ -43,6 +52,19 @@ const change_note = (change: FileChange) =>
 const check_note = (check: CheckResult) =>
 	`Check \`${check.command}\`: ${check.exitCode === null ? 'no exit code' : `exit code ${check.exitCode}`}.`;
 
+const one_line = (text: string) =>
+	text.trim().split('\n')[0].replace(/\s+/g, ' ').trim();
+const args_text = (args: Record<string, string>) =>
+	Object.entries(args)
+		.map(([key, value]) =>
+			/^[\w./:@-]+$/.test(value)
+				? `${key}=${value}`
+				: `${key}=${JSON.stringify(value)}`,
+		)
+		.join(' ');
+const widget_note = (widget: WidgetRecord) =>
+	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
+
 // Where a reply shows its edits and check. The conversation appends one at the
 // moment the change or the check result is recorded; the model never writes
 // them. A marker only counts when the message has that change (or a check), so
@@ -50,7 +72,10 @@ const check_note = (check: CheckResult) =>
 export const change_marker = (index: number) =>
 	`\n\n::change(index=${index})\n\n`;
 export const CHECK_MARKER = '\n\n::check\n\n';
-const MARKER = /^::(?:change\(index=(\d+)\)|(check))[ \t]*$/m;
+export const widget_marker = (id: number) =>
+	`\n\n::widget(id=${id})\n\n`;
+const MARKER =
+	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\))[ \t]*$/m;
 
 // The assistant text plus a plain record of its file changes and check, so a
 // saved or replayed transcript still says what happened to the workspace. The
@@ -61,21 +86,30 @@ export function transcript_text({
 	text,
 	changes,
 	check,
+	widgets,
 }: ChatMessage) {
 	if (role !== 'assistant') return text;
 	const noted = new Set<number>();
+	const watched = new Set<number>();
 	let checked = false;
 	let body = text;
 	const parts = text.split(MARKER);
 	if (parts.length > 1) {
 		const pieces: string[] = [];
 		const add = (piece: string) => piece && pieces.push(piece);
-		// split() yields [text, index, check, text, index, check, ...].
-		for (let i = 0; i < parts.length; i += 3) {
+		// split() yields [text, index, check, id, text, index, check, id, ...].
+		for (let i = 0; i < parts.length; i += 4) {
 			add(parts[i].replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, ''));
 			if (i + 1 >= parts.length) break;
 			const index = parts[i + 1];
-			if (index !== undefined) {
+			const id = parts[i + 3];
+			if (id !== undefined) {
+				const widget = widgets?.find((w) => w.id === Number(id));
+				if (widget && !watched.has(widget.id)) {
+					watched.add(widget.id);
+					add(`_${widget_note(widget)}_`);
+				}
+			} else if (index !== undefined) {
 				const change = changes?.[Number(index)];
 				if (change && !noted.has(Number(index))) {
 					noted.add(Number(index));
@@ -93,6 +127,8 @@ export function transcript_text({
 		if (!noted.has(i)) notes.push(change_note(change));
 	});
 	if (check && !checked) notes.push(check_note(check));
+	for (const widget of widgets ?? [])
+		if (!watched.has(widget.id)) notes.push(widget_note(widget));
 	if (!notes.length) return body;
 	return [body, notes.map((note) => `_${note}_`).join('\n')]
 		.filter(Boolean)
@@ -103,8 +139,11 @@ export function transcript_text({
 // diffs and check reappear where they happened. A note that is gone gets its
 // marker at the end.
 function anchored(message: ChatMessage): ChatMessage {
-	const { role, text, changes, check } = message;
-	if (role !== 'assistant' || (!changes?.length && !check))
+	const { role, text, changes, check, widgets } = message;
+	if (
+		role !== 'assistant' ||
+		(!changes?.length && !check && !widgets?.length)
+	)
 		return { role, text };
 	const lines = text.split('\n');
 	let from = 0;
@@ -118,11 +157,16 @@ function anchored(message: ChatMessage): ChatMessage {
 		place(change_note(change), change_marker(i)),
 	);
 	if (check) place(check_note(check), CHECK_MARKER);
+	widgets?.forEach((widget) =>
+		place(widget_note(widget), widget_marker(widget.id)),
+	);
 	return {
 		role,
 		text: lines.join('\n'),
 		changes: changes?.map((c) => ({ ...c })),
 		check: check && { ...check },
+		// A restored widget is over: it keeps its last value and does not run.
+		widgets: widgets?.map((w) => ({ ...w, live: false })),
 	};
 }
 
@@ -180,6 +224,8 @@ export class Conversation {
 		});
 		return turns;
 	});
+	// Live widgets of this session, newest last.
+	widgets = $state.raw<Widget[]>([]);
 	readonly can_write: boolean;
 	readonly can_check: boolean;
 
@@ -191,6 +237,10 @@ export class Conversation {
 	#turn?: AbortController;
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
+	#sources: WidgetSource[];
+	#next_widget = 1;
+	// The reply a widget pinned now would belong to.
+	#reply?: ChatMessage;
 
 	constructor(options: ConversationOptions) {
 		this.#model = options.model;
@@ -199,6 +249,7 @@ export class Conversation {
 		this.mode = options.mode ?? 'auto';
 		this.#check = options.check ?? (() => undefined);
 		this.#context = options.context ?? (() => undefined);
+		this.#sources = options.sources ?? [];
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 	}
@@ -211,6 +262,7 @@ export class Conversation {
 		this.error = undefined;
 		this.messages.push(user, { role: 'assistant', text: '' });
 		const reply = this.messages.at(-1)!;
+		this.#reply = reply;
 		const context = this.#context();
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
@@ -245,6 +297,9 @@ export class Conversation {
 				on_change: this.#writer
 					? (request) => this.#change(reply, request, signal)
 					: undefined,
+				widgets: this.#sources.length
+					? this.#port(reply, live)
+					: undefined,
 			});
 		} catch (error) {
 			if (!live()) return;
@@ -253,6 +308,7 @@ export class Conversation {
 			else if (!reply.text && !reply.changes?.length) {
 				// Nothing happened: drop the turn so the draft can be retried.
 				this.messages.splice(-2, 2);
+				this.#prune();
 				this.error = error_text(error);
 				return this.#settle(turn);
 			} else this.error = error_text(error);
@@ -293,8 +349,133 @@ export class Conversation {
 	#settle(turn: AbortController) {
 		if (this.#turn !== turn) return;
 		this.#turn = undefined;
+		this.#reply = undefined;
 		this.activity = undefined;
 		this.phase = 'idle';
+	}
+
+	get sources(): readonly WidgetSourceInfo[] {
+		return this.#sources;
+	}
+
+	// Starts a widget. During a reply it is pinned there with a marker; a user
+	// command starts one outside any reply. Throws on a bad source or arguments.
+	watch(source: string, args: Record<string, string> = {}): Widget {
+		if (this.#disposed)
+			throw new Error('The conversation has ended.');
+		const found = this.#sources.find((s) => s.name === source);
+		if (!found)
+			throw new Error(
+				`Unknown source "${source}". Available: ${this.#sources.map((s) => s.name).join(', ') || 'none'}.`,
+			);
+		for (const key of Object.keys(args))
+			if (!Object.hasOwn(found.args, key))
+				throw new Error(
+					`Unknown argument "${key}" for ${source}. Arguments: ${Object.keys(found.args).join(', ') || 'none'}.`,
+				);
+		for (const [key, spec] of Object.entries(found.args)) {
+			const value = args[key];
+			if (
+				value === undefined
+					? spec.required
+					: typeof value !== 'string'
+			)
+				throw new Error(
+					`${source} needs ${key}: ${spec.description}`,
+				);
+			if (typeof value === 'string' && value.length > 4096)
+				throw new Error(`${key} is too long.`);
+		}
+		const reply = this.phase === 'replying' ? this.#reply : undefined;
+		const id = this.#next_widget++;
+		let record: WidgetRecord | undefined;
+		const widget = new Widget(id, found, args, {
+			in_reply: !!reply,
+			on_change: (w) => {
+				if (!record) return;
+				record.value = w.value;
+				record.updated_at = w.updated_at;
+				record.live = w.live;
+			},
+		});
+		this.widgets = [...this.widgets, widget];
+		if (reply) {
+			reply.widgets ??= [];
+			reply.widgets.push({
+				id,
+				source,
+				args: { ...args },
+				value: widget.value,
+				updated_at: widget.updated_at,
+				live: widget.live,
+			});
+			// Read back the proxy, so later updates reach the message.
+			record = reply.widgets.at(-1);
+			reply.text += widget_marker(id);
+		}
+		return widget;
+	}
+
+	// Stops a widget and takes it out of the list. False if it is not live.
+	unwatch(id: number): boolean {
+		const widget = this.widgets.find((w) => w.id === id);
+		if (!widget) return false;
+		widget.stop();
+		this.widgets = this.widgets.filter((w) => w !== widget);
+		return true;
+	}
+
+	#stop_widgets() {
+		const all = this.widgets;
+		this.widgets = [];
+		for (const widget of all) widget.stop();
+	}
+
+	// After messages were dropped: stop the widgets their replies pinned.
+	#prune() {
+		const kept = new Set(
+			this.messages.flatMap((m) => m.widgets?.map((w) => w.id) ?? []),
+		);
+		for (const widget of this.widgets)
+			if (widget.in_reply && !kept.has(widget.id))
+				this.unwatch(widget.id);
+	}
+
+	#port(reply: ChatMessage, live: () => boolean): WidgetPort {
+		const find = (id: number) => {
+			const widget = this.widgets.find((w) => w.id === id);
+			if (!widget) throw new Error(`No live widget ${id}.`);
+			return widget;
+		};
+		const label = (w: Widget) =>
+			[w.source, args_text({ ...w.args })].filter(Boolean).join(' ');
+		return {
+			sources: this.#sources.map(({ name, description, args }) => ({
+				name,
+				description,
+				args,
+			})),
+			watch: async (source, args) => {
+				if (!live() || reply !== this.#reply)
+					throw new Error('This reply has ended.');
+				const widget = this.watch(source, args);
+				await widget.ready();
+				return `Watching ${label(widget)} as widget ${widget.id}. The user sees it in your reply and it keeps updating. Current value:\n${widget.value.text}`;
+			},
+			read: (id) => {
+				const widget = find(id);
+				const seconds = Math.max(
+					0,
+					Math.round((Date.now() - widget.updated_at) / 1000),
+				);
+				return `${widget.value.text}\n\n(${label(widget)}; status ${widget.value.status}; updated ${seconds}s ago)`;
+			},
+			unwatch: (id) => {
+				const widget = find(id);
+				this.unwatch(id);
+				return `Stopped widget ${id} (${label(widget)}).`;
+			},
+		};
 	}
 
 	async #change(
@@ -432,6 +613,7 @@ export class Conversation {
 		if (this.#disposed) return { draft: turn.user_text, summary };
 		this.error = undefined;
 		this.messages.splice(turn.at_message);
+		this.#prune();
 		return { draft: turn.user_text, summary };
 	}
 
@@ -505,11 +687,13 @@ export class Conversation {
 				'Finish the current turn before changing sessions.',
 			);
 		this.error = undefined;
+		this.#stop_widgets();
 		this.messages = messages.map(anchored);
 	}
 
 	dispose() {
 		this.#disposed = true;
 		this.#turn?.abort();
+		this.#stop_widgets();
 	}
 }

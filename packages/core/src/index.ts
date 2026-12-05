@@ -13,13 +13,26 @@ export type {
 	RequestRecord,
 	Telemetry,
 	ToolRecord,
+	WidgetArgSpec,
+	WidgetPort,
+	WidgetRecord,
+	WidgetSource,
+	WidgetSourceInfo,
+	WidgetStatus,
+	WidgetValue,
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';
 export {
 	Conversation,
 	transcript_text,
+	widget_marker,
 	type ConversationOptions,
 	type RevertSummary,
 	type Turn,
 } from './conversation.svelte';
+export {
+	bound_text,
+	Widget,
+	WIDGET_TEXT_BYTES,
+} from './widget.svelte';
