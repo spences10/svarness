@@ -184,6 +184,9 @@ importers:
       '@sth/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@sth/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       opentui-svelte:
         specifier: 0.0.2
         version: 0.0.2(svelte@5.60.2)(typescript@5.9.3)(web-tree-sitter@0.25.10)
@@ -214,6 +217,12 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 1.7.0
         version: 1.7.0(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1)(ws@8.23.1)
+      '@sth/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/storage:
+    dependencies:
       '@sth/core':
         specifier: workspace:*
         version: link:../core
