@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import type { WorkspaceTools } from '@sth/core';
 import { expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import { createLiveModel } from '../src/index';
 import { bind_model, consume_stream } from '../src/protocol';
 
@@ -208,9 +209,7 @@ test('never accepts an unsolicited, malformed, multiple or incomplete edit reque
 			stopReason: stop_reason,
 			content,
 		}));
-		await expect(
-			model.reply([], target, ignore, signal),
-		).rejects.toThrow();
+		await rejects(model.reply([], target, ignore, signal));
 	}
 });
 
@@ -218,9 +217,9 @@ test('does not expose transport exceptions and preserves aborts before or during
 	const failing = bind_model(async () => {
 		throw new Error('sensitive provider detail');
 	});
-	await expect(
-		failing.reply([], undefined, ignore, signal),
-	).rejects.toThrow(/^OpenAI request failed\.[^.]+\.$/);
+	await rejects(failing.reply([], undefined, ignore, signal), {
+		message: /^OpenAI request failed\.[^.]+\.$/,
+	});
 	const reason = new Error('Cancelled');
 	expect(
 		await createLiveModel()
@@ -450,9 +449,9 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 		async () => asking(next(String(++requests))),
 		files,
 	);
-	await expect(
-		loop.reply([], undefined, ignore, signal),
-	).rejects.toThrow('round limit');
+	await rejects(loop.reply([], undefined, ignore, signal), {
+		message: /round limit/,
+	});
 	expect(count).toBe(4);
 	for (const batch of [
 		Array.from({ length: 9 }, (_, i) => next(String(i))),
@@ -460,9 +459,7 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 		[next('')],
 	]) {
 		const model = bind_model(async () => asking(...batch), files);
-		await expect(
-			model.reply([], undefined, ignore, signal),
-		).rejects.toThrow();
+		await rejects(model.reply([], undefined, ignore, signal));
 		expect(count).toBe(4);
 	}
 });
@@ -521,15 +518,15 @@ test('workspace reads can precede a selected edit; tools cannot select, propose 
 				'read,list,codemode,request_edit',
 		),
 	).toBe(true);
-	await expect(
-		model.reply([], undefined, ignore, signal),
-	).rejects.toThrow('Invalid edit');
+	await rejects(model.reply([], undefined, ignore, signal), {
+		message: /Invalid edit/,
+	});
 	const mixed = bind_model(
 		async () =>
 			asking(call, tool_call('other', 'read', { path: 'file' })),
 		fixture(),
 	);
-	await expect(
-		mixed.reply([], 'README.md', ignore, signal),
-	).rejects.toThrow('Invalid edit');
+	await rejects(mixed.reply([], 'README.md', ignore, signal), {
+		message: /Invalid edit/,
+	});
 });

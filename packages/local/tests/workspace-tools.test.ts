@@ -1,5 +1,6 @@
 import type { WorkspaceTools } from '@sth/core';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
 	link,
@@ -58,18 +59,18 @@ test('direct tools read relative UTF-8 and list only visible, ordinary workspace
 		'pipe',
 		'src',
 	]) {
-		await expect(tools.read(path, signal)).rejects.toThrow();
+		await rejects(tools.read(path, signal));
 	}
 	for (const path of ['.git', 'linked', 'pipe', 'alias'])
-		await expect(tools.list(path, signal)).rejects.toThrow();
+		await rejects(tools.list(path, signal));
 });
 
 test('a harmless-looking hard link cannot expose a private file', async () => {
 	await writeFile(join(root, '.env'), 'fixture');
 	await link(join(root, '.env'), join(root, 'public.txt'));
-	await expect(tools.read('public.txt', signal)).rejects.toThrow(
-		'multiple or removed links',
-	);
+	await rejects(tools.read('public.txt', signal), {
+		message: /multiple or removed links/,
+	});
 });
 
 test('traversal, absolute paths and replaced workspace roots cannot redirect access', async () => {
@@ -81,28 +82,24 @@ test('traversal, absolute paths and replaced workspace roots cannot redirect acc
 		'src/../src',
 		'src\0bad',
 	]) {
-		await expect(tools.list(path, signal)).rejects.toThrow();
+		await rejects(tools.list(path, signal));
 	}
-	await expect(tools.read('missing', signal)).rejects.toThrow(
-		'Workspace path',
-	);
+	await rejects(tools.read('missing', signal), {
+		message: /Workspace path/,
+	});
 	await rename(root, join(parent, 'original'));
 	await mkdir(root);
-	await expect(tools.list('.', signal)).rejects.toThrow(
-		'root changed',
-	);
+	await rejects(tools.list('.', signal), { message: /root changed/ });
 });
 
 test('direct read rejects large or binary files, listing marks omitted entries and honors cancellation', async () => {
 	await writeFile(join(root, 'large'), 'x'.repeat(16_385));
-	await expect(tools.read('large', signal)).rejects.toThrow(
-		'16384 bytes',
-	);
+	await rejects(tools.read('large', signal), {
+		message: /16384 bytes/,
+	});
 	for (const bytes of [[0, 4], [0xff]]) {
 		await writeFile(join(root, 'binary'), Buffer.from(bytes));
-		await expect(tools.read('binary', signal)).rejects.toThrow(
-			'UTF-8',
-		);
+		await rejects(tools.read('binary', signal), { message: /UTF-8/ });
 	}
 	await Promise.all(
 		Array.from({ length: 101 }, (_, i) =>
@@ -112,12 +109,8 @@ test('direct read rejects large or binary files, listing marks omitted entries a
 	const lines = (await tools.list('.', signal)).split('\n');
 	expect(lines).toHaveLength(101);
 	expect(lines.at(-1)).toBe('[listing truncated]');
-	await expect(
-		tools.read('src/hello.txt', AbortSignal.abort()),
-	).rejects.toThrow();
-	await expect(
-		tools.list('.', AbortSignal.abort()),
-	).rejects.toThrow();
+	await rejects(tools.read('src/hello.txt', AbortSignal.abort()));
+	await rejects(tools.list('.', AbortSignal.abort()));
 });
 
 test('real QuickJS worker exposes only scoped read/list, with text output and JSON results', async () => {
@@ -133,42 +126,45 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 		tools: ['list', 'read'],
 		host: Array(5).fill('undefined'),
 	});
-	await expect(
+	await rejects(
 		tools.codemode('await tools.read({path:".env"})', signal),
-	).rejects.toThrow('Private workspace path');
-	await expect(
-		tools.codemode('await tools.read(42)', signal),
-	).rejects.toThrow('Expected a workspace path');
-	await expect(
+		{ message: /Private workspace path/ },
+	);
+	await rejects(tools.codemode('await tools.read(42)', signal), {
+		message: /Expected a workspace path/,
+	});
+	await rejects(
 		tools.codemode('throw new Error("script failed")', signal),
-	).rejects.toThrow('script failed');
+		{ message: /script failed/ },
+	);
 });
 
 test('sandbox bounds source, output, VM memory, call count and computation time', async () => {
-	await expect(
-		tools.codemode(' '.repeat(16_385), signal),
-	).rejects.toThrow('16384');
+	await rejects(tools.codemode(' '.repeat(16_385), signal), {
+		message: /16384/,
+	});
 	const output = await tools.codemode(
 		'return "x".repeat(20000)',
 		signal,
 	);
 	expect(output.length).toBe(16_384);
 	expect(output.endsWith('[output truncated]')).toBe(true);
-	await expect(
+	await rejects(
 		tools.codemode(
 			'return new ArrayBuffer(32 * 1024 * 1024).byteLength',
 			signal,
 		),
-	).rejects.toThrow();
-	await expect(
+	);
+	await rejects(
 		tools.codemode(
 			'for(let i=0;i<17;i++) await tools.list({})',
 			signal,
 		),
-	).rejects.toThrow('16 workspace calls');
-	await expect(
-		tools.codemode('while(true){}', signal),
-	).rejects.toThrow('timeout');
+		{ message: /16 workspace calls/ },
+	);
+	await rejects(tools.codemode('while(true){}', signal), {
+		message: /timeout/,
+	});
 	expect(await tools.codemode('return 2+2', signal)).toBe('4');
 });
 
@@ -179,9 +175,9 @@ test('bound concurrent executions across workspaces and cancel a running script'
 		t.codemode('while(true){}', controller.signal),
 	);
 	const outcomes = Promise.allSettled(active);
-	await expect(other.codemode('return 1', signal)).rejects.toThrow(
-		'busy',
-	);
+	await rejects(other.codemode('return 1', signal), {
+		message: /busy/,
+	});
 	await Bun.sleep(100);
 	controller.abort(new Error('user cancelled'));
 	for (const outcome of await outcomes) {

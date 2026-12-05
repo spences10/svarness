@@ -61,7 +61,7 @@ test('demo chats without reading its selected file, recalls a turn, then reviews
 			demo.path,
 			demo.command,
 		);
-		const read = mock(workspace.read);
+		const read = mock((path: string) => workspace.read(path));
 		const chat = createConversation(demo.model, {
 			path: demo.path,
 			command: 'bun test greet.test.ts',

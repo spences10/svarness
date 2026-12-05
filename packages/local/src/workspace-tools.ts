@@ -28,12 +28,33 @@ function private_name(name: string) {
 	);
 }
 
+function has_control(text: string, allow_text_whitespace = false) {
+	for (let i = 0; i < text.length; i++) {
+		const code = text.charCodeAt(i);
+		if (code >= 32 && code !== 127) continue;
+		// Text files can contain tabs, LF, form feed, and CR; paths cannot.
+		if (
+			allow_text_whitespace &&
+			(code === 9 || code === 10 || code === 12 || code === 13)
+		)
+			continue;
+		return true;
+	}
+	return false;
+}
+
+function invalid_path_chars(path: string) {
+	return (
+		path.includes(':') || path.includes('\\') || has_control(path)
+	);
+}
+
 function components(path: string) {
 	if (
 		typeof path !== 'string' ||
 		path.length > 4096 ||
 		path.startsWith('/') ||
-		/[:\\\x00-\x1f\x7f]/.test(path)
+		invalid_path_chars(path)
 	) {
 		throw new Error('Expected a relative workspace path.');
 	}
@@ -105,8 +126,7 @@ async function read_file(
 				fatal: true,
 				ignoreBOM: true,
 			}).decode(buffer.subarray(0, count));
-			if (/[\x00-\x08\x0b\x0e-\x1f\x7f]/.test(value))
-				throw new Error();
+			if (has_control(value, true)) throw new Error();
 			return value;
 		} catch {
 			throw new Error('Expected UTF-8 text, not binary data.');
@@ -131,7 +151,7 @@ async function list_directory(dir: FileHandle, signal: AbortSignal) {
 		if (
 			(!entry.isFile() && !entry.isDirectory()) ||
 			private_name(entry.name) ||
-			/[:\\\x00-\x1f\x7f]/.test(entry.name)
+			invalid_path_chars(entry.name)
 		)
 			continue;
 		if (entries.length === list_entries) {

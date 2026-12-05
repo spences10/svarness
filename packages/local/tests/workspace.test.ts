@@ -1,5 +1,6 @@
 import { createHarness, type Workspace } from '@sth/core';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import {
 	chmod,
 	mkdtemp,
@@ -81,14 +82,14 @@ test('declining, or approving after a competing edit, does not overwrite the fil
 });
 
 test('only the selected regular UTF-8 file is readable and a vanished file stays gone', async () => {
-	await expect(workspace.read('elsewhere')).rejects.toThrow(
-		'selected file',
-	);
-	await expect(
-		local_workspace(root, '../elsewhere', args),
-	).rejects.toThrow('inside');
+	await rejects(workspace.read('elsewhere'), {
+		message: /selected file/,
+	});
+	await rejects(local_workspace(root, '../elsewhere', args), {
+		message: /inside/,
+	});
 	await writeFile(join(root, target), Buffer.from([255]));
-	await expect(workspace.read(target)).rejects.toThrow();
+	await rejects(workspace.read(target));
 	await rm(join(root, target));
 	expect(
 		await workspace.apply({
@@ -100,5 +101,5 @@ test('only the selected regular UTF-8 file is readable and a vanished file stays
 	).toBe('stale');
 	await symlink('another', join(root, target));
 	await writeFile(join(root, 'another'), before);
-	await expect(workspace.read(target)).rejects.toThrow('symlink');
+	await rejects(workspace.read(target), { message: /symlink/ });
 });
