@@ -155,22 +155,54 @@ restore a pending review.
 schema: settings, session metadata, ordered turns and messages, and a
 full-text index of message text for history search. The
 [runner](packages/storage/src/schema.ts) applies it to a new database
-and records version 1 in `PRAGMA user_version`; it refuses newer
-versions. These tables store conversation history, not execution
-traces or tool output.
+and records the version in `PRAGMA user_version`; it refuses newer
+versions. Conversation tables store history, not tool output.
+
+#### Telemetry
+
+The history database also records model and tool usage, as numbers
+only. Per model request: provider, model, token counts (input, output,
+cache read and write), cost, start and end time, and stop reason; a
+failed request is recorded with a generic error. Per tool call: tool
+name, start and end time, an error flag and the size of the result in
+bytes. Prompts, replies, tool arguments, tool output and provider
+error text are not recorded. `/usage` shows totals and the most-used
+tools for the current session and for the workspace; each finished
+reply also shows a one-line summary. Records are saved with their turn
+and deleted with its session.
+
+The schema is now version 2 (`model_requests`, `tool_calls` and the
+`turn_usage` view). A version 1 database is upgraded in place on
+launch by
+[`upgrades/002-telemetry-and-context.sql`](packages/storage/src/upgrades/002-telemetry-and-context.sql).
+
+#### Context sidecar
+
+When a tool result is larger than 16 KiB, the full output is stored in
+the same history database (`context_sources`, `context_chunks` and a
+full-text index) instead of failing. The model gets a receipt (source
+id, size, chunk count) and the first 2 KiB, and can call
+`context_search {query}` and `context_get {id, from?, to?}` to read
+the parts it needs; `context_get` returns at most 16 KiB per call. The
+stored output is not encrypted, stays on this machine, is scoped to
+the workspace and session, and is deleted after 7 days (checked at
+launch). The `read` tool now accepts files up to 1 MiB so large files
+reach the sidecar. Turn it off with the Context sidecar setting (F2);
+with it off, oversized output is an error as before.
 
 ### Settings
 
 F2 or `/settings` opens the settings panel: ↑/↓ to move, ←/→ to change
 a choice, Enter to edit text, Esc to close. Changes save immediately.
 
-| Setting       | Values                | Notes                                                 |
-| ------------- | --------------------- | ----------------------------------------------------- |
-| Theme         | any built-in palette  | Also F6 / `/theme`.                                   |
-| Edit mode     | Auto-apply, Ask first | Default for new launches; Shift+Tab is session-only.  |
-| Check command | argv, e.g. `bun test` | Per workspace. Same as `/check`.                      |
-| Inline diff   | 6, 12, 24 lines, Full | Diff lines shown per edit in the transcript.          |
-| Model         | provider model id     | Blank uses the provider default; `OPENAI_MODEL` wins. |
+| Setting         | Values                | Notes                                                       |
+| --------------- | --------------------- | ----------------------------------------------------------- |
+| Theme           | any built-in palette  | Also F6 / `/theme`.                                         |
+| Edit mode       | Auto-apply, Ask first | Default for new launches; Shift+Tab is session-only.        |
+| Check command   | argv, e.g. `bun test` | Per workspace. Same as `/check`.                            |
+| Inline diff     | 6, 12, 24 lines, Full | Diff lines shown per edit in the transcript.                |
+| Context sidecar | On, Off               | Store oversized tool output locally for search. Default On. |
+| Model           | provider model id     | Blank uses the provider default; `OPENAI_MODEL` wins.       |
 
 ## Boundaries
 
