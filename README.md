@@ -169,10 +169,12 @@ bun run start --demo
 ```
 
 This is a **scripted** chat in a temporary workspace, not a live
-model. Say `hello`, ask about the fixture README, type
-`fix the greeting` to edit `greet.ts` and run a real test, or
-`make a file`. Press Shift+Tab first to try the review panel. The
-scratch directory is removed on normal exit.
+model. Say `hello`, type `show me components` for every reply
+component, ask about the fixture README, type `fix the greeting` to
+edit `greet.ts` and run a real test, or `make a file`. Press Shift+Tab
+first to try the review panel. Replies report scripted usage, so the
+usage line and `/usage` have numbers. The scratch directory is removed
+on normal exit.
 
 ## Terminal controls
 

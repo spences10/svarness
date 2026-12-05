@@ -714,3 +714,24 @@ test('a finished reply shows one usage line, and /usage prints session and works
 		chat.dispose();
 	}
 });
+
+test('the demo showcase streams every reply component', () =>
+	with_demo('auto', async (ui, chat) => {
+		await ui.mockInput.typeText('show me components');
+		ui.mockInput.pressEnter();
+		await until(
+			() => chat.phase === 'idle' && chat.messages.length === 2,
+		);
+		const bottom = await ui.waitForFrame(
+			(s) => s.includes('└─ greet.test.ts') && s.includes('60%'),
+		);
+		expect(bottom).toContain('▸ How the demo works');
+		expect(bottom).not.toContain('⚠');
+		ui.mockInput.pressKey('\x1b[5~'); // PageUp
+		const top = await ui.waitForFrame((s) =>
+			s.includes('Example: tests per package'),
+		);
+		expect(top).toContain('│ Tip');
+		expect(top).toContain('████');
+		expect(top).not.toContain('⚠');
+	}));

@@ -40,8 +40,53 @@ export async function create_demo() {
 			await Bun.sleep(10);
 		}
 	}
-	const model: ChatModel = {
-		async reply({ messages, signal, on_event, on_change }) {
+	const showcase = [
+		'Here is what replies can contain. These are live components the model writes inline as _directives_.',
+		'',
+		':::callout(kind=tip)',
+		'Components only receive data from the model, never code.',
+		':::',
+		'',
+		':::chart(type=bar, title="Example: tests per package")',
+		'| package | tests |',
+		'|---|--:|',
+		'| core | 14 |',
+		'| model | 21 |',
+		'| history | 8 |',
+		':::',
+		'',
+		':::tree(title="Demo workspace")',
+		'- README.md',
+		'- greet.ts',
+		'- greet.test.ts',
+		':::',
+		'',
+		'::progress(value=3, max=5, label="Phases done")',
+		'',
+		':::details(summary="How the demo works")',
+		'Only the model is scripted. File reads, edits and the check are real, in a temporary folder.',
+		':::',
+		'',
+		'Usage so far, live from telemetry:',
+		'',
+		'::usage(scope=session)',
+		'',
+		'Code blocks are highlighted:',
+		'',
+		'```ts',
+		'export function greet(name: string) {',
+		'\treturn `Hello, ${name}!`;',
+		'}',
+		'```',
+		'',
+	].join('\n');
+	const respond: ChatModel['reply'] = async ({
+		messages,
+		signal,
+		on_event,
+		on_change,
+	}) => {
+		{
 			signal.throwIfAborted();
 			const users = messages.filter((m) => m.role === 'user');
 			const prompt = users.at(-1)?.text ?? '';
@@ -92,6 +137,8 @@ export async function create_demo() {
 				});
 				return;
 			}
+			if (/\b(components?|showcase|show me)\b/i.test(prompt))
+				return say(showcase, on_event, signal);
 			const previous = users.at(-2);
 			await say(
 				previous &&
@@ -99,10 +146,41 @@ export async function create_demo() {
 						prompt,
 					)
 					? `Your previous message was: ${previous.text}`
-					: 'Hello! This is the offline demo. Type **fix the greeting** to edit `greet.ts`, or **make a file**. Press ⇧Tab to review edits before they apply.',
+					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *fix the greeting* to edit `greet.ts` and run its test\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
 				on_event,
 				signal,
 			);
+		}
+	};
+	// Report scripted usage so the usage line and ::usage have numbers to show.
+	const model: ChatModel = {
+		async reply(input) {
+			const started_at = Date.now();
+			let output = 0;
+			await respond({
+				...input,
+				on_event(event) {
+					if (event.type === 'text') output += event.delta.length;
+					input.on_event(event);
+				},
+			});
+			const prompt = input.messages.reduce(
+				(n, m) => n + m.text.length,
+				0,
+			);
+			input.on_event({
+				type: 'request',
+				provider: 'demo',
+				model: 'scripted',
+				started_at,
+				ended_at: Date.now(),
+				stop_reason: 'stop',
+				input_tokens: Math.ceil(prompt / 4),
+				output_tokens: Math.ceil(output / 4),
+				cache_read_tokens: 0,
+				cache_write_tokens: 0,
+				cost_usd: 0,
+			});
 		},
 	};
 	return {
