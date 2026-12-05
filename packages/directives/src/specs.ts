@@ -114,6 +114,14 @@ export const specs: readonly DirectiveSpec[] = [
 		example: '::check',
 		internal: true,
 	},
+	{
+		name: 'widget',
+		kind: 'leaf',
+		description: 'A live widget pinned in this reply.',
+		args: { id: { type: 'number', required: true } },
+		example: '::widget(id=1)',
+		internal: true,
+	},
 ];
 
 export const find_spec = (name: unknown) =>

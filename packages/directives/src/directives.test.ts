@@ -60,7 +60,7 @@ test('the prompt lists every public directive and no internal one', () => {
 		'- progress (leaf, value=number [max=number] [label=text])',
 	);
 	expect(DIRECTIVES_PROMPT).toContain(
-		'Never write ::change or ::check',
+		'Never write ::change, ::check or ::widget',
 	);
 	expect(DIRECTIVES_PROMPT.length).toBeLessThan(2500);
 });
