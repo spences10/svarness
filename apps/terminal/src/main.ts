@@ -1,5 +1,9 @@
 import { Conversation } from '@sth/core';
-import { create_workspace_tools, run_check } from '@sth/local';
+import {
+	create_workspace_tools,
+	describe_command,
+	run_check,
+} from '@sth/local';
 import { open_store } from '@sth/storage';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
@@ -7,6 +11,7 @@ import App from './App.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
 import { bind_session_services } from './session-services.svelte';
+import { Settings } from './settings.svelte';
 
 async function main() {
 	const launch = parse_launch(
@@ -24,22 +29,32 @@ async function main() {
 			launch.kind === 'live' ? launch.cwd : demo!.cwd,
 		);
 		const tools = demo?.tools ?? (await create_workspace_tools(cwd));
+		const store = open_store();
+		const workspace = demo ? 'offline-demo' : cwd;
+		const settings = new Settings(store, workspace);
+		const check = launch.kind === 'live' ? launch.check : demo!.check;
+		if (check) settings.set('check', describe_command(check));
 		const model =
 			demo?.model ??
-			(await import('@sth/model')).createLiveModel(tools);
+			(await import('@sth/model')).createLiveModel(
+				tools,
+				() => settings.model || undefined,
+			);
 		const conversation = new Conversation({
 			model,
 			writer: tools.writer,
 			checker: (argv, signal) => run_check(cwd, argv, signal),
-			mode: launch.kind === 'live' && launch.ask ? 'ask' : 'auto',
-			check: launch.kind === 'live' ? launch.check : demo!.check,
+			mode:
+				launch.kind === 'live' && launch.ask
+					? 'ask'
+					: settings.edit_mode,
+			check: () => settings.check_argv,
 		});
-		const store = open_store();
 		try {
 			const session = bind_session_services(
 				conversation,
 				store,
-				demo ? 'offline-demo' : cwd,
+				workspace,
 				tools,
 			);
 			try {
@@ -47,6 +62,7 @@ async function main() {
 					props: {
 						conversation,
 						services: session.services,
+						settings,
 						mode: demo ? 'Offline demo' : 'OpenAI',
 					},
 				});

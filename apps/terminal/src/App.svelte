@@ -11,11 +11,11 @@
 		type ScrollBoxRenderable,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import Change from './Change.svelte';
 	import Review from './Review.svelte';
-	import ThemeSelector from './ThemeSelector.svelte';
 	import { markdown_styles, themes, type Theme } from './theme';
+	import ThemeSelector from './ThemeSelector.svelte';
 
 	import CommandPicker from './CommandPicker.svelte';
 	import {
@@ -26,24 +26,24 @@
 	} from './commands';
 	import { insert_mention, mention_at } from './mentions';
 	import type { AppServices } from './services';
+	import { Settings } from './settings.svelte';
+	import SettingsPanel from './SettingsPanel.svelte';
 
 	let {
 		conversation: chat,
 		mode,
 		services,
+		settings = new Settings(),
 	}: {
 		conversation: Conversation;
 		mode: string;
 		services?: AppServices;
+		settings?: Settings;
 	} = $props();
-	let theme = $state.raw<Theme>(
-		untrack(
-			() =>
-				themes.find((t) => t.name === services?.initialTheme) ??
-				themes[0],
-		),
+	let theme = $derived<Theme>(
+		themes.find((t) => t.name === settings.theme) ?? themes[0],
 	);
-	let panel = $state<'theme' | 'history' | 'help'>();
+	let panel = $state<'theme' | 'history' | 'help' | 'settings'>();
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
 	let notice = $state('');
@@ -89,9 +89,6 @@
 	);
 	onDestroy(() => styles.forEach((style) => style.destroy()));
 	let syntax = $derived(styles[themes.indexOf(theme)]);
-	let theme_hint = $derived(
-		dimensions.width >= 84 ? 'F6 theme: ' + theme.name : 'F6 theme',
-	);
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
 
@@ -130,10 +127,19 @@
 		command_error = notice = '';
 		busy = 'Running command';
 		try {
-			const result = await run_command(text, chat, services);
+			const result = await run_command(
+				text,
+				chat,
+				settings,
+				services,
+			);
 			if (input.isDestroyed) return;
 			if (input.plainText === original) input.clear();
-			if (result.kind === 'theme' || result.kind === 'help')
+			if (
+				result.kind === 'theme' ||
+				result.kind === 'help' ||
+				result.kind === 'settings'
+			)
 				panel = result.kind;
 			else if (result.kind === 'history') {
 				sessions = result.options;
@@ -189,6 +195,7 @@
 	onKeyPress((key) => {
 		if (panel) return;
 		if (key.name === 'f6') panel = 'theme';
+		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
@@ -227,14 +234,9 @@
 	/>
 {/snippet}
 
-<box
-	height="100%"
-	alignItems="center"
-	backgroundColor={theme.background}
->
+<box height="100%" backgroundColor={theme.background}>
 	<box
 		width="100%"
-		maxWidth={100}
 		height="100%"
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
@@ -244,19 +246,17 @@
 			flexShrink={0}
 			justifyContent="space-between"
 		>
-			<text fg={theme.accent}>
-				<b>HARNESS</b> <span fg={theme.muted}>/</span>
-				<span fg={theme.text}>Chat</span>
-			</text>
+			<text fg={theme.muted}
+				><b fg={theme.accent}>HARNESS</b> ·
+				<span
+					fg={chat.mode === 'auto' ? theme.success : theme.warning}
+					>{mode_label}</span
+				>{settings.check_argv
+					? ' · check ' + describe_command(settings.check_argv)
+					: ''}</text
+			>
 			<text fg={theme.muted} content={mode}></text>
 		</box>
-		<text height={1} flexShrink={0} fg={theme.muted}
-			><span fg={chat.mode === 'auto' ? theme.success : theme.warning}
-				>{mode_label}</span
-			>{chat.check
-				? ' · check: ' + describe_command(chat.check)
-				: ''}</text
-		>
 		<scrollbox
 			flexGrow={1}
 			flexBasis={0}
@@ -300,6 +300,7 @@
 					{#if change.status !== 'pending'}<Change
 							{change}
 							{theme}
+							max_lines={Number(settings.diff_lines) || Infinity}
 						/>{/if}
 				{/each}
 				{#if message.check}
@@ -326,20 +327,9 @@
 					</box>
 				{/if}
 			{:else}
-				<box
-					marginTop={1}
-					paddingX={1}
-					border={['left']}
-					borderColor={theme.accent}
-					flexShrink={0}
+				<text marginTop={1} fg={theme.muted}
+					>Ask about the project or for a change. @ mentions a file.</text
 				>
-					<text fg={theme.text}><b>Start a conversation</b></text>
-					<text fg={theme.muted}>
-						Ask about the project or ask for a change. Edits show as
-						diffs; ⇧Tab switches to reviewing each one first.
-					</text>
-					<text fg={theme.accent}>Try: Summarize @README.md</text>
-				</box>
 			{/each}
 			{#if notice}<text marginTop={1} fg={theme.text} content={notice}
 				></text>{/if}
@@ -394,7 +384,7 @@
 				border
 				borderStyle="rounded"
 				borderColor={ready ? theme.accent : theme.border}
-				title={' Message · ' + status + ' '}
+				title={status === 'Ready' ? undefined : ' ' + status + ' '}
 				titleColor={theme.text}
 				height={dimensions.height >= 18 ? 4 : 3}
 				paddingX={1}
@@ -428,12 +418,10 @@
 		<text
 			fg={theme.muted}
 			flexShrink={0}
-			content={dimensions.width < 64
-				? '⇧Tab mode · / commands · ^C quit'
-				: (review
-						? 'Enter apply · A apply all · E edit · Esc decline'
-						: '/ commands · ⇧Tab mode · Enter send · ⇧Enter newline') +
-					` · PgUp/Dn · ${theme_hint} · ^C quit`}
+			height={1}
+			content={review
+				? 'Enter apply · A apply all · E edit · Esc decline'
+				: '/ commands · ⇧Tab mode · F2 settings · ^C quit'}
 		></text>
 	</box>
 	{#if panel}
@@ -447,13 +435,23 @@
 			alignItems="center"
 			justifyContent="center"
 		>
-			{#if panel === 'theme'}
+			{#if panel === 'settings'}
+				<SettingsPanel
+					{settings}
+					{theme}
+					onchange={(key) => {
+						if (key === 'edit_mode') chat.mode = settings.edit_mode;
+					}}
+					onclose={() => {
+						panel = undefined;
+					}}
+				/>
+			{:else if panel === 'theme'}
 				<ThemeSelector
 					{theme}
 					onchoose={(chosen) => {
 						try {
-							services?.chooseTheme(chosen.name);
-							theme = chosen;
+							settings.set('theme', chosen.name);
 						} catch (error) {
 							report(error);
 						}

@@ -10,6 +10,7 @@ import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
 import { create_demo } from './demo';
 import type { AppServices } from './services';
+import { Settings } from './settings.svelte';
 import { themes } from './theme';
 
 const answer: ChatModel = {
@@ -20,8 +21,6 @@ const answer: ChatModel = {
 
 function services(overrides: Partial<AppServices> = {}): AppServices {
 	return {
-		initialTheme: '',
-		chooseTheme() {},
 		listSessions: () => [],
 		resumeSession() {},
 		newSession() {},
@@ -38,6 +37,7 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 async function mount(
 	conversation: Conversation,
 	app_services?: AppServices,
+	settings = new Settings(),
 ) {
 	return testRender(App, {
 		width: 84,
@@ -47,12 +47,10 @@ async function mount(
 			conversation,
 			mode: 'Offline fixture',
 			services: app_services,
+			settings,
 		},
 	});
 }
-
-// The footer wraps on narrow terminals.
-const flat = (frame: string) => frame.replace(/\s+/g, ' ');
 
 // Frame waits are pass-bounded; real file writes and checks need wall-clock time.
 async function until(ready: () => boolean, ms = 10_000) {
@@ -76,7 +74,7 @@ async function with_demo(
 		model: demo.model,
 		writer: demo.tools.writer,
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
-		check: demo.check,
+		check: () => demo.check,
 		mode,
 	});
 	const ui = await mount(chat);
@@ -96,7 +94,7 @@ test('auto mode applies a demo edit, shows the inline diff and the check result'
 		ui.mockInput.pressEnter();
 		await until(() => chat.messages.at(-1)?.check !== undefined);
 		const frame = await ui.waitForFrame(
-			(s) => s.includes('Check passed') && s.includes('Ready'),
+			(s) => s.includes('Check passed') && chat.phase === 'idle',
 		);
 		for (const value of [
 			'Edited greet.ts',
@@ -132,7 +130,7 @@ test('Shift+Tab switches to ask mode; decline leaves the file, amend writes the 
 		keys.pressEscape();
 		await until(() => chat.phase === 'idle');
 		await ui.waitForFrame(
-			(s) => s.includes('Declined greet.ts') && s.includes('Ready'),
+			(s) => s.includes('Declined greet.ts') && chat.phase === 'idle',
 		);
 		expect(await file.text()).toBe(original);
 
@@ -193,7 +191,7 @@ test('Esc stops a streaming reply', async () => {
 			(s) =>
 				s.includes('Partial answer') &&
 				s.includes('Stopped.') &&
-				s.includes('Ready'),
+				chat.phase === 'idle',
 		);
 		expect(chat.phase).toBe('idle');
 	} finally {
@@ -262,12 +260,12 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 		keys.pressEnter();
 		await ui.waitForFrame(
 			(s) =>
-				flat(s).includes('F6 theme: ' + themes[1].name) &&
+				!s.includes('Theme') &&
 				s.includes('next question') &&
 				s.includes(anchor),
 		);
 		finish();
-		await ui.waitForFrame((s) => s.includes('Ready'));
+		await ui.waitForFrame(() => chat.phase === 'idle');
 		await keys.typeText('!');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Done.'));
@@ -281,28 +279,33 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs code locally', async () => {
 	const chat = new Conversation({ model: answer });
 	const code: string[] = [],
-		saved: string[] = [];
+		saved: (string | undefined)[] = [];
+	const settings = new Settings(
+		{
+			getSetting: (key) =>
+				key === 'theme' ? themes[1].name : undefined,
+			setSetting: (key, value) => {
+				if (key === 'theme') saved.push(value);
+			},
+		},
+		'/w',
+	);
 	const ui = await mount(
 		chat,
 		services({
-			initialTheme: themes[1].name,
-			chooseTheme(name) {
-				saved.push(name);
-			},
 			async runCode(js) {
 				code.push(js);
 				return 'local result';
 			},
 		}),
+		settings,
 	);
 	const keys = ui.mockInput;
 	try {
-		await ui.waitForFrame((s) =>
-			flat(s).includes('F6 theme: ' + themes[1].name),
-		);
+		expect(settings.theme).toBe(themes[1].name);
 		await keys.typeText('/');
 		await ui.waitForFrame(
-			(s) => s.includes('/help ·') && s.includes('/codemode ·'),
+			(s) => s.includes('/help ·') && s.includes('/settings ·'),
 		);
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('/help ·'));
@@ -328,13 +331,13 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		await keys.typeText('/');
 		await ui.waitForFrame((s) => s.includes('› /help'));
 		keys.pressArrow('down');
+		keys.pressArrow('down');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
 		keys.pressArrow('up');
 		keys.pressEnter();
-		await ui.waitForFrame((s) =>
-			flat(s).includes('F6 theme: ' + themes[0].name),
-		);
+		await ui.waitForFrame((s) => !s.includes(`▶ ${themes[0].name}`));
+		expect(settings.theme).toBe(themes[0].name);
 		expect(saved).toEqual([themes[0].name]);
 		await keys.typeText('/tools');
 		keys.pressEnter();
@@ -353,7 +356,8 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 		model: answer,
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
 	});
-	const ui = await mount(chat);
+	const settings = new Settings();
+	const ui = await mount(chat, undefined, settings);
 	const keys = ui.mockInput;
 	try {
 		await keys.typeText('/ch');
@@ -362,22 +366,22 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 		await ui.waitForFrame(
 			(s) => s.includes('/check') && !s.includes('› /check'),
 		);
-		expect(chat.check).toBeUndefined();
+		expect(settings.check_argv).toBeUndefined();
 		await keys.typeText('bun test "a b.ts"');
 		keys.pressEnter();
 		await ui.waitForFrame(
 			(s) =>
 				s.includes('Check after edits · bun test "a b.ts"') &&
-				s.includes('check: bun test "a b.ts"'),
+				s.includes('check bun test "a b.ts"'),
 		);
-		expect(chat.check).toEqual(['bun', 'test', 'a b.ts']);
+		expect(settings.check_argv).toEqual(['bun', 'test', 'a b.ts']);
 		// Enter on the picker completes /check; Enter again runs it empty.
 		await keys.typeText('/check');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => !s.includes('› /check'));
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Check cleared.'));
-		expect(chat.check).toBeUndefined();
+		expect(settings.check_argv).toBeUndefined();
 		await keys.typeText('/mode');
 		keys.pressEnter();
 		await ui.waitForFrame(

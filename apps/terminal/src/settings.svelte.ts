@@ -1,0 +1,124 @@
+import type { Mode } from '@sth/core';
+import { parse_argv } from './args';
+import { themes } from './theme';
+
+export type SettingsStore = {
+	getSetting(key: string): string | undefined;
+	setSetting(key: string, value: string | undefined): void;
+};
+
+export type Field =
+	| {
+			key: 'theme' | 'edit_mode' | 'diff_lines';
+			label: string;
+			hint: string;
+			kind: 'choice';
+			options: readonly { value: string; label: string }[];
+	  }
+	| {
+			key: 'check' | 'model';
+			label: string;
+			hint: string;
+			kind: 'text';
+			placeholder: string;
+	  };
+
+export const fields: readonly Field[] = [
+	{
+		key: 'theme',
+		label: 'Theme',
+		hint: 'Colour palette for the whole terminal.',
+		kind: 'choice',
+		options: themes.map((t) => ({ value: t.name, label: t.name })),
+	},
+	{
+		key: 'edit_mode',
+		label: 'Edit mode',
+		hint: 'Auto applies edits immediately; ask reviews each one. ⇧Tab switches for this session only.',
+		kind: 'choice',
+		options: [
+			{ value: 'auto', label: 'Auto-apply' },
+			{ value: 'ask', label: 'Ask first' },
+		],
+	},
+	{
+		key: 'check',
+		label: 'Check command',
+		hint: 'Runs after each turn that changed files, in this workspace. Not a shell: arguments only.',
+		kind: 'text',
+		placeholder: 'none',
+	},
+	{
+		key: 'diff_lines',
+		label: 'Inline diff',
+		hint: 'How many diff lines to show for each edit in the transcript.',
+		kind: 'choice',
+		options: [
+			{ value: '6', label: '6 lines' },
+			{ value: '12', label: '12 lines' },
+			{ value: '24', label: '24 lines' },
+			{ value: '0', label: 'Full' },
+		],
+	},
+	{
+		key: 'model',
+		label: 'Model',
+		hint: 'Model id for the provider. OPENAI_MODEL overrides it when set.',
+		kind: 'text',
+		placeholder: 'provider default',
+	},
+];
+
+// Preferences, saved as they change. The check command is per workspace.
+export class Settings {
+	theme = $state(themes[0].name);
+	edit_mode = $state<Mode>('auto');
+	check = $state('');
+	diff_lines = $state('12');
+	model = $state('');
+	check_argv = $derived.by(() => {
+		try {
+			const argv = parse_argv(this.check);
+			return argv.length ? argv : undefined;
+		} catch {
+			return undefined;
+		}
+	});
+
+	#store?: SettingsStore;
+	#workspace: string;
+
+	constructor(store?: SettingsStore, workspace = '') {
+		this.#store = store;
+		this.#workspace = workspace;
+		for (const field of fields) {
+			const saved = store?.getSetting(this.#key(field.key));
+			if (saved === undefined) continue;
+			if (
+				field.kind === 'choice' &&
+				!field.options.some((o) => o.value === saved)
+			)
+				continue;
+			this.#assign(field.key, saved);
+		}
+	}
+
+	#key(key: Field['key']) {
+		return key === 'check' ? `check:${this.#workspace}` : key;
+	}
+
+	#assign(key: Field['key'], value: string) {
+		if (key === 'edit_mode') this.edit_mode = value as Mode;
+		else this[key] = value;
+	}
+
+	set(key: Field['key'], value: string) {
+		if (key === 'check') parse_argv(value); // throws on unfinished quotes
+		this.#assign(key, value);
+		this.#store?.setSetting(this.#key(key), value || undefined);
+	}
+
+	get(key: Field['key']): string {
+		return this[key];
+	}
+}

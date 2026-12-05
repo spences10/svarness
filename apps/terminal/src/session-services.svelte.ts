@@ -61,8 +61,6 @@ export function bind_session_services(
 		saved = JSON.stringify(transcript());
 	}
 	const services: AppServices = {
-		initialTheme: store.getTheme() ?? 'Midnight',
-		chooseTheme: (name) => store.setTheme(name),
 		listSessions(query) {
 			flush();
 			return store.list(workspace, query);

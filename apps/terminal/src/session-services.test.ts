@@ -43,7 +43,6 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 				tools,
 			);
 			try {
-				session.services.chooseTheme('Neon Afterglow');
 				const turn = chat.send('hello');
 				expect(session.services.listSessions()).toEqual([]);
 				gate.resolve();
@@ -73,7 +72,6 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 				tools,
 			);
 			try {
-				expect(session.services.initialTheme).toBe('Neon Afterglow');
 				expect(chat.messages).toEqual([]);
 				expect(
 					session.services.listSessions('partial').map((s) => s.id),

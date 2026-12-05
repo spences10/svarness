@@ -1,7 +1,6 @@
 import type { Conversation } from '@sth/core';
-import { describe_command } from '@sth/local';
-import { parse_argv } from './args';
 import type { AppServices } from './services';
+import type { Settings } from './settings.svelte';
 
 export type Choice = {
 	id: string;
@@ -10,6 +9,11 @@ export type Choice = {
 };
 export const commands: readonly Choice[] = [
 	{ id: 'help', label: '/help', description: 'Browse commands' },
+	{
+		id: 'settings',
+		label: '/settings',
+		description: 'Theme, edit mode, check, model… (F2)',
+	},
 	{
 		id: 'theme',
 		label: '/theme',
@@ -23,7 +27,7 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'check',
 		label: '/check',
-		description: 'Command to run after edits; empty to clear',
+		description: 'Set the check run after edits; empty clears',
 	},
 	{
 		id: 'tools',
@@ -69,12 +73,13 @@ export function history_options(
 }
 
 type Result =
-	| { kind: 'help' | 'theme' | 'done' }
+	| { kind: 'help' | 'theme' | 'settings' | 'done' }
 	| { kind: 'message'; text: string }
 	| { kind: 'history'; options: Choice[] };
 export async function run_command(
 	text: string,
 	chat: Conversation,
+	settings: Settings,
 	services?: AppServices,
 ): Promise<Result> {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
@@ -86,6 +91,8 @@ export async function run_command(
 			return { kind: 'help' };
 		case 'theme':
 			return { kind: 'theme' };
+		case 'settings':
+			return { kind: 'settings' };
 		case 'mode':
 			chat.toggle_mode();
 			return {
@@ -95,17 +102,15 @@ export async function run_command(
 						? 'Auto mode · edits apply immediately.'
 						: 'Ask mode · each edit waits for your review.',
 			};
-		case 'check': {
+		case 'check':
 			if (!chat.can_check) throw new Error('Checks are unavailable.');
-			const argv = parse_argv(args);
-			chat.check = argv.length ? argv : undefined;
+			settings.set('check', args.trim());
 			return {
 				kind: 'message',
-				text: argv.length
-					? 'Check after edits · ' + describe_command(argv)
+				text: settings.check_argv
+					? 'Check after edits · ' + settings.check
 					: 'Check cleared.',
 			};
-		}
 		case 'tools':
 			return { kind: 'message', text: tools_help };
 		case 'history': {
