@@ -408,7 +408,11 @@ Both renderers of a session draw from two shared packages:
   [the terminal](apps/terminal/src/primitives/index.ts), styled DOM
   elements in [the page](apps/web/src/client/primitives/index.ts)).
   Sizes are terminal cells: 1 cell is `1ch` across and `1lh` down on
-  the page. A trial: only `callout` and `chart` are shared so far.
+  the page. Shared so far: `callout`, `chart`, `tree`, `progress`,
+  `details` and `usage`; `change`, `check`, `widget` and Markdown stay
+  per app. `usage` reads totals through `set_directive_data()`;
+  `details` keeps its open state and toggles through `Box`'s
+  `onclick`.
 
 Live chat sends conversation history and tool results to the model. In
 auto mode the model can change any non-private workspace file without
