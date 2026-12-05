@@ -396,6 +396,20 @@ a choice, Enter to edit text, Esc to close. Changes save immediately.
 | [`@sth/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                  |
 | [`@sth/terminal`](apps/terminal/src/main.ts)          | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                              |
 
+Both renderers of a session draw from two shared packages:
+
+- [`@sth/view`](packages/view/src/index.ts): plain TypeScript with no
+  Svelte components, OpenTUI or DOM. Highlighting tokens, the line
+  diff (`@sth/view/diff`, Node only), number/money/duration text, the
+  usage line, chart and tree shaping, widget tones, and the themes.
+- [`@sth/ui`](packages/ui/src/primitives.ts): Svelte components
+  written only against `Box`, `Text`, `Span`, `Link` and `Markdown`,
+  which each app supplies with `set_primitives()` (OpenTUI elements in
+  [the terminal](apps/terminal/src/primitives/index.ts), styled DOM
+  elements in [the page](apps/web/src/client/primitives/index.ts)).
+  Sizes are terminal cells: 1 cell is `1ch` across and `1lh` down on
+  the page. A trial: only `callout` and `chart` are shared so far.
+
 Live chat sends conversation history and tool results to the model. In
 auto mode the model can change any non-private workspace file without
 asking; use ask mode for workspaces you don't want edited
