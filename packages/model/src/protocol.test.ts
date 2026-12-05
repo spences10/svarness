@@ -1,3 +1,4 @@
+import { PFM_PROMPT } from '@sth/markdown/prompt';
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -433,6 +434,7 @@ for (const info of [
 		]);
 		expect(second.tools).toEqual(first.tools);
 		expect(third.systemPrompt).toBe(first.systemPrompt);
+		expect(first.systemPrompt).toContain(PFM_PROMPT);
 		expect(second.messages[0]).toBe(first.messages[0]);
 		expect(second.messages[1]).toBe(list);
 		expect(second.messages[2]).toMatchObject({
