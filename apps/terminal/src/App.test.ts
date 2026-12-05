@@ -1035,3 +1035,54 @@ test('a widget in a resumed session renders its last value as ended', async () =
 		chat.dispose();
 	}
 });
+
+test('↑/↓ in the composer recall earlier prompts, newest first', async () => {
+	const chat = new Conversation({ model: answer });
+	const ui = await testRender(App, {
+		width: 84,
+		height: 24,
+		kittyKeyboard: true,
+		props: {
+			conversation: chat,
+			mode: 'Offline fixture',
+			settings: new Settings(),
+			earlier_prompts: () => ['from last session'],
+		},
+	});
+	const keys = ui.mockInput;
+	const composer = (frame: string) =>
+		frame
+			.split('\n')
+			.filter((line) => line.includes('│ '))
+			.at(-2) ?? '';
+	try {
+		for (const text of ['first prompt', 'second prompt']) {
+			await keys.typeText(text);
+			keys.pressEnter();
+			await until(
+				() =>
+					chat.phase === 'idle' &&
+					chat.messages.at(-1)?.text === 'ok',
+			);
+		}
+		await keys.typeText('draft');
+		for (const expected of [
+			'second prompt',
+			'first prompt',
+			'from last session',
+		]) {
+			keys.pressArrow('up');
+			await ui.waitForFrame((s) => composer(s).includes(expected));
+		}
+		keys.pressArrow('down');
+		await ui.waitForFrame((s) =>
+			composer(s).includes('first prompt'),
+		);
+		keys.pressArrow('down');
+		keys.pressArrow('down');
+		await ui.waitForFrame((s) => composer(s).includes('draft'));
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});

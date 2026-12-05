@@ -255,6 +255,7 @@ directory is removed on normal exit.
 | `@` / `/`                  | Browse workspace files / slash commands                                   |
 | Tab in the composer picker | Complete the highlighted file or command without sending                  |
 | Shift+Tab                  | Toggle auto-apply / ask before each edit                                  |
+| ↑ / ↓ in the composer      | Recall earlier prompts (this session, then earlier ones in the workspace) |
 | Esc while replying         | Stop the turn                                                             |
 | Ctrl+Z (empty composer)    | Undo the last turn's file changes (`/undo`)                               |
 | Esc Esc (empty composer)   | Open the rewind panel (`/rewind`): Enter / c / b / Esc                    |

@@ -106,6 +106,11 @@ async function main() {
 						services: session.services,
 						settings,
 						mode: demo ? 'Offline demo' : 'OpenAI',
+						earlier_prompts: () =>
+							stores.history.prompts(
+								workspace,
+								session.services.currentSession(),
+							),
 					},
 				});
 				if (!renderer.isDestroyed)

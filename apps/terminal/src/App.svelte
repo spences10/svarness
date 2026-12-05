@@ -28,6 +28,7 @@
 		type RewindAction,
 	} from './RewindPanel.svelte';
 	import type { AppServices } from './services';
+	import { PromptHistory } from './prompt-history';
 	import { Settings } from './settings.svelte';
 	import SettingsPanel from './SettingsPanel.svelte';
 
@@ -59,12 +60,21 @@
 		mode,
 		services,
 		settings = new Settings(),
+		earlier_prompts,
 	}: {
 		conversation: Conversation;
 		mode: string;
 		services?: AppServices;
 		settings?: Settings;
+		// Prompts from earlier sessions in this workspace, oldest first.
+		earlier_prompts?: () => readonly string[];
 	} = $props();
+	const prompts = new PromptHistory(() => [
+		...(earlier_prompts?.() ?? []),
+		...chat.messages
+			.filter((m) => m.role === 'user')
+			.map((m) => m.text),
+	]);
 	// Data the components in a reply may read; they never touch services or stores.
 	set_directive_data({
 		usage(scope) {
@@ -132,6 +142,25 @@
 			input.cursorOffset,
 		);
 		if (draft !== dismissed) dismissed = '';
+	}
+	// ↑ on the first line / ↓ on the last line of the composer recall prompts.
+	function recall(direction: 'up' | 'down') {
+		if (!input) return false;
+		const text = input.plainText;
+		if (direction === 'up' && text.slice(0, caret).includes('\n'))
+			return false;
+		if (direction === 'down' && text.slice(caret).includes('\n'))
+			return false;
+		const next =
+			direction === 'up'
+				? prompts.previous(text)
+				: prompts.next(text);
+		if (next === undefined) return false;
+		input.replaceText(next);
+		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
+			next.length,
+		);
+		return true;
 	}
 	function dismiss_picker() {
 		dismissed = draft;
@@ -258,6 +287,7 @@
 		const original = input.plainText;
 		const text = original.trim();
 		if (!text) return;
+		prompts.reset();
 		if (text.startsWith('/')) return command(text, original);
 		command_error = notice = '';
 		input.clear();
@@ -272,7 +302,15 @@
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
-		else if (key.ctrl && key.name === 'z' && ready && !draft)
+		else if (
+			(key.name === 'up' || key.name === 'down') &&
+			!key.ctrl &&
+			!key.meta &&
+			!key.shift &&
+			recall(key.name)
+		) {
+			// recalled a prompt
+		} else if (key.ctrl && key.name === 'z' && ready && !draft)
 			void command('/undo', '');
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
