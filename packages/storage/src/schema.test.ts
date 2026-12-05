@@ -9,7 +9,7 @@ const search =
 test('fresh schema enforces relationships and keeps the index in sync with inserts, edits and cascades', () => {
 	using db = new Database(':memory:');
 	apply_schema(db);
-	expect(db.query('PRAGMA user_version').values()).toEqual([[1]]);
+	expect(db.query('PRAGMA user_version').values()).toEqual([[2]]);
 	expect(db.query('PRAGMA foreign_keys').values()).toEqual([[1]]);
 	db.run("INSERT INTO sessions VALUES ('w', 's', 'T', 99)");
 	expect(() =>
@@ -41,11 +41,11 @@ test('fresh schema enforces relationships and keeps the index in sync with inser
 test('a newer version is refused without touching the database', () => {
 	using db = new Database(':memory:');
 	db.run(
-		"CREATE TABLE future (entry TEXT); INSERT INTO future VALUES ('keep'); PRAGMA user_version = 2;",
+		"CREATE TABLE future (entry TEXT); INSERT INTO future VALUES ('keep'); PRAGMA user_version = 3;",
 	);
 	const schema = db.query('SELECT * FROM sqlite_schema').values();
-	expect(() => apply_schema(db)).toThrow(/version 2/);
-	expect(db.query('PRAGMA user_version').values()).toEqual([[2]]);
+	expect(() => apply_schema(db)).toThrow(/version 3/);
+	expect(db.query('PRAGMA user_version').values()).toEqual([[3]]);
 	expect(db.query('SELECT * FROM sqlite_schema').values()).toEqual(
 		schema,
 	);
