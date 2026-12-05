@@ -348,6 +348,24 @@ export async function create_workspace_tools(cwd: string) {
 				before === null ? 'create' : () => 'stale' as const,
 			);
 		},
+		async remove(path, expected, signal) {
+			const { parts, name } = file_parts(path);
+			return access(
+				parts,
+				signal,
+				async (dir) => {
+					if ((await current(dir, name, signal)) !== expected)
+						return 'stale' as const;
+					signal.throwIfAborted();
+					// Recheck immediately before unlinking.
+					if ((await current(dir, name, signal)) !== expected)
+						return 'stale' as const;
+					await unlink(`${descriptor(dir)}/${name}`);
+					return 'applied' as const;
+				},
+				() => 'stale' as const,
+			);
+		},
 	};
 	return {
 		...files,

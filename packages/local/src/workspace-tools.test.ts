@@ -297,3 +297,59 @@ test('bound concurrent executions across workspaces and cancel a running script'
 			expect(outcome.reason.message).toBe('user cancelled');
 	}
 });
+
+test('writer removes a file only while it still holds the expected text', async () => {
+	const { writer } = tools;
+	await writer.write('made/a.txt', null, 'one', signal);
+	expect(await writer.remove('made/a.txt', 'other', signal)).toBe(
+		'stale',
+	);
+	expect(await Bun.file(join(root, 'made/a.txt')).text()).toBe('one');
+	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
+		'applied',
+	);
+	expect(await Bun.file(join(root, 'made/a.txt')).exists()).toBe(
+		false,
+	);
+	// Already gone, or in a folder that is gone: stale, and nothing is created.
+	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
+		'stale',
+	);
+	expect(await writer.remove('nowhere/a.txt', 'one', signal)).toBe(
+		'stale',
+	);
+	expect(await Bun.file(join(root, 'nowhere')).exists()).toBe(false);
+	await rejects(
+		writer.remove('made/a.txt', 'one', AbortSignal.abort()),
+	);
+});
+
+test('writer refuses to remove private names, traversal, symlinks and hard links', async () => {
+	const { writer } = tools;
+	await symlink(parent, join(root, 'outside'));
+	await symlink('src/hello.txt', join(root, 'alias'));
+	await writeFile(join(parent, 'escaped'), 'outside');
+	await writeFile(join(root, '.env'), 'secret');
+	await link(join(root, '.env'), join(root, 'public.txt'));
+	for (const [path, expected] of [
+		['outside/escaped', 'outside'],
+		['../escaped', 'outside'],
+		['.git/config', 'x'],
+		['.env', 'secret'],
+		['/tmp/escaped', 'x'],
+		['src/', 'x'],
+		['alias', 'hello, 🌍!\n'],
+		['public.txt', 'secret'],
+	])
+		await rejects(writer.remove(path, expected, signal));
+	expect(await Bun.file(join(parent, 'escaped')).text()).toBe(
+		'outside',
+	);
+	expect(await Bun.file(join(root, '.env')).text()).toBe('secret');
+	expect(await Bun.file(join(root, 'public.txt')).text()).toBe(
+		'secret',
+	);
+	expect(await Bun.file(join(root, 'src/hello.txt')).text()).toBe(
+		'hello, 🌍!\n',
+	);
+});
