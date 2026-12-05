@@ -1,21 +1,25 @@
-import type { WorkspaceTools } from '@sth/core';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+	chmod,
 	link,
 	mkdir,
 	mkdtemp,
+	readdir,
 	rename,
 	rm,
+	stat,
 	symlink,
 	writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_workspace_tools } from '../src';
+import { create_workspace_tools, run_check } from './index';
 
-let root: string, parent: string, tools: WorkspaceTools;
+let root: string,
+	parent: string,
+	tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 const signal = new AbortController().signal;
 beforeEach(async () => {
 	parent = await mkdtemp(join(tmpdir(), 'sth-tools-test-'));
@@ -65,32 +69,111 @@ test('direct tools read relative UTF-8 and list only visible, ordinary workspace
 		await rejects(tools.list(path, signal));
 });
 
-test('approved creates cannot overwrite a competing file or follow a symlink out of the workspace', async () => {
-	const { prepare_create } = await create_workspace_tools(root);
-	const write = await prepare_create('./notes.txt', signal);
-	await writeFile(join(root, 'notes.txt'), 'external');
-	expect(await write('reviewed', signal)).toBe('stale');
-	expect(await Bun.file(join(root, 'notes.txt')).text()).toBe(
-		'external',
+test('writer creates files and missing folders but never overwrites a file that appeared', async () => {
+	const { writer } = tools;
+	expect(await writer.snapshot('./notes.txt', signal)).toBeNull();
+	expect(await writer.snapshot('new/dir/a.txt', signal)).toBeNull();
+	expect(await writer.write('notes.txt', null, 'first', signal)).toBe(
+		'applied',
 	);
+	expect(await Bun.file(join(root, 'notes.txt')).text()).toBe(
+		'first',
+	);
+	expect(await writer.write('notes.txt', null, 'again', signal)).toBe(
+		'stale',
+	);
+	expect(await Bun.file(join(root, 'notes.txt')).text()).toBe(
+		'first',
+	);
+	expect(
+		await writer.write('new/dir/a.txt', null, 'nested', signal),
+	).toBe('applied');
+	expect(await Bun.file(join(root, 'new/dir/a.txt')).text()).toBe(
+		'nested',
+	);
+	expect(
+		(await readdir(root)).filter((n) => n.startsWith('.sth-')),
+	).toEqual([]);
+});
+
+test('writer replaces only when the file still matches, preserving its mode', async () => {
+	const { writer } = tools;
+	const path = 'src/hello.txt';
+	await chmod(join(root, path), 0o750);
+	const before = await writer.snapshot(path, signal);
+	expect(before).toBe('hello, 🌍!\n');
+	expect(await writer.write(path, 'not the text', 'x', signal)).toBe(
+		'stale',
+	);
+	expect(await writer.write(path, before, 'updated\n', signal)).toBe(
+		'applied',
+	);
+	expect(await Bun.file(join(root, path)).text()).toBe('updated\n');
+	expect((await stat(join(root, path))).mode & 0o777).toBe(0o750);
+	// A replace of a file that has since vanished is stale, not a create.
+	await rm(join(root, path));
+	expect(await writer.write(path, 'updated\n', 'x', signal)).toBe(
+		'stale',
+	);
+	expect(await Bun.file(join(root, path)).exists()).toBe(false);
+	expect(await readdir(join(root, 'src'))).toEqual([]);
+});
+
+test('writer refuses private names, traversal, symlinks, hard links and oversized contents', async () => {
+	const { writer } = tools;
 	await symlink(parent, join(root, 'outside'));
+	await symlink('src/hello.txt', join(root, 'alias'));
+	await writeFile(join(root, '.env'), 'secret');
+	await link(join(root, '.env'), join(root, 'public.txt'));
 	for (const path of [
-		'notes.txt',
 		'outside/escaped',
 		'../escaped',
 		'.git/config',
 		'.env',
+		'id_rsa',
 		'/tmp/escaped',
+		'src/',
+		'alias',
+		'public.txt',
 	]) {
-		await rejects(prepare_create(path, signal));
+		await rejects(writer.snapshot(path, signal));
+		await rejects(writer.write(path, null, 'x', signal));
 	}
-	const nested = await prepare_create('src/new.txt', signal);
-	await rename(join(root, 'src'), join(root, 'original'));
-	await mkdir(join(root, 'src'));
-	await rejects(nested('reviewed', signal), /directory changed/);
-	expect(await Bun.file(join(root, 'src/new.txt')).exists()).toBe(
+	expect(await Bun.file(join(parent, 'escaped')).exists()).toBe(
 		false,
 	);
+	expect(await Bun.file(join(root, '.env')).text()).toBe('secret');
+	await rejects(
+		writer.write('big.txt', null, 'x'.repeat(262_145), signal),
+		{ message: /Size limit/ },
+	);
+	await rejects(
+		writer.write('a.txt', null, 'x', AbortSignal.abort()),
+	);
+	expect(await Bun.file(join(root, 'a.txt')).exists()).toBe(false);
+});
+
+test('a write staged before the destination folder is swapped does not escape', async () => {
+	const { writer } = tools;
+	await rename(join(root, 'src'), join(root, 'original'));
+	await symlink(parent, join(root, 'src'));
+	await rejects(writer.write('src/new.txt', null, 'x', signal));
+	expect(await Bun.file(join(parent, 'new.txt')).exists()).toBe(
+		false,
+	);
+});
+
+test('check runs argv without a shell and reports exit code and output', async () => {
+	const result = await run_check(
+		root,
+		[
+			process.execPath,
+			'-e',
+			'console.log("hi $HOME"); process.exit(7)',
+		],
+		signal,
+	);
+	expect(result).toMatchObject({ exitCode: 7, output: 'hi $HOME\n' });
 });
 
 test('a harmless-looking hard link cannot expose a private file', async () => {

@@ -1,12 +1,14 @@
-import type { PrepareCreate, WorkspaceTools } from '@sth/core';
+import type { WorkspaceTools, WorkspaceWriter } from '@sth/core';
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import {
 	link,
 	lstat,
+	mkdir,
 	open,
 	opendir,
 	realpath,
+	rename,
 	stat,
 	unlink,
 	type FileHandle,
@@ -14,6 +16,8 @@ import {
 import { bounded_output, run_codemode } from './codemode';
 
 const read_bytes = 16_384;
+// Files the assistant may edit can be larger than what it may read in one call.
+const write_bytes = 262_144;
 const list_entries = 100;
 const list_inspected = 1_000;
 const dir_flags =
@@ -84,6 +88,7 @@ async function read_file(
 	dir: FileHandle,
 	name: string,
 	signal: AbortSignal,
+	limit = read_bytes,
 ) {
 	const path = `${descriptor(dir)}/${name}`;
 	// Reject devices, sockets and FIFOs without opening them. Recheck the opened file as well.
@@ -106,10 +111,10 @@ async function read_file(
 			);
 		const too_large = () =>
 			new Error(
-				`Read limit is ${read_bytes} bytes; select a smaller file.`,
+				`Size limit is ${limit} bytes; select a smaller file.`,
 			);
-		if (info.size > read_bytes) throw too_large();
-		const buffer = Buffer.alloc(read_bytes + 1);
+		if (info.size > limit) throw too_large();
+		const buffer = Buffer.alloc(limit + 1);
 		let count = 0;
 		while (count < buffer.length) {
 			signal.throwIfAborted();
@@ -123,7 +128,7 @@ async function read_file(
 			count += chunk.bytesRead;
 		}
 		signal.throwIfAborted();
-		if (count > read_bytes) throw too_large();
+		if (count > limit) throw too_large();
 		try {
 			const value = new TextDecoder('utf-8', {
 				fatal: true,
@@ -174,10 +179,12 @@ export async function create_workspace_tools(cwd: string) {
 	if (!identity.isDirectory())
 		throw new Error('Expected a workspace directory.');
 
+	// missing: 'create' makes absent directories; a function supplies the result instead.
 	async function access<T>(
 		parts: string[],
 		signal: AbortSignal,
 		visit: (dir: FileHandle) => Promise<T>,
+		missing?: 'create' | (() => T),
 	) {
 		signal.throwIfAborted();
 		let dir: FileHandle | undefined;
@@ -202,7 +209,19 @@ export async function create_workspace_tools(cwd: string) {
 			for (const part of parts) {
 				signal.throwIfAborted();
 				const parent: FileHandle = dir;
-				dir = await open(`${descriptor(parent)}/${part}`, dir_flags);
+				const at = `${descriptor(parent)}/${part}`;
+				try {
+					dir = await open(at, dir_flags);
+				} catch (error) {
+					if (
+						!missing ||
+						(error as NodeJS.ErrnoException).code !== 'ENOENT'
+					)
+						throw error;
+					if (missing !== 'create') return missing();
+					await mkdir(at);
+					dir = await open(at, dir_flags);
+				}
 				await parent.close();
 			}
 			signal.throwIfAborted();
@@ -241,64 +260,98 @@ export async function create_workspace_tools(cwd: string) {
 			);
 		},
 	};
-	// A separate approval-only capability, never passed into the read-only VM.
-	const prepare_create: PrepareCreate = async (path, signal) => {
+	function file_parts(path: string) {
 		const parts = components(path);
 		if (
 			!parts.length ||
 			path.endsWith('/') ||
 			path.endsWith('/.') ||
 			/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(path)
-		) {
+		)
 			throw new Error('Expected a workspace-relative filename.');
+		return { parts, name: parts.pop()! };
+	}
+	async function current(
+		dir: FileHandle,
+		name: string,
+		signal: AbortSignal,
+	) {
+		try {
+			await lstat(`${descriptor(dir)}/${name}`);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+				return null;
+			throw error;
 		}
-		const name = parts.pop()!;
-		const parent = await access(parts, signal, async (dir) => {
-			try {
-				await lstat(`${descriptor(dir)}/${name}`);
-				throw new Error(
-					'File already exists; nothing was overwritten.',
-				);
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-					throw error;
-			}
-			return dir.stat({ bigint: true });
-		});
-		return (contents, approval) =>
-			access(parts, approval, async (dir) => {
-				const current = await dir.stat({ bigint: true });
-				if (parent.dev !== current.dev || parent.ino !== current.ino)
-					throw new Error(
-						'Destination directory changed since review.',
-					);
-				const prefix = descriptor(dir);
-				const staged = `${prefix}/.sth-${randomUUID()}.tmp`;
-				const file = await open(staged, 'wx', 0o600);
-				try {
+		return read_file(dir, name, signal, write_bytes);
+	}
+	// Never passed into the read-only codemode VM.
+	const writer: WorkspaceWriter = {
+		async snapshot(path, signal) {
+			const { parts, name } = file_parts(path);
+			return access(
+				parts,
+				signal,
+				(dir) => current(dir, name, signal),
+				() => null,
+			);
+		},
+		async write(path, before, after, signal) {
+			const { parts, name } = file_parts(path);
+			if (after.length > write_bytes)
+				throw new Error(`Size limit is ${write_bytes} bytes.`);
+			return access(
+				parts,
+				signal,
+				async (dir) => {
+					if ((await current(dir, name, signal)) !== before)
+						return 'stale' as const;
+					const target = `${descriptor(dir)}/${name}`;
+					const mode =
+						before === null
+							? undefined
+							: (await lstat(target)).mode & 0o777;
+					const staged = `${descriptor(dir)}/.sth-${randomUUID()}.tmp`;
+					const file = await open(staged, 'wx', 0o666);
+					let published = false;
 					try {
-						await file.writeFile(contents);
-					} finally {
-						await file.close();
-					}
-					approval.throwIfAborted();
-					// Publish the complete contents only if the destination is still absent.
-					try {
-						await link(staged, `${prefix}/${name}`);
-					} catch (error) {
-						if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+						try {
+							await file.writeFile(after);
+							if (mode !== undefined) await file.chmod(mode);
+						} finally {
+							await file.close();
+						}
+						signal.throwIfAborted();
+						if (before === null) {
+							// Publish only if the destination is still absent.
+							try {
+								await link(staged, target);
+							} catch (error) {
+								if (
+									(error as NodeJS.ErrnoException).code === 'EEXIST'
+								)
+									return 'stale' as const;
+								throw error;
+							}
+							return 'applied' as const;
+						}
+						// Recheck immediately before replacing.
+						if ((await current(dir, name, signal)) !== before)
 							return 'stale' as const;
-						throw error;
+						await rename(staged, target);
+						published = true;
+						return 'applied' as const;
+					} finally {
+						if (!published) await unlink(staged);
 					}
-					return 'applied' as const;
-				} finally {
-					await unlink(staged);
-				}
-			});
+				},
+				before === null ? 'create' : () => 'stale' as const,
+			);
+		},
 	};
 	return {
 		...files,
-		prepare_create,
+		writer,
 		list_files,
 		codemode: (code: string, signal: AbortSignal) =>
 			run_codemode(files, code, signal),
