@@ -5,6 +5,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Workspace } from '@sth/core';
 import { run_check } from './check';
 export { describe_command } from './check';
+export { create_workspace_tools } from './workspace-tools';
 
 export async function local_workspace(cwd: string, target: string, check_argv: readonly string[]): Promise<Workspace> {
 	const root = await realpath(cwd);

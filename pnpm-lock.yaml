@@ -199,6 +199,9 @@ importers:
 
   packages/local:
     dependencies:
+      '@earendil-works/pi-codemode':
+        specifier: 1.7.0
+        version: 1.7.0
       '@sth/core':
         specifier: workspace:*
         version: link:../core
