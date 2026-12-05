@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { AssistantMessage, AssistantMessageEvent, Context, ToolCall } from '@earendil-works/pi-ai';
+import type { WorkspaceTools } from '@sth/core';
 import { bind_model, consume_stream } from '../src/protocol';
 import { createLiveModel } from '../src/index';
 
@@ -12,6 +13,20 @@ const answer: AssistantMessage = {
 const call: ToolCall = { type: 'toolCall', id: '1', name: 'request_edit', arguments: { instruction: 'Fix the typo.' } };
 const signal = new AbortController().signal;
 const ignore = () => {};
+
+function tool_call(id: string, name: string, args: ToolCall['arguments']): ToolCall {
+	return { type: 'toolCall', id, name, arguments: args };
+}
+function asking(...calls: ToolCall[]): AssistantMessage {
+	return { ...answer, stopReason: 'toolUse', content: calls };
+}
+function fixture(): WorkspaceTools {
+	return {
+		async read(path) { if (path === 'README.md') return '# Widget\nAn offline fixture.'; throw new Error('private disk error'); },
+		async list() { return 'README.md'; },
+		async codemode() { return '2'; },
+	};
+}
 
 test('replays chat roles in order and delivers only text deltas before the answer completes', async () => {
 	const output: string[] = [];
@@ -91,4 +106,119 @@ test('does not expose transport exceptions and preserves aborts before or during
 	expect(await interrupted.reply([], undefined, delta => { output.push(delta); controller.abort(reason); }, controller.signal)
 		.catch(error => error)).toBe(reason);
 	expect(output).toEqual(['first']);
+});
+
+for (const info of [model_info, { api: 'openai-codex-responses', provider: 'openai-codex', id: 'test-codex' } as const]) {
+	test(`workspace tools continue a README chat with native ${info.api} messages, no target`, async () => {
+		const requests: Context[] = [], status: string[] = [], output: string[] = [];
+		const list = asking(tool_call('a', 'list', { path: '.' }));
+		const code = "return (await tools.read({path:'README.md'})).split('\\n').length";
+		const read = asking(tool_call('b', 'read', { path: 'README.md' }), tool_call('c', 'codemode', { code }));
+		for (const message of [list, read]) {
+			Object.assign(message, { api: info.api, provider: info.provider, model: info.id, responseId: 'native-' + message.content.length });
+			message.content.unshift({ type: 'thinking', thinking: '', thinkingSignature: 'opaque-signature' });
+		}
+		const files = fixture();
+		const model = bind_model(async (build, choice, received, stream) => {
+			const ctx = build(info);
+			requests.push(ctx);
+			expect(choice).toBe('auto');
+			expect(received).toBe(signal);
+			if (requests.length === 1) return list;
+			if (requests.length === 2) return read;
+			const result = ctx.messages.at(-2);
+			if (result?.role !== 'toolResult' || result.content[0].type !== 'text') throw new Error('Expected README result');
+			const markdown = result.content[0].text + '\n\n**Lines:** 2';
+			stream?.(markdown);
+			return { ...answer, content: [{ type: 'text', text: markdown }] };
+		}, { ...files, async codemode(input, received) {
+			expect(input).toBe(code);
+			expect(received).toBe(signal);
+			return files.codemode(input, received);
+		} });
+		const history = [{ role: 'user', text: 'Summarise the README and count its lines.' }] as const;
+		expect(await model.reply(history, undefined, t => output.push(t), signal, t => status.push(t))).toEqual({ kind: 'answer' });
+		expect(status).toEqual(['list', 'read', 'codemode']);
+		expect(output.join('')).toBe('# Widget\nAn offline fixture.\n\n**Lines:** 2');
+		const [first, second, third] = requests;
+		expect(first.tools?.map(t => t.name)).toEqual(['read', 'list', 'codemode']);
+		expect(second.tools).toEqual(first.tools);
+		expect(third.systemPrompt).toBe(first.systemPrompt);
+		expect(second.messages[0]).toBe(first.messages[0]);
+		expect(second.messages[1]).toBe(list);
+		expect(second.messages[2]).toMatchObject({ role: 'toolResult', toolCallId: 'a', toolName: 'list', isError: false, content: [{ type: 'text', text: 'README.md' }] });
+		expect(third.messages.slice(0, 3)).toEqual(second.messages);
+		expect(third.messages[3]).toBe(read);
+		expect(third.messages.slice(4)).toMatchObject([
+			{ role: 'toolResult', toolCallId: 'b', toolName: 'read', isError: false, content: [{ text: '# Widget\nAn offline fixture.' }] },
+			{ role: 'toolResult', toolCallId: 'c', toolName: 'codemode', isError: false, content: [{ text: '2' }] },
+		]);
+	});
+}
+
+test('bad arguments, unsupported operations, oversized results and thrown failures are safe tool results', async () => {
+	const inputs: string[] = [], requests: Context[] = [];
+	const cases = [
+		{ ...tool_call('1', 'read', { path: 'file' }), argumentsError: 'sensitive malformed JSON' },
+		tool_call('2', 'read', { path: 'file', extra: true }), tool_call('3', 'codemode', { code: 'x'.repeat(16_385) }),
+		tool_call('4', 'list', { path: true }), tool_call('5', 'codemode', { code: '  ' }),
+		tool_call('6', 'constructor', {}), tool_call('7', 'read', { path: 'broken' }), tool_call('8', 'read', { path: 'large' }),
+	];
+	const model = bind_model(async (build, _, __, stream) => {
+		requests.push(build(model_info));
+		if (requests.length === 1) return asking(...cases);
+		stream?.('Could not read it.');
+		return { ...answer, content: [{ type: 'text', text: 'Could not read it.' }] };
+	}, { ...fixture(), async read(path) {
+		inputs.push(path);
+		if (path === 'large') return 'X'.repeat(32_769);
+		throw new Error('secret-fixture-not-for-provider');
+	} });
+	const output: string[] = [];
+	expect(await model.reply([], undefined, t => output.push(t), signal)).toEqual({ kind: 'answer' });
+	expect(inputs).toEqual(['broken', 'large']);
+	expect(output).toEqual(['Could not read it.']);
+	const results = requests[1].messages.filter(m => m.role === 'toolResult');
+	expect(results.map(m => [m.toolCallId, m.toolName, m.isError])).toEqual(cases.map(c => [c.id, c.name, true]));
+	expect(JSON.stringify(results)).not.toMatch(/secret-fixture|sensitive malformed|Error:|\\n {4}at |XXXXXXXX/);
+});
+
+test('bounds rounds and calls and rejects ambiguous IDs before executing a batch', async () => {
+	let count = 0, requests = 0;
+	const files = { ...fixture(), async list() { count++; return 'file'; } };
+	const next = (id: string) => tool_call(id, 'list', { path: '.' });
+	const loop = bind_model(async () => asking(next(String(++requests))), files);
+	await expect(loop.reply([], undefined, ignore, signal)).rejects.toThrow('round limit');
+	expect(count).toBe(4);
+	for (const batch of [Array.from({ length: 9 }, (_, i) => next(String(i))), [next('a'), next('a')], [next('')]]) {
+		const model = bind_model(async () => asking(...batch), files);
+		await expect(model.reply([], undefined, ignore, signal)).rejects.toThrow();
+		expect(count).toBe(4);
+	}
+});
+
+test('cancellation during a tool prevents remaining tools and another provider request', async () => {
+	const controller = new AbortController(), reason = new Error('cancelled');
+	let requests = 0, reads = 0;
+	const model = bind_model(async () => {
+		requests++;
+		return asking(tool_call('1', 'list', { path: '.' }), tool_call('2', 'read', { path: 'file' }));
+	}, { ...fixture(), async list(_, received) { expect(received).toBe(controller.signal); controller.abort(reason); return 'late'; },
+		async read() { reads++; return 'late'; } });
+	expect(await model.reply([], undefined, ignore, controller.signal).catch(error => error)).toBe(reason);
+	expect(requests).toBe(1);
+	expect(reads).toBe(0);
+});
+
+test('workspace reads can precede a selected edit; tools cannot select, propose or write a target', async () => {
+	const requests: Context[] = [];
+	const model = bind_model(async build => {
+		requests.push(build(model_info));
+		return requests.length === 1 ? asking(tool_call('read-1', 'read', { path: 'README.md' })) : asking(call);
+	}, fixture());
+	expect(await model.reply([], 'README.md', ignore, signal)).toEqual({ kind: 'edit', instruction: 'Fix the typo.' });
+	expect(requests.every(ctx => ctx.tools?.map(t => t.name).join(',') === 'read,list,codemode,request_edit')).toBe(true);
+	await expect(model.reply([], undefined, ignore, signal)).rejects.toThrow('Invalid edit');
+	const mixed = bind_model(async () => asking(call, tool_call('other', 'read', { path: 'file' })), fixture());
+	await expect(mixed.reply([], 'README.md', ignore, signal)).rejects.toThrow('Invalid edit');
 });
