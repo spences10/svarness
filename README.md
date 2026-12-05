@@ -135,7 +135,7 @@ Your choice is saved for the next launch.
 
 The terminal stores settings and history with Bun’s built-in
 `bun:sqlite`. By default the database lives at
-`${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/history.db`.
+`${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/state.db`.
 Set `STH_DB_PATH` to use a different file, or `:memory:` for an
 ephemeral run. Settings are global except the check command; history
 is workspace-specific, and the offline demo has its own session list.
@@ -151,37 +151,39 @@ older sessions, even if their titles don’t match. Choose a result to
 resume it; opening the picker or searching does not run a model or
 restore a pending review.
 
-[`schema.sql`](packages/storage/src/schema.sql) is the whole storage
-schema: settings, session metadata, ordered turns and messages, and a
-full-text index of message text for history search. The
-[runner](packages/storage/src/schema.ts) applies it to a new database
-and records the version in `PRAGMA user_version`; it refuses newer
-versions. Conversation tables store history, not tool output.
+There is one database. Each storage package owns its own tables in
+`packages/<module>/src/schema.sql`:
+[`settings`](packages/settings/src/schema.sql),
+[`history`](packages/history/src/schema.sql) (sessions, ordered turns
+and messages, and a full-text index of message text for history
+search), [`telemetry`](packages/telemetry/src/schema.sql) and
+[`context`](packages/context/src/schema.sql). The
+[`@sth/sqlite`](packages/sqlite/src/index.ts) `apply_schema` runs each
+file once and records its version in the `schema_versions` table. If
+the recorded version differs from the one the build needs, launch
+fails with a message naming the file: delete it to start fresh. There
+are no migrations. Conversation tables store history, not tool output.
 
 #### Telemetry
 
-The history database also records model and tool usage, as numbers
-only. Per model request: provider, model, token counts (input, output,
-cache read and write), cost, start and end time, and stop reason; a
-failed request is recorded with a generic error. Per tool call: tool
-name, start and end time, an error flag and the size of the result in
-bytes. Prompts, replies, tool arguments, tool output and provider
-error text are not recorded. `/usage` shows totals and the most-used
-tools for the current session and for the workspace; each finished
-reply also shows a one-line summary. Records are saved with their turn
-and deleted with its session.
-
-The schema is now version 2 (`model_requests`, `tool_calls` and the
-`turn_usage` view). A version 1 database is upgraded in place on
-launch by
-[`upgrades/002-telemetry-and-context.sql`](packages/storage/src/upgrades/002-telemetry-and-context.sql).
+The database also records model and tool usage, as numbers only. Per
+model request: provider, model, token counts (input, output, cache
+read and write), cost, start and end time, and stop reason; a failed
+request is recorded with a generic error. Per tool call: tool name,
+start and end time, an error flag and the size of the result in bytes.
+Prompts, replies, tool arguments, tool output and provider error text
+are not recorded. `/usage` shows totals and the most-used tools for
+the current session and for the workspace; each finished reply also
+shows a one-line summary. Records are keyed by workspace, session and
+turn number, with no foreign keys to history; when a save rewrites
+earlier messages, the records of the discarded turns are deleted.
 
 #### Context sidecar
 
 When a tool result is larger than 16 KiB, the full output is stored in
-the same history database (`context_sources`, `context_chunks` and a
-full-text index) instead of failing. The model gets a receipt (source
-id, size, chunk count) and the first 2 KiB, and can call
+the same database (`context_sources`, `context_chunks` and a full-text
+index) instead of failing. The model gets a receipt (source id, size,
+chunk count) and the first 2 KiB, and can call
 `context_search {query}` and `context_get {id, from?, to?}` to read
 the parts it needs; `context_get` returns at most 16 KiB per call. The
 stored output is not encrypted, stays on this machine, is scoped to
@@ -206,13 +208,17 @@ a choice, Enter to edit text, Esc to close. Changes save immediately.
 
 ## Boundaries
 
-| Workspace package                               | Responsibility                                                                                                                                                                                                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`@sth/core`](packages/core/src/index.ts)       | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`. |
-| [`@sth/model`](packages/model/src/index.ts)     | Adapts OpenAI Responses and Pi Codex login to `ChatModel`. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk.                                          |
-| [`@sth/local`](packages/local/src/index.ts)     | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                           |
-| [`@sth/storage`](packages/storage/src/index.ts) | SQLite settings and completed chat history; no UI or model dependencies.                                                                                                                                                                               |
-| [`@sth/terminal`](apps/terminal/src/main.ts)    | Wires the adapters and renders the workflow using Svelte and OpenTUI. The components don't access files or talk to providers.                                                                                                                          |
+| Workspace package                                   | Responsibility                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@sth/core`](packages/core/src/index.ts)           | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`. |
+| [`@sth/model`](packages/model/src/index.ts)         | Adapts OpenAI Responses and Pi Codex login to `ChatModel`. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk.                                          |
+| [`@sth/local`](packages/local/src/index.ts)         | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                           |
+| [`@sth/sqlite`](packages/sqlite/src/index.ts)       | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                  |
+| [`@sth/settings`](packages/settings/src/index.ts)   | Key/value settings table.                                                                                                                                                                                                                              |
+| [`@sth/history`](packages/history/src/index.ts)     | Completed chat sessions, with search.                                                                                                                                                                                                                  |
+| [`@sth/telemetry`](packages/telemetry/src/index.ts) | Model request and tool call records and usage totals.                                                                                                                                                                                                  |
+| [`@sth/context`](packages/context/src/index.ts)     | Searchable sidecar for oversized tool output.                                                                                                                                                                                                          |
+| [`@sth/terminal`](apps/terminal/src/main.ts)        | Wires the adapters and renders the workflow using Svelte and OpenTUI. The components don't access files or talk to providers.                                                                                                                          |
 
 Live chat sends conversation history and tool results to the model. In
 auto mode the model can change any non-private workspace file without
