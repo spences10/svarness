@@ -37,6 +37,8 @@ test('only displayed transcript fields survive reopening the database file', () 
 				id: 'first',
 				title: 'one two',
 				updated: expect.any(Number),
+				parent_id: null,
+				parent_turn: null,
 			},
 		]);
 	} finally {
@@ -91,6 +93,8 @@ test('list bounds recent summaries without truncating the restorable transcript'
 			id: '0',
 			title: '🐕'.repeat(80),
 			updated: expect.any(Number),
+			parent_id: null,
+			parent_turn: null,
 		});
 		expect(recent.some((s) => s.id === '1')).toBe(false);
 		expect(store.load('w', '1')).toEqual(messages);
@@ -159,6 +163,63 @@ test('an older history schema asks for a fresh database', () => {
 	db.run(
 		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
-	db.run("INSERT INTO schema_versions VALUES ('history', 1)");
+	db.run("INSERT INTO schema_versions VALUES ('history', 2)");
 	expect(() => open_history(db)).toThrow('Delete');
+});
+
+test('a branch is a new session that remembers its parent and turn, leaving the parent untouched', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const changes = [
+		{
+			path: 'a.ts',
+			before: 'one',
+			after: 'two',
+			status: 'reverted' as const,
+		},
+	];
+	const original: ChatMessage[] = [
+		{ role: 'user', text: 'first' },
+		{ role: 'assistant', text: 'one', changes },
+		{ role: 'user', text: 'second' },
+		{ role: 'assistant', text: 'two' },
+	];
+	history.save('w', 'parent', original);
+	history.branch('w', 'parent', 1, 'child', original.slice(0, 2));
+	expect(history.load('w', 'child')).toEqual(original.slice(0, 2));
+	expect(history.load('w', 'parent')).toEqual(original);
+	const sessions = history.list('w');
+	expect(sessions.find((s) => s.id === 'child')).toEqual({
+		id: 'child',
+		title: 'first',
+		updated: expect.any(Number),
+		parent_id: 'parent',
+		parent_turn: 1,
+	});
+	expect(
+		sessions.find((s) => s.id === 'parent')?.parent_id,
+	).toBeNull();
+	// Saving the branch later keeps its parent; a search still finds it.
+	history.save('w', 'child', [
+		...original.slice(0, 2),
+		{ role: 'user', text: 'third' },
+	]);
+	expect(history.list('w', 'third')[0]).toMatchObject({
+		id: 'child',
+		parent_id: 'parent',
+		parent_turn: 1,
+	});
+	// Branching from turn 0 has no messages yet but still exists.
+	history.branch('w', 'parent', 0, 'empty', []);
+	expect(history.load('w', 'empty')).toEqual([]);
+	expect(() => history.branch('w', 'missing', 0, 'x', [])).toThrow(
+		'not found',
+	);
+	expect(() => history.branch('w', 'parent', 0, 'child', [])).toThrow(
+		'already exists',
+	);
+	expect(() =>
+		history.branch('elsewhere', 'parent', 0, 'y', []),
+	).toThrow('not found');
+	expect(history.load('w', 'x')).toBeUndefined();
 });

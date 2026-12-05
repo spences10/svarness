@@ -13,7 +13,13 @@ const schema = readFileSync(
 	'utf8',
 );
 
-type SessionSummary = { id: string; title: string; updated: number };
+type SessionSummary = {
+	id: string;
+	title: string;
+	updated: number;
+	parent_id: string | null;
+	parent_turn: number | null;
+};
 type StoredMessage = ChatMessage & {
 	parts_json: string | null;
 	turn_id: number;
@@ -48,6 +54,17 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 		throw new Error('Invalid transcript message');
 	}
 	return { role, text };
+}
+
+function title_of(messages: readonly ChatMessage[]) {
+	const first =
+		messages.find(({ role }) => role === 'user') ?? messages[0];
+	return (
+		first.text
+			.trim()
+			.replace(/\s+/gu, ' ')
+			.match(/^.{0,80}/u)![0] || 'Untitled'
+	);
 }
 
 function parts_of({ role, changes, check }: ChatMessage) {
@@ -101,7 +118,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 2, schema);
+	apply_schema(db, 'history', 3, schema);
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const upsert =
 		db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
@@ -110,13 +127,13 @@ export function open_history(db: Database) {
 	const recent = db.prepare<
 		SessionSummary,
 		[string]
-	>(`SELECT id, title, updated
+	>(`SELECT id, title, updated, parent_id, parent_turn
 		FROM sessions WHERE workspace = ? ORDER BY updated DESC, rowid DESC LIMIT 100`);
 	const search = db.prepare<
 		SessionSummary,
 		[string, string, string, string]
 	>(`
-		SELECT id, title, updated FROM sessions WHERE workspace = ? AND (
+		SELECT id, title, updated, parent_id, parent_turn FROM sessions WHERE workspace = ? AND (
 			instr(lower(title), lower(?)) > 0 OR id IN (
 				SELECT t.session_id FROM message_fts
 				JOIN messages m ON m.id = message_fts.rowid
@@ -126,6 +143,10 @@ export function open_history(db: Database) {
 		) ORDER BY updated DESC, rowid DESC LIMIT 100`);
 	const exists = db.prepare(
 		'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
+	);
+	const add_branch = db.prepare(
+		`INSERT INTO sessions (workspace, id, title, updated, parent_id, parent_turn)
+		VALUES (?, ?, ?, ?, ?, ?)`,
 	);
 	const rows = db.prepare<StoredMessage, [string, string]>(`
 		SELECT t.id AS turn_id, t.ordinal AS turn_ordinal, m.ordinal, m.role, m.text, m.parts_json
@@ -185,27 +206,49 @@ export function open_history(db: Database) {
 			}
 		},
 	);
-	return {
-		save(
+	const save = (
+		workspace: string,
+		id: string,
+		messages: readonly ChatMessage[],
+	) => {
+		if (!messages.length) return;
+		const transcript = messages.map((m) => ({
+			...displayed_message(m),
+			changes: m.changes,
+			check: m.check,
+		}));
+		persist(workspace, id, title_of(transcript), transcript);
+	};
+	const fork = db.transaction(
+		(
 			workspace: string,
+			from: string,
+			turn: number,
 			id: string,
 			messages: readonly ChatMessage[],
+		) => {
+			if (!exists.get(workspace, from))
+				throw new Error('Session to branch from not found.');
+			if (exists.get(workspace, id))
+				throw new Error('Session already exists.');
+			if (!Number.isInteger(turn) || turn < 0)
+				throw new Error('Invalid turn to branch from.');
+			const title = messages.length ? title_of(messages) : 'Untitled';
+			add_branch.run(workspace, id, title, Date.now(), from, turn);
+			save(workspace, id, messages);
+		},
+	);
+	return {
+		save,
+		// A new session that starts from `messages`, remembering where it came from.
+		branch(
+			workspace: string,
+			from_session_id: string,
+			turn_index: number,
+			new_id: string,
+			messages: readonly ChatMessage[],
 		): void {
-			if (!messages.length) return;
-			const transcript = messages.map((m) => ({
-				...displayed_message(m),
-				changes: m.changes,
-				check: m.check,
-			}));
-			const first =
-				transcript.find(({ role }) => role === 'user') ??
-				transcript[0];
-			const title =
-				first.text
-					.trim()
-					.replace(/\s+/gu, ' ')
-					.match(/^.{0,80}/u)![0] || 'Untitled';
-			persist(workspace, id, title, transcript);
+			fork(workspace, from_session_id, turn_index, new_id, messages);
 		},
 		list(workspace: string, query = ''): SessionSummary[] {
 			const needle = query.trim();

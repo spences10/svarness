@@ -3,6 +3,10 @@ CREATE TABLE sessions (
     id TEXT NOT NULL,
     title TEXT NOT NULL,
     updated INTEGER NOT NULL,
+    -- A branch: the session it was forked from and the 0-based user turn it
+    -- was forked at (that turn is not part of the branch).
+    parent_id TEXT,
+    parent_turn INTEGER,
     PRIMARY KEY (workspace, id)
 );
 
