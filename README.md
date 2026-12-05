@@ -63,6 +63,26 @@ closed if the OS doesn't support safe traversal; tested on Linux.
 Codemode has a 2-second deadline, 16 MiB VM heap and up to 16 nested
 file calls per execution.
 
+### Markdown
+
+Replies are parsed as Penguin-Flavoured Markdown (PFM) by
+[`@mdsvex/parse`](https://www.npmjs.com/package/@mdsvex/parse) into
+the streaming tree in
+[`@sth/markdown`](packages/markdown/src/index.ts), and drawn by
+[`Markdown.svelte`](apps/terminal/src/Markdown.svelte). The system
+prompt asks the model for PFM (`_emphasis_`, `*strong*`, fenced code,
+ATX headings, `<https://…>` links). Fenced code is coloured by
+[twinkleplop](https://www.npmjs.com/package/@twinkleplop/core) with
+the theme's syntax colours; unknown languages stay plain, and while a
+block is still streaming only its finished lines are coloured.
+
+Because models write other Markdown dialects, the display rules live
+in one place, [`policy.ts`](packages/markdown/src/policy.ts): `**x**`
+shows as one bold, `__x__` shows as bold (PFM reads it as nested
+emphasis), `*x*` is bold, and `{expr}` in prose shows as written.
+Links show their text then the address; bare URLs are not linked.
+Diffs keep their own colouring.
+
 ### Edits
 
 The model changes files with `edit_file` (replace one exact, unique
@@ -208,17 +228,18 @@ a choice, Enter to edit text, Esc to close. Changes save immediately.
 
 ## Boundaries
 
-| Workspace package                                   | Responsibility                                                                                                                                                                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`@sth/core`](packages/core/src/index.ts)           | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`. |
-| [`@sth/model`](packages/model/src/index.ts)         | Adapts OpenAI Responses and Pi Codex login to `ChatModel`. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk.                                          |
-| [`@sth/local`](packages/local/src/index.ts)         | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                           |
-| [`@sth/sqlite`](packages/sqlite/src/index.ts)       | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                  |
-| [`@sth/settings`](packages/settings/src/index.ts)   | Key/value settings table.                                                                                                                                                                                                                              |
-| [`@sth/history`](packages/history/src/index.ts)     | Completed chat sessions, with search.                                                                                                                                                                                                                  |
-| [`@sth/telemetry`](packages/telemetry/src/index.ts) | Model request and tool call records and usage totals.                                                                                                                                                                                                  |
-| [`@sth/context`](packages/context/src/index.ts)     | Searchable sidecar for oversized tool output.                                                                                                                                                                                                          |
-| [`@sth/terminal`](apps/terminal/src/main.ts)        | Wires the adapters and renders the workflow using Svelte and OpenTUI. The components don't access files or talk to providers.                                                                                                                          |
+| Workspace package                                   | Responsibility                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@sth/core`](packages/core/src/index.ts)           | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                         |
+| [`@sth/markdown`](packages/markdown/src/index.ts)   | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                           |
+| [`@sth/model`](packages/model/src/index.ts)         | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@sth/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
+| [`@sth/local`](packages/local/src/index.ts)         | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                                   |
+| [`@sth/sqlite`](packages/sqlite/src/index.ts)       | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                          |
+| [`@sth/settings`](packages/settings/src/index.ts)   | Key/value settings table.                                                                                                                                                                                                                                                      |
+| [`@sth/history`](packages/history/src/index.ts)     | Completed chat sessions, with search.                                                                                                                                                                                                                                          |
+| [`@sth/telemetry`](packages/telemetry/src/index.ts) | Model request and tool call records and usage totals.                                                                                                                                                                                                                          |
+| [`@sth/context`](packages/context/src/index.ts)     | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                  |
+| [`@sth/terminal`](apps/terminal/src/main.ts)        | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                              |
 
 Live chat sends conversation history and tool results to the model. In
 auto mode the model can change any non-private workspace file without
