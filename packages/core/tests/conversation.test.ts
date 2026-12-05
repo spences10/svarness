@@ -100,9 +100,23 @@ test('structured edit uses only the selected target, waits for review, and retai
 	const evidence = conversation.getState().edit;
 	expect(evidence).toMatchObject({ phase: 'checked', result });
 	reply.mockResolvedValueOnce({ kind: 'answer' });
-	await conversation.send('What happened?');
+	const follow_up = conversation.send('What happened?');
+	expect(conversation.getState().edit).toBeUndefined();
+	await follow_up;
 	expect(reply.mock.calls[1][0][1].text).toMatch(/I can propose that\.[\s\S]*chosen\.txt applied[\s\S]*exit code 1/);
-	expect(conversation.getState().edit).toBe(evidence);
+	expect(conversation.getState().edit).toBeUndefined();
+});
+
+test('changing targets clears prior evidence but keeps the outcome in history', async () => {
+	const { conversation } = fixture();
+	await conversation.send('Edit this');
+	await conversation.approve();
+	const history = conversation.getState().messages;
+	expect(history.at(-1)?.text).toContain('chosen.txt applied');
+	conversation.setTarget({ ...fixture().target, path: 'another.txt' });
+	expect(conversation.getState().target?.path).toBe('another.txt');
+	expect(conversation.getState().messages).toBe(history);
+	expect(conversation.getState().edit).toBeUndefined();
 });
 
 for (const decision of ['declined', 'stale', 'error'] as const) {
@@ -132,12 +146,16 @@ for (const decision of ['declined', 'stale', 'error'] as const) {
 
 test('failed replies roll back partial output, report the failure, and allow retry', async () => {
 	const { conversation, reply } = fixture();
+	await conversation.send('Edit this');
+	await conversation.approve();
+	const { messages, edit } = conversation.getState();
+	expect(edit?.phase).toBe('checked');
 	reply.mockImplementationOnce(async (_messages, _path, stream) => { stream('partial'); throw new Error('offline'); });
 	await conversation.send('question');
-	expect(conversation.getState()).toMatchObject({ phase: 'idle', messages: [], error: 'offline' });
+	expect(conversation.getState()).toMatchObject({ phase: 'idle', messages, edit, error: 'offline' });
 	reply.mockResolvedValueOnce({ kind: 'answer' });
 	await conversation.send('retry');
-	expect(reply.mock.calls[1][0]).toEqual([{ role: 'user', text: 'retry' }]);
+	expect(reply.mock.calls[2][0]).toEqual([...messages, { role: 'user', text: 'retry' }]);
 	expect(conversation.getState().error).toBeUndefined();
 });
 

@@ -62,15 +62,15 @@ function create_conversation(model: ChatModel, initial?: EditTarget): Conversati
 		},
 		async send(text) {
 			if (disposed || state.phase !== 'idle' || !text.trim()) return;
-			const previous = state.messages;
-			const input: ChatMessage[] = [...previous, { role: 'user', text }];
+			const previous = state;
+			const input: ChatMessage[] = [...previous.messages, { role: 'user', text }];
 			const controller = new AbortController();
 			reply = controller;
 			let answer = '';
 			function stream(delta: string) {
 				if (reply !== controller || disposed) return;
 				answer += delta;
-				publish({ ...state, phase: 'replying', error: undefined, messages: [...input, { role: 'assistant', text: answer }] });
+				publish({ ...state, phase: 'replying', edit: undefined, error: undefined, messages: [...input, { role: 'assistant', text: answer }] });
 			}
 			stream('');
 			if (disposed) return;
@@ -79,7 +79,7 @@ function create_conversation(model: ChatModel, initial?: EditTarget): Conversati
 				result = await model.reply(input, target?.path, stream, controller.signal);
 			} catch (error) {
 				reply = undefined;
-				publish({ ...state, phase: 'idle', messages: previous, error: error instanceof Error ? error.message : String(error) });
+				publish({ ...previous, error: error instanceof Error ? error.message : String(error) });
 				return;
 			}
 			reply = undefined;
@@ -101,7 +101,7 @@ function create_conversation(model: ChatModel, initial?: EditTarget): Conversati
 			if (next.harness !== target?.harness) target?.harness.dispose();
 			target = next;
 			unsubscribe = next.harness.subscribe(on_edit);
-			publish({ ...state, ...metadata(next) });
+			publish({ ...state, ...metadata(next), edit: undefined });
 		},
 		async approve(after) {
 			if (!disposed && state.phase === 'editing' && state.edit?.phase === 'review') await target?.harness.approve(after);
