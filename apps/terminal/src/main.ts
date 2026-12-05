@@ -1,4 +1,4 @@
-import { Conversation } from '@sth/core';
+import { Conversation, type ContextStore } from '@sth/core';
 import {
 	create_workspace_tools,
 	describe_command,
@@ -11,7 +11,7 @@ import App from './App.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
 import { bind_session_services } from './session-services.svelte';
-import { Settings } from './settings.svelte';
+import { gated_context, Settings } from './settings.svelte';
 
 async function main() {
 	const launch = parse_launch(
@@ -32,6 +32,11 @@ async function main() {
 		const store = open_store();
 		const workspace = demo ? 'offline-demo' : cwd;
 		const settings = new Settings(store, workspace);
+		try {
+			store.purge_context(workspace, 7 * 24 * 60 * 60 * 1000);
+		} catch {
+			/* retention is best effort */
+		}
 		const check = launch.kind === 'live' ? launch.check : demo!.check;
 		if (check) settings.set('check', describe_command(check));
 		const model =
@@ -40,6 +45,7 @@ async function main() {
 				tools,
 				() => settings.model || undefined,
 			);
+		let sidecar: (() => ContextStore) | undefined;
 		const conversation = new Conversation({
 			model,
 			writer: tools.writer,
@@ -49,6 +55,7 @@ async function main() {
 					? 'ask'
 					: settings.edit_mode,
 			check: () => settings.check_argv,
+			context: gated_context(settings, () => sidecar?.()),
 		});
 		try {
 			const session = bind_session_services(
@@ -57,6 +64,7 @@ async function main() {
 				workspace,
 				tools,
 			);
+			sidecar = session.context;
 			try {
 				const { renderer } = await render(App, {
 					props: {

@@ -1,8 +1,12 @@
-import { Conversation } from '@sth/core';
+import { Conversation, type ContextStore } from '@sth/core';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
-import { Settings, type SettingsStore } from './settings.svelte';
+import {
+	gated_context,
+	Settings,
+	type SettingsStore,
+} from './settings.svelte';
 import { themes } from './theme';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
@@ -74,4 +78,33 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 		await ui.dispose();
 		chat.dispose();
 	}
+});
+
+test('the context sidecar setting defaults on, persists, and hides the store from the model when off', async () => {
+	const store = memory();
+	const settings = new Settings(store, '/w');
+	expect(settings.context_sidecar).toBe('on');
+	const sidecar: ContextStore = {
+		capture: () => ({ id: 'x', bytes: 0, lines: 0, chunks: 0 }),
+		search: () => [],
+		get: () => [],
+	};
+	const seen: (ContextStore | undefined)[] = [];
+	const chat = new Conversation({
+		model: {
+			async reply({ context, on_text }) {
+				seen.push(context);
+				on_text('ok');
+			},
+		},
+		context: gated_context(settings, () => sidecar),
+	});
+	await chat.send('one');
+	settings.set('context_sidecar', 'off');
+	expect(store.data.get('context_sidecar')).toBe('off');
+	expect(new Settings(store, '/w').context_sidecar).toBe('off');
+	await chat.send('two');
+	settings.set('context_sidecar', 'on');
+	await chat.send('three');
+	expect(seen).toEqual([sidecar, undefined, sidecar]);
 });

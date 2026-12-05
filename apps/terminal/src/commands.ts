@@ -7,6 +7,11 @@ export type Choice = {
 	label: string;
 	description: string;
 };
+// 1234 -> 1.2k, 85 -> 85.
+export const compact = (n: number) =>
+	n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
+export const money = (usd: number) =>
+	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
 export const commands: readonly Choice[] = [
 	{ id: 'help', label: '/help', description: 'Browse commands' },
 	{
@@ -43,6 +48,11 @@ export const commands: readonly Choice[] = [
 		id: 'new',
 		label: '/new',
 		description: 'Start a fresh workspace session',
+	},
+	{
+		id: 'usage',
+		label: '/usage',
+		description: 'Show model and tool usage',
 	},
 	{
 		id: 'codemode',
@@ -129,6 +139,30 @@ export async function run_command(
 				kind: 'message',
 				text: 'Started a new workspace session.',
 			};
+		case 'usage': {
+			if (!services) throw new Error('Usage history unavailable.');
+			const lines = (['session', 'workspace'] as const).map(
+				(scope) => {
+					const { totals: t, tools } = services.usage(scope);
+					const top = tools
+						.map(
+							(x) =>
+								`${x.name} x${x.calls}${x.errors ? ` (${x.errors} failed)` : ''} ${x.avg_ms}ms`,
+						)
+						.join(', ');
+					return (
+						`${scope === 'session' ? 'This session' : 'This workspace'} · ` +
+						`${t.turns} turns · ${t.requests} requests · ${t.tools} tool calls` +
+						(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
+						` · ${compact(t.input_tokens)} in / ${compact(t.output_tokens)} out` +
+						(t.cost_usd ? ` · ${money(t.cost_usd)}` : '') +
+						` · ${(t.duration_ms / 1000).toFixed(1)}s` +
+						(top ? `\n  Top tools · ${top}` : '')
+					);
+				},
+			);
+			return { kind: 'message', text: lines.join('\n') };
+		}
 		case 'codemode':
 			if (!args) throw new Error('Usage: /codemode <JavaScript>');
 			if (!services) throw new Error('Workspace tools unavailable.');

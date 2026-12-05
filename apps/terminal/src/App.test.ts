@@ -30,6 +30,20 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		async runCode() {
 			return '';
 		},
+		usage: () => ({
+			totals: {
+				turns: 0,
+				requests: 0,
+				tools: 0,
+				tool_errors: 0,
+				input_tokens: 0,
+				output_tokens: 0,
+				cache_read_tokens: 0,
+				cost_usd: 0,
+				duration_ms: 0,
+			},
+			tools: [],
+		}),
 		...overrides,
 	};
 }
@@ -556,6 +570,70 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 				s.includes('new draft') &&
 				!s.includes('original question'),
 		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('a finished reply shows one usage line, and /usage prints session and workspace totals', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_text, on_telemetry }) {
+				on_text('ok');
+				on_telemetry!({
+					kind: 'request',
+					model: 'gpt-x',
+					started_at: 1000,
+					ended_at: 3500,
+					input_tokens: 12_300,
+					output_tokens: 450,
+					cache_read_tokens: 0,
+					cache_write_tokens: 0,
+					cost_usd: 0.0123,
+				});
+			},
+		},
+	});
+	const scopes: string[] = [];
+	const totals = (turns: number) => ({
+		turns,
+		requests: turns * 2,
+		tools: 3,
+		tool_errors: 1,
+		input_tokens: 2500,
+		output_tokens: 90,
+		cache_read_tokens: 0,
+		cost_usd: 0,
+		duration_ms: 4000,
+	});
+	const ui = await mount(
+		chat,
+		services({
+			usage(scope) {
+				scopes.push(scope);
+				return {
+					totals: totals(scope === 'session' ? 1 : 5),
+					tools: [{ name: 'read', calls: 3, errors: 1, avg_ms: 12 }],
+				};
+			},
+		}),
+	);
+	const keys = ui.mockInput;
+	try {
+		await keys.typeText('hello');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes(
+				'gpt-x · 1 request · 12k in / 450 out · $0.01 · 2.5s',
+			),
+		);
+		await keys.typeText('/usage');
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) => s.includes('This workspace') && s.includes('Top tools'),
+		);
+		expect(scopes).toEqual(['session', 'workspace']);
 	} finally {
 		await ui.dispose();
 		chat.dispose();

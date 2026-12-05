@@ -26,6 +26,7 @@ export function bind_session_services(
 		chat.messages.map((message) => ({
 			role: message.role,
 			text: transcript_text(message),
+			telemetry: $state.snapshot(message.telemetry),
 		}));
 	const flush = () => {
 		if (chat.phase !== 'idle') return;
@@ -80,9 +81,18 @@ export function bind_session_services(
 		listFiles: (directory) =>
 			tools.list_files(directory, controller.signal),
 		runCode: (code) => tools.codemode(code, controller.signal),
+		usage(scope) {
+			flush();
+			return store.usage(
+				workspace,
+				scope === 'session' ? id : undefined,
+			);
+		},
 	};
 	return {
 		services,
+		// The sidecar for the current session; it changes on /new and resume.
+		context: () => store.context(workspace, id),
 		dispose() {
 			stop_saving();
 			controller.abort();

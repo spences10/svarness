@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Conversation } from '@sth/core';
+	import type { Conversation, Telemetry } from '@sth/core';
 	import { describe_command } from '@sth/local';
 	import {
 		getRenderer,
@@ -20,7 +20,9 @@
 	import CommandPicker from './CommandPicker.svelte';
 	import {
 		commands,
+		compact,
 		history_options,
+		money,
 		run_command,
 		type Choice,
 	} from './commands';
@@ -28,6 +30,29 @@
 	import type { AppServices } from './services';
 	import { Settings } from './settings.svelte';
 	import SettingsPanel from './SettingsPanel.svelte';
+
+	// One muted line per finished reply: model, requests, tokens, cost, time.
+	function usage_line({ requests, tools }: Telemetry) {
+		const spans = [...requests, ...tools];
+		const model = requests.findLast((r) => r.model)?.model;
+		const cost = requests.reduce((sum, r) => sum + r.cost_usd, 0);
+		const seconds = spans.length
+			? (Math.max(...spans.map((s) => s.ended_at)) -
+					Math.min(...spans.map((s) => s.started_at))) /
+				1000
+			: 0;
+		const sum = (key: 'input_tokens' | 'output_tokens') =>
+			requests.reduce((total, r) => total + r[key], 0);
+		return [
+			model,
+			`${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`,
+			`${compact(sum('input_tokens'))} in / ${compact(sum('output_tokens'))} out`,
+			cost > 0 ? money(cost) : undefined,
+			`${seconds.toFixed(1)}s`,
+		]
+			.filter(Boolean)
+			.join(' · ');
+	}
 
 	let {
 		conversation: chat,
@@ -303,6 +328,12 @@
 							max_lines={Number(settings.diff_lines) || Infinity}
 						/>{/if}
 				{/each}
+				{#if message.telemetry && !streaming}
+					<text
+						fg={theme.muted}
+						content={usage_line(message.telemetry)}
+					></text>
+				{/if}
 				{#if message.check}
 					{@const passed = message.check.exitCode === 0}
 					<box

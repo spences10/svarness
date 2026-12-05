@@ -101,3 +101,59 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 		await rm(dir, { recursive: true, force: true });
 	}
 });
+
+test('saves telemetry with the turn and usage() reads it back for the session and workspace', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_text, on_telemetry }) {
+				on_text('answer');
+				on_telemetry!({
+					kind: 'request',
+					started_at: 1,
+					ended_at: 2,
+					input_tokens: 10,
+					output_tokens: 5,
+					cache_read_tokens: 0,
+					cache_write_tokens: 0,
+					cost_usd: 0.5,
+				});
+				on_telemetry!({
+					kind: 'tool',
+					call_id: 'c',
+					name: 'read',
+					started_at: 1,
+					ended_at: 2,
+					is_error: false,
+					result_bytes: 3,
+				});
+			},
+		},
+	});
+	const store = open_store(':memory:');
+	const session = bind_session_services(
+		chat,
+		store,
+		'/project',
+		tools,
+	);
+	try {
+		await chat.send('hello');
+		for (const scope of ['session', 'workspace'] as const) {
+			const { totals, tools: top } = session.services.usage(scope);
+			expect(totals).toMatchObject({
+				turns: 1,
+				requests: 1,
+				tools: 1,
+				input_tokens: 10,
+				cost_usd: 0.5,
+			});
+			expect(top).toEqual([
+				{ name: 'read', calls: 1, errors: 0, avg_ms: 1 },
+			]);
+		}
+	} finally {
+		session.dispose();
+		store.close();
+		chat.dispose();
+	}
+});

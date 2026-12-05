@@ -1,4 +1,4 @@
-import type { Mode } from '@sth/core';
+import type { ContextStore, Mode } from '@sth/core';
 import { parse_argv } from './args';
 import { themes } from './theme';
 
@@ -9,7 +9,7 @@ export type SettingsStore = {
 
 export type Field =
 	| {
-			key: 'theme' | 'edit_mode' | 'diff_lines';
+			key: 'theme' | 'edit_mode' | 'diff_lines' | 'context_sidecar';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -61,6 +61,16 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'context_sidecar',
+		label: 'Context sidecar',
+		hint: 'Store oversized tool output locally so the model can search it instead of erroring.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
 		key: 'model',
 		label: 'Model',
 		hint: 'Model id for the provider. OPENAI_MODEL overrides it when set.',
@@ -76,6 +86,7 @@ export class Settings {
 	check = $state('');
 	diff_lines = $state('12');
 	model = $state('');
+	context_sidecar = $state('on');
 	check_argv = $derived.by(() => {
 		try {
 			const argv = parse_argv(this.check);
@@ -122,3 +133,12 @@ export class Settings {
 		return this[key];
 	}
 }
+
+// The sidecar for the model, or nothing while the setting is off.
+export const gated_context =
+	(
+		settings: Pick<Settings, 'context_sidecar'>,
+		source: () => ContextStore | undefined,
+	) =>
+	() =>
+		settings.context_sidecar === 'on' ? source() : undefined;
