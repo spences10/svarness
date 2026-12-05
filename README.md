@@ -17,12 +17,13 @@ bun install --frozen-lockfile
 bun run start
 ```
 
-Try `Read README.md and summarize it in Markdown`, then ask a
-follow-up. Live mode uses your Pi Codex login unless `OPENAI_API_KEY`
-is set for direct API access. Messages use the corresponding
-subscription or API quota. `OPENAI_MODEL` can override the model for
-the chosen provider. Each launch starts a fresh chat; `/history`
-reopens a saved one in the same workspace.
+The workspace is the repository root; pass `--workspace DIR` to work
+elsewhere. Try `Read README.md and summarize it in Markdown`, then ask
+a follow-up. Live mode uses your Pi Codex login unless
+`OPENAI_API_KEY` is set for direct API access. Messages use the
+corresponding subscription or API quota. Set the model in `/settings`;
+`OPENAI_MODEL` overrides it. Each launch starts a fresh chat;
+`/history` reopens a saved one in the same workspace.
 
 ### Commands and tools
 
@@ -116,6 +117,7 @@ scratch directory is removed on normal exit.
 | Shift+Tab                  | Toggle auto-apply / ask before each edit                                  |
 | Esc while replying         | Stop the turn                                                             |
 | Enter / A / E / Esc        | In review: apply / apply all from now / edit contents / decline           |
+| F2 or `/settings`          | Open settings                                                             |
 | F6 or `/theme`             | Open the theme selector; choose with arrows and Enter, or cancel with Esc |
 | PgUp / PgDn                | Scroll                                                                    |
 | Ctrl+C                     | Quit                                                                      |
@@ -135,13 +137,13 @@ The terminal stores settings and history with Bun’s built-in
 `bun:sqlite`. By default the database lives at
 `${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/history.db`.
 Set `STH_DB_PATH` to use a different file, or `:memory:` for an
-ephemeral run. The theme is global, history is workspace-specific, and
-the offline demo has its own session list. Completed conversation text
-is stored locally, **not encrypted**: if a reply quotes a file, that
-quote is part of the saved transcript. Each turn's file changes and
-check result are saved as a one-line note (paths and exit code, not
-diffs). Raw tool payloads, pending reviews and credentials are not
-recorded.
+ephemeral run. Settings are global except the check command; history
+is workspace-specific, and the offline demo has its own session list.
+Completed conversation text is stored locally, **not encrypted**: if a
+reply quotes a file, that quote is part of the saved transcript. Each
+turn's file changes and check result are saved as a one-line note
+(paths and exit code, not diffs). Raw tool payloads, pending reviews
+and credentials are not recorded.
 
 Open `/history` to browse the 100 most recently updated sessions in
 this workspace. Type a word from a question **or an answer** to search
@@ -149,20 +151,26 @@ older sessions, even if their titles don’t match. Choose a result to
 resume it; opening the picker or searching does not run a model or
 restore a pending review.
 
-The storage schema is versioned. Version 1 keeps session metadata,
-ordered turns, and ordered messages separately. A full-text index of
-message text powers history search. On first open, the app migrates an
-existing transcript database in one transaction, preserving session
-IDs, workspace, title, last-update time, message order, and theme. It
-does not invent timestamps or usage for historical turns. These tables
-store conversation history, not execution traces or tool output.
+[`schema.sql`](packages/storage/src/schema.sql) is the whole storage
+schema: settings, session metadata, ordered turns and messages, and a
+full-text index of message text for history search. The
+[runner](packages/storage/src/schema.ts) applies it to a new database
+and records version 1 in `PRAGMA user_version`; it refuses newer
+versions. These tables store conversation history, not execution
+traces or tool output.
 
-The [numbered SQL files](packages/storage/src/migrations) define the
-schema. The [migration runner](packages/storage/src/schema.ts) uses
-SQLite’s `PRAGMA user_version` and applies the SQL and any data
-backfill in the same transaction. For future schema changes, add the
-next numbered migration and upgrade step rather than editing a
-released migration.
+### Settings
+
+F2 or `/settings` opens the settings panel: ↑/↓ to move, ←/→ to change
+a choice, Enter to edit text, Esc to close. Changes save immediately.
+
+| Setting       | Values                | Notes                                                 |
+| ------------- | --------------------- | ----------------------------------------------------- |
+| Theme         | any built-in palette  | Also F6 / `/theme`.                                   |
+| Edit mode     | Auto-apply, Ask first | Default for new launches; Shift+Tab is session-only.  |
+| Check command | argv, e.g. `bun test` | Per workspace. Same as `/check`.                      |
+| Inline diff   | 6, 12, 24 lines, Full | Diff lines shown per edit in the transcript.          |
+| Model         | provider model id     | Blank uses the provider default; `OPENAI_MODEL` wins. |
 
 ## Boundaries
 
