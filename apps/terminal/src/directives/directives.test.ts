@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { themes } from '@sth/view';
-import type { DirectiveData } from './context';
+import type { DirectiveData } from '@sth/ui';
 import TestHost from './TestHost.svelte';
 
 const theme = themes[0];
@@ -401,4 +401,72 @@ test('callout and chart from @sth/ui draw the same frame as before they were sha
 			'▁█▃ 1–4',
 		].join('\n'),
 	);
+});
+
+// Tree, progress, details and usage are shared @sth/ui components too; these
+// frames were captured before they moved and must not change.
+test('tree, progress, usage and details from @sth/ui draw the same frames as before they were shared', async () => {
+	const source = [
+		':::tree(title=src)',
+		'- lib/',
+		'  - util.ts',
+		'- main.ts',
+		':::',
+		'',
+		'::progress(value=3, max=5, label="Steps done")',
+		'',
+		'::usage(scope=workspace)',
+		'',
+		'Details:',
+		'',
+		':::details(summary="Full log")',
+		'The **long** text.',
+		':::',
+	].join('\n');
+	const totals = {
+		turns: 2,
+		requests: 3,
+		tools: 4,
+		tool_errors: 0,
+		input_tokens: 12000,
+		output_tokens: 800,
+		cache_read_tokens: 0,
+		cost_usd: 0.0123,
+		duration_ms: 4200,
+	};
+	const top = [
+		'src',
+		'├─ lib/',
+		'│  └─ util.ts',
+		'└─ main.ts',
+		'',
+		'Steps done  ' + '█'.repeat(12) + '░'.repeat(8) + ' 60%',
+		'',
+		'This workspace · 2 turns · 3 requests · 4 tool calls · 12k',
+		'in / 800 out · $0.01 · 4.2s',
+		'',
+		'Details:',
+		'',
+	];
+	const { ui, frame } = await mount(
+		MarkdownDocument.parse(source).root,
+		{ data: { usage: () => ({ totals, tools: [] }) } },
+		20,
+	);
+	try {
+		expect(frame()).toBe(
+			[...top, '▸ Full log (click to expand)'].join('\n'),
+		);
+		await ui.mockMouse.click(3, top.length);
+		await ui.renderOnce();
+		expect(frame()).toBe(
+			[
+				...top,
+				'▾ Full log (click to collapse)',
+				'│ The long text.',
+			].join('\n'),
+		);
+	} finally {
+		await ui.dispose();
+	}
 });

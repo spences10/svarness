@@ -11,7 +11,7 @@
 		ScrollBoxRenderable,
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { set_directive_data } from './directives/context';
+	import { set_directive_data } from '@sth/ui';
 	import Reply from './Reply.svelte';
 	import Review from './Review.svelte';
 	import { themes, usage_line, type Theme } from '@sth/view';

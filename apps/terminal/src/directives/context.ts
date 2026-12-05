@@ -4,24 +4,8 @@ import type {
 	WidgetRecord,
 } from '@sth/core';
 import { getContext, setContext } from 'svelte';
-import type { AppServices } from '../services';
 
 // Components receive data through contexts the app sets; they import no stores.
-
-export type DirectiveData = {
-	// The app's usage totals. Absent: the usage component says so.
-	usage?(
-		scope: 'session' | 'workspace',
-	): ReturnType<AppServices['usage']>;
-	// Reads something that changes when a turn finishes; a component that reads
-	// it re-reads its data then.
-	revision?(): unknown;
-};
-const DATA = Symbol('directive-data');
-export const set_directive_data = (data: DirectiveData) =>
-	setContext(DATA, data);
-export const directive_data = () =>
-	getContext<DirectiveData | undefined>(DATA) ?? {};
 
 // What one reply holds: the edits and check its markers point at.
 export type ReplyParts = {

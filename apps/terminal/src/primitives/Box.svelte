@@ -1,11 +1,16 @@
 <script lang="ts">
 	import type { BoxProps } from '@sth/ui';
+	import { MouseButton } from 'opentui-svelte/core';
 
-	let { children, border, ...rest }: BoxProps = $props();
+	let { children, border, onclick, ...rest }: BoxProps = $props();
 </script>
 
 <box
 	{...rest}
 	border={border === true ? true : border ? [...border] : undefined}
-	>{@render children?.()}</box
+	onMouseDown={onclick
+		? (e) => {
+				if (e.button === MouseButton.LEFT) onclick();
+			}
+		: undefined}>{@render children?.()}</box
 >

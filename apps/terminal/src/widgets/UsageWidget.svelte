@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { WidgetRecord } from '@sth/core';
-	import Usage from '../directives/Usage.svelte';
+	import { set_primitives } from '@sth/ui';
+	import Usage from '@sth/ui/Usage.svelte';
 	import type { Theme } from '@sth/view';
+	import { terminal_primitives } from '../primitives';
 
 	let {
 		widget,
@@ -12,6 +14,8 @@
 		live: boolean;
 		theme: Theme;
 	} = $props();
+
+	set_primitives(terminal_primitives());
 </script>
 
 <!-- Live: the usage directive re-reads when a turn ends. Ended: the last value. -->

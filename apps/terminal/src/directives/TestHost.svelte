@@ -3,12 +3,8 @@
 	import type { MarkdownNode } from '@sth/markdown';
 	import Markdown from '../Markdown.svelte';
 	import type { Theme } from '@sth/view';
-	import {
-		set_directive_data,
-		set_reply_parts,
-		type DirectiveData,
-		type ReplyParts,
-	} from './context';
+	import { set_directive_data, type DirectiveData } from '@sth/ui';
+	import { set_reply_parts, type ReplyParts } from './context';
 
 	let {
 		node,
