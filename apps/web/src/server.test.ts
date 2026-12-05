@@ -1,0 +1,445 @@
+import {
+	Conversation,
+	type ChangeRequest,
+	type ChatModel,
+	type WorkspaceWriter,
+} from '@sth/core';
+import { afterEach, expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
+import { start_web, type WebTheme } from './server.svelte';
+import { TestSettings } from './test-settings.svelte';
+import type { Snapshot, Update, UsageSummary } from './wire';
+
+const theme = (name: string): WebTheme => ({
+	name,
+	background: '#101724',
+	surface: '#1b2638',
+	text: '#eef3fa',
+	muted: '#adbad0',
+	accent: '#96c6ff',
+	border: '#74859e',
+	success: '#89dec1',
+	warning: '#f4c979',
+	danger: '#ffacac',
+	user: '#d4b7ff',
+	syntax: { keyword: '#d4b7ff' },
+});
+const themes = [theme('Midnight'), theme('Paper')];
+
+const usage: UsageSummary = {
+	totals: {
+		turns: 2,
+		requests: 3,
+		tools: 4,
+		tool_errors: 1,
+		input_tokens: 1200,
+		output_tokens: 300,
+		cache_read_tokens: 0,
+		cost_usd: 0.02,
+		duration_ms: 4500,
+	},
+	tools: [{ name: 'read', calls: 3, errors: 0, avg_ms: 12 }],
+};
+
+function memory_writer(files: Record<string, string> = {}) {
+	const writer: WorkspaceWriter = {
+		async snapshot(path) {
+			return files[path] ?? null;
+		},
+		async write(path, before, after) {
+			if ((files[path] ?? null) !== before) return 'stale';
+			files[path] = after;
+			return 'applied';
+		},
+		async remove(path, expected) {
+			if (files[path] !== expected) return 'stale';
+			delete files[path];
+			return 'applied';
+		},
+	};
+	return { files, writer };
+}
+
+const scripted = (
+	text: string,
+	...requests: ChangeRequest[]
+): ChatModel => ({
+	async reply(input) {
+		for (const char of text)
+			input.on_event({ type: 'text', delta: char });
+		for (const request of requests) await input.on_change!(request);
+	},
+});
+
+const running: { stop(): void }[] = [];
+afterEach(() => {
+	for (const server of running.splice(0)) server.stop();
+});
+
+function open(
+	model: ChatModel,
+	options: { ask?: boolean; files?: Record<string, string> } = {},
+) {
+	const { files, writer } = memory_writer(options.files);
+	const conversation = new Conversation({
+		model,
+		writer,
+		mode: options.ask ? 'ask' : 'auto',
+	});
+	const settings = new TestSettings();
+	const web = start_web({
+		conversation,
+		services: { usage: () => usage },
+		settings,
+		themes,
+	});
+	running.push(web, { stop: () => conversation.dispose() });
+	const base = new URL(web.url);
+	const token = base.searchParams.get('token')!;
+	const origin = base.origin;
+	const cookie = `sth_web=${token}`;
+	const post = (
+		body: unknown,
+		headers: Record<string, string> = {},
+	) =>
+		fetch(origin + '/action', {
+			method: 'POST',
+			headers: {
+				cookie,
+				'content-type': 'application/json',
+				...headers,
+			},
+			body: typeof body === 'string' ? body : JSON.stringify(body),
+		});
+	return {
+		web,
+		conversation,
+		settings,
+		files,
+		token,
+		origin,
+		cookie,
+		post,
+		get: (path: string, headers: Record<string, string> = {}) =>
+			fetch(origin + path, { headers: { cookie, ...headers } }),
+	};
+}
+
+type Event = { event: string; data: string };
+// Reads server-sent events from a fetch response.
+function sse(response: Response) {
+	const reader = response.body!.getReader();
+	const decoder = new TextDecoder();
+	let buffer = '';
+	const events: Event[] = [];
+	async function next(): Promise<Event> {
+		while (!events.length) {
+			const chunk = await reader.read();
+			if (chunk.done) throw new Error('stream ended');
+			buffer += decoder.decode(chunk.value, { stream: true });
+			let end;
+			while ((end = buffer.indexOf('\n\n')) >= 0) {
+				const block = buffer.slice(0, end);
+				buffer = buffer.slice(end + 2);
+				const event = /^event: (.*)$/m.exec(block)?.[1];
+				const data = /^data: (.*)$/m.exec(block)?.[1];
+				if (event && data) events.push({ event, data });
+			}
+		}
+		return events.shift()!;
+	}
+	return { next, close: () => reader.cancel() };
+}
+
+// Reads events until one satisfies `done`, folding updates into a snapshot.
+async function until(
+	stream: ReturnType<typeof sse>,
+	state: Snapshot,
+	done: (state: Snapshot) => boolean,
+) {
+	let updates = 0;
+	for (let i = 0; i < 200 && !done(state); i++) {
+		const { event, data } = await stream.next();
+		if (event === 'snapshot') Object.assign(state, JSON.parse(data));
+		else {
+			updates++;
+			const update: Update = JSON.parse(data);
+			const messages = state.messages.slice(0, update.count);
+			for (const { index, message } of update.changes)
+				messages[index] = message;
+			Object.assign(state, update.state, { messages });
+		}
+	}
+	expect(done(state)).toBe(true);
+	return updates;
+}
+
+test('every request needs the token, and the Host must be loopback', async () => {
+	const s = open(scripted('hi'));
+	expect((await fetch(s.origin + '/')).status).toBe(401);
+	expect((await fetch(s.origin + '/?token=wrong')).status).toBe(401);
+	expect((await fetch(s.origin + '/events')).status).toBe(401);
+	expect((await fetch(s.origin + '/api/usage')).status).toBe(401);
+	expect(
+		(
+			await fetch(s.origin + '/action', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: '{"action":"stop"}',
+			})
+		).status,
+	).toBe(401);
+	// A token in the query only counts for GET.
+	expect(
+		(
+			await fetch(`${s.origin}/action?token=${s.token}`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: '{"action":"stop"}',
+			})
+		).status,
+	).toBe(401);
+	// DNS rebinding: right token, someone else's name.
+	const rebound = await fetch(`${s.origin}/?token=${s.token}`, {
+		headers: { host: `evil.example:${new URL(s.origin).port}` },
+	});
+	expect(rebound.status).toBe(403);
+	const other_port = await fetch(`${s.origin}/?token=${s.token}`, {
+		headers: { host: '127.0.0.1:1' },
+	});
+	expect(other_port.status).toBe(403);
+	const localhost = await fetch(`${s.origin}/?token=${s.token}`, {
+		headers: { host: `localhost:${new URL(s.origin).port}` },
+	});
+	expect(localhost.status).toBe(200);
+});
+
+test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no CORS headers', async () => {
+	const s = open(scripted('hi'));
+	const page = await fetch(`${s.origin}/?token=${s.token}`);
+	expect(page.status).toBe(200);
+	expect(page.headers.get('content-type')).toContain('text/html');
+	const cookie = page.headers.get('set-cookie')!;
+	expect(cookie).toContain(`sth_web=${s.token}`);
+	expect(cookie).toContain('HttpOnly');
+	expect(cookie).toContain('SameSite=Strict');
+	expect(page.headers.get('access-control-allow-origin')).toBeNull();
+	expect(page.headers.get('content-security-policy')).toContain(
+		"default-src 'none'",
+	);
+	const html = await page.text();
+	expect(html).toContain('/app.js');
+	expect(html).not.toContain(s.token);
+	// The cookie alone opens the other routes.
+	const css = await s.get('/app.css');
+	expect(css.status).toBe(200);
+	expect(await css.text()).toContain('--accent');
+	const js = await s.get('/app.js');
+	expect(js.status).toBe(200);
+	expect(js.headers.get('content-type')).toContain('javascript');
+	expect((await js.text()).length).toBeGreaterThan(10_000);
+	expect((await s.get('/nope')).status).toBe(404);
+}, 30_000);
+
+test('events start with a snapshot, then deliver an update after a send', async () => {
+	const s = open(scripted('Hello there'));
+	const response = await s.get('/events');
+	expect(response.headers.get('content-type')).toContain(
+		'text/event-stream',
+	);
+	const stream = sse(response);
+	const first = await stream.next();
+	expect(first.event).toBe('snapshot');
+	const state: Snapshot = JSON.parse(first.data);
+	expect(state.messages).toEqual([]);
+	expect(state).toMatchObject({
+		phase: 'idle',
+		mode: 'auto',
+		pending: null,
+		widgets: [],
+		check: 'bun test',
+	});
+	expect(state.theme.name).toBe('Midnight');
+
+	const sent = await s.post({ action: 'send', text: 'Hi' });
+	expect(sent.status).toBe(202);
+	const updates = await until(
+		stream,
+		state,
+		(x) =>
+			x.phase === 'idle' && x.messages.at(-1)?.text === 'Hello there',
+	);
+	expect(state.messages.map((m) => m.role)).toEqual([
+		'user',
+		'assistant',
+	]);
+	expect(state.messages[0].text).toBe('Hi');
+	// Eleven synchronous deltas arrive as far fewer sends.
+	expect(updates).toBeLessThan(6);
+
+	// The theme follows the terminal's setting.
+	s.settings.theme = 'Paper';
+	await until(stream, state, (x) => x.theme.name === 'Paper');
+	await stream.close();
+});
+
+test('a late client gets the whole conversation, and a shrinking one gets a snapshot', async () => {
+	const s = open(scripted('answer'));
+	await s.conversation.send('first');
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.messages.map((m) => m.text)).toEqual([
+		'first',
+		'answer',
+	]);
+	await s.conversation.rewind(0, { files: false });
+	let saw_snapshot = false;
+	while (state.messages.length) {
+		const { event, data } = await stream.next();
+		if (event === 'snapshot') {
+			saw_snapshot = true;
+			Object.assign(state, JSON.parse(data));
+		}
+	}
+	expect(saw_snapshot).toBe(true);
+	await stream.close();
+});
+
+test('actions are validated strictly', async () => {
+	const s = open(scripted('ok'));
+	const bad: unknown[] = [
+		'not json',
+		'[]',
+		'null',
+		{},
+		{ action: 'rm -rf' },
+		{ action: 'send' },
+		{ action: 'send', text: 5 },
+		{ action: 'send', text: '   ' },
+		{ action: 'send', text: 'x'.repeat(100_001) },
+		{ action: 'send', text: 'hi', extra: true },
+		{ action: 'stop', text: 'hi' },
+		{ action: 'approve', after: 5 },
+		{ action: 'approve_all', after: ['x'] },
+		{ action: 'decline', after: 'x' },
+		{ action: 'toggle_mode', mode: 'ask' },
+	];
+	for (const body of bad)
+		expect((await s.post(body)).status).toBe(400);
+	expect(s.conversation.messages).toEqual([]);
+
+	const wrong_type = await s.post('{"action":"stop"}', {
+		'content-type': 'text/plain',
+	});
+	expect(wrong_type.status).toBe(415);
+	const cross_origin = await s.post(
+		{ action: 'toggle_mode' },
+		{ origin: 'http://evil.example' },
+	);
+	expect(cross_origin.status).toBe(403);
+	expect(s.conversation.mode).toBe('auto');
+
+	expect((await s.post({ action: 'toggle_mode' })).status).toBe(200);
+	expect(s.conversation.mode).toBe('ask');
+	expect((await s.post({ action: 'stop' })).status).toBe(200);
+	// Nothing is waiting for review.
+	expect((await s.post({ action: 'approve' })).status).toBe(409);
+	expect((await s.post({ action: 'decline' })).status).toBe(409);
+	const undone = await s.post({ action: 'undo' });
+	expect(undone.status).toBe(200);
+	expect(await undone.json()).toMatchObject({ reverted: 0 });
+	expect((await s.get('/action')).status).toBe(404);
+	expect(
+		(
+			await fetch(s.origin + '/', {
+				method: 'PUT',
+				headers: { cookie: s.cookie },
+			})
+		).status,
+	).toBe(405);
+});
+
+test('a change waits for review, and approve can amend it', async () => {
+	const s = open(
+		scripted('Editing', {
+			path: 'greet.ts',
+			contents: 'export const hi = 1;\n',
+		}),
+		{ ask: true },
+	);
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.mode).toBe('ask');
+	await s.post({ action: 'send', text: 'make it' });
+	await until(stream, state, (x) => x.pending !== null);
+	expect(state.pending).toMatchObject({
+		path: 'greet.ts',
+		status: 'pending',
+		created: true,
+		after: 'export const hi = 1;\n',
+	});
+	expect(state.pending!.diff).toContain('+ export const hi = 1;');
+	// A second send while a turn runs is refused.
+	expect(
+		(await s.post({ action: 'send', text: 'again' })).status,
+	).toBe(409);
+
+	const approved = await s.post({
+		action: 'approve',
+		after: 'export const hi = 2;\n',
+	});
+	expect(approved.status).toBe(200);
+	await until(stream, state, (x) => x.phase === 'idle' && !x.pending);
+	expect(s.files['greet.ts']).toBe('export const hi = 2;\n');
+	expect(state.messages.at(-1)!.changes![0]).toMatchObject({
+		status: 'applied',
+	});
+	expect(state.messages.at(-1)!.text).toContain('::change(index=0)');
+
+	const undone = await s.post({ action: 'undo' });
+	expect(await undone.json()).toMatchObject({
+		ok: true,
+		reverted: 1,
+	});
+	expect(s.files['greet.ts']).toBeUndefined();
+	await stream.close();
+});
+
+test('decline refuses the change', async () => {
+	const s = open(
+		scripted('Editing', { path: 'a.ts', contents: 'x\n' }),
+		{ ask: true },
+	);
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	await s.post({ action: 'send', text: 'go' });
+	await until(stream, state, (x) => x.pending !== null);
+	expect((await s.post({ action: 'decline' })).status).toBe(200);
+	await until(stream, state, (x) => x.phase === 'idle');
+	expect(s.files['a.ts']).toBeUndefined();
+	expect(state.messages.at(-1)!.changes![0].status).toBe('declined');
+	await stream.close();
+});
+
+test('/api/usage returns session and workspace totals and rejects other scopes', async () => {
+	const s = open(scripted('x'));
+	for (const scope of ['session', 'workspace']) {
+		const response = await s.get(`/api/usage?scope=${scope}`);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual(usage);
+	}
+	expect((await s.get('/api/usage')).status).toBe(200);
+	expect((await s.get('/api/usage?scope=all')).status).toBe(400);
+});
+
+test('stop closes the port and open streams', async () => {
+	const s = open(scripted('x'));
+	const stream = sse(await s.get('/events'));
+	await stream.next();
+	s.web.stop();
+	await rejects(stream.next());
+	await rejects(
+		fetch(s.origin + '/', { headers: { cookie: s.cookie } }),
+	);
+	s.web.stop();
+});

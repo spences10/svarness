@@ -1,0 +1,430 @@
+// The browser twin's server. It runs inside the terminal process, which stays
+// the single source of truth: the page only mirrors the conversation and
+// calls the same methods the terminal does. Keep this free of DOM imports.
+import type { Conversation, FileChange } from '@sth/core';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { untrack } from 'svelte';
+import { build_client, stylesheet } from './build';
+import { diff_lines } from './diff';
+import {
+	parse_action,
+	type UsageSummary,
+	type WebTheme,
+	type WireChange,
+	type WireMessage,
+	type WireScalars,
+} from './wire';
+
+export type { UsageSummary, WebTheme } from './wire';
+
+export type WebOptions = {
+	conversation: Conversation;
+	services: {
+		usage(scope: 'session' | 'workspace'): UsageSummary;
+	};
+	// Only the fields the page follows.
+	settings: { readonly theme: string; readonly check: string };
+	themes: readonly WebTheme[];
+};
+
+const THROTTLE_MS = 50;
+const KEEPALIVE_MS = 15_000;
+const MAX_BODY = 2_000_000;
+const COOKIE = 'sth_web';
+
+const SHELL = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness</title>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div id="app"></div>
+</body>
+</html>
+`;
+
+const HEADERS = {
+	'cache-control': 'no-store',
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'no-referrer',
+	'cross-origin-resource-policy': 'same-origin',
+	'content-security-policy':
+		"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+};
+
+function respond(
+	body: BodyInit | null,
+	status: number,
+	type: string,
+	extra: Record<string, string> = {},
+) {
+	return new Response(body, {
+		status,
+		headers: { ...HEADERS, 'content-type': type, ...extra },
+	});
+}
+const text = (message: string, status: number) =>
+	respond(message + '\n', status, 'text/plain; charset=utf-8');
+const json = (value: unknown, status = 200) =>
+	respond(JSON.stringify(value), status, 'application/json');
+
+function cookie_value(header: string | null, name: string) {
+	for (const part of (header ?? '').split(';')) {
+		const [key, ...rest] = part.trim().split('=');
+		if (key === name) return rest.join('=');
+	}
+	return null;
+}
+
+export function start_web({
+	conversation: chat,
+	services,
+	settings,
+	themes,
+}: WebOptions): { url: string; stop(): void } {
+	const token = randomBytes(32).toString('hex');
+	const same = (given: string | null | undefined) =>
+		!!given &&
+		given.length === token.length &&
+		timingSafeEqual(Buffer.from(given), Buffer.from(token));
+
+	// ---- state -> wire ----
+	const diffs = new Map<string, string[]>();
+	function diff_of(change: FileChange) {
+		const key = String(
+			Bun.hash(
+				`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
+			),
+		);
+		let lines = diffs.get(key);
+		if (!lines) {
+			lines = diff_lines(change.before ?? '', change.after);
+			if (diffs.size > 64) diffs.delete(diffs.keys().next().value!);
+			diffs.set(key, lines);
+		}
+		return lines;
+	}
+	const wire_change = (change: FileChange): WireChange => ({
+		path: change.path,
+		status: change.status,
+		error: change.error,
+		omitted: change.omitted,
+		created: change.before === null,
+		diff: change.omitted ? [] : diff_of(change),
+	});
+
+	function read_state() {
+		const messages: WireMessage[] = $state
+			.snapshot(chat.messages)
+			.map((m) => ({
+				role: m.role,
+				text: m.text,
+				changes: m.changes?.map(wire_change),
+				check: m.check,
+				widgets: m.widgets,
+			}));
+		const pending = chat.pending;
+		const scalars: WireScalars = {
+			phase: chat.phase,
+			activity: chat.activity ?? null,
+			error: chat.error ?? null,
+			mode: chat.mode,
+			pending: pending
+				? { ...wire_change(pending), after: pending.after }
+				: null,
+			widgets: chat.widgets.map((w) => ({
+				id: w.id,
+				source: w.source,
+				args: { ...w.args },
+				value: w.value,
+				updated_at: w.updated_at,
+				live: w.live,
+			})),
+			theme:
+				themes.find((t) => t.name === settings.theme) ?? themes[0],
+			check: settings.check,
+		};
+		return { messages, scalars };
+	}
+	type State = ReturnType<typeof read_state>;
+
+	// ---- SSE clients ----
+	const encoder = new TextEncoder();
+	type Client = {
+		controller: ReadableStreamDefaultController<Uint8Array>;
+		sent: string[];
+		scalars: string;
+	};
+	const clients = new Set<Client>();
+	let stop_watching: (() => void) | undefined;
+	let keepalive: ReturnType<typeof setInterval> | undefined;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let last_flush = 0;
+	let latest: State | undefined;
+	let stopped = false;
+
+	function emit(client: Client, event: string, data: string) {
+		try {
+			client.controller.enqueue(
+				encoder.encode(`event: ${event}\ndata: ${data}\n\n`),
+			);
+		} catch {
+			drop(client);
+		}
+	}
+
+	function flush(state: State) {
+		const serial = state.messages.map((m) => JSON.stringify(m));
+		const scalars = JSON.stringify(state.scalars);
+		for (const client of clients) {
+			if (serial.length < client.sent.length)
+				emit(
+					client,
+					'snapshot',
+					`{"messages":[${serial.join(',')}],${scalars.slice(1)}`,
+				);
+			else {
+				const changed: string[] = [];
+				serial.forEach((message, index) => {
+					if (client.sent[index] !== message)
+						changed.push(`{"index":${index},"message":${message}}`);
+				});
+				if (!changed.length && client.scalars === scalars) continue;
+				emit(
+					client,
+					'update',
+					`{"count":${serial.length},"changes":[${changed.join(',')}],"state":${scalars}}`,
+				);
+			}
+			client.sent = serial;
+			client.scalars = scalars;
+		}
+	}
+
+	// At most one send per THROTTLE_MS; the newest state wins.
+	function schedule(state: State) {
+		latest = state;
+		if (timer || stopped) return;
+		const wait = Math.max(0, last_flush + THROTTLE_MS - Date.now());
+		timer = setTimeout(() => {
+			timer = undefined;
+			last_flush = Date.now();
+			if (latest) flush(latest);
+		}, wait);
+	}
+
+	function start_watching() {
+		stop_watching = $effect.root(() => {
+			$effect(() => {
+				const state = read_state();
+				untrack(() => schedule(state));
+			});
+		});
+		keepalive = setInterval(() => {
+			for (const client of clients) {
+				try {
+					client.controller.enqueue(encoder.encode(': ping\n\n'));
+				} catch {
+					drop(client);
+				}
+			}
+		}, KEEPALIVE_MS);
+		keepalive.unref?.();
+	}
+
+	function stop_idle() {
+		stop_watching?.();
+		stop_watching = undefined;
+		clearInterval(keepalive);
+		keepalive = undefined;
+		clearTimeout(timer);
+		timer = undefined;
+		latest = undefined;
+	}
+
+	function drop(client: Client) {
+		if (!clients.delete(client)) return;
+		try {
+			client.controller.close();
+		} catch {
+			/* already closed */
+		}
+		if (!clients.size) stop_idle();
+	}
+
+	function events(req: Request) {
+		let client: Client;
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				const state = untrack(read_state);
+				const serial = state.messages.map((m) => JSON.stringify(m));
+				const scalars = JSON.stringify(state.scalars);
+				client = { controller, sent: serial, scalars };
+				clients.add(client);
+				emit(
+					client,
+					'snapshot',
+					`{"messages":[${serial.join(',')}],${scalars.slice(1)}`,
+				);
+				if (!stop_watching) start_watching();
+			},
+			cancel() {
+				drop(client);
+			},
+		});
+		req.signal.addEventListener('abort', () => drop(client));
+		return respond(stream, 200, 'text/event-stream', {
+			connection: 'keep-alive',
+			'x-accel-buffering': 'no',
+		});
+	}
+
+	// ---- actions ----
+	async function act(req: Request) {
+		const type = (req.headers.get('content-type') ?? '')
+			.split(';')[0]
+			.trim()
+			.toLowerCase();
+		if (type !== 'application/json')
+			return text('Content-Type must be application/json.', 415);
+		const length = Number(req.headers.get('content-length') ?? 0);
+		if (length > MAX_BODY) return text('Body too large.', 413);
+		let body: unknown;
+		try {
+			const raw = await req.text();
+			if (raw.length > MAX_BODY) return text('Body too large.', 413);
+			body = JSON.parse(raw);
+		} catch {
+			return text('Body must be JSON.', 400);
+		}
+		const parsed = parse_action(body);
+		if (!parsed.ok) return text(parsed.error, 400);
+		const { action } = parsed;
+		switch (action.action) {
+			case 'send':
+				if (chat.phase !== 'idle')
+					return text('A turn is already running.', 409);
+				chat.send(action.text).catch(() => {});
+				return json({ ok: true }, 202);
+			case 'stop':
+				chat.stop();
+				return json({ ok: true });
+			case 'toggle_mode':
+				chat.toggle_mode();
+				return json({ ok: true, mode: chat.mode });
+			case 'approve':
+			case 'approve_all':
+			case 'decline':
+				if (!chat.pending)
+					return text('No change is waiting for review.', 409);
+				if (action.action === 'approve') chat.approve(action.after);
+				else if (action.action === 'approve_all')
+					chat.approve_all(action.after);
+				else chat.decline();
+				return json({ ok: true });
+			case 'undo':
+				try {
+					return json({ ok: true, ...(await chat.undo()) });
+				} catch (error) {
+					return text(
+						error instanceof Error ? error.message : 'Undo failed.',
+						409,
+					);
+				}
+		}
+	}
+
+	// ---- client bundle, built once ----
+	let bundle: Promise<string> | undefined;
+
+	async function asset(path: string) {
+		if (path === '/app.css')
+			return respond(await stylesheet(), 200, 'text/css');
+		try {
+			bundle ??= build_client();
+			return respond(await bundle, 200, 'text/javascript');
+		} catch (error) {
+			bundle = undefined;
+			return text(
+				error instanceof Error ? error.message : 'Build failed.',
+				500,
+			);
+		}
+	}
+
+	// ---- server ----
+	const server = Bun.serve({
+		hostname: '127.0.0.1',
+		port: 0,
+		async fetch(req, srv) {
+			// DNS rebinding: a page on another name resolving to 127.0.0.1
+			// still sends its own Host.
+			const host = req.headers.get('host')?.toLowerCase();
+			if (
+				host !== `127.0.0.1:${server.port}` &&
+				host !== `localhost:${server.port}`
+			)
+				return text('Forbidden host.', 403);
+			const url = new URL(req.url);
+			const query = url.searchParams.get('token');
+			const from_query = req.method === 'GET' && same(query);
+			if (
+				!from_query &&
+				!same(cookie_value(req.headers.get('cookie'), COOKIE)) &&
+				!same(req.headers.get('x-sth-token'))
+			)
+				return text('Unauthorized.', 401);
+			if (req.method === 'POST') {
+				if (url.pathname !== '/action')
+					return text('Not found.', 404);
+				const origin = req.headers.get('origin');
+				if (origin && origin !== `http://${host}`)
+					return text('Forbidden origin.', 403);
+				return act(req);
+			}
+			if (req.method !== 'GET')
+				return text('Method not allowed.', 405);
+			switch (url.pathname) {
+				case '/':
+					return respond(SHELL, 200, 'text/html; charset=utf-8', {
+						...(from_query && {
+							'set-cookie': `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/`,
+						}),
+					});
+				case '/app.js':
+				case '/app.css':
+					return asset(url.pathname);
+				case '/events':
+					srv.timeout(req, 0);
+					return events(req);
+				case '/api/usage': {
+					const scope = url.searchParams.get('scope') ?? 'session';
+					if (scope !== 'session' && scope !== 'workspace')
+						return text('scope must be session or workspace.', 400);
+					try {
+						return json(services.usage(scope));
+					} catch {
+						return text('Usage is not available.', 503);
+					}
+				}
+				default:
+					return text('Not found.', 404);
+			}
+		},
+	});
+
+	return {
+		url: `http://127.0.0.1:${server.port}/?token=${token}`,
+		stop() {
+			if (stopped) return;
+			stopped = true;
+			for (const client of clients) drop(client);
+			stop_idle();
+			void server.stop(true);
+		},
+	};
+}

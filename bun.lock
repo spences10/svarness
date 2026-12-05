@@ -24,6 +24,7 @@
         "@sth/settings": "workspace:*",
         "@sth/sqlite": "workspace:*",
         "@sth/telemetry": "workspace:*",
+        "@sth/web": "workspace:*",
         "@twinkleplop/bash": "^0.1.10",
         "@twinkleplop/core": "^0.4.1",
         "@twinkleplop/css": "^0.1.10",
@@ -39,6 +40,32 @@
         "@twinkleplop/typescript": "^0.1.10",
         "@twinkleplop/yaml": "^0.1.10",
         "opentui-svelte": "0.0.2",
+        "svelte": "5.60.2",
+      },
+      "devDependencies": {
+        "svelte-check": "^4.7.9",
+      },
+    },
+    "apps/web": {
+      "name": "@sth/web",
+      "dependencies": {
+        "@sth/core": "workspace:*",
+        "@sth/directives": "workspace:*",
+        "@sth/markdown": "workspace:*",
+        "@twinkleplop/bash": "^0.1.10",
+        "@twinkleplop/core": "^0.4.1",
+        "@twinkleplop/css": "^0.1.10",
+        "@twinkleplop/diff-basic": "^0.1.10",
+        "@twinkleplop/html": "^0.1.10",
+        "@twinkleplop/javascript": "^0.1.10",
+        "@twinkleplop/json": "^0.1.10",
+        "@twinkleplop/markdown": "^0.2.4",
+        "@twinkleplop/python": "^0.1.10",
+        "@twinkleplop/rust": "^0.1.10",
+        "@twinkleplop/sql": "^0.1.10",
+        "@twinkleplop/svelte": "^0.1.10",
+        "@twinkleplop/typescript": "^0.1.10",
+        "@twinkleplop/yaml": "^0.1.10",
         "svelte": "5.60.2",
       },
       "devDependencies": {
@@ -371,6 +398,8 @@
     "@sth/telemetry": ["@sth/telemetry@workspace:packages/telemetry"],
 
     "@sth/terminal": ["@sth/terminal@workspace:apps/terminal"],
+
+    "@sth/web": ["@sth/web@workspace:apps/web"],
 
     "@sveltejs/acorn-typescript": ["@sveltejs/acorn-typescript@1.0.13", "", { "peerDependencies": { "acorn": "^8.9.0" } }, "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ=="],
 

@@ -1,0 +1,91 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import Composer from './Composer.svelte';
+	import { set_app } from './context';
+	import WidgetBox from './directives/WidgetBox.svelte';
+	import Review from './Review.svelte';
+	import StatusLine from './StatusLine.svelte';
+	import { Session } from './store.svelte';
+	import { apply_theme } from './theme';
+	import Transcript from './Transcript.svelte';
+	import UsagePage from './UsagePage.svelte';
+
+	const session = new Session();
+	set_app({
+		now: () => session.now,
+		usage: (scope) => session.usage(scope),
+		revision: () => session.revision,
+	});
+
+	let hash = $state(location.hash);
+	const route = $derived(
+		hash.startsWith('#/usage') ? 'usage' : 'chat',
+	);
+	const busy = $derived(session.phase !== 'idle');
+	// Widgets a reply pinned show inside that reply; the rest show beside it.
+	const pinned = $derived(
+		new Set(
+			session.messages.flatMap(
+				(m) => m.widgets?.map((w) => w.id) ?? [],
+			),
+		),
+	);
+	const loose = $derived(
+		session.widgets.filter((w) => !pinned.has(w.id)),
+	);
+
+	$effect(() => apply_theme(session.theme, document.documentElement));
+	onMount(() => {
+		// The token only needs to be in the address once.
+		history.replaceState(null, '', location.pathname + location.hash);
+		session.connect();
+		return () => session.close();
+	});
+</script>
+
+<svelte:window onhashchange={() => (hash = location.hash)} />
+
+<div class="app">
+	<StatusLine
+		mode={session.mode}
+		phase={session.phase}
+		activity={session.activity}
+		error={session.error}
+		notice={session.notice}
+		connected={session.connected}
+		{route}
+		ontoggle={() => session.act({ action: 'toggle_mode' })}
+		onstop={() => session.act({ action: 'stop' })}
+		onundo={() => session.act({ action: 'undo' })}
+	/>
+	{#if route === 'usage'}
+		<UsagePage />
+	{:else}
+		<div class="body">
+			<main class="column">
+				<Transcript messages={session.messages} {busy} />
+				{#if session.pending}
+					<Review
+						pending={session.pending}
+						onapprove={(after) =>
+							session.act({ action: 'approve', after })}
+						onapprove_all={(after) =>
+							session.act({ action: 'approve_all', after })}
+						ondecline={() => session.act({ action: 'decline' })}
+					/>
+				{/if}
+				<Composer
+					{busy}
+					onsend={(text) => session.act({ action: 'send', text })}
+				/>
+			</main>
+			{#if loose.length}
+				<aside class="widgets" aria-label="Live widgets">
+					{#each loose as widget (widget.id)}
+						<WidgetBox {widget} />
+					{/each}
+				</aside>
+			{/if}
+		</div>
+	{/if}
+</div>

@@ -1,0 +1,21 @@
+<script lang="ts">
+	import type { DirectiveArgs } from '@sth/directives';
+	import type { MarkdownNode } from '@sth/markdown';
+	import { reply_parts } from '../context';
+	import ChangeCard from './ChangeCard.svelte';
+
+	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
+		$props();
+
+	const parts = reply_parts();
+	const change = $derived(
+		parts?.owns(node.id)
+			? parts.changes()?.[Number(args.index)]
+			: undefined,
+	);
+</script>
+
+<!-- A pending change is shown in the review panel until it is decided. -->
+{#if change && change.status !== 'pending'}
+	<ChangeCard {change} />
+{/if}

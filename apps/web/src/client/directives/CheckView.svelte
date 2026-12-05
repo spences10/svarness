@@ -1,0 +1,25 @@
+<script lang="ts">
+	import type { MarkdownNode } from '@sth/markdown';
+	import { reply_parts } from '../context';
+
+	let { node }: { node: MarkdownNode } = $props();
+
+	const parts = reply_parts();
+	const check = $derived(
+		parts?.owns(node.id) ? parts.check() : undefined,
+	);
+	const passed = $derived(check?.exitCode === 0);
+</script>
+
+{#if check}
+	<section class="card tone-{passed ? 'success' : 'danger'}">
+		<header>
+			<strong>{passed ? 'Check passed' : 'Check failed'}</strong>
+			<span class="muted"
+				>{check.command} · exit {check.exitCode ?? 'none'}</span
+			>
+		</header>
+		{#if !passed}<pre class="output">{check.output ||
+					'(no output)'}</pre>{/if}
+	</section>
+{/if}

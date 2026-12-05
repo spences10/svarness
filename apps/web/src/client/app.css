@@ -1,0 +1,545 @@
+:root {
+	--bg: #101724;
+	--surface: #1b2638;
+	--text: #eef3fa;
+	--muted: #adbad0;
+	--accent: #96c6ff;
+	--border: #74859e;
+	--success: #89dec1;
+	--warning: #f4c979;
+	--danger: #ffacac;
+	--user: #d4b7ff;
+	--heading: var(--accent);
+	--link: var(--accent);
+	--list: var(--accent);
+	--quote: var(--muted);
+	--code: var(--warning);
+	--mono:
+		ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo,
+		Consolas, monospace;
+}
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+body {
+	background: var(--bg);
+	color: var(--text);
+	font: 14px/1.55 var(--mono);
+}
+a {
+	color: var(--link);
+}
+button {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	padding: 0.2rem 0.7rem;
+	cursor: pointer;
+}
+button:hover:not(:disabled) {
+	border-color: var(--accent);
+}
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+button:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+.primary {
+	background: var(--accent);
+	color: var(--bg);
+	border-color: var(--accent);
+}
+.stop,
+.danger-button {
+	color: var(--danger);
+	border-color: var(--danger);
+}
+.muted,
+.svg-muted {
+	color: var(--muted);
+	fill: var(--muted);
+}
+.svg-text {
+	fill: var(--text);
+}
+svg text {
+	font: 12px var(--mono);
+}
+.text {
+	color: var(--text);
+}
+.success {
+	color: var(--success);
+}
+.warning {
+	color: var(--warning);
+}
+.danger {
+	color: var(--danger);
+}
+.struck {
+	text-decoration: line-through;
+	color: var(--muted);
+}
+.added {
+	color: var(--success);
+}
+.removed {
+	color: var(--danger);
+}
+
+.app {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	max-width: 1200px;
+	margin: 0 auto;
+}
+.status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.5rem 1rem;
+	border-bottom: 1px solid var(--border);
+}
+.status .brand {
+	color: var(--accent);
+}
+.status .spacer {
+	flex: 1;
+}
+.phase.busy {
+	color: var(--warning);
+}
+.body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	gap: 1rem;
+	padding: 0 1rem 1rem;
+}
+.column {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+.widgets {
+	width: 22rem;
+	flex-shrink: 0;
+	overflow-y: auto;
+	padding-top: 0.75rem;
+}
+.transcript {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0.75rem 0;
+}
+.empty {
+	text-align: center;
+	margin-top: 3rem;
+}
+.bubble.user {
+	margin: 0.75rem 0 0.75rem auto;
+	max-width: 85%;
+	width: fit-content;
+	padding: 0.4rem 0.8rem;
+	background: var(--surface);
+	border-right: 3px solid var(--user);
+	border-radius: 4px;
+}
+.bubble p {
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.reply {
+	margin: 0.75rem 0;
+	overflow-wrap: anywhere;
+}
+
+/* markdown */
+.md > * + * {
+	margin-top: 0.75rem;
+}
+.md p,
+.md ul,
+.md ol {
+	margin: 0;
+}
+.md .tight > li > .md > * + * {
+	margin-top: 0;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4,
+.md h5,
+.md h6 {
+	margin: 0;
+	color: var(--heading);
+	font-size: 1em;
+}
+.md h1 {
+	font-size: 1.25em;
+}
+.md h2 {
+	font-size: 1.12em;
+}
+.md ul,
+.md ol {
+	padding-left: 1.5rem;
+}
+.md ul > li::marker,
+.md ol > li::marker {
+	color: var(--list);
+}
+.md li.task {
+	list-style: none;
+	margin-left: -1.2rem;
+}
+.md .run {
+	white-space: pre-wrap;
+}
+.md blockquote {
+	margin: 0;
+	padding-left: 0.8rem;
+	border-left: 3px solid var(--quote);
+	color: var(--muted);
+}
+.md hr {
+	border: 0;
+	border-top: 1px solid var(--border);
+	width: 100%;
+}
+code.inline {
+	color: var(--code);
+}
+.table-wrap {
+	overflow-x: auto;
+}
+table {
+	border-collapse: collapse;
+}
+th,
+td {
+	border: 1px solid var(--border);
+	padding: 0.2rem 0.6rem;
+	text-align: left;
+}
+th {
+	background: var(--surface);
+}
+figure {
+	margin: 0;
+}
+.code {
+	background: var(--surface);
+	border-left: 3px solid var(--border);
+	padding: 0.4rem 0.8rem;
+	overflow-x: auto;
+}
+.code figcaption {
+	color: var(--muted);
+	font-size: 0.9em;
+}
+pre {
+	margin: 0;
+	font: inherit;
+	white-space: pre;
+}
+.tok-keyword {
+	color: var(--syntax-keyword);
+}
+.tok-string {
+	color: var(--syntax-string);
+}
+.tok-number {
+	color: var(--syntax-number);
+}
+.tok-comment {
+	color: var(--syntax-comment);
+}
+.tok-function {
+	color: var(--syntax-function);
+}
+.tok-type {
+	color: var(--syntax-type);
+}
+.tok-punctuation {
+	color: var(--syntax-punctuation);
+}
+.tok-operator {
+	color: var(--syntax-operator);
+}
+.tok-variable {
+	color: var(--syntax-variable);
+}
+.tok-inserted {
+	color: var(--success);
+}
+.tok-deleted {
+	color: var(--danger);
+}
+.tok-changed {
+	color: var(--warning);
+}
+
+/* directives */
+.callout {
+	background: var(--surface);
+	border-left: 3px solid var(--accent);
+	padding: 0.4rem 0.8rem;
+}
+.callout-label {
+	color: var(--accent);
+}
+.callout-tip {
+	border-color: var(--success);
+}
+.callout-tip .callout-label {
+	color: var(--success);
+}
+.callout-warning {
+	border-color: var(--warning);
+}
+.callout-warning .callout-label {
+	color: var(--warning);
+}
+.callout-danger {
+	border-color: var(--danger);
+}
+.callout-danger .callout-label {
+	color: var(--danger);
+}
+.chart .bars {
+	width: 100%;
+	max-width: 32rem;
+	height: auto;
+}
+.chart .sparkline {
+	width: 12rem;
+	height: auto;
+	vertical-align: middle;
+}
+.tree-prefix {
+	color: var(--border);
+}
+.tree-folder {
+	color: var(--accent);
+}
+.progress {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+progress {
+	appearance: none;
+	width: 12rem;
+	height: 0.7rem;
+	border: 0;
+	background: var(--surface);
+	border-radius: 3px;
+	overflow: hidden;
+}
+progress::-webkit-progress-bar {
+	background: var(--surface);
+}
+progress::-webkit-progress-value {
+	background: var(--accent);
+}
+progress::-moz-progress-bar {
+	background: var(--accent);
+}
+progress.done::-webkit-progress-value {
+	background: var(--success);
+}
+progress.done::-moz-progress-bar {
+	background: var(--success);
+}
+.details > summary {
+	cursor: pointer;
+	color: var(--accent);
+}
+.details[open] > summary {
+	margin-bottom: 0.4rem;
+}
+.warn {
+	margin: 0;
+}
+
+/* cards: changes, checks, widgets, review */
+.card {
+	background: var(--surface);
+	border-left: 3px solid var(--border);
+	padding: 0.4rem 0.8rem;
+	margin: 0.6rem 0;
+}
+.card > header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+.card p {
+	margin: 0.2rem 0;
+}
+.tone-success {
+	border-color: var(--success);
+}
+.tone-success > header > strong {
+	color: var(--success);
+}
+.tone-warning {
+	border-color: var(--warning);
+}
+.tone-warning > header > strong {
+	color: var(--warning);
+}
+.tone-danger {
+	border-color: var(--danger);
+}
+.tone-danger > header > strong {
+	color: var(--danger);
+}
+.tone-muted {
+	border-color: var(--muted);
+}
+.tone-success .dot {
+	color: var(--success);
+}
+.tone-warning .dot {
+	color: var(--warning);
+}
+.tone-danger .dot {
+	color: var(--danger);
+}
+.diff {
+	overflow-x: auto;
+}
+.diff-add {
+	color: var(--success);
+}
+.diff-del {
+	color: var(--danger);
+}
+.diff-hunk {
+	color: var(--accent);
+}
+.diff-note {
+	color: var(--warning);
+}
+.diff-more summary {
+	cursor: pointer;
+	color: var(--muted);
+}
+.output,
+.file {
+	overflow-x: auto;
+	max-height: 20rem;
+}
+.plain {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.widgets .card {
+	margin-top: 0;
+	margin-bottom: 0.75rem;
+}
+
+/* review */
+.review {
+	margin: 0;
+}
+.review footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+textarea {
+	font: inherit;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	padding: 0.4rem 0.6rem;
+	resize: vertical;
+}
+.edit {
+	width: 100%;
+	margin-top: 0.4rem;
+}
+
+.composer {
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-end;
+}
+.composer textarea {
+	flex: 1;
+	min-width: 0;
+}
+
+/* usage page */
+.usage-page {
+	padding: 0 1rem 2rem;
+	overflow-y: auto;
+}
+.usage-page h1 {
+	font-size: 1.2em;
+	color: var(--accent);
+}
+.usage-page h2,
+.usage-page h3 {
+	font-size: 1em;
+	margin: 0.4rem 0;
+}
+.totals {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: 0.5rem 1rem;
+	margin: 0;
+}
+.totals dt {
+	color: var(--muted);
+}
+.totals dd {
+	margin: 0;
+	font-size: 1.1em;
+}
+.usage-page .bars {
+	width: 100%;
+	max-width: 36rem;
+	height: auto;
+}
+
+@media (max-width: 800px) {
+	.body {
+		flex-direction: column;
+		overflow-y: auto;
+	}
+	.widgets {
+		width: auto;
+		overflow: visible;
+	}
+	.transcript {
+		min-height: 50vh;
+	}
+}

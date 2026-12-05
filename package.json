@@ -18,7 +18,7 @@
 		"test": "bun run --workspaces test",
 		"format": "vp check --fix",
 		"lint": "vp check",
-		"check": "vp check && tsc --noEmit && bun run --filter @sth/terminal check"
+		"check": "vp check && tsc --noEmit && bun run --filter @sth/terminal check && bun run --filter @sth/web check"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.5",

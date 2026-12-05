@@ -1,0 +1,131 @@
+import type { Mode, WidgetRecord } from '@sth/core';
+import type {
+	Action,
+	Phase,
+	Snapshot,
+	Update,
+	UsageSummary,
+	WebTheme,
+	WireMessage,
+	WirePending,
+} from '../wire';
+
+const empty_theme: WebTheme = {
+	name: '',
+	background: '#101724',
+	surface: '#1b2638',
+	text: '#eef3fa',
+	muted: '#adbad0',
+	accent: '#96c6ff',
+	border: '#74859e',
+	success: '#89dec1',
+	warning: '#f4c979',
+	danger: '#ffacac',
+	user: '#d4b7ff',
+	syntax: {},
+};
+
+// The page's copy of the terminal's conversation. It never changes on its own:
+// every change arrives from /events, and every request goes back as an action.
+export class Session {
+	messages = $state.raw<WireMessage[]>([]);
+	phase = $state<Phase>('idle');
+	activity = $state<string | null>(null);
+	error = $state<string | null>(null);
+	mode = $state<Mode>('auto');
+	pending = $state.raw<WirePending | null>(null);
+	widgets = $state.raw<WidgetRecord[]>([]);
+	theme = $state.raw<WebTheme>(empty_theme);
+	check = $state('');
+	connected = $state(false);
+	notice = $state('');
+	now = $state(Date.now());
+	// Counts turns that finished, so usage views re-read.
+	revision = $state(0);
+
+	#source?: EventSource;
+	#clock?: ReturnType<typeof setInterval>;
+	#notice_timer?: ReturnType<typeof setTimeout>;
+
+	connect() {
+		this.#clock = setInterval(() => (this.now = Date.now()), 1000);
+		const source = (this.#source = new EventSource('/events'));
+		source.onopen = () => (this.connected = true);
+		source.onerror = () => {
+			this.connected = false;
+			// A closed stream is not retried: the token no longer matches.
+			if (source.readyState === EventSource.CLOSED)
+				this.flash('Session ended. Run /web again in the terminal.');
+		};
+		source.addEventListener('snapshot', (event) =>
+			this.apply_snapshot(JSON.parse((event as MessageEvent).data)),
+		);
+		source.addEventListener('update', (event) =>
+			this.apply_update(JSON.parse((event as MessageEvent).data)),
+		);
+	}
+
+	close() {
+		this.#source?.close();
+		clearInterval(this.#clock);
+		clearTimeout(this.#notice_timer);
+	}
+
+	#scalars(state: Omit<Snapshot, 'messages'>) {
+		if (state.phase === 'idle' && this.phase !== 'idle')
+			this.revision++;
+		this.phase = state.phase;
+		this.activity = state.activity;
+		this.error = state.error;
+		this.mode = state.mode;
+		this.pending = state.pending;
+		this.widgets = state.widgets;
+		this.theme = state.theme;
+		this.check = state.check;
+	}
+
+	apply_snapshot(snapshot: Snapshot) {
+		const { messages, ...state } = snapshot;
+		this.messages = messages;
+		this.#scalars(state);
+	}
+
+	apply_update(update: Update) {
+		const next = this.messages.slice(0, update.count);
+		for (const { index, message } of update.changes)
+			next[index] = message;
+		this.messages = next;
+		this.#scalars(update.state);
+	}
+
+	flash(text: string) {
+		this.notice = text;
+		clearTimeout(this.#notice_timer);
+		this.#notice_timer = setTimeout(() => (this.notice = ''), 5000);
+	}
+
+	// True when the terminal accepted the action.
+	async act(action: Action): Promise<boolean> {
+		try {
+			const response = await fetch('/action', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(action),
+			});
+			if (!response.ok) {
+				this.flash((await response.text()).trim() || 'Not accepted.');
+				return false;
+			}
+			return true;
+		} catch {
+			this.flash('Could not reach the terminal.');
+			return false;
+		}
+	}
+
+	async usage(scope: 'session' | 'workspace'): Promise<UsageSummary> {
+		const response = await fetch(`/api/usage?scope=${scope}`);
+		if (!response.ok) throw new Error('usage unavailable');
+		return response.json();
+	}
+}
