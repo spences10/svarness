@@ -8,7 +8,7 @@ export default defineConfig({
 		trailingComma: 'all',
 		proseWrap: 'always',
 		svelte: true,
-		ignorePatterns: ['pnpm-lock.yaml'],
+		ignorePatterns: ['bun.lock'],
 	},
 	lint: {
 		options: {

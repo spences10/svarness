@@ -9,12 +9,12 @@ for your decision before writing or running anything.
 
 ## Start chatting
 
-From this repository (pnpm 12.11.2 and Bun 1.4.6-canary.1 were used
-for development):
+Bun is the package manager, runtime, and test runner. From this
+repository:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm start
+bun install --frozen-lockfile
+bun run start
 ```
 
 Try `Read README.md and summarize it in Markdown`, then ask a
@@ -87,14 +87,14 @@ arguments with spaces in `/target`. The check runs as an argv list,
 optionally preselect a target at launch:
 
 ```sh
-pnpm start --workspace ../my-project
-pnpm start --workspace ../my-project src/greet.ts -- bun test tests/greet.test.ts
+bun run start --workspace ../my-project
+bun run start --workspace ../my-project src/greet.ts -- bun test tests/greet.test.ts
 ```
 
 ### Try it without a model account
 
 ```sh
-pnpm start --demo
+bun run start --demo
 ```
 
 This is a **scripted** chat in a temporary workspace, not a live
@@ -130,8 +130,8 @@ components. Your choice is saved for the next launch.
 
 ### Local settings and history
 
-The terminal uses `node:sqlite` under Bun. By default the database
-lives at
+The terminal stores settings and history with Bun’s built-in
+`bun:sqlite`. By default the database lives at
 `${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/history.sqlite3`.
 Set `STH_DB_PATH` to use a different file, or `:memory:` for an
 ephemeral run. The theme is global, history is workspace-specific, and
@@ -173,11 +173,11 @@ configuration nor a Vite build.
 ## Verification and history
 
 ```sh
-pnpm format                    # apply Vite+ formatting and lint fixes
-pnpm lint                      # check with Vite+ without changing files
-pnpm check                     # Vite+, TypeScript and Svelte checks
-pnpm test                      # offline, all workspace packages
-pnpm --filter @sth/core test   # just the headless workflows
+bun run format                    # apply Vite+ formatting and lint fixes
+bun run lint                      # check with Vite+ without changing files
+bun run check                     # Vite+, TypeScript and Svelte checks
+bun run test                      # offline, all workspace packages
+bun run --filter @sth/core test   # just the headless workflows
 ```
 
 The original read-only Pi/Markdown prototype is preserved at

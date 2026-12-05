@@ -48,7 +48,7 @@ test('in-chat targets preserve literal command arguments without shell expansion
 		command: ['bun', 'test', 'a b.test.ts', '$HOME', ''],
 	});
 	expect(() => parse_target('greet.ts')).toThrow('COMMAND');
-	expect(() => parse_target('greet.ts -- pnpm "check')).toThrow(
+	expect(() => parse_target('greet.ts -- bun "check')).toThrow(
 		'Unfinished',
 	);
 });

@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
 
 export const usage = `Usage:
-  pnpm start                                  chat using Pi login or OPENAI_API_KEY
-  pnpm start --demo                           offline chat and edit example
-  pnpm start [--workspace DIR] [FILE -- COMMAND [ARG...]]
+  bun run start                               chat using Pi login or OPENAI_API_KEY
+  bun run start --demo                        offline chat and edit example
+  bun run start [--workspace DIR] [FILE -- COMMAND [ARG...]]
 
 Type / for commands. Chat can read or list workspace files and use codemode;
 results may be sent to the model. /history resumes a saved conversation and
