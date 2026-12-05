@@ -1,5 +1,6 @@
 import type {
 	ChangeRequest,
+	CheckResult,
 	ChatMessage,
 	ChatModel,
 	Checker,
@@ -27,8 +28,32 @@ export type ConversationOptions = {
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 
+const verb_of = (change: FileChange) =>
+	change.status === 'applied'
+		? change.before === null
+			? 'Created'
+			: 'Edited'
+		: change.status === 'declined'
+			? 'Declined change to'
+			: 'Failed to change';
+const change_note = (change: FileChange) =>
+	`${verb_of(change)} \`${change.path}\`.`;
+const check_note = (check: CheckResult) =>
+	`Check \`${check.command}\`: ${check.exitCode === null ? 'no exit code' : `exit code ${check.exitCode}`}.`;
+
+// Where a reply shows its edits and check. The conversation appends one at the
+// moment the change or the check result is recorded; the model never writes
+// them. A marker only counts when the message has that change (or a check), so
+// a marker the model writes itself renders as nothing. Each counts once.
+export const change_marker = (index: number) =>
+	`\n\n::change(index=${index})\n\n`;
+export const CHECK_MARKER = '\n\n::check\n\n';
+const MARKER = /^::(?:change\(index=(\d+)\)|(check))[ \t]*$/m;
+
 // The assistant text plus a plain record of its file changes and check, so a
-// saved or replayed transcript still says what happened to the workspace.
+// saved or replayed transcript still says what happened to the workspace. The
+// markers become their one-line note in place; a change or check with no
+// marker gets its note at the end.
 export function transcript_text({
 	role,
 	text,
@@ -36,26 +61,67 @@ export function transcript_text({
 	check,
 }: ChatMessage) {
 	if (role !== 'assistant') return text;
-	const notes: string[] = [];
-	for (const change of changes ?? []) {
-		const verb =
-			change.status === 'applied'
-				? change.before === null
-					? 'Created'
-					: 'Edited'
-				: change.status === 'declined'
-					? 'Declined change to'
-					: 'Failed to change';
-		notes.push(`${verb} \`${change.path}\`.`);
+	const noted = new Set<number>();
+	let checked = false;
+	let body = text;
+	const parts = text.split(MARKER);
+	if (parts.length > 1) {
+		const pieces: string[] = [];
+		const add = (piece: string) => piece && pieces.push(piece);
+		// split() yields [text, index, check, text, index, check, ...].
+		for (let i = 0; i < parts.length; i += 3) {
+			add(parts[i].replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, ''));
+			if (i + 1 >= parts.length) break;
+			const index = parts[i + 1];
+			if (index !== undefined) {
+				const change = changes?.[Number(index)];
+				if (change && !noted.has(Number(index))) {
+					noted.add(Number(index));
+					add(`_${change_note(change)}_`);
+				}
+			} else if (check && !checked) {
+				checked = true;
+				add(`_${check_note(check)}_`);
+			}
+		}
+		body = pieces.join('\n\n');
 	}
-	if (check)
-		notes.push(
-			`Check \`${check.command}\`: ${check.exitCode === null ? 'no exit code' : `exit code ${check.exitCode}`}.`,
-		);
-	if (!notes.length) return text;
-	return [text, notes.map((note) => `_${note}_`).join('\n')]
+	const notes: string[] = [];
+	changes?.forEach((change, i) => {
+		if (!noted.has(i)) notes.push(change_note(change));
+	});
+	if (check && !checked) notes.push(check_note(check));
+	if (!notes.length) return body;
+	return [body, notes.map((note) => `_${note}_`).join('\n')]
 		.filter(Boolean)
 		.join('\n\n');
+}
+
+// The inverse for a restored message: its notes become markers again, so the
+// diffs and check reappear where they happened. A note that is gone gets its
+// marker at the end.
+function anchored(message: ChatMessage): ChatMessage {
+	const { role, text, changes, check } = message;
+	if (role !== 'assistant' || (!changes?.length && !check))
+		return { role, text };
+	const lines = text.split('\n');
+	let from = 0;
+	const place = (note: string, marker: string) => {
+		const at = lines.indexOf(`_${note}_`, from);
+		if (at < 0) return lines.push('', marker.trim(), '');
+		lines[at] = marker.trim();
+		from = at + 1;
+	};
+	changes?.forEach((change, i) =>
+		place(change_note(change), change_marker(i)),
+	);
+	if (check) place(check_note(check), CHECK_MARKER);
+	return {
+		role,
+		text: lines.join('\n'),
+		changes: changes?.map((c) => ({ ...c })),
+		check: check && { ...check },
+	};
 }
 
 export class Conversation {
@@ -163,14 +229,19 @@ export class Conversation {
 			this.phase = 'checking';
 			try {
 				const result = await this.#checker(check, signal);
-				if (live()) reply.check = result;
+				if (live()) {
+					reply.check = result;
+					reply.text += CHECK_MARKER;
+				}
 			} catch (error) {
-				if (live() && !signal.aborted)
+				if (live() && !signal.aborted) {
 					reply.check = {
 						command: check.join(' '),
 						exitCode: null,
 						output: error_text(error),
 					};
+					reply.text += CHECK_MARKER;
+				}
 			}
 		}
 		this.#settle(turn);
@@ -226,6 +297,7 @@ export class Conversation {
 			status: this.mode === 'ask' ? 'pending' : 'applying',
 		});
 		const change: FileChange = reply.changes.at(-1)!;
+		reply.text += change_marker(reply.changes.length - 1);
 		let amended = false;
 		if (change.status === 'pending') {
 			const decision = await new Promise<Decision>((resolve) => {
@@ -298,10 +370,7 @@ export class Conversation {
 				'Finish the current turn before changing sessions.',
 			);
 		this.error = undefined;
-		this.messages = messages.map((m) => ({
-			role: m.role,
-			text: m.text,
-		}));
+		this.messages = messages.map(anchored);
 	}
 
 	dispose() {

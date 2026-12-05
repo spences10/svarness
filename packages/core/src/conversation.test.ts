@@ -113,7 +113,7 @@ test('auto mode applies edits and writes, reporting results to the model', async
 		['new/b.md', 'applied'],
 	]);
 	expect(transcript_text(reply)).toBe(
-		'Done.\n\n_Edited `a.ts`._\n_Created `new/b.md`._',
+		'Done.\n\n_Edited `a.ts`._\n\n_Created `new/b.md`._',
 	);
 });
 
@@ -186,7 +186,10 @@ test('stop() declines a pending change and marks the turn stopped', async () => 
 	expect(chat.phase).toBe('idle');
 	const reply = chat.messages.at(-1)!;
 	expect(reply.changes![0].status).toBe('declined');
-	expect(reply.text).toBe('_Stopped._');
+	expect(reply.text).toEndWith('\n\n_Stopped._');
+	expect(transcript_text(reply)).toBe(
+		'_Declined change to `x`._\n\n_Stopped._',
+	);
 });
 
 test('a stale write is reported and not retried', async () => {
@@ -311,4 +314,92 @@ test('reads the context getter at the start of each turn and passes it to the mo
 		store,
 		undefined,
 	]);
+});
+
+test('edits and the check are marked in the text where they happened', async () => {
+	const { writer } = memory_writer({ a: 'old' });
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event, on_change }) {
+				on_event({ type: 'text', delta: 'Before.' });
+				await on_change!({ path: 'a', contents: 'new' });
+				on_event({ type: 'text', delta: 'Between.' });
+				await on_change!({ path: 'b', contents: 'b' });
+				on_event({ type: 'text', delta: 'After.' });
+			},
+		},
+		writer,
+		checker: async (argv) => ({
+			command: argv.join(' '),
+			exitCode: 0,
+			output: '',
+		}),
+		check: () => ['bun', 'test'],
+	});
+	await chat.send('go');
+	const reply = chat.messages.at(-1)!;
+	expect(reply.text).toBe(
+		'Before.\n\n::change(index=0)\n\nBetween.\n\n::change(index=1)\n\nAfter.\n\n::check\n\n',
+	);
+	expect(transcript_text(reply)).toBe(
+		'Before.\n\n_Edited `a`._\n\nBetween.\n\n_Created `b`._\n\nAfter.\n\n_Check `bun test`: exit code 0._',
+	);
+});
+
+test('transcript_text notes each change once, drops markers with nothing behind them and keeps unmarked changes', () => {
+	const change = (path: string) => ({
+		path,
+		before: 'x',
+		after: 'y',
+		status: 'applied' as const,
+	});
+	expect(
+		transcript_text({
+			role: 'assistant',
+			text: 'a\n\n::change(index=0)\n\n::change(index=0)\n\n::change(index=5)\n\n::check\n\nz',
+			changes: [change('p'), change('q')],
+		}),
+	).toBe('a\n\n_Edited `p`._\n\nz\n\n_Edited `q`._');
+	expect(
+		transcript_text({
+			role: 'assistant',
+			text: 'x ::check',
+			check: undefined,
+		}),
+	).toBe('x ::check');
+});
+
+test('restore puts markers back where the notes were, and at the end when a note is gone', () => {
+	const chat = new Conversation({ model: scripted('x') });
+	const changes = [
+		{
+			path: 'a',
+			before: 'x',
+			after: 'y',
+			status: 'applied' as const,
+		},
+		{
+			path: 'b',
+			before: null,
+			after: 'y',
+			status: 'applied' as const,
+		},
+	];
+	const check = { command: 'bun test', exitCode: 0, output: '' };
+	chat.restore([
+		{
+			role: 'assistant',
+			text: 'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `bun test`: exit code 0._',
+			changes,
+			check,
+		},
+	]);
+	const message = chat.messages[0];
+	expect(message.text).toBe(
+		'Hi.\n\n::change(index=0)\n\nMid.\n\n::check\n\n::change(index=1)\n',
+	);
+	expect(message.changes).toEqual(changes);
+	expect(transcript_text(message)).toBe(
+		'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `bun test`: exit code 0._\n\n_Created `b`._',
+	);
 });

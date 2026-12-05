@@ -22,6 +22,9 @@ export type FileChange = {
 	after: string;
 	status: ChangeStatus;
 	error?: string;
+	// A restored change whose before/after were too large to keep: before and
+	// after are empty and only the path and status are known.
+	omitted?: boolean;
 };
 
 // One provider request. Never holds prompts, replies or provider errors.
