@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import {
 	Conversation,
 	transcript_text,
@@ -11,6 +12,7 @@ import {
 
 function memory_writer(files: Record<string, string> = {}) {
 	const writes: [string, string | null, string][] = [];
+	const removals: string[] = [];
 	const writer: WorkspaceWriter = {
 		async snapshot(path) {
 			return files[path] ?? null;
@@ -21,8 +23,14 @@ function memory_writer(files: Record<string, string> = {}) {
 			files[path] = after;
 			return 'applied';
 		},
+		async remove(path, expected) {
+			if (files[path] !== expected) return 'stale';
+			removals.push(path);
+			delete files[path];
+			return 'applied';
+		},
 	};
-	return { files, writes, writer };
+	return { files, writes, removals, writer };
 }
 
 // A model that streams, then performs the given change requests in order.
@@ -402,4 +410,178 @@ test('restore puts markers back where the notes were, and at the end when a note
 	expect(transcript_text(message)).toBe(
 		'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `bun test`: exit code 0._\n\n_Created `b`._',
 	);
+});
+
+// Three turns: edit a.ts, create b.ts and edit a.ts again, and a plain one.
+async function worked() {
+	const memory = memory_writer({ 'a.ts': 'one' });
+	const replies = [
+		scripted('First.', {
+			path: 'a.ts',
+			old_text: 'one',
+			new_text: 'two',
+		}),
+		scripted(
+			'Second.',
+			{ path: 'b.ts', contents: 'new' },
+			{ path: 'a.ts', old_text: 'two', new_text: 'three' },
+		),
+		scripted('Just talking.'),
+	];
+	let next = 0;
+	const chat = new Conversation({
+		model: { reply: (input) => replies[next++].reply(input) },
+		writer: memory.writer,
+	});
+	await chat.send('edit');
+	await chat.send('create and edit');
+	await chat.send('talk');
+	return { chat, ...memory };
+}
+
+test('turns list each user message with its applied changes', async () => {
+	const { chat } = await worked();
+	expect(chat.turns).toEqual([
+		{
+			index: 0,
+			user_text: 'edit',
+			at_message: 0,
+			changes_applied: 1,
+			files: ['a.ts'],
+		},
+		{
+			index: 1,
+			user_text: 'create and edit',
+			at_message: 2,
+			changes_applied: 2,
+			files: ['b.ts', 'a.ts'],
+		},
+		{
+			index: 2,
+			user_text: 'talk',
+			at_message: 4,
+			changes_applied: 0,
+			files: [],
+		},
+	]);
+});
+
+test('undo reverts the latest turn with changes, newest first, and tells the model', async () => {
+	const { chat, files, removals } = await worked();
+	expect(await chat.undo()).toEqual({
+		reverted: 2,
+		stale: [],
+		failed: [],
+	});
+	expect(files).toEqual({ 'a.ts': 'two' });
+	expect(removals).toEqual(['b.ts']);
+	expect(chat.phase).toBe('idle');
+	expect(chat.messages[3].changes?.map((c) => c.status)).toEqual([
+		'reverted',
+		'reverted',
+	]);
+	expect(chat.messages[3].text).toContain('Second.');
+	expect(transcript_text(chat.messages[3])).toBe(
+		'Second.\n\n_Reverted change to `b.ts`._\n\n_Reverted change to `a.ts`._',
+	);
+	// The next undo goes back one more turn; then there is nothing left.
+	expect((await chat.undo()).reverted).toBe(1);
+	expect(files).toEqual({ 'a.ts': 'one' });
+	expect(await chat.undo()).toEqual({
+		reverted: 0,
+		stale: [],
+		failed: [],
+	});
+	expect(chat.turns.map((t) => t.changes_applied)).toEqual([0, 0, 0]);
+});
+
+test('undo skips a file that changed since and reverts the rest', async () => {
+	const { chat, files } = await worked();
+	files['a.ts'] = 'edited by hand';
+	expect(await chat.undo()).toEqual({
+		reverted: 1,
+		stale: ['a.ts'],
+		failed: [],
+	});
+	expect(files).toEqual({ 'a.ts': 'edited by hand' });
+	expect(chat.messages[3].changes?.map((c) => c.status)).toEqual([
+		'reverted',
+		'applied',
+	]);
+	// Stale changes stay applied, so the turn can still be undone later.
+	expect(chat.turns[1].changes_applied).toBe(1);
+});
+
+test('undo reports a throwing writer and a change whose text was not kept as failed', async () => {
+	const { chat, writer } = await worked();
+	writer.remove = async () => {
+		throw new Error('boom');
+	};
+	chat.messages[3].changes![1].omitted = true;
+	expect(await chat.undo()).toEqual({
+		reverted: 0,
+		stale: [],
+		failed: ['a.ts', 'b.ts'],
+	});
+	expect(chat.turns[1].changes_applied).toBe(2);
+});
+
+test('rewind without files keeps the files and drops the turn and those after it', async () => {
+	const { chat, files } = await worked();
+	const result = await chat.rewind(1, { files: false });
+	expect(result).toEqual({
+		draft: 'create and edit',
+		summary: { reverted: 0, stale: [], failed: [] },
+	});
+	expect(chat.messages.map((m) => m.role)).toEqual([
+		'user',
+		'assistant',
+	]);
+	expect(chat.messages[0].text).toBe('edit');
+	expect(files).toEqual({ 'a.ts': 'three', 'b.ts': 'new' });
+});
+
+test('rewind with files reverts every later turn first', async () => {
+	const { chat, files } = await worked();
+	const { draft, summary } = await chat.rewind(0, { files: true });
+	expect(draft).toBe('edit');
+	expect(summary.reverted).toBe(3);
+	expect(files).toEqual({ 'a.ts': 'one' });
+	expect(chat.messages).toEqual([]);
+});
+
+test('rewind and undo refuse while a turn is running or for a missing turn', async () => {
+	const { chat } = await worked();
+	const pending = Promise.withResolvers<void>();
+	const busy = new Conversation({
+		model: { reply: () => pending.promise },
+		writer: memory_writer().writer,
+	});
+	const sent = busy.send('hello');
+	await rejects(busy.undo(), {
+		message: new RegExp('Finish the current turn'),
+	});
+	await rejects(busy.rewind(0, { files: true }), {
+		message: new RegExp('Finish the current turn'),
+	});
+	pending.resolve();
+	await sent;
+	await rejects(chat.rewind(9, { files: false }), {
+		message: new RegExp('No turn'),
+	});
+	expect(chat.messages).toHaveLength(6);
+});
+
+test('a revert in progress blocks sending', async () => {
+	const { chat, writer } = await worked();
+	const gate = Promise.withResolvers<'applied'>();
+	writer.remove = () => gate.promise;
+	const undoing = chat.undo();
+	await tick();
+	expect(chat.phase).toBe('reverting');
+	await chat.send('ignored');
+	expect(chat.messages).toHaveLength(6);
+	gate.resolve('applied');
+	await undoing;
+	expect(chat.phase).toBe('idle');
 });

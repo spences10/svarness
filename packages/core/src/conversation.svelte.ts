@@ -35,7 +35,9 @@ const verb_of = (change: FileChange) =>
 			: 'Edited'
 		: change.status === 'declined'
 			? 'Declined change to'
-			: 'Failed to change';
+			: change.status === 'reverted'
+				? 'Reverted change to'
+				: 'Failed to change';
 const change_note = (change: FileChange) =>
 	`${verb_of(change)} \`${change.path}\`.`;
 const check_note = (check: CheckResult) =>
@@ -124,9 +126,28 @@ function anchored(message: ChatMessage): ChatMessage {
 	};
 }
 
+export type Turn = {
+	// 0-based ordinal of the user message among user messages.
+	index: number;
+	user_text: string;
+	// Index of the user message in `messages`.
+	at_message: number;
+	changes_applied: number;
+	files: string[];
+};
+
+export type RevertSummary = {
+	reverted: number;
+	// Paths whose file changed since; left as they are.
+	stale: string[];
+	failed: string[];
+};
+
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
-	phase = $state<'idle' | 'replying' | 'checking'>('idle');
+	phase = $state<'idle' | 'replying' | 'checking' | 'reverting'>(
+		'idle',
+	);
 	// Name of the workspace tool currently running, if any.
 	activity = $state<string>();
 	error = $state<string>();
@@ -137,6 +158,28 @@ export class Conversation {
 			.at(-1)
 			?.changes?.find((c) => c.status === 'pending'),
 	);
+	// One entry per user message, with what its replies changed and kept.
+	turns = $derived.by(() => {
+		const turns: Turn[] = [];
+		this.messages.forEach((message, at_message) => {
+			if (message.role === 'user')
+				return turns.push({
+					index: turns.length,
+					user_text: message.text,
+					at_message,
+					changes_applied: 0,
+					files: [],
+				});
+			const turn = turns.at(-1);
+			for (const change of message.changes ?? []) {
+				if (!turn || change.status !== 'applied') continue;
+				turn.changes_applied++;
+				if (!turn.files.includes(change.path))
+					turn.files.push(change.path);
+			}
+		});
+		return turns;
+	});
 	readonly can_write: boolean;
 	readonly can_check: boolean;
 
@@ -362,6 +405,98 @@ export class Conversation {
 	// Abort the reply in progress, declining any pending change.
 	stop() {
 		this.#turn?.abort();
+	}
+
+	// Undo the applied changes of the latest turn that has any. The text stays;
+	// the next transcript tells the model they were reverted.
+	async undo(): Promise<RevertSummary> {
+		this.#require_idle('undoing');
+		const turn = this.turns.findLast((t) => t.changes_applied);
+		return turn
+			? this.#revert_from(turn.at_message)
+			: { reverted: 0, stale: [], failed: [] };
+	}
+
+	// Drop turn `turn_index` and everything after it, optionally reverting
+	// their file changes first. Returns the dropped message to edit again.
+	async rewind(
+		turn_index: number,
+		{ files }: { files: boolean },
+	): Promise<{ draft: string; summary: RevertSummary }> {
+		this.#require_idle('rewinding');
+		const turn = this.turns[turn_index];
+		if (!turn) throw new Error(`No turn ${turn_index} to rewind to.`);
+		const summary = files
+			? await this.#revert_from(turn.at_message)
+			: { reverted: 0, stale: [], failed: [] };
+		if (this.#disposed) return { draft: turn.user_text, summary };
+		this.error = undefined;
+		this.messages.splice(turn.at_message);
+		return { draft: turn.user_text, summary };
+	}
+
+	#require_idle(doing: string) {
+		if (this.phase !== 'idle')
+			throw new Error(`Finish the current turn before ${doing}.`);
+	}
+
+	// Newest change first, across turns, so each file passes back through the
+	// states it was in. A file that changed since is skipped, not overwritten.
+	async #revert_from(at_message: number): Promise<RevertSummary> {
+		const summary: RevertSummary = {
+			reverted: 0,
+			stale: [],
+			failed: [],
+		};
+		const applied = this.messages
+			.slice(at_message)
+			.flatMap((m) => m.changes ?? [])
+			.filter((c) => c.status === 'applied')
+			.reverse();
+		if (!applied.length) return summary;
+		const writer = this.#writer;
+		if (!writer) throw new Error('This session cannot write files.');
+		const turn = (this.#turn = new AbortController());
+		this.phase = 'reverting';
+		try {
+			for (const change of applied) {
+				const outcome = await this.#revert(
+					writer,
+					change,
+					turn.signal,
+				);
+				if (outcome === 'reverted') summary.reverted++;
+				else summary[outcome].push(change.path);
+			}
+		} finally {
+			this.#settle(turn);
+		}
+		return summary;
+	}
+
+	async #revert(
+		writer: WorkspaceWriter,
+		change: FileChange,
+		signal: AbortSignal,
+	): Promise<'reverted' | 'stale' | 'failed'> {
+		// Without the saved text there is nothing safe to put back.
+		if (change.omitted) return 'failed';
+		try {
+			const outcome =
+				change.before === null
+					? await writer.remove(change.path, change.after, signal)
+					: await writer.write(
+							change.path,
+							change.after,
+							change.before,
+							signal,
+						);
+			if (outcome === 'stale') return 'stale';
+			change.status = 'reverted';
+			return 'reverted';
+		} catch {
+			return 'failed';
+		}
 	}
 
 	restore(messages: readonly ChatMessage[]) {

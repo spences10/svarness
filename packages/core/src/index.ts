@@ -20,4 +20,6 @@ export {
 	Conversation,
 	transcript_text,
 	type ConversationOptions,
+	type RevertSummary,
+	type Turn,
 } from './conversation.svelte';

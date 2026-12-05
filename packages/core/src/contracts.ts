@@ -12,7 +12,8 @@ export type ChangeStatus =
 	| 'applied'
 	| 'declined'
 	| 'stale'
-	| 'failed';
+	| 'failed'
+	| 'reverted';
 
 // One file write made (or proposed) during an assistant turn.
 export type FileChange = {
@@ -85,6 +86,12 @@ export type WorkspaceWriter = {
 		path: string,
 		before: string | null,
 		after: string,
+		signal: AbortSignal,
+	): Promise<'applied' | 'stale'>;
+	// Deletes the file only if its contents still equal `expected`.
+	remove(
+		path: string,
+		expected: string,
 		signal: AbortSignal,
 	): Promise<'applied' | 'stale'>;
 };
