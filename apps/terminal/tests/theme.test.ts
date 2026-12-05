@@ -3,7 +3,7 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Review from '../src/Review.svelte';
 import ThemeSelector from '../src/ThemeSelector.svelte';
-import { themes, type Theme } from '../src/theme';
+import { markdown_styles, themes, type Theme } from '../src/theme';
 
 function luminance(hex: string) {
 	const [r, g, b] = RGBA.fromHex(hex).toInts().map(byte => {
@@ -23,6 +23,15 @@ for (const theme of themes) {
 		}
 	});
 }
+
+test('Neon Afterglow keeps the original heading, link and code colours independent', () => {
+	const theme = themes.find(theme => theme.name === 'Neon Afterglow');
+	expect(theme).toBeDefined();
+	const styles = markdown_styles(theme!);
+	expect(styles['markup.heading.1']).toEqual({ fg: '#ff00cc', bold: true });
+	expect(styles['markup.link.label']).toEqual({ fg: '#00eaff', underline: true });
+	expect(styles['markup.raw'].fg).toBe('#ccff00');
+});
 
 test('chooser starts at active theme; arrows browse, Enter applies, Escape cancels, click chooses a row', async () => {
 	const choices: Theme[] = [];

@@ -50,7 +50,7 @@ This is a **scripted** chat in a temporary workspace, not a live model. Say `hel
 | PgUp / PgDn | Scroll |
 | Ctrl+C | Quit |
 
-Themes can be switched during a session. The [theme module](apps/terminal/src/theme.ts) defines semantic tokens used by the transcript, composer, Markdown, edit review and controls. To add a palette, add a `Theme` entry there rather than changing components. The choice lasts until exit.
+Themes can be switched during a session. Pick **Neon Afterglow** in F6 for the [my-pi palette](https://github.com/spences10/my-pi/blob/main/packages/pi-themes/themes/neon-afterglow.json): hot pink headings, laser cyan links, and acid lime inline code. The [theme module](apps/terminal/src/theme.ts) defines semantic tokens used by the transcript, composer, Markdown, edit review and controls. To add a palette, add a `Theme` entry there rather than changing components. The choice lasts until exit.
 
 ## Boundaries
 

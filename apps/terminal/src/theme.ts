@@ -1,3 +1,6 @@
+import type { StyleDefinitionInput } from 'opentui-svelte/core';
+import { neon_afterglow } from './themes/neon-afterglow';
+
 export type Theme = {
 	name: string;
 	background: string;
@@ -10,6 +13,7 @@ export type Theme = {
 	warning: string;
 	danger: string;
 	user: string;
+	markdown?: Readonly<Record<string, StyleDefinitionInput>>;
 };
 
 export const themes: readonly Theme[] = [
@@ -27,14 +31,15 @@ export const themes: readonly Theme[] = [
 		name: 'Evergreen', background: '#101e1a', surface: '#1d302a',
 		text: '#ecf6e9', muted: '#b2c6b6', accent: '#aada87', border: '#789382',
 		success: '#82dac3', warning: '#ffd781', danger: '#ffaf99', user: '#a7d5f9'
-	}
+	},
+	neon_afterglow
 ];
 
 // Pure style definitions; the screen owns the SyntaxStyle for its renderer.
 export function markdown_styles(theme: Theme) {
 	const heading = { fg: theme.accent, bold: true };
 	const link = { fg: theme.accent, underline: true };
-	return {
+	const styles: Record<string, StyleDefinitionInput> = {
 		default: { fg: theme.text }, conceal: { fg: theme.muted },
 		'markup.heading': heading,
 		...Object.fromEntries([1, 2, 3, 4, 5, 6].map(level => [`markup.heading.${level}`, heading])),
@@ -47,4 +52,8 @@ export function markdown_styles(theme: Theme) {
 		number: { fg: theme.warning }, function: { fg: theme.accent },
 		comment: { fg: theme.muted, italic: true }
 	};
+	for (const [scope, override] of Object.entries(theme.markdown ?? {})) {
+		styles[scope] = { ...styles[scope], ...override };
+	}
+	return styles;
 }
