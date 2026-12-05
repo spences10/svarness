@@ -12,6 +12,11 @@ import type {
 import { DIRECTIVES_PROMPT } from '@sth/directives/prompt';
 import { PFM_PROMPT } from '@sth/markdown/prompt';
 import {
+	run_widget,
+	widget_tool_names,
+	widget_tools,
+} from './widget-tools';
+import {
 	change_tools,
 	context_tools,
 	run_change,
@@ -103,11 +108,19 @@ export function bind_model(
 		}
 	};
 	return {
-		async reply({ messages, signal, on_event, on_change, context }) {
+		async reply({
+			messages,
+			signal,
+			on_event,
+			on_change,
+			context,
+			widgets,
+		}) {
 			const offered = [
 				...(tools ? workspace_tools : []),
 				...(on_change ? change_tools : []),
 				...(context ? context_tools : []),
+				...(widgets ? widget_tools(widgets.sources) : []),
 			];
 			const prompt =
 				"You are a coding assistant working in the user's project. " +
@@ -120,6 +133,9 @@ export function bind_model(
 					: 'You cannot access files. ') +
 				(context
 					? 'Large tool output is stored locally and replaced by a receipt with a preview; use context_search and context_get to read the parts you need. '
+					: '') +
+				(widgets
+					? 'To keep an eye on something that changes (a file, git status, the check, usage), pin it with watch; it updates live in your reply. Use read_widget to read its current value instead of running a tool again, and unwatch when it is no longer useful. '
 					: '') +
 				(on_change
 					? 'When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted.'
@@ -209,25 +225,30 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 					const result =
-						on_change &&
-						change_tools.some((t) => t.name === call.name)
-							? await run_change(call, on_change, on_tool)
-							: context &&
-								  context_tools.some((t) => t.name === call.name)
-								? run_context(call, context, on_tool)
-								: tools
-									? await run_tool(
-											tools,
-											call,
-											signal,
-											on_tool,
-											context,
-										)
-									: tool_result(
-											call,
-											'No workspace tools available.',
-											true,
-										);
+						widgets &&
+						(widget_tool_names as readonly string[]).includes(
+							call.name,
+						)
+							? await run_widget(call, widgets, on_tool)
+							: on_change &&
+								  change_tools.some((t) => t.name === call.name)
+								? await run_change(call, on_change, on_tool)
+								: context &&
+									  context_tools.some((t) => t.name === call.name)
+									? run_context(call, context, on_tool)
+									: tools
+										? await run_tool(
+												tools,
+												call,
+												signal,
+												on_tool,
+												context,
+											)
+										: tool_result(
+												call,
+												'No workspace tools available.',
+												true,
+											);
 					on_event({
 						type: 'tool_end',
 						call_id: call.id,
