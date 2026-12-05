@@ -1,0 +1,31 @@
+import { specs, type DirectiveSpec } from './specs';
+
+function line(spec: DirectiveSpec) {
+	const args = Object.entries(spec.args).map(([key, arg]) => {
+		const shown =
+			arg.type === 'enum'
+				? arg.values!.join('|')
+				: arg.type === 'number'
+					? 'number'
+					: 'text';
+		return arg.required ? `${key}=${shown}` : `[${key}=${shown}]`;
+	});
+	return (
+		`- ${spec.name} (${spec.kind}${args.length ? ', ' + args.join(' ') : ''}): ${spec.description}` +
+		(spec.body ? ` Body: ${spec.body}.` : '') +
+		'\n' +
+		spec.example.replace(/^/gm, '    ')
+	);
+}
+
+// Generated from the specs, so the prompt and the validator cannot disagree.
+export const DIRECTIVES_PROMPT =
+	'You can place small components in a reply with directives. A leaf is one line: ::name(key=value, ...). ' +
+	'A container is :::name(key=value, ...) on its own line, the body, then ::: on its own line. ' +
+	'Quote values that contain spaces. Arguments in [brackets] are optional. ' +
+	'Components only show data: never put code or HTML in them. Use them when they make the answer clearer, not on every reply. Directives:\n' +
+	specs
+		.filter((spec) => !spec.internal)
+		.map(line)
+		.join('\n') +
+	'\nNever write ::change or ::check; the app inserts them where edits and checks happen.';

@@ -1,0 +1,12 @@
+{
+	"name": "@sth/directives",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./prompt": "./src/prompt.ts"
+	},
+	"scripts": {
+		"test": "bun test"
+	}
+}

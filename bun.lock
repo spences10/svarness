@@ -16,6 +16,7 @@
       "dependencies": {
         "@sth/context": "workspace:*",
         "@sth/core": "workspace:*",
+        "@sth/directives": "workspace:*",
         "@sth/history": "workspace:*",
         "@sth/local": "workspace:*",
         "@sth/markdown": "workspace:*",
@@ -57,6 +58,9 @@
         "svelte": "5.60.2",
       },
     },
+    "packages/directives": {
+      "name": "@sth/directives",
+    },
     "packages/history": {
       "name": "@sth/history",
       "dependencies": {
@@ -84,6 +88,7 @@
         "@earendil-works/pi-ai": "1.7.0",
         "@earendil-works/pi-coding-agent": "1.7.0",
         "@sth/core": "workspace:*",
+        "@sth/directives": "workspace:*",
         "@sth/markdown": "workspace:*",
       },
     },
@@ -345,6 +350,8 @@
     "@sth/context": ["@sth/context@workspace:packages/context"],
 
     "@sth/core": ["@sth/core@workspace:packages/core"],
+
+    "@sth/directives": ["@sth/directives@workspace:packages/directives"],
 
     "@sth/history": ["@sth/history@workspace:packages/history"],
 
