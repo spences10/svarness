@@ -10,11 +10,12 @@ import {
 } from './protocol';
 
 // Use Pi's model transport and refresh logic, not its agent loop or tools.
-export const request_with_pi: Request = async (
-	context,
-	signal,
-	on_text,
-) => {
+export async function request_with_pi(
+	context: Parameters<Request>[0],
+	signal: AbortSignal,
+	on_text?: (delta: string) => void,
+	configured?: string,
+): ReturnType<Request> {
 	const runtime = await ModelRuntime.create({
 		modelsPath: null,
 		refreshOnCreate: false,
@@ -34,7 +35,7 @@ export const request_with_pi: Request = async (
 		}
 		const settings = SettingsManager.create(process.cwd());
 		const id =
-			process.env.OPENAI_MODEL ??
+			configured ??
 			(settings.getDefaultProvider() === provider
 				? settings.getDefaultModel()
 				: undefined) ??
@@ -42,7 +43,7 @@ export const request_with_pi: Request = async (
 		const model = runtime.getModel(provider, id);
 		if (!model || !hasApi(model, 'openai-codex-responses')) {
 			throw new ConfigurationError(
-				'Choose a supported OpenAI Codex model.',
+				'Choose a supported OpenAI Codex model in /settings or OPENAI_MODEL.',
 			);
 		}
 		signal.throwIfAborted();
@@ -54,4 +55,4 @@ export const request_with_pi: Request = async (
 	} finally {
 		await runtime.settleCredentialWrites();
 	}
-};
+}
