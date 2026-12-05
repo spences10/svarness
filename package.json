@@ -14,7 +14,7 @@
 	},
 	"type": "module",
 	"scripts": {
-		"start": "cd apps/terminal && bun src/main.ts",
+		"start": "bun --cwd apps/terminal src/main.ts --workspace \"$PWD\"",
 		"test": "bun run --workspaces test",
 		"format": "vp check --fix",
 		"lint": "vp check",

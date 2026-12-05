@@ -51,15 +51,14 @@ export function parse_argv(spec: string): string[] {
 }
 
 export function parse_launch(args: string[], cwd: string): Launch {
-	if (args.length === 1 && args[0] === '--demo')
-		return { kind: 'demo' };
-	if (args.length === 1 && ['--help', '-h'].includes(args[0]))
-		return { kind: 'help' };
-	let ask = false;
+	let ask = false,
+		demo = false;
 	let check: string[] | undefined;
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
-		if (arg === '--workspace' && args[i + 1])
+		if (arg === '--help' || arg === '-h') return { kind: 'help' };
+		if (arg === '--demo') demo = true;
+		else if (arg === '--workspace' && args[i + 1])
 			cwd = resolve(cwd, args[++i]);
 		else if (arg === '--ask') ask = true;
 		else if (arg === '--' && args[i + 1]) {
@@ -67,5 +66,5 @@ export function parse_launch(args: string[], cwd: string): Launch {
 			break;
 		} else throw new Error(usage);
 	}
-	return { kind: 'live', cwd, ask, check };
+	return demo ? { kind: 'demo' } : { kind: 'live', cwd, ask, check };
 }

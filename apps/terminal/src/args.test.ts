@@ -48,7 +48,7 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 		model: demo.model,
 		writer: demo.tools.writer,
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
-		check: demo.check,
+		check: () => demo.check,
 	});
 	try {
 		await chat.send('hello');
@@ -68,4 +68,21 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 		chat.dispose();
 		await demo.cleanup();
 	}
+});
+
+test('--demo and --help combine with the default --workspace from bun run start', () => {
+	expect(
+		parse_launch(['--workspace', '/repo', '--demo'], '/x'),
+	).toEqual({
+		kind: 'demo',
+	});
+	expect(parse_launch(['--workspace', '/repo', '-h'], '/x')).toEqual({
+		kind: 'help',
+	});
+	expect(
+		parse_launch(
+			['--workspace', '/repo', '--workspace', 'sub'],
+			'/x',
+		),
+	).toMatchObject({ cwd: '/repo/sub' });
 });
