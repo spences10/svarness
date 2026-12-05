@@ -1,11 +1,7 @@
 import type { ContextStore, Mode } from '@sth/core';
+import type { SettingsStore } from '@sth/settings';
 import { parse_argv } from './args';
 import { themes } from './theme';
-
-export type SettingsStore = {
-	getSetting(key: string): string | undefined;
-	setSetting(key: string, value: string | undefined): void;
-};
 
 export type Field =
 	| {

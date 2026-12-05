@@ -1,4 +1,4 @@
-import type { ChatModel } from '@sth/core';
+import type { ChatModel, ReplyInput } from '@sth/core';
 import { create_workspace_tools } from '@sth/local';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,22 +31,26 @@ export async function create_demo() {
 	}
 	async function say(
 		text: string,
-		on_text: (delta: string) => void,
+		on_event: ReplyInput['on_event'],
 		signal: AbortSignal,
 	) {
 		for (const word of text.match(/\S+\s*/g) ?? []) {
 			signal.throwIfAborted();
-			on_text(word);
+			on_event({ type: 'text', delta: word });
 			await Bun.sleep(10);
 		}
 	}
 	const model: ChatModel = {
-		async reply({ messages, signal, on_text, on_tool, on_change }) {
+		async reply({ messages, signal, on_event, on_change }) {
 			signal.throwIfAborted();
 			const users = messages.filter((m) => m.role === 'user');
 			const prompt = users.at(-1)?.text ?? '';
 			if (on_change && /^(edit|change|fix|update)\b/i.test(prompt)) {
-				on_tool?.('read');
+				on_event({
+					type: 'tool_start',
+					call_id: 'demo-read',
+					name: 'read',
+				});
 				await tools.read('greet.ts', signal);
 				const result = await on_change({
 					path: 'greet.ts',
@@ -57,7 +61,7 @@ export async function create_demo() {
 					result.startsWith('Updated')
 						? 'Updated `greet.ts` to greet by name.'
 						: result,
-					on_text,
+					on_event,
 					signal,
 				);
 			}
@@ -71,13 +75,20 @@ export async function create_demo() {
 					'NOTES.md';
 				return say(
 					await on_change({ path, contents: '# Notes\n' }),
-					on_text,
+					on_event,
 					signal,
 				);
 			}
 			if (/\breadme\b/i.test(prompt)) {
-				on_tool?.('read');
-				on_text(await tools.read('README.md', signal));
+				on_event({
+					type: 'tool_start',
+					call_id: 'demo-read',
+					name: 'read',
+				});
+				on_event({
+					type: 'text',
+					delta: await tools.read('README.md', signal),
+				});
 				return;
 			}
 			const previous = users.at(-2);
@@ -88,7 +99,7 @@ export async function create_demo() {
 					)
 					? `Your previous message was: ${previous.text}`
 					: 'Hello! This is the offline demo. Type **fix the greeting** to edit `greet.ts`, or **make a file**. Press ⇧Tab to review edits before they apply.',
-				on_text,
+				on_event,
 				signal,
 			);
 		},

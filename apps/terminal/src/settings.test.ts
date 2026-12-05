@@ -1,12 +1,9 @@
 import { Conversation, type ContextStore } from '@sth/core';
+import type { SettingsStore } from '@sth/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
-import {
-	gated_context,
-	Settings,
-	type SettingsStore,
-} from './settings.svelte';
+import { gated_context, Settings } from './settings.svelte';
 import { themes } from './theme';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
@@ -92,9 +89,9 @@ test('the context sidecar setting defaults on, persists, and hides the store fro
 	const seen: (ContextStore | undefined)[] = [];
 	const chat = new Conversation({
 		model: {
-			async reply({ context, on_text }) {
+			async reply({ context, on_event }) {
 				seen.push(context);
-				on_text('ok');
+				on_event({ type: 'text', delta: 'ok' });
 			},
 		},
 		context: gated_context(settings, () => sidecar),

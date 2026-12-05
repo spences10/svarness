@@ -1,16 +1,23 @@
+import { open_context } from '@sth/context';
 import { Conversation, type ContextStore } from '@sth/core';
+import { open_history } from '@sth/history';
 import {
 	create_workspace_tools,
 	describe_command,
 	run_check,
 } from '@sth/local';
-import { open_store } from '@sth/storage';
+import { open_settings } from '@sth/settings';
+import { open_database } from '@sth/sqlite';
+import { open_telemetry } from '@sth/telemetry';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
 import App from './App.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
-import { bind_session_services } from './session-services.svelte';
+import {
+	bind_session_services,
+	type SessionStores,
+} from './session-services.svelte';
 import { gated_context, Settings } from './settings.svelte';
 
 async function main() {
@@ -29,11 +36,22 @@ async function main() {
 			launch.kind === 'live' ? launch.cwd : demo!.cwd,
 		);
 		const tools = demo?.tools ?? (await create_workspace_tools(cwd));
-		const store = open_store();
+		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
-		const settings = new Settings(store, workspace);
+		let settings: Settings, stores: SessionStores;
 		try {
-			store.purge_context(workspace, 7 * 24 * 60 * 60 * 1000);
+			settings = new Settings(open_settings(db), workspace);
+			stores = {
+				history: open_history(db),
+				telemetry: open_telemetry(db),
+				context: open_context(db),
+			};
+		} catch (error) {
+			db.close();
+			throw error;
+		}
+		try {
+			stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
 		} catch {
 			/* retention is best effort */
 		}
@@ -60,7 +78,7 @@ async function main() {
 		try {
 			const session = bind_session_services(
 				conversation,
-				store,
+				stores,
 				workspace,
 				tools,
 			);
@@ -84,7 +102,7 @@ async function main() {
 			}
 		} finally {
 			conversation.dispose();
-			store.close();
+			db.close();
 		}
 	} finally {
 		await demo?.cleanup();

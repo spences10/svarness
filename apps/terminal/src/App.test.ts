@@ -14,8 +14,8 @@ import { Settings } from './settings.svelte';
 import { themes } from './theme';
 
 const answer: ChatModel = {
-	async reply({ on_text }) {
-		on_text('ok');
+	async reply({ on_event }) {
+		on_event({ type: 'text', delta: 'ok' });
 	},
 };
 
@@ -183,8 +183,8 @@ test('Esc stops a streaming reply', async () => {
 	});
 	const chat = new Conversation({
 		model: {
-			async reply({ on_text, signal }) {
-				on_text('Partial answer');
+			async reply({ on_event, signal }) {
+				on_event({ type: 'text', delta: 'Partial answer' });
 				started();
 				await new Promise((_, reject) =>
 					signal.addEventListener('abort', () =>
@@ -223,7 +223,7 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 			async reply(turn) {
 				requests.push(turn.messages.at(-1)!.text);
 				if (requests.length > 1) {
-					turn.on_text('Done.');
+					turn.on_event({ type: 'text', delta: 'Done.' });
 					return;
 				}
 				input = turn;
@@ -241,11 +241,16 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 		await ui.waitForFrame(
 			(s) => s.includes('Thinking…') && s.includes('Replying…'),
 		);
-		input.on_tool!('read');
+		input.on_event({
+			type: 'tool_start',
+			call_id: 'c',
+			name: 'read',
+		});
 		await ui.waitForFrame((s) => s.includes('Using read'));
-		input.on_text(
-			'## Outline\n\nSome **bold** and `inline` text.\n\n',
-		);
+		input.on_event({
+			type: 'text',
+			delta: '## Outline\n\nSome **bold** and `inline` text.\n\n',
+		});
 		const markdown = await ui.waitForFrame((s) =>
 			s.includes('Some bold and inline text.'),
 		);
@@ -253,18 +258,20 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 		await keys.typeText('next question');
 		keys.pressEnter();
 		expect(requests).toEqual(['Explain this']);
-		input.on_text(
-			Array.from({ length: 45 }, (_, i) => `- Point ${i}`).join(
-				'\n',
-			) + '\n\nEnd marker.\n\n',
-		);
+		input.on_event({
+			type: 'text',
+			delta:
+				Array.from({ length: 45 }, (_, i) => `- Point ${i}`).join(
+					'\n',
+				) + '\n\nEnd marker.\n\n',
+		});
 		await ui.waitForFrame((s) => s.includes('End marker.'));
 		keys.pressKey('\x1b[5~'); // PageUp's terminal sequence
 		const back = await ui.waitForFrame(
 			(s) => s.includes('Point') && !s.includes('End marker.'),
 		);
 		const anchor = back.match(/Point \d+/)![0];
-		input.on_text('Another **chunk**.\n\n');
+		input.on_event({ type: 'text', delta: 'Another **chunk**.\n\n' });
 		await ui.waitForFrame(
 			(s) => s.includes(anchor) && s.includes('next question'),
 		);
@@ -579,10 +586,10 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 test('a finished reply shows one usage line, and /usage prints session and workspace totals', async () => {
 	const chat = new Conversation({
 		model: {
-			async reply({ on_text, on_telemetry }) {
-				on_text('ok');
-				on_telemetry!({
-					kind: 'request',
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'ok' });
+				on_event({
+					type: 'request',
 					model: 'gpt-x',
 					started_at: 1000,
 					ended_at: 3500,

@@ -1,14 +1,27 @@
+import { open_context } from '@sth/context';
 import {
 	Conversation,
 	type ChatMessage,
 	type ChatModel,
 } from '@sth/core';
-import { open_store } from '@sth/storage';
+import { open_history } from '@sth/history';
+import { open_database } from '@sth/sqlite';
+import { open_telemetry } from '@sth/telemetry';
 import { expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bind_session_services } from './session-services.svelte';
+
+function open_stores(path: string) {
+	const db = open_database(path);
+	return {
+		db,
+		history: open_history(db),
+		telemetry: open_telemetry(db),
+		context: open_context(db),
+	};
+}
 
 const tools = {
 	async list_files() {
@@ -28,17 +41,17 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 			const gate = Promise.withResolvers<void>();
 			const chat = new Conversation({
 				model: {
-					async reply({ on_text }) {
-						on_text('partial');
+					async reply({ on_event }) {
+						on_event({ type: 'text', delta: 'partial' });
 						await gate.promise;
-						on_text(' answer');
+						on_event({ type: 'text', delta: ' answer' });
 					},
 				},
 			});
-			const store = open_store(file);
+			const stores = open_stores(file);
 			const session = bind_session_services(
 				chat,
-				store,
+				stores,
 				'/project',
 				tools,
 			);
@@ -52,22 +65,22 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 			} finally {
 				session.dispose();
 				chat.dispose();
-				store.close();
+				stores.db.close();
 			}
 		}
 		{
-			const store = open_store(file);
+			const stores = open_stores(file);
 			let seen: readonly ChatMessage[] = [];
 			const model: ChatModel = {
-				async reply({ messages, on_text }) {
+				async reply({ messages, on_event }) {
 					seen = messages;
-					on_text('second answer');
+					on_event({ type: 'text', delta: 'second answer' });
 				},
 			};
 			const chat = new Conversation({ model });
 			const session = bind_session_services(
 				chat,
-				store,
+				stores,
 				'/project',
 				tools,
 			);
@@ -86,15 +99,15 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 					'partial answer',
 					'follow-up',
 				]);
-				expect(store.load('/project', id)).toHaveLength(4);
+				expect(stores.history.load('/project', id)).toHaveLength(4);
 				session.services.newSession();
 				expect(chat.messages).toEqual([]);
 				expect(session.services.listSessions()).toHaveLength(1);
-				expect(store.list('/other')).toEqual([]);
+				expect(stores.history.list('/other')).toEqual([]);
 			} finally {
 				session.dispose();
 				chat.dispose();
-				store.close();
+				stores.db.close();
 			}
 		}
 	} finally {
@@ -105,10 +118,10 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 test('saves telemetry with the turn and usage() reads it back for the session and workspace', async () => {
 	const chat = new Conversation({
 		model: {
-			async reply({ on_text, on_telemetry }) {
-				on_text('answer');
-				on_telemetry!({
-					kind: 'request',
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'answer' });
+				on_event({
+					type: 'request',
 					started_at: 1,
 					ended_at: 2,
 					input_tokens: 10,
@@ -117,8 +130,8 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 					cache_write_tokens: 0,
 					cost_usd: 0.5,
 				});
-				on_telemetry!({
-					kind: 'tool',
+				on_event({
+					type: 'tool_end',
 					call_id: 'c',
 					name: 'read',
 					started_at: 1,
@@ -129,10 +142,10 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 			},
 		},
 	});
-	const store = open_store(':memory:');
+	const stores = open_stores(':memory:');
 	const session = bind_session_services(
 		chat,
-		store,
+		stores,
 		'/project',
 		tools,
 	);
@@ -153,7 +166,54 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 		}
 	} finally {
 		session.dispose();
-		store.close();
+		stores.db.close();
+		chat.dispose();
+	}
+});
+
+test('rewriting earlier messages drops the telemetry of the discarded turns', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'answer' });
+				on_event({
+					type: 'request',
+					started_at: 1,
+					ended_at: 2,
+					input_tokens: 10,
+					output_tokens: 5,
+					cache_read_tokens: 0,
+					cache_write_tokens: 0,
+					cost_usd: 0.5,
+				});
+			},
+		},
+	});
+	const stores = open_stores(':memory:');
+	const session = bind_session_services(
+		chat,
+		stores,
+		'/project',
+		tools,
+	);
+	try {
+		await chat.send('one');
+		await chat.send('two');
+		expect(session.services.usage('session').totals.turns).toBe(2);
+		// Keep the first turn, replace the second.
+		chat.messages.splice(
+			2,
+			2,
+			{ role: 'user', text: 'changed' },
+			{ role: 'assistant', text: 'no telemetry' },
+		);
+		expect(session.services.usage('session').totals).toMatchObject({
+			turns: 1,
+			requests: 1,
+		});
+	} finally {
+		session.dispose();
+		stores.db.close();
 		chat.dispose();
 	}
 });

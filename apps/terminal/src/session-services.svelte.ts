@@ -1,18 +1,39 @@
+import type { open_context } from '@sth/context';
 import {
 	transcript_text,
 	type ChatMessage,
 	type Conversation,
+	type Telemetry,
 } from '@sth/core';
+import type { open_history } from '@sth/history';
 import type { create_workspace_tools } from '@sth/local';
-import type { open_store } from '@sth/storage';
+import type { open_telemetry } from '@sth/telemetry';
 import { randomUUID } from 'node:crypto';
 import type { AppServices } from './services';
+
+export type SessionStores = {
+	history: ReturnType<typeof open_history>;
+	telemetry: ReturnType<typeof open_telemetry>;
+	context: ReturnType<typeof open_context>;
+};
+
+// Telemetry is keyed by this, not by a history row: the 0-based turn a
+// message belongs to is the count of user messages up to it, minus one.
+const turn_ordinal = (
+	messages: readonly ChatMessage[],
+	index: number,
+) =>
+	Math.max(
+		0,
+		messages.slice(0, index + 1).filter((m) => m.role === 'user')
+			.length - 1,
+	);
 
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
 	chat: Conversation,
-	store: ReturnType<typeof open_store>,
+	{ history, telemetry, context }: SessionStores,
 	workspace: string,
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
@@ -22,6 +43,7 @@ export function bind_session_services(
 	const controller = new AbortController();
 	let id: string = randomUUID();
 	let saved = '';
+	let saved_messages: ChatMessage[] = [];
 	const transcript = (): ChatMessage[] =>
 		chat.messages.map((message) => ({
 			role: message.role,
@@ -33,8 +55,40 @@ export function bind_session_services(
 		const messages = transcript();
 		const key = JSON.stringify(messages);
 		if (key === saved || !messages.length) return;
-		store.save(workspace, id, messages);
+		history.save(workspace, id, messages);
+		// A save that rewrites a suffix makes the telemetry of those turns stale.
+		let same = 0;
+		while (
+			same < saved_messages.length &&
+			same < messages.length &&
+			saved_messages[same].role === messages[same].role &&
+			saved_messages[same].text === messages[same].text
+		)
+			same++;
+		if (same < saved_messages.length)
+			telemetry.forget(
+				workspace,
+				id,
+				Math.min(
+					turn_ordinal(saved_messages, same),
+					same < messages.length
+						? turn_ordinal(messages, same)
+						: Infinity,
+				),
+			);
+		const turns = new Map<number, Telemetry>();
+		messages.forEach((message, index) => {
+			if (message.role !== 'assistant' || !message.telemetry) return;
+			const turn = turn_ordinal(messages, index);
+			const merged = turns.get(turn) ?? { requests: [], tools: [] };
+			merged.requests.push(...message.telemetry.requests);
+			merged.tools.push(...message.telemetry.tools);
+			turns.set(turn, merged);
+		});
+		for (const [turn, merged] of turns)
+			telemetry.record(workspace, id, turn, merged);
 		saved = key;
+		saved_messages = messages;
 	};
 	// Save each completed turn. Reading phase first means streaming deltas
 	// don't re-run this until the turn settles.
@@ -59,16 +113,17 @@ export function bind_session_services(
 		flush();
 		chat.restore(messages);
 		id = next;
-		saved = JSON.stringify(transcript());
+		saved_messages = transcript();
+		saved = JSON.stringify(saved_messages);
 	}
 	const services: AppServices = {
 		listSessions(query) {
 			flush();
-			return store.list(workspace, query);
+			return history.list(workspace, query);
 		},
 		resumeSession(selected) {
 			flush();
-			const messages = store.load(workspace, selected);
+			const messages = history.load(workspace, selected);
 			if (!messages)
 				throw new Error(
 					'Session no longer available for this workspace.',
@@ -83,7 +138,7 @@ export function bind_session_services(
 		runCode: (code) => tools.codemode(code, controller.signal),
 		usage(scope) {
 			flush();
-			return store.usage(
+			return telemetry.usage(
 				workspace,
 				scope === 'session' ? id : undefined,
 			);
@@ -92,7 +147,7 @@ export function bind_session_services(
 	return {
 		services,
 		// The sidecar for the current session; it changes on /new and resume.
-		context: () => store.context(workspace, id),
+		context: () => context.store(workspace, id),
 		dispose() {
 			stop_saving();
 			controller.abort();
