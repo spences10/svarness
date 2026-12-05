@@ -3,6 +3,7 @@ import { testRender } from 'opentui-svelte';
 import { createConversation, type ChatModel, type ChatReply, type Harness, type State } from '@sth/core';
 import App from '../src/App.svelte';
 import { themes } from '../src/theme';
+import type { AppServices } from '../src/services';
 
 function fixture(model?: ChatModel) {
 	const proposal = { path: 'notes.txt', before: 'old text\n', after: 'new text\n', summary: 'Replace the note.' };
@@ -35,15 +36,17 @@ function fixture(model?: ChatModel) {
 	return { conversation, harness, instructions, approvals, publish, proposal };
 }
 
-async function mount(conversation: ReturnType<typeof createConversation>, configure = async (_spec: string) => {}) {
-	return testRender(App, { width: 84, height: 24, kittyKeyboard: true, props: { conversation, mode: 'Offline fixture', configure } });
+async function mount(conversation: ReturnType<typeof createConversation>, configure = async (_spec: string) => {}, services?: AppServices) {
+	return testRender(App, { width: 84, height: 24, kittyKeyboard: true, props: { conversation, mode: 'Offline fixture', configure, services } });
 }
 
 test('streamed Markdown, scrolled transcript and draft survive updates and the theme picker', async () => {
 	let stream!: (delta: string) => void;
 	let finish!: (reply: ChatReply) => void;
+	let activity!: (name: string) => void;
 	const requests: string[] = [];
-	const f = fixture({ async reply(messages, _target, delta) {
+	const f = fixture({ async reply(messages, _target, delta, _signal, on_tool) {
+		activity = on_tool!;
 		requests.push(messages.at(-1)!.text);
 		if (requests.length > 1) { delta('Done.'); return { kind: 'answer' }; }
 		stream = delta;
@@ -54,6 +57,8 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	try {
 		await keys.typeText('Explain this'); keys.pressEnter();
 		await ui.waitForFrame(s => s.includes('Thinking…') && s.includes('Replying…'));
+		activity('read');
+		await ui.waitForFrame(s => s.includes('Using read'));
 		stream('## Outline\n\nSome **bold** and `inline` text.\n\n');
 		const markdown = await ui.waitForFrame(s => s.includes('Some bold and inline text.'));
 		expect(markdown).not.toContain('**bold**');
@@ -126,6 +131,97 @@ test('/target passes the quoted specification directly and keeps invalid command
 		await ui.waitForFrame(s => s.includes('Target · nested/a b.txt') && !s.includes('Target not changed'));
 		expect(specs).toEqual(['', spec]);
 		expect(f.conversation.getState().messages).toEqual([]);
+	} finally { await ui.dispose(); f.conversation.dispose(); }
+});
+
+test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs code locally', async () => {
+	const f = fixture();
+	const code: string[] = [], saved: string[] = [];
+	const ui = await mount(f.conversation, undefined, {
+		initialTheme: themes[1].name, chooseTheme(name) { saved.push(name); }, listSessions: () => [], resumeSession() {}, newSession() {},
+		async runCode(js) { code.push(js); return 'local result'; },
+	});
+	const keys = ui.mockInput;
+	try {
+		await ui.waitForFrame(s => s.includes('F6 theme: ' + themes[1].name));
+		await keys.typeText('/');
+		await ui.waitForFrame(s => s.includes('/help ·') && s.includes('/codemode ·'));
+		keys.pressEscape();
+		await ui.waitForFrame(s => !s.includes('/help ·'));
+		await keys.typeText('co');
+		const filtered = await ui.waitForFrame(s => s.includes('› /codemode ·') && !s.includes('/help ·'));
+		const rows = filtered.split('\n');
+		const row = rows.findIndex(line => line.includes('› /codemode'));
+		await ui.mockMouse.click(rows[row].indexOf('/codemode'), row);
+		await ui.waitForFrame(s => s.includes('/codemode') && !s.includes('/codemode ·'));
+		expect(code).toEqual([]);
+		await keys.typeText('return await tools.list({path:"."})'); keys.pressEnter();
+		await ui.waitForFrame(s => s.includes('Codemode result · local result'));
+		expect(code).toEqual(['return await tools.list({path:"."})']);
+		await keys.typeText('/'); await ui.waitForFrame(s => s.includes('› /help'));
+		keys.pressArrow('down'); keys.pressEnter();
+		await ui.waitForFrame(s => s.includes(`▶ ${themes[1].name}`));
+		keys.pressArrow('up'); keys.pressEnter();
+		await ui.waitForFrame(s => s.includes('F6 theme: ' + themes[0].name));
+		expect(saved).toEqual([themes[0].name]);
+		await keys.typeText('/tools'); keys.pressEnter();
+		await ui.waitForFrame(s => s.includes('No shell, network or writes'));
+		expect(f.conversation.getState().messages).toEqual([]);
+	} finally { await ui.dispose(); f.conversation.dispose(); }
+});
+
+test('history filters and resumes the selected session; /new starts fresh', async () => {
+	const f = fixture();
+	const resumed: string[] = [];
+	const ui = await mount(f.conversation, undefined, {
+		initialTheme: '', chooseTheme() {}, listSessions: () => [
+			{ id: 'a', title: 'First question', updated: 1 }, { id: 'b', title: 'Earlier thread', updated: 2 },
+		], resumeSession(id) { resumed.push(id); f.conversation.restore([{ role: 'user', text: 'Restored note' }]); },
+		newSession() { f.conversation.restore([]); }, async runCode() { return ''; },
+	});
+	try {
+		await ui.mockInput.typeText('/history'); ui.mockInput.pressEnter();
+		await ui.waitForFrame(s => s.includes('Workspace history') && s.includes('First question') && s.includes('Earlier thread'));
+		expect(resumed).toEqual([]);
+		await ui.mockInput.typeText('earlier');
+		await ui.waitForFrame(s => s.includes('› Earlier thread') && !s.includes('First question'));
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame(s => s.includes('Restored note') && !s.includes('Workspace history'));
+		expect(resumed).toEqual(['b']);
+		await ui.mockInput.typeText('/new'); ui.mockInput.pressEnter();
+		await ui.waitForFrame(s => s.includes('Started a new workspace session') && !s.includes('Restored note'));
+		expect(f.conversation.getState().messages).toEqual([]);
+	} finally { await ui.dispose(); f.conversation.dispose(); }
+});
+
+test('slash review actions are explicit and / remains literal in the patch editor', async () => {
+	const f = fixture();
+	const ui = await mount(f.conversation);
+	const keys = ui.mockInput;
+	async function choose(name: string) {
+		await keys.typeText('/');
+		await ui.waitForFrame(s => s.includes('› /amend') && s.includes('/approve ·'));
+		await keys.typeText(name);
+		await ui.waitForFrame(s => s.includes('› /' + name));
+		keys.pressEnter();
+	}
+	try {
+		await keys.typeText('please edit'); keys.pressEnter();
+		await ui.waitForFrame(s => s.includes('F3 Accept'));
+		await choose('amend');
+		await ui.waitForFrame(s => s.includes('Full replacement'));
+		keys.pressKey('a', { ctrl: true }); await keys.typeText('/approve is text');
+		keys.pressEnter({ ctrl: true });
+		await ui.waitForFrame(s => s.includes('+ /approve is text'));
+		expect(f.approvals).toEqual([]);
+		await choose('approve');
+		await ui.waitForFrame(s => s.includes('Missing title'));
+		expect(f.approvals).toEqual(['/approve is text']);
+		await keys.typeText('once more'); keys.pressEnter();
+		await ui.waitForFrame(s => s.includes('F3 Accept'));
+		await choose('decline');
+		await ui.waitForFrame(s => s.includes('Declined. No change applied.'));
+		expect(f.approvals).toHaveLength(1);
 	} finally { await ui.dispose(); f.conversation.dispose(); }
 });
 

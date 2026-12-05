@@ -1,0 +1,44 @@
+<script lang="ts">
+	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import { MouseButton } from 'opentui-svelte/core';
+	import type { Choice } from './commands';
+	import type { Theme } from './theme';
+
+	let { title, options, query, theme, onchoose, onclose }: {
+		title: string; options: readonly Choice[]; query?: string; theme: Theme;
+		onchoose: (option: Choice) => void; onclose: () => void;
+	} = $props();
+	const dimensions = new TerminalDimensions();
+	let filter = $state('');
+	let search = $derived((query ?? filter).toLowerCase().replace(/^\//, ''));
+	let matches = $derived(options.filter(option => option.label.startsWith('/')
+		? option.label.slice(1).toLowerCase().startsWith(search)
+		: option.label.toLowerCase().includes(search)));
+	let index = $derived(matches.length ? 0 : -1);
+	let count = $derived(Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))));
+	let start = $derived(Math.max(0, index - count + 1));
+	onKeyPress(key => {
+		if (key.defaultPrevented || key.ctrl || key.meta || key.shift) return;
+		if (key.name === 'escape') onclose();
+		else if (key.name === 'up' || key.name === 'down') {
+			if (matches.length) index = (index + (key.name === 'down' ? 1 : -1) + matches.length) % matches.length;
+		} else if (key.name === 'return' || key.name === 'kpenter') {
+			if (matches[index]) onchoose(matches[index]);
+		} else return;
+		key.preventDefault();
+	});
+</script>
+
+<box title={title} titleColor={theme.accent} border borderColor={theme.border} backgroundColor={theme.surface} paddingX={1} flexShrink={0}>
+	{#if query === undefined}
+		<input focused placeholder="Type to filter…" onInput={value => { filter = value; }} textColor={theme.text} focusedTextColor={theme.text} focusedBackgroundColor={theme.surface} />
+	{/if}
+	{#each matches.slice(start, start + count) as option, i (option.id)}
+		<text height={1} fg={start + i === index ? theme.accent : theme.text}
+			onMouseDown={e => { if (e.button === MouseButton.LEFT) onchoose(option); }}
+			content={(start + i === index ? '› ' : '  ') + option.label + ' · ' + option.description}></text>
+	{:else}
+		<text fg={theme.warning}>No matches</text>
+	{/each}
+	<text fg={theme.muted} onMouseDown={e => { if (e.button === MouseButton.LEFT) onclose(); }}>↑/↓ browse · Enter choose · Esc close</text>
+</box>

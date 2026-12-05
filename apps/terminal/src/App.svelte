@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { createSubscriber } from 'svelte/reactivity';
 	import { getRenderer, onKeyPress, TerminalDimensions } from 'opentui-svelte';
 	import { SyntaxStyle, type ScrollBoxRenderable, type TextareaRenderable } from 'opentui-svelte/core';
@@ -9,20 +9,29 @@
 	import ThemeSelector from './ThemeSelector.svelte';
 	import { markdown_styles, themes, type Theme } from './theme';
 
-	let { conversation, mode, configure }: { conversation: Conversation; mode: string; configure: (spec: string) => Promise<void> } = $props();
+	import CommandPicker from './CommandPicker.svelte';
+	import { commands, run_command, type Choice } from './commands';
+	import type { AppServices } from './services';
+
+	let { conversation, mode, configure, services }: { conversation: Conversation; mode: string; configure: (spec: string) => Promise<void>; services?: AppServices } = $props();
 	function observe(source: Conversation) {
 		const track = createSubscriber(update => source.subscribe(update));
 		return () => { track(); return source.getState(); };
 	}
 	let observe_state = $derived(observe(conversation));
 	let snapshot = $derived(observe_state());
-	let theme = $state.raw<Theme>(themes[0]);
-	let selecting = $state(false);
-	let configuring = $state(false);
+	let theme = $state.raw<Theme>(untrack(() => themes.find(t => t.name === services?.initialTheme) ?? themes[0]));
+	let panel = $state<'theme' | 'history' | 'help'>();
+	let sessions = $state.raw<Choice[]>([]);
+	let busy = $state('');
+	let notice = $state('');
 	let command_error = $state('');
+	let draft = $state('');
+	let dismissed = $state('');
 	let review = $derived(snapshot.edit?.phase === 'review' ? snapshot.edit.proposal : undefined);
-	let ready = $derived(!configuring && snapshot.phase === 'idle' && !review);
-	let status = $derived(configuring ? 'Setting target' : review ? 'Review required' : snapshot.phase === 'replying' ? 'Replying…' : snapshot.phase === 'editing' ? 'Editing…' : 'Ready');
+	let ready = $derived(!busy && snapshot.phase === 'idle' && !review);
+	let picking = $derived(ready && !panel && /^\/\S*$/.test(draft) && draft !== dismissed);
+	let status = $derived(busy || (review ? 'Review required' : snapshot.activity ? 'Using ' + snapshot.activity : snapshot.phase === 'replying' ? 'Replying…' : snapshot.phase === 'editing' ? 'Editing…' : 'Ready'));
 	const dimensions = new TerminalDimensions();
 	const renderer = getRenderer();
 	const styles = themes.map(t => SyntaxStyle.fromStyles(markdown_styles(t), renderer.nativeScene));
@@ -32,30 +41,49 @@
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
 
+	function report(error: unknown) {
+		command_error = error instanceof Error ? error.message : String(error);
+	}
+	async function command(text: string, original: string) {
+		command_error = notice = '';
+		busy = text.startsWith('/target') ? 'Setting target' : 'Running command';
+		try {
+			const result = await run_command(text, configure, services);
+			if (input.isDestroyed) return;
+			if (input.plainText === original) input.clear();
+			if (result.kind === 'theme' || result.kind === 'help') panel = result.kind;
+			else if (result.kind === 'history') { sessions = result.options; panel = 'history'; }
+			else if (result.kind === 'message') { notice = result.text; log.scrollTo(Infinity); }
+		} catch (error) { report(error); dismissed = original; }
+		finally { busy = ''; }
+	}
+	function choose(option: Choice) {
+		const original = input.plainText;
+		panel = undefined;
+		if (option.id === 'codemode' || (option.id === 'target' && original !== '/target')) {
+			input.clear(); input.insertText(option.label + ' '); input.focus();
+		} else void command(option.label, original);
+	}
+	function resume(option: Choice) {
+		try { services?.resumeSession(option.id); notice = 'Resumed · ' + option.label; }
+		catch (error) { report(error); }
+		panel = undefined;
+	}
 	async function submit() {
-		if (selecting || !ready) return;
-		const draft = input.plainText;
-		const text = draft.trim();
+		if (panel || !ready) return;
+		const original = input.plainText;
+		const text = original.trim();
 		if (!text) return;
-		command_error = '';
-		if (/^\/target(?:\s|$)/.test(text)) {
-			configuring = true;
-			try {
-				await configure(text.slice('/target'.length).trim());
-				if (!input.isDestroyed && input.plainText === draft) input.clear();
-			} catch (error) { command_error = error instanceof Error ? error.message : String(error); }
-			finally { configuring = false; }
-		} else {
-			input.clear();
-			log.scrollTo(Infinity);
-			await conversation.send(text);
-			if (conversation.getState().error && !input.isDestroyed && !input.plainText) input.insertText(draft);
-		}
+		if (text.startsWith('/')) return command(text, original);
+		command_error = notice = '';
+		input.clear(); log.scrollTo(Infinity);
+		await conversation.send(text);
+		if (conversation.getState().error && !input.isDestroyed && !input.plainText) input.insertText(original);
 	}
 	onKeyPress(key => {
-		if (selecting) return;
-		if (key.name === 'f6') selecting = true;
-		else if (review) return;
+		if (panel) return;
+		if (key.name === 'f6') panel = 'theme';
+		else if (review || picking) return;
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape') input.focus();
@@ -92,19 +120,21 @@
 				</box>
 			{/each}
 			{#if snapshot.edit && !review}<EditEvidence edit={snapshot.edit} {theme} />{/if}
+			{#if notice}<text marginTop={1} fg={theme.text} content={notice}></text>{/if}
 			{#if snapshot.error}<text marginTop={1} fg={theme.danger} content={'Request failed · ' + snapshot.error}></text>{/if}
 		</scrollbox>
 		{#if review}
 			<box height={Math.max(5, Math.floor(dimensions.height * 0.58))} flexShrink={0}>
 				<text fg={theme.muted} flexShrink={0} content={'Check after acceptance: ' + (snapshot.target?.command ?? 'not configured')}></text>
-				<Review proposal={review} harness={conversation} {theme} active={!selecting} />
+				<Review proposal={review} harness={conversation} {theme} active={!panel} />
 			</box>
 		{/if}
 		<box visible={!review} flexShrink={0}>
-			{#if command_error}<text fg={theme.danger} content={'Target not changed · ' + command_error}></text>{/if}
+			{#if picking}<CommandPicker title="Commands" options={commands} query={draft} {theme} onchoose={choose} onclose={() => { dismissed = draft; input.focus(); }} />{/if}
+			{#if command_error}<text fg={theme.danger} content={command_error}></text>{/if}
 			<box border borderStyle="rounded" borderColor={ready ? theme.accent : theme.border} title={' Message · ' + status + ' '} titleColor={theme.text} height={dimensions.height >= 18 ? 4 : 3} paddingX={1}>
-				<textarea focused={!selecting && !review} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} placeholderColor={theme.muted} cursorColor={theme.accent} selectionBg={theme.accent} selectionFg={theme.background}
-					placeholder={ready ? 'Ask a question or request an edit…' : 'Draft your next message…'}
+				<textarea focused={!panel && !review} onContentChange={() => { draft = input?.plainText ?? ''; if (draft !== dismissed) dismissed = ''; }} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} placeholderColor={theme.muted} cursorColor={theme.accent} selectionBg={theme.accent} selectionFg={theme.background}
+					placeholder={ready ? 'Ask a question or type / for commands…' : 'Draft your next message…'}
 					keyBindings={[
 						{ name: 'return', action: 'submit' }, { name: 'return', shift: true, action: 'newline' },
 						{ name: 'kpenter', action: 'submit' }, { name: 'kpenter', shift: true, action: 'newline' }
@@ -112,11 +142,19 @@
 				></textarea>
 			</box>
 		</box>
-		<text fg={theme.muted} flexShrink={0} content={dimensions.width < 64 ? (review ? 'PgUp/Dn scroll' : 'Enter send') + ' · F6 theme · ^C quit' : (review ? 'Review the change' : 'Enter send · Shift+Enter newline') + ` · PgUp/Dn scroll · ${theme_hint} · ^C quit`}></text>
+		<text fg={theme.muted} flexShrink={0} content={dimensions.width < 64 ? (review ? '/ review actions' : '/ commands') + ' · F6 theme · ^C quit' : (review ? 'Review the change' : '/ commands · Enter send · ⇧Enter newline') + ` · PgUp/Dn · ${theme_hint} · ^C quit`}></text>
 	</box>
-	{#if selecting}
+	{#if panel}
 		<box position="absolute" top={0} left={0} width="100%" height="100%" backgroundColor={theme.background} alignItems="center" justifyContent="center">
-			<ThemeSelector {theme} onchoose={chosen => { theme = chosen; selecting = false; }} onclose={() => { selecting = false; }} />
+			{#if panel === 'theme'}
+				<ThemeSelector {theme} onchoose={chosen => {
+					try { services?.chooseTheme(chosen.name); theme = chosen; } catch (error) { report(error); }
+					panel = undefined;
+				}} onclose={() => { panel = undefined; }} />
+			{:else}
+				<CommandPicker title={panel === 'help' ? 'Commands' : 'Workspace history'} options={panel === 'help' ? commands : sessions} {theme}
+					onchoose={panel === 'help' ? choose : resume} onclose={() => { panel = undefined; }} />
+			{/if}
 		</box>
 	{/if}
 </box>
