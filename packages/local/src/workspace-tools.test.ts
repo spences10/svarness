@@ -204,9 +204,9 @@ test('traversal, absolute paths and replaced workspace roots cannot redirect acc
 });
 
 test('direct read rejects large or binary files, listing marks omitted entries and honors cancellation', async () => {
-	await writeFile(join(root, 'large'), 'x'.repeat(16_385));
+	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
 	await rejects(tools.read('large', signal), {
-		message: /16384 bytes/,
+		message: /1048576 bytes/,
 	});
 	for (const bytes of [[0, 4], [0xff]]) {
 		await writeFile(join(root, 'binary'), Buffer.from(bytes));

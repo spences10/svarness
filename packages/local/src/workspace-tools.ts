@@ -15,7 +15,7 @@ import {
 } from 'node:fs/promises';
 import { bounded_output, run_codemode } from './codemode';
 
-const read_bytes = 16_384;
+const read_bytes = 1_048_576;
 // Files the assistant may edit can be larger than what it may read in one call.
 const write_bytes = 262_144;
 const list_entries = 100;
