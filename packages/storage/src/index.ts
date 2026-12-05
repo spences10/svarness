@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { migrate_schema, starts_turn } from './schema';
+import { apply_schema, starts_turn } from './schema';
 
 type SessionSummary = { id: string; title: string; updated: number };
 type StoredMessage = ChatMessage & {
@@ -61,12 +61,15 @@ export function open_store(
 ) {
 	const db = new Database(database_path(path));
 	try {
-		migrate_schema(db);
-		const theme = db.prepare<{ value: string }, []>(
-			"SELECT value FROM settings WHERE key = 'theme'",
+		apply_schema(db);
+		const get_setting = db.prepare<{ value: string }, [string]>(
+			'SELECT value FROM settings WHERE key = ?',
 		);
-		const set_theme = db.prepare(
-			"INSERT OR REPLACE INTO settings (key, value) VALUES ('theme', ?)",
+		const set_setting = db.prepare(
+			'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+		);
+		const delete_setting = db.prepare(
+			'DELETE FROM settings WHERE key = ?',
 		);
 		// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 		const upsert =
@@ -150,11 +153,13 @@ export function open_store(
 			},
 		);
 		return {
-			getTheme(): string | undefined {
-				return theme.get()?.value;
+			getSetting(key: string): string | undefined {
+				return get_setting.get(key)?.value;
 			},
-			setTheme(name: string): void {
-				set_theme.run(name);
+			// undefined removes the setting.
+			setSetting(key: string, value: string | undefined): void {
+				if (value === undefined) delete_setting.run(key);
+				else set_setting.run(key, value);
 			},
 			save(
 				workspace: string,

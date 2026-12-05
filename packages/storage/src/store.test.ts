@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { open_store } from './index';
 
-test('theme and only displayed transcript fields survive reopening the private state database', () => {
+test('settings and only displayed transcript fields survive reopening the private state database', () => {
 	const state = mkdtempSync(join(tmpdir(), 'sth-storage-'));
 	const previous_state = process.env.XDG_STATE_HOME,
 		previous_db = process.env.STH_DB_PATH;
@@ -23,9 +23,11 @@ test('theme and only displayed transcript fields survive reopening the private s
 			text: 'Answer\nwith lines',
 		} as const;
 		try {
-			expect(store.getTheme()).toBeUndefined();
-			store.setTheme('dark');
-			store.setTheme('light');
+			expect(store.getSetting('theme')).toBeUndefined();
+			store.setSetting('theme', 'dark');
+			store.setSetting('theme', 'light');
+			store.setSetting('model', 'x');
+			store.setSetting('model', undefined);
 			store.save('workspace', 'first', [user]);
 			store.save('workspace', 'first', [user, reply]);
 		} finally {
@@ -38,7 +40,8 @@ test('theme and only displayed transcript fields survive reopening the private s
 		expect(readFileSync(file).includes(user.raw)).toBe(false);
 		const reopened = open_store(file);
 		try {
-			expect(reopened.getTheme()).toBe('light');
+			expect(reopened.getSetting('theme')).toBe('light');
+			expect(reopened.getSetting('model')).toBeUndefined();
 			expect(reopened.load('workspace', 'first')).toEqual([
 				{ role: 'user', text: user.text },
 				reply,

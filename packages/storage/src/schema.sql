@@ -1,10 +1,10 @@
--- Used for both fresh databases and the v0 transcript backfill.
-CREATE TABLE IF NOT EXISTS settings (
+-- Storage schema, version 1 (PRAGMA user_version). Applied once to a new database.
+CREATE TABLE settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS sessions (
+CREATE TABLE sessions (
     workspace TEXT NOT NULL,
     id TEXT NOT NULL,
     title TEXT NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     PRIMARY KEY (workspace, id)
 );
 
-CREATE INDEX IF NOT EXISTS sessions_recent
+CREATE INDEX sessions_recent
     ON sessions (workspace, updated DESC);
 
 CREATE TABLE turns (
