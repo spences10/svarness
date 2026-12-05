@@ -1,3 +1,6 @@
+import type { Conversation } from '@sth/core';
+import { describe_command } from '@sth/local';
+import { parse_argv } from './args';
 import type { AppServices } from './services';
 
 export type Choice = {
@@ -13,9 +16,14 @@ export const commands: readonly Choice[] = [
 		description: 'Choose a color theme',
 	},
 	{
-		id: 'target',
-		label: '/target',
-		description: 'Select a file and check command',
+		id: 'mode',
+		label: '/mode',
+		description: 'Toggle auto-apply / ask before each edit (⇧Tab)',
+	},
+	{
+		id: 'check',
+		label: '/check',
+		description: 'Command to run after edits; empty to clear',
 	},
 	{
 		id: 'tools',
@@ -38,30 +46,13 @@ export const commands: readonly Choice[] = [
 		description: 'Run read-only workspace JavaScript',
 	},
 ];
-export const review_commands: readonly Choice[] = [
-	{
-		id: 'amend',
-		label: '/amend',
-		description: 'Edit the proposed replacement',
-	},
-	{
-		id: 'approve',
-		label: '/approve',
-		description: 'Apply the reviewed change',
-	},
-	{
-		id: 'decline',
-		label: '/decline',
-		description: 'Discard the proposal without writing',
-	},
-];
-
 export const tools_help = [
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',
 	"Example: /codemode return await tools.list({path:'.'})",
-	'Ask to create a file directly in chat. New files and edits both require approval. Opening a picker changes no files.',
+	'edit_file / write_file · Change or create workspace files. Auto mode applies them; ask mode (⇧Tab) reviews each first.',
+	'Private files (.env, keys, .git, …) can never be read or written.',
 ].join('\n');
 
 export function history_options(
@@ -83,7 +74,7 @@ type Result =
 	| { kind: 'history'; options: Choice[] };
 export async function run_command(
 	text: string,
-	configure: (spec: string) => Promise<void>,
+	chat: Conversation,
 	services?: AppServices,
 ): Promise<Result> {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
@@ -95,16 +86,26 @@ export async function run_command(
 			return { kind: 'help' };
 		case 'theme':
 			return { kind: 'theme' };
-		case 'target':
-			try {
-				await configure(args);
-			} catch (error) {
-				throw new Error(
-					'Target not changed · ' +
-						(error instanceof Error ? error.message : String(error)),
-				);
-			}
-			return { kind: 'done' };
+		case 'mode':
+			chat.toggle_mode();
+			return {
+				kind: 'message',
+				text:
+					chat.mode === 'auto'
+						? 'Auto mode · edits apply immediately.'
+						: 'Ask mode · each edit waits for your review.',
+			};
+		case 'check': {
+			if (!chat.can_check) throw new Error('Checks are unavailable.');
+			const argv = parse_argv(args);
+			chat.check = argv.length ? argv : undefined;
+			return {
+				kind: 'message',
+				text: argv.length
+					? 'Check after edits · ' + describe_command(argv)
+					: 'Check cleared.',
+			};
+		}
 		case 'tools':
 			return { kind: 'message', text: tools_help };
 		case 'history': {

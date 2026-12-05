@@ -1,20 +1,12 @@
-import {
-	createConversation,
-	createHarness,
-	type EditTarget,
-} from '@sth/core';
-import {
-	create_workspace_tools,
-	describe_command,
-	local_workspace,
-} from '@sth/local';
+import { Conversation } from '@sth/core';
+import { create_workspace_tools, run_check } from '@sth/local';
 import { open_store } from '@sth/storage';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
 import App from './App.svelte';
-import { parse_launch, parse_target, usage } from './args';
+import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
-import { bind_session_services } from './session-services';
+import { bind_session_services } from './session-services.svelte';
 
 async function main() {
 	const launch = parse_launch(
@@ -35,23 +27,13 @@ async function main() {
 		const model =
 			demo?.model ??
 			(await import('@sth/model')).createLiveModel(tools);
-		const make_target = async (spec: {
-			path: string;
-			command: string[];
-		}): Promise<EditTarget> => ({
-			path: spec.path,
-			command: describe_command(spec.command),
-			harness: createHarness(
-				model,
-				await local_workspace(cwd, spec.path, spec.command),
-			),
-		});
-		const initial = launch.kind === 'live' ? launch.target : demo;
-		const conversation = createConversation(
+		const conversation = new Conversation({
 			model,
-			initial ? await make_target(initial) : undefined,
-			tools.prepare_create,
-		);
+			writer: tools.writer,
+			checker: (argv, signal) => run_check(cwd, argv, signal),
+			mode: launch.kind === 'live' && launch.ask ? 'ask' : 'auto',
+			check: launch.kind === 'live' ? launch.check : demo!.check,
+		});
 		const store = open_store();
 		try {
 			const session = bind_session_services(
@@ -61,14 +43,9 @@ async function main() {
 				tools,
 			);
 			try {
-				const configure = async (spec: string) =>
-					conversation.setTarget(
-						await make_target(parse_target(spec)),
-					);
 				const { renderer } = await render(App, {
 					props: {
 						conversation,
-						configure,
 						services: session.services,
 						mode: demo ? 'Offline demo' : 'OpenAI',
 					},

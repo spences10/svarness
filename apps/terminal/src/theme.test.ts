@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import Review from '../src/Review.svelte';
-import ThemeSelector from '../src/ThemeSelector.svelte';
-import { markdown_styles, themes, type Theme } from '../src/theme';
+import Review from './Review.svelte';
+import ThemeSelector from './ThemeSelector.svelte';
+import { markdown_styles, themes, type Theme } from './theme';
 
 function luminance(hex: string) {
 	const [r, g, b] = RGBA.fromHex(hex)
@@ -103,13 +103,13 @@ test('review differentiates removal, addition and approval actions with the sele
 		height: 16,
 		props: {
 			theme,
-			proposal: {
+			change: {
 				path: 'note',
 				before: 'old\n',
 				after: 'new\n',
-				summary: 'Review colors',
+				status: 'pending',
 			},
-			harness: { async approve() {}, decline() {} },
+			chat: { approve() {}, approve_all() {}, decline() {} },
 		},
 	});
 	try {
@@ -120,16 +120,16 @@ test('review differentiates removal, addition and approval actions with the sele
 		for (const [text, color] of [
 			['- old', theme.danger],
 			['+ new', theme.success],
-			['[F2 Edit]', theme.accent],
-			['[F3 Accept]', theme.success],
-			['[F4 Decline]', theme.danger],
+			['[E Edit]', theme.accent],
+			['[Enter Apply]', theme.success],
+			['[Esc Decline]', theme.danger],
 		]) {
 			expect(
 				spans.find((span) => span.text.includes(text))?.fg.toInts(),
 			).toEqual(RGBA.fromHex(color).toInts());
 		}
-		ui.mockInput.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('Full replacement'));
+		ui.mockInput.pressKey('e');
+		await ui.waitForFrame((s) => s.includes('Edit contents'));
 		const input = ui
 			.captureSpans()
 			.lines.flatMap((line) => line.spans)

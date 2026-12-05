@@ -1,0 +1,559 @@
+import {
+	Conversation,
+	type ChatModel,
+	type ReplyInput,
+} from '@sth/core';
+import { run_check } from '@sth/local';
+import { expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { testRender } from 'opentui-svelte';
+import App from './App.svelte';
+import { create_demo } from './demo';
+import type { AppServices } from './services';
+import { themes } from './theme';
+
+const answer: ChatModel = {
+	async reply({ on_text }) {
+		on_text('ok');
+	},
+};
+
+function services(overrides: Partial<AppServices> = {}): AppServices {
+	return {
+		initialTheme: '',
+		chooseTheme() {},
+		listSessions: () => [],
+		resumeSession() {},
+		newSession() {},
+		async listFiles() {
+			return { entries: [], omitted: false };
+		},
+		async runCode() {
+			return '';
+		},
+		...overrides,
+	};
+}
+
+async function mount(
+	conversation: Conversation,
+	app_services?: AppServices,
+) {
+	return testRender(App, {
+		width: 84,
+		height: 24,
+		kittyKeyboard: true,
+		props: {
+			conversation,
+			mode: 'Offline fixture',
+			services: app_services,
+		},
+	});
+}
+
+// The footer wraps on narrow terminals.
+const flat = (frame: string) => frame.replace(/\s+/g, ' ');
+
+// Frame waits are pass-bounded; real file writes and checks need wall-clock time.
+async function until(ready: () => boolean, ms = 10_000) {
+	const end = Date.now() + ms;
+	while (!ready()) {
+		if (Date.now() > end) throw new Error('Timed out');
+		await Bun.sleep(10);
+	}
+}
+
+async function with_demo(
+	mode: 'auto' | 'ask',
+	run: (
+		ui: Awaited<ReturnType<typeof mount>>,
+		chat: Conversation,
+		cwd: string,
+	) => Promise<void>,
+) {
+	const demo = await create_demo();
+	const chat = new Conversation({
+		model: demo.model,
+		writer: demo.tools.writer,
+		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
+		check: demo.check,
+		mode,
+	});
+	const ui = await mount(chat);
+	try {
+		await run(ui, chat, demo.cwd);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+		await demo.cleanup();
+	}
+}
+
+test('auto mode applies a demo edit, shows the inline diff and the check result', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+		await ui.mockInput.typeText('fix the greeting');
+		ui.mockInput.pressEnter();
+		await until(() => chat.messages.at(-1)?.check !== undefined);
+		const frame = await ui.waitForFrame(
+			(s) => s.includes('Check passed') && s.includes('Ready'),
+		);
+		for (const value of [
+			'Edited greet.ts',
+			'return "Hello";',
+			'return `Hello, ${name}!`;',
+			'Updated greet.ts to greet by name.',
+		])
+			expect(frame).toContain(value);
+		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toContain(
+			'Hello, ${name}!',
+		);
+		expect(chat.mode).toBe('auto');
+	}));
+
+test('Shift+Tab switches to ask mode; decline leaves the file, amend writes the amended text', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		const file = Bun.file(join(cwd, 'greet.ts'));
+		const original = await file.text();
+		const keys = ui.mockInput;
+		keys.pressTab({ shift: true });
+		await ui.waitForFrame((s) => s.includes('Ask before edits'));
+		expect(chat.mode).toBe('ask');
+
+		await keys.typeText('fix the greeting');
+		keys.pressEnter();
+		await until(() => chat.pending !== undefined);
+		const review = await ui.waitForFrame((s) =>
+			s.includes('[Enter Apply]'),
+		);
+		expect(review).toContain('Edit greet.ts');
+		expect(review).toContain('return `Hello, ${name}!`;');
+		expect(await file.text()).toBe(original);
+		keys.pressEscape();
+		await until(() => chat.phase === 'idle');
+		await ui.waitForFrame(
+			(s) => s.includes('Declined greet.ts') && s.includes('Ready'),
+		);
+		expect(await file.text()).toBe(original);
+
+		await keys.typeText('fix the greeting');
+		keys.pressEnter();
+		await until(() => chat.pending !== undefined);
+		await ui.waitForFrame((s) => s.includes('[Enter Apply]'));
+		keys.pressKey('e');
+		await ui.waitForFrame((s) => s.includes('Edit contents'));
+		keys.pressKey('a', { ctrl: true });
+		await keys.typeText(
+			'export const greet = (n: string) => `Hello, ${n}!`;',
+		);
+		keys.pressEnter({ ctrl: true });
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('(amended)') &&
+				s.includes('+ export const greet = (n: string)'),
+		);
+		keys.pressEnter();
+		await until(() => chat.phase === 'idle');
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Edited greet.ts') && s.includes('Check passed'),
+		);
+		expect(await file.text()).toBe(
+			'export const greet = (n: string) => `Hello, ${n}!`;',
+		);
+		expect(chat.mode).toBe('ask');
+	}));
+
+test('Esc stops a streaming reply', async () => {
+	let started!: () => void;
+	const ready = new Promise<void>((resolve) => {
+		started = resolve;
+	});
+	const chat = new Conversation({
+		model: {
+			async reply({ on_text, signal }) {
+				on_text('Partial answer');
+				started();
+				await new Promise((_, reject) =>
+					signal.addEventListener('abort', () =>
+						reject(signal.reason),
+					),
+				);
+			},
+		},
+	});
+	const ui = await mount(chat);
+	try {
+		await ui.mockInput.typeText('long question');
+		ui.mockInput.pressEnter();
+		await ready;
+		await ui.waitForFrame((s) => s.includes('Esc to stop'));
+		ui.mockInput.pressEscape();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Partial answer') &&
+				s.includes('Stopped.') &&
+				s.includes('Ready'),
+		);
+		expect(chat.phase).toBe('idle');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('streamed Markdown, scrolled transcript and draft survive updates and the theme picker', async () => {
+	let input!: ReplyInput;
+	let finish!: () => void;
+	const requests: string[] = [];
+	const chat = new Conversation({
+		model: {
+			async reply(turn) {
+				requests.push(turn.messages.at(-1)!.text);
+				if (requests.length > 1) {
+					turn.on_text('Done.');
+					return;
+				}
+				input = turn;
+				return new Promise<void>((done) => {
+					finish = done;
+				});
+			},
+		},
+	});
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+	try {
+		await keys.typeText('Explain this');
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) => s.includes('Thinking…') && s.includes('Replying…'),
+		);
+		input.on_tool!('read');
+		await ui.waitForFrame((s) => s.includes('Using read'));
+		input.on_text(
+			'## Outline\n\nSome **bold** and `inline` text.\n\n',
+		);
+		const markdown = await ui.waitForFrame((s) =>
+			s.includes('Some bold and inline text.'),
+		);
+		expect(markdown).not.toContain('**bold**');
+		await keys.typeText('next question');
+		keys.pressEnter();
+		expect(requests).toEqual(['Explain this']);
+		input.on_text(
+			Array.from({ length: 45 }, (_, i) => `- Point ${i}`).join(
+				'\n',
+			) + '\n\nEnd marker.\n\n',
+		);
+		await ui.waitForFrame((s) => s.includes('End marker.'));
+		keys.pressKey('\x1b[5~'); // PageUp's terminal sequence
+		const back = await ui.waitForFrame(
+			(s) => s.includes('Point') && !s.includes('End marker.'),
+		);
+		const anchor = back.match(/Point \d+/)![0];
+		input.on_text('Another **chunk**.\n\n');
+		await ui.waitForFrame(
+			(s) => s.includes(anchor) && s.includes('next question'),
+		);
+		keys.pressKey('F6');
+		await ui.waitForFrame((s) => s.includes(themes[1].name));
+		keys.pressArrow('down');
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				flat(s).includes('F6 theme: ' + themes[1].name) &&
+				s.includes('next question') &&
+				s.includes(anchor),
+		);
+		finish();
+		await ui.waitForFrame((s) => s.includes('Ready'));
+		await keys.typeText('!');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Done.'));
+		expect(requests).toEqual(['Explain this', 'next question!']);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs code locally', async () => {
+	const chat = new Conversation({ model: answer });
+	const code: string[] = [],
+		saved: string[] = [];
+	const ui = await mount(
+		chat,
+		services({
+			initialTheme: themes[1].name,
+			chooseTheme(name) {
+				saved.push(name);
+			},
+			async runCode(js) {
+				code.push(js);
+				return 'local result';
+			},
+		}),
+	);
+	const keys = ui.mockInput;
+	try {
+		await ui.waitForFrame((s) =>
+			flat(s).includes('F6 theme: ' + themes[1].name),
+		);
+		await keys.typeText('/');
+		await ui.waitForFrame(
+			(s) => s.includes('/help ·') && s.includes('/codemode ·'),
+		);
+		keys.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('/help ·'));
+		await keys.typeText('co');
+		const filtered = await ui.waitForFrame(
+			(s) => s.includes('› /codemode ·') && !s.includes('/help ·'),
+		);
+		const rows = filtered.split('\n');
+		const row = rows.findIndex((line) =>
+			line.includes('› /codemode'),
+		);
+		await ui.mockMouse.click(rows[row].indexOf('/codemode'), row);
+		await ui.waitForFrame(
+			(s) => s.includes('/codemode') && !s.includes('/codemode ·'),
+		);
+		expect(code).toEqual([]);
+		await keys.typeText('return await tools.list({path:"."})');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('Codemode result · local result'),
+		);
+		expect(code).toEqual(['return await tools.list({path:"."})']);
+		await keys.typeText('/');
+		await ui.waitForFrame((s) => s.includes('› /help'));
+		keys.pressArrow('down');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
+		keys.pressArrow('up');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			flat(s).includes('F6 theme: ' + themes[0].name),
+		);
+		expect(saved).toEqual([themes[0].name]);
+		await keys.typeText('/tools');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('No shell, network or writes'),
+		);
+		expect(chat.messages).toEqual([]);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('Tab completes /check without running it; Enter sets the check, /mode toggles', async () => {
+	const chat = new Conversation({
+		model: answer,
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+	});
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+	try {
+		await keys.typeText('/ch');
+		await ui.waitForFrame((s) => s.includes('› /check'));
+		keys.pressTab();
+		await ui.waitForFrame(
+			(s) => s.includes('/check') && !s.includes('› /check'),
+		);
+		expect(chat.check).toBeUndefined();
+		await keys.typeText('bun test "a b.ts"');
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Check after edits · bun test "a b.ts"') &&
+				s.includes('check: bun test "a b.ts"'),
+		);
+		expect(chat.check).toEqual(['bun', 'test', 'a b.ts']);
+		// Enter on the picker completes /check; Enter again runs it empty.
+		await keys.typeText('/check');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => !s.includes('› /check'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Check cleared.'));
+		expect(chat.check).toBeUndefined();
+		await keys.typeText('/mode');
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) => s.includes('Ask mode') && s.includes('Ask before edits'),
+		);
+		expect(chat.mode).toBe('ask');
+		expect(chat.messages).toEqual([]);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('file picker navigates folders and inserts a quoted reference without sending', async () => {
+	const directories: string[] = [],
+		messages: string[] = [];
+	const chat = new Conversation({
+		model: {
+			async reply({ messages: turn }) {
+				messages.push(turn.at(-1)!.text);
+			},
+		},
+	});
+	const ui = await mount(
+		chat,
+		services({
+			async listFiles(directory) {
+				directories.push(directory);
+				return {
+					entries:
+						directory === '.'
+							? ['README.md', 'my docs/']
+							: ['about us.md'],
+					omitted: false,
+				};
+			},
+		}),
+	);
+	const keys = ui.mockInput;
+	try {
+		await keys.typeText('ask me@example.org about  please');
+		for (let i = 0; i < 7; i++) keys.pressArrow('left');
+		await keys.typeText('@my');
+		await ui.waitForFrame((s) => s.includes('› my docs/'));
+		keys.pressTab();
+		await ui.waitForFrame((s) => s.includes('› about us.md'));
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				!s.includes('Workspace files') &&
+				s.includes('@"my docs/about us.md"'),
+		);
+		expect(directories).toEqual(['.', 'my docs/']);
+		expect(messages).toEqual([]);
+		keys.pressEnter();
+		await ui.waitForFrame(() => messages.length === 1);
+		expect(messages).toEqual([
+			'ask me@example.org about @"my docs/about us.md" please',
+		]);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('history searches message bodies, recovers from no matches and resumes by id; /new starts fresh', async () => {
+	const chat = new Conversation({ model: answer });
+	const resumed: string[] = [];
+	const queries: string[] = [];
+	const sessions = [
+		{ id: 'a', title: 'First question', updated: 1, body: 'Hello' },
+		{
+			id: 'b',
+			title: 'Earlier thread',
+			updated: 2,
+			body: 'Look for the needle',
+		},
+	];
+	const ui = await mount(
+		chat,
+		services({
+			listSessions(query = '') {
+				queries.push(query);
+				return sessions
+					.filter(
+						({ title, body }) =>
+							title.includes(query) || body.includes(query),
+					)
+					.map(({ id, title, updated }) => ({ id, title, updated }));
+			},
+			resumeSession(id) {
+				resumed.push(id);
+				chat.restore([{ role: 'user', text: 'Restored note' }]);
+			},
+			newSession() {
+				chat.restore([]);
+			},
+		}),
+	);
+	try {
+		await ui.mockInput.typeText('/history');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Workspace history') &&
+				s.includes('First question') &&
+				s.includes('Earlier thread'),
+		);
+		expect(resumed).toEqual([]);
+		await ui.mockInput.typeText('needlex');
+		await ui.waitForFrame((s) => s.includes('No matches'));
+		expect(queries.at(-1)).toBe('needlex');
+		ui.mockInput.pressEnter();
+		expect(resumed).toEqual([]);
+		ui.mockInput.pressBackspace();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('› Earlier thread') &&
+				!s.includes('First question'),
+		);
+		expect(queries.at(-1)).toBe('needle');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Restored note') &&
+				!s.includes('Workspace history'),
+		);
+		expect(resumed).toEqual(['b']);
+		await ui.mockInput.typeText('/new');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Started a new workspace session') &&
+				!s.includes('Restored note'),
+		);
+		expect(chat.messages).toEqual([]);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('a failed chat request restores the unsent draft without replacing newer typing', async () => {
+	let reject!: (error: Error) => void;
+	const chat = new Conversation({
+		model: {
+			reply() {
+				return new Promise<void>((_resolve, fail) => {
+					reject = fail;
+				});
+			},
+		},
+	});
+	const ui = await mount(chat);
+	try {
+		await ui.mockInput.typeText('original question');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Replying…'));
+		reject(Error('Unavailable'));
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Request failed · Unavailable') &&
+				s.includes('original question'),
+		);
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Replying…'));
+		await ui.mockInput.typeText('new draft');
+		reject(Error('Still unavailable'));
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('Still unavailable') &&
+				s.includes('new draft') &&
+				!s.includes('original question'),
+		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});

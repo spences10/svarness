@@ -1,5 +1,5 @@
 import {
-	createConversation,
+	Conversation,
 	type ChatMessage,
 	type ChatModel,
 } from '@sth/core';
@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bind_session_services } from '../src/session-services';
+import { bind_session_services } from './session-services.svelte';
 
 const tools = {
 	async list_files() {
@@ -26,12 +26,13 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 	try {
 		{
 			const gate = Promise.withResolvers<void>();
-			const chat = createConversation({
-				async reply(_messages, _target, text) {
-					text('partial');
-					await gate.promise;
-					text(' answer');
-					return { kind: 'answer' };
+			const chat = new Conversation({
+				model: {
+					async reply({ on_text }) {
+						on_text('partial');
+						await gate.promise;
+						on_text(' answer');
+					},
 				},
 			});
 			const store = open_store(file);
@@ -59,13 +60,12 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 			const store = open_store(file);
 			let seen: readonly ChatMessage[] = [];
 			const model: ChatModel = {
-				async reply(messages, _target, text) {
+				async reply({ messages, on_text }) {
 					seen = messages;
-					text('second answer');
-					return { kind: 'answer' };
+					on_text('second answer');
 				},
 			};
-			const chat = createConversation(model);
+			const chat = new Conversation({ model });
 			const session = bind_session_services(
 				chat,
 				store,
@@ -74,15 +74,13 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 			);
 			try {
 				expect(session.services.initialTheme).toBe('Neon Afterglow');
-				expect(chat.getState().messages).toEqual([]);
+				expect(chat.messages).toEqual([]);
 				expect(
 					session.services.listSessions('partial').map((s) => s.id),
 				).toEqual([id]);
 				expect(session.services.listSessions('notfound')).toEqual([]);
 				session.services.resumeSession(id);
-				expect(chat.getState().messages.at(-1)?.text).toBe(
-					'partial answer',
-				);
+				expect(chat.messages.at(-1)?.text).toBe('partial answer');
 				expect(seen).toEqual([]);
 				await chat.send('follow-up');
 				expect(seen.map((message) => message.text)).toEqual([
@@ -92,7 +90,7 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 				]);
 				expect(store.load('/project', id)).toHaveLength(4);
 				session.services.newSession();
-				expect(chat.getState().messages).toEqual([]);
+				expect(chat.messages).toEqual([]);
 				expect(session.services.listSessions()).toHaveLength(1);
 				expect(store.list('/other')).toEqual([]);
 			} finally {

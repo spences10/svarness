@@ -1,0 +1,71 @@
+<script lang="ts">
+	import type { FileChange } from '@sth/core';
+	import { diff_lines, line_color } from './preview';
+	import type { Theme } from './theme';
+
+	let {
+		change,
+		theme,
+		max_lines = 12,
+	}: {
+		change: FileChange;
+		theme: Theme;
+		max_lines?: number;
+	} = $props();
+
+	let lines = $derived(diff_lines(change.before ?? '', change.after));
+	let added = $derived(
+		lines.filter((l) => l.startsWith('+ ')).length,
+	);
+	let removed = $derived(
+		lines.filter((l) => l.startsWith('- ')).length,
+	);
+	let shown = $derived(lines.slice(0, max_lines));
+	let label = $derived(
+		{
+			pending: 'Awaiting review',
+			applying: 'Writing',
+			applied: change.before === null ? 'Created' : 'Edited',
+			declined: 'Declined',
+			stale: 'Changed on disk, not written',
+			failed: 'Failed',
+		}[change.status],
+	);
+	let color = $derived(
+		change.status === 'applied'
+			? theme.success
+			: change.status === 'pending' || change.status === 'applying'
+				? theme.warning
+				: change.status === 'declined'
+					? theme.muted
+					: theme.danger,
+	);
+</script>
+
+<box
+	marginTop={1}
+	border={['left']}
+	borderColor={color}
+	paddingX={1}
+	flexShrink={0}
+	backgroundColor={theme.surface}
+>
+	<text fg={color}
+		><b>{label}</b> <span fg={theme.text}>{change.path}</span>
+		<span fg={theme.success}>+{added}</span>
+		<span fg={theme.danger}>−{removed}</span></text
+	>
+	{#if change.error}<text fg={theme.danger} content={change.error}
+		></text>{/if}
+	{#if change.status !== 'declined'}
+		<text whiteSpace="pre"
+			>{#each shown as line, row (row)}<span
+					fg={line_color(line, theme)}
+					>{line}{row + 1 < shown.length ? '\n' : ''}</span
+				>{/each}</text
+		>
+		{#if lines.length > shown.length}<text fg={theme.muted}
+				>… {lines.length - shown.length} more lines</text
+			>{/if}
+	{/if}
+</box>

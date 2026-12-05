@@ -1,75 +1,58 @@
 <script lang="ts">
-	import type { Harness, Proposal } from '@sth/core';
+	import type { Conversation, FileChange } from '@sth/core';
 	import { onKeyPress } from 'opentui-svelte';
 	import {
 		MouseButton,
 		type ScrollBoxRenderable,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import CommandPicker from './CommandPicker.svelte';
-	import { review_commands, type Choice } from './commands';
-	import { preview } from './preview';
+	import { diff_lines, line_color } from './preview';
 	import type { Theme } from './theme';
 
 	let {
-		proposal,
-		harness,
+		change,
+		chat,
 		theme,
 		active = true,
 	}: {
-		proposal: Proposal;
-		harness: Pick<Harness, 'approve' | 'decline'>;
+		change: FileChange;
+		chat: Pick<Conversation, 'approve' | 'approve_all' | 'decline'>;
 		theme: Theme;
 		active?: boolean;
 	} = $props();
-	let replacement = $derived(proposal.after);
-	let lines = $derived(
-		preview(proposal.before, replacement).split('\n'),
-	);
+	// The user's amended contents, if they edited the proposal.
+	let replacement = $derived(change.after);
+	let lines = $derived(diff_lines(change.before ?? '', replacement));
 	let editing = $state(false);
-	let choosing = $state(false);
 	let editor: TextareaRenderable;
 	let scroll: ScrollBoxRenderable;
 
-	function line_color(line: string) {
-		if (line.startsWith('+ ')) return theme.success;
-		if (line.startsWith('- ')) return theme.danger;
-		if (line.startsWith('@@')) return theme.accent;
-		if (line.startsWith('\\')) return theme.warning;
-		return theme.text;
-	}
-	function toggle_editor() {
-		if (editing) replacement = editor.plainText;
-		editing = !editing;
-	}
-	function accept() {
-		void harness.approve(
-			replacement === proposal.after ? undefined : replacement,
-		);
-	}
-	function choose(option: Choice) {
-		choosing = false;
-		if (option.id === 'amend') toggle_editor();
-		else if (option.id === 'approve') accept();
-		else if (option.id === 'decline') harness.decline();
-	}
+	const amended = () =>
+		replacement === change.after ? undefined : replacement;
+	const actions = {
+		apply: () => chat.approve(amended()),
+		apply_all: () => chat.approve_all(amended()),
+		edit: () => {
+			if (editing) replacement = editor.plainText;
+			editing = !editing;
+		},
+		decline: () => chat.decline(),
+	};
+
 	onKeyPress((key) => {
-		if (!active || choosing) return;
-		if (!editing && key.sequence === '/') choosing = true;
-		else if (
-			key.name === 'f2' ||
-			(editing &&
-				key.ctrl &&
-				(key.name === 'return' || key.name === 'kpenter'))
-		)
-			toggle_editor();
-		else if (editing && key.name === 'escape') editing = false;
-		else if (!editing && key.name === 'f3') accept();
-		else if (!editing && key.name === 'f4') harness.decline();
-		else if (!editing && key.name === 'pageup')
-			scroll.scrollBy(-1, 'viewport');
-		else if (!editing && key.name === 'pagedown')
-			scroll.scrollBy(1, 'viewport');
+		if (!active) return;
+		const submit = key.name === 'return' || key.name === 'kpenter';
+		if (editing) {
+			if (key.name === 'escape') editing = false;
+			else if (key.ctrl && submit) actions.edit();
+			else return;
+		} else if (submit || key.name === 'y') actions.apply();
+		else if (key.name === 'a') actions.apply_all();
+		else if (key.name === 'e') actions.edit();
+		else if (key.name === 'escape' || key.name === 'n')
+			actions.decline();
+		else if (key.name === 'pageup') scroll.scrollBy(-1, 'viewport');
+		else if (key.name === 'pagedown') scroll.scrollBy(1, 'viewport');
 		else return;
 		key.preventDefault();
 	});
@@ -85,17 +68,19 @@
 {/snippet}
 
 <text fg={theme.warning} flexShrink={0}
-	>{proposal.kind === 'create' ? 'Create file' : 'Review'} · {proposal.path}</text
+	><b>{change.before === null ? 'Create' : 'Edit'}</b>
+	<span fg={theme.text}>{change.path}</span>{replacement !==
+	change.after
+		? ' (amended)'
+		: ''}</text
 >
-<text fg={theme.text} flexShrink={0} content={proposal.summary}
-></text>
 {#if editing}
 	<box
 		border
 		borderColor={theme.accent}
 		titleColor={theme.accent}
 		backgroundColor={theme.surface}
-		title="Full replacement"
+		title=" Edit contents "
 		flexGrow={1}
 		minHeight={1}
 	>
@@ -116,26 +101,11 @@
 			}}></textarea>
 	</box>
 	<box flexDirection="row" flexWrap="wrap" gap={1} flexShrink={0}>
-		{@render action(
-			'[Ctrl+Enter/F2 Preview edits]',
-			theme.accent,
-			toggle_editor,
-		)}
-		{@render action('[Esc Cancel edits]', theme.warning, () => {
+		{@render action('[^Enter Done]', theme.accent, actions.edit)}
+		{@render action('[Esc Discard edits]', theme.warning, () => {
 			editing = false;
 		})}
-		<text fg={theme.muted}>Ctrl+A select all</text>
 	</box>
-{:else if choosing && active}
-	<CommandPicker
-		title="Review actions"
-		options={review_commands}
-		{theme}
-		onchoose={choose}
-		onclose={() => {
-			choosing = false;
-		}}
-	/>
 {:else}
 	<scrollbox
 		backgroundColor={theme.surface}
@@ -147,19 +117,20 @@
 		}}
 	>
 		<text whiteSpace="pre"
-			>{#each lines as line, row (row)}<span fg={line_color(line)}
+			>{#each lines as line, row (row)}<span
+					fg={line_color(line, theme)}
 					>{line}{row + 1 < lines.length ? '\n' : ''}</span
 				>{/each}</text
 		>
 	</scrollbox>
 	<box flexDirection="row" flexWrap="wrap" gap={1} flexShrink={0}>
-		{@render action('[/ Actions]', theme.accent, () => {
-			choosing = true;
-		})}
-		{@render action('[F2 Edit]', theme.accent, toggle_editor)}
-		{@render action('[F3 Accept]', theme.success, accept)}
-		{@render action('[F4 Decline]', theme.danger, () =>
-			harness.decline(),
+		{@render action('[Enter Apply]', theme.success, actions.apply)}
+		{@render action(
+			'[A Apply all]',
+			theme.success,
+			actions.apply_all,
 		)}
+		{@render action('[E Edit]', theme.accent, actions.edit)}
+		{@render action('[Esc Decline]', theme.danger, actions.decline)}
 	</box>
 {/if}

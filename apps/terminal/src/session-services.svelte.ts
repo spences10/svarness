@@ -1,11 +1,15 @@
-import type { ChatMessage, Conversation } from '@sth/core';
+import {
+	transcript_text,
+	type ChatMessage,
+	type Conversation,
+} from '@sth/core';
 import type { create_workspace_tools } from '@sth/local';
 import type { open_store } from '@sth/storage';
 import { randomUUID } from 'node:crypto';
 import type { AppServices } from './services';
 
 // Only completed conversation turns go to disk. Hydration is deliberately not
-// a turn: it cannot re-run a tool, restore an approval, or start a new record.
+// a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
 	chat: Conversation,
 	store: ReturnType<typeof open_store>,
@@ -17,40 +21,44 @@ export function bind_session_services(
 ) {
 	const controller = new AbortController();
 	let id: string = randomUUID();
-	let saved = chat.getState().messages;
-	let completed = saved;
-	let switching = false;
+	let saved = '';
+	const transcript = (): ChatMessage[] =>
+		chat.messages.map((message) => ({
+			role: message.role,
+			text: transcript_text(message),
+		}));
 	const flush = () => {
-		if (completed !== saved && completed.length) {
-			store.save(workspace, id, completed);
-			saved = completed;
-		}
+		if (chat.phase !== 'idle') return;
+		const messages = transcript();
+		const key = JSON.stringify(messages);
+		if (key === saved || !messages.length) return;
+		store.save(workspace, id, messages);
+		saved = key;
 	};
-	const off = chat.subscribe((state) => {
-		if (switching || state.phase !== 'idle') return;
-		completed = state.messages;
-		// Do not throw into model streaming/approval callbacks. If storage is
-		// temporarily busy, retry on the next completed turn, switch or exit.
-		try {
-			flush();
-		} catch {
-			/* surfaced if the explicit flush also fails */
-		}
+	// Save each completed turn. Reading phase first means streaming deltas
+	// don't re-run this until the turn settles.
+	const stop_saving = $effect.root(() => {
+		$effect(() => {
+			if (chat.phase !== 'idle') return;
+			transcript();
+			// Do not throw into the reactive graph. If storage is busy, retry
+			// on the next completed turn, switch or exit.
+			try {
+				flush();
+			} catch {
+				/* surfaced if the explicit flush also fails */
+			}
+		});
 	});
 	function switch_to(next: string, messages: readonly ChatMessage[]) {
-		if (chat.getState().phase !== 'idle')
+		if (chat.phase !== 'idle')
 			throw new Error(
 				'Finish the current turn before changing sessions.',
 			);
 		flush();
-		switching = true;
-		try {
-			chat.restore(messages);
-			id = next;
-			saved = completed = chat.getState().messages;
-		} finally {
-			switching = false;
-		}
+		chat.restore(messages);
+		id = next;
+		saved = JSON.stringify(transcript());
 	}
 	const services: AppServices = {
 		initialTheme: store.getTheme() ?? 'Midnight',
@@ -78,7 +86,7 @@ export function bind_session_services(
 	return {
 		services,
 		dispose() {
-			off();
+			stop_saving();
 			controller.abort();
 			flush();
 		},

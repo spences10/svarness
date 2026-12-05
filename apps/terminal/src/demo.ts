@@ -1,20 +1,14 @@
-import type { ChatModel, Model } from '@sth/core';
+import type { ChatModel } from '@sth/core';
 import { create_workspace_tools } from '@sth/local';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const before =
-	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
-const after =
-	'export function greet(name: string) {\n\treturn `Hello, ${name}!`;\n}\n';
-
-// Only the model is simulated. Review, file I/O and the child check are real.
+// Only the model is simulated. File reads and writes and the check are real.
 export async function create_demo() {
 	const cwd = await mkdtemp(
 		join(tmpdir(), 'svelte-terminal-harness-'),
 	);
-	const path = 'greet.ts';
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
 	let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 	try {
@@ -23,7 +17,10 @@ export async function create_demo() {
 			join(cwd, 'README.md'),
 			'# Greeting demo\n\nAn offline workspace with a greeting function and a test.\n',
 		);
-		await writeFile(join(cwd, path), before);
+		await writeFile(
+			join(cwd, 'greet.ts'),
+			'export function greet(name: string) {\n\treturn "Hello";\n}\n',
+		);
 		await writeFile(
 			join(cwd, 'greet.test.ts'),
 			`import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`,
@@ -32,70 +29,73 @@ export async function create_demo() {
 		await cleanup();
 		throw error;
 	}
-	const model: Model & ChatModel = {
-		async reply(
-			messages,
-			target,
-			on_text,
-			signal,
-			on_tool,
-			can_create,
-		) {
+	async function say(
+		text: string,
+		on_text: (delta: string) => void,
+		signal: AbortSignal,
+	) {
+		for (const word of text.match(/\S+\s*/g) ?? []) {
 			signal.throwIfAborted();
-			const users = messages.filter(
-				(message) => message.role === 'user',
-			);
+			on_text(word);
+			await Bun.sleep(10);
+		}
+	}
+	const model: ChatModel = {
+		async reply({ messages, signal, on_text, on_tool, on_change }) {
+			signal.throwIfAborted();
+			const users = messages.filter((m) => m.role === 'user');
 			const prompt = users.at(-1)?.text ?? '';
-			if (
-				target === path &&
-				/^(edit|change|fix|update)\b/i.test(prompt)
-			) {
-				return { kind: 'edit', instruction: prompt };
+			if (on_change && /^(edit|change|fix|update)\b/i.test(prompt)) {
+				on_tool?.('read');
+				await tools.read('greet.ts', signal);
+				const result = await on_change({
+					path: 'greet.ts',
+					old_text: 'return "Hello";',
+					new_text: 'return `Hello, ${name}!`;',
+				});
+				return say(
+					result.startsWith('Updated')
+						? 'Updated `greet.ts` to greet by name.'
+						: result,
+					on_text,
+					signal,
+				);
 			}
-			if (
-				can_create &&
+			const create =
 				/^(?:make|create|add) (?:a |an |the )?(?:new )?file\b/i.test(
 					prompt,
-				)
-			) {
-				const filename =
-					prompt.match(/\b(?:called|named) ([\w.-]+)/i)?.[1] ??
+				);
+			if (on_change && create) {
+				const path =
+					prompt.match(/\b(?:called|named) ([\w./-]+)/i)?.[1] ??
 					'NOTES.md';
-				return {
-					kind: 'create',
-					path: filename,
-					contents: '# Notes\n',
-				};
+				return say(
+					await on_change({ path, contents: '# Notes\n' }),
+					on_text,
+					signal,
+				);
 			}
 			if (/\breadme\b/i.test(prompt)) {
 				on_tool?.('read');
 				on_text(await tools.read('README.md', signal));
-				return { kind: 'answer' };
+				return;
 			}
 			const previous = users.at(-2);
-			const answer =
+			await say(
 				previous &&
-				/\b(previous|last|before|just (ask|say|said))\b/i.test(prompt)
+					/\b(previous|last|before|just (ask|say|said))\b/i.test(
+						prompt,
+					)
 					? `Your previous message was: ${previous.text}`
-					: 'Hello! This is the offline demo. Ask what you just said, or type **edit the greeting** to review a change.';
-			for (const word of answer.match(/\S+\s*/g) ?? []) {
-				signal.throwIfAborted();
-				on_text(word);
-				await Bun.sleep(10);
-			}
-			return { kind: 'answer' };
-		},
-		async propose() {
-			return {
-				after,
-				summary: 'Use the name in the greeting (offline example).',
-			};
+					: 'Hello! This is the offline demo. Type **fix the greeting** to edit `greet.ts`, or **make a file**. Press ⇧Tab to review edits before they apply.',
+				on_text,
+				signal,
+			);
 		},
 	};
 	return {
 		cwd,
-		path,
-		command: [process.execPath, 'test', 'greet.test.ts'],
+		check: [process.execPath, 'test', 'greet.test.ts'],
 		model,
 		tools,
 		cleanup,

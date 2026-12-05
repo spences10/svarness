@@ -1,33 +1,22 @@
 import { resolve } from 'node:path';
 
 export const usage = `Usage:
-  bun run start                               chat using Pi login or OPENAI_API_KEY
-  bun run start --demo                        offline chat and edit example
-  bun run start [--workspace DIR] [FILE -- COMMAND [ARG...]]
+  bun run start [--workspace DIR] [--ask] [-- CHECK [ARG...]]
+  bun run start --demo                 offline scripted chat
 
-Type / for commands. Chat can read or list workspace files and use codemode;
-results may be sent to the model. /history resumes a saved conversation and
-/theme changes the saved palette. Ask in chat to create a new file and review it.
-For checked replacements of existing files, use /target FILE -- COMMAND [ARG...]. Use a trusted workspace and check.`;
+The assistant reads and edits files in the workspace. Edits apply immediately
+and show as diffs; --ask (or Shift+Tab, /mode) reviews each one first.
+A check command, if given (or set with /check), runs after each turn that
+changed files. Use a trusted workspace and check command.`;
 
-type TargetSpec = { path: string; command: string[] };
 type Launch =
 	| { kind: 'demo' }
 	| { kind: 'help' }
-	| { kind: 'live'; cwd: string; target?: TargetSpec };
+	| { kind: 'live'; cwd: string; ask: boolean; check?: string[] };
 
-function target_from_args(args: string[]): TargetSpec {
-	const [path, separator, ...command] = args;
-	if (!path || separator !== '--' || !command[0])
-		throw new Error(
-			'Expected FILE -- COMMAND [ARG...]. Quote names containing spaces.',
-		);
-	return { path, command };
-}
-
-// Tokenize the in-chat /target arguments. Only quotes and backslash group
-// characters; no evaluation, variable expansion, pipes, or shell execution.
-export function parse_target(spec: string): TargetSpec {
+// Tokenize /check arguments. Only quotes and backslash group characters; no
+// evaluation, variable expansion, pipes, or shell execution.
+export function parse_argv(spec: string): string[] {
 	const args: string[] = [];
 	let word = '',
 		quote = '',
@@ -56,9 +45,9 @@ export function parse_target(spec: string): TargetSpec {
 		}
 	}
 	if (escaped || quote)
-		throw new Error('Unfinished quote or escape in /target.');
+		throw new Error('Unfinished quote or escape.');
 	if (started) args.push(word);
-	return target_from_args(args);
+	return args;
 }
 
 export function parse_launch(args: string[], cwd: string): Launch {
@@ -66,12 +55,17 @@ export function parse_launch(args: string[], cwd: string): Launch {
 		return { kind: 'demo' };
 	if (args.length === 1 && ['--help', '-h'].includes(args[0]))
 		return { kind: 'help' };
-	if (args[0] === '--workspace') {
-		if (!args[1]) throw new Error(usage);
-		cwd = resolve(cwd, args[1]);
-		args = args.slice(2);
+	let ask = false;
+	let check: string[] | undefined;
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg === '--workspace' && args[i + 1])
+			cwd = resolve(cwd, args[++i]);
+		else if (arg === '--ask') ask = true;
+		else if (arg === '--' && args[i + 1]) {
+			check = args.slice(i + 1);
+			break;
+		} else throw new Error(usage);
 	}
-	return args.length
-		? { kind: 'live', cwd, target: target_from_args(args) }
-		: { kind: 'live', cwd };
+	return { kind: 'live', cwd, ask, check };
 }

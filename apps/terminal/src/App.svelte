@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Conversation } from '@sth/core';
+	import { describe_command } from '@sth/local';
 	import {
 		getRenderer,
 		onKeyPress,
@@ -11,8 +12,7 @@
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
-	import { createSubscriber } from 'svelte/reactivity';
-	import EditEvidence from './EditEvidence.svelte';
+	import Change from './Change.svelte';
 	import Review from './Review.svelte';
 	import ThemeSelector from './ThemeSelector.svelte';
 	import { markdown_styles, themes, type Theme } from './theme';
@@ -28,27 +28,14 @@
 	import type { AppServices } from './services';
 
 	let {
-		conversation,
+		conversation: chat,
 		mode,
-		configure,
 		services,
 	}: {
 		conversation: Conversation;
 		mode: string;
-		configure: (spec: string) => Promise<void>;
 		services?: AppServices;
 	} = $props();
-	function observe(source: Conversation) {
-		const track = createSubscriber((update) =>
-			source.subscribe(update),
-		);
-		return () => {
-			track();
-			return source.getState();
-		};
-	}
-	let observe_state = $derived(observe(conversation));
-	let snapshot = $derived(observe_state());
 	let theme = $state.raw<Theme>(
 		untrack(
 			() =>
@@ -64,12 +51,8 @@
 	let draft = $state('');
 	let dismissed = $state('');
 	let caret = $state(0);
-	let review = $derived(
-		snapshot.edit?.phase === 'review'
-			? snapshot.edit.proposal
-			: undefined,
-	);
-	let ready = $derived(!busy && snapshot.phase === 'idle' && !review);
+	let review = $derived(chat.pending);
+	let ready = $derived(!busy && chat.phase === 'idle');
 	let picking = $derived(
 		ready && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
 	);
@@ -88,13 +71,16 @@
 		busy ||
 			(review
 				? 'Review required'
-				: snapshot.activity
-					? 'Using ' + snapshot.activity
-					: snapshot.phase === 'replying'
-						? 'Replying…'
-						: snapshot.phase === 'editing'
-							? 'Editing…'
+				: chat.activity
+					? 'Using ' + chat.activity
+					: chat.phase === 'replying'
+						? 'Replying… Esc to stop'
+						: chat.phase === 'checking'
+							? 'Running check… Esc to stop'
 							: 'Ready'),
+	);
+	let mode_label = $derived(
+		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
 	);
 	const dimensions = new TerminalDimensions();
 	const renderer = getRenderer();
@@ -142,11 +128,9 @@
 	}
 	async function command(text: string, original: string) {
 		command_error = notice = '';
-		busy = text.startsWith('/target')
-			? 'Setting target'
-			: 'Running command';
+		busy = 'Running command';
 		try {
-			const result = await run_command(text, configure, services);
+			const result = await run_command(text, chat, services);
 			if (input.isDestroyed) return;
 			if (input.plainText === original) input.clear();
 			if (result.kind === 'theme' || result.kind === 'help')
@@ -168,10 +152,7 @@
 	function choose(option: Choice) {
 		const original = input.plainText;
 		panel = undefined;
-		if (
-			option.id === 'codemode' ||
-			(option.id === 'target' && original !== '/target')
-		) {
+		if (option.id === 'codemode' || option.id === 'check') {
 			complete_command(option);
 		} else void command(option.label, original);
 	}
@@ -201,20 +182,19 @@
 		command_error = notice = '';
 		input.clear();
 		log.scrollTo(Infinity);
-		await conversation.send(text);
-		if (
-			conversation.getState().error &&
-			!input.isDestroyed &&
-			!input.plainText
-		)
+		await chat.send(text);
+		if (chat.error && !input.isDestroyed && !input.plainText)
 			input.insertText(original);
 	}
 	onKeyPress((key) => {
 		if (panel) return;
 		if (key.name === 'f6') panel = 'theme';
+		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
+		else if (key.name === 'escape' && chat.phase !== 'idle')
+			chat.stop();
 		else if (key.name === 'escape') input.focus();
 		else return;
 		key.preventDefault();
@@ -270,14 +250,13 @@
 			</text>
 			<text fg={theme.muted} content={mode}></text>
 		</box>
-		<text
-			height={1}
-			flexShrink={0}
-			fg={theme.muted}
-			content={snapshot.target
-				? 'Target · ' + snapshot.target.path
-				: 'Workspace chat · file changes are reviewed'}
-		></text>
+		<text height={1} flexShrink={0} fg={theme.muted}
+			><span fg={chat.mode === 'auto' ? theme.success : theme.warning}
+				>{mode_label}</span
+			>{chat.check
+				? ' · check: ' + describe_command(chat.check)
+				: ''}</text
+		>
 		<scrollbox
 			flexGrow={1}
 			flexBasis={0}
@@ -290,10 +269,9 @@
 			}}
 		>
 			<!-- Each slot stays mounted as its assistant message streams. -->
-			{#each snapshot.messages as message, i (i)}
+			{#each chat.messages as message, i (i)}
 				{@const streaming =
-					snapshot.phase === 'replying' &&
-					i === snapshot.messages.length - 1}
+					chat.phase === 'replying' && i === chat.messages.length - 1}
 				{#if message.role === 'user'}
 					<box
 						marginTop={1}
@@ -315,8 +293,37 @@
 						{streaming}
 						content={message.text}
 					></markdown>
-				{:else if streaming}
+				{:else if streaming && !message.changes}
 					<text marginTop={1} fg={theme.muted}>Thinking…</text>
+				{/if}
+				{#each message.changes ?? [] as change, c (c)}
+					{#if change.status !== 'pending'}<Change
+							{change}
+							{theme}
+						/>{/if}
+				{/each}
+				{#if message.check}
+					{@const passed = message.check.exitCode === 0}
+					<box
+						marginTop={1}
+						border={['left']}
+						borderColor={passed ? theme.success : theme.danger}
+						paddingX={1}
+						flexShrink={0}
+						backgroundColor={theme.surface}
+					>
+						<text fg={passed ? theme.success : theme.danger}
+							><b>{passed ? 'Check passed' : 'Check failed'}</b>
+							<span fg={theme.muted}
+								>{message.check.command} · exit {message.check
+									.exitCode ?? 'none'}</span
+							></text
+						>
+						{#if !passed}<text
+								fg={theme.text}
+								content={message.check.output || '(no output)'}
+							></text>{/if}
+					</box>
 				{/if}
 			{:else}
 				<box
@@ -328,27 +335,18 @@
 				>
 					<text fg={theme.text}><b>Start a conversation</b></text>
 					<text fg={theme.muted}>
-						Ask a question, or describe an edit. You review every
-						change.
+						Ask about the project or ask for a change. Edits show as
+						diffs; ⇧Tab switches to reviewing each one first.
 					</text>
-					<text
-						fg={theme.accent}
-						content={snapshot.target
-							? 'Try: How do edit approvals work?'
-							: 'Try: Make a file in the root of the project.'}
-					></text>
+					<text fg={theme.accent}>Try: Summarize @README.md</text>
 				</box>
 			{/each}
-			{#if snapshot.edit && !review}<EditEvidence
-					edit={snapshot.edit}
-					{theme}
-				/>{/if}
 			{#if notice}<text marginTop={1} fg={theme.text} content={notice}
 				></text>{/if}
-			{#if snapshot.error}<text
+			{#if chat.error}<text
 					marginTop={1}
 					fg={theme.danger}
-					content={'Request failed · ' + snapshot.error}
+					content={'Request failed · ' + chat.error}
 				></text>{/if}
 		</scrollbox>
 		{#if review}
@@ -356,20 +354,7 @@
 				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
 				flexShrink={0}
 			>
-				<text
-					fg={theme.muted}
-					flexShrink={0}
-					content={review.kind === 'create'
-						? 'New file · approval creates this path without overwriting'
-						: 'Check after acceptance: ' +
-							(snapshot.target?.command ?? 'not configured')}
-				></text>
-				<Review
-					proposal={review}
-					harness={conversation}
-					{theme}
-					active={!panel}
-				/>
+				<Review change={review} {chat} {theme} active={!panel} />
 			</box>
 		{/if}
 		<box visible={!review} flexShrink={0}>
@@ -444,11 +429,10 @@
 			fg={theme.muted}
 			flexShrink={0}
 			content={dimensions.width < 64
-				? (review ? '/ review actions' : '/ commands') +
-					' · F6 theme · ^C quit'
+				? '⇧Tab mode · / commands · ^C quit'
 				: (review
-						? 'Review the change'
-						: '/ commands · Enter send · ⇧Enter newline') +
+						? 'Enter apply · A apply all · E edit · Esc decline'
+						: '/ commands · ⇧Tab mode · Enter send · ⇧Enter newline') +
 					` · PgUp/Dn · ${theme_hint} · ^C quit`}
 		></text>
 	</box>

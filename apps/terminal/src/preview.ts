@@ -1,4 +1,5 @@
 import { diff } from 'node:util';
+import type { Theme } from './theme';
 
 // Compare complete lines, so changing only the final newline is still visible.
 export function preview(before: string, after: string): string {
@@ -28,4 +29,22 @@ export function preview(before: string, after: string): string {
 		if (kind !== 1) new_line++;
 	}
 	return output.join('\n');
+}
+
+export function diff_lines(before: string, after: string): string[] {
+	return preview(before, after).split('\n');
+}
+
+export function line_color(
+	line: string,
+	theme: Pick<
+		Theme,
+		'success' | 'danger' | 'accent' | 'warning' | 'text'
+	>,
+) {
+	if (line.startsWith('+ ')) return theme.success;
+	if (line.startsWith('- ')) return theme.danger;
+	if (line.startsWith('@@')) return theme.accent;
+	if (line.startsWith('\\')) return theme.warning;
+	return theme.text;
 }
