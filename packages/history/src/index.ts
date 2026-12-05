@@ -1,4 +1,9 @@
-import type { ChatMessage } from '@sth/core';
+import type {
+	ChangeStatus,
+	ChatMessage,
+	CheckResult,
+	FileChange,
+} from '@sth/core';
 import { apply_schema } from '@sth/sqlite';
 import type { Database } from 'bun:sqlite';
 import { readFileSync } from 'node:fs';
@@ -10,6 +15,7 @@ const schema = readFileSync(
 
 type SessionSummary = { id: string; title: string; updated: number };
 type StoredMessage = ChatMessage & {
+	parts_json: string | null;
 	turn_id: number;
 	turn_ordinal: number;
 	ordinal: number;
@@ -19,6 +25,20 @@ export type History = ReturnType<typeof open_history>;
 function starts_turn(role: ChatMessage['role'], has_turn: boolean) {
 	return !has_turn || role === 'user';
 }
+
+// A change whose before and after together exceed this keeps only its path and status.
+export const MAX_DIFF_BYTES = 256 * 1024;
+
+type StoredChange = {
+	path: string;
+	status: ChangeStatus;
+	created: boolean;
+	error?: string;
+	// Absent when the diff was too large to keep.
+	before?: string;
+	after?: string;
+};
+type Parts = { changes?: StoredChange[]; check?: CheckResult };
 
 function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	if (
@@ -30,8 +50,58 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	return { role, text };
 }
 
+function parts_of({ role, changes, check }: ChatMessage) {
+	if (role !== 'assistant' || (!changes?.length && !check))
+		return null;
+	const parts: Parts = {};
+	if (changes?.length)
+		parts.changes = changes.map((c) => {
+			const stored: StoredChange = {
+				path: c.path,
+				status: c.status,
+				created: c.before === null,
+			};
+			if (c.error !== undefined) stored.error = c.error;
+			const size =
+				Buffer.byteLength(c.before ?? '') +
+				Buffer.byteLength(c.after);
+			if (size <= MAX_DIFF_BYTES && !c.omitted) {
+				stored.before = c.before ?? undefined;
+				stored.after = c.after;
+			}
+			return stored;
+		});
+	if (check)
+		parts.check = {
+			command: check.command,
+			exitCode: check.exitCode,
+			output: check.output,
+		};
+	return JSON.stringify(parts);
+}
+
+function restored_message(row: StoredMessage): ChatMessage {
+	const message = displayed_message(row);
+	if (!row.parts_json) return message;
+	const parts = JSON.parse(row.parts_json) as Parts;
+	if (parts.changes)
+		message.changes = parts.changes.map((c): FileChange => {
+			const kept = c.after !== undefined;
+			return {
+				path: c.path,
+				status: c.status,
+				before: kept ? (c.before ?? null) : c.created ? null : '',
+				after: kept ? c.after! : '',
+				...(c.error !== undefined && { error: c.error }),
+				...(!kept && { omitted: true }),
+			};
+		});
+	if (parts.check) message.check = parts.check;
+	return message;
+}
+
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 1, schema);
+	apply_schema(db, 'history', 2, schema);
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const upsert =
 		db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
@@ -58,7 +128,7 @@ export function open_history(db: Database) {
 		'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
 	);
 	const rows = db.prepare<StoredMessage, [string, string]>(`
-		SELECT t.id AS turn_id, t.ordinal AS turn_ordinal, m.ordinal, m.role, m.text
+		SELECT t.id AS turn_id, t.ordinal AS turn_ordinal, m.ordinal, m.role, m.text, m.parts_json
 		FROM turns t JOIN messages m ON m.turn_id = t.id
 		WHERE t.workspace = ? AND t.session_id = ? ORDER BY t.ordinal, m.ordinal`);
 	const trim_turns = db.prepare(
@@ -71,7 +141,7 @@ export function open_history(db: Database) {
 		'INSERT INTO turns (workspace, session_id, ordinal) VALUES (?, ?, ?)',
 	);
 	const new_message = db.prepare(
-		'INSERT INTO messages (turn_id, ordinal, role, text) VALUES (?, ?, ?, ?)',
+		'INSERT INTO messages (turn_id, ordinal, role, text, parts_json) VALUES (?, ?, ?, ?, ?)',
 	);
 	const persist = db.transaction(
 		(
@@ -87,7 +157,8 @@ export function open_history(db: Database) {
 				i < previous.length &&
 				i < transcript.length &&
 				previous[i].role === transcript[i].role &&
-				previous[i].text === transcript[i].text
+				previous[i].text === transcript[i].text &&
+				previous[i].parts_json === parts_of(transcript[i])
 			)
 				i++;
 			// A replacement snapshot discards only the diverging suffix. An append
@@ -102,6 +173,7 @@ export function open_history(db: Database) {
 			}
 			for (; i < transcript.length; i++) {
 				const { role, text } = transcript[i];
+				const parts = parts_of(transcript[i]);
 				if (starts_turn(role, turn !== undefined)) {
 					turn = Number(
 						new_turn.run(workspace, id, ++turn_ordinal)
@@ -109,7 +181,7 @@ export function open_history(db: Database) {
 					);
 					ordinal = -1;
 				}
-				new_message.run(turn, ++ordinal, role, text);
+				new_message.run(turn, ++ordinal, role, text, parts);
 			}
 		},
 	);
@@ -120,7 +192,11 @@ export function open_history(db: Database) {
 			messages: readonly ChatMessage[],
 		): void {
 			if (!messages.length) return;
-			const transcript = messages.map(displayed_message);
+			const transcript = messages.map((m) => ({
+				...displayed_message(m),
+				changes: m.changes,
+				check: m.check,
+			}));
 			const first =
 				transcript.find(({ role }) => role === 'user') ??
 				transcript[0];
@@ -142,7 +218,7 @@ export function open_history(db: Database) {
 		load(workspace: string, id: string): ChatMessage[] | undefined {
 			const found = rows.all(workspace, id);
 			if (found.length || exists.get(workspace, id))
-				return found.map(displayed_message);
+				return found.map(restored_message);
 			return undefined;
 		},
 	};

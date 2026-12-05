@@ -25,6 +25,8 @@ CREATE TABLE messages (
     ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
     role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
     text TEXT NOT NULL,
+    -- File changes and the check result of an assistant message, as JSON.
+    parts_json TEXT,
     UNIQUE (turn_id, ordinal)
 );
 

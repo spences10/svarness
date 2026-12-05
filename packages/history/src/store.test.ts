@@ -96,3 +96,69 @@ test('list bounds recent summaries without truncating the restorable transcript'
 		expect(store.load('w', '1')).toEqual(messages);
 	}
 });
+
+test('changes and the check result survive a reload; an oversized diff keeps only its path and status', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const big = 'x'.repeat(200 * 1024);
+	const check = { command: 'bun test', exitCode: 1, output: 'boom' };
+	const changes = [
+		{
+			path: 'a.ts',
+			before: 'one',
+			after: 'two',
+			status: 'applied' as const,
+		},
+		{
+			path: 'new.ts',
+			before: null,
+			after: 'fresh',
+			status: 'declined' as const,
+			error: 'no',
+		},
+		{
+			path: 'big.ts',
+			before: big,
+			after: big + 'y',
+			status: 'applied' as const,
+		},
+	];
+	const messages = [
+		{ role: 'user' as const, text: 'go' },
+		{ role: 'assistant' as const, text: 'Done.', changes, check },
+	];
+	history.save('w', 's', messages);
+	history.save('w', 's', messages);
+	const loaded = history.load('w', 's')!;
+	expect(loaded[0]).toEqual({ role: 'user', text: 'go' });
+	expect(loaded[1].check).toEqual(check);
+	expect(loaded[1].changes).toEqual([
+		changes[0],
+		changes[1],
+		{
+			path: 'big.ts',
+			before: '',
+			after: '',
+			status: 'applied',
+			omitted: true,
+		},
+	]);
+	expect(
+		db.query('SELECT count(*) AS n FROM messages').get(),
+	).toEqual({ n: 2 });
+	// Changing only the parts rewrites that message.
+	history.save('w', 's', [
+		messages[0],
+		{ ...messages[1], check: { ...check, exitCode: 0 } },
+	]);
+	expect(history.load('w', 's')![1].check?.exitCode).toBe(0);
+});
+
+test('an older history schema asks for a fresh database', () => {
+	using db = open_database(':memory:');
+	db.run(
+		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
+	);
+	db.run("INSERT INTO schema_versions VALUES ('history', 1)");
+	expect(() => open_history(db)).toThrow('Delete');
+});
