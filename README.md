@@ -26,7 +26,7 @@ Review actions are also clickable. A failed check does **not** undo an accepted 
 
 ## Use a live proposer
 
-With `OPENAI_API_KEY` available in the environment, run from the repository root:
+With an existing OpenAI Codex login in Pi (or `OPENAI_API_KEY` for direct API access), run from the repository root:
 
 ```sh
 pnpm start packages/local/src/check.ts -- pnpm check
@@ -34,7 +34,7 @@ pnpm start packages/local/src/check.ts -- pnpm check
 pnpm start --workspace ../my-project src/greet.ts -- bun test tests/greet.test.ts
 ```
 
-The part after `--` is **your check command and its arguments**, run in the chosen workspace, not a model-generated shell string. `OPENAI_MODEL` can select another tool-capable model in the pinned pi-ai OpenAI Responses catalog; the default is `gpt-4.1-mini`. This mode sends the selected file's full contents, its supplied path and your instruction to OpenAI, and can incur charges. It does not use Pi's login or session settings. `pnpm start --help` prints usage without starting the TUI.
+The part after `--` is **your check command and its arguments**, run in the chosen workspace, not a model-generated shell string. If `OPENAI_API_KEY` is set, requests use the direct API (`gpt-4.1-mini` by default). Otherwise the adapter uses Pi's stored OpenAI Codex login and its configured default Codex model, or `gpt-6.2-sol` if no Codex default is selected. `OPENAI_MODEL` can override the model within the chosen provider. Pi manages its own tokens; the harness does not copy them to `.env` or pass them to the check. Both routes send the selected file's full contents, its supplied path and your instruction to OpenAI and use the corresponding API or subscription quota. `pnpm start --help` prints usage without starting the TUI.
 
 ## What owns what?
 

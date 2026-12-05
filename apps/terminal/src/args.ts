@@ -4,7 +4,8 @@ export const usage = `Usage:
   pnpm start                                  offline demo in a temporary directory
   pnpm start [--workspace DIR] FILE -- COMMAND [ARG...]
 
-Live mode sends FILE contents and your instruction to OpenAI (OPENAI_API_KEY).
+Live mode sends FILE contents and your instruction to OpenAI. It uses your Pi
+Codex login unless OPENAI_API_KEY is set for direct API access.
 Accepting a proposal replaces FILE and runs your command from the workspace.
 Declining does neither. Use a trusted project and check command.`;
 
