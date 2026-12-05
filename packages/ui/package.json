@@ -1,0 +1,27 @@
+{
+	"name": "@sth/ui",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/primitives.ts",
+		"./Callout.svelte": "./src/Callout.svelte",
+		"./Chart.svelte": "./src/Chart.svelte"
+	},
+	"dependencies": {
+		"@sth/directives": "workspace:*",
+		"@sth/markdown": "workspace:*",
+		"@sth/view": "workspace:*",
+		"svelte": "5.60.2"
+	},
+	"devDependencies": {
+		"opentui-svelte": "0.0.2"
+	},
+	"peerDependencies": {
+		"opentui-svelte": "0.0.2"
+	},
+	"peerDependenciesMeta": {
+		"opentui-svelte": {
+			"optional": true
+		}
+	}
+}

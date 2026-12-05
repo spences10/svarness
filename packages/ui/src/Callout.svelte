@@ -1,0 +1,49 @@
+<script lang="ts">
+	import type { DirectiveArgs } from '@sth/directives';
+	import type { MarkdownNode } from '@sth/markdown';
+	import type { ThemeColors } from '@sth/view';
+	import { get_primitives } from './primitives';
+
+	let {
+		node,
+		args,
+		theme,
+		streaming = false,
+	}: {
+		node: MarkdownNode;
+		args: DirectiveArgs;
+		theme: ThemeColors;
+		streaming?: boolean;
+	} = $props();
+
+	const { Box, Text, Markdown } = get_primitives();
+
+	const kind = $derived(String(args.kind));
+	const color = $derived(
+		{
+			info: theme.accent,
+			tip: theme.success,
+			warning: theme.warning,
+			danger: theme.danger,
+		}[kind] ?? theme.accent,
+	);
+	const label = $derived(
+		{
+			info: 'Info',
+			tip: 'Tip',
+			warning: 'Warning',
+			danger: 'Danger',
+		}[kind],
+	);
+</script>
+
+<Box
+	flexShrink={0}
+	border={['left']}
+	borderColor={color}
+	paddingX={1}
+	backgroundColor={theme.surface}
+>
+	<Text fg={color} bold content={label} />
+	<Markdown {node} {theme} {streaming} gap={1} />
+</Box>
