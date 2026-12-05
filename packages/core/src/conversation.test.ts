@@ -215,7 +215,7 @@ test('the check runs only after turns that applied changes', async () => {
 		},
 		writer,
 		checker,
-		check: ['bun', 'test'],
+		check: () => ['bun', 'test'],
 	});
 	await chat.send('hello');
 	expect(checker).not.toHaveBeenCalled();

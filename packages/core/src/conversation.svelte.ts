@@ -17,7 +17,8 @@ export type ConversationOptions = {
 	writer?: WorkspaceWriter;
 	checker?: Checker;
 	mode?: Mode;
-	check?: readonly string[];
+	// Read at the end of each turn, so it can follow a setting.
+	check?: () => readonly string[] | undefined;
 };
 
 const error_text = (error: unknown) =>
@@ -61,7 +62,6 @@ export class Conversation {
 	activity = $state<string>();
 	error = $state<string>();
 	mode = $state<Mode>('auto');
-	check = $state.raw<readonly string[]>();
 	// The change waiting for approve()/decline() in ask mode.
 	pending = $derived(
 		this.messages
@@ -74,6 +74,7 @@ export class Conversation {
 	#model: ChatModel;
 	#writer?: WorkspaceWriter;
 	#checker?: Checker;
+	#check: () => readonly string[] | undefined;
 	#turn?: AbortController;
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
@@ -83,7 +84,7 @@ export class Conversation {
 		this.#writer = options.writer;
 		this.#checker = options.checker;
 		this.mode = options.mode ?? 'auto';
-		this.check = options.check;
+		this.#check = options.check ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 	}
@@ -133,15 +134,21 @@ export class Conversation {
 		const applied = reply.changes?.some(
 			(c) => c.status === 'applied',
 		);
-		if (applied && this.check && this.#checker && !signal.aborted) {
+		const check = this.#check();
+		if (
+			applied &&
+			check?.length &&
+			this.#checker &&
+			!signal.aborted
+		) {
 			this.phase = 'checking';
 			try {
-				const result = await this.#checker(this.check, signal);
+				const result = await this.#checker(check, signal);
 				if (live()) reply.check = result;
 			} catch (error) {
 				if (live() && !signal.aborted)
 					reply.check = {
-						command: this.check.join(' '),
+						command: check.join(' '),
 						exitCode: null,
 						output: error_text(error),
 					};
