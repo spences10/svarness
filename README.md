@@ -191,6 +191,46 @@ reported, for example
 whose diff was too large to save cannot be reverted. Undo and rewind
 wait for an idle session.
 
+### Live widgets
+
+A widget is a tool result that stays reactive. The model pins one with
+`watch`; it shows in the reply as
+`● live · file greet.ts · updated 3s ago` and keeps updating as its
+source changes. The model can read the current value with
+`read_widget` instead of running a tool again, and stop it with
+`unwatch`. You can pin one yourself with `/watch`.
+
+| Source       | Arguments | Shows                                                                  |
+| ------------ | --------- | ---------------------------------------------------------------------- |
+| `file`       | `path`    | The file, re-read on change (100 ms debounce), "missing" if it is gone |
+| `git_status` | none      | Branch and changed files, refreshed on workspace changes (300 ms)      |
+| `check`      | none      | Your configured check, re-run on workspace changes (500 ms)            |
+| `usage`      | `scope`   | Session or workspace totals, refreshed after each turn                 |
+
+Commands: `/watch <source> [key=value …]` (for example
+`/watch file greet.ts`; the widget appears below the conversation, not
+in a reply), `/widgets` lists live widgets and `/unwatch <id>` stops
+one. There are no extra keys.
+
+Safety and limits:
+
+- No model-supplied commands. `git_status` runs one fixed `git status`
+  with no shell, and `check` only runs the command you set with
+  `/check`. If none is set the widget says so.
+- `file` reads through the same workspace read path as `read`: private
+  names, parent traversal and symlinks are refused, and private names
+  never appear in `git_status`.
+- Output is bounded: the text the model reads is at most 16 KiB,
+  `file` shows 200 lines (the terminal draws the first 40), `check`
+  keeps the last 40 lines. Changes under `.git` (except `HEAD` and
+  `index`) and `node_modules` do not trigger refreshes. A check that
+  writes into the workspace will re-trigger itself.
+- A new change aborts a running check, and only one check runs at a
+  time.
+- Widgets stop when you start a new session, resume one, rewind past
+  them, or quit. A resumed session shows each widget's last value as
+  `● ended` and does not restart it.
+
 ### Try it without a model account
 
 ```sh
@@ -201,9 +241,11 @@ This is a **scripted** chat in a temporary workspace, not a live
 model. Say `hello`, type `show me components` for every reply
 component, ask about the fixture README, type `fix the greeting` to
 edit `greet.ts` and run a real test (then try `/undo` or `/rewind`),
-or `make a file`. Press Shift+Tab first to try the review panel.
-Replies report scripted usage, so the usage line and `/usage` have
-numbers. The scratch directory is removed on normal exit.
+or `make a file`. Say `watch the greeting` first to pin `greet.ts` as
+a live widget, then `fix the greeting` to see it update. Press
+Shift+Tab first to try the review panel. Replies report scripted
+usage, so the usage line and `/usage` have numbers. The scratch
+directory is removed on normal exit.
 
 ## Terminal controls
 
