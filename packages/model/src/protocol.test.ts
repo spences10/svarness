@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import type {
 	ChangeRequest,
+	ContextStore,
 	ReplyInput,
 	WorkspaceTools,
 } from '@sth/core';
@@ -551,4 +552,241 @@ test('cancellation during a tool prevents remaining tools and another provider r
 	).toBe(reason);
 	expect(requests).toBe(1);
 	expect(reads).toBe(0);
+});
+
+test('emits request and tool records with usage and sizes, never contents', async () => {
+	const records: Parameters<
+		NonNullable<ReplyInput['on_telemetry']>
+	>[0][] = [];
+	const usage = {
+		...answer.usage,
+		input: 120,
+		output: 30,
+		cacheRead: 7,
+		cacheWrite: 2,
+		cost: { ...answer.usage.cost, total: 0.5 },
+	};
+	let n = 0;
+	const model = bind_model(async () => {
+		if (n++ === 0)
+			return {
+				...asking(
+					tool_call('t1', 'read', { path: 'README.md' }),
+					tool_call('t2', 'read', { path: 'missing' }),
+				),
+				usage,
+			};
+		return { ...answering('done secret-answer'), usage };
+	}, fixture());
+	await model.reply(input({ on_telemetry: (r) => records.push(r) }));
+	expect(records.map((r) => r.kind)).toEqual([
+		'request',
+		'tool',
+		'tool',
+		'request',
+	]);
+	expect(records[0]).toMatchObject({
+		kind: 'request',
+		provider: 'openai',
+		model: 'test',
+		stop_reason: 'toolUse',
+		input_tokens: 120,
+		output_tokens: 30,
+		cache_read_tokens: 7,
+		cache_write_tokens: 2,
+		cost_usd: 0.5,
+	});
+	expect(records[1]).toMatchObject({
+		kind: 'tool',
+		call_id: 't1',
+		name: 'read',
+		is_error: false,
+		result_bytes: '# Widget\nAn offline fixture.'.length,
+	});
+	expect(records[2]).toMatchObject({ call_id: 't2', is_error: true });
+	const json = JSON.stringify(records);
+	for (const secret of [
+		'README.md',
+		'missing',
+		'Widget',
+		'secret-answer',
+		'private disk error',
+	])
+		expect(json).not.toContain(secret);
+	for (const r of records)
+		expect(r.ended_at).toBeGreaterThanOrEqual(r.started_at);
+});
+
+test('a failed request emits a generic error record and still rethrows', async () => {
+	const records: Parameters<
+		NonNullable<ReplyInput['on_telemetry']>
+	>[0][] = [];
+	const model = bind_model(async () => {
+		throw new Error('sk-secret provider detail');
+	});
+	await rejects(
+		model.reply(input({ on_telemetry: (r) => records.push(r) })),
+		/OpenAI request failed/,
+	);
+	expect(records).toHaveLength(1);
+	expect(records[0]).toMatchObject({
+		kind: 'request',
+		error: 'Request failed.',
+		input_tokens: 0,
+		output_tokens: 0,
+		cost_usd: 0,
+	});
+	expect(JSON.stringify(records)).not.toContain('sk-secret');
+});
+
+function memory_context() {
+	const captured: { tool: string; summary: string; text: string }[] =
+		[];
+	let chunks: { ordinal: number; title: string; content: string }[] =
+		[];
+	const store: ContextStore = {
+		capture(input) {
+			captured.push(input);
+			return { id: 'src1', bytes: 48210, lines: 1203, chunks: 12 };
+		},
+		search: (query) =>
+			query === 'none'
+				? []
+				: [
+						{
+							id: 'src1',
+							ordinal: 3,
+							title: 'Usage',
+							snippet: 'run [it]\nnow',
+						},
+					],
+		get: (id, from = 0, to = 1e9) =>
+			id === 'src1'
+				? chunks.filter((c) => c.ordinal >= from && c.ordinal <= to)
+				: [],
+	};
+	return {
+		store,
+		captured,
+		set_chunks: (value: typeof chunks) => (chunks = value),
+	};
+}
+
+async function run_with(
+	calls: ToolCall[],
+	context: ContextStore | undefined,
+	read = async () => 'X'.repeat(40_000),
+) {
+	const requests: Context[] = [];
+	const model = bind_model(
+		async (build) => {
+			requests.push(build(model_info));
+			return requests.length === 1 ? asking(...calls) : answer;
+		},
+		{ ...fixture(), read },
+	);
+	await model.reply(input({ context }));
+	return {
+		requests,
+		results: requests[1].messages.filter(
+			(m) => m.role === 'toolResult',
+		),
+	};
+}
+
+test('context tools are offered only when a context store is present', async () => {
+	const names: string[][] = [];
+	const model = bind_model(async (build) => {
+		names.push(build(model_info).tools?.map((t) => t.name) ?? []);
+		return answer;
+	}, fixture());
+	await model.reply(input());
+	await model.reply(input({ context: memory_context().store }));
+	expect(names[0]).toEqual(['read', 'list', 'codemode']);
+	expect(names[1]).toEqual([
+		'read',
+		'list',
+		'codemode',
+		'context_search',
+		'context_get',
+	]);
+});
+
+test('an oversized read is stored and answered with a receipt and a 2 KiB preview', async () => {
+	const { store, captured } = memory_context();
+	const { results } = await run_with(
+		[tool_call('1', 'read', { path: 'README.md' })],
+		store,
+	);
+	expect(captured).toEqual([
+		{
+			tool: 'read',
+			summary: 'read README.md',
+			text: 'X'.repeat(40_000),
+		},
+	]);
+	const result = results[0];
+	expect(result.isError).toBe(false);
+	const text = (result.content[0] as { text: string }).text;
+	expect(text).toContain(
+		'Output of read README.md was 48210 bytes (1203 lines), stored as context source src1 in 12 chunks. Use context_search or context_get to retrieve parts.',
+	);
+	expect(text.split('X').length - 1).toBe(2048);
+});
+
+test('without a context store an oversized result is still an error', async () => {
+	const { results } = await run_with(
+		[tool_call('1', 'read', { path: 'README.md' })],
+		undefined,
+	);
+	expect(results[0].isError).toBe(true);
+	expect(JSON.stringify(results)).not.toContain('XXXX');
+});
+
+test('context_search and context_get validate strictly and return bounded output', async () => {
+	const { store, set_chunks } = memory_context();
+	set_chunks(
+		Array.from({ length: 10 }, (_, i) => ({
+			ordinal: i,
+			title: `T${i}`,
+			content: 'c'.repeat(4000),
+		})),
+	);
+	const calls = [
+		tool_call('1', 'context_search', { query: 'it' }),
+		tool_call('2', 'context_search', { query: 'none' }),
+		tool_call('3', 'context_get', { id: 'src1' }),
+		tool_call('4', 'context_get', { id: 'src1', from: 8, to: 9 }),
+		tool_call('5', 'context_get', { id: 'src1', from: '1' }),
+		tool_call('6', 'context_get', { id: 'src1', from: -1 }),
+		tool_call('7', 'context_get', { id: 'src1', from: 1.5 }),
+		tool_call('8', 'context_get', { id: 'src1', extra: 1 }),
+		tool_call('9', 'context_search', { query: ' ' }),
+		tool_call('10', 'context_search', { query: 'a', limit: 3 }),
+		tool_call('11', 'context_get', { id: 'missing' }),
+	];
+	const { results } = await run_with(calls, store);
+	const text = (i: number) =>
+		(results[i].content[0] as { text: string }).text;
+	expect(text(0)).toBe('src1 chunk 3 (Usage): run [it] now');
+	expect(text(1)).toBe('No matches.');
+	expect(results[2].isError).toBe(false);
+	expect(text(2).length).toBeLessThanOrEqual(16_384);
+	expect(text(2)).toContain('--- chunk 0: T0');
+	expect(text(2)).toMatch(
+		/\[6 more chunks remain; continue with from=4\]$/,
+	);
+	expect(text(3)).not.toContain('more chunks remain');
+	expect(text(3)).toContain('--- chunk 9: T9');
+	for (const i of [4, 5, 6, 7, 8, 9])
+		expect(results[i].isError).toBe(true);
+	expect(text(10)).toBe('No such source or chunks.');
+});
+
+test('context tool calls without a context store are not executed', async () => {
+	const { results } = await run_with(
+		[tool_call('1', 'context_get', { id: 'src1' })],
+		undefined,
+	);
+	expect(results[0].isError).toBe(true);
 });

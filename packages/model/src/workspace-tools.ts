@@ -3,12 +3,20 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ChangeRequest, WorkspaceTools } from '@sth/core';
+import type {
+	ChangeRequest,
+	ContextStore,
+	WorkspaceTools,
+} from '@sth/core';
 
 const path_limit = 4096;
 const code_limit = 16_384;
 const result_limit = 16_384;
 const contents_limit = 262_144;
+const preview_limit = 2048;
+const id_limit = 128;
+const query_limit = 1024;
+const search_results = 8;
 
 function define_tool(
 	name: keyof WorkspaceTools,
@@ -75,6 +83,7 @@ export async function run_tool(
 	call: ToolCall,
 	signal: AbortSignal,
 	on_tool?: (name: string) => void,
+	context?: ContextStore,
 ) {
 	const { name, arguments: args } = call;
 	if (name !== 'read' && name !== 'list' && name !== 'codemode')
@@ -102,12 +111,32 @@ export async function run_tool(
 	try {
 		const output = await tools[name](input, signal);
 		signal.throwIfAborted();
-		if (typeof output !== 'string' || output.length > result_limit)
+		if (typeof output !== 'string')
 			return tool_result(
 				call,
 				'Tool output invalid or too large.',
 				true,
 			);
+		if (output.length > result_limit) {
+			if (!context)
+				return tool_result(
+					call,
+					'Tool output invalid or too large.',
+					true,
+				);
+			const summary =
+				name === 'codemode' ? 'codemode' : `${name} ${input}`;
+			const { id, bytes, lines, chunks } = context.capture({
+				tool: name,
+				summary: summary.slice(0, 200),
+				text: output,
+			});
+			return tool_result(
+				call,
+				`Output of ${summary.slice(0, 200)} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${output.slice(0, preview_limit)}`,
+				false,
+			);
+		}
 		return tool_result(call, output, false);
 	} catch {
 		signal.throwIfAborted();
@@ -120,6 +149,143 @@ export async function run_tool(
 			true,
 		);
 	}
+}
+
+export const context_tools: Tool[] = [
+	{
+		name: 'context_search',
+		description:
+			'Search tool output stored as context sources in this session. Returns matching chunks with source id, chunk number, title and a snippet.',
+		parameters: string_fields({
+			query: `Words to search for, at most ${query_limit} characters.`,
+		}),
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	},
+	{
+		name: 'context_get',
+		description:
+			'Read chunks of a stored context source by id. Chunks are numbered from 0; from and to are inclusive and optional.',
+		parameters: {
+			type: 'object',
+			properties: {
+				id: { type: 'string', description: 'Context source id.' },
+				from: {
+					type: 'integer',
+					description: 'First chunk, from 0.',
+				},
+				to: {
+					type: 'integer',
+					description: 'Last chunk, inclusive.',
+				},
+			},
+			required: ['id'],
+			additionalProperties: false,
+		},
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	},
+];
+
+export function run_context(
+	call: ToolCall,
+	context: ContextStore,
+	on_tool?: (name: string) => void,
+) {
+	const args = call.arguments;
+	const invalid = (what: string) =>
+		tool_result(
+			call,
+			`Invalid ${call.name} arguments: ${what}.`,
+			true,
+		);
+	if (call.argumentsError !== undefined || !args)
+		return invalid('expected an object');
+	const keys = Object.keys(args);
+	try {
+		if (call.name === 'context_search') {
+			const query = args.query;
+			if (
+				keys.length !== 1 ||
+				typeof query !== 'string' ||
+				!query.trim() ||
+				query.length > query_limit ||
+				query.includes('\0')
+			)
+				return invalid(
+					'expected one non-empty, bounded query string',
+				);
+			on_tool?.(call.name);
+			const hits = context.search(query, search_results);
+			if (!hits.length)
+				return tool_result(call, 'No matches.', false);
+			return tool_result(
+				call,
+				bounded(
+					hits.map(
+						(h) =>
+							`${h.id} chunk ${h.ordinal} (${h.title}): ${h.snippet.replace(/\s+/g, ' ')}`,
+					),
+				),
+				false,
+			);
+		}
+		const { id, from, to } = args;
+		const int = (v: unknown) =>
+			v === undefined ||
+			(Number.isSafeInteger(v) && (v as number) >= 0);
+		if (
+			!keys.every((k) => k === 'id' || k === 'from' || k === 'to') ||
+			typeof id !== 'string' ||
+			!id.trim() ||
+			id.length > id_limit ||
+			id.includes('\0') ||
+			!int(from) ||
+			!int(to)
+		)
+			return invalid(
+				'expected id string and optional non-negative integers from and to',
+			);
+		on_tool?.(call.name);
+		const chunks = context.get(
+			id,
+			from as number | undefined,
+			to as number | undefined,
+		);
+		if (!chunks.length)
+			return tool_result(call, 'No such source or chunks.', false);
+		let used = 0;
+		const shown: string[] = [];
+		for (const chunk of chunks) {
+			const block = `--- chunk ${chunk.ordinal}: ${chunk.title}\n${chunk.content}\n`;
+			if (used + block.length > result_limit - 200) {
+				if (shown.length) break;
+				shown.push(block.slice(0, result_limit - 200));
+				used = result_limit;
+				break;
+			}
+			shown.push(block);
+			used += block.length;
+		}
+		const remaining = chunks.length - shown.length;
+		if (remaining > 0)
+			shown.push(
+				`[${remaining} more chunks remain; continue with from=${chunks[shown.length].ordinal}]`,
+			);
+		return tool_result(call, shown.join(''), false);
+	} catch {
+		return tool_result(call, `${call.name} failed.`, true);
+	}
+}
+
+// Join lines, dropping any that would push the result past the limit.
+function bounded(lines: string[]) {
+	const out: string[] = [];
+	let used = 0;
+	for (const line of lines) {
+		if (used + line.length + 1 > result_limit) break;
+		out.push(line);
+		used += line.length + 1;
+	}
+	return out.join('\n');
 }
 
 function string_fields(
