@@ -7,7 +7,7 @@
 	} from '@sth/markdown';
 	import Code from './Code.svelte';
 	import Directive from './Directive.svelte';
-	import { safe_href } from './format';
+	import { safe_href } from '@sth/view';
 	import Markdown from './Markdown.svelte';
 
 	let {

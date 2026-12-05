@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tree_lines, type DirectiveArgs } from '@sth/directives';
 	import type { MarkdownNode } from '@sth/markdown';
-	import { tree_entries } from '../directive-data';
+	import { tree_entries } from '@sth/view';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();

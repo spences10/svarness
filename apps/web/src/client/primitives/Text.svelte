@@ -1,0 +1,10 @@
+<script lang="ts">
+	import type { TextProps } from '@sth/ui';
+	import { text_style } from './style';
+
+	let { content, children, ...rest }: TextProps = $props();
+</script>
+
+<div style={text_style(rest)}>
+	{#if children}{@render children()}{:else}{content}{/if}
+</div>

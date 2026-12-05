@@ -2,7 +2,7 @@
 	import type { DirectiveArgs } from '@sth/directives';
 	import type { UsageSummary } from '../../wire';
 	import { get_app } from '../context';
-	import { compact, money, seconds } from '../format';
+	import { scope_label, usage_totals_text } from '@sth/view';
 
 	let { args }: { args: DirectiveArgs } = $props();
 
@@ -28,15 +28,8 @@
 {#if usage}
 	{@const t = usage.totals}
 	<p class="usage">
-		<span class="muted"
-			>{scope === 'session' ? 'This session' : 'This workspace'} ·</span
-		>
-		{t.turns}
-		{t.turns === 1 ? 'turn' : 'turns'} · {t.requests}
-		{t.requests === 1 ? 'request' : 'requests'} · {t.tools} tool calls ·
-		{compact(t.input_tokens)} in / {compact(t.output_tokens)} out{t.cost_usd
-			? ' · ' + money(t.cost_usd)
-			: ''} · {seconds(t.duration_ms)}
+		<span class="muted">{scope_label(scope)} ·</span>
+		{usage_totals_text(t)}
 	</p>
 {:else}
 	<p class="muted">

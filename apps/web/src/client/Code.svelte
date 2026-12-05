@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { highlight, language_of } from './highlight';
+	import { highlight, language_of } from '@sth/view';
 
 	let {
 		code,

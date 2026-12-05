@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { find_spec, validate } from '@sth/directives';
+	import { css_theme } from '@sth/view';
+	import { set_primitives } from '@sth/ui';
+	import Callout from '@sth/ui/Callout.svelte';
+	import Chart from '@sth/ui/Chart.svelte';
+	import { web_primitives } from './primitives';
 	import type { MarkdownNode } from '@sth/markdown';
-	import Callout from './directives/Callout.svelte';
 	import ChangeView from './directives/ChangeView.svelte';
-	import Chart from './directives/Chart.svelte';
 	import CheckView from './directives/CheckView.svelte';
 	import Details from './directives/Details.svelte';
 	import Progress from './directives/Progress.svelte';
@@ -16,6 +19,8 @@
 		node,
 		streaming = false,
 	}: { node: MarkdownNode; streaming?: boolean } = $props();
+
+	set_primitives(web_primitives());
 
 	const name = $derived(String(node.attrs.name ?? ''));
 	const spec = $derived(find_spec(name));
@@ -37,9 +42,14 @@
 
 {#if checked.ok}
 	{#if name === 'callout'}
-		<Callout {node} args={checked.args} {streaming} />
+		<Callout
+			{node}
+			args={checked.args}
+			theme={css_theme}
+			{streaming}
+		/>
 	{:else if name === 'chart'}
-		<Chart {node} args={checked.args} {streaming} />
+		<Chart {node} args={checked.args} theme={css_theme} {streaming} />
 	{:else if name === 'tree'}
 		<Tree {node} args={checked.args} />
 	{:else if name === 'progress'}

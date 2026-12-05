@@ -4,11 +4,10 @@ import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import type { WireMessage, WirePending } from '../wire';
 import { APP } from './context';
-import { ago, safe_href, sparkline_points } from './format';
 import Markdown from './Markdown.svelte';
+import { box_style } from './primitives/style';
 import Reply from './Reply.svelte';
 import Review from './Review.svelte';
-import { theme_vars } from './theme';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
 const html = (
@@ -125,11 +124,11 @@ test('directives render as DOM: callout, chart, tree, progress, details', () => 
 			'::nope(x=1)',
 		].join('\n'),
 	);
-	expect(out).toContain('callout callout-warning');
+	expect(out).toContain('border-left:1px solid var(--warning)');
+	expect(out).toContain('Warning');
 	expect(out).toContain('<strong>gap</strong>');
-	expect(out).toContain('<svg class="bars"');
-	expect(out).toContain('>core</text>');
-	expect(out).toContain('>24</text>');
+	expect(out).toContain('core ');
+	expect(out).toContain(' 24');
 	expect(out).toContain('├─ ');
 	expect(out).toContain('util.ts');
 	expect(out).toContain('<progress');
@@ -139,12 +138,46 @@ test('directives render as DOM: callout, chart, tree, progress, details', () => 
 	expect(out).toContain('::nope');
 });
 
-test('a sparkline chart draws a polyline and skips non-numbers', () => {
+test('a sparkline chart draws block characters and skips non-numbers', () => {
 	const out = markdown(
 		':::chart(type=sparkline)\n- a: 1\n- b: 5\n- c: x\n:::',
 	);
-	expect(out).toContain('<polyline');
+	expect(out).toContain('▁█');
+	expect(out).toContain('1–5');
 	expect(out).toContain('1 row skipped');
+});
+
+// The same directives as the terminal test in apps/terminal/src/directives,
+// drawn by the shared @sth/ui components through the page's primitives.
+test('callout and chart come from @sth/ui and draw cells as ch and lh', () => {
+	const out = markdown(
+		[
+			':::callout(kind=warning)',
+			'Mind the *gap*.',
+			':::',
+			'',
+			':::chart(type=bar, title=Sales)',
+			'| item | n |',
+			'|---|---|',
+			'| kiwi | 10 |',
+			'| fig | 5 |',
+			'| bad | lots |',
+			':::',
+		].join('\n'),
+	);
+	const box =
+		'display:flex;flex-direction:column;box-sizing:border-box;min-width:0';
+	expect(out).toBe(
+		`<div class="md"><div style="${box};padding-right:1ch;padding-left:1ch;border-left:1px solid var(--warning);background:var(--surface);flex-shrink:0">` +
+			'<div style="color:var(--warning);font-weight:700">Warning</div> ' +
+			'<div class="md"><p>Mind the <strong>gap</strong>.</p></div></div>' +
+			`<div style="${box};flex-shrink:0">` +
+			'<div style="color:var(--text);font-weight:700">Sales</div> ' +
+			'<div style="color:var(--text);white-space:pre">' +
+			'<span style="color:var(--muted)">kiwi </span><span style="color:var(--accent)">████████████████████</span> 10 ' +
+			'<span style="color:var(--muted)">fig </span><span style="color:var(--accent)">██████████░░░░░░░░░░</span> 5</div> ' +
+			'<div style="color:var(--muted)">1 row skipped (not a number)</div></div></div>',
+	);
 });
 
 test('a reply shows its change, check and widget at their markers, and nothing for strangers', () => {
@@ -255,34 +288,22 @@ test('the review panel shows the diff and offers Apply, Apply all, Edit and Decl
 	expect(out).not.toContain('<textarea');
 });
 
-test('the terminal theme becomes CSS variables', () => {
-	const vars = theme_vars({
-		name: 'T',
-		background: '#000001',
-		surface: '#000002',
-		text: '#000003',
-		muted: '#000004',
-		accent: '#000005',
-		border: '#000006',
-		success: '#000007',
-		warning: '#000008',
-		danger: '#000009',
-		user: '#00000a',
-		syntax: { keyword: '#111111' },
-		markup: { link: '#222222' },
-	});
-	expect(vars['--bg']).toBe('#000001');
-	expect(vars['--accent']).toBe('#000005');
-	expect(vars['--syntax-keyword']).toBe('#111111');
-	expect(vars['--link']).toBe('#222222');
-	expect(vars['--code']).toBe('#000008');
-});
-
-test('small helpers', () => {
-	expect(ago(0, 3000)).toBe('3s ago');
-	expect(ago(0, 125_000)).toBe('2m ago');
-	expect(safe_href('mailto:a@b.c')).toBe('mailto:a@b.c');
-	expect(safe_href('javascript:alert(1)')).toBeUndefined();
-	expect(safe_href('/relative')).toBeUndefined();
-	expect(sparkline_points([1, 3], 10, 10)).toBe('0.0,10.0 10.0,0.0');
+test('box props map cells to ch and lh, and borders to 1px lines', () => {
+	expect(
+		box_style({
+			flexDirection: 'row',
+			gap: 2,
+			paddingX: 1,
+			paddingY: 2,
+			marginTop: 1,
+			border: ['left', 'top'],
+			borderColor: 'red',
+			width: 10,
+			height: '50%',
+		}),
+	).toBe(
+		'display:flex;flex-direction:row;box-sizing:border-box;min-width:0;gap:2ch;' +
+			'padding-top:2lh;padding-right:1ch;padding-bottom:2lh;padding-left:1ch;' +
+			'margin-top:1lh;border-left:1px solid red;border-top:1px solid red;width:10ch;height:50%',
+	);
 });

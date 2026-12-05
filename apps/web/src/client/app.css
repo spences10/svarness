@@ -302,42 +302,6 @@ pre {
 }
 
 /* directives */
-.callout {
-	background: var(--surface);
-	border-left: 3px solid var(--accent);
-	padding: 0.4rem 0.8rem;
-}
-.callout-label {
-	color: var(--accent);
-}
-.callout-tip {
-	border-color: var(--success);
-}
-.callout-tip .callout-label {
-	color: var(--success);
-}
-.callout-warning {
-	border-color: var(--warning);
-}
-.callout-warning .callout-label {
-	color: var(--warning);
-}
-.callout-danger {
-	border-color: var(--danger);
-}
-.callout-danger .callout-label {
-	color: var(--danger);
-}
-.chart .bars {
-	width: 100%;
-	max-width: 32rem;
-	height: auto;
-}
-.chart .sparkline {
-	width: 12rem;
-	height: auto;
-	vertical-align: middle;
-}
 .tree-prefix {
 	color: var(--border);
 }

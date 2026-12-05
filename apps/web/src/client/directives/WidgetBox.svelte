@@ -1,32 +1,22 @@
 <script lang="ts">
 	import type { WidgetRecord } from '@sth/core';
 	import { get_app } from '../context';
-	import { ago, compact, money, seconds } from '../format';
+	import {
+		ago,
+		compact,
+		git_tone,
+		money,
+		seconds,
+		widget_args_text,
+		widget_tone,
+	} from '@sth/view';
 
 	let { widget }: { widget: WidgetRecord } = $props();
 
 	const app = get_app();
 	const live = $derived(widget.live !== false);
-	const tone = $derived(
-		!live
-			? 'muted'
-			: widget.value.status === 'ok'
-				? 'success'
-				: widget.value.status === 'running'
-					? 'warning'
-					: 'danger',
-	);
-	const args = $derived(
-		Object.entries(widget.args)
-			.map(([key, value]) =>
-				/^[\w./:@-]+$/.test(value) && key === 'path'
-					? value
-					: /^[\w./:@-]+$/.test(value)
-						? `${key}=${value}`
-						: `${key}=${JSON.stringify(value)}`,
-			)
-			.join(' '),
-	);
+	const tone = $derived(widget_tone(live, widget.value.status));
+	const args = $derived(widget_args_text(widget.args));
 	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(
 		live ? ago(widget.updated_at, app.now()) : '',
@@ -75,12 +65,6 @@
 				| undefined
 		)?.totals,
 	);
-	const git_tone = (status: string) =>
-		status.includes('?') || status.includes('A')
-			? 'success'
-			: status.includes('D') || status.includes('U')
-				? 'danger'
-				: 'warning';
 </script>
 
 <section class="card widget tone-{tone}">

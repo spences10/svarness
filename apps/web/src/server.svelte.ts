@@ -5,7 +5,7 @@ import type { Conversation, FileChange } from '@sth/core';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
-import { diff_lines } from './diff';
+import { diff_lines } from '@sth/view/diff';
 import {
 	parse_action,
 	type UsageSummary,

@@ -6,24 +6,9 @@ import type {
 	Mode,
 	WidgetRecord,
 } from '@sth/core';
+import type { ThemeData } from '@sth/view';
 
-export type WebTheme = {
-	name: string;
-	background: string;
-	surface: string;
-	text: string;
-	muted: string;
-	accent: string;
-	border: string;
-	success: string;
-	warning: string;
-	danger: string;
-	user: string;
-	syntax: Readonly<Record<string, string>>;
-	markup?: Partial<
-		Record<'link' | 'list' | 'quote' | 'code', string>
-	>;
-};
+export type WebTheme = ThemeData;
 
 // A file change as the page sees it: the diff is computed by the server.
 export type WireChange = {
