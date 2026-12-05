@@ -238,6 +238,10 @@ test('a resumed session shows its edits and check where they happened', async ()
 				files[path] = after;
 				return 'applied';
 			},
+			async remove(path) {
+				delete files[path];
+				return 'applied';
+			},
 		},
 		checker: async () => ({
 			command: 'bun test',
@@ -275,5 +279,87 @@ test('a resumed session shows its edits and check where they happened', async ()
 		session.dispose();
 		chat.dispose();
 		stores.db.close();
+	}
+});
+
+test('rewinding forgets the telemetry of the dropped turns; a branch starts clean and leaves its parent alone', async () => {
+	const files: Record<string, string> = { 'a.ts': 'one' };
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event, on_change }) {
+				await on_change!({ path: 'a.ts', contents: 'two' });
+				on_event({ type: 'text', delta: 'answer' });
+				on_event({
+					type: 'request',
+					started_at: 1,
+					ended_at: 2,
+					input_tokens: 10,
+					output_tokens: 5,
+					cache_read_tokens: 0,
+					cache_write_tokens: 0,
+					cost_usd: 0.5,
+				});
+			},
+		},
+		writer: {
+			async snapshot(path) {
+				return files[path] ?? null;
+			},
+			async write(path, before, after) {
+				if ((files[path] ?? null) !== before) return 'stale';
+				files[path] = after;
+				return 'applied';
+			},
+			async remove(path) {
+				delete files[path];
+				return 'applied';
+			},
+		},
+	});
+	const stores = open_stores(':memory:');
+	const session = bind_session_services(
+		chat,
+		stores,
+		'/project',
+		tools,
+	);
+	try {
+		await chat.send('one');
+		files['a.ts'] = 'one';
+		await chat.send('two');
+		await chat.send('three');
+		const parent = session.services.currentSession();
+		expect(session.services.usage('session').totals.turns).toBe(3);
+		expect(session.services.branchSession(1)).toBe('two');
+		const branch = session.services.currentSession();
+		expect(branch).not.toBe(parent);
+		expect(chat.messages.map((m) => m.role)).toEqual([
+			'user',
+			'assistant',
+		]);
+		expect(chat.messages[1].changes?.[0].status).toBe('applied');
+		expect(session.services.usage('session').totals.turns).toBe(0);
+		expect(stores.history.load('/project', parent)).toHaveLength(6);
+		expect(
+			session.services.listSessions().find((s) => s.id === branch),
+		).toMatchObject({ parent_id: parent, parent_turn: 1 });
+		session.services.resumeSession(parent);
+		expect(session.services.usage('session').totals.turns).toBe(3);
+		// Rewind two turns of the parent: their telemetry goes, the first stays.
+		const { draft } = await chat.rewind(1, { files: true });
+		expect(draft).toBe('two');
+		expect(chat.messages).toHaveLength(2);
+		expect(session.services.usage('session').totals).toMatchObject({
+			turns: 1,
+			requests: 1,
+		});
+		expect(stores.history.load('/project', parent)).toHaveLength(2);
+		expect(() => session.services.branchSession(5)).toThrow(
+			'No turn',
+		);
+	} finally {
+		session.dispose();
+		stores.db.close();
+		chat.dispose();
 	}
 });

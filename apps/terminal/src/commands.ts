@@ -1,4 +1,4 @@
-import type { Conversation } from '@sth/core';
+import type { Conversation, RevertSummary } from '@sth/core';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
@@ -50,6 +50,16 @@ export const commands: readonly Choice[] = [
 		description: 'Start a fresh workspace session',
 	},
 	{
+		id: 'undo',
+		label: '/undo',
+		description: "Revert the last turn's file changes (^Z)",
+	},
+	{
+		id: 'rewind',
+		label: '/rewind',
+		description: 'Go back to an earlier turn, or branch (Esc Esc)',
+	},
+	{
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
@@ -69,21 +79,77 @@ export const tools_help = [
 	'Private files (.env, keys, .git, …) can never be read or written.',
 ].join('\n');
 
+// "Reverted 2 changes · 1 skipped: greet.ts changed since"
+export function revert_text({
+	reverted,
+	stale,
+	failed,
+}: RevertSummary) {
+	const plural = (n: number) => `${n} change${n === 1 ? '' : 's'}`;
+	return [
+		reverted || (!stale.length && !failed.length)
+			? `Reverted ${plural(reverted)}`
+			: 'Nothing reverted',
+		stale.length &&
+			`${stale.length} skipped: ${[...new Set(stale)].join(', ')} changed since`,
+		failed.length &&
+			`${failed.length} failed: ${[...new Set(failed)].join(', ')}`,
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
+// Branches sit under their parent as `↳ title (from turn N)`; the session
+// you are in is marked.
 export function history_options(
 	services?: AppServices,
 	query?: string,
 ): Choice[] {
-	return (services?.listSessions(query) ?? []).map(
-		({ id, title, updated }) => ({
-			id,
-			label: title || 'Untitled session',
-			description: new Date(updated).toLocaleString(),
-		}),
+	const sessions = services?.listSessions(query) ?? [];
+	const current = services?.currentSession();
+	const ids = new Set(sessions.map((s) => s.id));
+	const children = Map.groupBy(
+		sessions.filter((s) => s.parent_id && ids.has(s.parent_id)),
+		(s) => s.parent_id,
 	);
+	const option = (
+		{
+			id,
+			title,
+			updated,
+			parent_id,
+			parent_turn,
+		}: (typeof sessions)[number],
+		nested: boolean,
+	): Choice => ({
+		id,
+		label:
+			(nested ? '↳ ' : '') +
+			(title || 'Untitled session') +
+			(parent_id && parent_turn !== null
+				? ` (from turn ${parent_turn + 1})`
+				: ''),
+		description:
+			new Date(updated).toLocaleString() +
+			(id === current ? ' · current' : ''),
+	});
+	const out: Choice[] = [];
+	const add = (
+		session: (typeof sessions)[number],
+		nested: boolean,
+	) => {
+		out.push(option(session, nested));
+		for (const child of children.get(session.id) ?? [])
+			add(child, true);
+	};
+	for (const session of sessions)
+		if (!(session.parent_id && ids.has(session.parent_id)))
+			add(session, false);
+	return out;
 }
 
 type Result =
-	| { kind: 'help' | 'theme' | 'settings' | 'done' }
+	| { kind: 'help' | 'theme' | 'settings' | 'rewind' | 'done' }
 	| { kind: 'message'; text: string }
 	| { kind: 'history'; options: Choice[] };
 export async function run_command(
@@ -139,6 +205,22 @@ export async function run_command(
 				kind: 'message',
 				text: 'Started a new workspace session.',
 			};
+		case 'undo': {
+			const summary = await chat.undo();
+			return {
+				kind: 'message',
+				text:
+					summary.reverted ||
+					summary.stale.length ||
+					summary.failed.length
+						? revert_text(summary)
+						: 'Nothing to undo.',
+			};
+		}
+		case 'rewind':
+			return chat.turns.length
+				? { kind: 'rewind' }
+				: { kind: 'message', text: 'Nothing to rewind to yet.' };
 		case 'usage': {
 			if (!services) throw new Error('Usage history unavailable.');
 			const lines = (['session', 'workspace'] as const).map(

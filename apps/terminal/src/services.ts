@@ -4,7 +4,15 @@ export type AppServices = {
 		id: string;
 		title: string;
 		updated: number;
+		// Set for a branch: the session it was forked from, and the 0-based turn.
+		parent_id: string | null;
+		parent_turn: number | null;
 	}[];
+	// The session the conversation is in now.
+	currentSession(): string;
+	// A conversation-only fork before turn `turn_index`: switches to a new
+	// session holding the messages before it. Returns that turn's text as a draft.
+	branchSession(turn_index: number): string;
 	resumeSession(id: string): void;
 	newSession(): void;
 	listFiles(

@@ -8,6 +8,7 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
+import { history_options, revert_text } from './commands';
 import { create_demo } from './demo';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
@@ -24,6 +25,8 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		listSessions: () => [],
 		resumeSession() {},
 		newSession() {},
+		currentSession: () => 'current',
+		branchSession: () => '',
 		async listFiles() {
 			return { entries: [], omitted: false };
 		},
@@ -559,7 +562,13 @@ test('history searches message bodies, recovers from no matches and resumes by i
 						({ title, body }) =>
 							title.includes(query) || body.includes(query),
 					)
-					.map(({ id, title, updated }) => ({ id, title, updated }));
+					.map(({ id, title, updated }) => ({
+						id,
+						title,
+						updated,
+						parent_id: null,
+						parent_turn: null,
+					}));
 			},
 			resumeSession(id) {
 				resumed.push(id);
@@ -735,3 +744,170 @@ test('the demo showcase streams every reply component', () =>
 		expect(top).toContain('████');
 		expect(top).not.toContain('⚠');
 	}));
+
+const original_greet =
+	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
+
+async function fix_greeting(
+	ui: Awaited<ReturnType<typeof mount>>,
+	chat: Conversation,
+) {
+	await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+	await ui.mockInput.typeText('fix the greeting');
+	ui.mockInput.pressEnter();
+	await until(() => chat.messages.at(-1)?.check !== undefined);
+	await ui.waitForFrame(
+		(s) => s.includes('Check passed') && chat.phase === 'idle',
+	);
+}
+
+test('/undo restores the file, marks the change Reverted and shows a notice', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		await fix_greeting(ui, chat);
+		expect(await Bun.file(join(cwd, 'greet.ts')).text()).not.toBe(
+			original_greet,
+		);
+		await ui.mockInput.typeText('/undo');
+		ui.mockInput.pressEnter();
+		const frame = await ui.waitForFrame(
+			(s) => s.includes('Reverted 1 change') && chat.phase === 'idle',
+		);
+		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+			original_greet,
+		);
+		expect(frame).toContain('Reverted greet.ts');
+		expect(frame).not.toContain('Edited greet.ts');
+		expect(chat.messages.at(-1)!.changes![0].status).toBe('reverted');
+		// Nothing left to undo.
+		await ui.mockInput.typeText('/undo');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Nothing to undo.'));
+	}));
+
+test('Ctrl+Z undoes only while the composer is empty', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		await fix_greeting(ui, chat);
+		await ui.mockInput.typeText('draft');
+		ui.mockInput.pressKey('z', { ctrl: true });
+		await Bun.sleep(100);
+		expect(chat.messages.at(-1)!.changes![0].status).toBe('applied');
+		for (let i = 0; i < 5; i++) ui.mockInput.pressBackspace();
+		await ui.waitForFrame((s) => !s.includes('draft'));
+		ui.mockInput.pressKey('z', { ctrl: true });
+		await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
+		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+			original_greet,
+		);
+	}));
+
+test('/rewind lists turns newest first and puts the chosen message back in the composer', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		await fix_greeting(ui, chat);
+		await ui.mockInput.typeText('hello');
+		ui.mockInput.pressEnter();
+		await until(
+			() => chat.messages.length === 4 && chat.phase === 'idle',
+		);
+		await ui.mockInput.typeText('/rewind');
+		ui.mockInput.pressEnter();
+		const panel = await ui.waitForFrame(
+			(s) => s.includes('Rewind') && s.includes('Branch from here'),
+		);
+		expect(panel.indexOf('hello')).toBeLessThan(
+			panel.indexOf('fix the greeting'),
+		);
+		expect(panel).toContain('no file changes');
+		expect(panel).toContain('greet.ts');
+		ui.mockInput.pressArrow('down');
+		ui.mockInput.pressKey('c');
+		await ui.waitForFrame((s) => s.includes('Rewound to turn 1'));
+		expect(chat.messages).toEqual([]);
+		// Conversation only: the edit stays on disk.
+		expect(await Bun.file(join(cwd, 'greet.ts')).text()).not.toBe(
+			original_greet,
+		);
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('fix the greeting'),
+		);
+		expect(frame).toContain('fix the greeting');
+	}));
+
+test('rewinding with files reverts the edit, and Esc Esc opens the panel', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		await fix_greeting(ui, chat);
+		ui.mockInput.pressEscape();
+		await Bun.sleep(50);
+		ui.mockInput.pressEscape();
+		await ui.waitForFrame((s) => s.includes('Branch from here'));
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
+		expect(chat.messages).toEqual([]);
+		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+			original_greet,
+		);
+	}));
+
+test('branching from the panel switches sessions and fills the draft', async () => {
+	const chat = new Conversation({ model: answer });
+	const branched: number[] = [];
+	const ui = await mount(
+		chat,
+		services({
+			branchSession(turn) {
+				branched.push(turn);
+				chat.restore([]);
+				return 'first question';
+			},
+		}),
+	);
+	try {
+		await chat.send('first question');
+		await ui.mockInput.typeText('/rewind');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Branch from here'));
+		ui.mockInput.pressKey('b');
+		await ui.waitForFrame((s) => s.includes('Branched from turn 1'));
+		expect(branched).toEqual([0]);
+		expect(chat.messages).toEqual([]);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('history shows branches under their parent and marks the current session', () => {
+	const row = (
+		id: string,
+		title: string,
+		parent_id: string | null = null,
+		parent_turn: number | null = null,
+	) => ({ id, title, updated: 1, parent_id, parent_turn });
+	const options = history_options(
+		services({
+			currentSession: () => 'b',
+			listSessions: () => [
+				row('b', 'Try again', 'a', 1),
+				row('x', 'Other'),
+				row('a', 'Original'),
+				row('c', 'Orphan branch', 'gone', 0),
+			],
+		}),
+	);
+	expect(options.map((o) => o.label)).toEqual([
+		'Other',
+		'Original',
+		'↳ Try again (from turn 2)',
+		'Orphan branch (from turn 1)',
+	]);
+	expect(options[2].description).toContain('current');
+	expect(options[0].description).not.toContain('current');
+});
+
+test('the undo notice names skipped and failed files', () => {
+	expect(
+		revert_text({ reverted: 2, stale: ['greet.ts'], failed: [] }),
+	).toBe('Reverted 2 changes · 1 skipped: greet.ts changed since');
+	expect(
+		revert_text({ reverted: 0, stale: [], failed: ['a.ts'] }),
+	).toBe('Nothing reverted · 1 failed: a.ts');
+});

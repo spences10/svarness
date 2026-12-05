@@ -7,8 +7,8 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { set_directive_data } from './directives/context';
-	import Review from './Review.svelte';
 	import Reply from './Reply.svelte';
+	import Review from './Review.svelte';
 	import { themes, type Theme } from './theme';
 	import ThemeSelector from './ThemeSelector.svelte';
 
@@ -18,10 +18,14 @@
 		compact,
 		history_options,
 		money,
+		revert_text,
 		run_command,
 		type Choice,
 	} from './commands';
 	import { insert_mention, mention_at } from './mentions';
+	import RewindPanel, {
+		type RewindAction,
+	} from './RewindPanel.svelte';
 	import type { AppServices } from './services';
 	import { Settings } from './settings.svelte';
 	import SettingsPanel from './SettingsPanel.svelte';
@@ -73,7 +77,9 @@
 	let theme = $derived<Theme>(
 		themes.find((t) => t.name === settings.theme) ?? themes[0],
 	);
-	let panel = $state<'theme' | 'history' | 'help' | 'settings'>();
+	let panel = $state<
+		'theme' | 'history' | 'help' | 'settings' | 'rewind'
+	>();
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
 	let notice = $state('');
@@ -103,11 +109,13 @@
 				? 'Review required'
 				: chat.activity
 					? 'Using ' + chat.activity
-					: chat.phase === 'replying'
-						? 'Replying… Esc to stop'
-						: chat.phase === 'checking'
-							? 'Running check… Esc to stop'
-							: 'Ready'),
+					: chat.phase === 'reverting'
+						? 'Reverting files… Esc to stop'
+						: chat.phase === 'replying'
+							? 'Replying… Esc to stop'
+							: chat.phase === 'checking'
+								? 'Running check… Esc to stop'
+								: 'Ready'),
 	);
 	let mode_label = $derived(
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
@@ -162,7 +170,8 @@
 			if (
 				result.kind === 'theme' ||
 				result.kind === 'help' ||
-				result.kind === 'settings'
+				result.kind === 'settings' ||
+				result.kind === 'rewind'
 			)
 				panel = result.kind;
 			else if (result.kind === 'history') {
@@ -203,6 +212,41 @@
 		}
 		panel = undefined;
 	}
+	// Put the turn's message back in the composer to edit and send again.
+	async function rewind(turn_index: number, action: RewindAction) {
+		panel = undefined;
+		command_error = notice = '';
+		busy = action === 'branch' ? 'Branching' : 'Rewinding';
+		const place = `turn ${turn_index + 1}`;
+		try {
+			let draft: string;
+			if (action === 'branch') {
+				if (!services)
+					throw new Error('Session storage unavailable.');
+				draft = services.branchSession(turn_index);
+				notice = `Branched from ${place} · the original session is unchanged.`;
+			} else {
+				const result = await chat.rewind(turn_index, {
+					files: action === 'files',
+				});
+				draft = result.draft;
+				notice =
+					action === 'files'
+						? `Rewound to ${place} · ${revert_text(result.summary)}`
+						: `Rewound to ${place} · files left as they are.`;
+			}
+			if (input.isDestroyed) return;
+			input.clear();
+			input.insertText(draft);
+			log.scrollTo(Infinity);
+		} catch (error) {
+			report(error);
+		} finally {
+			busy = '';
+			if (!input.isDestroyed) input.focus();
+		}
+	}
+	let last_escape = 0;
 	async function submit() {
 		if (panel || !ready) return;
 		const original = input.plainText;
@@ -222,12 +266,21 @@
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
+		else if (key.ctrl && key.name === 'z' && ready && !draft)
+			void command('/undo', '');
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape' && chat.phase !== 'idle')
 			chat.stop();
-		else if (key.name === 'escape') input.focus();
-		else return;
+		else if (key.name === 'escape') {
+			input.focus();
+			// Esc twice on an empty composer opens the rewind panel.
+			const now = Date.now();
+			if (ready && !draft && now - last_escape < 800) {
+				last_escape = 0;
+				void command('/rewind', '');
+			} else last_escape = now;
+		} else return;
 		key.preventDefault();
 	});
 </script>
@@ -418,7 +471,7 @@
 			height={1}
 			content={review
 				? 'Enter apply · A apply all · E edit · Esc decline'
-				: '/ commands · ⇧Tab mode · F2 settings · ^C quit'}
+				: '/ commands · ⇧Tab mode · ^Z undo · F2 settings · ^C quit'}
 		></text>
 	</box>
 	{#if panel}
@@ -439,6 +492,15 @@
 					onchange={(key) => {
 						if (key === 'edit_mode') chat.mode = settings.edit_mode;
 					}}
+					onclose={() => {
+						panel = undefined;
+					}}
+				/>
+			{:else if panel === 'rewind'}
+				<RewindPanel
+					turns={chat.turns}
+					{theme}
+					onchoose={rewind}
 					onclose={() => {
 						panel = undefined;
 					}}

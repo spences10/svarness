@@ -146,7 +146,7 @@ export async function create_demo() {
 						prompt,
 					)
 					? `Your previous message was: ${previous.text}`
-					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *fix the greeting* to edit `greet.ts` and run its test\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
+					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *fix the greeting* to edit `greet.ts` and run its test, then `/undo` reverts it or `/rewind` goes back to an earlier turn\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
 				on_event,
 				signal,
 			);

@@ -29,6 +29,7 @@
 			declined: 'Declined',
 			stale: 'Changed on disk, not written',
 			failed: 'Failed',
+			reverted: 'Reverted',
 		}[change.status],
 	);
 	let color = $derived(
@@ -36,7 +37,7 @@
 			? theme.success
 			: change.status === 'pending' || change.status === 'applying'
 				? theme.warning
-				: change.status === 'declined'
+				: change.status === 'declined' || change.status === 'reverted'
 					? theme.muted
 					: theme.danger,
 	);
@@ -51,14 +52,20 @@
 	backgroundColor={theme.surface}
 >
 	<text fg={color}
-		><b>{label}</b> <span fg={theme.text}>{change.path}</span>
-		{#if !change.omitted}<span fg={theme.success}>+{added}</span>
+		><b>{label}</b>
+		<span
+			fg={change.status === 'reverted' ? theme.muted : theme.text}
+			strikethrough={change.status === 'reverted'}>{change.path}</span
+		>
+		{#if !change.omitted && change.status !== 'reverted'}<span
+				fg={theme.success}>+{added}</span
+			>
 			<span fg={theme.danger}>−{removed}</span>{/if}</text
 	>
 	{#if change.error}<text fg={theme.danger} content={change.error}
 		></text>{/if}
 	{#if change.omitted}<text fg={theme.muted}>diff not saved</text>
-	{:else if change.status !== 'declined'}
+	{:else if change.status !== 'declined' && change.status !== 'reverted'}
 		<text whiteSpace="pre"
 			>{#each shown as line, row (row)}<span
 					fg={line_color(line, theme)}

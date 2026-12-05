@@ -135,6 +135,27 @@ export function bind_session_services(
 		newSession() {
 			switch_to(randomUUID(), []);
 		},
+		currentSession: () => id,
+		branchSession(turn_index) {
+			if (chat.phase !== 'idle')
+				throw new Error(
+					'Finish the current turn before changing sessions.',
+				);
+			const turn = chat.turns[turn_index];
+			if (!turn)
+				throw new Error(`No turn ${turn_index} to branch from.`);
+			flush();
+			const next = randomUUID();
+			history.branch(
+				workspace,
+				id,
+				turn_index,
+				next,
+				transcript().slice(0, turn.at_message),
+			);
+			switch_to(next, history.load(workspace, next) ?? []);
+			return turn.user_text;
+		},
 		listFiles: (directory) =>
 			tools.list_files(directory, controller.signal),
 		runCode: (code) => tools.codemode(code, controller.signal),
