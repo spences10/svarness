@@ -1,20 +1,18 @@
 export type {
+	ChangeRequest,
+	ChangeStatus,
 	ChatMessage,
 	ChatModel,
-	ChatReply,
-	Conversation,
-	ConversationState,
-	EditTarget,
-	PrepareCreate,
-	WorkspaceTools,
-} from './chat-contracts';
-export type {
+	Checker,
 	CheckResult,
-	Harness,
-	Model,
-	Proposal,
-	State,
-	Workspace,
+	FileChange,
+	Mode,
+	ReplyInput,
+	WorkspaceTools,
+	WorkspaceWriter,
 } from './contracts';
-export { createConversation } from './conversation';
-export { createHarness } from './harness';
+export {
+	Conversation,
+	transcript_text,
+	type ConversationOptions,
+} from './conversation.svelte';

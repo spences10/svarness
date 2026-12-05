@@ -1,11 +1,4 @@
-// Ports and messages shared by the workflow and its adapters. No runtime dependencies.
-export type Proposal = {
-	kind?: 'create';
-	path: string;
-	before: string;
-	after: string;
-	summary: string;
-};
+// Ports and messages shared by the conversation and its adapters.
 
 export type CheckResult = {
 	command: string;
@@ -13,36 +6,71 @@ export type CheckResult = {
 	output: string;
 };
 
-export type State =
-	| { phase: 'idle' }
-	| { phase: 'planning'; path: string }
-	| { phase: 'review'; proposal: Proposal }
-	| { phase: 'applying'; proposal: Proposal }
-	| { phase: 'created'; proposal: Proposal }
-	| { phase: 'checking'; proposal: Proposal }
-	| { phase: 'checked'; proposal: Proposal; result: CheckResult }
-	| { phase: 'declined'; proposal: Proposal }
-	| { phase: 'stale'; proposal: Proposal }
-	| { phase: 'error'; message: string; applied: boolean };
+export type ChangeStatus =
+	| 'pending'
+	| 'applying'
+	| 'applied'
+	| 'declined'
+	| 'stale'
+	| 'failed';
 
-export type Model = {
-	propose(
-		input: { path: string; before: string; instruction: string },
+// One file write made (or proposed) during an assistant turn.
+export type FileChange = {
+	path: string;
+	// null when the file did not exist.
+	before: string | null;
+	after: string;
+	status: ChangeStatus;
+	error?: string;
+};
+
+export type ChatMessage = {
+	role: 'user' | 'assistant';
+	text: string;
+	// Live-session detail. Persistence and model replay use transcript_text().
+	changes?: FileChange[];
+	check?: CheckResult;
+};
+
+export type ChangeRequest =
+	| { path: string; contents: string }
+	| { path: string; old_text: string; new_text: string };
+
+export type WorkspaceTools = {
+	read(path: string, signal: AbortSignal): Promise<string>;
+	list(path: string, signal: AbortSignal): Promise<string>;
+	codemode(code: string, signal: AbortSignal): Promise<string>;
+};
+
+export type WorkspaceWriter = {
+	// Current text, or null if the file does not exist.
+	snapshot(path: string, signal: AbortSignal): Promise<string | null>;
+	// Writes only if the file still matches `before` (null: still absent).
+	write(
+		path: string,
+		before: string | null,
+		after: string,
 		signal: AbortSignal,
-	): Promise<{ after: string; summary: string }>;
+	): Promise<'applied' | 'stale'>;
 };
 
-export type Workspace = {
-	read(path: string): Promise<string>;
-	apply(proposal: Proposal): Promise<'applied' | 'stale'>;
-	check(signal?: AbortSignal): Promise<CheckResult>;
+export type ReplyInput = {
+	messages: readonly ChatMessage[];
+	signal: AbortSignal;
+	on_text: (delta: string) => void;
+	on_tool?: (name: string) => void;
+	// Resolves to the result text the model sees. Absent: no write tools.
+	on_change?: (request: ChangeRequest) => Promise<string>;
 };
 
-export type Harness = {
-	getState(): State;
-	subscribe(fn: (state: State) => void): () => void;
-	start(path: string, instruction: string): Promise<void>;
-	approve(after?: string): Promise<void>;
-	decline(): void;
-	dispose(): void;
+export type ChatModel = {
+	reply(input: ReplyInput): Promise<void>;
 };
+
+export type Checker = (
+	argv: readonly string[],
+	signal: AbortSignal,
+) => Promise<CheckResult>;
+
+// auto: writes apply immediately. ask: each write waits for approve/decline.
+export type Mode = 'auto' | 'ask';
