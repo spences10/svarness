@@ -3,7 +3,12 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Review from './Review.svelte';
 import ThemeSelector from './ThemeSelector.svelte';
-import { markdown_styles, themes, type Theme } from './theme';
+import {
+	markup_colors,
+	syntax_tokens,
+	themes,
+	type Theme,
+} from './theme';
 
 function luminance(hex: string) {
 	const [r, g, b] = RGBA.fromHex(hex)
@@ -40,21 +45,32 @@ for (const theme of themes) {
 	});
 }
 
-test('Neon Afterglow keeps the original heading, link and code colours independent', () => {
+for (const theme of themes) {
+	test(`${theme.name} gives every syntax colour 4.5:1 contrast on both surfaces`, () => {
+		for (const surface of [theme.background, theme.surface]) {
+			for (const token of syntax_tokens) {
+				const a = luminance(theme.syntax[token]),
+					b = luminance(surface);
+				expect(
+					(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+				).toBeGreaterThanOrEqual(4.5);
+			}
+		}
+	});
+}
+
+test('Neon Afterglow keeps the original link, list, quote and code colours independent', () => {
 	const theme = themes.find(
 		(theme) => theme.name === 'Neon Afterglow',
 	);
 	expect(theme).toBeDefined();
-	const styles = markdown_styles(theme!);
-	expect(styles['markup.heading.1']).toEqual({
-		fg: '#ff00cc',
-		bold: true,
+	expect(markup_colors(theme!)).toMatchObject({
+		heading: '#ff00cc',
+		link: '#00eaff',
+		list: '#00eaff',
+		code: '#ccff00',
 	});
-	expect(styles['markup.link.label']).toEqual({
-		fg: '#00eaff',
-		underline: true,
-	});
-	expect(styles['markup.raw'].fg).toBe('#ccff00');
+	expect(markup_colors(themes[0]).link).toBe(themes[0].accent);
 });
 
 test('chooser starts at active theme; arrows browse, Enter applies, Escape cancels, click chooses a row', async () => {

@@ -1,20 +1,15 @@
 <script lang="ts">
 	import type { Conversation, Telemetry } from '@sth/core';
 	import { describe_command } from '@sth/local';
-	import {
-		getRenderer,
-		onKeyPress,
-		TerminalDimensions,
-	} from 'opentui-svelte';
-	import {
-		SyntaxStyle,
-		type ScrollBoxRenderable,
-		type TextareaRenderable,
+	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import type {
+		ScrollBoxRenderable,
+		TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { onDestroy } from 'svelte';
 	import Change from './Change.svelte';
 	import Review from './Review.svelte';
-	import { markdown_styles, themes, type Theme } from './theme';
+	import Reply from './Reply.svelte';
+	import { themes, type Theme } from './theme';
 	import ThemeSelector from './ThemeSelector.svelte';
 
 	import CommandPicker from './CommandPicker.svelte';
@@ -108,12 +103,6 @@
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
 	);
 	const dimensions = new TerminalDimensions();
-	const renderer = getRenderer();
-	const styles = themes.map((t) =>
-		SyntaxStyle.fromStyles(markdown_styles(t), renderer.nativeScene),
-	);
-	onDestroy(() => styles.forEach((style) => style.destroy()));
-	let syntax = $derived(styles[themes.indexOf(theme)]);
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
 
@@ -309,15 +298,7 @@
 						<text fg={theme.user} content={message.text}></text>
 					</box>
 				{:else if message.text}
-					<markdown
-						marginTop={1}
-						flexShrink={0}
-						syntaxStyle={syntax}
-						fg={theme.text}
-						conceal
-						{streaming}
-						content={message.text}
-					></markdown>
+					<Reply text={message.text} {streaming} {theme} />
 				{:else if streaming && !message.changes}
 					<text marginTop={1} fg={theme.muted}>Thinking…</text>
 				{/if}

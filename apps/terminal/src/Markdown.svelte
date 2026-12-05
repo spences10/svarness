@@ -1,0 +1,318 @@
+<script lang="ts">
+	import {
+		inline_role,
+		plain_text,
+		type MarkdownChild,
+		type MarkdownNode,
+	} from '@sth/markdown';
+	import Code from './Code.svelte';
+	import Markdown from './Markdown.svelte';
+	import { link_target, shown_text } from './markdown-text';
+	import { markup_colors, type Theme } from './theme';
+
+	let {
+		node,
+		theme,
+		streaming = false,
+		fg,
+		gap = 1,
+	}: {
+		node: MarkdownNode;
+		theme: Theme;
+		streaming?: boolean;
+		fg?: string;
+		gap?: number;
+	} = $props();
+
+	const colors = $derived(markup_colors(theme));
+	const INLINE = new Set([
+		'emphasis',
+		'strong_emphasis',
+		'strikethrough',
+		'superscript',
+		'subscript',
+		'code_span',
+		'link',
+		'image',
+		'hard_break',
+		'soft_break',
+		'mustache',
+		'html',
+		'html_comment',
+		'svelte_tag',
+		'directive_inline',
+		'footnote_reference',
+		'text',
+	]);
+	const SKIPPED = new Set([
+		'line_break',
+		'definition',
+		'frontmatter',
+		'import_statement',
+	]);
+
+	type Group = {
+		key: string;
+		node?: MarkdownNode;
+		items?: MarkdownChild[];
+	};
+
+	// Blocks stay as they are; runs of inline content (a tight list item) share one text.
+	let groups = $derived.by(() => {
+		const out: Group[] = [];
+		let run: MarkdownChild[] = [];
+		const end_run = () => {
+			if (run.some((c) => typeof c !== 'string' || c.trim()))
+				out.push({ key: 'run' + out.length, items: run });
+			run = [];
+		};
+		for (const child of node.children) {
+			if (typeof child === 'string' || INLINE.has(child.kind))
+				run.push(child);
+			else if (!SKIPPED.has(child.kind)) {
+				end_run();
+				out.push({ key: String(child.id), node: child });
+			}
+		}
+		end_run();
+		return out;
+	});
+
+	function nodes_of(parent: MarkdownNode, kind: string) {
+		return parent.children.filter(
+			(c): c is MarkdownNode =>
+				typeof c !== 'string' && c.kind === kind,
+		);
+	}
+	const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');
+	function table_layout(table: MarkdownNode) {
+		const head = nodes_of(table, 'table_header').map(cells_of);
+		const body = nodes_of(table, 'table_row').map(cells_of);
+		const columns = Math.max(
+			0,
+			...[...head, ...body].map((r) => r.length),
+		);
+		const widths = Array.from({ length: columns }, (_, c) =>
+			Math.max(
+				1,
+				...[...head, ...body].map((row) =>
+					row[c]
+						? Bun.stringWidth(
+								row[c].children
+									.map((x) => shown_text(x, row[c]))
+									.join(''),
+							)
+						: 0,
+				),
+			),
+		);
+		return { head, body, widths };
+	}
+	function padding(
+		cell: MarkdownNode | undefined,
+		width: number,
+		align: unknown,
+	) {
+		const used = cell
+			? Bun.stringWidth(
+					cell.children.map((x) => shown_text(x, cell)).join(''),
+				)
+			: 0;
+		const spare = width - used;
+		const before =
+			align === 'right'
+				? spare
+				: align === 'center'
+					? Math.floor(spare / 2)
+					: 0;
+		return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
+	}
+	const rule = (
+		left: string,
+		mid: string,
+		right: string,
+		widths: number[],
+	) => left + widths.map((w) => '─'.repeat(w + 2)).join(mid) + right;
+</script>
+
+{#snippet inline(
+	items: MarkdownChild[],
+	parent: MarkdownNode,
+	flat = false,
+)}
+	{#each items as child, i (typeof child === 'string' ? 's' + i : child.id)}
+		{#if typeof child === 'string'}{child}{:else}
+			{@const role = inline_role(child, parent)}
+			{#if role === 'strong'}<b
+					>{@render inline(child.children, child, flat)}</b
+				>{:else if role === 'emphasis'}<i
+					>{@render inline(child.children, child, flat)}</i
+				>{:else if role === 'strikethrough'}<span strikethrough
+					>{@render inline(child.children, child, flat)}</span
+				>{:else if role === 'code'}<span fg={colors.code}
+					>{plain_text(child)}</span
+				>{:else if role === 'link'}{@const href =
+					link_target(child)}<span fg={colors.link} underline
+					>{@render inline(child.children, child, flat)}</span
+				>{#if href}<span fg={theme.muted}>{' (' + href + ')'}</span
+					>{/if}{:else if role === 'image'}<span fg={theme.muted}
+					>{'[image: ' + plain_text(child) + ']'}</span
+				>{:else if role === 'break' || role === 'soft_break'}{#if flat}{' '}{:else}<br
+					/>{/if}{:else if role === 'literal'}{plain_text(
+					child,
+				)}{:else if child.kind === 'html_comment'}{:else if child.kind === 'footnote_reference'}<span
+					fg={theme.muted}>{'[^' + child.attrs.label + ']'}</span
+				>{:else}{@render inline(child.children, child, flat)}{/if}
+		{/if}
+	{/each}
+{/snippet}
+
+{#snippet table_row(
+	cells: MarkdownNode[],
+	widths: number[],
+	alignments: unknown[],
+	bold: boolean,
+)}
+	<text flexShrink={0} fg={theme.text} whiteSpace="pre"
+		><span fg={theme.border}>│</span
+		>{#each widths as width, c (c)}{@const cell =
+				cells[c]}{@const pad = padding(
+				cell,
+				width,
+				alignments[c],
+			)}{pad[0]}{#if cell}{#if bold}<b
+						>{@render inline(cell.children, cell, true)}</b
+					>{:else}{@render inline(
+						cell.children,
+						cell,
+						true,
+					)}{/if}{/if}{pad[1]}<span fg={theme.border}>│</span
+			>{/each}</text
+	>
+{/snippet}
+
+{#snippet table(n: MarkdownNode)}
+	{@const layout = table_layout(n)}
+	{@const alignments = Array.isArray(n.attrs.alignments)
+		? n.attrs.alignments
+		: []}
+	<box flexShrink={0}>
+		<text
+			fg={theme.border}
+			content={rule('┌', '┬', '┐', layout.widths)}
+		></text>
+		{#each layout.head as cells, r (r)}
+			{@render table_row(cells, layout.widths, alignments, true)}
+			<text
+				fg={theme.border}
+				content={rule('├', '┼', '┤', layout.widths)}
+			></text>
+		{/each}
+		{#each layout.body as cells, r (r)}
+			{@render table_row(cells, layout.widths, alignments, false)}
+		{/each}
+		<text
+			fg={theme.border}
+			content={rule('└', '┴', '┘', layout.widths)}
+		></text>
+	</box>
+{/snippet}
+
+{#snippet list(n: MarkdownNode)}
+	{@const items = nodes_of(n, 'list_item')}
+	{@const ordered = n.attrs.ordered === true}
+	{@const start = Number(n.attrs.start ?? 1)}
+	{@const tight = n.attrs.tight === true}
+	{@const marker_width = items.some(
+		(item) => typeof item.attrs.checked === 'boolean',
+	)
+		? 4
+		: ordered
+			? String(start + items.length - 1).length + 2
+			: 2}
+	{#each items as item, i (item.id)}
+		{@const checked = item.attrs.checked}
+		<box
+			flexDirection="row"
+			flexShrink={0}
+			marginTop={i > 0 && !tight ? 1 : 0}
+		>
+			<text fg={colors.list} flexShrink={0} width={marker_width}
+				>{typeof checked === 'boolean'
+					? checked
+						? '[x]'
+						: '[ ]'
+					: ordered
+						? start + i + '.'
+						: '•'}</text
+			>
+			<box flexGrow={1} flexShrink={1}>
+				<Markdown
+					node={item}
+					{theme}
+					{streaming}
+					{fg}
+					gap={tight ? 0 : 1}
+				/>
+			</box>
+		</box>
+	{/each}
+{/snippet}
+
+{#snippet block(n: MarkdownNode)}
+	{#if n.kind === 'paragraph'}
+		<text flexShrink={0} fg={fg ?? theme.text}
+			>{@render inline(n.children, n)}</text
+		>
+	{:else if n.kind === 'heading'}
+		<text flexShrink={0} fg={colors.heading}
+			><b
+				>{#if n.extra > 2}{'#'.repeat(n.extra) +
+						' '}{/if}{@render inline(n.children, n)}</b
+			></text
+		>
+	{:else if n.kind === 'code_fence'}
+		<Code
+			code={plain_text(n)}
+			info={n.attrs.info}
+			{theme}
+			streaming={streaming && !n.closed}
+		/>
+	{:else if n.kind === 'block_quote'}
+		<box
+			flexShrink={0}
+			border={['left']}
+			borderColor={colors.quote}
+			paddingLeft={1}
+		>
+			<Markdown node={n} {theme} {streaming} fg={theme.muted} />
+		</box>
+	{:else if n.kind === 'list'}
+		<box flexShrink={0}>{@render list(n)}</box>
+	{:else if n.kind === 'thematic_break'}
+		<box
+			flexShrink={0}
+			height={1}
+			border={['top']}
+			borderColor={colors.rule}
+		></box>
+	{:else if n.kind === 'table'}
+		{@render table(n)}
+	{:else if n.kind !== 'directive_leaf'}
+		<Markdown node={n} {theme} {streaming} {fg} />
+	{/if}
+{/snippet}
+
+<box flexShrink={0}>
+	{#each groups as group, i (group.key)}
+		<box flexShrink={0} marginTop={i > 0 ? gap : 0}>
+			{#if group.node}
+				{@render block(group.node)}
+			{:else if group.items}
+				<text flexShrink={0} fg={fg ?? theme.text}
+					>{@render inline(group.items, node)}</text
+				>
+			{/if}
+		</box>
+	{/each}
+</box>
