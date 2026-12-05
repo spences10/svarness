@@ -64,6 +64,19 @@ export const tools_help = [
 	'Edits use the selected target and require your approval. Opening a picker changes no files.',
 ].join('\n');
 
+export function history_options(
+	services?: AppServices,
+	query?: string,
+): Choice[] {
+	return (services?.listSessions(query) ?? []).map(
+		({ id, title, updated }) => ({
+			id,
+			label: title || 'Untitled session',
+			description: new Date(updated).toLocaleString(),
+		}),
+	);
+}
+
 type Result =
 	| { kind: 'help' | 'theme' | 'done' }
 	| { kind: 'message'; text: string }
@@ -95,13 +108,7 @@ export async function run_command(
 		case 'tools':
 			return { kind: 'message', text: tools_help };
 		case 'history': {
-			const options = (services?.listSessions() ?? []).map(
-				({ id, title, updated }) => ({
-					id,
-					label: title || 'Untitled session',
-					description: new Date(updated).toLocaleString(),
-				}),
-			);
+			const options = history_options(services);
 			return options.length
 				? { kind: 'history', options }
 				: {

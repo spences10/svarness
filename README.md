@@ -140,6 +140,20 @@ is stored locally, **not encrypted**: if a reply quotes a file, that
 quote is part of the saved transcript. Raw tool payloads, unfinished
 approvals, and credentials are not separately recorded.
 
+Open `/history` to browse the 100 most recently updated sessions in
+this workspace. Type a word from a question **or an answer** to search
+older sessions, even if their titles don’t match. Choose a result to
+resume it; opening the picker or searching does not run a model or
+restore an edit target.
+
+The storage schema is versioned. Version 1 keeps session metadata,
+ordered turns, and ordered messages separately. A full-text index of
+message text powers history search. On first open, the app migrates an
+existing transcript database in one transaction, preserving session
+IDs, workspace, title, last-update time, message order, and theme. It
+does not invent timestamps or usage for historical turns. These tables
+store conversation history, not execution traces or tool output.
+
 ## Boundaries
 
 | Workspace package                               | Responsibility                                                                                                                                                                                                                                                                                                                             |

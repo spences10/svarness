@@ -421,19 +421,34 @@ test('file picker navigates folders and inserts a quoted reference without chang
 	}
 });
 
-test('history filters and resumes the selected session; /new starts fresh', async () => {
+test('history searches message bodies, recovers from no matches and resumes by id; /new starts fresh', async () => {
 	const f = fixture();
 	const resumed: string[] = [];
+	const queries: string[] = [];
+	const sessions = [
+		{ id: 'a', title: 'First question', updated: 1, body: 'Hello' },
+		{
+			id: 'b',
+			title: 'Earlier thread',
+			updated: 2,
+			body: 'Look for the needle',
+		},
+	];
 	const ui = await mount(f.conversation, undefined, {
 		async listFiles() {
 			return { entries: [], omitted: false };
 		},
 		initialTheme: '',
 		chooseTheme() {},
-		listSessions: () => [
-			{ id: 'a', title: 'First question', updated: 1 },
-			{ id: 'b', title: 'Earlier thread', updated: 2 },
-		],
+		listSessions(query = '') {
+			queries.push(query);
+			return sessions
+				.filter(
+					({ title, body }) =>
+						title.includes(query) || body.includes(query),
+				)
+				.map(({ id, title, updated }) => ({ id, title, updated }));
+		},
 		resumeSession(id) {
 			resumed.push(id);
 			f.conversation.restore([
@@ -457,12 +472,18 @@ test('history filters and resumes the selected session; /new starts fresh', asyn
 				s.includes('Earlier thread'),
 		);
 		expect(resumed).toEqual([]);
-		await ui.mockInput.typeText('earlier');
+		await ui.mockInput.typeText('needlex');
+		await ui.waitForFrame((s) => s.includes('No matches'));
+		expect(queries.at(-1)).toBe('needlex');
+		ui.mockInput.pressEnter();
+		expect(resumed).toEqual([]);
+		ui.mockInput.pressBackspace();
 		await ui.waitForFrame(
 			(s) =>
 				s.includes('› Earlier thread') &&
 				!s.includes('First question'),
 		);
+		expect(queries.at(-1)).toBe('needle');
 		ui.mockInput.pressEnter();
 		await ui.waitForFrame(
 			(s) =>

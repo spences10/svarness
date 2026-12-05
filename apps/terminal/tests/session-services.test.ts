@@ -75,6 +75,10 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 			try {
 				expect(session.services.initialTheme).toBe('Neon Afterglow');
 				expect(chat.getState().messages).toEqual([]);
+				expect(
+					session.services.listSessions('partial').map((s) => s.id),
+				).toEqual([id]);
+				expect(session.services.listSessions('notfound')).toEqual([]);
 				session.services.resumeSession(id);
 				expect(chat.getState().messages.at(-1)?.text).toBe(
 					'partial answer',

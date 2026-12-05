@@ -18,7 +18,12 @@
 	import { markdown_styles, themes, type Theme } from './theme';
 
 	import CommandPicker from './CommandPicker.svelte';
-	import { commands, run_command, type Choice } from './commands';
+	import {
+		commands,
+		history_options,
+		run_command,
+		type Choice,
+	} from './commands';
 	import { insert_mention, mention_at } from './mentions';
 	import type { AppServices } from './services';
 
@@ -169,6 +174,14 @@
 		) {
 			complete_command(option);
 		} else void command(option.label, original);
+	}
+	function search_history(query: string) {
+		try {
+			sessions = history_options(services, query);
+		} catch (error) {
+			report(error);
+			panel = undefined;
+		}
 	}
 	function resume(option: Choice) {
 		try {
@@ -468,6 +481,10 @@
 				<CommandPicker
 					title={panel === 'help' ? 'Commands' : 'Workspace history'}
 					options={panel === 'help' ? commands : sessions}
+					onfilter={panel === 'history' ? search_history : undefined}
+					placeholder={panel === 'history'
+						? 'Search titles and messages…'
+						: undefined}
 					{theme}
 					onchoose={panel === 'help' ? choose : resume}
 					onclose={() => {

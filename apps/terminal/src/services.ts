@@ -2,7 +2,7 @@
 export type AppServices = {
 	initialTheme: string;
 	chooseTheme(name: string): void;
-	listSessions(): readonly {
+	listSessions(query?: string): readonly {
 		id: string;
 		title: string;
 		updated: number;

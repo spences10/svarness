@@ -12,6 +12,8 @@
 		onchoose,
 		onclose,
 		oncomplete,
+		onfilter,
+		placeholder = 'Type to filter…',
 		empty = 'No matches',
 	}: {
 		title: string;
@@ -21,6 +23,8 @@
 		onchoose: (option: Choice) => void;
 		onclose: () => void;
 		oncomplete?: (option: Choice) => void;
+		onfilter?: (filter: string) => void;
+		placeholder?: string;
 		empty?: string;
 	} = $props();
 	const dimensions = new TerminalDimensions();
@@ -29,16 +33,19 @@
 		(query ?? filter).toLowerCase().replace(/^\//, ''),
 	);
 	let matches = $derived(
-		options.filter((option) =>
-			option.label.startsWith('/')
-				? option.label.slice(1).toLowerCase().startsWith(search)
-				: option.label.toLowerCase().includes(search),
-		),
+		onfilter
+			? options
+			: options.filter((option) =>
+					option.label.startsWith('/')
+						? option.label.slice(1).toLowerCase().startsWith(search)
+						: option.label.toLowerCase().includes(search),
+				),
 	);
 	let index = $derived(matches.length ? 0 : -1);
 	let can_complete = $derived(
 		!!oncomplete ||
 			(query === undefined &&
+				!onfilter &&
 				options.some((option) => option.label.startsWith('/'))),
 	);
 	let count = $derived(
@@ -78,9 +85,10 @@
 		<input
 			focused
 			value={filter}
-			placeholder="Type to filter…"
+			{placeholder}
 			onInput={(value) => {
 				filter = value;
+				onfilter?.(value);
 			}}
 			textColor={theme.text}
 			focusedTextColor={theme.text}

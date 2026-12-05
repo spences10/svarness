@@ -55,9 +55,9 @@ export function bind_session_services(
 	const services: AppServices = {
 		initialTheme: store.getTheme() ?? 'Midnight',
 		chooseTheme: (name) => store.setTheme(name),
-		listSessions() {
+		listSessions(query) {
 			flush();
-			return store.list(workspace);
+			return store.list(workspace, query);
 		},
 		resumeSession(selected) {
 			flush();

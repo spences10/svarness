@@ -10,8 +10,14 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { migrate_schema, starts_turn } from './schema';
 
 type SessionSummary = { id: string; title: string; updated: number };
+type StoredMessage = ChatMessage & {
+	turn_id: number;
+	turn_ordinal: number;
+	ordinal: number;
+};
 
 function database_path(path: string | undefined) {
 	if (path === ':memory:') return path;
@@ -55,31 +61,93 @@ export function open_store(
 ) {
 	const db = new Database(database_path(path));
 	try {
-		db.run(`
-			CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-			CREATE TABLE IF NOT EXISTS sessions (
-				workspace TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
-				updated INTEGER NOT NULL, transcript TEXT NOT NULL,
-				PRIMARY KEY (workspace, id)
-			);
-			CREATE INDEX IF NOT EXISTS sessions_recent ON sessions(workspace, updated DESC);
-		`);
+		migrate_schema(db);
 		const theme = db.prepare<{ value: string }, []>(
 			"SELECT value FROM settings WHERE key = 'theme'",
 		);
 		const set_theme = db.prepare(
 			"INSERT OR REPLACE INTO settings (key, value) VALUES ('theme', ?)",
 		);
-		const save =
-			db.prepare(`INSERT OR REPLACE INTO sessions (workspace, id, title, updated, transcript)
-			VALUES (?, ?, ?, ?, ?)`);
-		const list = db.prepare<
+		// Preserve save order when timestamps tie, without REPLACE cascading to turns.
+		const upsert =
+			db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
+			VALUES (?, ?, ?, ?) ON CONFLICT(workspace, id) DO UPDATE SET
+			rowid = excluded.rowid, title = excluded.title, updated = excluded.updated`);
+		const recent = db.prepare<
 			SessionSummary,
 			[string]
-		>(`SELECT id, title, updated FROM sessions WHERE workspace = ?
-			ORDER BY updated DESC, rowid DESC LIMIT 100`);
-		const load = db.prepare<{ transcript: string }, [string, string]>(
-			'SELECT transcript FROM sessions WHERE workspace = ? AND id = ?',
+		>(`SELECT id, title, updated
+			FROM sessions WHERE workspace = ? ORDER BY updated DESC, rowid DESC LIMIT 100`);
+		const search = db.prepare<
+			SessionSummary,
+			[string, string, string, string]
+		>(`
+			SELECT id, title, updated FROM sessions WHERE workspace = ? AND (
+				instr(lower(title), lower(?)) > 0 OR id IN (
+					SELECT t.session_id FROM message_fts
+					JOIN messages m ON m.id = message_fts.rowid
+					JOIN turns t ON t.id = m.turn_id
+					WHERE t.workspace = ? AND message_fts MATCH ?
+				)
+			) ORDER BY updated DESC, rowid DESC LIMIT 100`);
+		const exists = db.prepare(
+			'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
+		);
+		const history = db.prepare<StoredMessage, [string, string]>(`
+			SELECT t.id AS turn_id, t.ordinal AS turn_ordinal, m.ordinal, m.role, m.text
+			FROM turns t JOIN messages m ON m.turn_id = t.id
+			WHERE t.workspace = ? AND t.session_id = ? ORDER BY t.ordinal, m.ordinal`);
+		const trim_turns = db.prepare(
+			'DELETE FROM turns WHERE workspace = ? AND session_id = ? AND ordinal > ?',
+		);
+		const trim_messages = db.prepare(
+			'DELETE FROM messages WHERE turn_id = ? AND ordinal > ?',
+		);
+		const new_turn = db.prepare(
+			'INSERT INTO turns (workspace, session_id, ordinal) VALUES (?, ?, ?)',
+		);
+		const new_message = db.prepare(
+			'INSERT INTO messages (turn_id, ordinal, role, text) VALUES (?, ?, ?, ?)',
+		);
+		const persist = db.transaction(
+			(
+				workspace: string,
+				id: string,
+				title: string,
+				transcript: ChatMessage[],
+			) => {
+				upsert.run(workspace, id, title, Date.now());
+				const previous = history.all(workspace, id);
+				let i = 0;
+				while (
+					i < previous.length &&
+					i < transcript.length &&
+					previous[i].role === transcript[i].role &&
+					previous[i].text === transcript[i].text
+				)
+					i++;
+				// A replacement snapshot discards only the diverging suffix. An append
+				// does not write any existing turn, message, or FTS entry.
+				const last = previous[i - 1];
+				let turn = last?.turn_id;
+				let turn_ordinal = last?.turn_ordinal ?? -1;
+				let ordinal = last?.ordinal ?? -1;
+				if (i < previous.length) {
+					trim_turns.run(workspace, id, turn_ordinal);
+					if (last) trim_messages.run(last.turn_id, ordinal);
+				}
+				for (; i < transcript.length; i++) {
+					const { role, text } = transcript[i];
+					if (starts_turn(role, turn !== undefined)) {
+						turn = Number(
+							new_turn.run(workspace, id, ++turn_ordinal)
+								.lastInsertRowid,
+						);
+						ordinal = -1;
+					}
+					new_message.run(turn, ++ordinal, role, text);
+				}
+			},
 		);
 		return {
 			getTheme(): string | undefined {
@@ -103,24 +171,21 @@ export function open_store(
 						.trim()
 						.replace(/\s+/gu, ' ')
 						.match(/^.{0,80}/u)![0] || 'Untitled';
-				// One statement replaces the entire snapshot, so readers never see partial turns.
-				save.run(
-					workspace,
-					id,
-					title,
-					Date.now(),
-					JSON.stringify(transcript),
-				);
+				persist(workspace, id, title, transcript);
 			},
-			list(workspace: string): SessionSummary[] {
-				return list.all(workspace);
+			list(workspace: string, query = ''): SessionSummary[] {
+				const needle = query.trim();
+				if (!needle) return recent.all(workspace);
+				const words = needle.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+				const expression =
+					words.map((w) => `"${w}"*`).join(' AND ') || '""';
+				return search.all(workspace, needle, workspace, expression);
 			},
 			load(workspace: string, id: string): ChatMessage[] | undefined {
-				const row = load.get(workspace, id);
-				if (!row) return undefined;
-				return (JSON.parse(row.transcript) as ChatMessage[]).map(
-					displayed_message,
-				);
+				const rows = history.all(workspace, id);
+				if (rows.length || exists.get(workspace, id))
+					return rows.map(displayed_message);
+				return undefined;
 			},
 			close(): void {
 				db.close();
