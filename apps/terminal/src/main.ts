@@ -24,6 +24,7 @@ import {
 	type SessionStores,
 } from './session-services.svelte';
 import { gated_context, Settings } from './settings.svelte';
+import { themes } from './theme';
 import { create_usage_source } from './usage-source.svelte';
 
 async function main() {
@@ -94,6 +95,7 @@ async function main() {
 				stores,
 				workspace,
 				tools,
+				{ settings, themes },
 			);
 			sidecar = session.context;
 			sources.push(

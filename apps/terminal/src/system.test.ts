@@ -1,0 +1,7 @@
+import { expect, test } from 'bun:test';
+import { open_url } from './system';
+
+test('open_url refuses anything that is not http(s)', async () => {
+	expect(await open_url('file:///etc/passwd')).toBe(false);
+	expect(await open_url('javascript:alert(1)')).toBe(false);
+});

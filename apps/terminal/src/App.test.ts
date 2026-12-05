@@ -33,6 +33,11 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		async runCode() {
 			return '';
 		},
+		async web() {
+			return 'http://127.0.0.1:1/?token=test';
+		},
+		openUrl: async () => false,
+		copyText: async () => true,
 		usage: () => ({
 			totals: {
 				turns: 0,

@@ -1,0 +1,114 @@
+import { open_context } from '@sth/context';
+import { Conversation } from '@sth/core';
+import { open_history } from '@sth/history';
+import { open_database } from '@sth/sqlite';
+import { open_telemetry } from '@sth/telemetry';
+import { expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
+import { run_command } from './commands';
+import { bind_session_services } from './session-services.svelte';
+import { Settings } from './settings.svelte';
+import { themes } from './theme';
+
+const opened: string[] = [];
+
+function open_session(with_web = true) {
+	const db = open_database(':memory:');
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'hello from the terminal' });
+			},
+		},
+	});
+	const settings = new Settings();
+	const session = bind_session_services(
+		chat,
+		{
+			history: open_history(db),
+			telemetry: open_telemetry(db),
+			context: open_context(db),
+		},
+		'/project',
+		{
+			async list_files() {
+				return { entries: [], omitted: false };
+			},
+			async codemode() {
+				return '';
+			},
+		},
+		with_web ? { settings, themes } : undefined,
+		{
+			open_url: async () => (opened.push('url'), true),
+			copy_text: async () => true,
+		},
+	);
+	return { db, chat, settings, session };
+}
+
+test('/web prints the private URL, serves the live conversation, and stops with the session', async () => {
+	const { db, chat, settings, session } = open_session();
+	try {
+		const result = await run_command(
+			'/web',
+			chat,
+			settings,
+			session.services,
+		);
+		expect(result.kind).toBe('message');
+		const text = (result as { text: string }).text;
+		const url =
+			/http:\/\/127\.0\.0\.1:\d+\/\?token=[0-9a-f]{64}/.exec(
+				text,
+			)?.[0];
+		expect(url).toBeDefined();
+		expect(text).toContain('Opened the browser twin');
+		expect(opened.length).toBeGreaterThan(0);
+		// The same server answers a second /web.
+		expect(await session.services.web()).toBe(url!);
+
+		const page = await fetch(url!);
+		expect(page.status).toBe(200);
+		const cookie = page.headers.get('set-cookie')!.split(';')[0];
+		// The client bundles inside the terminal process too.
+		const bundle = await fetch(new URL('/app.js', url), {
+			headers: { cookie },
+		});
+		expect(bundle.status).toBe(200);
+		expect((await bundle.text()).length).toBeGreaterThan(10_000);
+		await chat.send('hi');
+		const events = await fetch(new URL('/events', url), {
+			headers: { cookie },
+		});
+		const reader = events.body!.getReader();
+		const chunk = new TextDecoder().decode(
+			(await reader.read()).value,
+		);
+		expect(chunk).toContain('event: snapshot');
+		expect(chunk).toContain('hello from the terminal');
+		expect(chunk).toContain(`"theme":{"name":"${themes[0].name}"`);
+		await reader.cancel();
+
+		session.dispose();
+		await rejects(fetch(url!));
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+});
+
+test('/web reports when the browser twin is unavailable', async () => {
+	const { db, chat, settings, session } = open_session(false);
+	try {
+		await rejects(
+			run_command('/web', chat, settings, session.services),
+			/unavailable/,
+		);
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+});

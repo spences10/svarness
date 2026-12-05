@@ -19,6 +19,11 @@ export type AppServices = {
 		directory: string,
 	): Promise<{ entries: string[]; omitted: boolean }>;
 	runCode(code: string): Promise<string>;
+	// Starts the browser twin on first use and returns its private URL.
+	web(): Promise<string>;
+	// Desktop helpers; false when no opener/clipboard tool is available.
+	openUrl(url: string): Promise<boolean>;
+	copyText(text: string): Promise<boolean>;
 	usage(scope: 'session' | 'workspace'): {
 		totals: {
 			turns: number;

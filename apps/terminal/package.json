@@ -18,6 +18,7 @@
 		"@sth/settings": "workspace:*",
 		"@sth/sqlite": "workspace:*",
 		"@sth/telemetry": "workspace:*",
+		"@sth/web": "workspace:*",
 		"@twinkleplop/bash": "^0.1.10",
 		"@twinkleplop/core": "^0.4.1",
 		"@twinkleplop/css": "^0.1.10",

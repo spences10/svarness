@@ -9,6 +9,8 @@ import type { open_history } from '@sth/history';
 import type { create_workspace_tools } from '@sth/local';
 import type { open_telemetry } from '@sth/telemetry';
 import { randomUUID } from 'node:crypto';
+import type { WebTheme } from '@sth/web';
+import { copy_text, open_url } from './system';
 import { untrack } from 'svelte';
 import type { AppServices } from './services';
 
@@ -40,6 +42,16 @@ export function bind_session_services(
 		Awaited<ReturnType<typeof create_workspace_tools>>,
 		'list_files' | 'codemode'
 	>,
+	// What the browser twin follows. Absent: /web is unavailable.
+	web?: {
+		settings: { readonly theme: string; readonly check: string };
+		themes: readonly WebTheme[];
+	},
+	// Opens URLs and copies text on the desktop; tests pass stubs.
+	desktop: {
+		open_url(url: string): Promise<boolean>;
+		copy_text(text: string): Promise<boolean>;
+	} = { open_url, copy_text },
 ) {
 	const controller = new AbortController();
 	let id: string = randomUUID();
@@ -122,6 +134,9 @@ export function bind_session_services(
 		saved_messages = transcript();
 		saved = JSON.stringify(saved_messages);
 	}
+	// The browser twin starts on first use and stops with the session.
+	let twin: Promise<{ url: string; stop(): void }> | undefined;
+	let twin_stop: (() => void) | undefined;
 	const services: AppServices = {
 		listSessions(query) {
 			flush();
@@ -163,6 +178,27 @@ export function bind_session_services(
 		listFiles: (directory) =>
 			tools.list_files(directory, controller.signal),
 		runCode: (code) => tools.codemode(code, controller.signal),
+		openUrl: (url) => desktop.open_url(url),
+		copyText: (text) => desktop.copy_text(text),
+		async web() {
+			if (!web) throw new Error('The browser twin is unavailable.');
+			twin ??= import('@sth/web').then(({ start_web }) => {
+				const server = start_web({
+					conversation: chat,
+					services,
+					settings: web.settings,
+					themes: web.themes,
+				});
+				twin_stop = () => server.stop();
+				return server;
+			});
+			try {
+				return (await twin).url;
+			} catch (error) {
+				twin = undefined;
+				throw error;
+			}
+		},
 		usage(scope) {
 			flush();
 			return telemetry.usage(
@@ -178,6 +214,13 @@ export function bind_session_services(
 		dispose() {
 			stop_saving();
 			controller.abort();
+			twin_stop?.();
+			twin_stop = undefined;
+			// A start still in flight stops as soon as it lands.
+			void twin?.then(
+				(server) => server.stop(),
+				() => {},
+			);
 			flush();
 		},
 	};

@@ -84,6 +84,11 @@ export const commands: readonly Choice[] = [
 		description: 'Stop a live widget by id',
 	},
 	{
+		id: 'web',
+		label: '/web',
+		description: 'Open this session in your browser',
+	},
+	{
 		id: 'codemode',
 		label: '/codemode',
 		description: 'Run read-only workspace JavaScript',
@@ -347,6 +352,20 @@ export async function run_command(
 				throw new Error('Usage: /unwatch <id>. /widgets lists them.');
 			if (!chat.unwatch(id)) throw new Error(`No live widget ${id}.`);
 			return { kind: 'message', text: `Stopped widget ${id}.` };
+		}
+		case 'web': {
+			if (!services)
+				throw new Error('The browser twin is unavailable.');
+			const url = await services.web();
+			const opened = await services.openUrl(url);
+			return {
+				kind: 'message',
+				text:
+					(opened
+						? `Opened the browser twin · ${url}`
+						: `Browser twin · ${url}\nNo browser opener found: click or select the link to copy it.`) +
+					'\nThe link carries a private token and stops working when you exit.',
+			};
 		}
 		case 'codemode':
 			if (!args) throw new Error('Usage: /codemode <JavaScript>');

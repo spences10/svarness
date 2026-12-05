@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { Conversation, Telemetry } from '@sth/core';
 	import { describe_command } from '@sth/local';
-	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import {
+		getRenderer,
+		onKeyPress,
+		TerminalDimensions,
+	} from 'opentui-svelte';
+	import { onDestroy } from 'svelte';
 	import type {
 		ScrollBoxRenderable,
 		TextareaRenderable,
@@ -94,6 +99,40 @@
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
 	let notice = $state('');
+	// Notice text split so URLs render as terminal hyperlinks (OSC 8).
+	let notice_lines = $derived(
+		notice
+			.split('\n')
+			.map((line) =>
+				line
+					.split(/(https?:\/\/[^\s]+)/)
+					.map((text, i) => ({ text, url: i % 2 === 1 })),
+			),
+	);
+	// Selecting text with the mouse copies it, like a normal terminal.
+	const renderer = getRenderer();
+	let copied_timer: ReturnType<typeof setTimeout> | undefined;
+	function on_selection(
+		selection: { getSelectedText(): string } | null,
+	) {
+		const text = selection?.getSelectedText() ?? '';
+		if (!text.trim()) return;
+		const osc52 =
+			renderer.capabilities?.osc52_support !== 'unsupported';
+		if (osc52) renderer.copyToClipboardOSC52(text);
+		void services?.copyText(text).then((ok) => {
+			if (!ok && !osc52) return;
+			copied = `Copied ${text.length} characters`;
+			clearTimeout(copied_timer);
+			copied_timer = setTimeout(() => (copied = ''), 2000);
+		});
+	}
+	let copied = $state('');
+	renderer.on('selection', on_selection);
+	onDestroy(() => {
+		renderer.off('selection', on_selection);
+		clearTimeout(copied_timer);
+	});
 	let command_error = $state('');
 	let draft = $state('');
 	let dismissed = $state('');
@@ -425,8 +464,16 @@
 					>Ask about the project or for a change. @ mentions a file.</text
 				>
 			{/each}
-			{#if notice}<text marginTop={1} fg={theme.text} content={notice}
-				></text>{/if}
+			{#if notice}<box marginTop={1} flexShrink={0}
+					>{#each notice_lines as parts, l (l)}<text
+							fg={theme.text}
+							whiteSpace="pre"
+							>{#each parts as part, i (i)}{#if part.url}<a
+										href={part.text}
+										fg={theme.accent}>{part.text}</a
+									>{:else}{part.text}{/if}{/each}</text
+						>{/each}</box
+				>{/if}
 			{#each chat.widgets.filter((w) => !w.in_reply) as widget (widget.id)}
 				<WidgetBox {widget} {theme} />
 			{/each}
@@ -516,9 +563,10 @@
 			fg={theme.muted}
 			flexShrink={0}
 			height={1}
-			content={review
-				? 'Enter apply · A apply all · E edit · Esc decline'
-				: '/ commands · ⇧Tab mode · ^Z undo · F2 settings · ^C quit'}
+			content={copied ||
+				(review
+					? 'Enter apply · A apply all · E edit · Esc decline'
+					: '/ commands · ⇧Tab mode · ^Z undo · F2 settings · ^C quit')}
 		></text>
 	</box>
 	{#if panel}
