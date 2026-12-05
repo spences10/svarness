@@ -6,7 +6,11 @@ export type Proposal = {
 	summary: string;
 };
 
-export type CheckResult = { command: string; exitCode: number | null; output: string };
+export type CheckResult = {
+	command: string;
+	exitCode: number | null;
+	output: string;
+};
 
 export type State =
 	| { phase: 'idle' }
@@ -20,8 +24,10 @@ export type State =
 	| { phase: 'error'; message: string; applied: boolean };
 
 export type Model = {
-	propose(input: { path: string; before: string; instruction: string }, signal: AbortSignal):
-		Promise<{ after: string; summary: string }>;
+	propose(
+		input: { path: string; before: string; instruction: string },
+		signal: AbortSignal,
+	): Promise<{ after: string; summary: string }>;
 };
 
 export type Workspace = {

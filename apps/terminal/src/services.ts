@@ -2,9 +2,15 @@
 export type AppServices = {
 	initialTheme: string;
 	chooseTheme(name: string): void;
-	listSessions(): readonly { id: string; title: string; updated: number }[];
+	listSessions(): readonly {
+		id: string;
+		title: string;
+		updated: number;
+	}[];
 	resumeSession(id: string): void;
 	newSession(): void;
-	listFiles(directory: string): Promise<{ entries: string[]; omitted: boolean }>;
+	listFiles(
+		directory: string,
+	): Promise<{ entries: string[]; omitted: boolean }>;
 	runCode(code: string): Promise<string>;
 };

@@ -1,17 +1,32 @@
 import type { Harness, State } from './contracts';
 
-export type ChatMessage = { role: 'user' | 'assistant'; text: string };
-export type ChatReply = { kind: 'answer' } | { kind: 'edit'; instruction: string };
+export type ChatMessage = {
+	role: 'user' | 'assistant';
+	text: string;
+};
+export type ChatReply =
+	| { kind: 'answer' }
+	| { kind: 'edit'; instruction: string };
 export type WorkspaceTools = {
 	read(path: string, signal: AbortSignal): Promise<string>;
 	list(path: string, signal: AbortSignal): Promise<string>;
 	codemode(code: string, signal: AbortSignal): Promise<string>;
 };
 export type ChatModel = {
-	reply(messages: readonly ChatMessage[], target: string | undefined, on_text: (delta: string) => void, signal: AbortSignal, on_tool?: (name: string) => void): Promise<ChatReply>;
+	reply(
+		messages: readonly ChatMessage[],
+		target: string | undefined,
+		on_text: (delta: string) => void,
+		signal: AbortSignal,
+		on_tool?: (name: string) => void,
+	): Promise<ChatReply>;
 };
 
-export type EditTarget = { path: string; command: string; harness: Harness };
+export type EditTarget = {
+	path: string;
+	command: string;
+	harness: Harness;
+};
 export type ConversationState = {
 	messages: readonly ChatMessage[];
 	phase: 'idle' | 'replying' | 'editing';

@@ -1,4 +1,10 @@
-import type { CheckResult, Harness, Model, State, Workspace } from './contracts';
+import type {
+	CheckResult,
+	Harness,
+	Model,
+	State,
+	Workspace,
+} from './contracts';
 
 function create_harness(model: Model, workspace: Workspace): Harness {
 	let turn: AbortController | undefined;
@@ -17,7 +23,11 @@ function create_harness(model: Model, workspace: Workspace): Harness {
 	}
 
 	function fail(error: unknown, applied: boolean) {
-		publish({ phase: 'error', message: error instanceof Error ? error.message : String(error), applied });
+		publish({
+			phase: 'error',
+			message: error instanceof Error ? error.message : String(error),
+			applied,
+		});
 	}
 
 	return {
@@ -27,12 +37,18 @@ function create_harness(model: Model, workspace: Workspace): Harness {
 				listeners.add(fn);
 				fn(state);
 			}
-			return () => { listeners.delete(fn); };
+			return () => {
+				listeners.delete(fn);
+			};
 		},
 		async start(path, instruction) {
 			if (disposed) return;
 			switch (state.phase) {
-				case 'planning': case 'review': case 'applying': case 'checking': return;
+				case 'planning':
+				case 'review':
+				case 'applying':
+				case 'checking':
+					return;
 			}
 			turn = new AbortController();
 			const { signal } = turn;
@@ -44,16 +60,30 @@ function create_harness(model: Model, workspace: Workspace): Harness {
 			try {
 				before = await workspace.read(path);
 				if (signal.aborted) return;
-				draft = await model.propose({ path, before, instruction }, signal);
+				draft = await model.propose(
+					{ path, before, instruction },
+					signal,
+				);
 			} catch (error) {
 				return fail(error, false);
 			}
-			publish({ phase: 'review', proposal: { path, before, after: draft.after, summary: draft.summary } });
+			publish({
+				phase: 'review',
+				proposal: {
+					path,
+					before,
+					after: draft.after,
+					summary: draft.summary,
+				},
+			});
 		},
 		async approve(after) {
 			if (disposed || state.phase !== 'review' || !turn) return;
 			const { signal } = turn;
-			const proposal = { ...state.proposal, after: after ?? state.proposal.after };
+			const proposal = {
+				...state.proposal,
+				after: after ?? state.proposal.after,
+			};
 			publish({ phase: 'applying', proposal });
 			if (signal.aborted) return;
 
@@ -64,7 +94,8 @@ function create_harness(model: Model, workspace: Workspace): Harness {
 				return fail(error, false);
 			}
 			if (signal.aborted) return;
-			if (outcome !== 'applied') return publish({ phase: 'stale', proposal });
+			if (outcome !== 'applied')
+				return publish({ phase: 'stale', proposal });
 			publish({ phase: 'checking', proposal });
 			if (signal.aborted) return;
 
@@ -77,7 +108,8 @@ function create_harness(model: Model, workspace: Workspace): Harness {
 			publish({ phase: 'checked', proposal, result });
 		},
 		decline() {
-			if (state.phase === 'review') publish({ phase: 'declined', proposal: state.proposal });
+			if (state.phase === 'review')
+				publish({ phase: 'declined', proposal: state.proposal });
 		},
 		dispose() {
 			disposed = true;

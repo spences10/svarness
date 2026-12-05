@@ -1,11 +1,20 @@
-import type { ChatMessage, ChatModel, Conversation, ConversationState, EditTarget } from './chat-contracts';
+import type {
+	ChatMessage,
+	ChatModel,
+	Conversation,
+	ConversationState,
+	EditTarget,
+} from './chat-contracts';
 import type { State } from './contracts';
 
 function outcome(edit: State, path: string): string | undefined {
 	switch (edit.phase) {
-		case 'declined': return `Edit to ${path} declined. Nothing was applied or checked.`;
-		case 'stale': return `Edit to ${path} not applied: the reviewed file changed. No check ran.`;
-		case 'error': return `Edit to ${path} ${edit.applied ? 'applied, but the check failed' : 'not applied'}: ${edit.message}`;
+		case 'declined':
+			return `Edit to ${path} declined. Nothing was applied or checked.`;
+		case 'stale':
+			return `Edit to ${path} not applied: the reviewed file changed. No check ran.`;
+		case 'error':
+			return `Edit to ${path} ${edit.applied ? 'applied, but the check failed' : 'not applied'}: ${edit.message}`;
 		case 'checked': {
 			const { command, exitCode } = edit.result;
 			return `Edit to ${path} applied. Check ${command}: ${exitCode === null ? 'no exit code' : `exit code ${exitCode}`}.`;
@@ -13,16 +22,25 @@ function outcome(edit: State, path: string): string | undefined {
 	}
 }
 
-function create_conversation(model: ChatModel, initial?: EditTarget): Conversation {
+function create_conversation(
+	model: ChatModel,
+	initial?: EditTarget,
+): Conversation {
 	let target = initial;
-	let state: ConversationState = { messages: [], phase: 'idle', ...metadata(target) };
+	let state: ConversationState = {
+		messages: [],
+		phase: 'idle',
+		...metadata(target),
+	};
 	let reply: AbortController | undefined;
 	let edit_turn: object | undefined;
 	let disposed = false;
 	const listeners = new Set<(state: ConversationState) => void>();
 
 	function metadata(selected?: EditTarget) {
-		return selected ? { target: { path: selected.path, command: selected.command } } : {};
+		return selected
+			? { target: { path: selected.path, command: selected.command } }
+			: {};
 	}
 
 	function publish(next: ConversationState) {
@@ -37,16 +55,32 @@ function create_conversation(model: ChatModel, initial?: EditTarget): Conversati
 	// A tool decision and its eventual outcome belong to the same assistant turn.
 	function append_note(note: string) {
 		const last = state.messages.at(-1)?.text;
-		const message: ChatMessage = { role: 'assistant', text: last ? `${last}\n\n${note}` : note };
+		const message: ChatMessage = {
+			role: 'assistant',
+			text: last ? `${last}\n\n${note}` : note,
+		};
 		return [...state.messages.slice(0, -1), message];
 	}
 
 	function on_edit(edit: State) {
-		if (!target || !edit_turn || edit.phase === 'idle' || disposed) return;
+		if (!target || !edit_turn || edit.phase === 'idle' || disposed)
+			return;
 		const note = outcome(edit, target.path);
-		if (note === undefined) return publish({ ...state, phase: 'editing', activity: undefined, edit });
+		if (note === undefined)
+			return publish({
+				...state,
+				phase: 'editing',
+				activity: undefined,
+				edit,
+			});
 		edit_turn = undefined;
-		publish({ ...state, phase: 'idle', activity: undefined, edit, messages: append_note(note) });
+		publish({
+			...state,
+			phase: 'idle',
+			activity: undefined,
+			edit,
+			messages: append_note(note),
+		});
 	}
 
 	let unsubscribe = target?.harness.subscribe(on_edit);
@@ -58,47 +92,91 @@ function create_conversation(model: ChatModel, initial?: EditTarget): Conversati
 				listeners.add(fn);
 				fn(state);
 			}
-			return () => { listeners.delete(fn); };
+			return () => {
+				listeners.delete(fn);
+			};
 		},
 		async send(text) {
 			if (disposed || state.phase !== 'idle' || !text.trim()) return;
 			const previous = state;
-			const input: ChatMessage[] = [...previous.messages, { role: 'user', text }];
+			const input: ChatMessage[] = [
+				...previous.messages,
+				{ role: 'user', text },
+			];
 			const controller = new AbortController();
 			reply = controller;
 			let answer = '';
 			function stream(delta: string) {
 				if (reply !== controller || disposed) return;
 				answer += delta;
-				publish({ ...state, phase: 'replying', activity: undefined, edit: undefined, error: undefined, messages: [...input, { role: 'assistant', text: answer }] });
+				publish({
+					...state,
+					phase: 'replying',
+					activity: undefined,
+					edit: undefined,
+					error: undefined,
+					messages: [...input, { role: 'assistant', text: answer }],
+				});
 			}
 			stream('');
 			if (disposed) return;
 			let result: Awaited<ReturnType<ChatModel['reply']>>;
 			try {
-				result = await model.reply(input, target?.path, stream, controller.signal, name => {
-					if (!disposed && reply === controller) publish({ ...state, activity: name });
-				});
+				result = await model.reply(
+					input,
+					target?.path,
+					stream,
+					controller.signal,
+					(name) => {
+						if (!disposed && reply === controller)
+							publish({ ...state, activity: name });
+					},
+				);
 			} catch (error) {
 				reply = undefined;
-				publish({ ...previous, error: error instanceof Error ? error.message : String(error) });
+				publish({
+					...previous,
+					error:
+						error instanceof Error ? error.message : String(error),
+				});
 				return;
 			}
 			reply = undefined;
 			if (disposed) return;
-			if (result.kind === 'answer') return publish({ ...state, phase: 'idle', activity: undefined });
+			if (result.kind === 'answer')
+				return publish({
+					...state,
+					phase: 'idle',
+					activity: undefined,
+				});
 			if (!target) {
-				return publish({ ...state, phase: 'idle', activity: undefined, messages: append_note('No edit made. Select a target before requesting an edit.') });
+				return publish({
+					...state,
+					phase: 'idle',
+					activity: undefined,
+					messages: append_note(
+						'No edit made. Select a target before requesting an edit.',
+					),
+				});
 			}
-			const turn = edit_turn = {};
+			const turn = (edit_turn = {});
 			try {
 				await target.harness.start(target.path, result.instruction);
 			} catch (error) {
-				if (edit_turn === turn) on_edit({ phase: 'error', applied: false, message: error instanceof Error ? error.message : String(error) });
+				if (edit_turn === turn)
+					on_edit({
+						phase: 'error',
+						applied: false,
+						message:
+							error instanceof Error ? error.message : String(error),
+					});
 			}
 		},
 		restore(messages) {
-			if (disposed || state.phase !== 'idle') throw new Error('Finish the current turn before changing sessions.');
+			if (disposed || state.phase !== 'idle')
+				throw new Error(
+					'Finish the current turn before changing sessions.',
+				);
 			unsubscribe?.();
 			unsubscribe = undefined;
 			target?.harness.dispose();
@@ -114,10 +192,20 @@ function create_conversation(model: ChatModel, initial?: EditTarget): Conversati
 			publish({ ...state, ...metadata(next), edit: undefined });
 		},
 		async approve(after) {
-			if (!disposed && state.phase === 'editing' && state.edit?.phase === 'review') await target?.harness.approve(after);
+			if (
+				!disposed &&
+				state.phase === 'editing' &&
+				state.edit?.phase === 'review'
+			)
+				await target?.harness.approve(after);
 		},
 		decline() {
-			if (!disposed && state.phase === 'editing' && state.edit?.phase === 'review') target?.harness.decline();
+			if (
+				!disposed &&
+				state.phase === 'editing' &&
+				state.edit?.phase === 'review'
+			)
+				target?.harness.decline();
 		},
 		dispose() {
 			if (disposed) return;
