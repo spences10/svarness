@@ -83,6 +83,53 @@ emphasis), `*x*` is bold, and `{expr}` in prose shows as written.
 Links show their text then the address; bare URLs are not linked.
 Diffs keep their own colouring.
 
+### Components in replies
+
+The model can place small live components in a reply with directives.
+A leaf is one line, `::name(key=value)`; a container wraps a markdown
+body between `:::name(key=value)` and `:::`. Quote values with spaces.
+They stream in place, and a container renders while its body is still
+arriving. The specs live in
+[`@sth/directives`](packages/directives/src/specs.ts) (no renderer
+code); the system prompt is generated from them, and the terminal maps
+each name to a Svelte component in
+[`apps/terminal/src/directives`](apps/terminal/src/directives). Bad
+arguments or an unknown name show `⚠ ::name: <error>` and the body,
+never an error.
+
+| Directive                                     | Example                                                     |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| `:::callout(kind=info\|tip\|warning\|danger)` | `:::callout(kind=tip)` / `Run the tests.` / `:::`           |
+| `:::chart(type=bar\|sparkline, title?)`       | `:::chart(type=bar)` / `- core: 14` / `- model: 21` / `:::` |
+| `:::tree(title?)`                             | `:::tree` / `- src/` / `  - main.ts` / `:::`                |
+| `::progress(value, max=100, label?)`          | `::progress(value=3, max=5, label="Steps")`                 |
+| `:::details(summary)`                         | `:::details(summary="Log")` / `Long text.` / `:::`          |
+| `::usage(scope=session\|workspace)`           | `::usage(scope=session)`                                    |
+
+A chart body is a two-column markdown table or `label: number` list;
+rows that are not numbers are skipped and counted. A tree body is a
+nested list, folders end in `/`. Details start collapsed and open on a
+left click (local state, not saved). `usage` shows the app's live
+totals and re-reads when a turn finishes.
+
+Two directives are internal and not in the prompt: `::change(index=N)`
+and `::check`. The conversation appends them to the reply text at the
+moment a file change is recorded or a check result arrives, so a diff
+or check result appears exactly where it happened and the model's
+later text continues after it. A marker counts only if it is a
+top-level marker for a change (or check) the message really has, and
+only its first occurrence shows; anything the model writes itself
+renders as nothing. For persistence and model replay,
+`transcript_text` turns each marker into its one-line `_Edited ..._`
+or check note, and a resumed session turns the notes back into
+markers. History stores each message's changes and check in
+`parts_json`; a change whose before and after exceed 256 KiB keeps
+only its path and status and shows "diff not saved".
+
+Components only receive data: a spec lists typed arguments and a body,
+never code. App data (such as usage) reaches a component through a
+Svelte context the app sets, not through imports of stores.
+
 ### Edits
 
 The model changes files with `edit_file` (replace one exact, unique
@@ -175,8 +222,9 @@ There is one database. Each storage package owns its own tables in
 `packages/<module>/src/schema.sql`:
 [`settings`](packages/settings/src/schema.sql),
 [`history`](packages/history/src/schema.sql) (sessions, ordered turns
-and messages, and a full-text index of message text for history
-search), [`telemetry`](packages/telemetry/src/schema.sql) and
+and messages with their file changes and check result, and a full-text
+index of message text for history search),
+[`telemetry`](packages/telemetry/src/schema.sql) and
 [`context`](packages/context/src/schema.sql). The
 [`@sth/sqlite`](packages/sqlite/src/index.ts) `apply_schema` runs each
 file once and records its version in the `schema_versions` table. If
@@ -228,18 +276,19 @@ a choice, Enter to edit text, Esc to close. Changes save immediately.
 
 ## Boundaries
 
-| Workspace package                                   | Responsibility                                                                                                                                                                                                                                                                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`@sth/core`](packages/core/src/index.ts)           | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                         |
-| [`@sth/markdown`](packages/markdown/src/index.ts)   | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                           |
-| [`@sth/model`](packages/model/src/index.ts)         | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@sth/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
-| [`@sth/local`](packages/local/src/index.ts)         | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                                   |
-| [`@sth/sqlite`](packages/sqlite/src/index.ts)       | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                          |
-| [`@sth/settings`](packages/settings/src/index.ts)   | Key/value settings table.                                                                                                                                                                                                                                                      |
-| [`@sth/history`](packages/history/src/index.ts)     | Completed chat sessions, with search.                                                                                                                                                                                                                                          |
-| [`@sth/telemetry`](packages/telemetry/src/index.ts) | Model request and tool call records and usage totals.                                                                                                                                                                                                                          |
-| [`@sth/context`](packages/context/src/index.ts)     | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                  |
-| [`@sth/terminal`](apps/terminal/src/main.ts)        | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                              |
+| Workspace package                                     | Responsibility                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@sth/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                         |
+| [`@sth/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                           |
+| [`@sth/model`](packages/model/src/index.ts)           | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@sth/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
+| [`@sth/local`](packages/local/src/index.ts)           | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                                   |
+| [`@sth/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                          |
+| [`@sth/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                      |
+| [`@sth/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                         |
+| [`@sth/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                          |
+| [`@sth/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                          |
+| [`@sth/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                  |
+| [`@sth/terminal`](apps/terminal/src/main.ts)          | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                              |
 
 Live chat sends conversation history and tool results to the model. In
 auto mode the model can change any non-private workspace file without
