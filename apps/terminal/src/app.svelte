@@ -22,6 +22,7 @@
 	import { pin_layout } from './widgets/pins';
 
 	import CommandPicker from './command-picker.svelte';
+	import MentionPicker from './mention-picker.svelte';
 	import {
 		choose_model,
 		commands,
@@ -44,6 +45,10 @@
 	} from './attachments';
 	import { insert_mention, mention_at } from './mentions';
 	import { PromptHistory } from './prompt-history';
+	import {
+		apply_completion,
+		watch_completion,
+	} from './watch-completion';
 	import RewindPanel, {
 		type RewindAction,
 	} from './rewind-panel.svelte';
@@ -197,6 +202,12 @@
 		ready && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
 	);
 
+	let watching = $derived(
+		ready && !panel && draft !== dismissed
+			? watch_completion(draft, chat.sources)
+			: undefined,
+	);
+
 	let mention = $derived(
 		ready && !panel && draft !== dismissed
 			? mention_at(draft, caret)
@@ -293,6 +304,17 @@
 	function complete_command(option: Choice) {
 		input.clear();
 		input.insertText(option.label + ' ');
+		input.focus();
+	}
+
+	function complete_watch(option: Choice) {
+		if (!watching) return;
+		input.replaceText(
+			apply_completion(draft, watching.query, option),
+		);
+		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
+			input.plainText.length,
+		);
 		input.focus();
 	}
 
@@ -630,32 +652,6 @@
 	});
 </script>
 
-{#snippet file_picker(
-	entries: string[],
-	query: string,
-	empty = 'No matches',
-	omitted = false,
-)}
-	<CommandPicker
-		title={'Workspace files · ' +
-			(directory || '.') +
-			(omitted ? ' (truncated)' : '')}
-		options={entries.map((name) => ({
-			id: name,
-			label: name,
-			description: name.endsWith('/')
-				? 'Open folder'
-				: 'Mention file',
-		}))}
-		{query}
-		{empty}
-		{theme}
-		onchoose={choose_file}
-		oncomplete={choose_file}
-		onclose={dismiss_picker}
-	/>
-{/snippet}
-
 <box height="100%" backgroundColor={theme.background}>
 	<box
 		width="100%"
@@ -794,23 +790,25 @@
 					oncomplete={complete_command}
 					onclose={dismiss_picker}
 				/>
+			{:else if watching}
+				<CommandPicker
+					title="/watch"
+					options={watching.options}
+					query={watching.query}
+					{theme}
+					onchoose={complete_watch}
+					oncomplete={complete_watch}
+					onclose={dismiss_picker}
+				/>
 			{:else if mention && listing}
-				{#await listing}
-					{@render file_picker([], mention.query, 'Loading…')}
-				{:then result}
-					{@render file_picker(
-						result.entries,
-						mention.query,
-						'No matches',
-						result.omitted,
-					)}
-				{:catch}
-					{@render file_picker(
-						[],
-						mention.query,
-						'Cannot list this directory',
-					)}
-				{/await}
+				<MentionPicker
+					{listing}
+					directory={directory ?? ''}
+					query={mention.query}
+					{theme}
+					onchoose={choose_file}
+					onclose={dismiss_picker}
+				/>
 			{/if}
 			{#if command_error}<text
 					fg={theme.danger}

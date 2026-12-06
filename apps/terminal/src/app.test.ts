@@ -3,6 +3,7 @@ import {
 	Conversation,
 	type ChatModel,
 	type ReplyInput,
+	type WidgetSource,
 } from '@svarness/core';
 import { create_local_sources, run_check } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
@@ -1500,11 +1501,16 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 		const keys = ui.mockInput;
 		await keys.typeText('see ');
 		await keys.pasteBracketedText(`'${file}'`);
-		const frame = await frame_with(ui, '[Image #1] Screenshot 1.png');
-		expect(frame).toContain('see [Image #1]');
-		expect(frame).toContain(
-			'[Image #1] Screenshot 1.png \u00b7 1 KB',
+
+		// One frame must show the draft and its chip together: the chip line
+		// and the composer text are separate renders of the same state.
+		const frame = await ui.waitForFrame(
+			(f) =>
+				f.includes('see [Image #1]') &&
+				f.includes('[Image #1] Screenshot 1.png \u00b7 1 KB'),
 		);
+
+		expect(frame).toContain('see [Image #1]');
 		keys.pressBackspace();
 
 		const removed = await ui.waitForFrame(
@@ -1514,10 +1520,22 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 		expect(removed).not.toContain('[Image #1]');
 		// Paste again, add a typed path for a second image, and send.
 		await keys.pasteBracketedText(`"${file}"`);
-		await frame_with(ui, 'Screenshot 1.png');
+		await ui.waitForFrame(
+			(f) =>
+				f.includes('see [Image #2]') &&
+				f.includes('[Image #2] Screenshot 1.png'),
+		);
 		await keys.typeText(' and ' + file.replace(/ /g, '\\ '));
 		keys.pressEnter();
-		await until(() => chat.phase === 'idle' && seen.length === 1);
+		// Wait on the conversation, not the frame: the user message and the
+		// reply are both stored once the send has settled.
+		await until(
+			() =>
+				chat.phase === 'idle' &&
+				seen.length === 1 &&
+				chat.messages.length === 2,
+		);
+		expect(chat.messages[0].images).toHaveLength(2);
 		const sent = seen[0][0];
 		expect(sent.text).toBe('see [Image #1] and [Image #2]');
 		expect(
@@ -1527,18 +1545,54 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 			['Screenshot 1.png', 'image/png', 33],
 		]);
 
-		// The composer shows a lone chip until the sent message renders.
+		// The sent message renders both chips.
 		const shown = await ui.waitForFrame(
 			(f) =>
 				f.includes('[Image #2] Screenshot 1.png') &&
 				f.includes('[Image #1] Screenshot 1.png'),
 		);
 
-		expect(shown).toContain('[Image #1] Screenshot 1.png');
+		expect(shown).toContain('[Image #2] Screenshot 1.png');
 	} finally {
 		await ui.dispose();
 		chat.dispose();
 		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('Tab after /watch completes a source name, then its key= arguments', async () => {
+	const thing = (name: string, args: WidgetSource['args']) => ({
+		name,
+		description: name + ' source',
+		args,
+		start() {},
+	});
+
+	const chat = new Conversation({
+		model: { async reply() {} },
+		sources: [
+			thing('git_status', {}),
+			thing('usage', {
+				scope: { type: 'string', description: 'Which totals' },
+			}),
+		],
+	});
+
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('/watch u');
+		await ui.waitForFrame((s) => s.includes('› usage'));
+		keys.pressTab();
+		await ui.waitForFrame((s) => s.includes('› scope='));
+		keys.pressTab();
+		await ui.waitForFrame(
+			(s) => s.includes('/watch usage scope=') && !s.includes('› '),
+		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
 	}
 });
 
