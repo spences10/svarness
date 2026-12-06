@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { WireMessage } from '../wire';
 	import Reply from './Reply.svelte';
+	import Thinking from './Thinking.svelte';
 
 	let {
 		messages,
@@ -49,6 +50,12 @@
 			</div>
 		{:else}
 			<article class="reply">
+				{#if message.thinking}
+					<Thinking
+						thinking={message.thinking}
+						streaming={busy && i === messages.length - 1}
+					/>
+				{/if}
 				<Reply
 					{message}
 					streaming={busy && i === messages.length - 1}

@@ -185,6 +185,26 @@ svg text {
 	overflow-wrap: anywhere;
 }
 
+.thinking {
+	margin: 0 0 0.5rem;
+	color: var(--muted);
+}
+.thinking summary {
+	cursor: pointer;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.thinking[open] .latest {
+	display: none;
+}
+.thinking-text {
+	margin: 0.25rem 0 0;
+	padding-left: 0.75rem;
+	border-left: 2px solid var(--border);
+	white-space: pre-wrap;
+}
+
 /* markdown */
 .md > * + * {
 	margin-top: 0.75rem;

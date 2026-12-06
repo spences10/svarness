@@ -34,6 +34,13 @@ export type WireView = {
 	error?: string;
 };
 
+// The model's reasoning before a reply. `ms` is absent while it still thinks.
+export type WireThinking = {
+	text: string;
+	started_at: number;
+	ms?: number;
+};
+
 export type WireMessage = {
 	role: 'user' | 'assistant';
 	text: string;
@@ -44,6 +51,7 @@ export type WireMessage = {
 	// Name, size and the SHA-256 of the data. The page loads the image from
 	// /images/<hash>; a restored image with no data has no hash.
 	images?: { name: string; bytes: number; hash?: string }[];
+	thinking?: WireThinking;
 };
 
 export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';
