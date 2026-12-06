@@ -2,10 +2,12 @@
 	import type { WidgetRecord } from '@svarness/core';
 	import { get_app } from '../context';
 	import {
-		ago,
+		ago_short,
+		code_lines,
 		compact,
 		git_tone,
 		money,
+		path_language,
 		seconds,
 		widget_args_text,
 		widget_tone,
@@ -29,7 +31,7 @@
 
 	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(
-		live ? ago(widget.updated_at, app.now()) : '',
+		live ? ago_short(widget.updated_at, app.now()) : '',
 	);
 
 	const shown_file = 40;
@@ -42,7 +44,12 @@
 			| undefined,
 	);
 
-	const file_lines = $derived((file?.text ?? '').split('\n'));
+	const file_lines = $derived(
+		code_lines(
+			(file?.text ?? '').replaceAll('\t', '  '),
+			path_language(file?.path ?? ''),
+		),
+	);
 
 	const git = $derived(
 		data as
@@ -87,10 +94,11 @@
 	<header class="muted">
 		<span class="dot">●</span>
 		{live ? 'live' : 'ended'} ·
-		<strong class="text">{widget.source}</strong>{args
-			? ' ' + args
-			: ''}
-		· {live ? 'updated ' + updated : 'last value'}
+		<strong class="text">{widget.source}</strong>{#if args}<span
+				class="args"
+				title={args}>{args}</span
+			>{/if}
+		<span class="age">· {live ? updated : 'last value'}</span>
 		{#if onpin && live}
 			<button
 				type="button"
@@ -121,7 +129,9 @@
 			<pre
 				class="file">{#each file_lines.slice(0, shown_file) as line, i (i)}<span
 						class="muted">{String(i + 1).padStart(3) + ' │ '}</span
-					>{line.replaceAll('\t', '  ') + '\n'}{/each}</pre>
+					>{#each line as segment, j (j)}{#if segment.token}<span
+								class="tok-{segment.token}">{segment.text}</span
+							>{:else}{segment.text}{/if}{/each}{'\n'}{/each}</pre>
 			{#if (file.lines ?? 0) > shown_file}<p class="muted">
 					… {(file.lines ?? 0) - shown_file} more lines
 				</p>{/if}

@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { WidgetRecord } from '@svarness/core';
 	import {
-		ago,
+		ago_short,
+		clip_segments,
 		widget_args_text,
 		widget_tone,
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { now } from '../clock.svelte';
+	import { use_dimensions } from '../dimensions';
 	import CheckWidget from './check-widget.svelte';
 	import FileWidget from './file-widget.svelte';
 	import GitWidget from './git-widget.svelte';
@@ -18,6 +20,7 @@
 		theme,
 		onclose,
 		onpin,
+		width,
 	}: {
 		widget: Omit<WidgetRecord, 'live'> & { live?: boolean };
 		theme: Theme;
@@ -25,7 +28,14 @@
 		onclose?: () => void;
 		// Present on a live widget: a pin control in the header (Ctrl+P pins the newest).
 		onpin?: () => void;
+		// Columns for the widget's content; the pinned column passes its own.
+		width?: number;
 	} = $props();
+
+	const dimensions = use_dimensions();
+
+	// Room for text: terminal, app padding, scrollbar, left border and padding.
+	const room = $derived(width ?? Math.max(10, dimensions.width - 9));
 
 	const live = $derived(widget.live !== false);
 
@@ -36,7 +46,25 @@
 	const args = $derived(widget_args_text(widget.args));
 
 	// Only a live widget reads the clock, so an ended one does not tick.
-	const updated = $derived(live ? ago(widget.updated_at, now()) : '');
+	const updated = $derived(
+		live ? ago_short(widget.updated_at, now()) : '',
+	);
+
+	// The header stays on one line: the arguments (the file name) give way with an ellipsis.
+	const tail = $derived(live ? updated : 'last value');
+
+	const head_args = $derived.by(() => {
+		if (!args) return '';
+		const controls = (onpin && live ? 8 : 0) + (onclose ? 2 : 0);
+		const fixed = `● ${live ? 'live' : 'ended'} · ${widget.source}  · ${tail}`;
+		const space = room - controls - Bun.stringWidth(fixed);
+
+		return clip_segments([{ text: args }], Math.max(3, space), (t) =>
+			Bun.stringWidth(t),
+		)
+			.map((x) => x.text)
+			.join('');
+	});
 </script>
 
 <box
@@ -48,11 +76,12 @@
 	backgroundColor={theme.surface}
 >
 	<box flexDirection="row" flexShrink={0}>
-		<text fg={theme.muted} wrapMode="word" flexGrow={1} flexShrink={1}
+		<text fg={theme.muted} wrapMode="none" flexGrow={1} flexShrink={1}
 			><span fg={color}>●</span>
 			{live ? 'live' : 'ended'} ·
-			<b fg={theme.text}>{widget.source}</b>{args ? ' ' + args : ''} ·
-			{live ? 'updated ' + updated : 'last value'}</text
+			<b fg={theme.text}>{widget.source}</b>{head_args
+				? ' ' + head_args
+				: ''} · {tail}</text
 		>
 		{#if onpin && live}
 			<text
@@ -86,7 +115,7 @@
 			content={widget.value.text}
 		></text>
 	{:else if widget.source === 'file'}
-		<FileWidget value={widget.value} {theme} />
+		<FileWidget value={widget.value} {theme} width={room} />
 	{:else if widget.source === 'git_status'}
 		<GitWidget value={widget.value} {theme} />
 	{:else if widget.source === 'check'}

@@ -251,9 +251,48 @@ test('a reply shows its change, check and widget at their markers, and nothing f
 	expect(out).toContain('Check failed');
 	expect(out).toContain('boom');
 	expect(out).toContain('live');
-	expect(out).toContain('updated 6s ago');
+	expect(out).toContain('· 6s');
 	// One change card only: the marker for a change that does not exist is empty.
 	expect(out.match(/class="card change/g)?.length).toBe(1);
+});
+
+test('a change card and a file widget highlight code by file extension, and the widget header stays compact', () => {
+	const out = reply({
+		text: '::change(index=0)\n\n::widget(id=1)',
+		changes: [
+			{
+				path: 'greet.ts',
+				status: 'applied',
+				created: false,
+				diff: ['@@ -1 +1 @@', '- let a = 1;', '+ const a = 2;'],
+			},
+		],
+		widgets: [
+			{
+				id: 1,
+				source: 'file',
+				args: { path: 'greet.ts' },
+				value: {
+					status: 'ok',
+					text: 'x',
+					data: {
+						path: 'greet.ts',
+						lines: 2,
+						text: 'export const a = 1;\n\treturn a;',
+					},
+				},
+				updated_at: 4_000,
+				live: true,
+			},
+		],
+	});
+
+	expect(out).toContain('class="diff-add"');
+	expect(out).toContain('<span class="tok-keyword">const</span>');
+	expect(out).toContain('<span class="tok-keyword">export</span>');
+	expect(out).toContain('class="args"');
+	expect(out).not.toContain('updated');
+	expect(out).not.toContain('ago');
 });
 
 test('a pending change is left to the review panel, and an ended widget says so', () => {

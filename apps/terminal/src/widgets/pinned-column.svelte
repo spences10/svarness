@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Widget } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
-	import { pin_column_width } from './pins';
+	import { pin_column_text_width, pin_column_width } from './pins';
 	import WidgetBox from './widget-box.svelte';
 
 	let {
@@ -22,6 +22,11 @@
 	scrollX={false}
 >
 	{#each widgets as widget (widget.id)}
-		<WidgetBox {widget} {theme} onclose={() => onclose(widget.id)} />
+		<WidgetBox
+			{widget}
+			{theme}
+			width={pin_column_text_width}
+			onclose={() => onclose(widget.id)}
+		/>
 	{/each}
 </scrollbox>
