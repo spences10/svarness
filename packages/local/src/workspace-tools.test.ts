@@ -279,6 +279,38 @@ test('sandbox bounds source, output, VM memory, call count and computation time'
 	expect(await tools.codemode('return 2+2', signal)).toBe('4');
 });
 
+test('view scripts return fresh JSON data and reject non-JSON, oversized or failing results', async () => {
+	const data = await tools.view_script(
+		"const text = await tools.read({path:'src/hello.txt'}); return {lines: text.split('\\n'), n: 2, ok: true, none: null};",
+		signal,
+	);
+	expect(data).toEqual({
+		lines: ['hello, 🌍!', ''],
+		n: 2,
+		ok: true,
+		none: null,
+	});
+	// The VM serializes its return value as JSON: Infinity becomes null.
+	expect(
+		await tools.view_script('return [1/0, new Date(0)]', signal),
+	).toEqual([null, '1970-01-01T00:00:00.000Z']);
+	for (const [code, message] of [
+		['text("only output")', /must return a JSON value/],
+		['return () => 1', /must return a JSON value/],
+		['return 10n', /BigInt/],
+		['return "x".repeat(70000)', /larger than 65536/],
+		[
+			'let a = []; let b = a; for (let i = 0; i < 40; i++) { b.push([]); b = b[0]; } return a',
+			/deeper than 32/,
+		],
+		['await tools.read({path:".env"})', /Private workspace path/],
+		['while(true){}', /timeout/],
+	] as const)
+		await rejects(tools.view_script(code, signal), {
+			message: message,
+		});
+});
+
 test('bound concurrent executions across workspaces and cancel a running script', async () => {
 	const other = await create_workspace_tools(root);
 	const controller = new AbortController();

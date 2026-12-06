@@ -13,7 +13,11 @@ import {
 	unlink,
 	type FileHandle,
 } from 'node:fs/promises';
-import { bounded_output, run_codemode } from './codemode';
+import {
+	bounded_output,
+	run_codemode,
+	run_view_script,
+} from './codemode';
 
 const read_bytes = 1_048_576;
 // Files the assistant may edit can be larger than what it may read in one call.
@@ -373,5 +377,8 @@ export async function create_workspace_tools(cwd: string) {
 		list_files,
 		codemode: (code: string, signal: AbortSignal) =>
 			run_codemode(files, code, signal),
+		// Same sandbox and limits; resolves to the script's JSON return value.
+		view_script: (code: string, signal: AbortSignal) =>
+			run_view_script(files, code, signal),
 	};
 }

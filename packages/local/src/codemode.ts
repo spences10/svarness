@@ -30,11 +30,13 @@ function tool_path(args: unknown, optional: boolean) {
 	return args.path;
 }
 
-export async function run_codemode(
+// Runs `code` in the sandbox and resolves to its printed output and return
+// value. Throws on a sandbox error, a limit or an abort.
+async function execute(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,
 	signal: AbortSignal,
-) {
+): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
 	if (typeof code !== 'string' || code.length > max_chars)
 		throw new Error(
@@ -91,16 +93,12 @@ export async function run_codemode(
 					`Codemode ${result.error.kind}: ${result.error.message}`,
 				),
 			);
-		const output = result.output.map((item) =>
-			item.type === 'text' ? item.text : '[image output omitted]',
-		);
-		if (result.value !== undefined)
-			output.push(
-				typeof result.value === 'string'
-					? result.value
-					: JSON.stringify(result.value),
-			);
-		return bounded_output(output.join('\n') || '(no output)');
+		return {
+			output: result.output.map((item) =>
+				item.type === 'text' ? item.text : '[image output omitted]',
+			),
+			value: result.value,
+		};
 	} finally {
 		try {
 			await sandbox.close();
@@ -123,4 +121,72 @@ export async function run_codemode(
 			executions--;
 		}
 	}
+}
+
+export async function run_codemode(
+	files: Pick<WorkspaceTools, 'read' | 'list'>,
+	code: string,
+	signal: AbortSignal,
+) {
+	const { output, value } = await execute(files, code, signal);
+	if (value !== undefined)
+		output.push(
+			typeof value === 'string' ? value : JSON.stringify(value),
+		);
+	return bounded_output(output.join('\n') || '(no output)');
+}
+
+export const MAX_VIEW_DATA_BYTES = 64 * 1024;
+const max_depth = 32;
+
+// Throws unless `value` is plain JSON: null, booleans, finite numbers,
+// strings, arrays and plain objects, at most max_depth deep.
+function check_json(value: unknown, depth = 0): void {
+	if (depth > max_depth)
+		throw new Error(`View data is nested deeper than ${max_depth}.`);
+	if (
+		value === null ||
+		typeof value === 'string' ||
+		typeof value === 'boolean'
+	)
+		return;
+	if (typeof value === 'number') {
+		if (!Number.isFinite(value))
+			throw new Error('View data numbers must be finite.');
+		return;
+	}
+	if (Array.isArray(value)) {
+		for (const item of value) check_json(item, depth + 1);
+		return;
+	}
+	if (typeof value === 'object') {
+		const proto = Object.getPrototypeOf(value);
+		if (proto !== Object.prototype && proto !== null)
+			throw new Error(
+				'View data must be plain JSON objects and arrays.',
+			);
+		for (const item of Object.values(value))
+			check_json(item, depth + 1);
+		return;
+	}
+	throw new Error(`View data cannot hold a ${typeof value}.`);
+}
+
+// Runs a view script with the codemode limits and resolves to its return
+// value as a fresh JSON copy, at most MAX_VIEW_DATA_BYTES serialized.
+export async function run_view_script(
+	files: Pick<WorkspaceTools, 'read' | 'list'>,
+	code: string,
+	signal: AbortSignal,
+): Promise<unknown> {
+	const { value } = await execute(files, code, signal);
+	if (value === undefined)
+		throw new Error('The view script must return a JSON value.');
+	check_json(value);
+	const json = JSON.stringify(value);
+	if (Buffer.byteLength(json) > MAX_VIEW_DATA_BYTES)
+		throw new Error(
+			`View data is larger than ${MAX_VIEW_DATA_BYTES} bytes.`,
+		);
+	return JSON.parse(json);
 }
