@@ -18,7 +18,7 @@ edit before it is written. Type `/` to browse commands.
 
 ## Start chatting
 
-svarness runs on [Bun](https://bun.sh) 1.4.6 or later (it uses
+svarness runs on [Bun](https://bun.sh) 1.4.5 or later (it uses
 `bun:sqlite`, `Bun.serve` and OpenTUI's native renderer). Run it from
 npm in the project you want to work on:
 
