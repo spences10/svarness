@@ -61,6 +61,16 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 	expect(out).toContain('bad');
 });
 
+test('relative links point at the server file view, other schemes get no href', () => {
+	const out = markdown(
+		'[a](docs/web.md#x) [b](file:///etc/passwd) [c](#top)',
+	);
+
+	expect(out).toContain('href="/file?path=docs%2Fweb.md"');
+	expect(out).not.toContain('file:///');
+	expect(out).not.toContain('href="#top"');
+});
+
 test('block nodes: headings, lists, tasks, quotes, rules and tables', () => {
 	const out = markdown(
 		[

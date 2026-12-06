@@ -19,7 +19,9 @@ thinking block, and review a pending change (Apply, Apply all, Edit,
 Decline). `#/usage` shows totals and a tool-time chart. The composer
 stays pinned at the bottom and the transcript follows new output;
 scroll up to stop following, then use "Jump to bottom" (or End) to
-resume. It follows the terminal theme.
+resume. It follows the terminal theme. Relative links in replies open
+a read-only text view of that workspace file (`/file?path=`), read
+through the same tool and denylist the model uses.
 
 Security:
 
@@ -30,8 +32,9 @@ Security:
 - Wrong `Host` gets 403 (DNS rebinding). No CORS headers. `POST` needs
   the token, `Content-Type: application/json` and a same-origin
   `Origin` if sent.
-- Actions are a fixed, validated list. The page cannot read or write
-  files or run commands except through them.
+- Actions are a fixed, validated list. The page cannot write files or
+  run commands except through them; it reads files only through
+  `/file`, which the guardrails denylist applies to.
 - Views run in `<iframe sandbox="allow-scripts">` with an opaque
   origin and a strict CSP: no fetch, images, fonts, frames or forms.
 
