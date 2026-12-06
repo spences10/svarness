@@ -1,4 +1,5 @@
 import type { ModelAccess } from '@svarness/model';
+import type { TitleSource } from '@svarness/history';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
 // leave it: callers see provider ids, names and where a credential is from.
@@ -35,6 +36,12 @@ export type AppServices = {
 	}[];
 	// The session the conversation is in now.
 	current_session(): string;
+	// The current session's name and where it came from; absent until the
+	// session is saved or named.
+	session_title(): { title: string; source: TitleSource } | undefined;
+	// Names the current session, so later saves keep the name. Returns the name
+	// as stored, which is trimmed and capped.
+	rename_session(title: string): string;
 	// A conversation-only fork before turn `turn_index`: switches to a new
 	// session holding the messages before it. Returns that turn's text and images as a draft.
 	branch_session(turn_index: number): {

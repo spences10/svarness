@@ -55,6 +55,39 @@ function turn_telemetry(messages: readonly ChatMessage[]) {
 	return turns;
 }
 
+// Writes a save's telemetry: the turns a rewritten suffix invalidated are
+// forgotten, then every turn is recorded again.
+function save_telemetry(
+	telemetry: ReturnType<typeof open_telemetry>,
+	workspace: string,
+	id: string,
+	before: readonly ChatMessage[],
+	after: readonly ChatMessage[],
+) {
+	let same = 0;
+
+	while (
+		same < before.length &&
+		same < after.length &&
+		before[same].role === after[same].role &&
+		before[same].text === after[same].text
+	)
+		same++;
+
+	if (same < before.length)
+		telemetry.forget(
+			workspace,
+			id,
+			Math.min(
+				turn_ordinal(before, same),
+				same < after.length ? turn_ordinal(after, same) : Infinity,
+			),
+		);
+
+	for (const [turn, merged] of turn_telemetry(after))
+		telemetry.record(workspace, id, turn, merged);
+}
+
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
@@ -118,31 +151,13 @@ export function bind_session_services(
 		history.save(workspace, id, messages);
 		history.save_pins(workspace, id, chat.pins());
 		saved_pins = pins;
-		// A save that rewrites a suffix makes the telemetry of those turns stale.
-		let same = 0;
-
-		while (
-			same < saved_messages.length &&
-			same < messages.length &&
-			saved_messages[same].role === messages[same].role &&
-			saved_messages[same].text === messages[same].text
-		)
-			same++;
-
-		if (same < saved_messages.length)
-			telemetry.forget(
-				workspace,
-				id,
-				Math.min(
-					turn_ordinal(saved_messages, same),
-					same < messages.length
-						? turn_ordinal(messages, same)
-						: Infinity,
-				),
-			);
-
-		for (const [turn, merged] of turn_telemetry(messages))
-			telemetry.record(workspace, id, turn, merged);
+		save_telemetry(
+			telemetry,
+			workspace,
+			id,
+			saved_messages,
+			messages,
+		);
 		saved = key;
 		saved_messages = messages;
 	};
@@ -208,6 +223,11 @@ export function bind_session_services(
 			switch_to(randomUUID(), []);
 		},
 		current_session: () => id,
+		session_title: () => history.title(workspace, id),
+		// The name is written now, so the save on the next turn reads it back
+		// and keeps it instead of deriving a title again.
+		rename_session: (title) =>
+			history.set_title(workspace, id, title, 'manual'),
 		branch_session(turn_index) {
 			chat.require_idle('changing sessions');
 			const turn = chat.turns[turn_index];

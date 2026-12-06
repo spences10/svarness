@@ -282,6 +282,8 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 			fresh++;
 		},
 		current_session: () => 'current',
+		session_title: () => undefined,
+		rename_session: (title) => title,
 		branch_session: () => ({ draft: '', images: [] }),
 		list_files: async () => ({ entries: [], omitted: false }),
 		run_code: async () => '',
@@ -380,6 +382,7 @@ test('commands that change the conversation are flagged and marked while a turn 
 	expect(flagged).toEqual([
 		'history',
 		'new',
+		'name',
 		'undo',
 		'rewind',
 		'login',

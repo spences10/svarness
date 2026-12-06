@@ -34,6 +34,8 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		resume_session() {},
 		new_session() {},
 		current_session: () => 'current',
+		session_title: () => undefined,
+		rename_session: (title) => title.trim(),
 		branch_session: () => ({ draft: '', images: [] }),
 		async list_files() {
 			return { entries: [], omitted: false };

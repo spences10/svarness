@@ -9,6 +9,12 @@ CREATE TABLE sessions (
     parent_turn INTEGER,
     -- The widgets pinned to the view, as JSON, so a resume starts them again.
     pins_json TEXT,
+    -- Where the title came from: 'derived' from the first user message (the
+    -- default), 'auto' from a generated name, 'manual' from /name. A save only
+    -- re-derives a title while it is still 'derived'. Appended by migration 005,
+    -- because ALTER TABLE ADD COLUMN leaves it last and an upgraded database
+    -- has to match this one.
+    title_source TEXT NOT NULL DEFAULT 'derived',
     PRIMARY KEY (workspace, id)
 );
 
