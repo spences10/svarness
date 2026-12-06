@@ -825,7 +825,7 @@
 			content={selection.copied ||
 				(review
 					? review_hint(chat)
-					: key_hint(idle, pinned.length > 0, chat))}
+					: key_hint(idle, pinned.length > 0, !!chat.suggestion))}
 		></text>
 	</box>
 	{#if panel}

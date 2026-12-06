@@ -35,11 +35,12 @@ export function output_line_count(output: string) {
 
 // "▶ Output (12 lines)": the line that opens and closes the output.
 export function output_toggle(run: CommandRun, open: boolean) {
+	const key = is_newest(run) ? ' · ^O' : '';
 	const count = output_line_count(run.output);
 	const noun = count === 1 ? 'line' : 'lines';
 	const size = run.status === 'running' ? 'live' : `${count} ${noun}`;
 
-	return `${open ? '▼' : '▶'} Output (${size})`;
+	return `${open ? '▼' : '▶'} Output (${size})${key}`;
 }
 
 // The command text that fits beside the status and the exit and time, cut
@@ -55,6 +56,15 @@ export function fit_command(run: CommandRun, room: number) {
 
 	return text.length <= space ? text : `${text.slice(0, space - 1)}…`;
 }
+
+// The conversation's messages, read where the cards are drawn.
+let source: () => readonly ChatMessage[] = () => [];
+
+export const track_messages = (messages: typeof source) =>
+	(source = messages);
+
+// Ctrl+O answers for this card only.
+const is_newest = (run: CommandRun) => newest_run(source()) === run;
 
 // The newest card that has left review, in the newest reply that has one.
 function newest_run(messages: readonly ChatMessage[]) {
@@ -74,9 +84,6 @@ export function toggle_newest(messages: readonly ChatMessage[]) {
 
 	return !!run;
 }
-
-export const has_output = (messages: readonly ChatMessage[]) =>
-	!!newest_run(messages);
 
 // Ctrl+O opens or closes the output of the newest command card.
 export const output_key = (

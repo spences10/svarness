@@ -62,14 +62,14 @@ A command skips review only if all of these hold:
   sidecar the model gets the last 16 KB.
 - The reply shows the command, status, exit code and time, then
   `▶ Output (N lines)`. Click it, or press Ctrl+O for the newest
-  command, to show the end of the output (Inline diff setting lines);
-  click again to collapse it. A command that failed (non-zero exit,
-  timed out or could not start) opens expanded. While a command runs
-  the last 3 lines show live, then it collapses when it finishes. The
-  header cuts a long command with `…` so the status, exit code and
-  time stay in view; expanded, it shows the whole command. The browser
-  twin collapses output behind `▶ Output`. Sessions keep the last 16
-  KB of output.
+  command (its line ends with `· ^O`), to show the end of the output
+  (Inline diff setting lines); click again to collapse it. A command
+  that failed (non-zero exit, timed out or could not start) opens
+  expanded. While a command runs the last 3 lines show live, then it
+  collapses when it finishes. The header cuts a long command with `…`
+  so the status, exit code and time stay in view; expanded, it shows
+  the whole command. The browser twin collapses output behind
+  `▶ Output`. Sessions keep the last 16 KB of output.
 - Telemetry (`command_runs`) keeps the command, status, exit code and
   timing, never output.
 

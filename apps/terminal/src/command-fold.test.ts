@@ -95,7 +95,7 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 		await ask(ui);
 
 		const closed = await ui.waitForFrame((s) =>
-			s.includes('▶ Output (30 lines)'),
+			s.includes('▶ Output (30 lines) · ^O'),
 		);
 
 		expect(closed).toContain('Ran $ ls exit 0');
@@ -105,7 +105,7 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 
 		const open = await ui.waitForFrame((s) => s.includes('row 30'));
 
-		expect(open).toContain('▼ Output (30 lines)');
+		expect(open).toContain('▼ Output (30 lines) · ^O');
 		expect(open).toContain('earlier lines');
 
 		await click_on(ui, open, '▼ Output');
@@ -117,7 +117,8 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 
 		const again = await ui.waitForFrame((s) => !s.includes('row 30'));
 
-		expect(again).toContain('^O output');
+		expect(again).toContain('▶ Output (30 lines) · ^O');
+		expect(again).not.toContain('^O output');
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -137,7 +138,7 @@ test('a failed command opens with its error in view, and Ctrl+O closes it', asyn
 		);
 
 		expect(open).toContain('Failed $ make exit 2');
-		expect(open).toContain('▼ Output (2 lines)');
+		expect(open).toContain('▼ Output (2 lines) · ^O');
 
 		ui.mockInput.pressKey('o', { ctrl: true });
 		await ui.waitForFrame((s) => !s.includes('error: boom'));
@@ -173,7 +174,7 @@ test('a running command shows a short live tail, then collapses when it finishes
 		finish();
 
 		const done = await ui.waitForFrame((s) =>
-			s.includes('▶ Output (10 lines)'),
+			s.includes('▶ Output (10 lines) · ^O'),
 		);
 
 		expect(done).not.toContain('row 10');
@@ -205,6 +206,28 @@ test('a long command is cut with an ellipsis so exit and time stay on the header
 		expect(header).toContain('…');
 		expect(header).toMatch(/exit 0/);
 		expect(header).toMatch(/exit 0.*s/);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('only the newest command card names Ctrl+O', async () => {
+	const { chat, ui } = await show(['one', 'two'], {
+		one: { output: 'a\nb\n', exit_code: 0 },
+		two: { output: 'c\n', exit_code: 0 },
+	});
+
+	try {
+		await ask(ui);
+
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('▶ Output (1 line)'),
+		);
+
+		expect(frame).toMatch(/▶ Output \(2 lines\) +\n/);
+		expect(frame).toContain('▶ Output (1 line) · ^O');
+		expect(frame.match(/\^O/g)).toHaveLength(1);
 	} finally {
 		await ui.dispose();
 		chat.dispose();

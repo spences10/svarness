@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { chip_label, type Conversation } from '@svarness/core';
 	import { usage_line, type Theme } from '@svarness/view';
+	import { track_messages } from './command-fold.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
 
@@ -20,6 +21,8 @@
 		width: number;
 		max_lines: number;
 	} = $props();
+
+	track_messages(() => chat.messages);
 </script>
 
 <!-- Each slot stays mounted as its assistant message streams. -->
