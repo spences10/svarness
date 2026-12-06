@@ -1327,7 +1327,7 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			if (process.env.PRINT_WELCOME_FRAME) console.log(welcome);
 
-			for (const value of ['1. Markdown and components', '9. Usage'])
+			for (const value of ['Markdown and components', 'Real models'])
 				expect(welcome).toContain(value);
 
 			await ask('1');
@@ -1337,7 +1337,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			await frame_with(ui, 'Tests per package');
 
 			await ask('watch the greeting');
-			frame = await settled('Next: step 3, Edit in auto mode');
+			frame = await settled('Next: step 3, Pinned widgets');
 			expect(frame).toContain('live · file greet.ts');
 			expect(chat.widgets.map((w) => w.source)).toEqual(
 				Bun.which('git') ? ['file', 'git_status'] : ['file'],
@@ -1345,6 +1345,19 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			if (Bun.which('git'))
 				expect(frame).toContain('branch main · clean');
+
+			await ask('next');
+			await settled('Next: step 4, Thinking');
+			expect(chat.pinned.map((w) => w.args.path)).toEqual([
+				'README.md',
+				'greet.test.ts',
+			]);
+
+			await ask('next');
+			frame = await settled('Next: step 5, Edit in auto mode');
+			expect(chat.messages.at(-1)!.thinking?.text).toContain(
+				'Thinking block',
+			);
 
 			await ask('next');
 			await until(
@@ -1355,7 +1368,7 @@ test('the guided tour runs end to end, step by step', async () => {
 				20_000,
 			);
 			await frame_with(ui, 'Check passed', 20_000);
-			frame = await settled('Next: step 4, Ask mode review');
+			frame = await settled('Next: step 6, Ask mode review');
 
 			for (const value of [
 				'Edited greet.ts',
@@ -1380,13 +1393,13 @@ test('the guided tour runs end to end, step by step', async () => {
 				20_000,
 			);
 			await frame_with(ui, 'Check passed', 20_000);
-			frame = await settled('Next: step 5, Undo, rewind and branch');
+			frame = await settled('Next: step 7, Undo, rewind and branch');
 			expect(frame).toContain('Check passed');
 			expect(chat.mode).toBe('auto');
 			expect(await file('greet.ts')).toContain('farewell');
 
 			await ask('next');
-			await settled('Next: step 6, Context sidecar');
+			await settled('Next: step 8, Images');
 			await keys.typeText('/undo');
 			keys.pressEnter();
 			await frame_with(ui, 'Reverted 2 changes');
@@ -1395,25 +1408,47 @@ test('the guided tour runs end to end, step by step', async () => {
 			await until(() => chat.phase === 'idle');
 
 			await ask('next');
-			frame = await settled('Next: step 7, Model-written view');
+			await settled('Next: step 9, Context sidecar');
+
+			await ask('next');
+			frame = await settled('Next: step 10, Model-written view');
 			expect(frame).toContain('Stored as source');
 			expect(frame).toContain('1337');
 
 			await ask('next');
-			frame = await settled('Next: step 8, Browser twin');
+			frame = await settled('Next: step 11, Guardrails');
 			expect(chat.messages.at(-1)!.views?.[0]?.name).toBe(
 				'workspace-files',
 			);
 			expect(frame).toContain('files under 100 lines');
 			expect(frame).toContain('CHANGELOG.md');
 
+			// The write outside the project waits for review in auto mode too.
 			await ask('next');
-			frame = await settled('Next: step 9, Usage');
+			await until(() => chat.pending !== undefined);
+			frame = await frame_with(ui, '[Enter Apply]');
+			keys.pressEnter();
+			frame = await settled('Next: step 12, Shell commands');
+			expect(frame).toContain('Path is on the secrets denylist.');
+
+			// This conversation has no shell, so the step says so.
+			await ask('next');
+			await settled('Shell commands is not available');
+			expect(chat.messages.at(-1)!.text).toContain(
+				'Next: step 13, Browser twin',
+			);
+
+			await ask('next');
+			frame = await settled('Next: step 14, Usage');
 			expect(frame).toContain('/web');
 
 			await ask('next');
-			frame = await settled('That was the last step.');
+			frame = await settled('Next: step 15, Real models');
 			expect(frame).toContain('This workspace');
+
+			await ask('next');
+			frame = await settled('That was the last step.');
+			expect(frame).toContain('/login');
 
 			const replies = chat.messages.filter(
 				(m) => m.role === 'assistant',
