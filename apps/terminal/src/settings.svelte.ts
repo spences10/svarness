@@ -1,4 +1,4 @@
-import type { ContextStore, Mode } from '@svarness/core';
+import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
 import { parse_argv } from './args';
 import { themes } from '@svarness/view';
@@ -166,6 +166,15 @@ export class Settings {
 			review_outside: this.outside_writes !== 'mode',
 		}),
 	);
+	// What the model is told about reviews beyond the edit mode.
+	rules: ReviewRules = $derived({
+		outside_writes: this.outside_writes !== 'mode',
+	});
+	// Conversation options read at each turn, so they follow these settings.
+	turn_options = {
+		check: () => this.check_argv,
+		rules: () => this.rules,
+	};
 	check_argv = $derived.by(() => {
 		try {
 			const argv = parse_argv(this.check);

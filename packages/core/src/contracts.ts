@@ -239,6 +239,15 @@ export type ReplyInput = {
 	widgets?: WidgetPort;
 	// Present: the model can build views.
 	views?: ViewPort;
+	// The reviews that apply whatever the edit mode, so tool descriptions
+	// match the settings. Absent: the defaults.
+	rules?: ReviewRules;
+};
+
+// Reviews the user turned on beyond the edit mode.
+export type ReviewRules = {
+	// Writes outside the workspace are reviewed in every edit mode.
+	outside_writes: boolean;
 };
 
 // What the model may do with views during a reply.

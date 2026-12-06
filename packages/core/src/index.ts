@@ -13,6 +13,7 @@ export type {
 	ReplyEvent,
 	ReplyInput,
 	RequestRecord,
+	ReviewRules,
 	Telemetry,
 	Thinking,
 	ToolRecord,

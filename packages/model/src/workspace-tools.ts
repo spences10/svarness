@@ -6,6 +6,7 @@ import type {
 import type {
 	ChangeRequest,
 	ContextStore,
+	ReviewRules,
 	WorkspaceTools,
 } from '@svarness/core';
 
@@ -334,30 +335,39 @@ function string_fields(
 	};
 }
 
-export const change_tools: Tool[] = [
-	{
-		name: 'edit_file',
-		description:
-			"Replace one exact, unique occurrence of old_text in an existing file with new_text. Edits outside the workspace always need the user's approval.",
-		parameters: string_fields({
-			path: 'File path, relative to the workspace or absolute.',
-			old_text:
-				'Exact text currently in the file, with enough context to be unique.',
-			new_text: 'Replacement text.',
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-	{
-		name: 'write_file',
-		description:
-			"Create a file, or replace an existing file with complete new contents. Missing parent folders are created. Writes outside the workspace always need the user's approval.",
-		parameters: string_fields({
-			path: 'File path, relative to the workspace or absolute.',
-			contents: 'Complete file contents, not a diff.',
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-];
+export const change_tool_names = ['edit_file', 'write_file'];
+
+// What the model is told about writes outside the workspace must match the
+// Outside writes setting: reviewed in every mode, or following the edit mode.
+export function change_tools(rules?: ReviewRules): Tool[] {
+	const outside =
+		rules?.outside_writes === false
+			? 'outside the workspace follow the edit mode, like any other'
+			: "outside the workspace always need the user's approval";
+
+	return [
+		{
+			name: 'edit_file',
+			description: `Replace one exact, unique occurrence of old_text in an existing file with new_text. Edits ${outside}.`,
+			parameters: string_fields({
+				path: 'File path, relative to the workspace or absolute.',
+				old_text:
+					'Exact text currently in the file, with enough context to be unique.',
+				new_text: 'Replacement text.',
+			}),
+			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+		},
+		{
+			name: 'write_file',
+			description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created. Writes ${outside}.`,
+			parameters: string_fields({
+				path: 'File path, relative to the workspace or absolute.',
+				contents: 'Complete file contents, not a diff.',
+			}),
+			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+		},
+	];
+}
 
 function change_request(call: ToolCall): ChangeRequest | undefined {
 	const args = call.arguments;

@@ -1,7 +1,3 @@
-import {
-	max_view_data_bytes,
-	validate_template,
-} from '@svarness/views';
 import { untrack } from 'svelte';
 import type {
 	ChangeRequest,
@@ -13,6 +9,8 @@ import type {
 	FileChange,
 	ImageAttachment,
 	Mode,
+	ReplyEvent,
+	ReviewRules,
 	ViewPort,
 	ViewRecord,
 	ViewRunner,
@@ -23,7 +21,26 @@ import type {
 	WidgetSourceInfo,
 	WorkspaceWriter,
 } from './contracts';
+import {
+	change_marker,
+	check_marker,
+	view_marker,
+	widget_marker,
+} from './markers';
+import { create_view } from './view-run';
 import { Widget } from './widget.svelte';
+
+export {
+	change_marker,
+	check_marker,
+	view_marker,
+	widget_marker,
+} from './markers';
+
+export { max_views } from './view-run';
+
+const error_text = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
 
 type Decision =
 	| { approve: true; after?: string }
@@ -43,14 +60,9 @@ export type ConversationOptions = {
 	sources?: WidgetSource[];
 	// Runs view scripts. Absent: the model cannot build views.
 	views?: ViewRunner;
+	// Read at the start of each turn, so it can follow a setting.
+	rules?: () => ReviewRules;
 };
-
-// Views one reply may hold.
-export const max_views = 8;
-const view_name = /^[\p{L}\p{N} ._-]{1,64}$/u;
-
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
 
 function verb_of(change: FileChange) {
 	if (change.status === 'applied')
@@ -86,21 +98,6 @@ const view_note = (view: ViewRecord) =>
 
 const widget_note = (widget: WidgetRecord) =>
 	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
-
-// Where a reply shows its edits and check. The conversation appends one at the
-// moment the change or the check result is recorded; the model never writes
-// them. A marker only counts when the message has that change (or a check), so
-// a marker the model writes itself renders as nothing. Each counts once.
-export const change_marker = (index: number) =>
-	`\n\n::change(index=${index})\n\n`;
-
-export const check_marker = '\n\n::check\n\n';
-
-export const widget_marker = (id: number) =>
-	`\n\n::widget(id=${id})\n\n`;
-
-export const view_marker = (index: number) =>
-	`\n\n::view(index=${index})\n\n`;
 
 const marker =
 	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\)|view\(index=(\d+)\))[ \t]*$/m;
@@ -319,6 +316,7 @@ export class Conversation {
 	#checker?: Checker;
 	#check: () => readonly string[] | undefined;
 	#context: () => ContextStore | undefined;
+	#rules: () => ReviewRules | undefined;
 	#turn?: AbortController;
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
@@ -337,6 +335,7 @@ export class Conversation {
 		this.mode = options.mode ?? 'auto';
 		this.#check = options.check ?? (() => undefined);
 		this.#context = options.context ?? (() => undefined);
+		this.#rules = options.rules ?? (() => undefined);
 		this.#sources = options.sources ?? [];
 		this.#views = options.views;
 		this.can_write = !!options.writer;
@@ -375,29 +374,9 @@ export class Conversation {
 				signal,
 				context,
 				on_event: (event) => {
-					if (!live()) return;
-
-					if (event.type === 'text') {
-						this.#end_thinking(reply);
-						reply.text += event.delta;
-					} else if (event.type === 'thinking') {
-						if (reply.thinking) reply.thinking.text += event.delta;
-					} else if (event.type === 'tool_start')
-						this.activity = event.name;
-					else {
-						// Assign then read back: `??=` would return the raw object, not the proxy.
-						reply.telemetry ??= { requests: [], tools: [] };
-						const telemetry = reply.telemetry;
-
-						if (event.type === 'request') {
-							const { type: _, ...record } = event;
-							telemetry.requests.push(record);
-						} else {
-							const { type: _, ...record } = event;
-							telemetry.tools.push(record);
-						}
-					}
+					if (live()) this.#on_event(reply, event);
 				},
+				rules: this.#rules(),
 				on_change: this.#writer
 					? (request) => this.#change(reply, request, signal)
 					: undefined,
@@ -464,6 +443,28 @@ export class Conversation {
 		}
 
 		this.#settle(turn);
+	}
+
+	#on_event(reply: ChatMessage, event: ReplyEvent) {
+		if (event.type === 'text') {
+			this.#end_thinking(reply);
+			reply.text += event.delta;
+		} else if (event.type === 'thinking') {
+			if (reply.thinking) reply.thinking.text += event.delta;
+		} else if (event.type === 'tool_start')
+			this.activity = event.name;
+		else {
+			// Assign then read back: `??=` would return the raw object, not the proxy.
+			reply.telemetry ??= { requests: [], tools: [] };
+
+			if (event.type === 'request') {
+				const { type: _, ...record } = event;
+				reply.telemetry.requests.push(record);
+			} else {
+				const { type: _, ...record } = event;
+				reply.telemetry.tools.push(record);
+			}
+		}
 	}
 
 	// The model has started answering (or the turn ended): thinking time stops.
@@ -683,73 +684,14 @@ export class Conversation {
 	): ViewPort {
 		return {
 			create: (name, template, script) =>
-				this.#view(reply, live, signal, name, template, script),
+				create_view(
+					this.#views!,
+					reply,
+					() => live() && reply === this.#reply,
+					signal,
+					{ name, template, script },
+				),
 		};
-	}
-
-	// Validates first, so a rejected template runs nothing and stores nothing.
-	async #view(
-		reply: ChatMessage,
-		live: () => boolean,
-		signal: AbortSignal,
-		name: string,
-		template: string,
-		script: string,
-	): Promise<string> {
-		const runner = this.#views!;
-		const label = typeof name === 'string' ? name.trim() : '';
-
-		if (!view_name.test(label))
-			return 'Invalid view name: use 1 to 64 letters, digits, spaces, dots, dashes or underscores. Nothing was shown.';
-
-		if ((reply.views?.length ?? 0) >= max_views)
-			return `A reply holds at most ${max_views} views. Nothing was shown.`;
-		const checked = validate_template(template);
-
-		if (!checked.ok)
-			return `Template rejected; nothing was shown. Fix these and call create_view again:\n${checked.errors.map((e) => `- ${e}`).join('\n')}`;
-		let data: unknown;
-
-		try {
-			data = await runner.run(script, signal);
-		} catch (error) {
-			signal.throwIfAborted();
-
-			return `View script failed; nothing was shown: ${error_text(error).slice(0, 500)}`;
-		}
-
-		signal.throwIfAborted();
-		let json: string | undefined;
-
-		try {
-			json = JSON.stringify(data);
-		} catch {
-			json = undefined;
-		}
-
-		if (typeof json !== 'string')
-			return 'The view script must return a JSON value. Nothing was shown.';
-		const bytes = new TextEncoder().encode(json).length;
-
-		if (bytes > max_view_data_bytes)
-			return `View data is ${bytes} bytes; the limit is ${max_view_data_bytes}. Return less. Nothing was shown.`;
-
-		if (!live() || reply !== this.#reply)
-			throw new Error('This reply has ended.');
-		// Assign then read back: `??=` would return the raw array, not the proxy.
-		reply.views ??= [];
-		reply.views.push({
-			name: label,
-			template,
-			data: JSON.parse(json),
-		});
-		const index = reply.views.length - 1;
-		reply.text += view_marker(index);
-
-		const preview =
-			json.length > 300 ? json.slice(0, 300) + '…' : json;
-
-		return `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
 	}
 
 	async #change(

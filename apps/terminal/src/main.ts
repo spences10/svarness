@@ -130,7 +130,7 @@ async function main() {
 				launch.kind === 'live' && launch.ask
 					? 'ask'
 					: settings.edit_mode,
-			check: () => settings.check_argv,
+			...settings.turn_options,
 			context: gated_context(settings, () => sidecar?.()),
 			sources,
 			views: { run: tools.view_script },
