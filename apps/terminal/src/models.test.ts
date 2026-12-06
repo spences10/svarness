@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
+import { retry_frame_waits } from './test-frames';
 import App from './app.svelte';
 import { fields, Settings } from './settings.svelte';
 
@@ -52,6 +53,8 @@ async function mount(settings: Settings) {
 			models: access,
 		},
 	});
+
+	retry_frame_waits(ui);
 
 	return { ui, chat, keys: ui.mockInput };
 }
