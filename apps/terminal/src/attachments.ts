@@ -167,6 +167,19 @@ export async function attach_images(
 	return { text: out + text.slice(from), attachments };
 }
 
+// Attachments for the images of a rewound message. Their chips in its text
+// are already numbered `[Image #1]`... in order. Images that were too large to
+// keep have no data to resend and are left out.
+export function restore_attachments(
+	images: readonly ImageAttachment[],
+): Attachment[] {
+	return images.flatMap((image, i) =>
+		image.omitted
+			? []
+			: [{ ...image, token: chip_token(i + 1), path: '' }],
+	);
+}
+
 export function format_size(bytes: number) {
 	return bytes >= 1024 * 1024
 		? (bytes / 1024 / 1024).toFixed(1) + ' MB'

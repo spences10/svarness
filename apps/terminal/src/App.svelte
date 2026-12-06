@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Conversation } from '@svarness/core';
+	import type { Conversation, ImageAttachment } from '@svarness/core';
 	import { describe_command } from '@svarness/local';
 	import { set_directive_data } from '@svarness/ui';
 	import { themes, usage_line, type Theme } from '@svarness/view';
@@ -31,6 +31,7 @@
 		chip_line,
 		find_image_paths,
 		finalize,
+		restore_attachments,
 		remove_chip_before,
 		type Attachment,
 	} from './attachments';
@@ -288,17 +289,17 @@
 		busy = action === 'branch' ? 'Branching' : 'Rewinding';
 		const place = `turn ${turn_index + 1}`;
 		try {
-			let draft: string;
+			let restored: { draft: string; images: ImageAttachment[] };
 			if (action === 'branch') {
 				if (!services)
 					throw new Error('Session storage unavailable.');
-				draft = services.branchSession(turn_index);
+				restored = services.branchSession(turn_index);
 				notice = `Branched from ${place} · the original session is unchanged.`;
 			} else {
 				const result = await chat.rewind(turn_index, {
 					files: action === 'files',
 				});
-				draft = result.draft;
+				restored = result;
 				notice =
 					action === 'files'
 						? `Rewound to ${place} · ${revert_text(result.summary)}`
@@ -306,7 +307,9 @@
 			}
 			if (input.isDestroyed) return;
 			input.clear();
-			input.insertText(draft);
+			attachments = restore_attachments(restored.images);
+			next_image = restored.images.length + 1;
+			input.insertText(restored.draft);
 			log.scrollTo(Infinity);
 		} catch (error) {
 			report(error);

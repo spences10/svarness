@@ -31,7 +31,7 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		resumeSession() {},
 		newSession() {},
 		currentSession: () => 'current',
-		branchSession: () => '',
+		branchSession: () => ({ draft: '', images: [] }),
 		async listFiles() {
 			return { entries: [], omitted: false };
 		},
@@ -917,7 +917,7 @@ test('branching from the panel switches sessions and fills the draft', async () 
 			branchSession(turn) {
 				branched.push(turn);
 				chat.restore([]);
-				return 'first question';
+				return { draft: 'first question', images: [] };
 			},
 		}),
 	);
@@ -1298,6 +1298,52 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 		]);
 		const shown = await frame_with(ui, '[Image #2] Screenshot 1.png');
 		expect(shown).toContain('[Image #1] Screenshot 1.png');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('rewinding restores the attached images so the draft can be sent again', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-app-img-'));
+	const file = join(dir, 'shot.png');
+	writeFileSync(file, png(30, 20));
+	const seen: ReplyInput['messages'][] = [];
+	const model: ChatModel = {
+		async reply({ messages, on_event }) {
+			seen.push(messages);
+			on_event({ type: 'text', delta: 'ok' });
+		},
+	};
+	const chat = new Conversation({ model });
+	const ui = await mount(
+		chat,
+		undefined,
+		undefined,
+		24,
+		undefined,
+		dir,
+	);
+	try {
+		const keys = ui.mockInput;
+		await keys.typeText('look ');
+		await keys.pasteBracketedText(file);
+		await frame_with(ui, '[Image #1] shot.png');
+		keys.pressEnter();
+		await until(() => chat.phase === 'idle' && seen.length === 1);
+		await keys.typeText('/rewind');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Branch from here'));
+		keys.pressKey('c');
+		await ui.waitForFrame((s) => s.includes('Rewound to turn 1'));
+		const frame = await frame_with(ui, '[Image #1] shot.png');
+		expect(frame).toContain('look [Image #1]');
+		keys.pressEnter();
+		await until(() => chat.phase === 'idle' && seen.length === 2);
+		expect(seen[1][0].text).toBe('look [Image #1]');
+		expect(seen[1][0].images).toEqual(seen[0][0].images);
+		expect(seen[1][0].images).toHaveLength(1);
 	} finally {
 		await ui.dispose();
 		chat.dispose();
