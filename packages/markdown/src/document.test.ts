@@ -266,9 +266,9 @@ describe('inline_plain', () => {
 // depend on how fast or loaded the machine is. A document that re-parses
 // or re-emits the whole text on each chunk makes the last quarter cost
 // far more per chunk than the first.
-test('streaming the README in 4-character chunks does work that stays flat per chunk', async () => {
-	const readme = await Bun.file(
-		join(import.meta.dir, '../../../README.md'),
+test('streaming a long document in 4-character chunks does work that stays flat per chunk', async () => {
+	const long_text = await Bun.file(
+		join(import.meta.dir, 'fixtures/long.md'),
 	).text();
 
 	const flush = spyOn(WireEmitter.prototype, 'flush');
@@ -283,9 +283,9 @@ test('streaming the README in 4-character chunks does work that stays flat per c
 		const doc = new MarkdownDocument();
 		const per_chunk: number[] = [];
 
-		for (let at = 0; at < readme.length; at += 4) {
+		for (let at = 0; at < long_text.length; at += 4) {
 			const before = batch_ops();
-			doc.feed(readme.slice(at, at + 4));
+			doc.feed(long_text.slice(at, at + 4));
 			per_chunk.push(batch_ops() - before);
 		}
 

@@ -10,12 +10,15 @@ import { Settings } from './settings.svelte';
 // work per chunk instead (packages/markdown/src/document.test.ts).
 const perf = process.env.SVARNESS_PERF === '1';
 
-// OpenTUI's built-in <markdown> took about 660 ms for the same 3,002 chunks.
+// The fixture is shared with the document test so docs edits cannot change either.
 test.skipIf(!perf)(
-	'streaming the README in 4-character chunks renders fast',
+	'streaming a long document in 4-character chunks renders fast',
 	async () => {
-		const readme = await Bun.file(
-			join(import.meta.dir, '../../../README.md'),
+		const long_text = await Bun.file(
+			join(
+				import.meta.dir,
+				'../../../packages/markdown/src/fixtures/long.md',
+			),
 		).text();
 
 		let input!: ReplyInput;
@@ -48,17 +51,17 @@ test.skipIf(!perf)(
 			await ui.mockInput.typeText('Summarize');
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((s) => s.includes('Replying…'));
-			const quarter = Math.floor(readme.length / 4 / 4);
+			const quarter = Math.floor(long_text.length / 4 / 4);
 			const marks: number[] = [];
 			const started = performance.now();
 			let chunks = 0;
 
-			for (let at = 0; at < readme.length; at += 4) {
+			for (let at = 0; at < long_text.length; at += 4) {
 				if ([0, quarter, 3 * quarter].includes(chunks))
 					marks.push(performance.now());
 				input.on_event({
 					type: 'text',
-					delta: readme.slice(at, at + 4),
+					delta: long_text.slice(at, at + 4),
 				});
 				await ui.renderOnce();
 				chunks++;
@@ -77,7 +80,13 @@ test.skipIf(!perf)(
 			expect(last / first).toBeLessThan(3);
 			finish();
 			await ui.waitForFrame(() => chat.phase === 'idle');
-			const tail = readme.trimEnd().split('\n').at(-1)!.slice(0, 12);
+
+			const tail = long_text
+				.trimEnd()
+				.split('\n')
+				.at(-1)!
+				.slice(0, 12);
+
 			expect(
 				await ui.waitForFrame((s) => s.includes(tail)),
 			).toContain(tail);
