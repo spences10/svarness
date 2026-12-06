@@ -20,7 +20,7 @@
 		<span>keep the old name as an alias</span>
 		<span class="m-muted keys">
 			<span class="m-key">Enter</span> queue
-			<span class="m-key">Alt+Enter</span> steer
+			<span class="m-key">Ctrl+Enter</span> steer
 		</span>
 	</div>
 </Pane>

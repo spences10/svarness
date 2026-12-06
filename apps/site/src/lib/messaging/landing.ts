@@ -48,7 +48,7 @@ export const landing_copy = {
 			id: 'queue',
 			reel: 'queue',
 			title: 'Queue and steer',
-			body: 'Keep typing while it works. Enter queues a message for when the turn ends; Alt+Enter steers the running turn at its next tool step. Edit or drop queued items before they go.',
+			body: 'Keep typing while it works. Enter queues a message for when the turn ends; Ctrl+Enter steers the running turn at its next tool step. Edit or drop queued items before they go.',
 			doc: 'queue',
 		},
 		{

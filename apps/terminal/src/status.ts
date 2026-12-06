@@ -53,7 +53,7 @@ export function key_hint(
 		(pins ? '^X unpin · ' : '') +
 		(idle
 			? '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit'
-			: 'Enter queue · ⌥Enter steer · Esc stop · / commands · ^T thinking · F2 settings')
+			: 'Enter queue · ^Enter steer · Esc stop · / commands · ^T thinking · F2 settings')
 	);
 }
 

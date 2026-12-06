@@ -12,7 +12,7 @@ Handler: `onKeyPress` in
 | ---------------------------- | ---------------------------------------------------------------- |
 | Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                |
 | Enter while replying         | Queue the message for after the turn (see queue)                 |
-| Alt+Enter while replying     | Steer: add the message to the turn at its next tool step         |
+| Ctrl+Enter while replying    | Steer: add the message to the turn at its next tool step         |
 | `@` / `/`                    | Browse workspace files / slash commands                          |
 | Tab in a picker              | Complete the highlighted entry without sending                   |
 | Tab on an empty composer     | Take the suggested next prompt into the composer; never sends    |
@@ -37,6 +37,9 @@ Handler: `onKeyPress` in
 | Ctrl+Home                    | Jump to the top of the log                                       |
 | Ctrl+C                       | Quit                                                             |
 
-In the browser twin, Enter sends (queues during a reply), Alt+Enter
+Ctrl+Enter needs the kitty keyboard protocol (kitty, WezTerm, Ghostty,
+foot, recent iTerm2); Alt+Enter also steers, for terminals without it.
+
+In the browser twin, Enter sends (queues during a reply), Ctrl+Enter
 steers and Shift+Enter adds a line; Tab on an empty composer takes the
 suggested next prompt (see web and queue).

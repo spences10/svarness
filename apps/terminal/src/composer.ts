@@ -5,7 +5,21 @@ export function composer_hint(
 	idle: boolean,
 	suggestion: string,
 ): string {
-	if (!idle) return 'Enter queues · Alt+Enter steers this turn…';
+	if (!idle) return 'Enter queues · ^Enter steers this turn…';
 
 	return suggestion || 'Ask a question · @ file · / command…';
+}
+
+// Ctrl+Enter steers. Alt+Enter does too, unadvertised: a terminal without the
+// kitty keyboard protocol sends Ctrl+Enter as plain Enter, but still tells
+// Alt+Enter apart.
+export function steer_key(key: {
+	name: string;
+	ctrl: boolean;
+	meta: boolean;
+}): boolean {
+	return (
+		(key.ctrl || key.meta) &&
+		(key.name === 'return' || key.name === 'kpenter')
+	);
 }

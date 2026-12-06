@@ -109,7 +109,7 @@
 		if (suggestion) return '';
 
 		return busy
-			? `Enter queues for ${after_reply_text} · Alt+Enter steers this turn`
+			? `Enter queues for ${after_reply_text} · Ctrl+Enter steers this turn`
 			: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image';
 	});
 </script>
@@ -164,7 +164,7 @@
 						!event.isComposing
 					) {
 						event.preventDefault();
-						void send(event.altKey);
+						void send(event.ctrlKey);
 
 						return;
 					}

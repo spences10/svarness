@@ -39,6 +39,15 @@ function purge_old_context(stores: SessionStores, workspace: string) {
 	}
 }
 
+// The kitty keyboard protocol reports Ctrl+Enter apart from Enter.
+const kitty_keyboard = { useKittyKeyboard: {} };
+
+function auth_notice(error: string | undefined) {
+	return error
+		? `${error} Environment API keys still work.`
+		: undefined;
+}
+
 async function main() {
 	const launch = parse_launch(
 		process.argv.slice(2),
@@ -148,6 +157,7 @@ async function main() {
 
 			try {
 				const { renderer } = await render(App, {
+					renderer: kitty_keyboard,
 					props: {
 						conversation,
 						services: agent
@@ -157,9 +167,7 @@ async function main() {
 						cwd,
 						mode: demo ? 'Offline demo' : 'Live',
 						models: access,
-						startup_notice: access?.auth_error
-							? `${access.auth_error} Environment API keys still work.`
-							: undefined,
+						startup_notice: auth_notice(access?.auth_error),
 						welcome: demo?.welcome,
 						earlier_prompts: () =>
 							stores.history.prompts(
