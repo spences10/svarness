@@ -9,7 +9,9 @@ import Markdown from './markdown.svelte';
 import { box_style } from './primitives/style';
 import Reply from './reply.svelte';
 import WidgetBox from './directives/widget-box.svelte';
+import Composer from './composer.svelte';
 import Review from './review.svelte';
+import Transcript from './transcript.svelte';
 import Thinking from './thinking.svelte';
 import DetailsHost from './test/details-host.svelte';
 
@@ -522,4 +524,28 @@ test('a pinned widget leaves its reply, and the pinned panel card has a working 
 	expect(html(WidgetBox, { widget: record }, context)).not.toContain(
 		'Unpin widget',
 	);
+});
+
+test('the composer has an Attach button and no Send button; Enter sends', () => {
+	const out = html(Composer, {
+		busy: false,
+		onsend: () => Promise.resolve(true),
+		onerror: () => {},
+	});
+
+	expect(out).toContain('aria-label="Attach image"');
+	expect(out).not.toContain('type="submit"');
+	expect(out).not.toContain('>Send<');
+	expect(out).toContain('Enter sends, Shift+Enter adds a line');
+});
+
+test('the transcript scrolls inside a wrapper and shows no jump pill while following', () => {
+	const out = html(Transcript, {
+		messages: [{ role: 'user', text: 'hi' }],
+		busy: false,
+	});
+
+	expect(out).toContain('class="transcript-wrap"');
+	expect(out).toContain('class="transcript"');
+	expect(out).not.toContain('Jump to bottom');
 });
