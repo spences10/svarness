@@ -401,7 +401,9 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 
 		expect(ran).toEqual(['bun test']);
 		expect(done).toContain('Ran $ bun test exit 0');
-		expect(done).toContain('3 pass');
+		expect(done).toContain('▶ Output (1 line)');
+		ui.mockInput.pressKey('o', { ctrl: true });
+		await ui.waitForFrame((s) => s.includes('3 pass'));
 	} finally {
 		await ui.dispose();
 		chat.dispose();

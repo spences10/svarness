@@ -1,4 +1,5 @@
 import type { Conversation } from '@svarness/core';
+import { has_output } from './command-fold.svelte';
 
 // The words in the composer's title: what the app is doing right now.
 export function status_text(
@@ -46,10 +47,11 @@ export function clip_label(label: string, width: number): string {
 export function key_hint(
 	idle: boolean,
 	pins: boolean,
-	suggestion = false,
+	chat: Pick<Conversation, 'suggestion' | 'messages'>,
 ) {
 	return (
-		(idle && suggestion ? 'Tab take suggestion · ' : '') +
+		(idle && chat.suggestion ? 'Tab take suggestion · ' : '') +
+		(has_output(chat.messages) ? '^O output · ' : '') +
 		(pins ? '^X unpin · ' : '') +
 		(idle
 			? '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit'
