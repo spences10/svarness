@@ -1,0 +1,105 @@
+import { load_doc } from '#lib/docs/documents.ts';
+import { doc_groups } from '#lib/docs/groups.ts';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vite-plus/test';
+import {
+	doc_headings,
+	doc_sections,
+	doc_slugs,
+	doc_targets,
+	docs,
+	published_slugs,
+} from './docs.ts';
+
+/** A doc rendered to HTML, as its page shows it. */
+async function rendered(slug: string) {
+	const document = await load_doc(slug);
+
+	if (!document) throw new Error(`docs/${slug}.md did not compile`);
+
+	return render(document).body;
+}
+
+const hrefs = (html: string) =>
+	[...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map(
+		([, href = '']) => href,
+	);
+
+const ids = (html: string) =>
+	new Set([...html.matchAll(/ id="([^"]*)"/g)].map(([, id]) => id));
+
+describe('docs', () => {
+	it('are each in one group, and every grouped doc exists', () => {
+		const grouped = doc_groups.flatMap((group) => group.slugs);
+
+		expect(grouped.length).toBe(new Set(grouped).size);
+		expect(docs.map((doc) => doc.slug).sort()).toEqual(
+			[...doc_slugs].sort(),
+		);
+	});
+
+	it('leave out pages without a description, as the docs tool does', () => {
+		expect([...published_slugs].sort()).toEqual(
+			[...doc_slugs].sort(),
+		);
+		expect(doc_slugs).not.toContain('releases');
+	});
+
+	it('only link docs that exist', () => {
+		for (const slug of doc_slugs)
+			for (const target of doc_targets(slug))
+				expect(
+					[...doc_slugs, 'releases'],
+					`${slug} links to ${target}`,
+				).toContain(target);
+	});
+
+	it('know their headings', () => {
+		expect(doc_headings('queue')).toContainEqual({
+			id: 'tool-round-limit',
+			text: 'Tool round limit',
+			depth: 2,
+		});
+	});
+
+	it('give search every heading with an id to open', () => {
+		for (const section of doc_sections)
+			expect(Boolean(section.heading)).toBe(Boolean(section.id));
+	});
+});
+
+describe('every doc page', () => {
+	it.each(doc_slugs)(
+		'%s renders, and its links resolve',
+		async (slug) => {
+			const html = await rendered(slug);
+
+			expect(html).toMatch(/<h1[ >]/);
+
+			for (const href of hrefs(html)) {
+				if (/^(https?:|mailto:)/.test(href)) continue;
+
+				const [path = '', hash = ''] = href.split('#');
+
+				if (!path) {
+					expect(ids(html), `${slug} links to #${hash}`).toContain(
+						hash,
+					);
+					continue;
+				}
+
+				const target = /^\/docs\/([a-z0-9-]+)$/.exec(path)?.[1];
+
+				expect(doc_slugs, `${slug} links to ${href}`).toContain(
+					target,
+				);
+
+				if (hash && target)
+					expect(
+						ids(await rendered(target)),
+						`${slug} links to ${href}`,
+					).toContain(hash);
+			}
+		},
+	);
+});

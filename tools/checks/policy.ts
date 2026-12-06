@@ -92,6 +92,9 @@ export const package_policy = {
 			'@svarness/views',
 		],
 	},
+	// svarness.com: the landing page and the docs, built ahead as
+	// static files. Reads the themes and text bars from @svarness/view.
+	'@svarness/site': { packages: ['@svarness/view'] },
 	// The published terminal app.
 	svarness: {
 		packages: [

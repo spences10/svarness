@@ -1,0 +1,34 @@
+/**
+ * The groups the docs are listed in, and their order: the sidebar,
+ * search, the docs index and llms.txt. Every published doc is in one
+ * (src/lib/server/docs.test.ts).
+ */
+export const doc_groups: readonly {
+	readonly title: string;
+	readonly slugs: readonly string[];
+}[] = [
+	{
+		title: 'Start',
+		slugs: ['providers', 'commands', 'keys', 'settings'],
+	},
+	{
+		title: 'The conversation',
+		slugs: [
+			'components',
+			'mentions',
+			'images',
+			'thinking',
+			'queue',
+			'sessions',
+			'undo-rewind-branch',
+		],
+	},
+	{
+		title: 'Changes and safety',
+		slugs: ['edit-modes', 'shell', 'guardrails', 'check'],
+	},
+	{
+		title: 'Live and beside',
+		slugs: ['widgets', 'views', 'web', 'usage', 'context-sidecar'],
+	},
+];

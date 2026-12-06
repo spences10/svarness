@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-GB" data-theme="midnight">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<!-- The theme picked on an earlier visit, before the first paint. -->
+		<script>
+			try {
+				const theme = localStorage.getItem('svarness-theme');
+				if (theme) document.documentElement.dataset.theme = theme;
+			} catch {}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

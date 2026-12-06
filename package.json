@@ -18,7 +18,7 @@
 		"test": "bun run test:boundaries && bun run --workspaces --if-present test",
 		"format": "vp check --fix",
 		"lint": "vp check",
-		"check": "vp check --deny-warnings && bun run check:boundaries && tsc --noEmit && bun run --filter svarness check && bun run --filter @svarness/web check && bun run --filter @svarness/ui check",
+		"check": "vp check --deny-warnings && bun run check:boundaries && tsc --noEmit && bun run --filter svarness check && bun run --filter @svarness/web check && bun run --filter @svarness/ui check && bun run --filter @svarness/site check",
 		"build": "bun run --filter svarness build",
 		"check:boundaries": "bun tools/checks/run.ts",
 		"check:sizes:lower": "bun tools/checks/run.ts --lower-sizes && vp fmt tools/checks/size-baseline.json",
