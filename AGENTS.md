@@ -17,9 +17,11 @@ every package's tests. Run both after your last edit.
 ## Repository skills
 
 Skills live in `.agents/skills/<skill>/SKILL.md`. Load the matching
+skill before the work:
 
 | Task                                                 | Skill            |
 | ---------------------------------------------------- | ---------------- |
+| Write, plan or assess any code                       | `whole-project`  |
 | Commit work                                          | `commit-groups`  |
 | Brief subagents, open, review or rebase PRs          | `subagent-prs`   |
 | Propose or change a feature, tool, setting or policy | `harness-design` |
