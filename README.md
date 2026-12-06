@@ -287,7 +287,8 @@ Safety model:
   200 × 200 rows.
 - Saved sessions keep each view's name, template and data. The model
   sees `_View "name" (template + data recorded)_` in its place.
-- The browser twin does not draw views yet.
+- The browser twin draws each view in its own sandboxed iframe, on top
+  of the same validation (see Browser twin below).
 
 ### Browser twin
 
@@ -311,12 +312,47 @@ Security model:
   or write files or run commands except through those actions.
 - The server stops when you exit the terminal.
 
+Views in the page ([`views.ts`](apps/web/src/views.ts),
+[`frame/`](apps/web/src/frame)):
+
+- `GET /views/<sha256>.js` and `.html` need the token like every
+  route. The hash is the template's SHA-256. Only a template in the
+  current conversation (and without a recorded error) is found;
+  anything else is 404, so the route is not a general compiler. The
+  template is validated again before every build; a refused one is 422
+  and nothing is compiled.
+- The build wraps the template exactly as the terminal does
+  (`component_source`), compiles it for the DOM and bundles it with
+  the Svelte runtime, `@sth/ui` and the page's primitives into one
+  IIFE with no imports. Bundles are cached by hash, at most 32.
+- The `.html` document holds the bundle inline (`</script` and `<!--`
+  written as `\x3C`) and a CSP, sent as a header and a meta tag:
+  `default-src 'none'; script-src 'sha256-<that script>'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`,
+  plus `frame-ancestors 'self'; sandbox allow-scripts` in the header.
+  No fetch, images, fonts, frames or forms; only that one script runs.
+- The page loads it in `<iframe sandbox="allow-scripts">`, without
+  `allow-same-origin`, so the frame has an opaque origin: it cannot
+  read the page, its cookie or storage, or call the server with the
+  token. Without `allow-popups`, a view's links do not open.
+- The page's own CSP adds only `frame-src 'self'`. The frame is served
+  from the server rather than `srcdoc` because a `srcdoc` document
+  inherits the page's CSP, which blocks inline scripts.
+- postMessage contract: the page sends
+  `{ type: 'render', data, theme_vars }` after each load and when the
+  data or theme changes; the frame accepts it only from its parent,
+  and keeps only `--name` variables with plain colour values. The
+  frame sends `{ type: 'size', height }` on render and on resize; the
+  page accepts it only from that iframe's window and clamps the height
+  to 0..4000 px.
+- If the bundle cannot be fetched or is refused, the reply shows a
+  one-line warning, as the terminal does.
+
 From the browser you can read the transcript (Markdown, highlighted
-code, directives, diffs, checks and live widgets), send messages
-(Enter sends, Shift+Enter adds a line), stop a reply, toggle auto/ask
-mode, undo the last turn's changes, and review a pending change with
-Apply, Apply all, Edit or Decline. `#/usage` shows session and
-workspace totals and a chart of tool time. The page follows the
+code, directives, diffs, checks, live widgets and views), send
+messages (Enter sends, Shift+Enter adds a line), stop a reply, toggle
+auto/ask mode, undo the last turn's changes, and review a pending
+change with Apply, Apply all, Edit or Decline. `#/usage` shows session
+and workspace totals and a chart of tool time. The page follows the
 terminal's theme.
 
 ### Try it without a model account
