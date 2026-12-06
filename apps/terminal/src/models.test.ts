@@ -93,10 +93,12 @@ test('/login stores an API key without ever drawing it; /model and /logout use i
 
 		await keys.typeText('/model');
 		keys.pressEnter();
-		await frame((s) => s.includes('Model · provider/model'));
+		await frame((s) => s.includes('Model'));
 		const id = access.models('openai')[0].id;
 		await keys.typeText(`openai/${id}`);
-		await frame((s) => s.includes(`› openai/${id} ·`));
+		await frame((s) =>
+			s.includes(`› ${access.models('openai')[0].name}`),
+		);
 		keys.pressEnter();
 		await frame((s) => s.includes(`Model · openai/${id}`));
 		expect(store.data.get('provider')).toBe('openai');

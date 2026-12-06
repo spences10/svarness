@@ -42,7 +42,9 @@
 			: options.filter((option) =>
 					option.label.startsWith('/')
 						? option.label.slice(1).toLowerCase().startsWith(search)
-						: option.label.toLowerCase().includes(search),
+						: `${option.label} ${option.search ?? ''}`
+								.toLowerCase()
+								.includes(search),
 				),
 	);
 
@@ -60,6 +62,18 @@
 	);
 
 	let start = $derived(Math.max(0, index - count + 1));
+
+	let footer_legend = $derived(
+		options.find((option) => option.marker)?.legend,
+	);
+
+	let visible = $derived(matches.slice(start, start + count));
+
+	// Provider headings only when more than one group is on offer.
+	let grouped = $derived(
+		new Set(options.map((option) => option.group).filter(Boolean))
+			.size > 1,
+	);
 
 	onKeyPress((key) => {
 		if (key.defaultPrevented || key.ctrl || key.meta || key.shift)
@@ -106,18 +120,27 @@
 			focusedBackgroundColor={theme.surface}
 		/>
 	{/if}
-	{#each matches.slice(start, start + count) as option, i (option.id)}
+	{#each visible as option, i (option.id)}
+		{#if grouped && (i === 0 || option.group !== visible[i - 1].group)}
+			<text height={1} fg={theme.muted} content={option.group ?? ''}
+			></text>
+		{/if}
 		<text
 			height={1}
 			fg={start + i === index ? theme.accent : theme.text}
 			onMouseDown={(e) => {
 				if (e.button === MouseButton.LEFT) onchoose(option);
 			}}
-			content={(start + i === index ? '› ' : '  ') +
-				option.label +
-				' · ' +
-				option.description}
-		></text>
+			>{(start + i === index ? '› ' : '  ') +
+				(grouped ? '  ' : '') +
+				option.label}{option.marker
+				? ' ' + option.marker
+				: ''}{option.description
+				? ' · ' + option.description
+				: ''}{#if option.hint}<span fg={theme.muted}>
+					{option.hint}</span
+				>{/if}</text
+		>
 	{:else}
 		<text fg={theme.warning} content={empty}></text>
 	{/each}
@@ -128,6 +151,6 @@
 		}}
 	>
 		↑/↓ browse · {can_complete ? 'Tab complete · ' : ''}Enter choose ·
-		Esc close
+		Esc close{footer_legend ? ' · ' + footer_legend : ''}
 	</text>
 </box>
