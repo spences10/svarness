@@ -163,6 +163,11 @@ export function highlight(
 		return [{ text: code }];
 	}
 	const limit = open ? (result.stable_end ?? 0) : code.length;
+	// While open, the line being typed is coloured from the tokenizer's best guess; any
+	// unstable lines before it stay plain.
+	const line_start = open
+		? Math.max(limit, code.lastIndexOf('\n') + 1)
+		: limit;
 	const names = result.token_types.map((type) =>
 		diff_tokens.has(type) ? type : group_of.get(type),
 	);
@@ -178,9 +183,9 @@ export function highlight(
 	for (let i = 0; i + 2 < tokens.length; i += 3) {
 		const start = tokens[i + 1];
 		const end = tokens[i + 2];
-		if (start >= limit) break;
+		if (start >= limit && start < line_start) continue;
 		push(code.slice(at, start));
-		const stop = Math.min(end, limit);
+		const stop = start >= line_start ? end : Math.min(end, limit);
 		push(code.slice(start, stop), names[tokens[i]]);
 		at = stop;
 	}
