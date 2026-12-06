@@ -388,6 +388,81 @@ test('Esc stops a streaming reply', async () => {
 	}
 });
 
+test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expands it', async () => {
+	let finish!: () => void;
+	const done = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	let started!: () => void;
+	const ready = new Promise<void>((resolve) => {
+		started = resolve;
+	});
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({
+					type: 'thinking',
+					delta: 'First consider the cache.\nThen read config.ts',
+				});
+				started();
+				await done;
+				on_event({ type: 'text', delta: 'All done' });
+			},
+		},
+	});
+	const ui = await mount(chat);
+	try {
+		await ui.mockInput.typeText('why');
+		ui.mockInput.pressEnter();
+		await ready;
+		const collapsed = await ui.waitForFrame((s) =>
+			s.includes('▸ Thinking… 0s · Then read config.ts'),
+		);
+		expect(collapsed).not.toContain('First consider the cache');
+		ui.mockInput.pressKey('t', { ctrl: true });
+		const open = await ui.waitForFrame((s) =>
+			s.includes('First consider the cache'),
+		);
+		expect(open).toContain('▾ Thinking…');
+		finish();
+		const settled = await ui.waitForFrame(
+			(s) => s.includes('All done') && s.includes('▾ Thought for'),
+		);
+		expect(settled).toContain('Then read config.ts');
+		ui.mockInput.pressKey('t', { ctrl: true });
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('▸ Thought for') &&
+				!s.includes('First consider the cache'),
+		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('a reply with no reasoning text still shows how long it thought', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				await Bun.sleep(1100);
+				on_event({ type: 'text', delta: 'Answer' });
+			},
+		},
+	});
+	const ui = await mount(chat);
+	try {
+		await ui.mockInput.typeText('q');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Thinking… '));
+		const frame = await frame_with(ui, '▸ Thought for 1s');
+		expect(frame).toContain('Answer');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('streamed Markdown, scrolled transcript and draft survive updates and the theme picker', async () => {
 	let input!: ReplyInput;
 	let finish!: () => void;

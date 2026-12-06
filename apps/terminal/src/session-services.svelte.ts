@@ -69,6 +69,7 @@ export function bind_session_services(
 			views: $state.snapshot(message.views),
 			telemetry: $state.snapshot(message.telemetry),
 			images: $state.snapshot(message.images),
+			thinking: $state.snapshot(message.thinking),
 		}));
 	const flush = () => {
 		if (chat.phase !== 'idle') return;

@@ -14,6 +14,7 @@
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
 	import Reply from './Reply.svelte';
+	import Thinking from './Thinking.svelte';
 	import Review from './Review.svelte';
 	import ThemeSelector from './ThemeSelector.svelte';
 	import WidgetBox from './widgets/WidgetBox.svelte';
@@ -199,6 +200,8 @@
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
 	);
 	const dimensions = new TerminalDimensions();
+	// Ctrl+T expands or collapses every Thinking block.
+	let thinking_open = $state(false);
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
 
@@ -507,6 +510,8 @@
 			// recalled a prompt
 		} else if (key.ctrl && key.name === 'z' && ready && !draft)
 			void command('/undo', '');
+		else if (key.ctrl && key.name === 't')
+			thinking_open = !thinking_open;
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape' && chat.phase !== 'idle')
@@ -605,15 +610,24 @@
 							></text>
 						{/each}
 					</box>
-				{:else if message.text}
-					<Reply
-						{message}
-						{streaming}
-						{theme}
-						max_lines={Number(settings.diff_lines) || Infinity}
-					/>
-				{:else if streaming && !message.changes}
-					<text marginTop={1} fg={theme.muted}>Thinking…</text>
+				{:else}
+					{#if message.thinking}
+						<Thinking
+							thinking={message.thinking}
+							{streaming}
+							open={thinking_open}
+							{theme}
+							width={dimensions.width - 4}
+						/>
+					{/if}
+					{#if message.text}
+						<Reply
+							{message}
+							{streaming}
+							{theme}
+							max_lines={Number(settings.diff_lines) || Infinity}
+						/>
+					{/if}
 				{/if}
 				{#if message.telemetry && !streaming}
 					<text
@@ -740,7 +754,7 @@
 			content={copied ||
 				(review
 					? 'Enter apply · A apply all · E edit · Esc decline'
-					: '/ commands · ⇧Tab mode · ^Z undo · F2 settings · ^C quit')}
+					: '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit')}
 		></text>
 	</box>
 	{#if panel}
