@@ -1,7 +1,7 @@
 // `svarness --smoke`: a check that an installed package works, without a
-// terminal. Deliberately left out of --help. It runs tour steps 1, 3 and 7 of
+// terminal. Deliberately left out of --help. It runs tour steps 1, 3, 4, 5 and 10 of
 // the offline demo through the real app in OpenTUI's test renderer
-// (components, an edit and its check, a model-written view compiled at run
+// (components, pins, thinking, an edit and its check, a model-written view compiled at run
 // time), then builds the browser twin's client and a view frame. Prints an OK
 // line per step and exits 0, or throws. Run it with SVARNESS_DB_PATH=:memory:
 // to leave no database behind.
@@ -113,6 +113,20 @@ export async function smoke() {
 			);
 
 			await ask('3');
+			await shows('Pinned widgets');
+
+			if (chat.pinned.length !== 2)
+				throw new Error('The tour did not pin two widgets');
+			console.log('OK step 3: two widgets pinned');
+
+			await ask('4');
+			await shows('Thinking');
+
+			if (!chat.messages.at(-1)?.thinking?.text)
+				throw new Error('The tour streamed no thinking');
+			console.log('OK step 4: thinking streamed');
+
+			await ask('5');
 			await until(
 				() => chat.messages.at(-1)?.check !== undefined,
 				'check',
@@ -122,11 +136,11 @@ export async function smoke() {
 
 			if (!fixed.includes('Hello, ${name}!'))
 				throw new Error('greet.ts was not edited');
-			console.log('OK step 3: edit applied, check passed');
+			console.log('OK step 5: edit applied, check passed');
 
-			await ask('7');
+			await ask('10');
 			await shows('workspace-files', 'files under 100 lines');
-			console.log(`OK step 7: view compiled into ${view_cache()}`);
+			console.log(`OK step 10: view compiled into ${view_cache()}`);
 		} finally {
 			ui.renderer.destroy();
 			chat.dispose();

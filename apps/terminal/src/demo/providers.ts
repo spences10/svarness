@@ -1,0 +1,21 @@
+import type { Step } from './step';
+
+export const providers: Step = async ({ say, head, next, num }) => {
+	await head();
+	await say(
+		[
+			'Everything so far used a scripted model. A real one is the same app with a provider behind it.',
+			'',
+			'To leave the demo: press Ctrl+C, then start `svarness` without `--demo` in your project (`bunx svarness`). In that session:',
+			'',
+			'- `/login` stores an API key, or signs in where the provider offers it. Keys are masked as you type.',
+			'- `/model` picks a provider and model from those with credentials. The Provider and Model settings (F2) do the same.',
+			`- The Thinking setting (F2) sets how much a reasoning model reasons, from Off to Max. Step ${num('thinking')} showed the block it fills.`,
+			'- Provider API key environment variables, such as `OPENAI_API_KEY`, also work.',
+			'',
+			'`/login` and `/model` need a live launch, so they do nothing in this tour.',
+			'',
+			next(),
+		].join('\n'),
+	);
+};

@@ -1,0 +1,88 @@
+import type { Step } from './step';
+
+export const components: Step = async ({ say, head, next, num }) => {
+	await head();
+	await say(
+		[
+			'Replies are Markdown: _emphasis_, *strong*, `inline code`, links like <https://svelte.dev> and highlighted code.',
+			'',
+			'```ts',
+			'export function greet(name: string) {',
+			'\treturn `Hello, ${name}!`;',
+			'}',
+			'```',
+			'',
+			'Components are _directives_ the model writes inline. They only carry data, never code.',
+			'',
+			':::callout(kind=tip)',
+			'This callout, the chart, tree and progress bar below are all live components.',
+			':::',
+			'',
+			':::chart(type=bar, title="Tests per package")',
+			'| package | tests |',
+			'|---|--:|',
+			'| core | 14 |',
+			'| model | 21 |',
+			'| history | 8 |',
+			'| views | 17 |',
+			':::',
+			'',
+			':::tree(title="Tour workspace")',
+			'- README.md',
+			'- CHANGELOG.md',
+			'- greet.ts',
+			'- greet.test.ts',
+			':::',
+			'',
+			`::progress(value=1, max=${num('providers')}, label="Tour steps")`,
+			'',
+			':::details(summary="How the tour works")',
+			'Only the model is scripted. Files, checks, widgets and storage are real, in a temporary folder.',
+			':::',
+			'',
+			'Usage so far, read live from telemetry:',
+			'',
+			'::usage(scope=session)',
+			'',
+			'Try: click the details line to open it, and press PgUp to scroll back to the chart. A "Jump to bottom" pill appears; click it or press Ctrl+End to follow the conversation again.',
+			'',
+			next(),
+		].join('\n'),
+	);
+};
+
+export const web: Step = async ({ say, head, next }) => {
+	await head();
+	await say(
+		[
+			'`/web` starts a page on `127.0.0.1` that mirrors this session. I do not start it for you.',
+			'',
+			'- The same conversation, live: send messages, stop a reply, toggle auto and ask mode, undo, review edits and commands.',
+			'- Pinned widgets sit in a panel at the top right, and the Thinking block opens with a click.',
+			'- Relative links in replies, like [greet.ts](greet.ts), open a read-only view of that workspace file.',
+			'- Views draw in sandboxed frames that cannot read the page or its token.',
+			'- `#/usage` on that page charts usage and tool time.',
+			'',
+			'Try: type `/web`, open the link on this machine, and send `usage` from the browser.',
+			'',
+			next(),
+		].join('\n'),
+	);
+};
+
+export const usage: Step = async ({ say, head, next }) => {
+	await head();
+	await say(
+		[
+			'Every reply ends with a usage line: tokens, cost and time for its requests. This tour reports scripted numbers, so they grow as you go.',
+			'',
+			'`/usage` shows the same totals for the session and the workspace, with tool time. Here is the workspace:',
+			'',
+			'::usage(scope=workspace)',
+			'',
+			'Try: `/usage`, then `/history` for the sessions behind these totals.',
+			'',
+			next(),
+		].join('\n'),
+	);
+};
