@@ -13,14 +13,21 @@
 		{
 			"description": "Keep Svelte, its tooling and the OpenTUI renderer aligned across the workspace",
 			"matchManagers": ["npm"],
-			"matchPackageNames": ["svelte", "svelte-check", "opentui-svelte"],
+			"matchPackageNames": [
+				"svelte",
+				"svelte-check",
+				"opentui-svelte"
+			],
 			"groupName": "Svelte packages",
 			"groupSlug": "svelte-packages"
 		},
 		{
 			"description": "Update Vite+ and its aliased Vite core together",
 			"matchManagers": ["npm"],
-			"matchPackageNames": ["vite-plus", "@voidzero-dev/vite-plus-core"],
+			"matchPackageNames": [
+				"vite-plus",
+				"@voidzero-dev/vite-plus-core"
+			],
 			"groupName": "Vite+ toolchain",
 			"groupSlug": "vite-plus-toolchain",
 			"rangeStrategy": "pin"
