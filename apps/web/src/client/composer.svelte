@@ -141,7 +141,5 @@
 			title="Attach image"
 			onclick={() => picker?.click()}>Attach</button
 		>
-		<button type="submit" disabled={busy || !text.trim()}>Send</button
-		>
 	</form>
 </div>
