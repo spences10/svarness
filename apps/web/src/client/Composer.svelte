@@ -1,40 +1,139 @@
 <script lang="ts">
+	import { MAX_IMAGES, type UploadImage } from '../wire';
+	import {
+		ACCEPT,
+		chip_token,
+		finalize,
+		is_image_file,
+		read_image,
+		reject_reason,
+		type Held,
+	} from './attach';
+
 	let {
 		busy,
 		onsend,
-	}: { busy: boolean; onsend: (text: string) => Promise<boolean> } =
-		$props();
+		onerror,
+	}: {
+		busy: boolean;
+		onsend: (text: string, images: UploadImage[]) => Promise<boolean>;
+		onerror: (message: string) => void;
+	} = $props();
 
 	let text = $state('');
+	let held = $state<Held[]>([]);
+	let next = 1;
+	let box: HTMLTextAreaElement | undefined;
+	let picker: HTMLInputElement | undefined;
 
 	async function send() {
 		const value = text.trim();
 		if (!value || busy) return;
-		if (await onsend(value)) text = '';
+		const final = finalize(value, held);
+		if (await onsend(final.text, final.images)) {
+			text = '';
+			held = [];
+			next = 1;
+		}
+	}
+
+	// Attaches the image files among `files`; says why for the others.
+	export async function add_files(files: readonly File[]) {
+		for (const file of files) {
+			const reason = reject_reason(file, held.length);
+			if (reason) {
+				onerror(reason);
+				if (is_image_file(file)) break;
+				continue;
+			}
+			let image;
+			try {
+				image = await read_image(file);
+			} catch {
+				onerror(`${file.name}: could not be read.`);
+				continue;
+			}
+			// Another file may have filled the last slot while this one read.
+			if (held.length >= MAX_IMAGES) break;
+			const token = chip_token(next++);
+			held.push({ ...image, token });
+			const at = box?.selectionEnd ?? text.length;
+			const before = text.slice(0, at);
+			const gap = before && !/\s$/u.test(before) ? ' ' : '';
+			text = before + gap + token + ' ' + text.slice(at);
+		}
+		box?.focus();
+	}
+
+	function remove(held_image: Held) {
+		held = held.filter((h) => h !== held_image);
+		text = text.replace(held_image.token, '').replace(/ {2,}/gu, ' ');
 	}
 </script>
 
-<form
-	class="composer"
-	onsubmit={(event) => {
-		event.preventDefault();
-		void send();
-	}}
->
-	<textarea
-		bind:value={text}
-		rows="2"
-		placeholder="Message · Enter sends, Shift+Enter adds a line"
-		aria-label="Message"
-		onkeydown={(event) => {
-			if (
-				event.key === 'Enter' &&
-				!event.shiftKey &&
-				!event.isComposing
-			) {
+<div class="composer-box">
+	{#if held.length}
+		<ul class="attachments" aria-label="Attached images">
+			{#each held as image (image.token)}
+				<li>
+					<img src={image.url} alt={image.name} />
+					<span>{image.token} {image.name}</span>
+					<button
+						type="button"
+						aria-label="Remove {image.name}"
+						onclick={() => remove(image)}>×</button
+					>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	<form
+		class="composer"
+		onsubmit={(event) => {
+			event.preventDefault();
+			void send();
+		}}
+	>
+		<textarea
+			bind:this={box}
+			bind:value={text}
+			rows="2"
+			placeholder="Message · Enter sends, Shift+Enter adds a line · drop or paste an image"
+			aria-label="Message"
+			onpaste={(event) => {
+				const files = [...(event.clipboardData?.files ?? [])];
+				if (!files.length) return;
 				event.preventDefault();
-				void send();
-			}
-		}}></textarea>
-	<button type="submit" disabled={busy || !text.trim()}>Send</button>
-</form>
+				void add_files(files);
+			}}
+			onkeydown={(event) => {
+				if (
+					event.key === 'Enter' &&
+					!event.shiftKey &&
+					!event.isComposing
+				) {
+					event.preventDefault();
+					void send();
+				}
+			}}></textarea>
+		<input
+			bind:this={picker}
+			type="file"
+			accept={ACCEPT}
+			multiple
+			hidden
+			onchange={(event) => {
+				void add_files([...(event.currentTarget.files ?? [])]);
+				event.currentTarget.value = '';
+			}}
+		/>
+		<button
+			type="button"
+			aria-label="Attach image"
+			title="Attach image"
+			onclick={() => picker?.click()}>Attach</button
+		>
+		<button type="submit" disabled={busy || !text.trim()}>Send</button
+		>
+	</form>
+</div>

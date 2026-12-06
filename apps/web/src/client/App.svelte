@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { set_directive_data } from '@svarness/ui';
 	import { onMount } from 'svelte';
+	import { is_image_file, REJECTED } from './attach';
 	import Composer from './Composer.svelte';
 	import { set_app } from './context';
 	import WidgetBox from './directives/WidgetBox.svelte';
@@ -40,6 +41,43 @@
 		session.widgets.filter((w) => !pinned.has(w.id)),
 	);
 
+	// Files dragged over the page: the browser must never navigate to them.
+	let composer = $state<Composer>();
+	let depth = 0;
+	let dropping = $state(false);
+	const has_files = (event: DragEvent) =>
+		event.dataTransfer?.types.includes('Files') ?? false;
+	function drag_over(event: DragEvent) {
+		if (!has_files(event)) return;
+		event.preventDefault();
+		if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+	}
+	function drag_enter(event: DragEvent) {
+		if (!has_files(event)) return;
+		event.preventDefault();
+		depth++;
+		dropping = true;
+	}
+	function drag_leave(event: DragEvent) {
+		if (!has_files(event)) return;
+		depth = Math.max(0, depth - 1);
+		if (!depth) dropping = false;
+	}
+	function drop(event: DragEvent) {
+		if (!has_files(event)) return;
+		event.preventDefault();
+		depth = 0;
+		dropping = false;
+		const files = [...(event.dataTransfer?.files ?? [])];
+		const images = files.filter(is_image_file);
+		for (const file of files)
+			if (!is_image_file(file))
+				session.flash(`${file.name || 'File'}: ${REJECTED}`);
+		if (!images.length) return;
+		if (composer) void composer.add_files(images);
+		else session.flash('Open the chat to attach images.');
+	}
+
 	$effect(() => apply_theme(session.theme, document.documentElement));
 	onMount(() => {
 		// The token only needs to be in the address once.
@@ -49,7 +87,17 @@
 	});
 </script>
 
-<svelte:window onhashchange={() => (hash = location.hash)} />
+<svelte:window
+	onhashchange={() => (hash = location.hash)}
+	ondragenter={drag_enter}
+	ondragover={drag_over}
+	ondragleave={drag_leave}
+	ondrop={drop}
+	ondragend={() => {
+		depth = 0;
+		dropping = false;
+	}}
+/>
 
 <div class="app">
 	<StatusLine
@@ -81,8 +129,15 @@
 					/>
 				{/if}
 				<Composer
+					bind:this={composer}
 					{busy}
-					onsend={(text) => session.act({ action: 'send', text })}
+					onsend={(text, images) =>
+						session.act({
+							action: 'send',
+							text,
+							...(images.length && { images }),
+						})}
+					onerror={(message) => session.flash(message)}
 				/>
 			</main>
 			{#if loose.length}
@@ -95,3 +150,8 @@
 		</div>
 	{/if}
 </div>
+{#if dropping}
+	<div class="drop-overlay" aria-hidden="true">
+		<p>Drop an image to attach it</p>
+	</div>
+{/if}
