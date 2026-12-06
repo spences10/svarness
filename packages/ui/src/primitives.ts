@@ -1,12 +1,13 @@
 import type { MarkdownNode } from '@sth/markdown';
 import type { ThemeColors } from '@sth/view';
-export * from './data';
 import {
 	getContext,
 	setContext,
 	type Component,
 	type Snippet,
 } from 'svelte';
+export * from './data';
+export { set_view_theme, view_theme } from './views';
 
 // The drawing contract. Shared components are written only against these
 // primitives; each app supplies its own implementations (OpenTUI elements in

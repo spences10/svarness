@@ -9,12 +9,18 @@
 		"./Tree.svelte": "./src/Tree.svelte",
 		"./Progress.svelte": "./src/Progress.svelte",
 		"./Details.svelte": "./src/Details.svelte",
-		"./Usage.svelte": "./src/Usage.svelte"
+		"./Usage.svelte": "./src/Usage.svelte",
+		"./ViewCallout.svelte": "./src/ViewCallout.svelte",
+		"./ViewChart.svelte": "./src/ViewChart.svelte",
+		"./ViewTree.svelte": "./src/ViewTree.svelte",
+		"./ViewProgress.svelte": "./src/ViewProgress.svelte",
+		"./ViewLink.svelte": "./src/ViewLink.svelte"
 	},
 	"dependencies": {
 		"@sth/directives": "workspace:*",
 		"@sth/markdown": "workspace:*",
 		"@sth/view": "workspace:*",
+		"@sth/views": "workspace:*",
 		"svelte": "5.60.2"
 	},
 	"devDependencies": {

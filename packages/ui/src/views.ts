@@ -1,0 +1,65 @@
+import type { TreeEntry } from '@sth/directives';
+import type { ThemeColors } from '@sth/view';
+import { getContext, setContext } from 'svelte';
+
+// For the components a model-written view uses (@sth/views). Their props come
+// from untrusted JSON, so each one is read defensively here.
+
+const VIEW_THEME = Symbol('view-theme');
+export const set_view_theme = (theme: () => ThemeColors) =>
+	setContext(VIEW_THEME, theme);
+export function view_theme(): () => ThemeColors {
+	const theme = getContext<(() => ThemeColors) | undefined>(
+		VIEW_THEME,
+	);
+	if (!theme) throw new Error('@sth/ui: no view theme set.');
+	return theme;
+}
+
+const MAX_ROWS = 200;
+
+export const text_of = (value: unknown) =>
+	value === undefined || value === null
+		? ''
+		: typeof value === 'string'
+			? value
+			: typeof value === 'number' || typeof value === 'boolean'
+				? String(value)
+				: '';
+
+export const number_of = (value: unknown, fallback: number) => {
+	const n = typeof value === 'string' ? Number(value) : value;
+	return typeof n === 'number' && Number.isFinite(n) ? n : fallback;
+};
+
+// Chart rows: {label, value} objects with a finite value.
+export function view_rows(rows: unknown) {
+	if (!Array.isArray(rows)) return [];
+	return rows.slice(0, MAX_ROWS).flatMap((row) => {
+		if (!row || typeof row !== 'object') return [];
+		const { label, value } = row as Record<string, unknown>;
+		const n = number_of(value, NaN);
+		return Number.isNaN(n)
+			? []
+			: [{ label: text_of(label), value: n }];
+	});
+}
+
+// Tree entries from "a/b/c" paths; a path ending in / is a folder.
+export function view_tree(paths: unknown): TreeEntry[] {
+	const root: TreeEntry[] = [];
+	if (!Array.isArray(paths)) return root;
+	for (const path of paths.slice(0, MAX_ROWS)) {
+		if (typeof path !== 'string') continue;
+		const parts = path.split('/').filter(Boolean);
+		let level = root;
+		parts.forEach((part, i) => {
+			const folder = i < parts.length - 1 || path.endsWith('/');
+			const name = folder ? part + '/' : part;
+			let entry = level.find((e) => e.name === name);
+			if (!entry) level.push((entry = { name, children: [] }));
+			level = entry.children;
+		});
+	}
+	return root;
+}
