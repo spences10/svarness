@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Seo from '#lib/components/seo.svelte';
+	import { docs_card } from '#lib/og/cards.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { docs_copy } from '#lib/messaging.ts';
 	import type { PageProps } from './$types';
@@ -8,6 +9,7 @@
 </script>
 
 <Seo
+	card={docs_card}
 	title={docs_copy.title}
 	description={docs_copy.description}
 	path="/docs"

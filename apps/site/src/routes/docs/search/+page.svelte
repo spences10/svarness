@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Marked from '#lib/components/docs/marked.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import { docs_card } from '#lib/og/cards.ts';
 	import { search_href } from '#lib/docs/links.ts';
 	import { search_docs, section_href } from '#lib/docs/search.ts';
 	import { doc_search_sections } from '#lib/docs/sections.svelte.ts';
@@ -49,6 +50,7 @@
 </script>
 
 <Seo
+	card={docs_card}
 	title={copy.title}
 	description={copy.description}
 	path="/docs/search"

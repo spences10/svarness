@@ -24,15 +24,19 @@ bun run --filter @svarness/site test
   to any other file lead to `github.com/spences10/svarness/blob/main/`
   (`src/lib/docs/links.ts`).
 - Images: `assets/` at the repository root (`src/lib/brand.ts`).
-  `assets/social-preview.png` is the share card.
+- Share cards: one per page and doc, drawn at build time with WASM
+  Resvg in JetBrains Mono and Neon Afterglow (`src/lib/og/cards.ts`,
+  `src/lib/server/og/render.ts`) and served at `/og/<slug>.png`.
+  `seo.svelte` writes the meta tags with svead.
 - Colours: the app's themes from `@svarness/view`
   (`src/lib/server/themes.ts`); the picker in the header switches
   them.
-- Landing copy: `src/lib/messaging/landing.ts`. The feature pictures
-  are HTML mocks (`src/lib/components/landing/`), not screenshots. The
-  components feature also plays a live reel (`apps/reels`), with its
-  mock shown until the reel loads. `build` builds the reels first; run
-  `bun run --filter @svarness/reels build` once before `dev`.
+- Landing copy: `src/lib/messaging/landing.ts`. The showreel and most
+  features play a live reel (`apps/reels`); each shows its still, or
+  an HTML mock (`src/lib/components/landing/`) before stills exist,
+  until the reel loads, and plays only while near the screen. `build`
+  builds the reels first; run `bun run --filter @svarness/reels build`
+  once before `dev`.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
   (`src/lib/server/machine-files.ts`).

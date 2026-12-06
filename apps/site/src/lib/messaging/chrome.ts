@@ -21,6 +21,12 @@ export const chrome_copy = {
 		source: 'Source on GitHub',
 		releases: 'Releases',
 	},
+	/** The small line above a share card's title. */
+	card: {
+		site: 'a coding harness',
+		docs: 'docs',
+		domain: 'svarness.com',
+	},
 	not_found: {
 		title: 'Not found',
 		body: 'Nothing lives at this address. The docs list every page.',
