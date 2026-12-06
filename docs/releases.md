@@ -1,0 +1,81 @@
+---
+title: Package releases
+tags: [releases, changesets, npm]
+aliases: [Publishing svarness]
+---
+
+# Package releases
+
+Only the CLI, [`svarness`](../apps/terminal/package.json), is
+published to npm. Every `@svarness/*` workspace package is private and
+bundled into it. The repository uses
+[Changesets](https://github.com/changesets/changesets): the
+[root scripts](../package.json) apply versions and publish, and the
+[Changesets configuration](../.changeset/config.json) sets public
+access and leaves private packages unversioned and untagged.
+
+## Prepare release intent
+
+Inspect pending Changesets:
+
+```bash
+bunx changeset status
+```
+
+Add a Changeset for a user-visible change with `bun run changeset`.
+Describe the change, including migration details if behaviour breaks.
+
+## Apply versions and review
+
+From the intended release state on `main`:
+
+```bash
+bun run version
+git diff
+git status --short
+```
+
+`version` applies pending Changesets (bumping
+`apps/terminal/package.json` and writing its `CHANGELOG.md`), then
+runs `bun run format`. Review the version and changelog, then commit
+the intended files.
+
+## Check the package
+
+`bun run build` writes `apps/terminal/dist/` (see
+[build.ts](../apps/terminal/build.ts)) and copies the root README and
+LICENSE into `apps/terminal/`. To check what would be published and
+that it runs outside the workspace:
+
+```bash
+bun run build
+cd apps/terminal
+npm pack --dry-run
+npm pack --pack-destination /tmp/svarness-pack
+mkdir /tmp/svarness-try && cd /tmp/svarness-try
+bun init -y && bun add /tmp/svarness-pack/svarness-*.tgz
+bunx svarness --help
+SVARNESS_DB_PATH=:memory: bunx svarness --smoke
+```
+
+`--smoke` is a hidden flag: it runs tour steps 1, 3 and 7 headlessly
+and builds the browser twin's client and a view frame, printing an
+`OK` line for each and exiting 0.
+
+## Publish
+
+The owner publishes locally after an interactive npm login:
+
+```bash
+npm login
+npm whoami
+bun run release
+```
+
+`release` requires a clean working tree and index, builds the package,
+then runs `changeset publish`. Run it after the release changes are
+committed and reviewed.
+
+Publishing creates a local `svarness@<version>` tag. Pushing commits
+and tags is a separate step; the release script does not push or
+create a GitHub Release.
