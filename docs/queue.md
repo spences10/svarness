@@ -10,12 +10,12 @@ The composer stays open while a reply runs.
 - **Enter** queues the message, with its image attachments. Queued
   items show above the composer and are sent in order when the turn
   ends.
-- **Alt+Enter** steers: the message joins the running turn at its next
-  tool step, as a user message after the tool results and before the
-  next model request. The transcript shows it as a user message with a
-  new reply after it. If the turn makes no further tool call, the
-  message stays queued and goes out after the turn. While idle,
-  Alt+Enter sends like Enter.
+- **Ctrl+Enter** steers: the message joins the running turn at its
+  next tool step, as a user message after the tool results and before
+  the next model request. The transcript shows it as a user message
+  with a new reply after it. If the turn makes no further tool call,
+  the message stays queued and goes out after the turn. While idle,
+  Ctrl+Enter sends like Enter.
 - **Up** on an empty composer takes the newest queued item back into
   the composer to edit; clicking an item's text does the same for that
   item. Enter queues it again in its old place (first, if the items
@@ -33,7 +33,7 @@ A turn that reaches its tool rounds (F2 "Tool rounds per turn",
 default 100) pauses before the next round and asks "Continue for
 another N rounds?" in the composer title. Enter on an empty composer
 continues for as many rounds again; Esc stops the turn and keeps what
-it did so far. A steering message (Alt+Enter) also continues it, and
+it did so far. A steering message (Ctrl+Enter) also continues it, and
 joins after that round's tool results. One model response may make at
 most 64 tool calls.
 
@@ -66,7 +66,7 @@ the queue waits; it goes on when the panel closes. They carry
 ## Browser twin
 
 The page shows the same queue with Edit and × per item. Enter queues
-during a reply; Alt+Enter steers, as in the terminal, with no button.
+during a reply; Ctrl+Enter steers, as in the terminal, with no button.
 Edit takes the item and its images back into the composer. At the tool
 round limit the status bar asks to continue, with a Continue button;
 Stop ends the turn.

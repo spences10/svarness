@@ -13,7 +13,7 @@ machine. It stops working when you exit.
 From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views), send messages (Enter
 sends, Shift+Enter adds a line; there is no Send button; during a
-reply Enter queues and Alt+Enter steers, see queue), edit or remove
+reply Enter queues and Ctrl+Enter steers, see queue), edit or remove
 queued messages, stop a reply, toggle auto/ask, attach images (drop or
 paste), undo the last turn, see pinned widgets in a column beside the
 conversation, open the thinking block, review a pending change (Apply,

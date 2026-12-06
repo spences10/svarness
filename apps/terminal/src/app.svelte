@@ -31,7 +31,7 @@
 		takes_args,
 		type Choice,
 	} from './commands';
-	import { composer_hint } from './composer';
+	import { composer_hint, steer_key } from './composer';
 	import { composer_gap, provide_dimensions } from './dimensions';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
@@ -568,7 +568,7 @@
 		return true;
 	}
 
-	// Enter while a turn runs queues the message; steer (Alt+Enter) adds it
+	// Enter while a turn runs queues the message; steer (Ctrl+Enter) adds it
 	// to the running turn at its next tool step.
 	async function submit(steer = false) {
 		if (panel || busy) return;
@@ -619,11 +619,7 @@
 		else if (review || picking || listing) return;
 		else if (key.name === 'tab' && tab_key(chat, input))
 			key.preventDefault();
-		else if (
-			key.meta &&
-			(key.name === 'return' || key.name === 'kpenter')
-		)
-			void submit(true);
+		else if (steer_key(key)) void submit(true);
 		else if (
 			key.name === 'backspace' &&
 			!key.ctrl &&

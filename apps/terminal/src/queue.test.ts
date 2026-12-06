@@ -110,7 +110,7 @@ test('Enter while replying queues in order; ↑ edits the newest, × removes one
 	}
 });
 
-test('Alt+Enter steers into the turn at its next tool step, or waits for the next turn', async () => {
+test('Ctrl+Enter steers into the turn at its next tool step, or waits for the next turn', async () => {
 	const fake = held();
 	const chat = new Conversation({ model: fake.model });
 	const ui = await mount(chat);
@@ -121,7 +121,7 @@ test('Alt+Enter steers into the turn at its next tool step, or waits for the nex
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Reply 1'));
 		await keys.typeText('check tests too');
-		keys.pressEnter({ meta: true });
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame((s) =>
 			s.includes('next tool step · check tests too'),
 		);
@@ -141,11 +141,36 @@ test('Alt+Enter steers into the turn at its next tool step, or waits for the nex
 
 		// No tool step follows: the steering message waits for the next turn.
 		await keys.typeText('late');
-		keys.pressEnter({ meta: true });
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame((s) => s.includes('next tool step · late'));
 		fake.release();
 		await until(() => fake.sent.length === 2);
 		expect(fake.sent).toEqual(['look', 'late']);
+		fake.release();
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('Alt+Enter still steers, for terminals without the kitty protocol', async () => {
+	const fake = held();
+	const chat = new Conversation({ model: fake.model });
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('look');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Reply 1'));
+		await keys.typeText('and this');
+		keys.pressEnter({ meta: true });
+		await ui.waitForFrame((s) =>
+			s.includes('next tool step · and this'),
+		);
+		fake.step();
+		await until(() => fake.steered.length === 1);
+		expect(fake.steered).toEqual(['and this']);
 		fake.release();
 	} finally {
 		await ui.dispose();
