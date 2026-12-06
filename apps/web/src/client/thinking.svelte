@@ -1,7 +1,13 @@
 <script lang="ts">
+	import { MarkdownDocument } from '@svarness/markdown';
 	import { onMount } from 'svelte';
 	import type { WireThinking } from '../wire';
-	import { elapsed_text, latest_line } from './thinking';
+	import Markdown from './markdown.svelte';
+	import {
+		elapsed_text,
+		latest_line,
+		no_reasoning_text,
+	} from './thinking';
 
 	let {
 		thinking,
@@ -23,6 +29,11 @@
 	);
 
 	const text = $derived(thinking.text.trim());
+
+	const doc = $derived(
+		text ? MarkdownDocument.parse(text) : undefined,
+	);
+
 	const visible = $derived(active || !!text || elapsed >= 1000);
 
 	const label = $derived(
@@ -37,6 +48,12 @@
 					>{' · ' + latest_line(text)}</span
 				>{/if}</summary
 		>
-		{#if text}<p class="thinking-text">{text}</p>{/if}
+		<div class="thinking-text">
+			{#if doc}
+				<Markdown node={doc.root} streaming={active} />
+			{:else if !active}
+				<p>{no_reasoning_text}</p>
+			{/if}
+		</div>
 	</details>
 {/if}

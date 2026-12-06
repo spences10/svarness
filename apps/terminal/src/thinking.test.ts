@@ -14,7 +14,11 @@ test('collapsed shows the time and the latest non-empty line, cut to the width',
 			false,
 			60,
 		),
-	).toEqual({ visible: true, header: '▸ Thinking… 4s · two words' });
+	).toEqual({
+		visible: true,
+		header: '▸ Thinking… 4s · two words',
+		empty: false,
+	});
 	expect(
 		thinking_view(think('a'.repeat(100)), 2000, false, false, 30)
 			.header,
@@ -31,8 +35,21 @@ test('expanded shows only the header, and an empty quick finish stays hidden', (
 	expect(thinking_view(think(''), 1500, false, false, 60)).toEqual({
 		visible: true,
 		header: '▸ Thought for 1s',
+		empty: true,
 	});
 	expect(thinking_view(think(''), 0, true, false, 60).visible).toBe(
 		true,
 	);
+});
+
+test('collapsed header strips inline markdown', () => {
+	expect(
+		thinking_view(
+			think('**Writing root PACKAGES.md link**'),
+			2000,
+			false,
+			false,
+			80,
+		).header,
+	).toBe('▸ Thought for 2s · Writing root PACKAGES.md link');
 });

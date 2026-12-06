@@ -1,3 +1,8 @@
+import { inline_plain } from '@svarness/markdown';
+
+export const no_reasoning_text =
+	'No reasoning text from this provider';
+
 export function elapsed_text(ms: number) {
 	const seconds = Math.floor(ms / 1000);
 
@@ -6,13 +11,9 @@ export function elapsed_text(ms: number) {
 		: `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
-// The last non-empty line of the reasoning, on one line.
+// The last non-empty line of the reasoning, on one line, without its inline markdown.
 export function latest_line(text: string) {
-	return (
-		text
-			.split('\n')
-			.findLast((line) => line.trim())
-			?.replace(/\s+/g, ' ')
-			.trim() ?? ''
+	return inline_plain(
+		text.split('\n').findLast((line) => line.trim()) ?? '',
 	);
 }

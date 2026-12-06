@@ -422,19 +422,30 @@ test('thinking renders as a collapsed details with the latest line and elapsed t
 	});
 
 	expect(done).toBe(
-		'<details class="thinking"><summary>Thought for 3s<span class="latest"> · Second idea.</span></summary> <p class="thinking-text">First idea. Second idea.</p></details>',
+		'<details class="thinking"><summary>Thought for 3s<span class="latest"> · Second idea.</span></summary> <div class="thinking-text"><div class="md"><p>First idea. Second idea.</p></div></div></details>',
 	);
 	expect(done).not.toContain('open');
 
-	// No reasoning text: just the time, no body.
+	// No reasoning text: the time, and a note in the body.
 	const silent = html(Thinking, {
 		thinking: { text: '', started_at: 0, ms: 2000 },
 		streaming: false,
 	});
 
 	expect(silent).toBe(
-		'<details class="thinking"><summary>Thought for 2s</summary> </details>',
+		'<details class="thinking"><summary>Thought for 2s</summary> <div class="thinking-text"><p>No reasoning text from this provider</p></div></details>',
 	);
+	// Markdown in the reasoning does not leak into the header.
+	expect(
+		html(Thinking, {
+			thinking: {
+				text: '**Writing the link**',
+				started_at: 0,
+				ms: 2000,
+			},
+			streaming: false,
+		}),
+	).toContain('<span class="latest"> · Writing the link</span>');
 	// Still thinking: shown even with nothing yet.
 	expect(
 		html(Thinking, {

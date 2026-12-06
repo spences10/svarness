@@ -234,7 +234,6 @@ svg text {
 	margin: 0.25rem 0 0;
 	padding-left: 0.75rem;
 	border-left: 2px solid var(--border);
-	white-space: pre-wrap;
 }
 
 /* markdown */
