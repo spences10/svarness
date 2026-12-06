@@ -1,0 +1,191 @@
+/**
+ * Package boundaries, enforced by `bun run check:boundaries`.
+ *
+ * Every package must appear here. `packages` lists the svarness
+ * packages it may depend on and import; anything else is a violation.
+ * Add a package by giving it a policy, and widen a policy only when the
+ * dependency direction is intended.
+ */
+export type PackagePolicy = {
+	/** svarness packages this one may depend on and import. */
+	readonly packages: readonly string[];
+	/** No runtime built-ins outside tests: the code must run anywhere. */
+	readonly runtime_agnostic?: boolean;
+	/** Apps whose public exports it may import. No other app is an API. */
+	readonly apps?: readonly string[];
+};
+
+export const package_policy = {
+	// Repository tooling (tools/, root *.config.ts).
+	'svarness-monorepo': { packages: [] },
+
+	// Conversation state, messages and tools. Only the view source
+	// types come from elsewhere.
+	'@svarness/core': {
+		packages: ['@svarness/views'],
+		runtime_agnostic: true,
+	},
+	// Directive parsing for markdown, no dependencies.
+	'@svarness/directives': { packages: [], runtime_agnostic: true },
+	// Markdown parsing and documents, no dependencies.
+	'@svarness/markdown': { packages: [], runtime_agnostic: true },
+	// SQLite access over bun:sqlite.
+	'@svarness/sqlite': { packages: [] },
+	// Model-written view source and its validation. Reads files, so it
+	// is not runtime-agnostic.
+	'@svarness/views': { packages: [] },
+	// Rendering helpers shared by the terminal and the browser.
+	'@svarness/view': {
+		packages: [
+			'@svarness/core',
+			'@svarness/directives',
+			'@svarness/markdown',
+		],
+		runtime_agnostic: true,
+	},
+	// Svelte components shared by both renderers.
+	'@svarness/ui': {
+		packages: [
+			'@svarness/directives',
+			'@svarness/markdown',
+			'@svarness/view',
+			'@svarness/views',
+		],
+		runtime_agnostic: true,
+	},
+	// Persistence over @svarness/sqlite.
+	'@svarness/history': {
+		packages: ['@svarness/core', '@svarness/sqlite'],
+	},
+	'@svarness/settings': { packages: ['@svarness/sqlite'] },
+	'@svarness/telemetry': {
+		packages: ['@svarness/core', '@svarness/sqlite'],
+	},
+	'@svarness/context': {
+		packages: ['@svarness/core', '@svarness/sqlite'],
+	},
+	// Tools that run on the user's machine.
+	'@svarness/local': { packages: ['@svarness/core'] },
+	// The model loop: providers, login and widget tools.
+	'@svarness/model': {
+		packages: [
+			'@svarness/core',
+			'@svarness/directives',
+			'@svarness/markdown',
+			'@svarness/views',
+		],
+	},
+
+	// Apps stay thin: they wire packages together.
+	// The browser twin of the terminal, started by the terminal.
+	'@svarness/web': {
+		packages: [
+			'@svarness/core',
+			'@svarness/directives',
+			'@svarness/markdown',
+			'@svarness/ui',
+			'@svarness/view',
+			'@svarness/views',
+		],
+	},
+	// The published terminal app.
+	svarness: {
+		packages: [
+			'@svarness/context',
+			'@svarness/core',
+			'@svarness/directives',
+			'@svarness/history',
+			'@svarness/local',
+			'@svarness/markdown',
+			'@svarness/model',
+			'@svarness/settings',
+			'@svarness/sqlite',
+			'@svarness/telemetry',
+			'@svarness/ui',
+			'@svarness/view',
+			'@svarness/views',
+			'@svarness/web',
+		],
+		apps: ['@svarness/web'],
+	},
+} satisfies Record<string, PackagePolicy>;
+
+/**
+ * Third-party packages that belong to one layer. Only the listed
+ * packages may depend on or import them; everyone else goes through
+ * that layer's public API.
+ */
+export const external_owners: readonly {
+	readonly package: string | RegExp;
+	readonly owners: readonly string[];
+	readonly reason: string;
+}[] = [
+	{
+		package: /^@earendil-works\/pi-(ai|coding-agent)$/,
+		owners: ['@svarness/model', 'svarness'],
+		reason: 'model providers are reached through @svarness/model',
+	},
+];
+
+/**
+ * Code copied from upstream projects and kept close to its source so
+ * it can be compared and updated. The snake_case naming check skips
+ * these directories; every other check still applies.
+ */
+export const vendored_paths: readonly string[] = [
+	// Oxlint rules copied from github.com/dmmulroy/anti-slop
+	'tools/oxlint/anti-slop/',
+];
+
+/**
+ * How long code may get before it has to be split. Existing code over
+ * a limit is recorded in `tools/checks/size-baseline.json` and may
+ * only shrink. Vendored code and test files are not measured.
+ */
+export const size_limits = {
+	/** A function, or a top-level try, if, loop or block. */
+	block_lines: 100,
+	/** A `.ts` or `.js` file. */
+	file_lines: 500,
+	/** A Svelte component: script and markup together. */
+	svelte_lines: 400,
+} as const;
+
+/**
+ * How many files in one folder may share a first word
+ * (`sandbox-types`, `sandbox-files`, ...) before they must become a
+ * folder: this many is one too many.
+ */
+export const prefix_group_limit = 5;
+
+/**
+ * Files with no file-length limit, because they are one table of data
+ * that is read as a list. Their functions are still measured.
+ */
+export const size_exempt: readonly {
+	readonly path: string;
+	readonly reason: string;
+}[] = [];
+
+/**
+ * Property names owned types must mirror from external contracts, so
+ * the snake_case naming check allows them. Add a key only when an
+ * external API requires it.
+ */
+export const external_property_names: ReadonlySet<string> = new Set([
+	// package.json manifest keys
+	'devDependencies',
+	'optionalDependencies',
+	'peerDependencies',
+]);
+
+/**
+ * Svelte files that still create a `$effect`, which runes.ts forbids.
+ * Existing effects are listed so the check passes today; remove a file
+ * from this list when its effect becomes a derived value, a handler or
+ * an attachment. Do not add files.
+ */
+export const effect_exempt: readonly {
+	readonly path: string;
+	readonly reason: string;
+}[] = [];

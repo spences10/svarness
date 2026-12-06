@@ -1,0 +1,345 @@
+import { afterEach, expect, test } from 'bun:test';
+import {
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { inspect_boundaries, type Manifest } from './boundaries.ts';
+
+const roots: string[] = [];
+
+afterEach(() => {
+	for (const root of roots.splice(0))
+		rmSync(root, { recursive: true, force: true });
+});
+
+function fixture(
+	files: Record<string, string> = {},
+	overrides: Record<string, Partial<Manifest>> = {},
+) {
+	const root = mkdtempSync(join(tmpdir(), 'svarness-boundaries-'));
+	roots.push(root);
+
+	const manifests = {
+		'': { name: 'svarness-monorepo' },
+		'packages/directives': { name: '@svarness/directives' },
+		'packages/markdown': { name: '@svarness/markdown' },
+		'packages/core': { name: '@svarness/core' },
+		'packages/view': {
+			name: '@svarness/view',
+			dependencies: {
+				'@svarness/core': 'workspace:*',
+				'@svarness/directives': 'workspace:*',
+			},
+		},
+		'packages/sqlite': { name: '@svarness/sqlite' },
+		'apps/web': {
+			name: '@svarness/web',
+			dependencies: { '@svarness/view': 'workspace:*' },
+		},
+	} satisfies Record<string, Manifest>;
+
+	for (const [path, manifest] of Object.entries(manifests)) {
+		const directory = join(root, path);
+		mkdirSync(join(directory, 'src'), { recursive: true });
+		writeFileSync(
+			join(directory, 'package.json'),
+			JSON.stringify({
+				exports: { '.': './src/index.ts' },
+				...manifest,
+				...overrides[path],
+			}),
+		);
+		writeFileSync(join(directory, 'src/index.ts'), 'export {};');
+	}
+
+	for (const [path, source] of Object.entries(files)) {
+		const file = join(root, path);
+		mkdirSync(dirname(file), { recursive: true });
+		writeFileSync(file, source);
+	}
+
+	return root;
+}
+
+const messages = (root: string) =>
+	inspect_boundaries(root).issues.map((issue) => issue.message);
+
+test('accepts the dependency direction of the policy', () => {
+	const root = fixture({
+		'packages/view/src/index.ts': [
+			"import type {} from '@svarness/core';",
+			"export {} from '@svarness/directives';",
+		].join('\n'),
+		'apps/web/src/index.ts': "import {} from '@svarness/view';",
+	});
+
+	expect(inspect_boundaries(root).issues).toEqual([]);
+});
+
+test('rejects forbidden dependencies even before they are imported', () => {
+	const root = fixture(
+		{},
+		{
+			'packages/directives': {
+				dependencies: { '@svarness/core': 'workspace:*' },
+			},
+		},
+	);
+
+	expect(messages(root)[0]).toMatch(
+		/must not depend on @svarness\/core/,
+	);
+});
+
+test('a leaf package cannot import a package above it', () => {
+	const root = fixture({
+		'packages/directives/src/index.ts':
+			"import {} from '@svarness/view';",
+	});
+
+	expect(messages(root)).toContain(
+		'@svarness/directives must not import @svarness/view.',
+	);
+});
+
+test('package imports must be declared by the importing package', () => {
+	const root = fixture({
+		'apps/web/src/index.ts': "import {} from '@svarness/markdown';",
+	});
+
+	expect(messages(root)[0]).toMatch(/Declare @svarness\/markdown/);
+});
+
+test('rejects private package imports and permits exported subpaths', () => {
+	const root = fixture(
+		{
+			'packages/view/src/private.ts':
+				"import {} from '@svarness/directives/src/index.ts';",
+			'packages/view/src/public.ts':
+				"import {} from '@svarness/directives/requests';",
+		},
+		{
+			'packages/directives': {
+				exports: {
+					'.': './src/index.ts',
+					'./requests': './src/requests.ts',
+				},
+			},
+		},
+	);
+
+	const issues = inspect_boundaries(root).issues;
+	expect(issues).toHaveLength(1);
+	expect(issues[0]?.message).toMatch(
+		/is not a public package export/,
+	);
+});
+
+test('rejects relative source imports across packages', () => {
+	const root = fixture({
+		'packages/view/src/index.ts':
+			"import {} from '../../core/src/index.ts';",
+	});
+
+	expect(messages(root)[0]).toMatch(/Cross-package source import/);
+});
+
+test('packages cannot import application packages', () => {
+	const root = fixture({
+		'packages/core/src/index.ts': "import {} from '@svarness/web';",
+	});
+
+	expect(messages(root)).toContain(
+		'Application packages are not package APIs.',
+	);
+});
+
+test('an app may be imported only where the policy names it', () => {
+	const root = fixture({
+		'apps/terminal/src/index.ts': "import {} from '@svarness/web';",
+		'apps/extra/src/index.ts': "import {} from '@svarness/web';",
+	});
+
+	const dependencies = { '@svarness/web': 'workspace:*' };
+
+	writeFileSync(
+		join(root, 'apps/terminal/package.json'),
+		JSON.stringify({ name: 'svarness', dependencies }),
+	);
+
+	writeFileSync(
+		join(root, 'apps/extra/package.json'),
+		JSON.stringify({ name: '@svarness/extra', dependencies }),
+	);
+
+	const private_imports = inspect_boundaries(root).issues.filter(
+		(issue) =>
+			issue.message === 'Application packages are not package APIs.',
+	);
+
+	expect(private_imports.map((issue) => issue.file)).toEqual([
+		'apps/extra/src/index.ts',
+	]);
+});
+
+test('rejects unknown package names', () => {
+	const root = fixture({
+		'packages/core/src/index.ts':
+			"import {} from '@svarness/missing';",
+	});
+
+	expect(messages(root)[0]).toBe(
+		'Unknown package @svarness/missing.',
+	);
+});
+
+test('keeps runtime imports out of runtime-agnostic packages', () => {
+	const root = fixture({
+		'packages/directives/src/index.ts': "import fs from 'node:fs';",
+		'packages/markdown/src/index.ts':
+			"import { Database } from 'bun:sqlite';",
+	});
+
+	const found = messages(root).filter((message) =>
+		message.includes('runtime-agnostic'),
+	);
+
+	expect(found).toHaveLength(2);
+});
+
+test('checks Svelte imports, not text that resembles imports', () => {
+	const root = fixture({
+		'apps/web/src/Page.svelte': [
+			'<script lang="ts">',
+			"import {} from '@svarness/view/src/index.ts';",
+			'</script>',
+			'<p>import anything</p>',
+		].join('\n'),
+	});
+
+	const issues = inspect_boundaries(root).issues;
+	expect(issues).toHaveLength(1);
+	expect(issues[0]?.line).toBe(2);
+});
+
+test('does not scan dependencies or generated output', () => {
+	const root = fixture({
+		'packages/core/node_modules/dependency/index.ts':
+			"import '@svarness/missing';",
+		'apps/web/.svelte-kit/generated.ts':
+			"import '@svarness/missing';",
+	});
+
+	expect(inspect_boundaries(root).issues).toEqual([]);
+});
+
+test('allows test utilities in otherwise runtime-agnostic packages', () => {
+	const root = fixture({
+		'packages/directives/src/request.test.ts':
+			"import { test } from 'bun:test';",
+		'packages/markdown/src/request.test.ts':
+			"import assert from 'node:assert/strict';",
+	});
+
+	expect(inspect_boundaries(root).issues).toEqual([]);
+});
+
+test('allows packages that are not runtime-agnostic to use the runtime', () => {
+	const root = fixture({
+		'packages/sqlite/src/index.ts': "import fs from 'node:fs';",
+	});
+
+	expect(inspect_boundaries(root).issues).toEqual([]);
+});
+
+test('reports Svelte parse failures instead of silently skipping a file', () => {
+	const root = fixture({
+		'apps/web/src/Broken.svelte': '<script>import {',
+	});
+
+	expect(messages(root)[0]).toMatch(/Could not parse imports/);
+});
+
+test('requires every package to have a boundary policy', () => {
+	const root = fixture(
+		{},
+		{ 'packages/sqlite': { name: '@svarness/unlisted' } },
+	);
+
+	expect(messages(root)).toContain(
+		'@svarness/unlisted has no boundary policy; add it to tools/checks/policy.ts.',
+	);
+});
+
+test('the web app cannot reach past view into the database package', () => {
+	const root = fixture(
+		{ 'apps/web/src/index.ts': "import {} from '@svarness/sqlite';" },
+		{
+			'apps/web': {
+				dependencies: {
+					'@svarness/view': 'workspace:*',
+					'@svarness/sqlite': 'workspace:*',
+				},
+			},
+		},
+	);
+
+	expect(messages(root)).toContain(
+		'@svarness/web must not depend on @svarness/sqlite.',
+	);
+	expect(messages(root)).toContain(
+		'@svarness/web must not import @svarness/sqlite.',
+	);
+});
+
+test('keeps the Pi packages inside the model package and the app', () => {
+	const root = fixture({
+		'packages/core/src/index.ts':
+			"import {} from '@earendil-works/pi-ai/providers/openai';",
+		'apps/web/src/index.ts':
+			"import {} from '@earendil-works/pi-coding-agent';",
+	});
+
+	const found = messages(root).filter((message) =>
+		message.includes('belongs to @svarness/model, svarness'),
+	);
+
+	expect(found).toHaveLength(2);
+});
+
+test('flags $effect in Svelte UI only', () => {
+	const root = fixture({
+		'apps/web/src/Page.svelte':
+			'<script lang="ts">\n$effect(() => {});\n</script>',
+		'packages/core/src/index.ts': '$effect(() => {});',
+	});
+
+	const issues = inspect_boundaries(root).issues.filter((issue) =>
+		issue.message.startsWith('Do not use $effect'),
+	);
+
+	expect(issues.map((issue) => issue.file)).toEqual([
+		'apps/web/src/Page.svelte',
+	]);
+});
+
+test('skips the naming check only in vendored directories', () => {
+	const source = 'export const camelCase = 1;';
+
+	const root = fixture({
+		'tools/oxlint/anti-slop/rule.ts': source,
+		'tools/owned.ts': source,
+	});
+
+	const issues = inspect_boundaries(root).issues.filter((issue) =>
+		issue.message.includes('snake_case (camelCase)'),
+	);
+
+	expect(issues.map((issue) => issue.file)).toEqual([
+		'tools/owned.ts',
+	]);
+});
