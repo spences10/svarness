@@ -11,6 +11,7 @@
 		"@earendil-works/pi-coding-agent": "1.7.0",
 		"@sth/core": "workspace:*",
 		"@sth/directives": "workspace:*",
-		"@sth/markdown": "workspace:*"
+		"@sth/markdown": "workspace:*",
+		"@sth/views": "workspace:*"
 	}
 }
