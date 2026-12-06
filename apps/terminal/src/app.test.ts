@@ -362,6 +362,72 @@ test('Shift+Tab switches to ask mode; the review step: decline leaves the file, 
 		expect(chat.mode).toBe('auto');
 	}));
 
+test('a command in ask mode waits in the review panel; Enter runs it and the reply shows its output', async () => {
+	const ran: string[] = [];
+
+	const chat = new Conversation({
+		mode: 'ask',
+		model: {
+			async reply({ on_event, on_command }) {
+				on_event({ type: 'text', delta: 'Running the tests.' });
+				await on_command!({
+					command: 'bun test',
+					timeout_seconds: 5,
+				});
+				on_event({ type: 'text', delta: 'All done.' });
+			},
+		},
+		shell: {
+			cwd: '/work/project',
+			allowlisted: () => false,
+			async run(command, { on_output }) {
+				ran.push(command);
+				on_output('3 pass\n');
+
+				return {
+					exit_code: 0,
+					timed_out: false,
+					output: '3 pass\n',
+					omitted: 0,
+				};
+			},
+		},
+	});
+
+	const ui = await mount(chat);
+
+	try {
+		await ui.mockInput.typeText('test it');
+		ui.mockInput.pressEnter();
+		await until(() => chat.pending_command !== undefined);
+
+		const review = await ui.waitForFrame((s) =>
+			s.includes('[Enter Run]'),
+		);
+
+		expect(review).toContain('Run command in /work/project');
+		expect(review).toContain(
+			'Review because: Edit mode is Ask first',
+		);
+		expect(review).toContain('$ bun test');
+		expect(review).toContain('Enter run · A run all · Esc decline');
+		expect(ran).toEqual([]);
+		ui.mockInput.pressEnter();
+		await until(() => chat.phase === 'idle');
+
+		const done = await ui.waitForFrame((s) =>
+			s.includes('All done.'),
+		);
+
+		expect(ran).toEqual(['bun test']);
+		expect(done).toContain('Ran $ bun test exit 0');
+		expect(done).toContain('3 pass');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('Esc stops a streaming reply', async () => {
 	let started!: () => void;
 

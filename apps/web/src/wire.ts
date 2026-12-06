@@ -3,6 +3,7 @@
 import type {
 	ChangeStatus,
 	CheckResult,
+	CommandRun,
 	Mode,
 	WidgetRecord,
 } from '@svarness/core';
@@ -48,6 +49,7 @@ export type WireMessage = {
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
 	views?: WireView[];
+	commands?: CommandRun[];
 	// Name, size and the SHA-256 of the data. The page loads the image from
 	// /images/<hash>; a restored image with no data has no hash.
 	images?: { name: string; bytes: number; hash?: string }[];
@@ -63,6 +65,8 @@ export type WireScalars = {
 	error: string | null;
 	mode: Mode;
 	pending: WirePending | null;
+	// A shell command waiting for review.
+	pending_command: CommandRun | null;
 	widgets: WidgetRecord[];
 	theme: WebTheme;
 	check: string;

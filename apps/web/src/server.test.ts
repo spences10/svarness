@@ -2,6 +2,7 @@ import {
 	Conversation,
 	type ChangeRequest,
 	type ChatModel,
+	type CommandRunner,
 	type ViewRunner,
 	type WidgetSource,
 	type WorkspaceWriter,
@@ -96,6 +97,7 @@ function open(
 		views?: ViewRunner;
 		sources?: WidgetSource[];
 		build_view?: (template: string) => Promise<string>;
+		shell?: CommandRunner;
 	} = {},
 ) {
 	const { files, writer } = memory_writer(options.files);
@@ -106,6 +108,7 @@ function open(
 		mode: options.ask ? 'ask' : 'auto',
 		views: options.views,
 		sources: options.sources,
+		shell: options.shell,
 	});
 
 	const settings = new TestSettings();
@@ -491,6 +494,63 @@ test('decline refuses the change', async () => {
 	await until(stream, state, (x) => x.phase === 'idle');
 	expect(s.files['a.ts']).toBeUndefined();
 	expect(state.messages.at(-1)!.changes![0].status).toBe('declined');
+	await stream.close();
+});
+
+test('a command waits for review on the page, runs on approve and is sent with its output', async () => {
+	const ran: string[] = [];
+
+	const s = open(
+		{
+			async reply(input) {
+				input.on_event({ type: 'text', delta: 'Testing.' });
+				await input.on_command!({
+					command: 'bun test',
+					timeout_seconds: 5,
+				});
+			},
+		},
+		{
+			ask: true,
+			shell: {
+				cwd: '/work',
+				allowlisted: () => false,
+				async run(command) {
+					ran.push(command);
+
+					return {
+						exit_code: 0,
+						timed_out: false,
+						output: '3 pass\n',
+						omitted: 0,
+					};
+				},
+			},
+		},
+	);
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.pending_command).toBeNull();
+	await s.post({ action: 'send', text: 'test' });
+	await until(stream, state, (x) => x.pending_command !== null);
+	expect(state.pending_command).toMatchObject({
+		command: 'bun test',
+		cwd: '/work',
+		status: 'pending',
+		reason: 'Edit mode is Ask first',
+	});
+	expect(ran).toEqual([]);
+	expect((await s.post({ action: 'approve' })).status).toBe(200);
+	await until(stream, state, (x) => x.phase === 'idle');
+	expect(ran).toEqual(['bun test']);
+	expect(state.pending_command).toBeNull();
+	expect(state.messages.at(-1)!.commands![0]).toMatchObject({
+		status: 'done',
+		exit_code: 0,
+		output: '3 pass\n',
+	});
+	expect(state.messages.at(-1)!.text).toContain('::command(index=0)');
 	await stream.close();
 });
 

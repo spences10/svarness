@@ -34,16 +34,15 @@
 		name: unknown,
 		args: { index?: string; id?: string } | undefined,
 	) => {
-		if (name === 'change' && args?.index !== undefined)
-			return 'change' + Number(args.index);
+		const indexed = ['change', 'view', 'command'];
+
+		if (indexed.includes(String(name)) && args?.index !== undefined)
+			return String(name) + Number(args.index);
 
 		if (name === 'check') return 'check';
 
 		if (name === 'widget' && args?.id !== undefined)
 			return 'widget' + Number(args.id);
-
-		if (name === 'view' && args?.index !== undefined)
-			return 'view' + Number(args.index);
 
 		return undefined;
 	};
@@ -79,6 +78,7 @@
 
 	set_reply_parts({
 		changes: () => message.changes,
+		command: (index) => message.commands?.[index],
 		check: () => message.check,
 		widget: (id) => message.widgets?.find((w) => w.id === id),
 		view: (index) => message.views?.[index],

@@ -390,6 +390,49 @@ test('a change restored without its diff says so', async () => {
 	expect(text).not.toContain('+0');
 });
 
+test('a command shows its status, command and the end of its output; a pending one waits for review', async () => {
+	const run = {
+		command: 'bun test',
+		cwd: '/work',
+		status: 'done' as const,
+		exit_code: 1,
+		output: Array.from(
+			{ length: 20 },
+			(_, i) => `line ${i + 1}`,
+		).join('\n'),
+		started_at: 1000,
+		ended_at: 3500,
+	};
+
+	const parts = (status: 'done' | 'pending' | 'running') => ({
+		changes: () => undefined,
+		command: () => ({ ...run, status }),
+		check: () => undefined,
+		diff_lines: () => 6,
+		owns: () => true,
+	});
+
+	const done = await frame_of('::command(index=0)\n', {
+		parts: parts('done'),
+	});
+
+	expect(done).toContain('Failed $ bun test exit 1 · 2.5 s');
+	expect(done).toContain('… 14 earlier lines');
+	expect(done).toContain('line 20');
+	expect(done).not.toContain('line 14\n');
+
+	expect(
+		await frame_of('::command(index=0)\n', {
+			parts: parts('running'),
+		}),
+	).toContain('Running $ bun test');
+	expect(
+		await frame_of('::command(index=0)\n', {
+			parts: parts('pending'),
+		}),
+	).toBe('');
+});
+
 // Callout and chart are the shared @svarness/ui components; the web test in
 // apps/web/src/client/components.test.ts draws the same source as DOM.
 test('callout and chart from @svarness/ui draw the same frame as before they were shared', async () => {

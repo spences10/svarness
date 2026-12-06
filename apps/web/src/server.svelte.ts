@@ -160,6 +160,7 @@ export function start_web({
 					hash: image_hash(image),
 				})),
 				changes: m.changes?.map(wire_change),
+				commands: m.commands,
 				check: m.check,
 				thinking: m.thinking,
 				widgets: m.widgets,
@@ -171,16 +172,15 @@ export function start_web({
 				})),
 			}));
 
-		const pending = chat.pending;
-
 		const scalars: WireScalars = {
 			phase: chat.phase,
 			activity: chat.activity ?? null,
 			error: chat.error ?? null,
 			mode: chat.mode,
-			pending: pending
-				? { ...wire_change(pending), after: pending.after }
+			pending: chat.pending
+				? { ...wire_change(chat.pending), after: chat.pending.after }
 				: null,
+			pending_command: chat.pending_command ?? null,
 			widgets: chat.widgets.map((w) => ({
 				id: w.id,
 				source: w.source,
@@ -407,8 +407,8 @@ export function start_web({
 			case 'approve':
 			case 'approve_all':
 			case 'decline':
-				if (!chat.pending)
-					return text('No change is waiting for review.', 409);
+				if (!chat.pending && !chat.pending_command)
+					return text('Nothing is waiting for review.', 409);
 
 				if (action.action === 'approve') chat.approve(action.after);
 				else if (action.action === 'approve_all')
