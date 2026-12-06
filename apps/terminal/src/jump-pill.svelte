@@ -24,6 +24,7 @@
 				scroll.bottom();
 			}}
 			content=" Jump to bottom (Ctrl+End) ↓ "
+			selectable={false}
 		></text>
 	</box>
 {/if}

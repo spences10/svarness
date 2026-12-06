@@ -7,6 +7,7 @@
 		elapsed_text,
 		latest_line,
 		no_reasoning_text,
+		waiting_text,
 	} from './thinking';
 
 	let {
@@ -51,8 +52,8 @@
 		<div class="thinking-text">
 			{#if doc}
 				<Markdown node={doc.root} streaming={active} />
-			{:else if !active}
-				<p>{no_reasoning_text}</p>
+			{:else}
+				<p>{active ? waiting_text : no_reasoning_text}</p>
 			{/if}
 		</div>
 	</details>

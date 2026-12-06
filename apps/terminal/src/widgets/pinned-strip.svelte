@@ -47,6 +47,7 @@
 				flexShrink={0}
 				marginLeft={1}
 				content="×"
+				selectable={false}
 				onMouseDown={(e) => {
 					if (e.button === MouseButton.LEFT) onclose(widget.id);
 				}}

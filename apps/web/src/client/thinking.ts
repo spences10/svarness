@@ -3,6 +3,8 @@ import { inline_plain } from '@svarness/markdown';
 export const no_reasoning_text =
 	'No reasoning text from this provider';
 
+export const waiting_text = 'Waiting for reasoning…';
+
 export function elapsed_text(ms: number) {
 	const seconds = Math.floor(ms / 1000);
 

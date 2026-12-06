@@ -4,6 +4,8 @@ import { inline_plain } from '@svarness/markdown';
 export const no_reasoning_text =
 	'No reasoning text from this provider';
 
+export const waiting_text = 'Waiting for reasoning…';
+
 export function format_elapsed(ms: number) {
 	const seconds = Math.floor(ms / 1000);
 
@@ -43,5 +45,5 @@ export function thinking_view(
 		if (tail) header += ' · ' + tail;
 	}
 
-	return { visible, header, empty: !text && !active };
+	return { visible, header, empty: !text };
 }
