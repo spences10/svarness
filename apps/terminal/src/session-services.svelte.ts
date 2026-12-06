@@ -3,6 +3,7 @@ import {
 	transcript_text,
 	type ChatMessage,
 	type Conversation,
+	type PinnedWidget,
 	type Telemetry,
 } from '@svarness/core';
 import type { open_history } from '@svarness/history';
@@ -57,6 +58,7 @@ export function bind_session_services(
 	let id: string = randomUUID();
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
+	let saved_pins = '[]';
 	const transcript = (): ChatMessage[] =>
 		chat.messages.map((message) => ({
 			role: message.role,
@@ -74,9 +76,18 @@ export function bind_session_services(
 	const flush = () => {
 		if (chat.phase !== 'idle') return;
 		const messages = transcript();
+		if (!messages.length) return;
 		const key = JSON.stringify(messages);
-		if (key === saved || !messages.length) return;
+		const pins = JSON.stringify(chat.pins());
+		if (key === saved && pins === saved_pins) return;
+		if (key === saved) {
+			history.save_pins(workspace, id, chat.pins());
+			saved_pins = pins;
+			return;
+		}
 		history.save(workspace, id, messages);
+		history.save_pins(workspace, id, chat.pins());
+		saved_pins = pins;
 		// A save that rewrites a suffix makes the telemetry of those turns stale.
 		let same = 0;
 		while (
@@ -117,6 +128,8 @@ export function bind_session_services(
 		$effect(() => {
 			if (chat.phase !== 'idle') return;
 			transcript();
+			// A pin or unpin is saved too.
+			chat.pins();
 			// Do not throw into the reactive graph. If storage is busy, retry
 			// on the next completed turn, switch or exit.
 			try {
@@ -126,16 +139,21 @@ export function bind_session_services(
 			}
 		});
 	});
-	function switch_to(next: string, messages: readonly ChatMessage[]) {
+	function switch_to(
+		next: string,
+		messages: readonly ChatMessage[],
+		pins: readonly PinnedWidget[] = [],
+	) {
 		if (chat.phase !== 'idle')
 			throw new Error(
 				'Finish the current turn before changing sessions.',
 			);
 		flush();
-		chat.restore(messages);
+		chat.restore(messages, pins);
 		id = next;
 		saved_messages = transcript();
 		saved = JSON.stringify(saved_messages);
+		saved_pins = JSON.stringify(chat.pins());
 	}
 	// The browser twin starts on first use and stops with the session.
 	let twin: Promise<{ url: string; stop(): void }> | undefined;
@@ -152,7 +170,11 @@ export function bind_session_services(
 				throw new Error(
 					'Session no longer available for this workspace.',
 				);
-			switch_to(selected, messages);
+			switch_to(
+				selected,
+				messages,
+				history.load_pins(workspace, selected),
+			);
 		},
 		newSession() {
 			switch_to(randomUUID(), []);

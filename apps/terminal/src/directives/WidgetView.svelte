@@ -19,6 +19,6 @@
 	);
 </script>
 
-{#if widget}
+{#if widget && !widget.pinned}
 	<WidgetBox {widget} {theme} />
 {/if}

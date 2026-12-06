@@ -75,9 +75,14 @@ export const commands: readonly Choice[] = [
 		description: 'List live widgets',
 	},
 	{
+		id: 'pin',
+		label: '/pin',
+		description: 'Move a live widget from a reply to the pinned area',
+	},
+	{
 		id: 'unwatch',
 		label: '/unwatch',
-		description: 'Stop a live widget by id',
+		description: 'Stop and unpin a widget by id (^X: the newest pin)',
 	},
 	{
 		id: 'web',
@@ -457,7 +462,7 @@ export async function run_command(
 			const widget = chat.watch(source, values);
 			return {
 				kind: 'message',
-				text: `Watching ${widget_label(widget)} · widget ${widget.id} · /unwatch ${widget.id} to stop`,
+				text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
 			};
 		}
 		case 'widgets':
@@ -467,13 +472,25 @@ export async function run_command(
 					? chat.widgets
 							.map(
 								(w) =>
-									`${w.id} · ${widget_label(w)} · ${w.value.status}${w.in_reply ? ' · in a reply' : ''}`,
+									`${w.id} · ${widget_label(w)} · ${w.value.status}${w.pinned ? ' · pinned' : w.in_reply ? ' · in a reply' : ''}`,
 							)
 							.join('\n')
 					: 'No live widgets. /watch <source> starts one.',
 			};
-		case 'unwatch': {
+		case 'pin': {
 			const id = Number(args.trim());
+			if (!Number.isInteger(id) || id < 1)
+				throw new Error('Usage: /pin <id>. /widgets lists them.');
+			if (!chat.pin(id)) throw new Error(`No live widget ${id}.`);
+			return { kind: 'message', text: `Pinned widget ${id}.` };
+		}
+		case 'unwatch': {
+			// No id: the newest pinned widget, like the ^X key.
+			const newest = chat.pinned.at(-1);
+			const id =
+				args.trim() === '' && newest
+					? newest.id
+					: Number(args.trim());
 			if (!Number.isInteger(id) || id < 1)
 				throw new Error('Usage: /unwatch <id>. /widgets lists them.');
 			if (!chat.unwatch(id)) throw new Error(`No live widget ${id}.`);

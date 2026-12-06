@@ -17,7 +17,9 @@
 	import Thinking from './Thinking.svelte';
 	import Review from './Review.svelte';
 	import ThemeSelector from './ThemeSelector.svelte';
-	import WidgetBox from './widgets/WidgetBox.svelte';
+	import PinnedColumn from './widgets/PinnedColumn.svelte';
+	import PinnedStrip from './widgets/PinnedStrip.svelte';
+	import { pin_layout } from './widgets/pins';
 
 	import CommandPicker from './CommandPicker.svelte';
 	import {
@@ -200,6 +202,14 @@
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
 	);
 	const dimensions = new TerminalDimensions();
+	const pinned = $derived(chat.pinned);
+	const pins_beside = $derived(
+		pin_layout(dimensions.width) === 'column',
+	);
+	function unpin(id: number) {
+		chat.unwatch(id);
+		input?.focus();
+	}
 	// Ctrl+T expands or collapses every Thinking block.
 	let thinking_open = $state(false);
 	let input: TextareaRenderable;
@@ -307,6 +317,7 @@
 			option.id === 'codemode' ||
 			option.id === 'check' ||
 			option.id === 'watch' ||
+			option.id === 'pin' ||
 			option.id === 'unwatch'
 		) {
 			complete_command(option);
@@ -512,6 +523,8 @@
 			void command('/undo', '');
 		else if (key.ctrl && key.name === 't')
 			thinking_open = !thinking_open;
+		else if (key.ctrl && key.name === 'x' && pinned.length)
+			unpin(pinned[pinned.length - 1].id);
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape' && chat.phase !== 'idle')
@@ -578,95 +591,102 @@
 			>
 			<text fg={theme.muted} content={header}></text>
 		</box>
-		<scrollbox
-			flexGrow={1}
-			flexBasis={0}
-			minHeight={1}
-			scrollX={false}
-			stickyScroll
-			stickyStart="bottom"
-			{@attach (el) => {
-				log = el.renderable;
-			}}
-		>
-			<!-- Each slot stays mounted as its assistant message streams. -->
-			{#each chat.messages as message, i (i)}
-				{@const streaming =
-					chat.phase === 'replying' && i === chat.messages.length - 1}
-				{#if message.role === 'user'}
-					<box
-						marginTop={1}
-						paddingX={1}
-						border={['left']}
-						borderColor={theme.user}
-						backgroundColor={theme.surface}
-						flexShrink={0}
-					>
-						<text fg={theme.user} content={message.text}></text>
-						{#each message.images ?? [] as image, n (n)}
-							<text
-								fg={theme.muted}
-								content={`[Image #${n + 1}] ${image.name}`}
-							></text>
-						{/each}
-					</box>
-				{:else}
-					{#if message.thinking}
-						<Thinking
-							thinking={message.thinking}
-							{streaming}
-							open={thinking_open}
-							{theme}
-							width={dimensions.width - 4}
-						/>
+		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
+			<scrollbox
+				flexGrow={1}
+				flexBasis={0}
+				minHeight={1}
+				scrollX={false}
+				stickyScroll
+				stickyStart="bottom"
+				{@attach (el) => {
+					log = el.renderable;
+				}}
+			>
+				<!-- Each slot stays mounted as its assistant message streams. -->
+				{#each chat.messages as message, i (i)}
+					{@const streaming =
+						chat.phase === 'replying' &&
+						i === chat.messages.length - 1}
+					{#if message.role === 'user'}
+						<box
+							marginTop={1}
+							paddingX={1}
+							border={['left']}
+							borderColor={theme.user}
+							backgroundColor={theme.surface}
+							flexShrink={0}
+						>
+							<text fg={theme.user} content={message.text}></text>
+							{#each message.images ?? [] as image, n (n)}
+								<text
+									fg={theme.muted}
+									content={`[Image #${n + 1}] ${image.name}`}
+								></text>
+							{/each}
+						</box>
+					{:else}
+						{#if message.thinking}
+							<Thinking
+								thinking={message.thinking}
+								{streaming}
+								open={thinking_open}
+								{theme}
+								width={dimensions.width - 4}
+							/>
+						{/if}
+						{#if message.text}
+							<Reply
+								{message}
+								{streaming}
+								{theme}
+								max_lines={Number(settings.diff_lines) || Infinity}
+							/>
+						{/if}
 					{/if}
-					{#if message.text}
+					{#if message.telemetry && !streaming}
+						<text
+							fg={theme.muted}
+							content={usage_line(message.telemetry)}
+						></text>
+					{/if}
+				{:else}
+					{#if welcome}
 						<Reply
-							{message}
-							{streaming}
+							message={{ role: 'assistant', text: welcome }}
+							streaming={false}
 							{theme}
-							max_lines={Number(settings.diff_lines) || Infinity}
 						/>
+					{:else}
+						<text marginTop={1} fg={theme.muted}
+							>Ask about the project or for a change. @ mentions a
+							file.</text
+						>
 					{/if}
-				{/if}
-				{#if message.telemetry && !streaming}
-					<text
-						fg={theme.muted}
-						content={usage_line(message.telemetry)}
-					></text>
-				{/if}
-			{:else}
-				{#if welcome}
-					<Reply
-						message={{ role: 'assistant', text: welcome }}
-						streaming={false}
-						{theme}
-					/>
-				{:else}
-					<text marginTop={1} fg={theme.muted}
-						>Ask about the project or for a change. @ mentions a file.</text
-					>
-				{/if}
-			{/each}
-			{#if notice}<box marginTop={1} flexShrink={0}
-					>{#each notice_lines as parts, l (l)}<text
-							fg={theme.text}
-							whiteSpace="pre"
-							>{#each parts as part, i (i)}{#if part.url}<a
-										href={part.text}
-										fg={theme.accent}>{part.text}</a
-									>{:else}{part.text}{/if}{/each}</text
-						>{/each}</box
-				>{/if}
-			{#each chat.widgets.filter((w) => !w.in_reply) as widget (widget.id)}
-				<WidgetBox {widget} {theme} />
-			{/each}
-			{#if chat.error}<text
-					marginTop={1}
-					fg={theme.danger}
-					content={'Request failed · ' + chat.error}
-				></text>{/if}
-		</scrollbox>
+				{/each}
+				{#if notice}<box marginTop={1} flexShrink={0}
+						>{#each notice_lines as parts, l (l)}<text
+								fg={theme.text}
+								whiteSpace="pre"
+								>{#each parts as part, i (i)}{#if part.url}<a
+											href={part.text}
+											fg={theme.accent}>{part.text}</a
+										>{:else}{part.text}{/if}{/each}</text
+							>{/each}</box
+					>{/if}
+				{#if chat.error}<text
+						marginTop={1}
+						fg={theme.danger}
+						content={'Request failed · ' + chat.error}
+					></text>{/if}
+			</scrollbox>
+			{#if pins_beside && pinned.length}
+				<PinnedColumn widgets={pinned} {theme} onclose={unpin} />
+			{/if}
+		</box>
+		{#if !pins_beside && pinned.length}
+			<PinnedStrip widgets={pinned} {theme} onclose={unpin} />
+		{/if}
 		{#if review}
 			<box
 				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
@@ -754,7 +774,8 @@
 			content={copied ||
 				(review
 					? 'Enter apply · A apply all · E edit · Esc decline'
-					: '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit')}
+					: (pinned.length ? '^X unpin · ' : '') +
+						'/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit')}
 		></text>
 	</box>
 	{#if panel}
