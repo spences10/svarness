@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Mode } from '@svarness/core';
+	import type { ContextMeter, Mode } from '@svarness/core';
+	import { meter_text } from '@svarness/view';
 	import type { Phase } from '../wire';
 
 	let {
@@ -10,6 +11,7 @@
 		notice,
 		connected,
 		route,
+		meter = null,
 		round_limit = null,
 		ontoggle,
 		onstop,
@@ -23,6 +25,8 @@
 		notice: string;
 		connected: boolean;
 		route: 'chat' | 'usage';
+		// How full the context was at the last request.
+		meter?: ContextMeter | null;
 		// The turn waits at its tool round limit.
 		round_limit?: number | null;
 		ontoggle: () => void;
@@ -62,6 +66,13 @@
 			>Stop</button
 		>{:else}<button type="button" onclick={onundo}>Undo</button>{/if}
 	<span class="spacer"></span>
+	{#if meter}<a
+			class="meter"
+			class:warning={meter.warn}
+			href="#/usage"
+			title="Context used at the last request, against the model's window. Usage shows what fills it."
+			>{meter_text(meter)}</a
+		>{/if}
 	{#if notice}<span class="warning" role="status">{notice}</span>{/if}
 	{#if error}<span class="danger" role="alert">{error}</span>{/if}
 	{#if route === 'usage'}<a href="#/">Chat</a>{:else}<a href="#/usage"

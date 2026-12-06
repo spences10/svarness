@@ -7,11 +7,11 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
 import {
+	api_route,
 	cookie_value,
-	file_route,
 	send_route,
 	unqueue_route,
-	usage_route,
+	type WebServices,
 } from './routes';
 import { shell_html } from './shell';
 import { create_state_reader } from './state.svelte';
@@ -22,23 +22,13 @@ import {
 	view_hash_pattern,
 	ViewBundles,
 } from './views';
-import {
-	max_body,
-	parse_action,
-	type UsageScope,
-	type UsageSummary,
-	type WebTheme,
-} from './wire';
+import { max_body, parse_action, type WebTheme } from './wire';
 
 export type { UsageSummary, WebTheme } from './wire';
 
 export type WebOptions = {
 	conversation: Conversation;
-	services: {
-		usage(scope: UsageScope): UsageSummary;
-		// A workspace file's text, through the same read tool (and denylist) the model uses.
-		read_file(path: string): Promise<string>;
-	};
+	services: WebServices;
 	// Only the fields the page follows.
 	settings: { readonly theme: string; readonly check: string };
 	themes: readonly WebTheme[];
@@ -479,14 +469,13 @@ export function start_web({
 					srv.timeout(req, 0);
 
 					return events(req);
+				case '/api/context':
 				case '/api/usage':
 				case '/file': {
-					const get = (name: string) => url.searchParams.get(name);
-
-					const { status, type, body } =
-						url.pathname === '/file'
-							? await file_route(services, get('path'))
-							: usage_route(services, get('scope'));
+					const { status, type, body } = await api_route(
+						services,
+						url,
+					);
 
 					return respond(body, status, type);
 				}

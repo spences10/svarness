@@ -6,8 +6,10 @@
 		seconds,
 		usage_scopes,
 		usage_unavailable,
+		meter_text,
 		type UsageSummary,
 	} from '@svarness/view';
+	import type { ContextBreakdown } from '@svarness/core';
 	import ToolBars from './tool-bars.svelte';
 
 	const app = get_app();
@@ -19,8 +21,16 @@
 
 	let failed = $state(false);
 
+	// What filled the context of the last request; null before the first.
+	let context = $state<ContextBreakdown | null>(null);
+
 	$effect(() => {
 		app.revision();
+
+		app.context?.().then(
+			(value) => (context = value),
+			() => (context = null),
+		);
 
 		for (const scope of scopes)
 			app.usage(scope).then(
@@ -36,6 +46,37 @@
 <main class="usage-page">
 	<h1>Usage</h1>
 	{#if failed}<p class="danger">{usage_unavailable}</p>{/if}
+	{#if context}
+		<section class="card">
+			<h2>Context</h2>
+			<p class="muted">
+				{context.window
+					? meter_text({
+							used: context.used,
+							window: context.window,
+							percent: Math.round(
+								(context.used / context.window) * 100,
+							),
+							warn: false,
+						})
+					: `${compact(context.used)} tokens`} at the last request. By part,
+				estimated with Pi's count ({compact(context.estimated)}) and
+				scaled to what was sent.
+			</p>
+			<ul class="context-parts">
+				{#each context.parts as part (part.label)}
+					<li>
+						<span class="amount">{compact(part.tokens)}</span>
+						<span
+							class="share"
+							style:width="{(part.tokens / context.used) * 12}rem"
+						></span>
+						<span class="label">{part.label}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 	{#each scopes as scope (scope)}
 		{@const usage = data[scope]}
 		<section class="card">
