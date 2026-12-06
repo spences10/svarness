@@ -692,6 +692,7 @@ test('an uploaded image reaches the conversation and is served by hash', async (
 	expect((await s.get('/images/not-a-hash')).status).toBe(404);
 	const anonymous = await fetch(`${s.origin}/images/${wire.hash}`);
 	expect(anonymous.status).toBe(401);
+});
 
 test('the snapshot marks pinned widgets, and the unwatch action unpins and stops one', async () => {
 	const source: WidgetSource = {
