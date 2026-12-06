@@ -141,7 +141,10 @@ export class Session {
 	// Takes a queued item out; its text and images, to edit.
 	async unqueue(
 		id: number,
-	): Promise<{ text: string; images: UploadImage[] } | undefined> {
+	): Promise<
+		| { text: string; images: UploadImage[]; before?: number }
+		| undefined
+	> {
 		try {
 			const response = await fetch('/action', {
 				method: 'POST',

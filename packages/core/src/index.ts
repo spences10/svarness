@@ -57,6 +57,7 @@ export {
 export {
 	MessageQueue,
 	type QueuedItem,
+	type TakenItem,
 	type QueueKind,
 } from './queue.svelte';
 

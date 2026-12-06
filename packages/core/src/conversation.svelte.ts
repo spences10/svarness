@@ -26,6 +26,7 @@ import {
 import { revert_change, run_change } from './change-run';
 import { check_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
+import { round_limit } from './round-limit';
 import { anchored, transcript_text } from './transcript';
 import { create_view } from './view-run';
 import { widget_port } from './widget-port';
@@ -139,6 +140,9 @@ export class Conversation {
 	widgets = $state.raw<Widget[]>([]);
 	// What the user sent while a turn ran; it goes out when the turn ends.
 	readonly queue = new MessageQueue();
+	// True while the app holds the queue, e.g. a queued command's panel is
+	// open. Set by the app, which calls resume_queue() when it lets go.
+	queue_paused?: () => boolean;
 	// Runs a queued slash command when its turn comes. Set by the app.
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
@@ -228,7 +232,10 @@ export class Conversation {
 
 					return [user];
 				},
-				...this.#limit(signal),
+				...round_limit(this.#rounds(), signal, (limit, resume) => {
+					this.round_limit = limit;
+					this.#resume = resume;
+				}),
 				...this.#ports(() => reply, live, signal),
 			});
 		} catch (error) {
@@ -294,27 +301,9 @@ export class Conversation {
 		}
 	}
 
-	// The tool round limit and the pause when it is reached.
-	#limit(signal: AbortSignal) {
-		const rounds = this.#rounds();
-
-		if (!rounds) return {};
-
-		return {
-			max_rounds: rounds,
-			on_round_limit: async () => {
-				this.round_limit = rounds;
-
-				const go = await new Promise<boolean>((resolve) => {
-					this.#resume = resolve;
-					signal.addEventListener('abort', () => resolve(false));
-				});
-
-				this.#resume = this.round_limit = undefined;
-
-				return go;
-			},
-		};
+	// Sends what is queued, if idle and not paused.
+	resume_queue() {
+		void this.#drain();
 	}
 
 	// Continues a turn paused at its tool round limit.
@@ -459,6 +448,8 @@ export class Conversation {
 		text: string,
 		images?: readonly ImageAttachment[],
 		kind: QueueKind = 'message',
+		// Puts it back in front of this queued item, after an edit.
+		before?: number,
 	) {
 		const steer = kind === 'steer' && this.phase === 'replying';
 
@@ -466,6 +457,7 @@ export class Conversation {
 			text,
 			images,
 			kind === 'steer' && !steer ? 'message' : kind,
+			before,
 		);
 
 		if (this.phase === 'idle') void this.#drain();
@@ -486,7 +478,12 @@ export class Conversation {
 				// Let the app see the turn end (and save it) first.
 				await new Promise((resolve) => setTimeout(resolve, 0));
 
-				if (this.#disposed || this.phase !== 'idle' || this.error)
+				if (
+					this.#disposed ||
+					this.phase !== 'idle' ||
+					this.error ||
+					this.queue_paused?.()
+				)
 					return;
 				const item = this.queue.shift();
 

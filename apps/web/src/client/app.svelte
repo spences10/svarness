@@ -37,6 +37,9 @@
 
 	const busy = $derived(session.phase !== 'idle');
 
+	// The queued item being edited goes back in front of this one.
+	let before: number | undefined;
+
 	// A widget shows inside its reply until it is pinned here.
 	const pinned = $derived(session.widgets.filter((w) => w.pinned));
 
@@ -150,7 +153,9 @@
 					items={session.queue}
 					onedit={async (id) => {
 						const item = await session.unqueue(id);
-						if (item) composer?.edit(item.text, item.images);
+						if (!item) return;
+						composer?.edit(item.text, item.images);
+						before = item.before;
 					}}
 					onremove={(id) => void session.unqueue(id)}
 				/>
@@ -158,12 +163,15 @@
 					bind:this={composer}
 					{busy}
 					onsend={(text, images, steer) =>
-						session.act({
-							action: 'send',
-							text,
-							...(images.length && { images }),
-							...(steer && { steer }),
-						})}
+						session
+							.act({
+								action: 'send',
+								text,
+								...(images.length && { images }),
+								...(steer && { steer }),
+								...(before && { before }),
+							})
+							.finally(() => (before = undefined))}
 					onerror={(message) => session.flash(message)}
 				/>
 			</main>

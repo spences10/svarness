@@ -85,13 +85,15 @@ export function send_route(
 		images.push(checked.image);
 	}
 
-	if (chat.phase === 'idle')
+	// An edited item goes back to its place in the queue.
+	if (chat.phase === 'idle' && action.before === undefined)
 		chat.send(action.text, images).catch(() => {});
 	else
 		chat.enqueue(
 			action.text,
 			images,
 			action.steer ? 'steer' : 'message',
+			action.before,
 		);
 
 	return {
@@ -117,6 +119,7 @@ export function unqueue_route(
 		body: JSON.stringify({
 			ok: true,
 			text: item.text,
+			before: item.before,
 			images: item.images.map(({ name, mime, data }) => ({
 				name,
 				mime,

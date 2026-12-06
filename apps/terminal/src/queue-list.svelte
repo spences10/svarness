@@ -7,11 +7,14 @@
 		items,
 		theme,
 		width,
+		onedit,
 		onremove,
 	}: {
 		items: readonly QueuedItem[];
 		theme: Theme;
 		width: number;
+		// Takes the item back into the composer when it is empty.
+		onedit: (id: number) => void;
 		onremove: (id: number) => void;
 	} = $props();
 
@@ -49,13 +52,17 @@
 				></text>
 				<text
 					fg={item.kind === 'steer' ? theme.accent : theme.muted}
+					selectable={false}
+					onMouseDown={(e) => {
+						if (e.button === MouseButton.LEFT) onedit(item.id);
+					}}
 					content={line(item)}
 				></text>
 			</box>
 		{/each}
 		<text
 			fg={theme.muted}
-			content="Queued · ↑ edits the newest · × removes"
+			content="Queued · ↑ or click edits · × removes"
 		></text>
 	</box>
 {/if}

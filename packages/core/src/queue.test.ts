@@ -66,6 +66,37 @@ test('the queue keeps order, takes the newest or a chosen item, and keeps images
 	expect(queue.items).toEqual([]);
 });
 
+test('an item taken to edit goes back to its place, or the front if the rest went out', () => {
+	const queue = new MessageQueue();
+	queue.add('a');
+	const b = queue.add('b')!;
+	queue.add('c');
+
+	const taken = queue.take(b.id)!;
+	expect(taken.before).toBe(b.id + 1);
+	queue.add('b edited', [], 'message', taken.before);
+	expect(queue.items.map((i) => i.text)).toEqual([
+		'a',
+		'b edited',
+		'c',
+	]);
+
+	// The newest has nothing after it: it goes back to the end.
+	const last = queue.take()!;
+	expect(last.before).toBeUndefined();
+	queue.add('c edited', [], 'message', last.before);
+	expect(queue.items.at(-1)?.text).toBe('c edited');
+
+	// The item it stood before has been sent: it goes first.
+	const first = queue.take(queue.items[0].id)!;
+	queue.shift();
+	queue.add('a edited', [], 'message', first.before);
+	expect(queue.items.map((i) => i.text)).toEqual([
+		'a edited',
+		'c edited',
+	]);
+});
+
 test('queued messages go out in order after the turn, with their images', async () => {
 	const { model, inputs, release } = held();
 	const chat = new Conversation({ model });
@@ -178,6 +209,32 @@ test('queued commands run in order between messages through the app', async () =
 	expect(ran).toEqual(['/new after 1']);
 	release();
 	await until(() => chat.phase === 'idle');
+	chat.dispose();
+});
+
+test('the queue waits while the app holds it, and goes on when resumed', async () => {
+	const { model, inputs, release } = held();
+	const chat = new Conversation({ model });
+	let holding = false;
+
+	chat.run_queued_command = () => {
+		holding = true;
+	};
+
+	chat.queue_paused = () => holding;
+	void chat.send('one');
+	chat.enqueue('/rewind', [], 'command');
+	chat.enqueue('two');
+	release();
+	await until(() => holding);
+	await Bun.sleep(30);
+	expect(inputs).toHaveLength(1);
+	expect(chat.queue.items.map((i) => i.text)).toEqual(['two']);
+
+	holding = false;
+	chat.resume_queue();
+	await until(() => inputs.length === 2);
+	release();
 	chat.dispose();
 });
 

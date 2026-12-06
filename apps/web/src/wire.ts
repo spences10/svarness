@@ -130,6 +130,8 @@ export type Action =
 			text: string;
 			images?: UploadImage[];
 			steer?: boolean;
+			// An edited queued item: the id of the item it goes back in front of.
+			before?: number;
 	  }
 	| { action: 'approve' | 'approve_all'; after?: string }
 	// unqueue: takes a queued item out, returning it to edit.
@@ -170,10 +172,16 @@ export function parse_action(
 		Object.keys(record).find((k) => !allowed.includes(k));
 
 	if (name === 'send') {
-		const bad = extra(['action', 'text', 'images', 'steer']);
+		const bad = extra([
+			'action',
+			'text',
+			'images',
+			'steer',
+			'before',
+		]);
 
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
-		const { text, images, steer } = record;
+		const { text, images, steer, before } = record;
 
 		if (typeof text !== 'string' || !text.trim())
 			return { ok: false, error: 'text must be a non-empty string.' };
@@ -183,6 +191,12 @@ export function parse_action(
 
 		if (steer !== undefined && typeof steer !== 'boolean')
 			return { ok: false, error: 'steer must be a boolean.' };
+
+		if (before !== undefined && !positive_id(before))
+			return {
+				ok: false,
+				error: 'before must be a positive integer.',
+			};
 		const uploads = parse_images(images);
 
 		if (typeof uploads === 'string')
@@ -195,6 +209,7 @@ export function parse_action(
 				text,
 				...(uploads && { images: uploads }),
 				...(steer && { steer }),
+				...(typeof before === 'number' && { before }),
 			},
 		};
 	}
@@ -239,6 +254,9 @@ export function parse_action(
 
 	return { ok: false, error: 'Unknown action.' };
 }
+
+const positive_id = (id: unknown) =>
+	typeof id === 'number' && Number.isSafeInteger(id) && id >= 1;
 
 // The uploads of a send, or why they are refused.
 function parse_images(
