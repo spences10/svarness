@@ -41,15 +41,13 @@ Checks:
 - Filename checks are not secret scanning. Only let the model read
   files you are happy to send to the provider.
 
-Default denylist entries are globs for one path component (or several
-when they contain `/`; a leading `/` anchors at the root), case
-insensitive, no implicit suffix: `.git`, `.ssh`, `.gnupg`, `.aws`,
-`.kube`, `.docker`, `.env`, `.env.*`, `*.env`, `.npmrc`, `.netrc`,
-`.pgpass`, `auth.json`, `credentials`, `credentials.json`, `secrets`,
-`id_rsa*` and other key names, `*.pem`, `*.key`, `*.pfx`, `*.tfstate`,
-shell history files, browser profiles, `/proc`, `/dev`.
-`.env.example`, `.env.sample` and `.env.template` are allowed. The
-full list is in guardrails.ts.
+Default denylist entries (`default_denylist` in guardrails.ts) are
+globs for one path component (or several when they contain `/`; a
+leading `/` anchors at the root), case insensitive, no implicit
+suffix. They cover VCS and credential folders, env files, key and
+certificate files, state files, shell history, browser profiles and
+`/proc` and `/dev`. `default_allowlist` in the same file lists the
+names let through, such as `.env.example`.
 
 Change it in F2: Secrets denylist takes comma-separated entries, for
 example `*.sqlite, notes/private`; `!name` removes a default
