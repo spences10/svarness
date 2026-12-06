@@ -30,12 +30,15 @@
 	const data = $derived(
 		chart_bars(chart_rows(node), streaming && !node.closed),
 	);
+
 	const width = $derived(
 		Math.max(0, ...data.bars.map((b) => text_width(b.label))),
 	);
+
 	const high = $derived(
 		Math.max(0, ...data.bars.map((b) => b.value)),
 	);
+
 	const title = $derived(args.title ? String(args.title) : '');
 	const values = $derived(data.bars.map((b) => b.value));
 </script>

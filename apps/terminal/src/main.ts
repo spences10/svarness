@@ -33,26 +33,34 @@ async function main() {
 		process.argv.slice(2),
 		process.env.INIT_CWD || process.cwd(),
 	);
+
 	if (launch.kind === 'help') {
 		console.log(usage);
+
 		return;
 	}
+
 	if (launch.kind === 'smoke') {
 		await (await import('./smoke')).smoke();
+
 		return;
 	}
+
 	const demo =
 		launch.kind === 'demo' ? await create_demo() : undefined;
+
 	try {
 		const cwd = await realpath(
 			launch.kind === 'live' ? launch.cwd : demo!.cwd,
 		);
+
 		// Checks and fixes the credential file's permissions on every start.
 		const live = demo ? undefined : await import('@svarness/model');
 		const access = await live?.open_model_access();
 		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
 		let settings: Settings, stores: SessionStores;
+
 		try {
 			settings = new Settings(open_settings(db), workspace, access);
 			stores = {
@@ -64,6 +72,7 @@ async function main() {
 			db.close();
 			throw error;
 		}
+
 		const tools =
 			demo?.tools ??
 			(await create_workspace_tools(cwd, {
@@ -72,16 +81,20 @@ async function main() {
 				db.close();
 				throw error;
 			}));
+
 		try {
 			stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
 		} catch {
 			/* retention is best effort */
 		}
+
 		const check = launch.kind === 'live' ? launch.check : demo!.check;
+
 		if (check) settings.set('check', describe_command(check));
+
 		const model =
 			demo?.model ??
-			live!.createLiveModel(
+			live!.create_live_model(
 				tools,
 				() => ({
 					provider: settings.provider,
@@ -91,7 +104,9 @@ async function main() {
 				Promise.resolve(access!),
 				capabilities_summary(),
 			);
+
 		let sidecar: (() => ContextStore) | undefined;
+
 		// The usage source needs the session services, which need the conversation.
 		const sources: WidgetSource[] = create_local_sources({
 			cwd,
@@ -99,6 +114,7 @@ async function main() {
 			denied: tools.denied,
 			check: () => settings.check_argv,
 		});
+
 		const conversation = new Conversation({
 			model,
 			writer: tools.writer,
@@ -112,8 +128,10 @@ async function main() {
 			sources,
 			views: { run: tools.view_script },
 		});
+
 		try {
 			demo?.bind(conversation);
+
 			const session = bind_session_services(
 				conversation,
 				stores,
@@ -121,10 +139,12 @@ async function main() {
 				tools,
 				{ settings, themes },
 			);
+
 			sidecar = session.context;
 			sources.push(
 				create_usage_source(conversation, session.services),
 			);
+
 			try {
 				const { renderer } = await render(App, {
 					props: {
@@ -141,10 +161,11 @@ async function main() {
 						earlier_prompts: () =>
 							stores.history.prompts(
 								workspace,
-								session.services.currentSession(),
+								session.services.current_session(),
 							),
 					},
 				});
+
 				if (!renderer.isDestroyed)
 					await new Promise<void>((end) =>
 						renderer.once('destroy', end),

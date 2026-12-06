@@ -15,7 +15,7 @@ import { build_view } from '@svarness/web/views';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './App.svelte';
-import { create_demo, TOUR_VIEW } from './demo';
+import { create_demo, tour_view } from './demo';
 import { Settings } from './settings.svelte';
 import { view_cache } from './views';
 
@@ -25,6 +25,7 @@ async function until(
 	ms = 30_000,
 ) {
 	const end = Date.now() + ms;
+
 	while (!ready()) {
 		if (Date.now() > end) throw new Error(`Timed out: ${what}`);
 		await Bun.sleep(20);
@@ -34,8 +35,10 @@ async function until(
 export async function smoke() {
 	const demo = await create_demo();
 	const db = open_database();
+
 	try {
 		const context = open_context(db).store('offline-demo', 'smoke');
+
 		const chat = new Conversation({
 			model: demo.model,
 			writer: demo.tools.writer,
@@ -50,7 +53,9 @@ export async function smoke() {
 			views: { run: demo.tools.view_script },
 			context: () => context,
 		});
+
 		demo.bind(chat);
+
 		const ui = await testRender(App, {
 			width: 100,
 			height: 80,
@@ -61,11 +66,14 @@ export async function smoke() {
 				welcome: demo.welcome,
 			},
 		});
+
 		let frame = '';
+
 		// waitForFrame renders and reads one frame at a time. Capturing a frame
 		// while a render is in flight fails with OutputBusy.
 		const shows = async (...texts: string[]) => {
 			const end = Date.now() + 30_000;
+
 			for (;;) {
 				try {
 					frame = await ui.waitForFrame((f) =>
@@ -80,9 +88,12 @@ export async function smoke() {
 					await Bun.sleep(20);
 				}
 			}
+
 			if (frame.includes('⚠')) throw new Error(frame);
 		};
+
 		let sent = 0;
+
 		const ask = async (text: string) => {
 			await ui.mockInput.typeText(text);
 			ui.mockInput.pressEnter();
@@ -90,6 +101,7 @@ export async function smoke() {
 			await until(() => chat.messages.length === sent * 2, text);
 			await until(() => chat.phase === 'idle', `${text} done`);
 		};
+
 		try {
 			await shows('Welcome to the offline tour', 'SVARNESS');
 			console.log(`OK svelte ${VERSION}, OpenTUI renders the app`);
@@ -107,6 +119,7 @@ export async function smoke() {
 			);
 			await shows('Edited greet.ts', 'Check passed');
 			const fixed = await Bun.file(`${demo.cwd}/greet.ts`).text();
+
 			if (!fixed.includes('Hello, ${name}!'))
 				throw new Error('greet.ts was not edited');
 			console.log('OK step 3: edit applied, check passed');
@@ -121,12 +134,14 @@ export async function smoke() {
 
 		const client = await build_client();
 		const css = await stylesheet();
+
 		if (client.length < 1000 || !css.length)
 			throw new Error('Client bundle is empty.');
 		console.log(
 			`OK web client: ${(client.length / 1024).toFixed(0)} KiB script, ${(css.length / 1024).toFixed(0)} KiB CSS`,
 		);
-		const view = await build_view(TOUR_VIEW.template);
+		const view = await build_view(tour_view.template);
+
 		if (!view.includes('svarness.frame-start'))
 			throw new Error('View frame is missing its component.');
 		console.log(

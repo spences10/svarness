@@ -26,6 +26,7 @@ const call = (page: unknown): ToolCall => ({
 	name: 'svarness_docs',
 	arguments: { page } as ToolCall['arguments'],
 });
+
 const text = (r: ReturnType<typeof run_docs>) =>
 	r.content[0].type === 'text' ? r.content[0].text : '';
 
@@ -46,6 +47,7 @@ function fixture() {
 		'---\ndescription: x\n---\nSECRET',
 	);
 	symlinkSync(join(root, 'secret.md'), join(dir, 'link.md'));
+
 	return { root, dir };
 }
 
@@ -55,6 +57,7 @@ test('the bundled docs are found from source and have descriptions', () => {
 	const pages = list_docs(dir!);
 	expect(pages.length).toBeGreaterThan(10);
 	expect(pages.map((p) => p.page)).not.toContain('releases');
+
 	for (const p of pages) expect(p.description).toBeTruthy();
 });
 
@@ -70,6 +73,7 @@ test('lists pages that have a description, with titles', () => {
 
 test('reads a page without its front matter', () => {
 	const { dir } = fixture();
+
 	for (const page of ['widgets', 'widgets.md']) {
 		const result = run_docs(call(page), dir);
 		expect(result.isError).toBe(false);
@@ -79,6 +83,7 @@ test('reads a page without its front matter', () => {
 
 test('refuses names outside the docs directory', () => {
 	const { dir } = fixture();
+
 	for (const page of [
 		'../secret',
 		'../secret.md',
@@ -94,6 +99,7 @@ test('refuses names outside the docs directory', () => {
 		expect(result.isError).toBe(true);
 		expect(text(result)).not.toContain('SECRET');
 	}
+
 	expect(read_doc(dir, '../secret')).toBeUndefined();
 	expect(read_doc(dir, 'link')).toBeUndefined();
 });
@@ -122,6 +128,7 @@ test('the model offers the docs tool and capabilities only with a summary', asyn
 			total: 0,
 		},
 	};
+
 	const answer: AssistantMessage = {
 		role: 'assistant',
 		api: 'openai-responses',
@@ -132,11 +139,13 @@ test('the model offers the docs tool and capabilities only with a summary', asyn
 		timestamp: 0,
 		usage,
 	};
+
 	const info = {
 		api: 'openai-responses',
 		provider: 'openai',
 		id: 'test',
 	} as const;
+
 	const ask = async (capabilities?: string) => {
 		const seen: Context[] = [];
 		await bind_model(
@@ -148,8 +157,10 @@ test('the model offers the docs tool and capabilities only with a summary', asyn
 			signal: new AbortController().signal,
 			on_event: () => {},
 		});
+
 		return seen[0];
 	};
+
 	const without = await ask();
 	expect(without.tools).toBeUndefined();
 	expect(without.systemPrompt).not.toContain('svarness_docs');

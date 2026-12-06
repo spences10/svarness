@@ -16,14 +16,17 @@
 
 	let editing = $state(false);
 	let draft = $state('');
+
 	// The edit follows the change; a different change starts over.
 	let draft_path = '';
+
 	$effect(() => {
 		if (pending.path !== draft_path) {
 			draft_path = pending.path;
 			editing = false;
 		}
 	});
+
 	const amended = $derived(editing && draft !== pending.after);
 	const edited = () => (amended ? draft : undefined);
 </script>

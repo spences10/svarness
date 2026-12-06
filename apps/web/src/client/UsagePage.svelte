@@ -6,13 +6,16 @@
 
 	const app = get_app();
 	const scopes = ['session', 'workspace'] as const;
+
 	let data = $state<
 		Partial<Record<(typeof scopes)[number], UsageSummary>>
 	>({});
+
 	let failed = $state(false);
 
 	$effect(() => {
 		app.revision();
+
 		for (const scope of scopes)
 			app.usage(scope).then(
 				(value) => {

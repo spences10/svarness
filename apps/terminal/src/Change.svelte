@@ -14,13 +14,17 @@
 	} = $props();
 
 	let lines = $derived(diff_lines(change.before ?? '', change.after));
+
 	let added = $derived(
 		lines.filter((l) => l.startsWith('+ ')).length,
 	);
+
 	let removed = $derived(
 		lines.filter((l) => l.startsWith('- ')).length,
 	);
+
 	let shown = $derived(lines.slice(0, max_lines));
+
 	let label = $derived(
 		{
 			pending: 'Awaiting review',
@@ -32,6 +36,7 @@
 			reverted: 'Reverted',
 		}[change.status],
 	);
+
 	let color = $derived(
 		change.status === 'applied'
 			? theme.success

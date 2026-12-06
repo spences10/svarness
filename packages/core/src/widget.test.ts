@@ -4,7 +4,7 @@ import {
 	Conversation,
 	transcript_text,
 	Widget,
-	WIDGET_TEXT_BYTES,
+	widget_text_bytes,
 	type ChatModel,
 	type ReplyInput,
 	type WidgetSource,
@@ -19,6 +19,7 @@ function manual(name = 'counter') {
 		args?: Record<string, string>;
 		starts: number;
 	} = { starts: 0 };
+
 	const source: WidgetSource = {
 		name,
 		description: 'A test source.',
@@ -37,6 +38,7 @@ function manual(name = 'counter') {
 			emit({ text: 'one\nsecond line', status: 'ok' });
 		},
 	};
+
 	return { source, state };
 }
 
@@ -45,6 +47,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 test('a widget keeps the latest emitted value, bounds its text and stops once', async () => {
 	const { source, state } = manual();
 	const changes: string[] = [];
+
 	const widget = new Widget(
 		1,
 		source,
@@ -53,6 +56,7 @@ test('a widget keeps the latest emitted value, bounds its text and stops once', 
 			on_change: (w) => changes.push(`${w.value.text}|${w.live}`),
 		},
 	);
+
 	await widget.ready();
 	expect(widget.value).toEqual({
 		text: 'one\nsecond line',
@@ -65,7 +69,7 @@ test('a widget keeps the latest emitted value, bounds its text and stops once', 
 		status: 'ok',
 	});
 	expect(Buffer.byteLength(widget.value.text)).toBeLessThanOrEqual(
-		WIDGET_TEXT_BYTES,
+		widget_text_bytes,
 	);
 	expect(widget.value.text.endsWith('[truncated]')).toBe(true);
 	expect(widget.value.data).toEqual({ n: 1 });
@@ -91,12 +95,14 @@ test('a source that throws or rejects becomes an error value without its message
 			throw new Error('secret path /home/x');
 		},
 	};
+
 	const rejecter: WidgetSource = {
 		...manual().source,
 		async start() {
 			throw new Error('secret path /home/x');
 		},
 	};
+
 	for (const source of [thrower, rejecter]) {
 		const widget = new Widget(1, source, {});
 		await widget.ready();
@@ -111,6 +117,7 @@ test('a source that throws or rejects becomes an error value without its message
 
 function pinning(text = 'Watching.') {
 	const results: string[] = [];
+
 	const model: ChatModel & { inputs: ReplyInput[] } = {
 		inputs: [],
 		async reply(input) {
@@ -122,6 +129,7 @@ function pinning(text = 'Watching.') {
 			input.on_event({ type: 'text', delta: ' After.' });
 		},
 	};
+
 	return { model, results };
 }
 
@@ -151,6 +159,7 @@ test('a model watch pins a marker in the reply, answers with the value and updat
 test('the model reads a widget later and the port rejects bad sources, arguments and stale replies', async () => {
 	const { source } = manual();
 	let port!: NonNullable<ReplyInput['widgets']>;
+
 	const chat = new Conversation({
 		model: {
 			async reply(input) {
@@ -160,6 +169,7 @@ test('the model reads a widget later and the port rejects bad sources, arguments
 		},
 		sources: [source],
 	});
+
 	await chat.send('go');
 	expect(port.sources.map((s) => s.name)).toEqual(['counter']);
 	expect(port.read(1)).toMatch(
@@ -183,10 +193,12 @@ test('the model reads a widget later and the port rejects bad sources, arguments
 
 test('a user watch has no marker and no reply; unwatch stops it', () => {
 	const { source, state } = manual();
+
 	const chat = new Conversation({
 		model: { async reply() {} },
 		sources: [source],
 	});
+
 	const widget = chat.watch('counter', { label: 'u' });
 	expect(widget.in_reply).toBe(false);
 	expect(chat.messages).toEqual([]);
@@ -205,11 +217,13 @@ test('restore stops every widget and brings back markers with the last value, no
 	const chat = new Conversation({ model, sources: [source] });
 	await chat.send('go');
 	const user = chat.watch('counter', { label: 'u' });
+
 	const saved = chat.messages.map((m) => ({
 		role: m.role,
 		text: transcript_text(m),
 		widgets: m.widgets?.map((w) => ({ ...w, value: { ...w.value } })),
 	}));
+
 	chat.restore(saved);
 	expect(state.signal!.aborted).toBe(true);
 	expect(user.live).toBe(false);
@@ -234,6 +248,7 @@ test('transcript_text notes a widget once, ignores unknown ids and notes an unma
 		value: { text, status: 'ok' as const },
 		updated_at: 0,
 	});
+
 	expect(
 		transcript_text({
 			role: 'assistant',
@@ -280,6 +295,7 @@ test('a user watch is pinned, a reply widget is pinned on request, and unpinning
 test('the model pins through its port', async () => {
 	const { source } = manual();
 	let reply = '';
+
 	const chat = new Conversation({
 		model: {
 			async reply(input) {
@@ -289,6 +305,7 @@ test('the model pins through its port', async () => {
 		},
 		sources: [source],
 	});
+
 	await chat.send('go');
 	expect(reply).toContain('Pinned widget 1');
 	expect(chat.pinned.map((w) => w.id)).toEqual([1]);
@@ -308,11 +325,13 @@ test('pins lists what a session keeps, and restore starts them again, linked to 
 		{ source: 'counter', args: { label: 'a' }, reply_id: 1 },
 		{ source: 'counter', args: { label: 'u' } },
 	]);
+
 	const saved = chat.messages.map((m) => ({
 		role: m.role,
 		text: transcript_text(m),
 		widgets: m.widgets?.map((w) => ({ ...w, value: { ...w.value } })),
 	}));
+
 	const starts = state.starts;
 	chat.restore(saved, [...pins, { source: 'gone', args: {} }]);
 	expect(state.starts).toBe(starts + 2);

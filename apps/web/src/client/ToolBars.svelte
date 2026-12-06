@@ -8,6 +8,7 @@
 	const times = $derived(tools.map((t) => t.calls * t.avg_ms));
 	const fractions = $derived(bar_widths(times));
 	const row = 26;
+
 	const label_width = $derived(
 		Math.min(
 			200,

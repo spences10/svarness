@@ -132,10 +132,12 @@ export function parse_denylist(text: string): string[] {
 // added before it, so `!.git` lets the model read `.git`.
 export function denylist(deny: readonly string[] = []) {
 	const entries = new Set<string>(DEFAULT_DENYLIST);
+
 	for (const entry of deny) {
 		if (entry.startsWith('!')) entries.delete(entry.slice(1).trim());
 		else entries.add(entry);
 	}
+
 	return [...entries];
 }
 
@@ -143,7 +145,9 @@ type Pattern = { anchored: boolean; segments: RegExp[] };
 
 function compile(entry: string): Pattern | undefined {
 	const segments = entry.split('/').filter((s) => s && s !== '.');
+
 	if (!segments.length || segments.includes('..')) return;
+
 	return {
 		anchored: entry.startsWith('/'),
 		segments: segments.map(
@@ -164,6 +168,7 @@ function compile(entry: string): Pattern | undefined {
 
 export function inside(path: string, root: string) {
 	const rel = relative(root, path);
+
 	return (
 		rel === '' ||
 		(rel !== '..' && !rel.startsWith('../') && !rel.startsWith('/'))
@@ -178,28 +183,35 @@ export function create_guardrails(
 	} = {},
 ): Guardrails {
 	const review_outside = options.review_outside ?? true;
+
 	const patterns = denylist(options.deny)
 		.map(compile)
 		.filter((p) => p !== undefined);
+
 	const allowed = new Set(
 		DEFAULT_ALLOWLIST.map((name) =>
 			name.normalize('NFC').toLowerCase(),
 		),
 	);
+
 	return {
 		denied(path) {
 			const parts = path
 				.split('/')
 				.filter(Boolean)
 				.map((p) => p.normalize('NFC'));
+
 			return patterns.some(({ anchored, segments }) => {
 				const n = segments.length;
+
 				const starts = anchored
 					? [0]
 					: Array.from({ length: parts.length - n + 1 }, (_, i) => i);
+
 				return starts.some((start) =>
 					segments.every((re, i) => {
 						const part = parts[start + i];
+
 						return (
 							part !== undefined &&
 							!allowed.has(part.toLowerCase()) &&

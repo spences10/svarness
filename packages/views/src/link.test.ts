@@ -12,6 +12,7 @@ test('each import becomes a lookup in the host modules table', () => {
 		'',
 		'export default function View() {}',
 	].join('\n');
+
 	const linked = link_view(code, available);
 	expect(linked).toContain(
 		'const $ = __modules["svelte/internal/client"];',

@@ -6,6 +6,7 @@
 		$props();
 
 	const shown = 20;
+
 	const data = $derived(
 		value.data as
 			| {
@@ -14,6 +15,7 @@
 			  }
 			| undefined,
 	);
+
 	const entries = $derived(data?.entries ?? []);
 	const color = (status: string) => theme[git_tone(status)];
 </script>

@@ -6,7 +6,9 @@ import {
 	type Component,
 	type Snippet,
 } from 'svelte';
+
 export * from './data';
+
 export { set_view_theme, view_theme } from './views';
 
 // The drawing contract. Shared components are written only against these
@@ -90,16 +92,20 @@ export type Primitives = {
 	text_width(text: string): number;
 };
 
-const PRIMITIVES = Symbol('primitives');
+const primitives_key = Symbol('primitives');
 
 export const set_primitives = (primitives: Primitives) =>
-	setContext(PRIMITIVES, primitives);
+	setContext(primitives_key, primitives);
 
 export function get_primitives(): Primitives {
-	const primitives = getContext<Primitives | undefined>(PRIMITIVES);
+	const primitives = getContext<Primitives | undefined>(
+		primitives_key,
+	);
+
 	if (!primitives)
 		throw new Error(
 			'@svarness/ui: no primitives; call set_primitives in the app first.',
 		);
+
 	return primitives;
 }

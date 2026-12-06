@@ -45,7 +45,7 @@ for (const source of [
 	'interface RunDetails { displayName: string }',
 	'class RunStore { recordedAt = ""; }',
 ]) {
-	await test(`rejects inconsistent naming: ${source}`, () => {
+	test(`rejects inconsistent naming: ${source}`, () => {
 		assert.ok(check(source).length > 0);
 	});
 }

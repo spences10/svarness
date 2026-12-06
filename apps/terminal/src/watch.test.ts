@@ -53,6 +53,7 @@ test('/watch arguments take key=value, quoted values and a positional first requ
 
 test('the commands start, list and stop widgets, and report bad input', async () => {
 	let signal!: AbortSignal;
+
 	const thing: WidgetSource = {
 		name: 'thing',
 		description: 'A thing.',
@@ -64,12 +65,15 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 			emit({ text: 'v', status: 'ok' });
 		},
 	};
+
 	const chat = new Conversation({
 		model: { async reply() {} },
 		sources: [thing],
 	});
+
 	const run = (text: string) =>
 		run_command(text, chat, new Settings());
+
 	expect(await run('/widgets')).toMatchObject({
 		text: expect.stringContaining('No live widgets'),
 	});
@@ -94,6 +98,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 
 test('the usage source emits now and again after each turn, and stops with its widget', async () => {
 	let turns = 0;
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -101,6 +106,7 @@ test('the usage source emits now and again after each turn, and stops with its w
 			},
 		},
 	});
+
 	const source = create_usage_source(chat, {
 		usage: () => ({
 			totals: {
@@ -117,6 +123,7 @@ test('the usage source emits now and again after each turn, and stops with its w
 			tools: [],
 		}),
 	});
+
 	const texts: string[] = [];
 	const control = new AbortController();
 	await source.start(

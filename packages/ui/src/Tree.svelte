@@ -28,6 +28,7 @@
 			),
 		),
 	);
+
 	const title = $derived(args.title ? String(args.title) : '');
 </script>
 

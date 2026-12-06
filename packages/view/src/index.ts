@@ -1,6 +1,8 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
 export { bar, sparkline } from './bars';
+
 export { chart_rows, tree_entries } from './directive-data';
+
 export {
 	ago,
 	bar_widths,
@@ -14,12 +16,14 @@ export {
 	usage_line,
 	usage_totals_text,
 } from './format';
+
 export {
 	highlight,
 	language_of,
 	token_color,
 	type Segment,
 } from './highlight';
+
 export {
 	css_theme,
 	is_light,
@@ -32,6 +36,7 @@ export {
 	type ThemeColors,
 	type ThemeData,
 } from './theme';
+
 export {
 	git_tone,
 	widget_args_text,

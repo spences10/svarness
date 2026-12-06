@@ -1,16 +1,18 @@
-export { VIEWS_PROMPT } from './prompt';
-export { list, MAX_ITEMS, safe_href } from './runtime';
+export { views_prompt } from './prompt';
+
+export { list, max_items, safe_href } from './runtime';
+
 export {
 	component_source,
-	MAX_DEPTH,
-	MAX_EACH_DEPTH,
-	MAX_PAD,
-	MAX_TEMPLATE_BYTES,
+	max_depth,
+	max_each_depth,
+	max_pad,
+	max_template_bytes,
 	validate_template,
-	VIEW_COMPONENTS,
-	VIEW_METHODS,
+	view_components,
+	view_methods,
 	type Validation,
 } from './validate';
 
 // Largest serialized data a view keeps.
-export const MAX_VIEW_DATA_BYTES = 64 * 1024;
+export const max_view_data_bytes = 64 * 1024;

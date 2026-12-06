@@ -12,6 +12,7 @@ const info = {
 	provider: 'openai',
 	id: 'test',
 } as const;
+
 const usage = {
 	input: 0,
 	output: 0,
@@ -26,6 +27,7 @@ const usage = {
 		total: 0,
 	},
 };
+
 const answer: AssistantMessage = {
 	role: 'assistant',
 	api: info.api,
@@ -36,11 +38,13 @@ const answer: AssistantMessage = {
 	timestamp: 0,
 	usage,
 };
+
 const call = (
 	id: string,
 	name: string,
 	args: ToolCall['arguments'],
 ): ToolCall => ({ type: 'toolCall', id, name, arguments: args });
+
 const asking = (...calls: ToolCall[]): AssistantMessage => ({
 	...answer,
 	stopReason: 'toolUse',
@@ -50,36 +54,46 @@ const asking = (...calls: ToolCall[]): AssistantMessage => ({
 async function run(calls: ToolCall[], views?: ViewPort) {
 	const requests: Context[] = [];
 	const events: ReplyEvent[] = [];
+
 	const model = bind_model(async (build) => {
 		requests.push(build(info));
+
 		return requests.length === 1 ? asking(...calls) : answer;
 	});
+
 	await model.reply({
 		messages: [],
 		signal: new AbortController().signal,
 		on_event: (event) => events.push(event),
 		views,
 	});
+
 	const results = (requests[1]?.messages ?? [])
 		.filter((m) => m.role === 'toolResult')
 		.map((m) => [
 			m.isError,
 			m.content[0].type === 'text' ? m.content[0].text : '',
 		]);
+
 	return { requests, events, results };
 }
 
 function port() {
 	const log: string[] = [];
+
 	const views: ViewPort = {
 		async create(name, template, script) {
 			log.push(`${name}|${template}|${script}`);
+
 			if (template.includes('globalThis'))
 				return 'Template rejected; nothing was shown.';
+
 			if (name === 'boom') throw new Error('This reply has ended.');
+
 			return `Showing view "${name}" in your reply.`;
 		},
 	};
+
 	return { views, log };
 }
 
@@ -99,6 +113,7 @@ test('create_view is offered only with views, with the views prompt', async () =
 		'create_view',
 	]);
 	const prompt = offered.requests[0].systemPrompt!;
+
 	for (const part of [
 		'create_view',
 		'Progress(value, max, label)',
@@ -111,6 +126,7 @@ test('create_view is offered only with views, with the views prompt', async () =
 
 test('create_view runs through the port; a rejection is a tool error', async () => {
 	const { views, log } = port();
+
 	const { results, events } = await run(
 		[
 			call('1', 'create_view', args),
@@ -122,6 +138,7 @@ test('create_view runs through the port; a rejection is a tool error', async () 
 		],
 		views,
 	);
+
 	expect(log).toHaveLength(3);
 	expect(results).toEqual([
 		[false, 'Showing view "Lines" in your reply.'],
@@ -135,6 +152,7 @@ test('create_view runs through the port; a rejection is a tool error', async () 
 
 test('invalid create_view arguments never reach the port', async () => {
 	const { views, log } = port();
+
 	const bad = [
 		{ name: 'Lines', template: 'x' },
 		{ ...args, extra: 1 },
@@ -146,10 +164,12 @@ test('invalid create_view arguments never reach the port', async () => {
 		{ ...args, script: 'x'.repeat(16_385) },
 		{ ...args, script: 'return 1\0' },
 	];
+
 	const { results } = await run(
 		bad.map((a, i) => call(String(i), 'create_view', a)),
 		views,
 	);
+
 	expect(log).toEqual([]);
 	expect(results.every(([is_error]) => is_error)).toBe(true);
 	expect(results[0][1]).toStartWith('Invalid create_view arguments');

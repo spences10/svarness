@@ -6,6 +6,7 @@
 
 	const shown = $derived(lines.slice(0, max_lines));
 	const rest = $derived(lines.slice(max_lines));
+
 	const kind = (line: string) =>
 		line.startsWith('+ ')
 			? 'add'

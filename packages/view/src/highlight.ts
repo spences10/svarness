@@ -60,6 +60,7 @@ export function language_of(info: unknown): string | undefined {
 	if (typeof info !== 'string') return undefined;
 	const word = info.trim().split(/[\s{]/)[0].toLowerCase();
 	const name = aliases[word] ?? word;
+
 	return Object.hasOwn(factories, name) ? name : undefined;
 }
 
@@ -121,12 +122,14 @@ const groups: Record<string, string[]> = {
 		'expression',
 	],
 };
+
 // Diff markers read as changes, not as syntax.
 const diff_colors = {
 	inserted: 'success',
 	deleted: 'danger',
 	changed: 'warning',
 } as const;
+
 const diff_tokens = new Set(Object.keys(diff_colors));
 
 // The theme colour of a segment's token, or undefined for plain text.
@@ -135,11 +138,15 @@ export function token_color(
 	theme: Pick<Theme, 'success' | 'danger' | 'warning' | 'syntax'>,
 ): string | undefined {
 	if (!token) return undefined;
+
 	if (token in diff_colors)
 		return theme[diff_colors[token as keyof typeof diff_colors]];
+
 	return (theme.syntax as Record<string, string>)[token];
 }
+
 const group_of = new Map<string, string>();
+
 for (const [group, types] of Object.entries(groups))
 	for (const type of types) group_of.set(type, group);
 
@@ -152,43 +159,57 @@ export function highlight(
 ): Segment[] {
 	if (!language || !code) return [{ text: code }];
 	let tokenizer = compiled.get(language);
+
 	if (!tokenizer) {
 		tokenizer = factories[language]();
 		compiled.set(language, tokenizer);
 	}
+
 	let result;
+
 	try {
 		result = tokenizer(code, { open });
 	} catch {
 		return [{ text: code }];
 	}
+
 	const limit = open ? (result.stable_end ?? 0) : code.length;
+
 	// While open, the line being typed is coloured from the tokenizer's best guess; any
 	// unstable lines before it stay plain.
 	const line_start = open
 		? Math.max(limit, code.lastIndexOf('\n') + 1)
 		: limit;
+
 	const names = result.token_types.map((type) =>
 		diff_tokens.has(type) ? type : group_of.get(type),
 	);
+
 	const out: Segment[] = [];
+
 	const push = (text: string, token?: string) => {
 		if (!text) return;
 		const last = out[out.length - 1];
+
 		if (last && last.token === token) last.text += text;
 		else out.push({ text, token });
 	};
+
 	const { tokens } = result;
 	let at = 0;
+
 	for (let i = 0; i + 2 < tokens.length; i += 3) {
 		const start = tokens[i + 1];
 		const end = tokens[i + 2];
+
 		if (start >= limit && start < line_start) continue;
 		push(code.slice(at, start));
 		const stop = start >= line_start ? end : Math.min(end, limit);
 		push(code.slice(start, stop), names[tokens[i]]);
 		at = stop;
 	}
+
 	push(code.slice(at));
+
 	return out;
 }

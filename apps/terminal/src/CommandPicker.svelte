@@ -27,11 +27,14 @@
 		placeholder?: string;
 		empty?: string;
 	} = $props();
+
 	const dimensions = new TerminalDimensions();
 	let filter = $state('');
+
 	let search = $derived(
 		(query ?? filter).toLowerCase().replace(/^\//, ''),
 	);
+
 	let matches = $derived(
 		onfilter
 			? options
@@ -41,20 +44,26 @@
 						: option.label.toLowerCase().includes(search),
 				),
 	);
+
 	let index = $derived(matches.length ? 0 : -1);
+
 	let can_complete = $derived(
 		!!oncomplete ||
 			(query === undefined &&
 				!onfilter &&
 				options.some((option) => option.label.startsWith('/'))),
 	);
+
 	let count = $derived(
 		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
 	);
+
 	let start = $derived(Math.max(0, index - count + 1));
+
 	onKeyPress((key) => {
 		if (key.defaultPrevented || key.ctrl || key.meta || key.shift)
 			return;
+
 		if (key.name === 'escape') onclose();
 		else if (key.name === 'up' || key.name === 'down') {
 			if (matches.length)
@@ -63,6 +72,7 @@
 					matches.length;
 		} else if (key.name === 'tab' && can_complete) {
 			const option = matches[index];
+
 			if (option && oncomplete) oncomplete(option);
 			else if (option && query === undefined) filter = option.label;
 		} else if (key.name === 'return' || key.name === 'kpenter') {

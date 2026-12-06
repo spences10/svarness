@@ -14,7 +14,9 @@ async function render(source: string, height = 24, width = 60) {
 		height,
 		props: { node: MarkdownDocument.parse(source).root, theme },
 	});
+
 	await ui.renderOnce();
+
 	return {
 		ui,
 		text: ui
@@ -31,10 +33,13 @@ test('inline styles follow the rendering policy and braces stay literal', async 
 	const { ui, text, spans } = await render(
 		'a **b** _c_ __d__ *e* ~~f~~ `g` [h](https://x.y) {i}\n',
 	);
+
 	try {
 		expect(text).toBe('a b c d e f g h (https://x.y) {i}');
+
 		const attributes = (word: string) =>
 			spans.find((s) => s.text.trim() === word)?.attributes;
+
 		expect(attributes('b')).toBe(1); // bold
 		expect(attributes('c')).toBe(4); // italic
 		expect(attributes('d')).toBe(1); // __d__ renders as strong
@@ -72,6 +77,7 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 		].join('\n'),
 		30,
 	);
+
 	try {
 		expect(text).toBe(
 			[
@@ -104,14 +110,18 @@ test('code is coloured from the theme; unknown languages stay plain', async () =
 	const { ui, spans } = await render(
 		'```ts\nconst a = "s";\n```\n\n```nonsense\nconst b = 1;\n```\n',
 	);
+
 	try {
 		const color = (word: string) =>
 			spans.find((s) => s.text.trim() === word)?.fg.toInts();
+
 		expect(color('const')).toEqual(rgb(theme.syntax.keyword));
 		expect(color('"s"')).toEqual(rgb(theme.syntax.string));
+
 		const plain = spans.filter((s) =>
 			s.text.includes('const b = 1;'),
 		);
+
 		expect(plain.map((s) => s.fg.toInts())).toEqual([
 			rgb(theme.text),
 		]);
@@ -123,15 +133,19 @@ test('code is coloured from the theme; unknown languages stay plain', async () =
 test('an open code block colours the line being typed', async () => {
 	const doc = new MarkdownDocument();
 	doc.feed('```ts\nconst a = 1;\nconst b = "unfin');
+
 	const ui = await testRender(Markdown, {
 		width: 60,
 		height: 8,
 		props: { node: doc.root, theme, streaming: true },
 	});
+
 	try {
 		await ui.renderOnce();
+
 		const spans = () =>
 			ui.captureSpans().lines.flatMap((l) => l.spans);
+
 		const first = spans().find((s) => s.text.trim() === 'const');
 		expect(first?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
 		const last = spans().find((s) => s.text.includes('unfin'));
@@ -152,6 +166,7 @@ test('plain and task list items start their text in the same column', async () =
 	const { ui, text } = await render(
 		'- plain\n- [x] done\n- [ ] todo\n',
 	);
+
 	try {
 		expect(text).toBe(
 			['•   plain', '[x] done', '[ ] todo'].join('\n'),
@@ -171,9 +186,11 @@ test('a table wider than the terminal shrinks its columns and wraps cells', asyn
 		12,
 		30,
 	);
+
 	try {
 		const lines = text.split('\n');
 		expect(lines.length).toBeGreaterThan(5);
+
 		for (const line of lines)
 			expect(Bun.stringWidth(line)).toBeLessThanOrEqual(26);
 		expect(text).toContain('│ Name │');

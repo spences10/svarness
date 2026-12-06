@@ -14,6 +14,7 @@ test('finalize drops removed chips and renumbers in reading order', () => {
 		'b [Image #3] then a [Image #1] and [Image #2]',
 		[held(1), held(2), held(3)],
 	);
+
 	expect(result.text).toBe(
 		'b [Image #1] then a [Image #2] and [Image #3]',
 	);
@@ -30,6 +31,7 @@ test('finalize drops removed chips and renumbers in reading order', () => {
 test('reject_reason applies the type, size and count limits', () => {
 	const file = (type: string, size = 10) =>
 		({ name: 'f', type, size }) as File;
+
 	expect(reject_reason(file('image/png'), 0)).toBeUndefined();
 	expect(reject_reason(file('image/svg+xml'), 0)).toContain('Only');
 	expect(reject_reason(file('image/png', 0), 0)).toContain('Only');

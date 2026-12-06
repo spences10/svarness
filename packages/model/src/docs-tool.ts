@@ -50,16 +50,20 @@ function front_matter(text: string) {
 	const match = /^---\n([\s\S]*?)\n---\n?/.exec(text);
 	const fields: Record<string, string> = {};
 	let key = '';
+
 	for (const line of match?.[1].split('\n') ?? []) {
 		const at = line.indexOf(':');
+
 		if (/^\s/.test(line) && key) fields[key] += ' ' + line.trim();
 		else if (at > 0) {
 			key = line.slice(0, at).trim();
 			fields[key] = line.slice(at + 1).trim();
 		}
 	}
+
 	for (const k of Object.keys(fields))
 		fields[k] = fields[k].replace(/^(['"])(.*)\1$/, '$2').trim();
+
 	return { fields, body: match ? text.slice(match[0].length) : text };
 }
 
@@ -69,13 +73,17 @@ export function list_docs(dir: string) {
 		title: string;
 		description: string;
 	}[] = [];
+
 	for (const file of readdirSync(dir).sort()) {
 		if (!file.endsWith('.md')) continue;
 		const page = file.slice(0, -3);
+
 		if (!page_pattern.test(page)) continue;
+
 		const { fields } = front_matter(
 			readFileSync(join(dir, file), 'utf8'),
 		);
+
 		// Pages without a description are contributor notes, not user docs.
 		if (fields.description)
 			pages.push({
@@ -84,18 +92,22 @@ export function list_docs(dir: string) {
 				description: fields.description,
 			});
 	}
+
 	return pages;
 }
 
 // Returns the page text, or undefined for any name that is not a listed page.
 export function read_doc(dir: string, page: string) {
 	if (!page_pattern.test(page)) return undefined;
+
 	if (!list_docs(dir).some((p) => p.page === page)) return undefined;
 	const file = join(dir, `${page}.md`);
 	// A symlink must not lead out of the docs directory.
 	const root = realpathSync(dir) + sep;
+
 	if (!realpathSync(file).startsWith(root)) return undefined;
 	const text = front_matter(readFileSync(file, 'utf8')).body;
+
 	return text.length > page_limit
 		? text.slice(0, page_limit) + '\n[truncated]'
 		: text;
@@ -107,6 +119,7 @@ export function run_docs(
 	on_tool?: (name: string) => void,
 ) {
 	const args = call.arguments;
+
 	if (
 		call.argumentsError !== undefined ||
 		!args ||
@@ -119,6 +132,7 @@ export function run_docs(
 			'Invalid svarness_docs arguments: expected { page: string }.',
 			true,
 		);
+
 	if (!dir)
 		return tool_result(
 			call,
@@ -126,9 +140,11 @@ export function run_docs(
 			true,
 		);
 	on_tool?.(call.name);
+
 	try {
 		const page = args.page.trim().replace(/\.md$/, '');
 		const pages = list_docs(dir);
+
 		if (!page)
 			return tool_result(
 				call,
@@ -138,6 +154,7 @@ export function run_docs(
 				false,
 			);
 		const text = read_doc(dir, page);
+
 		return text === undefined
 			? tool_result(
 					call,

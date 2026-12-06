@@ -16,6 +16,7 @@
 	$effect(() => {
 		void last_text;
 		void messages.length;
+
 		if (scroller && stuck) scroller.scrollTop = scroller.scrollHeight;
 	});
 </script>

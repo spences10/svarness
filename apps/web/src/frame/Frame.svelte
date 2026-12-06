@@ -13,9 +13,10 @@
 	import Nothing from './Nothing.svelte';
 
 	let {
-		View,
+		view_component,
 		data,
-	}: { View: Component<{ data: unknown }>; data: unknown } = $props();
+	}: { view_component: Component<{ data: unknown }>; data: unknown } =
+		$props();
 
 	// The page's DOM primitives, without Markdown: a view cannot use it, and
 	// leaving it out keeps the Markdown and directive code out of the frame.
@@ -27,7 +28,11 @@
 		Markdown: Nothing as Primitives['Markdown'],
 		text_width: (text) => Array.from(text).length,
 	});
+
 	set_view_theme(() => css_theme);
+
+	// A component tag needs a capitalised name.
+	const View = $derived(view_component);
 
 	const one_line = (error: unknown) =>
 		(error instanceof Error ? error.message : String(error))

@@ -4,15 +4,18 @@ import { parse } from 'svelte/compiler';
 // validated against an allowlist before it is compiled, so rendering it can
 // only read `data` and call a few pure string/number/array methods.
 
-export const MAX_TEMPLATE_BYTES = 8 * 1024;
-export const MAX_DEPTH = 32;
+export const max_template_bytes = 8 * 1024;
+export const max_depth = 32;
+
 // {#each} inside {#each} inside {#each} is refused.
-export const MAX_EACH_DEPTH = 2;
+export const max_each_depth = 2;
+
 // Largest width padStart/padEnd may pad to.
-export const MAX_PAD = 200;
+export const max_pad = 200;
 
 type Props = readonly string[];
-const BOX_PROPS: Props = [
+
+const box_props: Props = [
 	'flexDirection',
 	'gap',
 	'padding',
@@ -29,29 +32,32 @@ const BOX_PROPS: Props = [
 	'flexGrow',
 	'flexShrink',
 ];
-const STYLE_PROPS: Props = ['fg', 'bg', 'bold', 'italic'];
+
+const style_props: Props = ['fg', 'bg', 'bold', 'italic'];
 
 // Each component a template may use, what it may contain and its props.
 // block: Box and components; inline: text, Span and Link; text: text only;
 // none: no children.
 type Content = 'block' | 'inline' | 'text' | 'none';
-export const VIEW_COMPONENTS: Record<
+
+export const view_components: Record<
 	string,
 	{ content: Content; props: Props }
 > = {
-	Box: { content: 'block', props: BOX_PROPS },
+	Box: { content: 'block', props: box_props },
 	Text: {
 		content: 'inline',
-		props: [...STYLE_PROPS, 'pre', 'content'],
+		props: [...style_props, 'pre', 'content'],
 	},
-	Span: { content: 'text', props: STYLE_PROPS },
+	Span: { content: 'text', props: style_props },
 	Link: { content: 'text', props: ['href', 'fg'] },
 	Callout: { content: 'none', props: ['kind', 'title', 'text'] },
 	Chart: { content: 'none', props: ['title', 'type', 'rows'] },
 	Tree: { content: 'none', props: ['title', 'paths'] },
 	Progress: { content: 'none', props: ['value', 'max', 'label'] },
 };
-const BLOCK_CHILDREN = new Set([
+
+const block_children = new Set([
 	'Box',
 	'Text',
 	'Callout',
@@ -59,9 +65,10 @@ const BLOCK_CHILDREN = new Set([
 	'Tree',
 	'Progress',
 ]);
-const INLINE_CHILDREN = new Set(['Span', 'Link']);
 
-export const VIEW_METHODS = new Set([
+const inline_children = new Set(['Span', 'Link']);
+
+export const view_methods = new Set([
 	'toFixed',
 	'toUpperCase',
 	'toLowerCase',
@@ -76,7 +83,7 @@ export const VIEW_METHODS = new Set([
 	'at',
 ]);
 
-const FORBIDDEN_NAMES = new Set([
+const forbidden_names = new Set([
 	'constructor',
 	'__proto__',
 	'prototype',
@@ -88,13 +95,14 @@ const FORBIDDEN_NAMES = new Set([
 	'callee',
 	'arguments',
 ]);
+
 const forbidden_name = (name: string) =>
-	FORBIDDEN_NAMES.has(name) || name.startsWith('__');
+	forbidden_names.has(name) || name.startsWith('__');
 
 // Names an {#each} may bind: plain lowercase identifiers, never `data`.
-const BINDING = /^[a-z][a-zA-Z0-9]{0,31}$/;
+const binding_name = /^[a-z][a-zA-Z0-9]{0,31}$/;
 
-const BINARY = new Set([
+const binary_operators = new Set([
 	'==',
 	'!=',
 	'===',
@@ -116,8 +124,9 @@ const BINARY = new Set([
 	'>>',
 	'>>>',
 ]);
-const UNARY = new Set(['!', '-', '+', '~', 'typeof']);
-const LOGICAL = new Set(['&&', '||', '??']);
+
+const unary_operators = new Set(['!', '-', '+', '~', 'typeof']);
+const logical_operators = new Set(['&&', '||', '??']);
 
 export type Validation =
 	| { ok: true }
@@ -152,51 +161,62 @@ function check_expression(
 	const fail = (message: string) => {
 		walk.errors.push(message);
 	};
+
 	if (!node) return fail('Missing expression.');
 	const check = (child: Node) => check_expression(child, scope, walk);
+
 	switch (node.type) {
 		case 'Identifier':
 			if (node.name !== 'data' && !scope.names.has(node.name))
 				fail(
 					`Unknown name "${node.name}": expressions may only use data and names bound by {#each}.`,
 				);
+
 			return;
 		case 'Literal':
 			if (node.regex || node.bigint !== undefined)
 				fail(
 					'Regular expression and BigInt literals are not allowed.',
 				);
+
 			return;
 		case 'TemplateLiteral':
 			for (const expression of node.expressions) check(expression);
+
 			return;
 		case 'MemberExpression':
 			check_member(node, scope, walk);
+
 			return;
 		case 'ChainExpression':
 			check(node.expression);
+
 			return;
 		case 'BinaryExpression':
-			if (!BINARY.has(node.operator))
+			if (!binary_operators.has(node.operator))
 				return fail(`Operator "${node.operator}" is not allowed.`);
 			check(node.left);
 			check(node.right);
+
 			return;
 		case 'LogicalExpression':
-			if (!LOGICAL.has(node.operator))
+			if (!logical_operators.has(node.operator))
 				return fail(`Operator "${node.operator}" is not allowed.`);
 			check(node.left);
 			check(node.right);
+
 			return;
 		case 'ConditionalExpression':
 			check(node.test);
 			check(node.consequent);
 			check(node.alternate);
+
 			return;
 		case 'UnaryExpression':
-			if (!UNARY.has(node.operator))
+			if (!unary_operators.has(node.operator))
 				return fail(`Operator "${node.operator}" is not allowed.`);
 			check(node.argument);
+
 			return;
 		case 'ArrayExpression':
 			for (const element of node.elements) {
@@ -204,6 +224,7 @@ function check_expression(
 					return fail('Array holes and spread are not allowed.');
 				check(element);
 			}
+
 			return;
 		case 'ObjectExpression':
 			for (const property of node.properties) {
@@ -216,19 +237,23 @@ function check_expression(
 					return fail(
 						'Objects may only have plain key: value properties.',
 					);
+
 				const key =
 					property.key.type === 'Identifier'
 						? property.key.name
 						: property.key.type === 'Literal'
 							? String(property.key.value)
 							: undefined;
+
 				if (key === undefined || forbidden_name(key))
 					return fail(`Property name "${key}" is not allowed.`);
 				check(property.value);
 			}
+
 			return;
 		case 'CallExpression':
 			check_call(node, scope, walk);
+
 			return;
 		default:
 			fail(`${node.type} is not allowed in a view expression.`);
@@ -237,9 +262,11 @@ function check_expression(
 
 function check_member(node: Node, scope: Scope, walk: Walk) {
 	const property = node.property as Node;
+
 	if (!node.computed) {
 		if (property.type !== 'Identifier')
 			return walk.errors.push('Private fields are not allowed.');
+
 		if (forbidden_name(property.name))
 			return walk.errors.push(
 				`Property "${property.name}" is not allowed.`,
@@ -265,31 +292,36 @@ function check_member(node: Node, scope: Scope, walk: Walk) {
 
 function check_call(node: Node, scope: Scope, walk: Walk) {
 	const callee = node.callee as Node;
+
 	if (
 		callee.type !== 'MemberExpression' ||
 		callee.computed ||
 		callee.property.type !== 'Identifier' ||
-		!VIEW_METHODS.has(callee.property.name)
+		!view_methods.has(callee.property.name)
 	)
 		return walk.errors.push(
-			`Only these methods may be called: ${[...VIEW_METHODS].join(', ')}.`,
+			`Only these methods may be called: ${[...view_methods].join(', ')}.`,
 		);
 	const method = callee.property.name as string;
+
 	if (method === 'padStart' || method === 'padEnd') {
 		const width = node.arguments[0] as Node | undefined;
+
 		if (
 			!width ||
 			width.type !== 'Literal' ||
 			typeof width.value !== 'number' ||
-			width.value > MAX_PAD
+			width.value > max_pad
 		)
 			return walk.errors.push(
-				`${method} needs a number literal width of at most ${MAX_PAD}.`,
+				`${method} needs a number literal width of at most ${max_pad}.`,
 			);
 	}
+
 	// A separator from data could multiply its size by the list length.
 	if (method === 'join') {
 		const separator = node.arguments[0] as Node | undefined;
+
 		if (
 			node.arguments.length > 1 ||
 			(separator &&
@@ -301,11 +333,13 @@ function check_call(node: Node, scope: Scope, walk: Walk) {
 				'join takes no argument or a string literal of at most 16 characters.',
 			);
 	}
+
 	for (const argument of node.arguments as Node[]) {
 		if (argument.type === 'SpreadElement')
 			return walk.errors.push('Spread arguments are not allowed.');
 		check_expression(argument, scope, walk);
 	}
+
 	check_expression(callee.object, scope, walk);
 }
 
@@ -313,8 +347,10 @@ function check_call(node: Node, scope: Scope, walk: Walk) {
 function check_each_expression(node: Node, scope: Scope, walk: Walk) {
 	if (!walk.wrapped) {
 		walk.each_ranges.push([node.start, node.end]);
+
 		return check_expression(node, scope, walk);
 	}
+
 	if (
 		node.type !== 'CallExpression' ||
 		node.callee.type !== 'Identifier' ||
@@ -334,36 +370,46 @@ function check_attribute(
 	const fail = (message: string) => {
 		walk.errors.push(`<${component}>: ${message}`);
 	};
+
 	if (attribute.type === 'SpreadAttribute')
 		return fail('spread attributes are not allowed.');
+
 	if (attribute.type === 'AttachTag')
 		return fail('{@attach} is not allowed.');
+
 	if (attribute.type !== 'Attribute')
 		return fail(
 			`directives such as ${attribute.type.replace(/Directive$/, '').toLowerCase()}: are not allowed.`,
 		);
 	const name = attribute.name as string;
+
 	if (/^on/i.test(name))
 		return fail(`event handler "${name}" is not allowed.`);
-	if (!VIEW_COMPONENTS[component].props.includes(name))
+
+	if (!view_components[component].props.includes(name))
 		return fail(
-			`unknown prop "${name}". Allowed: ${VIEW_COMPONENTS[component].props.join(', ')}.`,
+			`unknown prop "${name}". Allowed: ${view_components[component].props.join(', ')}.`,
 		);
 	const value = attribute.value as true | Node | Node[];
+
 	if (value === true) return;
 	const parts = Array.isArray(value) ? value : [value];
+
 	for (const part of parts) {
 		if (part.type === 'Text') continue;
+
 		if (part.type !== 'ExpressionTag')
 			return fail(`unexpected ${part.type} in "${name}".`);
 		check_expression(part.expression, scope, walk);
 	}
+
 	if (
 		component === 'Link' &&
 		name === 'href' &&
 		parts.every((part) => part.type === 'Text')
 	) {
 		const href = parts.map((part) => part.data).join('');
+
 		if (!/^https?:\/\/\S+$/i.test(href))
 			fail('href must be an http(s) URL.');
 	}
@@ -380,10 +426,11 @@ function check_fragment(
 	depth: number,
 	each_depth: number,
 ) {
-	if (depth > MAX_DEPTH)
+	if (depth > max_depth)
 		return walk.errors.push(
-			`Nesting deeper than ${MAX_DEPTH} levels is not allowed.`,
+			`Nesting deeper than ${max_depth} levels is not allowed.`,
 		);
+
 	for (const node of nodes)
 		check_node(node, content, scope, walk, depth, each_depth);
 }
@@ -399,6 +446,7 @@ function check_node(
 	const fail = (message: string) => {
 		walk.errors.push(message);
 	};
+
 	const fragment = (
 		nodes: readonly Node[] | undefined,
 		inner: Scope = scope,
@@ -412,12 +460,14 @@ function check_node(
 			depth + 1,
 			each,
 		);
+
 	switch (node.type) {
 		case 'Text':
 			if ((content === 'none' || content === 'block') && !blank(node))
 				fail(
 					`Text "${String(node.data).trim().slice(0, 40)}" must be inside <Text>, <Span> or <Link>.`,
 				);
+
 			return;
 		case 'ExpressionTag':
 			if (content === 'none' || content === 'block')
@@ -425,63 +475,77 @@ function check_node(
 					'{expression} must be inside <Text>, <Span> or <Link>.',
 				);
 			check_expression(node.expression, scope, walk);
+
 			return;
 		case 'IfBlock':
 			check_expression(node.test, scope, walk);
 			fragment(node.consequent?.nodes);
 			fragment(node.alternate?.nodes);
+
 			return;
 		case 'EachBlock': {
-			if (each_depth >= MAX_EACH_DEPTH)
+			if (each_depth >= max_each_depth)
 				return fail(
-					`{#each} may be nested at most ${MAX_EACH_DEPTH} deep.`,
+					`{#each} may be nested at most ${max_each_depth} deep.`,
 				);
 			check_each_expression(node.expression, scope, walk);
 			const names = new Set(scope.names);
 			const indexes = new Set(scope.indexes);
+
 			const bind = (name: string, index: boolean) => {
-				if (!BINDING.test(name) || name === 'data')
+				if (!binding_name.test(name) || name === 'data')
 					return fail(
 						`{#each} name "${name}" must be a lowercase identifier other than data.`,
 					);
 				names.add(name);
+
 				if (index) indexes.add(name);
 				else indexes.delete(name);
 			};
+
 			if (node.context) {
 				if (node.context.type !== 'Identifier')
 					return fail('{#each} destructuring is not allowed.');
 				bind(node.context.name, false);
 			}
+
 			if (node.index !== undefined && node.index !== null)
 				bind(node.index, true);
 			const inner = { names, indexes };
+
 			if (node.key) check_expression(node.key, inner, walk);
 			fragment(node.body?.nodes, inner, each_depth + 1);
 			fragment(node.fallback?.nodes);
+
 			return;
 		}
+
 		case 'Component': {
 			const name = node.name as string;
-			const spec = Object.hasOwn(VIEW_COMPONENTS, name)
-				? VIEW_COMPONENTS[name]
+
+			const spec = Object.hasOwn(view_components, name)
+				? view_components[name]
 				: undefined;
+
 			if (!spec)
 				return fail(
-					`<${name}> is not allowed. Use ${Object.keys(VIEW_COMPONENTS).join(', ')}.`,
+					`<${name}> is not allowed. Use ${Object.keys(view_components).join(', ')}.`,
 				);
+
 			const allowed =
 				content === 'block'
-					? BLOCK_CHILDREN.has(name)
+					? block_children.has(name)
 					: content === 'inline'
-						? INLINE_CHILDREN.has(name)
+						? inline_children.has(name)
 						: false;
+
 			if (!allowed)
 				return fail(
 					content === 'block'
 						? `<${name}> must be inside <Text>.`
 						: `<${name}> cannot be placed here.`,
 				);
+
 			for (const attribute of node.attributes)
 				check_attribute(name, attribute, scope, walk);
 			check_fragment(
@@ -492,11 +556,13 @@ function check_node(
 				depth + 1,
 				each_depth,
 			);
+
 			return;
 		}
+
 		case 'RegularElement':
 			return fail(
-				`<${node.name}> is not allowed; use ${Object.keys(VIEW_COMPONENTS).join(', ')}.`,
+				`<${node.name}> is not allowed; use ${Object.keys(view_components).join(', ')}.`,
 			);
 		case 'HtmlTag':
 			return fail('{@html} is not allowed.');
@@ -534,22 +600,28 @@ type Parsed = {
 function parse_checked(source: string, wrapped: boolean): Parsed {
 	const walk: Walk = { errors: [], wrapped, each_ranges: [] };
 	let root: Node;
+
 	try {
 		root = parse(source, { modern: true }) as unknown as Node;
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message.split('\n')[0] : '';
+
 		return {
 			root: { type: 'Root', start: 0, end: 0 },
 			errors: [`Template does not parse: ${message}`],
 			each_ranges: [],
 		};
 	}
+
 	if (!wrapped && root.instance)
 		walk.errors.push('<script> is not allowed.');
+
 	if (root.module)
 		walk.errors.push('<script module> is not allowed.');
+
 	if (root.css) walk.errors.push('<style> is not allowed.');
+
 	if (root.options)
 		walk.errors.push('<svelte:options> is not allowed.');
 	check_fragment(
@@ -560,24 +632,30 @@ function parse_checked(source: string, wrapped: boolean): Parsed {
 		0,
 		0,
 	);
+
 	return { root, errors: walk.errors, each_ranges: walk.each_ranges };
 }
 
 function size_errors(source: unknown): string[] {
 	if (typeof source !== 'string')
 		return ['Template must be a string.'];
-	if (new TextEncoder().encode(source).length > MAX_TEMPLATE_BYTES)
-		return [`Template is larger than ${MAX_TEMPLATE_BYTES} bytes.`];
+
+	if (new TextEncoder().encode(source).length > max_template_bytes)
+		return [`Template is larger than ${max_template_bytes} bytes.`];
+
 	if (source.includes('\0'))
 		return ['Template contains a NUL character.'];
+
 	return [];
 }
 
 // Whether `source` is a template a view may render.
 export function validate_template(source: string): Validation {
 	const sized = size_errors(source);
+
 	if (sized.length) return { ok: false, errors: sized };
 	const { errors } = parse_checked(source, false);
+
 	return errors.length
 		? { ok: false, errors: [...new Set(errors)].slice(0, 20) }
 		: { ok: true };
@@ -585,7 +663,7 @@ export function validate_template(source: string): Validation {
 
 // The fixed script every view gets. Template names resolve to these imports;
 // `data` is the only prop.
-const VIEW_SCRIPT = [
+const view_script = [
 	'<script>',
 	"\timport { get_primitives } from '@svarness/ui';",
 	"\timport Callout from '@svarness/ui/ViewCallout.svelte';",
@@ -606,25 +684,30 @@ const VIEW_SCRIPT = [
 // script plus a valid template.
 export function component_source(template: string): string {
 	const sized = size_errors(template);
+
 	if (sized.length) throw new Error(sized.join(' '));
 	const first = parse_checked(template, false);
+
 	if (first.errors.length)
 		throw new Error(`Invalid view template: ${first.errors[0]}`);
 	let body = template;
+
 	for (const [start, end] of [...first.each_ranges].sort(
 		(a, b) => b[0] - a[0],
 	))
 		body = `${body.slice(0, start)}__list(${body.slice(start, end)})${body.slice(end)}`;
-	const source = VIEW_SCRIPT + body;
+	const source = view_script + body;
 	const second = parse_checked(source, true);
 	const script = second.root.instance as Node | undefined;
+
 	if (
 		second.errors.length ||
 		!script ||
 		script.start !== 0 ||
-		source.slice(0, script.end) + '\n' !== VIEW_SCRIPT ||
-		source.slice(VIEW_SCRIPT.length) !== body
+		source.slice(0, script.end) + '\n' !== view_script ||
+		source.slice(view_script.length) !== body
 	)
 		throw new Error('Invalid view template: wrapping failed.');
+
 	return source;
 }

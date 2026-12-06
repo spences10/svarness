@@ -9,6 +9,7 @@ test('↑ walks back through prompts, ↓ returns to the draft', () => {
 		' ',
 		'three',
 	]);
+
 	expect(history.previous('draft')).toBe('three');
 	expect(history.previous('three')).toBe('two');
 	expect(history.previous('two')).toBe('one');

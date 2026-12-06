@@ -11,11 +11,11 @@ import type {
 	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/core';
-import { DIRECTIVES_PROMPT } from '@svarness/directives/prompt';
-import { PFM_PROMPT } from '@svarness/markdown/prompt';
+import { directives_prompt } from '@svarness/directives/prompt';
+import { pfm_prompt } from '@svarness/markdown/prompt';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
-import { createLiveModel } from './index';
+import { create_live_model } from './index';
 import { bind_model, consume_stream } from './protocol';
 
 const model_info = {
@@ -23,6 +23,7 @@ const model_info = {
 	provider: 'openai',
 	id: 'test',
 } as const;
+
 const answer: AssistantMessage = {
 	role: 'assistant',
 	api: model_info.api,
@@ -46,6 +47,7 @@ const answer: AssistantMessage = {
 		},
 	},
 };
+
 const signal = new AbortController().signal;
 const ignore = () => {};
 
@@ -56,9 +58,11 @@ function tool_call(
 ): ToolCall {
 	return { type: 'toolCall', id, name, arguments: args };
 }
+
 function asking(...calls: ToolCall[]): AssistantMessage {
 	return { ...answer, stopReason: 'toolUse', content: calls };
 }
+
 function fixture(): WorkspaceTools {
 	return {
 		async read(path) {
@@ -79,11 +83,13 @@ const texts =
 	(sink: (delta: string) => void) => (event: ReplyEvent) => {
 		if (event.type === 'text') sink(event.delta);
 	};
+
 type Handlers = {
 	[T in ReplyEvent['type']]?: (
 		event: Extract<ReplyEvent, { type: T }>,
 	) => void;
 };
+
 const events_of = (handlers: Handlers) => (event: ReplyEvent) =>
 	(handlers[event.type] as ((e: ReplyEvent) => void) | undefined)?.(
 		event,
@@ -92,6 +98,7 @@ const events_of = (handlers: Handlers) => (event: ReplyEvent) =>
 function input(overrides: Partial<ReplyInput> = {}): ReplyInput {
 	return { messages: [], signal, on_event: ignore, ...overrides };
 }
+
 function answering(text: string): AssistantMessage {
 	return { ...answer, content: [{ type: 'text', text }] };
 }
@@ -99,6 +106,7 @@ function answering(text: string): AssistantMessage {
 test('replays chat roles in order and delivers only text deltas before the answer completes', async () => {
 	const output: string[] = [];
 	let request: Context | undefined;
+
 	async function* events(): AsyncGenerator<AssistantMessageEvent> {
 		const update = { contentIndex: 0, partial: answer };
 		yield { type: 'thinking_delta', delta: 'private', ...update };
@@ -109,11 +117,14 @@ test('replays chat roles in order and delivers only text deltas before the answe
 		yield { type: 'text_end', content: 'Hello!', ...update };
 		yield { type: 'done', reason: 'stop', message: answer };
 	}
+
 	const model = bind_model(async (build, request_signal, on_text) => {
 		request = build(model_info);
 		expect(request_signal).toBe(signal);
+
 		return consume_stream(events(), request_signal, on_text);
 	});
+
 	await model.reply(
 		input({
 			messages: [
@@ -137,18 +148,23 @@ test('replays chat roles in order and delivers only text deltas before the answe
 
 test('change tools are offered only with on_change, and route edits and writes to it', async () => {
 	const offered: string[][] = [];
+
 	const without = bind_model(async (build) => {
 		offered.push(build(model_info).tools?.map((t) => t.name) ?? []);
+
 		return answer;
 	}, fixture());
+
 	await without.reply(input());
 	expect(offered[0]).toEqual(['read', 'list', 'codemode']);
 
 	const requests: Context[] = [];
 	const changes: ChangeRequest[] = [];
 	const status: string[] = [];
+
 	const model = bind_model(async (build) => {
 		requests.push(build(model_info));
+
 		if (requests.length === 1)
 			return asking(
 				tool_call('e', 'edit_file', {
@@ -159,15 +175,20 @@ test('change tools are offered only with on_change, and route edits and writes t
 				tool_call('w', 'write_file', { path: 'b.md', contents: '' }),
 				tool_call('d', 'write_file', { path: 'c.md', contents: 'z' }),
 			);
+
 		return answer;
 	}, fixture());
+
 	await model.reply(
 		input({
 			on_event: events_of({ tool_start: (e) => status.push(e.name) }),
 			async on_change(request) {
 				changes.push(request);
+
 				if (request.path === 'a.ts') return 'Updated a.ts.';
+
 				if (request.path === 'b.md') return 'Created b.md.';
+
 				return 'The user declined the change to c.md.';
 			},
 		}),
@@ -185,9 +206,11 @@ test('change tools are offered only with on_change, and route edits and writes t
 		{ path: 'c.md', contents: 'z' },
 	]);
 	expect(status).toEqual(['edit_file', 'write_file', 'write_file']);
+
 	const results = requests[1].messages.filter(
 		(m) => m.role === 'toolResult',
 	);
+
 	expect(
 		results.map((m) => [
 			m.toolCallId,
@@ -204,6 +227,7 @@ test('change tools are offered only with on_change, and route edits and writes t
 test('invalid change arguments become error results without calling on_change', async () => {
 	let calls = 0;
 	const requests: Context[] = [];
+
 	const cases = [
 		tool_call('1', 'edit_file', { path: 'a', old_text: 'x' }),
 		tool_call('2', 'edit_file', {
@@ -226,22 +250,28 @@ test('invalid change arguments become error results without calling on_change', 
 			argumentsError: 'sensitive malformed JSON',
 		},
 	];
+
 	const model = bind_model(async (build) => {
 		requests.push(build(model_info));
+
 		return requests.length === 1 ? asking(...cases) : answer;
 	});
+
 	await model.reply(
 		input({
 			async on_change() {
 				calls++;
+
 				return 'Created a.';
 			},
 		}),
 	);
 	expect(calls).toBe(0);
+
 	const results = requests[1].messages.filter(
 		(m) => m.role === 'toolResult',
 	);
+
 	expect(results.map((m) => [m.toolCallId, m.isError])).toEqual(
 		cases.map((c) => [c.id, true]),
 	);
@@ -250,14 +280,17 @@ test('invalid change arguments become error results without calling on_change', 
 
 test('change tool calls without on_change are not executed', async () => {
 	const requests: Context[] = [];
+
 	const model = bind_model(async (build) => {
 		requests.push(build(model_info));
+
 		return requests.length === 1
 			? asking(
 					tool_call('1', 'write_file', { path: 'a', contents: '' }),
 				)
 			: answer;
 	}, fixture());
+
 	await model.reply(input());
 	expect(requests[1].messages.at(-1)).toMatchObject({
 		role: 'toolResult',
@@ -268,17 +301,23 @@ test('change tool calls without on_change are not executed', async () => {
 test('text from separate hops is separated by a blank line', async () => {
 	const output: string[] = [];
 	let requests = 0;
+
 	const model = bind_model(async (_build, _signal, on_text) => {
 		requests++;
+
 		if (requests === 1) {
 			on_text?.('Looking.');
+
 			return asking(tool_call('1', 'list', { path: '.' }));
 		}
+
 		if (requests === 2)
 			return asking(tool_call('2', 'list', { path: '.' }));
 		on_text?.('Done.');
+
 		return answering('Done.');
 	}, fixture());
+
 	await model.reply(
 		input({ on_event: texts((t) => output.push(t)) }),
 	);
@@ -289,16 +328,18 @@ test('does not expose transport exceptions and preserves aborts before or during
 	const failing = bind_model(async () => {
 		throw new Error('sensitive provider detail');
 	});
+
 	await rejects(failing.reply(input()), {
 		message: /^Model request failed\.[^.]+\.$/,
 	});
 	const reason = new Error('Cancelled');
 	expect(
-		await createLiveModel()
+		await create_live_model()
 			.reply(input({ signal: AbortSignal.abort(reason) }))
 			.catch((error) => error),
 	).toBe(reason);
 	const controller = new AbortController();
+
 	async function* events(): AsyncGenerator<AssistantMessageEvent> {
 		yield {
 			type: 'text_delta',
@@ -313,9 +354,11 @@ test('does not expose transport exceptions and preserves aborts before or during
 			contentIndex: 0,
 		};
 	}
+
 	const interrupted = bind_model(async (_, request_signal, on_text) =>
 		consume_stream(events(), request_signal, on_text),
 	);
+
 	const output: string[] = [];
 	expect(
 		await interrupted
@@ -346,6 +389,7 @@ test('rejects incomplete replies', async () => {
 			stopReason: stop_reason,
 			content,
 		}));
+
 		await rejects(model.reply(input()));
 	}
 });
@@ -362,13 +406,17 @@ for (const info of [
 		const requests: Context[] = [],
 			status: string[] = [],
 			output: string[] = [];
+
 		const list = asking(tool_call('a', 'list', { path: '.' }));
+
 		const code =
 			"return (await tools.read({path:'README.md'})).split('\\n').length";
+
 		const read = asking(
 			tool_call('b', 'read', { path: 'README.md' }),
 			tool_call('c', 'codemode', { code }),
 		);
+
 		for (const message of [list, read]) {
 			Object.assign(message, {
 				api: info.api,
@@ -382,15 +430,20 @@ for (const info of [
 				thinkingSignature: 'opaque-signature',
 			});
 		}
+
 		const files = fixture();
+
 		const model = bind_model(
 			async (build, received, stream) => {
 				const ctx = build(info);
 				requests.push(ctx);
 				expect(received).toBe(signal);
+
 				if (requests.length === 1) return list;
+
 				if (requests.length === 2) return read;
 				const result = ctx.messages.at(-2);
+
 				if (
 					result?.role !== 'toolResult' ||
 					result.content[0].type !== 'text'
@@ -398,6 +451,7 @@ for (const info of [
 					throw new Error('Expected README result');
 				const markdown = result.content[0].text + '\n\n**Lines:** 2';
 				stream?.(markdown);
+
 				return answering(markdown);
 			},
 			{
@@ -405,10 +459,12 @@ for (const info of [
 				async codemode(code_input, received) {
 					expect(code_input).toBe(code);
 					expect(received).toBe(signal);
+
 					return files.codemode(code_input, received);
 				},
 			},
 		);
+
 		await model.reply(
 			input({
 				messages: [
@@ -435,8 +491,8 @@ for (const info of [
 		]);
 		expect(second.tools).toEqual(first.tools);
 		expect(third.systemPrompt).toBe(first.systemPrompt);
-		expect(first.systemPrompt).toContain(PFM_PROMPT);
-		expect(first.systemPrompt).toContain(DIRECTIVES_PROMPT);
+		expect(first.systemPrompt).toContain(pfm_prompt);
+		expect(first.systemPrompt).toContain(directives_prompt);
 		expect(second.messages[0]).toBe(first.messages[0]);
 		expect(second.messages[1]).toBe(list);
 		expect(second.messages[2]).toMatchObject({
@@ -470,6 +526,7 @@ for (const info of [
 test('bad arguments, unsupported operations, oversized results and thrown failures are safe tool results', async () => {
 	const inputs: string[] = [],
 		requests: Context[] = [];
+
 	const cases = [
 		{
 			...tool_call('1', 'read', { path: 'file' }),
@@ -483,31 +540,38 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 		tool_call('7', 'read', { path: 'broken' }),
 		tool_call('8', 'read', { path: 'large' }),
 	];
+
 	const model = bind_model(
 		async (build, _, stream) => {
 			requests.push(build(model_info));
+
 			if (requests.length === 1) return asking(...cases);
 			stream?.('Could not read it.');
+
 			return answering('Could not read it.');
 		},
 		{
 			...fixture(),
 			async read(path) {
 				inputs.push(path);
+
 				if (path === 'large') return 'X'.repeat(32_769);
 				throw new Error('secret-fixture-not-for-provider');
 			},
 		},
 	);
+
 	const output: string[] = [];
 	await model.reply(
 		input({ on_event: texts((t) => output.push(t)) }),
 	);
 	expect(inputs).toEqual(['broken', 'large']);
 	expect(output).toEqual(['Could not read it.']);
+
 	const results = requests[1].messages.filter(
 		(m) => m.role === 'toolResult',
 	);
+
 	expect(
 		results.map((m) => [m.toolCallId, m.toolName, m.isError]),
 	).toEqual(cases.map((c) => [c.id, c.name, true]));
@@ -519,20 +583,26 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 test('bounds rounds and calls and rejects ambiguous IDs before executing a batch', async () => {
 	let count = 0,
 		requests = 0;
+
 	const files = {
 		...fixture(),
 		async list() {
 			count++;
+
 			return 'file';
 		},
 	};
+
 	const next = (id: string) => tool_call(id, 'list', { path: '.' });
+
 	const loop = bind_model(
 		async () => asking(next(String(++requests))),
 		files,
 	);
+
 	await rejects(loop.reply(input()), { message: /round limit/ });
 	expect(count).toBe(24);
+
 	for (const batch of [
 		Array.from({ length: 65 }, (_, i) => next(String(i))),
 		[next('a'), next('a')],
@@ -547,11 +617,14 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 test('cancellation during a tool prevents remaining tools and another provider request', async () => {
 	const controller = new AbortController(),
 		reason = new Error('cancelled');
+
 	let requests = 0,
 		reads = 0;
+
 	const model = bind_model(
 		async () => {
 			requests++;
+
 			return asking(
 				tool_call('1', 'list', { path: '.' }),
 				tool_call('2', 'read', { path: 'file' }),
@@ -562,14 +635,17 @@ test('cancellation during a tool prevents remaining tools and another provider r
 			async list(_, received) {
 				expect(received).toBe(controller.signal);
 				controller.abort(reason);
+
 				return 'late';
 			},
 			async read() {
 				reads++;
+
 				return 'late';
 			},
 		},
 	);
+
 	expect(
 		await model
 			.reply(input({ signal: controller.signal }))
@@ -584,6 +660,7 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 		ReplyEvent,
 		{ type: 'request' | 'tool_end' }
 	>[] = [];
+
 	const usage = {
 		...answer.usage,
 		input: 120,
@@ -592,7 +669,9 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 		cacheWrite: 2,
 		cost: { ...answer.usage.cost, total: 0.5 },
 	};
+
 	let n = 0;
+
 	const model = bind_model(async () => {
 		if (n++ === 0)
 			return {
@@ -602,8 +681,10 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 				),
 				usage,
 			};
+
 		return { ...answering('done secret-answer'), usage };
 	}, fixture());
+
 	await model.reply(
 		input({
 			on_event: (e) => {
@@ -638,6 +719,7 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 	});
 	expect(records[2]).toMatchObject({ call_id: 't2', is_error: true });
 	const json = JSON.stringify(records);
+
 	for (const secret of [
 		'README.md',
 		'missing',
@@ -646,6 +728,7 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 		'private disk error',
 	])
 		expect(json).not.toContain(secret);
+
 	for (const r of records)
 		expect(r.ended_at).toBeGreaterThanOrEqual(r.started_at);
 });
@@ -655,9 +738,11 @@ test('a failed request emits a generic error record and still rethrows', async (
 		ReplyEvent,
 		{ type: 'request' | 'tool_end' }
 	>[] = [];
+
 	const model = bind_model(async () => {
 		throw new Error('sk-secret provider detail');
 	});
+
 	await rejects(
 		model.reply(
 			input({
@@ -683,11 +768,14 @@ test('a failed request emits a generic error record and still rethrows', async (
 function memory_context() {
 	const captured: { tool: string; summary: string; text: string }[] =
 		[];
+
 	let chunks: { ordinal: number; title: string; content: string }[] =
 		[];
+
 	const store: ContextStore = {
 		capture(input) {
 			captured.push(input);
+
 			return { id: 'src1', bytes: 48210, lines: 1203, chunks: 12 };
 		},
 		search: (query) =>
@@ -706,6 +794,7 @@ function memory_context() {
 				? chunks.filter((c) => c.ordinal >= from && c.ordinal <= to)
 				: [],
 	};
+
 	return {
 		store,
 		captured,
@@ -719,14 +808,18 @@ async function run_with(
 	read = async () => 'X'.repeat(40_000),
 ) {
 	const requests: Context[] = [];
+
 	const model = bind_model(
 		async (build) => {
 			requests.push(build(model_info));
+
 			return requests.length === 1 ? asking(...calls) : answer;
 		},
 		{ ...fixture(), read },
 	);
+
 	await model.reply(input({ context }));
+
 	return {
 		requests,
 		results: requests[1].messages.filter(
@@ -737,10 +830,13 @@ async function run_with(
 
 test('context tools are offered only when a context store is present', async () => {
 	const names: string[][] = [];
+
 	const model = bind_model(async (build) => {
 		names.push(build(model_info).tools?.map((t) => t.name) ?? []);
+
 		return answer;
 	}, fixture());
+
 	await model.reply(input());
 	await model.reply(input({ context: memory_context().store }));
 	expect(names[0]).toEqual(['read', 'list', 'codemode']);
@@ -755,10 +851,12 @@ test('context tools are offered only when a context store is present', async () 
 
 test('an oversized read is stored and answered with a receipt and a 2 KiB preview', async () => {
 	const { store, captured } = memory_context();
+
 	const { results } = await run_with(
 		[tool_call('1', 'read', { path: 'README.md' })],
 		store,
 	);
+
 	expect(captured).toEqual([
 		{
 			tool: 'read',
@@ -780,6 +878,7 @@ test('without a context store an oversized result is still an error', async () =
 		[tool_call('1', 'read', { path: 'README.md' })],
 		undefined,
 	);
+
 	expect(results[0].isError).toBe(true);
 	expect(JSON.stringify(results)).not.toContain('XXXX');
 });
@@ -793,6 +892,7 @@ test('context_search and context_get validate strictly and return bounded output
 			content: 'c'.repeat(4000),
 		})),
 	);
+
 	const calls = [
 		tool_call('1', 'context_search', { query: 'it' }),
 		tool_call('2', 'context_search', { query: 'none' }),
@@ -806,9 +906,12 @@ test('context_search and context_get validate strictly and return bounded output
 		tool_call('10', 'context_search', { query: 'a', limit: 3 }),
 		tool_call('11', 'context_get', { id: 'missing' }),
 	];
+
 	const { results } = await run_with(calls, store);
+
 	const text = (i: number) =>
 		(results[i].content[0] as { text: string }).text;
+
 	expect(text(0)).toBe('src1 chunk 3 (Usage): run [it] now');
 	expect(text(1)).toBe('No matches.');
 	expect(results[2].isError).toBe(false);
@@ -819,6 +922,7 @@ test('context_search and context_get validate strictly and return bounded output
 	);
 	expect(text(3)).not.toContain('more chunks remain');
 	expect(text(3)).toContain('--- chunk 9: T9');
+
 	for (const i of [4, 5, 6, 7, 8, 9])
 		expect(results[i].isError).toBe(true);
 	expect(text(10)).toBe('No such source or chunks.');
@@ -829,23 +933,29 @@ test('context tool calls without a context store are not executed', async () => 
 		[tool_call('1', 'context_get', { id: 'src1' })],
 		undefined,
 	);
+
 	expect(results[0].isError).toBe(true);
 });
 
 test('tool_start precedes tool_end for each call and carries its id', async () => {
 	const seen: string[] = [];
 	let n = 0;
+
 	const model = bind_model(async () => {
 		if (n++ === 0)
 			return asking(tool_call('t1', 'read', { path: 'README.md' }));
+
 		return answering('done');
 	}, fixture());
+
 	await model.reply(
 		input({
 			on_event: (e) => {
 				if (e.type === 'tool_start')
 					seen.push(`start ${e.call_id} ${e.name}`);
+
 				if (e.type === 'tool_end') seen.push(`end ${e.call_id}`);
+
 				if (e.type === 'request') seen.push('request');
 			},
 		}),
@@ -860,10 +970,13 @@ test('tool_start precedes tool_end for each call and carries its id', async () =
 
 test('user images become image content, and omitted ones a text note', async () => {
 	let request: Context | undefined;
+
 	const model = bind_model(async (build) => {
 		request = build(model_info);
+
 		return answer;
 	});
+
 	await model.reply(
 		input({
 			messages: [
@@ -901,8 +1014,10 @@ test('user images become image content, and omitted ones a text note', async () 
 test('a model that takes no image input gives a clear error', async () => {
 	const model = bind_model(async (build) => {
 		build({ ...model_info, input: ['text'] } as typeof model_info);
+
 		return answer;
 	});
+
 	await rejects(
 		model.reply(
 			input({
@@ -930,6 +1045,7 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 	const update = { contentIndex: 0, partial: answer };
 	const seen: string[] = [];
 	const thoughts: string[] = [];
+
 	async function* events(): AsyncGenerator<AssistantMessageEvent> {
 		yield { type: 'thinking_start', ...update };
 		yield { type: 'thinking_delta', delta: 'Let me ', ...update };
@@ -942,6 +1058,7 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 		yield { type: 'text_delta', delta: 'Hi', ...update };
 		yield { type: 'done', reason: 'stop', message: answer };
 	}
+
 	await consume_stream(
 		events(),
 		signal,
@@ -953,16 +1070,20 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 
 	let requests = 0;
 	const emitted: ReplyEvent[] = [];
+
 	const model = bind_model(
 		async (_build, _signal, _on_text, on_thinking) => {
 			requests++;
 			on_thinking?.(requests === 1 ? 'First.' : 'Second.');
+
 			if (requests === 1)
 				return asking(tool_call('1', 'list', { path: '.' }));
+
 			return answering('Done.');
 		},
 		fixture(),
 	);
+
 	await model.reply(input({ on_event: (e) => emitted.push(e) }));
 	expect(
 		emitted

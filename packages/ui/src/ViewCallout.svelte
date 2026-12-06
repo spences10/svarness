@@ -20,6 +20,7 @@
 					? theme().danger
 					: theme().accent,
 	);
+
 	const heading = $derived(
 		text_of(title) ||
 			(kind === 'tip'

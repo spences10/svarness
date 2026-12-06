@@ -10,9 +10,11 @@
 
 	const value = $derived(Number(args.value));
 	const max = $derived(Number(args.max));
+
 	const fraction = $derived(
 		max > 0 ? Math.min(1, Math.max(0, value / max)) : 0,
 	);
+
 	const label = $derived(args.label ? String(args.label) : '');
 </script>
 

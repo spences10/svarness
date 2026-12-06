@@ -53,10 +53,12 @@ export class Session {
 		source.onopen = () => (this.connected = true);
 		source.onerror = () => {
 			this.connected = false;
+
 			// A closed stream is not retried: the token no longer matches.
 			if (source.readyState === EventSource.CLOSED)
 				this.flash('Session ended. Run /web again in the terminal.');
 		};
+
 		source.addEventListener('snapshot', (event) =>
 			this.apply_snapshot(JSON.parse((event as MessageEvent).data)),
 		);
@@ -92,6 +94,7 @@ export class Session {
 
 	apply_update(update: Update) {
 		const next = this.messages.slice(0, update.count);
+
 		for (const { index, message } of update.changes)
 			next[index] = message;
 		this.messages = next;
@@ -112,20 +115,26 @@ export class Session {
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(action),
 			});
+
 			if (!response.ok) {
 				this.flash((await response.text()).trim() || 'Not accepted.');
+
 				return false;
 			}
+
 			return true;
 		} catch {
 			this.flash('Could not reach the terminal.');
+
 			return false;
 		}
 	}
 
 	async usage(scope: 'session' | 'workspace'): Promise<UsageSummary> {
 		const response = await fetch(`/api/usage?scope=${scope}`);
+
 		if (!response.ok) throw new Error('usage unavailable');
+
 		return response.json();
 	}
 }

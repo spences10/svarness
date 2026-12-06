@@ -1,10 +1,10 @@
 import { MarkdownDocument } from '@svarness/markdown';
-import { DIRECTIVE_DATA } from '@svarness/ui';
+import { directive_data_key } from '@svarness/ui';
 import { expect, test } from 'bun:test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import type { WireMessage, WirePending } from '../wire';
-import { APP } from './context';
+import { app_key } from './context';
 import Markdown from './Markdown.svelte';
 import { box_style } from './primitives/style';
 import Reply from './Reply.svelte';
@@ -34,7 +34,7 @@ const reply = (message: Partial<WireMessage> & { text: string }) =>
 		{ message: { role: 'assistant', ...message }, streaming: false },
 		new Map([
 			[
-				APP,
+				app_key,
 				{
 					now: () => 10_000,
 					usage: () => Promise.reject(new Error('no')),
@@ -48,6 +48,7 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 	const out = markdown(
 		'A **bold** and _soft_ word, `code`, ~~gone~~ and [site](https://example.com) or [bad](javascript:alert(1)).',
 	);
+
 	expect(out).toContain('<strong>bold</strong>');
 	expect(out).toContain('<em>soft</em>');
 	expect(out).toContain('<code class="inline">code</code>');
@@ -78,6 +79,7 @@ test('block nodes: headings, lists, tasks, quotes, rules and tables', () => {
 			'| 1 | 2 |',
 		].join('\n'),
 	);
+
 	expect(out).toContain('<h2>Title</h2>');
 	expect(out).toContain('<ol');
 	expect(out).toContain('<ul');
@@ -93,6 +95,7 @@ test('code fences are highlighted with theme classes, and text is escaped', () =
 	const out = markdown(
 		'```ts\nconst answer = 42; // <b>\n```\n\n```nope\n<i>x</i>\n```',
 	);
+
 	expect(out).toContain('<figcaption>ts</figcaption>');
 	expect(out).toContain('class="tok-keyword"');
 	expect(out).toContain('class="tok-number"');
@@ -128,6 +131,7 @@ test('directives render as DOM: callout, chart, tree, progress, details', () => 
 			'::nope(x=1)',
 		].join('\n'),
 	);
+
 	expect(out).toContain('border-left:1px solid var(--warning)');
 	expect(out).toContain('Warning');
 	expect(out).toContain('<strong>gap</strong>');
@@ -146,6 +150,7 @@ test('a sparkline chart draws block characters and skips non-numbers', () => {
 	const out = markdown(
 		':::chart(type=sparkline)\n- a: 1\n- b: 5\n- c: x\n:::',
 	);
+
 	expect(out).toContain('▁█');
 	expect(out).toContain('1–5');
 	expect(out).toContain('1 row skipped');
@@ -169,8 +174,10 @@ test('callout and chart come from @svarness/ui and draw cells as ch and lh', () 
 			':::',
 		].join('\n'),
 	);
+
 	const box =
 		'display:flex;flex-direction:column;box-sizing:border-box;min-width:0';
+
 	expect(out).toBe(
 		`<div class="md"><div style="${box};padding-right:1ch;padding-left:1ch;border-left:1px solid var(--warning);background:var(--surface);flex-shrink:0">` +
 			'<div style="color:var(--warning);font-weight:700">Warning</div> ' +
@@ -221,6 +228,7 @@ test('a reply shows its change, check and widget at their markers, and nothing f
 			},
 		],
 	});
+
 	expect(out).toContain('Edited');
 	expect(out).toContain('greet.ts');
 	expect(out).toContain('class="diff-del"');
@@ -263,6 +271,7 @@ test('a pending change is left to the review panel, and an ended widget says so'
 			},
 		],
 	});
+
 	expect(out).not.toContain('Awaiting review');
 	expect(out).toContain('ended');
 	expect(out).toContain('last value');
@@ -278,15 +287,18 @@ test('the review panel shows the diff and offers Apply, Apply all, Edit and Decl
 		diff: ['@@ -1 +1 @@', '- old line', '+ new line'],
 		after: 'new line\n',
 	};
+
 	const out = html(Review, {
 		pending,
 		onapprove() {},
 		onapprove_all() {},
 		ondecline() {},
 	});
+
 	expect(out).toContain('src/greet.ts');
 	expect(out).toContain('class="diff-add"');
 	expect(out).toContain('class="diff-del"');
+
 	for (const label of ['Apply', 'Apply all', 'Edit', 'Decline'])
 		expect(out).toContain(`>${label}</button>`);
 	expect(out).not.toContain('<textarea');
@@ -354,13 +366,16 @@ test('usage reads the data context, says so when there is none, and waits for a 
 			duration_ms: 4200,
 		},
 	};
+
 	const source = '::usage(scope=workspace)';
+
 	const doc = (data?: object) =>
 		html(
 			Markdown,
 			{ node: MarkdownDocument.parse(source).root },
-			data && new Map([[DIRECTIVE_DATA, data]]),
+			data && new Map([[directive_data_key, data]]),
 		);
+
 	expect(doc()).toBe(
 		'<div class="md"><div style="color:var(--muted)">Usage is not available.</div></div>',
 	);
@@ -378,6 +393,7 @@ test('details render collapsed as a button, and the click handler expands them',
 	const out = markdown(
 		':::details(summary="Full log")\nLong **text**\n:::',
 	);
+
 	expect(out).toBe(
 		`<div class="md"><div style="${box};flex-shrink:0">` +
 			`<div style="${box};flex-shrink:0;cursor:pointer" role="button" tabindex="0">` +
@@ -402,15 +418,18 @@ test('thinking renders as a collapsed details with the latest line and elapsed t
 		},
 		streaming: false,
 	});
+
 	expect(done).toBe(
 		'<details class="thinking"><summary>Thought for 3s<span class="latest"> · Second idea.</span></summary> <p class="thinking-text">First idea. Second idea.</p></details>',
 	);
 	expect(done).not.toContain('open');
+
 	// No reasoning text: just the time, no body.
 	const silent = html(Thinking, {
 		thinking: { text: '', started_at: 0, ms: 2000 },
 		streaming: false,
 	});
+
 	expect(silent).toBe(
 		'<details class="thinking"><summary>Thought for 2s</summary> </details>',
 	);
@@ -432,22 +451,28 @@ test('thinking renders as a collapsed details with the latest line and elapsed t
 
 test('a view marker shows a recorded error as one warning line, and nothing for strangers', () => {
 	const hash = 'a'.repeat(64);
+
 	const out = reply({
 		text: '::view(index=0)\n\n::view(index=0)\n\n::view(index=5)',
 		views: [{ name: 'Lines', hash, data: { n: 1 }, error: 'boom' }],
 	});
+
 	expect(out.match(/⚠ view "Lines": boom/g)?.length).toBe(1);
+
 	// Before the bundle is checked, a valid view draws no frame yet, and never
 	// one with a malformed hash.
 	const pending = reply({
 		text: '::view(index=0)',
 		views: [{ name: 'Lines', hash, data: {} }],
 	});
+
 	expect(pending).not.toContain('<iframe');
+
 	const malformed = reply({
 		text: '::view(index=0)',
 		views: [{ name: 'Lines', hash: '../x', data: {} }],
 	});
+
 	expect(malformed).toContain('⚠ view "Lines": not available');
 	expect(malformed).not.toContain('<iframe');
 });
@@ -461,19 +486,24 @@ test('a pinned widget leaves its reply, and the pinned panel card has a working 
 		updated_at: 1,
 		live: true,
 	};
+
 	const inline = reply({
 		text: '::widget(id=1)',
 		widgets: [record],
 	});
+
 	expect(inline).toContain('git_status');
+
 	const moved = reply({
 		text: '::widget(id=1)',
 		widgets: [{ ...record, pinned: true }],
 	});
+
 	expect(moved).not.toContain('git_status');
+
 	const context = new Map<unknown, unknown>([
 		[
-			APP,
+			app_key,
 			{
 				now: () => 10_000,
 				usage: () => Promise.reject(new Error('no')),
@@ -481,11 +511,13 @@ test('a pinned widget leaves its reply, and the pinned panel card has a working 
 			},
 		],
 	]);
+
 	const card = html(
 		WidgetBox,
 		{ widget: record, onclose() {} },
 		context,
 	);
+
 	expect(card).toContain('aria-label="Unpin widget"');
 	expect(html(WidgetBox, { widget: record }, context)).not.toContain(
 		'Unpin widget',

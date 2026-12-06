@@ -27,6 +27,7 @@
 	} = $props();
 
 	const busy = $derived(phase !== 'idle');
+
 	const label = $derived(
 		{
 			idle: 'Ready',

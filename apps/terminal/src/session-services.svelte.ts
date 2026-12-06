@@ -59,6 +59,7 @@ export function bind_session_services(
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
+
 	const transcript = (): ChatMessage[] =>
 		chat.messages.map((message) => ({
 			role: message.role,
@@ -73,23 +74,30 @@ export function bind_session_services(
 			images: $state.snapshot(message.images),
 			thinking: $state.snapshot(message.thinking),
 		}));
+
 	const flush = () => {
 		if (chat.phase !== 'idle') return;
 		const messages = transcript();
+
 		if (!messages.length) return;
 		const key = JSON.stringify(messages);
 		const pins = JSON.stringify(chat.pins());
+
 		if (key === saved && pins === saved_pins) return;
+
 		if (key === saved) {
 			history.save_pins(workspace, id, chat.pins());
 			saved_pins = pins;
+
 			return;
 		}
+
 		history.save(workspace, id, messages);
 		history.save_pins(workspace, id, chat.pins());
 		saved_pins = pins;
 		// A save that rewrites a suffix makes the telemetry of those turns stale.
 		let same = 0;
+
 		while (
 			same < saved_messages.length &&
 			same < messages.length &&
@@ -97,6 +105,7 @@ export function bind_session_services(
 			saved_messages[same].text === messages[same].text
 		)
 			same++;
+
 		if (same < saved_messages.length)
 			telemetry.forget(
 				workspace,
@@ -117,11 +126,13 @@ export function bind_session_services(
 			merged.tools.push(...message.telemetry.tools);
 			turns.set(turn, merged);
 		});
+
 		for (const [turn, merged] of turns)
 			telemetry.record(workspace, id, turn, merged);
 		saved = key;
 		saved_messages = messages;
 	};
+
 	// Save each completed turn. Reading phase first means streaming deltas
 	// don't re-run this until the turn settles.
 	const stop_saving = $effect.root(() => {
@@ -130,6 +141,7 @@ export function bind_session_services(
 			transcript();
 			// A pin or unpin is saved too.
 			chat.pins();
+
 			// Do not throw into the reactive graph. If storage is busy, retry
 			// on the next completed turn, switch or exit.
 			try {
@@ -139,6 +151,7 @@ export function bind_session_services(
 			}
 		});
 	});
+
 	function switch_to(
 		next: string,
 		messages: readonly ChatMessage[],
@@ -155,17 +168,21 @@ export function bind_session_services(
 		saved = JSON.stringify(saved_messages);
 		saved_pins = JSON.stringify(chat.pins());
 	}
+
 	// The browser twin starts on first use and stops with the session.
 	let twin: Promise<{ url: string; stop(): void }> | undefined;
 	let twin_stop: (() => void) | undefined;
+
 	const services: AppServices = {
-		listSessions(query) {
+		list_sessions(query) {
 			flush();
+
 			return history.list(workspace, query);
 		},
-		resumeSession(selected) {
+		resume_session(selected) {
 			flush();
 			const messages = history.load(workspace, selected);
+
 			if (!messages)
 				throw new Error(
 					'Session no longer available for this workspace.',
@@ -176,16 +193,17 @@ export function bind_session_services(
 				history.load_pins(workspace, selected),
 			);
 		},
-		newSession() {
+		new_session() {
 			switch_to(randomUUID(), []);
 		},
-		currentSession: () => id,
-		branchSession(turn_index) {
+		current_session: () => id,
+		branch_session(turn_index) {
 			if (chat.phase !== 'idle')
 				throw new Error(
 					'Finish the current turn before changing sessions.',
 				);
 			const turn = chat.turns[turn_index];
+
 			if (!turn)
 				throw new Error(`No turn ${turn_index} to branch from.`);
 			flush();
@@ -198,16 +216,17 @@ export function bind_session_services(
 				transcript().slice(0, turn.at_message),
 			);
 			switch_to(next, history.load(workspace, next) ?? []);
+
 			return {
 				draft: turn.user_text,
 				images: $state.snapshot(turn.user_images),
 			};
 		},
-		listFiles: (directory) =>
+		list_files: (directory) =>
 			tools.list_files(directory, controller.signal),
-		runCode: (code) => tools.codemode(code, controller.signal),
-		openUrl: (url) => desktop.open_url(url),
-		copyText: (text) => desktop.copy_text(text),
+		run_code: (code) => tools.codemode(code, controller.signal),
+		open_url: (url) => desktop.open_url(url),
+		copy_text: (text) => desktop.copy_text(text),
 		async web() {
 			if (!web) throw new Error('The browser twin is unavailable.');
 			twin ??= import('@svarness/web').then(({ start_web }) => {
@@ -217,9 +236,12 @@ export function bind_session_services(
 					settings: web.settings,
 					themes: web.themes,
 				});
+
 				twin_stop = () => server.stop();
+
 				return server;
 			});
+
 			try {
 				return (await twin).url;
 			} catch (error) {
@@ -229,12 +251,14 @@ export function bind_session_services(
 		},
 		usage(scope) {
 			flush();
+
 			return telemetry.usage(
 				workspace,
 				scope === 'session' ? id : undefined,
 			);
 		},
 	};
+
 	return {
 		services,
 		// The sidecar for the current session; it changes on /new and resume.

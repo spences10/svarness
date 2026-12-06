@@ -7,5 +7,6 @@ export function png(width = 3, height = 2, extra = 0) {
 	bytes.write('IHDR', 12);
 	bytes.writeUInt32BE(width, 16);
 	bytes.writeUInt32BE(height, 20);
+
 	return bytes;
 }

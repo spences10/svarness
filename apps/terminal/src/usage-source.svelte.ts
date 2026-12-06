@@ -25,6 +25,7 @@ export function create_usage_source(
 					status: 'error',
 					text: 'scope must be session or workspace.',
 				});
+
 			const stop = $effect.root(() => {
 				$effect(() => {
 					// Re-run when a turn starts or finishes.
@@ -52,6 +53,7 @@ export function create_usage_source(
 					});
 				});
 			});
+
 			signal.addEventListener('abort', stop, { once: true });
 		},
 	};

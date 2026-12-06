@@ -35,15 +35,18 @@
 				: f.key !== 'thinking' || settings.choices(f).length > 0,
 		),
 	);
+
 	const start = () =>
 		Math.max(
 			0,
 			shown.findIndex((f) => f.key === initial),
 		);
+
 	let selected = $state(start());
 	let editing = $state(false);
 	let error = $state('');
 	let field = $derived(shown[Math.min(selected, shown.length - 1)]);
+
 	const label_width =
 		Math.max(...fields.map((f) => f.label.length)) + 2;
 
@@ -51,33 +54,45 @@
 		if (f.kind === 'pick')
 			return settings.describe(f.key) || f.placeholder;
 		const value = settings.get(f.key);
+
 		if (f.kind === 'text') return value || f.placeholder;
+
 		return f.options.find((o) => o.value === value)?.label ?? value;
 	}
+
 	function save(key: Field['key'], value: string) {
 		try {
 			settings.set(key, value);
 			error = '';
 			onchange?.(key);
+
 			return true;
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
+
 			return false;
 		}
 	}
+
 	function cycle(step: number) {
 		if (field.kind !== 'choice') return;
 		const options = settings.choices(field);
+
 		if (!options.length) return;
+
 		const at = options.findIndex(
 			(o) => o.value === settings.get(field.key),
 		);
+
 		const next =
 			options[(at + step + options.length) % options.length];
+
 		save(field.key, next.value);
 	}
+
 	function activate(index: number) {
 		selected = index;
+
 		if (field.kind === 'text') editing = true;
 		else if (field.kind === 'pick') onpick?.(field.key);
 		else cycle(1);

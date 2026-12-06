@@ -26,6 +26,7 @@
 	const name = $derived(String(node.attrs.name ?? ''));
 	const spec = $derived(find_spec(name));
 	const container = $derived(node.kind === 'directive_container');
+
 	const checked = $derived(
 		!spec
 			? ({ ok: false, error: 'unknown directive' } as const)

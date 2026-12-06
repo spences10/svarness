@@ -13,12 +13,14 @@
 	const theme = view_theme();
 
 	const bars = $derived(view_rows(rows));
+
 	const width = $derived(
 		Math.min(
 			40,
 			Math.max(0, ...bars.map((b) => text_width(b.label))),
 		),
 	);
+
 	const high = $derived(Math.max(0, ...bars.map((b) => b.value)));
 	const values = $derived(bars.map((b) => b.value));
 </script>

@@ -7,9 +7,11 @@
 	const added = $derived(
 		change.diff.filter((l) => l.startsWith('+ ')).length,
 	);
+
 	const removed = $derived(
 		change.diff.filter((l) => l.startsWith('- ')).length,
 	);
+
 	const label = $derived(
 		{
 			pending: 'Awaiting review',
@@ -21,6 +23,7 @@
 			reverted: 'Reverted',
 		}[change.status],
 	);
+
 	const tone = $derived(
 		change.status === 'applied'
 			? 'success'

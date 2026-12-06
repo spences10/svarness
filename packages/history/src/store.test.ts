@@ -4,27 +4,32 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_IMAGE_BYTES, open_history } from './index';
+import { max_image_bytes, open_history } from './index';
 
 test('only displayed transcript fields survive reopening the database file', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-history-'));
+
 	try {
 		const file = join(dir, 'state.db');
+
 		const user = {
 			role: 'user',
 			text: '  one\n two  ',
 			raw: 'not part of transcript',
 		} as const;
+
 		const reply = {
 			role: 'assistant',
 			text: 'Answer\nwith lines',
 		} as const;
+
 		{
 			using db = open_database(file);
 			const history = open_history(db);
 			history.save('workspace', 'first', [user]);
 			history.save('workspace', 'first', [user, reply]);
 		}
+
 		expect(readFileSync(file).includes(user.raw)).toBe(false);
 		using db = open_database(file);
 		const history = open_history(db);
@@ -49,8 +54,10 @@ test('only displayed transcript fields survive reopening the database file', () 
 test('an in-memory history isolates workspaces, skips empty sessions and rejects partial snapshots', () => {
 	using db = open_database(':memory:');
 	const store = open_history(db);
+
 	const id = "a'; DROP TABLE sessions; --",
 		workspace = "a' OR '1' = '1";
+
 	const first = { role: 'assistant', text: 'first' } as const;
 	const other = { role: 'user', text: 'other' } as const;
 	store.save(workspace, id, []);
@@ -84,6 +91,7 @@ test('list bounds recent summaries without truncating the restorable transcript'
 		const messages: ChatMessage[] = [
 			{ role: 'user', text: '🐕'.repeat(81) },
 		];
+
 		for (let i = 0; i < 101; i++)
 			store.save('w', String(i), messages);
 		store.save('w', '0', messages);
@@ -106,6 +114,7 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 	const history = open_history(db);
 	const big = 'x'.repeat(200 * 1024);
 	const check = { command: 'bun test', exitCode: 1, output: 'boom' };
+
 	const changes = [
 		{
 			path: 'a.ts',
@@ -127,10 +136,12 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 			status: 'applied' as const,
 		},
 	];
+
 	const messages = [
 		{ role: 'user' as const, text: 'go' },
 		{ role: 'assistant' as const, text: 'Done.', changes, check },
 	];
+
 	history.save('w', 's', messages);
 	history.save('w', 's', messages);
 	const loaded = history.load('w', 's')!;
@@ -161,6 +172,7 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 test('a pinned widget keeps its last value across a reload, as ended', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
+
 	const widget = {
 		id: 2,
 		source: 'file',
@@ -173,6 +185,7 @@ test('a pinned widget keeps its last value across a reload, as ended', () => {
 		updated_at: 1234,
 		live: true,
 	};
+
 	history.save('w', 's', [
 		{ role: 'user', text: 'watch it' },
 		{
@@ -200,12 +213,14 @@ test('a pinned widget keeps its last value across a reload, as ended', () => {
 test('views keep their template and data, never a script, and oversized ones keep only the name', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
+
 	const view = {
 		name: 'Lines',
 		template: '<Text>{data.n}</Text>',
 		data: { n: 3 },
 		script: 'return {n: 3}',
 	};
+
 	history.save('w', 's', [
 		{ role: 'user', text: 'view it' },
 		{
@@ -217,11 +232,13 @@ test('views keep their template and data, never a script, and oversized ones kee
 			],
 		},
 	]);
+
 	const row = db
 		.query<{ parts_json: string }, []>(
 			"SELECT parts_json FROM messages WHERE role = 'assistant'",
 		)
 		.get()!;
+
 	expect(row.parts_json).not.toContain('return');
 	expect(history.load('w', 's')![1].views).toEqual([
 		{
@@ -258,8 +275,10 @@ test('a database from a newer history version is refused as too new', () => {
 
 test('reopening a current database keeps sessions and the schema unchanged', () => {
 	using db = open_database(':memory:');
+
 	const fresh = () =>
 		db.query('SELECT sql FROM sqlite_schema ORDER BY name').values();
+
 	const history = open_history(db);
 	history.save('w', 's', [{ role: 'user', text: 'hello' }]);
 	const before = fresh();
@@ -273,18 +292,21 @@ test('reopening a current database keeps sessions and the schema unchanged', () 
 test('a user message keeps small images, and a large one keeps only its details', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
+
 	const small = {
 		name: 'a.png',
 		mime: 'image/png',
 		data: 'AAAA',
 		bytes: 3,
 	};
+
 	const large = {
 		name: 'big.png',
 		mime: 'image/png',
 		data: 'B'.repeat(10),
-		bytes: MAX_IMAGE_BYTES + 1,
+		bytes: max_image_bytes + 1,
 	};
+
 	history.save('w', 's', [
 		{
 			role: 'user',
@@ -307,11 +329,13 @@ test('a user message keeps small images, and a large one keeps only its details'
 test('an assistant message keeps its thinking text and time', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
+
 	const thinking = {
 		text: 'Check the tests first.',
 		started_at: 5,
 		ms: 2300,
 	};
+
 	history.save('w', 's', [
 		{ role: 'user', text: 'hi' },
 		{ role: 'assistant', text: 'ok', thinking },
@@ -335,6 +359,7 @@ test('an assistant message keeps its thinking text and time', () => {
 test('a branch is a new session that remembers its parent and turn, leaving the parent untouched', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
+
 	const changes = [
 		{
 			path: 'a.ts',
@@ -343,12 +368,14 @@ test('a branch is a new session that remembers its parent and turn, leaving the 
 			status: 'reverted' as const,
 		},
 	];
+
 	const original: ChatMessage[] = [
 		{ role: 'user', text: 'first' },
 		{ role: 'assistant', text: 'one', changes },
 		{ role: 'user', text: 'second' },
 		{ role: 'assistant', text: 'two' },
 	];
+
 	history.save('w', 'parent', original);
 	history.branch('w', 'parent', 1, 'child', original.slice(0, 2));
 	expect(history.load('w', 'child')).toEqual(original.slice(0, 2));
@@ -392,10 +419,12 @@ test('a branch is a new session that remembers its parent and turn, leaving the 
 test('prompts lists user messages from other sessions in the workspace, oldest first', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
+
 	const turn = (q: string): ChatMessage[] => [
 		{ role: 'user', text: q },
 		{ role: 'assistant', text: 'a' },
 	];
+
 	history.save('/w', 'old', [...turn('first'), ...turn('second')]);
 	history.save('/w', 'current', turn('now'));
 	history.save('/other', 'x', turn('elsewhere'));
@@ -411,10 +440,12 @@ test('pinned widgets are saved with a session, cleared when none remain, and ign
 	const history = open_history(db);
 	history.save('w', 's', [{ role: 'user', text: 'hi' }]);
 	expect(history.load_pins('w', 's')).toEqual([]);
+
 	const pins: PinnedWidget[] = [
 		{ source: 'file', args: { path: 'a.ts' } },
 		{ source: 'git_status', args: {}, reply_id: 2 },
 	];
+
 	history.save_pins('w', 's', pins);
 	expect(history.load_pins('w', 's')).toEqual(pins);
 	expect(history.load_pins('w', 'other')).toEqual([]);
@@ -444,9 +475,11 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 	expect(history.load_pins('w', 's')).toEqual([
 		{ source: 'check', args: {} },
 	]);
+
 	const columns = (db: typeof fresh) =>
 		db
 			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
 			.all('sessions');
+
 	expect(columns(old)).toEqual(columns(fresh));
 });

@@ -20,19 +20,24 @@
 	const live = $derived(widget.live !== false);
 	const tone = $derived(widget_tone(live, widget.value.status));
 	const args = $derived(widget_args_text(widget.args));
+
 	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(
 		live ? ago(widget.updated_at, app.now()) : '',
 	);
+
 	const shown_file = 40;
 	const shown_git = 20;
 	const data = $derived(widget.value.data);
+
 	const file = $derived(
 		data as
 			| { path?: string; lines?: number; text?: string }
 			| undefined,
 	);
+
 	const file_lines = $derived((file?.text ?? '').split('\n'));
+
 	const git = $derived(
 		data as
 			| {
@@ -41,6 +46,7 @@
 			  }
 			| undefined,
 	);
+
 	const check = $derived(
 		data as
 			| {
@@ -50,6 +56,7 @@
 			  }
 			| undefined,
 	);
+
 	const totals = $derived(
 		(
 			data as

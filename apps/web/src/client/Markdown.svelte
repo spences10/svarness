@@ -15,7 +15,7 @@
 		streaming = false,
 	}: { node: MarkdownNode; streaming?: boolean } = $props();
 
-	const INLINE = new Set([
+	const inline_kinds = new Set([
 		'emphasis',
 		'strong_emphasis',
 		'strikethrough',
@@ -34,7 +34,8 @@
 		'footnote_reference',
 		'text',
 	]);
-	const SKIPPED = new Set([
+
+	const skipped_kinds = new Set([
 		'line_break',
 		'definition',
 		'frontmatter',
@@ -51,20 +52,24 @@
 	const groups = $derived.by(() => {
 		const out: Group[] = [];
 		let run: MarkdownChild[] = [];
+
 		const end_run = () => {
 			if (run.some((c) => typeof c !== 'string' || c.trim()))
 				out.push({ key: 'run' + out.length, items: run });
 			run = [];
 		};
+
 		for (const child of node.children) {
-			if (typeof child === 'string' || INLINE.has(child.kind))
+			if (typeof child === 'string' || inline_kinds.has(child.kind))
 				run.push(child);
-			else if (!SKIPPED.has(child.kind)) {
+			else if (!skipped_kinds.has(child.kind)) {
 				end_run();
 				out.push({ key: String(child.id), node: child });
 			}
 		}
+
 		end_run();
+
 		return out;
 	});
 
@@ -74,9 +79,12 @@
 				typeof c !== 'string' && c.kind === kind,
 		);
 	}
+
 	const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');
+
 	const align = (alignments: unknown, i: number) => {
 		const value = Array.isArray(alignments) ? alignments[i] : null;
+
 		return value === 'left' || value === 'right' || value === 'center'
 			? value
 			: undefined;

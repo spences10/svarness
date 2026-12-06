@@ -7,12 +7,15 @@ import { apply_schema, open_database } from './index';
 
 test('open_database creates a private file under XDG_STATE_HOME with foreign keys and WAL', () => {
 	const state = mkdtempSync(join(tmpdir(), 'svarness-sqlite-'));
+
 	const previous = [
 		process.env.XDG_STATE_HOME,
 		process.env.SVARNESS_DB_PATH,
 	];
+
 	process.env.XDG_STATE_HOME = state;
 	delete process.env.SVARNESS_DB_PATH;
+
 	try {
 		using db = open_database();
 		const dir = join(state, 'svarness');
@@ -25,6 +28,7 @@ test('open_database creates a private file under XDG_STATE_HOME with foreign key
 	} finally {
 		if (previous[0] === undefined) delete process.env.XDG_STATE_HOME;
 		else process.env.XDG_STATE_HOME = previous[0];
+
 		if (previous[1] === undefined)
 			delete process.env.SVARNESS_DB_PATH;
 		else process.env.SVARNESS_DB_PATH = previous[1];
@@ -35,6 +39,7 @@ test('open_database creates a private file under XDG_STATE_HOME with foreign key
 test('SVARNESS_DB_PATH=:memory: opens an isolated in-memory database', () => {
 	const previous = process.env.SVARNESS_DB_PATH;
 	process.env.SVARNESS_DB_PATH = ':memory:';
+
 	try {
 		using a = open_database();
 		using b = open_database();
@@ -68,10 +73,12 @@ test('apply_schema runs missing migrations in order and records the new version'
 	using db = new Database(':memory:');
 	apply_schema(db, 'a', 1, 'CREATE TABLE a (x)');
 	db.run('INSERT INTO a VALUES (7)');
+
 	const migrations = [
 		{ version: 3, sql: 'ALTER TABLE a ADD COLUMN z DEFAULT 3' },
 		{ version: 2, sql: 'ALTER TABLE a ADD COLUMN y DEFAULT 2' },
 	];
+
 	apply_schema(db, 'a', 3, 'CREATE TABLE a (x, y, z)', migrations);
 	expect(db.query('SELECT x, y, z FROM a').values()).toEqual([
 		[7, 2, 3],

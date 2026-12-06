@@ -32,12 +32,14 @@
 		resolve: (value: string) => void;
 		reject: (reason: unknown) => void;
 	};
+
 	let stage = $state<'provider' | 'method' | 'running'>('provider');
 	let providers = $state.raw<Choice[]>([]);
 	let provider = $state('');
 	let pending = $state.raw<Pending>();
 	let lines = $state.raw<string[]>([]);
 	let value = $state('');
+
 	// Everything typed into a secret prompt, to scrub from error messages.
 	const secrets = new Set<string>();
 	const controller = new AbortController();
@@ -52,6 +54,7 @@
 	let methods = $derived(
 		models.providers().find((p) => p.id === provider)?.methods ?? [],
 	);
+
 	let name = $derived(models.provider_name(provider));
 
 	function describe(event: AuthEvent): string {
@@ -65,6 +68,7 @@
 					.join('\n');
 			case 'auth_url':
 				void open_url?.(event.url);
+
 				return [
 					'Open this link to sign in:',
 					event.url,
@@ -98,6 +102,7 @@
 
 	async function run(type: AuthType) {
 		stage = 'running';
+
 		try {
 			await models.login(provider, type, interaction);
 			onclose(
@@ -105,8 +110,10 @@
 			);
 		} catch (error) {
 			if (controller.signal.aborted) return;
+
 			const message =
 				error instanceof Error ? error.message : String(error);
+
 			onclose(
 				`${name} sign-in failed · ${redact(message, secrets)}`,
 				true,
@@ -116,6 +123,7 @@
 
 	function choose_provider(option: Choice) {
 		provider = option.id;
+
 		if (methods.length === 1) void run(methods[0].type);
 		else if (methods.length) stage = 'method';
 		else
@@ -127,7 +135,9 @@
 
 	function answer(text: string) {
 		const current = pending;
+
 		if (!current) return;
+
 		if (current.prompt.type === 'secret' && text) secrets.add(text);
 		pending = undefined;
 		value = '';
@@ -143,9 +153,11 @@
 
 	// A secret is typed here, not in an input, so it is never drawn.
 	let secret = $derived(pending?.prompt.type === 'secret');
+
 	onKeyPress((key) => {
 		if (stage !== 'running' || pending?.prompt.type === 'select')
 			return;
+
 		if (key.name === 'escape') cancel();
 		else if (!secret) return;
 		else if (key.name === 'return' || key.name === 'kpenter')
@@ -161,6 +173,7 @@
 		else return;
 		key.preventDefault();
 	});
+
 	onPaste((event) => {
 		if (!secret) return;
 		event.preventDefault();

@@ -86,10 +86,12 @@ export async function run_tool(
 	context?: ContextStore,
 ) {
 	const { name, arguments: args } = call;
+
 	if (name !== 'read' && name !== 'list' && name !== 'codemode')
 		return tool_result(call, 'Unknown workspace tool.', true);
 	const field = name === 'codemode' ? 'code' : 'path';
 	const input = args?.[field];
+
 	if (
 		call.argumentsError !== undefined ||
 		!args ||
@@ -106,17 +108,21 @@ export async function run_tool(
 			true,
 		);
 	}
+
 	on_tool?.(name);
 	signal.throwIfAborted();
+
 	try {
 		const output = await tools[name](input, signal);
 		signal.throwIfAborted();
+
 		if (typeof output !== 'string')
 			return tool_result(
 				call,
 				'Tool output invalid or too large.',
 				true,
 			);
+
 		if (output.length > result_limit) {
 			if (!context)
 				return tool_result(
@@ -124,22 +130,27 @@ export async function run_tool(
 					'Tool output invalid or too large.',
 					true,
 				);
+
 			const summary =
 				name === 'codemode' ? 'codemode' : `${name} ${input}`;
+
 			const { id, bytes, lines, chunks } = context.capture({
 				tool: name,
 				summary: summary.slice(0, 200),
 				text: output,
 			});
+
 			return tool_result(
 				call,
 				`Output of ${summary.slice(0, 200)} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${output.slice(0, preview_limit)}`,
 				false,
 			);
 		}
+
 		return tool_result(call, output, false);
 	} catch {
 		signal.throwIfAborted();
+
 		// Exceptions can contain source text, environment details and stacks. Return none of them.
 		return tool_result(
 			call,
@@ -191,18 +202,22 @@ export function run_context(
 	on_tool?: (name: string) => void,
 ) {
 	const args = call.arguments;
+
 	const invalid = (what: string) =>
 		tool_result(
 			call,
 			`Invalid ${call.name} arguments: ${what}.`,
 			true,
 		);
+
 	if (call.argumentsError !== undefined || !args)
 		return invalid('expected an object');
 	const keys = Object.keys(args);
+
 	try {
 		if (call.name === 'context_search') {
 			const query = args.query;
+
 			if (
 				keys.length !== 1 ||
 				typeof query !== 'string' ||
@@ -215,8 +230,10 @@ export function run_context(
 				);
 			on_tool?.(call.name);
 			const hits = context.search(query, search_results);
+
 			if (!hits.length)
 				return tool_result(call, 'No matches.', false);
+
 			return tool_result(
 				call,
 				bounded(
@@ -228,10 +245,13 @@ export function run_context(
 				false,
 			);
 		}
+
 		const { id, from, to } = args;
+
 		const int = (v: unknown) =>
 			v === undefined ||
 			(Number.isSafeInteger(v) && (v as number) >= 0);
+
 		if (
 			!keys.every((k) => k === 'id' || k === 'from' || k === 'to') ||
 			typeof id !== 'string' ||
@@ -245,31 +265,39 @@ export function run_context(
 				'expected id string and optional non-negative integers from and to',
 			);
 		on_tool?.(call.name);
+
 		const chunks = context.get(
 			id,
 			from as number | undefined,
 			to as number | undefined,
 		);
+
 		if (!chunks.length)
 			return tool_result(call, 'No such source or chunks.', false);
 		let used = 0;
 		const shown: string[] = [];
+
 		for (const chunk of chunks) {
 			const block = `--- chunk ${chunk.ordinal}: ${chunk.title}\n${chunk.content}\n`;
+
 			if (used + block.length > result_limit - 200) {
 				if (shown.length) break;
 				shown.push(block.slice(0, result_limit - 200));
 				used = result_limit;
 				break;
 			}
+
 			shown.push(block);
 			used += block.length;
 		}
+
 		const remaining = chunks.length - shown.length;
+
 		if (remaining > 0)
 			shown.push(
 				`[${remaining} more chunks remain; continue with from=${chunks[shown.length].ordinal}]`,
 			);
+
 		return tool_result(call, shown.join(''), false);
 	} catch {
 		return tool_result(call, `${call.name} failed.`, true);
@@ -280,11 +308,13 @@ export function run_context(
 function bounded(lines: string[]) {
 	const out: string[] = [];
 	let used = 0;
+
 	for (const line of lines) {
 		if (used + line.length + 1 > result_limit) break;
 		out.push(line);
 		used += line.length + 1;
 	}
+
 	return out.join('\n');
 }
 
@@ -331,20 +361,28 @@ export const change_tools: Tool[] = [
 
 function change_request(call: ToolCall): ChangeRequest | undefined {
 	const args = call.arguments;
+
 	if (call.argumentsError !== undefined || !args) return;
+
 	const fields =
 		call.name === 'edit_file'
 			? ['path', 'old_text', 'new_text']
 			: ['path', 'contents'];
+
 	const values: Record<string, string> = {};
+
 	if (Object.keys(args).length !== fields.length) return;
+
 	for (const field of fields) {
 		const value = args[field];
+
 		if (typeof value !== 'string' || value.length > contents_limit)
 			return;
 		values[field] = value;
 	}
+
 	if (!values.path.trim() || values.path.length > path_limit) return;
+
 	return call.name === 'edit_file'
 		? {
 				path: values.path,
@@ -360,6 +398,7 @@ export async function run_change(
 	on_tool?: (name: string) => void,
 ) {
 	const request = change_request(call);
+
 	if (!request)
 		return tool_result(
 			call,
@@ -368,6 +407,7 @@ export async function run_change(
 		);
 	on_tool?.(call.name);
 	const outcome = await on_change(request);
+
 	return tool_result(
 		call,
 		outcome,

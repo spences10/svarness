@@ -26,6 +26,7 @@
 	// The test mounts once with fixed data.
 	// svelte-ignore state_referenced_locally
 	set_directive_data(data);
+
 	// svelte-ignore state_referenced_locally
 	if (parts) set_reply_parts(parts);
 </script>

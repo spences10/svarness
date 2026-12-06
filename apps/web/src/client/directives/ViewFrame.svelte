@@ -10,10 +10,12 @@
 
 	const parts = reply_parts();
 	const app = get_app();
+
 	// Only the marker the conversation inserted shows the view.
 	const view = $derived(
 		parts?.owns(node.id) ? parts.view(Number(args.index)) : undefined,
 	);
+
 	const hash = $derived(
 		view && /^[0-9a-f]{64}$/.test(view.hash) ? view.hash : undefined,
 	);
@@ -21,8 +23,10 @@
 	// The bundle is fetched first so a refused or failed build shows as a
 	// warning; the frame then loads the same cached bundle in its document.
 	let status = $state<{ hash: string; error?: string }>();
+
 	$effect(() => {
 		const current = hash;
+
 		if (!current || view?.error) return;
 		let live = true;
 		fetch(`/views/${current}.js`)
@@ -33,20 +37,24 @@
 							.trim()
 							.split('\n')[0]
 							.slice(0, 200) || `HTTP ${response.status}`;
+
 				if (live) status = { hash: current, error };
 			})
 			.catch(() => {
 				if (live) status = { hash: current, error: 'not available' };
 			});
+
 		return () => {
 			live = false;
 		};
 	});
+
 	const ready = $derived(
 		!!hash && status?.hash === hash && !status.error,
 	);
 
 	let frame = $state<HTMLIFrameElement>();
+
 	// Counts loads, so a new document gets the data again.
 	let loads = $state(0);
 	let height = $state(0);
@@ -56,6 +64,7 @@
 		const data = $state.snapshot(view?.data);
 		const theme = app.theme?.();
 		const target = frame?.contentWindow;
+
 		if (!loads || !target) return;
 		target.postMessage(
 			{

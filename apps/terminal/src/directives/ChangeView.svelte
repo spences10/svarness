@@ -13,6 +13,7 @@
 		$props();
 
 	const parts = reply_parts();
+
 	const change = $derived(
 		parts?.owns(node.id)
 			? parts.changes()?.[Number(args.index)]

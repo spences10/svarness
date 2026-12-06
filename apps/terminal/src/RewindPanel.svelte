@@ -19,24 +19,32 @@
 	} = $props();
 
 	const dimensions = new TerminalDimensions();
+
 	// Newest first.
 	let ordered = $derived(turns.toReversed());
 	let selected = $state(0);
+
 	let count = $derived(
 		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
 	);
+
 	let start = $derived(Math.max(0, selected - count + 1));
 	const text_width = 34;
 	const files_width = 24;
+
 	const clip = (text: string, width: number) => {
 		const line = text.replace(/\s+/g, ' ').trim();
+
 		return line.length > width
 			? line.slice(0, width - 1) + '…'
 			: line;
 	};
+
 	const pad = (text: string, width: number) => text.padEnd(width);
+
 	const files_of = (turn: Turn) =>
 		turn.files.length ? clip(turn.files.join(', '), files_width) : '';
+
 	const actions: [string, string, RewindAction][] = [
 		['Enter', 'Rewind conversation + files', 'files'],
 		['c', 'Conversation only', 'conversation'],
@@ -45,10 +53,13 @@
 
 	function choose(action: RewindAction) {
 		const turn = ordered[selected];
+
 		if (turn) onchoose(turn.index, action);
 	}
+
 	onKeyPress((key) => {
 		if (key.ctrl || key.meta || key.shift) return;
+
 		if (key.name === 'escape') onclose();
 		else if (key.name === 'up' || key.name === 'down') {
 			if (ordered.length)

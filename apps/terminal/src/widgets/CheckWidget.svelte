@@ -15,6 +15,7 @@
 			  }
 			| undefined,
 	);
+
 	const passed = $derived(data?.exit_code === 0);
 </script>
 

@@ -12,8 +12,10 @@ export class PromptHistory {
 
 	#list() {
 		const list: string[] = [];
+
 		for (const entry of this.#entries())
 			if (entry.trim() && entry !== list.at(-1)) list.push(entry);
+
 		return list;
 	}
 
@@ -24,10 +26,13 @@ export class PromptHistory {
 	// The text to show for ↑, or undefined at the oldest entry.
 	previous(current: string): string | undefined {
 		const list = this.#list();
+
 		if (!this.browsing) this.#draft = current;
 		else if (current !== this.#shown) return; // edited: stop browsing
+
 		if (this.#index + 1 >= list.length) return;
 		this.#index++;
+
 		return (this.#shown = list[list.length - 1 - this.#index]);
 	}
 
@@ -35,8 +40,10 @@ export class PromptHistory {
 	next(current: string): string | undefined {
 		if (!this.browsing || current !== this.#shown) return;
 		this.#index--;
+
 		if (this.#index < 0) return this.#draft;
 		const list = this.#list();
+
 		return (this.#shown = list[list.length - 1 - this.#index]);
 	}
 

@@ -13,22 +13,27 @@
 	import UsagePage from './UsagePage.svelte';
 
 	const session = new Session();
+
 	set_app({
 		now: () => session.now,
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
 		theme: () => session.theme,
 	});
+
 	set_directive_data({
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
 	});
 
 	let hash = $state(location.hash);
+
 	const route = $derived(
 		hash.startsWith('#/usage') ? 'usage' : 'chat',
 	);
+
 	const busy = $derived(session.phase !== 'idle');
+
 	// A widget shows inside its reply until it is pinned here.
 	const pinned = $derived(session.widgets.filter((w) => w.pinned));
 
@@ -36,24 +41,31 @@
 	let composer = $state<Composer>();
 	let depth = 0;
 	let dropping = $state(false);
+
 	const has_files = (event: DragEvent) =>
 		event.dataTransfer?.types.includes('Files') ?? false;
+
 	function drag_over(event: DragEvent) {
 		if (!has_files(event)) return;
 		event.preventDefault();
+
 		if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
 	}
+
 	function drag_enter(event: DragEvent) {
 		if (!has_files(event)) return;
 		event.preventDefault();
 		depth++;
 		dropping = true;
 	}
+
 	function drag_leave(event: DragEvent) {
 		if (!has_files(event)) return;
 		depth = Math.max(0, depth - 1);
+
 		if (!depth) dropping = false;
 	}
+
 	function drop(event: DragEvent) {
 		if (!has_files(event)) return;
 		event.preventDefault();
@@ -61,19 +73,24 @@
 		dropping = false;
 		const files = [...(event.dataTransfer?.files ?? [])];
 		const images = files.filter(is_image_file);
+
 		for (const file of files)
 			if (!is_image_file(file))
 				session.flash(`${file.name || 'File'}: ${REJECTED}`);
+
 		if (!images.length) return;
+
 		if (composer) void composer.add_files(images);
 		else session.flash('Open the chat to attach images.');
 	}
 
 	$effect(() => apply_theme(session.theme, document.documentElement));
+
 	onMount(() => {
 		// The token only needs to be in the address once.
 		history.replaceState(null, '', location.pathname + location.hash);
 		session.connect();
+
 		return () => session.close();
 	});
 </script>

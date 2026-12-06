@@ -12,7 +12,9 @@
 
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
+
 	untrack(() => doc.sync(message.text, !streaming));
+
 	$effect.pre(() => {
 		const current = message.text;
 		const done = !streaming;
@@ -25,15 +27,18 @@
 	const owners = $derived.by(() => {
 		const ids = new Set<number>();
 		const seen = new Set<string>();
+
 		for (const child of doc.root.children) {
 			if (
 				typeof child === 'string' ||
 				child.kind !== 'directive_leaf'
 			)
 				continue;
+
 			const args = child.attrs.args as
 				| { index?: string; id?: string }
 				| undefined;
+
 			const key =
 				child.attrs.name === 'change' && args?.index !== undefined
 					? 'change' + Number(args.index)
@@ -45,13 +50,16 @@
 								  args?.index !== undefined
 								? 'view' + Number(args.index)
 								: undefined;
+
 			if (key && !seen.has(key)) {
 				seen.add(key);
 				ids.add(child.id);
 			}
 		}
+
 		return ids;
 	});
+
 	set_reply_parts({
 		changes: () => message.changes,
 		check: () => message.check,

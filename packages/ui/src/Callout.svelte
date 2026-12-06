@@ -19,6 +19,7 @@
 	const { Box, Text, Markdown } = get_primitives();
 
 	const kind = $derived(String(args.kind));
+
 	const color = $derived(
 		{
 			info: theme.accent,
@@ -27,6 +28,7 @@
 			danger: theme.danger,
 		}[kind] ?? theme.accent,
 	);
+
 	const label = $derived(
 		{
 			info: 'Info',

@@ -20,8 +20,10 @@
 
 	let language = $derived(language_of(info));
 	let label = $derived(typeof info === 'string' ? info.trim() : '');
+
 	// A closing newline is not part of the code.
 	let body = $derived(code.replace(/\n$/, ''));
+
 	// While the block is open only whole lines are coloured, so tokens don't flash.
 	let segments = $derived(highlight(body, language, streaming));
 </script>

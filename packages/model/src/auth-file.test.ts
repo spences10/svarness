@@ -17,14 +17,18 @@ import {
 } from './auth-file';
 
 const roots: string[] = [];
+
 function root() {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-auth-'));
 	roots.push(dir);
+
 	return dir;
 }
+
 afterEach(() => {
 	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
 });
+
 const mode = (path: string) => statSync(path).mode & 0o777;
 
 test('the credential file lives under XDG_CONFIG_HOME, else ~/.config', () => {
@@ -76,6 +80,7 @@ test('refuses a file owned by another user', () => {
 	writeFileSync(path, '{}', { mode: 0o600 });
 	const getuid = process.getuid;
 	process.getuid = () => statSync(path).uid + 1;
+
 	try {
 		expect(() => secure_auth_file(path)).toThrow(/another user/);
 	} finally {

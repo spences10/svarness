@@ -12,6 +12,7 @@ const info = {
 	provider: 'openai',
 	id: 'test',
 } as const;
+
 const usage = {
 	input: 0,
 	output: 0,
@@ -26,6 +27,7 @@ const usage = {
 		total: 0,
 	},
 };
+
 const answer: AssistantMessage = {
 	role: 'assistant',
 	api: info.api,
@@ -36,11 +38,13 @@ const answer: AssistantMessage = {
 	timestamp: 0,
 	usage,
 };
+
 const call = (
 	id: string,
 	name: string,
 	args: ToolCall['arguments'],
 ): ToolCall => ({ type: 'toolCall', id, name, arguments: args });
+
 const asking = (...calls: ToolCall[]): AssistantMessage => ({
 	...answer,
 	stopReason: 'toolUse',
@@ -49,6 +53,7 @@ const asking = (...calls: ToolCall[]): AssistantMessage => ({
 
 function port() {
 	const log: string[] = [];
+
 	const widgets: WidgetPort = {
 		sources: [
 			{
@@ -66,44 +71,55 @@ function port() {
 		],
 		async watch(source, args) {
 			log.push(`watch ${source} ${JSON.stringify(args)}`);
+
 			if (args.path === 'boom') throw new Error('Cannot watch boom.');
+
 			return 'Watching as widget 1. Current value:\nHello';
 		},
 		read(id) {
 			log.push(`read ${id}`);
+
 			return 'Hello\n\n(updated 3s ago)';
 		},
 		pin(id) {
 			log.push(`pin ${id}`);
+
 			return `Pinned widget ${id}.`;
 		},
 		unwatch(id) {
 			log.push(`unwatch ${id}`);
+
 			return `Stopped widget ${id}.`;
 		},
 	};
+
 	return { widgets, log };
 }
 
 async function run(calls: ToolCall[], widgets?: WidgetPort) {
 	const requests: Context[] = [];
 	const events: ReplyEvent[] = [];
+
 	const model = bind_model(async (build) => {
 		requests.push(build(info));
+
 		return requests.length === 1 ? asking(...calls) : answer;
 	});
+
 	await model.reply({
 		messages: [],
 		signal: new AbortController().signal,
 		on_event: (event) => events.push(event),
 		widgets,
 	});
+
 	const results = (requests[1]?.messages ?? [])
 		.filter((m) => m.role === 'toolResult')
 		.map((m) => [
 			m.isError,
 			m.content[0].type === 'text' ? m.content[0].text : '',
 		]);
+
 	return { requests, events, results };
 }
 
@@ -111,6 +127,7 @@ test('widget tools are offered only with widgets, and describe the sources', asy
 	const none = await run([
 		call('a', 'watch', { source: 'file', args: {} }),
 	]);
+
 	expect(none.requests[0].tools).toBeUndefined();
 	expect(none.results[0]).toEqual([
 		true,
@@ -118,10 +135,12 @@ test('widget tools are offered only with widgets, and describe the sources', asy
 	]);
 
 	const { widgets } = port();
+
 	const offered = await run(
 		[call('a', 'read_widget', { id: 1 })],
 		widgets,
 	);
+
 	const tools = offered.requests[0].tools!;
 	expect(tools.map((t) => t.name)).toEqual([
 		'watch',
@@ -140,6 +159,7 @@ test('widget tools are offered only with widgets, and describe the sources', asy
 
 test('watch, read_widget and unwatch run through the port and report telemetry', async () => {
 	const { widgets, log } = port();
+
 	const { results, events } = await run(
 		[
 			call('1', 'watch', {
@@ -152,6 +172,7 @@ test('watch, read_widget and unwatch run through the port and report telemetry',
 		],
 		widgets,
 	);
+
 	expect(log).toEqual([
 		'watch file {"path":"greet.ts"}',
 		'read 1',
@@ -176,6 +197,7 @@ test('watch, read_widget and unwatch run through the port and report telemetry',
 
 test('invalid widget arguments and unknown sources are tool errors that never reach the port', async () => {
 	const { widgets, log } = port();
+
 	const bad = [
 		call('1', 'watch', { source: 'file' }),
 		call('2', 'watch', { source: 'file', args: 'greet.ts' }),
@@ -189,6 +211,7 @@ test('invalid widget arguments and unknown sources are tool errors that never re
 		call('10', 'unwatch', {}),
 		call('11', 'watch', { source: 'shell', args: { cmd: 'ls' } }),
 	];
+
 	const { results } = await run(bad, widgets);
 	expect(log).toEqual([]);
 	expect(results.every(([is_error]) => is_error)).toBe(true);
@@ -200,6 +223,7 @@ test('invalid widget arguments and unknown sources are tool errors that never re
 
 test('a failing port call becomes a tool error with its own short message', async () => {
 	const { widgets } = port();
+
 	const { results } = await run(
 		[
 			call('1', 'watch', { source: 'file', args: { path: 'boom' } }),
@@ -215,8 +239,10 @@ test('a failing port call becomes a tool error with its own short message', asyn
 			},
 		},
 	);
+
 	expect(results[0]).toEqual([true, 'Cannot watch boom.']);
 	expect(results[1][0]).toBe(false);
+
 	const { results: read } = await run(
 		[call('1', 'read_widget', { id: 4 })],
 		{
@@ -226,5 +252,6 @@ test('a failing port call becomes a tool error with its own short message', asyn
 			},
 		},
 	);
+
 	expect(read).toEqual([[true, 'No live widget 4.']]);
 });

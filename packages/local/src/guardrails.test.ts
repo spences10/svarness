@@ -23,6 +23,7 @@ import {
 let root: string,
 	home: string,
 	tools: Awaited<ReturnType<typeof create_workspace_tools>>;
+
 const signal = new AbortController().signal;
 
 // home/
@@ -44,6 +45,7 @@ beforeEach(async () => {
 	await writeFile(join(home, 'Downloads/some.csv'), 'a,b\n1,2\n');
 	tools = await create_workspace_tools(root, { home });
 });
+
 afterEach(async () => {
 	await rm(home, { recursive: true, force: true });
 });
@@ -84,6 +86,7 @@ test('the default denylist matches exact names, explicit variants, extensions, n
 		'/w/infra/terraform.tfstate',
 	])
 		expect([path, denied(path)]).toEqual([path, true]);
+
 	for (const path of [
 		'/w/src/env.ts',
 		'/w/.github/workflows/ci.yml',
@@ -143,6 +146,7 @@ test('the whole real path is matched, the folders above the workspace included',
 test('a workspace launched inside a denied folder exposes nothing', async () => {
 	const ssh = join(home, '.ssh');
 	const inside = await create_workspace_tools(ssh, { home });
+
 	for (const path of ['id_rsa', 'config', join(ssh, 'id_rsa')])
 		await rejects(inside.read(path, signal), {
 			message: /secrets denylist/,
@@ -154,9 +158,11 @@ test('a workspace launched inside a denied folder exposes nothing', async () => 
 	expect(await Bun.file(join(ssh, 'new.txt')).exists()).toBe(false);
 	// A symlinked workspace resolves to the same real path.
 	await symlink(ssh, join(home, 'plain'));
+
 	const linked = await create_workspace_tools(join(home, 'plain'), {
 		home,
 	});
+
 	await rejects(linked.read('id_rsa', signal));
 });
 
@@ -169,9 +175,11 @@ test('the denylist setting adds entries and ! removes defaults', () => {
 	const list = denylist(['*.csv', '!.git', '!not-there']);
 	expect(list).toContain('*.csv');
 	expect(list).not.toContain('.git');
+
 	const policy = create_guardrails({
 		deny: ['*.csv', 'notes/private', '!.git'],
 	});
+
 	expect(policy.denied('/w/data/x.csv', '/w')).toBe(true);
 	expect(policy.denied('/w/notes/private/a.md', '/w')).toBe(true);
 	expect(policy.denied('/w/notes/a.md', '/w')).toBe(false);
@@ -211,6 +219,7 @@ test('rule 1: the denylist holds against traversal, case, symlinks and hard link
 	await link(join(home, '.aws/credentials'), join(home, 'creds.txt'));
 	await mkdir(join(home, '.SSH'));
 	await writeFile(join(home, '.SSH/id_rsa'), 'PRIVATE KEY');
+
 	for (const path of [
 		join(home, '.ssh/id_rsa'),
 		'~/.ssh/id_rsa',
@@ -238,8 +247,10 @@ test('rule 1: the denylist holds against traversal, case, symlinks and hard link
 			(text) => `read ${path}: ${text}`,
 			() => undefined,
 		);
+
 		expect(failed).toBeUndefined();
 	}
+
 	for (const path of ['~/.ssh', 'keys', '../.aws', '/proc/self'])
 		await rejects(tools.list(path, signal));
 	// Listings hide denylisted names.
@@ -257,10 +268,12 @@ test('rule 1: the denylist holds against traversal, case, symlinks and hard link
 
 test('rule 1: a configured denylist applies on the next call', async () => {
 	let deny: string[] = [];
+
 	const configured = await create_workspace_tools(root, {
 		guardrails: () => create_guardrails({ deny }),
 		home,
 	});
+
 	expect(await configured.read('~/Downloads/some.csv', signal)).toBe(
 		'a,b\n1,2\n',
 	);
@@ -299,6 +312,7 @@ test('the writer resolves inside paths to workspace-relative and outside paths t
 		review: false,
 	});
 	const outside = join(home, 'Downloads/out.csv');
+
 	for (const path of [
 		'../Downloads/out.csv',
 		'~/Downloads/out.csv',
@@ -310,6 +324,7 @@ test('the writer resolves inside paths to workspace-relative and outside paths t
 			path: outside,
 			review: true,
 		});
+
 	for (const path of [
 		'~/.ssh/authorized_keys',
 		'up/.ssh/authorized_keys',
@@ -326,6 +341,7 @@ test('the writer resolves inside paths to workspace-relative and outside paths t
 // A model that makes the given change requests in order.
 function scripted(...requests: ChangeRequest[]) {
 	const results: string[] = [];
+
 	return {
 		results,
 		async reply(input: {
@@ -346,6 +362,7 @@ async function review(chat: Conversation, previous?: string) {
 		i++
 	)
 		await Bun.sleep(5);
+
 	return chat.pending?.path;
 }
 
@@ -359,11 +376,13 @@ test('rule 2: writes inside the workspace follow the edit mode', async () => {
 	expect(auto.results).toEqual(['Created src/b.txt.']);
 
 	const ask = scripted({ path: 'src/c.txt', contents: 'c' });
+
 	const chat = new Conversation({
 		model: ask,
 		writer: tools.writer,
 		mode: 'ask',
 	});
+
 	const turn = chat.send('go');
 	expect(await review(chat)).toBe('src/c.txt');
 	chat.approve();
@@ -373,6 +392,7 @@ test('rule 2: writes inside the workspace follow the edit mode', async () => {
 
 test('rule 3: writes outside the workspace are reviewed even in auto mode, and after approve all', async () => {
 	await symlink(home, join(root, 'up'));
+
 	const model = scripted(
 		{ path: '~/Downloads/one.txt', contents: '1' },
 		{ path: 'up/Downloads/two.txt', contents: '2' },
@@ -380,11 +400,13 @@ test('rule 3: writes outside the workspace are reviewed even in auto mode, and a
 		{ path: '../three.txt', contents: '3' },
 		{ path: '~/.ssh/authorized_keys', contents: 'ssh-ed25519 x' },
 	);
+
 	const chat = new Conversation({
 		model,
 		writer: tools.writer,
 		mode: 'auto',
 	});
+
 	const turn = chat.send('go');
 	expect(await review(chat)).toBe(join(home, 'Downloads/one.txt'));
 	chat.decline();
@@ -432,17 +454,21 @@ test('rule 3 setting: with review_outside off, outside writes follow the edit mo
 	const policy = create_guardrails({ review_outside: false });
 	expect(policy.always_review('/elsewhere/a', '/w')).toBe(false);
 	expect(policy.denied('/elsewhere/.env', '/w')).toBe(true);
+
 	const relaxed = await create_workspace_tools(root, {
 		guardrails: () => policy,
 		home,
 	});
+
 	expect(
 		await relaxed.writer.resolve('~/Downloads/out.txt', signal),
 	).toEqual({ path: join(home, 'Downloads/out.txt'), review: false });
+
 	const auto = scripted({
 		path: '~/Downloads/out.txt',
 		contents: 'o',
 	});
+
 	await new Conversation({
 		model: auto,
 		writer: relaxed.writer,
@@ -451,15 +477,18 @@ test('rule 3 setting: with review_outside off, outside writes follow the edit mo
 	expect(auto.results).toEqual([
 		`Created ${join(home, 'Downloads/out.txt')}.`,
 	]);
+
 	const ask = scripted({
 		path: '~/Downloads/two.txt',
 		contents: '2',
 	});
+
 	const chat = new Conversation({
 		model: ask,
 		writer: relaxed.writer,
 		mode: 'ask',
 	});
+
 	const turn = chat.send('go');
 	expect(await review(chat)).toBe(join(home, 'Downloads/two.txt'));
 	chat.decline();
@@ -487,6 +516,7 @@ test('rule 5: hard-linked files read inside node_modules only, never written, de
 	await rejects(tools.read('node_modules/pkg/server.pem', signal), {
 		message: /secrets denylist/,
 	});
+
 	// Elsewhere a hard link is refused, inside or outside the workspace.
 	for (const path of ['src/copy.txt', '~/Downloads/copy.txt'])
 		await rejects(tools.read(path, signal), {
@@ -503,10 +533,12 @@ test('rule 5: hard-linked files read inside node_modules only, never written, de
 	});
 	// Writes never go through a hard link, even in node_modules.
 	const { writer } = tools;
+
 	const target = await writer.resolve(
 		'node_modules/pkg/index.js',
 		signal,
 	);
+
 	await rejects(writer.snapshot(target.path, signal));
 	await rejects(
 		writer.write(target.path, 'export {};\n', 'changed', signal),
@@ -519,6 +551,7 @@ test('rule 5: hard-linked files read inside node_modules only, never written, de
 
 test('ordinary source with secret-like names stays readable; real secrets stay denied', async () => {
 	const app = join(home, 'repos/secrets-app');
+
 	const files: Record<string, string> = {
 		'src/secrets.ts': 'export {};\n',
 		'credentials.test.ts': 'test;\n',
@@ -531,12 +564,15 @@ test('ordinary source with secret-like names stays readable; real secrets stay d
 		'certs/key.pem.bak': 'KEY\n',
 		'secrets/db.txt': 'pw\n',
 	};
+
 	for (const [path, text] of Object.entries(files)) {
 		await mkdir(join(app, path, '..'), { recursive: true });
 		await writeFile(join(app, path), text);
 	}
+
 	// secrets-app is the workspace root, and it is not denied.
 	const project = await create_workspace_tools(app, { home });
+
 	for (const path of [
 		'src/secrets.ts',
 		'credentials.test.ts',
@@ -545,6 +581,7 @@ test('ordinary source with secret-like names stays readable; real secrets stay d
 		'.env.example',
 	])
 		expect(await project.read(path, signal)).toBe(files[path]);
+
 	for (const path of [
 		'.env',
 		'.env.local',

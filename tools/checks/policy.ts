@@ -210,4 +210,49 @@ export const external_property_names: ReadonlySet<string> = new Set([
 export const effect_exempt: readonly {
 	readonly path: string;
 	readonly reason: string;
-}[] = [];
+}[] = [
+	{
+		path: 'apps/web/src/client/App.svelte',
+		reason: 'applies the theme to the document element',
+	},
+	{
+		path: 'apps/web/src/client/Reply.svelte',
+		reason: 'feeds the growing reply text to its markdown document',
+	},
+	{
+		path: 'apps/web/src/client/Transcript.svelte',
+		reason: 'follows the newest text unless the reader scrolled up',
+	},
+	{
+		path: 'apps/web/src/client/UsagePage.svelte',
+		reason: 'reloads usage when the conversation changes',
+	},
+	{
+		path: 'apps/web/src/client/directives/ViewFrame.svelte',
+		reason:
+			'loads the view bundle, and posts data and theme to its frame',
+	},
+	{
+		path: 'apps/web/src/server.svelte.ts',
+		reason:
+			'watches the conversation outside any component and schedules a push to the browser',
+	},
+	{
+		path: 'apps/terminal/src/Reply.svelte',
+		reason: 'feeds the growing reply text to its markdown document',
+	},
+	{
+		path: 'apps/terminal/src/session-services.svelte.ts',
+		reason: 'saves each completed turn, outside any component',
+	},
+	{
+		path: 'apps/terminal/src/usage-source.svelte.ts',
+		reason:
+			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
+	},
+	{
+		path: 'packages/ui/src/Usage.svelte',
+		reason:
+			'keeps the last value on screen while a refresh is pending',
+	},
+];

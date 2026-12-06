@@ -80,25 +80,30 @@
 		// The clock for the double-Esc window; tests inject their own.
 		now?: () => number;
 	} = $props();
+
 	const prompts = new PromptHistory(() => [
 		...(earlier_prompts?.() ?? []),
 		...chat.messages
 			.filter((m) => m.role === 'user')
 			.map((m) => m.text),
 	]);
+
 	// Data the components in a reply may read; they never touch services or stores.
 	set_directive_data({
 		usage(scope) {
 			if (!services) throw new Error('Usage history unavailable.');
+
 			return services.usage(scope);
 		},
 		// Changes when a turn starts or finishes, so usage totals are re-read.
 		revision: () =>
 			chat.phase === 'idle' ? chat.messages.length : undefined,
 	});
+
 	let theme = $derived<Theme>(
 		themes.find((t) => t.name === settings.theme) ?? themes[0],
 	);
+
 	let panel = $state<
 		| 'theme'
 		| 'history'
@@ -108,6 +113,7 @@
 		| 'login'
 		| 'pick'
 	>();
+
 	// A list to pick from; back returns to the settings panel.
 	let pick = $state.raw<{
 		kind: 'model' | 'provider' | 'logout';
@@ -115,15 +121,19 @@
 		options: Choice[];
 		back: boolean;
 	}>();
+
 	let settings_focus = $state<'provider' | 'model'>();
+
 	let header = $derived(
 		models && settings.model
 			? `${settings.provider}/${settings.model}`
 			: mode,
 	);
+
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
 	let notice = $state(untrack(() => startup_notice));
+
 	// Notice text split so URLs render as terminal hyperlinks (OSC 8).
 	let notice_lines = $derived(
 		notice
@@ -134,56 +144,73 @@
 					.map((text, i) => ({ text, url: i % 2 === 1 })),
 			),
 	);
+
 	// Selecting text with the mouse copies it, like a normal terminal.
 	const renderer = getRenderer();
 	let copied_timer: ReturnType<typeof setTimeout> | undefined;
+
 	function on_selection(
 		selection: { getSelectedText(): string } | null,
 	) {
 		const text = selection?.getSelectedText() ?? '';
+
 		if (!text.trim()) return;
+
 		const osc52 =
 			renderer.capabilities?.osc52_support !== 'unsupported';
+
 		if (osc52) renderer.copyToClipboardOSC52(text);
-		void services?.copyText(text).then((ok) => {
+		void services?.copy_text(text).then((ok) => {
 			if (!ok && !osc52) return;
 			copied = `Copied ${text.length} characters`;
 			clearTimeout(copied_timer);
 			copied_timer = setTimeout(() => (copied = ''), 2000);
 		});
 	}
+
 	let copied = $state('');
+
 	renderer.on('selection', on_selection);
+
 	onDestroy(() => {
 		renderer.off('selection', on_selection);
 		clearTimeout(copied_timer);
 	});
+
 	let command_error = $state('');
 	let draft = $state('');
 	let dismissed = $state('');
 	let caret = $state(0);
+
 	// Images attached to the draft; a chip token in the draft stands for each.
 	let attachments = $state.raw<Attachment[]>([]);
 	let next_image = 1;
+
 	let chips = $derived(
 		attachments.filter((a) => draft.includes(a.token)),
 	);
+
 	let review = $derived(chat.pending);
 	let ready = $derived(!busy && chat.phase === 'idle');
+
 	let picking = $derived(
 		ready && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
 	);
+
 	let mention = $derived(
 		ready && !panel && draft !== dismissed
 			? mention_at(draft, caret)
 			: undefined,
 	);
+
 	let directory = $derived(mention?.directory);
+
 	let listing = $derived(
 		directory !== undefined
-			? services?.listFiles(directory || '.')
+			? services?.list_files(directory || '.')
 			: undefined,
 	);
+
 	let status = $derived(
 		busy ||
 			(review
@@ -198,18 +225,23 @@
 								? 'Running check… Esc to stop'
 								: 'Ready'),
 	);
+
 	let mode_label = $derived(
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
 	);
+
 	const dimensions = new TerminalDimensions();
 	const pinned = $derived(chat.pinned);
+
 	const pins_beside = $derived(
 		pin_layout(dimensions.width) === 'column',
 	);
+
 	function unpin(id: number) {
 		chat.unwatch(id);
 		input?.focus();
 	}
+
 	// Ctrl+T expands or collapses every Thinking block.
 	let thinking_open = $state(false);
 	let input: TextareaRenderable;
@@ -221,36 +253,46 @@
 		caret = input.editBuffer.cellOffsetToStringIndex(
 			input.cursorOffset,
 		);
+
 		if (draft !== dismissed) dismissed = '';
 	}
+
 	// ↑ on the first line / ↓ on the last line of the composer recall prompts.
 	function recall(direction: 'up' | 'down') {
 		if (!input) return false;
 		const text = input.plainText;
+
 		if (direction === 'up' && text.slice(0, caret).includes('\n'))
 			return false;
+
 		if (direction === 'down' && text.slice(caret).includes('\n'))
 			return false;
+
 		const next =
 			direction === 'up'
 				? prompts.previous(text)
 				: prompts.next(text);
+
 		if (next === undefined) return false;
 		input.replaceText(next);
 		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
 			next.length,
 		);
+
 		return true;
 	}
+
 	function dismiss_picker() {
 		dismissed = draft;
 		input.focus();
 	}
+
 	function complete_command(option: Choice) {
 		input.clear();
 		input.insertText(option.label + ' ');
 		input.focus();
 	}
+
 	function choose_file(option: Choice) {
 		if (!mention) return;
 		const next = insert_mention(draft, mention, option.id);
@@ -258,16 +300,20 @@
 		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
 			next.caret,
 		);
+
 		if (!option.id.endsWith('/')) dismissed = next.text;
 		input.focus();
 	}
+
 	function report(error: unknown) {
 		command_error =
 			error instanceof Error ? error.message : String(error);
 	}
+
 	async function command(text: string, original: string) {
 		command_error = notice = '';
 		busy = 'Running command';
+
 		try {
 			const result = await run_command(
 				text,
@@ -276,8 +322,11 @@
 				services,
 				models,
 			);
+
 			if (input.isDestroyed) return;
+
 			if (input.plainText === original) input.clear();
+
 			if (
 				result.kind === 'theme' ||
 				result.kind === 'help' ||
@@ -310,9 +359,11 @@
 			busy = '';
 		}
 	}
+
 	function choose(option: Choice) {
 		const original = input.plainText;
 		panel = undefined;
+
 		if (
 			option.id === 'codemode' ||
 			option.id === 'check' ||
@@ -323,17 +374,21 @@
 			complete_command(option);
 		} else void command(option.label, original);
 	}
+
 	function open_pick(next: NonNullable<typeof pick>) {
 		pick = next;
 		panel = 'pick';
 	}
+
 	function close_pick() {
 		panel = pick?.back ? 'settings' : undefined;
 		pick = undefined;
 	}
+
 	async function pick_from_settings(key: 'provider' | 'model') {
 		if (!models) return;
 		settings_focus = key;
+
 		try {
 			if (key === 'provider')
 				open_pick({
@@ -347,6 +402,7 @@
 					models,
 					settings.provider || undefined,
 				);
+
 				if (options.length)
 					open_pick({
 						kind: 'model',
@@ -363,13 +419,17 @@
 			report(error);
 		}
 	}
+
 	async function chose(option: Choice) {
 		const current = pick;
+
 		if (!current || !models) return;
+
 		try {
 			if (current.kind === 'model') {
 				const text = choose_model(settings, option.id);
 				close_pick();
+
 				if (!current.back) notice = text;
 			} else if (current.kind === 'provider') {
 				settings.set('provider', option.id);
@@ -389,6 +449,7 @@
 			close_pick();
 		}
 	}
+
 	function search_history(query: string) {
 		try {
 			sessions = history_options(services, query);
@@ -397,38 +458,45 @@
 			panel = undefined;
 		}
 	}
+
 	function resume(option: Choice) {
 		try {
-			services?.resumeSession(option.id);
+			services?.resume_session(option.id);
 			notice = 'Resumed · ' + option.label;
 		} catch (error) {
 			report(error);
 		}
+
 		panel = undefined;
 	}
+
 	// Put the turn's message back in the composer to edit and send again.
 	async function rewind(turn_index: number, action: RewindAction) {
 		panel = undefined;
 		command_error = notice = '';
 		busy = action === 'branch' ? 'Branching' : 'Rewinding';
 		const place = `turn ${turn_index + 1}`;
+
 		try {
 			let restored: { draft: string; images: ImageAttachment[] };
+
 			if (action === 'branch') {
 				if (!services)
 					throw new Error('Session storage unavailable.');
-				restored = services.branchSession(turn_index);
+				restored = services.branch_session(turn_index);
 				notice = `Branched from ${place} · the original session is unchanged.`;
 			} else {
 				const result = await chat.rewind(turn_index, {
 					files: action === 'files',
 				});
+
 				restored = result;
 				notice =
 					action === 'files'
 						? `Rewound to ${place} · ${revert_text(result.summary)}`
 						: `Rewound to ${place} · files left as they are.`;
 			}
+
 			if (input.isDestroyed) return;
 			input.clear();
 			attachments = restore_attachments(restored.images);
@@ -439,20 +507,25 @@
 			report(error);
 		} finally {
 			busy = '';
+
 			if (!input.isDestroyed) input.focus();
 		}
 	}
+
 	let last_escape = 0;
+
 	function add_attachments(added: Attachment[]) {
 		attachments = [...attachments, ...added];
 		next_image += added.length;
 	}
+
 	// A pasted or dropped path to an image becomes a chip instead of text.
 	function on_paste(event: {
 		bytes: Uint8Array;
 		preventDefault(): void;
 	}) {
 		const pasted = new TextDecoder().decode(event.bytes);
+
 		if (!find_image_paths(pasted, cwd).length) return;
 		event.preventDefault();
 		void attach_images(pasted, cwd, next_image).then((result) => {
@@ -461,29 +534,37 @@
 			input.insertText(result.text);
 		});
 	}
+
 	// Backspace right after a chip removes the whole chip.
 	function remove_chip() {
 		if (!input) return false;
 		const removed = remove_chip_before(input.plainText, caret);
+
 		if (!removed) return false;
 		input.replaceText(removed.text);
 		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
 			removed.caret,
 		);
+
 		return true;
 	}
+
 	async function submit() {
 		if (panel || !ready) return;
 		const original = input.plainText;
 		const text = original.trim();
+
 		if (!text) return;
 		prompts.reset();
+
 		if (text.startsWith('/')) return command(text, original);
 		command_error = notice = '';
+
 		// A path typed rather than pasted still becomes an attachment.
 		const typed = find_image_paths(text, cwd).length
 			? await attach_images(text, cwd, next_image)
 			: { text, attachments: [] };
+
 		if (input.isDestroyed) return;
 		const held = [...attachments, ...typed.attachments];
 		const { text: final, images } = finalize(typed.text, held);
@@ -492,14 +573,17 @@
 		next_image = 1;
 		log.scrollTo(Infinity);
 		await chat.send(final, images);
+
 		if (chat.error && !input.isDestroyed && !input.plainText) {
 			attachments = held;
 			next_image = held.length + 1;
 			input.insertText(typed.text);
 		}
 	}
+
 	onKeyPress((key) => {
 		if (panel) return;
+
 		if (key.name === 'f6') panel = 'theme';
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
@@ -533,6 +617,7 @@
 			input.focus();
 			// Esc twice on an empty composer opens the rewind panel.
 			const at = now();
+
 			if (ready && !draft && at - last_escape < 800) {
 				last_escape = 0;
 				void command('/rewind', '');
@@ -793,7 +878,7 @@
 				<LoginPanel
 					{models}
 					{theme}
-					open_url={services?.openUrl}
+					open_url={services?.open_url}
 					onclose={(message, failed) => {
 						panel = undefined;
 						if (failed) command_error = message ?? '';

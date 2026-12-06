@@ -2,6 +2,7 @@
 // ones show a compact strip above the composer, so neither covers the reply.
 export const PIN_COLUMN_MIN_WIDTH = 110;
 export const PIN_COLUMN_WIDTH = 42;
+
 // Strip rows shown before the rest fold into one "+N more" row.
 export const PIN_STRIP_ROWS = 3;
 

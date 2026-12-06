@@ -20,6 +20,7 @@
 		theme: Theme;
 		active?: boolean;
 	} = $props();
+
 	// The user's amended contents, if they edited the proposal.
 	let replacement = $derived(change.after);
 	let lines = $derived(diff_lines(change.before ?? '', replacement));
@@ -29,6 +30,7 @@
 
 	const amended = () =>
 		replacement === change.after ? undefined : replacement;
+
 	const actions = {
 		apply: () => chat.approve(amended()),
 		apply_all: () => chat.approve_all(amended()),
@@ -42,6 +44,7 @@
 	onKeyPress((key) => {
 		if (!active) return;
 		const submit = key.name === 'return' || key.name === 'kpenter';
+
 		if (editing) {
 			if (key.name === 'escape') editing = false;
 			else if (key.ctrl && submit) actions.edit();

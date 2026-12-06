@@ -18,8 +18,9 @@ export type ModelServices = Pick<
 
 // Terminal actions; the view never opens the database or evaluates code itself.
 import type { ImageAttachment } from '@svarness/core';
+
 export type AppServices = {
-	listSessions(query?: string): readonly {
+	list_sessions(query?: string): readonly {
 		id: string;
 		title: string;
 		updated: number;
@@ -28,24 +29,24 @@ export type AppServices = {
 		parent_turn: number | null;
 	}[];
 	// The session the conversation is in now.
-	currentSession(): string;
+	current_session(): string;
 	// A conversation-only fork before turn `turn_index`: switches to a new
 	// session holding the messages before it. Returns that turn's text and images as a draft.
-	branchSession(turn_index: number): {
+	branch_session(turn_index: number): {
 		draft: string;
 		images: ImageAttachment[];
 	};
-	resumeSession(id: string): void;
-	newSession(): void;
-	listFiles(
+	resume_session(id: string): void;
+	new_session(): void;
+	list_files(
 		directory: string,
 	): Promise<{ entries: string[]; omitted: boolean }>;
-	runCode(code: string): Promise<string>;
+	run_code(code: string): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
 	web(): Promise<string>;
 	// Desktop helpers; false when no opener/clipboard tool is available.
-	openUrl(url: string): Promise<boolean>;
-	copyText(text: string): Promise<boolean>;
+	open_url(url: string): Promise<boolean>;
+	copy_text(text: string): Promise<boolean>;
 	usage(scope: 'session' | 'workspace'): {
 		totals: {
 			turns: number;

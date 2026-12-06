@@ -16,6 +16,7 @@ const request = (n: number, extra = {}) => ({
 	cost_usd: 0.25,
 	...extra,
 });
+
 const tool = (n: number, name: string, is_error = false) => ({
 	call_id: `c${n}`,
 	name,
@@ -24,10 +25,12 @@ const tool = (n: number, name: string, is_error = false) => ({
 	is_error,
 	result_bytes: 42,
 });
+
 const first_turn = (): Telemetry => ({
 	requests: [request(1), request(2)],
 	tools: [tool(1, 'read'), tool(2, 'read', true), tool(3, 'list')],
 });
+
 const count = (db: Database, table: string) =>
 	db
 		.query<{ n: number }, []>(`SELECT count(*) AS n FROM ${table}`)

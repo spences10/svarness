@@ -31,12 +31,14 @@
 	} = $props();
 
 	const dimensions = new TerminalDimensions();
+
 	const available = $derived(
 		width ?? Math.max(10, dimensions.width - 4),
 	);
 
 	const colors = $derived(markup_colors(theme));
-	const INLINE = new Set([
+
+	const inline_kinds = new Set([
 		'emphasis',
 		'strong_emphasis',
 		'strikethrough',
@@ -55,7 +57,8 @@
 		'footnote_reference',
 		'text',
 	]);
-	const SKIPPED = new Set([
+
+	const skipped_kinds = new Set([
 		'line_break',
 		'definition',
 		'frontmatter',
@@ -72,20 +75,24 @@
 	let groups = $derived.by(() => {
 		const out: Group[] = [];
 		let run: MarkdownChild[] = [];
+
 		const end_run = () => {
 			if (run.some((c) => typeof c !== 'string' || c.trim()))
 				out.push({ key: 'run' + out.length, items: run });
 			run = [];
 		};
+
 		for (const child of node.children) {
-			if (typeof child === 'string' || INLINE.has(child.kind))
+			if (typeof child === 'string' || inline_kinds.has(child.kind))
 				run.push(child);
-			else if (!SKIPPED.has(child.kind)) {
+			else if (!skipped_kinds.has(child.kind)) {
 				end_run();
 				out.push({ key: String(child.id), node: child });
 			}
 		}
+
 		end_run();
+
 		return out;
 	});
 
@@ -95,14 +102,18 @@
 				typeof c !== 'string' && c.kind === kind,
 		);
 	}
+
 	const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');
+
 	function table_layout(table: MarkdownNode) {
 		const head = nodes_of(table, 'table_header').map(cells_of);
 		const body = nodes_of(table, 'table_row').map(cells_of);
+
 		const columns = Math.max(
 			0,
 			...[...head, ...body].map((r) => r.length),
 		);
+
 		const widths = Array.from({ length: columns }, (_, c) =>
 			Math.max(
 				1,
@@ -117,6 +128,7 @@
 				),
 			),
 		);
+
 		return {
 			head,
 			body,
@@ -124,6 +136,7 @@
 			natural: widths,
 		};
 	}
+
 	function padding(
 		cell: MarkdownNode | undefined,
 		width: number,
@@ -134,17 +147,22 @@
 					cell.children.map((x) => shown_text(x, cell)).join(''),
 				)
 			: 0;
+
 		const spare = width - used;
+
 		const before =
 			align === 'right'
 				? spare
 				: align === 'center'
 					? Math.floor(spare / 2)
 					: 0;
+
 		return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
 	}
+
 	const fits = (layout: { widths: number[]; natural: number[] }) =>
 		layout.widths.every((w, c) => w === layout.natural[c]);
+
 	const rule = (
 		left: string,
 		mid: string,

@@ -15,10 +15,12 @@
 		onchoose: (theme: Theme) => void;
 		onclose: () => void;
 	} = $props();
+
 	const options = themes.map(({ name }) => ({
 		name,
 		description: '',
 	}));
+
 	let selected = $derived(
 		themes.findIndex((option) => option.name === theme.name),
 	);
@@ -28,8 +30,10 @@
 			return;
 		// Each native select option occupies one row, with all rows visible.
 		const choice = themes[event.y - event.currentTarget.y];
+
 		if (choice) onchoose(choice);
 	}
+
 	function cancel(key: KeyEvent) {
 		if (key.name === 'escape') {
 			key.preventDefault();

@@ -17,13 +17,14 @@ import {
 	image_dimensions,
 	image_mime,
 	load_image,
-	MAX_ATTACHMENT_BYTES,
+	max_attachment_bytes,
 	remove_chip_before,
 } from './attachments';
 import { png } from './test-image';
 
 function sandbox() {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-img-'));
+
 	return {
 		dir,
 		done: () => rmSync(dir, { recursive: true, force: true }),
@@ -32,8 +33,10 @@ function sandbox() {
 
 test('finds absolute, relative, home, quoted, escaped and file:// image paths', () => {
 	const cwd = '/work';
+
 	const paths = (text: string) =>
 		find_image_paths(text, cwd).map((m) => m.path);
+
 	expect(paths('look /tmp/Spectacle.x/Shot_1.png please')).toEqual([
 		'/tmp/Spectacle.x/Shot_1.png',
 	]);
@@ -75,6 +78,7 @@ test('magic bytes decide the type', () => {
 
 test('load_image checks existence, file type, magic bytes and size', async () => {
 	const { dir, done } = sandbox();
+
 	try {
 		const ok = join(dir, 'ok.png');
 		writeFileSync(ok, png());
@@ -101,12 +105,12 @@ test('load_image checks existence, file type, magic bytes and size', async () =>
 		symlinkSync(ok, link);
 		expect(await load_image(link, 'image/png')).toBeDefined();
 		const exact = join(dir, 'exact.png');
-		writeFileSync(exact, png(1, 1, MAX_ATTACHMENT_BYTES - 33));
+		writeFileSync(exact, png(1, 1, max_attachment_bytes - 33));
 		expect((await load_image(exact, 'image/png'))?.bytes).toBe(
-			MAX_ATTACHMENT_BYTES,
+			max_attachment_bytes,
 		);
 		const big = join(dir, 'big.png');
-		writeFileSync(big, png(1, 1, MAX_ATTACHMENT_BYTES - 32));
+		writeFileSync(big, png(1, 1, max_attachment_bytes - 32));
 		expect(await load_image(big, 'image/png')).toBeUndefined();
 	} finally {
 		done();
@@ -115,6 +119,7 @@ test('load_image checks existence, file type, magic bytes and size', async () =>
 
 test('attach_images swaps valid paths for numbered chips and leaves the rest', async () => {
 	const { dir, done } = sandbox();
+
 	try {
 		writeFileSync(join(dir, 'a b.png'), png());
 		writeFileSync(join(dir, 'bad.png'), 'nope');
@@ -145,11 +150,13 @@ test('finalize drops removed chips and renumbers in order', () => {
 		bytes: n,
 		data: String(n),
 	});
+
 	const result = finalize('b [Image #3] a [Image #1]', [
 		mk(1),
 		mk(2),
 		mk(3),
 	]);
+
 	expect(result.text).toBe('b [Image #1] a [Image #2]');
 	expect(result.images.map((i) => i.name)).toEqual([
 		'3.png',
@@ -180,9 +187,11 @@ test('reads dimensions from PNG, GIF and JPEG headers', () => {
 	gif.writeUInt16LE(20, 6);
 	gif.writeUInt16LE(10, 8);
 	expect(image_dimensions(gif)).toEqual({ width: 20, height: 10 });
+
 	const jpeg = Buffer.from([
 		0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00,
 		0x0b, 0x08, 0x00, 0x32, 0x00, 0x64, 0x01, 0x00, 0x00,
 	]);
+
 	expect(image_dimensions(jpeg)).toEqual({ width: 100, height: 50 });
 });

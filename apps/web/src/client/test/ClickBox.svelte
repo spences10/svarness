@@ -4,6 +4,7 @@
 	import type { BoxProps } from '@svarness/ui';
 
 	let { children, onclick }: BoxProps = $props();
+
 	// svelte-ignore state_referenced_locally
 	onclick?.();
 </script>

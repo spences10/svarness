@@ -32,10 +32,12 @@ test('review labels a write outside the project, and only that one', async () =>
 			height: 10,
 			props: { theme: themes[0], change, chat },
 		});
+
 		try {
 			const frame = await ui.waitForFrame((s) =>
 				s.includes(change.path),
 			);
+
 			expect(frame.includes('outside the project')).toBe(labelled);
 		} finally {
 			await ui.dispose();

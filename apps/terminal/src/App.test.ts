@@ -27,22 +27,22 @@ const answer: ChatModel = {
 
 function services(overrides: Partial<AppServices> = {}): AppServices {
 	return {
-		listSessions: () => [],
-		resumeSession() {},
-		newSession() {},
-		currentSession: () => 'current',
-		branchSession: () => ({ draft: '', images: [] }),
-		async listFiles() {
+		list_sessions: () => [],
+		resume_session() {},
+		new_session() {},
+		current_session: () => 'current',
+		branch_session: () => ({ draft: '', images: [] }),
+		async list_files() {
 			return { entries: [], omitted: false };
 		},
-		async runCode() {
+		async run_code() {
 			return '';
 		},
 		async web() {
 			return 'http://127.0.0.1:1/?token=test';
 		},
-		openUrl: async () => false,
-		copyText: async () => true,
+		open_url: async () => false,
+		copy_text: async () => true,
 		usage: () => ({
 			totals: {
 				turns: 0,
@@ -84,12 +84,14 @@ async function mount(
 			now,
 		},
 	});
+
 	// waitForFrame gives up after a fixed number of render passes, which a
 	// loaded machine can burn before background work finishes. Retry on
 	// wall-clock time instead.
 	const wait_for_pass = ui.waitForFrame.bind(ui);
 	ui.waitForFrame = async (ready) => {
 		const end = Date.now() + 10_000;
+
 		for (;;) {
 			try {
 				return await wait_for_pass(ready);
@@ -99,12 +101,14 @@ async function mount(
 			}
 		}
 	};
+
 	return ui;
 }
 
 // Real file writes and checks need wall-clock time, not render passes.
 async function until(ready: () => boolean, ms = 10_000) {
 	const end = Date.now() + ms;
+
 	while (!ready()) {
 		if (Date.now() > end) throw new Error('Timed out');
 		await Bun.sleep(10);
@@ -119,6 +123,7 @@ async function frame_with(
 	ms = 10_000,
 ) {
 	const end = Date.now() + ms;
+
 	for (;;) {
 		try {
 			return await ui.waitForFrame((s) => s.includes(text));
@@ -142,10 +147,12 @@ async function with_demo(
 	now?: () => number,
 ) {
 	const demo = await create_demo();
+
 	const context = open_context(open_database(':memory:')).store(
 		'demo',
 		'session',
 	);
+
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
@@ -160,7 +167,9 @@ async function with_demo(
 		views: { run: demo.tools.view_script },
 		context: () => context,
 	});
+
 	demo.bind(chat);
+
 	const ui = await mount(
 		chat,
 		app_services,
@@ -170,6 +179,7 @@ async function with_demo(
 		undefined,
 		now,
 	);
+
 	try {
 		await run(ui, chat, demo.cwd);
 	} finally {
@@ -190,11 +200,14 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 			);
 		},
 	};
+
 	const chat = new Conversation({
 		model,
 		views: { run: async () => ({ n: 'not a number' }) },
 	});
+
 	const ui = await mount(chat);
+
 	try {
 		await ui.mockInput.typeText('go');
 		ui.mockInput.pressEnter();
@@ -213,9 +226,11 @@ test('auto mode applies a demo edit, shows the inline diff and the check result'
 		await ui.mockInput.typeText('fix the greeting');
 		ui.mockInput.pressEnter();
 		await until(() => chat.messages.at(-1)?.check !== undefined);
+
 		const frame = await ui.waitForFrame(
 			(s) => s.includes('Check passed') && chat.phase === 'idle',
 		);
+
 		for (const value of [
 			'Edited greet.ts',
 			'return "Hello";',
@@ -235,9 +250,11 @@ test('the demo edit shows its diff and check inside the reply text, in order', (
 		await ui.mockInput.typeText('fix the greeting');
 		ui.mockInput.pressEnter();
 		await until(() => chat.messages.at(-1)?.check !== undefined);
+
 		const frame = await ui.waitForFrame(
 			(s) => s.includes('Check passed') && chat.phase === 'idle',
 		);
+
 		const at = (text: string) => frame.indexOf(text);
 		expect(at('Edited greet.ts')).toBeGreaterThan(-1);
 		expect(at('Edited greet.ts')).toBeLessThan(
@@ -253,6 +270,7 @@ test('the demo edit shows its diff and check inside the reply text, in order', (
 
 test('a usage directive in a reply shows live totals from the app services', async () => {
 	let turns = 0;
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -260,6 +278,7 @@ test('a usage directive in a reply shows live totals from the app services', asy
 			},
 		},
 	});
+
 	const ui = await mount(
 		chat,
 		services({
@@ -279,6 +298,7 @@ test('a usage directive in a reply shows live totals from the app services', asy
 			}),
 		}),
 	);
+
 	try {
 		await ui.mockInput.typeText('hi');
 		ui.mockInput.pressEnter();
@@ -306,9 +326,11 @@ test('Shift+Tab switches to ask mode; the review step: decline leaves the file, 
 		await keys.typeText('review an edit');
 		keys.pressEnter();
 		await until(() => chat.pending !== undefined);
+
 		const review = await ui.waitForFrame((s) =>
 			s.includes('[Enter Apply]'),
 		);
+
 		expect(review).toContain('Edit greet.ts');
 		expect(review).toContain('farewell');
 		expect(await file.text()).toBe(original);
@@ -352,9 +374,11 @@ test('Shift+Tab switches to ask mode; the review step: decline leaves the file, 
 
 test('Esc stops a streaming reply', async () => {
 	let started!: () => void;
+
 	const ready = new Promise<void>((resolve) => {
 		started = resolve;
 	});
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event, signal }) {
@@ -368,7 +392,9 @@ test('Esc stops a streaming reply', async () => {
 			},
 		},
 	});
+
 	const ui = await mount(chat);
+
 	try {
 		await ui.mockInput.typeText('long question');
 		ui.mockInput.pressEnter();
@@ -390,13 +416,17 @@ test('Esc stops a streaming reply', async () => {
 
 test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expands it', async () => {
 	let finish!: () => void;
+
 	const done = new Promise<void>((resolve) => {
 		finish = resolve;
 	});
+
 	let started!: () => void;
+
 	const ready = new Promise<void>((resolve) => {
 		started = resolve;
 	});
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -410,24 +440,32 @@ test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expa
 			},
 		},
 	});
+
 	const ui = await mount(chat);
+
 	try {
 		await ui.mockInput.typeText('why');
 		ui.mockInput.pressEnter();
 		await ready;
+
 		const collapsed = await ui.waitForFrame((s) =>
 			s.includes('▸ Thinking… 0s · Then read config.ts'),
 		);
+
 		expect(collapsed).not.toContain('First consider the cache');
 		ui.mockInput.pressKey('t', { ctrl: true });
+
 		const open = await ui.waitForFrame((s) =>
 			s.includes('First consider the cache'),
 		);
+
 		expect(open).toContain('▾ Thinking…');
 		finish();
+
 		const settled = await ui.waitForFrame(
 			(s) => s.includes('All done') && s.includes('▾ Thought for'),
 		);
+
 		expect(settled).toContain('Then read config.ts');
 		ui.mockInput.pressKey('t', { ctrl: true });
 		await ui.waitForFrame(
@@ -450,7 +488,9 @@ test('a reply with no reasoning text still shows how long it thought', async () 
 			},
 		},
 	});
+
 	const ui = await mount(chat);
+
 	try {
 		await ui.mockInput.typeText('q');
 		ui.mockInput.pressEnter();
@@ -467,23 +507,30 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	let input!: ReplyInput;
 	let finish!: () => void;
 	const requests: string[] = [];
+
 	const chat = new Conversation({
 		model: {
 			async reply(turn) {
 				requests.push(turn.messages.at(-1)!.text);
+
 				if (requests.length > 1) {
 					turn.on_event({ type: 'text', delta: 'Done.' });
+
 					return;
 				}
+
 				input = turn;
+
 				return new Promise<void>((done) => {
 					finish = done;
 				});
 			},
 		},
 	});
+
 	const ui = await mount(chat);
 	const keys = ui.mockInput;
+
 	try {
 		await keys.typeText('Explain this');
 		keys.pressEnter();
@@ -500,9 +547,11 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 			type: 'text',
 			delta: '## Outline\n\nSome **bold** and `inline` text.\n\n',
 		});
+
 		const markdown = await ui.waitForFrame((s) =>
 			s.includes('Some bold and inline text.'),
 		);
+
 		expect(markdown).not.toContain('**bold**');
 		await keys.typeText('next question');
 		keys.pressEnter();
@@ -516,9 +565,11 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 		});
 		await ui.waitForFrame((s) => s.includes('End marker.'));
 		keys.pressKey('\x1b[5~'); // PageUp's terminal sequence
+
 		const back = await ui.waitForFrame(
 			(s) => s.includes('Point') && !s.includes('End marker.'),
 		);
+
 		const anchor = back.match(/Point \d+/)![0];
 		input.on_event({ type: 'text', delta: 'Another **chunk**.\n\n' });
 		await ui.waitForFrame(
@@ -548,8 +599,10 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 
 test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs code locally', async () => {
 	const chat = new Conversation({ model: answer });
+
 	const code: string[] = [],
 		saved: (string | undefined)[] = [];
+
 	const settings = new Settings(
 		{
 			getSetting: (key) =>
@@ -560,17 +613,21 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		},
 		'/w',
 	);
+
 	const ui = await mount(
 		chat,
 		services({
-			async runCode(js) {
+			async run_code(js) {
 				code.push(js);
+
 				return 'local result';
 			},
 		}),
 		settings,
 	);
+
 	const keys = ui.mockInput;
+
 	try {
 		expect(settings.theme).toBe(themes[1].name);
 		await keys.typeText('/');
@@ -580,13 +637,17 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('/help ·'));
 		await keys.typeText('co');
+
 		const filtered = await ui.waitForFrame(
 			(s) => s.includes('› /codemode ·') && !s.includes('/help ·'),
 		);
+
 		const rows = filtered.split('\n');
+
 		const row = rows.findIndex((line) =>
 			line.includes('› /codemode'),
 		);
+
 		await ui.mockMouse.click(rows[row].indexOf('/codemode'), row);
 		await ui.waitForFrame(
 			(s) => s.includes('/codemode') && !s.includes('/codemode ·'),
@@ -626,9 +687,11 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 		model: answer,
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
 	});
+
 	const settings = new Settings();
 	const ui = await mount(chat, undefined, settings);
 	const keys = ui.mockInput;
+
 	try {
 		await keys.typeText('/ch');
 		await ui.waitForFrame((s) => s.includes('› /check'));
@@ -668,6 +731,7 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 test('file picker navigates folders and inserts a quoted reference without sending', async () => {
 	const directories: string[] = [],
 		messages: string[] = [];
+
 	const chat = new Conversation({
 		model: {
 			async reply({ messages: turn }) {
@@ -675,11 +739,13 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 			},
 		},
 	});
+
 	const ui = await mount(
 		chat,
 		services({
-			async listFiles(directory) {
+			async list_files(directory) {
 				directories.push(directory);
+
 				return {
 					entries:
 						directory === '.'
@@ -690,9 +756,12 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 			},
 		}),
 	);
+
 	const keys = ui.mockInput;
+
 	try {
 		await keys.typeText('ask me@example.org about  please');
+
 		for (let i = 0; i < 7; i++) keys.pressArrow('left');
 		await keys.typeText('@my');
 		await ui.waitForFrame((s) => s.includes('› my docs/'));
@@ -721,6 +790,7 @@ test('history searches message bodies, recovers from no matches and resumes by i
 	const chat = new Conversation({ model: answer });
 	const resumed: string[] = [];
 	const queries: string[] = [];
+
 	const sessions = [
 		{ id: 'a', title: 'First question', updated: 1, body: 'Hello' },
 		{
@@ -730,11 +800,13 @@ test('history searches message bodies, recovers from no matches and resumes by i
 			body: 'Look for the needle',
 		},
 	];
+
 	const ui = await mount(
 		chat,
 		services({
-			listSessions(query = '') {
+			list_sessions(query = '') {
 				queries.push(query);
+
 				return sessions
 					.filter(
 						({ title, body }) =>
@@ -748,15 +820,16 @@ test('history searches message bodies, recovers from no matches and resumes by i
 						parent_turn: null,
 					}));
 			},
-			resumeSession(id) {
+			resume_session(id) {
 				resumed.push(id);
 				chat.restore([{ role: 'user', text: 'Restored note' }]);
 			},
-			newSession() {
+			new_session() {
 				chat.restore([]);
 			},
 		}),
 	);
+
 	try {
 		await ui.mockInput.typeText('/history');
 		ui.mockInput.pressEnter();
@@ -802,6 +875,7 @@ test('history searches message bodies, recovers from no matches and resumes by i
 
 test('a failed chat request restores the unsent draft without replacing newer typing', async () => {
 	let reject!: (error: Error) => void;
+
 	const chat = new Conversation({
 		model: {
 			reply() {
@@ -811,7 +885,9 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 			},
 		},
 	});
+
 	const ui = await mount(chat);
+
 	try {
 		await ui.mockInput.typeText('original question');
 		ui.mockInput.pressEnter();
@@ -857,7 +933,9 @@ test('a finished reply shows one usage line, and /usage prints session and works
 			},
 		},
 	});
+
 	const scopes: string[] = [];
+
 	const totals = (turns: number) => ({
 		turns,
 		requests: turns * 2,
@@ -869,11 +947,13 @@ test('a finished reply shows one usage line, and /usage prints session and works
 		cost_usd: 0,
 		duration_ms: 4000,
 	});
+
 	const ui = await mount(
 		chat,
 		services({
 			usage(scope) {
 				scopes.push(scope);
+
 				return {
 					totals: totals(scope === 'session' ? 1 : 5),
 					tools: [{ name: 'read', calls: 3, errors: 1, avg_ms: 12 }],
@@ -881,7 +961,9 @@ test('a finished reply shows one usage line, and /usage prints session and works
 			},
 		}),
 	);
+
 	const keys = ui.mockInput;
+
 	try {
 		await keys.typeText('hello');
 		keys.pressEnter();
@@ -926,9 +1008,11 @@ test('/undo restores the file, marks the change Reverted and shows a notice', ()
 		);
 		await ui.mockInput.typeText('/undo');
 		ui.mockInput.pressEnter();
+
 		const frame = await ui.waitForFrame(
 			(s) => s.includes('Reverted 1 change') && chat.phase === 'idle',
 		);
+
 		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
 			original_greet,
 		);
@@ -948,6 +1032,7 @@ test('Ctrl+Z undoes only while the composer is empty', () =>
 		ui.mockInput.pressKey('z', { ctrl: true });
 		await Bun.sleep(100);
 		expect(chat.messages.at(-1)!.changes![0].status).toBe('applied');
+
 		for (let i = 0; i < 5; i++) ui.mockInput.pressBackspace();
 		await ui.waitForFrame((s) => !s.includes('draft'));
 		ui.mockInput.pressKey('z', { ctrl: true });
@@ -967,9 +1052,11 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 		);
 		await ui.mockInput.typeText('/rewind');
 		ui.mockInput.pressEnter();
+
 		const panel = await ui.waitForFrame(
 			(s) => s.includes('Rewind') && s.includes('Branch from here'),
 		);
+
 		expect(panel.indexOf('hello')).toBeLessThan(
 			panel.indexOf('fix the greeting'),
 		);
@@ -983,9 +1070,11 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 		expect(await Bun.file(join(cwd, 'greet.ts')).text()).not.toBe(
 			original_greet,
 		);
+
 		const frame = await ui.waitForFrame((s) =>
 			s.includes('fix the greeting'),
 		);
+
 		expect(frame).toContain('fix the greeting');
 	}));
 
@@ -1014,16 +1103,19 @@ test('rewinding with files reverts the edit, and Esc Esc opens the panel', () =>
 test('branching from the panel switches sessions and fills the draft', async () => {
 	const chat = new Conversation({ model: answer });
 	const branched: number[] = [];
+
 	const ui = await mount(
 		chat,
 		services({
-			branchSession(turn) {
+			branch_session(turn) {
 				branched.push(turn);
 				chat.restore([]);
+
 				return { draft: 'first question', images: [] };
 			},
 		}),
 	);
+
 	try {
 		await chat.send('first question');
 		await ui.mockInput.typeText('/rewind');
@@ -1046,10 +1138,11 @@ test('history shows branches under their parent and marks the current session', 
 		parent_id: string | null = null,
 		parent_turn: number | null = null,
 	) => ({ id, title, updated: 1, parent_id, parent_turn });
+
 	const options = history_options(
 		services({
-			currentSession: () => 'b',
-			listSessions: () => [
+			current_session: () => 'b',
+			list_sessions: () => [
 				row('b', 'Try again', 'a', 1),
 				row('x', 'Other'),
 				row('a', 'Original'),
@@ -1057,6 +1150,7 @@ test('history shows branches under their parent and marks the current session', 
 			],
 		}),
 	);
+
 	expect(options.map((o) => o.label)).toEqual([
 		'Other',
 		'Original',
@@ -1083,9 +1177,11 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
 			await ui.mockInput.typeText('/watch file greet.ts');
 			ui.mockInput.pressEnter();
+
 			const frame = await ui.waitForFrame((s) =>
 				s.includes('live · file greet.ts'),
 			);
+
 			expect(frame).toContain(
 				'Watching file path=greet.ts · widget 1',
 			);
@@ -1099,9 +1195,11 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 			);
 			await ui.mockInput.typeText('/unwatch 1');
 			ui.mockInput.pressEnter();
+
 			const gone = await ui.waitForFrame((s) =>
 				s.includes('Stopped widget 1.'),
 			);
+
 			expect(gone).not.toContain('live · file');
 			expect(chat.widgets).toEqual([]);
 			await ui.mockInput.typeText('/watch shell ls');
@@ -1115,9 +1213,11 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 
 test('the guided tour runs end to end, step by step', async () => {
 	let chat!: Conversation;
+
 	const totals = (scope: 'session' | 'workspace') => {
 		const telemetry = chat.messages.flatMap((m) => m.telemetry ?? []);
 		const requests = telemetry.flatMap((t) => t.requests);
+
 		return {
 			totals: {
 				turns: chat.messages.filter((m) => m.role === 'user').length,
@@ -1140,6 +1240,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			scope,
 		};
 	};
+
 	await with_demo(
 		'auto',
 		async (ui, c, cwd) => {
@@ -1147,23 +1248,28 @@ test('the guided tour runs end to end, step by step', async () => {
 			const keys = ui.mockInput;
 			const file = (name: string) => Bun.file(join(cwd, name)).text();
 			let sent = 0;
+
 			async function ask(text: string) {
 				await keys.typeText(text);
 				keys.pressEnter();
 				sent++;
 				await until(() => chat.messages.length === sent * 2);
 			}
+
 			async function settled(text: string) {
 				await until(() => chat.phase === 'idle', 20_000);
 				const frame = await frame_with(ui, text, 20_000);
 				expect(frame).not.toContain('⚠');
+
 				return frame;
 			}
 
 			const welcome = await ui.waitForFrame((s) =>
 				s.includes('Welcome to the offline tour'),
 			);
+
 			if (process.env.PRINT_WELCOME_FRAME) console.log(welcome);
+
 			for (const value of ['1. Markdown and components', '9. Usage'])
 				expect(welcome).toContain(value);
 
@@ -1179,6 +1285,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			expect(chat.widgets.map((w) => w.source)).toEqual(
 				Bun.which('git') ? ['file', 'git_status'] : ['file'],
 			);
+
 			if (Bun.which('git'))
 				expect(frame).toContain('branch main · clean');
 
@@ -1192,6 +1299,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			);
 			await frame_with(ui, 'Check passed', 20_000);
 			frame = await settled('Next: step 4, Ask mode review');
+
 			for (const value of [
 				'Edited greet.ts',
 				'Check passed',
@@ -1249,9 +1357,11 @@ test('the guided tour runs end to end, step by step', async () => {
 			await ask('next');
 			frame = await settled('That was the last step.');
 			expect(frame).toContain('This workspace');
+
 			const replies = chat.messages.filter(
 				(m) => m.role === 'assistant',
 			);
+
 			expect(
 				replies.every((m) => (m.telemetry?.requests.length ?? 0) > 0),
 			).toBe(true);
@@ -1289,6 +1399,7 @@ test('a widget in a resumed session renders its last value as ended', async () =
 		},
 	]);
 	const ui = await mount(chat);
+
 	try {
 		const frame = await ui.waitForFrame((s) => s.includes('ended'));
 		expect(frame).toContain('● ended · git_status · last value');
@@ -1304,6 +1415,7 @@ test('a widget in a resumed session renders its last value as ended', async () =
 
 test('↑/↓ in the composer recall earlier prompts, newest first', async () => {
 	const chat = new Conversation({ model: answer });
+
 	const ui = await testRender(App, {
 		width: 84,
 		height: 24,
@@ -1315,12 +1427,15 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 			earlier_prompts: () => ['from last session'],
 		},
 	});
+
 	const keys = ui.mockInput;
+
 	const composer = (frame: string) =>
 		frame
 			.split('\n')
 			.filter((line) => line.includes('│ '))
 			.at(-2) ?? '';
+
 	try {
 		for (const text of ['first prompt', 'second prompt']) {
 			await keys.typeText(text);
@@ -1331,7 +1446,9 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 					chat.messages.at(-1)?.text === 'ok',
 			);
 		}
+
 		await keys.typeText('draft');
+
 		for (const expected of [
 			'second prompt',
 			'first prompt',
@@ -1340,6 +1457,7 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 			keys.pressArrow('up');
 			await ui.waitForFrame((s) => composer(s).includes(expected));
 		}
+
 		keys.pressArrow('down');
 		await ui.waitForFrame((s) =>
 			composer(s).includes('first prompt'),
@@ -1358,13 +1476,16 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 	const file = join(dir, 'Screenshot 1.png');
 	writeFileSync(file, png(30, 20));
 	const seen: ReplyInput['messages'][] = [];
+
 	const model: ChatModel = {
 		async reply({ messages, on_event }) {
 			seen.push(messages);
 			on_event({ type: 'text', delta: 'ok' });
 		},
 	};
+
 	const chat = new Conversation({ model });
+
 	const ui = await mount(
 		chat,
 		undefined,
@@ -1373,6 +1494,7 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 		undefined,
 		dir,
 	);
+
 	try {
 		const keys = ui.mockInput;
 		await keys.typeText('see ');
@@ -1383,9 +1505,11 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 			'[Image #1] Screenshot 1.png \u00b7 1 KB',
 		);
 		keys.pressBackspace();
+
 		const removed = await ui.waitForFrame(
 			(f) => !f.includes('Screenshot 1.png'),
 		);
+
 		expect(removed).not.toContain('[Image #1]');
 		// Paste again, add a typed path for a second image, and send.
 		await keys.pasteBracketedText(`"${file}"`);
@@ -1401,12 +1525,14 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 			['Screenshot 1.png', 'image/png', 33],
 			['Screenshot 1.png', 'image/png', 33],
 		]);
+
 		// The composer shows a lone chip until the sent message renders.
 		const shown = await ui.waitForFrame(
 			(f) =>
 				f.includes('[Image #2] Screenshot 1.png') &&
 				f.includes('[Image #1] Screenshot 1.png'),
 		);
+
 		expect(shown).toContain('[Image #1] Screenshot 1.png');
 	} finally {
 		await ui.dispose();
@@ -1420,13 +1546,16 @@ test('rewinding restores the attached images so the draft can be sent again', as
 	const file = join(dir, 'shot.png');
 	writeFileSync(file, png(30, 20));
 	const seen: ReplyInput['messages'][] = [];
+
 	const model: ChatModel = {
 		async reply({ messages, on_event }) {
 			seen.push(messages);
 			on_event({ type: 'text', delta: 'ok' });
 		},
 	};
+
 	const chat = new Conversation({ model });
+
 	const ui = await mount(
 		chat,
 		undefined,
@@ -1435,6 +1564,7 @@ test('rewinding restores the attached images so the draft can be sent again', as
 		undefined,
 		dir,
 	);
+
 	try {
 		const keys = ui.mockInput;
 		await keys.typeText('look ');
@@ -1465,6 +1595,7 @@ test('a path that is not an image stays as typed text', async () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-app-img-'));
 	writeFileSync(join(dir, 'fake.png'), 'plain text');
 	const chat = new Conversation({ model: answer });
+
 	const ui = await mount(
 		chat,
 		undefined,
@@ -1473,6 +1604,7 @@ test('a path that is not an image stays as typed text', async () => {
 		undefined,
 		dir,
 	);
+
 	try {
 		await ui.mockInput.pasteBracketedText(join(dir, 'fake.png'));
 		const frame = await frame_with(ui, 'fake.png');

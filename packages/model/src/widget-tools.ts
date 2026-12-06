@@ -22,6 +22,7 @@ function describe_source({
 		([key, arg]) =>
 			`${key}${arg.required ? '' : '?'}: ${arg.description}`,
 	);
+
 	return `- ${name}(${shown.join('; ')}): ${description}`;
 }
 
@@ -99,18 +100,22 @@ export async function run_widget(
 	on_tool?: (name: string) => void,
 ) {
 	const args = call.arguments;
+
 	const invalid = (what: string) =>
 		tool_result(
 			call,
 			`Invalid ${call.name} arguments: ${what}.`,
 			true,
 		);
+
 	if (call.argumentsError !== undefined || !args)
 		return invalid('expected an object');
 	const keys = Object.keys(args);
+
 	try {
 		if (call.name === 'watch') {
 			const { source, args: source_args } = args;
+
 			if (
 				keys.length !== 2 ||
 				typeof source !== 'string' ||
@@ -122,6 +127,7 @@ export async function run_widget(
 			)
 				return invalid('expected source and an args object');
 			const entries = Object.entries(source_args as object);
+
 			if (
 				entries.length > max_args ||
 				!entries.every(
@@ -135,6 +141,7 @@ export async function run_widget(
 				return invalid(
 					'args must be a few string values without control characters',
 				);
+
 			if (!widgets.sources.some((s) => s.name === source))
 				return tool_result(
 					call,
@@ -142,13 +149,16 @@ export async function run_widget(
 					true,
 				);
 			on_tool?.(call.name);
+
 			return tool_result(
 				call,
 				await widgets.watch(source, Object.fromEntries(entries)),
 				false,
 			);
 		}
+
 		const { id } = args;
+
 		if (
 			keys.length !== 1 ||
 			typeof id !== 'number' ||
@@ -157,6 +167,7 @@ export async function run_widget(
 		)
 			return invalid('expected one positive integer id');
 		on_tool?.(call.name);
+
 		return tool_result(
 			call,
 			call.name === 'read_widget'

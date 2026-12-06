@@ -4,14 +4,17 @@
 import { MAX_IMAGES, type UploadImage } from '../wire';
 
 // The same limits as the terminal's path attach (packages/core/src/images.ts).
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+export const max_attachment_bytes = 5 * 1024 * 1024;
+
 export const IMAGE_MIMES = [
 	'image/png',
 	'image/jpeg',
 	'image/gif',
 	'image/webp',
 ];
+
 export const ACCEPT = IMAGE_MIMES.join(',');
+
 export const REJECTED =
 	'Only PNG, JPEG, GIF or WebP images up to 5 MB can be attached.';
 
@@ -31,10 +34,13 @@ export const is_image_file = (file: File) =>
 export function reject_reason(file: File, held: number) {
 	if (!is_image_file(file))
 		return `${file.name || 'File'}: ${REJECTED}`;
-	if (!file.size || file.size > MAX_ATTACHMENT_BYTES)
+
+	if (!file.size || file.size > max_attachment_bytes)
 		return `${file.name || 'File'}: ${REJECTED}`;
+
 	if (held >= MAX_IMAGES)
 		return `At most ${MAX_IMAGES} images per message.`;
+
 	return undefined;
 }
 
@@ -53,6 +59,7 @@ export function read_image(
 				url,
 			});
 		};
+
 		reader.readAsDataURL(file);
 	});
 }
@@ -66,9 +73,11 @@ export function finalize(
 	const kept = held
 		.filter((h) => text.includes(h.token))
 		.sort((a, b) => text.indexOf(a.token) - text.indexOf(b.token));
+
 	const renamed = new Map(
 		kept.map((h, i) => [h.token, chip_token(i + 1)]),
 	);
+
 	return {
 		text: text.replace(
 			/\[Image #\d+\]/gu,

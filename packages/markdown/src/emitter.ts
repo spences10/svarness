@@ -1,7 +1,7 @@
 import { WireEmitter, type NodeKind } from '@mdsvex/parse';
 
 // NodeKind is a const enum, so it has no runtime value to import.
-const MUSTACHE = 4;
+const mustache = 4;
 
 // The wire format drops the expression of a `{...}` node. Slice it out of the
 // source when the node closes and send it as text so no consumer loses it.
@@ -23,7 +23,7 @@ export class MarkdownEmitter extends WireEmitter {
 		extra: number,
 		pending: boolean,
 	) {
-		if (kind === MUSTACHE) this.#starts.set(id, start);
+		if (kind === mustache) this.#starts.set(id, start);
 		super.open(id, kind, start, parent, extra, pending);
 	}
 
@@ -34,21 +34,27 @@ export class MarkdownEmitter extends WireEmitter {
 
 	override flush() {
 		const batch = super.flush();
+
 		if (!this.#ends.size) return batch;
 		const out: unknown[][] = [];
+
 		for (const op of batch) {
 			const id = op[1] as number;
+
 			if (op[0] === 'C' && this.#ends.has(id)) {
 				const text = this.#source.slice(
 					this.#starts.get(id),
 					this.#ends.get(id),
 				);
+
 				out.push(['T', id, text]);
 				this.#starts.delete(id);
 				this.#ends.delete(id);
 			}
+
 			out.push(op);
 		}
+
 		return out;
 	}
 

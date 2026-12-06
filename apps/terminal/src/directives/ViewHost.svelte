@@ -14,15 +14,19 @@
 		$props();
 
 	const parts = reply_parts();
+
 	// Only the marker the conversation inserted shows the view.
 	const view = $derived(
 		parts?.owns(node.id) ? parts.view(Number(args.index)) : undefined,
 	);
+
 	// A plain copy: the view reads data, never the reply's state.
 	const data = $derived(view && $state.snapshot(view.data));
+
 	const loading = $derived(
 		view && !view.error ? load_view(view.template) : undefined,
 	);
+
 	set_view_theme(() => theme);
 
 	const one_line = (error: unknown) =>

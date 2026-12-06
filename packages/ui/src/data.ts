@@ -26,10 +26,10 @@ export type DirectiveData = {
 	revision?(): unknown;
 };
 
-export const DIRECTIVE_DATA = Symbol('directive-data');
+export const directive_data_key = Symbol('directive-data');
 
 export const set_directive_data = (data: DirectiveData) =>
-	setContext(DIRECTIVE_DATA, data);
+	setContext(directive_data_key, data);
 
 export const directive_data = (): DirectiveData =>
-	getContext<DirectiveData | undefined>(DIRECTIVE_DATA) ?? {};
+	getContext<DirectiveData | undefined>(directive_data_key) ?? {};

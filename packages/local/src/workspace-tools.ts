@@ -33,25 +33,31 @@ import {
 } from './guardrails';
 
 const read_bytes = 1_048_576;
+
 // Files the assistant may edit can be larger than what it may read in one call.
 const write_bytes = 262_144;
 const list_entries = 100;
 const list_inspected = 1_000;
+
 const dir_flags =
 	constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
 
 function has_control(text: string, allow_text_whitespace = false) {
 	for (let i = 0; i < text.length; i++) {
 		const code = text.charCodeAt(i);
+
 		if (code >= 32 && code !== 127) continue;
+
 		// Text files can contain tabs, LF, form feed, and CR; paths cannot.
 		if (
 			allow_text_whitespace &&
 			(code === 9 || code === 10 || code === 12 || code === 13)
 		)
 			continue;
+
 		return true;
 	}
+
 	return false;
 }
 
@@ -79,50 +85,65 @@ async function read_file(
 	hard_links = false,
 ) {
 	const path = `${descriptor(dir)}/${name}`;
+
 	// Reject devices, sockets and FIFOs without opening them. Recheck the opened file as well.
 	if (!(await lstat(path)).isFile())
 		throw new Error(
 			'Expected a regular file, not a symlink or special file.',
 		);
 	signal.throwIfAborted();
+
 	const file = await open(
 		path,
 		constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
 	);
+
 	try {
 		const info = await file.stat();
+
 		if (!info.isFile()) throw new Error('Expected a regular file.');
+
 		// A public-looking name can otherwise be a hard link to a private or outside file.
 		if (info.nlink === 0 || (info.nlink > 1 && !hard_links))
 			throw new Error(
 				'Cannot read a file with multiple or removed links.',
 			);
+
 		const too_large = () =>
 			new Error(
 				`Size limit is ${limit} bytes; select a smaller file.`,
 			);
+
 		if (info.size > limit) throw too_large();
 		const buffer = Buffer.alloc(limit + 1);
 		let count = 0;
+
 		while (count < buffer.length) {
 			signal.throwIfAborted();
+
 			const chunk = await file.read(
 				buffer,
 				count,
 				buffer.length - count,
 				count,
 			);
+
 			if (!chunk.bytesRead) break;
 			count += chunk.bytesRead;
 		}
+
 		signal.throwIfAborted();
+
 		if (count > limit) throw too_large();
+
 		try {
 			const value = new TextDecoder('utf-8', {
 				fatal: true,
 				ignoreBOM: true,
 			}).decode(buffer.subarray(0, count));
+
 			if (has_control(value, true)) throw new Error();
+
 			return value;
 		} catch {
 			throw new Error('Expected UTF-8 text, not binary data.');
@@ -138,35 +159,45 @@ async function list_directory(
 	hidden: (name: string) => boolean,
 ) {
 	const entries: string[] = [];
+
 	let inspected = 0,
 		omitted = false;
+
 	const listing = await opendir(descriptor(dir));
+
 	// Async iteration closes the listing on exhaustion, break, and cancellation.
 	for await (const entry of listing) {
 		signal.throwIfAborted();
+
 		if (++inspected > list_inspected) {
 			omitted = true;
 			break;
 		}
+
 		if (
 			(!entry.isFile() && !entry.isDirectory()) ||
 			invalid_path_chars(entry.name) ||
 			hidden(entry.name)
 		)
 			continue;
+
 		if (entries.length === list_entries) {
 			omitted = true;
 			break;
 		}
+
 		entries.push(entry.name + (entry.isDirectory() ? '/' : ''));
 	}
+
 	signal.throwIfAborted();
 	entries.sort();
+
 	return { entries, omitted };
 }
 
 const missing_error =
 	'Path missing, inaccessible, or not a real file/directory.';
+
 const file_error = 'Expected a file path.';
 
 // Node filesystem errors include absolute host paths; do not return those to the VM/model.
@@ -189,14 +220,17 @@ export async function create_workspace_tools(
 ) {
 	const root = await realpath(cwd);
 	const identity = await stat(root, { bigint: true });
+
 	if (!identity.isDirectory())
 		throw new Error('Expected a workspace directory.');
 	const policy = options.guardrails ?? (() => default_guardrails);
 	const home = options.home ?? homedir();
 	const denied = (path: string) => policy().denied(path, root);
+
 	const allowed = (path: string) => {
 		if (denied(path))
 			throw new Error('Path is on the secrets denylist.');
+
 		return path;
 	};
 
@@ -212,10 +246,12 @@ export async function create_workspace_tools(
 			throw new Error(
 				'Expected a path relative to the workspace, absolute, or starting with ~/.',
 			);
+
 		const expanded =
 			path === '~' || path.startsWith('~/')
 				? home + path.slice(1)
 				: path;
+
 		return allowed(resolve(root, expanded));
 	}
 
@@ -240,9 +276,11 @@ export async function create_workspace_tools(
 	) {
 		signal.throwIfAborted();
 		let handle: FileHandle | undefined;
+
 		try {
 			const unsupported =
 				'Workspace tools require no-follow opens and directory descriptor paths (/proc/self/fd or /dev/fd).';
+
 			if (
 				!constants.O_DIRECTORY ||
 				!constants.O_NOFOLLOW ||
@@ -252,23 +290,29 @@ export async function create_workspace_tools(
 			const within = inside(dir, root);
 			handle = await open(within ? root : '/', dir_flags);
 			const opened = await handle.stat({ bigint: true });
+
 			if (
 				within &&
 				(opened.dev !== identity.dev || opened.ino !== identity.ino)
 			)
 				throw new Error('Workspace root changed.');
+
 			const anchor = await stat(`${descriptor(handle)}/.`, {
 				bigint: true,
 			}).catch(() => undefined);
+
 			if (anchor?.dev !== opened.dev || anchor.ino !== opened.ino)
 				throw new Error(unsupported);
+
 			const parts = (within ? relative(root, dir) : dir)
 				.split('/')
 				.filter(Boolean);
+
 			for (const part of parts) {
 				signal.throwIfAborted();
 				const parent: FileHandle = handle;
 				const at = `${descriptor(parent)}/${part}`;
+
 				try {
 					handle = await open(at, dir_flags);
 				} catch (error) {
@@ -277,13 +321,17 @@ export async function create_workspace_tools(
 						(error as NodeJS.ErrnoException).code !== 'ENOENT'
 					)
 						throw error;
+
 					if (missing !== 'create') return missing();
 					await mkdir(at);
 					handle = await open(at, dir_flags);
 				}
+
 				await parent.close();
 			}
+
 			signal.throwIfAborted();
+
 			return await visit(handle);
 		} catch (error) {
 			signal.throwIfAborted();
@@ -292,38 +340,47 @@ export async function create_workspace_tools(
 			await handle?.close();
 		}
 	}
+
 	async function list_files(path: string, signal: AbortSignal) {
 		const dir = await real(locate(path));
+
 		return access(dir, signal, (handle) =>
 			list_directory(handle, signal, (name) =>
 				denied(join(dir, name)),
 			),
 		);
 	}
+
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
 		async read(path, signal) {
 			const named = locate(path);
 			const file = await real(named);
+
 			const links =
 				policy().read_hard_link(named) &&
 				policy().read_hard_link(file);
+
 			return access(dirname(file), signal, (dir) =>
 				read_file(dir, basename(file), signal, read_bytes, links),
 			);
 		},
 		async list(path, signal) {
 			const { entries, omitted } = await list_files(path, signal);
+
 			if (omitted) entries.push('[listing truncated]');
+
 			return bounded_output(
 				entries.join('\n') || '(no visible entries)',
 			);
 		},
 	};
+
 	// A file path, split into its folder and name. Not resolved: the walk
 	// refuses symlinks, so pass the path resolve() returned.
 	function file_path(path: string) {
 		const last =
 			typeof path === 'string' ? path.split('/').at(-1) : undefined;
+
 		if (
 			!last ||
 			last === '.' ||
@@ -332,9 +389,12 @@ export async function create_workspace_tools(
 		)
 			throw new Error(file_error);
 		const file = locate(path);
+
 		if (file === root || file === '/') throw new Error(file_error);
+
 		return { dir: dirname(file), name: basename(file) };
 	}
+
 	async function current(
 		dir: FileHandle,
 		name: string,
@@ -347,8 +407,10 @@ export async function create_workspace_tools(
 				return null;
 			throw error;
 		}
+
 		return read_file(dir, name, signal, write_bytes);
 	}
+
 	// Never passed into the read-only codemode VM.
 	const writer: WorkspaceWriter = {
 		async resolve(path, signal) {
@@ -357,6 +419,7 @@ export async function create_workspace_tools(
 			// Resolve the deepest folder that exists; keep the missing ones as named.
 			let head = dir;
 			const tail: string[] = [name];
+
 			for (;;) {
 				try {
 					head = await realpath(head);
@@ -371,16 +434,21 @@ export async function create_workspace_tools(
 					head = dirname(head);
 				}
 			}
+
 			// The file itself may be a symlink: the write goes to its target.
 			let file = join(head, ...tail);
+
 			if (tail.length === 1)
 				file = await realpath(file).catch(() => file);
 			allowed(file);
+
 			const folder = await stat(file).then(
 				(info) => info.isDirectory(),
 				() => false,
 			);
+
 			if (folder) throw new Error(file_error);
+
 			return {
 				path: inside(file, root) ? relative(root, file) : file,
 				review: policy().always_review(file, root),
@@ -388,6 +456,7 @@ export async function create_workspace_tools(
 		},
 		async snapshot(path, signal) {
 			const { dir, name } = file_path(path);
+
 			return access(
 				dir,
 				signal,
@@ -397,8 +466,10 @@ export async function create_workspace_tools(
 		},
 		async write(path, before, after, signal) {
 			const { dir, name } = file_path(path);
+
 			if (after.length > write_bytes)
 				throw new Error(`Size limit is ${write_bytes} bytes.`);
+
 			return access(
 				dir,
 				signal,
@@ -406,21 +477,27 @@ export async function create_workspace_tools(
 					if ((await current(dir, name, signal)) !== before)
 						return 'stale' as const;
 					const target = `${descriptor(dir)}/${name}`;
+
 					const mode =
 						before === null
 							? undefined
 							: (await lstat(target)).mode & 0o777;
+
 					const staged = `${descriptor(dir)}/.svarness-${randomUUID()}.tmp`;
 					const file = await open(staged, 'wx', 0o666);
 					let published = false;
+
 					try {
 						try {
 							await file.writeFile(after);
+
 							if (mode !== undefined) await file.chmod(mode);
 						} finally {
 							await file.close();
 						}
+
 						signal.throwIfAborted();
+
 						if (before === null) {
 							// Publish only if the destination is still absent.
 							try {
@@ -432,13 +509,16 @@ export async function create_workspace_tools(
 									return 'stale' as const;
 								throw error;
 							}
+
 							return 'applied' as const;
 						}
+
 						// Recheck immediately before replacing.
 						if ((await current(dir, name, signal)) !== before)
 							return 'stale' as const;
 						await rename(staged, target);
 						published = true;
+
 						return 'applied' as const;
 					} finally {
 						if (!published) await unlink(staged);
@@ -449,6 +529,7 @@ export async function create_workspace_tools(
 		},
 		async remove(path, expected, signal) {
 			const { dir, name } = file_path(path);
+
 			return access(
 				dir,
 				signal,
@@ -456,16 +537,19 @@ export async function create_workspace_tools(
 					if ((await current(dir, name, signal)) !== expected)
 						return 'stale' as const;
 					signal.throwIfAborted();
+
 					// Recheck immediately before unlinking.
 					if ((await current(dir, name, signal)) !== expected)
 						return 'stale' as const;
 					await unlink(`${descriptor(dir)}/${name}`);
+
 					return 'applied' as const;
 				},
 				() => 'stale' as const,
 			);
 		},
 	};
+
 	return {
 		...files,
 		writer,

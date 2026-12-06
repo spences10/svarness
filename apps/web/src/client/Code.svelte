@@ -9,6 +9,7 @@
 
 	const language = $derived(language_of(info));
 	const label = $derived(typeof info === 'string' ? info.trim() : '');
+
 	// A closing newline is not part of the code.
 	const body = $derived(code.replace(/\n$/, ''));
 	const segments = $derived(highlight(body, language, streaming));

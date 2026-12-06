@@ -25,10 +25,13 @@
 	} = $props();
 
 	const live = $derived(widget.live !== false);
+
 	const color = $derived(
 		theme[widget_tone(live, widget.value.status)],
 	);
+
 	const args = $derived(widget_args_text(widget.args));
+
 	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(live ? ago(widget.updated_at, now()) : '');
 </script>

@@ -6,11 +6,13 @@
 		$props();
 
 	const shown = 40;
+
 	const data = $derived(
 		value.data as
 			| { path?: string; lines?: number; text?: string }
 			| undefined,
 	);
+
 	const lines = $derived((data?.text ?? '').split('\n'));
 	const width = $derived(String(lines.length).length);
 </script>

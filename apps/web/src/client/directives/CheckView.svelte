@@ -5,9 +5,11 @@
 	let { node }: { node: MarkdownNode } = $props();
 
 	const parts = reply_parts();
+
 	const check = $derived(
 		parts?.owns(node.id) ? parts.check() : undefined,
 	);
+
 	const passed = $derived(check?.exitCode === 0);
 </script>
 

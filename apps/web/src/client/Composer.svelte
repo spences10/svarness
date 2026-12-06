@@ -28,8 +28,10 @@
 
 	async function send() {
 		const value = text.trim();
+
 		if (!value || busy) return;
 		const final = finalize(value, held);
+
 		if (await onsend(final.text, final.images)) {
 			text = '';
 			held = [];
@@ -41,18 +43,23 @@
 	export async function add_files(files: readonly File[]) {
 		for (const file of files) {
 			const reason = reject_reason(file, held.length);
+
 			if (reason) {
 				onerror(reason);
+
 				if (is_image_file(file)) break;
 				continue;
 			}
+
 			let image;
+
 			try {
 				image = await read_image(file);
 			} catch {
 				onerror(`${file.name}: could not be read.`);
 				continue;
 			}
+
 			// Another file may have filled the last slot while this one read.
 			if (held.length >= MAX_IMAGES) break;
 			const token = chip_token(next++);
@@ -62,6 +69,7 @@
 			const gap = before && !/\s$/u.test(before) ? ' ' : '';
 			text = before + gap + token + ' ' + text.slice(at);
 		}
+
 		box?.focus();
 	}
 

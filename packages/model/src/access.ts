@@ -35,11 +35,13 @@ export const allowed_subscription_sign_ins: ReadonlySet<string> =
 	new Set<string>(['openai-codex']);
 
 export type LoginMethod = { type: AuthType; label: string };
+
 export type ProviderInfo = {
 	id: string;
 	name: string;
 	methods: readonly LoginMethod[];
 };
+
 export type ModelInfo = {
 	provider: string;
 	id: string;
@@ -47,11 +49,13 @@ export type ModelInfo = {
 	// Thinking levels the model accepts; empty when it does not reason.
 	thinking: readonly ModelThinkingLevel[];
 };
+
 export type Selection = {
 	provider?: string;
 	model?: string;
 	thinking?: string;
 };
+
 // Where a provider's credentials come from; never the secret itself.
 export type CredentialSource = {
 	provider: string;
@@ -66,13 +70,16 @@ export function login_methods(
 ): LoginMethod[] {
 	const { apiKey, oauth } = provider.auth;
 	const methods: LoginMethod[] = [];
+
 	if (oauth && (!oauth.isSubscription || allowed.has(provider.id)))
 		methods.push({
 			type: 'oauth',
 			label: oauth.loginLabel ?? `Sign in · ${oauth.name}`,
 		});
+
 	if (apiKey?.login)
 		methods.push({ type: 'api_key', label: apiKey.name });
+
 	return methods;
 }
 
@@ -102,6 +109,7 @@ export async function open_model_access({
 	allowed?: ReadonlySet<string>;
 } = {}) {
 	let auth_error: string | undefined;
+
 	try {
 		secure_auth_file(auth_path);
 	} catch (error) {
@@ -110,6 +118,7 @@ export async function open_model_access({
 				? error.message
 				: `Cannot prepare ${auth_path}.`;
 	}
+
 	const runtime = await ModelRuntime.create({
 		...(auth_error
 			? { credentials: new InMemoryCredentialStore() }
@@ -117,11 +126,14 @@ export async function open_model_access({
 		modelsPath: null,
 		refreshOnCreate: false,
 	});
+
 	const usable = (p: Provider) =>
 		p.getModels().length > 0 && !!(p.auth.apiKey || allowed_oauth(p));
+
 	const allowed_oauth = (p: Provider) =>
 		p.auth.oauth &&
 		(!p.auth.oauth.isSubscription || allowed.has(p.id));
+
 	const writable = () => {
 		if (auth_error) throw new ConfigurationError(auth_error);
 	};
@@ -130,17 +142,23 @@ export async function open_model_access({
 		id: string,
 	): Promise<CredentialSource | undefined> {
 		const provider = runtime.getProvider(id);
+
 		if (!provider) return undefined;
+
 		const stored = (await runtime.listCredentials()).find(
 			(c) => c.providerId === id,
 		);
+
 		if (stored) {
 			// A stored subscription sign-in we no longer offer is not used.
 			if (stored.type === 'oauth' && !allowed_oauth(provider))
 				return undefined;
+
 			return { provider: id, source: 'stored', type: stored.type };
 		}
+
 		const check = await runtime.checkAuth(id).catch(() => undefined);
+
 		return check
 			? {
 					provider: id,
@@ -173,16 +191,20 @@ export async function open_model_access({
 		},
 		model(provider: string, id: string): ModelInfo | undefined {
 			const model = runtime.getModel(provider, id);
+
 			return model && model_info(model);
 		},
 		source,
 		// Providers that can make requests now: stored or environment credentials.
 		async configured(): Promise<CredentialSource[]> {
 			const out: CredentialSource[] = [];
+
 			for (const p of runtime.getProviders().filter(usable)) {
 				const found = await source(p.id);
+
 				if (found) out.push(found);
 			}
+
 			return out;
 		},
 		async stored() {
@@ -197,6 +219,7 @@ export async function open_model_access({
 		) {
 			writable();
 			const p = runtime.getProvider(provider);
+
 			if (
 				!p ||
 				!login_methods(p, allowed).some((m) => m.type === type)
@@ -216,28 +239,34 @@ export async function open_model_access({
 		async resolve(selection: Selection) {
 			const provider =
 				selection.provider || (await this.configured())[0]?.provider;
+
 			if (!provider)
 				throw new ConfigurationError(
 					'No model provider is set up. Use /login, or set a provider API key such as OPENAI_API_KEY.',
 				);
 			const name = this.provider_name(provider);
+
 			if (!(await source(provider)))
 				throw new ConfigurationError(
 					`No credentials for ${name}. Use /login or set its API key environment variable.`,
 				);
+
 			if (!selection.model)
 				throw new ConfigurationError(
 					`Choose a model for ${name} with /model.`,
 				);
 			const model = runtime.getModel(provider, selection.model);
+
 			if (!model)
 				throw new ConfigurationError(
 					`${name} has no model ${selection.model}. Choose one with /model.`,
 				);
+
 			const level = clampThinkingLevel(
 				model,
 				(selection.thinking || 'off') as ModelThinkingLevel,
 			);
+
 			return {
 				model,
 				reasoning:

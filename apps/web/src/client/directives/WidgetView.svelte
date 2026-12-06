@@ -8,6 +8,7 @@
 		$props();
 
 	const parts = reply_parts();
+
 	// Only the marker the conversation inserted shows the widget.
 	const widget = $derived(
 		parts?.owns(node.id) ? parts.widget(Number(args.id)) : undefined,

@@ -19,11 +19,13 @@
 	} = $props();
 
 	const active = $derived(streaming && thinking.ms === undefined);
+
 	// The clock only ticks while a reply is still thinking.
 	const elapsed = $derived(
 		thinking.ms ??
 			(active ? Math.max(0, now() - thinking.started_at) : 0),
 	);
+
 	const view = $derived(
 		thinking_view(thinking, elapsed, active, open, width),
 	);
