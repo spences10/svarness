@@ -4,11 +4,11 @@
 	import type { WireThinking } from '../wire';
 	import Markdown from './markdown.svelte';
 	import {
-		elapsed_text,
 		latest_line,
 		no_reasoning_text,
+		thinking_label,
 		waiting_text,
-	} from './thinking';
+	} from '@svarness/view';
 
 	let {
 		thinking,
@@ -37,9 +37,7 @@
 
 	const visible = $derived(active || !!text || elapsed >= 1000);
 
-	const label = $derived(
-		(active ? 'Thinking… ' : 'Thought for ') + elapsed_text(elapsed),
-	);
+	const label = $derived(thinking_label(active, elapsed));
 </script>
 
 {#if visible}

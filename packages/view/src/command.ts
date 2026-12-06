@@ -1,5 +1,6 @@
 // How a shell command is shown in the terminal and the browser twin.
 import type { CommandRun } from '@svarness/core';
+import { seconds } from './format';
 
 export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
 
@@ -35,7 +36,7 @@ export function command_tone(run: CommandRun): CommandTone {
 	return 'danger';
 }
 
-// "exit 0 · 1.2 s", or less while it is still going.
+// "exit 0 · 1.2s", or less while it is still going.
 export function command_detail(run: CommandRun) {
 	const parts: string[] = [];
 
@@ -43,9 +44,7 @@ export function command_detail(run: CommandRun) {
 		parts.push(`exit ${run.exit_code}`);
 
 	if (run.started_at !== undefined && run.ended_at !== undefined)
-		parts.push(
-			`${((run.ended_at - run.started_at) / 1000).toFixed(1)} s`,
-		);
+		parts.push(seconds(run.ended_at - run.started_at));
 
 	return parts.join(' · ');
 }

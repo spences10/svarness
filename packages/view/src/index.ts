@@ -46,6 +46,14 @@ export {
 } from './theme';
 
 export {
+	format_elapsed,
+	latest_line,
+	no_reasoning_text,
+	thinking_label,
+	waiting_text,
+} from './thinking';
+
+export {
 	git_tone,
 	widget_args_text,
 	widget_tone,

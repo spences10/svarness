@@ -96,9 +96,8 @@ export function usage_line({ requests, tools }: Telemetry) {
 	const cost = requests.reduce((sum, r) => sum + r.cost_usd, 0);
 
 	const elapsed = spans.length
-		? (Math.max(...spans.map((s) => s.ended_at)) -
-				Math.min(...spans.map((s) => s.started_at))) /
-			1000
+		? Math.max(...spans.map((s) => s.ended_at)) -
+			Math.min(...spans.map((s) => s.started_at))
 		: 0;
 
 	const sum = (key: 'input_tokens' | 'output_tokens') =>
@@ -109,7 +108,7 @@ export function usage_line({ requests, tools }: Telemetry) {
 		`${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`,
 		tokens_text(sum('input_tokens'), sum('output_tokens')),
 		cost > 0 ? money(cost) : undefined,
-		`${elapsed.toFixed(1)}s`,
+		seconds(elapsed),
 	]
 		.filter(Boolean)
 		.join(' · ');

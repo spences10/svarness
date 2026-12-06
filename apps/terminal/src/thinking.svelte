@@ -2,14 +2,14 @@
 	import type { Thinking } from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { Theme } from '@svarness/view';
-	import { now } from './clock.svelte';
-	import Markdown from './markdown.svelte';
 	import {
 		no_reasoning_text,
-		thinking_view,
 		waiting_text,
-	} from './thinking';
+		type Theme,
+	} from '@svarness/view';
+	import { now } from './clock.svelte';
+	import Markdown from './markdown.svelte';
+	import { thinking_view } from './thinking';
 
 	let {
 		thinking,

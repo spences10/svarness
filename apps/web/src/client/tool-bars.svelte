@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { UsageSummary } from '../wire';
-	import { bar_widths } from '@svarness/view';
+	import { bar_widths, seconds } from '@svarness/view';
 
 	let { tools }: { tools: UsageSummary['tools'] } = $props();
 
@@ -42,8 +42,7 @@
 			<text
 				x={label_width + fractions[i] * 240 + 6}
 				y={i * row + 17}
-				class="svg-text"
-				>{(times[i] / 1000).toFixed(1)}s · {tool.calls}×</text
+				class="svg-text">{seconds(times[i])} · {tool.calls}×</text
 			>
 		{/each}
 	</svg>
