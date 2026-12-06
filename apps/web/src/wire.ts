@@ -13,6 +13,9 @@ import {
 	max_attachment_bytes,
 	max_images,
 } from '@svarness/core/image-limits';
+
+export type { UsageScope, UsageSummary } from '@svarness/core';
+
 import type { ThemeData } from '@svarness/view';
 
 export type WebTheme = ThemeData;
@@ -98,26 +101,6 @@ export type Update = {
 	count: number;
 	changes: { index: number; message: WireMessage }[];
 	state: WireScalars;
-};
-
-export type UsageSummary = {
-	totals: {
-		turns: number;
-		requests: number;
-		tools: number;
-		tool_errors: number;
-		input_tokens: number;
-		output_tokens: number;
-		cache_read_tokens: number;
-		cost_usd: number;
-		duration_ms: number;
-	};
-	tools: {
-		name: string;
-		calls: number;
-		errors: number;
-		avg_ms: number;
-	}[];
 };
 
 // An image the page uploads; the server checks it and measures it.

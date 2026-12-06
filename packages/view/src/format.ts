@@ -1,4 +1,8 @@
-import type { Telemetry } from '@svarness/core';
+import type {
+	Telemetry,
+	UsageScope,
+	UsageTotals,
+} from '@svarness/core';
 
 // 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {
@@ -59,22 +63,24 @@ export function sparkline_points(
 }
 
 // "This session" / "This workspace" for a usage scope.
-export const scope_label = (scope: 'session' | 'workspace') =>
+export const scope_label = (scope: UsageScope) =>
 	scope === 'session' ? 'This session' : 'This workspace';
 
-type UsageTotals = {
-	turns: number;
-	requests: number;
-	tools: number;
-	input_tokens: number;
-	output_tokens: number;
-	cost_usd: number;
-	duration_ms: number;
-};
+// The totals a usage line shows.
+export type ShownTotals = Pick<
+	UsageTotals,
+	| 'turns'
+	| 'requests'
+	| 'tools'
+	| 'input_tokens'
+	| 'output_tokens'
+	| 'cost_usd'
+	| 'duration_ms'
+>;
 
 // "12 turns · 3 requests · 8 tool calls · 1.2k in / 85 out · $0.01 · 4.2s",
 // without the scope label.
-export function usage_totals_text(t: UsageTotals) {
+export function usage_totals_text(t: ShownTotals) {
 	return (
 		`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'} · ` +
 		`${t.requests} ${t.requests === 1 ? 'request' : 'requests'} · ` +

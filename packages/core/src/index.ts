@@ -66,6 +66,16 @@ export {
 export { max_output_chars, max_script_chars } from './limits';
 
 export {
+	is_usage_scope,
+	usage_scopes,
+	usage_unavailable,
+	type ToolUsage,
+	type UsageScope,
+	type UsageSummary,
+	type UsageTotals,
+} from './usage';
+
+export {
 	max_template_bytes,
 	max_view_data_bytes,
 } from '@svarness/views';

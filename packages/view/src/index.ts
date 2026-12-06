@@ -25,6 +25,7 @@ export {
 	tokens_text,
 	usage_line,
 	usage_totals_text,
+	type ShownTotals,
 } from './format';
 
 export {
@@ -46,6 +47,14 @@ export {
 	type ThemeColors,
 	type ThemeData,
 } from './theme';
+
+export {
+	usage_scopes,
+	usage_unavailable,
+	type UsageScope,
+	type UsageSummary,
+	type UsageTotals,
+} from '@svarness/core';
 
 export { after_reply_text, queue_when } from './queue';
 

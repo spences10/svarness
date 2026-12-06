@@ -17,7 +17,7 @@
 	"packages/model/src/protocol.ts#bind_model": 210,
 	"packages/model/src/protocol.ts#bind_model.reply": 144,
 	"packages/model/src/workspace-tools.ts#run_context": 107,
-	"packages/telemetry/src/index.ts#open_telemetry": 123,
+	"packages/telemetry/src/index.ts#open_telemetry": 121,
 	"packages/views/src/validate.ts": 712,
 	"packages/views/src/validate.ts#check_expression": 106,
 	"packages/views/src/validate.ts#check_node": 154
