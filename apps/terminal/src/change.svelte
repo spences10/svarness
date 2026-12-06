@@ -9,7 +9,7 @@
 		type Theme,
 	} from '@svarness/view';
 	import CodeRow from './code-row.svelte';
-	import { use_dimensions } from './dimensions';
+	import { text_room, use_dimensions } from './dimensions';
 
 	let {
 		change,
@@ -33,8 +33,7 @@
 
 	const dimensions = use_dimensions();
 
-	// Room for the diff text: terminal, app padding, scrollbar, left border and padding.
-	let room = $derived(Math.max(10, dimensions.width - 9));
+	let room = $derived(text_room(dimensions));
 
 	let shown = $derived(
 		diff_rows(lines.slice(0, max_lines), path_language(change.path)),

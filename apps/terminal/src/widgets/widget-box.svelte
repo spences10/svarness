@@ -9,7 +9,7 @@
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { now } from '../clock.svelte';
-	import { use_dimensions } from '../dimensions';
+	import { text_room, use_dimensions } from '../dimensions';
 	import CheckWidget from './check-widget.svelte';
 	import FileWidget from './file-widget.svelte';
 	import GitWidget from './git-widget.svelte';
@@ -35,7 +35,7 @@
 	const dimensions = use_dimensions();
 
 	// Room for text: terminal, app padding, scrollbar, left border and padding.
-	const room = $derived(width ?? Math.max(10, dimensions.width - 9));
+	const room = $derived(width ?? text_room(dimensions));
 
 	const live = $derived(widget.live !== false);
 

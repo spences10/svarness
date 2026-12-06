@@ -9,7 +9,7 @@
 		type Theme,
 	} from '@svarness/view';
 	import { clip_unbroken } from '../markdown-text';
-	import { use_dimensions } from '../dimensions';
+	import { text_room, use_dimensions } from '../dimensions';
 	import { reply_parts } from './context';
 
 	let {
@@ -39,7 +39,7 @@
 			: { lines: [], hidden: 0 },
 	);
 
-	const width = $derived(Math.max(10, dimensions.width - 9));
+	const width = $derived(text_room(dimensions));
 </script>
 
 <!-- A pending command is shown in the review panel until it is decided. -->
