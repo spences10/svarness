@@ -1,18 +1,10 @@
-const eighth_blocks = ' ▏▎▍▌▋▊▉█';
-
-// A bar `width` cells wide filled to `fraction` (0..1), padded with ░.
+// A bar `width` cells wide filled to `fraction` (0..1), padded with ░. Whole
+// cells only: a partial block (▌) leaves the rest of its cell in the
+// background colour, which showed as a dark sliver before the ░ padding.
 export function bar(fraction: number, width: number) {
-	const eighths = Math.round(
-		Math.min(1, Math.max(0, fraction)) * width * 8,
-	);
+	const full = Math.round(Math.min(1, Math.max(0, fraction)) * width);
 
-	const full = Math.floor(eighths / 8);
-	const part = eighths % 8;
-	const shown = '█'.repeat(full) + (part ? eighth_blocks[part] : '');
-
-	return (
-		shown + '░'.repeat(Math.max(0, width - full - (part ? 1 : 0)))
-	);
+	return '█'.repeat(full) + '░'.repeat(Math.max(0, width - full));
 }
 
 const ticks = '▁▂▃▄▅▆▇█';
