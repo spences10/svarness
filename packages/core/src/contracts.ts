@@ -249,6 +249,15 @@ export type ReplyInput = {
 	// The reviews that apply whatever the edit mode, so tool descriptions
 	// match the settings. Absent: the defaults.
 	rules?: ReviewRules;
+	// Called after each round of tool results, before the next request:
+	// user messages sent meanwhile, to append to the turn. Usually empty.
+	steer?: () => readonly SteerMessage[];
+};
+
+// A user message added to a running turn.
+export type SteerMessage = {
+	text: string;
+	images?: readonly ImageAttachment[];
 };
 
 // Reviews the user turned on beyond the edit mode.

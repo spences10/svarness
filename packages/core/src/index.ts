@@ -20,6 +20,7 @@ export type {
 	ReplyInput,
 	RequestRecord,
 	ReviewRules,
+	SteerMessage,
 	Telemetry,
 	Thinking,
 	ToolRecord,
@@ -52,6 +53,12 @@ export {
 	type RevertSummary,
 	type Turn,
 } from './conversation.svelte';
+
+export {
+	MessageQueue,
+	type QueuedItem,
+	type QueueKind,
+} from './queue.svelte';
 
 export {
 	bound_text,

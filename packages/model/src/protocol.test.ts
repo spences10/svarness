@@ -1124,3 +1124,40 @@ test('change tool descriptions follow the outside writes setting', async () => {
 		expect(text).toContain('follow the edit mode');
 	}
 });
+
+test('a steering message joins the turn after the tool results, before the next request', async () => {
+	const requests: Context[] = [];
+	let steered = 0;
+
+	const model = bind_model(async (build) => {
+		requests.push(build(model_info));
+
+		return requests.length === 1
+			? asking(tool_call('r', 'read', { path: 'README.md' }))
+			: answer;
+	}, fixture());
+
+	await model.reply(
+		input({
+			messages: [{ role: 'user', text: 'Look around' }],
+			steer: () =>
+				steered++
+					? []
+					: [{ text: 'Check the tests too', images: [] }],
+		}),
+	);
+
+	expect(requests).toHaveLength(2);
+	expect(requests[0].messages.map((m) => m.role)).toEqual(['user']);
+	expect(requests[1].messages.map((m) => m.role)).toEqual([
+		'user',
+		'assistant',
+		'toolResult',
+		'user',
+	]);
+	expect(requests[1].messages.at(-1)?.content).toEqual([
+		{ type: 'text', text: 'Check the tests too' },
+	]);
+	// Asked once per tool round only, never after the final answer.
+	expect(steered).toBe(1);
+});

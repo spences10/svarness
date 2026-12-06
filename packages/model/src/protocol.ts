@@ -112,6 +112,27 @@ function replay(
 	);
 }
 
+// Writes deltas, putting a blank line before the first delta of each
+// later hop that follows earlier text.
+function paragraphs(write: (delta: string) => void) {
+	let wrote = false,
+		gap = false;
+
+	return {
+		write(delta: string) {
+			if (!delta) return;
+
+			if (gap) write('\n\n');
+			gap = false;
+			wrote = true;
+			write(delta);
+		},
+		next() {
+			gap = wrote;
+		},
+	};
+}
+
 export function bind_model(
 	transport: Request,
 	tools?: WorkspaceTools,
@@ -196,31 +217,14 @@ export function bind_model(
 			// Reuse the exact prefix across hops, but never carry private tool data into a later turn.
 			let base: Message[] | undefined;
 
-			// Keep text from separate hops in separate paragraphs.
-			let streamed = false,
-				gap = false;
+			// Text and thinking from separate hops stay in separate paragraphs.
+			const text = paragraphs((delta) =>
+				on_event({ type: 'text', delta }),
+			);
 
-			const text = (delta: string) => {
-				if (!delta) return;
-
-				if (gap) on_event({ type: 'text', delta: '\n\n' });
-				gap = false;
-				streamed = true;
-				on_event({ type: 'text', delta });
-			};
-
-			// Thinking from separate hops stays in separate paragraphs.
-			let thought = false,
-				think_gap = false;
-
-			const thinking = (delta: string) => {
-				if (!delta) return;
-
-				if (think_gap) on_event({ type: 'thinking', delta: '\n\n' });
-				think_gap = false;
-				thought = true;
-				on_event({ type: 'thinking', delta });
-			};
+			const thinking = paragraphs((delta) =>
+				on_event({ type: 'thinking', delta }),
+			);
 
 			for (let round = 0; ; round++) {
 				const started_at = Date.now();
@@ -237,8 +241,8 @@ export function bind_model(
 							],
 						}),
 						signal,
-						text,
-						thinking,
+						text.write,
+						thinking.write,
 					);
 				} catch (error) {
 					on_event({
@@ -330,8 +334,15 @@ export function bind_model(
 					hops.push(result);
 				}
 
-				gap = streamed;
-				think_gap = thought;
+				// Messages the user sent meanwhile join before the next request.
+				for (const m of input.steer?.() ?? [])
+					hops.push({
+						role: 'user',
+						content: user_content(m.text, m.images ?? []),
+						timestamp: Date.now(),
+					});
+				text.next();
+				thinking.next();
 			}
 		},
 	};
