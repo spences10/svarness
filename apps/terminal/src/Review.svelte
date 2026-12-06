@@ -69,10 +69,9 @@
 
 <text fg={theme.warning} flexShrink={0}
 	><b>{change.before === null ? 'Create' : 'Edit'}</b>
-	<span fg={theme.text}>{change.path}</span>{replacement !==
-	change.after
-		? ' (amended)'
-		: ''}</text
+	<span fg={theme.text}>{change.path}</span>{change.outside
+		? ' (outside the project, always reviewed)'
+		: ''}{replacement !== change.after ? ' (amended)' : ''}</text
 >
 {#if editing}
 	<box

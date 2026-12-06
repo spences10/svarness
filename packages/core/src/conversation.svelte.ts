@@ -635,6 +635,8 @@ export class Conversation {
 			after,
 			// The policy can require review (writes outside the workspace) even in auto mode.
 			status: review || this.mode === 'ask' ? 'pending' : 'applying',
+			// resolve() returns absolute paths only outside the workspace.
+			...(path.startsWith('/') && { outside: true }),
 		});
 		const change: FileChange = reply.changes.at(-1)!;
 		reply.text += change_marker(reply.changes.length - 1);

@@ -191,10 +191,14 @@ test('a write the writer marks for review asks even in auto mode, under its reso
 	const turn = chat.send('go');
 	await tick();
 	expect(chat.pending?.path).toBe('/home/me/out.txt');
+	expect(chat.pending?.outside).toBe(true);
 	expect(files).toEqual({});
 	chat.approve();
 	await turn;
 	expect(files).toEqual({ '/home/me/out.txt': 'o', 'in.txt': 'i' });
+	expect(
+		chat.messages.at(-1)!.changes!.map((c) => c.outside ?? false),
+	).toEqual([true, false]);
 	expect(model.results).toEqual([
 		'Created /home/me/out.txt.',
 		'Created in.txt.',

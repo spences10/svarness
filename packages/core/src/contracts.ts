@@ -23,6 +23,8 @@ export type FileChange = {
 	after: string;
 	status: ChangeStatus;
 	error?: string;
+	// The file is outside the workspace, so the change was always reviewed.
+	outside?: boolean;
 	// A restored change whose before/after were too large to keep: before and
 	// after are empty and only the path and status are known.
 	omitted?: boolean;
