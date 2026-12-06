@@ -46,7 +46,6 @@ async function main() {
 		const cwd = await realpath(
 			launch.kind === 'live' ? launch.cwd : demo!.cwd,
 		);
-		const tools = demo?.tools ?? (await create_workspace_tools(cwd));
 		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
 		let settings: Settings, stores: SessionStores;
@@ -61,6 +60,14 @@ async function main() {
 			db.close();
 			throw error;
 		}
+		const tools =
+			demo?.tools ??
+			(await create_workspace_tools(cwd, {
+				guardrails: () => settings.guardrails,
+			}).catch((error) => {
+				db.close();
+				throw error;
+			}));
 		try {
 			stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
 		} catch {
@@ -79,6 +86,7 @@ async function main() {
 		const sources: WidgetSource[] = create_local_sources({
 			cwd,
 			read: tools.read,
+			denied: tools.denied,
 			check: () => settings.check_argv,
 		});
 		const conversation = new Conversation({

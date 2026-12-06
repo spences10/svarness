@@ -2,6 +2,7 @@ import type { ContextStore, Mode } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
 import { parse_argv } from './args';
 import { themes } from '@svarness/view';
+import { create_guardrails, parse_denylist } from '@svarness/local';
 
 export type Field =
 	| {
@@ -12,7 +13,7 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'model';
+			key: 'check' | 'model' | 'deny';
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -73,6 +74,13 @@ export const fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'provider default',
 	},
+	{
+		key: 'deny',
+		label: 'Secrets denylist',
+		hint: 'Extra names the model may never read, list or write, comma-separated (*.sqlite, notes/private). !name removes a default (!.git).',
+		kind: 'text',
+		placeholder: 'defaults only',
+	},
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
@@ -83,6 +91,11 @@ export class Settings {
 	diff_lines = $state('12');
 	model = $state('');
 	context_sidecar = $state('on');
+	deny = $state('');
+	// The guardrails policy for this denylist, rebuilt when it changes.
+	guardrails = $derived(
+		create_guardrails({ deny: parse_denylist(this.deny) }),
+	);
 	check_argv = $derived.by(() => {
 		try {
 			const argv = parse_argv(this.check);
