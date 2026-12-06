@@ -231,6 +231,64 @@ Safety and limits:
   them, or quit. A resumed session shows each widget's last value as
   `● ended` and does not restart it.
 
+### Model-written views
+
+A view is a small layout the model writes for one reply. It calls
+`create_view` with a `name`, a `script` and a `template`. The script
+runs in the codemode sandbox and returns JSON, which becomes `data`.
+The template is a restricted Svelte fragment that lays `data` out with
+the shared components. The view shows in the reply where the call
+happened. Try `make a view of greet.ts` in the offline demo.
+
+Allowed in a template
+([`validate.ts`](packages/views/src/validate.ts)):
+
+| Construct    | Allowed                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Components   | `Box`, `Text`, `Span`, `Link`, `Callout`, `Chart`, `Tree`, `Progress`, each with a fixed prop list                                                             |
+| Nesting      | `Box` holds `Box`, `Text` and the other components; `Text` holds text, `Span`, `Link`; `Span` and `Link` hold text; the other components hold nothing          |
+| Blocks       | `{#if}`, `{:else if}`, `{:else}`, `{#each list as item, i (key)}` and `{:else}`; each over arrays only, first 200 items, at most 2 deep                        |
+| Expressions  | `data`, names bound by `{#each}`, literals, template strings, arithmetic, comparison, `&&` `\|\|` `??`, `?:`, `!`, `typeof`, arrays and plain objects          |
+| Member reads | `a.b`, `a?.b`, `a[0]`, `a["key"]`, `a[i]` where `i` is an `{#each}` index                                                                                      |
+| Calls        | Only `x.m(...)` with `m` in `toFixed`, `toUpperCase`, `toLowerCase`, `trim`, `slice`, `join`, `includes`, `startsWith`, `endsWith`, `padStart`, `padEnd`, `at` |
+| Limits       | 8 KiB template, 32 levels deep; `padStart`/`padEnd` width is a number literal up to 200; `join` takes no argument or a string literal                          |
+
+Refused: `<script>`, `<style>`, `<svelte:*>`, lowercase HTML or
+OpenTUI elements, comments, `{@html}`, `{@render}`, `{@const}`,
+`{@debug}`, `{@attach}`, `{#await}`, `{#key}`, `{#snippet}`, every
+directive (`on:`, `bind:`, `use:`, `class:`, `style:`, `transition:`,
+`animate:`, `let:`), spread attributes, props starting with `on`,
+functions and arrow functions, `new`, assignment, update, sequence,
+`this`, tagged templates, regular expressions, free function calls,
+`delete`, `void`, `in`, `instanceof`, and the property names
+`constructor`, `prototype`, `caller`, `callee`, `arguments` and
+anything starting with `__`.
+
+Safety model:
+
+- The script has the codemode limits (2-second deadline, 16 MiB heap,
+  16 file calls, read-only). Its return value must be JSON of at most
+  64 KiB. The script is not kept.
+- The template is validated before the script runs. A rejected
+  template runs nothing and stores nothing; the model gets the errors
+  and can try again.
+- To render, the terminal validates the template again, wraps it in a
+  fixed `<script>` (imports, `let { data } = $props()`), and checks
+  that the result parses back to exactly that script plus a valid
+  template. Every `{#each}` list goes through a guard that returns an
+  array of at most 200 items. `Link` checks at render time that its
+  `href` is an http(s) URL. The component is compiled with
+  `opentui-svelte`'s compiler, written to
+  `apps/terminal/.cache/views/<hash>.js` and imported, cached by hash.
+- A template can only read `data` and call the pure methods above. It
+  cannot reach globals, prototypes or the wrapper's names. A render
+  error shows as a one-line warning in the reply.
+- Limits make a view bounded, not cheap: a view can still draw up to
+  200 × 200 rows.
+- Saved sessions keep each view's name, template and data. The model
+  sees `_View "name" (template + data recorded)_` in its place.
+- The browser twin does not draw views yet.
+
 ### Browser twin
 
 `/web` starts a local web page that mirrors this session next to the
