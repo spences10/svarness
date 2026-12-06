@@ -60,6 +60,7 @@
 				flexShrink={0}
 				marginLeft={1}
 				content="pin ^P"
+				selectable={false}
 				onMouseDown={(e) => {
 					if (e.button === MouseButton.LEFT) onpin();
 				}}
@@ -71,6 +72,7 @@
 				flexShrink={0}
 				marginLeft={1}
 				content="×"
+				selectable={false}
 				onMouseDown={(e) => {
 					if (e.button === MouseButton.LEFT) onclose();
 				}}

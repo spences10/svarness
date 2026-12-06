@@ -5,7 +5,11 @@
 	import type { Theme } from '@svarness/view';
 	import { now } from './clock.svelte';
 	import Markdown from './markdown.svelte';
-	import { no_reasoning_text, thinking_view } from './thinking';
+	import {
+		no_reasoning_text,
+		thinking_view,
+		waiting_text,
+	} from './thinking';
 
 	let {
 		thinking,
@@ -49,6 +53,7 @@
 		<text
 			fg={theme.muted}
 			content={view.header}
+			selectable={false}
 			onMouseDown={(e) => {
 				if (e.button === MouseButton.LEFT) flipped = !flipped;
 			}}
@@ -56,7 +61,10 @@
 		{#if doc}
 			<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
 		{:else if shown && view.empty}
-			<text fg={theme.muted} content={no_reasoning_text}></text>
+			<text
+				fg={theme.muted}
+				content={active ? waiting_text : no_reasoning_text}
+			></text>
 		{/if}
 	</box>
 {/if}
