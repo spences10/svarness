@@ -158,31 +158,6 @@ export function wrap_text(text: string, width: number): string[] {
 	return lines;
 }
 
-// One table row as text lines: each cell wrapped to its column, borders on every line.
-export function wrapped_row_lines(
-	cells: string[],
-	widths: number[],
-): string[] {
-	const wrapped = widths.map((w, c) => wrap_text(cells[c] ?? '', w));
-	const height = Math.max(1, ...wrapped.map((w) => w.length));
-
-	return Array.from(
-		{ length: height },
-		(_, i) =>
-			'│' +
-			widths
-				.map((w, c) => {
-					const text = wrapped[c][i] ?? '';
-
-					return (
-						' ' + text + ' '.repeat(w - Bun.stringWidth(text)) + ' '
-					);
-				})
-				.join('│') +
-			'│',
-	);
-}
-
 // A line with no spaces after its two-character diff prefix cannot wrap; cut it with an ellipsis.
 export function clip_unbroken(line: string, width: number): string {
 	if (Bun.stringWidth(line) <= width || /\s/.test(line.slice(2)))

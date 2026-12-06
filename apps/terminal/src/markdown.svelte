@@ -15,7 +15,8 @@
 	import Markdown from './markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
 	import { TerminalDimensions } from 'opentui-svelte';
-	import { fit_widths, wrapped_row_lines } from './markdown-text';
+	import { fit_widths } from './markdown-text';
+	import WrappedTable from './wrapped-table.svelte';
 
 	let {
 		node,
@@ -241,63 +242,45 @@
 	>
 {/snippet}
 
-{#snippet wrapped_row(
-	cells: MarkdownNode[],
-	widths: number[],
-	bold: boolean,
-)}
-	{@const lines = wrapped_row_lines(
-		cells.map((c) =>
-			c.children.map((x) => shown_text(x, c)).join(''),
-		),
-		widths,
-	)}
-	<text
-		flexShrink={0}
-		fg={theme.text}
-		attributes={bold ? 1 : 0}
-		whiteSpace="pre"
-		content={lines.join('\n')}
-	></text>
-{/snippet}
-
 {#snippet table(n: MarkdownNode)}
 	{@const layout = table_layout(n)}
 	{@const alignments = Array.isArray(n.attrs.alignments)
 		? n.attrs.alignments
 		: []}
-	<box flexShrink={0}>
-		<text
-			fg={theme.border}
-			content={rule('┌', '┬', '┐', layout.widths)}
-		></text>
-		{#each layout.head as cells, r (r)}
-			{#if fits(layout)}
-				{@render table_row(cells, layout.widths, alignments, true)}
-			{:else}
-				{@render wrapped_row(cells, layout.widths, true)}
-			{/if}
+	{#if fits(layout)}
+		<box flexShrink={0}>
 			<text
 				fg={theme.border}
-				content={rule('├', '┼', '┤', layout.widths)}
+				content={rule('┌', '┬', '┐', layout.widths)}
 			></text>
-		{/each}
-		{#each layout.body as cells, r (r)}
-			{#if fits(layout)}
+			{#each layout.head as cells, r (r)}
+				{@render table_row(cells, layout.widths, alignments, true)}
+				<text
+					fg={theme.border}
+					content={rule('├', '┼', '┤', layout.widths)}
+				></text>
+			{/each}
+			{#each layout.body as cells, r (r)}
 				{@render table_row(cells, layout.widths, alignments, false)}
-			{:else}
-				{@render wrapped_row(cells, layout.widths, false)}
-				{#if r < layout.body.length - 1}<text
-						fg={theme.border}
-						content={rule('├', '┼', '┤', layout.widths)}
-					></text>{/if}
-			{/if}
-		{/each}
-		<text
-			fg={theme.border}
-			content={rule('└', '┴', '┘', layout.widths)}
-		></text>
-	</box>
+			{/each}
+			<text
+				fg={theme.border}
+				content={rule('└', '┴', '┘', layout.widths)}
+			></text>
+		</box>
+	{:else}
+		<WrappedTable
+			head={layout.head}
+			body={layout.body}
+			widths={layout.widths}
+			{theme}
+			colors={{
+				code: colors.code,
+				link: colors.link,
+				muted: theme.muted,
+			}}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet list(n: MarkdownNode)}
