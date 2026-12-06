@@ -17,7 +17,11 @@ import {
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import { migrations } from './migrations';
+import { open_pins } from './pins';
 import schema from './schema.sql' with { type: 'text' };
+import { open_titles, title_of, type Title } from './titles';
+
+export type { TitleSource } from './titles';
 
 type SessionSummary = {
 	id: string;
@@ -114,18 +118,6 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	}
 
 	return { role, text };
-}
-
-function title_of(messages: readonly ChatMessage[]) {
-	const first =
-		messages.find(({ role }) => role === 'user') ?? messages[0];
-
-	return (
-		first.text
-			.trim()
-			.replace(/\s+/gu, ' ')
-			.match(/^.{0,80}/u)![0] || 'Untitled'
-	);
 }
 
 function parts_of({
@@ -259,13 +251,16 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 4, schema, migrations);
+	apply_schema(db, 'history', 5, schema, migrations);
 
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
-	const upsert =
-		db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
-		VALUES (?, ?, ?, ?) ON CONFLICT(workspace, id) DO UPDATE SET
-		rowid = excluded.rowid, title = excluded.title, updated = excluded.updated`);
+	const titles = open_titles(db);
+	const pins = open_pins(db);
+
+	const read_pins = db.prepare<
+		{ pins_json: string | null },
+		[string, string]
+	>('SELECT pins_json FROM sessions WHERE workspace = ? AND id = ?');
 
 	const recent = db.prepare<
 		SessionSummary,
@@ -330,10 +325,10 @@ export function open_history(db: Database) {
 		(
 			workspace: string,
 			id: string,
-			title: string,
+			title: Title,
 			transcript: ChatMessage[],
 		) => {
-			upsert.run(workspace, id, title, Date.now());
+			titles.put(workspace, id, title, Date.now());
 			const previous = rows.all(workspace, id);
 			let i = 0;
 
@@ -388,17 +383,15 @@ export function open_history(db: Database) {
 			...displayed_message(m),
 		}));
 
-		persist(workspace, id, title_of(transcript), transcript);
+		// A name that is not derived outlives the message the title first came
+		// from; only a derived title follows the transcript.
+		persist(
+			workspace,
+			id,
+			titles.for_save(workspace, id, transcript),
+			transcript,
+		);
 	};
-
-	const write_pins = db.prepare(
-		'UPDATE sessions SET pins_json = ? WHERE workspace = ? AND id = ?',
-	);
-
-	const read_pins = db.prepare<
-		{ pins_json: string | null },
-		[string, string]
-	>('SELECT pins_json FROM sessions WHERE workspace = ? AND id = ?');
 
 	const fork = db.transaction(
 		(
@@ -424,18 +417,12 @@ export function open_history(db: Database) {
 
 	return {
 		save,
+		// Names a session, and every later save keeps the name.
+		set_title: titles.set,
+		// The name and where it came from, or undefined until it is saved.
+		title: titles.get,
 		// The widgets pinned in a session. Needs the session to be saved first.
-		save_pins(
-			workspace: string,
-			id: string,
-			pins: readonly PinnedWidget[],
-		) {
-			write_pins.run(
-				pins.length ? JSON.stringify(pins) : null,
-				workspace,
-				id,
-			);
-		},
+		save_pins: pins.save,
 		load_pins(workspace: string, id: string): PinnedWidget[] {
 			const json = read_pins.get(workspace, id)?.pins_json;
 

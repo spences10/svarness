@@ -9,7 +9,7 @@
 	"apps/web/src/server.svelte.ts": 602,
 	"apps/web/src/server.svelte.ts#start_web": 510,
 	"packages/core/src/conversation.svelte.ts": 828,
-	"packages/history/src/index.ts#open_history": 240,
+	"packages/history/src/index.ts#open_history": 235,
 	"packages/local/src/codemode.ts#execute": 103,
 	"packages/local/src/workspace-tools.ts": 566,
 	"packages/local/src/workspace-tools.ts#create_workspace_tools": 350,

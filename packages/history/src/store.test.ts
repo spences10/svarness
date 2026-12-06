@@ -463,11 +463,12 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 	using old = open_database(':memory:');
 	open_history(old);
 	old.run('ALTER TABLE sessions DROP COLUMN pins_json');
+	old.run('ALTER TABLE sessions DROP COLUMN title_source');
 	old.run(
 		"UPDATE schema_versions SET version = 3 WHERE module = 'history'",
 	);
 	old.run(
-		"INSERT INTO sessions VALUES ('w', 's', 'Title', 1, NULL, NULL)",
+		"INSERT INTO sessions (workspace, id, title, updated) VALUES ('w', 's', 'Title', 1)",
 	);
 	const history = open_history(old);
 	expect(history.list('w').map((s) => s.id)).toEqual(['s']);
@@ -475,6 +476,96 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 	expect(history.load_pins('w', 's')).toEqual([
 		{ source: 'check', args: {} },
 	]);
+
+	const columns = (db: typeof fresh) =>
+		db
+			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
+			.all('sessions');
+
+	expect(columns(old)).toEqual(columns(fresh));
+});
+
+test('a name is kept by later saves, while a derived title follows the transcript', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	history.save('w', 's', [{ role: 'user', text: 'first question' }]);
+	expect(history.title('w', 's')).toEqual({
+		title: 'first question',
+		source: 'derived',
+	});
+
+	expect(history.set_title('w', 's', '  PR   review  ')).toBe(
+		'PR review',
+	);
+	expect(history.title('w', 's')).toEqual({
+		title: 'PR review',
+		source: 'manual',
+	});
+
+	history.save('w', 's', [
+		{ role: 'user', text: 'a different first question' },
+		{ role: 'assistant', text: 'an answer' },
+	]);
+	expect(history.list('w')).toEqual([
+		{
+			id: 's',
+			title: 'PR review',
+			updated: expect.any(Number),
+			parent_id: null,
+			parent_turn: null,
+		},
+	]);
+});
+
+test('a name set before the first message is the one that turn is saved under', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	expect(history.title('w', 'planned')).toBeUndefined();
+	history.set_title('w', 'planned', 'voice input');
+	history.save('w', 'planned', [
+		{ role: 'user', text: 'Let us add a talk plugin.' },
+	]);
+
+	expect(history.title('w', 'planned')).toEqual({
+		title: 'voice input',
+		source: 'manual',
+	});
+	expect(history.load('w', 'planned')).toEqual([
+		{ role: 'user', text: 'Let us add a talk plugin.' },
+	]);
+});
+
+test('a session name is one line, capped at 80 characters', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	expect(history.set_title('w', 's', `a\n${'🐕'.repeat(90)}`)).toBe(
+		'a ' + '🐕'.repeat(78),
+	);
+});
+
+test('a version 4 database upgrades to a title source and keeps its titles', () => {
+	using fresh = open_database(':memory:');
+	open_history(fresh);
+	using old = open_database(':memory:');
+	open_history(old);
+	old.run('ALTER TABLE sessions DROP COLUMN title_source');
+	old.run(
+		"UPDATE schema_versions SET version = 4 WHERE module = 'history'",
+	);
+	old.run(
+		"INSERT INTO sessions (workspace, id, title, updated) VALUES ('w', 's', 'Old question', 1)",
+	);
+	const history = open_history(old);
+
+	expect(history.title('w', 's')).toEqual({
+		title: 'Old question',
+		source: 'derived',
+	});
+	history.set_title('w', 's', 'Renamed');
+	expect(history.list('w').map((s) => s.title)).toEqual(['Renamed']);
 
 	const columns = (db: typeof fresh) =>
 		db
