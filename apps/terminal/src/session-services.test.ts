@@ -531,3 +531,54 @@ test('pinned widgets are saved with the session and start again on resume', asyn
 		stores.db.close();
 	}
 });
+
+test('a name given to a session outlives the turn that follows it', async () => {
+	const dir = await mkdtemp(join(tmpdir(), 'svarness-name-test-'));
+	const file = join(dir, 'state.sqlite');
+
+	try {
+		const chat = new Conversation({
+			model: {
+				async reply({ on_event }) {
+					on_event({ type: 'text', delta: 'answer' });
+				},
+			},
+		});
+
+		const stores = open_stores(file);
+
+		const session = bind_session_services(
+			chat,
+			stores,
+			'/project',
+			tools,
+		);
+
+		try {
+			await chat.send('what should we build?');
+			expect(session.services.list_sessions()[0].title).toBe(
+				'what should we build?',
+			);
+
+			expect(session.services.rename_session('  PR   review ')).toBe(
+				'PR review',
+			);
+			expect(session.services.session_title()).toEqual({
+				title: 'PR review',
+				source: 'manual',
+			});
+
+			// The save after the next turn reads the name back and keeps it.
+			await chat.send('and then?');
+			expect(session.services.list_sessions()[0].title).toBe(
+				'PR review',
+			);
+		} finally {
+			session.dispose();
+			chat.dispose();
+			stores.db.close();
+		}
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});

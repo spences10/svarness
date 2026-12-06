@@ -2,8 +2,16 @@ import type { Conversation, RevertSummary } from '@svarness/core';
 import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
 import { context_text, skills_text } from './agent-commands';
-import { history_options } from './history-options';
-import { model_options } from './model-choices';
+import {
+	login_command,
+	logout_command,
+	model_command,
+} from './provider-commands';
+import {
+	history_command,
+	name_command,
+	new_session_command,
+} from './session-commands';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 
@@ -60,6 +68,12 @@ export const commands: readonly Choice[] = [
 		id: 'new',
 		label: '/new',
 		description: 'Start a fresh workspace session',
+		changes: true,
+	},
+	{
+		id: 'name',
+		label: '/name',
+		description: 'Name this session; empty shows the current name',
 		changes: true,
 	},
 	{
@@ -144,7 +158,9 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	['codemode', 'check', 'watch', 'pin', 'unwatch'].includes(id);
+	['codemode', 'check', 'watch', 'pin', 'unwatch', 'name'].includes(
+		id,
+	);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>
@@ -254,9 +270,6 @@ export function choose_model(settings: Settings, id: string) {
 	return `Model · ${id}`;
 }
 
-const no_provider =
-	'No provider is set up. /login adds an API key or sign-in, or set the provider’s API key environment variable, e.g. OPENAI_API_KEY.';
-
 type Result =
 	| {
 			kind:
@@ -278,15 +291,6 @@ export async function run_command(
 	services?: AppServices,
 	models?: ModelServices,
 ): Promise<Result> {
-	const need_models = () => {
-		if (!models)
-			throw new Error(
-				'Model providers are unavailable in this mode.',
-			);
-
-		return models;
-	};
-
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
@@ -299,51 +303,12 @@ export async function run_command(
 			return { kind: 'theme' };
 		case 'settings':
 			return { kind: 'settings' };
-		case 'model': {
-			const options = await model_options(need_models());
-
-			return options.length
-				? { kind: 'pick', pick: 'model', options }
-				: { kind: 'message', text: no_provider };
-		}
-
-		case 'login': {
-			const m = need_models();
-
-			if (m.auth_error) throw new Error(m.auth_error);
-
-			return { kind: 'login' };
-		}
-
-		case 'logout': {
-			const m = need_models();
-			const stored = await m.stored();
-			const id = args.trim();
-
-			if (!id) {
-				const options = stored.map((p) => ({
-					id: p,
-					label: m.provider_name(p),
-					description: p,
-				}));
-
-				return options.length
-					? { kind: 'pick', pick: 'logout', options }
-					: {
-							kind: 'message',
-							text: 'No stored credentials. Environment keys are not stored here; unset them in your shell.',
-						};
-			}
-
-			if (!stored.includes(id))
-				throw new Error(`No stored credentials for ${id}.`);
-			await m.logout(id);
-
-			return {
-				kind: 'message',
-				text: `Removed the stored ${m.provider_name(id)} credentials from ${m.auth_path}.`,
-			};
-		}
+		case 'model':
+			return model_command(models);
+		case 'login':
+			return login_command(models);
+		case 'logout':
+			return logout_command(args, models);
 
 		case 'mode':
 			chat.toggle_mode();
@@ -367,25 +332,13 @@ export async function run_command(
 			};
 		case 'tools':
 			return { kind: 'message', text: tools_help };
-		case 'history': {
-			const options = history_options(services);
-
-			return options.length
-				? { kind: 'history', options }
-				: {
-						kind: 'message',
-						text: 'No saved sessions in this workspace.',
-					};
-		}
-
+		case 'history':
+			return history_command(services);
 		case 'new':
-			if (!services) throw new Error('Session storage unavailable.');
-			services.new_session();
+			return new_session_command(services);
+		case 'name':
+			return name_command(args, services);
 
-			return {
-				kind: 'message',
-				text: 'Started a new workspace session.',
-			};
 		case 'undo': {
 			const summary = await chat.undo();
 

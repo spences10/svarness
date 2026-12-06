@@ -7,6 +7,13 @@ description:
 # Sessions and history
 
 - Each launch starts a fresh chat. `/new` starts another.
+- A session is titled from its first message unless you name it:
+  `/name <text>` names the session you are in and `/name` alone shows
+  the name and where it came from (from the first message, generated,
+  or named by you). A name survives every later save and appears in
+  `/history`; the first message only suggests a title, so it changes
+  when an earlier turn is rewritten. A name can be set before the
+  first message.
 - `/history` lists the 100 most recently updated sessions in this
   workspace. Type a word from a question or an answer to search older
   ones. Choose one to resume. Opening or searching does not run the
