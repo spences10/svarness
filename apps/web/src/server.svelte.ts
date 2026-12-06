@@ -135,6 +135,7 @@ export function start_web({
 			.map((m) => ({
 				role: m.role,
 				text: m.text,
+				images: m.images?.map(({ name, bytes }) => ({ name, bytes })),
 				changes: m.changes?.map(wire_change),
 				check: m.check,
 				widgets: m.widgets,

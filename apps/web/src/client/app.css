@@ -169,6 +169,9 @@ svg text {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
+.bubble .image-chip {
+	color: var(--muted);
+}
 .reply {
 	margin: 0.75rem 0;
 	overflow-wrap: anywhere;

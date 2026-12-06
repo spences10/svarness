@@ -41,6 +41,8 @@ export type WireMessage = {
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
 	views?: WireView[];
+	// Name and size only; the page never receives the image bytes.
+	images?: { name: string; bytes: number }[];
 };
 
 export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';

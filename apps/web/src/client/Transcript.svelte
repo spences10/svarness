@@ -33,7 +33,12 @@
 >
 	{#each messages as message, i (i)}
 		{#if message.role === 'user'}
-			<div class="bubble user"><p>{message.text}</p></div>
+			<div class="bubble user">
+				<p>{message.text}</p>
+				{#each message.images ?? [] as image, n (n)}
+					<p class="image-chip">[Image #{n + 1}] {image.name}</p>
+				{/each}
+			</div>
 		{:else}
 			<article class="reply">
 				<Reply
