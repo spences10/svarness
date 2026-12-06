@@ -5,9 +5,13 @@
  * act on the stage alone.
  */
 
-/** Whether a box scrolls by itself, up and down. */
+/**
+ * Whether a box scrolls, up and down: by the reader, or (hidden
+ * overflow, as the reel's transcript) from code.
+ */
 const scrolls = (box: Element) =>
-	/auto|scroll/.test(getComputedStyle(box).overflowY);
+	getComputedStyle(box).overflowY !== 'visible' &&
+	box.scrollHeight > box.clientHeight;
 
 /** The boxes around an element that scroll, the nearest first. */
 function* scrolled_by(el: Element) {

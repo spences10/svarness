@@ -58,6 +58,12 @@ function add_caption() {
 		}
 		.reel-caption.shown { opacity: 1; }
 		html, body { overflow: hidden; }
+		/*
+		 * The reel scrolls the transcript from code. A scrolling box is
+		 * its own layer, and scaled into the site's frame its edge shows
+		 * as a faint seam; hidden overflow draws none, and no scrollbar.
+		 */
+		.transcript { overflow-y: hidden; }
 		@media (max-width: 600px) {
 			.reel-caption { font-size: 13px; bottom: 16px; max-width: 90%; border-radius: 12px; }
 		}
