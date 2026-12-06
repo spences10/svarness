@@ -1,33 +1,34 @@
 <script lang="ts">
+	import { diff_rows, path_language } from '@svarness/view';
+
 	let {
 		lines,
+		path = '',
 		max_lines = 40,
-	}: { lines: readonly string[]; max_lines?: number } = $props();
+	}: {
+		lines: readonly string[];
+		// Picks the highlight language by extension.
+		path?: string;
+		max_lines?: number;
+	} = $props();
 
-	const shown = $derived(lines.slice(0, max_lines));
-	const rest = $derived(lines.slice(max_lines));
-
-	const kind = (line: string) => {
-		if (line.startsWith('+ ')) return 'add';
-
-		if (line.startsWith('- ')) return 'del';
-
-		if (line.startsWith('@@')) return 'hunk';
-
-		return line.startsWith('\\') ? 'note' : 'ctx';
-	};
+	const rows = $derived(diff_rows(lines, path_language(path)));
+	const shown = $derived(rows.slice(0, max_lines));
+	const rest = $derived(rows.slice(max_lines));
 </script>
 
-{#snippet rows(items: readonly string[])}
-	{#each items as line, i (i)}<span class="diff-{kind(line)}"
-			>{line + '\n'}</span
+{#snippet render(items: typeof rows)}
+	{#each items as row, i (i)}<span class="diff-{row.kind}"
+			>{row.marker}{#each row.segments as segment, j (j)}{#if segment.token}<span
+						class="tok-{segment.token}">{segment.text}</span
+					>{:else}{segment.text}{/if}{/each}{'\n'}</span
 		>{/each}
 {/snippet}
 
-<pre class="diff">{@render rows(shown)}</pre>
+<pre class="diff">{@render render(shown)}</pre>
 {#if rest.length}
 	<details class="diff-more">
 		<summary>… {rest.length} more lines</summary>
-		<pre class="diff">{@render rows(rest)}</pre>
+		<pre class="diff">{@render render(rest)}</pre>
 	</details>
 {/if}

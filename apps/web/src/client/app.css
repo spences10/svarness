@@ -393,6 +393,20 @@ pre {
 	flex-wrap: wrap;
 	gap: 0.6rem;
 }
+/* A widget header stays on one line: the name gives way with an ellipsis. */
+.widget > header {
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
+.widget > header .args {
+	flex: 0 1 auto;
+	min-width: 3ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.widget > header .age {
+	flex: none;
+}
 .card p {
 	margin: 0.2rem 0;
 }
@@ -431,9 +445,11 @@ pre {
 }
 .diff-add {
 	color: var(--success);
+	background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 .diff-del {
 	color: var(--danger);
+	background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 .diff-hunk {
 	color: var(--accent);

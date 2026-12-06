@@ -43,7 +43,11 @@
 			spellcheck="false"
 			aria-label="Edit the new contents of {pending.path}"></textarea>
 	{:else}
-		<DiffView lines={pending.diff} max_lines={60} />
+		<DiffView
+			lines={pending.diff}
+			path={pending.path}
+			max_lines={60}
+		/>
 	{/if}
 	<footer>
 		<button

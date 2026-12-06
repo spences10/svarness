@@ -54,6 +54,6 @@
 	{#if change.omitted}
 		<p class="muted">diff not saved</p>
 	{:else if change.status !== 'declined' && change.status !== 'reverted'}
-		<DiffView lines={change.diff} />
+		<DiffView lines={change.diff} path={change.path} />
 	{/if}
 </section>
