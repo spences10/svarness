@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage, PinnedWidget } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -404,4 +404,49 @@ test('prompts lists user messages from other sessions in the workspace, oldest f
 		'second',
 	]);
 	expect(history.prompts('/w', 'current', 1)).toEqual(['second']);
+});
+
+test('pinned widgets are saved with a session, cleared when none remain, and ignored when damaged', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	history.save('w', 's', [{ role: 'user', text: 'hi' }]);
+	expect(history.load_pins('w', 's')).toEqual([]);
+	const pins: PinnedWidget[] = [
+		{ source: 'file', args: { path: 'a.ts' } },
+		{ source: 'git_status', args: {}, reply_id: 2 },
+	];
+	history.save_pins('w', 's', pins);
+	expect(history.load_pins('w', 's')).toEqual(pins);
+	expect(history.load_pins('w', 'other')).toEqual([]);
+	db.run('UPDATE sessions SET pins_json = \'[1,{"source":3}]\'');
+	expect(history.load_pins('w', 's')).toEqual([]);
+	db.run("UPDATE sessions SET pins_json = 'not json'");
+	expect(history.load_pins('w', 's')).toEqual([]);
+	history.save_pins('w', 's', []);
+	expect(history.load_pins('w', 's')).toEqual([]);
+});
+
+test('a version 3 database upgrades to keep pins and matches a fresh one', () => {
+	using fresh = open_database(':memory:');
+	open_history(fresh);
+	using old = open_database(':memory:');
+	open_history(old);
+	old.run('ALTER TABLE sessions DROP COLUMN pins_json');
+	old.run(
+		"UPDATE schema_versions SET version = 3 WHERE module = 'history'",
+	);
+	old.run(
+		"INSERT INTO sessions VALUES ('w', 's', 'Title', 1, NULL, NULL)",
+	);
+	const history = open_history(old);
+	expect(history.list('w').map((s) => s.id)).toEqual(['s']);
+	history.save_pins('w', 's', [{ source: 'check', args: {} }]);
+	expect(history.load_pins('w', 's')).toEqual([
+		{ source: 'check', args: {} },
+	]);
+	const columns = (db: typeof fresh) =>
+		db
+			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
+			.all('sessions');
+	expect(columns(old)).toEqual(columns(fresh));
 });

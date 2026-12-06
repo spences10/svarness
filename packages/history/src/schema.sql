@@ -7,6 +7,8 @@ CREATE TABLE sessions (
     -- was forked at (that turn is not part of the branch).
     parent_id TEXT,
     parent_turn INTEGER,
+    -- The widgets pinned to the view, as JSON, so a resume starts them again.
+    pins_json TEXT,
     PRIMARY KEY (workspace, id)
 );
 

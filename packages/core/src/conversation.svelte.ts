@@ -16,6 +16,7 @@ import type {
 	ViewPort,
 	ViewRecord,
 	ViewRunner,
+	PinnedWidget,
 	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
@@ -210,7 +211,11 @@ function anchored(message: ChatMessage): ChatMessage {
 		changes: changes?.map((c) => ({ ...c })),
 		check: check && { ...check },
 		// A restored widget is over: it keeps its last value and does not run.
-		widgets: widgets?.map((w) => ({ ...w, live: false })),
+		widgets: widgets?.map((w) => ({
+			...w,
+			live: false,
+			pinned: false,
+		})),
 		views: views?.map((v) => ({ ...v })),
 		thinking: thinking && { ...thinking },
 	};
@@ -288,6 +293,8 @@ export class Conversation {
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
 	#next_widget = 1;
+	// The reply record of each widget a reply started.
+	#records = new Map<number, WidgetRecord>();
 	// The reply a widget pinned now would belong to.
 	#reply?: ChatMessage;
 
@@ -433,8 +440,25 @@ export class Conversation {
 		return this.#sources;
 	}
 
-	// Starts a widget. During a reply it is pinned there with a marker; a user
-	// command starts one outside any reply. Throws on a bad source or arguments.
+	// Widgets shown in the pinned area, oldest first.
+	get pinned(): Widget[] {
+		return this.widgets.filter((w) => w.pinned);
+	}
+
+	// What a session keeps to start its pinned widgets again.
+	pins(): PinnedWidget[] {
+		return this.pinned.map((w) => ({
+			source: w.source,
+			args: { ...w.args },
+			...(this.#records.has(w.id) && {
+				reply_id: this.#records.get(w.id)!.id,
+			}),
+		}));
+	}
+
+	// Starts a widget. During a reply it shows there with a marker, until it is
+	// pinned; a user command starts one outside any reply, already pinned.
+	// Throws on a bad source or arguments.
 	watch(source: string, args: Record<string, string> = {}): Widget {
 		if (this.#disposed)
 			throw new Error('The conversation has ended.');
@@ -473,6 +497,7 @@ export class Conversation {
 				record.live = w.live;
 			},
 		});
+		widget.pinned = !reply;
 		this.widgets = [...this.widgets, widget];
 		if (reply) {
 			reply.widgets ??= [];
@@ -486,16 +511,32 @@ export class Conversation {
 			});
 			// Read back the proxy, so later updates reach the message.
 			record = reply.widgets.at(-1);
+			if (record) this.#records.set(id, record);
 			reply.text += widget_marker(id);
 		}
 		return widget;
 	}
 
-	// Stops a widget and takes it out of the list. False if it is not live.
+	// Moves a live widget to the pinned area. False if it is not live.
+	pin(id: number): boolean {
+		const widget = this.widgets.find((w) => w.id === id);
+		if (!widget) return false;
+		widget.pinned = true;
+		const record = this.#records.get(id);
+		if (record) record.pinned = true;
+		return true;
+	}
+
+	// Stops a widget and takes it out of the list. A reply keeps it, ended.
+	// False if it is not live.
 	unwatch(id: number): boolean {
 		const widget = this.widgets.find((w) => w.id === id);
 		if (!widget) return false;
 		widget.stop();
+		widget.pinned = false;
+		const record = this.#records.get(id);
+		if (record) record.pinned = false;
+		this.#records.delete(id);
 		this.widgets = this.widgets.filter((w) => w !== widget);
 		return true;
 	}
@@ -503,6 +544,7 @@ export class Conversation {
 	#stop_widgets() {
 		const all = this.widgets;
 		this.widgets = [];
+		this.#records.clear();
 		for (const widget of all) widget.stop();
 	}
 
@@ -544,6 +586,11 @@ export class Conversation {
 					Math.round((Date.now() - widget.updated_at) / 1000),
 				);
 				return `${widget.value.text}\n\n(${label(widget)}; status ${widget.value.status}; updated ${seconds}s ago)`;
+			},
+			pin: (id) => {
+				const widget = find(id);
+				this.pin(id);
+				return `Pinned widget ${id} (${label(widget)}). It now stays visible beside the conversation instead of in your reply.`;
 			},
 			unwatch: (id) => {
 				const widget = find(id);
@@ -843,7 +890,10 @@ export class Conversation {
 		}
 	}
 
-	restore(messages: readonly ChatMessage[]) {
+	restore(
+		messages: readonly ChatMessage[],
+		pins: readonly PinnedWidget[] = [],
+	) {
 		if (this.phase !== 'idle')
 			throw new Error(
 				'Finish the current turn before changing sessions.',
@@ -851,6 +901,26 @@ export class Conversation {
 		this.error = undefined;
 		this.#stop_widgets();
 		this.messages = messages.map(anchored);
+		const used = this.messages.flatMap(
+			(m) => m.widgets?.map((w) => w.id) ?? [],
+		);
+		this.#next_widget = Math.max(0, ...used) + 1;
+		// Pinned widgets start again; one whose source is gone is dropped.
+		for (const pin of pins) {
+			try {
+				const widget = this.watch(pin.source, pin.args);
+				widget.pinned = true;
+				const record = this.messages
+					.flatMap((m) => m.widgets ?? [])
+					.find((w) => w.id === pin.reply_id);
+				if (record) {
+					record.pinned = true;
+					this.#records.set(widget.id, record);
+				}
+			} catch {
+				/* the source is gone */
+			}
+		}
 	}
 
 	dispose() {

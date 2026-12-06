@@ -103,6 +103,16 @@ export type WidgetRecord = {
 	value: WidgetValue;
 	updated_at: number;
 	live?: boolean;
+	// Shown in the pinned area, so the reply does not show it too.
+	pinned?: boolean;
+};
+
+// What a session keeps of a pinned widget so a resume can start it again.
+// `reply_id` is the reply record it was pinned from, if any.
+export type PinnedWidget = {
+	source: string;
+	args: Record<string, string>;
+	reply_id?: number;
 };
 
 // A view the model built in a reply: a validated template and the JSON data
@@ -257,6 +267,8 @@ export type WidgetPort = {
 	): Promise<string>;
 	// The current value text of a live widget.
 	read(id: number): string;
+	// Moves a live widget from the reply to the pinned area.
+	pin(id: number): string;
 	unwatch(id: number): string;
 };
 

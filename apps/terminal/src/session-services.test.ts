@@ -3,6 +3,7 @@ import {
 	Conversation,
 	type ChatMessage,
 	type ChatModel,
+	type WidgetSource,
 } from '@svarness/core';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
@@ -419,6 +420,66 @@ test('a pinned widget saves its last value on a session switch and resumes as en
 		});
 		expect(chat.messages[1].text).toContain('::widget(id=1)');
 		expect(chat.widgets).toEqual([]);
+	} finally {
+		session.dispose();
+		chat.dispose();
+		stores.db.close();
+	}
+});
+
+test('pinned widgets are saved with the session and start again on resume', async () => {
+	const sources: WidgetSource[] = [
+		{
+			name: 'note',
+			description: 'A test source.',
+			args: {
+				text: {
+					type: 'string',
+					required: true,
+					description: 'Text.',
+				},
+			},
+			start(args, emit) {
+				emit({ text: args.text, status: 'ok' });
+			},
+		},
+	];
+	const stores = open_stores(':memory:');
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'answer' });
+			},
+		},
+		sources,
+	});
+	const session = bind_session_services(
+		chat,
+		stores,
+		'/project',
+		tools,
+	);
+	try {
+		chat.watch('note', { text: 'first' });
+		chat.watch('note', { text: 'second' });
+		await chat.send('hello');
+		const id = session.services.currentSession();
+		expect(stores.history.load_pins('/project', id)).toEqual([
+			{ source: 'note', args: { text: 'first' } },
+			{ source: 'note', args: { text: 'second' } },
+		]);
+		// Unpinning is saved too, without a new message.
+		chat.unwatch(chat.pinned[0].id);
+		session.services.listSessions();
+		expect(stores.history.load_pins('/project', id)).toEqual([
+			{ source: 'note', args: { text: 'second' } },
+		]);
+		session.services.newSession();
+		expect(chat.pinned).toEqual([]);
+		session.services.resumeSession(id);
+		expect(
+			chat.pinned.map((w) => [w.args.text, w.live, w.value.text]),
+		).toEqual([['second', true, 'second']]);
 	} finally {
 		session.dispose();
 		chat.dispose();

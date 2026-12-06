@@ -198,7 +198,7 @@ export function bind_model(
 					? 'Large tool output is stored locally and replaced by a receipt with a preview; use context_search and context_get to read the parts you need. '
 					: '') +
 				(widgets
-					? 'To keep an eye on something that changes (a file, git status, the check, usage), pin it with watch; it updates live in your reply. Use read_widget to read its current value instead of running a tool again, and unwatch when it is no longer useful. '
+					? 'To keep an eye on something that changes (a file, git status, the check, usage), pin it with watch; it updates live in your reply, and pin moves it beside the conversation so it stays visible. Use read_widget to read its current value instead of running a tool again, and unwatch when it is no longer useful. '
 					: '') +
 				(views ? VIEWS_PROMPT + ' ' : '') +
 				(on_change

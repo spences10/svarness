@@ -191,6 +191,7 @@ export function start_web({
 				value: w.value,
 				updated_at: w.updated_at,
 				live: w.live,
+				pinned: w.pinned,
 			})),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
@@ -367,6 +368,10 @@ export function start_web({
 			}
 			case 'stop':
 				chat.stop();
+				return json({ ok: true });
+			case 'unwatch':
+				if (!chat.unwatch(action.id))
+					return text(`No live widget ${action.id}.`, 409);
 				return json({ ok: true });
 			case 'toggle_mode':
 				chat.toggle_mode();

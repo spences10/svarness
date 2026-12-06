@@ -140,10 +140,21 @@ svg text {
 	gap: 0.75rem;
 }
 .widgets {
+	position: fixed;
+	top: 3rem;
+	right: 1rem;
+	z-index: 5;
 	width: 22rem;
-	flex-shrink: 0;
+	max-height: calc(100vh - 4rem);
 	overflow-y: auto;
-	padding-top: 0.75rem;
+}
+.body.has-pins {
+	padding-right: 24rem;
+}
+.widget .unpin {
+	float: right;
+	padding: 0 0.4rem;
+	line-height: 1.2;
 }
 .transcript {
 	flex: 1;
@@ -427,6 +438,7 @@ pre {
 .widgets .card {
 	margin-top: 0;
 	margin-bottom: 0.75rem;
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
 /* review */
@@ -538,8 +550,13 @@ textarea {
 		flex-direction: column;
 		overflow-y: auto;
 	}
+	.body.has-pins {
+		padding-right: 1rem;
+	}
 	.widgets {
+		position: static;
 		width: auto;
+		max-height: none;
 		overflow: visible;
 	}
 	.transcript {

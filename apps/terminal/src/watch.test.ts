@@ -80,7 +80,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 	});
 	expect(await run('/widgets')).toEqual({
 		kind: 'message',
-		text: '1 · thing key=abc · ok',
+		text: '1 · thing key=abc · ok · pinned',
 	});
 	await rejects(run('/watch thing'), /needs key/);
 	await rejects(run('/unwatch nope'), /Usage: \/unwatch/);

@@ -6,6 +6,7 @@
 		widget_tone,
 		type Theme,
 	} from '@svarness/view';
+	import { MouseButton } from 'opentui-svelte/core';
 	import { now } from '../clock.svelte';
 	import CheckWidget from './CheckWidget.svelte';
 	import FileWidget from './FileWidget.svelte';
@@ -15,9 +16,12 @@
 	let {
 		widget,
 		theme,
+		onclose,
 	}: {
 		widget: Omit<WidgetRecord, 'live'> & { live?: boolean };
 		theme: Theme;
+		// Present: a × in the header stops and unpins the widget.
+		onclose?: () => void;
 	} = $props();
 
 	const live = $derived(widget.live !== false);
@@ -37,12 +41,25 @@
 	flexShrink={0}
 	backgroundColor={theme.surface}
 >
-	<text fg={theme.muted} wrapMode="word"
-		><span fg={color}>●</span>
-		{live ? 'live' : 'ended'} ·
-		<b fg={theme.text}>{widget.source}</b>{args ? ' ' + args : ''} ·
-		{live ? 'updated ' + updated : 'last value'}</text
-	>
+	<box flexDirection="row" flexShrink={0}>
+		<text fg={theme.muted} wrapMode="word" flexGrow={1} flexShrink={1}
+			><span fg={color}>●</span>
+			{live ? 'live' : 'ended'} ·
+			<b fg={theme.text}>{widget.source}</b>{args ? ' ' + args : ''} ·
+			{live ? 'updated ' + updated : 'last value'}</text
+		>
+		{#if onclose}
+			<text
+				fg={theme.muted}
+				flexShrink={0}
+				marginLeft={1}
+				content="×"
+				onMouseDown={(e) => {
+					if (e.button === MouseButton.LEFT) onclose();
+				}}
+			></text>
+		{/if}
+	</box>
 	{#if widget.value.status === 'error'}
 		<text
 			fg={theme.danger}

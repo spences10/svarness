@@ -255,3 +255,77 @@ test('rewinding drops widgets that belonged to the dropped replies', async () =>
 	expect(state.signal!.aborted).toBe(true);
 	chat.dispose();
 });
+
+test('a user watch is pinned, a reply widget is pinned on request, and unpinning stops it and shows it ended in its reply', async () => {
+	const { source } = manual();
+	const { model } = pinning();
+	const chat = new Conversation({ model, sources: [source] });
+	await chat.send('go');
+	const first = chat.watch('counter', { label: 'u' });
+	const second = chat.watch('counter', { label: 'v' });
+	expect(chat.pinned.map((w) => w.id)).toEqual([2, 3]);
+	expect(first.pinned && second.pinned).toBe(true);
+	const record = chat.messages.at(-1)!.widgets![0];
+	expect(record.pinned).toBeUndefined();
+	expect(chat.pin(1)).toBe(true);
+	expect(chat.pin(9)).toBe(false);
+	expect(record.pinned).toBe(true);
+	expect(chat.pinned.map((w) => w.id)).toEqual([1, 2, 3]);
+	expect(chat.unwatch(1)).toBe(true);
+	expect(record).toMatchObject({ pinned: false, live: false });
+	expect(chat.pinned.map((w) => w.id)).toEqual([2, 3]);
+	chat.dispose();
+});
+
+test('the model pins through its port', async () => {
+	const { source } = manual();
+	let reply = '';
+	const chat = new Conversation({
+		model: {
+			async reply(input) {
+				await input.widgets!.watch('counter', { label: 'a' });
+				reply = input.widgets!.pin(1);
+			},
+		},
+		sources: [source],
+	});
+	await chat.send('go');
+	expect(reply).toContain('Pinned widget 1');
+	expect(chat.pinned.map((w) => w.id)).toEqual([1]);
+	expect(chat.messages.at(-1)!.widgets![0].pinned).toBe(true);
+	chat.dispose();
+});
+
+test('pins lists what a session keeps, and restore starts them again, linked to their reply record', async () => {
+	const { source, state } = manual();
+	const { model } = pinning();
+	const chat = new Conversation({ model, sources: [source] });
+	await chat.send('go');
+	chat.pin(1);
+	chat.watch('counter', { label: 'u' });
+	const pins = chat.pins();
+	expect(pins).toEqual([
+		{ source: 'counter', args: { label: 'a' }, reply_id: 1 },
+		{ source: 'counter', args: { label: 'u' } },
+	]);
+	const saved = chat.messages.map((m) => ({
+		role: m.role,
+		text: transcript_text(m),
+		widgets: m.widgets?.map((w) => ({ ...w, value: { ...w.value } })),
+	}));
+	const starts = state.starts;
+	chat.restore(saved, [...pins, { source: 'gone', args: {} }]);
+	expect(state.starts).toBe(starts + 2);
+	expect(chat.pinned.map((w) => [w.source, w.live])).toEqual([
+		['counter', true],
+		['counter', true],
+	]);
+	const record = chat.messages[1].widgets![0];
+	expect(record).toMatchObject({ live: false, pinned: true });
+	// New ids do not collide with the restored record.
+	expect(chat.pinned.map((w) => w.id)).toEqual([2, 3]);
+	expect(chat.pins()).toEqual(pins);
+	chat.unwatch(2);
+	expect(record.pinned).toBe(false);
+	chat.dispose();
+});

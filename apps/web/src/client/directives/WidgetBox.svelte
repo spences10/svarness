@@ -11,7 +11,10 @@
 		widget_tone,
 	} from '@svarness/view';
 
-	let { widget }: { widget: WidgetRecord } = $props();
+	let {
+		widget,
+		onclose,
+	}: { widget: WidgetRecord; onclose?: () => void } = $props();
 
 	const app = get_app();
 	const live = $derived(widget.live !== false);
@@ -75,6 +78,15 @@
 			? ' ' + args
 			: ''}
 		· {live ? 'updated ' + updated : 'last value'}
+		{#if onclose}
+			<button
+				type="button"
+				class="unpin"
+				aria-label="Unpin widget"
+				title="Stop and unpin"
+				onclick={onclose}>×</button
+			>
+		{/if}
 	</header>
 	{#if widget.value.status === 'error'}
 		<p class="danger">{widget.value.text}</p>

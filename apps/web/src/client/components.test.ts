@@ -8,6 +8,7 @@ import { APP } from './context';
 import Markdown from './Markdown.svelte';
 import { box_style } from './primitives/style';
 import Reply from './Reply.svelte';
+import WidgetBox from './directives/WidgetBox.svelte';
 import Review from './Review.svelte';
 import Thinking from './Thinking.svelte';
 import DetailsHost from './test/DetailsHost.svelte';
@@ -449,4 +450,44 @@ test('a view marker shows a recorded error as one warning line, and nothing for 
 	});
 	expect(malformed).toContain('⚠ view "Lines": not available');
 	expect(malformed).not.toContain('<iframe');
+});
+
+test('a pinned widget leaves its reply, and the pinned panel card has a working unpin button', () => {
+	const record = {
+		id: 1,
+		source: 'git_status',
+		args: {},
+		value: { status: 'ok' as const, text: 'x' },
+		updated_at: 1,
+		live: true,
+	};
+	const inline = reply({
+		text: '::widget(id=1)',
+		widgets: [record],
+	});
+	expect(inline).toContain('git_status');
+	const moved = reply({
+		text: '::widget(id=1)',
+		widgets: [{ ...record, pinned: true }],
+	});
+	expect(moved).not.toContain('git_status');
+	const context = new Map<unknown, unknown>([
+		[
+			APP,
+			{
+				now: () => 10_000,
+				usage: () => Promise.reject(new Error('no')),
+				revision: () => 0,
+			},
+		],
+	]);
+	const card = html(
+		WidgetBox,
+		{ widget: record, onclose() {} },
+		context,
+	);
+	expect(card).toContain('aria-label="Unpin widget"');
+	expect(html(WidgetBox, { widget: record }, context)).not.toContain(
+		'Unpin widget',
+	);
 });

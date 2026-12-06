@@ -107,6 +107,7 @@ export type UploadImage = {
 export type Action =
 	| { action: 'send'; text: string; images?: UploadImage[] }
 	| { action: 'approve' | 'approve_all'; after?: string }
+	| { action: 'unwatch'; id: number }
 	| { action: 'stop' | 'decline' | 'toggle_mode' | 'undo' };
 
 export const MAX_TEXT = 100_000;
@@ -175,6 +176,14 @@ export function parse_action(
 			ok: true,
 			action: { action: 'send', text, images: uploads },
 		};
+	}
+	if (name === 'unwatch') {
+		const bad = extra(['action', 'id']);
+		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
+		const { id } = record;
+		if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1)
+			return { ok: false, error: 'id must be a positive integer.' };
+		return { ok: true, action: { action: 'unwatch', id } };
 	}
 	if (name === 'approve' || name === 'approve_all') {
 		const bad = extra(['action', 'after']);

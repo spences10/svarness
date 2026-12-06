@@ -29,17 +29,8 @@
 		hash.startsWith('#/usage') ? 'usage' : 'chat',
 	);
 	const busy = $derived(session.phase !== 'idle');
-	// Widgets a reply pinned show inside that reply; the rest show beside it.
-	const pinned = $derived(
-		new Set(
-			session.messages.flatMap(
-				(m) => m.widgets?.map((w) => w.id) ?? [],
-			),
-		),
-	);
-	const loose = $derived(
-		session.widgets.filter((w) => !pinned.has(w.id)),
-	);
+	// A widget shows inside its reply until it is pinned here.
+	const pinned = $derived(session.widgets.filter((w) => w.pinned));
 
 	// Files dragged over the page: the browser must never navigate to them.
 	let composer = $state<Composer>();
@@ -115,7 +106,7 @@
 	{#if route === 'usage'}
 		<UsagePage />
 	{:else}
-		<div class="body">
+		<div class="body" class:has-pins={pinned.length > 0}>
 			<main class="column">
 				<Transcript messages={session.messages} {busy} />
 				{#if session.pending}
@@ -140,10 +131,14 @@
 					onerror={(message) => session.flash(message)}
 				/>
 			</main>
-			{#if loose.length}
-				<aside class="widgets" aria-label="Live widgets">
-					{#each loose as widget (widget.id)}
-						<WidgetBox {widget} />
+			{#if pinned.length}
+				<aside class="widgets" aria-label="Pinned widgets">
+					{#each pinned as widget (widget.id)}
+						<WidgetBox
+							{widget}
+							onclose={() =>
+								session.act({ action: 'unwatch', id: widget.id })}
+						/>
 					{/each}
 				</aside>
 			{/if}

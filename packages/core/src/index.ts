@@ -9,6 +9,7 @@ export type {
 	FileChange,
 	ImageAttachment,
 	Mode,
+	PinnedWidget,
 	ReplyEvent,
 	ReplyInput,
 	RequestRecord,
