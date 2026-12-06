@@ -57,7 +57,7 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 	expect(out).toContain('<em>soft</em>');
 	expect(out).toContain('<code class="inline">code</code>');
 	expect(out).toContain('<s>gone</s>');
-	expect(out).toContain('href="https://example.com"');
+	expect(out).toContain('href="https://example.com/"');
 	expect(out).toContain('rel="noopener noreferrer"');
 	expect(out).not.toContain('javascript:');
 	expect(out).toContain('bad');

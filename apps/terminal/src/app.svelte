@@ -23,7 +23,6 @@
 	import PinnedColumn from './widgets/pinned-column.svelte';
 	import PinnedStrip from './widgets/pinned-strip.svelte';
 	import { newest_in_reply, pin_layout } from './widgets/pins';
-
 	import CommandPicker from './command-picker.svelte';
 	import MentionPicker from './mention-picker.svelte';
 	import {
@@ -590,10 +589,12 @@
 		command_error = notice = '';
 
 		// A path typed rather than pasted still becomes an attachment.
-		const typed = await attach_images(text, cwd, next_image, chips);
-		notice = typed.notice;
+		const typed = find_image_paths(text, cwd).length
+			? await attach_images(text, cwd, next_image, chips)
+			: { text, attachments: [], notice: '' };
 
 		if (input.isDestroyed) return;
+		notice = typed.notice;
 		const held = [...attachments, ...typed.attachments];
 		const { text: final, images } = finalize(typed.text, held);
 		input.clear();
