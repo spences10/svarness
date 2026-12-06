@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { png } from './test-image';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { history_options, revert_text } from './commands';
 import { create_demo } from './demo';
 import type { AppServices } from './services';

@@ -2,7 +2,7 @@
 	import type { UsageSummary } from '../wire';
 	import { get_app } from './context';
 	import { compact, money, seconds } from '@svarness/view';
-	import ToolBars from './ToolBars.svelte';
+	import ToolBars from './tool-bars.svelte';
 
 	const app = get_app();
 	const scopes = ['session', 'workspace'] as const;

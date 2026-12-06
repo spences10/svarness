@@ -2,7 +2,7 @@
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import type { Theme } from '@svarness/view';
-	import WidgetBox from '../widgets/WidgetBox.svelte';
+	import WidgetBox from '../widgets/widget-box.svelte';
 	import { reply_parts } from './context';
 
 	let {

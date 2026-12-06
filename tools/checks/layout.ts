@@ -1,5 +1,5 @@
 import { basename, dirname } from 'node:path';
-import { prefix_group_limit } from './policy.ts';
+import { prefix_group_exempt, prefix_group_limit } from './policy.ts';
 
 export type LayoutIssue = {
 	file: string;
@@ -45,6 +45,13 @@ export function prefix_group_issues(
 		const first = stems.values().next().value;
 
 		if (stems.size < prefix_group_limit || first === undefined)
+			continue;
+
+		if (
+			prefix_group_exempt.some(
+				(entry) => key === `${entry.directory}/${entry.prefix}`,
+			)
+		)
 			continue;
 		const prefix = basename(key);
 

@@ -194,7 +194,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'Span',
 	'Link',
 	'Markdown',
-	// opentui's selection and key event (apps/terminal/src/App.svelte)
+	// opentui's selection and key event (apps/terminal/src/app.svelte)
 	'getSelectedText',
 	'preventDefault',
 	// The process result of a command (packages/core/src/contracts.ts)
@@ -212,23 +212,23 @@ export const effect_exempt: readonly {
 	readonly reason: string;
 }[] = [
 	{
-		path: 'apps/web/src/client/App.svelte',
+		path: 'apps/web/src/client/app.svelte',
 		reason: 'applies the theme to the document element',
 	},
 	{
-		path: 'apps/web/src/client/Reply.svelte',
+		path: 'apps/web/src/client/reply.svelte',
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{
-		path: 'apps/web/src/client/Transcript.svelte',
+		path: 'apps/web/src/client/transcript.svelte',
 		reason: 'follows the newest text unless the reader scrolled up',
 	},
 	{
-		path: 'apps/web/src/client/UsagePage.svelte',
+		path: 'apps/web/src/client/usage-page.svelte',
 		reason: 'reloads usage when the conversation changes',
 	},
 	{
-		path: 'apps/web/src/client/directives/ViewFrame.svelte',
+		path: 'apps/web/src/client/directives/view-frame.svelte',
 		reason:
 			'loads the view bundle, and posts data and theme to its frame',
 	},
@@ -238,7 +238,7 @@ export const effect_exempt: readonly {
 			'watches the conversation outside any component and schedules a push to the browser',
 	},
 	{
-		path: 'apps/terminal/src/Reply.svelte',
+		path: 'apps/terminal/src/reply.svelte',
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{
@@ -251,8 +251,25 @@ export const effect_exempt: readonly {
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
 	},
 	{
-		path: 'packages/ui/src/Usage.svelte',
+		path: 'packages/ui/src/usage.svelte',
 		reason:
 			'keeps the last value on screen while a refresh is pending',
+	},
+];
+
+/**
+ * Folders where files sharing a first word stay together, with the
+ * reason, because moving them would change a public name.
+ */
+export const prefix_group_exempt: readonly {
+	readonly directory: string;
+	readonly prefix: string;
+	readonly reason: string;
+}[] = [
+	{
+		directory: 'packages/ui/src',
+		prefix: 'view',
+		reason:
+			'the view-*.svelte files are public exports that model-written views import by name',
 	},
 ];

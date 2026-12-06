@@ -2,7 +2,7 @@ import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { gated_context, Settings } from './settings.svelte';
 import { themes } from '@svarness/view';
 

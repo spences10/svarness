@@ -2,18 +2,18 @@
 	import { find_spec, validate } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { set_primitives } from '@svarness/ui';
-	import Callout from '@svarness/ui/Callout.svelte';
-	import Chart from '@svarness/ui/Chart.svelte';
-	import Details from '@svarness/ui/Details.svelte';
-	import Progress from '@svarness/ui/Progress.svelte';
-	import Tree from '@svarness/ui/Tree.svelte';
-	import Usage from '@svarness/ui/Usage.svelte';
+	import Callout from '@svarness/ui/callout.svelte';
+	import Chart from '@svarness/ui/chart.svelte';
+	import Details from '@svarness/ui/details.svelte';
+	import Progress from '@svarness/ui/progress.svelte';
+	import Tree from '@svarness/ui/tree.svelte';
+	import Usage from '@svarness/ui/usage.svelte';
 	import { css_theme } from '@svarness/view';
-	import ChangeView from './directives/ChangeView.svelte';
-	import CheckView from './directives/CheckView.svelte';
-	import ViewFrame from './directives/ViewFrame.svelte';
-	import WidgetView from './directives/WidgetView.svelte';
-	import Markdown from './Markdown.svelte';
+	import ChangeView from './directives/change-view.svelte';
+	import CheckView from './directives/check-view.svelte';
+	import ViewFrame from './directives/view-frame.svelte';
+	import WidgetView from './directives/widget-view.svelte';
+	import Markdown from './markdown.svelte';
 	import { web_primitives } from './primitives';
 
 	let {

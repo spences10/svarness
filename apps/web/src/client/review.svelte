@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { WirePending } from '../wire';
-	import DiffView from './directives/DiffView.svelte';
+	import DiffView from './directives/diff-view.svelte';
 
 	let {
 		pending,

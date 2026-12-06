@@ -17,7 +17,7 @@ import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { parse_launch, usage } from './args';
 import { capabilities_summary } from './commands';
 import { create_demo } from './demo';

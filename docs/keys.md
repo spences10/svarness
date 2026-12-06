@@ -6,7 +6,7 @@ description: Terminal keyboard shortcuts.
 # Keys
 
 Handler: `onKeyPress` in
-[apps/terminal/src/App.svelte](../apps/terminal/src/App.svelte).
+[apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte).
 
 | Key                          | Action                                                          |
 | ---------------------------- | --------------------------------------------------------------- |

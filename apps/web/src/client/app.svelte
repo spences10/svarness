@@ -2,15 +2,15 @@
 	import { set_directive_data } from '@svarness/ui';
 	import { onMount } from 'svelte';
 	import { is_image_file, rejected_message } from './attach';
-	import Composer from './Composer.svelte';
+	import Composer from './composer.svelte';
 	import { set_app } from './context';
-	import WidgetBox from './directives/WidgetBox.svelte';
-	import Review from './Review.svelte';
-	import StatusLine from './StatusLine.svelte';
+	import WidgetBox from './directives/widget-box.svelte';
+	import Review from './review.svelte';
+	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte';
 	import { apply_theme } from './theme';
-	import Transcript from './Transcript.svelte';
-	import UsagePage from './UsagePage.svelte';
+	import Transcript from './transcript.svelte';
+	import UsagePage from './usage-page.svelte';
 
 	const session = new Session();
 

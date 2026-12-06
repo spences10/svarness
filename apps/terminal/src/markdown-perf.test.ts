@@ -2,7 +2,7 @@ import { Conversation, type ReplyInput } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { Settings } from './settings.svelte';
 
 // OpenTUI's built-in <markdown> took about 660 ms for the same 3,002 chunks.

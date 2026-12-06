@@ -2,7 +2,7 @@
 	import { find_spec, validate } from '@svarness/directives';
 	import { set_primitives } from '@svarness/ui';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import Markdown from '../Markdown.svelte';
+	import Markdown from '../markdown.svelte';
 	import type { Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives';
 	import { component_for } from './registry';

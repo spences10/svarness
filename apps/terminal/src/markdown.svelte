@@ -5,10 +5,10 @@
 		type MarkdownChild,
 		type MarkdownNode,
 	} from '@svarness/markdown';
-	import Code from './Code.svelte';
-	import Directive from './directives/Directive.svelte';
+	import Code from './code.svelte';
+	import Directive from './directives/directive.svelte';
 	import { link_target, shown_text } from './markdown-text';
-	import Markdown from './Markdown.svelte';
+	import Markdown from './markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
 	import { TerminalDimensions } from 'opentui-svelte';
 	import { fit_widths } from './markdown-text';

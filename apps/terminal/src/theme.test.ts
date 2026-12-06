@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import Review from './Review.svelte';
-import ThemeSelector from './ThemeSelector.svelte';
+import Review from './review.svelte';
+import ThemeSelector from './theme-selector.svelte';
 import { themes, type Theme } from '@svarness/view';
 
 test('chooser starts at active theme; arrows browse, Enter applies, Escape cancels, click chooses a row', async () => {

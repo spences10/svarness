@@ -1,10 +1,10 @@
 import { state_dir } from '@svarness/sqlite';
 import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/ViewCallout.svelte';
-import Chart from '@svarness/ui/ViewChart.svelte';
-import Link from '@svarness/ui/ViewLink.svelte';
-import Progress from '@svarness/ui/ViewProgress.svelte';
-import Tree from '@svarness/ui/ViewTree.svelte';
+import Callout from '@svarness/ui/view-callout.svelte';
+import Chart from '@svarness/ui/view-chart.svelte';
+import Link from '@svarness/ui/view-link.svelte';
+import Progress from '@svarness/ui/view-progress.svelte';
+import Tree from '@svarness/ui/view-tree.svelte';
 import { component_source, validate_template } from '@svarness/views';
 import {
 	link_view,
@@ -35,11 +35,11 @@ const modules: ViewModules = {
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/flags/custom-renderer': {},
 	'@svarness/ui': ui,
-	'@svarness/ui/ViewCallout.svelte': { default: Callout },
-	'@svarness/ui/ViewChart.svelte': { default: Chart },
-	'@svarness/ui/ViewTree.svelte': { default: Tree },
-	'@svarness/ui/ViewProgress.svelte': { default: Progress },
-	'@svarness/ui/ViewLink.svelte': { default: Link },
+	'@svarness/ui/view-callout.svelte': { default: Callout },
+	'@svarness/ui/view-chart.svelte': { default: Chart },
+	'@svarness/ui/view-tree.svelte': { default: Tree },
+	'@svarness/ui/view-progress.svelte': { default: Progress },
+	'@svarness/ui/view-link.svelte': { default: Link },
 	'@svarness/views/runtime': runtime,
 };
 

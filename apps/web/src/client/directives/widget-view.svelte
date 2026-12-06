@@ -2,7 +2,7 @@
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { reply_parts } from '../context';
-	import WidgetBox from './WidgetBox.svelte';
+	import WidgetBox from './widget-box.svelte';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();

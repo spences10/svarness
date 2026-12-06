@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { fields, Settings } from './settings.svelte';
 
 // No real provider keys from the shell; nothing here reaches a network.

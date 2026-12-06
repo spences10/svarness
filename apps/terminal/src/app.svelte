@@ -13,15 +13,15 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
-	import Reply from './Reply.svelte';
-	import Thinking from './Thinking.svelte';
-	import Review from './Review.svelte';
-	import ThemeSelector from './ThemeSelector.svelte';
-	import PinnedColumn from './widgets/PinnedColumn.svelte';
-	import PinnedStrip from './widgets/PinnedStrip.svelte';
+	import Reply from './reply.svelte';
+	import Thinking from './thinking.svelte';
+	import Review from './review.svelte';
+	import ThemeSelector from './theme-selector.svelte';
+	import PinnedColumn from './widgets/pinned-column.svelte';
+	import PinnedStrip from './widgets/pinned-strip.svelte';
 	import { pin_layout } from './widgets/pins';
 
-	import CommandPicker from './CommandPicker.svelte';
+	import CommandPicker from './command-picker.svelte';
 	import {
 		choose_model,
 		commands,
@@ -32,7 +32,7 @@
 		run_command,
 		type Choice,
 	} from './commands';
-	import LoginPanel from './LoginPanel.svelte';
+	import LoginPanel from './login-panel.svelte';
 	import {
 		attach_images,
 		chip_line,
@@ -46,10 +46,10 @@
 	import { PromptHistory } from './prompt-history';
 	import RewindPanel, {
 		type RewindAction,
-	} from './RewindPanel.svelte';
+	} from './rewind-panel.svelte';
 	import type { AppServices, ModelServices } from './services';
 	import { Settings } from './settings.svelte';
-	import SettingsPanel from './SettingsPanel.svelte';
+	import SettingsPanel from './settings-panel.svelte';
 
 	let {
 		conversation: chat,

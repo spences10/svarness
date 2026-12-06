@@ -5,13 +5,13 @@ import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import type { WireMessage, WirePending } from '../wire';
 import { app_key } from './context';
-import Markdown from './Markdown.svelte';
+import Markdown from './markdown.svelte';
 import { box_style } from './primitives/style';
-import Reply from './Reply.svelte';
-import WidgetBox from './directives/WidgetBox.svelte';
-import Review from './Review.svelte';
-import Thinking from './Thinking.svelte';
-import DetailsHost from './test/DetailsHost.svelte';
+import Reply from './reply.svelte';
+import WidgetBox from './directives/widget-box.svelte';
+import Review from './review.svelte';
+import Thinking from './thinking.svelte';
+import DetailsHost from './test/details-host.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
 const html = (

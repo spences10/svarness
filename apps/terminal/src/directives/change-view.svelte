@@ -1,10 +1,15 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { reply_parts } from '../context';
-	import ChangeCard from './ChangeCard.svelte';
+	import Change from '../change.svelte';
+	import type { Theme } from '@svarness/view';
+	import { reply_parts } from './context';
 
-	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
+	let {
+		node,
+		args,
+		theme,
+	}: { node: MarkdownNode; args: DirectiveArgs; theme: Theme } =
 		$props();
 
 	const parts = reply_parts();
@@ -18,5 +23,5 @@
 
 <!-- A pending change is shown in the review panel until it is decided. -->
 {#if change && change.status !== 'pending'}
-	<ChangeCard {change} />
+	<Change {change} {theme} max_lines={parts?.diff_lines()} />
 {/if}

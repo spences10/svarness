@@ -2,7 +2,7 @@ import { MarkdownDocument } from '@svarness/markdown';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import Markdown from './Markdown.svelte';
+import Markdown from './markdown.svelte';
 import { themes } from '@svarness/view';
 
 const theme = themes[0];

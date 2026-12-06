@@ -1,7 +1,7 @@
 import { themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
-import Review from './Review.svelte';
+import Review from './review.svelte';
 
 const chat = { approve() {}, approve_all() {}, decline() {} };
 

@@ -18,5 +18,5 @@ description:
 
 Source:
 [apps/terminal/src/thinking.ts](../apps/terminal/src/thinking.ts),
-[apps/terminal/src/Thinking.svelte](../apps/terminal/src/Thinking.svelte),
-[apps/web/src/client/Thinking.svelte](../apps/web/src/client/Thinking.svelte).
+[apps/terminal/src/thinking.svelte](../apps/terminal/src/thinking.svelte),
+[apps/web/src/client/thinking.svelte](../apps/web/src/client/thinking.svelte).

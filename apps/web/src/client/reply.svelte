@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import type { WireMessage } from '../wire';
 	import { set_reply_parts } from './context';
-	import Markdown from './Markdown.svelte';
+	import Markdown from './markdown.svelte';
 
 	let {
 		message,

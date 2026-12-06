@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { WireMessage } from '../wire';
-	import Reply from './Reply.svelte';
-	import Thinking from './Thinking.svelte';
+	import Reply from './reply.svelte';
+	import Thinking from './thinking.svelte';
 
 	let {
 		messages,

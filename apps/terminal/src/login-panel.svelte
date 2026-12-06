@@ -9,7 +9,7 @@
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { onMount } from 'svelte';
-	import CommandPicker from './CommandPicker.svelte';
+	import CommandPicker from './command-picker.svelte';
 	import { provider_options, type Choice } from './commands';
 	import type { ModelServices } from './services';
 

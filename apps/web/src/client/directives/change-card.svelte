@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { WireChange } from '../../wire';
-	import DiffView from './DiffView.svelte';
+	import DiffView from './diff-view.svelte';
 
 	let { change }: { change: WireChange } = $props();
 

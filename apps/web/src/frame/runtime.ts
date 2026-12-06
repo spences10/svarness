@@ -5,18 +5,18 @@
 // waits for the page to send the data, renders the view and reports its
 // height.
 import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/ViewCallout.svelte';
-import Chart from '@svarness/ui/ViewChart.svelte';
-import Link from '@svarness/ui/ViewLink.svelte';
-import Progress from '@svarness/ui/ViewProgress.svelte';
-import Tree from '@svarness/ui/ViewTree.svelte';
+import Callout from '@svarness/ui/view-callout.svelte';
+import Chart from '@svarness/ui/view-chart.svelte';
+import Link from '@svarness/ui/view-link.svelte';
+import Progress from '@svarness/ui/view-progress.svelte';
+import Tree from '@svarness/ui/view-tree.svelte';
 import { view_modules } from '@svarness/views/link';
 import * as runtime from '@svarness/views/runtime';
 import { mount, unmount, type Component } from 'svelte';
 import 'svelte/internal/disclose-version';
 import 'svelte/internal/init-operations';
 import * as svelte_client from 'svelte/internal/client';
-import Frame from './Frame.svelte';
+import Frame from './frame.svelte';
 import { frame_modules, frame_start } from './modules';
 import { parse_render, type SizeMessage } from './protocol';
 
@@ -28,11 +28,11 @@ const modules: Record<
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/init-operations': {},
 	'@svarness/ui': ui,
-	'@svarness/ui/ViewCallout.svelte': { default: Callout },
-	'@svarness/ui/ViewChart.svelte': { default: Chart },
-	'@svarness/ui/ViewTree.svelte': { default: Tree },
-	'@svarness/ui/ViewProgress.svelte': { default: Progress },
-	'@svarness/ui/ViewLink.svelte': { default: Link },
+	'@svarness/ui/view-callout.svelte': { default: Callout },
+	'@svarness/ui/view-chart.svelte': { default: Chart },
+	'@svarness/ui/view-tree.svelte': { default: Tree },
+	'@svarness/ui/view-progress.svelte': { default: Progress },
+	'@svarness/ui/view-link.svelte': { default: Link },
 	'@svarness/views/runtime': runtime,
 };
 

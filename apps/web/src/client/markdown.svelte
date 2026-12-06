@@ -5,10 +5,10 @@
 		type MarkdownChild,
 		type MarkdownNode,
 	} from '@svarness/markdown';
-	import Code from './Code.svelte';
-	import Directive from './Directive.svelte';
+	import Code from './code.svelte';
+	import Directive from './directive.svelte';
 	import { safe_href } from '@svarness/view';
-	import Markdown from './Markdown.svelte';
+	import Markdown from './markdown.svelte';
 
 	let {
 		node,

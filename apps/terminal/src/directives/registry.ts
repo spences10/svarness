@@ -1,14 +1,14 @@
-import Callout from '@svarness/ui/Callout.svelte';
-import Chart from '@svarness/ui/Chart.svelte';
-import Details from '@svarness/ui/Details.svelte';
-import Progress from '@svarness/ui/Progress.svelte';
-import Tree from '@svarness/ui/Tree.svelte';
-import Usage from '@svarness/ui/Usage.svelte';
+import Callout from '@svarness/ui/callout.svelte';
+import Chart from '@svarness/ui/chart.svelte';
+import Details from '@svarness/ui/details.svelte';
+import Progress from '@svarness/ui/progress.svelte';
+import Tree from '@svarness/ui/tree.svelte';
+import Usage from '@svarness/ui/usage.svelte';
 import type { Component } from 'svelte';
-import ChangeView from './ChangeView.svelte';
-import CheckView from './CheckView.svelte';
-import ViewHost from './ViewHost.svelte';
-import WidgetView from './WidgetView.svelte';
+import ChangeView from './change-view.svelte';
+import CheckView from './check-view.svelte';
+import ViewHost from './view-host.svelte';
+import WidgetView from './widget-view.svelte';
 
 // The terminal component for each directive name in @svarness/directives. Looked up
 // on use, because the components import Markdown, which imports this module.

@@ -4,7 +4,7 @@
 	import type { Theme } from '@svarness/view';
 	import { untrack } from 'svelte';
 	import { set_reply_parts } from './directives/context';
-	import Markdown from './Markdown.svelte';
+	import Markdown from './markdown.svelte';
 
 	let {
 		message,

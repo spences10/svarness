@@ -8,10 +8,10 @@
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { now } from '../clock.svelte';
-	import CheckWidget from './CheckWidget.svelte';
-	import FileWidget from './FileWidget.svelte';
-	import GitWidget from './GitWidget.svelte';
-	import UsageWidget from './UsageWidget.svelte';
+	import CheckWidget from './check-widget.svelte';
+	import FileWidget from './file-widget.svelte';
+	import GitWidget from './git-widget.svelte';
+	import UsageWidget from './usage-widget.svelte';
 
 	let {
 		widget,

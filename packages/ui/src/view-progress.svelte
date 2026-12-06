@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Progress from './Progress.svelte';
+	import Progress from './progress.svelte';
 	import { number_of, text_of, view_theme } from './views';
 
 	let {

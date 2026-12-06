@@ -5,7 +5,7 @@ import {
 } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { Settings } from './settings.svelte';
 import { pin_layout } from './widgets/pins';
 

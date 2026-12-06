@@ -14,7 +14,7 @@ import { build_client, stylesheet } from '@svarness/web/build';
 import { build_view } from '@svarness/web/views';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
-import App from './App.svelte';
+import App from './app.svelte';
 import { create_demo, tour_view } from './demo';
 import { Settings } from './settings.svelte';
 import { view_cache } from './views';

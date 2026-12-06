@@ -2,7 +2,7 @@
 	import type { Widget } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 	import { pin_column_width } from './pins';
-	import WidgetBox from './WidgetBox.svelte';
+	import WidgetBox from './widget-box.svelte';
 
 	let {
 		widgets,

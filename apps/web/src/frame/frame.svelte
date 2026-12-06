@@ -6,11 +6,11 @@
 	} from '@svarness/ui';
 	import { css_theme } from '@svarness/view';
 	import type { Component } from 'svelte';
-	import Box from '../client/primitives/Box.svelte';
-	import Link from '../client/primitives/Link.svelte';
-	import Span from '../client/primitives/Span.svelte';
-	import Text from '../client/primitives/Text.svelte';
-	import Nothing from './Nothing.svelte';
+	import Box from '../client/primitives/box.svelte';
+	import Link from '../client/primitives/link.svelte';
+	import Span from '../client/primitives/span.svelte';
+	import Text from '../client/primitives/text.svelte';
+	import Nothing from './nothing.svelte';
 
 	let {
 		view_component,

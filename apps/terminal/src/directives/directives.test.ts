@@ -5,7 +5,7 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { themes } from '@svarness/view';
 import type { DirectiveData } from '@svarness/ui';
-import TestHost from './TestHost.svelte';
+import TestHost from './test-host.svelte';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
