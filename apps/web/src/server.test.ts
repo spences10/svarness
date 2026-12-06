@@ -3,6 +3,7 @@ import {
 	type ChangeRequest,
 	type ChatModel,
 	type ViewRunner,
+	type WidgetSource,
 	type WorkspaceWriter,
 } from '@svarness/core';
 import { afterEach, expect, test } from 'bun:test';
@@ -87,6 +88,7 @@ function open(
 		ask?: boolean;
 		files?: Record<string, string>;
 		views?: ViewRunner;
+		sources?: WidgetSource[];
 		build_view?: (template: string) => Promise<string>;
 	} = {},
 ) {
@@ -96,6 +98,7 @@ function open(
 		writer,
 		mode: options.ask ? 'ask' : 'auto',
 		views: options.views,
+		sources: options.sources,
 	});
 	const settings = new TestSettings();
 	const web = start_web({
@@ -335,6 +338,11 @@ test('actions are validated strictly', async () => {
 		{ action: 'approve_all', after: ['x'] },
 		{ action: 'decline', after: 'x' },
 		{ action: 'toggle_mode', mode: 'ask' },
+		{ action: 'unwatch' },
+		{ action: 'unwatch', id: '1' },
+		{ action: 'unwatch', id: 0 },
+		{ action: 'unwatch', id: 1.5 },
+		{ action: 'unwatch', id: 1, extra: true },
 	];
 	for (const body of bad)
 		expect((await s.post(body)).status).toBe(400);
@@ -684,4 +692,32 @@ test('an uploaded image reaches the conversation and is served by hash', async (
 	expect((await s.get('/images/not-a-hash')).status).toBe(404);
 	const anonymous = await fetch(`${s.origin}/images/${wire.hash}`);
 	expect(anonymous.status).toBe(401);
+
+test('the snapshot marks pinned widgets, and the unwatch action unpins and stops one', async () => {
+	const source: WidgetSource = {
+		name: 'note',
+		description: 'A test source.',
+		args: {},
+		start(_args, emit) {
+			emit({ text: 'hi', status: 'ok' });
+		},
+	};
+	const s = open(scripted('ok'), { sources: [source] });
+	const pinned = s.conversation.watch('note');
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.widgets.map((w) => [w.id, w.pinned])).toEqual([
+		[pinned.id, true],
+	]);
+	expect((await s.post({ action: 'unwatch', id: 99 })).status).toBe(
+		409,
+	);
+	expect(
+		(await s.post({ action: 'unwatch', id: pinned.id })).status,
+	).toBe(200);
+	expect(pinned.live).toBe(false);
+	expect(s.conversation.widgets).toEqual([]);
+	expect(
+		(await s.post({ action: 'unwatch', id: pinned.id })).status,
+	).toBe(409);
 });
