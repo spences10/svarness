@@ -49,11 +49,9 @@ bun run --filter @svarness/site test
 
 Cloudflare builds and deploys the site itself: the Cloudflare GitHub
 app watches the repository, and every push to `main` runs a Workers
-build. There is no workflow or token in the repository. The root
-`wrangler.jsonc` names the Worker and its assets folder, because
-Workers Builds checks that name before it uploads a branch build. The
-settings live in the dashboard (Workers & Pages → svarness → Settings
-→ Build):
+build. There is no workflow, token or wrangler file in the repository.
+The settings live in the dashboard (Workers & Pages → svarness →
+Settings → Build):
 
 - Production branch: `main`
 - Build command: `bun run site:build`

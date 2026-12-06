@@ -1,9 +1,0 @@
-// The Cloudflare Worker that serves svarness.com: the site's static build,
-// nothing else. Workers Builds reads `name` from here to check it builds the
-// connected Worker; the build and deploy commands are set in the dashboard
-// (apps/site/README.md, Deploy).
-{
-	"name": "svarness",
-	"compatibility_date": "2026-12-06",
-	"assets": { "directory": "./apps/site/build" },
-}
