@@ -47,35 +47,19 @@ bun run --filter @svarness/site test
 
 ## Deploy
 
-`.github/workflows/site.yml` tests, builds and runs
-`wrangler pages deploy apps/site/build --project-name=svarness` on a
-push to `main` that changes `apps/site`, `apps/reels`, `apps/web`,
-`docs`, `assets` or `packages`. It can also be run by hand from the
-Actions tab.
+Cloudflare builds and deploys the site itself: the Cloudflare GitHub
+app watches the repository, and every push to `main` runs a Workers
+build. There is no workflow, token or wrangler file in the repository.
+The settings live in the dashboard (Workers & Pages → svarness →
+Settings → Build):
 
-One-time setup, by the repository owner:
+- Production branch: `main`
+- Build command: `bun run site:build`
+- Deploy command:
+  `npx wrangler deploy --assets=apps/site/build --name=svarness --compatibility-date=2026-12-06`
+  (`--assets` uploads the built folder as a static site)
+- Bun: found from `packageManager` in the root `package.json`
 
-1. Create the Pages project (Direct Upload), once, from a machine
-   logged in to Cloudflare:
-
-   ```sh
-   bunx wrangler login
-   bunx wrangler pages project create svarness --production-branch=main
-   ```
-
-2. Create an API token at Cloudflare dashboard → My Profile → API
-   Tokens → Create Token, with the permission **Account → Cloudflare
-   Pages → Edit**, scoped to the account.
-3. Add two repository secrets (GitHub → Settings → Secrets and
-   variables → Actions): `CLOUDFLARE_API_TOKEN` (the token) and
-   `CLOUDFLARE_ACCOUNT_ID` (the account ID on the dashboard's overview
-   page or in `bunx wrangler whoami`).
-4. Run the workflow once (Actions → Site → Run workflow), then in the
-   dashboard open Workers & Pages → svarness → Custom domains → Set up
-   a custom domain, and add `svarness.com` (and `www.svarness.com` if
-   wanted). With the domain's DNS on Cloudflare the records are added
-   for you; otherwise add the CNAME it shows at your DNS host.
-
-Cloudflare's docs:
-[Direct Upload with CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/),
-[custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
+`svarness.com` is a custom domain on that Worker. CI
+(`.github/workflows/ci.yml`) still runs the site's checks and tests on
+every push.
