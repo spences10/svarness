@@ -13,6 +13,7 @@ export { chart_rows, tree_entries } from './directive-data';
 
 export {
 	ago,
+	ago_short,
 	bar_widths,
 	compact,
 	money,
@@ -51,3 +52,12 @@ export {
 	widget_tone,
 	type Tone,
 } from './widget';
+
+export {
+	clip_segments,
+	code_lines,
+	diff_rows,
+	path_language,
+	type DiffKind,
+	type DiffRow,
+} from './code-lines';

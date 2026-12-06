@@ -1,0 +1,55 @@
+import { expect, test } from 'bun:test';
+import {
+	clip_segments,
+	code_lines,
+	diff_rows,
+	path_language,
+} from './code-lines';
+
+test('the language comes from the file extension', () => {
+	expect(path_language('src/a.ts')).toBe('typescript');
+	expect(path_language('a/b.svelte')).toBe('svelte');
+	expect(path_language('Makefile')).toBeUndefined();
+	expect(path_language('.gitignore')).toBeUndefined();
+});
+
+test('code lines keep their leading whitespace and token colours', () => {
+	const lines = code_lines(
+		'if (a) {\n    return 1;\n}',
+		'typescript',
+	);
+
+	expect(lines).toHaveLength(3);
+	expect(lines[1].map((s) => s.text).join('')).toBe('    return 1;');
+	expect(lines[1].some((s) => s.token === 'keyword')).toBe(true);
+});
+
+test('clipping keeps indentation and ends in an ellipsis', () => {
+	const clipped = clip_segments(
+		[{ text: '    const x = "long text"', token: undefined }],
+		12,
+	);
+
+	expect(clipped.map((s) => s.text).join('')).toBe(
+		'    const x =…'.slice(0, 11) + '…',
+	);
+	expect(clip_segments([{ text: 'short' }], 12)).toEqual([
+		{ text: 'short' },
+	]);
+});
+
+test('diff rows split the marker from highlighted code', () => {
+	const rows = diff_rows(
+		['@@ -1 +1 @@', '- let a = 1;', '+ const a = 2;'],
+		'typescript',
+	);
+
+	expect(rows.map((r) => [r.kind, r.marker])).toEqual([
+		['hunk', ''],
+		['del', '- '],
+		['add', '+ '],
+	]);
+	expect(rows[2].segments.some((s) => s.token === 'keyword')).toBe(
+		true,
+	);
+});

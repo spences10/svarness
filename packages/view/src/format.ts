@@ -12,6 +12,10 @@ export function ago(from: number, at: number) {
 	return `${Math.floor(minutes / 60)}h ago`;
 }
 
+// 9s, 2m, 1h: the age without "ago", for a header that must stay on one line.
+export const ago_short = (from: number, at: number) =>
+	ago(from, at).replace(' ago', '');
+
 // 1234 -> 1.2k, 85 -> 85.
 export const compact = (n: number) =>
 	n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
