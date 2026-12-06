@@ -1,5 +1,35 @@
 # svarness
 
+## 0.3.0
+
+### Minor Changes
+
+- ec2247c: Load AGENTS.md, CLAUDE.md and agent skills into the prompt
+  like Pi, with /skills and /context.
+- c114a35: Type while the model replies: Enter queues, Alt+Enter
+  steers into the turn, safe commands run at once.
+- 76ac35e: A long turn pauses at its tool round limit (F2,
+  default 100) and asks to continue.
+
+### Patch Changes
+
+- e39cf5c: Bring the offline demo tour up to date with pins, thinking,
+  images, guardrails, shell commands and providers.
+- 5961a61: Build the /tools help and settings hints from the current
+  review rules and defaults.
+- ca2153c: Show model names grouped by provider in the /model picker
+  and header, with a thinking marker.
+- 268234f: Share one resize listener, log process warnings off screen,
+  and truncate the header model label.
+- accf9d7: Show shell command durations like other durations, as 4.2s
+  instead of 4.2 s.
+- c6c73a4: Limit a terminal message to four images, like the browser
+  twin, and say when extra paths are left as text.
+- 3fb263a: The browser twin drops its Steer button: Alt+Enter steers,
+  as in the terminal.
+- ad6c0fd: Pinned file widgets and diffs now keep indentation,
+  truncate long lines, and highlight syntax by file extension.
+
 ## 0.2.0
 
 ### Minor Changes
