@@ -259,16 +259,6 @@ export default defineConfig({
 						'off',
 				},
 			},
-			{
-				// Nested deeper than 4 inside functions already over the
-				// length limit (tools/checks/size-baseline.json). Remove a
-				// file from this list when its long function is split.
-				files: [
-					'tools/checks/boundaries.ts',
-					'tools/checks/naming.ts',
-				],
-				rules: { 'max-depth': 'off' },
-			},
 		],
 	},
 });
