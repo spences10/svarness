@@ -242,3 +242,64 @@ test('file links show only their text and open an absolute file URL', async () =
 		await ui.dispose();
 	}
 });
+
+const shrunk_table = [
+	'| Aspect | How it works |',
+	'|--------|--------------|',
+	'| Wrapping | Long cell text wraps by word to the column width and never runs into the next column |',
+	'| Styling | Use `code` and **bold** inside a cell and the styling stays on the wrapped lines |',
+	'| Short | ok |',
+].join('\n');
+
+test('a shrunk table is one joined grid at 40 columns', async () => {
+	const { ui, text, spans } = await render(shrunk_table, 20, 40);
+
+	try {
+		expect(text).toBe(`┌──────────┬──────────────────────┐
+│ Aspect   │ How it works         │
+├──────────┼──────────────────────┤
+│ Wrapping │ Long cell text wraps │
+│          │ by word to the       │
+│          │ column width and     │
+│          │ never runs into the  │
+│          │ next column          │
+├──────────┼──────────────────────┤
+│ Styling  │ Use code and bold    │
+│          │ inside a cell and    │
+│          │ the styling stays on │
+│          │ the wrapped lines    │
+├──────────┼──────────────────────┤
+│ Short    │ ok                   │
+└──────────┴──────────────────────┘`);
+
+		const span = (word: string) =>
+			spans.find((x) => x.text.trim() === word);
+
+		expect(span('code')?.fg.toInts()).toEqual(rgb(theme.warning));
+		expect(span('bold')?.attributes).toBe(1);
+		expect(span('Aspect')?.attributes).toBe(1);
+	} finally {
+		await ui.dispose();
+	}
+});
+
+test('a shrunk table is one joined grid at 80 columns', async () => {
+	const { ui, text } = await render(shrunk_table, 20, 80);
+
+	try {
+		expect(text)
+			.toBe(`┌──────────┬──────────────────────────────────────────────────────────────┐
+│ Aspect   │ How it works                                                 │
+├──────────┼──────────────────────────────────────────────────────────────┤
+│ Wrapping │ Long cell text wraps by word to the column width and never   │
+│          │ runs into the next column                                    │
+├──────────┼──────────────────────────────────────────────────────────────┤
+│ Styling  │ Use code and bold inside a cell and the styling stays on the │
+│          │ wrapped lines                                                │
+├──────────┼──────────────────────────────────────────────────────────────┤
+│ Short    │ ok                                                           │
+└──────────┴──────────────────────────────────────────────────────────────┘`);
+	} finally {
+		await ui.dispose();
+	}
+});
