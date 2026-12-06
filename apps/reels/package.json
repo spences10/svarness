@@ -1,0 +1,22 @@
+{
+	"name": "@svarness/reels",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./frames": "./src/stage/frames.ts"
+	},
+	"scripts": {
+		"build": "bun build.ts",
+		"stills": "bun stills.ts",
+		"play": "bun play.ts",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@svarness/core": "workspace:*",
+		"@svarness/view": "workspace:*",
+		"@svarness/web": "workspace:*"
+	},
+	"devDependencies": {
+		"playwright": "^1.65.2"
+	}
+}

@@ -1,0 +1,81 @@
+/*
+ * The pieces of a conversation as the landing page's mocks draw them,
+ * in the theme's colours: the same roles the app gives them
+ * (packages/view/src/theme.ts).
+ */
+.m-user {
+	padding-left: 0.75em;
+	border-left: 2px solid var(--user);
+}
+
+.m-muted {
+	color: var(--muted);
+}
+
+.m-accent {
+	color: var(--accent);
+}
+
+.m-heading {
+	color: var(--heading);
+	font-weight: 600;
+}
+
+.m-code {
+	color: var(--code);
+}
+
+.m-ok {
+	color: var(--success);
+}
+
+.m-warn {
+	color: var(--warning);
+}
+
+.m-bad {
+	color: var(--danger);
+}
+
+.m-box {
+	padding: 0.5em 0.75em;
+	border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+	border-radius: 4px;
+}
+
+.m-surface {
+	padding: 0.5em 0.75em;
+	border-radius: 4px;
+	background: var(--surface);
+}
+
+.m-diff {
+	padding: 0.5em 0.75em;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--success) 12%, var(--bg));
+	overflow: hidden;
+}
+
+.m-pre {
+	white-space: pre;
+}
+
+.m-rows {
+	display: grid;
+	grid-template-columns: auto auto 1fr;
+	gap: 0 1em;
+	white-space: nowrap;
+}
+
+.m-key {
+	padding: 0 0.35em;
+	border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+	border-radius: 3px;
+	color: var(--text);
+}
+
+.m-line {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

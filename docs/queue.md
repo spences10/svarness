@@ -61,10 +61,10 @@ the queue waits; it goes on when the panel closes. They carry
 ## Browser twin
 
 The page shows the same queue with Edit and × per item. Enter queues
-during a reply; Alt+Enter or the Steer button steers. Edit takes the
-item and its images back into the composer. At the tool round limit
-the status bar asks to continue, with a Continue button; Stop ends the
-turn.
+during a reply; Alt+Enter steers, as in the terminal, with no button.
+Edit takes the item and its images back into the composer. At the tool
+round limit the status bar asks to continue, with a Continue button;
+Stop ends the turn.
 
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)
