@@ -92,6 +92,9 @@ export type WireScalars = {
 	// Set while the turn waits at its tool round limit: the rounds that
 	// continue allows again. stop ends the turn.
 	round_limit: number | null;
+	// The prompt the user is most likely to send next, offered as ghost text
+	// in the composer. Empty when there is none.
+	suggestion: string;
 };
 
 export type Snapshot = WireScalars & { messages: WireMessage[] };

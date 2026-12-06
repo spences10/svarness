@@ -507,6 +507,25 @@ textarea {
 	flex: 1;
 	min-width: 0;
 }
+.composer .field {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+}
+.composer .field textarea {
+	width: 100%;
+}
+/* Ghost text over the textarea, aligned to its content box: the border is
+   1px, so the inset matches it and the padding matches the textarea's. */
+.composer .ghost {
+	position: absolute;
+	inset: 1px;
+	padding: 0.4rem 0.6rem;
+	color: var(--muted);
+	pointer-events: none;
+	overflow: hidden;
+	white-space: pre-wrap;
+}
 
 .queue {
 	list-style: none;

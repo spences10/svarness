@@ -4,13 +4,13 @@ import type {
 	Phase,
 	Snapshot,
 	Update,
+	UploadImage,
 	UsageScope,
 	UsageSummary,
 	WebTheme,
 	WireMessage,
 	WirePending,
 	WireQueued,
-	UploadImage,
 } from '../wire';
 
 const empty_theme: WebTheme = {
@@ -43,6 +43,7 @@ export class Session {
 	check = $state('');
 	queue = $state.raw<WireQueued[]>([]);
 	round_limit = $state<number | null>(null);
+	suggestion = $state('');
 	connected = $state(false);
 	notice = $state('');
 	now = $state(Date.now());
@@ -93,6 +94,7 @@ export class Session {
 		this.check = state.check;
 		this.queue = state.queue ?? [];
 		this.round_limit = state.round_limit ?? null;
+		this.suggestion = state.suggestion ?? '';
 	}
 
 	apply_snapshot(snapshot: Snapshot) {

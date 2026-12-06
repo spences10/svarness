@@ -15,10 +15,13 @@
 
 	let {
 		busy,
+		suggestion,
 		onsend,
 		onerror,
 	}: {
 		busy: boolean;
+		// Ghost text the user can take with Tab. Empty when there is none.
+		suggestion: string;
 		// steer: add to the running turn at its next tool step.
 		onsend: (
 			text: string,
@@ -125,29 +128,47 @@
 			void send();
 		}}
 	>
-		<textarea
-			bind:this={box}
-			bind:value={text}
-			rows="2"
-			placeholder={busy
-				? `Enter queues for ${after_reply_text} · Alt+Enter steers this turn`
-				: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image'}
-			aria-label="Message"
-			onpaste={(event) => {
-				const files = [...(event.clipboardData?.files ?? [])];
-				if (!files.length) return;
-				event.preventDefault();
-				void add_files(files);
-			}}
-			onkeydown={(event) => {
-				if (
-					event.key === 'Enter' &&
-					!event.shiftKey &&
-					!event.isComposing
-				) {
+		<div class="field">
+			{#if !text && suggestion}
+				<div class="ghost" aria-hidden="true">{suggestion}</div>
+			{/if}
+			<textarea
+				bind:this={box}
+				bind:value={text}
+				rows="2"
+				placeholder={busy
+					? `Enter queues for ${after_reply_text} · Alt+Enter steers this turn`
+					: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image'}
+				aria-label="Message"
+				onpaste={(event) => {
+					const files = [...(event.clipboardData?.files ?? [])];
+					if (!files.length) return;
 					event.preventDefault();
-					void send(event.altKey);
-				}
-			}}></textarea>
+					void add_files(files);
+				}}
+				onkeydown={(event) => {
+					if (
+						event.key === 'Enter' &&
+						!event.shiftKey &&
+						!event.isComposing
+					) {
+						event.preventDefault();
+						void send(event.altKey);
+
+						return;
+					}
+
+					if (
+						event.key === 'Tab' &&
+						!event.shiftKey &&
+						!text &&
+						suggestion
+					) {
+						// Ghost text is showing; Tab takes it. Enter still sends.
+						event.preventDefault();
+						text = suggestion;
+					}
+				}}></textarea>
+		</div>
 	</form>
 </div>

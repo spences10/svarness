@@ -2,12 +2,12 @@
 	import { set_directive_data } from '@svarness/ui';
 	import { onMount } from 'svelte';
 	import { is_image_file, rejected_message } from './attach';
+	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
 	import WidgetBox from './directives/widget-box.svelte';
-	import CommandReview from './command-review.svelte';
-	import Review from './review.svelte';
 	import QueueList from './queue-list.svelte';
+	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte';
 	import { apply_theme } from './theme';
@@ -162,6 +162,7 @@
 				<Composer
 					bind:this={composer}
 					{busy}
+					suggestion={session.suggestion}
 					onsend={(text, images, steer) =>
 						session
 							.act({
