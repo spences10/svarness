@@ -384,7 +384,7 @@ A view is a small layout the model writes for one reply. It calls
 runs in the codemode sandbox and returns JSON, which becomes `data`.
 The template is a restricted Svelte fragment that lays `data` out with
 the shared components. The view shows in the reply where the call
-happened. Step 7 of the offline tour (`svarness --demo`) builds one.
+happened. Step 10 of the offline tour (`svarness --demo`) builds one.
 
 Allowed in a template
 ([`validate.ts`](packages/views/src/validate.ts)):
@@ -520,17 +520,23 @@ the context sidecar and storage are real. It opens with a welcome that
 lists the steps. Type a step number, its phrase, or `next`; `tour`
 lists them again.
 
-| Step | Phrase               | Shows                                                                                          |
-| ---- | -------------------- | ---------------------------------------------------------------------------------------------- |
-| 1    | `show me components` | Markdown, a highlighted code block, callout, chart, tree, progress, details and live `::usage` |
-| 2    | `watch the greeting` | A live widget on `greet.ts`, plus `git_status` when git is installed                           |
-| 3    | `fix the greeting`   | An edit in auto mode with an inline diff and the real `bun test` check                         |
-| 4    | `review an edit`     | Switches to ask mode and proposes two edits for the review panel (Enter / A / E / Esc)         |
-| 5    | `undo`               | `/undo` (Ctrl+Z), `/rewind` (Esc Esc) and branching; try undoing step 4                        |
-| 6    | `context sidecar`    | Reads a 40 KB+ `CHANGELOG.md` into the sidecar, then `context_search`                          |
-| 7    | `make a view`        | A model-written view: a sandboxed script over the workspace and a template                     |
-| 8    | `browser twin`       | What `/web` offers; the demo does not start it                                                 |
-| 9    | `usage`              | The per-reply usage line, `/usage` and `::usage(scope=workspace)`                              |
+| Step | Phrase                | Shows                                                                                                                   |
+| ---- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 1    | `show me components`  | Markdown, a highlighted code block, callout, chart, tree, progress, details and live `::usage`; the jump-to-bottom pill |
+| 2    | `watch the greeting`  | Live widgets on `greet.ts` (and `git_status` when git is installed), left in the reply with a `pin` control             |
+| 3    | `pin the widgets`     | The model pins two widgets; a third waits for Ctrl+P. Pinned column or strip, `/pin`, Ctrl+X, several pins              |
+| 4    | `show your thinking`  | Streams reasoning: the Thinking block, its timer, click to expand, Ctrl+T                                               |
+| 5    | `fix the greeting`    | An edit in auto mode with an inline diff and the real `bun test` check                                                  |
+| 6    | `review an edit`      | Switches to ask mode and proposes two edits for the review panel (Enter / A / E / Esc)                                  |
+| 7    | `undo`                | `/undo` (Ctrl+Z), `/rewind` (Esc Esc) and branching; try undoing step 6                                                 |
+| 8    | `attach an image`     | How to attach `images/sample.png` by path, and `/rewind` bringing its chip back                                         |
+| 9    | `context sidecar`     | Reads a 40 KB+ `CHANGELOG.md` into the sidecar, then `context_search`                                                   |
+| 10   | `make a view`         | A model-written view: a sandboxed script over the workspace and a template                                              |
+| 11   | `outside the project` | Reads a file outside the project, an outside write sent to review in any mode, and a refused `.env`                     |
+| 12   | `run a command`       | `run_command` runs `git status --short` (or `ls`); the command block, and review in ask mode                            |
+| 13   | `browser twin`        | What `/web` offers; the demo does not start it                                                                          |
+| 14   | `usage`               | The per-reply usage line, `/usage` and `::usage(scope=workspace)`                                                       |
+| 15   | `use a real model`    | How to leave the demo: `/login`, `/model` and the Thinking setting (F2)                                                 |
 
 Each step ends with what to try and what comes next. Older phrases
 still work: `make a file`, `what is in the readme`. Replies report
