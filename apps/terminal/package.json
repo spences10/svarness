@@ -44,7 +44,7 @@
 		"check": "svelte-check --tsconfig ./tsconfig.json"
 	},
 	"dependencies": {
-		"@earendil-works/pi-ai": "1.7.0",
+		"@earendil-works/pi-ai": "1.8.0",
 		"@earendil-works/pi-codemode": "1.7.0",
 		"@earendil-works/pi-coding-agent": "1.7.0",
 		"opentui-svelte": "0.0.2",
