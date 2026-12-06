@@ -74,7 +74,7 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'watch',
 		label: '/watch',
-		description: 'Pin a live widget: file, git_status, check, usage',
+		description: 'Pin a live widget; Tab lists the sources',
 	},
 	{
 		id: 'widgets',
@@ -146,8 +146,8 @@ export const tools_help = [
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',
 	"Example: /codemode return await tools.list({path:'.'})",
-	'edit_file / write_file / run_command · Change files or run shell commands. Auto mode applies or runs them; ask mode (⇧Tab) reviews each first.',
-	'Private files (.env, keys, .git, …) can never be read or written.',
+	'edit_file / write_file / run_command · Change files or run shell commands. The edit mode (⇧Tab), Outside writes and Shell review settings (F2) decide which are reviewed first.',
+	'Names on the secrets denylist (F2) are not read, listed or written by the file tools. See docs/guardrails.md.',
 ].join('\n');
 
 // Where a widget shows: pinned, or inside a reply.

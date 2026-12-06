@@ -27,9 +27,9 @@ queue).
 | `/undo`     | Revert the last turn's file changes (Ctrl+Z)         | undo-rewind-branch |
 | `/rewind`   | Go back to an earlier turn, or branch (Esc Esc)      | undo-rewind-branch |
 | `/usage`    | Show model and tool usage                            | usage              |
-| `/watch`    | Start a live widget: file, git_status, check, usage  | widgets            |
+| `/watch`    | Pin a live widget; Tab lists the sources             | widgets            |
 | `/widgets`  | List live widgets                                    | widgets            |
-| `/unwatch`  | Stop and unpin a widget by id (no id: newest pin)    | widgets            |
+| `/unwatch`  | Stop and unpin a widget by id (^X: the newest pin)   | widgets            |
 | `/pin`      | Move a live widget from a reply to the pinned area   | widgets            |
 | `/web`      | Open this session in your browser                    | web                |
 | `/model`    | Choose the provider and model                        | providers          |
@@ -41,7 +41,7 @@ queue).
 
 Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`,
 `run_command` (see `tools_help` in commands.ts). File access follows
-the guardrails page (secrets denylist, outside writes reviewed);
+the guardrails page (secrets denylist, Outside writes setting);
 commands follow the shell page. `read` takes single-link UTF-8 text
 files up to 1 MiB; `list` returns at most 100 entries.
 
