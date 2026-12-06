@@ -50,3 +50,18 @@ export function key_hint(idle: boolean, pins: boolean) {
 			: 'Enter queue · ⌥Enter steer · Esc stop · / commands · ^T thinking · F2 settings')
 	);
 }
+
+// Tab in the composer: take the suggested prompt. It fills the composer and
+// never sends, and does nothing when there is no suggestion or the user has
+// already typed something. A picker owns Tab while it is open, so the caller
+// only reaches this when none is.
+export function tab_key(
+	chat: Pick<Conversation, 'suggestion' | 'dismiss_suggestion'>,
+	composer: { plainText: string; setText(text: string): void },
+): boolean {
+	if (!chat.suggestion || composer.plainText) return false;
+	composer.setText(chat.suggestion);
+	chat.dismiss_suggestion();
+
+	return true;
+}

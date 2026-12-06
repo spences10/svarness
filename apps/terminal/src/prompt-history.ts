@@ -1,3 +1,5 @@
+import type { ChatMessage } from '@svarness/core';
+
 // ↑/↓ recall of earlier prompts in the composer. Entries are oldest first.
 export class PromptHistory {
 	#entries: () => readonly string[];
@@ -51,4 +53,18 @@ export class PromptHistory {
 		this.#index = -1;
 		this.#draft = this.#shown = '';
 	}
+}
+
+// What the composer recalls with ↑/↓: the prompts from earlier sessions in
+// this workspace, then this session's user messages, oldest first.
+export function session_prompts(
+	messages: () => readonly ChatMessage[],
+	earlier?: () => readonly string[],
+) {
+	return () => [
+		...(earlier?.() ?? []),
+		...messages()
+			.filter((m) => m.role === 'user')
+			.map((m) => m.text),
+	];
 }

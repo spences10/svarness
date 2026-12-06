@@ -27,6 +27,8 @@ export function open_live_model(
 		Promise.resolve(access),
 		capabilities_summary(),
 		agent.context,
+		// Read at each ask, so turning it off stops the next request.
+		() => settings.suggest === 'on',
 	);
 
 	return { model, agent };
