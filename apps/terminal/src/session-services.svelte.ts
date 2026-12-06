@@ -41,7 +41,7 @@ export function bind_session_services(
 	workspace: string,
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
-		'list_files' | 'codemode'
+		'list_files' | 'codemode' | 'read'
 	>,
 	// What the browser twin follows. Absent: /web is unavailable.
 	web?: {
@@ -222,9 +222,9 @@ export function bind_session_services(
 				images: $state.snapshot(turn.user_images),
 			};
 		},
-		list_files: (directory) =>
-			tools.list_files(directory, controller.signal),
+		list_files: (dir) => tools.list_files(dir, controller.signal),
 		run_code: (code) => tools.codemode(code, controller.signal),
+		read_file: (path) => tools.read(path, controller.signal),
 		open_url: (url) => desktop.open_url(url),
 		copy_text: (text) => desktop.copy_text(text),
 		async web() {

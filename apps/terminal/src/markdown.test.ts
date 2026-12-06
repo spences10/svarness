@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Markdown from './markdown.svelte';
+import { set_link_root } from './markdown-text';
 import { themes } from '@svarness/view';
 
 const theme = themes[0];
@@ -196,6 +197,47 @@ test('a table wider than the terminal shrinks its columns and wraps cells', asyn
 		expect(text).toContain('│ Name │');
 		expect(text).toContain('green');
 		expect(text).toContain('outside');
+	} finally {
+		await ui.dispose();
+	}
+});
+
+test('a shrunk table keeps the border model of a fitted one', async () => {
+	const { ui, text } = await render(
+		[
+			'| Name | Notes |',
+			'|------|-------|',
+			'| kiwi | a fruit that is green inside and brown outside |',
+			'| plum | purple |',
+		].join('\n'),
+		16,
+		30,
+	);
+
+	try {
+		const lines = text.split('\n');
+		expect(lines[0]).toMatch(/^┌─+┬─+┐$/);
+		expect(lines.at(-1)).toMatch(/^└─+┴─+┘$/);
+		// header and body rules, one between the two body rows
+		expect(lines.filter((l) => /^├─+┼─+┤$/.test(l)).length).toBe(2);
+
+		for (const line of lines.slice(1, -1))
+			expect(line).toMatch(/^(│.*│|├─+┼─+┤)$/);
+		expect(lines[1]).toContain('Name');
+	} finally {
+		await ui.dispose();
+	}
+});
+
+test('file links show only their text and open an absolute file URL', async () => {
+	set_link_root('/work/project');
+
+	const { ui, text } = await render(
+		'[README](README.md) and [site](https://x.y/a) and [doc](docs/a%20b.md#c)',
+	);
+
+	try {
+		expect(text).toBe('README and site (https://x.y/a) and doc');
 	} finally {
 		await ui.dispose();
 	}

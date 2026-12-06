@@ -37,6 +37,9 @@ function open_session(with_web = true) {
 			async list_files() {
 				return { entries: [], omitted: false };
 			},
+			async read() {
+				return '';
+			},
 			async codemode() {
 				return '';
 			},

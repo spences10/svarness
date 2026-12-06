@@ -7,7 +7,7 @@
 	} from '@svarness/markdown';
 	import Code from './code.svelte';
 	import Directive from './directive.svelte';
-	import { safe_href } from '@svarness/view';
+	import { link_href } from './link-href';
 	import Markdown from './markdown.svelte';
 
 	let {
@@ -107,8 +107,8 @@
 					>{@render inline(child.children, child)}</sub
 				>{:else if role === 'code'}<code class="inline"
 					>{plain_text(child)}</code
-				>{:else if role === 'link'}{@const href = safe_href(
-					child.attrs.href,
+				>{:else if role === 'link'}{@const href = link_href(
+					String(child.attrs.href ?? ''),
 				)}{#if href}<a
 						{href}
 						target="_blank"

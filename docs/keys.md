@@ -26,6 +26,8 @@ Handler: `onKeyPress` in
 | F2                           | Settings                                                        |
 | F6                           | Theme selector                                                  |
 | PgUp / PgDn                  | Scroll                                                          |
+| Ctrl+End                     | Jump to the end of the log and follow new output                |
+| Ctrl+Home                    | Jump to the top of the log                                      |
 | Ctrl+C                       | Quit                                                            |
 
 In the browser twin, Enter sends and Shift+Enter adds a line (see

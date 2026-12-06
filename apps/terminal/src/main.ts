@@ -25,8 +25,18 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte';
+import { set_link_root } from './markdown-text';
 import { gated_context, Settings } from './settings.svelte';
 import { create_usage_source } from './usage-source.svelte';
+
+// Retention is best effort.
+function purge_old_context(stores: SessionStores, workspace: string) {
+	try {
+		stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
+	} catch {
+		/* ignore */
+	}
+}
 
 async function main() {
 	const launch = parse_launch(
@@ -59,6 +69,7 @@ async function main() {
 		const access = await live?.open_model_access();
 		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
+		set_link_root(cwd);
 		let settings: Settings, stores: SessionStores;
 
 		try {
@@ -82,11 +93,7 @@ async function main() {
 				throw error;
 			}));
 
-		try {
-			stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
-		} catch {
-			/* retention is best effort */
-		}
+		purge_old_context(stores, workspace);
 
 		const check = launch.kind === 'live' ? launch.check : demo!.check;
 

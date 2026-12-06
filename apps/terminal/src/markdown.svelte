@@ -7,11 +7,15 @@
 	} from '@svarness/markdown';
 	import Code from './code.svelte';
 	import Directive from './directives/directive.svelte';
-	import { link_target, shown_text } from './markdown-text';
+	import {
+		link_href,
+		link_target,
+		shown_text,
+	} from './markdown-text';
 	import Markdown from './markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
 	import { TerminalDimensions } from 'opentui-svelte';
-	import { fit_widths } from './markdown-text';
+	import { fit_widths, wrapped_row_lines } from './markdown-text';
 
 	let {
 		node,
@@ -33,7 +37,7 @@
 	const dimensions = new TerminalDimensions();
 
 	const available = $derived(
-		width ?? Math.max(10, dimensions.width - 4),
+		width ?? Math.max(10, dimensions.width - 5),
 	);
 
 	const colors = $derived(markup_colors(theme));
@@ -196,8 +200,10 @@
 				>{:else if role === 'code'}<span fg={colors.code}
 					>{plain_text(child)}</span
 				>{:else if role === 'link'}{@const href =
-					link_target(child)}<span fg={colors.link} underline
-					>{@render inline(child.children, child, flat)}</span
+					link_target(child)}<a
+					href={link_href(child) || undefined}
+					fg={colors.link}
+					underline>{@render inline(child.children, child, flat)}</a
 				>{#if href}<span fg={theme.muted}>{' (' + href + ')'}</span
 					>{/if}{:else if role === 'image'}<span fg={theme.muted}
 					>{'[image: ' + plain_text(child) + ']'}</span
@@ -240,30 +246,19 @@
 	widths: number[],
 	bold: boolean,
 )}
-	<box flexDirection="row" flexShrink={0}>
-		{#each widths as width, c (c)}
-			{@const cell = cells[c]}
-			<box
-				flexShrink={0}
-				width={width + (c === widths.length - 1 ? 4 : 3)}
-				paddingX={1}
-				border={c === widths.length - 1
-					? ['left', 'right']
-					: ['left']}
-				borderColor={theme.border}
-			>
-				<text fg={theme.text} wrapMode="word"
-					>{#if cell}{#if bold}<b
-								>{@render inline(cell.children, cell, true)}</b
-							>{:else}{@render inline(
-								cell.children,
-								cell,
-								true,
-							)}{/if}{/if}</text
-				>
-			</box>
-		{/each}
-	</box>
+	{@const lines = wrapped_row_lines(
+		cells.map((c) =>
+			c.children.map((x) => shown_text(x, c)).join(''),
+		),
+		widths,
+	)}
+	<text
+		flexShrink={0}
+		fg={theme.text}
+		attributes={bold ? 1 : 0}
+		whiteSpace="pre"
+		content={lines.join('\n')}
+	></text>
 {/snippet}
 
 {#snippet table(n: MarkdownNode)}
@@ -292,6 +287,10 @@
 				{@render table_row(cells, layout.widths, alignments, false)}
 			{:else}
 				{@render wrapped_row(cells, layout.widths, false)}
+				{#if r < layout.body.length - 1}<text
+						fg={theme.border}
+						content={rule('├', '┼', '┤', layout.widths)}
+					></text>{/if}
 			{/if}
 		{/each}
 		<text

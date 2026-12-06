@@ -39,6 +39,9 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		async run_code() {
 			return '';
 		},
+		async read_file() {
+			return '';
+		},
 		async web() {
 			return 'http://127.0.0.1:1/?token=test';
 		},
@@ -1681,3 +1684,54 @@ test('the demo model answers an attached image with its size', () =>
 		expect(frame).toContain('[Image #1] shot.png: image/png');
 		expect(chat.messages[0].images).toHaveLength(1);
 	}));
+
+test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Home move the log', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({
+					type: 'text',
+					delta:
+						Array.from({ length: 60 }, (_, i) => `- Row ${i}`).join(
+							'\n',
+						) + '\n\nEnd marker.\n',
+				});
+			},
+		},
+	});
+
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('go');
+		keys.pressEnter();
+
+		const end = await ui.waitForFrame((s) =>
+			s.includes('End marker.'),
+		);
+
+		expect(end).not.toContain('Jump to bottom');
+
+		keys.pressKey('\x1b[5~'); // PageUp
+
+		const up = await ui.waitForFrame((s) =>
+			s.includes('Jump to bottom (Ctrl+End)'),
+		);
+
+		expect(up).not.toContain('End marker.');
+		keys.pressKey('\x1b[1;5F'); // Ctrl+End
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('End marker.') && !s.includes('Jump to bottom'),
+		);
+
+		keys.pressKey('\x1b[1;5H'); // Ctrl+Home
+		await ui.waitForFrame(
+			(s) => s.includes('Row 0') && s.includes('Jump to bottom'),
+		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});

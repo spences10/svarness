@@ -112,7 +112,15 @@ function open(
 
 	const web = start_web({
 		conversation,
-		services: { usage: () => usage },
+		services: {
+			usage: () => usage,
+			read_file: async (path) => {
+				if (path.includes('secret'))
+					throw new Error('Denied: ' + path);
+
+				return 'text of ' + path;
+			},
+		},
 		settings,
 		themes,
 		build_view: options.build_view,
@@ -497,6 +505,19 @@ test('/api/usage returns session and workspace totals and rejects other scopes',
 
 	expect((await s.get('/api/usage')).status).toBe(200);
 	expect((await s.get('/api/usage?scope=all')).status).toBe(400);
+});
+
+test('/file serves a workspace file as plain text behind the token, and reports a denied read', async () => {
+	const s = open(scripted('x'));
+	const ok = await s.get('/file?path=README.md');
+	expect(ok.status).toBe(200);
+	expect(ok.headers.get('content-type')).toContain('text/plain');
+	expect(await ok.text()).toBe('text of README.md');
+	expect((await s.get('/file')).status).toBe(400);
+	expect((await s.get('/file?path=secret.pem')).status).toBe(404);
+	expect(
+		(await fetch(s.origin + '/file?path=README.md')).status,
+	).toBe(401);
 });
 
 test('stop closes the port and open streams', async () => {

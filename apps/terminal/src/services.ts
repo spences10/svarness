@@ -42,6 +42,8 @@ export type AppServices = {
 		directory: string,
 	): Promise<{ entries: string[]; omitted: boolean }>;
 	run_code(code: string): Promise<string>;
+	// A workspace file's text for the browser twin; the denylist applies.
+	read_file(path: string): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
 	web(): Promise<string>;
 	// Desktop helpers; false when no opener/clipboard tool is available.

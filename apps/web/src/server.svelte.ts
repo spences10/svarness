@@ -17,6 +17,7 @@ import {
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
 import { remember } from './remember';
+import { cookie_value, file_route, usage_route } from './routes';
 import {
 	build_view,
 	frame_document,
@@ -39,6 +40,8 @@ export type WebOptions = {
 	conversation: Conversation;
 	services: {
 		usage(scope: 'session' | 'workspace'): UsageSummary;
+		// A workspace file's text, through the same read tool (and denylist) the model uses.
+		read_file(path: string): Promise<string>;
 	};
 	// Only the fields the page follows.
 	settings: { readonly theme: string; readonly check: string };
@@ -96,16 +99,6 @@ const text = (message: string, status: number) =>
 
 const json = (value: unknown, status = 200) =>
 	respond(JSON.stringify(value), status, 'application/json');
-
-function cookie_value(header: string | null, name: string) {
-	for (const part of (header ?? '').split(';')) {
-		const [key, ...rest] = part.trim().split('=');
-
-		if (key === name) return rest.join('=');
-	}
-
-	return null;
-}
 
 export function start_web({
 	conversation: chat,
@@ -593,17 +586,16 @@ export function start_web({
 					srv.timeout(req, 0);
 
 					return events(req);
-				case '/api/usage': {
-					const scope = url.searchParams.get('scope') ?? 'session';
+				case '/api/usage':
+				case '/file': {
+					const get = (name: string) => url.searchParams.get(name);
 
-					if (scope !== 'session' && scope !== 'workspace')
-						return text('scope must be session or workspace.', 400);
+					const { status, type, body } =
+						url.pathname === '/file'
+							? await file_route(services, get('path'))
+							: usage_route(services, get('scope'));
 
-					try {
-						return json(services.usage(scope));
-					} catch {
-						return text('Usage is not available.', 503);
-					}
+					return respond(body, status, type);
 				}
 
 				default:

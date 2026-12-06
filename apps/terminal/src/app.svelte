@@ -13,8 +13,11 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
+	import JumpPill from './jump-pill.svelte';
+	import { notice_parts } from './notice';
 	import Reply from './reply.svelte';
 	import { status_text } from './status';
+	import { ScrollWatch } from './scroll-watch.svelte';
 	import Thinking from './thinking.svelte';
 	import Review from './review.svelte';
 	import ThemeSelector from './theme-selector.svelte';
@@ -141,15 +144,7 @@
 	let notice = $state(untrack(() => startup_notice));
 
 	// Notice text split so URLs render as terminal hyperlinks (OSC 8).
-	let notice_lines = $derived(
-		notice
-			.split('\n')
-			.map((line) =>
-				line
-					.split(/(https?:\/\/[^\s]+)/)
-					.map((text, i) => ({ text, url: i % 2 === 1 })),
-			),
-	);
+	let notice_lines = $derived(notice_parts(notice));
 
 	// Selecting text with the mouse copies it, like a normal terminal.
 	const renderer = getRenderer();
@@ -245,6 +240,7 @@
 	let thinking_open = $state(false);
 	let input: TextareaRenderable;
 	let log: ScrollBoxRenderable;
+	const scroll = new ScrollWatch();
 
 	function sync_input() {
 		if (!input) return;
@@ -621,7 +617,9 @@
 			chat.pin(newest_in_reply(chat.widgets));
 		else if (key.ctrl && key.name === 'x' && pinned.length)
 			unpin(pinned[pinned.length - 1].id);
-		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
+		else if (scroll.key(key)) {
+			// jumped
+		} else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape' && chat.phase !== 'idle')
 			chat.stop();
@@ -672,6 +670,7 @@
 				stickyStart="bottom"
 				{@attach (el) => {
 					log = el.renderable;
+					scroll.attach(el.renderable);
 				}}
 			>
 				<!-- Each slot stays mounted as its assistant message streams. -->
@@ -759,6 +758,7 @@
 		{#if !pins_beside && pinned.length}
 			<PinnedStrip widgets={pinned} {theme} onclose={unpin} />
 		{/if}
+		<JumpPill {theme} {scroll} hidden={!!review} />
 		{#if review}
 			<box
 				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
