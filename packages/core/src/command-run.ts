@@ -1,0 +1,199 @@
+// The run_command flow: record the command in the reply, wait for review
+// when one is due, run it, and keep its output tail live for display.
+import type {
+	ChatMessage,
+	CommandRequest,
+	CommandResult,
+	CommandRun,
+	CommandRunner,
+	Mode,
+	ReviewRules,
+} from './contracts';
+
+export type Decision =
+	| { approve: true; after?: string }
+	| { approve: false };
+
+// Output a reply keeps for display and saving.
+export const command_tail = 16_384;
+
+// How often live output reaches the reply.
+const flush_ms = 100;
+
+export const command_marker = (index: number) =>
+	`\n\n::command(index=${index})\n\n`;
+
+// Why a command waits for review, or nothing when it runs at once.
+export function review_reason(
+	mode: Mode,
+	rules: ReviewRules | undefined,
+	allowlisted: () => boolean,
+) {
+	if (mode === 'ask') return 'Edit mode is Ask first';
+
+	if (rules?.commands && !allowlisted())
+		return 'Shell review is Always review';
+
+	return undefined;
+}
+
+// One line for transcripts: what happened, never the output.
+export function command_note(run: CommandRun) {
+	const name = `\`${run.command.replace(/\s+/g, ' ').slice(0, 200)}\``;
+
+	switch (run.status) {
+		case 'declined':
+			return `Declined command ${name}.`;
+		case 'timed_out':
+			return `Command ${name} timed out.`;
+		case 'stopped':
+			return `Command ${name} was stopped.`;
+		case 'failed':
+			return `Command ${name} could not start.`;
+		case 'done':
+			return `Ran ${name}: exit code ${run.exit_code ?? 'none'}.`;
+		default:
+			return `Command ${name} did not finish.`;
+	}
+}
+
+const marker_line = /^::command\(index=(\d+)\)[ \t]*$/gm;
+
+// Replaces each command marker with its note, once per command; markers
+// for commands that do not exist go. Returns the notes of commands with
+// no marker, for the end of the transcript.
+export function note_commands(
+	text: string,
+	commands: readonly CommandRun[] | undefined,
+) {
+	const noted = new Set<number>();
+
+	const body = text.replace(marker_line, (_, index: string) => {
+		const run = commands?.[Number(index)];
+
+		if (!run || noted.has(Number(index))) return '';
+		noted.add(Number(index));
+
+		return `_${command_note(run)}_`;
+	});
+
+	const rest = (commands ?? []).flatMap((run, i) =>
+		noted.has(i) ? [] : [command_note(run)],
+	);
+
+	return { body, rest };
+}
+
+function result_text(run: CommandRun, result: CommandResult) {
+	const ended =
+		run.status === 'timed_out'
+			? 'Timed out; the process group was stopped.'
+			: `Exit code ${run.exit_code ?? 'none'}.`;
+
+	const omitted = result.omitted
+		? `[${result.omitted} earlier characters omitted]\n`
+		: '';
+
+	return `${ended}\n\n${omitted}${result.output || '(no output)'}`;
+}
+
+export type CommandFlow = {
+	runner: CommandRunner;
+	reply: ChatMessage;
+	request: CommandRequest;
+	signal: AbortSignal;
+	// Set when the command waits for review.
+	reason?: string;
+	wait: () => Promise<Decision>;
+};
+
+export async function run_command({
+	runner,
+	reply,
+	request,
+	signal,
+	reason,
+	wait,
+}: CommandFlow): Promise<{ text: string; is_error: boolean }> {
+	// Assign then read back: `??=` would return the raw array, not the proxy.
+	reply.commands ??= [];
+	reply.commands.push({
+		command: request.command,
+		cwd: runner.cwd,
+		status: reason ? 'pending' : 'running',
+		...(reason && { reason }),
+		output: '',
+	});
+	const run = reply.commands.at(-1)!;
+	reply.text += command_marker(reply.commands.length - 1);
+
+	if (reason && !(await wait()).approve) {
+		run.status = 'declined';
+		record(reply, run);
+		signal.throwIfAborted();
+
+		return {
+			text: `The user declined to run \`${request.command}\`. Nothing ran. Ask what they want instead of retrying the same command.`,
+			is_error: true,
+		};
+	}
+
+	run.status = 'running';
+	run.started_at = Date.now();
+	let shown = '';
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	try {
+		const result = await runner.run(request.command, {
+			timeout_ms: request.timeout_seconds * 1000,
+			signal,
+			on_output: (text) => {
+				shown = (shown + text).slice(-command_tail);
+				timer ??= setTimeout(() => {
+					timer = undefined;
+					run.output = shown;
+				}, flush_ms);
+			},
+		});
+
+		run.output = result.output.slice(-command_tail);
+		run.exit_code = result.exit_code;
+		run.status = 'done';
+
+		if (result.timed_out) run.status = 'timed_out';
+
+		if (signal.aborted) run.status = 'stopped';
+
+		return {
+			text: result_text(run, result),
+			is_error: run.status !== 'done' || run.exit_code !== 0,
+		};
+	} catch (error) {
+		run.status = signal.aborted ? 'stopped' : 'failed';
+		run.error =
+			error instanceof Error ? error.message : String(error);
+
+		return {
+			text: `Running the command failed: ${run.error}`,
+			is_error: true,
+		};
+	} finally {
+		clearTimeout(timer);
+		record(reply, run);
+		signal.throwIfAborted();
+	}
+}
+
+// Telemetry keeps the command and how it ended, never its output.
+function record(reply: ChatMessage, run: CommandRun) {
+	run.ended_at = Date.now();
+	reply.telemetry ??= { requests: [], tools: [] };
+	reply.telemetry.commands ??= [];
+	reply.telemetry.commands.push({
+		command: run.command,
+		status: run.status,
+		exit_code: run.exit_code ?? null,
+		started_at: run.started_at ?? run.ended_at,
+		ended_at: run.ended_at,
+	});
+}

@@ -115,6 +115,15 @@ export const specs: readonly DirectiveSpec[] = [
 		internal: true,
 	},
 	{
+		name: 'command',
+		kind: 'leaf',
+		description:
+			'The Nth shell command of this reply and its output.',
+		args: { index: { type: 'number', required: true } },
+		example: '::command(index=0)',
+		internal: true,
+	},
+	{
 		name: 'widget',
 		kind: 'leaf',
 		description: 'A live widget pinned in this reply.',

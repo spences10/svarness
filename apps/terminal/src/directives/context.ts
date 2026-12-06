@@ -1,5 +1,6 @@
 import type {
 	CheckResult,
+	CommandRun,
 	FileChange,
 	ViewRecord,
 	WidgetRecord,
@@ -11,6 +12,7 @@ import { getContext, setContext } from 'svelte';
 // What one reply holds: the edits and check its markers point at.
 export type ReplyParts = {
 	changes(): readonly FileChange[] | undefined;
+	command(index: number): CommandRun | undefined;
 	check(): CheckResult | undefined;
 	widget(id: number): WidgetRecord | undefined;
 	view(index: number): ViewRecord | undefined;

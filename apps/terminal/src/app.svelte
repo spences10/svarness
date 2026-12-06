@@ -19,7 +19,7 @@
 	import { status_text } from './status';
 	import { ScrollWatch } from './scroll-watch.svelte';
 	import Thinking from './thinking.svelte';
-	import Review from './review.svelte';
+	import ReviewPanel, { review_hint } from './review-panel.svelte';
 	import ThemeSelector from './theme-selector.svelte';
 	import PinnedColumn from './widgets/pinned-column.svelte';
 	import PinnedStrip from './widgets/pinned-strip.svelte';
@@ -191,7 +191,7 @@
 		attachments.filter((a) => draft.includes(a.token)),
 	);
 
-	let review = $derived(chat.pending);
+	let review = $derived(chat.pending ?? chat.pending_command);
 	let ready = $derived(!busy && chat.phase === 'idle');
 
 	let picking = $derived(
@@ -764,7 +764,7 @@
 				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
 				flexShrink={0}
 			>
-				<Review change={review} {chat} {theme} active={!panel} />
+				<ReviewPanel {chat} {theme} active={!panel} />
 			</box>
 		{/if}
 		<box visible={!review} flexShrink={0}>
@@ -847,7 +847,7 @@
 			height={1}
 			content={copied ||
 				(review
-					? 'Enter apply · A apply all · E edit · Esc decline'
+					? review_hint(chat)
 					: (pinned.length ? '^X unpin · ' : '') +
 						'/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit')}
 		></text>

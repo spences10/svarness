@@ -1,6 +1,14 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
 export { bar, sparkline } from './bars';
 
+export {
+	command_detail,
+	command_label,
+	command_tone,
+	output_tail,
+	type CommandTone,
+} from './command';
+
 export { chart_rows, tree_entries } from './directive-data';
 
 export {

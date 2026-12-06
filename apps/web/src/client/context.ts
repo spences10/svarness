@@ -1,4 +1,8 @@
-import type { CheckResult, WidgetRecord } from '@svarness/core';
+import type {
+	CheckResult,
+	CommandRun,
+	WidgetRecord,
+} from '@svarness/core';
 import { getContext, setContext } from 'svelte';
 import type {
 	UsageSummary,
@@ -34,6 +38,7 @@ export const get_app = () =>
 // What one reply holds: the edits, check and widgets its markers point at.
 export type ReplyParts = {
 	changes(): readonly WireChange[] | undefined;
+	command(index: number): CommandRun | undefined;
 	check(): CheckResult | undefined;
 	widget(id: number): WidgetRecord | undefined;
 	view(index: number): WireView | undefined;

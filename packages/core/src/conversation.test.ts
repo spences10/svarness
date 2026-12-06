@@ -743,3 +743,21 @@ test('a reply with no reasoning text still records how long it thought', async (
 	expect(chat.messages[1].thinking?.text).toBe('');
 	expect(chat.messages[1].thinking?.ms).toBeGreaterThanOrEqual(10);
 });
+
+test('each turn passes the current review rules to the model', async () => {
+	const model = scripted('ok');
+	let outside_writes = true;
+
+	const chat = new Conversation({
+		model,
+		rules: () => ({ outside_writes }),
+	});
+
+	await chat.send('one');
+	outside_writes = false;
+	await chat.send('two');
+	expect(model.inputs.map((i) => i.rules?.outside_writes)).toEqual([
+		true,
+		false,
+	]);
+});

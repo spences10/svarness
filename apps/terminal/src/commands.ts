@@ -114,7 +114,7 @@ export const tools_help = [
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',
 	"Example: /codemode return await tools.list({path:'.'})",
-	'edit_file / write_file · Change or create workspace files. Auto mode applies them; ask mode (⇧Tab) reviews each first.',
+	'edit_file / write_file / run_command · Change files or run shell commands. Auto mode applies or runs them; ask mode (⇧Tab) reviews each first.',
 	'Private files (.env, keys, .git, …) can never be read or written.',
 ].join('\n');
 

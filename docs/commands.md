@@ -34,10 +34,11 @@ Enter runs. Registry and handlers:
 
 ## /tools
 
-Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`
-(see `tools_help` in commands.ts). Access follows the guardrails page
-(secrets denylist, outside writes reviewed). `read` takes single-link
-UTF-8 text files up to 1 MiB; `list` returns at most 100 entries.
+Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`,
+`run_command` (see `tools_help` in commands.ts). File access follows
+the guardrails page (secrets denylist, outside writes reviewed);
+commands follow the shell page. `read` takes single-link UTF-8 text
+files up to 1 MiB; `list` returns at most 100 entries.
 
 ## /codemode
 

@@ -1091,3 +1091,36 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 			.join(''),
 	).toBe('First.\n\nSecond.');
 });
+
+test('change tool descriptions follow the outside writes setting', async () => {
+	const described = async (rules?: ReplyInput['rules']) => {
+		let request: Context | undefined;
+
+		const model = bind_model(async (build) => {
+			request = build(model_info);
+
+			return answer;
+		}, fixture());
+
+		await model.reply(
+			input({ rules, on_change: async () => 'Updated a.' }),
+		);
+
+		return request!
+			.tools!.filter(
+				(t) => t.name === 'edit_file' || t.name === 'write_file',
+			)
+			.map((t) => t.description);
+	};
+
+	for (const text of await described())
+		expect(text).toContain("always need the user's approval");
+
+	for (const text of await described({ outside_writes: true }))
+		expect(text).toContain("always need the user's approval");
+
+	for (const text of await described({ outside_writes: false })) {
+		expect(text).not.toContain('always');
+		expect(text).toContain('follow the edit mode');
+	}
+});

@@ -483,3 +483,28 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 
 	expect(columns(old)).toEqual(columns(fresh));
 });
+
+test('a command keeps its status and the last 16 KB of output', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	const run = {
+		command: 'bun test',
+		cwd: '/work',
+		status: 'done',
+		exit_code: 1,
+		output: 'x'.repeat(20_000) + 'END',
+		started_at: 1,
+		ended_at: 2,
+	} as const;
+
+	history.save('w', 's', [
+		{ role: 'user', text: 'test' },
+		{ role: 'assistant', text: 'ran', commands: [run] },
+	]);
+
+	const [kept] = history.load('w', 's')![1].commands!;
+
+	expect(kept).toEqual({ ...run, output: run.output.slice(-16_384) });
+	expect(kept.output.endsWith('END')).toBe(true);
+});

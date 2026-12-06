@@ -5,6 +5,12 @@ export type {
 	ChatModel,
 	Checker,
 	CheckResult,
+	CommandRecord,
+	CommandRequest,
+	CommandResult,
+	CommandRun,
+	CommandRunner,
+	CommandStatus,
 	ContextStore,
 	FileChange,
 	ImageAttachment,
@@ -13,6 +19,7 @@ export type {
 	ReplyEvent,
 	ReplyInput,
 	RequestRecord,
+	ReviewRules,
 	Telemetry,
 	Thinking,
 	ToolRecord,
@@ -29,6 +36,12 @@ export type {
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';
+
+export {
+	command_marker,
+	command_note,
+	command_tail,
+} from './command-run';
 
 export {
 	Conversation,

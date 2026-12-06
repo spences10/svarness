@@ -10,6 +10,7 @@ import { box_style } from './primitives/style';
 import Reply from './reply.svelte';
 import WidgetBox from './directives/widget-box.svelte';
 import Composer from './composer.svelte';
+import CommandReview from './command-review.svelte';
 import Review from './review.svelte';
 import Transcript from './transcript.svelte';
 import Thinking from './thinking.svelte';
@@ -314,6 +315,57 @@ test('the review panel shows the diff and offers Apply, Apply all, Edit and Decl
 	for (const label of ['Apply', 'Apply all', 'Edit', 'Decline'])
 		expect(out).toContain(`>${label}</button>`);
 	expect(out).not.toContain('<textarea');
+});
+
+test('a command shows as a card with collapsible output; a pending one is left to review', () => {
+	const run = {
+		command: 'bun test',
+		cwd: '/work',
+		status: 'done' as const,
+		exit_code: 1,
+		output: '1 fail <b>\n',
+		started_at: 1000,
+		ended_at: 2000,
+	};
+
+	const out = reply({
+		text: '::command(index=0)\n\n::command(index=1)\n\n::command(index=4)',
+		commands: [run, { ...run, command: 'make', status: 'pending' }],
+	});
+
+	expect(out).toContain('class="card command tone-danger"');
+	expect(out).toContain('Failed');
+	expect(out).toContain('$ bun test');
+	expect(out).toContain('exit 1 · 1.0 s');
+	expect(out).toContain('<details');
+	expect(out).toContain('1 fail &lt;b>');
+	expect(out.match(/class="card command/g)?.length).toBe(1);
+	expect(out).not.toContain('make');
+});
+
+test('the command review shows the command, folder and reason, with Run, Run all and Decline', () => {
+	const acts: string[] = [];
+
+	const out = html(CommandReview, {
+		run: {
+			command: 'git push',
+			cwd: '/work',
+			status: 'pending',
+			reason: 'Shell review is Always review',
+			output: '',
+		},
+		onact: (action: string) => acts.push(action),
+	});
+
+	expect(out).toContain('Run command');
+	expect(out).toContain('in /work');
+	expect(out).toContain(
+		'Review because: Shell review is Always review',
+	);
+	expect(out).toContain('$ git push');
+
+	for (const label of ['Run', 'Run all', 'Decline'])
+		expect(out).toContain(`>${label}</button>`);
 });
 
 test('box props map cells to ch and lh, and borders to 1px lines', () => {

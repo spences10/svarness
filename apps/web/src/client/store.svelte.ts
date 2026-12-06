@@ -1,4 +1,4 @@
-import type { Mode, WidgetRecord } from '@svarness/core';
+import type { CommandRun, Mode, WidgetRecord } from '@svarness/core';
 import type {
 	Action,
 	Phase,
@@ -34,6 +34,7 @@ export class Session {
 	error = $state<string | null>(null);
 	mode = $state<Mode>('auto');
 	pending = $state.raw<WirePending | null>(null);
+	pending_command = $state.raw<CommandRun | null>(null);
 	widgets = $state.raw<WidgetRecord[]>([]);
 	theme = $state.raw<WebTheme>(empty_theme);
 	check = $state('');
@@ -81,6 +82,7 @@ export class Session {
 		this.error = state.error;
 		this.mode = state.mode;
 		this.pending = state.pending;
+		this.pending_command = state.pending_command;
 		this.widgets = state.widgets;
 		this.theme = state.theme;
 		this.check = state.check;

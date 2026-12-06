@@ -6,12 +6,13 @@ import type {
 import type {
 	ChangeRequest,
 	ContextStore,
+	ReviewRules,
 	WorkspaceTools,
 } from '@svarness/core';
 
 const path_limit = 4096;
 const code_limit = 16_384;
-const result_limit = 16_384;
+export const result_limit = 16_384;
 const contents_limit = 262_144;
 const preview_limit = 2048;
 const id_limit = 128;
@@ -123,31 +124,12 @@ export async function run_tool(
 				true,
 			);
 
-		if (output.length > result_limit) {
-			if (!context)
-				return tool_result(
-					call,
-					'Tool output invalid or too large.',
-					true,
-				);
-
-			const summary =
-				name === 'codemode' ? 'codemode' : `${name} ${input}`;
-
-			const { id, bytes, lines, chunks } = context.capture({
-				tool: name,
-				summary: summary.slice(0, 200),
-				text: output,
-			});
-
-			return tool_result(
-				call,
-				`Output of ${summary.slice(0, 200)} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${output.slice(0, preview_limit)}`,
-				false,
-			);
-		}
-
-		return tool_result(call, output, false);
+		return bounded_result(
+			call,
+			{ text: output, is_error: false },
+			name === 'codemode' ? 'codemode' : `${name} ${input}`,
+			context,
+		);
 	} catch {
 		signal.throwIfAborted();
 
@@ -160,6 +142,41 @@ export async function run_tool(
 			true,
 		);
 	}
+}
+
+// A result the model can take: the output itself when it fits, otherwise a
+// receipt for the context sidecar with a preview. Without a sidecar,
+// oversized output is an error.
+export function bounded_result(
+	call: ToolCall,
+	output: { text: string; is_error: boolean },
+	summary: string,
+	context?: ContextStore,
+) {
+	const { text, is_error } = output;
+
+	if (text.length <= result_limit)
+		return tool_result(call, text, is_error);
+
+	if (!context)
+		return tool_result(
+			call,
+			'Tool output invalid or too large.',
+			true,
+		);
+	const title = summary.slice(0, 200);
+
+	const { id, bytes, lines, chunks } = context.capture({
+		tool: call.name,
+		summary: title,
+		text,
+	});
+
+	return tool_result(
+		call,
+		`Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, preview_limit)}`,
+		is_error,
+	);
 }
 
 export const context_tools: Tool[] = [
@@ -334,30 +351,39 @@ function string_fields(
 	};
 }
 
-export const change_tools: Tool[] = [
-	{
-		name: 'edit_file',
-		description:
-			"Replace one exact, unique occurrence of old_text in an existing file with new_text. Edits outside the workspace always need the user's approval.",
-		parameters: string_fields({
-			path: 'File path, relative to the workspace or absolute.',
-			old_text:
-				'Exact text currently in the file, with enough context to be unique.',
-			new_text: 'Replacement text.',
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-	{
-		name: 'write_file',
-		description:
-			"Create a file, or replace an existing file with complete new contents. Missing parent folders are created. Writes outside the workspace always need the user's approval.",
-		parameters: string_fields({
-			path: 'File path, relative to the workspace or absolute.',
-			contents: 'Complete file contents, not a diff.',
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-];
+export const change_tool_names = ['edit_file', 'write_file'];
+
+// What the model is told about writes outside the workspace must match the
+// Outside writes setting: reviewed in every mode, or following the edit mode.
+export function change_tools(rules?: ReviewRules): Tool[] {
+	const outside =
+		rules?.outside_writes === false
+			? 'outside the workspace follow the edit mode, like any other'
+			: "outside the workspace always need the user's approval";
+
+	return [
+		{
+			name: 'edit_file',
+			description: `Replace one exact, unique occurrence of old_text in an existing file with new_text. Edits ${outside}.`,
+			parameters: string_fields({
+				path: 'File path, relative to the workspace or absolute.',
+				old_text:
+					'Exact text currently in the file, with enough context to be unique.',
+				new_text: 'Replacement text.',
+			}),
+			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+		},
+		{
+			name: 'write_file',
+			description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created. Writes ${outside}.`,
+			parameters: string_fields({
+				path: 'File path, relative to the workspace or absolute.',
+				contents: 'Complete file contents, not a diff.',
+			}),
+			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+		},
+	];
+}
 
 function change_request(call: ToolCall): ChangeRequest | undefined {
 	const args = call.arguments;

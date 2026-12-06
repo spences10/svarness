@@ -1,8 +1,9 @@
 // Inlined as text, so the schema ships inside a bundle.
 import schema from './schema.sql' with { type: 'text' };
-import type { Telemetry } from '@svarness/core';
+import type { CommandRecord, Telemetry } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
+import command_runs from './migrations/002-command-runs.sql' with { type: 'text' };
 
 export type Usage = {
 	turns: number;
@@ -25,8 +26,52 @@ export type ToolUsage = {
 
 export type TelemetryStore = ReturnType<typeof open_telemetry>;
 
+const totals_sql = `
+	SELECT count(*) AS turns,
+		coalesce(sum(requests), 0) AS requests,
+		coalesce(sum(tools), 0) AS tools,
+		coalesce(sum(tool_errors), 0) AS tool_errors,
+		coalesce(sum(input_tokens), 0) AS input_tokens,
+		coalesce(sum(output_tokens), 0) AS output_tokens,
+		coalesce(sum(cache_read_tokens), 0) AS cache_read_tokens,
+		coalesce(sum(cost_usd), 0) AS cost_usd,
+		coalesce(sum(duration_ms), 0) AS duration_ms
+	FROM turn_usage WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)`;
+
+// The command rows of a turn: the command, how it ended and when.
+function command_store(db: Database) {
+	const add = db.prepare(`INSERT OR IGNORE INTO command_runs
+		(workspace, session_id, turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+
+	const forget = db.prepare(
+		'DELETE FROM command_runs WHERE workspace = ? AND session_id = ? AND turn_ordinal >= ?',
+	);
+
+	return {
+		add(where: [string, string, number], runs: CommandRecord[] = []) {
+			runs.forEach((c, i) =>
+				add.run(
+					...where,
+					i,
+					c.command,
+					c.status,
+					c.exit_code,
+					c.started_at,
+					c.ended_at,
+				),
+			);
+		},
+		forget: (workspace: string, session_id: string, from: number) =>
+			forget.run(workspace, session_id, from),
+	};
+}
+
 export function open_telemetry(db: Database) {
-	apply_schema(db, 'telemetry', 1, schema);
+	apply_schema(db, 'telemetry', 2, schema, [
+		{ version: 2, sql: command_runs },
+	]);
+	const commands = command_store(db);
 
 	const add_request = db.prepare(`INSERT OR IGNORE INTO model_requests
 		(workspace, session_id, turn_ordinal, ordinal, provider, model, started_at, ended_at,
@@ -37,17 +82,9 @@ export function open_telemetry(db: Database) {
 		(workspace, session_id, turn_ordinal, ordinal, call_id, name, started_at, ended_at, is_error, result_bytes)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
-	const usage_totals = db.prepare<Usage, [string, string | null]>(`
-		SELECT count(*) AS turns,
-			coalesce(sum(requests), 0) AS requests,
-			coalesce(sum(tools), 0) AS tools,
-			coalesce(sum(tool_errors), 0) AS tool_errors,
-			coalesce(sum(input_tokens), 0) AS input_tokens,
-			coalesce(sum(output_tokens), 0) AS output_tokens,
-			coalesce(sum(cache_read_tokens), 0) AS cache_read_tokens,
-			coalesce(sum(cost_usd), 0) AS cost_usd,
-			coalesce(sum(duration_ms), 0) AS duration_ms
-		FROM turn_usage WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)`);
+	const usage_totals = db.prepare<Usage, [string, string | null]>(
+		totals_sql,
+	);
 
 	const usage_tools = db.prepare<ToolUsage, [string, string | null]>(`
 		SELECT name, count(*) AS calls, sum(is_error) AS errors,
@@ -104,6 +141,10 @@ export function open_telemetry(db: Database) {
 					c.result_bytes,
 				),
 			);
+			commands.add(
+				[workspace, session_id, turn_ordinal],
+				telemetry.commands,
+			);
 		},
 	);
 
@@ -111,6 +152,7 @@ export function open_telemetry(db: Database) {
 		(workspace: string, session_id: string, from: number) => {
 			forget_requests.run(workspace, session_id, from);
 			forget_tools.run(workspace, session_id, from);
+			commands.forget(workspace, session_id, from);
 		},
 	);
 

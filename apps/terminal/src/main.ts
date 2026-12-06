@@ -9,7 +9,6 @@ import {
 	create_local_sources,
 	create_workspace_tools,
 	describe_command,
-	run_check,
 } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
@@ -26,6 +25,7 @@ import {
 	type SessionStores,
 } from './session-services.svelte';
 import { set_link_root } from './markdown-text';
+import { local_ports } from './local-ports';
 import { gated_context, Settings } from './settings.svelte';
 import { create_usage_source } from './usage-source.svelte';
 
@@ -125,12 +125,12 @@ async function main() {
 		const conversation = new Conversation({
 			model,
 			writer: tools.writer,
-			checker: (argv, signal) => run_check(cwd, argv, signal),
+			...local_ports(cwd, settings),
 			mode:
 				launch.kind === 'live' && launch.ask
 					? 'ask'
 					: settings.edit_mode,
-			check: () => settings.check_argv,
+			...settings.turn_options,
 			context: gated_context(settings, () => sidecar?.()),
 			sources,
 			views: { run: tools.view_script },

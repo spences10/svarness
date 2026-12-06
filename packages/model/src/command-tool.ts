@@ -1,0 +1,109 @@
+import {
+	validateToolArguments,
+	type Tool,
+	type ToolCall,
+} from '@earendil-works/pi-ai';
+import type {
+	ContextStore,
+	ReplyInput,
+	ReviewRules,
+} from '@svarness/core';
+import {
+	bounded_result,
+	result_limit,
+	tool_result,
+} from './workspace-tools';
+
+export const command_tool_name = 'run_command';
+export const default_timeout_seconds = 120;
+export const max_timeout_seconds = 600;
+const command_limit = 16_384;
+
+// What the model is told must match the Shell review setting.
+export function command_tool(rules?: ReviewRules): Tool {
+	const review = rules?.commands
+		? 'The user reviews every command before it runs, except plain commands on their allowlist.'
+		: 'Commands follow the edit mode: auto runs them at once, ask shows the user each command to approve first.';
+
+	return {
+		name: command_tool_name,
+		description: `Run a shell command with bash -c in the workspace root: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. Background jobs are stopped when the command ends. Secret-looking environment variables are removed. The secrets denylist for read and list does not apply to commands; do not print secrets. ${review}`,
+		parameters,
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	};
+}
+
+// One object, so the argument validator is compiled once.
+const parameters: Tool['parameters'] = {
+	type: 'object',
+	properties: {
+		command: {
+			type: 'string',
+			minLength: 1,
+			maxLength: command_limit,
+			description: `The command line, at most ${command_limit} characters.`,
+		},
+		timeout_seconds: {
+			type: 'integer',
+			minimum: 1,
+			maximum: max_timeout_seconds,
+			description: `Seconds before the command is stopped. Default ${default_timeout_seconds}, at most ${max_timeout_seconds}.`,
+		},
+	},
+	required: ['command'],
+	additionalProperties: false,
+};
+
+type CommandArgs = { command: string; timeout_seconds?: number };
+
+// The arguments checked against the schema, or nothing when they fail.
+function parse_args(call: ToolCall): CommandArgs | undefined {
+	try {
+		const args: CommandArgs = validateToolArguments(
+			command_tool(),
+			call,
+		);
+
+		return args.command.trim() && !args.command.includes('\0')
+			? args
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+export async function run_command_call(
+	call: ToolCall,
+	on_command: NonNullable<ReplyInput['on_command']>,
+	on_tool?: (name: string) => void,
+	context?: ContextStore,
+) {
+	const args = parse_args(call);
+
+	if (!args)
+		return tool_result(
+			call,
+			`Invalid ${command_tool_name} arguments: expected a non-empty command string and an optional timeout_seconds from 1 to ${max_timeout_seconds}.`,
+			true,
+		);
+	const { command } = args;
+	on_tool?.(command_tool_name);
+
+	const outcome = await on_command({
+		command,
+		timeout_seconds: args.timeout_seconds ?? default_timeout_seconds,
+	});
+
+	// Without a sidecar, keep the end: that is where errors and summaries are.
+	const output =
+		context || outcome.text.length <= result_limit
+			? outcome
+			: {
+					...outcome,
+					text:
+						'[earlier output omitted]\n' +
+						outcome.text.slice(-(result_limit - 100)),
+				};
+
+	return bounded_result(call, output, `$ ${command}`, context);
+}

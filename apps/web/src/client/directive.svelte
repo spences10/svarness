@@ -11,6 +11,7 @@
 	import { css_theme } from '@svarness/view';
 	import ChangeView from './directives/change-view.svelte';
 	import CheckView from './directives/check-view.svelte';
+	import CommandView from './directives/command-view.svelte';
 	import ViewFrame from './directives/view-frame.svelte';
 	import WidgetView from './directives/widget-view.svelte';
 	import Markdown from './markdown.svelte';
@@ -74,6 +75,8 @@
 		<ChangeView {node} args={checked.args} />
 	{:else if name === 'check'}
 		<CheckView {node} />
+	{:else if name === 'command'}
+		<CommandView {node} args={checked.args} />
 	{:else if name === 'widget'}
 		<WidgetView {node} args={checked.args} />
 	{:else if name === 'view'}

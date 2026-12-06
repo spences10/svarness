@@ -5,6 +5,7 @@
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
 	import WidgetBox from './directives/widget-box.svelte';
+	import CommandReview from './command-review.svelte';
 	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte';
@@ -135,6 +136,11 @@
 						onapprove_all={(after) =>
 							session.act({ action: 'approve_all', after })}
 						ondecline={() => session.act({ action: 'decline' })}
+					/>
+				{:else if session.pending_command}
+					<CommandReview
+						run={session.pending_command}
+						onact={(action) => session.act({ action })}
 					/>
 				{/if}
 				<Composer
