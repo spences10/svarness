@@ -1,6 +1,11 @@
 import type { CheckResult, WidgetRecord } from '@sth/core';
 import { getContext, setContext } from 'svelte';
-import type { UsageSummary, WireChange } from '../wire';
+import type {
+	UsageSummary,
+	WebTheme,
+	WireChange,
+	WireView,
+} from '../wire';
 
 // Components receive data through contexts the app sets; they import no stores.
 
@@ -10,6 +15,8 @@ export type AppData = {
 	usage(scope: 'session' | 'workspace'): Promise<UsageSummary>;
 	// Something that changes when a turn finishes; usage re-reads then.
 	revision(): unknown;
+	// The terminal's theme, for view frames, which cannot read the page's CSS.
+	theme?(): WebTheme;
 };
 export const APP = Symbol('app-data');
 export const set_app = (data: AppData) => setContext(APP, data);
@@ -25,6 +32,7 @@ export type ReplyParts = {
 	changes(): readonly WireChange[] | undefined;
 	check(): CheckResult | undefined;
 	widget(id: number): WidgetRecord | undefined;
+	view(index: number): WireView | undefined;
 	// Whether this marker node is the one that shows its change or the check.
 	owns(node_id: number): boolean;
 };

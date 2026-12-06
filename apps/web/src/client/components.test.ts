@@ -390,3 +390,25 @@ test('details render collapsed as a button, and the click handler expands them',
 	expect(clicked).toContain('<strong>text</strong>');
 	expect(clicked).not.toContain('(click to expand)');
 });
+
+test('a view marker shows a recorded error as one warning line, and nothing for strangers', () => {
+	const hash = 'a'.repeat(64);
+	const out = reply({
+		text: '::view(index=0)\n\n::view(index=0)\n\n::view(index=5)',
+		views: [{ name: 'Lines', hash, data: { n: 1 }, error: 'boom' }],
+	});
+	expect(out.match(/⚠ view "Lines": boom/g)?.length).toBe(1);
+	// Before the bundle is checked, a valid view draws no frame yet, and never
+	// one with a malformed hash.
+	const pending = reply({
+		text: '::view(index=0)',
+		views: [{ name: 'Lines', hash, data: {} }],
+	});
+	expect(pending).not.toContain('<iframe');
+	const malformed = reply({
+		text: '::view(index=0)',
+		views: [{ name: 'Lines', hash: '../x', data: {} }],
+	});
+	expect(malformed).toContain('⚠ view "Lines": not available');
+	expect(malformed).not.toContain('<iframe');
+});

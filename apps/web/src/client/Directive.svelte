@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { find_spec, validate } from '@sth/directives';
-	import { css_theme } from '@sth/view';
+	import type { MarkdownNode } from '@sth/markdown';
 	import { set_primitives } from '@sth/ui';
 	import Callout from '@sth/ui/Callout.svelte';
 	import Chart from '@sth/ui/Chart.svelte';
@@ -8,12 +8,13 @@
 	import Progress from '@sth/ui/Progress.svelte';
 	import Tree from '@sth/ui/Tree.svelte';
 	import Usage from '@sth/ui/Usage.svelte';
-	import { web_primitives } from './primitives';
-	import type { MarkdownNode } from '@sth/markdown';
+	import { css_theme } from '@sth/view';
 	import ChangeView from './directives/ChangeView.svelte';
 	import CheckView from './directives/CheckView.svelte';
+	import ViewFrame from './directives/ViewFrame.svelte';
 	import WidgetView from './directives/WidgetView.svelte';
 	import Markdown from './Markdown.svelte';
+	import { web_primitives } from './primitives';
 
 	let {
 		node,
@@ -69,6 +70,8 @@
 		<CheckView {node} />
 	{:else if name === 'widget'}
 		<WidgetView {node} args={checked.args} />
+	{:else if name === 'view'}
+		<ViewFrame {node} args={checked.args} />
 	{/if}
 {:else if !spec?.internal}
 	<p class="muted warn">

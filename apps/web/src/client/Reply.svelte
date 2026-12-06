@@ -41,7 +41,10 @@
 						? 'check'
 						: child.attrs.name === 'widget' && args?.id !== undefined
 							? 'widget' + Number(args.id)
-							: undefined;
+							: child.attrs.name === 'view' &&
+								  args?.index !== undefined
+								? 'view' + Number(args.index)
+								: undefined;
 			if (key && !seen.has(key)) {
 				seen.add(key);
 				ids.add(child.id);
@@ -53,6 +56,7 @@
 		changes: () => message.changes,
 		check: () => message.check,
 		widget: (id) => message.widgets?.find((w) => w.id === id),
+		view: (index) => message.views?.[index],
 		owns: (id) => owners.has(id),
 	});
 </script>

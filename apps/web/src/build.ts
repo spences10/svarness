@@ -7,7 +7,7 @@ const entry = fileURLToPath(
 	new URL('./client/main.ts', import.meta.url),
 );
 
-const svelte_plugin: Bun.BunPlugin = {
+export const svelte_plugin: Bun.BunPlugin = {
 	name: 'svelte-client',
 	setup(build) {
 		const transpiler = new Bun.Transpiler({ loader: 'ts' });

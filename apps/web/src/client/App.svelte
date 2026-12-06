@@ -16,6 +16,7 @@
 		now: () => session.now,
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
+		theme: () => session.theme,
 	});
 	set_directive_data({
 		usage: (scope) => session.usage(scope),
