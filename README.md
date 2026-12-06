@@ -238,7 +238,8 @@ A view is a small layout the model writes for one reply. It calls
 runs in the codemode sandbox and returns JSON, which becomes `data`.
 The template is a restricted Svelte fragment that lays `data` out with
 the shared components. The view shows in the reply where the call
-happened. Try `make a view of greet.ts` in the offline demo.
+happened. Step 7 of the offline tour (`bun run start --demo`) builds
+one.
 
 Allowed in a template
 ([`validate.ts`](packages/views/src/validate.ts)):
@@ -361,15 +362,28 @@ terminal's theme.
 bun run start --demo
 ```
 
-This is a **scripted** chat in a temporary workspace, not a live
-model. Say `hello`, type `show me components` for every reply
-component, ask about the fixture README, type `fix the greeting` to
-edit `greet.ts` and run a real test (then try `/undo` or `/rewind`),
-or `make a file`. Say `watch the greeting` first to pin `greet.ts` as
-a live widget, then `fix the greeting` to see it update. Press
-Shift+Tab first to try the review panel. Replies report scripted
-usage, so the usage line and `/usage` have numbers. The scratch
-directory is removed on normal exit.
+This is a guided tour in a temporary workspace with a scripted model.
+Only the model is simulated: files, edits, the check, widgets, views,
+the context sidecar and storage are real. It opens with a welcome that
+lists the steps. Type a step number, its phrase, or `next`; `tour`
+lists them again.
+
+| Step | Phrase               | Shows                                                                                          |
+| ---- | -------------------- | ---------------------------------------------------------------------------------------------- |
+| 1    | `show me components` | Markdown, a highlighted code block, callout, chart, tree, progress, details and live `::usage` |
+| 2    | `watch the greeting` | A live widget on `greet.ts`, plus `git_status` when git is installed                           |
+| 3    | `fix the greeting`   | An edit in auto mode with an inline diff and the real `bun test` check                         |
+| 4    | `review an edit`     | Switches to ask mode and proposes two edits for the review panel (Enter / A / E / Esc)         |
+| 5    | `undo`               | `/undo` (Ctrl+Z), `/rewind` (Esc Esc) and branching; try undoing step 4                        |
+| 6    | `context sidecar`    | Reads a 40 KB+ `CHANGELOG.md` into the sidecar, then `context_search`                          |
+| 7    | `make a view`        | A model-written view: a sandboxed script over the workspace and a template                     |
+| 8    | `browser twin`       | What `/web` offers; the demo does not start it                                                 |
+| 9    | `usage`              | The per-reply usage line, `/usage` and `::usage(scope=workspace)`                              |
+
+Each step ends with what to try and what comes next. Older phrases
+still work: `make a file`, `what is in the readme`. Replies report
+scripted usage, so the usage line and `/usage` have numbers. The
+scratch directory is removed on normal exit.
 
 ## Terminal controls
 
