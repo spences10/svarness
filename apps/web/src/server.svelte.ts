@@ -2,10 +2,18 @@
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
 import type { Conversation, FileChange } from '@sth/core';
+import { diff_lines } from '@sth/view/diff';
+import { validate_template } from '@sth/views';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
-import { diff_lines } from '@sth/view/diff';
+import {
+	build_view,
+	frame_document,
+	view_hash,
+	VIEW_HASH,
+	ViewBundles,
+} from './views';
 import {
 	parse_action,
 	type UsageSummary,
@@ -25,6 +33,8 @@ export type WebOptions = {
 	// Only the fields the page follows.
 	settings: { readonly theme: string; readonly check: string };
 	themes: readonly WebTheme[];
+	// Tests only: replaces the view bundler.
+	build_view?: (template: string) => Promise<string>;
 };
 
 const THROTTLE_MS = 50;
@@ -53,7 +63,7 @@ const HEADERS = {
 	'referrer-policy': 'no-referrer',
 	'cross-origin-resource-policy': 'same-origin',
 	'content-security-policy':
-		"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+		"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
 function respond(
@@ -85,6 +95,7 @@ export function start_web({
 	services,
 	settings,
 	themes,
+	build_view: builder = build_view,
 }: WebOptions): { url: string; stop(): void } {
 	const token = randomBytes(32).toString('hex');
 	const same = (given: string | null | undefined) =>
@@ -126,6 +137,12 @@ export function start_web({
 				changes: m.changes?.map(wire_change),
 				check: m.check,
 				widgets: m.widgets,
+				views: m.views?.map((v) => ({
+					name: v.name,
+					hash: view_hash(v.template),
+					data: v.data,
+					error: v.error,
+				})),
 			}));
 		const pending = chat.pending;
 		const scalars: WireScalars = {
@@ -356,6 +373,53 @@ export function start_web({
 		}
 	}
 
+	// ---- views ----
+	// Only templates in the conversation are built, found by hash, and each
+	// is validated again before it is compiled.
+	const bundles = new ViewBundles(builder);
+	function find_template(hash: string) {
+		for (const message of untrack(() => chat.messages))
+			for (const view of message.views ?? [])
+				if (!view.error && view_hash(view.template) === hash)
+					return view.template;
+		return undefined;
+	}
+	async function view_asset(path: string) {
+		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(path);
+		if (!match || !VIEW_HASH.test(match[1]))
+			return text('Not found.', 404);
+		const template = find_template(match[1]);
+		if (template === undefined)
+			return text('No such view in this conversation.', 404);
+		// Never trust that a stored template was checked.
+		const checked = validate_template(template);
+		if (!checked.ok)
+			return text(
+				`Invalid view template: ${checked.errors[0]}`.slice(0, 300),
+				422,
+			);
+		let bundle: string;
+		try {
+			bundle = await bundles.get(match[1], template);
+		} catch (error) {
+			return text(
+				(error instanceof Error
+					? error.message
+					: 'View build failed.'
+				)
+					.split('\n')[0]
+					.slice(0, 300),
+				422,
+			);
+		}
+		if (match[2] === 'js')
+			return respond(bundle, 200, 'text/javascript');
+		const frame = frame_document(bundle);
+		return respond(frame.html, 200, 'text/html; charset=utf-8', {
+			'content-security-policy': frame.csp,
+		});
+	}
+
 	// ---- server ----
 	const server = Bun.serve({
 		hostname: '127.0.0.1',
@@ -412,6 +476,8 @@ export function start_web({
 					}
 				}
 				default:
+					if (url.pathname.startsWith('/views/'))
+						return view_asset(url.pathname);
 					return text('Not found.', 404);
 			}
 		},

@@ -2,12 +2,14 @@ import {
 	Conversation,
 	type ChangeRequest,
 	type ChatModel,
+	type ViewRunner,
 	type WorkspaceWriter,
 } from '@sth/core';
 import { afterEach, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { start_web, type WebTheme } from './server.svelte';
 import { TestSettings } from './test-settings.svelte';
+import { view_hash } from './views';
 import type { Snapshot, Update, UsageSummary } from './wire';
 
 const theme = (name: string): WebTheme => ({
@@ -78,13 +80,19 @@ afterEach(() => {
 
 function open(
 	model: ChatModel,
-	options: { ask?: boolean; files?: Record<string, string> } = {},
+	options: {
+		ask?: boolean;
+		files?: Record<string, string>;
+		views?: ViewRunner;
+		build_view?: (template: string) => Promise<string>;
+	} = {},
 ) {
 	const { files, writer } = memory_writer(options.files);
 	const conversation = new Conversation({
 		model,
 		writer,
 		mode: options.ask ? 'ask' : 'auto',
+		views: options.views,
 	});
 	const settings = new TestSettings();
 	const web = start_web({
@@ -92,6 +100,7 @@ function open(
 		services: { usage: () => usage },
 		settings,
 		themes,
+		build_view: options.build_view,
 	});
 	running.push(web, { stop: () => conversation.dispose() });
 	const base = new URL(web.url);
@@ -443,3 +452,150 @@ test('stop closes the port and open streams', async () => {
 	);
 	s.web.stop();
 });
+
+// ---- model-written views ----
+
+const VIEW =
+	'<Box><Text bold>{data.title}</Text><Chart rows={data.rows} /></Box>';
+
+// A model that builds one view with this template.
+const viewing = (template = VIEW): ChatModel => ({
+	async reply({ on_event, views }) {
+		on_event({ type: 'text', delta: 'Here.' });
+		await views?.create('Summary', template, 'return 1');
+	},
+});
+const runner: ViewRunner = {
+	async run() {
+		return { title: 'Hi', rows: [{ label: 'a', value: 2 }] };
+	},
+};
+// A bundler that records what it was asked to build.
+function stub_builder() {
+	const built: string[] = [];
+	return {
+		built,
+		build_view: async (template: string) => {
+			built.push(template);
+			return '(()=>{})();';
+		},
+	};
+}
+
+test('views are sent by hash, without the template', async () => {
+	const s = open(viewing(), { views: runner, ...stub_builder() });
+	await s.conversation.send('go');
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	await stream.close();
+	expect(state.messages[1].views).toEqual([
+		{
+			name: 'Summary',
+			hash: view_hash(VIEW),
+			data: { title: 'Hi', rows: [{ label: 'a', value: 2 }] },
+		},
+	]);
+	expect(JSON.stringify(state)).not.toContain('<Chart');
+});
+
+test('a view bundle needs the token and a hash from the conversation', async () => {
+	const stub = stub_builder();
+	const s = open(viewing(), { views: runner, ...stub });
+	await s.conversation.send('go');
+	const hash = view_hash(VIEW);
+	expect((await fetch(`${s.origin}/views/${hash}.js`)).status).toBe(
+		401,
+	);
+	expect((await fetch(`${s.origin}/views/${hash}.html`)).status).toBe(
+		401,
+	);
+	// A valid template that is not in the conversation is never built.
+	const other = view_hash('<Text>other</Text>');
+	expect((await s.get(`/views/${other}.js`)).status).toBe(404);
+	for (const bad of [
+		'/views/abc.js',
+		`/views/${hash.toUpperCase()}.js`,
+		`/views/${hash}.mjs`,
+		`/views/${hash}.js/x`,
+		`/views/../${hash}.js`,
+	])
+		expect((await s.get(bad)).status).toBe(404);
+	expect(stub.built).toEqual([]);
+	const js = await s.get(`/views/${hash}.js`);
+	expect(js.status).toBe(200);
+	expect(js.headers.get('content-type')).toContain('javascript');
+	// Cached by hash: a second request does not build again.
+	await s.get(`/views/${hash}.js`);
+	expect(stub.built).toEqual([VIEW]);
+});
+
+test('a template that fails validation is refused and never built, even if stored', async () => {
+	const stub = stub_builder();
+	const s = open(viewing(), { views: runner, ...stub });
+	await s.conversation.send('go');
+	const evil = '<Text>{globalThis.fetch}</Text>';
+	s.conversation.messages[1].views![0].template = evil;
+	const response = await s.get(`/views/${view_hash(evil)}.js`);
+	expect(response.status).toBe(422);
+	expect(await response.text()).toContain('Invalid view template');
+	expect((await s.get(`/views/${view_hash(evil)}.html`)).status).toBe(
+		422,
+	);
+	expect(stub.built).toEqual([]);
+});
+
+test('a view that recorded an error is not built', async () => {
+	const stub = stub_builder();
+	const s = open(viewing(), { views: runner, ...stub });
+	await s.conversation.send('go');
+	s.conversation.messages[1].views![0].error = 'failed';
+	expect((await s.get(`/views/${view_hash(VIEW)}.js`)).status).toBe(
+		404,
+	);
+	expect(stub.built).toEqual([]);
+});
+
+test('the frame document is sandboxed, has no network and only runs its bundle', async () => {
+	const s = open(viewing(), { views: runner, ...stub_builder() });
+	await s.conversation.send('go');
+	const frame = await s.get(`/views/${view_hash(VIEW)}.html`);
+	expect(frame.status).toBe(200);
+	expect(frame.headers.get('content-type')).toContain('text/html');
+	const csp = frame.headers.get('content-security-policy')!;
+	expect(csp).toContain("default-src 'none'");
+	expect(csp).toMatch(/script-src 'sha256-[A-Za-z0-9+/=]+'/);
+	expect(csp).toContain('sandbox allow-scripts');
+	expect(csp).not.toContain('allow-same-origin');
+	expect(csp).toContain("frame-ancestors 'self'");
+	expect(csp).not.toContain('unsafe-eval');
+	expect(await frame.text()).toContain(
+		'<script>(()=>{})();</script>',
+	);
+	// The page may frame its own origin only.
+	const page = await s.get('/');
+	expect(page.headers.get('content-security-policy')).toContain(
+		"frame-src 'self'",
+	);
+});
+
+test('a valid view builds into one script with no imports', async () => {
+	const s = open(viewing(), { views: runner });
+	await s.conversation.send('go');
+	const response = await s.get(`/views/${view_hash(VIEW)}.js`);
+	expect(response.status).toBe(200);
+	const bundle = await response.text();
+	expect(bundle.length).toBeGreaterThan(1000);
+	// An IIFE: no static or dynamic imports, no exports, no module syntax.
+	expect(bundle).not.toMatch(/(^|[;}\s])import\s*[\s{*"'(]/);
+	expect(bundle).not.toMatch(/\bimport\.meta\b/);
+	expect(bundle).not.toMatch(/(^|[;}\s])export\s*[{*]/);
+	expect(bundle.trimStart()).toMatch(/^\(\(\)=>\{/);
+	// It speaks the frame protocol and reports its size.
+	expect(bundle).toContain('"render"');
+	expect(bundle).toContain('"size"');
+	expect(bundle).toContain('ResizeObserver');
+	// No network APIs from our code paths.
+	expect(bundle).not.toMatch(
+		/\bfetch\(|XMLHttpRequest|WebSocket|EventSource/,
+	);
+}, 30_000);

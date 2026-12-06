@@ -43,6 +43,7 @@
         "@sth/markdown": "workspace:*",
         "@sth/ui": "workspace:*",
         "@sth/view": "workspace:*",
+        "@sth/views": "workspace:*",
         "svelte": "5.60.2",
       },
       "devDependencies": {

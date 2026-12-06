@@ -1,0 +1,75 @@
+import { expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import {
+	build_view,
+	frame_document,
+	inline_script,
+	ViewBundles,
+} from './views';
+
+test('the inline script cannot end its tag or open a comment', () => {
+	const bundle = 'a("</script><img>");b(`<!--`);/* </SCRIPT> */';
+	const script = inline_script(bundle);
+	expect(script).not.toMatch(/<\/script/i);
+	expect(script).not.toContain('<!--');
+	// \x3C is `<` inside strings and template literals.
+	expect(script).toBe(
+		'a("\\x3C/script><img>");b(`\\x3C!--`);/* \\x3C/SCRIPT> */',
+	);
+});
+
+test('the frame document carries a CSP that allows only its own script', () => {
+	const { html, csp } = frame_document('go("</script>")');
+	const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+	expect(scripts).toHaveLength(1);
+	const sha = createHash('sha256')
+		.update(scripts[0][1])
+		.digest('base64');
+	const meta =
+		/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(
+			html,
+		)?.[1];
+	for (const policy of [meta!, csp]) {
+		expect(policy).toContain("default-src 'none'");
+		expect(policy).toContain(`script-src 'sha256-${sha}'`);
+		expect(policy).toContain("style-src 'unsafe-inline'");
+		expect(policy).toContain("form-action 'none'");
+		expect(policy).not.toMatch(
+			/connect-src|img-src|frame-src|unsafe-eval/,
+		);
+	}
+	expect(csp).toContain('sandbox allow-scripts');
+	expect(csp).not.toContain('allow-same-origin');
+	expect(csp).toContain("frame-ancestors 'self'");
+});
+
+test('bundles are cached by hash, least recently used first out, failures dropped', async () => {
+	const built: string[] = [];
+	const bundles = new ViewBundles(async (template) => {
+		built.push(template);
+		if (template === 'bad') throw new Error('no');
+		return template;
+	});
+	for (let i = 0; i < 33; i++) await bundles.get(`h${i}`, `t${i}`);
+	expect(bundles.size).toBe(32);
+	await bundles.get('h1', 't1');
+	expect(built.filter((t) => t === 't1')).toHaveLength(1);
+	await bundles.get('h0', 't0');
+	expect(built.filter((t) => t === 't0')).toHaveLength(2);
+	await rejects(bundles.get('hb', 'bad'), /no/);
+	await Bun.sleep(0);
+	await bundles.get('hb', 'bad').catch(() => {});
+	expect(built.filter((t) => t === 'bad')).toHaveLength(2);
+});
+
+test('build_view refuses an invalid template before compiling', async () => {
+	await rejects(
+		build_view('<script>alert(1)</script>'),
+		/Invalid view template/,
+	);
+	await rejects(
+		build_view('<Text>{fetch("/x")}</Text>'),
+		/Invalid view template/,
+	);
+});

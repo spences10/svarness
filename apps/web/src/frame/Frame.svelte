@@ -1,0 +1,43 @@
+<script lang="ts">
+	import {
+		set_primitives,
+		set_view_theme,
+		type Primitives,
+	} from '@sth/ui';
+	import { css_theme } from '@sth/view';
+	import type { Component } from 'svelte';
+	import Box from '../client/primitives/Box.svelte';
+	import Link from '../client/primitives/Link.svelte';
+	import Span from '../client/primitives/Span.svelte';
+	import Text from '../client/primitives/Text.svelte';
+	import Nothing from './Nothing.svelte';
+
+	let {
+		View,
+		data,
+	}: { View: Component<{ data: unknown }>; data: unknown } = $props();
+
+	// The page's DOM primitives, without Markdown: a view cannot use it, and
+	// leaving it out keeps the Markdown and directive code out of the frame.
+	set_primitives({
+		Box,
+		Text,
+		Span,
+		Link,
+		Markdown: Nothing as Primitives['Markdown'],
+		text_width: (text) => Array.from(text).length,
+	});
+	set_view_theme(() => css_theme);
+
+	const one_line = (error: unknown) =>
+		(error instanceof Error ? error.message : String(error))
+			.split('\n')[0]
+			.slice(0, 200);
+</script>
+
+<svelte:boundary>
+	<View {data} />
+	{#snippet failed(error)}
+		<div class="warn">⚠ {one_line(error)}</div>
+	{/snippet}
+</svelte:boundary>

@@ -25,12 +25,22 @@ export type WirePending = WireChange & {
 	after: string;
 };
 
+// A model-written view. The page fetches its bundle by hash, the template's
+// SHA-256; the template itself is not sent.
+export type WireView = {
+	name: string;
+	hash: string;
+	data: unknown;
+	error?: string;
+};
+
 export type WireMessage = {
 	role: 'user' | 'assistant';
 	text: string;
 	changes?: WireChange[];
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
+	views?: WireView[];
 };
 
 export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';
