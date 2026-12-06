@@ -8,9 +8,9 @@ import { themes } from '@svarness/view';
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
 
-async function render(source: string, height = 24) {
+async function render(source: string, height = 24, width = 60) {
 	const ui = await testRender(Markdown, {
-		width: 60,
+		width,
 		height,
 		props: { node: MarkdownDocument.parse(source).root, theme },
 	});
@@ -75,8 +75,8 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 	try {
 		expect(text).toBe(
 			[
-				'[x] done',
-				'[ ] todo',
+				'☑ done',
+				'☐ todo',
 				'',
 				'3. three',
 				'4. four',
@@ -120,7 +120,7 @@ test('code is coloured from the theme; unknown languages stay plain', async () =
 	}
 });
 
-test('an open code block colours only its finished lines', async () => {
+test('an open code block colours the line being typed', async () => {
 	const doc = new MarkdownDocument();
 	doc.feed('```ts\nconst a = 1;\nconst b = "unfin');
 	const ui = await testRender(Markdown, {
@@ -135,7 +135,7 @@ test('an open code block colours only its finished lines', async () => {
 		const first = spans().find((s) => s.text.trim() === 'const');
 		expect(first?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
 		const last = spans().find((s) => s.text.includes('unfin'));
-		expect(last?.fg.toInts()).toEqual(rgb(theme.text));
+		expect(last?.fg.toInts()).toEqual(rgb(theme.syntax.string));
 		doc.feed('ished";\n```\n');
 		await ui.renderOnce();
 		expect(
@@ -143,6 +143,40 @@ test('an open code block colours only its finished lines', async () => {
 				.find((s) => s.text.includes('unfinished'))
 				?.fg.toInts(),
 		).toEqual(rgb(theme.syntax.string));
+	} finally {
+		await ui.dispose();
+	}
+});
+
+test('plain and task list items start their text in the same column', async () => {
+	const { ui, text } = await render(
+		'- plain\n- [x] done\n- [ ] todo\n',
+	);
+	try {
+		expect(text).toBe(['• plain', '☑ done', '☐ todo'].join('\n'));
+	} finally {
+		await ui.dispose();
+	}
+});
+
+test('a table wider than the terminal shrinks its columns and wraps cells', async () => {
+	const { ui, text } = await render(
+		[
+			'| Name | Notes |',
+			'|------|-------|',
+			'| kiwi | a fruit that is green inside and brown outside |',
+		].join('\n'),
+		12,
+		30,
+	);
+	try {
+		const lines = text.split('\n');
+		expect(lines.length).toBeGreaterThan(5);
+		for (const line of lines)
+			expect(Bun.stringWidth(line)).toBeLessThanOrEqual(26);
+		expect(text).toContain('│ Name │');
+		expect(text).toContain('green');
+		expect(text).toContain('outside');
 	} finally {
 		await ui.dispose();
 	}

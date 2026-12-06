@@ -42,3 +42,23 @@ export function shown_text(
 			return child.children.map((c) => shown_text(c, child)).join('');
 	}
 }
+
+// Shrink table columns, widest first, until the table (borders and padding included) fits.
+export function fit_widths(
+	widths: number[],
+	available: number,
+	min = 3,
+): number[] {
+	const out = [...widths];
+	const budget = available - 3 * out.length - 1;
+	let total = out.reduce((a, b) => a + b, 0);
+	while (total > budget) {
+		let widest = 0;
+		for (let c = 1; c < out.length; c++)
+			if (out[c] > out[widest]) widest = c;
+		if (out[widest] <= min) break;
+		out[widest]--;
+		total--;
+	}
+	return out;
+}
