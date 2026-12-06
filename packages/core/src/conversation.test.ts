@@ -445,6 +445,7 @@ test('turns list each user message with its applied changes', async () => {
 		{
 			index: 0,
 			user_text: 'edit',
+			user_images: [],
 			at_message: 0,
 			changes_applied: 1,
 			files: ['a.ts'],
@@ -452,6 +453,7 @@ test('turns list each user message with its applied changes', async () => {
 		{
 			index: 1,
 			user_text: 'create and edit',
+			user_images: [],
 			at_message: 2,
 			changes_applied: 2,
 			files: ['b.ts', 'a.ts'],
@@ -459,6 +461,7 @@ test('turns list each user message with its applied changes', async () => {
 		{
 			index: 2,
 			user_text: 'talk',
+			user_images: [],
 			at_message: 4,
 			changes_applied: 0,
 			files: [],
@@ -531,6 +534,7 @@ test('rewind without files keeps the files and drops the turn and those after it
 	const result = await chat.rewind(1, { files: false });
 	expect(result).toEqual({
 		draft: 'create and edit',
+		images: [],
 		summary: { reverted: 0, stale: [], failed: [] },
 	});
 	expect(chat.messages.map((m) => m.role)).toEqual([

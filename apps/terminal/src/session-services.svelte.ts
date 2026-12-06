@@ -175,7 +175,10 @@ export function bind_session_services(
 				transcript().slice(0, turn.at_message),
 			);
 			switch_to(next, history.load(workspace, next) ?? []);
-			return turn.user_text;
+			return {
+				draft: turn.user_text,
+				images: $state.snapshot(turn.user_images),
+			};
 		},
 		listFiles: (directory) =>
 			tools.list_files(directory, controller.signal),

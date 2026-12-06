@@ -209,6 +209,7 @@ export type Turn = {
 	// 0-based ordinal of the user message among user messages.
 	index: number;
 	user_text: string;
+	user_images: ImageAttachment[];
 	// Index of the user message in `messages`.
 	at_message: number;
 	changes_applied: number;
@@ -245,6 +246,7 @@ export class Conversation {
 				return turns.push({
 					index: turns.length,
 					user_text: message.text,
+					user_images: message.images ?? [],
 					at_message,
 					changes_applied: 0,
 					files: [],
@@ -713,18 +715,34 @@ export class Conversation {
 	async rewind(
 		turn_index: number,
 		{ files }: { files: boolean },
-	): Promise<{ draft: string; summary: RevertSummary }> {
+	): Promise<{
+		draft: string;
+		images: ImageAttachment[];
+		summary: RevertSummary;
+	}> {
 		this.#require_idle('rewinding');
 		const turn = this.turns[turn_index];
 		if (!turn) throw new Error(`No turn ${turn_index} to rewind to.`);
+		const images: ImageAttachment[] = $state.snapshot(
+			turn.user_images,
+		);
 		const summary = files
 			? await this.#revert_from(turn.at_message)
 			: { reverted: 0, stale: [], failed: [] };
-		if (this.#disposed) return { draft: turn.user_text, summary };
+		if (this.#disposed)
+			return {
+				draft: turn.user_text,
+				images,
+				summary,
+			};
 		this.error = undefined;
 		this.messages.splice(turn.at_message);
 		this.#prune();
-		return { draft: turn.user_text, summary };
+		return {
+			draft: turn.user_text,
+			images,
+			summary,
+		};
 	}
 
 	#require_idle(doing: string) {
