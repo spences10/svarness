@@ -18,6 +18,13 @@
         "vite-plus": "catalog:",
       },
     },
+    "apps/reels": {
+      "name": "@svarness/reels",
+      "dependencies": {
+        "@svarness/view": "workspace:*",
+        "@svarness/web": "workspace:*",
+      },
+    },
     "apps/site": {
       "name": "@svarness/site",
       "version": "0.0.0",
@@ -540,6 +547,8 @@
     "@svarness/markdown": ["@svarness/markdown@workspace:packages/markdown"],
 
     "@svarness/model": ["@svarness/model@workspace:packages/model"],
+
+    "@svarness/reels": ["@svarness/reels@workspace:apps/reels"],
 
     "@svarness/settings": ["@svarness/settings@workspace:packages/settings"],
 

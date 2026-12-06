@@ -12,10 +12,18 @@
 		title: string;
 		/** Right of the title: the model in the terminal's status bar. */
 		aside?: string;
+		/** No padding: the content fills the window, as a live reel does. */
+		bare?: boolean;
 		children: Snippet;
 	};
 
-	let { kind, title, aside, children }: Props = $props();
+	let {
+		kind,
+		title,
+		aside,
+		bare = false,
+		children,
+	}: Props = $props();
 </script>
 
 <div class="pane {kind}">
@@ -28,7 +36,7 @@
 			{#if aside}<span class="aside">{aside}</span>{/if}
 		{/if}
 	</div>
-	<div class="screen">
+	<div class="screen" class:bare>
 		{@render children()}
 	</div>
 </div>
@@ -97,5 +105,10 @@
 		display: grid;
 		gap: 0.75rem;
 		padding: 1rem 1.125rem 1.125rem;
+	}
+
+	.screen.bare {
+		display: block;
+		padding: 0;
 	}
 </style>

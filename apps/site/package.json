@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "vp dev",
-		"build": "vp build",
+		"build": "bun run --filter @svarness/reels build && vp build",
 		"preview": "vp preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"test": "vp test run"

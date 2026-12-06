@@ -29,7 +29,10 @@ bun run --filter @svarness/site test
   (`src/lib/server/themes.ts`); the picker in the header switches
   them.
 - Landing copy: `src/lib/messaging/landing.ts`. The feature pictures
-  are HTML mocks (`src/lib/components/landing/`), not screenshots.
+  are HTML mocks (`src/lib/components/landing/`), not screenshots. The
+  components feature also plays a live reel (`apps/reels`), with its
+  mock shown until the reel loads. `build` builds the reels first; run
+  `bun run --filter @svarness/reels build` once before `dev`.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
   (`src/lib/server/machine-files.ts`).
@@ -38,8 +41,9 @@ bun run --filter @svarness/site test
 
 `.github/workflows/site.yml` tests, builds and runs
 `wrangler pages deploy apps/site/build --project-name=svarness` on a
-push to `main` that changes `apps/site`, `docs`, `assets` or
-`packages/view`. It can also be run by hand from the Actions tab.
+push to `main` that changes `apps/site`, `apps/reels`, `apps/web`,
+`docs`, `assets` or `packages`. It can also be run by hand from the
+Actions tab.
 
 One-time setup, by the repository owner:
 

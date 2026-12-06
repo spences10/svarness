@@ -1,0 +1,13 @@
+{
+	"name": "@svarness/reels",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "bun build.ts",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@svarness/view": "workspace:*",
+		"@svarness/web": "workspace:*"
+	}
+}

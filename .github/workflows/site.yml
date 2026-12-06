@@ -7,9 +7,11 @@ on:
     branches: [main]
     paths:
       - apps/site/**
+      - apps/reels/**
+      - apps/web/**
       - docs/**
       - assets/**
-      - packages/view/**
+      - packages/**
       - .github/workflows/site.yml
   workflow_dispatch:
 

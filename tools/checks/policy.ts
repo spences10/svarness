@@ -95,6 +95,12 @@ export const package_policy = {
 	// svarness.com: the landing page and the docs, built ahead as
 	// static files. Reads the themes and text bars from @svarness/view.
 	'@svarness/site': { packages: ['@svarness/view'] },
+	// The site's live reels: the browser twin's client, played by a
+	// script against a fake server (apps/reels/README.md).
+	'@svarness/reels': {
+		packages: ['@svarness/view', '@svarness/web'],
+		apps: ['@svarness/web'],
+	},
 	// The published terminal app.
 	svarness: {
 		packages: [
@@ -207,6 +213,13 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'preventDefault',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
+	// The EventSource the reels stage stands in for
+	// (apps/reels/src/stage/fake-server.ts)
+	'CONNECTING',
+	'OPEN',
+	'CLOSED',
+	'readyState',
+	'addEventListener',
 ]);
 
 /**

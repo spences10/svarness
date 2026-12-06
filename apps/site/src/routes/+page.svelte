@@ -10,6 +10,7 @@
 	import WebMock from '#lib/components/landing/mocks/web.svelte';
 	import WidgetsMock from '#lib/components/landing/mocks/widgets.svelte';
 	import Twin from '#lib/components/landing/twin.svelte';
+	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { landing_copy, product } from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
@@ -52,7 +53,11 @@
 		{#each copy.features as feature, index (feature.id)}
 			<FeatureRow {feature} doc={data.feature_docs[index]}>
 				{#if feature.id === 'components'}
-					<ComponentsMock progress={data.progress} />
+					<LiveReel name="components">
+						{#snippet still()}
+							<ComponentsMock progress={data.progress} />
+						{/snippet}
+					</LiveReel>
 				{:else if feature.id === 'web'}
 					<WebMock />
 				{:else if feature.id === 'models'}
