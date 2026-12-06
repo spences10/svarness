@@ -8,8 +8,8 @@
 		output_tail,
 		type Theme,
 	} from '@svarness/view';
-	import { TerminalDimensions } from 'opentui-svelte';
 	import { clip_unbroken } from '../markdown-text';
+	import { use_dimensions } from '../dimensions';
 	import { reply_parts } from './context';
 
 	let {
@@ -20,7 +20,7 @@
 		$props();
 
 	const parts = reply_parts();
-	const dimensions = new TerminalDimensions();
+	const dimensions = use_dimensions();
 
 	const run = $derived(
 		parts?.owns(node.id)

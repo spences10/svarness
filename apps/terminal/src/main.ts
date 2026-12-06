@@ -28,6 +28,7 @@ import { set_link_root } from './markdown-text';
 import { local_ports } from './local-ports';
 import { gated_context, Settings } from './settings.svelte';
 import { create_usage_source } from './usage-source.svelte';
+import { route_warnings } from './warnings';
 
 // Retention is best effort.
 function purge_old_context(stores: SessionStores, workspace: string) {
@@ -190,6 +191,9 @@ async function main() {
 		await demo?.cleanup();
 	}
 }
+
+// Stderr must not paint over the screen the renderer owns.
+route_warnings();
 
 try {
 	await main();

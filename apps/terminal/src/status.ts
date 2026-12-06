@@ -21,3 +21,19 @@ export function status_text(
 
 	return 'Ready';
 }
+
+// Cuts a label to fit the columns left for it, ending in an ellipsis.
+export function clip_label(label: string, width: number): string {
+	if (Bun.stringWidth(label) <= width) return label;
+
+	if (width < 1) return '';
+
+	let out = '';
+
+	for (const ch of label) {
+		if (Bun.stringWidth(out + ch) > width - 1) break;
+		out += ch;
+	}
+
+	return out + '…';
+}
