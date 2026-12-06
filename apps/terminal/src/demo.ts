@@ -5,20 +5,20 @@ import {
 	type ReplyInput,
 } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
-import { format_size, image_dimensions } from './attachments';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { format_size, image_dimensions } from './attachments';
 import { make_changelog } from './demo/changelog';
-import { auto, ask, undo } from './demo/edits';
+import { ask, auto, undo } from './demo/edits';
 import { guardrails, outside_notes } from './demo/guardrails';
 import { images, sample_image } from './demo/images';
 import { providers } from './demo/providers';
 import { shell } from './demo/shell';
 import { sidecar } from './demo/sidecar';
 import type { Say, Step, StepContext, Tools } from './demo/step';
-import { thinking } from './demo/thinking';
 import { components, usage, web } from './demo/talk';
+import { thinking } from './demo/thinking';
 import {
 	next_line,
 	numbered_step,
@@ -150,6 +150,49 @@ function describe_images(
 
 // Only the model is simulated. File reads and writes, the check, widgets,
 // views and the context sidecar are real.
+// The demo's model: `respond` plays the tour and reports scripted usage, so
+// the usage line and ::usage have numbers to show. `next` is the next step
+// of the tour, offered as the ghost text Tab takes; the demo is free, so it
+// always suggests, whatever the setting says.
+function scripted_model(
+	respond: ChatModel['reply'],
+	next: () => string | undefined,
+): ChatModel {
+	return {
+		async reply(input) {
+			const started_at = Date.now();
+			let output = 0;
+			await respond({
+				...input,
+				on_event(event) {
+					if (event.type === 'text') output += event.delta.length;
+					input.on_event(event);
+				},
+			});
+
+			const prompt = input.messages.reduce(
+				(n, m) => n + m.text.length,
+				0,
+			);
+
+			input.on_event({
+				type: 'request',
+				provider: 'demo',
+				model: 'scripted',
+				started_at,
+				ended_at: Date.now(),
+				stop_reason: 'stop',
+				input_tokens: Math.ceil(prompt / 4) + 40,
+				output_tokens: Math.ceil(output / 4) + 5,
+				cache_read_tokens: Math.ceil(prompt / 8),
+				cache_write_tokens: 0,
+				cost_usd: 0,
+			});
+		},
+		suggest: async () => next(),
+	};
+}
+
 export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svarness-demo-'));
 	const outside = await mkdtemp(join(tmpdir(), 'svarness-outside-'));
@@ -330,39 +373,7 @@ export async function create_demo() {
 		);
 	};
 
-	// Report scripted usage so the usage line and ::usage have numbers to show.
-	const model: ChatModel = {
-		async reply(input) {
-			const started_at = Date.now();
-			let output = 0;
-			await respond({
-				...input,
-				on_event(event) {
-					if (event.type === 'text') output += event.delta.length;
-					input.on_event(event);
-				},
-			});
-
-			const prompt = input.messages.reduce(
-				(n, m) => n + m.text.length,
-				0,
-			);
-
-			input.on_event({
-				type: 'request',
-				provider: 'demo',
-				model: 'scripted',
-				started_at,
-				ended_at: Date.now(),
-				stop_reason: 'stop',
-				input_tokens: Math.ceil(prompt / 4) + 40,
-				output_tokens: Math.ceil(output / 4) + 5,
-				cache_read_tokens: Math.ceil(prompt / 8),
-				cache_write_tokens: 0,
-				cost_usd: 0,
-			});
-		},
-	};
+	const model = scripted_model(respond, () => tour[last]?.phrase);
 
 	return {
 		cwd,
