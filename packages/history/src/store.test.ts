@@ -304,6 +304,34 @@ test('a user message keeps small images, and a large one keeps only its details'
 	expect(history.load('w', 's')![0].images).toEqual(user.images);
 });
 
+test('an assistant message keeps its thinking text and time', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const thinking = {
+		text: 'Check the tests first.',
+		started_at: 5,
+		ms: 2300,
+	};
+	history.save('w', 's', [
+		{ role: 'user', text: 'hi' },
+		{ role: 'assistant', text: 'ok', thinking },
+		{ role: 'user', text: 'again' },
+		{
+			role: 'assistant',
+			text: 'sure',
+			thinking: { text: '', started_at: 9, ms: 4000 },
+		},
+	]);
+	const loaded = history.load('w', 's')!;
+	expect(loaded[1].thinking).toEqual(thinking);
+	expect(loaded[3].thinking).toEqual({
+		text: '',
+		started_at: 9,
+		ms: 4000,
+	});
+	expect(loaded[0].thinking).toBeUndefined();
+});
+
 test('a branch is a new session that remembers its parent and turn, leaving the parent untouched', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);

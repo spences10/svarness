@@ -1,6 +1,8 @@
 import {
 	fauxAssistantMessage,
 	fauxProvider,
+	fauxText,
+	fauxThinking,
 	type AuthInteraction,
 	type Provider,
 	type SimpleStreamOptions,
@@ -217,6 +219,38 @@ test('the live model uses the chosen provider and model and passes the thinking 
 	selection = { provider: 'fake', model: 'plain', thinking: 'high' };
 	await run();
 	expect(seen[1]?.reasoning).toBeUndefined();
+});
+
+test('the live model streams a reasoning model\u2019s thinking separately from its text', async () => {
+	const access = await open_model_access({ auth_path: auth_path() });
+	const faux = fauxProvider({
+		provider: 'fake',
+		models: [{ id: 'thinker', reasoning: true }],
+	});
+	faux.setResponses([
+		fauxAssistantMessage([
+			fauxThinking('Check the config first.'),
+			fauxText('Done.'),
+		]),
+	]);
+	access.register(faux.provider);
+	const model = createLiveModel(
+		undefined,
+		() => ({ provider: 'fake', model: 'thinker', thinking: 'high' }),
+		Promise.resolve(access),
+	);
+	const thinking: string[] = [];
+	const text: string[] = [];
+	await model.reply({
+		messages: [{ role: 'user', text: 'hi' }],
+		signal: new AbortController().signal,
+		on_event(event) {
+			if (event.type === 'thinking') thinking.push(event.delta);
+			if (event.type === 'text') text.push(event.delta);
+		},
+	});
+	expect(thinking.join('')).toBe('Check the config first.');
+	expect(text.join('')).toBe('Done.');
 });
 
 test('SVARNESS_MODEL=provider/model overrides the saved choice', () => {

@@ -5,6 +5,7 @@ import type {
 	CheckResult,
 	FileChange,
 	ImageAttachment,
+	Thinking,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/core';
@@ -51,6 +52,7 @@ type Parts = {
 	widgets?: StoredWidget[];
 	views?: ViewRecord[];
 	images?: ImageAttachment[];
+	thinking?: Thinking;
 };
 
 // An image larger than this keeps only its name, type and size.
@@ -119,15 +121,26 @@ function parts_of({
 	widgets,
 	views,
 	images,
+	thinking,
 }: ChatMessage) {
 	if (role === 'user' && images?.length)
 		return JSON.stringify({ images: images.map(stored_image) });
 	if (
 		role !== 'assistant' ||
-		(!changes?.length && !check && !widgets?.length && !views?.length)
+		(!changes?.length &&
+			!check &&
+			!widgets?.length &&
+			!views?.length &&
+			!thinking)
 	)
 		return null;
 	const parts: Parts = {};
+	if (thinking)
+		parts.thinking = {
+			text: thinking.text,
+			started_at: thinking.started_at,
+			...(thinking.ms !== undefined && { ms: thinking.ms }),
+		};
 	if (changes?.length)
 		parts.changes = changes.map((c) => {
 			const stored: StoredChange = {
@@ -187,6 +200,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 		}));
 	if (parts.views) message.views = parts.views;
 	if (parts.images) message.images = parts.images;
+	if (parts.thinking) message.thinking = parts.thinking;
 	return message;
 }
 
@@ -301,6 +315,7 @@ export function open_history(db: Database) {
 			widgets: m.widgets,
 			views: m.views,
 			images: m.images,
+			thinking: m.thinking,
 		}));
 		persist(workspace, id, title_of(transcript), transcript);
 	};

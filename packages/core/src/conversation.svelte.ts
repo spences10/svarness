@@ -169,15 +169,25 @@ export function transcript_text({
 // diffs and check reappear where they happened. A note that is gone gets its
 // marker at the end.
 function anchored(message: ChatMessage): ChatMessage {
-	const { role, text, changes, check, widgets, views, images } =
-		message;
+	const {
+		role,
+		text,
+		changes,
+		check,
+		widgets,
+		views,
+		images,
+		thinking,
+	} = message;
 	if (role === 'user' && images?.length)
 		return { role, text, images };
 	if (
 		role !== 'assistant' ||
 		(!changes?.length && !check && !widgets?.length && !views?.length)
 	)
-		return { role, text };
+		return thinking
+			? { role, text, thinking: { ...thinking } }
+			: { role, text };
 	const lines = text.split('\n');
 	let from = 0;
 	const place = (note: string, marker: string) => {
@@ -202,6 +212,7 @@ function anchored(message: ChatMessage): ChatMessage {
 		// A restored widget is over: it keeps its last value and does not run.
 		widgets: widgets?.map((w) => ({ ...w, live: false })),
 		views: views?.map((v) => ({ ...v })),
+		thinking: thinking && { ...thinking },
 	};
 }
 
@@ -300,7 +311,11 @@ export class Conversation {
 		const user: ChatMessage = { role: 'user', text };
 		if (images?.length) user.images = images.map((i) => ({ ...i }));
 		this.error = undefined;
-		this.messages.push(user, { role: 'assistant', text: '' });
+		this.messages.push(user, {
+			role: 'assistant',
+			text: '',
+			thinking: { text: '', started_at: Date.now() },
+		});
 		const reply = this.messages.at(-1)!;
 		this.#reply = reply;
 		const context = this.#context();
@@ -319,8 +334,12 @@ export class Conversation {
 				context,
 				on_event: (event) => {
 					if (!live()) return;
-					if (event.type === 'text') reply.text += event.delta;
-					else if (event.type === 'tool_start')
+					if (event.type === 'text') {
+						this.#end_thinking(reply);
+						reply.text += event.delta;
+					} else if (event.type === 'thinking') {
+						if (reply.thinking) reply.thinking.text += event.delta;
+					} else if (event.type === 'tool_start')
 						this.activity = event.name;
 					else {
 						// Assign then read back: `??=` would return the raw object, not the proxy.
@@ -394,8 +413,16 @@ export class Conversation {
 		this.#settle(turn);
 	}
 
+	// The model has started answering (or the turn ended): thinking time stops.
+	#end_thinking(reply: ChatMessage) {
+		const { thinking } = reply;
+		if (thinking && thinking.ms === undefined)
+			thinking.ms = Math.max(0, Date.now() - thinking.started_at);
+	}
+
 	#settle(turn: AbortController) {
 		if (this.#turn !== turn) return;
+		if (this.#reply) this.#end_thinking(this.#reply);
 		this.#turn = undefined;
 		this.#reply = undefined;
 		this.activity = undefined;

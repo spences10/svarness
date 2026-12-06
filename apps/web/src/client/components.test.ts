@@ -9,6 +9,7 @@ import Markdown from './Markdown.svelte';
 import { box_style } from './primitives/style';
 import Reply from './Reply.svelte';
 import Review from './Review.svelte';
+import Thinking from './Thinking.svelte';
 import DetailsHost from './test/DetailsHost.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
@@ -389,6 +390,43 @@ test('details render collapsed as a button, and the click handler expands them',
 	expect(clicked).toContain('data-clicked="yes"');
 	expect(clicked).toContain('<strong>text</strong>');
 	expect(clicked).not.toContain('(click to expand)');
+});
+
+test('thinking renders as a collapsed details with the latest line and elapsed time', () => {
+	const done = html(Thinking, {
+		thinking: {
+			text: 'First idea.\nSecond idea.',
+			started_at: 0,
+			ms: 3400,
+		},
+		streaming: false,
+	});
+	expect(done).toBe(
+		'<details class="thinking"><summary>Thought for 3s<span class="latest"> · Second idea.</span></summary> <p class="thinking-text">First idea. Second idea.</p></details>',
+	);
+	expect(done).not.toContain('open');
+	// No reasoning text: just the time, no body.
+	const silent = html(Thinking, {
+		thinking: { text: '', started_at: 0, ms: 2000 },
+		streaming: false,
+	});
+	expect(silent).toBe(
+		'<details class="thinking"><summary>Thought for 2s</summary> </details>',
+	);
+	// Still thinking: shown even with nothing yet.
+	expect(
+		html(Thinking, {
+			thinking: { text: '', started_at: Date.now() },
+			streaming: true,
+		}),
+	).toContain('Thinking… 0s');
+	// A quick finish with nothing to say draws nothing.
+	expect(
+		html(Thinking, {
+			thinking: { text: '', started_at: 0, ms: 100 },
+			streaming: false,
+		}),
+	).toBe('');
 });
 
 test('a view marker shows a recorded error as one warning line, and nothing for strangers', () => {

@@ -166,6 +166,7 @@ export function start_web({
 				})),
 				changes: m.changes?.map(wire_change),
 				check: m.check,
+				thinking: m.thinking,
 				widgets: m.widgets,
 				views: m.views?.map((v) => ({
 					name: v.name,

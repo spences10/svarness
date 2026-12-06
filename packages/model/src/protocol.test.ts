@@ -925,3 +925,48 @@ test('a model that takes no image input gives a clear error', async () => {
 		/does not accept images/,
 	);
 });
+
+test('thinking deltas go to on_thinking, not the reply text, and hops are separated by a blank line', async () => {
+	const update = { contentIndex: 0, partial: answer };
+	const seen: string[] = [];
+	const thoughts: string[] = [];
+	async function* events(): AsyncGenerator<AssistantMessageEvent> {
+		yield { type: 'thinking_start', ...update };
+		yield { type: 'thinking_delta', delta: 'Let me ', ...update };
+		yield { type: 'thinking_delta', delta: 'look.', ...update };
+		yield {
+			type: 'thinking_end',
+			content: 'Let me look.',
+			...update,
+		};
+		yield { type: 'text_delta', delta: 'Hi', ...update };
+		yield { type: 'done', reason: 'stop', message: answer };
+	}
+	await consume_stream(
+		events(),
+		signal,
+		(d) => seen.push(d),
+		(d) => thoughts.push(d),
+	);
+	expect(seen).toEqual(['Hi']);
+	expect(thoughts).toEqual(['Let me ', 'look.']);
+
+	let requests = 0;
+	const emitted: ReplyEvent[] = [];
+	const model = bind_model(
+		async (_build, _signal, _on_text, on_thinking) => {
+			requests++;
+			on_thinking?.(requests === 1 ? 'First.' : 'Second.');
+			if (requests === 1)
+				return asking(tool_call('1', 'list', { path: '.' }));
+			return answering('Done.');
+		},
+		fixture(),
+	);
+	await model.reply(input({ on_event: (e) => emitted.push(e) }));
+	expect(
+		emitted
+			.flatMap((e) => (e.type === 'thinking' ? [e.delta] : []))
+			.join(''),
+	).toBe('First.\n\nSecond.');
+});
