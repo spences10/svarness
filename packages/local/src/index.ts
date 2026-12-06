@@ -5,4 +5,15 @@ export {
 	parse_status,
 	type LocalSourceOptions,
 } from './widgets';
-export { create_workspace_tools } from './workspace-tools';
+export {
+	create_guardrails,
+	DEFAULT_DENYLIST,
+	default_guardrails,
+	denylist,
+	parse_denylist,
+	type Guardrails,
+} from './guardrails';
+export {
+	create_workspace_tools,
+	type WorkspaceToolsOptions,
+} from './workspace-tools';

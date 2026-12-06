@@ -45,13 +45,13 @@ function define_tool(
 export const workspace_tools = [
 	define_tool(
 		'read',
-		'Read a UTF-8 file by workspace-relative path.',
+		'Read a UTF-8 file. The path is relative to the workspace, absolute, or starts with ~/. Paths on the secrets denylist are refused.',
 		'path',
 		path_limit,
 	),
 	define_tool(
 		'list',
-		'List entries at a workspace-relative directory path. Use . for the root.',
+		'List entries of a directory: relative to the workspace (. is the root), absolute, or starting with ~/. Denylisted names are hidden.',
 		'path',
 		path_limit,
 	),
@@ -145,7 +145,7 @@ export async function run_tool(
 			call,
 			name === 'codemode'
 				? 'Codemode failed. Check the snippet and tool limits.'
-				: `${name} failed. Check the workspace-relative path and tool limits.`,
+				: `${name} failed. Check the path, the secrets denylist and tool limits.`,
 			true,
 		);
 	}
@@ -308,9 +308,9 @@ export const change_tools: Tool[] = [
 	{
 		name: 'edit_file',
 		description:
-			'Replace one exact, unique occurrence of old_text in an existing workspace file with new_text.',
+			"Replace one exact, unique occurrence of old_text in an existing file with new_text. Edits outside the workspace always need the user's approval.",
 		parameters: string_fields({
-			path: 'Workspace-relative file path.',
+			path: 'File path, relative to the workspace or absolute.',
 			old_text:
 				'Exact text currently in the file, with enough context to be unique.',
 			new_text: 'Replacement text.',
@@ -320,9 +320,9 @@ export const change_tools: Tool[] = [
 	{
 		name: 'write_file',
 		description:
-			'Create a workspace file, or replace an existing file with complete new contents. Missing parent folders are created.',
+			"Create a file, or replace an existing file with complete new contents. Missing parent folders are created. Writes outside the workspace always need the user's approval.",
 		parameters: string_fields({
-			path: 'Workspace-relative file path.',
+			path: 'File path, relative to the workspace or absolute.',
 			contents: 'Complete file contents, not a diff.',
 		}),
 		constrainedSampling: { type: 'json_schema', strict: 'prefer' },

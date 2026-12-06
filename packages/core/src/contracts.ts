@@ -147,6 +147,13 @@ export type WorkspaceTools = {
 };
 
 export type WorkspaceWriter = {
+	// Where a model-supplied path points: `path` to pass to the methods below
+	// (workspace-relative inside the workspace, absolute outside it), and
+	// whether the guardrails policy wants the write reviewed in any edit mode.
+	resolve(
+		path: string,
+		signal: AbortSignal,
+	): Promise<{ path: string; review: boolean }>;
 	// Current text, or null if the file does not exist.
 	snapshot(path: string, signal: AbortSignal): Promise<string | null>;
 	// Writes only if the file still matches `before` (null: still absent).

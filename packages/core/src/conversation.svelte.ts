@@ -596,9 +596,12 @@ export class Conversation {
 		signal: AbortSignal,
 	): Promise<string> {
 		const writer = this.#writer!;
-		const { path } = request;
-		let before: string | null;
+		let path = request.path;
+		let before: string | null, review: boolean;
 		try {
+			// From here on `path` is the writer's resolved path, so the review
+			// decision and the write are about the same file.
+			({ path, review } = await writer.resolve(path, signal));
 			before = await writer.snapshot(path, signal);
 		} catch (error) {
 			return `Cannot change ${path}: ${error_text(error)}`;
@@ -630,7 +633,8 @@ export class Conversation {
 			path,
 			before,
 			after,
-			status: this.mode === 'ask' ? 'pending' : 'applying',
+			// The policy can require review (writes outside the workspace) even in auto mode.
+			status: review || this.mode === 'ask' ? 'pending' : 'applying',
 		});
 		const change: FileChange = reply.changes.at(-1)!;
 		reply.text += change_marker(reply.changes.length - 1);
@@ -682,6 +686,7 @@ export class Conversation {
 	}
 
 	// Approve the pending change and stop asking for the rest of the session.
+	// Writes the policy always reviews (outside the workspace) still ask.
 	approve_all(after?: string) {
 		this.mode = 'auto';
 		this.approve(after);

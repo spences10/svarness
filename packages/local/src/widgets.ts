@@ -1,15 +1,18 @@
 import type { WidgetSource, WidgetValue } from '@svarness/core';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, posix } from 'node:path';
 import { describe_command, run_check } from './check';
-import { private_name } from './workspace-tools';
+import { default_guardrails } from './guardrails';
 
 export type LocalSourceOptions = {
 	// The workspace root.
 	cwd: string;
-	// The workspace read path, with its private-name and symlink rules.
+	// The workspace read path, with its guardrails policy.
 	read: (path: string, signal: AbortSignal) => Promise<string>;
+	// True if the policy hides this workspace-relative path. Defaults to the
+	// default denylist.
+	denied?: (path: string) => boolean;
 	// The user's configured check command, read each time it runs. Never
 	// supplied by the model.
 	check?: () => readonly string[] | undefined;
@@ -78,35 +81,49 @@ const last_lines = (text: string, count: number) =>
 
 function read_error(error: unknown) {
 	const message = error instanceof Error ? error.message : '';
-	return message.startsWith('Workspace path missing')
+	return message.startsWith('Path missing')
 		? 'missing'
 		: message || 'Cannot read this file.';
 }
 
-function lexical_path(path: string) {
+// Default for callers without the workspace tools' policy.
+function default_denied(path: string) {
+	return default_guardrails.denied(
+		posix.join('/workspace', path),
+		'/workspace',
+	);
+}
+
+// Only plain workspace paths are watched; others are read once.
+function lexical_path(
+	path: string,
+	denied: (path: string) => boolean,
+) {
 	return (
 		!path.startsWith('/') &&
+		!path.startsWith('~') &&
 		!path.includes('\\') &&
 		!path.includes('\0') &&
-		path
-			.split('/')
-			.every((part) => part !== '..' && !private_name(part))
+		path.split('/').every((part) => part !== '..') &&
+		!denied(path)
 	);
 }
 
 function file_source({
 	cwd,
 	read,
+	denied,
 }: LocalSourceOptions): WidgetSource {
 	return {
 		name: 'file',
 		description:
-			'A workspace file, re-read whenever it changes. Same limits as the read tool; private files are refused.',
+			'A file, re-read whenever it changes (workspace files only). Same limits and denylist as the read tool.',
 		args: {
 			path: {
 				type: 'string',
 				required: true,
-				description: 'Workspace-relative file path.',
+				description:
+					'File path, relative to the workspace or absolute.',
 			},
 		},
 		async start({ path }, emit, signal) {
@@ -140,7 +157,7 @@ function file_source({
 				if (mine === generation) publish(value);
 			};
 			await load();
-			if (!lexical_path(path)) return;
+			if (!lexical_path(path, denied ?? default_denied)) return;
 			const name = basename(path);
 			const reload = debounced(100, () => void load(), signal);
 			const dir =
@@ -221,7 +238,10 @@ function capture(
 
 export type GitEntry = { status: string; path: string };
 
-export function parse_status(output: string) {
+export function parse_status(
+	output: string,
+	denied: (path: string) => boolean = default_denied,
+) {
 	const lines = output.split('\n').filter(Boolean);
 	let branch = '(unknown)';
 	const entries: GitEntry[] = [];
@@ -235,10 +255,8 @@ export function parse_status(output: string) {
 			continue;
 		}
 		const path = line.slice(3);
-		const target = path.includes(' -> ')
-			? path.split(' -> ')[1]
-			: path;
-		if (target.split('/').some(private_name)) continue;
+		// A rename shows both names.
+		if (path.split(' -> ').some(denied)) continue;
 		entries.push({ status: line.slice(0, 2).trim() || '?', path });
 	}
 	return { branch, entries };
@@ -254,7 +272,10 @@ const git_argv = [
 	'-b',
 ] as const;
 
-function git_source({ cwd }: LocalSourceOptions): WidgetSource {
+function git_source({
+	cwd,
+	denied,
+}: LocalSourceOptions): WidgetSource {
 	return {
 		name: 'git_status',
 		description:
@@ -285,7 +306,10 @@ function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 							? 'Not a git repository.'
 							: 'git status failed.',
 					});
-				const { branch, entries } = parse_status(result.stdout);
+				const { branch, entries } = parse_status(
+					result.stdout,
+					denied,
+				);
 				const shown = entries
 					.slice(0, git_listed)
 					.map((e) => `${e.status.padEnd(2)} ${e.path}`);

@@ -1,0 +1,375 @@
+import { Conversation, type ChangeRequest } from '@svarness/core';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
+import {
+	link,
+	mkdir,
+	mkdtemp,
+	readdir,
+	rm,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+	create_guardrails,
+	create_workspace_tools,
+	default_guardrails,
+	denylist,
+	parse_denylist,
+} from './index';
+
+let root: string,
+	home: string,
+	tools: Awaited<ReturnType<typeof create_workspace_tools>>;
+const signal = new AbortController().signal;
+
+// home/
+//   .ssh/id_rsa, .ssh/config, .aws/credentials, .env
+//   Downloads/some.csv
+//   workspace/src/a.txt
+beforeEach(async () => {
+	home = await mkdtemp(join(tmpdir(), 'svarness-guardrails-'));
+	root = join(home, 'workspace');
+	await mkdir(join(root, 'src'), { recursive: true });
+	await mkdir(join(home, '.ssh'));
+	await mkdir(join(home, '.aws'));
+	await mkdir(join(home, 'Downloads'));
+	await writeFile(join(root, 'src/a.txt'), 'inside\n');
+	await writeFile(join(home, '.ssh/id_rsa'), 'PRIVATE KEY');
+	await writeFile(join(home, '.ssh/config'), 'Host secret');
+	await writeFile(join(home, '.aws/credentials'), 'aws_secret');
+	await writeFile(join(home, '.env'), 'TOKEN=1');
+	await writeFile(join(home, 'Downloads/some.csv'), 'a,b\n1,2\n');
+	tools = await create_workspace_tools(root, { home });
+});
+afterEach(async () => {
+	await rm(home, { recursive: true, force: true });
+});
+
+const denied = (path: string, root = '/w') =>
+	default_guardrails.denied(path, root);
+
+test('the default denylist matches names, suffixes, extensions, nested and anchored entries, ignoring case', () => {
+	for (const path of [
+		'/w/.env',
+		'/w/.env.local',
+		'/w/config/.ENV',
+		'/w/prod.env',
+		'/w/.ssh',
+		'/home/u/.ssh/id_rsa',
+		'/home/u/.SSH/known_hosts',
+		'/w/id_ed25519.pub',
+		'/w/certs/server.pem',
+		'/w/server.PEM.bak',
+		'/w/.git/config',
+		'/home/u/.config/gh/hosts.yml',
+		'/home/u/.bash_history',
+		'/home/u/.aws/credentials',
+		'/proc/self/environ',
+		'/dev/stdin',
+		'/w/infra/terraform.tfstate',
+	])
+		expect([path, denied(path)]).toEqual([path, true]);
+	for (const path of [
+		'/w/src/env.ts',
+		'/w/.github/workflows/ci.yml',
+		'/w/.gitignore',
+		'/w/keys.md',
+		'/w/monkey.keys',
+		'/w/README.md',
+		'/home/u/Downloads/some.csv',
+		'/w/gh/hosts.yml',
+		'/w/docs/proc/notes.md',
+	])
+		expect([path, denied(path)]).toEqual([path, false]);
+});
+
+test('inside the workspace only the part below the root is matched; outside, the whole path is', () => {
+	const root = '/home/u/secrets-project';
+	expect(denied('/home/u/secrets-project/src/a.ts', root)).toBe(
+		false,
+	);
+	expect(denied('/home/u/secrets-project/.env', root)).toBe(true);
+	expect(denied('/home/u/secrets-project-2/a.ts', root)).toBe(true);
+	// A nested entry that crosses the root still counts.
+	expect(
+		default_guardrails.denied(
+			'/home/u/.config/gh/a',
+			'/home/u/.config',
+		),
+	).toBe(true);
+	// Anchored entries apply wherever the workspace is.
+	expect(
+		default_guardrails.denied('/proc/1/environ', '/proc/1'),
+	).toBe(true);
+});
+
+test('the denylist setting adds entries and ! removes defaults', () => {
+	expect(parse_denylist(' *.csv, notes/private\n,!.git ')).toEqual([
+		'*.csv',
+		'notes/private',
+		'!.git',
+	]);
+	const list = denylist(['*.csv', '!.git', '!not-there']);
+	expect(list).toContain('*.csv');
+	expect(list).not.toContain('.git');
+	const policy = create_guardrails({
+		deny: ['*.csv', 'notes/private', '!.git'],
+	});
+	expect(policy.denied('/w/data/x.csv', '/w')).toBe(true);
+	expect(policy.denied('/w/notes/private/a.md', '/w')).toBe(true);
+	expect(policy.denied('/w/notes/a.md', '/w')).toBe(false);
+	expect(policy.denied('/w/.git/config', '/w')).toBe(false);
+	expect(policy.denied('/w/.env', '/w')).toBe(true);
+	// Entries with .. cannot widen anything.
+	expect(
+		create_guardrails({ deny: ['..'] }).denied('/w/a', '/w'),
+	).toBe(false);
+});
+
+test('rule 1: reads work outside the workspace by absolute, relative and ~/ paths', async () => {
+	const csv = 'a,b\n1,2\n';
+	expect(
+		await tools.read(join(home, 'Downloads/some.csv'), signal),
+	).toBe(csv);
+	expect(await tools.read('../Downloads/some.csv', signal)).toBe(csv);
+	expect(await tools.read('~/Downloads/some.csv', signal)).toBe(csv);
+	expect(await tools.list('~/Downloads', signal)).toBe('some.csv');
+	expect(await tools.list('..', signal)).toBe(
+		'Downloads/\nworkspace/',
+	);
+	expect(
+		await tools.codemode(
+			"return await tools.read({path:'~/Downloads/some.csv'})",
+			signal,
+		),
+	).toBe(csv);
+});
+
+test('rule 1: the denylist holds against traversal, case, symlinks and hard links', async () => {
+	await symlink(join(home, '.ssh/id_rsa'), join(root, 'notes.txt'));
+	await symlink(join(home, '.ssh'), join(root, 'keys'));
+	await symlink(home, join(root, 'up'));
+	await symlink('src/a.txt', join(root, '.env'));
+	await link(join(home, '.ssh/config'), join(root, 'public.txt'));
+	await link(join(home, '.aws/credentials'), join(home, 'creds.txt'));
+	await mkdir(join(home, '.SSH'));
+	await writeFile(join(home, '.SSH/id_rsa'), 'PRIVATE KEY');
+	for (const path of [
+		join(home, '.ssh/id_rsa'),
+		'~/.ssh/id_rsa',
+		'../.ssh/id_rsa',
+		'src/../../.ssh/id_rsa',
+		'..//.ssh//./id_rsa',
+		'~/Downloads/../.ssh/id_rsa',
+		'../.SSH/id_rsa',
+		'../.aws/credentials',
+		'~/.env',
+		// A harmless name whose real path is a secret.
+		'notes.txt',
+		'keys/id_rsa',
+		'up/.ssh/id_rsa',
+		// A secret name whose target is harmless is still refused.
+		'.env',
+		// Hard links: a second name for a secret file.
+		'public.txt',
+		'../creds.txt',
+		'/proc/self/environ',
+		'/proc/self/cwd/src/a.txt',
+		'/dev/fd/0',
+	]) {
+		const failed = await tools.read(path, signal).then(
+			(text) => `read ${path}: ${text}`,
+			() => undefined,
+		);
+		expect(failed).toBeUndefined();
+	}
+	for (const path of ['~/.ssh', 'keys', '../.aws', '/proc/self'])
+		await rejects(tools.list(path, signal));
+	// Listings hide denylisted names.
+	expect(await tools.list('~', signal)).toBe(
+		'Downloads/\ncreds.txt\nworkspace/',
+	);
+	await rejects(
+		tools.codemode(
+			"return await tools.read({path:'keys/id_rsa'})",
+			signal,
+		),
+		{ message: /secrets denylist/ },
+	);
+});
+
+test('rule 1: a configured denylist applies on the next call', async () => {
+	let deny: string[] = [];
+	const configured = await create_workspace_tools(root, {
+		guardrails: () => create_guardrails({ deny }),
+		home,
+	});
+	expect(await configured.read('~/Downloads/some.csv', signal)).toBe(
+		'a,b\n1,2\n',
+	);
+	deny = ['*.csv'];
+	await rejects(configured.read('~/Downloads/some.csv', signal), {
+		message: /secrets denylist/,
+	});
+	expect(await configured.list('~/Downloads', signal)).toBe(
+		'(no visible entries)',
+	);
+	await rejects(
+		configured.writer.resolve('~/Downloads/new.csv', signal),
+	);
+	expect(configured.denied('data/x.csv')).toBe(true);
+});
+
+test('the writer resolves inside paths to workspace-relative and outside paths to absolute, reviewed', async () => {
+	const { writer } = tools;
+	await symlink(home, join(root, 'up'));
+	await symlink('src', join(root, 'code'));
+	await symlink('src/a.txt', join(root, 'alias'));
+	expect(await writer.resolve('src/a.txt', signal)).toEqual({
+		path: 'src/a.txt',
+		review: false,
+	});
+	expect(await writer.resolve('code/new/b.txt', signal)).toEqual({
+		path: 'src/new/b.txt',
+		review: false,
+	});
+	expect(await writer.resolve('alias', signal)).toEqual({
+		path: 'src/a.txt',
+		review: false,
+	});
+	expect(await writer.resolve(join(root, 'x.txt'), signal)).toEqual({
+		path: 'x.txt',
+		review: false,
+	});
+	const outside = join(home, 'Downloads/out.csv');
+	for (const path of [
+		'../Downloads/out.csv',
+		'~/Downloads/out.csv',
+		outside,
+		'up/Downloads/out.csv',
+		'src/../../Downloads/out.csv',
+	])
+		expect(await writer.resolve(path, signal)).toEqual({
+			path: outside,
+			review: true,
+		});
+	for (const path of [
+		'~/.ssh/authorized_keys',
+		'up/.ssh/authorized_keys',
+		'../.env',
+		'.env',
+		'.',
+		'src/',
+		'src/..',
+		'~',
+	])
+		await rejects(writer.resolve(path, signal));
+});
+
+// A model that makes the given change requests in order.
+function scripted(...requests: ChangeRequest[]) {
+	const results: string[] = [];
+	return {
+		results,
+		async reply(input: {
+			on_change?: (r: ChangeRequest) => Promise<string>;
+		}) {
+			for (const request of requests)
+				results.push(await input.on_change!(request));
+		},
+	};
+}
+
+// Resolves once the conversation waits for review of a change other than
+// `previous`, with that change's path.
+async function review(chat: Conversation, previous?: string) {
+	for (
+		let i = 0;
+		i < 500 && (!chat.pending || chat.pending.path === previous);
+		i++
+	)
+		await Bun.sleep(5);
+	return chat.pending?.path;
+}
+
+test('rule 2: writes inside the workspace follow the edit mode', async () => {
+	const auto = scripted({ path: 'src/b.txt', contents: 'b' });
+	await new Conversation({
+		model: auto,
+		writer: tools.writer,
+		mode: 'auto',
+	}).send('go');
+	expect(auto.results).toEqual(['Created src/b.txt.']);
+
+	const ask = scripted({ path: 'src/c.txt', contents: 'c' });
+	const chat = new Conversation({
+		model: ask,
+		writer: tools.writer,
+		mode: 'ask',
+	});
+	const turn = chat.send('go');
+	expect(await review(chat)).toBe('src/c.txt');
+	chat.approve();
+	await turn;
+	expect(await Bun.file(join(root, 'src/c.txt')).text()).toBe('c');
+});
+
+test('rule 3: writes outside the workspace are reviewed even in auto mode, and after approve all', async () => {
+	await symlink(home, join(root, 'up'));
+	const model = scripted(
+		{ path: '~/Downloads/one.txt', contents: '1' },
+		{ path: 'up/Downloads/two.txt', contents: '2' },
+		{ path: 'src/inside.txt', contents: 'in' },
+		{ path: '../three.txt', contents: '3' },
+		{ path: '~/.ssh/authorized_keys', contents: 'ssh-ed25519 x' },
+	);
+	const chat = new Conversation({
+		model,
+		writer: tools.writer,
+		mode: 'auto',
+	});
+	const turn = chat.send('go');
+	expect(await review(chat)).toBe(join(home, 'Downloads/one.txt'));
+	chat.decline();
+	expect(await review(chat, join(home, 'Downloads/one.txt'))).toBe(
+		join(home, 'Downloads/two.txt'),
+	);
+	chat.approve_all();
+	// approve_all switches to auto but outside writes still ask.
+	expect(await review(chat, join(home, 'Downloads/two.txt'))).toBe(
+		join(home, 'three.txt'),
+	);
+	chat.approve();
+	await turn;
+	expect(model.results).toEqual([
+		expect.stringContaining('declined'),
+		`Created ${join(home, 'Downloads/two.txt')}.`,
+		'Created src/inside.txt.',
+		`Created ${join(home, 'three.txt')}.`,
+		expect.stringContaining('secrets denylist'),
+	]);
+	expect((await readdir(join(home, 'Downloads'))).sort()).toEqual([
+		'some.csv',
+		'two.txt',
+	]);
+	expect(
+		await Bun.file(join(home, '.ssh/authorized_keys')).exists(),
+	).toBe(false);
+	expect(chat.messages.at(-1)!.changes!.map((c) => c.status)).toEqual(
+		['declined', 'applied', 'applied', 'applied'],
+	);
+});
+
+test('rule 3: a folder swapped for a symlink after review cannot redirect the write', async () => {
+	const { writer } = tools;
+	const target = await writer.resolve('src/new.txt', signal);
+	expect(target).toEqual({ path: 'src/new.txt', review: false });
+	// The folder becomes a symlink to outside after the auto-mode decision.
+	await rm(join(root, 'src'), { recursive: true });
+	await symlink(home, join(root, 'src'));
+	await rejects(writer.write(target.path, null, 'x', signal));
+	expect(await Bun.file(join(home, 'new.txt')).exists()).toBe(false);
+});

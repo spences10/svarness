@@ -45,6 +45,9 @@ const usage: UsageSummary = {
 
 function memory_writer(files: Record<string, string> = {}) {
 	const writer: WorkspaceWriter = {
+		async resolve(path) {
+			return { path, review: false };
+		},
 		async snapshot(path) {
 			return files[path] ?? null;
 		},
