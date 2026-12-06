@@ -32,7 +32,7 @@ afterEach(async () => {
 	await rm(parent, { recursive: true, force: true });
 });
 
-test('direct tools read relative UTF-8 and list only visible, ordinary workspace entries', async () => {
+test('direct tools read relative UTF-8 and list only visible, ordinary entries', async () => {
 	const hidden = [
 		'.env',
 		'.env.local',
@@ -55,17 +55,16 @@ test('direct tools read relative UTF-8 and list only visible, ordinary workspace
 	expect(await tools.read('./src/hello.txt', signal)).toBe(
 		'hello, 🌍!\n',
 	);
-	for (const path of [
-		...hidden,
-		'.git/config',
-		'alias',
-		'linked/hello.txt',
-		'pipe',
-		'src',
-	]) {
+	// Symlinks resolve to their real path, which must pass the denylist too.
+	expect(await tools.read('alias', signal)).toBe('hello, 🌍!\n');
+	expect(await tools.read('linked/hello.txt', signal)).toBe(
+		'hello, 🌍!\n',
+	);
+	expect(await tools.list('linked', signal)).toBe('hello.txt');
+	for (const path of [...hidden, '.git/config', 'pipe', 'src']) {
 		await rejects(tools.read(path, signal));
 	}
-	for (const path of ['.git', 'linked', 'pipe', 'alias'])
+	for (const path of ['.git', 'pipe', 'alias'])
 		await rejects(tools.list(path, signal));
 });
 
@@ -119,7 +118,7 @@ test('writer replaces only when the file still matches, preserving its mode', as
 	expect(await readdir(join(root, 'src'))).toEqual([]);
 });
 
-test('writer refuses private names, traversal, symlinks, hard links and oversized contents', async () => {
+test('writer refuses denylisted names, symlinks, hard links and oversized contents', async () => {
 	const { writer } = tools;
 	await symlink(parent, join(root, 'outside'));
 	await symlink('src/hello.txt', join(root, 'alias'));
@@ -127,12 +126,11 @@ test('writer refuses private names, traversal, symlinks, hard links and oversize
 	await link(join(root, '.env'), join(root, 'public.txt'));
 	for (const path of [
 		'outside/escaped',
-		'../escaped',
 		'.git/config',
 		'.env',
 		'id_rsa',
-		'/tmp/escaped',
 		'src/',
+		'src/..',
 		'alias',
 		'public.txt',
 	]) {
@@ -184,19 +182,19 @@ test('a harmless-looking hard link cannot expose a private file', async () => {
 	});
 });
 
-test('traversal, absolute paths and replaced workspace roots cannot redirect access', async () => {
+test('malformed paths and replaced workspace roots cannot redirect access', async () => {
 	for (const path of [
-		'/tmp',
 		'C:\\temp',
 		'\\\\server\\share',
-		'../workspace',
-		'src/../src',
 		'src\0bad',
+		'',
 	]) {
 		await rejects(tools.list(path, signal));
 	}
+	expect(await tools.list('../workspace', signal)).toBe('src/');
+	expect(await tools.list('src/../src', signal)).toBe('hello.txt');
 	await rejects(tools.read('missing', signal), {
-		message: /Workspace path/,
+		message: /^Path missing/,
 	});
 	await rename(root, join(parent, 'original'));
 	await mkdir(root);
@@ -239,7 +237,7 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 	});
 	await rejects(
 		tools.codemode('await tools.read({path:".env"})', signal),
-		{ message: /Private workspace path/ },
+		{ message: /secrets denylist/ },
 	);
 	await rejects(tools.codemode('await tools.read(42)', signal), {
 		message: /Expected a workspace path/,
@@ -303,7 +301,7 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 			'let a = []; let b = a; for (let i = 0; i < 40; i++) { b.push([]); b = b[0]; } return a',
 			/deeper than 32/,
 		],
-		['await tools.read({path:".env"})', /Private workspace path/],
+		['await tools.read({path:".env"})', /secrets denylist/],
 		['while(true){}', /timeout/],
 	] as const)
 		await rejects(tools.view_script(code, signal), {
@@ -356,7 +354,7 @@ test('writer removes a file only while it still holds the expected text', async 
 	);
 });
 
-test('writer refuses to remove private names, traversal, symlinks and hard links', async () => {
+test('writer refuses to remove denylisted names, symlinks and hard links', async () => {
 	const { writer } = tools;
 	await symlink(parent, join(root, 'outside'));
 	await symlink('src/hello.txt', join(root, 'alias'));
@@ -365,10 +363,8 @@ test('writer refuses to remove private names, traversal, symlinks and hard links
 	await link(join(root, '.env'), join(root, 'public.txt'));
 	for (const [path, expected] of [
 		['outside/escaped', 'outside'],
-		['../escaped', 'outside'],
 		['.git/config', 'x'],
 		['.env', 'secret'],
-		['/tmp/escaped', 'x'],
 		['src/', 'x'],
 		['alias', 'hello, 🌍!\n'],
 		['public.txt', 'secret'],

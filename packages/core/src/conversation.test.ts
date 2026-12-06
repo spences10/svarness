@@ -14,6 +14,12 @@ function memory_writer(files: Record<string, string> = {}) {
 	const writes: [string, string | null, string][] = [];
 	const removals: string[] = [];
 	const writer: WorkspaceWriter = {
+		// Absolute paths stand for outside the workspace; ~/ resolves to one.
+		async resolve(path) {
+			if (path === 'denied') throw new Error('on the denylist');
+			const resolved = path.replace(/^~\//, '/home/me/');
+			return { path: resolved, review: resolved.startsWith('/') };
+		},
 		async snapshot(path) {
 			return files[path] ?? null;
 		},
@@ -171,6 +177,33 @@ test('ask mode waits for approval, supports amend, decline and approve all', asy
 	expect(chat.messages.at(-1)!.changes!.map((c) => c.status)).toEqual(
 		['applied', 'declined', 'applied', 'applied'],
 	);
+});
+
+test('a write the writer marks for review asks even in auto mode, under its resolved path', async () => {
+	const { files, writer } = memory_writer();
+	const model = scripted(
+		'',
+		{ path: '~/out.txt', contents: 'o' },
+		{ path: 'in.txt', contents: 'i' },
+		{ path: 'denied', contents: 'x' },
+	);
+	const chat = new Conversation({ model, writer, mode: 'auto' });
+	const turn = chat.send('go');
+	await tick();
+	expect(chat.pending?.path).toBe('/home/me/out.txt');
+	expect(chat.pending?.outside).toBe(true);
+	expect(files).toEqual({});
+	chat.approve();
+	await turn;
+	expect(files).toEqual({ '/home/me/out.txt': 'o', 'in.txt': 'i' });
+	expect(
+		chat.messages.at(-1)!.changes!.map((c) => c.outside ?? false),
+	).toEqual([true, false]);
+	expect(model.results).toEqual([
+		'Created /home/me/out.txt.',
+		'Created in.txt.',
+		'Cannot change denied: on the denylist',
+	]);
 });
 
 test('stop() declines a pending change and marks the turn stopped', async () => {

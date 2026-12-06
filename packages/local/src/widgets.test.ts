@@ -117,23 +117,22 @@ test('file truncates its display data to 200 lines, and the model text to the wi
 	);
 });
 
-test('file refuses private names, traversal, absolute paths, symlinks and a folder that appears later', async () => {
+test('file follows the read policy: denylist refused, symlinks resolved, a folder that appears later', async () => {
 	await writeFile(join(root, '.env'), 'SECRET=1\n');
 	await writeFile(join(root, 'real.txt'), 'x');
 	await symlink('real.txt', join(root, 'link.txt'));
-	for (const path of [
-		'.env',
-		'../x',
-		'/etc/passwd',
-		'link.txt',
-		'.git/config',
-	]) {
+	await symlink('.env', join(root, 'env-alias'));
+	for (const path of ['.env', 'env-alias', '../x', '.git/config']) {
 		const widget = start('file', { path });
 		await widget.ready();
 		expect(widget.value.status).toBe('error');
 		expect(widget.value.text).not.toContain('SECRET');
 		widget.stop();
 	}
+	const linked = start('file', { path: 'link.txt' });
+	await linked.ready();
+	expect(linked.value.text).toBe('x');
+	linked.stop();
 	const late = start('file', { path: 'new/dir/f.txt' });
 	await late.ready();
 	expect(late.value.text).toBe('missing');
