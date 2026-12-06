@@ -15,6 +15,8 @@ export type ReplyParts = {
 	widget(id: number): WidgetRecord | undefined;
 	view(index: number): ViewRecord | undefined;
 	diff_lines(): number;
+	// Moves a live widget from its reply to the pinned area.
+	pin(id: number): void;
 	// Whether this marker node is the one that shows its change or the check.
 	owns(node_id: number): boolean;
 };

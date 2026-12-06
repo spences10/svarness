@@ -21,5 +21,5 @@
 </script>
 
 {#if widget && !widget.pinned}
-	<WidgetBox {widget} {theme} />
+	<WidgetBox {widget} {theme} onpin={() => parts?.pin(widget.id)} />
 {/if}

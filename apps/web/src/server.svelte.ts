@@ -16,6 +16,7 @@ import {
 } from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
+import { remember } from './remember';
 import {
 	build_view,
 	frame_document,
@@ -123,43 +124,27 @@ export function start_web({
 	// ---- state -> wire ----
 	const diffs = new Map<string, string[]>();
 
-	function diff_of(change: FileChange) {
-		const key = String(
-			Bun.hash(
-				`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
+	const diff_of = (change: FileChange) =>
+		remember(
+			diffs,
+			String(
+				Bun.hash(
+					`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
+				),
 			),
+			() => diff_lines(change.before ?? '', change.after),
 		);
-
-		let lines = diffs.get(key);
-
-		if (!lines) {
-			lines = diff_lines(change.before ?? '', change.after);
-
-			if (diffs.size > 64) diffs.delete(diffs.keys().next().value!);
-			diffs.set(key, lines);
-		}
-
-		return lines;
-	}
 
 	// SHA-256 of an image's data, remembered per data string so a streaming
 	// reply does not rehash every image on each update.
 	const hashes = new Map<string, string>();
 
-	function image_hash(image: ImageAttachment) {
-		if (image.omitted || !image.data) return undefined;
-		let hash = hashes.get(image.data);
-
-		if (!hash) {
-			hash = createHash('sha256').update(image.data).digest('hex');
-
-			if (hashes.size > 64)
-				hashes.delete(hashes.keys().next().value!);
-			hashes.set(image.data, hash);
-		}
-
-		return hash;
-	}
+	const image_hash = (image: ImageAttachment) =>
+		image.omitted || !image.data
+			? undefined
+			: remember(hashes, image.data, () =>
+					createHash('sha256').update(image.data!).digest('hex'),
+				);
 
 	const wire_change = (change: FileChange): WireChange => ({
 		path: change.path,
@@ -416,8 +401,9 @@ export function start_web({
 				chat.stop();
 
 				return json({ ok: true });
+			case 'pin':
 			case 'unwatch':
-				if (!chat.unwatch(action.id))
+				if (!chat[action.action](action.id))
 					return text(`No live widget ${action.id}.`, 409);
 
 				return json({ ok: true });

@@ -18,6 +18,12 @@ and unpins one. With no id, `/unwatch` and Ctrl+X unpin the newest
 pin; the `×` on a pinned widget does the same in the terminal and the
 browser.
 
+A live widget in a reply has a `pin` control in its header (`pin ^P`
+in the terminal; click it in either app). Ctrl+P pins the newest live
+widget still in its reply. A widget in a reply stays live until it is
+pinned, unwatched by you or the model, or the conversation is rewound
+past it.
+
 ## Pinned widgets
 
 Pinned widgets stay visible while the conversation scrolls. A terminal

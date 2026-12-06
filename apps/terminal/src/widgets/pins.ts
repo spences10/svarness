@@ -18,3 +18,8 @@ export function first_line(text: string) {
 			.find(Boolean) ?? ''
 	);
 }
+
+// The id of the newest live widget still in its reply (0 when there is none).
+export const newest_in_reply = (
+	widgets: readonly { id: number; pinned: boolean }[],
+) => widgets.findLast((w) => !w.pinned)?.id ?? 0;

@@ -17,6 +17,8 @@ export type AppData = {
 	revision(): unknown;
 	// The terminal's theme, for view frames, which cannot read the page's CSS.
 	theme?(): WebTheme;
+	// Moves a live widget from its reply to the pinned area.
+	pin?(id: number): void;
 };
 
 export const app_key = Symbol('app-data');
