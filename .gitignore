@@ -2,3 +2,4 @@ node_modules/
 dist/
 apps/terminal/README.md
 apps/terminal/LICENSE
+.claude/worktrees/
