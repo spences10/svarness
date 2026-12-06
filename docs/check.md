@@ -1,0 +1,24 @@
+---
+title: Check command
+description: Run a command after every turn that changed files.
+---
+
+# Check command
+
+Set it with `/check bun test`, the Check command setting (F2), or at
+launch: `svarness --workspace ../proj -- bun test`. `/check` with no
+arguments clears it.
+
+- Runs after each turn that changed files, in the workspace.
+- Runs as an argv list, not a shell expression. Quote arguments with
+  spaces.
+- Not sandboxed: it inherits the process environment and runs as your
+  account. Use a trusted command.
+- A failing check does not undo the edits. The result shows in the
+  reply and the model is told.
+- Stored per workspace.
+- The `check` widget re-runs it on workspace changes (see widgets).
+
+Source: [packages/local/src/check.ts](../packages/local/src/check.ts),
+`/check` in
+[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).

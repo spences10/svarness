@@ -1,0 +1,36 @@
+---
+title: Undo, rewind and branch
+description:
+  Revert file changes, go back to an earlier turn, or fork a session.
+---
+
+# Undo, rewind and branch
+
+Every applied change records its path, the text before (none if the
+file was created) and after, on the reply that made it. History keeps
+them, so this works after resuming a session.
+
+- `/undo` (Ctrl+Z with an empty composer) reverts the file changes of
+  the latest turn that has any. Run again to go back another turn. The
+  conversation text stays; changes show as `Reverted` and the next
+  request tells the model.
+- `/rewind` (Esc Esc with an empty composer) lists turns, newest
+  first. Up / Down to choose, then Enter rewinds conversation and
+  files of that turn and later, `c` rewinds the conversation only, `b`
+  branches. Rewinding puts the turn's message back in the composer.
+  Usage of the dropped turns is forgotten.
+- A branch is a new saved session holding the messages before that
+  turn. The original is untouched and no files change. `/history`
+  shows it as `↳ title (from turn N)` under its parent.
+
+Reverting is compare-and-swap, newest change first: a file is restored
+only if it still holds what the change wrote. A file you edited since
+is skipped and reported, for example
+`Reverted 2 changes · 1 skipped: greet.ts changed since`. Changes
+whose diff was over 256 KiB cannot be reverted. Undo and rewind wait
+for an idle session.
+
+Source: `revert_text` in
+[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts),
+[apps/terminal/src/RewindPanel.svelte](../apps/terminal/src/RewindPanel.svelte),
+[packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).

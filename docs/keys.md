@@ -1,0 +1,29 @@
+---
+title: Keys
+description: Terminal keyboard shortcuts.
+---
+
+# Keys
+
+Handler: `onKeyPress` in
+[apps/terminal/src/App.svelte](../apps/terminal/src/App.svelte).
+
+| Key                          | Action                                                          |
+| ---------------------------- | --------------------------------------------------------------- |
+| Enter / Shift+Enter          | Send / insert a newline (terminal support varies)               |
+| `@` / `/`                    | Browse workspace files / slash commands                         |
+| Tab in a picker              | Complete the highlighted entry without sending                  |
+| Shift+Tab                    | Toggle auto-apply / ask before each edit (this session only)    |
+| Up / Down in the composer    | Recall earlier prompts (this session, then the workspace)       |
+| Backspace after `[Image #n]` | Remove that image attachment                                    |
+| Esc while replying           | Stop the turn; declines a pending edit                          |
+| Ctrl+Z (empty composer)      | `/undo`                                                         |
+| Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                       |
+| Enter / A / E / Esc          | In review: apply / apply all from now / edit contents / decline |
+| F2                           | Settings                                                        |
+| F6                           | Theme selector                                                  |
+| PgUp / PgDn                  | Scroll                                                          |
+| Ctrl+C                       | Quit                                                            |
+
+In the browser twin, Enter sends and Shift+Enter adds a line (see
+web).
