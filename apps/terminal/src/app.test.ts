@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { png } from './test-image';
 import { testRender } from 'opentui-svelte';
+import { retry_frame_waits } from './test-frames';
 import App from './app.svelte';
 import { history_options, revert_text } from './commands';
 import { create_demo } from './demo';
@@ -89,22 +90,7 @@ async function mount(
 		},
 	});
 
-	// waitForFrame gives up after a fixed number of render passes, which a
-	// loaded machine can burn before background work finishes. Retry on
-	// wall-clock time instead.
-	const wait_for_pass = ui.waitForFrame.bind(ui);
-	ui.waitForFrame = async (ready) => {
-		const end = Date.now() + 10_000;
-
-		for (;;) {
-			try {
-				return await wait_for_pass(ready);
-			} catch (error) {
-				if (Date.now() > end) throw error;
-				await Bun.sleep(10);
-			}
-		}
-	};
+	retry_frame_waits(ui);
 
 	return ui;
 }
