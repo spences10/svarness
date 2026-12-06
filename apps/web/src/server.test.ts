@@ -380,6 +380,9 @@ test('actions are validated strictly', async () => {
 		{ action: 'send', text: '   ' },
 		{ action: 'send', text: 'x'.repeat(100_001) },
 		{ action: 'send', text: 'hi', extra: true },
+		{ action: 'send', text: 'hi', steer: 'yes' },
+		{ action: 'unqueue' },
+		{ action: 'unqueue', id: 0 },
 		{ action: 'stop', text: 'hi' },
 		{ action: 'approve', after: 5 },
 		{ action: 'approve_all', after: ['x'] },
@@ -453,10 +456,6 @@ test('a change waits for review, and approve can amend it', async () => {
 		after: 'export const hi = 1;\n',
 	});
 	expect(state.pending!.diff).toContain('+ export const hi = 1;');
-	// A second send while a turn runs is refused.
-	expect(
-		(await s.post({ action: 'send', text: 'again' })).status,
-	).toBe(409);
 
 	const approved = await s.post({
 		action: 'approve',
@@ -866,4 +865,71 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 	expect(
 		(await s.post({ action: 'unwatch', id: pinned.id })).status,
 	).toBe(409);
+});
+
+test('a send during a turn is queued or steered, shown, and can be taken back to edit', async () => {
+	const steered: string[] = [];
+	const sent: string[] = [];
+	let step!: () => void;
+	let release!: () => void;
+
+	const s = open({
+		reply(input) {
+			sent.push(input.messages.at(-1)!.text);
+			input.on_event({ type: 'text', delta: 'working' });
+			step = () => {
+				for (const m of input.steer?.() ?? []) steered.push(m.text);
+			};
+
+			return new Promise<void>((resolve) => (release = resolve));
+		},
+	});
+
+	const png_data = png_bytes(4).toString('base64');
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.queue).toEqual([]);
+	await s.post({ action: 'send', text: 'start' });
+	await until(stream, state, (x) => x.phase === 'replying');
+
+	const queued = await s.post({
+		action: 'send',
+		text: 'later [Image #1]',
+		images: [{ name: 'a.png', mime: 'image/png', data: png_data }],
+	});
+
+	expect(queued.status).toBe(202);
+	expect(await queued.json()).toEqual({ ok: true, queued: true });
+	await s.post({ action: 'send', text: 'drop me' });
+	await s.post({ action: 'send', text: 'and tests', steer: true });
+	await until(stream, state, (x) => x.queue.length === 3);
+	expect(state.queue.map((q) => [q.text, q.kind, q.images])).toEqual([
+		['later [Image #1]', 'message', 1],
+		['drop me', 'message', 0],
+		['and tests', 'steer', 0],
+	]);
+
+	const [later, drop] = state.queue;
+	const taken = await s.post({ action: 'unqueue', id: later.id });
+	expect(await taken.json()).toEqual({
+		ok: true,
+		text: 'later [Image #1]',
+		images: [{ name: 'a.png', mime: 'image/png', data: png_data }],
+	});
+	expect(
+		(await s.post({ action: 'unqueue', id: drop.id })).status,
+	).toBe(200);
+	expect(
+		(await s.post({ action: 'unqueue', id: drop.id })).status,
+	).toBe(409);
+
+	step();
+	expect(steered).toEqual(['and tests']);
+	await until(stream, state, (x) => x.queue.length === 0);
+	await s.post({ action: 'send', text: 'after' });
+	release();
+	await until(stream, state, () => sent.length === 2);
+	expect(sent).toEqual(['start', 'after']);
+	release();
+	await stream.close();
 });

@@ -1,4 +1,9 @@
-import type { UsageSummary } from './wire';
+import {
+	check_image,
+	type Conversation,
+	type ImageAttachment,
+} from '@svarness/core';
+import type { Action, UsageSummary } from './wire';
 
 export type Routed = { status: number; type: string; body: string };
 
@@ -63,4 +68,60 @@ export function cookie_value(header: string | null, name: string) {
 	}
 
 	return null;
+}
+
+// POST /action send: sends now when idle; during a turn it waits in the
+// queue, or with steer joins the turn at its next tool step.
+export function send_route(
+	chat: Conversation,
+	action: Extract<Action, { action: 'send' }>,
+): Routed {
+	const images: ImageAttachment[] = [];
+
+	for (const upload of action.images ?? []) {
+		const checked = check_image(upload);
+
+		if (!checked.ok) return fail(checked.error, 400);
+		images.push(checked.image);
+	}
+
+	if (chat.phase === 'idle')
+		chat.send(action.text, images).catch(() => {});
+	else
+		chat.enqueue(
+			action.text,
+			images,
+			action.steer ? 'steer' : 'message',
+		);
+
+	return {
+		status: 202,
+		type: 'application/json',
+		body: JSON.stringify({ ok: true, queued: chat.phase !== 'idle' }),
+	};
+}
+
+// POST /action unqueue: takes a queued item out and returns its text and
+// images, so the page can edit it.
+export function unqueue_route(
+	chat: Conversation,
+	{ id }: { id: number },
+): Routed {
+	const item = chat.queue.take(id);
+
+	if (!item) return fail(`Nothing queued as ${id}.`, 409);
+
+	return {
+		status: 200,
+		type: 'application/json',
+		body: JSON.stringify({
+			ok: true,
+			text: item.text,
+			images: item.images.map(({ name, mime, data }) => ({
+				name,
+				mime,
+				data,
+			})),
+		}),
+	};
 }
