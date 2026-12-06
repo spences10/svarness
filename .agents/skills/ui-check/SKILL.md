@@ -1,0 +1,37 @@
+---
+name: ui-check
+# prettier-ignore
+description: Use when building or changing svarness UI in the terminal (apps/terminal) or the browser twin (apps/web), to check it in both before calling it done.
+---
+
+# Checking UI in the terminal and the browser twin
+
+A UI change is not done until it has been seen running. Tests and
+`bun run check` cannot see a dead click target or an overlapping box.
+
+## How
+
+- Terminal: `bun run start`, or OpenTUI test renders
+  (`apps/terminal/src/*.test.ts`) for layout at fixed widths. Check a
+  narrow and a wide terminal.
+- Browser twin: `/web` from the running terminal; use a new tab and
+  close it afterwards. Avoid triggering browser dialogs.
+- If you cannot run it, say so and add the check to the tracking issue
+  for the user.
+
+## What to look for
+
+- Anything that looks clickable works: chevrons expand, × and pin
+  controls act, links open (resolve file links to absolute paths).
+- Markdown renders: no raw `**` or backticks leaking into headers,
+  thinking or tool output.
+- Long output: boxes clear the scrollbar, tables fit or wrap with
+  intact borders, a jump-to-bottom hint appears when scrolled up, and
+  scrolling and resizing stay smooth.
+- Every action has a key or command and a visible hint; keys do not
+  clash with existing ones (`apps/terminal/src/app.svelte` key
+  handler, the OpenTUI textarea bindings).
+- The terminal and the browser twin show the same feature
+  (`docs/web.md`).
+- The demo tour (`apps/terminal/src/demo.ts`) and `docs/` mention the
+  new behaviour.
