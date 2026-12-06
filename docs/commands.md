@@ -30,7 +30,7 @@ picker (`/history`, `/new`, `/name`, `/undo`, `/rewind`, `/login`,
 | `/rewind`   | Go back to an earlier turn, or branch (Esc Esc)      | undo-rewind-branch |
 | `/usage`    | Show model and tool usage                            | usage              |
 | `/skills`   | List agent skills and which were loaded              | skills             |
-| `/context`  | Show the AGENTS.md files in the prompt               | skills             |
+| `/context`  | Show what fills the context, and its AGENTS.md files | skills             |
 | `/watch`    | Pin a live widget; Tab lists the sources             | widgets            |
 | `/widgets`  | List live widgets                                    | widgets            |
 | `/unwatch`  | Stop and unpin a widget by id (^X: the newest pin)   | widgets            |

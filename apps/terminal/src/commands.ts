@@ -112,7 +112,8 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'context',
 		label: '/context',
-		description: 'Show the AGENTS.md files in the prompt',
+		description:
+			'Show what fills the context, and its AGENTS.md files',
 	},
 	{
 		id: 'watch',
@@ -368,7 +369,7 @@ export async function run_command(
 			return {
 				kind: 'message',
 				text: context_text(
-					services?.agent_info?.(),
+					services,
 					settings.project_context === 'on',
 				),
 			};

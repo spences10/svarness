@@ -12,6 +12,8 @@ export type {
 	CommandRun,
 	CommandRunner,
 	CommandStatus,
+	ContextBreakdown,
+	ContextPart,
 	ContextStore,
 	FileChange,
 	ImageAttachment,
@@ -38,6 +40,14 @@ export type {
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';
+
+export {
+	context_meter,
+	last_request,
+	request_context,
+	warn_percent,
+	type ContextMeter,
+} from './context-meter';
 
 export { command_marker, command_note } from './command-run';
 

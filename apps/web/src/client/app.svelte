@@ -19,6 +19,7 @@
 	set_app({
 		now: () => session.now,
 		usage: (scope) => session.usage(scope),
+		context: () => session.context(),
 		revision: () => session.revision,
 		theme: () => session.theme,
 		pin: (id) => void session.act({ action: 'pin', id }),
@@ -122,6 +123,7 @@
 		notice={session.notice}
 		connected={session.connected}
 		{route}
+		meter={session.meter}
 		ontoggle={() => session.act({ action: 'toggle_mode' })}
 		round_limit={session.round_limit}
 		oncontinue={() => session.act({ action: 'continue' })}

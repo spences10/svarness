@@ -24,6 +24,44 @@ See it:
   `/watch usage scope=workspace` as a live widget.
 - `#/usage` in the browser twin.
 
+## Context meter
+
+The footer's right edge (the status bar in the browser twin) shows how
+full the model's context was at the last request, for example
+`42k / 200k · 21%`:
+
+- Used is the last request's input, cache read and cache write tokens
+  from the records above; the window is the model's `contextWindow`
+  from pi-ai, kept with the request.
+- It turns the warning colour from 80% of the window. The threshold is
+  fixed, not a setting.
+- It is hidden before the first request, when the model's window is
+  unknown, and after resuming a session (requests of earlier runs are
+  not kept in the saved conversation) until the next request.
+- On a narrow terminal the key hints are cut short; the meter stays.
+
+## What fills the context
+
+`/context` (and the Context card on `#/usage` in the browser twin)
+lists the parts of the last request, largest first:
+
+- the system prompt's sections, each project file (`AGENTS.md`,
+  `CLAUDE.md`), the skill list and the tool definitions;
+- your messages, replies, this turn's thinking and images;
+- tool results: the three largest by name, the rest together.
+
+Each part is an estimate from Pi's `estimateTokens` (characters over
+four; a fixed size per image; tool results from their recorded size in
+bytes), then scaled so the parts add up to the real input count of the
+last request. The line above the list shows the estimate before
+scaling, so you can see how far off it was. Only what the request
+carried is counted: earlier replies come back as text, not their
+thinking or tool results. Tool arguments are not recorded, so a tool
+result is named by its tool, not by what it read.
+
+The breakdown needs a live model; the offline demo shows the meter
+only.
+
 Records are keyed by workspace, session and turn. Records of turns
 discarded by rewind are deleted.
 

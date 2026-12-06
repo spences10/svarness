@@ -33,6 +33,7 @@
 	} from './commands';
 	import { composer_hint, steer_key } from './composer';
 	import { composer_gap, provide_dimensions } from './dimensions';
+	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
@@ -806,15 +807,14 @@
 					}}></textarea>
 			</box>
 		</box>
-		<text
-			fg={theme.muted}
-			flexShrink={0}
-			height={1}
-			content={selection.copied ||
+		<Footer
+			{theme}
+			messages={chat.messages}
+			hint={selection.copied ||
 				(review
 					? review_hint(chat)
 					: key_hint(idle, pinned.length > 0, !!chat.suggestion))}
-		></text>
+		/>
 	</box>
 	{#if panel}
 		<box

@@ -1,4 +1,10 @@
-import type { CommandRun, Mode, WidgetRecord } from '@svarness/core';
+import type {
+	CommandRun,
+	ContextBreakdown,
+	ContextMeter,
+	Mode,
+	WidgetRecord,
+} from '@svarness/core';
 import type {
 	Action,
 	Phase,
@@ -44,6 +50,7 @@ export class Session {
 	queue = $state.raw<WireQueued[]>([]);
 	round_limit = $state<number | null>(null);
 	suggestion = $state('');
+	meter = $state.raw<ContextMeter | null>(null);
 	connected = $state(false);
 	notice = $state('');
 	now = $state(Date.now());
@@ -95,6 +102,7 @@ export class Session {
 		this.queue = state.queue ?? [];
 		this.round_limit = state.round_limit ?? null;
 		this.suggestion = state.suggestion ?? '';
+		this.meter = state.meter ?? null;
 	}
 
 	apply_snapshot(snapshot: Snapshot) {
@@ -168,6 +176,15 @@ export class Session {
 		const response = await fetch(`/api/usage?scope=${scope}`);
 
 		if (!response.ok) throw new Error('usage unavailable');
+
+		return response.json();
+	}
+
+	// What filled the context of the last request; null before the first.
+	async context(): Promise<ContextBreakdown | null> {
+		const response = await fetch('/api/context');
+
+		if (!response.ok) throw new Error('context unavailable');
 
 		return response.json();
 	}

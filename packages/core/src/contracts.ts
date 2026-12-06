@@ -43,6 +43,9 @@ export type RequestRecord = {
 	cache_write_tokens: number;
 	cost_usd: number;
 	error?: string;
+	// The model's context window in tokens, when the model layer knows it.
+	// Kept with the request so the meter needs no model lookup.
+	context_window?: number;
 };
 
 // One tool call. Never holds arguments or output, only its size.
@@ -398,10 +401,32 @@ export type SuggestInput = {
 	signal: AbortSignal;
 };
 
+// One part of what fills the context, as an estimate scaled to the last
+// request's real input count.
+export type ContextPart = {
+	label: string;
+	tokens: number;
+};
+
+export type ContextBreakdown = {
+	// The last request's input tokens: input, cache read and cache write.
+	used: number;
+	window?: number;
+	// What the estimates added up to before they were scaled to `used`.
+	estimated: number;
+	// Largest first.
+	parts: ContextPart[];
+};
+
 export type ChatModel = {
 	reply(input: ReplyInput): Promise<void>;
 	// Absent: the app offers no suggestion at all.
 	suggest?(input: SuggestInput): Promise<string | undefined>;
+	// What filled the context of the last request. Absent for a model that
+	// cannot say, or before its first request.
+	breakdown?(
+		messages: readonly ChatMessage[],
+	): ContextBreakdown | undefined;
 };
 
 export type Checker = (

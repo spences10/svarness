@@ -13,18 +13,15 @@ import type {
 	ImageAttachment,
 	WorkspaceTools,
 } from '@svarness/core';
-import {
-	agent_prompt,
-	skill_read,
-	type AgentContext,
-} from './agent-context';
+import { skill_read, type AgentContext } from './agent-context';
+import { create_context_view } from './context-breakdown';
 import { bundled_docs_dir } from './docs-tool';
 import {
 	failed_request,
 	finished_request,
 	finished_tool,
 } from './request-events';
-import { system_prompt } from './prompt';
+import { reply_parts, system_prompt } from './prompt';
 import { offered_tools, run_call } from './tool-dispatch';
 
 export async function consume_stream(
@@ -68,12 +65,17 @@ type ContextFor = (
 	model: Pick<AssistantMessage, 'api' | 'provider'> & { id: string },
 ) => Context;
 
+// The reply, and the window of the model that gave it when the transport knows it.
+export type ModelReply = AssistantMessage & {
+	context_window?: number;
+};
+
 export type Request = (
 	context: ContextFor,
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
 	on_thinking?: (delta: string) => void,
-) => Promise<AssistantMessage>;
+) => Promise<ModelReply>;
 
 export class ConfigurationError extends Error {}
 
@@ -173,6 +175,8 @@ export function bind_model(
 	const docs_dir =
 		docs ?? (capabilities ? bundled_docs_dir() : undefined);
 
+	const app = { tools: !!tools, capabilities, docs: !!docs_dir };
+
 	const request: Request = async (
 		context,
 		signal,
@@ -225,23 +229,19 @@ export function bind_model(
 		}
 	};
 
+	const view = create_context_view();
+
 	return {
+		breakdown: view.breakdown,
 		async reply(input) {
 			const { messages, signal, on_event } = input;
 			const loaded = agent?.();
 			const offered = offered_tools(input, tools, docs_dir);
 
-			const prompt = system_prompt({
-				tools: !!tools,
-				change: !!input.on_change,
-				command: !!input.on_command,
-				context: !!input.context,
-				widgets: !!input.widgets,
-				views: !!input.views,
-				capabilities,
-				docs: !!docs_dir,
-				agent: loaded && agent_prompt(loaded, !!tools),
-			});
+			const parts = reply_parts(input, app, loaded);
+
+			const prompt = system_prompt(parts);
+			view.record({ parts, tools: offered, agent: loaded });
 
 			const hops: Message[] = [];
 			const ids = new Set<string>();
@@ -262,7 +262,7 @@ export function bind_model(
 
 			for (let round = 0; ; round++) {
 				const started_at = Date.now();
-				let reply: AssistantMessage;
+				let reply: ModelReply;
 
 				try {
 					reply = await request(

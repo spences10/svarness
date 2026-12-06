@@ -123,6 +123,21 @@ export const skills_for_model = (context: AgentContext) =>
 // <project_instructions>, then <available_skills>. The model loads a skill by
 // reading the SKILL.md path listed there with its read tool, as in Pi, which
 // lists skills only when it has a read tool.
+export const file_block = ({
+	path,
+	content,
+}: AgentContext['files'][number]) =>
+	`<project_instructions path="${path}">\n${content}\n</project_instructions>`;
+
+// The skill list as the model reads it; empty when it cannot read files.
+export const skills_block = (
+	context: AgentContext,
+	can_read: boolean,
+) =>
+	can_read
+		? formatSkillsForPrompt(skills_for_model(context), 'read').trim()
+		: '';
+
 export function agent_prompt(
 	context: AgentContext,
 	can_read: boolean,
@@ -133,16 +148,11 @@ export function agent_prompt(
 		parts.push(
 			[
 				'Project-specific instructions and guidelines:',
-				...context.files.map(
-					({ path, content }) =>
-						`<project_instructions path="${path}">\n${content}\n</project_instructions>`,
-				),
+				...context.files.map(file_block),
 			].join('\n\n'),
 		);
 
-	const skills = can_read
-		? formatSkillsForPrompt(skills_for_model(context), 'read').trim()
-		: '';
+	const skills = skills_block(context, can_read);
 
 	if (skills) parts.push(skills);
 

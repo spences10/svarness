@@ -1,10 +1,11 @@
 // The conversation as the page sees it. The caches live as long as the
 // reader does, so a streaming reply does not recompute a diff or rehash an
 // image on every update.
-import type {
-	Conversation,
-	FileChange,
-	ImageAttachment,
+import {
+	context_meter,
+	type Conversation,
+	type FileChange,
+	type ImageAttachment,
 } from '@svarness/core';
 import { diff_lines } from '@svarness/view/diff';
 import { createHash } from 'node:crypto';
@@ -104,6 +105,7 @@ export function create_state_reader(
 			queue: chat.queue.items.map(wire_queued),
 			round_limit: chat.round_limit ?? null,
 			suggestion: chat.suggestion,
+			meter: context_meter(chat.messages) ?? null,
 		};
 
 		return { messages, scalars };

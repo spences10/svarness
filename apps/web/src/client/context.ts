@@ -1,6 +1,7 @@
 import type {
 	CheckResult,
 	CommandRun,
+	ContextBreakdown,
 	WidgetRecord,
 } from '@svarness/core';
 import { getContext, setContext } from 'svelte';
@@ -18,6 +19,8 @@ export type AppData = {
 	// The clock the "updated Xs ago" headers read.
 	now(): number;
 	usage(scope: UsageScope): Promise<UsageSummary>;
+	// What filled the last request's context. Absent: the page shows none.
+	context?(): Promise<ContextBreakdown | null>;
 	// Something that changes when a turn finishes; usage re-reads then.
 	revision(): unknown;
 	// The terminal's theme, for view frames, which cannot read the page's CSS.

@@ -20,6 +20,7 @@ export type ModelServices = Pick<
 // Terminal actions; the view never opens the database or evaluates code itself.
 import type {
 	AgentInfo,
+	ContextBreakdown,
 	ImageAttachment,
 	UsageScope,
 	UsageSummary,
@@ -56,6 +57,9 @@ export type AppServices = {
 	run_code(code: string): Promise<string>;
 	// The context files and skills the model gets. Absent in the offline demo.
 	agent_info?(): AgentInfo;
+	// What filled the last request's context, scaled to its real size. Absent
+	// in the offline demo, and before the first request.
+	context_breakdown?(): ContextBreakdown | undefined;
 	// A workspace file's text for the browser twin; the denylist applies.
 	read_file(path: string): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.

@@ -7,7 +7,7 @@ import {
 	type ImageAttachment,
 	type UsageScope,
 } from '@svarness/core';
-import type { Action, UsageSummary } from './wire';
+import type { Action, ContextBreakdown, UsageSummary } from './wire';
 
 export type Routed = { status: number; type: string; body: string };
 
@@ -19,9 +19,27 @@ const fail = (message: string, status: number): Routed => ({
 	body: message + '\n',
 });
 
+// What the page may ask the terminal's services for.
+export type WebServices = {
+	usage(scope: UsageScope): UsageSummary;
+	// A workspace file's text, through the same read tool (and denylist) the model uses.
+	read_file(path: string): Promise<string>;
+	// What filled the last request's context. Absent in the offline demo.
+	context_breakdown?(): ContextBreakdown | undefined;
+};
+
+// GET /api/context: the breakdown, or null before the first request.
+export function context_route(services: WebServices): Routed {
+	return {
+		status: 200,
+		type: 'application/json',
+		body: JSON.stringify(services.context_breakdown?.() ?? null),
+	};
+}
+
 // GET /api/usage?scope=session|workspace
 export function usage_route(
-	services: { usage(scope: UsageScope): UsageSummary },
+	services: Pick<WebServices, 'usage'>,
 	scope: string | null,
 ): Routed {
 	const chosen = scope ?? 'session';
@@ -43,7 +61,7 @@ export function usage_route(
 // GET /file?path=: a workspace file as plain text, read through the model's read
 // tool, so the guardrails denylist applies. Read-only; nothing is rendered or run.
 export async function file_route(
-	services: { read_file(path: string): Promise<string> },
+	services: Pick<WebServices, 'read_file'>,
 	path: string | null,
 ): Promise<Routed> {
 	if (!path) return fail('path is required.', 400);
@@ -62,6 +80,21 @@ export async function file_route(
 			404,
 		);
 	}
+}
+
+// GET /api/context, /api/usage and /file: what the page reads from the services.
+export async function api_route(
+	services: WebServices,
+	url: URL,
+): Promise<Routed> {
+	const get = (name: string) => url.searchParams.get(name);
+
+	if (url.pathname === '/file')
+		return file_route(services, get('path'));
+
+	if (url.pathname === '/api/context') return context_route(services);
+
+	return usage_route(services, get('scope'));
 }
 
 export function cookie_value(header: string | null, name: string) {

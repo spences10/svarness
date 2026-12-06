@@ -1,4 +1,5 @@
 import type {
+	ContextMeter,
 	Telemetry,
 	UsageScope,
 	UsageTotals,
@@ -23,6 +24,10 @@ export const ago_short = (from: number, at: number) =>
 // 1234 -> 1.2k, 85 -> 85.
 export const compact = (n: number) =>
 	n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
+
+// 42k / 200k · 21%: the context meter.
+export const meter_text = (m: ContextMeter) =>
+	`${compact(m.used)} / ${compact(m.window)} · ${m.percent}%`;
 
 export const money = (usd: number) =>
 	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;

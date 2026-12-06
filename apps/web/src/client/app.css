@@ -118,6 +118,13 @@ svg text {
 .status .brand {
 	color: var(--accent);
 }
+.status .meter {
+	color: var(--muted);
+	text-decoration: none;
+}
+.status .meter.warning {
+	color: var(--warning);
+}
 .status .spacer {
 	flex: 1;
 }
@@ -621,6 +628,29 @@ textarea {
 .totals dd {
 	margin: 0;
 	font-size: 1.1em;
+}
+.context-parts {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.context-parts li {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.1rem 0;
+}
+.context-parts .amount {
+	width: 3.5rem;
+	text-align: right;
+	color: var(--muted);
+}
+.context-parts .share {
+	flex: none;
+	height: 0.6rem;
+	min-width: 2px;
+	border-radius: 2px;
+	background: var(--accent);
 }
 .usage-page .bars {
 	width: 100%;

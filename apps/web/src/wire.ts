@@ -4,6 +4,7 @@ import type {
 	ChangeStatus,
 	CheckResult,
 	CommandRun,
+	ContextMeter,
 	Mode,
 	QueueKind,
 	WidgetRecord,
@@ -14,7 +15,12 @@ import {
 	max_images,
 } from '@svarness/core/image-limits';
 
-export type { UsageScope, UsageSummary } from '@svarness/core';
+export type {
+	ContextBreakdown,
+	ContextMeter,
+	UsageScope,
+	UsageSummary,
+} from '@svarness/core';
 
 import type { ThemeData } from '@svarness/view';
 
@@ -95,6 +101,9 @@ export type WireScalars = {
 	// The prompt the user is most likely to send next, offered as ghost text
 	// in the composer. Empty when there is none.
 	suggestion: string;
+	// How full the context was at the last request. Null: no request yet, or
+	// the model's window is unknown.
+	meter: ContextMeter | null;
 };
 
 export type Snapshot = WireScalars & { messages: WireMessage[] };
