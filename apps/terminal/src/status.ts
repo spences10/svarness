@@ -2,13 +2,16 @@ import type { Conversation } from '@svarness/core';
 
 // The words in the composer's title: what the app is doing right now.
 export function status_text(
-	chat: Pick<Conversation, 'activity' | 'phase'>,
+	chat: Pick<Conversation, 'activity' | 'phase' | 'round_limit'>,
 	busy: string,
 	reviewing: boolean,
 ) {
 	if (busy) return busy;
 
 	if (reviewing) return 'Review required';
+
+	if (chat.round_limit)
+		return `Continue for another ${chat.round_limit} rounds? Enter continues · Esc stops`;
 
 	if (chat.activity) return 'Using ' + chat.activity;
 

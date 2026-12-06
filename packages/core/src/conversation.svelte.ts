@@ -13,7 +13,6 @@ import type {
 	ViewPort,
 	ViewRunner,
 	PinnedWidget,
-	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
 	WidgetSourceInfo,
@@ -27,8 +26,9 @@ import {
 import { revert_change, run_change } from './change-run';
 import { check_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
-import { anchored, args_text, transcript_text } from './transcript';
+import { anchored, transcript_text } from './transcript';
 import { create_view } from './view-run';
+import { widget_port } from './widget-port';
 import { Widget } from './widget.svelte';
 
 export {
@@ -63,6 +63,8 @@ export type ConversationOptions = {
 	rules?: () => ReviewRules;
 	// Runs shell commands. Absent: the model cannot run commands.
 	shell?: CommandRunner;
+	// Tool rounds before a turn pauses to ask. Read at the start of each turn.
+	rounds?: () => number;
 };
 
 export type Turn = {
@@ -130,6 +132,9 @@ export class Conversation {
 
 		return turns;
 	});
+	// Set while the turn waits at its tool round limit: the rounds that
+	// continue_turn() allows again. stop() ends the turn instead.
+	round_limit = $state<number>();
 	// Live widgets of this session, newest last.
 	widgets = $state.raw<Widget[]>([]);
 	// What the user sent while a turn ran; it goes out when the turn ends.
@@ -150,6 +155,8 @@ export class Conversation {
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
 	#draining = false;
+	#rounds: () => number | undefined;
+	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
 	#shell?: CommandRunner;
@@ -170,6 +177,7 @@ export class Conversation {
 		this.#sources = options.sources ?? [];
 		this.#views = options.views;
 		this.#shell = options.shell;
+		this.#rounds = options.rounds ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 		this.can_run = !!options.shell;
@@ -220,6 +228,7 @@ export class Conversation {
 
 					return [user];
 				},
+				...this.#limit(signal),
 				...this.#ports(() => reply, live, signal),
 			});
 		} catch (error) {
@@ -285,6 +294,34 @@ export class Conversation {
 		}
 	}
 
+	// The tool round limit and the pause when it is reached.
+	#limit(signal: AbortSignal) {
+		const rounds = this.#rounds();
+
+		if (!rounds) return {};
+
+		return {
+			max_rounds: rounds,
+			on_round_limit: async () => {
+				this.round_limit = rounds;
+
+				const go = await new Promise<boolean>((resolve) => {
+					this.#resume = resolve;
+					signal.addEventListener('abort', () => resolve(false));
+				});
+
+				this.#resume = this.round_limit = undefined;
+
+				return go;
+			},
+		};
+	}
+
+	// Continues a turn paused at its tool round limit.
+	continue_turn() {
+		this.#resume?.(true);
+	}
+
 	// What the model may do in this reply, beyond reading.
 	#ports(
 		at: () => ChatMessage,
@@ -307,7 +344,9 @@ export class Conversation {
 				? (request: CommandRequest) =>
 						this.#command(at(), request, signal)
 				: undefined,
-			widgets: this.#sources.length ? this.#port(live) : undefined,
+			widgets: this.#sources.length
+				? widget_port(this, live)
+				: undefined,
 			views: this.#views
 				? this.#view_port(at, live, signal)
 				: undefined,
@@ -430,6 +469,8 @@ export class Conversation {
 		);
 
 		if (this.phase === 'idle') void this.#drain();
+		// A steering message also continues a turn paused at its limit.
+		else if (steer) this.continue_turn();
 
 		return item;
 	}
@@ -609,56 +650,6 @@ export class Conversation {
 		for (const widget of this.widgets)
 			if (widget.in_reply && !kept.has(widget.id))
 				this.unwatch(widget.id);
-	}
-
-	#port(live: () => boolean): WidgetPort {
-		const find = (id: number) => {
-			const widget = this.widgets.find((w) => w.id === id);
-
-			if (!widget) throw new Error(`No live widget ${id}.`);
-
-			return widget;
-		};
-
-		const label = (w: Widget) =>
-			[w.source, args_text({ ...w.args })].filter(Boolean).join(' ');
-
-		return {
-			sources: this.#sources.map(({ name, description, args }) => ({
-				name,
-				description,
-				args,
-			})),
-			watch: async (source, args) => {
-				if (!live()) throw new Error('This reply has ended.');
-				const widget = this.watch(source, args);
-				await widget.ready();
-
-				return `Watching ${label(widget)} as widget ${widget.id}. The user sees it in your reply and it keeps updating, and it stays live after your reply ends. Leave it running: the user can pin it with the pin control in its header or Ctrl+P. Current value:\n${widget.value.text}`;
-			},
-			read: (id) => {
-				const widget = find(id);
-
-				const seconds = Math.max(
-					0,
-					Math.round((Date.now() - widget.updated_at) / 1000),
-				);
-
-				return `${widget.value.text}\n\n(${label(widget)}; status ${widget.value.status}; updated ${seconds}s ago)`;
-			},
-			pin: (id) => {
-				const widget = find(id);
-				this.pin(id);
-
-				return `Pinned widget ${id} (${label(widget)}). It now stays visible beside the conversation instead of in your reply.`;
-			},
-			unwatch: (id) => {
-				const widget = find(id);
-				this.unwatch(id);
-
-				return `Stopped widget ${id} (${label(widget)}).`;
-			},
-		};
 	}
 
 	#view_port(

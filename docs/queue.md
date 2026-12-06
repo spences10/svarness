@@ -26,6 +26,19 @@ The composer stays open while a reply runs.
   anything happened), it stays at the front of the queue and sending
   pauses until a turn ends without an error.
 
+## Tool round limit
+
+A turn that reaches its tool rounds (F2 "Tool rounds per turn",
+default 100) pauses before the next round and asks "Continue for
+another N rounds?" in the composer title. Enter on an empty composer
+continues for as many rounds again; Esc stops the turn and keeps what
+it did so far. A steering message (Alt+Enter) also continues it, and
+joins after that round's tool results. One model response may make at
+most 64 tool calls. Source: `on_round_limit` in
+[packages/model/src/protocol.ts](../packages/model/src/protocol.ts),
+`continue_turn` in
+[packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).
+
 ## Commands during a reply
 
 The command picker opens and Tab-completes during a reply. Commands
@@ -45,7 +58,9 @@ reply" while a turn runs. They carry `changes: true` in the registry,
 
 The page shows the same queue with Edit and × per item. Enter queues
 during a reply; Alt+Enter or the Steer button steers. Edit takes the
-item and its images back into the composer.
+item and its images back into the composer. At the tool round limit
+the status bar asks to continue, with a Continue button; Stop ends the
+turn.
 
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)

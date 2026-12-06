@@ -586,7 +586,7 @@
 		const original = input.plainText;
 		const text = original.trim();
 
-		if (!text) return;
+		if (!text) return void chat.continue_turn();
 		prompts.reset();
 
 		if (text.startsWith('/')) return command(text, original);

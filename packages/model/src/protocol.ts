@@ -5,6 +5,7 @@ import type {
 	ImageContent,
 	Message,
 	TextContent,
+	ToolCall,
 } from '@earendil-works/pi-ai';
 import type {
 	ChatMessage,
@@ -66,8 +67,22 @@ export type Request = (
 
 export class ConfigurationError extends Error {}
 
-const max_rounds = 24;
+// Tool rounds before a turn pauses to ask, unless the caller sets it.
+export const default_rounds = 100;
+
+// Tool calls in one model response.
 const max_calls = 64;
+
+const text_bytes = (
+	content: readonly { type: string; text?: string }[],
+) =>
+	content.reduce(
+		(sum, block) =>
+			block.type === 'text'
+				? sum + Buffer.byteLength(block.text ?? '')
+				: sum,
+		0,
+	);
 
 // Text plus the attached images. An image that was not kept becomes a note.
 export function user_content(
@@ -131,6 +146,18 @@ function paragraphs(write: (delta: string) => void) {
 			gap = wrote;
 		},
 	};
+}
+
+// Throws on too many calls in one response, or a missing or reused id.
+function check_calls(calls: readonly ToolCall[], ids: Set<string>) {
+	if (calls.length > max_calls)
+		throw new Error('Too many tool calls in one response.');
+
+	for (const { id } of calls) {
+		if (typeof id !== 'string' || !id.trim() || ids.has(id))
+			throw new Error('Invalid or duplicate tool call ID.');
+		ids.add(id);
+	}
 }
 
 export function bind_model(
@@ -226,6 +253,9 @@ export function bind_model(
 				on_event({ type: 'thinking', delta }),
 			);
 
+			const rounds = input.max_rounds ?? default_rounds;
+			let limit = rounds;
+
 			for (let round = 0; ; round++) {
 				const started_at = Date.now();
 				let reply: AssistantMessage;
@@ -284,21 +314,20 @@ export function bind_model(
 				if (reply.stopReason !== 'toolUse' || !calls.length)
 					throw new Error('Incomplete chat reply.');
 
-				if (ids.size + calls.length > max_calls)
-					throw new Error('Tool call limit reached for this turn.');
+				check_calls(calls, ids);
 
-				for (const call of calls) {
-					if (
-						typeof call.id !== 'string' ||
-						!call.id.trim() ||
-						ids.has(call.id)
-					)
-						throw new Error('Invalid or duplicate tool call ID.');
-					ids.add(call.id);
+				// At the limit the turn pauses until the user continues or stops it.
+				if (round >= limit) {
+					if (!(await input.on_round_limit?.())) {
+						signal.throwIfAborted();
+						throw new Error(
+							'Tool round limit reached for this turn.',
+						);
+					}
+
+					limit = round + rounds;
 				}
 
-				if (round >= max_rounds)
-					throw new Error('Tool round limit reached for this turn.');
 				hops.push(reply);
 
 				for (const call of calls) {
@@ -323,13 +352,7 @@ export function bind_model(
 						started_at,
 						ended_at: Date.now(),
 						is_error: result.isError,
-						result_bytes: result.content.reduce(
-							(sum, block) =>
-								block.type === 'text'
-									? sum + Buffer.byteLength(block.text)
-									: sum,
-							0,
-						),
+						result_bytes: text_bytes(result.content),
 					});
 					hops.push(result);
 				}

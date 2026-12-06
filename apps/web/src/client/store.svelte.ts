@@ -41,6 +41,7 @@ export class Session {
 	theme = $state.raw<WebTheme>(empty_theme);
 	check = $state('');
 	queue = $state.raw<WireQueued[]>([]);
+	round_limit = $state<number | null>(null);
 	connected = $state(false);
 	notice = $state('');
 	now = $state(Date.now());
@@ -90,6 +91,7 @@ export class Session {
 		this.theme = state.theme;
 		this.check = state.check;
 		this.queue = state.queue ?? [];
+		this.round_limit = state.round_limit ?? null;
 	}
 
 	apply_snapshot(snapshot: Snapshot) {

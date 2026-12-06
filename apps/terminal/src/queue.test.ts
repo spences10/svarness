@@ -249,6 +249,48 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 	}
 });
 
+// A model that pauses at its round limit, then writes what was answered.
+const pausing: ChatModel = {
+	async reply(input) {
+		input.on_event({ type: 'text', delta: 'Reading' });
+		const go = await input.on_round_limit!();
+		input.signal.throwIfAborted();
+		input.on_event({ type: 'text', delta: go ? ' · went on' : '' });
+	},
+};
+
+test('at the tool round limit Enter continues the turn and Esc stops it', async () => {
+	const chat = new Conversation({ model: pausing, rounds: () => 3 });
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('dig');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('Continue for another 3 rounds?'),
+		);
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) => s.includes('went on') && chat.phase === 'idle',
+		);
+
+		await keys.typeText('again');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('Continue for another 3 rounds?'),
+		);
+		keys.pressEscape();
+		await ui.waitForFrame(
+			(s) => s.includes('Stopped.') && chat.phase === 'idle',
+		);
+		expect(chat.messages.at(-1)?.text).toBe('Reading\n\n_Stopped._');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('commands that change the conversation are flagged and marked while a turn runs', () => {
 	const flagged = commands_now(true)
 		.filter((c) => c.changes)

@@ -17,6 +17,7 @@ import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
 import { remember } from './remember';
 import { shell_html } from './shell';
+import { wire_queued, wire_widget } from './wire-map';
 import {
 	cookie_value,
 	file_route,
@@ -89,16 +90,6 @@ const text = (message: string, status: number) =>
 
 const json = (value: unknown, status = 200) =>
 	respond(JSON.stringify(value), status, 'application/json');
-
-const wire_widget = (w: Conversation['widgets'][number]) => ({
-	id: w.id,
-	source: w.source,
-	args: { ...w.args },
-	value: w.value,
-	updated_at: w.updated_at,
-	live: w.live,
-	pinned: w.pinned,
-});
 
 export function start_web({
 	conversation: chat,
@@ -185,10 +176,8 @@ export function start_web({
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
 			check: settings.check,
-			queue: chat.queue.items.map((q) => ({
-				...q,
-				images: q.images.length,
-			})),
+			queue: chat.queue.items.map(wire_queued),
+			round_limit: chat.round_limit ?? null,
 		};
 
 		return { messages, scalars };
@@ -370,7 +359,8 @@ export function start_web({
 
 		switch (action.action) {
 			case 'stop':
-				chat.stop();
+			case 'continue':
+				chat[action.action === 'stop' ? 'stop' : 'continue_turn']();
 
 				return json({ ok: true });
 			case 'pin':

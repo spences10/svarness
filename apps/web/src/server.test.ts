@@ -98,6 +98,7 @@ function open(
 		sources?: WidgetSource[];
 		build_view?: (template: string) => Promise<string>;
 		shell?: CommandRunner;
+		rounds?: () => number;
 	} = {},
 ) {
 	const { files, writer } = memory_writer(options.files);
@@ -109,6 +110,7 @@ function open(
 		views: options.views,
 		sources: options.sources,
 		shell: options.shell,
+		rounds: options.rounds,
 	});
 
 	const settings = new TestSettings();
@@ -931,5 +933,36 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	await until(stream, state, () => sent.length === 2);
 	expect(sent).toEqual(['start', 'after']);
 	release();
+	await stream.close();
+});
+
+test('a turn at its tool round limit shows the prompt, and continue goes on', async () => {
+	const answers: boolean[] = [];
+
+	const s = open(
+		{
+			async reply(input) {
+				answers.push(await input.on_round_limit!());
+				input.on_event({ type: 'text', delta: 'done' });
+			},
+		},
+		{ rounds: () => 7 },
+	);
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.round_limit).toBeNull();
+	await s.post({ action: 'send', text: 'dig' });
+	await until(stream, state, (x) => x.round_limit === 7);
+	expect(
+		(await s.post({ action: 'continue', extra: 1 })).status,
+	).toBe(400);
+	expect((await s.post({ action: 'continue' })).status).toBe(200);
+	await until(
+		stream,
+		state,
+		(x) => x.phase === 'idle' && x.round_limit === null,
+	);
+	expect(answers).toEqual([true]);
 	await stream.close();
 });

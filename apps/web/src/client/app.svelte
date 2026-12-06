@@ -120,6 +120,8 @@
 		connected={session.connected}
 		{route}
 		ontoggle={() => session.act({ action: 'toggle_mode' })}
+		round_limit={session.round_limit}
+		oncontinue={() => session.act({ action: 'continue' })}
 		onstop={() => session.act({ action: 'stop' })}
 		onundo={() => session.act({ action: 'undo' })}
 	/>

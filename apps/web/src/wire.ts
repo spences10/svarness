@@ -81,6 +81,9 @@ export type WireScalars = {
 	theme: WebTheme;
 	check: string;
 	queue: WireQueued[];
+	// Set while the turn waits at its tool round limit: the rounds that
+	// continue allows again. stop ends the turn.
+	round_limit: number | null;
 };
 
 export type Snapshot = WireScalars & { messages: WireMessage[] };
@@ -131,14 +134,27 @@ export type Action =
 	| { action: 'approve' | 'approve_all'; after?: string }
 	// unqueue: takes a queued item out, returning it to edit.
 	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
-	| { action: 'stop' | 'decline' | 'toggle_mode' | 'undo' };
+	| {
+			action:
+				| 'stop'
+				| 'continue'
+				| 'decline'
+				| 'toggle_mode'
+				| 'undo';
+	  };
 
 export const max_text = 100_000;
 export const max_after = 1_000_000;
 export const max_images = 4;
 export const max_name = 255;
 
-const no_args = new Set(['stop', 'decline', 'toggle_mode', 'undo']);
+const no_args = new Set([
+	'stop',
+	'continue',
+	'decline',
+	'toggle_mode',
+	'undo',
+]);
 
 // Strict: unknown actions, unknown or mistyped fields and oversized text are
 // all rejected, never coerced.
