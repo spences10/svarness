@@ -3,7 +3,7 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent, WorkspaceTools } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import {
 	mkdirSync,
@@ -170,6 +170,7 @@ test('the prompt wraps context files and lists skills with name and description 
 
 	const prompt = agent_prompt(
 		load_agent_context({ cwd, home, project: true }),
+		true,
 	);
 
 	expect(prompt).toContain(
@@ -181,10 +182,20 @@ test('the prompt wraps context files and lists skills with name and description 
 	);
 	expect(prompt).not.toContain('SECRET BODY');
 	expect(prompt).not.toContain('hidden');
-	expect(prompt).toContain('load_skill');
-	expect(agent_prompt({ files: [], skills: [], warnings: [] })).toBe(
-		'',
+	expect(prompt).toContain(
+		"Use the read tool to load a skill's file when the task matches its description.",
 	);
+	expect(prompt).toContain(
+		`<location>${join(cwd, '.agents', 'skills', 'release', 'SKILL.md')}</location>`,
+	);
+	// Without a read tool Pi lists no skills.
+	const loaded = load_agent_context({ cwd, home, project: true });
+	expect(agent_prompt(loaded, false)).not.toContain(
+		'available_skills',
+	);
+	expect(
+		agent_prompt({ ...loaded, files: [], skills: [] }, true),
+	).toBe('');
 	done();
 });
 
@@ -235,10 +246,21 @@ const model_info = {
 async function run_turn(
 	agent: ReturnType<typeof create_agent_source>,
 	call: ToolCall,
+	failing = false,
 ) {
 	const requests: Context[] = [];
 	const events: ReplyEvent[] = [];
 	const replies = [turn([call], true), turn([], false)];
+
+	const tools: WorkspaceTools = {
+		read: async (path) => {
+			if (failing) throw new Error('no such file');
+
+			return `read ${path}`;
+		},
+		list: async () => '',
+		codemode: async () => '',
+	};
 
 	const model = bind_model(
 		async (build) => {
@@ -246,7 +268,7 @@ async function run_turn(
 
 			return replies.shift()!;
 		},
-		undefined,
+		tools,
 		undefined,
 		undefined,
 		agent.context,
@@ -261,49 +283,59 @@ async function run_turn(
 	return { requests, events };
 }
 
-const load_call = (name: string | number): ToolCall => ({
+const read_call = (path: string): ToolCall => ({
 	type: 'toolCall',
 	id: 'c1',
-	name: 'load_skill',
-	arguments: { name },
+	name: 'read',
+	arguments: { path },
 });
 
-const result_text = (context: Context) => {
-	const last = context.messages.at(-1);
+const skill_names = (events: ReplyEvent[]) =>
+	events.flatMap((e) => (e.type === 'skill' ? [e.name] : []));
 
-	return last?.role === 'toolResult' &&
-		last.content[0].type === 'text'
-		? last.content[0].text
-		: '';
-};
-
-test('load_skill returns the body, announces the skill and is offered with the list', async () => {
+test('the prompt lists the skill and reading its SKILL.md announces it, by any path form', async () => {
 	const { home, cwd, done } = fixture();
 	write(
 		join(cwd, '.agents', 'skills', 'release', 'SKILL.md'),
-		skill('release', 'Cut a release.', 'Tag, then push.'),
+		skill('release', 'Cut a release.'),
+	);
+	write(
+		join(home, '.agents', 'skills', 'deploy', 'SKILL.md'),
+		skill('deploy', 'Ship it.'),
+	);
+	const agent = create_agent_source(cwd, () => true, home);
+
+	const relative = await run_turn(
+		agent,
+		read_call('.agents/skills/release/SKILL.md'),
 	);
 
-	const { requests, events } = await run_turn(
-		create_agent_source(cwd, () => true, home),
-		load_call('release'),
+	expect(relative.requests[0].systemPrompt).toContain(
+		'<name>release</name>',
+	);
+	expect(skill_names(relative.events)).toEqual(['release']);
+	// No dedicated tool: the model's own read tool is the way in.
+	expect(
+		relative.requests[0].tools?.map((t) => t.name),
+	).not.toContain('load_skill');
+
+	const absolute = await run_turn(
+		agent,
+		read_call(join(cwd, '.agents', 'skills', 'release', 'SKILL.md')),
 	);
 
-	expect(requests[0].tools?.map((t) => t.name)).toEqual([
-		'load_skill',
-	]);
-	expect(requests[0].systemPrompt).toContain('<name>release</name>');
-	const text = result_text(requests[1]);
-	expect(text).toContain(
-		`<skill name="release" location="${join(cwd, '.agents', 'skills', 'release', 'SKILL.md')}">`,
+	expect(skill_names(absolute.events)).toEqual(['release']);
+
+	const tilde = await run_turn(
+		agent,
+		read_call('~/.agents/skills/deploy/SKILL.md'),
 	);
-	expect(text).toContain('Tag, then push.');
-	expect(text).not.toContain('description:');
-	expect(events).toContainEqual({ type: 'skill', name: 'release' });
+
+	expect(skill_names(tilde.events)).toEqual(['deploy']);
 	done();
 });
 
-test('load_skill refuses unknown, hidden and malformed requests without announcing', async () => {
+test('other reads, failed reads and hidden skills show no marker', async () => {
 	const { home, cwd, done } = fixture();
 	write(
 		join(cwd, '.agents', 'skills', 'quiet', 'SKILL.md'),
@@ -315,36 +347,33 @@ test('load_skill refuses unknown, hidden and malformed requests without announci
 	);
 	const agent = create_agent_source(cwd, () => true, home);
 
-	for (const name of ['nope', 'quiet', 42]) {
-		const { requests, events } = await run_turn(
-			agent,
-			load_call(name),
-		);
-
-		expect(result_text(requests[1])).toContain('No skill');
-		expect(events.some((e) => e.type === 'skill')).toBe(false);
+	for (const path of [
+		'README.md',
+		'.agents/skills/quiet/SKILL.md',
+		'.agents/skills/release/notes.md',
+	]) {
+		const { events } = await run_turn(agent, read_call(path));
+		expect(skill_names(events), path).toEqual([]);
 	}
 
-	const bad = await run_turn(agent, {
-		...load_call('release'),
-		arguments: { name: 'release', extra: 1 },
-	});
-
-	expect(result_text(bad.requests[1])).toContain(
-		'Invalid load_skill',
+	const failed = await run_turn(
+		agent,
+		read_call('.agents/skills/release/SKILL.md'),
+		true,
 	);
+
+	expect(skill_names(failed.events)).toEqual([]);
 	done();
 });
 
-test('without skills no tool is offered and the prompt has no skill list', async () => {
+test('without skills the prompt has no skill list', async () => {
 	const { home, cwd, done } = fixture();
 
 	const { requests } = await run_turn(
 		create_agent_source(cwd, () => true, home),
-		load_call('x'),
+		read_call('README.md'),
 	);
 
-	expect(requests[0].tools).toBeUndefined();
 	expect(requests[0].systemPrompt).not.toContain('available_skills');
 	done();
 });

@@ -1,4 +1,8 @@
-import type { AssistantMessage } from '@earendil-works/pi-ai';
+import type {
+	AssistantMessage,
+	ToolCall,
+	ToolResultMessage,
+} from '@earendil-works/pi-ai';
 import type { ReplyEvent } from '@svarness/core';
 
 // The record of a request that failed or was stopped.
@@ -33,4 +37,25 @@ export const finished_request = (
 	cache_read_tokens: reply.usage?.cacheRead ?? 0,
 	cache_write_tokens: reply.usage?.cacheWrite ?? 0,
 	cost_usd: reply.usage?.cost?.total ?? 0,
+});
+
+// The record of a tool call that finished, with the size of its result.
+export const finished_tool = (
+	call: ToolCall,
+	started_at: number,
+	result: ToolResultMessage,
+): ReplyEvent => ({
+	type: 'tool_end',
+	call_id: call.id,
+	name: call.name,
+	started_at,
+	ended_at: Date.now(),
+	is_error: result.isError,
+	result_bytes: result.content.reduce(
+		(sum, block) =>
+			block.type === 'text'
+				? sum + Buffer.byteLength(block.text)
+				: sum,
+		0,
+	),
 });

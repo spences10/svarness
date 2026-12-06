@@ -2,7 +2,7 @@
 title: Project context and skills
 description:
   How svarness loads AGENTS.md, CLAUDE.md and agent skills like Pi,
-  the load_skill tool, and the /skills and /context commands.
+  how the model loads a skill, and the /skills and /context commands.
 ---
 
 # Project context and skills
@@ -35,15 +35,18 @@ read. They are read again at each reply, so edits count at once.
   `<project_instructions path="...">`, as in Pi.
 - Skills are listed as `<available_skills>` with name, description and
   location (Pi's format). The bodies stay out of the prompt.
-- `load_skill {name}` returns the skill's body in a
-  `<skill name location>` block, as Pi's `/skill:name` does. The reply
-  shows a "Skill loaded" marker in the terminal and in `/web`.
+- The model loads a skill by reading the `SKILL.md` path from the list
+  with its `read` tool, as in Pi. `read` takes absolute and `~/`
+  paths, and the secrets denylist has no entry for `.agents`. Like Pi,
+  the skill list is left out when the model has no `read` tool.
+- Reading a listed `SKILL.md` makes the reply show a "Skill loaded"
+  marker, in the terminal and in `/web`. `/skills` marks the skills
+  loaded this session from those markers.
 
-Differences from Pi: Pi tells the model to read the `SKILL.md` path
-with its read tool. svarness's `read` stays inside the workspace, and
-user skills live in your home folder, so `load_skill` is the way in.
-Pi also reads `.pi/` folders; svarness reads `.agents/` only. There is
-no `/skill:name` command yet.
+Differences from Pi: svarness reads `.agents/` folders, not `.pi/`;
+the user context file is `~/.agents/AGENTS.md`; there is no
+`/skill:name` command yet; the marker, `/skills` and `/context` are
+svarness's own.
 
 ## Commands and setting
 

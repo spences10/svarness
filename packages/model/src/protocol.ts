@@ -13,9 +13,17 @@ import type {
 	ImageAttachment,
 	WorkspaceTools,
 } from '@svarness/core';
-import { agent_prompt, type AgentContext } from './agent-context';
+import {
+	agent_prompt,
+	skill_read,
+	type AgentContext,
+} from './agent-context';
 import { bundled_docs_dir } from './docs-tool';
-import { failed_request, finished_request } from './request-events';
+import {
+	failed_request,
+	finished_request,
+	finished_tool,
+} from './request-events';
 import { system_prompt } from './prompt';
 import { offered_tools, run_call } from './tool-dispatch';
 
@@ -74,17 +82,6 @@ export const default_rounds = 100;
 
 // Tool calls in one model response.
 const max_calls_per_response = 64;
-
-const text_bytes = (
-	content: readonly { type: string; text?: string }[],
-) =>
-	content.reduce(
-		(sum, block) =>
-			block.type === 'text'
-				? sum + Buffer.byteLength(block.text ?? '')
-				: sum,
-		0,
-	);
 
 // Text plus the attached images. An image that was not kept becomes a note.
 export function user_content(
@@ -231,7 +228,7 @@ export function bind_model(
 		async reply(input) {
 			const { messages, signal, on_event } = input;
 			const loaded = agent?.();
-			const offered = offered_tools(input, tools, docs_dir, loaded);
+			const offered = offered_tools(input, tools, docs_dir);
 
 			const prompt = system_prompt({
 				tools: !!tools,
@@ -242,7 +239,7 @@ export function bind_model(
 				views: !!input.views,
 				capabilities,
 				docs: !!docs_dir,
-				agent: loaded && agent_prompt(loaded),
+				agent: loaded && agent_prompt(loaded, !!tools),
 			});
 
 			const hops: Message[] = [];
@@ -325,21 +322,15 @@ export function bind_model(
 						on_tool,
 						tools,
 						docs_dir,
-						loaded && {
-							context: loaded,
-							on_skill: (name) => on_event({ type: 'skill', name }),
-						},
 					);
 
-					on_event({
-						type: 'tool_end',
-						call_id: call.id,
-						name: call.name,
-						started_at,
-						ended_at: Date.now(),
-						is_error: result.isError,
-						result_bytes: text_bytes(result.content),
-					});
+					on_event(finished_tool(call, started_at, result));
+
+					// Reading a listed SKILL.md is how a skill loads; show it.
+					const skill =
+						!result.isError && loaded && skill_read(call, loaded);
+
+					if (skill) on_event({ type: 'skill', name: skill });
 					hops.push(result);
 				}
 

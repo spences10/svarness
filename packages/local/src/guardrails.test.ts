@@ -607,3 +607,14 @@ test('ordinary source with secret-like names stays readable; real secrets stay d
 		await project.writer.resolve('.env.example', signal),
 	).toEqual({ path: '.env.example', review: false });
 });
+
+test('agent skills and context files can be read, in the workspace and in the home folder', () => {
+	for (const path of [
+		'/w/.agents/skills/release/SKILL.md',
+		'/w/AGENTS.md',
+		'/w/CLAUDE.md',
+		'/home/u/.agents/skills/release/SKILL.md',
+		'/home/u/.agents/AGENTS.md',
+	])
+		expect([path, denied(path)]).toEqual([path, false]);
+});

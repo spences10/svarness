@@ -2,13 +2,6 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { ReplyInput, WorkspaceTools } from '@svarness/core';
 import {
-	run_skill,
-	skill_tool_name,
-	skill_tools,
-	skills_for_model,
-	type AgentContext,
-} from './agent-context';
-import {
 	command_tool,
 	command_tool_name,
 	run_command_call,
@@ -35,7 +28,6 @@ export function offered_tools(
 	input: ReplyInput,
 	tools?: WorkspaceTools,
 	docs_dir?: string,
-	agent?: AgentContext,
 ): Tool[] {
 	const { on_change, on_command, context, widgets, views, rules } =
 		input;
@@ -48,7 +40,6 @@ export function offered_tools(
 		...(widgets ? widget_tools(widgets.sources) : []),
 		...(views ? view_tools : []),
 		...(docs_dir ? docs_tools : []),
-		...(agent && skills_for_model(agent).length ? skill_tools : []),
 	];
 }
 
@@ -58,19 +49,12 @@ export function run_call(
 	on_tool: (name: string) => void,
 	tools?: WorkspaceTools,
 	docs_dir?: string,
-	// The skills the model may load, and a way to show that one was.
-	skills?: { context: AgentContext; on_skill(name: string): void },
 ) {
 	const { on_change, on_command, context, widgets, views, signal } =
 		input;
 
 	if (docs_dir && call.name === docs_tool_name)
 		return run_docs(call, docs_dir, on_tool);
-
-	if (skills && call.name === skill_tool_name)
-		return run_skill(call, skills.context, on_tool, (name) =>
-			skills.on_skill(name),
-		);
 
 	if (views && call.name === 'create_view')
 		return run_view(call, views, on_tool);

@@ -4,24 +4,26 @@ import {
 	formatSkillsForPrompt,
 	loadProjectContextFiles,
 	loadSkillsFromDir,
-	stripFrontmatter,
 	type Skill,
 } from '@earendil-works/pi-coding-agent';
 import type { AgentInfo } from '@svarness/core';
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import { readFileSync } from 'node:fs';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import { homedir } from 'node:os';
-import { dirname, join, relative, isAbsolute } from 'node:path';
-import { tool_result } from './workspace-tools';
-
-export const skill_tool_name = 'load_skill';
-
-const skill_limit = 65_536;
+import {
+	dirname,
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+} from 'node:path';
 
 export type AgentContext = {
 	files: { path: string; content: string }[];
 	skills: Skill[];
 	warnings: string[];
+	// To resolve the paths the model reads.
+	cwd: string;
+	home: string;
 };
 
 const inside = (parent: string, path: string) => {
@@ -81,7 +83,7 @@ export function load_agent_context(options: {
 
 	if (project) add(join(cwd, '.agents', 'skills'), 'project');
 
-	return { files, skills: [...found.values()], warnings };
+	return { files, skills: [...found.values()], warnings, cwd, home };
 }
 
 // For /context and /skills: where things came from, never their text.
@@ -117,11 +119,14 @@ export function create_agent_source(
 export const skills_for_model = (context: AgentContext) =>
 	context.skills.filter((s) => !s.disableModelInvocation);
 
-// Pi's wording: project files wrapped in <project_instructions>, then the
-// <available_skills> list from pi's formatter. Pi tells the model to read the
-// SKILL.md path; svarness skills can live outside the workspace, where the
-// read tool does not go, so the model calls load_skill with the name instead.
-export function agent_prompt(context: AgentContext) {
+// Pi's wording, from pi's own formatter: project files wrapped in
+// <project_instructions>, then <available_skills>. The model loads a skill by
+// reading the SKILL.md path listed there with its read tool, as in Pi, which
+// lists skills only when it has a read tool.
+export function agent_prompt(
+	context: AgentContext,
+	can_read: boolean,
+) {
 	const parts: string[] = [];
 
 	if (context.files.length)
@@ -135,90 +140,28 @@ export function agent_prompt(context: AgentContext) {
 			].join('\n\n'),
 		);
 
-	const skills = formatSkillsForPrompt(
-		skills_for_model(context),
-		'indirect',
-	).trim();
+	const skills = can_read
+		? formatSkillsForPrompt(skills_for_model(context), 'read').trim()
+		: '';
 
-	if (skills)
-		parts.push(
-			skills +
-				`\nCall ${skill_tool_name} with a skill's name to read its full instructions.`,
-		);
+	if (skills) parts.push(skills);
 
 	return parts.join('\n\n');
 }
 
-export const skill_tools: Tool[] = [
-	{
-		name: skill_tool_name,
-		description:
-			"Load a skill's full instructions by name, from the available skills in the system prompt. Call it when the task matches the skill's description.",
-		parameters: {
-			type: 'object',
-			properties: {
-				name: {
-					type: 'string',
-					description: 'The skill name from <available_skills>.',
-				},
-			},
-			required: ['name'],
-			additionalProperties: false,
-		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-];
+// The name of the listed skill a `read` call opens, if any. The path may be
+// absolute, start with ~/ or be relative to the workspace.
+export function skill_read(call: ToolCall, context: AgentContext) {
+	const path =
+		call.name === 'read' ? call.arguments?.path : undefined;
 
-// The block Pi's /skill:name command expands to.
-export function skill_block(skill: Skill) {
-	const body = stripFrontmatter(
-		readFileSync(skill.filePath, 'utf8'),
-	).trim();
+	if (call.argumentsError !== undefined || !path) return undefined;
+	const text = `${JSON.stringify(path)}`.slice(1, -1);
 
-	const text = `<skill name="${skill.name}" location="${skill.filePath}">\nReferences are relative to ${skill.baseDir}.\n\n${body}\n</skill>`;
+	const full = text.startsWith('~/')
+		? join(context.home, text.slice(2))
+		: resolve(context.cwd, text);
 
-	return text.length > skill_limit
-		? text.slice(0, skill_limit) + '\n[truncated]'
-		: text;
-}
-
-export function run_skill(
-	call: ToolCall,
-	context: AgentContext,
-	on_tool: (name: string) => void,
-	on_skill: (name: string) => void,
-) {
-	if (
-		call.argumentsError !== undefined ||
-		Object.keys(call.arguments ?? {}).join() !== 'name'
-	)
-		return tool_result(
-			call,
-			'Invalid load_skill arguments: expected { name: string }.',
-			true,
-		);
-	on_tool(call.name);
-	const skills = skills_for_model(context);
-	const skill = skills.find((s) => s.name === call.arguments.name);
-
-	if (!skill)
-		return tool_result(
-			call,
-			`No skill ${JSON.stringify(call.arguments.name).slice(0, 64)}. Skills: ${skills.map((s) => s.name).join(', ') || 'none'}.`,
-			true,
-		);
-
-	try {
-		const text = skill_block(skill);
-
-		on_skill(skill.name);
-
-		return tool_result(call, text, false);
-	} catch {
-		return tool_result(
-			call,
-			`Could not read the skill ${skill.name}.`,
-			true,
-		);
-	}
+	return skills_for_model(context).find((s) => s.filePath === full)
+		?.name;
 }
