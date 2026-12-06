@@ -14,6 +14,7 @@ import {
 import { open_settings } from '@sth/settings';
 import { open_database } from '@sth/sqlite';
 import { open_telemetry } from '@sth/telemetry';
+import { themes } from '@sth/view';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
 import App from './App.svelte';
@@ -24,7 +25,6 @@ import {
 	type SessionStores,
 } from './session-services.svelte';
 import { gated_context, Settings } from './settings.svelte';
-import { themes } from '@sth/view';
 import { create_usage_source } from './usage-source.svelte';
 
 async function main() {
@@ -88,6 +88,7 @@ async function main() {
 			check: () => settings.check_argv,
 			context: gated_context(settings, () => sidecar?.()),
 			sources,
+			views: { run: tools.view_script },
 		});
 		try {
 			const session = bind_session_services(

@@ -4,6 +4,24 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// What the scripted model sends to create_view.
+export const DEMO_VIEW = {
+	script: [
+		"const text = await tools.read({path: 'greet.ts'});",
+		"const lines = text.split('\\n').filter((line) => line.length > 0);",
+		"return { path: 'greet.ts', lines, max: 5 };",
+	].join('\n'),
+	template: [
+		'<Box>',
+		'\t<Text bold>{data.path}: {data.lines.length} lines</Text>',
+		'\t{#each data.lines as line, i}',
+		'\t\t<Text pre><Span fg="#888888">{`${i + 1}`.padStart(3, " ") + " "}</Span>{line}</Text>',
+		'\t{/each}',
+		'\t<Progress value={data.lines.length} max={data.max} label="lines" />',
+		'</Box>',
+	].join('\n'),
+};
+
 // Only the model is simulated. File reads and writes and the check are real.
 export async function create_demo() {
 	const cwd = await mkdtemp(
@@ -86,6 +104,7 @@ export async function create_demo() {
 		on_event,
 		on_change,
 		widgets,
+		views,
 	}) => {
 		{
 			signal.throwIfAborted();
@@ -130,6 +149,33 @@ export async function create_demo() {
 					signal,
 				);
 			}
+			if (
+				views &&
+				/^(?:make|create|build) (?:a )?view\b/i.test(prompt)
+			) {
+				await say(
+					'Building a view of `greet.ts`.\n\n',
+					on_event,
+					signal,
+				);
+				on_event({
+					type: 'tool_start',
+					call_id: 'demo-view',
+					name: 'create_view',
+				});
+				const result = await views.create(
+					'greet.ts',
+					DEMO_VIEW.template,
+					DEMO_VIEW.script,
+				);
+				return say(
+					result.startsWith('Showing view')
+						? 'The script read the file in the sandbox; the template laid it out.'
+						: result,
+					on_event,
+					signal,
+				);
+			}
 			const create =
 				/^(?:make|create|add) (?:a |an |the )?(?:new )?file\b/i.test(
 					prompt,
@@ -165,7 +211,7 @@ export async function create_demo() {
 						prompt,
 					)
 					? `Your previous message was: ${previous.text}`
-					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *watch the greeting* to pin `greet.ts` as a live widget\n- *fix the greeting* to edit `greet.ts` and run its test, then `/undo` reverts it or `/rewind` goes back to an earlier turn\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
+					: 'Hello! This is the offline demo. Try:\n\n- *show me components* for the reply components\n- *watch the greeting* to pin `greet.ts` as a live widget\n- *fix the greeting* to edit `greet.ts` and run its test, then `/undo` reverts it or `/rewind` goes back to an earlier turn\n- *make a view of greet.ts* for a model-written view\n- *make a file*\n\nPress ⇧Tab first to review edits before they apply.',
 				on_event,
 				signal,
 			);

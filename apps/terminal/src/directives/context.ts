@@ -1,6 +1,7 @@
 import type {
 	CheckResult,
 	FileChange,
+	ViewRecord,
 	WidgetRecord,
 } from '@sth/core';
 import { getContext, setContext } from 'svelte';
@@ -12,6 +13,7 @@ export type ReplyParts = {
 	changes(): readonly FileChange[] | undefined;
 	check(): CheckResult | undefined;
 	widget(id: number): WidgetRecord | undefined;
+	view(index: number): ViewRecord | undefined;
 	diff_lines(): number;
 	// Whether this marker node is the one that shows its change or the check.
 	owns(node_id: number): boolean;

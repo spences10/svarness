@@ -8,11 +8,11 @@ import {
 import type { open_history } from '@sth/history';
 import type { create_workspace_tools } from '@sth/local';
 import type { open_telemetry } from '@sth/telemetry';
-import { randomUUID } from 'node:crypto';
 import type { WebTheme } from '@sth/web';
-import { copy_text, open_url } from './system';
+import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import type { AppServices } from './services';
+import { copy_text, open_url } from './system';
 
 export type SessionStores = {
 	history: ReturnType<typeof open_history>;
@@ -66,6 +66,7 @@ export function bind_session_services(
 			// A widget's value changes on its own; saving waits for a turn to
 			// end, a session switch or exit, not every update.
 			widgets: untrack(() => $state.snapshot(message.widgets)),
+			views: $state.snapshot(message.views),
 			telemetry: $state.snapshot(message.telemetry),
 		}));
 	const flush = () => {

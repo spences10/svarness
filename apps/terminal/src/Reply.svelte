@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { ChatMessage } from '@sth/core';
 	import { MarkdownDocument } from '@sth/markdown';
+	import type { Theme } from '@sth/view';
 	import { untrack } from 'svelte';
 	import { set_reply_parts } from './directives/context';
 	import Markdown from './Markdown.svelte';
-	import type { Theme } from '@sth/view';
 
 	let {
 		message,
@@ -49,7 +49,10 @@
 						? 'check'
 						: child.attrs.name === 'widget' && args_id !== undefined
 							? 'widget' + Number(args_id)
-							: undefined;
+							: child.attrs.name === 'view' &&
+								  args?.index !== undefined
+								? 'view' + Number(args.index)
+								: undefined;
 			if (key && !seen.has(key)) {
 				seen.add(key);
 				ids.add(child.id);
@@ -61,6 +64,7 @@
 		changes: () => message.changes,
 		check: () => message.check,
 		widget: (id) => message.widgets?.find((w) => w.id === id),
+		view: (index) => message.views?.[index],
 		diff_lines: () => max_lines,
 		owns: (id) => owners.has(id),
 	});

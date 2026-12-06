@@ -4,6 +4,7 @@ import {
 	type ReplyInput,
 } from '@sth/core';
 import { create_local_sources, run_check } from '@sth/local';
+import { themes } from '@sth/view';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
@@ -12,7 +13,6 @@ import { history_options, revert_text } from './commands';
 import { create_demo } from './demo';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
-import { themes } from '@sth/view';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {
@@ -84,6 +84,25 @@ async function until(ready: () => boolean, ms = 10_000) {
 	}
 }
 
+// A view compiles and imports in the background, which can take longer than
+// one frame wait on a cold cache.
+async function frame_with(
+	ui: Awaited<ReturnType<typeof mount>>,
+	text: string,
+	ms = 10_000,
+) {
+	const end = Date.now() + ms;
+	for (;;) {
+		try {
+			return await ui.waitForFrame((s) => s.includes(text));
+		} catch (error) {
+			if (Date.now() > end) throw error;
+			// Let the compile and import, which wait on I/O, move on.
+			await Bun.sleep(20);
+		}
+	}
+}
+
 async function with_demo(
 	mode: 'auto' | 'ask',
 	run: (
@@ -105,6 +124,7 @@ async function with_demo(
 			read: demo.tools.read,
 			check: () => demo.check,
 		}),
+		views: { run: demo.tools.view_script },
 	});
 	const ui = await mount(chat, undefined, undefined, height);
 	try {
@@ -115,6 +135,67 @@ async function with_demo(
 		await demo.cleanup();
 	}
 }
+
+test('the demo builds a view: the script reads greet.ts and the compiled template renders it', () =>
+	with_demo(
+		'auto',
+		async (ui, chat) => {
+			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+			await ui.mockInput.typeText('make a view of greet.ts');
+			ui.mockInput.pressEnter();
+			await until(() => chat.phase === 'idle' && !!chat.messages[1]);
+			expect(chat.messages[1].views?.[0]?.data).toEqual({
+				path: 'greet.ts',
+				lines: [
+					'export function greet(name: string) {',
+					'\treturn "Hello";',
+					'}',
+				],
+				max: 5,
+			});
+			const frame = await frame_with(ui, 'laid it out');
+			if (process.env.PRINT_VIEW_FRAME) console.log(frame);
+			for (const value of [
+				'greet.ts: 3 lines',
+				'│   1 export function greet(name: string) {',
+				'│   3 }',
+				'lines  ',
+				'60%',
+				'the template laid it out',
+			])
+				expect(frame).toContain(value);
+			expect(frame).not.toContain('⚠');
+		},
+		30,
+	));
+
+test('a view that fails to render shows a one-line warning, not the app error', async () => {
+	const model: ChatModel = {
+		async reply({ on_event, views }) {
+			on_event({ type: 'text', delta: 'Bad.' });
+			await views!.create(
+				'bad',
+				'<Text>{data.n.toFixed(2)}</Text>',
+				'return 1',
+			);
+		},
+	};
+	const chat = new Conversation({
+		model,
+		views: { run: async () => ({ n: 'not a number' }) },
+	});
+	const ui = await mount(chat);
+	try {
+		await ui.mockInput.typeText('go');
+		ui.mockInput.pressEnter();
+		const frame = await frame_with(ui, '⚠ view');
+		expect(frame).toContain('⚠ view "bad":');
+		expect(frame).toContain('toFixed');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
 
 test('auto mode applies a demo edit, shows the inline diff and the check result', () =>
 	with_demo('auto', async (ui, chat, cwd) => {
