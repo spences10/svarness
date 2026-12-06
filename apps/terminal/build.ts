@@ -89,9 +89,17 @@ await import('./main.js');
 	{ mode: 0o755 },
 );
 
-// npm packs README and LICENSE only from the package's own folder.
-for (const file of ['README.md', 'LICENSE'])
-	await copyFile(join(here, '../..', file), join(here, file));
+// npm packs README and LICENSE only from the package's own folder. The
+// package has no assets/, so the npm README points its images at GitHub.
+const RAW =
+	'https://raw.githubusercontent.com/spences10/svarness/main/';
+await copyFile(join(here, '../..', 'LICENSE'), join(here, 'LICENSE'));
+await Bun.write(
+	join(here, 'README.md'),
+	(
+		await Bun.file(join(here, '../..', 'README.md')).text()
+	).replaceAll('](assets/', `](${RAW}assets/`),
+);
 
 for (const output of result.outputs)
 	console.log(

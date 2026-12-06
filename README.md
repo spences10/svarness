@@ -1,5 +1,7 @@
 # svarness — Svelte + Harness
 
+![svarness: a coding harness built with Svelte, for your terminal and your browser](assets/readme-hero.png)
+
 [![CI](https://img.shields.io/github/actions/workflow/status/spences10/svarness/ci.yml?branch=main&label=CI)](https://github.com/spences10/svarness/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/svarness)](https://www.npmjs.com/package/svarness)
 [![npm downloads](https://img.shields.io/npm/dm/svarness)](https://www.npmjs.com/package/svarness)
