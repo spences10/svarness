@@ -149,10 +149,5 @@
 					void send(event.altKey);
 				}
 			}}></textarea>
-		{#if busy}<button
-				type="button"
-				title="Add to this turn at its next tool step (Alt+Enter)"
-				onclick={() => void send(true)}>Steer</button
-			>{/if}
 	</form>
 </div>

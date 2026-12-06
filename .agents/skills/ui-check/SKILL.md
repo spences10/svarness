@@ -28,6 +28,9 @@ A UI change is not done until it has been seen running. Tests and
 - Long output: boxes clear the scrollbar, tables fit or wrap with
   intact borders, a jump-to-bottom hint appears when scrolled up, and
   scrolling and resizing stay smooth.
+- No button for what a key or drag-and-drop already does: the browser
+  twin is the terminal's twin, so Send, Attach and Steer were removed
+  (#21, #45). Name the key in the placeholder or a hint instead.
 - Every action has a key or command and a visible hint; keys do not
   clash with existing ones (`apps/terminal/src/app.svelte` key
   handler, the OpenTUI textarea bindings).

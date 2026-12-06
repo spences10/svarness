@@ -653,14 +653,14 @@ test('the composer has no Attach or Send button; Enter sends', () => {
 	expect(out).toContain('Enter sends, Shift+Enter adds a line');
 });
 
-test('while a turn runs the composer offers Steer, and queued items show with Edit and ×', () => {
+test('while a turn runs the composer names Alt+Enter with no Steer button, and queued items show with Edit and ×', () => {
 	const busy = html(Composer, {
 		busy: true,
 		onsend: () => Promise.resolve(true),
 		onerror: () => {},
 	});
 
-	expect(busy).toContain('>Steer<');
+	expect(busy).not.toContain('>Steer<');
 	expect(busy).toContain('Alt+Enter steers this turn');
 
 	const out = html(QueueList, {
