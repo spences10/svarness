@@ -5,7 +5,8 @@
 	"exports": {
 		".": "./src/server.svelte.ts",
 		"./build": "./src/build.ts",
-		"./views": "./src/views.ts"
+		"./views": "./src/views.ts",
+		"./wire": "./src/wire.ts"
 	},
 	"scripts": {
 		"test": "bun test",
