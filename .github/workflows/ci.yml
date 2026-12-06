@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check (lint + format + types)
+        run: bun run check
+
+      - name: Run tests
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      - name: Pack and smoke-test the tarball
+        env:
+          SVARNESS_DB_PATH: ':memory:'
+        run: |
+          set -euo pipefail
+          tarball_dir="$(mktemp -d)"
+          install_dir="$(mktemp -d)"
+          (cd apps/terminal && npm pack --pack-destination "$tarball_dir")
+          cd "$install_dir"
+          bun init -y > /dev/null
+          bun add "$tarball_dir"/svarness-*.tgz
+          bunx svarness --help
+          bunx svarness --smoke

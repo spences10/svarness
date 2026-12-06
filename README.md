@@ -1,6 +1,11 @@
 # svarness — Svelte + Harness
 
+[![CI](https://img.shields.io/github/actions/workflow/status/spences10/svarness/ci.yml?branch=main&label=CI)](https://github.com/spences10/svarness/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/svarness)](https://www.npmjs.com/package/svarness)
+[![npm downloads](https://img.shields.io/npm/dm/svarness)](https://www.npmjs.com/package/svarness)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Built with Bun](https://img.shields.io/badge/built%20with-Bun-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev)
 
 svarness is a conversational coding harness for the terminal. Ask a
 question and get a streaming Markdown reply. Ask about the actual
