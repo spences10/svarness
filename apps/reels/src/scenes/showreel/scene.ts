@@ -84,9 +84,7 @@ export const scene: Scene = {
 		await director.finish();
 		await director.pin(status);
 		director.title('A live widget, pinned beside the chat.');
-		await director.look(look.pinned, 1.4);
 		await director.wait(2200);
-		await director.look(null);
 		director.title(
 			'The same session in the terminal and the browser.',
 		);

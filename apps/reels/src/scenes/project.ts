@@ -60,7 +60,6 @@ export const look = {
 	change: '.card.change',
 	review: '.card.review',
 	command: '.card.command',
-	pinned: 'aside.widgets',
 	queue: '.queue',
 	composer: '.composer-box',
 } as const;

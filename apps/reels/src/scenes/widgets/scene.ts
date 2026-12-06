@@ -1,6 +1,6 @@
 /** Live widgets: shown in a reply, pinned to stay in view. */
 import type { Scene } from '../../stage/types';
-import { git_status, greet_after, look } from '../project';
+import { git_status, greet_after } from '../project';
 
 export const scene: Scene = {
 	name: 'widgets',
@@ -20,9 +20,7 @@ export const scene: Scene = {
 		await director.wait(1200);
 		await director.pin(file);
 		await director.pin(status);
-		await director.look(look.pinned, 1.4);
-		await director.wait(2400);
-		await director.look(null);
-		await director.wait(3000);
+		// The pinned column is already in full view: no zoom.
+		await director.wait(5400);
 	},
 };

@@ -8,6 +8,7 @@ import { themes } from '@svarness/view';
 import { scenes } from '../scenes';
 import { create_director } from './director';
 import { install_fake_server } from './fake-server';
+import { keep_to_itself } from './keep-to-itself';
 import type { Shape } from './types';
 
 const params = new URLSearchParams(location.search);
@@ -29,6 +30,8 @@ const shape: Shape = params.get('shape') === 'tall' ? 'tall' : 'wide';
 const reduced =
 	params.has('still') ||
 	matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+keep_to_itself();
 
 install_fake_server((action) => on_action(action));
 

@@ -6,6 +6,9 @@
 
 const move_ms = 700;
 
+/** Below this the camera stays out: the move would read as a twitch. */
+const least_zoom = 1.25;
+
 const clamp = (value: number, least: number, most: number) =>
 	Math.max(least, Math.min(most, value));
 
@@ -84,13 +87,9 @@ export function create_camera(still: boolean) {
 				? [...document.querySelectorAll(selector)].at(-1)
 				: null;
 
-			// Bring it into its scroll box first, as a reader would.
-			target?.scrollIntoView({
-				block: 'center',
-				behavior: 'instant',
-			});
-			// scrollIntoView scrolls the page too; the camera does that part.
-			scrollTo(0, 0);
+			// Bring it into its scroll box first, as a reader would. Only
+			// the stage's own boxes scroll (keep-to-itself.ts).
+			target?.scrollIntoView({ block: 'center' });
 
 			if (!target) {
 				body.style.transform = '';
@@ -131,10 +130,16 @@ export function create_camera(still: boolean) {
 				(frame.height * 0.94) / box.height,
 			);
 
-			const close = Math.max(1, fit);
-			const { x, y } = aim(box, close, frame);
+			// A small zoom only nudges the picture: keep the whole page.
+			if (fit < least_zoom) {
+				body.style.transform = '';
 
-			body.style.transform = `translate(${x}px, ${y}px) scale(${close})`;
+				return;
+			}
+
+			const { x, y } = aim(box, fit, frame);
+
+			body.style.transform = `translate(${x}px, ${y}px) scale(${fit})`;
 		},
 
 		title(text: string | null) {
