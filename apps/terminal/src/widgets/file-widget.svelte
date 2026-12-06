@@ -1,9 +1,17 @@
 <script lang="ts">
 	import type { WidgetValue } from '@svarness/core';
-	import type { Theme } from '@svarness/view';
+	import {
+		code_lines,
+		path_language,
+		type Theme,
+	} from '@svarness/view';
+	import CodeRow from '../code-row.svelte';
 
-	let { value, theme }: { value: WidgetValue; theme: Theme } =
-		$props();
+	let {
+		value,
+		theme,
+		width,
+	}: { value: WidgetValue; theme: Theme; width: number } = $props();
 
 	const shown = 40;
 
@@ -13,21 +21,35 @@
 			| undefined,
 	);
 
-	const lines = $derived((data?.text ?? '').split('\n'));
-	const width = $derived(String(lines.length).length);
+	// Highlighted as one text so a block comment colours across its lines.
+	const lines = $derived(
+		code_lines(
+			(data?.text ?? '').replaceAll('\t', '  '),
+			path_language(data?.path ?? ''),
+		),
+	);
+
+	const gutter = $derived(String(lines.length).length);
+
+	const title = $derived(
+		`${data?.path} · ${data?.lines} ${data?.lines === 1 ? 'line' : 'lines'}`,
+	);
 </script>
 
 {#if data}
-	<text fg={theme.muted}
-		>{data.path} · {data.lines}
-		{data.lines === 1 ? 'line' : 'lines'}</text
-	>
+	<CodeRow
+		segments={[{ text: title }]}
+		{theme}
+		{width}
+		fg={theme.muted}
+	/>
 	{#each lines.slice(0, shown) as line, i (i)}
-		<text fg={theme.text}
-			><span fg={theme.muted}
-				>{String(i + 1).padStart(width) + ' │ '}</span
-			><span>{line.replaceAll('\t', '  ')}</span></text
-		>
+		<CodeRow
+			segments={line}
+			{theme}
+			{width}
+			gutter={String(i + 1).padStart(gutter) + ' │ '}
+		/>
 	{/each}
 	{#if (data.lines ?? 0) > shown}
 		<text fg={theme.muted}

@@ -1,8 +1,12 @@
 <script lang="ts">
 	import type { FileChange } from '@svarness/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
-	import type { Theme } from '@svarness/view';
-	import { clip_unbroken } from './markdown-text';
+	import {
+		diff_rows,
+		path_language,
+		type Theme,
+	} from '@svarness/view';
+	import CodeRow from './code-row.svelte';
 	import { use_dimensions } from './dimensions';
 
 	let {
@@ -28,12 +32,10 @@
 	const dimensions = use_dimensions();
 
 	// Room for the diff text: terminal, app padding, scrollbar, left border and padding.
+	let room = $derived(Math.max(10, dimensions.width - 9));
+
 	let shown = $derived(
-		lines
-			.slice(0, max_lines)
-			.map((l) =>
-				clip_unbroken(l, Math.max(10, dimensions.width - 9)),
-			),
+		diff_rows(lines.slice(0, max_lines), path_language(change.path)),
 	);
 
 	let label = $derived(
@@ -86,12 +88,16 @@
 		></text>{/if}
 	{#if change.omitted}<text fg={theme.muted}>diff not saved</text>
 	{:else if change.status !== 'declined' && change.status !== 'reverted'}
-		<text whiteSpace="pre"
-			>{#each shown as line, row (row)}<span
-					fg={line_color(line, theme)}
-					>{line}{row + 1 < shown.length ? '\n' : ''}</span
-				>{/each}</text
-		>
+		{#each shown as row, i (i)}
+			<CodeRow
+				segments={row.segments}
+				{theme}
+				width={room}
+				gutter={row.marker}
+				gutter_color={line_color(row.marker || lines[i], theme)}
+				fg={line_color(row.marker || lines[i], theme)}
+			/>
+		{/each}
 		{#if lines.length > shown.length}<text fg={theme.muted}
 				>… {lines.length - shown.length} more lines</text
 			>{/if}

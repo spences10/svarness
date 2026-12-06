@@ -3,6 +3,9 @@
 export const pin_column_min_width = 110;
 export const pin_column_width = 42;
 
+// Columns for text inside a pinned widget: the column less its border, padding and scrollbar.
+export const pin_column_text_width = pin_column_width - 4;
+
 // Strip rows shown before the rest fold into one "+N more" row.
 export const pin_strip_rows = 3;
 
