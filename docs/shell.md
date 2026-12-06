@@ -31,11 +31,11 @@ Review flow:
 
 ## Allowlist (Always review only)
 
-Shell allowlist (F2): comma-separated first words of a command.
-Defaults: `git status`, `git diff`, `git log`, `git show`, `ls`,
-`pwd`. `!entry` removes a default. `git status` allows
-`git status --short`, not `git stash`. Source:
-[packages/local/src/command-policy.ts](../packages/local/src/command-policy.ts).
+Shell allowlist (F2): comma-separated first words of a command, added
+to read-only defaults (`default_shell_allowlist` in
+[packages/local/src/command-policy.ts](../packages/local/src/command-policy.ts)).
+`!entry` removes a default. `git status` allows `git status --short`,
+not `git stash`. The setting's hint in the panel lists the defaults.
 
 A command skips review only if all of these hold:
 
@@ -68,15 +68,13 @@ A command skips review only if all of these hold:
 
 ## Environment
 
-- Variables matching Hidden env vars are removed. Defaults: `*TOKEN*`,
-  `*SECRET*`, `*PASSWORD*`, `*PASSWD*`, `*API_KEY*`, `*APIKEY*`,
-  `*_KEY`, `*CREDENTIAL*`, `*PRIVATE*`, `AWS_*`, `AZURE_*`,
-  `GOOGLE_APPLICATION_CREDENTIALS`, `OPENAI_*`, `ANTHROPIC_*`,
-  `GEMINI_*`, `GH_TOKEN`, `GITHUB_TOKEN`, `NPM_TOKEN`, `DATABASE_URL`,
-  `SVARNESS_*`. Globs on the name, case ignored; `!entry` removes a
-  default.
-- Always kept: `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, `GPG_AGENT_INFO`,
-  `GPG_TTY`, so an approved `git push` or signed commit works.
+- Variables matching Hidden env vars are removed: credential-like name
+  globs (tokens, secrets, keys, cloud and provider prefixes,
+  `SVARNESS_*`). Globs on the name, case ignored; `!entry` removes a
+  default. Defaults: `default_hidden_env` in
+  [packages/local/src/shell.ts](../packages/local/src/shell.ts).
+- Always kept: the SSH and GPG agent variables (`kept_env` in the same
+  file), so an approved `git push` or signed commit works.
 - Set: `TERM=dumb`, `NO_COLOR=1`, `PAGER=cat`, `GIT_PAGER=cat`,
   `GIT_EDITOR=true`, `GIT_TERMINAL_PROMPT=0`.
 

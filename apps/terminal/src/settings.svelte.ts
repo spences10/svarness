@@ -176,14 +176,14 @@ export const fields: readonly Field[] = [
 	{
 		key: 'shell_allow',
 		label: 'Shell allowlist',
-		hint: 'With Always review: commands that may run unreviewed, comma-separated first words (bun test). Defaults: git status, git diff, git log, git show, ls, pwd. !entry removes a default.',
+		hint: `With Always review: commands that may run unreviewed, comma-separated first words (bun test). Defaults: ${default_shell_allowlist.join(', ')}. !entry removes a default.`,
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
 	{
 		key: 'shell_env',
 		label: 'Hidden env vars',
-		hint: 'Variable name globs removed before a command runs, comma-separated (*_DSN). Defaults cover *TOKEN*, *SECRET*, *API_KEY*, AWS_* and more. !entry removes a default.',
+		hint: `Variable name globs removed before a command runs, comma-separated (*_DSN). Defaults: ${default_hidden_env.join(', ')}. !entry removes a default.`,
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
