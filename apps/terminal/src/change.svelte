@@ -2,6 +2,8 @@
 	import type { FileChange } from '@svarness/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import type { Theme } from '@svarness/view';
+	import { TerminalDimensions } from 'opentui-svelte';
+	import { clip_unbroken } from './markdown-text';
 
 	let {
 		change,
@@ -23,7 +25,16 @@
 		lines.filter((l) => l.startsWith('- ')).length,
 	);
 
-	let shown = $derived(lines.slice(0, max_lines));
+	const dimensions = new TerminalDimensions();
+
+	// Room for the diff text: terminal, app padding, scrollbar, left border and padding.
+	let shown = $derived(
+		lines
+			.slice(0, max_lines)
+			.map((l) =>
+				clip_unbroken(l, Math.max(10, dimensions.width - 9)),
+			),
+	);
 
 	let label = $derived(
 		{
