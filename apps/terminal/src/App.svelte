@@ -51,6 +51,7 @@
 		earlier_prompts,
 		welcome,
 		cwd = process.cwd(),
+		now = Date.now,
 	}: {
 		conversation: Conversation;
 		mode: string;
@@ -62,6 +63,8 @@
 		welcome?: string;
 		// Where relative image paths in the draft are resolved from.
 		cwd?: string;
+		// The clock for the double-Esc window; tests inject their own.
+		now?: () => number;
 	} = $props();
 	const prompts = new PromptHistory(() => [
 		...(earlier_prompts?.() ?? []),
@@ -401,11 +404,11 @@
 		else if (key.name === 'escape') {
 			input.focus();
 			// Esc twice on an empty composer opens the rewind panel.
-			const now = Date.now();
-			if (ready && !draft && now - last_escape < 800) {
+			const at = now();
+			if (ready && !draft && at - last_escape < 800) {
 				last_escape = 0;
 				void command('/rewind', '');
-			} else last_escape = now;
+			} else last_escape = at;
 		} else return;
 		key.preventDefault();
 	});
