@@ -16,7 +16,11 @@ import { pfm_prompt } from '@svarness/markdown/prompt';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { create_live_model } from './index';
-import { bind_model, consume_stream } from './protocol';
+import {
+	bind_model,
+	consume_stream,
+	default_rounds,
+} from './protocol';
 
 const model_info = {
 	api: 'openai-responses',
@@ -643,6 +647,33 @@ test('at the round limit the turn asks; continuing allows as many rounds again',
 	// Asked before running round 4 and round 7; the turn then finished.
 	expect(asked).toEqual([4, 7]);
 	expect(rounds).toBe(8);
+});
+
+test('with the limit off the turn runs past the default rounds without asking', async () => {
+	let rounds = 0;
+	let asked = 0;
+
+	const model = bind_model(async () => {
+		rounds++;
+
+		return rounds <= default_rounds + 20
+			? asking(tool_call(String(rounds), 'list', { path: '.' }))
+			: answer;
+	}, fixture());
+
+	await model.reply(
+		input({
+			max_rounds: Infinity,
+			on_round_limit: async () => {
+				asked++;
+
+				return true;
+			},
+		}),
+	);
+
+	expect(asked).toBe(0);
+	expect(rounds).toBe(default_rounds + 21);
 });
 
 test('stopping at the round limit ends the turn as stopped, without running more tools', async () => {
