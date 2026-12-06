@@ -21,10 +21,11 @@ Apply all, Edit, Decline) or command (Run, Run all, Decline), and open
 a command's output. `#/usage` shows totals and a tool-time chart. The
 composer stays pinned at the bottom and the transcript follows new
 output; scroll up to stop following, then use "Jump to bottom" (or
-End) to resume. It follows the terminal theme. Relative links in
-replies open a read-only text view of that workspace file
-(`/file?path=`), read through the same tool and denylist the model
-uses.
+Ctrl+End) to resume. The terminal's scroll keys work wherever focus
+is: Page Up/Down scroll the transcript, Ctrl+Home goes to the top. It
+follows the terminal theme. Relative links in replies open a read-only
+text view of that workspace file (`/file?path=`), read through the
+same tool and denylist the model uses.
 
 Security:
 

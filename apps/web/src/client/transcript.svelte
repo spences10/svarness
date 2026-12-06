@@ -11,15 +11,18 @@
 
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
-	const last_text = $derived(messages.at(-1)?.text);
 
-	// Follow the newest text unless the reader scrolled up.
-	$effect(() => {
-		void last_text;
-		void messages.length;
+	/** Follows the newest output, whatever grew: text, thinking, commands, widgets. */
+	function follow(content: HTMLElement) {
+		const observer = new ResizeObserver(() => {
+			if (scroller && stuck)
+				scroller.scrollTop = scroller.scrollHeight;
+		});
 
-		if (scroller && stuck) scroller.scrollTop = scroller.scrollHeight;
-	});
+		observer.observe(content);
+
+		return () => observer.disconnect();
+	}
 
 	function jump_to_bottom() {
 		stuck = true;
@@ -27,17 +30,35 @@
 		if (scroller) scroller.scrollTop = scroller.scrollHeight;
 	}
 
-	// End scrolls down unless it is moving the caret in a text field.
+	function jump_to_top() {
+		stuck = false;
+
+		if (scroller) scroller.scrollTop = 0;
+	}
+
+	/**
+	 * The terminal's scroll keys, wherever focus is: Page Up/Down scroll
+	 * the log, Ctrl+Home goes to the top, Ctrl+End to the end and follows
+	 * again. Plain End does too, unless it is moving a text field's caret.
+	 */
 	function key(event: KeyboardEvent) {
-		if (event.key !== 'End' || event.defaultPrevented) return;
+		if (event.defaultPrevented || !scroller) return;
 
-		const field =
+		const in_field =
 			event.target instanceof HTMLElement &&
-			event.target.closest('textarea, input');
+			Boolean(event.target.closest('textarea, input'));
 
-		if (field && !event.ctrlKey) return;
+		const page = scroller.clientHeight * 0.9;
+
+		if (event.key === 'PageUp') scroller.scrollBy({ top: -page });
+		else if (event.key === 'PageDown')
+			scroller.scrollBy({ top: page });
+		else if (event.key === 'Home' && event.ctrlKey) jump_to_top();
+		else if (event.key === 'End' && (event.ctrlKey || !in_field))
+			jump_to_bottom();
+		else return;
+
 		event.preventDefault();
-		jump_to_bottom();
 	}
 </script>
 
@@ -56,47 +77,49 @@
 					80;
 		}}
 	>
-		{#each messages as message, i (i)}
-			{#if message.role === 'user'}
-				<div class="bubble user">
-					<p>{message.text}</p>
-					{#each message.images ?? [] as image, n (n)}
-						{#if image.hash}
-							<img
-								class="thumb"
-								src="/images/{image.hash}"
-								alt={image.name}
-								loading="lazy"
+		<div class="log" {@attach follow}>
+			{#each messages as message, i (i)}
+				{#if message.role === 'user'}
+					<div class="bubble user">
+						<p>{message.text}</p>
+						{#each message.images ?? [] as image, n (n)}
+							{#if image.hash}
+								<img
+									class="thumb"
+									src="/images/{image.hash}"
+									alt={image.name}
+									loading="lazy"
+								/>
+							{/if}
+							<p class="image-chip">{chip_label(n, image.name)}</p>
+						{/each}
+					</div>
+				{:else}
+					<article class="reply">
+						{#if message.thinking}
+							<Thinking
+								thinking={message.thinking}
+								streaming={busy && i === messages.length - 1}
 							/>
 						{/if}
-						<p class="image-chip">{chip_label(n, image.name)}</p>
-					{/each}
-				</div>
-			{:else}
-				<article class="reply">
-					{#if message.thinking}
-						<Thinking
-							thinking={message.thinking}
+						<Reply
+							{message}
 							streaming={busy && i === messages.length - 1}
 						/>
-					{/if}
-					<Reply
-						{message}
-						streaming={busy && i === messages.length - 1}
-					/>
-				</article>
-			{/if}
-		{:else}
-			<p class="empty muted">
-				Ask something, or type in the terminal. Both show here.
-			</p>
-		{/each}
+					</article>
+				{/if}
+			{:else}
+				<p class="empty muted">
+					Ask something, or type in the terminal. Both show here.
+				</p>
+			{/each}
+		</div>
 	</div>
 	{#if !stuck}
 		<button
 			type="button"
 			class="jump"
-			title="Jump to bottom (End)"
+			title="Jump to bottom (Ctrl+End)"
 			onclick={jump_to_bottom}>Jump to bottom ↓</button
 		>
 	{/if}

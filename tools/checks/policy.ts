@@ -244,10 +244,6 @@ export const effect_exempt: readonly {
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{
-		path: 'apps/web/src/client/transcript.svelte',
-		reason: 'follows the newest text unless the reader scrolled up',
-	},
-	{
 		path: 'apps/web/src/client/usage-page.svelte',
 		reason: 'reloads usage when the conversation changes',
 	},
