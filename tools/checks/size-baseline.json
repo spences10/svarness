@@ -1,5 +1,5 @@
 {
-	"apps/terminal/src/app.svelte": 909,
+	"apps/terminal/src/app.svelte": 905,
 	"apps/terminal/src/commands.ts#run_command": 163,
 	"apps/terminal/src/demo.ts#create_demo": 195,
 	"apps/terminal/src/main.ts#main": 146,
