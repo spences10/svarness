@@ -1,0 +1,53 @@
+---
+title: Slash commands
+description: Every slash command, what it does and where it lives.
+---
+
+# Slash commands
+
+Type `/` in the composer to filter. Tab completes without running;
+Enter runs. Registry and handlers:
+[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
+
+| Command     | Does                                                 | Page               |
+| ----------- | ---------------------------------------------------- | ------------------ |
+| `/help`     | Browse commands                                      | this page          |
+| `/settings` | Open settings (F2)                                   | settings           |
+| `/theme`    | Choose a color theme (F6)                            | settings           |
+| `/mode`     | Toggle auto-apply / ask before each edit (Shift+Tab) | edit-modes         |
+| `/check`    | Set the check run after edits; empty clears          | check              |
+| `/tools`    | Show workspace tools and limits                      | this page          |
+| `/history`  | Resume a saved session in this workspace             | sessions           |
+| `/new`      | Start a fresh workspace session                      | sessions           |
+| `/undo`     | Revert the last turn's file changes (Ctrl+Z)         | undo-rewind-branch |
+| `/rewind`   | Go back to an earlier turn, or branch (Esc Esc)      | undo-rewind-branch |
+| `/usage`    | Show model and tool usage                            | usage              |
+| `/watch`    | Start a live widget: file, git_status, check, usage  | widgets            |
+| `/widgets`  | List live widgets                                    | widgets            |
+| `/unwatch`  | Stop and unpin a widget by id (no id: newest pin)    | widgets            |
+| `/pin`      | Move a live widget from a reply to the pinned area   | widgets            |
+| `/web`      | Open this session in your browser                    | web                |
+| `/model`    | Choose the provider and model                        | providers          |
+| `/login`    | Add an API key or sign in to a provider              | providers          |
+| `/logout`   | Remove stored provider credentials                   | providers          |
+| `/codemode` | Run read-only workspace JavaScript, without a model  | this page          |
+
+## /tools
+
+Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`
+(see `tools_help` in commands.ts). Access follows the guardrails page
+(secrets denylist, outside writes reviewed). `read` takes single-link
+UTF-8 text files up to 1 MiB; `list` returns at most 100 entries.
+
+## /codemode
+
+`/codemode return await tools.list({path:'.'})` runs JavaScript in a
+QuickJS VM with only `tools.read({path})` and `tools.list({path})`. No
+shell, writes, environment or network. Limits: 2 s deadline, 16 MiB
+heap, 16 nested file calls. Source:
+[packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
+
+## Unknown commands
+
+`/name` with no handler fails with "Unknown command"; `/` alone is
+`/help`.

@@ -1,0 +1,37 @@
+---
+title: Browser twin (/web)
+description: Mirror the session in a local web page.
+---
+
+# Browser twin
+
+`/web` starts a local page that mirrors this session and prints its
+link (it also tries to open it). The terminal stays the source of
+truth; the page calls the same methods. Use the link on the same
+machine. It stops working when you exit.
+
+From the page you can: read the transcript (Markdown, code,
+directives, diffs, checks, widgets, views), send messages (Enter
+sends, Shift+Enter adds a line), stop a reply, toggle auto/ask, attach
+images (drop, paste or Attach), undo the last turn, see pinned widgets
+in a top-right panel, open the thinking block, and review a pending
+change (Apply, Apply all, Edit, Decline). `#/usage` shows totals and a
+tool-time chart. It follows the terminal theme.
+
+Security:
+
+- Listens on `127.0.0.1`, random port.
+- Every request needs a random 32-byte token: in the link for the
+  first load, then an `HttpOnly`, `SameSite=Strict` cookie. A new
+  `/web` after a restart has a new token.
+- Wrong `Host` gets 403 (DNS rebinding). No CORS headers. `POST` needs
+  the token, `Content-Type: application/json` and a same-origin
+  `Origin` if sent.
+- Actions are a fixed, validated list. The page cannot read or write
+  files or run commands except through them.
+- Views run in `<iframe sandbox="allow-scripts">` with an opaque
+  origin and a strict CSP: no fetch, images, fonts, frames or forms.
+
+Source:
+[apps/web/src/server.svelte.ts](../apps/web/src/server.svelte.ts),
+[apps/web/src/views.ts](../apps/web/src/views.ts).

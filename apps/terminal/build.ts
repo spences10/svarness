@@ -8,6 +8,7 @@
 // - dist/cli.js: the bin. It registers opentui-svelte's Bun plugin before
 //   loading main.js, so the external `svelte` resolves to the runtime that
 //   drives a custom renderer (what the bunfig preload does from source).
+// - dist/docs/: the user docs pages, read by the svarness_docs tool.
 // - dist/web/: the browser twin's client, its stylesheet and the view frame
 //   runtime, built ahead of time; the web server reads them from here.
 //
@@ -19,7 +20,13 @@ import {
 	build_frame_runtime,
 	stylesheet,
 } from '@svarness/web/build';
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import {
+	copyFile,
+	mkdir,
+	readdir,
+	rm,
+	writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
 import pkg from './package.json';
@@ -88,6 +95,17 @@ await import('./main.js');
 `,
 	{ mode: 0o755 },
 );
+
+// dist/docs/: the user docs the model reads with its svarness_docs tool. The
+// tool resolves them next to main.js. releases.md is for contributors.
+const docs = join(dist, 'docs');
+await mkdir(docs, { recursive: true });
+for (const file of await readdir(join(here, '../..', 'docs')))
+	if (file.endsWith('.md') && file !== 'releases.md')
+		await copyFile(
+			join(here, '../..', 'docs', file),
+			join(docs, file),
+		);
 
 // npm packs README and LICENSE only from the package's own folder. The
 // package has no assets/, so the npm README points its images at GitHub.

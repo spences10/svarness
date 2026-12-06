@@ -15,6 +15,12 @@ import type {
 import { DIRECTIVES_PROMPT } from '@svarness/directives/prompt';
 import { PFM_PROMPT } from '@svarness/markdown/prompt';
 import { VIEWS_PROMPT } from '@svarness/views';
+import {
+	bundled_docs_dir,
+	docs_tool_name,
+	docs_tools,
+	run_docs,
+} from './docs-tool';
 import { run_view, view_tools } from './view-tools';
 import {
 	run_widget,
@@ -123,7 +129,13 @@ function replay(
 export function bind_model(
 	transport: Request,
 	tools?: WorkspaceTools,
+	// What the app can do, generated from its command registry.
+	capabilities?: string,
+	docs?: string,
 ): ChatModel {
+	// The docs tool goes with the capabilities note that points to it.
+	const docs_dir =
+		docs ?? (capabilities ? bundled_docs_dir() : undefined);
 	const request: Request = async (
 		context,
 		signal,
@@ -184,6 +196,7 @@ export function bind_model(
 				...(context ? context_tools : []),
 				...(widgets ? widget_tools(widgets.sources) : []),
 				...(views ? view_tools : []),
+				...(docs_dir ? docs_tools : []),
 			];
 			const prompt =
 				"You are a coding assistant working in the user's project. " +
@@ -201,6 +214,12 @@ export function bind_model(
 					? 'To keep an eye on something that changes (a file, git status, the check, usage), pin it with watch; it updates live in your reply, and pin moves it beside the conversation so it stays visible. Use read_widget to read its current value instead of running a tool again, and unwatch when it is no longer useful. '
 					: '') +
 				(views ? VIEWS_PROMPT + ' ' : '') +
+				(capabilities
+					? capabilities +
+						(docs_dir
+							? ` For details call ${docs_tool_name} (empty page lists the pages). `
+							: ' ')
+					: '') +
 				(on_change
 					? 'When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted.'
 					: 'You cannot change files.');
@@ -300,32 +319,36 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 					const result =
-						views && call.name === 'create_view'
-							? await run_view(call, views, on_tool)
-							: widgets &&
-								  (widget_tool_names as readonly string[]).includes(
-										call.name,
-								  )
-								? await run_widget(call, widgets, on_tool)
-								: on_change &&
-									  change_tools.some((t) => t.name === call.name)
-									? await run_change(call, on_change, on_tool)
-									: context &&
-										  context_tools.some((t) => t.name === call.name)
-										? run_context(call, context, on_tool)
-										: tools
-											? await run_tool(
-													tools,
-													call,
-													signal,
-													on_tool,
-													context,
-												)
-											: tool_result(
-													call,
-													'No workspace tools available.',
-													true,
-												);
+						docs_dir && call.name === docs_tool_name
+							? run_docs(call, docs_dir, on_tool)
+							: views && call.name === 'create_view'
+								? await run_view(call, views, on_tool)
+								: widgets &&
+									  (widget_tool_names as readonly string[]).includes(
+											call.name,
+									  )
+									? await run_widget(call, widgets, on_tool)
+									: on_change &&
+										  change_tools.some((t) => t.name === call.name)
+										? await run_change(call, on_change, on_tool)
+										: context &&
+											  context_tools.some(
+													(t) => t.name === call.name,
+											  )
+											? run_context(call, context, on_tool)
+											: tools
+												? await run_tool(
+														tools,
+														call,
+														signal,
+														on_tool,
+														context,
+													)
+												: tool_result(
+														call,
+														'No workspace tools available.',
+														true,
+													);
 					on_event({
 						type: 'tool_end',
 						call_id: call.id,
