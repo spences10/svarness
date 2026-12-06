@@ -599,3 +599,86 @@ test('a valid view builds into one script with no imports', async () => {
 		/\bfetch\(|XMLHttpRequest|WebSocket|EventSource/,
 	);
 }, 30_000);
+
+const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const png_bytes = (extra = 0) =>
+	Buffer.concat([Buffer.from(PNG_HEAD), Buffer.alloc(extra, 7)]);
+const upload = (
+	bytes: Buffer,
+	mime = 'image/png',
+	name = 'a.png',
+) => ({
+	name,
+	mime,
+	data: bytes.toString('base64'),
+});
+
+test('send validates uploaded images like the terminal path', async () => {
+	const s = open(scripted('ok'));
+	const with_images = (images: unknown) => ({
+		action: 'send',
+		text: 'hi',
+		images,
+	});
+	const bad: unknown[] = [
+		with_images('x'),
+		with_images([null]),
+		with_images([{ name: 'a.png' }]),
+		with_images([{ ...upload(png_bytes()), extra: 1 }]),
+		with_images(Array.from({ length: 5 }, () => upload(png_bytes()))),
+		// Type not allowed, bytes not that type, not base64, empty, too big.
+		with_images([upload(png_bytes(), 'image/svg+xml')]),
+		with_images([upload(png_bytes(), 'image/jpeg')]),
+		with_images([{ name: 'a.png', mime: 'image/png', data: '%%%%' }]),
+		with_images([{ name: 'a.png', mime: 'image/png', data: '' }]),
+		with_images([upload(png_bytes(5 * 1024 * 1024))]),
+	];
+	for (const body of bad)
+		expect((await s.post(body)).status).toBe(400);
+	expect(s.conversation.messages).toEqual([]);
+});
+
+test('an uploaded image reaches the conversation and is served by hash', async () => {
+	const s = open(scripted('seen'));
+	const bytes = png_bytes(40);
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const sent = await s.post({
+		action: 'send',
+		text: '[Image #1] what is this',
+		images: [upload(bytes)],
+	});
+	expect(sent.status).toBe(202);
+	await until(
+		stream,
+		state,
+		(x) => x.phase === 'idle' && x.messages.at(-1)?.text === 'seen',
+	);
+	expect(s.conversation.messages[0].images?.[0]).toMatchObject({
+		name: 'a.png',
+		mime: 'image/png',
+		bytes: bytes.length,
+	});
+	// The snapshot carries the hash, not the data.
+	const wire = state.messages[0].images![0];
+	expect(wire).toEqual({
+		name: 'a.png',
+		bytes: bytes.length,
+		hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+	});
+	expect(JSON.stringify(state)).not.toContain(
+		bytes.toString('base64'),
+	);
+	await stream.close();
+
+	const image = await s.get(`/images/${wire.hash}`);
+	expect(image.status).toBe(200);
+	expect(image.headers.get('content-type')).toBe('image/png');
+	expect(image.headers.get('x-content-type-options')).toBe('nosniff');
+	expect(Buffer.from(await image.arrayBuffer())).toEqual(bytes);
+
+	expect((await s.get('/images/' + '0'.repeat(64))).status).toBe(404);
+	expect((await s.get('/images/not-a-hash')).status).toBe(404);
+	const anonymous = await fetch(`${s.origin}/images/${wire.hash}`);
+	expect(anonymous.status).toBe(401);
+});

@@ -36,6 +36,14 @@
 			<div class="bubble user">
 				<p>{message.text}</p>
 				{#each message.images ?? [] as image, n (n)}
+					{#if image.hash}
+						<img
+							class="thumb"
+							src="/images/{image.hash}"
+							alt={image.name}
+							loading="lazy"
+						/>
+					{/if}
 					<p class="image-chip">[Image #{n + 1}] {image.name}</p>
 				{/each}
 			</div>
