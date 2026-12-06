@@ -119,7 +119,7 @@ function paragraphs(write: (delta: string) => void) {
 		gap = false;
 
 	return {
-		write(delta: string) {
+		write: (delta: string) => {
 			if (!delta) return;
 
 			if (gap) write('\n\n');
@@ -127,7 +127,7 @@ function paragraphs(write: (delta: string) => void) {
 			wrote = true;
 			write(delta);
 		},
-		next() {
+		next: () => {
 			gap = wrote;
 		},
 	};

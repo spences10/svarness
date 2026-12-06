@@ -10,9 +10,6 @@ import type {
 } from './contracts';
 import { change_marker } from './markers';
 
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
-
 // The file text after the request, or why it cannot apply.
 function new_text(
 	request: ChangeRequest,
@@ -66,7 +63,7 @@ export async function run_change({
 		({ path, review } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
-		return `Cannot change ${path}: ${error_text(error)}`;
+		return `Cannot change ${path}: ${error instanceof Error ? error.message : String(error)}`;
 	}
 
 	const after = new_text(request, before, path);
@@ -127,7 +124,8 @@ export async function run_change({
 			return `${path} changed on disk before the write. Nothing was written; read it again.`;
 	} catch (error) {
 		change.status = 'failed';
-		change.error = error_text(error);
+		change.error =
+			error instanceof Error ? error.message : String(error);
 
 		return `Writing ${path} failed: ${change.error}`;
 	}

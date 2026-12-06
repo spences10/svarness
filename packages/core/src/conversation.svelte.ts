@@ -6,7 +6,6 @@ import type {
 	CommandRequest,
 	CommandRunner,
 	ContextStore,
-	FileChange,
 	ImageAttachment,
 	Mode,
 	ReplyEvent,
@@ -136,7 +135,7 @@ export class Conversation {
 	// What the user sent while a turn ran; it goes out when the turn ends.
 	readonly queue = new MessageQueue();
 	// Runs a queued slash command when its turn comes. Set by the app.
-	run_queued_command?: (text: string) => Promise<unknown> | void;
+	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
 	readonly can_check: boolean;
 	readonly can_run: boolean;
