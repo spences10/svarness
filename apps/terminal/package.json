@@ -44,7 +44,7 @@
 		"test": "bun test",
 		"test:perf": "SVARNESS_PERF=1 bun test src/markdown-perf.test.ts",
 		"start": "bun src/main.ts",
-		"check": "svelte-check --tsconfig ./tsconfig.json"
+		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
 		"@earendil-works/pi-ai": "1.8.0",

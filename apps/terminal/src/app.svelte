@@ -91,8 +91,8 @@
 		now?: () => number;
 	} = $props();
 
-	const prompts = new PromptHistory(
-		session_prompts(() => chat.messages, earlier_prompts),
+	const prompts = new PromptHistory(() =>
+		session_prompts(chat.messages, earlier_prompts),
 	);
 
 	// Data the components in a reply may read; they never touch services or stores.
