@@ -10,15 +10,19 @@ change a choice, Enter to edit text, Esc to close. Changes save
 immediately. Fields:
 [apps/terminal/src/settings.svelte.ts](../apps/terminal/src/settings.svelte.ts).
 
-| Setting         | Values                | Notes                                               |
-| --------------- | --------------------- | --------------------------------------------------- |
-| Theme           | built-in palettes     | Also F6 / `/theme`                                  |
-| Edit mode       | Auto-apply, Ask first | Default for new launches; Shift+Tab is session-only |
-| Check command   | argv, e.g. `bun test` | Per workspace; same as `/check`                     |
-| Inline diff     | 6, 12, 24 lines, Full | Diff lines per edit in the transcript               |
-| Context sidecar | On, Off               | Store oversized tool output for search. Default On  |
-| Model           | provider model id     | Blank uses the default; `OPENAI_MODEL` wins         |
+| Setting          | Values                                           | Notes                                                               |
+| ---------------- | ------------------------------------------------ | ------------------------------------------------------------------- |
+| Theme            | built-in palettes                                | Also F6 / `/theme`                                                  |
+| Edit mode        | Auto-apply, Ask first                            | Default for new launches; Shift+Tab is session-only                 |
+| Check command    | argv, e.g. `bun test`                            | Per workspace; same as `/check`                                     |
+| Inline diff      | 6, 12, 24 lines, Full                            | Diff lines per edit in the transcript                               |
+| Context sidecar  | On, Off                                          | Store oversized tool output for search. Default On                  |
+| Provider         | any pi-ai provider                               | Blank uses the first with credentials (see providers)               |
+| Model            | that provider's model                            | Tool-capable models only; `SVARNESS_MODEL` wins                     |
+| Thinking         | Off, Minimal, Low, Medium, High, Extra high, Max | Only levels the model accepts (see thinking)                        |
+| Secrets denylist | entries, comma separated                         | Added to the default denylist; `!name` removes one (see guardrails) |
+| Outside writes   | Always review, Follow edit mode                  | Default Always review (see guardrails)                              |
 
-Live mode uses the Pi Codex login unless `OPENAI_API_KEY` is set.
-Themes are defined in [packages/view](../packages/view/src/index.ts);
-`/theme` or F6 picks one, Esc cancels. The choice is saved.
+Sign-in and credentials: see providers. Themes are defined in
+[packages/view](../packages/view/src/index.ts); `/theme` or F6 picks
+one, Esc cancels. The choice is saved.

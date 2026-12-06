@@ -18,11 +18,17 @@ spaces, `file://` URL.
   it.
 - On Enter the images go to the model with the message. A model that
   does not take images fails with "This model does not accept images".
-- The model's own file tools stay inside the workspace.
+- The model's own file tools follow the guardrails page.
+- Rewinding to a message puts its images back as chips (images kept
+  without data are left out): `restore_attachments` in
+  [apps/terminal/src/attachments.ts](../apps/terminal/src/attachments.ts).
 - Sessions keep images up to 1 MB. A larger one is saved as name, type
   and size, and replayed to the model as `[image omitted: name]`.
-- The browser twin shows `[Image #n] name` under a message but cannot
-  attach images.
+- The browser twin attaches images by drop, paste or the Attach
+  button, with thumbnails in the composer and transcript. Same types
+  and 5 MB limit, at most 4 per message, checked again by the server
+  ([apps/web/src/client/attach.ts](../apps/web/src/client/attach.ts),
+  [apps/web/src/wire.ts](../apps/web/src/wire.ts)).
 - The demo (`svarness --demo`) answers an image with its type, size
   and dimensions.
 

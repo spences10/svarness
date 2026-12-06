@@ -22,18 +22,22 @@ Enter runs. Registry and handlers:
 | `/undo`     | Revert the last turn's file changes (Ctrl+Z)         | undo-rewind-branch |
 | `/rewind`   | Go back to an earlier turn, or branch (Esc Esc)      | undo-rewind-branch |
 | `/usage`    | Show model and tool usage                            | usage              |
-| `/watch`    | Pin a live widget: file, git_status, check, usage    | widgets            |
+| `/watch`    | Start a live widget: file, git_status, check, usage  | widgets            |
 | `/widgets`  | List live widgets                                    | widgets            |
-| `/unwatch`  | Stop a live widget by id                             | widgets            |
+| `/unwatch`  | Stop and unpin a widget by id (no id: newest pin)    | widgets            |
+| `/pin`      | Move a live widget from a reply to the pinned area   | widgets            |
 | `/web`      | Open this session in your browser                    | web                |
+| `/model`    | Choose the provider and model                        | providers          |
+| `/login`    | Add an API key or sign in to a provider              | providers          |
+| `/logout`   | Remove stored provider credentials                   | providers          |
 | `/codemode` | Run read-only workspace JavaScript, without a model  | this page          |
 
 ## /tools
 
 Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`
-(see `tools_help` in commands.ts). Private files (`.env`, keys,
-`.git`) can never be read or written. `read` takes single-link UTF-8
-text files up to 1 MiB; `list` returns at most 100 entries.
+(see `tools_help` in commands.ts). Access follows the guardrails page
+(secrets denylist, outside writes reviewed). `read` takes single-link
+UTF-8 text files up to 1 MiB; `list` returns at most 100 entries.
 
 ## /codemode
 

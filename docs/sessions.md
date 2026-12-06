@@ -11,8 +11,9 @@ description:
   workspace. Type a word from a question or an answer to search older
   ones. Choose one to resume. Opening or searching does not run the
   model or restore a pending review.
-- Widgets stop on new session, resume, rewind past them, or quit. A
-  resumed session shows each widget's last value as `● ended`.
+- Widgets in replies stop on new session, rewind past them, or quit; a
+  resumed session shows them as `● ended`. Pinned widgets are saved
+  and restart, pinned, on resume.
 
 Storage: `bun:sqlite` at
 `${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`. Override with

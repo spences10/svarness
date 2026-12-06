@@ -1,19 +1,36 @@
 ---
 title: Live widgets (watch and unwatch)
-description: Pin live values in a reply or below the conversation.
+description: Live values in a reply or pinned beside the conversation.
 ---
 
 # Live widgets
 
-A widget is a tool result that stays reactive. The model pins one with
-the `watch` tool; it shows in the reply as
+A widget is a tool result that stays reactive. The model starts one
+with the `watch` tool; it shows in the reply as
 `● live · file greet.ts · updated 3s ago`. The model reads the current
-value with `read_widget` (instead of re-running a tool) and stops it
-with `unwatch`.
+value with `read_widget` (instead of re-running a tool), moves it out
+of the reply with `pin`, and stops it with `unwatch`.
 
-You pin one with `/watch <source> [key=value …]`, for example
-`/watch file greet.ts`; it appears below the conversation. `/widgets`
-lists them, `/unwatch <id>` stops one.
+You start one with `/watch <source> [key=value …]`, for example
+`/watch file greet.ts`; it is pinned straight away. `/pin <id>` moves
+a widget out of a reply, `/widgets` lists them, `/unwatch <id>` stops
+and unpins one. With no id, `/unwatch` and Ctrl+X unpin the newest
+pin; the `×` on a pinned widget does the same in the terminal and the
+browser.
+
+## Pinned widgets
+
+Pinned widgets stay visible while the conversation scrolls. A terminal
+at least 110 columns wide stacks them in a column on the right; a
+narrower one shows a strip above the composer (three rows, then
+`+N more pinned`). The browser twin shows them in a fixed panel at the
+top right. A widget a reply started stays in that reply until pinned.
+Pins are saved with the session; resuming starts them again from their
+source and arguments. Source:
+[apps/terminal/src/widgets/pins.ts](../apps/terminal/src/widgets/pins.ts),
+[apps/terminal/src/widgets/PinnedColumn.svelte](../apps/terminal/src/widgets/PinnedColumn.svelte).
+
+## Sources and limits
 
 | Source       | Arguments | Shows                                                   |
 | ------------ | --------- | ------------------------------------------------------- |
@@ -26,15 +43,17 @@ Limits:
 
 - No model-supplied commands. `git_status` runs one fixed
   `git status`; `check` runs only what `/check` set.
-- `file` uses the workspace read path: private names, traversal and
-  symlinks are refused.
+- `file` reads through the same guardrails as `read` (see guardrails);
+  only workspace files are watched for changes. Denylisted names never
+  appear in `git_status`.
 - Text the model reads is at most 16 KiB. `file` keeps 200 lines (the
   terminal draws 40); `check` keeps the last 40.
 - Changes under `.git` (except `HEAD`, `index`) and `node_modules` do
   not refresh. A check that writes into the workspace re-triggers
   itself. A new change aborts a running check; one check runs at a
   time.
-- Widgets end on new session, resume, rewind past them, or quit.
+- Widgets end on new session, rewind past them, or quit. A resumed
+  session shows a reply's widgets as `● ended` with their last value.
 
 Source:
 [packages/local/src/widgets.ts](../packages/local/src/widgets.ts),

@@ -12,10 +12,11 @@ machine. It stops working when you exit.
 
 From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views), send messages (Enter
-sends, Shift+Enter adds a line), stop a reply, toggle auto/ask, undo
-the last turn, and review a pending change (Apply, Apply all, Edit,
-Decline). `#/usage` shows totals and a tool-time chart. It follows the
-terminal theme. It cannot attach images.
+sends, Shift+Enter adds a line), stop a reply, toggle auto/ask, attach
+images (drop, paste or Attach), undo the last turn, see pinned widgets
+in a top-right panel, open the thinking block, and review a pending
+change (Apply, Apply all, Edit, Decline). `#/usage` shows totals and a
+tool-time chart. It follows the terminal theme.
 
 Security:
 

@@ -22,23 +22,27 @@ function create_live_model(
 	capabilities?: string,
 ): ChatModel {
 	let opened = access;
-	return bind_model(async (context, signal, on_text, on_thinking) => {
-		opened ??= open_model_access();
-		const models = await opened;
-		signal.throwIfAborted();
-		const saved = selection?.() ?? {};
-		const { model, reasoning } = await models.resolve({
-			...saved,
-			...env_selection(),
-		});
-		signal.throwIfAborted();
-		const events = models.stream(model, context(model), {
-			signal,
-			toolChoice: 'auto',
-			reasoning,
-		});
-		return consume_stream(events, signal, on_text, on_thinking);
-	}, tools, capabilities);
+	return bind_model(
+		async (context, signal, on_text, on_thinking) => {
+			opened ??= open_model_access();
+			const models = await opened;
+			signal.throwIfAborted();
+			const saved = selection?.() ?? {};
+			const { model, reasoning } = await models.resolve({
+				...saved,
+				...env_selection(),
+			});
+			signal.throwIfAborted();
+			const events = models.stream(model, context(model), {
+				signal,
+				toolChoice: 'auto',
+				reasoning,
+			});
+			return consume_stream(events, signal, on_text, on_thinking);
+		},
+		tools,
+		capabilities,
+	);
 }
 
 export { create_live_model as createLiveModel };

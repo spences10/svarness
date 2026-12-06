@@ -9,7 +9,9 @@ The model changes files with `edit_file` (replace one exact, unique
 snippet) or `write_file` (create or rewrite; missing folders are
 created). Each write shows inline as a diff.
 
-- Auto (default): writes apply immediately.
+- Auto (default): writes inside the workspace apply immediately.
+- Writes outside the workspace always wait in the review panel, in
+  either mode, labelled "outside the project" (see guardrails).
 - Ask: each write waits in a review panel. Enter applies, A applies
   and switches to auto, E edits the contents first (Ctrl+Enter when
   done), Esc declines. The model is told the outcome and carries on.
@@ -22,9 +24,8 @@ Safety:
 - Writes are compare-and-swap: if the file changed on disk since the
   model's snapshot, nothing is written and the model is told to
   re-read.
-- The writer rejects symlinks, hard links, private names and paths
-  outside the workspace
-  ([packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts)).
+- The writer rejects symlinks, hard links and denylisted names; see
+  guardrails.
 - Esc while a reply runs stops it and declines any pending edit.
 - Inline diff length is the Inline diff setting (6, 12, 24 lines,
   full).

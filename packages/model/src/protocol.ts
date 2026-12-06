@@ -136,7 +136,7 @@ export function bind_model(
 	// The docs tool goes with the capabilities note that points to it.
 	const docs_dir =
 		docs ?? (capabilities ? bundled_docs_dir() : undefined);
-		const request: Request = async (
+	const request: Request = async (
 		context,
 		signal,
 		on_text,
