@@ -649,7 +649,7 @@ export class Conversation {
 				const widget = this.watch(source, args);
 				await widget.ready();
 
-				return `Watching ${label(widget)} as widget ${widget.id}. The user sees it in your reply and it keeps updating. Current value:\n${widget.value.text}`;
+				return `Watching ${label(widget)} as widget ${widget.id}. The user sees it in your reply and it keeps updating, and it stays live after your reply ends. Leave it running: the user can pin it with the pin control in its header or Ctrl+P. Current value:\n${widget.value.text}`;
 			},
 			read: (id) => {
 				const widget = find(id);

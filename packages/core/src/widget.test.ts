@@ -156,6 +156,30 @@ test('a model watch pins a marker in the reply, answers with the value and updat
 	expect(reply.widgets![0].live).toBe(false);
 });
 
+test('a widget the model started stays live and in its reply after the reply and the next turn end', async () => {
+	const { source, state } = manual();
+	const { model, results } = pinning();
+	const chat = new Conversation({ model, sources: [source] });
+	await chat.send('show me a widget i can pin');
+	const reply = chat.messages.at(1)!;
+	expect(results[0]).toContain('pin control');
+	expect(results[0]).toContain('Ctrl+P');
+	expect(chat.phase).toBe('idle');
+	expect(reply.widgets![0].live).toBe(true);
+	expect(chat.widgets.map((w) => [w.id, w.pinned])).toEqual([
+		[1, false],
+	]);
+	expect(state.signal!.aborted).toBe(false);
+
+	// Another turn does not end it; pinning keeps it live.
+	await chat.send('thanks');
+	expect(chat.widgets.map((w) => w.id)).toContain(1);
+	expect(chat.pin(1)).toBe(true);
+	expect(reply.widgets![0].live).toBe(true);
+	expect(chat.pinned.map((w) => w.id)).toEqual([1]);
+	chat.dispose();
+});
+
 test('the model reads a widget later and the port rejects bad sources, arguments and stale replies', async () => {
 	const { source } = manual();
 	let port!: NonNullable<ReplyInput['widgets']>;

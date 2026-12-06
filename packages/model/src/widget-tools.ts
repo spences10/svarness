@@ -42,7 +42,7 @@ export function widget_tools(
 		{
 			name: 'watch',
 			description:
-				'Start a live widget in your reply. It keeps updating as its source changes, and you can read its current value later with read_widget instead of running a tool again. Returns the widget id and current value. Sources:\n' +
+				'Start a live widget in your reply. It keeps updating as its source changes and stays live after your reply ends, until the user stops it. The user can pin it with the pin control in its header or Ctrl+P, so do not tell them to type /pin. You can read its current value later with read_widget instead of running a tool again. Returns the widget id and current value. Sources:\n' +
 				sources.map(describe_source).join('\n'),
 			parameters: {
 				type: 'object',
@@ -74,14 +74,14 @@ export function widget_tools(
 		{
 			name: 'pin',
 			description:
-				'Move a live widget out of your reply into the pinned area beside the conversation, where it stays visible while the user scrolls. Pin what the user will want to keep watching.',
+				'Move a live widget out of your reply into the pinned area beside the conversation, where it stays visible while the user scrolls. Pin what the user will want to keep watching. The user can also pin any live widget themselves.',
 			parameters: id_parameters,
 			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 		},
 		{
 			name: 'unwatch',
 			description:
-				'Stop a live widget. It stays in the reply, ended, and leaves the pinned area.',
+				'Stop a live widget. It stays in the reply, ended, and leaves the pinned area. Use it only when the user asks to stop a widget or you started one by mistake; never unwatch a widget you just offered, because the user may want to pin it.',
 			parameters: id_parameters,
 			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 		},
