@@ -15,7 +15,7 @@
 	"type": "module",
 	"scripts": {
 		"start": "bun --cwd apps/terminal src/main.ts --workspace \"$PWD\"",
-		"test": "bun run --workspaces test",
+		"test": "bun run --workspaces --if-present test",
 		"format": "vp check --fix",
 		"lint": "vp check",
 		"check": "vp check && tsc --noEmit && bun run --filter @sth/terminal check && bun run --filter @sth/web check && bun run --filter @sth/ui check"
