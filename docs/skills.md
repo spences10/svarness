@@ -52,7 +52,9 @@ svarness's own.
 
 - `/skills` lists the skills found, their source, and which ones the
   model loaded this session.
-- `/context` lists the context files in the prompt, with sizes.
+- `/context` shows what fills the model's context, largest first, then
+  lists the context files in the prompt, with sizes. See
+  [Usage and telemetry](usage.md) for the breakdown.
 - Both only read state, so they run while a reply is streaming.
 - Project context (F2): Off stops the workspace's `AGENTS.md`, parent
   files and `.agents/skills` from loading; your `~/.agents` files
