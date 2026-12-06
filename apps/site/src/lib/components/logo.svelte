@@ -16,9 +16,9 @@
 		gap: 0.625rem;
 	}
 
+	/* The SVG draws its own tile and corners. */
 	img {
 		display: block;
-		border-radius: 6px;
 	}
 
 	.name {

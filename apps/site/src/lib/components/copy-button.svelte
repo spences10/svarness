@@ -44,15 +44,16 @@
 		font-family: var(--font-mono);
 		font-size: 0.8125rem;
 		color: var(--muted);
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: 4px;
-		padding: 0.25rem 0.625rem;
+		background: transparent;
+		border: 0;
+		/* Nested in a box: its radius less the box's padding. */
+		border-radius: calc(var(--radius) - 0.375rem);
+		padding: 0.5rem 0.75rem;
 		cursor: pointer;
 	}
 
 	.copy:hover {
 		color: var(--text);
-		border-color: var(--accent);
+		background: color-mix(in srgb, var(--text) 8%, transparent);
 	}
 </style>

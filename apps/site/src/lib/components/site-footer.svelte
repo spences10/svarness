@@ -4,7 +4,7 @@
 </script>
 
 <footer class="footer">
-	<p class="tagline">{product.name}: {product.tagline}.</p>
+	<p class="tagline">{product.name}: {product.tagline}</p>
 	<ul>
 		<li><a href={site.repository}>{chrome_copy.footer.source}</a></li>
 		<li><a href={site.npm}>{chrome_copy.npm}</a></li>
@@ -28,7 +28,12 @@
 		gap: 1rem 2rem;
 		align-items: baseline;
 		justify-content: space-between;
-		padding: 2rem clamp(1rem, 4vw, 2.5rem);
+		/* On the page's column, as the header is. */
+		padding: 2rem
+			max(
+				var(--gutter),
+				calc((100% - var(--page-width)) / 2 + var(--gutter))
+			);
 		border-top: 1px solid
 			color-mix(in srgb, var(--border) 40%, transparent);
 		font-family: var(--font-mono);

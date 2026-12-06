@@ -39,9 +39,9 @@
 		display: grid;
 		grid-template-columns: 15rem minmax(0, 1fr);
 		gap: 3rem;
-		max-width: 84rem;
+		max-width: var(--page-width);
 		margin-inline: auto;
-		padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem;
+		padding: 2rem var(--gutter) 4rem;
 	}
 
 	aside {

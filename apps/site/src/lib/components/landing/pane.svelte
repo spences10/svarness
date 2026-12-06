@@ -50,7 +50,6 @@
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
 		line-height: 1.7;
-		font-stretch: 95%;
 		color: var(--text);
 		box-shadow: 0 1.5rem 3rem -1.5rem
 			color-mix(in srgb, var(--accent) 30%, transparent);
@@ -88,6 +87,7 @@
 		width: 0.5rem;
 		height: 0.5rem;
 		border-radius: 50%;
+		corner-shape: round;
 		background: color-mix(in srgb, var(--muted) 45%, transparent);
 	}
 
@@ -95,6 +95,7 @@
 		flex: 1;
 		padding: 0.125rem 0.625rem;
 		border-radius: 999px;
+		corner-shape: round;
 		background: var(--bg);
 		color: var(--muted);
 		overflow: hidden;

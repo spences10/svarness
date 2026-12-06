@@ -14,20 +14,22 @@
 </script>
 
 <header class="header">
-	<a href={resolve('/')} class="home" aria-label={chrome_copy.home}>
-		<Logo />
-	</a>
-	<nav aria-label={chrome_copy.nav_label}>
-		<a
-			href={resolve('/docs')}
-			aria-current={in_docs ? 'page' : undefined}
-		>
-			{chrome_copy.docs}
+	<div class="bar">
+		<a href={resolve('/')} class="home" aria-label={chrome_copy.home}>
+			<Logo />
 		</a>
-		<a href={site.repository}>{chrome_copy.github}</a>
-		<a href={site.npm}>{chrome_copy.npm}</a>
-	</nav>
-	<ThemePicker {themes} />
+		<nav aria-label={chrome_copy.nav_label}>
+			<a
+				href={resolve('/docs')}
+				aria-current={in_docs ? 'page' : undefined}
+			>
+				{chrome_copy.docs}
+			</a>
+			<a href={site.repository}>{chrome_copy.github}</a>
+			<a href={site.npm}>{chrome_copy.npm}</a>
+		</nav>
+		<ThemePicker {themes} />
+	</div>
 </header>
 
 <style>
@@ -35,15 +37,21 @@
 		position: sticky;
 		top: 0;
 		z-index: 20;
-		display: flex;
-		align-items: center;
-		gap: 1.5rem;
-		height: var(--header-height);
-		padding-inline: clamp(1rem, 4vw, 2.5rem);
 		background: color-mix(in srgb, var(--bg) 92%, transparent);
 		backdrop-filter: blur(8px);
 		border-bottom: 1px solid
 			color-mix(in srgb, var(--border) 40%, transparent);
+	}
+
+	/* On the page's column, so the logo sits over the content's edge. */
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: 1.5rem;
+		max-width: var(--page-width);
+		height: var(--header-height);
+		margin-inline: auto;
+		padding-inline: var(--gutter);
 	}
 
 	.home {
@@ -75,7 +83,7 @@
 	}
 
 	@media (max-width: 30rem) {
-		.header {
+		.bar {
 			gap: 0.875rem;
 		}
 

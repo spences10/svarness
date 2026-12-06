@@ -2,8 +2,8 @@
 	import { brand } from '#lib/brand.ts';
 	import SiteFrame from '#lib/components/site-frame.svelte';
 	import { chrome_copy } from '#lib/messaging.ts';
-	import '@fontsource-variable/instrument-sans';
-	import '@fontsource-variable/martian-mono/standard.css';
+	import '@fontsource-variable/jetbrains-mono';
+	import '@fontsource-variable/space-grotesk';
 	import type { LayoutProps } from './$types';
 	import './layout.css';
 

@@ -14,6 +14,7 @@
 	import Seo from '#lib/components/seo.svelte';
 	import { landing_copy, product } from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
+	import { brand } from '#lib/brand.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
@@ -43,10 +44,16 @@
 {/snippet}
 
 <main>
+	<!-- The README hero's lockup, then the showreel on the first screen. -->
 	<section class="hero">
 		<div class="pitch">
-			<h1>{product.tagline}</h1>
-			<p class="lead">{copy.lead}</p>
+			<h1 class="lockup">
+				<img src={brand.icon} alt="" width="96" height="96" />
+				<span><span class="sv">sv</span>arness</span>
+			</h1>
+			<p class="summary">{product.summary}</p>
+		</div>
+		<div class="start">
 			<div class="install">
 				<p class="label">{copy.install_label}</p>
 				<InstallLine command={product.install} />
@@ -70,6 +77,11 @@
 			{/snippet}
 		</LiveReel>
 		<p class="note">{copy.reel_note}</p>
+	</section>
+
+	<section class="intro" aria-labelledby="intro-title">
+		<h2 id="intro-title">{product.tagline}</h2>
+		<p class="lead">{copy.lead}</p>
 	</section>
 
 	<section class="features" aria-labelledby="features-title">
@@ -98,13 +110,24 @@
 
 <style>
 	main {
-		max-width: 84rem;
+		max-width: var(--page-width);
 		margin-inline: auto;
-		padding-inline: clamp(1rem, 4vw, 2.5rem);
+		padding-inline: var(--gutter);
 	}
 
 	.hero {
-		padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 4vw, 3rem);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: 2rem clamp(2rem, 5vw, 4rem);
+		padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(2rem, 4vw, 3rem);
+	}
+
+	@media (max-width: 52rem) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+			align-items: start;
+		}
 	}
 
 	.showreel {
@@ -118,28 +141,73 @@
 		color: var(--muted);
 	}
 
-	h1 {
-		max-width: 24ch;
+	.lockup {
+		display: flex;
+		align-items: center;
+		gap: clamp(1rem, 2.5vw, 1.75rem);
 		font-family: var(--font-mono);
-		font-size: clamp(2rem, 3.4vw, 3rem);
-		font-weight: 500;
-		font-stretch: 87.5%;
-		line-height: 1.08;
+		font-size: clamp(3rem, 8vw, 5.5rem);
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: -0.05em;
+		color: var(--text);
+	}
+
+	.lockup img {
+		width: 1.1em;
+		height: 1.1em;
+		flex-shrink: 0;
+		/* The SVG draws its own tile: glow its shape, never clip it. */
+		filter: drop-shadow(
+			0 0 0.75rem color-mix(in srgb, var(--border) 55%, transparent)
+		);
+	}
+
+	.sv {
+		color: var(--accent);
+		text-shadow: 0 0 0.25em
+			color-mix(in srgb, var(--accent) 70%, transparent);
+	}
+
+	.summary {
+		margin-top: 1.5rem;
+		max-width: 32ch;
+		font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+		line-height: 1.35;
+		color: var(--text);
+	}
+
+	.intro {
+		display: grid;
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+		gap: 1.5rem clamp(2rem, 5vw, 4rem);
+		padding-block: clamp(3rem, 7vw, 5rem);
+		border-top: 1px solid
+			color-mix(in srgb, var(--border) 35%, transparent);
+	}
+
+	@media (max-width: 52rem) {
+		.intro {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.intro h2 {
+		max-width: 20ch;
+		font-family: var(--font-mono);
+		font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+		font-weight: 700;
+		line-height: 1.1;
 		letter-spacing: -0.04em;
 		color: var(--text);
 		text-wrap: balance;
 	}
 
 	.lead {
-		margin-top: 1.5rem;
-		max-width: 40ch;
+		max-width: 46ch;
 		font-size: 1.125rem;
 		line-height: 1.6;
 		color: var(--muted);
-	}
-
-	.install {
-		margin-top: 2rem;
 	}
 
 	.label,
@@ -158,7 +226,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
-		margin-top: 2rem;
+		margin-top: 1.5rem;
 		font-family: var(--font-mono);
 		font-size: 0.875rem;
 	}
