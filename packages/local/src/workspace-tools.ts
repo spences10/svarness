@@ -75,6 +75,8 @@ async function read_file(
 	name: string,
 	signal: AbortSignal,
 	limit = read_bytes,
+	// Read a file with several hard links. Never for writes.
+	hard_links = false,
 ) {
 	const path = `${descriptor(dir)}/${name}`;
 	// Reject devices, sockets and FIFOs without opening them. Recheck the opened file as well.
@@ -91,7 +93,7 @@ async function read_file(
 		const info = await file.stat();
 		if (!info.isFile()) throw new Error('Expected a regular file.');
 		// A public-looking name can otherwise be a hard link to a private or outside file.
-		if (info.nlink !== 1)
+		if (info.nlink === 0 || (info.nlink > 1 && !hard_links))
 			throw new Error(
 				'Cannot read a file with multiple or removed links.',
 			);
@@ -300,9 +302,13 @@ export async function create_workspace_tools(
 	}
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
 		async read(path, signal) {
-			const file = await real(locate(path));
+			const named = locate(path);
+			const file = await real(named);
+			const links =
+				policy().read_hard_link(named) &&
+				policy().read_hard_link(file);
 			return access(dirname(file), signal, (dir) =>
-				read_file(dir, basename(file), signal),
+				read_file(dir, basename(file), signal, read_bytes, links),
 			);
 		},
 		async list(path, signal) {

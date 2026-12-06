@@ -187,7 +187,8 @@ missing folders are created). Each write is shown inline as a diff.
   to auto, E edits the contents first (Ctrl+Enter when done), Esc
   declines. The model is told the outcome and carries on.
 - Writes **outside the workspace** always wait in the review panel, in
-  either mode and after A. See [Guardrails](#guardrails).
+  either mode and after A, labelled "outside the project". See
+  [Guardrails](#guardrails).
 
 ### Guardrails
 
@@ -200,7 +201,9 @@ another policy to `create_workspace_tools`, to change it. The rules:
    secrets denylist. `read ~/Downloads/some.csv` works.
 2. **Writes inside the workspace** follow the edit mode (auto or ask).
 3. **Writes outside the workspace** always go through review, even in
-   auto mode, so a prompt injection cannot write there unseen.
+   auto mode, so a prompt injection cannot write there unseen. The
+   **Outside writes** setting (F2) can make them follow the edit mode
+   instead.
 4. **Denylisted paths** are never read, listed or written. Listings
    hide them.
 
@@ -208,14 +211,18 @@ The denylist is checked against the path as named (after `~`, `.` and
 `..`) and against its real path after symlinks, so a harmless name
 that links to a secret and a secret name that links to a harmless file
 are both refused. Hard-linked files (more than one link) are refused,
-since a second name can point at a secret. Files are opened by walking
-directory descriptors without following symlinks, so swapping a folder
-for a symlink after the check fails rather than redirecting the open.
-A write is resolved once (symlinks followed, path made
-workspace-relative or absolute), reviewed on that path, then written
-by that path with the same no-follow walk. Inside the workspace only
-the part below the workspace root is matched, so a workspace at
-`~/secrets-app` still works.
+since a second name can point at a secret, except reads where both the
+path as named and the real path are inside a `node_modules` folder
+(package managers hard-link from their store). The denylist still
+applies there, and writes never go through a hard link. Files are
+opened by walking directory descriptors without following symlinks, so
+swapping a folder for a symlink after the check fails rather than
+redirecting the open. A write is resolved once (symlinks followed,
+path made workspace-relative or absolute), reviewed on that path, then
+written by that path with the same no-follow walk. The whole real path
+is matched, the folders above the workspace included, so launching
+inside a denied folder (such as `~/.ssh`) exposes nothing; a workspace
+at `~/secrets-app` is denied entirely.
 
 Each entry matches one path component, or consecutive components when
 it contains `/`; a leading `/` anchors it at the filesystem root. `*`
@@ -596,15 +603,16 @@ with it off, oversized output is an error as before.
 F2 or `/settings` opens the settings panel: ↑/↓ to move, ←/→ to change
 a choice, Enter to edit text, Esc to close. Changes save immediately.
 
-| Setting          | Values                   | Notes                                                              |
-| ---------------- | ------------------------ | ------------------------------------------------------------------ |
-| Theme            | any built-in palette     | Also F6 / `/theme`.                                                |
-| Edit mode        | Auto-apply, Ask first    | Default for new launches; Shift+Tab is session-only.               |
-| Check command    | argv, e.g. `bun test`    | Per workspace. Same as `/check`.                                   |
-| Inline diff      | 6, 12, 24 lines, Full    | Diff lines shown per edit in the transcript.                       |
-| Context sidecar  | On, Off                  | Store oversized tool output locally for search. Default On.        |
-| Model            | provider model id        | Blank uses the provider default; `OPENAI_MODEL` wins.              |
-| Secrets denylist | entries, comma separated | Added to the [default denylist](#guardrails); `!name` removes one. |
+| Setting          | Values                          | Notes                                                              |
+| ---------------- | ------------------------------- | ------------------------------------------------------------------ |
+| Theme            | any built-in palette            | Also F6 / `/theme`.                                                |
+| Edit mode        | Auto-apply, Ask first           | Default for new launches; Shift+Tab is session-only.               |
+| Check command    | argv, e.g. `bun test`           | Per workspace. Same as `/check`.                                   |
+| Inline diff      | 6, 12, 24 lines, Full           | Diff lines shown per edit in the transcript.                       |
+| Context sidecar  | On, Off                         | Store oversized tool output locally for search. Default On.        |
+| Model            | provider model id               | Blank uses the provider default; `OPENAI_MODEL` wins.              |
+| Secrets denylist | entries, comma separated        | Added to the [default denylist](#guardrails); `!name` removes one. |
+| Outside writes   | Always review, Follow edit mode | Writes outside the workspace. Default Always review.               |
 
 ## Boundaries
 

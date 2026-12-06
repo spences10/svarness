@@ -86,24 +86,45 @@ test('the default denylist matches names, suffixes, extensions, nested and ancho
 		expect([path, denied(path)]).toEqual([path, false]);
 });
 
-test('inside the workspace only the part below the root is matched; outside, the whole path is', () => {
-	const root = '/home/u/secrets-project';
-	expect(denied('/home/u/secrets-project/src/a.ts', root)).toBe(
-		false,
-	);
-	expect(denied('/home/u/secrets-project/.env', root)).toBe(true);
-	expect(denied('/home/u/secrets-project-2/a.ts', root)).toBe(true);
-	// A nested entry that crosses the root still counts.
+test('the whole real path is matched, the folders above the workspace included', () => {
+	const root = '/home/u/.ssh';
+	expect(denied('/home/u/.ssh/id_rsa', root)).toBe(true);
+	expect(denied('/home/u/.ssh/notes.txt', root)).toBe(true);
+	expect(
+		denied(
+			'/home/u/secrets-project/src/a.ts',
+			'/home/u/secrets-project',
+		),
+	).toBe(true);
 	expect(
 		default_guardrails.denied(
 			'/home/u/.config/gh/a',
 			'/home/u/.config',
 		),
 	).toBe(true);
-	// Anchored entries apply wherever the workspace is.
 	expect(
 		default_guardrails.denied('/proc/1/environ', '/proc/1'),
 	).toBe(true);
+});
+
+test('a workspace launched inside a denied folder exposes nothing', async () => {
+	const ssh = join(home, '.ssh');
+	const inside = await create_workspace_tools(ssh, { home });
+	for (const path of ['id_rsa', 'config', join(ssh, 'id_rsa')])
+		await rejects(inside.read(path, signal), {
+			message: /secrets denylist/,
+		});
+	await rejects(inside.list('.', signal));
+	await rejects(inside.writer.resolve('new.txt', signal));
+	await rejects(inside.writer.snapshot('id_rsa', signal));
+	await rejects(inside.writer.write('new.txt', null, 'x', signal));
+	expect(await Bun.file(join(ssh, 'new.txt')).exists()).toBe(false);
+	// A symlinked workspace resolves to the same real path.
+	await symlink(ssh, join(home, 'plain'));
+	const linked = await create_workspace_tools(join(home, 'plain'), {
+		home,
+	});
+	await rejects(linked.read('id_rsa', signal));
 });
 
 test('the denylist setting adds entries and ! removes defaults', () => {
@@ -372,4 +393,93 @@ test('rule 3: a folder swapped for a symlink after review cannot redirect the wr
 	await symlink(home, join(root, 'src'));
 	await rejects(writer.write(target.path, null, 'x', signal));
 	expect(await Bun.file(join(home, 'new.txt')).exists()).toBe(false);
+});
+
+test('rule 3 setting: with review_outside off, outside writes follow the edit mode', async () => {
+	const policy = create_guardrails({ review_outside: false });
+	expect(policy.always_review('/elsewhere/a', '/w')).toBe(false);
+	expect(policy.denied('/elsewhere/.env', '/w')).toBe(true);
+	const relaxed = await create_workspace_tools(root, {
+		guardrails: () => policy,
+		home,
+	});
+	expect(
+		await relaxed.writer.resolve('~/Downloads/out.txt', signal),
+	).toEqual({ path: join(home, 'Downloads/out.txt'), review: false });
+	const auto = scripted({
+		path: '~/Downloads/out.txt',
+		contents: 'o',
+	});
+	await new Conversation({
+		model: auto,
+		writer: relaxed.writer,
+		mode: 'auto',
+	}).send('go');
+	expect(auto.results).toEqual([
+		`Created ${join(home, 'Downloads/out.txt')}.`,
+	]);
+	const ask = scripted({
+		path: '~/Downloads/two.txt',
+		contents: '2',
+	});
+	const chat = new Conversation({
+		model: ask,
+		writer: relaxed.writer,
+		mode: 'ask',
+	});
+	const turn = chat.send('go');
+	expect(await review(chat)).toBe(join(home, 'Downloads/two.txt'));
+	chat.decline();
+	await turn;
+	expect(
+		await Bun.file(join(home, 'Downloads/two.txt')).exists(),
+	).toBe(false);
+});
+
+test('rule 5: hard-linked files read inside node_modules only, never written, denylist still applies', async () => {
+	const store = join(home, 'store');
+	const pkg = join(root, 'node_modules/pkg');
+	await mkdir(store, { recursive: true });
+	await mkdir(pkg, { recursive: true });
+	await writeFile(join(store, 'index.js'), 'export {};\n');
+	await link(join(store, 'index.js'), join(pkg, 'index.js'));
+	await writeFile(join(store, 'key'), 'PRIVATE KEY');
+	await link(join(store, 'key'), join(pkg, 'server.pem'));
+	await link(join(store, 'key'), join(root, 'src/copy.txt'));
+	await link(join(store, 'key'), join(home, 'Downloads/copy.txt'));
+	expect(await tools.read('node_modules/pkg/index.js', signal)).toBe(
+		'export {};\n',
+	);
+	// The denylist still applies inside node_modules.
+	await rejects(tools.read('node_modules/pkg/server.pem', signal), {
+		message: /secrets denylist/,
+	});
+	// Elsewhere a hard link is refused, inside or outside the workspace.
+	for (const path of ['src/copy.txt', '~/Downloads/copy.txt'])
+		await rejects(tools.read(path, signal), {
+			message: /multiple or removed links/,
+		});
+	// Both the named and the real path must be in node_modules.
+	await symlink(join(home, 'Downloads'), join(pkg, 'dl'));
+	await rejects(tools.read('node_modules/pkg/dl/copy.txt', signal), {
+		message: /multiple or removed links/,
+	});
+	await symlink(pkg, join(root, 'pkg-link'));
+	await rejects(tools.read('pkg-link/index.js', signal), {
+		message: /multiple or removed links/,
+	});
+	// Writes never go through a hard link, even in node_modules.
+	const { writer } = tools;
+	const target = await writer.resolve(
+		'node_modules/pkg/index.js',
+		signal,
+	);
+	await rejects(writer.snapshot(target.path, signal));
+	await rejects(
+		writer.write(target.path, 'export {};\n', 'changed', signal),
+	);
+	await rejects(writer.remove(target.path, 'export {};\n', signal));
+	expect(await Bun.file(join(store, 'index.js')).text()).toBe(
+		'export {};\n',
+	);
 });

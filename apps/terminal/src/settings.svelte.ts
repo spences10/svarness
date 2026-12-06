@@ -6,7 +6,12 @@ import { create_guardrails, parse_denylist } from '@svarness/local';
 
 export type Field =
 	| {
-			key: 'theme' | 'edit_mode' | 'diff_lines' | 'context_sidecar';
+			key:
+				| 'theme'
+				| 'edit_mode'
+				| 'outside_writes'
+				| 'diff_lines'
+				| 'context_sidecar';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -81,6 +86,16 @@ export const fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
+	{
+		key: 'outside_writes',
+		label: 'Outside writes',
+		hint: 'Writes outside the workspace: always reviewed (prompt-injection protection), or follow the edit mode.',
+		kind: 'choice',
+		options: [
+			{ value: 'review', label: 'Always review' },
+			{ value: 'mode', label: 'Follow edit mode' },
+		],
+	},
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
@@ -92,9 +107,13 @@ export class Settings {
 	model = $state('');
 	context_sidecar = $state('on');
 	deny = $state('');
+	outside_writes = $state('review');
 	// The guardrails policy for this denylist, rebuilt when it changes.
 	guardrails = $derived(
-		create_guardrails({ deny: parse_denylist(this.deny) }),
+		create_guardrails({
+			deny: parse_denylist(this.deny),
+			review_outside: this.outside_writes !== 'mode',
+		}),
 	);
 	check_argv = $derived.by(() => {
 		try {

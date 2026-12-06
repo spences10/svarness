@@ -3,8 +3,12 @@
 //
 // 1. Reads and listings: any path, except the secrets denylist.
 // 2. Writes inside the workspace: follow the edit mode (auto or ask).
-// 3. Writes outside the workspace: always reviewed, even in auto mode.
+// 3. Writes outside the workspace: always reviewed, even in auto mode,
+//    unless the user turns that off (review_outside: false).
 // 4. Denylisted paths are never read, listed or written.
+// 5. Hard-linked files (a second name can point at a secret) are refused,
+//    except reads inside node_modules, where package managers hard-link
+//    from their store. Writes never go through a hard link.
 //
 // Callers pass absolute, normalized paths: the lexical path the model asked
 // for and the real path after symlinks. Both must pass.
@@ -12,12 +16,16 @@
 import { relative } from 'node:path';
 
 export type Guardrails = {
-	// True if the model may not read, list or write `path`. `root` is the
-	// real workspace root.
+	// True if the model may not read, list or write `path`. The whole path
+	// counts, the folders above the workspace included. `root` is the real
+	// workspace root.
 	denied(path: string, root: string): boolean;
 	// True if a write to the real path `path` needs the user's review
 	// whatever the edit mode.
 	always_review(path: string, root: string): boolean;
+	// True if a file with more than one hard link may be read at `path`.
+	// Called with the lexical and the real path; both must pass.
+	read_hard_link(path: string): boolean;
 };
 
 // Each entry matches one path component, or consecutive components when it
@@ -140,30 +148,27 @@ export function inside(path: string, root: string) {
 }
 
 export function create_guardrails(
-	options: { deny?: readonly string[] } = {},
+	options: {
+		deny?: readonly string[];
+		// false: writes outside the workspace follow the edit mode too.
+		review_outside?: boolean;
+	} = {},
 ): Guardrails {
+	const review_outside = options.review_outside ?? true;
 	const patterns = denylist(options.deny)
 		.map(compile)
 		.filter((p) => p !== undefined);
 	return {
-		denied(path, root) {
+		denied(path) {
 			const parts = path
 				.split('/')
 				.filter(Boolean)
 				.map((p) => p.normalize('NFC'));
-			// Inside the workspace, the folders above it were the user's choice:
-			// a match must include at least one component below the root.
-			const first = inside(path, root)
-				? root.split('/').filter(Boolean).length
-				: 0;
 			return patterns.some(({ anchored, segments }) => {
 				const n = segments.length;
 				const starts = anchored
 					? [0]
-					: Array.from(
-							{ length: parts.length - n + 1 },
-							(_, i) => i,
-						).filter((i) => i + n > first);
+					: Array.from({ length: parts.length - n + 1 }, (_, i) => i);
 				return starts.some((start) =>
 					segments.every((re, i) => {
 						const part = parts[start + i];
@@ -173,7 +178,10 @@ export function create_guardrails(
 			});
 		},
 		always_review(path, root) {
-			return !inside(path, root);
+			return review_outside && !inside(path, root);
+		},
+		read_hard_link(path) {
+			return path.split('/').includes('node_modules');
 		},
 	};
 }
