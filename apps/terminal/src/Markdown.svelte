@@ -10,6 +10,8 @@
 	import { link_target, shown_text } from './markdown-text';
 	import Markdown from './Markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
+	import { TerminalDimensions } from 'opentui-svelte';
+	import { fit_widths } from './markdown-text';
 
 	let {
 		node,
@@ -17,13 +19,21 @@
 		streaming = false,
 		fg,
 		gap = 1,
+		width,
 	}: {
 		node: MarkdownNode;
 		theme: Theme;
 		streaming?: boolean;
 		fg?: string;
 		gap?: number;
+		// Columns available to this block; defaults to the terminal minus the app padding.
+		width?: number;
 	} = $props();
+
+	const dimensions = new TerminalDimensions();
+	const available = $derived(
+		width ?? Math.max(10, dimensions.width - 4),
+	);
 
 	const colors = $derived(markup_colors(theme));
 	const INLINE = new Set([
@@ -107,7 +117,12 @@
 				),
 			),
 		);
-		return { head, body, widths };
+		return {
+			head,
+			body,
+			widths: fit_widths(widths, available),
+			natural: widths,
+		};
 	}
 	function padding(
 		cell: MarkdownNode | undefined,
@@ -128,6 +143,8 @@
 					: 0;
 		return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
 	}
+	const fits = (layout: { widths: number[]; natural: number[] }) =>
+		layout.widths.every((w, c) => w === layout.natural[c]);
 	const rule = (
 		left: string,
 		mid: string,
@@ -192,6 +209,37 @@
 	>
 {/snippet}
 
+{#snippet wrapped_row(
+	cells: MarkdownNode[],
+	widths: number[],
+	bold: boolean,
+)}
+	<box flexDirection="row" flexShrink={0}>
+		{#each widths as width, c (c)}
+			{@const cell = cells[c]}
+			<box
+				flexShrink={0}
+				width={width + (c === widths.length - 1 ? 4 : 3)}
+				paddingX={1}
+				border={c === widths.length - 1
+					? ['left', 'right']
+					: ['left']}
+				borderColor={theme.border}
+			>
+				<text fg={theme.text} wrapMode="word"
+					>{#if cell}{#if bold}<b
+								>{@render inline(cell.children, cell, true)}</b
+							>{:else}{@render inline(
+								cell.children,
+								cell,
+								true,
+							)}{/if}{/if}</text
+				>
+			</box>
+		{/each}
+	</box>
+{/snippet}
+
 {#snippet table(n: MarkdownNode)}
 	{@const layout = table_layout(n)}
 	{@const alignments = Array.isArray(n.attrs.alignments)
@@ -203,14 +251,22 @@
 			content={rule('┌', '┬', '┐', layout.widths)}
 		></text>
 		{#each layout.head as cells, r (r)}
-			{@render table_row(cells, layout.widths, alignments, true)}
+			{#if fits(layout)}
+				{@render table_row(cells, layout.widths, alignments, true)}
+			{:else}
+				{@render wrapped_row(cells, layout.widths, true)}
+			{/if}
 			<text
 				fg={theme.border}
 				content={rule('├', '┼', '┤', layout.widths)}
 			></text>
 		{/each}
 		{#each layout.body as cells, r (r)}
-			{@render table_row(cells, layout.widths, alignments, false)}
+			{#if fits(layout)}
+				{@render table_row(cells, layout.widths, alignments, false)}
+			{:else}
+				{@render wrapped_row(cells, layout.widths, false)}
+			{/if}
 		{/each}
 		<text
 			fg={theme.border}
@@ -224,13 +280,9 @@
 	{@const ordered = n.attrs.ordered === true}
 	{@const start = Number(n.attrs.start ?? 1)}
 	{@const tight = n.attrs.tight === true}
-	{@const marker_width = items.some(
-		(item) => typeof item.attrs.checked === 'boolean',
-	)
-		? 4
-		: ordered
-			? String(start + items.length - 1).length + 2
-			: 2}
+	{@const marker_width = ordered
+		? String(start + items.length - 1).length + 2
+		: 2}
 	{#each items as item, i (item.id)}
 		{@const checked = item.attrs.checked}
 		<box
@@ -241,8 +293,8 @@
 			<text fg={colors.list} flexShrink={0} width={marker_width}
 				>{typeof checked === 'boolean'
 					? checked
-						? '[x]'
-						: '[ ]'
+						? '☑'
+						: '☐'
 					: ordered
 						? start + i + '.'
 						: '•'}</text
@@ -254,6 +306,7 @@
 					{streaming}
 					{fg}
 					gap={tight ? 0 : 1}
+					width={Math.max(10, available - marker_width)}
 				/>
 			</box>
 		</box>
@@ -286,7 +339,13 @@
 			borderColor={colors.quote}
 			paddingLeft={1}
 		>
-			<Markdown node={n} {theme} {streaming} fg={theme.muted} />
+			<Markdown
+				node={n}
+				{theme}
+				{streaming}
+				fg={theme.muted}
+				width={Math.max(10, available - 2)}
+			/>
 		</box>
 	{:else if n.kind === 'list'}
 		<box flexShrink={0}>{@render list(n)}</box>
@@ -302,7 +361,7 @@
 	{:else if n.kind === 'directive_leaf' || n.kind === 'directive_container'}
 		<Directive node={n} {theme} {streaming} />
 	{:else}
-		<Markdown node={n} {theme} {streaming} {fg} />
+		<Markdown node={n} {theme} {streaming} {fg} width={available} />
 	{/if}
 {/snippet}
 
