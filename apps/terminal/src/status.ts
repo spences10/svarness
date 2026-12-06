@@ -41,12 +41,33 @@ export function clip_label(label: string, width: number): string {
 	return out + '…';
 }
 
-// The key line under the composer when nothing waits for review.
-export function key_hint(idle: boolean, pins: boolean) {
+// The key line under the composer when nothing waits for review. A
+// suggested prompt names Tab first, since nothing else says Tab takes it.
+export function key_hint(
+	idle: boolean,
+	pins: boolean,
+	suggestion = false,
+) {
 	return (
+		(idle && suggestion ? 'Tab take suggestion · ' : '') +
 		(pins ? '^X unpin · ' : '') +
 		(idle
 			? '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit'
 			: 'Enter queue · ⌥Enter steer · Esc stop · / commands · ^T thinking · F2 settings')
 	);
+}
+
+// Tab in the composer: take the suggested prompt. It fills the composer and
+// never sends, and does nothing when there is no suggestion or the user has
+// already typed something. A picker owns Tab while it is open, so the caller
+// only reaches this when none is.
+export function tab_key(
+	chat: Pick<Conversation, 'suggestion' | 'dismiss_suggestion'>,
+	composer: { plainText: string; setText(text: string): void },
+): boolean {
+	if (!chat.suggestion || composer.plainText) return false;
+	composer.setText(chat.suggestion);
+	chat.dismiss_suggestion();
+
+	return true;
 }

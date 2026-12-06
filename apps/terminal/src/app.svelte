@@ -9,56 +9,57 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
-	import { SelectionCopy } from './selection-copy.svelte';
-	import { provide_dimensions } from './dimensions';
-	import Header from './header.svelte';
-	import JumpPill from './jump-pill.svelte';
-	import { notice_parts } from './notice';
-	import QueueList from './queue-list.svelte';
-	import { key_hint, status_text } from './status';
-	import { ScrollWatch } from './scroll-watch.svelte';
-	import Transcript from './transcript.svelte';
-	import ReviewPanel, { review_hint } from './review-panel.svelte';
-	import ThemeSelector from './theme-selector.svelte';
-	import PinnedColumn from './widgets/pinned-column.svelte';
-	import PinnedStrip from './widgets/pinned-strip.svelte';
-	import { newest_in_reply, pin_layout } from './widgets/pins';
+	import {
+		attach_images,
+		chip_line,
+		finalize,
+		find_image_paths,
+		remove_chip_before,
+		restore_attachments,
+		type Attachment,
+	} from './attachments';
 	import CommandPicker from './command-picker.svelte';
-	import MentionPicker from './mention-picker.svelte';
 	import {
 		choose_model,
 		command_of,
 		commands_now,
-		takes_args,
 		history_options,
 		provider_options,
 		revert_text,
 		run_command,
+		takes_args,
 		type Choice,
 	} from './commands';
-	import { model_label, model_options } from './model-choices';
+	import { composer_hint } from './composer';
+	import { provide_dimensions } from './dimensions';
+	import Header from './header.svelte';
+	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
-	import {
-		attach_images,
-		chip_line,
-		find_image_paths,
-		finalize,
-		restore_attachments,
-		remove_chip_before,
-		type Attachment,
-	} from './attachments';
+	import MentionPicker from './mention-picker.svelte';
 	import { insert_mention, mention_at } from './mentions';
-	import { PromptHistory } from './prompt-history';
+	import { model_label, model_options } from './model-choices';
+	import { notice_parts } from './notice';
+	import { PromptHistory, session_prompts } from './prompt-history';
+	import QueueList from './queue-list.svelte';
+	import ReviewPanel, { review_hint } from './review-panel.svelte';
+	import RewindPanel, {
+		type RewindAction,
+	} from './rewind-panel.svelte';
+	import { ScrollWatch } from './scroll-watch.svelte';
+	import { SelectionCopy } from './selection-copy.svelte';
+	import type { AppServices, ModelServices } from './services';
+	import SettingsPanel from './settings-panel.svelte';
+	import { Settings } from './settings.svelte';
+	import { key_hint, status_text, tab_key } from './status';
+	import ThemeSelector from './theme-selector.svelte';
+	import Transcript from './transcript.svelte';
 	import {
 		apply_completion,
 		watch_completion,
 	} from './watch-completion';
-	import RewindPanel, {
-		type RewindAction,
-	} from './rewind-panel.svelte';
-	import type { AppServices, ModelServices } from './services';
-	import { Settings } from './settings.svelte';
-	import SettingsPanel from './settings-panel.svelte';
+	import PinnedColumn from './widgets/pinned-column.svelte';
+	import PinnedStrip from './widgets/pinned-strip.svelte';
+	import { newest_in_reply, pin_layout } from './widgets/pins';
 
 	let {
 		conversation: chat,
@@ -90,12 +91,9 @@
 		now?: () => number;
 	} = $props();
 
-	const prompts = new PromptHistory(() => [
-		...(earlier_prompts?.() ?? []),
-		...chat.messages
-			.filter((m) => m.role === 'user')
-			.map((m) => m.text),
-	]);
+	const prompts = new PromptHistory(() =>
+		session_prompts(chat.messages, earlier_prompts),
+	);
 
 	// Data the components in a reply may read; they never touch services or stores.
 	set_directive_data({
@@ -621,6 +619,8 @@
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
+		else if (key.name === 'tab' && tab_key(chat, input))
+			key.preventDefault();
 		else if (
 			key.meta &&
 			(key.name === 'return' || key.name === 'kpenter')
@@ -804,9 +804,7 @@
 					cursorColor={theme.accent}
 					selectionBg={theme.accent}
 					selectionFg={theme.background}
-					placeholder={idle
-						? 'Ask a question · @ file · / command…'
-						: 'Enter queues · Alt+Enter steers this turn…'}
+					placeholder={composer_hint(idle, chat.suggestion)}
 					keyBindings={[
 						{ name: 'return', action: 'submit' },
 						{ name: 'return', shift: true, action: 'newline' },
@@ -827,7 +825,7 @@
 			content={selection.copied ||
 				(review
 					? review_hint(chat)
-					: key_hint(idle, pinned.length > 0))}
+					: key_hint(idle, pinned.length > 0, !!chat.suggestion))}
 		></text>
 	</box>
 	{#if panel}

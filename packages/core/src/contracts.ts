@@ -390,8 +390,17 @@ export type AgentInfo = {
 	warnings: string[];
 };
 
+// One short prompt the user is likely to send next. Resolves undefined when
+// there is nothing worth offering.
+export type SuggestInput = {
+	messages: readonly ChatMessage[];
+	signal: AbortSignal;
+};
+
 export type ChatModel = {
 	reply(input: ReplyInput): Promise<void>;
+	// Absent: the app offers no suggestion at all.
+	suggest?(input: SuggestInput): Promise<string | undefined>;
 };
 
 export type Checker = (

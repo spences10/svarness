@@ -21,6 +21,7 @@ picker (`/history`, `/new`, `/name`, `/undo`, `/rewind`, `/login`,
 | `/theme`    | Choose a color theme (F6)                            | settings           |
 | `/mode`     | Toggle auto-apply / ask before each edit (Shift+Tab) | edit-modes         |
 | `/check`    | Set the check run after edits; empty clears          | check              |
+| `/suggest`  | Next-prompt suggestion: on, off, or empty to show it | settings           |
 | `/tools`    | Show workspace tools and limits                      | this page          |
 | `/history`  | Resume a saved session in this workspace             | sessions           |
 | `/new`      | Start a fresh workspace session                      | sessions           |

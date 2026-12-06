@@ -48,14 +48,15 @@ export {
 	transcript_text,
 	type ConversationOptions,
 	type RevertSummary,
-	type Turn,
 } from './conversation.svelte';
+
+export { build_turns, type Turn } from './turns';
 
 export {
 	MessageQueue,
 	type QueuedItem,
-	type TakenItem,
 	type QueueKind,
+	type TakenItem,
 } from './queue.svelte';
 
 export {

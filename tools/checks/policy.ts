@@ -214,6 +214,9 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	// opentui's selection and key event (apps/terminal/src/app.svelte)
 	'getSelectedText',
 	'preventDefault',
+	// opentui's textarea edit buffer (apps/terminal/src/composer.ts)
+	'plainText',
+	'setText',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
 	// The EventSource the reels stage stands in for

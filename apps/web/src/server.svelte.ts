@@ -1,23 +1,11 @@
 // The browser twin's server. It runs inside the terminal process, which stays
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
-import type {
-	Conversation,
-	FileChange,
-	ImageAttachment,
-} from '@svarness/core';
-import { diff_lines } from '@svarness/view/diff';
+import type { Conversation } from '@svarness/core';
 import { validate_template } from '@svarness/views';
-import {
-	createHash,
-	randomBytes,
-	timingSafeEqual,
-} from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
-import { remember } from './remember';
-import { shell_html } from './shell';
-import { wire_queued, wire_widget } from './wire-map';
 import {
 	cookie_value,
 	file_route,
@@ -25,6 +13,8 @@ import {
 	unqueue_route,
 	usage_route,
 } from './routes';
+import { shell_html } from './shell';
+import { create_state_reader } from './state.svelte';
 import {
 	build_view,
 	frame_document,
@@ -38,9 +28,6 @@ import {
 	type UsageScope,
 	type UsageSummary,
 	type WebTheme,
-	type WireChange,
-	type WireMessage,
-	type WireScalars,
 } from './wire';
 
 export type { UsageSummary, WebTheme } from './wire';
@@ -104,83 +91,11 @@ export function start_web({
 		given.length === token.length &&
 		timingSafeEqual(Buffer.from(given), Buffer.from(token));
 
-	// ---- state -> wire ----
-	const diffs = new Map<string, string[]>();
-
-	const diff_of = (change: FileChange) =>
-		remember(
-			diffs,
-			String(
-				Bun.hash(
-					`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
-				),
-			),
-			() => diff_lines(change.before ?? '', change.after),
-		);
-
-	// SHA-256 of an image's data, remembered per data string so a streaming
-	// reply does not rehash every image on each update.
-	const hashes = new Map<string, string>();
-
-	const image_hash = (image: ImageAttachment) =>
-		image.omitted || !image.data
-			? undefined
-			: remember(hashes, image.data, () =>
-					createHash('sha256').update(image.data!).digest('hex'),
-				);
-
-	const wire_change = (change: FileChange): WireChange => ({
-		path: change.path,
-		status: change.status,
-		error: change.error,
-		omitted: change.omitted,
-		created: change.before === null,
-		diff: change.omitted ? [] : diff_of(change),
-	});
-
-	function read_state() {
-		const messages: WireMessage[] = $state
-			.snapshot(chat.messages)
-			.map((m) => ({
-				role: m.role,
-				text: m.text,
-				images: m.images?.map((image) => ({
-					name: image.name,
-					bytes: image.bytes,
-					hash: image_hash(image),
-				})),
-				changes: m.changes?.map(wire_change),
-				commands: m.commands,
-				check: m.check,
-				thinking: m.thinking,
-				widgets: m.widgets,
-				views: m.views?.map((v) => ({
-					name: v.name,
-					hash: view_hash(v.template),
-					data: v.data,
-					error: v.error,
-				})),
-			}));
-
-		const scalars: WireScalars = {
-			phase: chat.phase,
-			activity: chat.activity ?? null,
-			error: chat.error ?? null,
-			mode: chat.mode,
-			pending: chat.pending
-				? { ...wire_change(chat.pending), after: chat.pending.after }
-				: null,
-			pending_command: chat.pending_command ?? null,
-			widgets: chat.widgets.map(wire_widget),
-			theme:
-				themes.find((t) => t.name === settings.theme) ?? themes[0],
-			check: settings.check,
-			queue: chat.queue.items.map(wire_queued),
-			round_limit: chat.round_limit ?? null,
-		};
-
-		return { messages, scalars };
-	}
+	const { read_state, image_hash } = create_state_reader(
+		chat,
+		settings,
+		themes,
+	);
 
 	type State = ReturnType<typeof read_state>;
 

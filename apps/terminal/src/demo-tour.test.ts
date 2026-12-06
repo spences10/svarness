@@ -4,8 +4,8 @@ import {
 	create_local_sources,
 	run_check,
 } from '@svarness/local';
-import { expect, test } from 'bun:test';
 import { until } from '@svarness/test-support';
+import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
@@ -312,6 +312,34 @@ test(
 				expect(text).toContain(value);
 			expect(text).toContain('That was the last step.');
 			await ui.waitForFrame((s) => s.includes('/login'));
+		}),
+	30_000,
+);
+
+test(
+	'the next tour step is suggested, and Tab takes it without sending',
+	() =>
+		with_tour('auto', async (ui, chat) => {
+			await ask(ui, chat, '1');
+			await idle(chat);
+			await until(() => chat.suggestion === tour[1].phrase);
+
+			const offered = await ui.waitForFrame((s) =>
+				s.includes(tour[1].phrase),
+			);
+
+			expect(offered).toContain('Tab take suggestion');
+
+			const before = chat.messages.length;
+			ui.mockInput.pressKey('\t');
+
+			const taken = await ui.waitForFrame(
+				(s) => !s.includes('Tab take suggestion'),
+			);
+
+			expect(taken).toContain(tour[1].phrase);
+			expect(chat.suggestion).toBe('');
+			expect(chat.messages.length).toBe(before);
 		}),
 	30_000,
 );

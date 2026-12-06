@@ -1,7 +1,4 @@
 import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
-import type { SettingsStore } from '@svarness/settings';
-import { parse_argv } from './args';
-import { themes } from '@svarness/view';
 import {
 	create_guardrails,
 	default_hidden_env,
@@ -9,6 +6,9 @@ import {
 	merge_list,
 	parse_denylist,
 } from '@svarness/local';
+import type { SettingsStore } from '@svarness/settings';
+import { themes } from '@svarness/view';
+import { parse_argv } from './args';
 
 export type Field =
 	| {
@@ -20,7 +20,8 @@ export type Field =
 				| 'diff_lines'
 				| 'tool_rounds'
 				| 'context_sidecar'
-				| 'project_context';
+				| 'project_context'
+				| 'suggest';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -137,6 +138,16 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'suggest',
+		label: 'Next-prompt suggestion',
+		hint: 'After each turn settles, ask the model once for a short prompt you might send next, shown as ghost text Tab takes. One extra request per turn.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
 		key: 'provider',
 		label: 'Provider',
 		hint: 'Where requests go. /login adds a key or sign-in; environment keys also work.',
@@ -212,6 +223,8 @@ export class Settings {
 	thinking = $state('off');
 	context_sidecar = $state('on');
 	project_context = $state('on');
+	// Off until its requests are recorded in usage: each one is billed.
+	suggest = $state('off');
 	deny = $state('');
 	outside_writes = $state('review');
 	shell_review = $state('mode');
