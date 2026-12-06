@@ -43,7 +43,7 @@ function create_live_model(
 				signal,
 				toolChoice: 'auto',
 				reasoning,
-				onPayload: reasoning ? request_reasoning_summary : undefined,
+				onPayload: (payload) => request_reasoning_summary(payload),
 			});
 
 			return consume_stream(events, signal, on_text, on_thinking);

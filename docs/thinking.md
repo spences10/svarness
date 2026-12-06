@@ -17,11 +17,14 @@ description:
 - Click the header (chevron) to open or close one block; Ctrl+T opens
   or closes them all in the terminal. The browser twin has the same
   block (click the header).
-- Summaries: when a thinking level is set, svarness asks OpenAI
-  Responses and Codex models for a `detailed` reasoning summary, which
-  they otherwise leave at `auto` and often omit. A provider that sends
-  no reasoning text shows "No reasoning text from this provider" in
-  the expanded block.
+- Summaries: pi-ai asks OpenAI Responses and Codex models for an
+  `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
+  `concise` or `detailed` to ask for another one, and
+  `SVARNESS_DEBUG_PAYLOAD=1` to print the outgoing `reasoning` field
+  to stderr (run with `2>payload.log`). While a reply is thinking with
+  no text yet the block says "Waiting for reasoning…"; a finished
+  reply from a provider that sent none says "No reasoning text from
+  this provider".
 
 Source:
 [packages/model/src/reasoning-summary.ts](../packages/model/src/reasoning-summary.ts),
