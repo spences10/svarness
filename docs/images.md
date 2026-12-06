@@ -30,7 +30,8 @@ spaces, `file://` URL.
   ([apps/web/src/client/attach.ts](../apps/web/src/client/attach.ts),
   [apps/web/src/wire.ts](../apps/web/src/wire.ts)).
 - The demo (`svarness --demo`) answers an image with its type, size
-  and dimensions.
+  and dimensions. Its step 8 puts `images/sample.png` in the workspace
+  to attach.
 
 Source:
 [apps/terminal/src/attachments.ts](../apps/terminal/src/attachments.ts),

@@ -9,7 +9,7 @@ The model calls `create_view` with `name`, `script` and `template`.
 The script runs in the read-only codemode sandbox and returns JSON,
 which becomes `data`. The template is a restricted Svelte fragment
 that lays `data` out. The view shows in the reply where the call was
-made. Step 7 of `svarness --demo` builds one.
+made. Step 10 of `svarness --demo` builds one.
 
 Template rules
 ([packages/views/src/validate.ts](../packages/views/src/validate.ts)):
