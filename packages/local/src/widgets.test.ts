@@ -2,7 +2,7 @@ import {
 	Widget,
 	type WidgetSource,
 	type WidgetValue,
-} from '@sth/core';
+} from '@svarness/core';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import {
@@ -26,7 +26,7 @@ let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 let check: readonly string[] | undefined;
 let running: Widget[] = [];
 beforeEach(async () => {
-	root = await mkdtemp(join(tmpdir(), 'sth-widgets-'));
+	root = await mkdtemp(join(tmpdir(), 'svarness-widgets-'));
 	tools = await create_workspace_tools(root);
 	check = undefined;
 });
@@ -292,7 +292,7 @@ test('a change during a run aborts it and only the new run reports', async () =>
 });
 
 test('a check that cannot start is an error, and stopping aborts a running check', async () => {
-	check = ['/nonexistent/sth-check'];
+	check = ['/nonexistent/svarness-check'];
 	const failed = start('check');
 	await wait_for(failed, (v) => v.status === 'error');
 	expect(failed.value.text).toBe('The check could not run.');

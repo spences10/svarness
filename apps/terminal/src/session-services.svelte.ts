@@ -1,14 +1,14 @@
-import type { open_context } from '@sth/context';
+import type { open_context } from '@svarness/context';
 import {
 	transcript_text,
 	type ChatMessage,
 	type Conversation,
 	type Telemetry,
-} from '@sth/core';
-import type { open_history } from '@sth/history';
-import type { create_workspace_tools } from '@sth/local';
-import type { open_telemetry } from '@sth/telemetry';
-import type { WebTheme } from '@sth/web';
+} from '@svarness/core';
+import type { open_history } from '@svarness/history';
+import type { create_workspace_tools } from '@svarness/local';
+import type { open_telemetry } from '@svarness/telemetry';
+import type { WebTheme } from '@svarness/web';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import type { AppServices } from './services';
@@ -183,7 +183,7 @@ export function bind_session_services(
 		copyText: (text) => desktop.copy_text(text),
 		async web() {
 			if (!web) throw new Error('The browser twin is unavailable.');
-			twin ??= import('@sth/web').then(({ start_web }) => {
+			twin ??= import('@svarness/web').then(({ start_web }) => {
 				const server = start_web({
 					conversation: chat,
 					services,

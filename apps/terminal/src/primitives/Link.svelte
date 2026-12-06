@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { LinkProps } from '@sth/ui';
+	import type { LinkProps } from '@svarness/ui';
 
 	let { href, fg, children }: LinkProps = $props();
 </script>

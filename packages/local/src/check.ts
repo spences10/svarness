@@ -1,4 +1,4 @@
-import type { CheckResult } from '@sth/core';
+import type { CheckResult } from '@svarness/core';
 import { spawn } from 'node:child_process';
 
 // Display only. Execution uses argv directly, never a shell string.

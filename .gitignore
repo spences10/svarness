@@ -1,2 +1,4 @@
 node_modules/
-.cache/
+dist/
+apps/terminal/README.md
+apps/terminal/LICENSE

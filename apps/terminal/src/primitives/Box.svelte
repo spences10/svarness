@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BoxProps } from '@sth/ui';
+	import type { BoxProps } from '@svarness/ui';
 	import { MouseButton } from 'opentui-svelte/core';
 
 	let { children, border, onclick, ...rest }: BoxProps = $props();

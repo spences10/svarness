@@ -1,12 +1,12 @@
-import { open_context } from '@sth/context';
+import { open_context } from '@svarness/context';
 import {
 	Conversation,
 	type ChatMessage,
 	type ChatModel,
-} from '@sth/core';
-import { open_history } from '@sth/history';
-import { open_database } from '@sth/sqlite';
-import { open_telemetry } from '@sth/telemetry';
+} from '@svarness/core';
+import { open_history } from '@svarness/history';
+import { open_database } from '@svarness/sqlite';
+import { open_telemetry } from '@svarness/telemetry';
 import { expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -33,7 +33,7 @@ const tools = {
 };
 
 test('a new launch reloads the theme and can resume completed turns, without replaying tools', async () => {
-	const dir = await mkdtemp(join(tmpdir(), 'sth-history-test-'));
+	const dir = await mkdtemp(join(tmpdir(), 'svarness-history-test-'));
 	const file = join(dir, 'state.sqlite');
 	let id = '';
 	try {

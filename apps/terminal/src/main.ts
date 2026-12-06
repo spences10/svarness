@@ -1,20 +1,20 @@
-import { open_context } from '@sth/context';
+import { open_context } from '@svarness/context';
 import {
 	Conversation,
 	type ContextStore,
 	type WidgetSource,
-} from '@sth/core';
-import { open_history } from '@sth/history';
+} from '@svarness/core';
+import { open_history } from '@svarness/history';
 import {
 	create_local_sources,
 	create_workspace_tools,
 	describe_command,
 	run_check,
-} from '@sth/local';
-import { open_settings } from '@sth/settings';
-import { open_database } from '@sth/sqlite';
-import { open_telemetry } from '@sth/telemetry';
-import { themes } from '@sth/view';
+} from '@svarness/local';
+import { open_settings } from '@svarness/settings';
+import { open_database } from '@svarness/sqlite';
+import { open_telemetry } from '@svarness/telemetry';
+import { themes } from '@svarness/view';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
 import App from './App.svelte';
@@ -34,6 +34,10 @@ async function main() {
 	);
 	if (launch.kind === 'help') {
 		console.log(usage);
+		return;
+	}
+	if (launch.kind === 'smoke') {
+		await (await import('./smoke')).smoke();
 		return;
 	}
 	const demo =
@@ -66,7 +70,7 @@ async function main() {
 		if (check) settings.set('check', describe_command(check));
 		const model =
 			demo?.model ??
-			(await import('@sth/model')).createLiveModel(
+			(await import('@svarness/model')).createLiveModel(
 				tools,
 				() => settings.model || undefined,
 			);

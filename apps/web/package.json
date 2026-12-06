@@ -1,21 +1,23 @@
 {
-	"name": "@sth/web",
+	"name": "@svarness/web",
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/server.svelte.ts"
+		".": "./src/server.svelte.ts",
+		"./build": "./src/build.ts",
+		"./views": "./src/views.ts"
 	},
 	"scripts": {
 		"test": "bun test",
 		"check": "svelte-check --tsconfig ./tsconfig.json"
 	},
 	"dependencies": {
-		"@sth/core": "workspace:*",
-		"@sth/directives": "workspace:*",
-		"@sth/markdown": "workspace:*",
-		"@sth/ui": "workspace:*",
-		"@sth/view": "workspace:*",
-		"@sth/views": "workspace:*",
+		"@svarness/core": "workspace:*",
+		"@svarness/directives": "workspace:*",
+		"@svarness/markdown": "workspace:*",
+		"@svarness/ui": "workspace:*",
+		"@svarness/view": "workspace:*",
+		"@svarness/views": "workspace:*",
 		"svelte": "5.60.2"
 	},
 	"devDependencies": {

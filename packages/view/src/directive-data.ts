@@ -1,5 +1,5 @@
-import { split_list_row, type TreeEntry } from '@sth/directives';
-import { plain_text, type MarkdownNode } from '@sth/markdown';
+import { split_list_row, type TreeEntry } from '@svarness/directives';
+import { plain_text, type MarkdownNode } from '@svarness/markdown';
 
 const nodes = (parent: MarkdownNode, kind: string) =>
 	parent.children.filter(

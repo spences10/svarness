@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@sth/core';
+	import type { WidgetRecord } from '@svarness/core';
 	import { get_app } from '../context';
 	import {
 		ago,
@@ -9,7 +9,7 @@
 		seconds,
 		widget_args_text,
 		widget_tone,
-	} from '@sth/view';
+	} from '@svarness/view';
 
 	let { widget }: { widget: WidgetRecord } = $props();
 

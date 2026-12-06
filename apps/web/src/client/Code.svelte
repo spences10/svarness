@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { highlight, language_of } from '@sth/view';
+	import { highlight, language_of } from '@svarness/view';
 
 	let {
 		code,

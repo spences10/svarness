@@ -1,12 +1,12 @@
-import { open_context } from '@sth/context';
+import { open_context } from '@svarness/context';
 import {
 	Conversation,
 	type ChatModel,
 	type ReplyInput,
-} from '@sth/core';
-import { create_local_sources, run_check } from '@sth/local';
-import { open_database } from '@sth/sqlite';
-import { themes } from '@sth/view';
+} from '@svarness/core';
+import { create_local_sources, run_check } from '@svarness/local';
+import { open_database } from '@svarness/sqlite';
+import { themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';

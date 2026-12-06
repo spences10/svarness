@@ -1,5 +1,5 @@
-import type { ChatModel, Mode, ReplyInput } from '@sth/core';
-import { create_workspace_tools } from '@sth/local';
+import type { ChatModel, Mode, ReplyInput } from '@svarness/core';
+import { create_workspace_tools } from '@svarness/local';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -166,9 +166,7 @@ async function git(cwd: string, ...args: string[]) {
 // Only the model is simulated. File reads and writes, the check, widgets,
 // views and the context sidecar are real.
 export async function create_demo() {
-	const cwd = await mkdtemp(
-		join(tmpdir(), 'svelte-terminal-harness-'),
-	);
+	const cwd = await mkdtemp(join(tmpdir(), 'svarness-demo-'));
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
 	let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 	let has_git = false;

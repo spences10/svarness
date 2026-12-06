@@ -3,7 +3,7 @@ import {
 	plain_text,
 	type MarkdownChild,
 	type MarkdownNode,
-} from '@sth/markdown';
+} from '@svarness/markdown';
 
 // The terminal shows a link as its text, then the target in muted text, unless they match.
 export function link_target(node: MarkdownNode): string {

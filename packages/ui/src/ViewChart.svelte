@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { bar, sparkline } from '@sth/view';
+	import { bar, sparkline } from '@svarness/view';
 	import { get_primitives } from './primitives';
 	import { text_of, view_rows, view_theme } from './views';
 

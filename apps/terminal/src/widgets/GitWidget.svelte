@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { WidgetValue } from '@sth/core';
-	import { git_tone, type Theme } from '@sth/view';
+	import type { WidgetValue } from '@svarness/core';
+	import { git_tone, type Theme } from '@svarness/view';
 
 	let { value, theme }: { value: WidgetValue; theme: Theme } =
 		$props();

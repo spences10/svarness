@@ -1,5 +1,5 @@
-import type { MarkdownNode } from '@sth/markdown';
-import type { ThemeColors } from '@sth/view';
+import type { MarkdownNode } from '@svarness/markdown';
+import type { ThemeColors } from '@svarness/view';
 import {
 	getContext,
 	setContext,
@@ -99,7 +99,7 @@ export function get_primitives(): Primitives {
 	const primitives = getContext<Primitives | undefined>(PRIMITIVES);
 	if (!primitives)
 		throw new Error(
-			'@sth/ui: no primitives; call set_primitives in the app first.',
+			'@svarness/ui: no primitives; call set_primitives in the app first.',
 		);
 	return primitives;
 }

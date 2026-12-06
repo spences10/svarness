@@ -4,7 +4,7 @@ import {
 	type ChatModel,
 	type ViewRunner,
 	type WorkspaceWriter,
-} from '@sth/core';
+} from '@svarness/core';
 import { afterEach, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { start_web, type WebTheme } from './server.svelte';
@@ -106,7 +106,7 @@ function open(
 	const base = new URL(web.url);
 	const token = base.searchParams.get('token')!;
 	const origin = base.origin;
-	const cookie = `sth_web=${token}`;
+	const cookie = `svarness_web=${token}`;
 	const post = (
 		body: unknown,
 		headers: Record<string, string> = {},
@@ -229,7 +229,7 @@ test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no C
 	expect(page.status).toBe(200);
 	expect(page.headers.get('content-type')).toContain('text/html');
 	const cookie = page.headers.get('set-cookie')!;
-	expect(cookie).toContain(`sth_web=${s.token}`);
+	expect(cookie).toContain(`svarness_web=${s.token}`);
 	expect(cookie).toContain('HttpOnly');
 	expect(cookie).toContain('SameSite=Strict');
 	expect(page.headers.get('access-control-allow-origin')).toBeNull();

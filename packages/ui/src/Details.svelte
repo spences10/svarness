@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
-	import type { ThemeColors } from '@sth/view';
+	import type { DirectiveArgs } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import type { ThemeColors } from '@svarness/view';
 	import { get_primitives } from './primitives';
 
 	let {

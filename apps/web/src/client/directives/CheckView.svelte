@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MarkdownNode } from '@sth/markdown';
+	import type { MarkdownNode } from '@svarness/markdown';
 	import { reply_parts } from '../context';
 
 	let { node }: { node: MarkdownNode } = $props();

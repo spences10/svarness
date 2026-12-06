@@ -1,5 +1,5 @@
-import { MarkdownDocument } from '@sth/markdown';
-import { DIRECTIVE_DATA } from '@sth/ui';
+import { MarkdownDocument } from '@svarness/markdown';
+import { DIRECTIVE_DATA } from '@svarness/ui';
 import { expect, test } from 'bun:test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -150,8 +150,8 @@ test('a sparkline chart draws block characters and skips non-numbers', () => {
 });
 
 // The same directives as the terminal test in apps/terminal/src/directives,
-// drawn by the shared @sth/ui components through the page's primitives.
-test('callout and chart come from @sth/ui and draw cells as ch and lh', () => {
+// drawn by the shared @svarness/ui components through the page's primitives.
+test('callout and chart come from @svarness/ui and draw cells as ch and lh', () => {
 	const out = markdown(
 		[
 			':::callout(kind=warning)',
@@ -313,7 +313,7 @@ test('box props map cells to ch and lh, and borders to 1px lines', () => {
 const box =
 	'display:flex;flex-direction:column;box-sizing:border-box;min-width:0';
 
-test('tree, progress and usage come from @sth/ui and draw cells as ch and lh', () => {
+test('tree, progress and usage come from @svarness/ui and draw cells as ch and lh', () => {
 	expect(
 		markdown(
 			':::tree(title=src)\n- lib/\n  - util.ts\n- main.ts\n:::',

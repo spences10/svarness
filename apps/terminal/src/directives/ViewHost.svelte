@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
-	import { set_view_theme } from '@sth/ui';
-	import type { Theme } from '@sth/view';
+	import type { DirectiveArgs } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import { set_view_theme } from '@svarness/ui';
+	import type { Theme } from '@svarness/view';
 	import { load_view } from '../views';
 	import { reply_parts } from './context';
 

@@ -1,10 +1,10 @@
-import { Conversation } from '@sth/core';
-import { MarkdownDocument } from '@sth/markdown';
+import { Conversation } from '@svarness/core';
+import { MarkdownDocument } from '@svarness/markdown';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { themes } from '@sth/view';
-import type { DirectiveData } from '@sth/ui';
+import { themes } from '@svarness/view';
+import type { DirectiveData } from '@svarness/ui';
 import TestHost from './TestHost.svelte';
 
 const theme = themes[0];
@@ -362,9 +362,9 @@ test('a change restored without its diff says so', async () => {
 	expect(text).not.toContain('+0');
 });
 
-// Callout and chart are the shared @sth/ui components; the web test in
+// Callout and chart are the shared @svarness/ui components; the web test in
 // apps/web/src/client/components.test.ts draws the same source as DOM.
-test('callout and chart from @sth/ui draw the same frame as before they were shared', async () => {
+test('callout and chart from @svarness/ui draw the same frame as before they were shared', async () => {
 	expect(
 		await frame_of(
 			[
@@ -403,9 +403,9 @@ test('callout and chart from @sth/ui draw the same frame as before they were sha
 	);
 });
 
-// Tree, progress, details and usage are shared @sth/ui components too; these
+// Tree, progress, details and usage are shared @svarness/ui components too; these
 // frames were captured before they moved and must not change.
-test('tree, progress, usage and details from @sth/ui draw the same frames as before they were shared', async () => {
+test('tree, progress, usage and details from @svarness/ui draw the same frames as before they were shared', async () => {
 	const source = [
 		':::tree(title=src)',
 		'- lib/',

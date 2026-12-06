@@ -1,5 +1,5 @@
-import { Conversation } from '@sth/core';
-import { run_check } from '@sth/local';
+import { Conversation } from '@svarness/core';
+import { run_check } from '@svarness/local';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { parse_argv, parse_launch } from './args';

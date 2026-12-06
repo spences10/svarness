@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SpanProps } from '@sth/ui';
+	import type { SpanProps } from '@svarness/ui';
 	import { text_style } from './style';
 
 	let { children, ...rest }: SpanProps = $props();

@@ -1,14 +1,14 @@
-import { open_context } from '@sth/context';
-import { Conversation } from '@sth/core';
-import { open_history } from '@sth/history';
-import { open_database } from '@sth/sqlite';
-import { open_telemetry } from '@sth/telemetry';
+import { open_context } from '@svarness/context';
+import { Conversation } from '@svarness/core';
+import { open_history } from '@svarness/history';
+import { open_database } from '@svarness/sqlite';
+import { open_telemetry } from '@svarness/telemetry';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { run_command } from './commands';
 import { bind_session_services } from './session-services.svelte';
 import { Settings } from './settings.svelte';
-import { themes } from '@sth/view';
+import { themes } from '@svarness/view';
 
 const opened: string[] = [];
 

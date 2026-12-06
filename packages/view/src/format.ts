@@ -1,4 +1,4 @@
-import type { Telemetry } from '@sth/core';
+import type { Telemetry } from '@svarness/core';
 
 // 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {

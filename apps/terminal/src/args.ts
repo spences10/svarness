@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
 
 export const usage = `Usage:
-  bun run start [--workspace DIR] [--ask] [-- CHECK [ARG...]]
-  bun run start --demo                 offline scripted chat
+  svarness [--workspace DIR] [--ask] [-- CHECK [ARG...]]
+  svarness --demo                 offline guided tour
 
 The assistant reads and edits files in the workspace. Edits apply immediately
 and show as diffs; --ask (or Shift+Tab, /mode) reviews each one first.
@@ -12,6 +12,7 @@ changed files. Use a trusted workspace and check command.`;
 type Launch =
 	| { kind: 'demo' }
 	| { kind: 'help' }
+	| { kind: 'smoke' }
 	| { kind: 'live'; cwd: string; ask: boolean; check?: string[] };
 
 // Tokenize /check arguments. Only quotes and backslash group characters; no
@@ -57,6 +58,9 @@ export function parse_launch(args: string[], cwd: string): Launch {
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
 		if (arg === '--help' || arg === '-h') return { kind: 'help' };
+		// Hidden, not in usage: runs part of the tour without a terminal to
+		// check an installed package (see smoke.ts).
+		if (arg === '--smoke') return { kind: 'smoke' };
 		if (arg === '--demo') demo = true;
 		else if (arg === '--workspace' && args[i + 1])
 			cwd = resolve(cwd, args[++i]);

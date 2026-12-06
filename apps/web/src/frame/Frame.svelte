@@ -3,8 +3,8 @@
 		set_primitives,
 		set_view_theme,
 		type Primitives,
-	} from '@sth/ui';
-	import { css_theme } from '@sth/view';
+	} from '@svarness/ui';
+	import { css_theme } from '@svarness/view';
 	import type { Component } from 'svelte';
 	import Box from '../client/primitives/Box.svelte';
 	import Link from '../client/primitives/Link.svelte';

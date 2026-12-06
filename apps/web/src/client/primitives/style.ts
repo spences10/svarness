@@ -1,4 +1,4 @@
-import type { BoxProps, Side } from '@sth/ui';
+import type { BoxProps, Side } from '@svarness/ui';
 
 // A terminal cell is 1ch across and 1lh down.
 const across = (cells: number) => `${cells}ch`;

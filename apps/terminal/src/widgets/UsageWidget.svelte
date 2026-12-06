@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@sth/core';
-	import { set_primitives } from '@sth/ui';
-	import Usage from '@sth/ui/Usage.svelte';
-	import type { Theme } from '@sth/view';
+	import type { WidgetRecord } from '@svarness/core';
+	import { set_primitives } from '@svarness/ui';
+	import Usage from '@svarness/ui/Usage.svelte';
+	import type { Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives';
 
 	let {

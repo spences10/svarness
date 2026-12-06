@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { find_spec, validate } from '@sth/directives';
-	import { set_primitives } from '@sth/ui';
-	import type { MarkdownNode } from '@sth/markdown';
+	import { find_spec, validate } from '@svarness/directives';
+	import { set_primitives } from '@svarness/ui';
+	import type { MarkdownNode } from '@svarness/markdown';
 	import Markdown from '../Markdown.svelte';
-	import type { Theme } from '@sth/view';
+	import type { Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives';
 	import { component_for } from './registry';
 

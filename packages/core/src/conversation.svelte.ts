@@ -1,5 +1,8 @@
 import { untrack } from 'svelte';
-import { MAX_VIEW_DATA_BYTES, validate_template } from '@sth/views';
+import {
+	MAX_VIEW_DATA_BYTES,
+	validate_template,
+} from '@svarness/views';
 import type {
 	ChangeRequest,
 	ChatMessage,

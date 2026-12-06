@@ -7,7 +7,7 @@ import type {
 	ChangeRequest,
 	ContextStore,
 	WorkspaceTools,
-} from '@sth/core';
+} from '@svarness/core';
 
 const path_limit = 4096;
 const code_limit = 16_384;

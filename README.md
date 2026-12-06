@@ -1,29 +1,47 @@
-# Svelte terminal harness
+# svarness — Svelte + Harness
 
-A conversational coding harness for the terminal. Ask a question and
-get a streaming Markdown reply. Ask about the actual project, and the
-model can inspect it with workspace tools. Ask for a change and the
-assistant edits or creates files, showing each change as a diff in the
-chat. Press Shift+Tab to switch to reviewing each edit before it is
-written. Type `/` to browse commands.
+[![npm](https://img.shields.io/npm/v/svarness)](https://www.npmjs.com/package/svarness)
+
+svarness is a conversational coding harness for the terminal. Ask a
+question and get a streaming Markdown reply. Ask about the actual
+project, and the model can inspect it with workspace tools. Ask for a
+change and the assistant edits or creates files, showing each change
+as a diff in the chat. Press Shift+Tab to switch to reviewing each
+edit before it is written. Type `/` to browse commands.
 
 ## Start chatting
 
-Bun is the package manager, runtime, and test runner. From this
-repository:
+svarness runs on [Bun](https://bun.sh) 1.4.6 or later (it uses
+`bun:sqlite`, `Bun.serve` and OpenTUI's native renderer). Run it from
+npm in the project you want to work on:
 
 ```sh
-bun install --frozen-lockfile
-bun run start
+bunx svarness                # or: bun add -g svarness && svarness
+bunx svarness --demo         # the offline guided tour, no account
+bunx svarness --help
 ```
 
-The workspace is the repository root; pass `--workspace DIR` to work
-elsewhere. Try `Read README.md and summarize it in Markdown`, then ask
-a follow-up. Live mode uses your Pi Codex login unless
-`OPENAI_API_KEY` is set for direct API access. Messages use the
-corresponding subscription or API quota. Set the model in `/settings`;
-`OPENAI_MODEL` overrides it. Each launch starts a fresh chat;
-`/history` reopens a saved one in the same workspace.
+The workspace is the current directory; pass `--workspace DIR` to work
+elsewhere.
+
+From source
+([github.com/spences10/svarness](https://github.com/spences10/svarness)),
+Bun is also the package manager and test runner:
+
+```sh
+git clone https://github.com/spences10/svarness.git
+cd svarness
+bun install --frozen-lockfile
+bun run start                # same flags, e.g. bun run start --demo
+```
+
+`bun run start` uses the repository root as the workspace. Try
+`Read README.md and summarize it in Markdown`, then ask a follow-up.
+Live mode uses your Pi Codex login unless `OPENAI_API_KEY` is set for
+direct API access. Messages use the corresponding subscription or API
+quota. Set the model in `/settings`; `OPENAI_MODEL` overrides it. Each
+launch starts a fresh chat; `/history` reopens a saved one in the same
+workspace.
 
 ### Commands and tools
 
@@ -68,7 +86,7 @@ file calls per execution.
 Replies are parsed as Penguin-Flavoured Markdown (PFM) by
 [`@mdsvex/parse`](https://www.npmjs.com/package/@mdsvex/parse) into
 the streaming tree in
-[`@sth/markdown`](packages/markdown/src/index.ts), and drawn by
+[`@svarness/markdown`](packages/markdown/src/index.ts), and drawn by
 [`Markdown.svelte`](apps/terminal/src/Markdown.svelte). The system
 prompt asks the model for PFM (`_emphasis_`, `*strong*`, fenced code,
 ATX headings, `<https://…>` links). Fenced code is coloured by
@@ -90,9 +108,9 @@ A leaf is one line, `::name(key=value)`; a container wraps a markdown
 body between `:::name(key=value)` and `:::`. Quote values with spaces.
 They stream in place, and a container renders while its body is still
 arriving. The specs live in
-[`@sth/directives`](packages/directives/src/specs.ts) (no renderer
-code); the system prompt is generated from them, and the terminal maps
-each name to a Svelte component in
+[`@svarness/directives`](packages/directives/src/specs.ts) (no
+renderer code); the system prompt is generated from them, and the
+terminal maps each name to a Svelte component in
 [`apps/terminal/src/directives`](apps/terminal/src/directives). Bad
 arguments or an unknown name show `⚠ ::name: <error>` and the body,
 never an error.
@@ -155,7 +173,7 @@ To run a check after every turn that changed files:
 or at launch:
 
 ```sh
-bun run start --workspace ../my-project -- bun test
+bunx svarness --workspace ../my-project -- bun test
 ```
 
 The check runs as an argv list in the workspace, **not** as a shell
@@ -238,8 +256,7 @@ A view is a small layout the model writes for one reply. It calls
 runs in the codemode sandbox and returns JSON, which becomes `data`.
 The template is a restricted Svelte fragment that lays `data` out with
 the shared components. The view shows in the reply where the call
-happened. Step 7 of the offline tour (`bun run start --demo`) builds
-one.
+happened. Step 7 of the offline tour (`svarness --demo`) builds one.
 
 Allowed in a template
 ([`validate.ts`](packages/views/src/validate.ts)):
@@ -279,8 +296,12 @@ Safety model:
   template. Every `{#each}` list goes through a guard that returns an
   array of at most 200 items. `Link` checks at render time that its
   `href` is an http(s) URL. The component is compiled with
-  `opentui-svelte`'s compiler, written to
-  `apps/terminal/.cache/views/<hash>.js` and imported, cached by hash.
+  `opentui-svelte`'s compiler, its imports are replaced by lookups in
+  the modules the app already runs
+  ([`link_view`](packages/views/src/link.ts)), so a view shares the
+  app's Svelte runtime and imports nothing from disk. It is written to
+  `${XDG_STATE_HOME:-~/.local/state}/svarness/views/<hash>.js` and
+  imported, cached by hash.
 - A template can only read `data` and call the pure methods above. It
   cannot reach globals, prototypes or the wrapper's names. A render
   error shows as a one-line warning in the reply.
@@ -323,9 +344,12 @@ Views in the page ([`views.ts`](apps/web/src/views.ts),
   template is validated again before every build; a refused one is 422
   and nothing is compiled.
 - The build wraps the template exactly as the terminal does
-  (`component_source`), compiles it for the DOM and bundles it with
-  the Svelte runtime, `@sth/ui` and the page's primitives into one
-  IIFE with no imports. Bundles are cached by hash, at most 32.
+  (`component_source`), compiles it for the DOM and links it like the
+  terminal does. The script is the frame runtime
+  ([`frame/runtime.ts`](apps/web/src/frame/runtime.ts): the Svelte
+  runtime, `@svarness/ui` and the page's primitives, built once)
+  followed by the view, with no imports. Bundles are cached by hash,
+  at most 32.
 - The `.html` document holds the bundle inline (`</script` and `<!--`
   written as `\x3C`) and a CSP, sent as a header and a meta tag:
   `default-src 'none'; script-src 'sha256-<that script>'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`,
@@ -359,7 +383,7 @@ terminal's theme.
 ### Try it without a model account
 
 ```sh
-bun run start --demo
+bunx svarness --demo        # from source: bun run start --demo
 ```
 
 This is a guided tour in a temporary workspace with a scripted model.
@@ -416,8 +440,8 @@ Your choice is saved for the next launch.
 
 The terminal stores settings and history with Bun’s built-in
 `bun:sqlite`. By default the database lives at
-`${XDG_STATE_HOME:-~/.local/state}/svelte-terminal-harness/state.db`.
-Set `STH_DB_PATH` to use a different file, or `:memory:` for an
+`${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`. Set
+`SVARNESS_DB_PATH` to use a different file, or `:memory:` for an
 ephemeral run. Settings are global except the check command; history
 is workspace-specific, and the offline demo has its own session list.
 Completed conversation text is stored locally, **not encrypted**: if a
@@ -440,9 +464,9 @@ and messages with their file changes and check result, and a full-text
 index of message text for history search),
 [`telemetry`](packages/telemetry/src/schema.sql) and
 [`context`](packages/context/src/schema.sql). The
-[`@sth/sqlite`](packages/sqlite/src/index.ts) `apply_schema` runs each
-file once and records its version in the `schema_versions` table. If
-the recorded version differs from the one the build needs, launch
+[`@svarness/sqlite`](packages/sqlite/src/index.ts) `apply_schema` runs
+each file once and records its version in the `schema_versions` table.
+If the recorded version differs from the one the build needs, launch
 fails with a message naming the file: delete it to start fresh. There
 are no migrations. Conversation tables store history, not tool output.
 
@@ -490,27 +514,28 @@ a choice, Enter to edit text, Esc to close. Changes save immediately.
 
 ## Boundaries
 
-| Workspace package                                     | Responsibility                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`@sth/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                         |
-| [`@sth/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                           |
-| [`@sth/model`](packages/model/src/index.ts)           | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@sth/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
-| [`@sth/local`](packages/local/src/index.ts)           | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                                   |
-| [`@sth/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                          |
-| [`@sth/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                      |
-| [`@sth/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                         |
-| [`@sth/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                          |
-| [`@sth/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                          |
-| [`@sth/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                  |
-| [`@sth/terminal`](apps/terminal/src/main.ts)          | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                              |
+| Workspace package                                          | Responsibility                                                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@svarness/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                              |
+| [`@svarness/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                                |
+| [`@svarness/model`](packages/model/src/index.ts)           | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@svarness/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
+| [`@svarness/local`](packages/local/src/index.ts)           | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                                        |
+| [`@svarness/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                               |
+| [`@svarness/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                           |
+| [`@svarness/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                              |
+| [`@svarness/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                               |
+| [`@svarness/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                               |
+| [`@svarness/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                       |
+| [`svarness`](apps/terminal/src/main.ts)                    | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                                   |
 
 Both renderers of a session draw from two shared packages:
 
-- [`@sth/view`](packages/view/src/index.ts): plain TypeScript with no
-  Svelte components, OpenTUI or DOM. Highlighting tokens, the line
-  diff (`@sth/view/diff`, Node only), number/money/duration text, the
-  usage line, chart and tree shaping, widget tones, and the themes.
-- [`@sth/ui`](packages/ui/src/primitives.ts): Svelte components
+- [`@svarness/view`](packages/view/src/index.ts): plain TypeScript
+  with no Svelte components, OpenTUI or DOM. Highlighting tokens, the
+  line diff (`@svarness/view/diff`, Node only), number/money/duration
+  text, the usage line, chart and tree shaping, widget tones, and the
+  themes.
+- [`@svarness/ui`](packages/ui/src/primitives.ts): Svelte components
   written only against `Box`, `Text`, `Span`, `Link` and `Markdown`,
   which each app supplies with `set_primitives()` (OpenTUI elements in
   [the terminal](apps/terminal/src/primitives/index.ts), styled DOM
@@ -538,8 +563,15 @@ check, not a lock against concurrent external writers.
 The app's [`bunfig.toml`](apps/terminal/bunfig.toml) preloads the
 OpenTUI adapter; its
 [`svelte.config.js`](apps/terminal/svelte.config.js) enables Svelte
-custom rendering. `@sth/core` tests compile its rune module with a
-small [preload](packages/core/svelte-preload.ts).
+custom rendering. `@svarness/core` tests compile its rune module with
+a small [preload](packages/core/svelte-preload.ts).
+
+The published package has no preload: `bun run build`
+([build.ts](apps/terminal/build.ts)) bundles the app and every
+`@svarness/*` package into `apps/terminal/dist/` with `.svelte` files
+precompiled, and prebuilds the browser client and view frame runtime.
+Svelte, `opentui-svelte` and the pi packages stay dependencies. See
+[docs/releases.md](docs/releases.md) for publishing.
 
 ## Verification and history
 
@@ -548,7 +580,7 @@ bun run format                    # apply Vite+ formatting and lint fixes
 bun run lint                      # check with Vite+ without changing files
 bun run check                     # Vite+, TypeScript and Svelte checks
 bun run test                      # offline, all workspace packages
-bun run --filter @sth/core test   # just the headless workflows
+bun run --filter @svarness/core test   # just the headless workflows
 ```
 
 The original read-only Pi/Markdown prototype is preserved at

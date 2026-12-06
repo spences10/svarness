@@ -9,5 +9,6 @@
 		"noEmit": true,
 		"types": ["bun"]
 	},
-	"include": ["packages"]
+	"include": ["packages"],
+	"files": ["types/sql.d.ts"]
 }

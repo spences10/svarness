@@ -1,5 +1,5 @@
 {
-	"name": "@sth/directives",
+	"name": "@svarness/directives",
 	"private": true,
 	"type": "module",
 	"exports": {

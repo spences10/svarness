@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MarkdownDocument } from '@sth/markdown';
+	import { MarkdownDocument } from '@svarness/markdown';
 	import { untrack } from 'svelte';
 	import type { WireMessage } from '../wire';
 	import { set_reply_parts } from './context';

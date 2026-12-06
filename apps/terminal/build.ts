@@ -1,0 +1,99 @@
+// Builds the published `svarness` package into dist/. Run with `bun run build`.
+//
+// - dist/main.js: src/main.ts and every @svarness/* workspace package, with
+//   .svelte and .svelte.ts precompiled for OpenTUI. A published install has
+//   no bunfig preload, so nothing may be compiled from source at startup.
+//   The packages in EXTERNAL stay imports and are the package's
+//   dependencies.
+// - dist/cli.js: the bin. It registers opentui-svelte's Bun plugin before
+//   loading main.js, so the external `svelte` resolves to the runtime that
+//   drives a custom renderer (what the bunfig preload does from source).
+// - dist/web/: the browser twin's client, its stylesheet and the view frame
+//   runtime, built ahead of time; the web server reads them from here.
+//
+// Model-written views are still compiled at run time, with the installed
+// svelte compiler, and linked against the modules main.js already loaded
+// (see @svarness/views/link), so they need no files from the workspace.
+import {
+	build_client,
+	build_frame_runtime,
+	stylesheet,
+} from '@svarness/web/build';
+import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
+import pkg from './package.json';
+
+const here = import.meta.dir;
+const dist = join(here, 'dist');
+
+// Native code (OpenTUI), Svelte (the compiler is needed at run time and views
+// must share the app's runtime instance) and the pi packages, which read
+// their own package files at run time.
+const EXTERNAL = [
+	'svelte',
+	'opentui-svelte',
+	'@opentui/core',
+	'@earendil-works/pi-ai',
+	'@earendil-works/pi-coding-agent',
+	'@earendil-works/pi-codemode',
+];
+const missing = EXTERNAL.filter(
+	(name) =>
+		!(name in pkg.dependencies) &&
+		!(
+			name === '@opentui/core' && 'opentui-svelte' in pkg.dependencies
+		),
+);
+if (missing.length)
+	throw new Error(`Not in dependencies: ${missing.join(', ')}`);
+
+await rm(dist, { recursive: true, force: true });
+
+const result = await Bun.build({
+	entrypoints: [join(here, 'src/main.ts')],
+	outdir: dist,
+	target: 'bun',
+	format: 'esm',
+	external: EXTERNAL.flatMap((name) => [name, `${name}/*`]),
+	plugins: [
+		createSveltePlugin({
+			configFile: join(here, 'svelte.config.js'),
+		}),
+	],
+	define: { SVARNESS_PREBUILT: 'true' },
+});
+if (!result.success) {
+	for (const log of result.logs) console.error(log);
+	throw new Error('Build failed.');
+}
+
+const web = join(dist, 'web');
+await mkdir(web, { recursive: true });
+await writeFile(join(web, 'client.js'), await build_client());
+await writeFile(join(web, 'frame.js'), await build_frame_runtime());
+await writeFile(join(web, 'app.css'), await stylesheet());
+
+await writeFile(
+	join(dist, 'cli.js'),
+	`#!/usr/bin/env bun
+// The svarness bin. Svelte's default entry points are its server build; this
+// plugin points them at the client build that drives OpenTUI before the app
+// loads (the bunfig preload does the same when running from source).
+import { plugin } from 'bun';
+import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
+
+plugin(createSveltePlugin({ configFile: false }));
+await import('./main.js');
+`,
+	{ mode: 0o755 },
+);
+
+// npm packs README and LICENSE only from the package's own folder.
+for (const file of ['README.md', 'LICENSE'])
+	await copyFile(join(here, '../..', file), join(here, file));
+
+for (const output of result.outputs)
+	console.log(
+		`${output.path.slice(here.length + 1)} ${(output.size / 1024).toFixed(0)} KiB`,
+	);

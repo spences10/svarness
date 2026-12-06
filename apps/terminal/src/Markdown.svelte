@@ -4,12 +4,12 @@
 		plain_text,
 		type MarkdownChild,
 		type MarkdownNode,
-	} from '@sth/markdown';
+	} from '@svarness/markdown';
 	import Code from './Code.svelte';
 	import Directive from './directives/Directive.svelte';
 	import { link_target, shown_text } from './markdown-text';
 	import Markdown from './Markdown.svelte';
-	import { markup_colors, type Theme } from '@sth/view';
+	import { markup_colors, type Theme } from '@svarness/view';
 
 	let {
 		node,

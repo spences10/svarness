@@ -1,6 +1,6 @@
 import { createModels, hasApi } from '@earendil-works/pi-ai';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
-import type { ChatModel, WorkspaceTools } from '@sth/core';
+import type { ChatModel, WorkspaceTools } from '@svarness/core';
 import {
 	bind_model,
 	ConfigurationError,

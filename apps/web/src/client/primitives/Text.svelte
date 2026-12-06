@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TextProps } from '@sth/ui';
+	import type { TextProps } from '@svarness/ui';
 	import { text_style } from './style';
 
 	let { content, children, ...rest }: TextProps = $props();

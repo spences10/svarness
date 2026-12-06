@@ -1,5 +1,5 @@
 {
-	"name": "@sth/core",
+	"name": "@svarness/core",
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",
@@ -7,7 +7,7 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@sth/views": "workspace:*",
+		"@svarness/views": "workspace:*",
 		"svelte": "5.60.2"
 	}
 }

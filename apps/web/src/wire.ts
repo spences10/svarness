@@ -5,8 +5,8 @@ import type {
 	CheckResult,
 	Mode,
 	WidgetRecord,
-} from '@sth/core';
-import type { ThemeData } from '@sth/view';
+} from '@svarness/core';
+import type { ThemeData } from '@svarness/view';
 
 export type WebTheme = ThemeData;
 

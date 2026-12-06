@@ -1,6 +1,6 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { ViewPort } from '@sth/core';
-import { MAX_TEMPLATE_BYTES } from '@sth/views';
+import type { ViewPort } from '@svarness/core';
+import { MAX_TEMPLATE_BYTES } from '@svarness/views';
 import { tool_result } from './workspace-tools';
 
 const name_limit = 64;

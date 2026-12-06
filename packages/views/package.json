@@ -1,10 +1,11 @@
 {
-	"name": "@sth/views",
+	"name": "@svarness/views",
 	"private": true,
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./runtime": "./src/runtime.ts"
+		"./runtime": "./src/runtime.ts",
+		"./link": "./src/link.ts"
 	},
 	"scripts": {
 		"test": "bun test"

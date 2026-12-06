@@ -1,4 +1,4 @@
-import { Conversation, type ReplyInput } from '@sth/core';
+import { Conversation, type ReplyInput } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';

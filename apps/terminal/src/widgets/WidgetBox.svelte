@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@sth/core';
+	import type { WidgetRecord } from '@svarness/core';
 	import {
 		ago,
 		widget_args_text,
 		widget_tone,
 		type Theme,
-	} from '@sth/view';
+	} from '@svarness/view';
 	import { now } from '../clock.svelte';
 	import CheckWidget from './CheckWidget.svelte';
 	import FileWidget from './FileWidget.svelte';

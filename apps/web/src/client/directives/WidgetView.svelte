@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
+	import type { DirectiveArgs } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
 	import { reply_parts } from '../context';
 	import WidgetBox from './WidgetBox.svelte';
 

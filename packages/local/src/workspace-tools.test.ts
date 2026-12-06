@@ -22,7 +22,7 @@ let root: string,
 	tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 const signal = new AbortController().signal;
 beforeEach(async () => {
-	parent = await mkdtemp(join(tmpdir(), 'sth-tools-test-'));
+	parent = await mkdtemp(join(tmpdir(), 'svarness-tools-test-'));
 	root = join(parent, 'workspace');
 	await mkdir(join(root, 'src'), { recursive: true });
 	await writeFile(join(root, 'src/hello.txt'), 'hello, 🌍!\n');
@@ -92,7 +92,7 @@ test('writer creates files and missing folders but never overwrites a file that 
 		'nested',
 	);
 	expect(
-		(await readdir(root)).filter((n) => n.startsWith('.sth-')),
+		(await readdir(root)).filter((n) => n.startsWith('.svarness-')),
 	).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
-import type { ChatMessage } from '@sth/core';
-import { open_database } from '@sth/sqlite';
+import type { ChatMessage } from '@svarness/core';
+import { open_database } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -16,7 +16,7 @@ const answer = (text: string): ChatMessage => ({
 function with_database(
 	run: (store: ReturnType<typeof open_history>, db: Database) => void,
 ) {
-	const dir = mkdtempSync(join(tmpdir(), 'sth-relational-'));
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-relational-'));
 	try {
 		using db = open_database(join(dir, 'state.db'));
 		run(open_history(db), db);

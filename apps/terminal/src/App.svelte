@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Conversation } from '@sth/core';
-	import { describe_command } from '@sth/local';
-	import { set_directive_data } from '@sth/ui';
-	import { themes, usage_line, type Theme } from '@sth/view';
+	import type { Conversation } from '@svarness/core';
+	import { describe_command } from '@svarness/local';
+	import { set_directive_data } from '@svarness/ui';
+	import { themes, usage_line, type Theme } from '@svarness/view';
 	import {
 		getRenderer,
 		onKeyPress,
@@ -385,7 +385,7 @@
 			justifyContent="space-between"
 		>
 			<text fg={theme.muted}
-				><b fg={theme.accent}>HARNESS</b> ·
+				><b fg={theme.accent}>SVARNESS</b> ·
 				<span
 					fg={chat.mode === 'auto' ? theme.success : theme.warning}
 					>{mode_label}</span

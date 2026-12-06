@@ -1,4 +1,4 @@
-import type { WorkspaceTools, WorkspaceWriter } from '@sth/core';
+import type { WorkspaceTools, WorkspaceWriter } from '@svarness/core';
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import {
@@ -315,7 +315,7 @@ export async function create_workspace_tools(cwd: string) {
 						before === null
 							? undefined
 							: (await lstat(target)).mode & 0o777;
-					const staged = `${descriptor(dir)}/.sth-${randomUUID()}.tmp`;
+					const staged = `${descriptor(dir)}/.svarness-${randomUUID()}.tmp`;
 					const file = await open(staged, 'wx', 0o666);
 					let published = false;
 					try {

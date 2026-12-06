@@ -6,16 +6,16 @@ import { join } from 'node:path';
 import { apply_schema, open_database } from './index';
 
 test('open_database creates a private file under XDG_STATE_HOME with foreign keys and WAL', () => {
-	const state = mkdtempSync(join(tmpdir(), 'sth-sqlite-'));
+	const state = mkdtempSync(join(tmpdir(), 'svarness-sqlite-'));
 	const previous = [
 		process.env.XDG_STATE_HOME,
-		process.env.STH_DB_PATH,
+		process.env.SVARNESS_DB_PATH,
 	];
 	process.env.XDG_STATE_HOME = state;
-	delete process.env.STH_DB_PATH;
+	delete process.env.SVARNESS_DB_PATH;
 	try {
 		using db = open_database();
-		const dir = join(state, 'svelte-terminal-harness');
+		const dir = join(state, 'svarness');
 		expect(statSync(dir).mode & 0o777).toBe(0o700);
 		expect(statSync(join(dir, 'state.db')).mode & 0o777).toBe(0o600);
 		expect(db.query('PRAGMA foreign_keys').values()).toEqual([[1]]);
@@ -25,23 +25,24 @@ test('open_database creates a private file under XDG_STATE_HOME with foreign key
 	} finally {
 		if (previous[0] === undefined) delete process.env.XDG_STATE_HOME;
 		else process.env.XDG_STATE_HOME = previous[0];
-		if (previous[1] === undefined) delete process.env.STH_DB_PATH;
-		else process.env.STH_DB_PATH = previous[1];
+		if (previous[1] === undefined)
+			delete process.env.SVARNESS_DB_PATH;
+		else process.env.SVARNESS_DB_PATH = previous[1];
 		rmSync(state, { recursive: true, force: true });
 	}
 });
 
-test('STH_DB_PATH=:memory: opens an isolated in-memory database', () => {
-	const previous = process.env.STH_DB_PATH;
-	process.env.STH_DB_PATH = ':memory:';
+test('SVARNESS_DB_PATH=:memory: opens an isolated in-memory database', () => {
+	const previous = process.env.SVARNESS_DB_PATH;
+	process.env.SVARNESS_DB_PATH = ':memory:';
 	try {
 		using a = open_database();
 		using b = open_database();
 		a.run('CREATE TABLE t (x)');
 		expect(() => b.query('SELECT * FROM t').all()).toThrow();
 	} finally {
-		if (previous === undefined) delete process.env.STH_DB_PATH;
-		else process.env.STH_DB_PATH = previous;
+		if (previous === undefined) delete process.env.SVARNESS_DB_PATH;
+		else process.env.SVARNESS_DB_PATH = previous;
 	}
 });
 

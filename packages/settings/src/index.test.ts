@@ -1,4 +1,4 @@
-import { apply_schema } from '@sth/sqlite';
+import { apply_schema } from '@svarness/sqlite';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { open_settings } from './index';

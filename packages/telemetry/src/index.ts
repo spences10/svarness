@@ -1,12 +1,8 @@
-import type { Telemetry } from '@sth/core';
-import { apply_schema } from '@sth/sqlite';
+// Inlined as text, so the schema ships inside a bundle.
+import schema from './schema.sql' with { type: 'text' };
+import type { Telemetry } from '@svarness/core';
+import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
-import { readFileSync } from 'node:fs';
-
-const schema = readFileSync(
-	new URL('./schema.sql', import.meta.url),
-	'utf8',
-);
 
 export type Usage = {
 	turns: number;

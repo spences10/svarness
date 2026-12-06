@@ -8,10 +8,10 @@ import type {
 	ChatMessage,
 	ChatModel,
 	WorkspaceTools,
-} from '@sth/core';
-import { DIRECTIVES_PROMPT } from '@sth/directives/prompt';
-import { PFM_PROMPT } from '@sth/markdown/prompt';
-import { VIEWS_PROMPT } from '@sth/views';
+} from '@svarness/core';
+import { DIRECTIVES_PROMPT } from '@svarness/directives/prompt';
+import { PFM_PROMPT } from '@svarness/markdown/prompt';
+import { VIEWS_PROMPT } from '@svarness/views';
 import { run_view, view_tools } from './view-tools';
 import {
 	run_widget,

@@ -1,5 +1,5 @@
 {
-	"name": "@sth/model",
+	"name": "@svarness/model",
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",
@@ -9,9 +9,9 @@
 	"dependencies": {
 		"@earendil-works/pi-ai": "1.7.0",
 		"@earendil-works/pi-coding-agent": "1.7.0",
-		"@sth/core": "workspace:*",
-		"@sth/directives": "workspace:*",
-		"@sth/markdown": "workspace:*",
-		"@sth/views": "workspace:*"
+		"@svarness/core": "workspace:*",
+		"@svarness/directives": "workspace:*",
+		"@svarness/markdown": "workspace:*",
+		"@svarness/views": "workspace:*"
 	}
 }

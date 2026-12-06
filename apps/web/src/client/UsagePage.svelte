@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { UsageSummary } from '../wire';
 	import { get_app } from './context';
-	import { compact, money, seconds } from '@sth/view';
+	import { compact, money, seconds } from '@svarness/view';
 	import ToolBars from './ToolBars.svelte';
 
 	const app = get_app();

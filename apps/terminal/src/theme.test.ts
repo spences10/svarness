@@ -3,7 +3,7 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Review from './Review.svelte';
 import ThemeSelector from './ThemeSelector.svelte';
-import { themes, type Theme } from '@sth/view';
+import { themes, type Theme } from '@svarness/view';
 
 test('chooser starts at active theme; arrows browse, Enter applies, Escape cancels, click chooses a row', async () => {
 	const choices: Theme[] = [];

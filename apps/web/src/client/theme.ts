@@ -1,4 +1,4 @@
-import { is_light, theme_vars } from '@sth/view';
+import { is_light, theme_vars } from '@svarness/view';
 import type { WebTheme } from '../wire';
 
 export function apply_theme(theme: WebTheme, root: HTMLElement) {

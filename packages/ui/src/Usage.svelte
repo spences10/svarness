@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@sth/directives';
+	import type { DirectiveArgs } from '@svarness/directives';
 	import {
 		scope_label,
 		usage_totals_text,
 		type ThemeColors,
-	} from '@sth/view';
+	} from '@svarness/view';
 	import { directive_data, type UsageData } from './data';
 	import { get_primitives } from './primitives';
 

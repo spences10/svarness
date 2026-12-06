@@ -1,10 +1,10 @@
-import { Conversation, type ContextStore } from '@sth/core';
-import type { SettingsStore } from '@sth/settings';
+import { Conversation, type ContextStore } from '@svarness/core';
+import type { SettingsStore } from '@svarness/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
 import { gated_context, Settings } from './settings.svelte';
-import { themes } from '@sth/view';
+import { themes } from '@svarness/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
 	const data = new Map<string, string>();

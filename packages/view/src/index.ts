@@ -1,5 +1,5 @@
 // Browser-safe. The line diff needs node:util, so it is the separate
-// '@sth/view/diff' entry point and the page never bundles it.
+// '@svarness/view/diff' entry point and the page never bundles it.
 export { bar, sparkline } from './bars';
 export { chart_rows, tree_entries } from './directive-data';
 export {

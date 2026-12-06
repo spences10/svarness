@@ -2,7 +2,7 @@ import {
 	Conversation,
 	type WidgetSource,
 	type WidgetSourceInfo,
-} from '@sth/core';
+} from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { parse_watch, run_command } from './commands';

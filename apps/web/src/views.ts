@@ -1,18 +1,13 @@
-// Model-written views for the page. Each view is bundled on its own and runs
-// in a sandboxed frame (see frame/). Nothing here is imported by the page.
-import { component_source, validate_template } from '@sth/views';
+// Model-written views for the page. Each view runs in a sandboxed frame (see
+// frame/): one script, the prebuilt frame runtime followed by the view
+// compiled and linked against it. Nothing here is imported by the page.
+import { component_source, validate_template } from '@svarness/views';
+import { link_view } from '@svarness/views/link';
 import { createHash } from 'node:crypto';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { compile } from 'svelte/compiler';
-import { svelte_plugin } from './build';
+import { build_frame_runtime } from './build';
+import { FRAME_MODULES, FRAME_START } from './frame/modules';
 
-const entry = fileURLToPath(
-	new URL('./frame/main.ts', import.meta.url),
-);
-const VIEW_SRC = dirname(
-	fileURLToPath(import.meta.resolve('@sth/view')),
-);
 const MAX_BUNDLES = 32;
 
 // The id the page and the server use for a view: the template's SHA-256.
@@ -20,68 +15,45 @@ export const view_hash = (template: string) =>
 	createHash('sha256').update(template).digest('hex');
 export const VIEW_HASH = /^[0-9a-f]{64}$/;
 
-// The view's module, compiled from a template that was just validated.
-function view_plugin(source: string): Bun.BunPlugin {
-	return {
-		name: 'sth-view',
-		setup(build) {
-			build.onResolve({ filter: /^sth:view$/ }, () => ({
-				path: fileURLToPath(
-					new URL('./frame/view.svelte', import.meta.url),
-				),
-			}));
-			// The frame needs four helpers from @sth/view; its index also
-			// loads the syntax highlighter and every theme.
-			build.onResolve({ filter: /^@sth\/view$/ }, () => ({
-				path: join(VIEW_SRC, '__frame__.ts'),
-			}));
-			build.onLoad({ filter: /[\\/]__frame__\.ts$/ }, () => ({
-				contents: [
-					`export { bar, sparkline } from './bars';`,
-					`export { safe_href } from './format';`,
-					`export { css_theme } from './theme';`,
-				].join('\n'),
-				loader: 'ts',
-			}));
-			build.onLoad(
-				{ filter: /[\\/]frame[\\/]view\.svelte$/ },
-				() => ({
-					contents: compile(source, {
-						filename: 'view.svelte',
-						generate: 'client',
-						css: 'external',
-						dev: false,
-					}).js.code,
-					loader: 'js',
-				}),
-			);
-		},
-	};
+// Built once per process; a failed build is retried next time.
+let frame_runtime: Promise<string> | undefined;
+function runtime(): Promise<string> {
+	if (!frame_runtime) {
+		frame_runtime = build_frame_runtime();
+		frame_runtime.catch(() => (frame_runtime = undefined));
+	}
+	return frame_runtime;
 }
 
-// One script with the svelte runtime, @sth/ui and the page's primitives in
+const DEFAULT_EXPORT = /^export default function ([\w$]+)\(/m;
+
+// The view as a script that hands its component to the frame runtime.
+export function view_script(source: string): string {
+	const code = link_view(
+		compile(source, {
+			filename: 'view.svelte',
+			generate: 'client',
+			css: 'external',
+			dev: false,
+		}).js.code,
+		FRAME_MODULES,
+	);
+	const name = DEFAULT_EXPORT.exec(code)?.[1];
+	if (!name) throw new Error('View build failed: no component.');
+	const body = code.replace(DEFAULT_EXPORT, 'function $1(');
+	if (new Bun.Transpiler({ loader: 'js' }).scan(body).exports.length)
+		throw new Error('View build failed: unexpected export.');
+	return `(() => {\n${body}\nglobalThis[Symbol.for(${JSON.stringify(FRAME_START)})](${name});\n})();\n`;
+}
+
+// One script with the svelte runtime, @svarness/ui and the page's primitives in
 // it and no imports. Throws if the template is not valid.
 export async function build_view(template: string): Promise<string> {
 	const checked = validate_template(template);
 	if (!checked.ok)
 		throw new Error(`Invalid view template: ${checked.errors[0]}`);
-	const source = component_source(template);
-	const result = await Bun.build({
-		entrypoints: [entry],
-		target: 'browser',
-		format: 'iife',
-		minify: true,
-		plugins: [view_plugin(source), svelte_plugin],
-	});
-	if (!result.success || !result.outputs.length)
-		throw new Error(
-			result.logs
-				.map((log) => log.message)
-				.join('\n')
-				.slice(0, 2000) || 'View build failed.',
-		);
-	const js = result.outputs.find((o) => o.kind === 'entry-point');
-	return (js ?? result.outputs[0]).text();
+	const script = view_script(component_source(template));
+	return `${await runtime()}\n${script}`;
 }
 
 // Bundles by template hash, the least recently used dropped past 32. A failed

@@ -1,9 +1,9 @@
 // The browser twin's server. It runs inside the terminal process, which stays
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
-import type { Conversation, FileChange } from '@sth/core';
-import { diff_lines } from '@sth/view/diff';
-import { validate_template } from '@sth/views';
+import type { Conversation, FileChange } from '@svarness/core';
+import { diff_lines } from '@svarness/view/diff';
+import { validate_template } from '@svarness/views';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
@@ -40,14 +40,14 @@ export type WebOptions = {
 const THROTTLE_MS = 50;
 const KEEPALIVE_MS = 15_000;
 const MAX_BODY = 2_000_000;
-const COOKIE = 'sth_web';
+const COOKIE = 'svarness_web';
 
 const SHELL = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Harness</title>
+<title>svarness</title>
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/app.js"></script>
 </head>
@@ -439,7 +439,7 @@ export function start_web({
 			if (
 				!from_query &&
 				!same(cookie_value(req.headers.get('cookie'), COOKIE)) &&
-				!same(req.headers.get('x-sth-token'))
+				!same(req.headers.get('x-svarness-token'))
 			)
 				return text('Unauthorized.', 401);
 			if (req.method === 'POST') {

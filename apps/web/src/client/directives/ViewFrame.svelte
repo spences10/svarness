@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
-	import { theme_vars } from '@sth/view';
+	import type { DirectiveArgs } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import { theme_vars } from '@svarness/view';
 	import { frame_height } from '../../frame/protocol';
 	import { get_app, reply_parts } from '../context';
 

@@ -1,4 +1,4 @@
-import type { Mode, WidgetRecord } from '@sth/core';
+import type { Mode, WidgetRecord } from '@svarness/core';
 import type {
 	Action,
 	Phase,

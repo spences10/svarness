@@ -1,12 +1,15 @@
 <script lang="ts">
-	import { chart_bars, type DirectiveArgs } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
+	import {
+		chart_bars,
+		type DirectiveArgs,
+	} from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
 	import {
 		bar,
 		chart_rows,
 		sparkline,
 		type ThemeColors,
-	} from '@sth/view';
+	} from '@svarness/view';
 	import { get_primitives } from './primitives';
 
 	let {

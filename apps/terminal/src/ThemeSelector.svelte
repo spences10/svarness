@@ -4,7 +4,7 @@
 		type KeyEvent,
 		type MouseEvent,
 	} from 'opentui-svelte/core';
-	import { themes, type Theme } from '@sth/view';
+	import { themes, type Theme } from '@svarness/view';
 
 	let {
 		theme,

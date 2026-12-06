@@ -1,9 +1,12 @@
 <script lang="ts">
 	// Test-only: mounts Markdown with the contexts the app sets.
-	import type { MarkdownNode } from '@sth/markdown';
+	import type { MarkdownNode } from '@svarness/markdown';
 	import Markdown from '../Markdown.svelte';
-	import type { Theme } from '@sth/view';
-	import { set_directive_data, type DirectiveData } from '@sth/ui';
+	import type { Theme } from '@svarness/view';
+	import {
+		set_directive_data,
+		type DirectiveData,
+	} from '@svarness/ui';
 	import { set_reply_parts, type ReplyParts } from './context';
 
 	let {

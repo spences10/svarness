@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { set_directive_data } from '@sth/ui';
+	import { set_directive_data } from '@svarness/ui';
 	import { onMount } from 'svelte';
 	import Composer from './Composer.svelte';
 	import { set_app } from './context';

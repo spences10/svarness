@@ -1,5 +1,5 @@
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
-import type { WorkspaceTools } from '@sth/core';
+import type { WorkspaceTools } from '@svarness/core';
 
 const max_chars = 16_384;
 const max_calls = 16;

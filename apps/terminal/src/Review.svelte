@@ -1,13 +1,13 @@
 <script lang="ts">
-	import type { Conversation, FileChange } from '@sth/core';
+	import type { Conversation, FileChange } from '@svarness/core';
 	import { onKeyPress } from 'opentui-svelte';
 	import {
 		MouseButton,
 		type ScrollBoxRenderable,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { diff_lines, line_color } from '@sth/view/diff';
-	import type { Theme } from '@sth/view';
+	import { diff_lines, line_color } from '@svarness/view/diff';
+	import type { Theme } from '@svarness/view';
 
 	let {
 		change,

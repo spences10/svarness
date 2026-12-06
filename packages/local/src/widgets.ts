@@ -1,4 +1,4 @@
-import type { WidgetSource, WidgetValue } from '@sth/core';
+import type { WidgetSource, WidgetValue } from '@svarness/core';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { basename, dirname } from 'node:path';
@@ -70,7 +70,7 @@ function relevant(name: string | null) {
 	if (path === '.git' || path.startsWith('.git/'))
 		return path === '.git/HEAD' || path === '.git/index';
 	if (path.split('/').includes('node_modules')) return false;
-	return !/(^|\/)\.sth-[\w-]+\.tmp$/.test(path);
+	return !/(^|\/)\.svarness-[\w-]+\.tmp$/.test(path);
 }
 
 const last_lines = (text: string, count: number) =>

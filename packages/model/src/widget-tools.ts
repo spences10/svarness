@@ -1,5 +1,5 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { WidgetPort, WidgetSourceInfo } from '@sth/core';
+import type { WidgetPort, WidgetSourceInfo } from '@svarness/core';
 import { tool_result } from './workspace-tools';
 
 const name_limit = 64;

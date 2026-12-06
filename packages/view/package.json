@@ -1,5 +1,5 @@
 {
-	"name": "@sth/view",
+	"name": "@svarness/view",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -10,9 +10,9 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@sth/core": "workspace:*",
-		"@sth/directives": "workspace:*",
-		"@sth/markdown": "workspace:*",
+		"@svarness/core": "workspace:*",
+		"@svarness/directives": "workspace:*",
+		"@svarness/markdown": "workspace:*",
 		"@twinkleplop/bash": "^0.1.10",
 		"@twinkleplop/core": "^0.4.1",
 		"@twinkleplop/css": "^0.1.10",

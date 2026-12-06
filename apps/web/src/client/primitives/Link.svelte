@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { safe_href } from '@sth/view';
-	import type { LinkProps } from '@sth/ui';
+	import { safe_href } from '@svarness/view';
+	import type { LinkProps } from '@svarness/ui';
 	import { text_style } from './style';
 
 	let { href, children, ...rest }: LinkProps = $props();

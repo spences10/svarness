@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BoxProps } from '@sth/ui';
+	import type { BoxProps } from '@svarness/ui';
 	import { box_style } from './style';
 
 	let { children, onclick, ...rest }: BoxProps = $props();

@@ -1,9 +1,9 @@
 <script lang="ts">
 	// Test-only: Details drawn with a Box that clicks itself.
-	import type { MarkdownNode } from '@sth/markdown';
-	import { set_primitives } from '@sth/ui';
-	import Details from '@sth/ui/Details.svelte';
-	import { css_theme } from '@sth/view';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import { set_primitives } from '@svarness/ui';
+	import Details from '@svarness/ui/Details.svelte';
+	import { css_theme } from '@svarness/view';
 	import { web_primitives } from '../primitives';
 	import ClickBox from './ClickBox.svelte';
 

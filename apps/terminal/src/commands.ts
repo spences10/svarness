@@ -2,8 +2,8 @@ import type {
 	Conversation,
 	RevertSummary,
 	WidgetSourceInfo,
-} from '@sth/core';
-import { tokens_text, money, seconds } from '@sth/view';
+} from '@svarness/core';
+import { tokens_text, money, seconds } from '@svarness/view';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 

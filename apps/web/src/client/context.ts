@@ -1,4 +1,4 @@
-import type { CheckResult, WidgetRecord } from '@sth/core';
+import type { CheckResult, WidgetRecord } from '@svarness/core';
 import { getContext, setContext } from 'svelte';
 import type {
 	UsageSummary,

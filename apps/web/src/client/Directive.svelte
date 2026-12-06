@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { find_spec, validate } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
-	import { set_primitives } from '@sth/ui';
-	import Callout from '@sth/ui/Callout.svelte';
-	import Chart from '@sth/ui/Chart.svelte';
-	import Details from '@sth/ui/Details.svelte';
-	import Progress from '@sth/ui/Progress.svelte';
-	import Tree from '@sth/ui/Tree.svelte';
-	import Usage from '@sth/ui/Usage.svelte';
-	import { css_theme } from '@sth/view';
+	import { find_spec, validate } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import { set_primitives } from '@svarness/ui';
+	import Callout from '@svarness/ui/Callout.svelte';
+	import Chart from '@svarness/ui/Chart.svelte';
+	import Details from '@svarness/ui/Details.svelte';
+	import Progress from '@svarness/ui/Progress.svelte';
+	import Tree from '@svarness/ui/Tree.svelte';
+	import Usage from '@svarness/ui/Usage.svelte';
+	import { css_theme } from '@svarness/view';
 	import ChangeView from './directives/ChangeView.svelte';
 	import CheckView from './directives/CheckView.svelte';
 	import ViewFrame from './directives/ViewFrame.svelte';

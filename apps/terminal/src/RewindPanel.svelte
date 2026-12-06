@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Turn } from '@sth/core';
+	import type { Turn } from '@svarness/core';
 	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { Theme } from '@sth/view';
+	import type { Theme } from '@svarness/view';
 
 	export type RewindAction = 'files' | 'conversation' | 'branch';
 

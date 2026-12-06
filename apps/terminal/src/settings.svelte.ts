@@ -1,7 +1,7 @@
-import type { ContextStore, Mode } from '@sth/core';
-import type { SettingsStore } from '@sth/settings';
+import type { ContextStore, Mode } from '@svarness/core';
+import type { SettingsStore } from '@svarness/settings';
 import { parse_argv } from './args';
-import { themes } from '@sth/view';
+import { themes } from '@svarness/view';
 
 export type Field =
 	| {

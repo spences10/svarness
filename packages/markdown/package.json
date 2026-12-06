@@ -1,5 +1,5 @@
 {
-	"name": "@sth/markdown",
+	"name": "@svarness/markdown",
 	"private": true,
 	"type": "module",
 	"exports": {

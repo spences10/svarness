@@ -1,5 +1,5 @@
-import type { ChatMessage } from '@sth/core';
-import { open_database } from '@sth/sqlite';
+import type { ChatMessage } from '@svarness/core';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { open_history } from './index';
 
 test('only displayed transcript fields survive reopening the database file', () => {
-	const dir = mkdtempSync(join(tmpdir(), 'sth-history-'));
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-history-'));
 	try {
 		const file = join(dir, 'state.db');
 		const user = {

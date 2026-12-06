@@ -3,7 +3,7 @@ import type {
 	FileChange,
 	ViewRecord,
 	WidgetRecord,
-} from '@sth/core';
+} from '@svarness/core';
 import { getContext, setContext } from 'svelte';
 
 // Components receive data through contexts the app sets; they import no stores.

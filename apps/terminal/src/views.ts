@@ -1,19 +1,52 @@
-import { component_source, validate_template } from '@sth/views';
+import { state_dir } from '@svarness/sqlite';
+import * as ui from '@svarness/ui';
+import Callout from '@svarness/ui/ViewCallout.svelte';
+import Chart from '@svarness/ui/ViewChart.svelte';
+import Link from '@svarness/ui/ViewLink.svelte';
+import Progress from '@svarness/ui/ViewProgress.svelte';
+import Tree from '@svarness/ui/ViewTree.svelte';
+import { component_source, validate_template } from '@svarness/views';
+import {
+	link_view,
+	VIEW_MODULES,
+	type ViewModules,
+} from '@svarness/views/link';
+import * as runtime from '@svarness/views/runtime';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { compile_component } from 'opentui-svelte/compile';
+import renderer from 'opentui-svelte/renderer';
 import type { Component } from 'svelte';
+import 'svelte/internal/disclose-version';
+import 'svelte/internal/flags/custom-renderer';
+import * as svelte_client from 'svelte/internal/client';
 import { VERSION } from 'svelte/compiler';
 
 export type ViewComponent = Component<{ data: unknown }>;
 
-// Compiled views live here so their imports (svelte, @sth/ui, @sth/views)
-// resolve from the terminal app's node_modules. Gitignored.
-export const VIEW_CACHE = fileURLToPath(
-	new URL('../.cache/views/', import.meta.url),
-);
+// What a compiled view may import: the instances this process already runs,
+// so a view shares the app's Svelte runtime and primitives whether the app
+// runs from source or from the published bundle (see link_view).
+const modules: ViewModules = {
+	'opentui-svelte/renderer': { default: renderer },
+	'svelte/internal/client': svelte_client,
+	'svelte/internal/disclose-version': {},
+	'svelte/internal/flags/custom-renderer': {},
+	'@svarness/ui': ui,
+	'@svarness/ui/ViewCallout.svelte': { default: Callout },
+	'@svarness/ui/ViewChart.svelte': { default: Chart },
+	'@svarness/ui/ViewTree.svelte': { default: Tree },
+	'@svarness/ui/ViewProgress.svelte': { default: Progress },
+	'@svarness/ui/ViewLink.svelte': { default: Link },
+	'@svarness/views/runtime': runtime,
+};
+(globalThis as Record<symbol, unknown>)[VIEW_MODULES] = modules;
+
+// Compiled views are cached under the state directory. They import nothing,
+// so where they live does not matter for resolution.
+export const view_cache = () => join(state_dir(), 'views');
 const RENDERER = 'opentui-svelte/renderer';
 
 const loaded = new Map<string, Promise<ViewComponent>>();
@@ -51,12 +84,16 @@ async function compile_and_import(
 	hash: string,
 	source: string,
 ): Promise<ViewComponent> {
-	const file = join(VIEW_CACHE, `${hash}.js`);
-	const code = compile_component(source, `view-${hash}.svelte`, {
-		renderer: RENDERER,
-		dev: false,
-	});
-	await mkdir(VIEW_CACHE, { recursive: true });
+	const dir = view_cache();
+	const file = join(dir, `${hash}.js`);
+	const code = link_view(
+		compile_component(source, `view-${hash}.svelte`, {
+			renderer: RENDERER,
+			dev: false,
+		}),
+		Object.keys(modules),
+	);
+	await mkdir(dir, { recursive: true, mode: 0o700 });
 	const current = await readFile(file, 'utf8').catch(() => undefined);
 	if (current !== code) {
 		const temporary = `${file}.${process.pid}.tmp`;

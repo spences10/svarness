@@ -1,4 +1,4 @@
-import type { Telemetry } from '@sth/core';
+import type { Telemetry } from '@svarness/core';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { open_telemetry } from './index';

@@ -1,8 +1,8 @@
-import type { TreeEntry } from '@sth/directives';
-import type { ThemeColors } from '@sth/view';
+import type { TreeEntry } from '@svarness/directives';
+import type { ThemeColors } from '@svarness/view';
 import { getContext, setContext } from 'svelte';
 
-// For the components a model-written view uses (@sth/views). Their props come
+// For the components a model-written view uses (@svarness/views). Their props come
 // from untrusted JSON, so each one is read defensively here.
 
 const VIEW_THEME = Symbol('view-theme');
@@ -12,7 +12,7 @@ export function view_theme(): () => ThemeColors {
 	const theme = getContext<(() => ThemeColors) | undefined>(
 		VIEW_THEME,
 	);
-	if (!theme) throw new Error('@sth/ui: no view theme set.');
+	if (!theme) throw new Error('@svarness/ui: no view theme set.');
 	return theme;
 }
 

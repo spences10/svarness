@@ -1,5 +1,5 @@
 {
-	"name": "@sth/settings",
+	"name": "@svarness/settings",
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",
@@ -7,6 +7,6 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@sth/sqlite": "workspace:*"
+		"@svarness/sqlite": "workspace:*"
 	}
 }

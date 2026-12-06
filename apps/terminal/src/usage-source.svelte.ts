@@ -1,6 +1,6 @@
-import type { Conversation, WidgetSource } from '@sth/core';
+import type { Conversation, WidgetSource } from '@svarness/core';
 import { untrack } from 'svelte';
-import { money, seconds, tokens_text } from '@sth/view';
+import { money, seconds, tokens_text } from '@svarness/view';
 import type { AppServices } from './services';
 
 // Live telemetry totals. The app supplies it because the app owns telemetry:

@@ -1,5 +1,5 @@
 {
-	"name": "@sth/telemetry",
+	"name": "@svarness/telemetry",
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",
@@ -7,7 +7,7 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@sth/core": "workspace:*",
-		"@sth/sqlite": "workspace:*"
+		"@svarness/core": "workspace:*",
+		"@svarness/sqlite": "workspace:*"
 	}
 }

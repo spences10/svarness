@@ -4,10 +4,10 @@
 		plain_text,
 		type MarkdownChild,
 		type MarkdownNode,
-	} from '@sth/markdown';
+	} from '@svarness/markdown';
 	import Code from './Code.svelte';
 	import Directive from './Directive.svelte';
-	import { safe_href } from '@sth/view';
+	import { safe_href } from '@svarness/view';
 	import Markdown from './Markdown.svelte';
 
 	let {

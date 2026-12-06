@@ -4,7 +4,7 @@
 		language_of,
 		token_color,
 		type Theme,
-	} from '@sth/view';
+	} from '@svarness/view';
 
 	let {
 		code,

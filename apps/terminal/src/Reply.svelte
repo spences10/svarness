@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { ChatMessage } from '@sth/core';
-	import { MarkdownDocument } from '@sth/markdown';
-	import type { Theme } from '@sth/view';
+	import type { ChatMessage } from '@svarness/core';
+	import { MarkdownDocument } from '@svarness/markdown';
+	import type { Theme } from '@svarness/view';
 	import { untrack } from 'svelte';
 	import { set_reply_parts } from './directives/context';
 	import Markdown from './Markdown.svelte';

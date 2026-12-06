@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { UsageSummary } from '../wire';
-	import { bar_widths } from '@sth/view';
+	import { bar_widths } from '@svarness/view';
 
 	let { tools }: { tools: UsageSummary['tools'] } = $props();
 

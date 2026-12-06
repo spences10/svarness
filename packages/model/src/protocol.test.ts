@@ -10,9 +10,9 @@ import type {
 	ReplyEvent,
 	ReplyInput,
 	WorkspaceTools,
-} from '@sth/core';
-import { DIRECTIVES_PROMPT } from '@sth/directives/prompt';
-import { PFM_PROMPT } from '@sth/markdown/prompt';
+} from '@svarness/core';
+import { DIRECTIVES_PROMPT } from '@svarness/directives/prompt';
+import { PFM_PROMPT } from '@svarness/markdown/prompt';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { createLiveModel } from './index';

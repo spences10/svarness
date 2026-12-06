@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Mode } from '@sth/core';
+	import type { Mode } from '@svarness/core';
 	import type { Phase } from '../wire';
 
 	let {
@@ -38,7 +38,7 @@
 </script>
 
 <header class="status">
-	<strong class="brand">Harness</strong>
+	<strong class="brand">svarness</strong>
 	<button
 		type="button"
 		class="mode"

@@ -1,5 +1,5 @@
 {
-	"name": "@sth/sqlite",
+	"name": "@svarness/sqlite",
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",

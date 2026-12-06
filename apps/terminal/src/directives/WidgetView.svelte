@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@sth/directives';
-	import type { MarkdownNode } from '@sth/markdown';
-	import type { Theme } from '@sth/view';
+	import type { DirectiveArgs } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import type { Theme } from '@svarness/view';
 	import WidgetBox from '../widgets/WidgetBox.svelte';
 	import { reply_parts } from './context';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tree_lines } from '@sth/directives';
+	import { tree_lines } from '@svarness/directives';
 	import { get_primitives } from './primitives';
 	import { text_of, view_theme, view_tree } from './views';
 

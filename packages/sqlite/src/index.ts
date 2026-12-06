@@ -10,13 +10,16 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+// Where svarness keeps its files: ${XDG_STATE_HOME:-~/.local/state}/svarness.
+export const state_dir = () =>
+	join(
+		process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'),
+		'svarness',
+	);
+
 function database_path(path: string | undefined) {
 	if (path === ':memory:') return path;
-	const state =
-		process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state');
-	const file = resolve(
-		path ?? join(state, 'svelte-terminal-harness', 'state.db'),
-	);
+	const file = resolve(path ?? join(state_dir(), 'state.db'));
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 	// SQLite's creation mode depends on the caller's umask. Create privately before opening it.
 	const fd = openSync(
@@ -38,7 +41,7 @@ function database_path(path: string | undefined) {
 }
 
 export function open_database(
-	path = process.env.STH_DB_PATH || undefined,
+	path = process.env.SVARNESS_DB_PATH || undefined,
 ): Database {
 	const file = database_path(path);
 	const db = new Database(file);

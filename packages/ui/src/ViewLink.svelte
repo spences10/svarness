@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { safe_href } from '@sth/views/runtime';
+	import { safe_href } from '@svarness/views/runtime';
 	import type { Snippet } from 'svelte';
 	import { get_primitives } from './primitives';
 	import { text_of } from './views';

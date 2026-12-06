@@ -3,7 +3,7 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import type { ReplyEvent, WidgetPort } from '@sth/core';
+import type { ReplyEvent, WidgetPort } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { bind_model } from './protocol';
 
