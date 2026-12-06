@@ -76,10 +76,9 @@ Codemode runs model- or user-written JavaScript in a bounded QuickJS
 VM, not in Bun's host process. The injected capabilities are
 `tools.read({path})` and `tools.list({path:'.'})`. There is no shell,
 filesystem write, environment access, or network API in the VM. Reads
-are scoped to the launch workspace. Symlinks, parent traversal, and
-common credential filenames are rejected; filename checks are **not**
-secret scanning. Only use workspaces whose readable files you're
-comfortable sending to the provider.
+follow the [guardrails](#guardrails): any path except the secrets
+denylist. Filename checks are **not** secret scanning: only let the
+model read files you're comfortable sending to the provider.
 
 For this first version, `read` accepts single-link UTF-8 text files up
 to 16 KiB. `list` returns at most 100 visible entries (a truncated
@@ -166,8 +165,8 @@ chip, `[Image #1]`, and is listed above the composer as
 `[Image #1] name.png · 214 KB`. Backspace right after a chip removes
 it. Anything else stays as plain text. On Enter the images go to the
 model with your message, so the model must accept images ("This model
-does not accept images" otherwise). The model's own file tools stay
-inside the workspace.
+does not accept images" otherwise). The model's own file tools follow
+the [guardrails](#guardrails).
 
 Sessions keep images up to 1 MB; a larger one is saved by name, type
 and size only, and is replayed to the model as
@@ -181,11 +180,67 @@ The model changes files with `edit_file` (replace one exact, unique
 snippet) or `write_file` (create a file, or rewrite one in full;
 missing folders are created). Each write is shown inline as a diff.
 
-- **Auto mode** (default): writes apply immediately.
+- **Auto mode** (default): writes inside the workspace apply
+  immediately.
 - **Ask mode** (Shift+Tab, `/mode`, or `--ask` at launch): each write
   waits in a review panel. Enter applies it, A applies it and switches
   to auto, E edits the contents first (Ctrl+Enter when done), Esc
   declines. The model is told the outcome and carries on.
+- Writes **outside the workspace** always wait in the review panel, in
+  either mode and after A. See [Guardrails](#guardrails).
+
+### Guardrails
+
+The safety boundary is a policy in its own module,
+[`guardrails.ts`](packages/local/src/guardrails.ts). Edit it, or pass
+another policy to `create_workspace_tools`, to change it. The rules:
+
+1. **Reads** (`read`, `list`, codemode, views, the `file` widget): any
+   path, relative to the workspace, absolute, or `~/…`, except the
+   secrets denylist. `read ~/Downloads/some.csv` works.
+2. **Writes inside the workspace** follow the edit mode (auto or ask).
+3. **Writes outside the workspace** always go through review, even in
+   auto mode, so a prompt injection cannot write there unseen.
+4. **Denylisted paths** are never read, listed or written. Listings
+   hide them.
+
+The denylist is checked against the path as named (after `~`, `.` and
+`..`) and against its real path after symlinks, so a harmless name
+that links to a secret and a secret name that links to a harmless file
+are both refused. Hard-linked files (more than one link) are refused,
+since a second name can point at a secret. Files are opened by walking
+directory descriptors without following symlinks, so swapping a folder
+for a symlink after the check fails rather than redirecting the open.
+A write is resolved once (symlinks followed, path made
+workspace-relative or absolute), reviewed on that path, then written
+by that path with the same no-follow walk. Inside the workspace only
+the part below the workspace root is matched, so a workspace at
+`~/secrets-app` still works.
+
+Each entry matches one path component, or consecutive components when
+it contains `/`; a leading `/` anchors it at the filesystem root. `*`
+matches any characters and `?` one. Matching ignores case, and a name
+also matches when followed by `.`, `~`, `_` or `-` and more (`.env`
+covers `.env.local`, `*.pem` covers `key.pem.bak`). The default
+denylist:
+
+```text
+.git .git-credentials .ssh .gnupg .password-store keyrings
+.aws .azure gcloud .kube kubeconfig .docker .config/gh .terraform.d
+*.tfstate .vault-token
+.env .envrc .direnv *.env .npmrc .pypirc .netrc netrc _netrc .pgpass
+.my.cnf .htpasswd auth.json credential credentials .secret .secrets
+secret secrets
+id_rsa id_dsa id_ecdsa id_ed25519 *.key *.keytab *.pem *.ppk *.p8
+*.pfx *.p12 *.jks *.keystore *.kdbx
+.*_history .mozilla .config/google-chrome .config/chromium
+/proc /dev
+```
+
+Add entries with the **Secrets denylist** setting (F2), comma
+separated, for example `*.sqlite, notes/private`. `!name` removes a
+default: `!.git` lets the model read `.git`. Changes apply on the next
+tool call.
 
 Writes are compare-and-swap: if the file changed on disk since the
 model's snapshot, nothing is written and the model is told to re-read.
@@ -262,9 +317,9 @@ Safety and limits:
 - No model-supplied commands. `git_status` runs one fixed `git status`
   with no shell, and `check` only runs the command you set with
   `/check`. If none is set the widget says so.
-- `file` reads through the same workspace read path as `read`: private
-  names, parent traversal and symlinks are refused, and private names
-  never appear in `git_status`.
+- `file` reads through the same path as `read`, with the same
+  [guardrails](#guardrails); only workspace files are watched for
+  changes. Denylisted names never appear in `git_status`.
 - Output is bounded: the text the model reads is at most 16 KiB,
   `file` shows 200 lines (the terminal draws the first 40), `check`
   keeps the last 40 lines. Changes under `.git` (except `HEAD` and
@@ -541,30 +596,31 @@ with it off, oversized output is an error as before.
 F2 or `/settings` opens the settings panel: ↑/↓ to move, ←/→ to change
 a choice, Enter to edit text, Esc to close. Changes save immediately.
 
-| Setting         | Values                | Notes                                                       |
-| --------------- | --------------------- | ----------------------------------------------------------- |
-| Theme           | any built-in palette  | Also F6 / `/theme`.                                         |
-| Edit mode       | Auto-apply, Ask first | Default for new launches; Shift+Tab is session-only.        |
-| Check command   | argv, e.g. `bun test` | Per workspace. Same as `/check`.                            |
-| Inline diff     | 6, 12, 24 lines, Full | Diff lines shown per edit in the transcript.                |
-| Context sidecar | On, Off               | Store oversized tool output locally for search. Default On. |
-| Model           | provider model id     | Blank uses the provider default; `OPENAI_MODEL` wins.       |
+| Setting          | Values                   | Notes                                                              |
+| ---------------- | ------------------------ | ------------------------------------------------------------------ |
+| Theme            | any built-in palette     | Also F6 / `/theme`.                                                |
+| Edit mode        | Auto-apply, Ask first    | Default for new launches; Shift+Tab is session-only.               |
+| Check command    | argv, e.g. `bun test`    | Per workspace. Same as `/check`.                                   |
+| Inline diff      | 6, 12, 24 lines, Full    | Diff lines shown per edit in the transcript.                       |
+| Context sidecar  | On, Off                  | Store oversized tool output locally for search. Default On.        |
+| Model            | provider model id        | Blank uses the provider default; `OPENAI_MODEL` wins.              |
+| Secrets denylist | entries, comma separated | Added to the [default denylist](#guardrails); `!name` removes one. |
 
 ## Boundaries
 
-| Workspace package                                          | Responsibility                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@svarness/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                              |
-| [`@svarness/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                                |
-| [`@svarness/model`](packages/model/src/index.ts)           | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@svarness/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
-| [`@svarness/local`](packages/local/src/index.ts)           | [Scoped read/list and the writer](packages/local/src/workspace-tools.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                                        |
-| [`@svarness/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                               |
-| [`@svarness/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                           |
-| [`@svarness/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                              |
-| [`@svarness/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                               |
-| [`@svarness/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                               |
-| [`@svarness/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                       |
-| [`svarness`](apps/terminal/src/main.ts)                    | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                                   |
+| Workspace package                                          | Responsibility                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@svarness/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                                |
+| [`@svarness/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                                  |
+| [`@svarness/model`](packages/model/src/index.ts)           | Adapts OpenAI Responses and Pi Codex login to `ChatModel`, and adds `PFM_PROMPT` from `@svarness/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk.   |
+| [`@svarness/local`](packages/local/src/index.ts)           | [Read/list and the writer](packages/local/src/workspace-tools.ts) under the [guardrails policy](packages/local/src/guardrails.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts). |
+| [`@svarness/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                                 |
+| [`@svarness/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                             |
+| [`@svarness/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                                |
+| [`@svarness/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                                 |
+| [`@svarness/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                                 |
+| [`@svarness/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                         |
+| [`svarness`](apps/terminal/src/main.ts)                    | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                                     |
 
 Both renderers of a session draw from two shared packages:
 
@@ -586,17 +642,17 @@ Both renderers of a session draw from two shared packages:
   `onclick`.
 
 Live chat sends conversation history and tool results to the model. In
-auto mode the model can change any non-private workspace file without
-asking; use ask mode for workspaces you don't want edited
-unsupervised. The check is **not sandboxed**: it inherits the process
-environment and runs as your account. Use a trusted project and check
-command. Pi manages its own login tokens; the app doesn't export them
-for checks.
+auto mode the model can change any workspace file not on the denylist
+without asking; use ask mode for workspaces you don't want edited
+unsupervised. Writes outside the workspace always ask. The check is
+**not sandboxed**: it inherits the process environment and runs as
+your account. Use a trusted project and check command. Pi manages its
+own login tokens; the app doesn't export them for checks.
 
 The writer walks pinned directory descriptors, rejects symlinks, hard
-links, private names and paths outside the workspace, and re-reads the
-file immediately before replacing it. That's an optimistic stale-file
-check, not a lock against concurrent external writers.
+links and denylisted names, and re-reads the file immediately before
+replacing it. That's an optimistic stale-file check, not a lock
+against concurrent external writers.
 
 The app's [`bunfig.toml`](apps/terminal/bunfig.toml) preloads the
 OpenTUI adapter; its
