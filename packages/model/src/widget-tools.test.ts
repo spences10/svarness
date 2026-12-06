@@ -73,6 +73,10 @@ function port() {
 			log.push(`read ${id}`);
 			return 'Hello\n\n(updated 3s ago)';
 		},
+		pin(id) {
+			log.push(`pin ${id}`);
+			return `Pinned widget ${id}.`;
+		},
 		unwatch(id) {
 			log.push(`unwatch ${id}`);
 			return `Stopped widget ${id}.`;
@@ -122,6 +126,7 @@ test('widget tools are offered only with widgets, and describe the sources', asy
 	expect(tools.map((t) => t.name)).toEqual([
 		'watch',
 		'read_widget',
+		'pin',
 		'unwatch',
 	]);
 	expect(tools[0].description).toContain(
@@ -142,28 +147,31 @@ test('watch, read_widget and unwatch run through the port and report telemetry',
 				args: { path: 'greet.ts' },
 			}),
 			call('2', 'read_widget', { id: 1 }),
-			call('3', 'unwatch', { id: 1 }),
+			call('3', 'pin', { id: 1 }),
+			call('4', 'unwatch', { id: 1 }),
 		],
 		widgets,
 	);
 	expect(log).toEqual([
 		'watch file {"path":"greet.ts"}',
 		'read 1',
+		'pin 1',
 		'unwatch 1',
 	]);
 	expect(results).toEqual([
 		[false, 'Watching as widget 1. Current value:\nHello'],
 		[false, 'Hello\n\n(updated 3s ago)'],
+		[false, 'Pinned widget 1.'],
 		[false, 'Stopped widget 1.'],
 	]);
 	expect(
 		events.filter((e) => e.type === 'tool_start').map((e) => e.name),
-	).toEqual(['watch', 'read_widget', 'unwatch']);
+	).toEqual(['watch', 'read_widget', 'pin', 'unwatch']);
 	expect(
 		events
 			.filter((e) => e.type === 'tool_end')
 			.map((e) => e.is_error),
-	).toEqual([false, false, false]);
+	).toEqual([false, false, false, false]);
 });
 
 test('invalid widget arguments and unknown sources are tool errors that never reach the port', async () => {

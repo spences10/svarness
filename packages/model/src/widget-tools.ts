@@ -9,6 +9,7 @@ const max_args = 8;
 export const widget_tool_names = [
 	'watch',
 	'read_widget',
+	'pin',
 	'unwatch',
 ] as const;
 
@@ -40,7 +41,7 @@ export function widget_tools(
 		{
 			name: 'watch',
 			description:
-				'Pin a live widget in your reply. It keeps updating as its source changes, and you can read its current value later with read_widget instead of running a tool again. Returns the widget id and current value. Sources:\n' +
+				'Start a live widget in your reply. It keeps updating as its source changes, and you can read its current value later with read_widget instead of running a tool again. Returns the widget id and current value. Sources:\n' +
 				sources.map(describe_source).join('\n'),
 			parameters: {
 				type: 'object',
@@ -70,9 +71,16 @@ export function widget_tools(
 			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 		},
 		{
+			name: 'pin',
+			description:
+				'Move a live widget out of your reply into the pinned area beside the conversation, where it stays visible while the user scrolls. Pin what the user will want to keep watching.',
+			parameters: id_parameters,
+			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+		},
+		{
 			name: 'unwatch',
 			description:
-				'Stop a live widget. It stays in the reply, ended.',
+				'Stop a live widget. It stays in the reply, ended, and leaves the pinned area.',
 			parameters: id_parameters,
 			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 		},
@@ -153,7 +161,9 @@ export async function run_widget(
 			call,
 			call.name === 'read_widget'
 				? widgets.read(id)
-				: widgets.unwatch(id),
+				: call.name === 'pin'
+					? widgets.pin(id)
+					: widgets.unwatch(id),
 			false,
 		);
 	} catch (error) {

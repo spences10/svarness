@@ -55,6 +55,8 @@ export class Widget {
 	value = $state.raw<WidgetValue>({ text: '', status: 'running' });
 	updated_at = $state(Date.now());
 	live = $state(true);
+	// Shown in the pinned area instead of inside a reply.
+	pinned = $state(false);
 
 	#abort = new AbortController();
 	#on_change?: (widget: Widget) => void;

@@ -6,6 +6,7 @@ import type {
 	FileChange,
 	ImageAttachment,
 	Thinking,
+	PinnedWidget,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/core';
@@ -205,7 +206,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 3, schema, migrations);
+	apply_schema(db, 'history', 4, schema, migrations);
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const upsert =
 		db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
@@ -319,6 +320,13 @@ export function open_history(db: Database) {
 		}));
 		persist(workspace, id, title_of(transcript), transcript);
 	};
+	const write_pins = db.prepare(
+		'UPDATE sessions SET pins_json = ? WHERE workspace = ? AND id = ?',
+	);
+	const read_pins = db.prepare<
+		{ pins_json: string | null },
+		[string, string]
+	>('SELECT pins_json FROM sessions WHERE workspace = ? AND id = ?');
 	const fork = db.transaction(
 		(
 			workspace: string,
@@ -340,6 +348,35 @@ export function open_history(db: Database) {
 	);
 	return {
 		save,
+		// The widgets pinned in a session. Needs the session to be saved first.
+		save_pins(
+			workspace: string,
+			id: string,
+			pins: readonly PinnedWidget[],
+		) {
+			write_pins.run(
+				pins.length ? JSON.stringify(pins) : null,
+				workspace,
+				id,
+			);
+		},
+		load_pins(workspace: string, id: string): PinnedWidget[] {
+			const json = read_pins.get(workspace, id)?.pins_json;
+			if (!json) return [];
+			try {
+				const pins = JSON.parse(json) as PinnedWidget[];
+				return Array.isArray(pins)
+					? pins.filter(
+							(p) =>
+								typeof p?.source === 'string' &&
+								p.args &&
+								typeof p.args === 'object',
+						)
+					: [];
+			} catch {
+				return [];
+			}
+		},
 		// A new session that starts from `messages`, remembering where it came from.
 		branch(
 			workspace: string,
