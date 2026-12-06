@@ -1,13 +1,15 @@
 /**
  * What a scene's script can do: type into the real composer, and
  * answer as the terminal would, by pushing the conversation to the
- * page. With reduced motion every wait is skipped.
+ * page. Still (for the stills script), every wait is skipped; paused
+ * (the site's play button), every wait holds.
  */
 import type { QueueKind } from '@svarness/core';
 import type { ThemeData } from '@svarness/view';
 import { diff_lines } from '@svarness/view/diff';
 import type { WireChange } from '@svarness/web/wire';
 import { create_camera } from './camera';
+import { create_clock } from './clock';
 import {
 	create_conversation,
 	type Conversation,
@@ -245,6 +247,20 @@ async function finish_turn(
 	}
 }
 
+/** A message sent during a reply joins the queue, as in the terminal. */
+function add_to_queue(
+	chat: Conversation,
+	text: string,
+	steer: boolean | undefined,
+	id: number,
+) {
+	const kind: QueueKind = steer ? 'steer' : 'message';
+
+	chat.show({
+		queue: [...chat.state.queue, { id, text, kind, images: 0 }],
+	});
+}
+
 export function create_director(
 	theme: ThemeData,
 	still: boolean,
@@ -253,8 +269,7 @@ export function create_director(
 	const chat = create_conversation(theme);
 	const camera = create_camera(still);
 
-	const sleep = (ms: number) =>
-		still ? Promise.resolve() : pause(ms);
+	const { sleep, controls } = create_clock(still);
 
 	let sent: ((text: string) => void) | undefined;
 	let next_widget = 1;
@@ -265,14 +280,7 @@ export function create_director(
 		if (action.action !== 'send' || !action.text) return;
 
 		if (chat.state.phase === 'replying') {
-			const kind: QueueKind = action.steer ? 'steer' : 'message';
-
-			chat.show({
-				queue: [
-					...chat.state.queue,
-					{ id: next_queued++, text: action.text, kind, images: 0 },
-				],
-			});
+			add_to_queue(chat, action.text, action.steer, next_queued++);
 			sent?.(action.text);
 
 			return;
@@ -343,5 +351,10 @@ export function create_director(
 		},
 	};
 
-	return { director, on_action, start: () => chat.reset() };
+	return {
+		director,
+		controls,
+		on_action,
+		start: () => chat.reset(),
+	};
 }

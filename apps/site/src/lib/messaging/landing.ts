@@ -6,6 +6,8 @@
 export const landing_copy = {
 	lead: 'There are plenty of good coding agents. This one exists because Svelte turned out to be a nice way to draw one: replies are live components, and the same session runs in your terminal and your browser. It is young, it runs on Bun 1.4.5 or later, and it leans on Pi for models and logins.',
 	reel_label: 'One task in svarness, from question to passing test',
+	/** The play button on every reel. */
+	reel_controls: { play: 'Play the reel', pause: 'Pause the reel' },
 	reel_note:
 		'These are the browser twin’s real components, played by a script with made-up data.',
 	install_label: 'Run it in your project',

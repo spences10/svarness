@@ -4,7 +4,7 @@
  */
 import { frames, type ReelName } from '@svarness/reels/frames';
 
-export type { ReelName };
+export type { ReelControl, ReelName } from '@svarness/reels/frames';
 
 export type Shape = keyof typeof frames;
 

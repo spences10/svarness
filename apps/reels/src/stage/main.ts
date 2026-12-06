@@ -2,12 +2,13 @@
  * The stage: loads before the browser twin's client, puts the fake
  * server in its place, then plays the scene named in the address,
  * `?scene=showreel&theme=midnight&shape=wide`, over and over. With
- * reduced motion it shows the scene's end and stops.
+ * `?still` it shows the scene's end and stops; the site can pause it.
  */
 import { themes } from '@svarness/view';
 import { scenes } from '../scenes';
 import { create_director } from './director';
 import { install_fake_server } from './fake-server';
+import type { ReelControl } from './frames';
 import { keep_to_itself } from './keep-to-itself';
 import type { Shape } from './types';
 
@@ -26,22 +27,36 @@ const scene =
 
 const shape: Shape = params.get('shape') === 'tall' ? 'tall' : 'wide';
 
-// Reduced motion, and `?still` for the stills script, show the end.
-const reduced =
-	params.has('still') ||
-	matchMedia('(prefers-reduced-motion: reduce)').matches;
+// `?still`, for the stills script, shows the end and stops. Reduced
+// motion is the site's to honour: it shows the still and only runs a
+// reel when the visitor presses play.
+const still = params.has('still');
 
 keep_to_itself();
 
 install_fake_server((action) => on_action(action));
 
-const { director, on_action, start } = create_director(
+const { director, controls, on_action, start } = create_director(
 	theme,
-	reduced,
+	still,
 	shape,
 );
 
 start();
+
+// The site's play button posts a ReelControl (frames.ts). Only the
+// site's own page, the same origin, is heard; any other message has no
+// `reel_control` and is ignored.
+addEventListener(
+	'message',
+	({ origin, data }: MessageEvent<Partial<ReelControl> | null>) => {
+		if (origin !== location.origin) return;
+
+		if (data?.reel_control === 'pause') controls.pause();
+
+		if (data?.reel_control === 'resume') controls.resume();
+	},
+);
 
 /** Tells the site frame and the stills and play scripts the scene ended. */
 function ended() {
@@ -54,7 +69,7 @@ async function play() {
 		director.clear();
 		await scene.play(director);
 		ended();
-	} while (!reduced);
+	} while (!still);
 }
 
 // The client mounts after this module; the director waits for it.

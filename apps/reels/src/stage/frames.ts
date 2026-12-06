@@ -27,3 +27,11 @@ export const reel_names = [
 ] as const;
 
 export type ReelName = (typeof reel_names)[number];
+
+/**
+ * What the site's play button posts to a reel's frame: a pause holds
+ * the scene where it is.
+ */
+export type ReelControl = {
+	readonly reel_control: 'pause' | 'resume';
+};

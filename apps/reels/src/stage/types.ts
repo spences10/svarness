@@ -34,6 +34,12 @@ export type ReelCommand = Pick<CommandRun, 'command'> & {
 };
 
 /** What a scene's script can do (src/stage/director.ts). */
+/** Holds and resumes every wait of a playing scene. */
+export type ReelControls = {
+	pause(): void;
+	resume(): void;
+};
+
 export type Director = {
 	/** Types into the composer, a key at a time, and sends it. */
 	ask(text: string): Promise<void>;

@@ -14,6 +14,8 @@
 		aside?: string;
 		/** No padding: the content fills the window, as a live reel does. */
 		bare?: boolean;
+		/** Controls at the right of the bar, such as a reel's play button. */
+		controls?: Snippet;
 		children: Snippet;
 	};
 
@@ -22,6 +24,7 @@
 		title,
 		aside,
 		bare = false,
+		controls,
 		children,
 	}: Props = $props();
 </script>
@@ -35,6 +38,7 @@
 			<span class="status">{title}</span>
 			{#if aside}<span class="aside">{aside}</span>{/if}
 		{/if}
+		{@render controls?.()}
 	</div>
 	<div class="screen" class:bare>
 		{@render children()}

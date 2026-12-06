@@ -10,7 +10,10 @@ iframe. No terminal and no model: a fake server stands in for both.
   `fetch`: the page's `/events` stream and `POST /action`.
 - `src/stage/director.ts` is what a script can do: `ask` (types into
   the real composer and presses Enter), `reply` (streams text in),
-  `wait`, `clear`. With reduced motion it shows the end and stops.
+  `wait`, `clear`. With `?still` it shows the end and stops. The site
+  pauses and resumes a reel by posting a `ReelControl`
+  (`src/stage/frames.ts`) to its frame, and owns reduced motion: it
+  shows the still and plays a reel only when asked.
 - `src/stage/main.ts` plays `?scene=<name>&theme=<theme>` in a loop.
 
 ```sh
