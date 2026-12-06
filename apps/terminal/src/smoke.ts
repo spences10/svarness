@@ -32,6 +32,27 @@ async function until(
 	}
 }
 
+// Tour steps 3 and 4: two pinned widgets, then streamed reasoning.
+async function pins_and_thinking(
+	chat: Conversation,
+	ask: (text: string) => Promise<void>,
+	shows: (...texts: string[]) => Promise<void>,
+) {
+	await ask('3');
+	await shows('Pinned widgets');
+
+	if (chat.pinned.length !== 2)
+		throw new Error('The tour did not pin two widgets');
+	console.log('OK step 3: two widgets pinned');
+
+	await ask('4');
+	await shows('Thinking');
+
+	if (!chat.messages.at(-1)?.thinking?.text)
+		throw new Error('The tour streamed no thinking');
+	console.log('OK step 4: thinking streamed');
+}
+
 export async function smoke() {
 	const demo = await create_demo();
 	const db = open_database();
@@ -69,8 +90,6 @@ export async function smoke() {
 
 		let frame = '';
 
-		// waitForFrame renders and reads one frame at a time. Capturing a frame
-		// while a render is in flight fails with OutputBusy.
 		const shows = async (...texts: string[]) => {
 			const end = Date.now() + 30_000;
 
@@ -112,19 +131,7 @@ export async function smoke() {
 				'OK step 1: Markdown, callout, chart, tree, progress',
 			);
 
-			await ask('3');
-			await shows('Pinned widgets');
-
-			if (chat.pinned.length !== 2)
-				throw new Error('The tour did not pin two widgets');
-			console.log('OK step 3: two widgets pinned');
-
-			await ask('4');
-			await shows('Thinking');
-
-			if (!chat.messages.at(-1)?.thinking?.text)
-				throw new Error('The tour streamed no thinking');
-			console.log('OK step 4: thinking streamed');
+			await pins_and_thinking(chat, ask, shows);
 
 			await ask('5');
 			await until(

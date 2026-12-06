@@ -11,7 +11,7 @@ import { images, sample_image } from './demo/images';
 import { providers } from './demo/providers';
 import { shell } from './demo/shell';
 import { sidecar } from './demo/sidecar';
-import type { Say, Step, StepContext } from './demo/step';
+import type { Say, Step, StepContext, Tools } from './demo/step';
 import { thinking } from './demo/thinking';
 import { components, usage, web } from './demo/talk';
 import {
@@ -154,7 +154,7 @@ export async function create_demo() {
 		await rm(outside, { recursive: true, force: true });
 	};
 
-	let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
+	let tools: Tools;
 	let has_git = false;
 
 	try {
@@ -366,7 +366,6 @@ export async function create_demo() {
 		model,
 		tools,
 		welcome: welcome,
-		// Lets the scripted model switch auto and ask mode in the edit steps.
 		bind(conversation: { mode: Mode }) {
 			chat = conversation;
 		},
