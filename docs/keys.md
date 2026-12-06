@@ -15,6 +15,7 @@ Handler: `onKeyPress` in
 | Alt+Enter while replying     | Steer: add the message to the turn at its next tool step         |
 | `@` / `/`                    | Browse workspace files / slash commands                          |
 | Tab in a picker              | Complete the highlighted entry without sending                   |
+| Tab on an empty composer     | Take the suggested next prompt into the composer; never sends    |
 | Shift+Tab                    | Toggle auto-apply / ask before each edit (this session only)     |
 | Up / Down in the composer    | Recall earlier prompts (this session, then the workspace)        |
 | Up (empty composer, queue)   | Take the newest queued item back to edit                         |
@@ -36,4 +37,5 @@ Handler: `onKeyPress` in
 | Ctrl+C                       | Quit                                                             |
 
 In the browser twin, Enter sends (queues during a reply), Alt+Enter
-steers and Shift+Enter adds a line (see web and queue).
+steers and Shift+Enter adds a line; Tab on an empty composer takes the
+suggested next prompt (see web and queue).
