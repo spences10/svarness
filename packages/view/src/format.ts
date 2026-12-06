@@ -25,21 +25,6 @@ export const money = (usd: number) =>
 
 export const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
-// A link is only a link when it goes somewhere the page may open.
-export function safe_href(href: unknown): string | undefined {
-	if (typeof href !== 'string') return undefined;
-
-	try {
-		const url = new URL(href);
-
-		return ['http:', 'https:', 'mailto:'].includes(url.protocol)
-			? href
-			: undefined;
-	} catch {
-		return undefined;
-	}
-}
-
 export function bar_widths(values: readonly number[]) {
 	const high = Math.max(0, ...values);
 

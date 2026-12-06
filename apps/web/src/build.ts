@@ -35,7 +35,7 @@ export const svelte_plugin: Bun.BunPlugin = {
 	},
 };
 
-// The frame needs four helpers from @svarness/view; its index also loads the
+// The frame needs three helpers from @svarness/view; its index also loads the
 // syntax highlighter and every theme.
 const frame_plugin: Bun.BunPlugin = {
 	name: 'svarness-frame',
@@ -50,7 +50,6 @@ const frame_plugin: Bun.BunPlugin = {
 		build.onLoad({ filter: /[\\/]__frame__\.ts$/ }, () => ({
 			contents: [
 				`export { bar, sparkline } from './bars';`,
-				`export { safe_href } from './format';`,
 				`export { css_theme } from './theme';`,
 			].join('\n'),
 			loader: 'ts',

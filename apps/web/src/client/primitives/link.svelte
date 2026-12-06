@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { safe_href } from '@svarness/view';
+	import { safe_href } from '@svarness/views/runtime';
 	import type { LinkProps } from '@svarness/ui';
 	import { text_style } from './style';
 
 	let { href, children, ...rest }: LinkProps = $props();
-	const safe = $derived(safe_href(href));
+	const safe = $derived(safe_href(href, { mailto: true }));
 </script>
 
 <a

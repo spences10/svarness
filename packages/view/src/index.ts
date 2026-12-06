@@ -17,7 +17,6 @@ export {
 	bar_widths,
 	compact,
 	money,
-	safe_href,
 	scope_label,
 	seconds,
 	sparkline_points,
