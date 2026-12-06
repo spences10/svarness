@@ -310,12 +310,20 @@ wait for an idle session.
 
 ### Live widgets
 
-A widget is a tool result that stays reactive. The model pins one with
-`watch`; it shows in the reply as
+A widget is a tool result that stays reactive. The model starts one
+with `watch`; it shows in the reply as
 `● live · file greet.ts · updated 3s ago` and keeps updating as its
 source changes. The model can read the current value with
-`read_widget` instead of running a tool again, and stop it with
-`unwatch`. You can pin one yourself with `/watch`.
+`read_widget` instead of running a tool again, move it out of the
+reply with `pin`, and stop it with `unwatch`. You can pin one yourself
+with `/watch`, or move one out of a reply with `/pin <id>`.
+
+Pinned widgets stay visible while the conversation scrolls. On a
+terminal at least 110 columns wide they stack in a column on the
+right; on a narrower one they are a compact strip above the composer
+(three rows, then `+N more pinned`). The browser twin shows them in a
+fixed panel at the top right. A widget a reply started stays in that
+reply until it is pinned.
 
 | Source       | Arguments | Shows                                                                  |
 | ------------ | --------- | ---------------------------------------------------------------------- |
@@ -325,9 +333,12 @@ source changes. The model can read the current value with
 | `usage`      | `scope`   | Session or workspace totals, refreshed after each turn                 |
 
 Commands: `/watch <source> [key=value …]` (for example
-`/watch file greet.ts`; the widget appears below the conversation, not
-in a reply), `/widgets` lists live widgets and `/unwatch <id>` stops
-one. There are no extra keys.
+`/watch file greet.ts`; the widget is pinned, not in a reply),
+`/pin <id>`, `/widgets` lists live widgets and `/unwatch <id>` stops
+and unpins one. Click the `×` on a pinned widget (terminal or browser)
+or press `Ctrl+X` to unpin the newest pin; `/unwatch` with no id does
+the same. An unpinned widget has stopped; a reply that held it shows
+it ended.
 
 Safety and limits:
 
@@ -345,8 +356,10 @@ Safety and limits:
 - A new change aborts a running check, and only one check runs at a
   time.
 - Widgets stop when you start a new session, resume one, rewind past
-  them, or quit. A resumed session shows each widget's last value as
-  `● ended` and does not restart it.
+  them, or quit. A resumed session shows a reply's widgets as
+  `● ended` with their last value. Pinned widgets are saved with the
+  session: resuming it starts them again, pinned, from their source
+  and arguments.
 
 ### Model-written views
 
