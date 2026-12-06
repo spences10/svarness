@@ -1,44 +1,74 @@
 /**
- * The conversation a reel shows, in the shape the browser twin reads
- * from its server (`Snapshot` and `WireMessage` in apps/web/src/wire.ts,
- * which @svarness/web does not export). Only the fields a scene sets
- * are listed; the stage fills the rest with the server's empty values.
+ * The conversation a reel shows is the browser twin's own snapshot
+ * (apps/web/src/wire.ts), so a scene can use everything the page can
+ * draw: thinking, changes, commands, widgets and the queue.
  */
-import type { ThemeData } from '@svarness/view';
+import type {
+	CommandRun,
+	QueueKind,
+	WidgetRecord,
+} from '@svarness/core';
+import type { Snapshot, WireMessage } from '@svarness/web/wire';
 
-export type ReelMessage = {
-	readonly role: 'user' | 'assistant';
-	readonly text: string;
+export type ReelSnapshot = Snapshot;
+
+export type ReelMessage = WireMessage;
+
+/** A file change as a scene writes it; `before` is absent for a new file. */
+export type ReelChange = {
+	readonly path: string;
+	readonly before?: string;
+	readonly after: string;
 };
 
-export type ReelPhase = 'idle' | 'replying';
+/** A widget as a scene writes it; the stage fills in the rest. */
+export type ReelWidget = Pick<WidgetRecord, 'source' | 'args'> & {
+	readonly text?: string;
+	readonly data?: unknown;
+};
 
-/** What the stage sends the page as one `snapshot` event. */
-export type ReelSnapshot = {
-	messages: ReelMessage[];
-	phase: ReelPhase;
-	activity: string | null;
-	error: null;
-	mode: 'auto' | 'ask';
-	pending: null;
-	pending_command: null;
-	widgets: [];
-	theme: ThemeData;
-	check: string;
-	queue: [];
-	round_limit: null;
+/** A shell command as a scene writes it. */
+export type ReelCommand = Pick<CommandRun, 'command'> & {
+	readonly output: string;
+	readonly exit_code?: number;
 };
 
 /** What a scene's script can do (src/stage/director.ts). */
 export type Director = {
 	/** Types into the composer, a key at a time, and sends it. */
 	ask(text: string): Promise<void>;
-	/** Streams a reply in, a few words at a time. */
+	/** Streams the model's reasoning into a Thinking block. */
+	think(text: string): Promise<void>;
+	/** Streams reply text in, a few words at a time. */
 	reply(text: string): Promise<void>;
+	/** A file change in the reply; `review` waits in the panel first. */
+	change(change: ReelChange, review?: boolean): Promise<void>;
+	/** A shell command in the reply, its output arriving line by line. */
+	run(command: ReelCommand): Promise<void>;
+	/** A live widget in the reply; returns its id. */
+	widget(widget: ReelWidget): number;
+	/** Moves a widget from its reply into the pinned panel. */
+	pin(id: number): Promise<void>;
+	/** Types a message while the model replies; it waits in the queue. */
+	queue(text: string, kind?: QueueKind): Promise<void>;
+	/** Ends the reply and sends what was queued. */
+	finish(): Promise<void>;
+	/** Switches between auto-apply and ask (review each edit). */
+	mode(mode: 'auto' | 'ask'): void;
+	/** Clicks what `selector` finds, once it is drawn. */
+	click(selector: string): Promise<void>;
+	/** A caption over the reel, or none. */
+	title(text: string | null): void;
+	/** Moves the camera onto what `selector` finds, or back out. */
+	look(selector: string | null, zoom?: number): Promise<void>;
 	wait(ms: number): Promise<void>;
 	/** Starts the conversation again, empty. */
 	clear(): void;
+	/** The shape the reel plays in. */
+	readonly shape: Shape;
 };
+
+export type Shape = 'wide' | 'tall';
 
 /** One reel: a script played against the real browser twin. */
 export type Scene = {

@@ -94,11 +94,14 @@ export const package_policy = {
 	},
 	// svarness.com: the landing page and the docs, built ahead as
 	// static files. Reads the themes and text bars from @svarness/view.
-	'@svarness/site': { packages: ['@svarness/view'] },
+	'@svarness/site': {
+		packages: ['@svarness/reels', '@svarness/view'],
+		apps: ['@svarness/reels'],
+	},
 	// The site's live reels: the browser twin's client, played by a
 	// script against a fake server (apps/reels/README.md).
 	'@svarness/reels': {
-		packages: ['@svarness/view', '@svarness/web'],
+		packages: ['@svarness/core', '@svarness/view', '@svarness/web'],
 		apps: ['@svarness/web'],
 	},
 	// The published terminal app.

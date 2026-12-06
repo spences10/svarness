@@ -68,7 +68,11 @@ export function push(snapshot: ReelSnapshot) {
 }
 
 /** An action the page sent, such as `{ action: 'send', text }`. */
-export type PageAction = { action: string; text?: string };
+export type PageAction = {
+	action: string;
+	text?: string;
+	steer?: boolean;
+};
 
 /**
  * Replaces EventSource and fetch for the page. `on_action` hears

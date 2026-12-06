@@ -36,6 +36,7 @@ export const scene: Scene = {
 		);
 		await director.wait(400);
 		await director.reply(reply);
+		await director.finish();
 		await director.wait(5000);
 	},
 };
