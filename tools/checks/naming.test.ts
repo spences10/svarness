@@ -79,3 +79,24 @@ test('allows allowlisted external contract keys', () => {
 		[],
 	);
 });
+
+test('keeps PascalCase for components bound in Svelte only', () => {
+	const source = 'const { Box } = get_primitives();';
+
+	assert.deepEqual(
+		naming_issues(
+			'Chart.svelte',
+			`<script lang="ts">\n${source}\n</script>`,
+		),
+		[],
+	);
+
+	assert.equal(naming_issues('chart.ts', source).length, 1);
+});
+
+test('does not check names declared with declare', () => {
+	assert.deepEqual(
+		naming_issues('build.ts', 'declare const BUILD_FLAG: boolean;'),
+		[],
+	);
+});

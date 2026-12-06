@@ -177,6 +177,28 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'devDependencies',
 	'optionalDependencies',
 	'peerDependencies',
+	// opentui's box and text props (packages/ui/src/primitives.ts)
+	'flexDirection',
+	'paddingX',
+	'paddingY',
+	'paddingLeft',
+	'marginTop',
+	'borderColor',
+	'backgroundColor',
+	'flexGrow',
+	'flexShrink',
+	// The component names a view's template uses as tags
+	// (packages/ui/src/primitives.ts)
+	'Box',
+	'Text',
+	'Span',
+	'Link',
+	'Markdown',
+	// opentui's selection and key event (apps/terminal/src/App.svelte)
+	'getSelectedText',
+	'preventDefault',
+	// The process result of a command (packages/core/src/contracts.ts)
+	'exitCode',
 ]);
 
 /**

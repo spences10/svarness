@@ -15,6 +15,17 @@ const owned_module = (specifier: string) =>
 	specifier.startsWith('#lib') ||
 	specifier.startsWith('@svarness/');
 
+/** Whether a variable is declared with `declare`. */
+function ambient(node: ts.VariableDeclaration) {
+	const statement = node.parent.parent;
+
+	return (
+		ts.isVariableStatement(statement) &&
+		(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Ambient) !==
+			0
+	);
+}
+
 /**
  * Application-owned names use snake_case; types, interfaces and classes
  * use PascalCase. Object-literal keys and third-party names are left
@@ -30,6 +41,11 @@ export function naming_issues(
 		file.endsWith('/+server.ts') &&
 		/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)$/.test(name);
 
+	// A component tag must start with a capital, so a Svelte component
+	// bound to a variable keeps its PascalCase name.
+	const component_binding = (name: string) =>
+		file.endsWith('.svelte') && pascal_case.test(name);
+
 	for (const region of script_regions(file, source)) {
 		const report = (node: ts.Node, message: string) =>
 			issues.push({ line: line_of(source, region, node), message });
@@ -38,7 +54,8 @@ export function naming_issues(
 			if (ts.isIdentifier(name)) {
 				if (
 					!snake_case.test(name.text) &&
-					!framework_handler(name.text)
+					!framework_handler(name.text) &&
+					!component_binding(name.text)
 				)
 					report(
 						name,
@@ -74,8 +91,12 @@ export function naming_issues(
 					);
 			}
 
-			if (ts.isVariableDeclaration(node) || ts.isParameter(node))
+			// `declare const` names a global that something else defines,
+			// such as a build-time constant.
+			if (ts.isVariableDeclaration(node) && !ambient(node))
 				binding(node.name);
+
+			if (ts.isParameter(node)) binding(node.name);
 
 			if (
 				(ts.isFunctionDeclaration(node) ||

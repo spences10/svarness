@@ -35,6 +35,10 @@ import {
 	nested_ternary_message,
 } from './ternaries.ts';
 
+/** Tests, and the preload that compiles rune modules for them. */
+const test_support =
+	/(\.(test|spec)\.[jt]sx?|(^|\/)svelte-preload\.ts)$/;
+
 /** Node built-ins and Bun's own modules. */
 function is_runtime_builtin(specifier: string) {
 	return (
@@ -363,7 +367,7 @@ export function inspect_boundaries(
 				if (
 					policy?.runtime_agnostic &&
 					is_runtime_builtin(specifier) &&
-					!/\.(test|spec)\.[jt]sx?$/.test(file)
+					!test_support.test(file)
 				) {
 					report(
 						line,
