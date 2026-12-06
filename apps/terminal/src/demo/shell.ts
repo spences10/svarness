@@ -25,7 +25,7 @@ export const shell: Step = async (ctx) => {
 		[
 			result.includes('declined') || result.includes('Declined')
 				? 'You declined it, so it did not run.'
-				: 'The command block above shows the command, its status, exit code and the end of its output.',
+				: 'The command block above shows the command, its status, exit code and time. Click `▶ Output` or press Ctrl+O to see the end of its output.',
 			'',
 			'- In auto mode a command runs at once. In ask mode it waits in the review panel (Enter runs it, A runs it and switches to auto, Esc declines).',
 			'- Shell review (F2) set to Always review reviews commands in every mode, except plain ones on the Shell allowlist such as `git status` and `ls`.',

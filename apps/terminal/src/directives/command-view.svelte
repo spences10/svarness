@@ -8,6 +8,14 @@
 		output_tail,
 		type Theme,
 	} from '@svarness/view';
+	import { MouseButton } from 'opentui-svelte/core';
+	import {
+		fit_command,
+		flip,
+		is_open,
+		live_lines,
+		output_toggle,
+	} from '../command-fold.svelte';
 	import { clip_unbroken } from '../markdown-text';
 	import { text_room, use_dimensions } from '../dimensions';
 	import { reply_parts } from './context';
@@ -32,14 +40,25 @@
 		run ? theme[command_tone(run)] : theme.muted,
 	);
 
-	// The output follows the Inline diff setting; it grows as it arrives.
+	const width = $derived(text_room(dimensions));
+
+	const open = $derived(run ? is_open(run) : false);
+
+	// A running command shows its last few lines until it is opened.
+	const live = $derived(run?.status === 'running' && !open);
+
+	// Open, the output follows the Inline diff setting and grows as it
+	// arrives.
 	const tail = $derived(
 		run
-			? output_tail(run.output, parts?.diff_lines() ?? 12)
+			? output_tail(
+					run.output,
+					live ? live_lines : (parts?.diff_lines() ?? 12),
+				)
 			: { lines: [], hidden: 0 },
 	);
 
-	const width = $derived(text_room(dimensions));
+	const shown = $derived(open || live);
 </script>
 
 <!-- A pending command is shown in the review panel until it is decided. -->
@@ -54,15 +73,25 @@
 	>
 		<text fg={color}
 			><b>{command_label(run)}</b>
-			<span fg={theme.text}>$ {run.command}</span>
+			<span fg={theme.text}
+				>$ {open ? run.command : fit_command(run, width)}</span
+			>
 			<span fg={theme.muted}>{command_detail(run)}</span></text
 		>
 		{#if run.error}<text fg={theme.danger} content={run.error}
 			></text>{/if}
-		{#if tail.hidden}<text fg={theme.muted}
+		{#if run.output}<text
+				fg={theme.muted}
+				content={output_toggle(run, open)}
+				selectable={false}
+				onMouseDown={(e) => {
+					if (e.button === MouseButton.LEFT) flip(run);
+				}}
+			></text>{/if}
+		{#if shown && tail.hidden}<text fg={theme.muted}
 				>… {tail.hidden} earlier lines</text
 			>{/if}
-		{#if tail.lines.length}<text
+		{#if shown && tail.lines.length}<text
 				fg={theme.text}
 				whiteSpace="pre"
 				content={tail.lines

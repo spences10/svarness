@@ -18,6 +18,7 @@
 		restore_attachments,
 		type Attachment,
 	} from './attachments';
+	import { output_key } from './command-fold.svelte';
 	import CommandPicker from './command-picker.svelte';
 	import {
 		choose_model,
@@ -649,12 +650,11 @@
 			chat.pin(newest_in_reply(chat.widgets));
 		else if (key.ctrl && key.name === 'x' && pinned.length)
 			unpin(pinned[pinned.length - 1].id);
-		else if (scroll.key(key)) {
-			// jumped
-		} else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
+		else if (scroll.key(key) || output_key(key, chat))
+			key.preventDefault();
+		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
-		else if (key.name === 'escape' && chat.phase !== 'idle')
-			chat.stop();
+		else if (key.name === 'escape' && !idle) chat.stop();
 		else if (key.name === 'escape') {
 			input.focus();
 			// Esc twice on an empty composer opens the rewind panel.
