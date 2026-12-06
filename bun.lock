@@ -26,6 +26,7 @@
         "@sth/telemetry": "workspace:*",
         "@sth/ui": "workspace:*",
         "@sth/view": "workspace:*",
+        "@sth/views": "workspace:*",
         "@sth/web": "workspace:*",
         "opentui-svelte": "0.0.2",
         "svelte": "5.60.2",
@@ -58,6 +59,7 @@
     "packages/core": {
       "name": "@sth/core",
       "dependencies": {
+        "@sth/views": "workspace:*",
         "svelte": "5.60.2",
       },
     },
@@ -96,6 +98,7 @@
         "@sth/core": "workspace:*",
         "@sth/directives": "workspace:*",
         "@sth/markdown": "workspace:*",
+        "@sth/views": "workspace:*",
       },
     },
     "packages/settings": {
@@ -120,6 +123,7 @@
         "@sth/directives": "workspace:*",
         "@sth/markdown": "workspace:*",
         "@sth/view": "workspace:*",
+        "@sth/views": "workspace:*",
         "svelte": "5.60.2",
       },
       "devDependencies": {
@@ -152,6 +156,12 @@
         "@twinkleplop/svelte": "^0.1.10",
         "@twinkleplop/typescript": "^0.1.10",
         "@twinkleplop/yaml": "^0.1.10",
+      },
+    },
+    "packages/views": {
+      "name": "@sth/views",
+      "dependencies": {
+        "svelte": "5.60.2",
       },
     },
   },
@@ -418,6 +428,8 @@
     "@sth/ui": ["@sth/ui@workspace:packages/ui"],
 
     "@sth/view": ["@sth/view@workspace:packages/view"],
+
+    "@sth/views": ["@sth/views@workspace:packages/views"],
 
     "@sth/web": ["@sth/web@workspace:apps/web"],
 
