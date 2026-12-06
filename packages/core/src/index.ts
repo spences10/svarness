@@ -13,6 +13,9 @@ export type {
 	RequestRecord,
 	Telemetry,
 	ToolRecord,
+	ViewPort,
+	ViewRecord,
+	ViewRunner,
 	WidgetArgSpec,
 	WidgetPort,
 	WidgetRecord,
@@ -26,6 +29,7 @@ export type {
 export {
 	Conversation,
 	transcript_text,
+	view_marker,
 	widget_marker,
 	type ConversationOptions,
 	type RevertSummary,

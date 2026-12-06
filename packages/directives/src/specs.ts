@@ -122,6 +122,14 @@ export const specs: readonly DirectiveSpec[] = [
 		example: '::widget(id=1)',
 		internal: true,
 	},
+	{
+		name: 'view',
+		kind: 'leaf',
+		description: 'A view the model built in this reply.',
+		args: { index: { type: 'number', required: true } },
+		example: '::view(index=0)',
+		internal: true,
+	},
 ];
 
 export const find_spec = (name: unknown) =>

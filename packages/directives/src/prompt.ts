@@ -28,4 +28,4 @@ export const DIRECTIVES_PROMPT =
 		.filter((spec) => !spec.internal)
 		.map(line)
 		.join('\n') +
-	'\nNever write ::change, ::check or ::widget; the app inserts them where edits, checks and watched widgets happen.';
+	'\nNever write ::change, ::check, ::widget or ::view; the app inserts them where edits, checks, watched widgets and views happen.';

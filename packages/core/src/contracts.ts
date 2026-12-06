@@ -103,6 +103,15 @@ export type WidgetRecord = {
 	live?: boolean;
 };
 
+// A view the model built in a reply: a validated template and the JSON data
+// its script returned. The script itself is not kept.
+export type ViewRecord = {
+	name: string;
+	template: string;
+	data: unknown;
+	error?: string;
+};
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
@@ -110,6 +119,7 @@ export type ChatMessage = {
 	changes?: FileChange[];
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
+	views?: ViewRecord[];
 	// Assistant messages only. Never part of transcript_text().
 	telemetry?: Telemetry;
 };
@@ -184,6 +194,24 @@ export type ReplyInput = {
 	context?: ContextStore;
 	// Present: the model can pin and read live widgets.
 	widgets?: WidgetPort;
+	// Present: the model can build views.
+	views?: ViewPort;
+};
+
+// What the model may do with views during a reply.
+export type ViewPort = {
+	// Validates the template, runs the script and shows the view. Resolves to
+	// a result text for the model: what was shown, or why nothing was.
+	create(
+		name: string,
+		template: string,
+		script: string,
+	): Promise<string>;
+};
+
+// Runs a view script in a sandbox and resolves to its JSON return value.
+export type ViewRunner = {
+	run(script: string, signal: AbortSignal): Promise<unknown>;
 };
 
 // What the model may do with live widgets during a reply.

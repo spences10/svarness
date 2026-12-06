@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { MAX_VIEW_DATA_BYTES, validate_template } from '@sth/views';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -8,6 +9,9 @@ import type {
 	ContextStore,
 	FileChange,
 	Mode,
+	ViewPort,
+	ViewRecord,
+	ViewRunner,
 	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
@@ -32,7 +36,13 @@ export type ConversationOptions = {
 	// Live sources a widget can watch. The array is read each time, so the
 	// app may add a source after the conversation exists.
 	sources?: WidgetSource[];
+	// Runs view scripts. Absent: the model cannot build views.
+	views?: ViewRunner;
 };
+
+// Views one reply may hold.
+export const MAX_VIEWS = 8;
+const VIEW_NAME = /^[\p{L}\p{N} ._-]{1,64}$/u;
 
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
@@ -62,6 +72,8 @@ const args_text = (args: Record<string, string>) =>
 				: `${key}=${JSON.stringify(value)}`,
 		)
 		.join(' ');
+const view_note = (view: ViewRecord) =>
+	`View "${view.name}" (template + data recorded)`;
 const widget_note = (widget: WidgetRecord) =>
 	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
@@ -74,8 +86,10 @@ export const change_marker = (index: number) =>
 export const CHECK_MARKER = '\n\n::check\n\n';
 export const widget_marker = (id: number) =>
 	`\n\n::widget(id=${id})\n\n`;
+export const view_marker = (index: number) =>
+	`\n\n::view(index=${index})\n\n`;
 const MARKER =
-	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\))[ \t]*$/m;
+	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\)|view\(index=(\d+)\))[ \t]*$/m;
 
 // The assistant text plus a plain record of its file changes and check, so a
 // saved or replayed transcript still says what happened to the workspace. The
@@ -87,23 +101,32 @@ export function transcript_text({
 	changes,
 	check,
 	widgets,
+	views,
 }: ChatMessage) {
 	if (role !== 'assistant') return text;
 	const noted = new Set<number>();
 	const watched = new Set<number>();
+	const viewed = new Set<number>();
 	let checked = false;
 	let body = text;
 	const parts = text.split(MARKER);
 	if (parts.length > 1) {
 		const pieces: string[] = [];
 		const add = (piece: string) => piece && pieces.push(piece);
-		// split() yields [text, index, check, id, text, index, check, id, ...].
-		for (let i = 0; i < parts.length; i += 4) {
+		// split() yields [text, index, check, id, view, text, ...].
+		for (let i = 0; i < parts.length; i += 5) {
 			add(parts[i].replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, ''));
 			if (i + 1 >= parts.length) break;
 			const index = parts[i + 1];
 			const id = parts[i + 3];
-			if (id !== undefined) {
+			const view_index = parts[i + 4];
+			if (view_index !== undefined) {
+				const view = views?.[Number(view_index)];
+				if (view && !viewed.has(Number(view_index))) {
+					viewed.add(Number(view_index));
+					add(`_${view_note(view)}_`);
+				}
+			} else if (id !== undefined) {
 				const widget = widgets?.find((w) => w.id === Number(id));
 				if (widget && !watched.has(widget.id)) {
 					watched.add(widget.id);
@@ -129,6 +152,9 @@ export function transcript_text({
 	if (check && !checked) notes.push(check_note(check));
 	for (const widget of widgets ?? [])
 		if (!watched.has(widget.id)) notes.push(widget_note(widget));
+	views?.forEach((view, i) => {
+		if (!viewed.has(i)) notes.push(view_note(view));
+	});
 	if (!notes.length) return body;
 	return [body, notes.map((note) => `_${note}_`).join('\n')]
 		.filter(Boolean)
@@ -139,10 +165,10 @@ export function transcript_text({
 // diffs and check reappear where they happened. A note that is gone gets its
 // marker at the end.
 function anchored(message: ChatMessage): ChatMessage {
-	const { role, text, changes, check, widgets } = message;
+	const { role, text, changes, check, widgets, views } = message;
 	if (
 		role !== 'assistant' ||
-		(!changes?.length && !check && !widgets?.length)
+		(!changes?.length && !check && !widgets?.length && !views?.length)
 	)
 		return { role, text };
 	const lines = text.split('\n');
@@ -160,6 +186,7 @@ function anchored(message: ChatMessage): ChatMessage {
 	widgets?.forEach((widget) =>
 		place(widget_note(widget), widget_marker(widget.id)),
 	);
+	views?.forEach((view, i) => place(view_note(view), view_marker(i)));
 	return {
 		role,
 		text: lines.join('\n'),
@@ -167,6 +194,7 @@ function anchored(message: ChatMessage): ChatMessage {
 		check: check && { ...check },
 		// A restored widget is over: it keeps its last value and does not run.
 		widgets: widgets?.map((w) => ({ ...w, live: false })),
+		views: views?.map((v) => ({ ...v })),
 	};
 }
 
@@ -238,6 +266,7 @@ export class Conversation {
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
 	#sources: WidgetSource[];
+	#views?: ViewRunner;
 	#next_widget = 1;
 	// The reply a widget pinned now would belong to.
 	#reply?: ChatMessage;
@@ -250,6 +279,7 @@ export class Conversation {
 		this.#check = options.check ?? (() => undefined);
 		this.#context = options.context ?? (() => undefined);
 		this.#sources = options.sources ?? [];
+		this.#views = options.views;
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 	}
@@ -300,12 +330,19 @@ export class Conversation {
 				widgets: this.#sources.length
 					? this.#port(reply, live)
 					: undefined,
+				views: this.#views
+					? this.#view_port(reply, live, signal)
+					: undefined,
 			});
 		} catch (error) {
 			if (!live()) return;
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (!reply.text && !reply.changes?.length) {
+			else if (
+				!reply.text &&
+				!reply.changes?.length &&
+				!reply.views?.length
+			) {
 				// Nothing happened: drop the turn so the draft can be retried.
 				this.messages.splice(-2, 2);
 				this.#prune();
@@ -476,6 +513,70 @@ export class Conversation {
 				return `Stopped widget ${id} (${label(widget)}).`;
 			},
 		};
+	}
+
+	#view_port(
+		reply: ChatMessage,
+		live: () => boolean,
+		signal: AbortSignal,
+	): ViewPort {
+		return {
+			create: (name, template, script) =>
+				this.#view(reply, live, signal, name, template, script),
+		};
+	}
+
+	// Validates first, so a rejected template runs nothing and stores nothing.
+	async #view(
+		reply: ChatMessage,
+		live: () => boolean,
+		signal: AbortSignal,
+		name: string,
+		template: string,
+		script: string,
+	): Promise<string> {
+		const runner = this.#views!;
+		const label = typeof name === 'string' ? name.trim() : '';
+		if (!VIEW_NAME.test(label))
+			return 'Invalid view name: use 1 to 64 letters, digits, spaces, dots, dashes or underscores. Nothing was shown.';
+		if ((reply.views?.length ?? 0) >= MAX_VIEWS)
+			return `A reply holds at most ${MAX_VIEWS} views. Nothing was shown.`;
+		const checked = validate_template(template);
+		if (!checked.ok)
+			return `Template rejected; nothing was shown. Fix these and call create_view again:\n${checked.errors.map((e) => `- ${e}`).join('\n')}`;
+		let data: unknown;
+		try {
+			data = await runner.run(script, signal);
+		} catch (error) {
+			signal.throwIfAborted();
+			return `View script failed; nothing was shown: ${error_text(error).slice(0, 500)}`;
+		}
+		signal.throwIfAborted();
+		let json: string | undefined;
+		try {
+			json = JSON.stringify(data);
+		} catch {
+			json = undefined;
+		}
+		if (typeof json !== 'string')
+			return 'The view script must return a JSON value. Nothing was shown.';
+		const bytes = new TextEncoder().encode(json).length;
+		if (bytes > MAX_VIEW_DATA_BYTES)
+			return `View data is ${bytes} bytes; the limit is ${MAX_VIEW_DATA_BYTES}. Return less. Nothing was shown.`;
+		if (!live() || reply !== this.#reply)
+			throw new Error('This reply has ended.');
+		// Assign then read back: `??=` would return the raw array, not the proxy.
+		reply.views ??= [];
+		reply.views.push({
+			name: label,
+			template,
+			data: JSON.parse(json),
+		});
+		const index = reply.views.length - 1;
+		reply.text += view_marker(index);
+		const preview =
+			json.length > 300 ? json.slice(0, 300) + '…' : json;
+		return `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
 	}
 
 	async #change(
