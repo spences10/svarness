@@ -17,7 +17,11 @@ export type ModelServices = Pick<
 >;
 
 // Terminal actions; the view never opens the database or evaluates code itself.
-import type { ImageAttachment } from '@svarness/core';
+import type {
+	ImageAttachment,
+	UsageScope,
+	UsageSummary,
+} from '@svarness/core';
 
 export type AppServices = {
 	list_sessions(query?: string): readonly {
@@ -49,23 +53,5 @@ export type AppServices = {
 	// Desktop helpers; false when no opener/clipboard tool is available.
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;
-	usage(scope: 'session' | 'workspace'): {
-		totals: {
-			turns: number;
-			requests: number;
-			tools: number;
-			tool_errors: number;
-			input_tokens: number;
-			output_tokens: number;
-			cache_read_tokens: number;
-			cost_usd: number;
-			duration_ms: number;
-		};
-		tools: {
-			name: string;
-			calls: number;
-			errors: number;
-			avg_ms: number;
-		}[];
-	};
+	usage(scope: UsageScope): UsageSummary;
 };

@@ -3,21 +3,18 @@ import {
 	type Tool,
 	type ToolCall,
 } from '@earendil-works/pi-ai';
-import type {
-	ContextStore,
-	ReplyInput,
-	ReviewRules,
-} from '@svarness/core';
 import {
-	bounded_result,
-	result_limit,
-	tool_result,
-} from './workspace-tools';
+	max_output_chars,
+	max_script_chars,
+	type ContextStore,
+	type ReplyInput,
+	type ReviewRules,
+} from '@svarness/core';
+import { bounded_result, tool_result } from './workspace-tools';
 
 export const command_tool_name = 'run_command';
 export const default_timeout_seconds = 120;
 export const max_timeout_seconds = 600;
-const command_limit = 16_384;
 
 // What the model is told must match the Shell review setting.
 export function command_tool(rules?: ReviewRules): Tool {
@@ -40,8 +37,8 @@ const parameters: Tool['parameters'] = {
 		command: {
 			type: 'string',
 			minLength: 1,
-			maxLength: command_limit,
-			description: `The command line, at most ${command_limit} characters.`,
+			maxLength: max_script_chars,
+			description: `The command line, at most ${max_script_chars} characters.`,
 		},
 		timeout_seconds: {
 			type: 'integer',
@@ -96,13 +93,13 @@ export async function run_command_call(
 
 	// Without a sidecar, keep the end: that is where errors and summaries are.
 	const output =
-		context || outcome.text.length <= result_limit
+		context || outcome.text.length <= max_output_chars
 			? outcome
 			: {
 					...outcome,
 					text:
 						'[earlier output omitted]\n' +
-						outcome.text.slice(-(result_limit - 100)),
+						outcome.text.slice(-(max_output_chars - 100)),
 				};
 
 	return bounded_result(call, output, `$ ${command}`, context);

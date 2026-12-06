@@ -1,11 +1,17 @@
 <script lang="ts">
-	import type { UsageSummary } from '../wire';
 	import { get_app } from './context';
-	import { compact, money, seconds } from '@svarness/view';
+	import {
+		compact,
+		money,
+		seconds,
+		usage_scopes,
+		usage_unavailable,
+		type UsageSummary,
+	} from '@svarness/view';
 	import ToolBars from './tool-bars.svelte';
 
 	const app = get_app();
-	const scopes = ['session', 'workspace'] as const;
+	const scopes = usage_scopes;
 
 	let data = $state<
 		Partial<Record<(typeof scopes)[number], UsageSummary>>
@@ -29,7 +35,7 @@
 
 <main class="usage-page">
 	<h1>Usage</h1>
-	{#if failed}<p class="danger">Usage is not available.</p>{/if}
+	{#if failed}<p class="danger">{usage_unavailable}</p>{/if}
 	{#each scopes as scope (scope)}
 		{@const usage = data[scope]}
 		<section class="card">

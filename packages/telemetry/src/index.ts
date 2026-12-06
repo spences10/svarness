@@ -1,28 +1,15 @@
 // Inlined as text, so the schema ships inside a bundle.
 import schema from './schema.sql' with { type: 'text' };
-import type { CommandRecord, Telemetry } from '@svarness/core';
+import type {
+	CommandRecord,
+	Telemetry,
+	ToolUsage,
+	UsageSummary,
+	UsageTotals,
+} from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import command_runs from './migrations/002-command-runs.sql' with { type: 'text' };
-
-export type Usage = {
-	turns: number;
-	requests: number;
-	tools: number;
-	tool_errors: number;
-	input_tokens: number;
-	output_tokens: number;
-	cache_read_tokens: number;
-	cost_usd: number;
-	duration_ms: number;
-};
-
-export type ToolUsage = {
-	name: string;
-	calls: number;
-	errors: number;
-	avg_ms: number;
-};
 
 export type TelemetryStore = ReturnType<typeof open_telemetry>;
 
@@ -82,9 +69,10 @@ export function open_telemetry(db: Database) {
 		(workspace, session_id, turn_ordinal, ordinal, call_id, name, started_at, ended_at, is_error, result_bytes)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
-	const usage_totals = db.prepare<Usage, [string, string | null]>(
-		totals_sql,
-	);
+	const usage_totals = db.prepare<
+		UsageTotals,
+		[string, string | null]
+	>(totals_sql);
 
 	const usage_tools = db.prepare<ToolUsage, [string, string | null]>(`
 		SELECT name, count(*) AS calls, sum(is_error) AS errors,
@@ -167,10 +155,7 @@ export function open_telemetry(db: Database) {
 			write(workspace, session_id, turn_ordinal, telemetry);
 		},
 		// Totals and the five most-called tools; one session or the whole workspace.
-		usage(
-			workspace: string,
-			session_id?: string,
-		): { totals: Usage; tools: ToolUsage[] } {
+		usage(workspace: string, session_id?: string): UsageSummary {
 			const scope = session_id ?? null;
 
 			return {

@@ -1,4 +1,8 @@
-import type { Telemetry } from '@svarness/core';
+import type {
+	Telemetry,
+	UsageScope,
+	UsageTotals,
+} from '@svarness/core';
 
 // 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {
@@ -24,21 +28,6 @@ export const money = (usd: number) =>
 	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
 
 export const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
-
-// A link is only a link when it goes somewhere the page may open.
-export function safe_href(href: unknown): string | undefined {
-	if (typeof href !== 'string') return undefined;
-
-	try {
-		const url = new URL(href);
-
-		return ['http:', 'https:', 'mailto:'].includes(url.protocol)
-			? href
-			: undefined;
-	} catch {
-		return undefined;
-	}
-}
 
 export function bar_widths(values: readonly number[]) {
 	const high = Math.max(0, ...values);
@@ -74,22 +63,24 @@ export function sparkline_points(
 }
 
 // "This session" / "This workspace" for a usage scope.
-export const scope_label = (scope: 'session' | 'workspace') =>
+export const scope_label = (scope: UsageScope) =>
 	scope === 'session' ? 'This session' : 'This workspace';
 
-type UsageTotals = {
-	turns: number;
-	requests: number;
-	tools: number;
-	input_tokens: number;
-	output_tokens: number;
-	cost_usd: number;
-	duration_ms: number;
-};
+// The totals a usage line shows.
+export type ShownTotals = Pick<
+	UsageTotals,
+	| 'turns'
+	| 'requests'
+	| 'tools'
+	| 'input_tokens'
+	| 'output_tokens'
+	| 'cost_usd'
+	| 'duration_ms'
+>;
 
 // "12 turns · 3 requests · 8 tool calls · 1.2k in / 85 out · $0.01 · 4.2s",
 // without the scope label.
-export function usage_totals_text(t: UsageTotals) {
+export function usage_totals_text(t: ShownTotals) {
 	return (
 		`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'} · ` +
 		`${t.requests} ${t.requests === 1 ? 'request' : 'requests'} · ` +
@@ -111,9 +102,8 @@ export function usage_line({ requests, tools }: Telemetry) {
 	const cost = requests.reduce((sum, r) => sum + r.cost_usd, 0);
 
 	const elapsed = spans.length
-		? (Math.max(...spans.map((s) => s.ended_at)) -
-				Math.min(...spans.map((s) => s.started_at))) /
-			1000
+		? Math.max(...spans.map((s) => s.ended_at)) -
+			Math.min(...spans.map((s) => s.started_at))
 		: 0;
 
 	const sum = (key: 'input_tokens' | 'output_tokens') =>
@@ -124,7 +114,7 @@ export function usage_line({ requests, tools }: Telemetry) {
 		`${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`,
 		tokens_text(sum('input_tokens'), sum('output_tokens')),
 		cost > 0 ? money(cost) : undefined,
-		`${elapsed.toFixed(1)}s`,
+		seconds(elapsed),
 	]
 		.filter(Boolean)
 		.join(' · ');

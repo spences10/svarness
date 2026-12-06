@@ -1,20 +1,17 @@
 // Image attachments in the composer: check a file, read it as base64, and
 // keep the `[Image #n]` chips in the draft in step with the images held.
 // The server checks everything again; these checks only save a round trip.
-import { max_images, type UploadImage } from '../wire';
+import {
+	image_mimes,
+	image_too_many,
+	max_attachment_bytes,
+	max_attachment_label,
+	max_images,
+	renumber_chips,
+} from '@svarness/core/image-limits';
+import type { UploadImage } from '../wire';
 
-// The same limits as the terminal's path attach (packages/core/src/images.ts).
-export const max_attachment_bytes = 5 * 1024 * 1024;
-
-export const image_mimes = [
-	'image/png',
-	'image/jpeg',
-	'image/gif',
-	'image/webp',
-];
-
-export const rejected_message =
-	'Only PNG, JPEG, GIF or WebP images up to 5 MB can be attached.';
+export const rejected_message = `Only PNG, JPEG, GIF or WebP images up to ${max_attachment_label} can be attached.`;
 
 export type Held = UploadImage & {
 	// The chip in the draft, e.g. `[Image #1]`.
@@ -23,10 +20,8 @@ export type Held = UploadImage & {
 	url: string;
 };
 
-export const chip_token = (n: number) => `[Image #${n}]`;
-
 export const is_image_file = (file: File) =>
-	image_mimes.includes(file.type);
+	(image_mimes as readonly string[]).includes(file.type);
 
 // The reason a file cannot be attached, or undefined if it can.
 export function reject_reason(file: File, held: number) {
@@ -36,8 +31,7 @@ export function reject_reason(file: File, held: number) {
 	if (!file.size || file.size > max_attachment_bytes)
 		return `${file.name || 'File'}: ${rejected_message}`;
 
-	if (held >= max_images)
-		return `At most ${max_images} images per message.`;
+	if (held >= max_images) return image_too_many;
 
 	return undefined;
 }
@@ -68,19 +62,10 @@ export function finalize(
 	text: string,
 	held: readonly Held[],
 ): { text: string; images: UploadImage[] } {
-	const kept = held
-		.filter((h) => text.includes(h.token))
-		.sort((a, b) => text.indexOf(a.token) - text.indexOf(b.token));
-
-	const renamed = new Map(
-		kept.map((h, i) => [h.token, chip_token(i + 1)]),
-	);
+	const { text: renumbered, kept } = renumber_chips(text, held);
 
 	return {
-		text: text.replace(
-			/\[Image #\d+\]/gu,
-			(t) => renamed.get(t) ?? t,
-		),
+		text: renumbered,
 		images: kept.map(({ name, mime, data }) => ({
 			name,
 			mime,

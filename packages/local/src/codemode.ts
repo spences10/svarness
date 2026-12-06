@@ -1,8 +1,12 @@
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
-import type { WorkspaceTools } from '@svarness/core';
+import {
+	max_output_chars,
+	max_script_chars,
+	max_view_data_bytes,
+	type WorkspaceTools,
+} from '@svarness/core';
 
-const max_chars = 16_384;
-const max_calls = 16;
+const max_workspace_calls = 16;
 const max_workers = 2;
 
 let executions = 0,
@@ -11,9 +15,9 @@ let executions = 0,
 export function bounded_output(value: string) {
 	const marker = '\n[output truncated]';
 
-	return value.length <= max_chars
+	return value.length <= max_output_chars
 		? value
-		: value.slice(0, max_chars - marker.length) + marker;
+		: value.slice(0, max_script_chars - marker.length) + marker;
 }
 
 function tool_path(args: unknown, optional: boolean) {
@@ -45,9 +49,9 @@ async function execute(
 ): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
 
-	if (typeof code !== 'string' || code.length > max_chars)
+	if (typeof code !== 'string' || code.length > max_script_chars)
 		throw new Error(
-			`Expected JavaScript of at most ${max_chars} characters.`,
+			`Expected JavaScript of at most ${max_script_chars} characters.`,
 		);
 	const busy = 'Codemode busy (two concurrent workers maximum).';
 
@@ -76,10 +80,10 @@ async function execute(
 		tools: (['read', 'list'] as const).map((name) => ({
 			name,
 			execute(args, context) {
-				if (++calls > max_calls) {
+				if (++calls > max_workspace_calls) {
 					quota.abort(
 						new Error(
-							`Codemode exceeded ${max_calls} workspace calls.`,
+							`Codemode exceeded ${max_workspace_calls} workspace calls.`,
 						),
 					);
 					quota.signal.throwIfAborted();
@@ -157,14 +161,15 @@ export async function run_codemode(
 	return bounded_output(output.join('\n') || '(no output)');
 }
 
-export const max_view_data_bytes = 64 * 1024;
-const max_depth = 32;
+const max_data_depth = 32;
 
 // Throws unless `value` is plain JSON: null, booleans, finite numbers,
-// strings, arrays and plain objects, at most max_depth deep.
+// strings, arrays and plain objects, at most max_data_depth deep.
 function check_json(value: unknown, depth = 0): void {
-	if (depth > max_depth)
-		throw new Error(`View data is nested deeper than ${max_depth}.`);
+	if (depth > max_data_depth)
+		throw new Error(
+			`View data is nested deeper than ${max_data_depth}.`,
+		);
 
 	if (
 		value === null ||

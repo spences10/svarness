@@ -4,6 +4,7 @@ import type {
 	Phase,
 	Snapshot,
 	Update,
+	UsageScope,
 	UsageSummary,
 	WebTheme,
 	WireMessage,
@@ -161,7 +162,7 @@ export class Session {
 		return undefined;
 	}
 
-	async usage(scope: 'session' | 'workspace'): Promise<UsageSummary> {
+	async usage(scope: UsageScope): Promise<UsageSummary> {
 		const response = await fetch(`/api/usage?scope=${scope}`);
 
 		if (!response.ok) throw new Error('usage unavailable');

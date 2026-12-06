@@ -2,6 +2,7 @@
 	import type { DirectiveArgs } from '@svarness/directives';
 	import {
 		scope_label,
+		usage_unavailable,
 		usage_totals_text,
 		type ThemeColors,
 	} from '@svarness/view';
@@ -68,8 +69,6 @@
 {:else}
 	<Text
 		fg={theme.muted}
-		content={unavailable
-			? 'Usage is not available.'
-			: 'Loading usage…'}
+		content={unavailable ? usage_unavailable : 'Loading usage…'}
 	/>
 {/if}

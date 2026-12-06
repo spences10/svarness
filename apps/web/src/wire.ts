@@ -8,6 +8,14 @@ import type {
 	QueueKind,
 	WidgetRecord,
 } from '@svarness/core';
+import {
+	image_too_many,
+	max_attachment_bytes,
+	max_images,
+} from '@svarness/core/image-limits';
+
+export type { UsageScope, UsageSummary } from '@svarness/core';
+
 import type { ThemeData } from '@svarness/view';
 
 export type WebTheme = ThemeData;
@@ -95,26 +103,6 @@ export type Update = {
 	state: WireScalars;
 };
 
-export type UsageSummary = {
-	totals: {
-		turns: number;
-		requests: number;
-		tools: number;
-		tool_errors: number;
-		input_tokens: number;
-		output_tokens: number;
-		cache_read_tokens: number;
-		cost_usd: number;
-		duration_ms: number;
-	};
-	tools: {
-		name: string;
-		calls: number;
-		errors: number;
-		avg_ms: number;
-	}[];
-};
-
 // An image the page uploads; the server checks it and measures it.
 export type UploadImage = {
 	name: string;
@@ -147,8 +135,13 @@ export type Action =
 
 export const max_text = 100_000;
 export const max_after = 1_000_000;
-export const max_images = 4;
 export const max_name = 255;
+
+// Room for max_images base64 images at the size limit, plus the text (a
+// character escapes to at most six bytes of JSON).
+export const max_body =
+	Math.ceil((max_images * max_attachment_bytes * 4) / 3) +
+	max_text * 6;
 
 const no_args = new Set([
 	'stop',
@@ -266,8 +259,7 @@ function parse_images(
 
 	if (!Array.isArray(images)) return 'images must be an array.';
 
-	if (images.length > max_images)
-		return `At most ${max_images} images per message.`;
+	if (images.length > max_images) return image_too_many;
 	const uploads: UploadImage[] = [];
 
 	for (const item of images) {

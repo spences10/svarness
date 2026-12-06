@@ -171,10 +171,7 @@ export function bind_session_services(
 		messages: readonly ChatMessage[],
 		pins: readonly PinnedWidget[] = [],
 	) {
-		if (chat.phase !== 'idle')
-			throw new Error(
-				'Finish the current turn before changing sessions.',
-			);
+		chat.require_idle('changing sessions');
 		flush();
 		chat.restore(messages, pins);
 		id = next;
@@ -212,10 +209,7 @@ export function bind_session_services(
 		},
 		current_session: () => id,
 		branch_session(turn_index) {
-			if (chat.phase !== 'idle')
-				throw new Error(
-					'Finish the current turn before changing sessions.',
-				);
+			chat.require_idle('changing sessions');
 			const turn = chat.turns[turn_index];
 
 			if (!turn)

@@ -2,9 +2,11 @@
 export { bar, sparkline } from './bars';
 
 export {
+	change_label,
 	command_detail,
 	command_label,
 	command_tone,
+	is_created,
 	output_tail,
 	type CommandTone,
 } from './command';
@@ -17,13 +19,13 @@ export {
 	bar_widths,
 	compact,
 	money,
-	safe_href,
 	scope_label,
 	seconds,
 	sparkline_points,
 	tokens_text,
 	usage_line,
 	usage_totals_text,
+	type ShownTotals,
 } from './format';
 
 export {
@@ -45,6 +47,24 @@ export {
 	type ThemeColors,
 	type ThemeData,
 } from './theme';
+
+export {
+	usage_scopes,
+	usage_unavailable,
+	type UsageScope,
+	type UsageSummary,
+	type UsageTotals,
+} from '@svarness/core';
+
+export { after_reply_text, queue_when } from './queue';
+
+export {
+	format_elapsed,
+	latest_line,
+	no_reasoning_text,
+	thinking_label,
+	waiting_text,
+} from './thinking';
 
 export {
 	git_tone,

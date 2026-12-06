@@ -1,7 +1,11 @@
 import {
 	check_image,
+	is_usage_scope,
+	usage_scopes,
+	usage_unavailable,
 	type Conversation,
 	type ImageAttachment,
+	type UsageScope,
 } from '@svarness/core';
 import type { Action, UsageSummary } from './wire';
 
@@ -17,13 +21,13 @@ const fail = (message: string, status: number): Routed => ({
 
 // GET /api/usage?scope=session|workspace
 export function usage_route(
-	services: { usage(scope: 'session' | 'workspace'): UsageSummary },
+	services: { usage(scope: UsageScope): UsageSummary },
 	scope: string | null,
 ): Routed {
 	const chosen = scope ?? 'session';
 
-	if (chosen !== 'session' && chosen !== 'workspace')
-		return fail('scope must be session or workspace.', 400);
+	if (!is_usage_scope(chosen))
+		return fail(`scope must be ${usage_scopes.join(' or ')}.`, 400);
 
 	try {
 		return {
@@ -32,7 +36,7 @@ export function usage_route(
 			body: JSON.stringify(services.usage(chosen)),
 		};
 	} catch {
-		return fail('Usage is not available.', 503);
+		return fail(usage_unavailable, 503);
 	}
 }
 

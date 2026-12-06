@@ -1,7 +1,11 @@
 <script lang="ts">
-	import { max_images, type UploadImage } from '../wire';
 	import {
 		chip_token,
+		max_images,
+	} from '@svarness/core/image-limits';
+	import { after_reply_text } from '@svarness/view';
+	import type { UploadImage } from '../wire';
+	import {
 		finalize,
 		is_image_file,
 		read_image,
@@ -126,7 +130,7 @@
 			bind:value={text}
 			rows="2"
 			placeholder={busy
-				? 'Enter queues for after the reply · Alt+Enter steers this turn'
+				? `Enter queues for ${after_reply_text} · Alt+Enter steers this turn`
 				: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image'}
 			aria-label="Message"
 			onpaste={(event) => {

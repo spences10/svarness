@@ -71,7 +71,7 @@ export class ConfigurationError extends Error {}
 export const default_rounds = 100;
 
 // Tool calls in one model response.
-const max_calls = 64;
+const max_calls_per_response = 64;
 
 const text_bytes = (
 	content: readonly { type: string; text?: string }[],
@@ -150,7 +150,7 @@ function paragraphs(write: (delta: string) => void) {
 
 // Throws on too many calls in one response, or a missing or reused id.
 function check_calls(calls: readonly ToolCall[], ids: Set<string>) {
-	if (calls.length > max_calls)
+	if (calls.length > max_calls_per_response)
 		throw new Error('Too many tool calls in one response.');
 
 	for (const { id } of calls) {

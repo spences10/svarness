@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { change_label } from '@svarness/view';
 	import type { WireChange } from '../../wire';
 	import DiffView from './diff-view.svelte';
 
@@ -12,17 +13,7 @@
 		change.diff.filter((l) => l.startsWith('- ')).length,
 	);
 
-	const label = $derived(
-		{
-			pending: 'Awaiting review',
-			applying: 'Writing',
-			applied: change.created ? 'Created' : 'Edited',
-			declined: 'Declined',
-			stale: 'Changed on disk, not written',
-			failed: 'Failed',
-			reverted: 'Reverted',
-		}[change.status],
-	);
+	const label = $derived(change_label(change.status, change.created));
 
 	const tone = $derived.by(() => {
 		const { status } = change;

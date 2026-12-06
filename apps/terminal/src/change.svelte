@@ -2,12 +2,14 @@
 	import type { FileChange } from '@svarness/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import {
+		change_label,
 		diff_rows,
+		is_created,
 		path_language,
 		type Theme,
 	} from '@svarness/view';
 	import CodeRow from './code-row.svelte';
-	import { use_dimensions } from './dimensions';
+	import { text_room, use_dimensions } from './dimensions';
 
 	let {
 		change,
@@ -31,23 +33,14 @@
 
 	const dimensions = use_dimensions();
 
-	// Room for the diff text: terminal, app padding, scrollbar, left border and padding.
-	let room = $derived(Math.max(10, dimensions.width - 9));
+	let room = $derived(text_room(dimensions));
 
 	let shown = $derived(
 		diff_rows(lines.slice(0, max_lines), path_language(change.path)),
 	);
 
 	let label = $derived(
-		{
-			pending: 'Awaiting review',
-			applying: 'Writing',
-			applied: change.before === null ? 'Created' : 'Edited',
-			declined: 'Declined',
-			stale: 'Changed on disk, not written',
-			failed: 'Failed',
-			reverted: 'Reverted',
-		}[change.status],
+		change_label(change.status, is_created(change)),
 	);
 
 	let color = $derived.by(() => {

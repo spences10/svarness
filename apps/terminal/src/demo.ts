@@ -1,4 +1,9 @@
-import type { ChatModel, Mode, ReplyInput } from '@svarness/core';
+import {
+	chip_label,
+	type ChatModel,
+	type Mode,
+	type ReplyInput,
+} from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
 import { format_size, image_dimensions } from './attachments';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -125,7 +130,7 @@ function describe_images(
 	return (
 		images
 			.map((image, i) => {
-				const label = `[Image #${i + 1}] \`${image.name}\``;
+				const label = chip_label(i, `\`${image.name}\``);
 
 				if (image.omitted) return `${label} was not kept.`;
 

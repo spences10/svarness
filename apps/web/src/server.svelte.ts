@@ -33,7 +33,9 @@ import {
 	ViewBundles,
 } from './views';
 import {
+	max_body,
 	parse_action,
+	type UsageScope,
 	type UsageSummary,
 	type WebTheme,
 	type WireChange,
@@ -46,7 +48,7 @@ export type { UsageSummary, WebTheme } from './wire';
 export type WebOptions = {
 	conversation: Conversation;
 	services: {
-		usage(scope: 'session' | 'workspace'): UsageSummary;
+		usage(scope: UsageScope): UsageSummary;
 		// A workspace file's text, through the same read tool (and denylist) the model uses.
 		read_file(path: string): Promise<string>;
 	};
@@ -59,9 +61,6 @@ export type WebOptions = {
 
 const throttle_ms = 50;
 const keepalive_ms = 15_000;
-
-// Room for max_images base64 images at the size limit, plus the text.
-const max_body = 30_000_000;
 const cookie_name = 'svarness_web';
 
 const base_headers = {

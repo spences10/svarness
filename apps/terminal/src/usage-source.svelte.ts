@@ -1,6 +1,12 @@
 import type { Conversation, WidgetSource } from '@svarness/core';
 import { untrack } from 'svelte';
-import { money, seconds, tokens_text } from '@svarness/view';
+import {
+	money,
+	scope_label,
+	seconds,
+	tokens_text,
+	usage_unavailable,
+} from '@svarness/view';
 import type { AppServices } from './services';
 
 // Live telemetry totals. The app supplies it because the app owns telemetry:
@@ -37,7 +43,7 @@ export function create_usage_source(
 							emit({
 								status: 'ok',
 								text:
-									`${scope === 'session' ? 'This session' : 'This workspace'}: ` +
+									`${scope_label(scope)}: ` +
 									`${t.turns} turns, ${t.requests} requests, ${t.tools} tool calls, ` +
 									`${tokens_text(t.input_tokens, t.output_tokens)}` +
 									(t.cost_usd ? `, ${money(t.cost_usd)}` : '') +
@@ -47,7 +53,7 @@ export function create_usage_source(
 						} catch {
 							emit({
 								status: 'error',
-								text: 'Usage is not available.',
+								text: usage_unavailable,
 							});
 						}
 					});

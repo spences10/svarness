@@ -696,7 +696,7 @@ export class Conversation {
 	// Undo the applied changes of the latest turn that has any. The text stays;
 	// the next transcript tells the model they were reverted.
 	async undo(): Promise<RevertSummary> {
-		this.#require_idle('undoing');
+		this.require_idle('undoing');
 		const turn = this.turns.findLast((t) => t.changes_applied);
 
 		return turn
@@ -714,7 +714,7 @@ export class Conversation {
 		images: ImageAttachment[];
 		summary: RevertSummary;
 	}> {
-		this.#require_idle('rewinding');
+		this.require_idle('rewinding');
 		const turn = this.turns[turn_index];
 
 		if (!turn) throw new Error(`No turn ${turn_index} to rewind to.`);
@@ -744,7 +744,8 @@ export class Conversation {
 		};
 	}
 
-	#require_idle(doing: string) {
+	// Throws unless no turn is running; `doing` finishes "Finish the current turn before ...".
+	require_idle(doing: string) {
 		if (this.phase !== 'idle')
 			throw new Error(`Finish the current turn before ${doing}.`);
 	}
@@ -793,10 +794,7 @@ export class Conversation {
 		messages: readonly ChatMessage[],
 		pins: readonly PinnedWidget[] = [],
 	) {
-		if (this.phase !== 'idle')
-			throw new Error(
-				'Finish the current turn before changing sessions.',
-			);
+		this.require_idle('changing sessions');
 		this.error = undefined;
 		this.#stop_widgets();
 		this.messages = messages.map(anchored);

@@ -1,3 +1,4 @@
+import { max_attachment_label } from '@svarness/core';
 import type { Step } from './step';
 
 // A 1 x 1 PNG the tour puts in the workspace for step "Images".
@@ -16,7 +17,7 @@ export const images: Step = async ({ say, head, next }) => {
 			'Messages can carry images. Drag a file into the terminal, or paste or type its path. I made one for you: `images/sample.png`, inside the workspace.',
 			'',
 			'- The path turns into a chip such as `[Image #1]`, listed above the composer with its name and size. Backspace right after a chip removes it.',
-			'- Files must be `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`, at most 5 MB, and the file contents must match the type.',
+			`- Files must be \`.png\`, \`.jpg\`, \`.jpeg\`, \`.gif\` or \`.webp\`, at most ${max_attachment_label}, and the file contents must match the type.`,
 			'- Enter sends the chip with your message. A live model that takes images sees the picture; this scripted one cannot, so it only reads the header and answers with the type, size and dimensions.',
 			'- The browser twin attaches by drop, paste or the Attach button.',
 			'',

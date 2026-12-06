@@ -5,6 +5,7 @@ import type {
 } from '@svarness/core';
 import { getContext, setContext } from 'svelte';
 import type {
+	UsageScope,
 	UsageSummary,
 	WebTheme,
 	WireChange,
@@ -16,7 +17,7 @@ import type {
 export type AppData = {
 	// The clock the "updated Xs ago" headers read.
 	now(): number;
-	usage(scope: 'session' | 'workspace'): Promise<UsageSummary>;
+	usage(scope: UsageScope): Promise<UsageSummary>;
 	// Something that changes when a turn finishes; usage re-reads then.
 	revision(): unknown;
 	// The terminal's theme, for view frames, which cannot read the page's CSS.

@@ -1,6 +1,6 @@
 export { describe_command, run_check } from './check';
 
-export { max_view_data_bytes, run_view_script } from './codemode';
+export { run_view_script } from './codemode';
 
 export {
 	create_local_sources,

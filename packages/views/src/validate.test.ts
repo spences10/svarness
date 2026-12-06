@@ -333,4 +333,8 @@ test('runtime guards', () => {
 	expect(safe_href('javascript:alert(1)')).toBeUndefined();
 	expect(safe_href('http://')).toBeUndefined();
 	expect(safe_href(42)).toBeUndefined();
+	expect(safe_href('mailto:a@b.c')).toBeUndefined();
+	expect(safe_href('mailto:a@b.c', { mailto: true })).toBe(
+		'mailto:a@b.c',
+	);
 });

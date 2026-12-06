@@ -9,13 +9,11 @@ import type {
 	Mode,
 	ReviewRules,
 } from './contracts';
+import { max_output_chars } from './limits';
 
 export type Decision =
 	| { approve: true; after?: string }
 	| { approve: false };
-
-// Output a reply keeps for display and saving.
-export const command_tail = 16_384;
 
 // How often live output reaches the reply.
 const flush_ms = 100;
@@ -148,7 +146,7 @@ export async function run_command({
 			timeout_ms: request.timeout_seconds * 1000,
 			signal,
 			on_output: (text) => {
-				shown = (shown + text).slice(-command_tail);
+				shown = (shown + text).slice(-max_output_chars);
 				timer ??= setTimeout(() => {
 					timer = undefined;
 					run.output = shown;
@@ -156,7 +154,7 @@ export async function run_command({
 			},
 		});
 
-		run.output = result.output.slice(-command_tail);
+		run.output = result.output.slice(-max_output_chars);
 		run.exit_code = result.exit_code;
 		run.status = 'done';
 

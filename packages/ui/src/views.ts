@@ -1,5 +1,6 @@
 import type { TreeEntry } from '@svarness/directives';
 import type { ThemeColors } from '@svarness/view';
+import { max_items } from '@svarness/views/runtime';
 import { getContext, setContext } from 'svelte';
 
 // For the components a model-written view uses (@svarness/views). Their props come
@@ -20,8 +21,6 @@ export function view_theme(): () => ThemeColors {
 	return theme;
 }
 
-const max_rows = 200;
-
 export const text_of = (value: unknown) => {
 	if (typeof value === 'string') return value;
 
@@ -30,7 +29,7 @@ export const text_of = (value: unknown) => {
 		: '';
 };
 
-export const number_of = (value: unknown, fallback: number) => {
+export const view_number = (value: unknown, fallback: number) => {
 	const n = typeof value === 'string' ? Number(value) : value;
 
 	return typeof n === 'number' && Number.isFinite(n) ? n : fallback;
@@ -40,10 +39,10 @@ export const number_of = (value: unknown, fallback: number) => {
 export function view_rows(rows: unknown) {
 	if (!Array.isArray(rows)) return [];
 
-	return rows.slice(0, max_rows).flatMap((row) => {
+	return rows.slice(0, max_items).flatMap((row) => {
 		if (!row || typeof row !== 'object') return [];
 		const { label, value } = row as Record<string, unknown>;
-		const n = number_of(value, NaN);
+		const n = view_number(value, NaN);
 
 		return Number.isNaN(n)
 			? []
@@ -57,7 +56,7 @@ export function view_tree(paths: unknown): TreeEntry[] {
 
 	if (!Array.isArray(paths)) return root;
 
-	for (const path of paths.slice(0, max_rows)) {
+	for (const path of paths.slice(0, max_items)) {
 		if (typeof path !== 'string') continue;
 		const parts = path.split('/').filter(Boolean);
 		let level = root;

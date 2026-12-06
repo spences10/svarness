@@ -57,7 +57,7 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 	expect(out).toContain('<em>soft</em>');
 	expect(out).toContain('<code class="inline">code</code>');
 	expect(out).toContain('<s>gone</s>');
-	expect(out).toContain('href="https://example.com"');
+	expect(out).toContain('href="https://example.com/"');
 	expect(out).toContain('rel="noopener noreferrer"');
 	expect(out).not.toContain('javascript:');
 	expect(out).toContain('bad');
@@ -376,7 +376,7 @@ test('a command shows as a card with collapsible output; a pending one is left t
 	expect(out).toContain('class="card command tone-danger"');
 	expect(out).toContain('Failed');
 	expect(out).toContain('$ bun test');
-	expect(out).toContain('exit 1 · 1.0 s');
+	expect(out).toContain('exit 1 · 1.0s');
 	expect(out).toContain('<details');
 	expect(out).toContain('1 fail &lt;b>');
 	expect(out.match(/class="card command/g)?.length).toBe(1);

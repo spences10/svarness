@@ -1,16 +1,19 @@
 // Image attachments for the composer: find image paths in a draft, check the
 // files and swap each path for a `[Image #N]` chip.
 import {
+	chip_at_end,
+	chip_token,
 	image_mime,
+	image_too_many,
 	max_attachment_bytes,
+	max_images,
+	renumber_chips,
 	type ImageAttachment,
 } from '@svarness/core';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-export { image_mime, max_attachment_bytes };
 
 export type Attachment = ImageAttachment & {
 	// The chip token in the draft, e.g. `[Image #1]`.
@@ -37,10 +40,6 @@ const extension_mime: Record<string, string> = {
 // A quoted string, or a run of characters where `\ ` escapes a space.
 const candidate_pattern =
 	/'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
-
-export function chip_token(n: number) {
-	return `[Image #${n}]`;
-}
 
 function expand(raw: string, cwd: string) {
 	let path = raw;
@@ -144,12 +143,18 @@ export async function load_image(
 }
 
 // Replaces each image path in `text` that names a valid image with a chip,
-// numbering from `first`. Paths that are not usable images stay as typed.
+// numbering from `first`. Paths that are not usable images stay as typed, and
+// so do those past `max_images` with `held` already attached, with a notice.
 export async function attach_images(
 	text: string,
 	cwd: string,
 	first: number,
-): Promise<{ text: string; attachments: Attachment[] }> {
+	held: readonly unknown[] = [],
+): Promise<{
+	text: string;
+	attachments: Attachment[];
+	notice: string;
+}> {
 	const matches = find_image_paths(text, cwd);
 
 	const loaded = await Promise.all(
@@ -157,19 +162,23 @@ export async function attach_images(
 	);
 
 	const attachments: Attachment[] = [];
+	let notice = '';
 	let out = '';
 	let from = 0;
 	matches.forEach((match, i) => {
 		const image = loaded[i];
 
 		if (!image) return;
+
+		if (held.length + attachments.length >= max_images)
+			return void (notice = image_too_many);
 		const token = chip_token(first + attachments.length);
 		attachments.push({ ...image, token });
 		out += text.slice(from, match.start) + token;
 		from = match.end;
 	});
 
-	return { text: out + text.slice(from), attachments };
+	return { text: out + text.slice(from), attachments, notice };
 }
 
 // Attachments for the images of a rewound message. Their chips in its text
@@ -200,7 +209,7 @@ export function chip_line(
 // Removes the chip token that ends right before `caret`, if there is one.
 export function remove_chip_before(text: string, caret: number) {
 	const before = text.slice(0, caret);
-	const m = /\[Image #\d+\]$/u.exec(before);
+	const m = chip_at_end.exec(before);
 
 	if (!m) return undefined;
 
@@ -217,19 +226,13 @@ export function finalize(
 	text: string,
 	attachments: readonly Attachment[],
 ): { text: string; images: ImageAttachment[] } {
-	const kept = attachments
-		.filter((a) => text.includes(a.token))
-		.sort((a, b) => text.indexOf(a.token) - text.indexOf(b.token));
-
-	const renamed = new Map(
-		kept.map((a, i) => [a.token, chip_token(i + 1)]),
+	const { text: renumbered, kept } = renumber_chips(
+		text,
+		attachments,
 	);
 
 	return {
-		text: text.replace(
-			/\[Image #\d+\]/gu,
-			(t) => renamed.get(t) ?? t,
-		),
+		text: renumbered,
 		images: kept.map(({ name, mime, data, bytes }) => ({
 			name,
 			mime,

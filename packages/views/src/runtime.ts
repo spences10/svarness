@@ -11,15 +11,21 @@ export function list(value: unknown): readonly unknown[] {
 	return Array.isArray(value) ? value.slice(0, max_items) : [];
 }
 
-// A link target only when it is an absolute http(s) URL.
-export function safe_href(value: unknown): string | undefined {
-	if (typeof value !== 'string' || !/^https?:\/\/\S+$/i.test(value))
-		return undefined;
+// A link target only when it is an absolute http(s) URL; with `mailto` a mailto:
+// address too, as written (reply links).
+export function safe_href(
+	value: unknown,
+	options: { mailto?: boolean } = {},
+): string | undefined {
+	if (typeof value !== 'string') return undefined;
 
 	try {
 		const url = new URL(value);
 
-		return url.protocol === 'http:' || url.protocol === 'https:'
+		if (options.mailto && url.protocol === 'mailto:') return value;
+
+		return /^https?:\/\/\S+$/i.test(value) &&
+			(url.protocol === 'http:' || url.protocol === 'https:')
 			? url.href
 			: undefined;
 	} catch {

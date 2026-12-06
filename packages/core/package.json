@@ -2,7 +2,10 @@
 	"name": "@svarness/core",
 	"private": true,
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./image-limits": "./src/image-limits.ts"
+	},
 	"scripts": {
 		"test": "bun test"
 	},
