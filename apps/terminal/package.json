@@ -1,6 +1,6 @@
 {
 	"name": "svarness",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "svarness (Svelte + Harness): a conversational coding harness for the terminal, built with Svelte 5 and OpenTUI, with a browser twin.",
 	"keywords": [
 		"ai",
