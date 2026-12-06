@@ -161,6 +161,7 @@ export default defineConfig({
 					'packages/local/src/widgets.ts',
 					'packages/local/src/workspace-tools.ts',
 					'packages/model/src/docs-tool.test.ts',
+					'packages/model/src/reasoning-summary.ts',
 					'packages/model/src/workspace-tools.ts',
 					'packages/ui/src/views.ts',
 					'packages/view/src/format.ts',

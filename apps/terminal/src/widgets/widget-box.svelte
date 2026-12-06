@@ -17,11 +17,14 @@
 		widget,
 		theme,
 		onclose,
+		onpin,
 	}: {
 		widget: Omit<WidgetRecord, 'live'> & { live?: boolean };
 		theme: Theme;
 		// Present: a × in the header stops and unpins the widget.
 		onclose?: () => void;
+		// Present on a live widget: a pin control in the header (Ctrl+P pins the newest).
+		onpin?: () => void;
 	} = $props();
 
 	const live = $derived(widget.live !== false);
@@ -51,6 +54,17 @@
 			<b fg={theme.text}>{widget.source}</b>{args ? ' ' + args : ''} ·
 			{live ? 'updated ' + updated : 'last value'}</text
 		>
+		{#if onpin && live}
+			<text
+				fg={theme.accent}
+				flexShrink={0}
+				marginLeft={1}
+				content="pin ^P"
+				onMouseDown={(e) => {
+					if (e.button === MouseButton.LEFT) onpin();
+				}}
+			></text>
+		{/if}
 		{#if onclose}
 			<text
 				fg={theme.muted}

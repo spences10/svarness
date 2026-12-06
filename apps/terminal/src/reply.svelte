@@ -11,11 +11,13 @@
 		streaming,
 		theme,
 		max_lines = Infinity,
+		onpin = () => {},
 	}: {
 		message: ChatMessage;
 		streaming: boolean;
 		theme: Theme;
 		max_lines?: number;
+		onpin?: (id: number) => void;
 	} = $props();
 
 	// One document per reply: it takes only the new suffix while the text grows.
@@ -81,6 +83,7 @@
 		widget: (id) => message.widgets?.find((w) => w.id === id),
 		view: (index) => message.views?.[index],
 		diff_lines: () => max_lines,
+		pin: (id) => onpin(id),
 		owns: (id) => owners.has(id),
 	});
 </script>

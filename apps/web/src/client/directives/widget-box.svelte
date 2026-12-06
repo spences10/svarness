@@ -14,7 +14,13 @@
 	let {
 		widget,
 		onclose,
-	}: { widget: WidgetRecord; onclose?: () => void } = $props();
+		onpin,
+	}: {
+		widget: WidgetRecord;
+		onclose?: () => void;
+		// Present: a pin button in the header moves a live widget to the pinned area.
+		onpin?: () => void;
+	} = $props();
 
 	const app = get_app();
 	const live = $derived(widget.live !== false);
@@ -85,6 +91,15 @@
 			? ' ' + args
 			: ''}
 		· {live ? 'updated ' + updated : 'last value'}
+		{#if onpin && live}
+			<button
+				type="button"
+				class="unpin"
+				aria-label="Pin widget"
+				title="Pin beside the conversation (Ctrl+P in the terminal)"
+				onclick={onpin}>pin</button
+			>
+		{/if}
 		{#if onclose}
 			<button
 				type="button"

@@ -6,6 +6,7 @@ import {
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
+import { newest_in_reply } from './widgets/pins';
 import { Settings } from './settings.svelte';
 import { pin_layout } from './widgets/pins';
 
@@ -179,4 +180,15 @@ test('clicking × unpins a widget in the column and in the strip', async () => {
 		chat.dispose();
 		await ui.dispose();
 	}
+});
+
+test('newest_in_reply picks the newest widget that is not pinned', () => {
+	expect(
+		newest_in_reply([
+			{ id: 1, pinned: false },
+			{ id: 2, pinned: false },
+			{ id: 3, pinned: true },
+		]),
+	).toBe(2);
+	expect(newest_in_reply([{ id: 1, pinned: true }])).toBe(0);
 });

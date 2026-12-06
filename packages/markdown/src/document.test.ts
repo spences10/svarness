@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+	inline_plain,
 	inline_role,
 	MarkdownDocument,
 	plain_text,
@@ -245,5 +246,16 @@ describe('rendering policy', () => {
 		expect(plain_text(doc.blocks[0])).toBe('a {b.c + 1} c {x}');
 		const mustache = doc.blocks[0].children[1] as MarkdownNode;
 		expect(inline_role(mustache)).toBe('literal');
+	});
+});
+
+describe('inline_plain', () => {
+	test('strips inline markdown to one line', () => {
+		expect(inline_plain('**Writing root PACKAGES.md link**')).toBe(
+			'Writing root PACKAGES.md link',
+		);
+		expect(inline_plain('Read `a.ts` and [docs](https://x.y)')).toBe(
+			'Read a.ts and docs',
+		);
 	});
 });

@@ -4,6 +4,7 @@ import {
 	type ModelAccess,
 	type Selection,
 } from './access';
+import { request_reasoning_summary } from './reasoning-summary';
 import { bind_model, consume_stream } from './protocol';
 
 // SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
@@ -42,6 +43,7 @@ function create_live_model(
 				signal,
 				toolChoice: 'auto',
 				reasoning,
+				onPayload: reasoning ? request_reasoning_summary : undefined,
 			});
 
 			return consume_stream(events, signal, on_text, on_thinking);

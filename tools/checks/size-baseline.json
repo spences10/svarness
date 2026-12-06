@@ -1,5 +1,5 @@
 {
-	"apps/terminal/src/app.svelte": 952,
+	"apps/terminal/src/app.svelte": 940,
 	"apps/terminal/src/commands.ts": 556,
 	"apps/terminal/src/commands.ts#run_command": 247,
 	"apps/terminal/src/demo.ts": 760,
@@ -9,8 +9,8 @@
 	"apps/terminal/src/markdown.svelte": 405,
 	"apps/terminal/src/session-services.svelte.ts#bind_session_services": 242,
 	"apps/terminal/src/smoke.ts#smoke": 120,
-	"apps/web/src/server.svelte.ts": 646,
-	"apps/web/src/server.svelte.ts#start_web": 538,
+	"apps/web/src/server.svelte.ts": 632,
+	"apps/web/src/server.svelte.ts#start_web": 523,
 	"apps/web/src/wire.ts#parse_action": 110,
 	"packages/core/src/conversation.svelte.ts": 1056,
 	"packages/core/src/conversation.svelte.ts##change": 109,

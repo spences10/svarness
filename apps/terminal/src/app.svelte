@@ -14,12 +14,13 @@
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
 	import Reply from './reply.svelte';
+	import { status_text } from './status';
 	import Thinking from './thinking.svelte';
 	import Review from './review.svelte';
 	import ThemeSelector from './theme-selector.svelte';
 	import PinnedColumn from './widgets/pinned-column.svelte';
 	import PinnedStrip from './widgets/pinned-strip.svelte';
-	import { pin_layout } from './widgets/pins';
+	import { newest_in_reply, pin_layout } from './widgets/pins';
 
 	import CommandPicker from './command-picker.svelte';
 	import MentionPicker from './mention-picker.svelte';
@@ -222,23 +223,7 @@
 			: undefined,
 	);
 
-	let status = $derived.by(() => {
-		if (busy) return busy;
-
-		if (review) return 'Review required';
-
-		if (chat.activity) return 'Using ' + chat.activity;
-
-		if (chat.phase === 'reverting')
-			return 'Reverting files… Esc to stop';
-
-		if (chat.phase === 'replying') return 'Replying… Esc to stop';
-
-		if (chat.phase === 'checking')
-			return 'Running check… Esc to stop';
-
-		return 'Ready';
-	});
+	let status = $derived(status_text(chat, busy, !!review));
 
 	let mode_label = $derived(
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
@@ -632,6 +617,8 @@
 			void command('/undo', '');
 		else if (key.ctrl && key.name === 't')
 			thinking_open = !thinking_open;
+		else if (key.ctrl && key.name === 'p')
+			chat.pin(newest_in_reply(chat.widgets));
 		else if (key.ctrl && key.name === 'x' && pinned.length)
 			unpin(pinned[pinned.length - 1].id);
 		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
@@ -725,6 +712,7 @@
 								{streaming}
 								{theme}
 								max_lines={Number(settings.diff_lines) || Infinity}
+								onpin={(id) => chat.pin(id)}
 							/>
 						{/if}
 					{/if}

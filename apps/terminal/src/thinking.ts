@@ -1,4 +1,8 @@
 import type { Thinking } from '@svarness/core';
+import { inline_plain } from '@svarness/markdown';
+
+export const no_reasoning_text =
+	'No reasoning text from this provider';
 
 export function format_elapsed(ms: number) {
 	const seconds = Math.floor(ms / 1000);
@@ -9,7 +13,7 @@ export function format_elapsed(ms: number) {
 }
 
 // What the Thinking block shows. Collapsed: one line with the time and the
-// latest line of reasoning. A finished block that thought for under a second
+// latest line of reasoning, without its inline markdown. A finished block that thought for under a second
 // and said nothing is not worth a line.
 export function thinking_view(
 	thinking: Thinking,
@@ -25,12 +29,9 @@ export function thinking_view(
 	let header = `${open ? '▾' : '▸'} ${label}`;
 
 	if (!open && text) {
-		const last =
-			text
-				.split('\n')
-				.findLast((line) => line.trim())
-				?.replace(/\s+/g, ' ')
-				.trim() ?? '';
+		const last = inline_plain(
+			text.split('\n').findLast((line) => line.trim()) ?? '',
+		);
 
 		const room = Math.max(0, width - header.length - 3);
 
@@ -42,5 +43,5 @@ export function thinking_view(
 		if (tail) header += ' · ' + tail;
 	}
 
-	return { visible, header };
+	return { visible, header, empty: !text && !active };
 }

@@ -19,6 +19,7 @@
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
 		theme: () => session.theme,
+		pin: (id) => void session.act({ action: 'pin', id }),
 	});
 
 	set_directive_data({

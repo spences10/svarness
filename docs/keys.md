@@ -20,7 +20,8 @@ Handler: `onKeyPress` in
 | Ctrl+Z (empty composer)      | `/undo`                                                         |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                       |
 | Enter / A / E / Esc          | In review: apply / apply all from now / edit contents / decline |
-| Ctrl+T                       | Open or close the thinking block                                |
+| Ctrl+T                       | Open or close every thinking block                              |
+| Ctrl+P                       | Pin the newest live widget still in its reply                   |
 | Ctrl+X                       | Unpin the newest pinned widget                                  |
 | F2                           | Settings                                                        |
 | F6                           | Theme selector                                                  |

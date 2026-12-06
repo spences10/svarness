@@ -379,6 +379,8 @@ test('actions are validated strictly', async () => {
 		{ action: 'unwatch', id: 0 },
 		{ action: 'unwatch', id: 1.5 },
 		{ action: 'unwatch', id: 1, extra: true },
+		{ action: 'pin' },
+		{ action: 'pin', id: 0 },
 	];
 
 	for (const body of bad)
@@ -771,6 +773,10 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 	expect((await s.post({ action: 'unwatch', id: 99 })).status).toBe(
 		409,
 	);
+	expect((await s.post({ action: 'pin', id: 99 })).status).toBe(409);
+	expect(
+		(await s.post({ action: 'pin', id: pinned.id })).status,
+	).toBe(200);
 	expect(
 		(await s.post({ action: 'unwatch', id: pinned.id })).status,
 	).toBe(200);
