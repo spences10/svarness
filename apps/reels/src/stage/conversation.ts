@@ -19,6 +19,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	check: '',
 	queue: [],
 	round_limit: null,
+	suggestion: '',
 });
 
 export function create_conversation(theme: ThemeData) {

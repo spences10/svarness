@@ -1,3 +1,9 @@
+import { revert_change, run_change } from './change-run';
+import {
+	review_reason,
+	run_command,
+	type Decision,
+} from './command-run';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -8,26 +14,22 @@ import type {
 	ContextStore,
 	ImageAttachment,
 	Mode,
+	PinnedWidget,
 	ReplyEvent,
 	ReviewRules,
 	ViewPort,
 	ViewRunner,
-	PinnedWidget,
 	WidgetRecord,
 	WidgetSource,
 	WidgetSourceInfo,
 	WorkspaceWriter,
 } from './contracts';
-import {
-	review_reason,
-	run_command,
-	type Decision,
-} from './command-run';
-import { revert_change, run_change } from './change-run';
 import { check_marker, skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
 import { round_limit } from './round-limit';
+import { Suggestion } from './suggest.svelte';
 import { anchored, transcript_text } from './transcript';
+import { build_turns } from './turns';
 import { create_view } from './view-run';
 import { widget_port } from './widget-port';
 import { Widget } from './widget.svelte';
@@ -61,17 +63,6 @@ export type ConversationOptions = {
 	rounds?: () => number;
 };
 
-export type Turn = {
-	// 0-based ordinal of the user message among user messages.
-	index: number;
-	user_text: string;
-	user_images: ImageAttachment[];
-	// Index of the user message in `messages`.
-	at_message: number;
-	changes_applied: number;
-	files: string[];
-};
-
 export type RevertSummary = {
 	reverted: number;
 	// Paths whose file changed since; left as they are.
@@ -101,31 +92,7 @@ export class Conversation {
 			?.changes?.find((c) => c.status === 'pending'),
 	);
 	// One entry per user message, with what its replies changed and kept.
-	turns = $derived.by(() => {
-		const turns: Turn[] = [];
-		this.messages.forEach((message, at_message) => {
-			if (message.role === 'user')
-				return turns.push({
-					index: turns.length,
-					user_text: message.text,
-					user_images: message.images ?? [],
-					at_message,
-					changes_applied: 0,
-					files: [],
-				});
-			const turn = turns.at(-1);
-
-			for (const change of message.changes ?? []) {
-				if (!turn || change.status !== 'applied') continue;
-				turn.changes_applied++;
-
-				if (!turn.files.includes(change.path))
-					turn.files.push(change.path);
-			}
-		});
-
-		return turns;
-	});
+	turns = $derived(build_turns(this.messages));
 	// Set while the turn waits at its tool round limit: the rounds that
 	// continue_turn() allows again. stop() ends the turn instead.
 	round_limit = $state<number>();
@@ -152,6 +119,7 @@ export class Conversation {
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
 	#draining = false;
+	#suggestion: Suggestion;
 	#rounds: () => number | undefined;
 	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
@@ -165,6 +133,13 @@ export class Conversation {
 
 	constructor(options: ConversationOptions) {
 		this.#model = options.model;
+		this.#suggestion = new Suggestion(
+			options.model,
+			() =>
+				!this.#disposed &&
+				this.phase === 'idle' &&
+				!this.queue.items.length,
+		);
 		this.#writer = options.writer;
 		this.#checker = options.checker;
 		this.mode = options.mode ?? 'auto';
@@ -184,6 +159,7 @@ export class Conversation {
 		const text = input.trim();
 
 		if (this.#disposed || this.phase !== 'idle' || !text) return;
+		this.dismiss_suggestion();
 		const history: ChatMessage[] = $state.snapshot(this.messages);
 		const user: ChatMessage = { role: 'user', text };
 
@@ -412,6 +388,16 @@ export class Conversation {
 		void this.#drain();
 	}
 
+	// Offers the prompt the user is most likely to send next.
+	#offer_suggestion() {
+		void this.#suggestion.offer($state.snapshot(this.messages), true);
+	}
+
+	// Drops the suggestion, for instance because the user is sending now.
+	dismiss_suggestion() {
+		this.#suggestion.dismiss();
+	}
+
 	// Takes the steering messages as one user message and starts a new
 	// reply after it. Undefined when there are none.
 	#steering(reply: ChatMessage) {
@@ -482,7 +468,12 @@ export class Conversation {
 					return;
 				const item = this.queue.shift();
 
-				if (!item) return;
+				if (!item) {
+					// Idle with nothing queued: this is the user's move.
+					this.#offer_suggestion();
+
+					return;
+				}
 
 				if (item.kind === 'command') {
 					try {
@@ -510,6 +501,12 @@ export class Conversation {
 	// Widgets shown in the pinned area, oldest first.
 	get pinned(): Widget[] {
 		return this.widgets.filter((w) => w.pinned);
+	}
+
+	// The prompt the user is most likely to send next, as ghost text in the
+	// composer. Empty while a turn runs, and after any send.
+	get suggestion(): string {
+		return this.#suggestion.text;
 	}
 
 	// What a session keeps to start its pinned widgets again.
@@ -823,6 +820,7 @@ export class Conversation {
 	dispose() {
 		this.#disposed = true;
 		this.#turn?.abort();
+		this.dismiss_suggestion();
 		this.#stop_widgets();
 	}
 }
