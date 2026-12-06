@@ -68,7 +68,14 @@ function create_live_model(
 				onPayload: (payload) => request_reasoning_summary(payload),
 			});
 
-			return consume_stream(events, signal, on_text, on_thinking);
+			const message = await consume_stream(
+				events,
+				signal,
+				on_text,
+				on_thinking,
+			);
+
+			return { ...message, context_window: chosen.contextWindow };
 		},
 		tools,
 		capabilities,
@@ -78,6 +85,7 @@ function create_live_model(
 
 	return {
 		reply: (input) => model.reply(input),
+		breakdown: (messages) => model.breakdown?.(messages),
 		// One short prompt the user is likely to send next. A suggestion is
 		// a nicety, so any failure leaves the composer exactly as it was.
 		async suggest({ messages, signal }) {

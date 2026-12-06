@@ -23,7 +23,7 @@ export const failed_request = (
 
 // The record of a request that finished.
 export const finished_request = (
-	reply: AssistantMessage,
+	reply: AssistantMessage & { context_window?: number },
 	started_at: number,
 ): ReplyEvent => ({
 	type: 'request',
@@ -37,6 +37,9 @@ export const finished_request = (
 	cache_read_tokens: reply.usage?.cacheRead ?? 0,
 	cache_write_tokens: reply.usage?.cacheWrite ?? 0,
 	cost_usd: reply.usage?.cost?.total ?? 0,
+	...(reply.context_window && {
+		context_window: reply.context_window,
+	}),
 });
 
 // The record of a tool call that finished, with the size of its result.

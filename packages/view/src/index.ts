@@ -18,6 +18,7 @@ export {
 	ago_short,
 	bar_widths,
 	compact,
+	meter_text,
 	money,
 	scope_label,
 	seconds,
