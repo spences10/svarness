@@ -1,5 +1,0 @@
----
-'svarness': minor
----
-
-First release
