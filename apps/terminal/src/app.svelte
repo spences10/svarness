@@ -586,15 +586,14 @@
 		prompts.reset();
 
 		if (text.startsWith('/')) return command(text, original);
-		command_error = notice = '';
 
-		// A path typed rather than pasted still becomes an attachment.
 		const typed = find_image_paths(text, cwd).length
 			? await attach_images(text, cwd, next_image, chips)
 			: { text, attachments: [], notice: '' };
 
+		command_error = notice = typed.notice;
+
 		if (input.isDestroyed) return;
-		notice = typed.notice;
 		const held = [...attachments, ...typed.attachments];
 		const { text: final, images } = finalize(typed.text, held);
 		input.clear();
