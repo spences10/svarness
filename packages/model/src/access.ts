@@ -19,11 +19,20 @@ import {
 } from './auth-file';
 import { ConfigurationError } from './protocol';
 
-// Subscription sign-ins we offer. Empty until each provider's terms are
-// confirmed to allow use from third-party tools; pi-ai's metadata does not
-// say. Sign-ins that are not subscriptions (e.g. OpenRouter) are offered.
+// Subscription sign-ins we offer: only where the provider's terms allow
+// use from third-party tools (pi-ai's metadata does not say). Sign-ins
+// that are not subscriptions (e.g. OpenRouter) are always offered.
+// - openai-codex: OpenAI's "Sign in with ChatGPT" lets ChatGPT plans be
+//   used in third-party tools.
+// Left out:
+// - anthropic: Anthropic bans subscription OAuth in third-party harnesses
+//   (enforced since April 2026).
+// - github-copilot: officially supported only for OpenCode.
+// - kimi-coding: Kimi limits it to Kimi CLI, Claude Code and Roo Code.
+// - xai, meta: no published permission found.
+// - openai (ChatGPT sign-in on the API provider): not yet decided.
 export const allowed_subscription_sign_ins: ReadonlySet<string> =
-	new Set<string>();
+	new Set<string>(['openai-codex']);
 
 export type LoginMethod = { type: AuthType; label: string };
 export type ProviderInfo = {

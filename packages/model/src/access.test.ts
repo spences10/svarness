@@ -66,8 +66,18 @@ test('subscription sign-ins are left out unless allowed; API keys and other sign
 	expect(types('anthropic')).toEqual(['api_key']);
 	expect(types('openai')).toEqual(['api_key']);
 	expect(types('openrouter')).toEqual(['oauth', 'api_key']);
-	// Subscription-only providers have no way in, so they are not listed.
-	expect(by_id.has('openai-codex')).toBe(false);
+	for (const id of ['github-copilot', 'kimi-coding', 'xai', 'meta'])
+		expect(types(id)).toEqual(['api_key']);
+	// ChatGPT/Codex sign-in is allowed.
+	expect(types('openai-codex')).toEqual(['oauth']);
+	// With nothing allowed, a subscription-only provider has no way in.
+	const none = await open_model_access({
+		auth_path: auth_path(),
+		allowed: new Set(),
+	});
+	expect(none.providers().some((p) => p.id === 'openai-codex')).toBe(
+		false,
+	);
 	const provider = {
 		id: 'x',
 		auth: {
@@ -135,7 +145,7 @@ test('an API key login is stored 0600 in svarness’s file and removed by logout
 	await access.logout('openai');
 	expect(await access.stored()).toEqual([]);
 	expect(
-		await failure(access.login('openai-codex', 'oauth', typing())),
+		await failure(access.login('anthropic', 'oauth', typing())),
 	).toMatch(/does not offer/);
 	await access.close();
 });
