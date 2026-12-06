@@ -1,10 +1,10 @@
-import { untrack } from 'svelte';
 import type {
 	ChangeRequest,
 	ChatMessage,
 	ChatModel,
 	Checker,
-	CheckResult,
+	CommandRequest,
+	CommandRunner,
 	ContextStore,
 	FileChange,
 	ImageAttachment,
@@ -12,7 +12,6 @@ import type {
 	ReplyEvent,
 	ReviewRules,
 	ViewPort,
-	ViewRecord,
 	ViewRunner,
 	PinnedWidget,
 	WidgetPort,
@@ -22,11 +21,16 @@ import type {
 	WorkspaceWriter,
 } from './contracts';
 import {
+	review_reason,
+	run_command,
+	type Decision,
+} from './command-run';
+import {
 	change_marker,
 	check_marker,
-	view_marker,
 	widget_marker,
 } from './markers';
+import { anchored, args_text, transcript_text } from './transcript';
 import { create_view } from './view-run';
 import { Widget } from './widget.svelte';
 
@@ -39,12 +43,10 @@ export {
 
 export { max_views } from './view-run';
 
+export { transcript_text } from './transcript';
+
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
-
-type Decision =
-	| { approve: true; after?: string }
-	| { approve: false };
 
 export type ConversationOptions = {
 	model: ChatModel;
@@ -62,190 +64,9 @@ export type ConversationOptions = {
 	views?: ViewRunner;
 	// Read at the start of each turn, so it can follow a setting.
 	rules?: () => ReviewRules;
+	// Runs shell commands. Absent: the model cannot run commands.
+	shell?: CommandRunner;
 };
-
-function verb_of(change: FileChange) {
-	if (change.status === 'applied')
-		return change.before === null ? 'Created' : 'Edited';
-
-	if (change.status === 'declined') return 'Declined change to';
-
-	return change.status === 'reverted'
-		? 'Reverted change to'
-		: 'Failed to change';
-}
-
-const change_note = (change: FileChange) =>
-	`${verb_of(change)} \`${change.path}\`.`;
-
-const check_note = (check: CheckResult) =>
-	`Check \`${check.command}\`: ${check.exitCode === null ? 'no exit code' : `exit code ${check.exitCode}`}.`;
-
-const one_line = (text: string) =>
-	text.trim().split('\n')[0].replace(/\s+/g, ' ').trim();
-
-const args_text = (args: Record<string, string>) =>
-	Object.entries(args)
-		.map(([key, value]) =>
-			/^[\w./:@-]+$/.test(value)
-				? `${key}=${value}`
-				: `${key}=${JSON.stringify(value)}`,
-		)
-		.join(' ');
-
-const view_note = (view: ViewRecord) =>
-	`View "${view.name}" (template + data recorded)`;
-
-const widget_note = (widget: WidgetRecord) =>
-	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
-
-const marker =
-	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\)|view\(index=(\d+)\))[ \t]*$/m;
-
-// The assistant text plus a plain record of its file changes and check, so a
-// saved or replayed transcript still says what happened to the workspace. The
-// markers become their one-line note in place; a change or check with no
-// marker gets its note at the end.
-export function transcript_text({
-	role,
-	text,
-	changes,
-	check,
-	widgets,
-	views,
-}: ChatMessage) {
-	if (role !== 'assistant') return text;
-	const noted = new Set<number>();
-	const watched = new Set<number>();
-	const viewed = new Set<number>();
-	let checked = false;
-	let body = text;
-	const parts = text.split(marker);
-
-	if (parts.length > 1) {
-		const pieces: string[] = [];
-		const add = (piece: string) => piece && pieces.push(piece);
-
-		// split() yields [text, index, check, id, view, text, ...].
-		for (let i = 0; i < parts.length; i += 5) {
-			add(parts[i].replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, ''));
-
-			if (i + 1 >= parts.length) break;
-			const index = parts[i + 1];
-			const id = parts[i + 3];
-			const view_index = parts[i + 4];
-
-			if (view_index !== undefined) {
-				const view = views?.[Number(view_index)];
-
-				if (view && !viewed.has(Number(view_index))) {
-					viewed.add(Number(view_index));
-					add(`_${view_note(view)}_`);
-				}
-			} else if (id !== undefined) {
-				const widget = widgets?.find((w) => w.id === Number(id));
-
-				if (widget && !watched.has(widget.id)) {
-					watched.add(widget.id);
-					add(`_${widget_note(widget)}_`);
-				}
-			} else if (index !== undefined) {
-				const change = changes?.[Number(index)];
-
-				if (change && !noted.has(Number(index))) {
-					noted.add(Number(index));
-					add(`_${change_note(change)}_`);
-				}
-			} else if (check && !checked) {
-				checked = true;
-				add(`_${check_note(check)}_`);
-			}
-		}
-
-		body = pieces.join('\n\n');
-	}
-
-	const notes: string[] = [];
-	changes?.forEach((change, i) => {
-		if (!noted.has(i)) notes.push(change_note(change));
-	});
-
-	if (check && !checked) notes.push(check_note(check));
-
-	for (const widget of widgets ?? [])
-		if (!watched.has(widget.id)) notes.push(widget_note(widget));
-	views?.forEach((view, i) => {
-		if (!viewed.has(i)) notes.push(view_note(view));
-	});
-
-	if (!notes.length) return body;
-
-	return [body, notes.map((note) => `_${note}_`).join('\n')]
-		.filter(Boolean)
-		.join('\n\n');
-}
-
-// The inverse for a restored message: its notes become markers again, so the
-// diffs and check reappear where they happened. A note that is gone gets its
-// marker at the end.
-function anchored(message: ChatMessage): ChatMessage {
-	const {
-		role,
-		text,
-		changes,
-		check,
-		widgets,
-		views,
-		images,
-		thinking,
-	} = message;
-
-	if (role === 'user' && images?.length)
-		return { role, text, images };
-
-	if (
-		role !== 'assistant' ||
-		(!changes?.length && !check && !widgets?.length && !views?.length)
-	)
-		return thinking
-			? { role, text, thinking: { ...thinking } }
-			: { role, text };
-	const lines = text.split('\n');
-	let from = 0;
-
-	const place = (note: string, marker: string) => {
-		const at = lines.indexOf(`_${note}_`, from);
-
-		if (at < 0) return lines.push('', marker.trim(), '');
-		lines[at] = marker.trim();
-		from = at + 1;
-	};
-
-	changes?.forEach((change, i) =>
-		place(change_note(change), change_marker(i)),
-	);
-
-	if (check) place(check_note(check), check_marker);
-	widgets?.forEach((widget) =>
-		place(widget_note(widget), widget_marker(widget.id)),
-	);
-	views?.forEach((view, i) => place(view_note(view), view_marker(i)));
-
-	return {
-		role,
-		text: lines.join('\n'),
-		changes: changes?.map((c) => ({ ...c })),
-		check: check && { ...check },
-		// A restored widget is over: it keeps its last value and does not run.
-		widgets: widgets?.map((w) => ({
-			...w,
-			live: false,
-			pinned: false,
-		})),
-		views: views?.map((v) => ({ ...v })),
-		thinking: thinking && { ...thinking },
-	};
-}
 
 export type Turn = {
 	// 0-based ordinal of the user message among user messages.
@@ -274,6 +95,12 @@ export class Conversation {
 	activity = $state<string>();
 	error = $state<string>();
 	mode = $state<Mode>('auto');
+	// The command waiting for approve()/decline().
+	pending_command = $derived(
+		this.messages
+			.at(-1)
+			?.commands?.find((c) => c.status === 'pending'),
+	);
 	// The change waiting for approve()/decline() in ask mode.
 	pending = $derived(
 		this.messages
@@ -310,6 +137,7 @@ export class Conversation {
 	widgets = $state.raw<Widget[]>([]);
 	readonly can_write: boolean;
 	readonly can_check: boolean;
+	readonly can_run: boolean;
 
 	#model: ChatModel;
 	#writer?: WorkspaceWriter;
@@ -322,6 +150,7 @@ export class Conversation {
 	#disposed = false;
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
+	#shell?: CommandRunner;
 	#next_widget = 1;
 	// The reply record of each widget a reply started.
 	#records = new Map<number, WidgetRecord>();
@@ -338,8 +167,10 @@ export class Conversation {
 		this.#rules = options.rules ?? (() => undefined);
 		this.#sources = options.sources ?? [];
 		this.#views = options.views;
+		this.#shell = options.shell;
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
+		this.can_run = !!options.shell;
 	}
 
 	async send(input: string, images?: readonly ImageAttachment[]) {
@@ -377,15 +208,7 @@ export class Conversation {
 					if (live()) this.#on_event(reply, event);
 				},
 				rules: this.#rules(),
-				on_change: this.#writer
-					? (request) => this.#change(reply, request, signal)
-					: undefined,
-				widgets: this.#sources.length
-					? this.#port(reply, live)
-					: undefined,
-				views: this.#views
-					? this.#view_port(reply, live, signal)
-					: undefined,
+				...this.#ports(reply, live, signal),
 			});
 		} catch (error) {
 			if (!live()) return;
@@ -395,6 +218,7 @@ export class Conversation {
 			else if (
 				!reply.text &&
 				!reply.changes?.length &&
+				!reply.commands?.length &&
 				!reply.views?.length
 			) {
 				// Nothing happened: drop the turn so the draft can be retried.
@@ -443,6 +267,63 @@ export class Conversation {
 		}
 
 		this.#settle(turn);
+	}
+
+	// What the model may do in this reply, beyond reading.
+	#ports(
+		reply: ChatMessage,
+		live: () => boolean,
+		signal: AbortSignal,
+	) {
+		return {
+			on_change: this.#writer
+				? (request: ChangeRequest) =>
+						this.#change(reply, request, signal)
+				: undefined,
+			on_command: this.#shell
+				? (request: CommandRequest) =>
+						this.#command(reply, request, signal)
+				: undefined,
+			widgets: this.#sources.length
+				? this.#port(reply, live)
+				: undefined,
+			views: this.#views
+				? this.#view_port(reply, live, signal)
+				: undefined,
+		};
+	}
+
+	#command(
+		reply: ChatMessage,
+		request: CommandRequest,
+		signal: AbortSignal,
+	) {
+		const runner = this.#shell!;
+
+		return run_command({
+			runner,
+			reply,
+			request,
+			signal,
+			reason: review_reason(this.mode, this.#rules(), () =>
+				runner.allowlisted(request.command),
+			),
+			wait: () => this.#wait(signal),
+		});
+	}
+
+	// Resolves when the user approves or declines; a stopped turn declines.
+	async #wait(signal: AbortSignal) {
+		const decision = await new Promise<Decision>((resolve) => {
+			this.#decide = resolve;
+			signal.addEventListener('abort', () =>
+				resolve({ approve: false }),
+			);
+		});
+
+		this.#decide = undefined;
+
+		return decision;
 	}
 
 	#on_event(reply: ChatMessage, event: ReplyEvent) {
@@ -753,14 +634,7 @@ export class Conversation {
 		let amended = false;
 
 		if (change.status === 'pending') {
-			const decision = await new Promise<Decision>((resolve) => {
-				this.#decide = resolve;
-				signal.addEventListener('abort', () =>
-					resolve({ approve: false }),
-				);
-			});
-
-			this.#decide = undefined;
+			const decision = await this.#wait(signal);
 
 			if (!decision.approve) {
 				change.status = 'declined';

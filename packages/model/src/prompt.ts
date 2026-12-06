@@ -7,6 +7,7 @@ import { docs_tool_name } from './docs-tool';
 export type PromptParts = {
 	tools: boolean;
 	change: boolean;
+	command: boolean;
 	context: boolean;
 	widgets: boolean;
 	views: boolean;
@@ -39,6 +40,9 @@ export function system_prompt(parts: PromptParts) {
 			: '') +
 		(parts.change
 			? 'When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted.'
-			: 'You cannot change files.')
+			: 'You cannot change files.') +
+		(parts.command
+			? ' Use run_command for builds, tests, git and other shell work; use read and list to read files. If a command is declined, do not retry it unprompted.'
+			: '')
 	);
 }

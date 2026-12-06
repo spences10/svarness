@@ -58,6 +58,7 @@ export type ToolRecord = {
 export type Telemetry = {
 	requests: RequestRecord[];
 	tools: ToolRecord[];
+	commands?: CommandRecord[];
 };
 
 export type WidgetStatus = 'ok' | 'error' | 'running';
@@ -153,6 +154,7 @@ export type ChatMessage = {
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
+	commands?: CommandRun[];
 	// Assistant messages only. Never part of transcript_text() or sent back.
 	thinking?: Thinking;
 	// Assistant messages only. Never part of transcript_text().
@@ -233,6 +235,11 @@ export type ReplyInput = {
 	on_event: (event: ReplyEvent) => void;
 	// Resolves to the result text the model sees. Absent: no write tools.
 	on_change?: (request: ChangeRequest) => Promise<string>;
+	// Present: the model can run shell commands. Resolves to the full result
+	// text; the model layer bounds it.
+	on_command?: (
+		request: CommandRequest,
+	) => Promise<{ text: string; is_error: boolean }>;
 	// Present: oversized tool output is stored here instead of failing.
 	context?: ContextStore;
 	// Present: the model can pin and read live widgets.
@@ -248,6 +255,77 @@ export type ReplyInput = {
 export type ReviewRules = {
 	// Writes outside the workspace are reviewed in every edit mode.
 	outside_writes: boolean;
+	// Shell commands are reviewed in every edit mode, except plain
+	// commands on the user's allowlist.
+	commands?: boolean;
+};
+
+export type CommandStatus =
+	| 'pending'
+	| 'running'
+	| 'done'
+	| 'declined'
+	| 'failed'
+	| 'timed_out'
+	| 'stopped';
+
+// One shell command the model ran (or asked to run) during a reply.
+export type CommandRun = {
+	command: string;
+	// The folder it runs in.
+	cwd: string;
+	status: CommandStatus;
+	// Why it waits for review. Absent when it ran without one.
+	reason?: string;
+	// Absent until it ends; null when a signal ended it.
+	exit_code?: number | null;
+	// The last 16 KB of stdout and stderr, as they arrived.
+	output: string;
+	started_at?: number;
+	ended_at?: number;
+	// Why it could not start.
+	error?: string;
+};
+
+// What the model asked to run.
+export type CommandRequest = {
+	command: string;
+	timeout_seconds: number;
+};
+
+// How a command ended. `output` is the tail the runner kept; `omitted`
+// counts the characters dropped before it.
+export type CommandResult = {
+	exit_code: number | null;
+	timed_out: boolean;
+	output: string;
+	omitted: number;
+};
+
+// Runs shell commands on the user's machine.
+export type CommandRunner = {
+	// The folder commands run in.
+	cwd: string;
+	// True if the command may skip the Always review rule: a plain
+	// command on the user's allowlist.
+	allowlisted(command: string): boolean;
+	run(
+		command: string,
+		options: {
+			timeout_ms: number;
+			signal: AbortSignal;
+			on_output: (text: string) => void;
+		},
+	): Promise<CommandResult>;
+};
+
+// A command in telemetry: never its output.
+export type CommandRecord = {
+	command: string;
+	status: CommandStatus;
+	exit_code: number | null;
+	started_at: number;
+	ended_at: number;
 };
 
 // What the model may do with views during a reply.

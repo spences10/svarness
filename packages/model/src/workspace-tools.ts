@@ -12,7 +12,7 @@ import type {
 
 const path_limit = 4096;
 const code_limit = 16_384;
-const result_limit = 16_384;
+export const result_limit = 16_384;
 const contents_limit = 262_144;
 const preview_limit = 2048;
 const id_limit = 128;
@@ -124,31 +124,12 @@ export async function run_tool(
 				true,
 			);
 
-		if (output.length > result_limit) {
-			if (!context)
-				return tool_result(
-					call,
-					'Tool output invalid or too large.',
-					true,
-				);
-
-			const summary =
-				name === 'codemode' ? 'codemode' : `${name} ${input}`;
-
-			const { id, bytes, lines, chunks } = context.capture({
-				tool: name,
-				summary: summary.slice(0, 200),
-				text: output,
-			});
-
-			return tool_result(
-				call,
-				`Output of ${summary.slice(0, 200)} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${output.slice(0, preview_limit)}`,
-				false,
-			);
-		}
-
-		return tool_result(call, output, false);
+		return bounded_result(
+			call,
+			{ text: output, is_error: false },
+			name === 'codemode' ? 'codemode' : `${name} ${input}`,
+			context,
+		);
 	} catch {
 		signal.throwIfAborted();
 
@@ -161,6 +142,41 @@ export async function run_tool(
 			true,
 		);
 	}
+}
+
+// A result the model can take: the output itself when it fits, otherwise a
+// receipt for the context sidecar with a preview. Without a sidecar,
+// oversized output is an error.
+export function bounded_result(
+	call: ToolCall,
+	output: { text: string; is_error: boolean },
+	summary: string,
+	context?: ContextStore,
+) {
+	const { text, is_error } = output;
+
+	if (text.length <= result_limit)
+		return tool_result(call, text, is_error);
+
+	if (!context)
+		return tool_result(
+			call,
+			'Tool output invalid or too large.',
+			true,
+		);
+	const title = summary.slice(0, 200);
+
+	const { id, bytes, lines, chunks } = context.capture({
+		tool: call.name,
+		summary: title,
+		text,
+	});
+
+	return tool_result(
+		call,
+		`Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, preview_limit)}`,
+		is_error,
+	);
 }
 
 export const context_tools: Tool[] = [

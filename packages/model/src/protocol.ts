@@ -12,29 +12,9 @@ import type {
 	ImageAttachment,
 	WorkspaceTools,
 } from '@svarness/core';
-import {
-	bundled_docs_dir,
-	docs_tool_name,
-	docs_tools,
-	run_docs,
-} from './docs-tool';
+import { bundled_docs_dir } from './docs-tool';
 import { system_prompt } from './prompt';
-import { run_view, view_tools } from './view-tools';
-import {
-	run_widget,
-	widget_tool_names,
-	widget_tools,
-} from './widget-tools';
-import {
-	change_tool_names,
-	change_tools,
-	context_tools,
-	run_change,
-	run_context,
-	run_tool,
-	tool_result,
-	workspace_tools,
-} from './workspace-tools';
+import { offered_tools, run_call } from './tool-dispatch';
 
 export async function consume_stream(
 	events: AsyncIterable<AssistantMessageEvent>,
@@ -196,31 +176,17 @@ export function bind_model(
 	};
 
 	return {
-		async reply({
-			messages,
-			signal,
-			on_event,
-			on_change,
-			context,
-			widgets,
-			views,
-			rules,
-		}) {
-			const offered = [
-				...(tools ? workspace_tools : []),
-				...(on_change ? change_tools(rules) : []),
-				...(context ? context_tools : []),
-				...(widgets ? widget_tools(widgets.sources) : []),
-				...(views ? view_tools : []),
-				...(docs_dir ? docs_tools : []),
-			];
+		async reply(input) {
+			const { messages, signal, on_event } = input;
+			const offered = offered_tools(input, tools, docs_dir);
 
 			const prompt = system_prompt({
 				tools: !!tools,
-				change: !!on_change,
-				context: !!context,
-				widgets: !!widgets,
-				views: !!views,
+				change: !!input.on_change,
+				command: !!input.on_command,
+				context: !!input.context,
+				widgets: !!input.widgets,
+				views: !!input.views,
 				capabilities,
 				docs: !!docs_dir,
 			});
@@ -338,41 +304,13 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 
-					const run_call = async () => {
-						if (docs_dir && call.name === docs_tool_name)
-							return run_docs(call, docs_dir, on_tool);
-
-						if (views && call.name === 'create_view')
-							return run_view(call, views, on_tool);
-
-						if (
-							widgets &&
-							(widget_tool_names as readonly string[]).includes(
-								call.name,
-							)
-						)
-							return run_widget(call, widgets, on_tool);
-
-						if (on_change && change_tool_names.includes(call.name))
-							return run_change(call, on_change, on_tool);
-
-						if (
-							context &&
-							context_tools.some((t) => t.name === call.name)
-						)
-							return run_context(call, context, on_tool);
-
-						if (tools)
-							return run_tool(tools, call, signal, on_tool, context);
-
-						return tool_result(
-							call,
-							'No workspace tools available.',
-							true,
-						);
-					};
-
-					const result = await run_call();
+					const result = await run_call(
+						call,
+						input,
+						on_tool,
+						tools,
+						docs_dir,
+					);
 
 					on_event({
 						type: 'tool_end',
