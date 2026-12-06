@@ -36,9 +36,13 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 		await ui.mockInput.typeText('Summarize');
 		ui.mockInput.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Replying…'));
+		const quarter = Math.floor(readme.length / 4 / 4);
+		const marks: number[] = [];
 		const started = performance.now();
 		let chunks = 0;
 		for (let at = 0; at < readme.length; at += 4) {
+			if ([0, quarter, 3 * quarter].includes(chunks))
+				marks.push(performance.now());
 			input.on_event({
 				type: 'text',
 				delta: readme.slice(at, at + 4),
@@ -50,9 +54,13 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 		console.log(
 			`markdown stream: ${chunks} chunks, ${elapsed.toFixed(0)} ms`,
 		);
-		// Per chunk, so the budget doesn't shrink as the README grows. About
-		// 0.25 ms per chunk today; a quadratic re-render would be far above 1 ms.
-		expect(elapsed / chunks).toBeLessThan(1);
+		marks.push(started + elapsed);
+		// Compare the last quarter of the stream with the first. Machine load
+		// slows both alike, so unlike a fixed time budget the ratio holds under
+		// load; a re-render that grows with the text would push it far above 3.
+		const first = marks[1] - marks[0];
+		const last = marks[3] - marks[2];
+		expect(last / first).toBeLessThan(3);
 		finish();
 		await ui.waitForFrame(() => chat.phase === 'idle');
 		const tail = readme.trimEnd().split('\n').at(-1)!.slice(0, 12);
