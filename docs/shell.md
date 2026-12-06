@@ -54,7 +54,9 @@ A command skips review only if all of these hold:
   process group, with no stdin.
 - Timeout: default 120 s, at most 600 s. Esc, the turn ending and the
   timeout send SIGTERM to the group, then SIGKILL after 2 s.
-- Background jobs (`cmd &`) are stopped when the command ends.
+- Background jobs (`cmd &`) are stopped when the shell exits: what is
+  left of its process group gets SIGKILL. A dev server started with
+  `&` does not keep running; start it yourself instead.
 - Output: stdout and stderr together, the last 1 MiB kept. Results
   over 16 KB go to the context sidecar with a receipt; without the
   sidecar the model gets the last 16 KB.
@@ -68,11 +70,11 @@ A command skips review only if all of these hold:
 
 - Variables matching Hidden env vars are removed. Defaults: `*TOKEN*`,
   `*SECRET*`, `*PASSWORD*`, `*PASSWD*`, `*API_KEY*`, `*APIKEY*`,
-  `*_KEY`, `*CREDENTIAL*`, `*PRIVATE*`, `*SESSION*`, `AWS_*`,
-  `AZURE_*`, `GOOGLE_APPLICATION_CREDENTIALS`, `OPENAI_*`,
-  `ANTHROPIC_*`, `GEMINI_*`, `GH_TOKEN`, `GITHUB_TOKEN`, `NPM_TOKEN`,
-  `DATABASE_URL`, `SVARNESS_*`. Globs on the name, case ignored;
-  `!entry` removes a default.
+  `*_KEY`, `*CREDENTIAL*`, `*PRIVATE*`, `AWS_*`, `AZURE_*`,
+  `GOOGLE_APPLICATION_CREDENTIALS`, `OPENAI_*`, `ANTHROPIC_*`,
+  `GEMINI_*`, `GH_TOKEN`, `GITHUB_TOKEN`, `NPM_TOKEN`, `DATABASE_URL`,
+  `SVARNESS_*`. Globs on the name, case ignored; `!entry` removes a
+  default.
 - Always kept: `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, `GPG_AGENT_INFO`,
   `GPG_TTY`, so an approved `git push` or signed commit works.
 - Set: `TERM=dumb`, `NO_COLOR=1`, `PAGER=cat`, `GIT_PAGER=cat`,

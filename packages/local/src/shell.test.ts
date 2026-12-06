@@ -136,7 +136,7 @@ test('output is bounded to the last part', async () => {
 	expect(result.output.endsWith('a\ntail\n')).toBe(true);
 });
 
-test('secret-looking variables are hidden; agent sockets and plain-output settings are set', () => {
+test('secret-looking variables are hidden; agent sockets, session buses and plain-output settings are kept', () => {
 	const env = command_env({
 		PATH: '/usr/bin',
 		HOME: '/home/me',
@@ -150,6 +150,7 @@ test('secret-looking variables are hidden; agent sockets and plain-output settin
 		Stripe_Secret: 's',
 		SIGNING_KEY: 'k',
 		SVARNESS_MODEL: 'x/y',
+		DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/bus',
 		SSH_AUTH_SOCK: '/run/agent.sock',
 		GPG_AGENT_INFO: '/run/gpg',
 		PAGER: 'less',
@@ -160,6 +161,7 @@ test('secret-looking variables are hidden; agent sockets and plain-output settin
 		HOME: '/home/me',
 		SSH_AUTH_SOCK: '/run/agent.sock',
 		GPG_AGENT_INFO: '/run/gpg',
+		DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/bus',
 		TERM: 'dumb',
 		NO_COLOR: '1',
 		PAGER: 'cat',

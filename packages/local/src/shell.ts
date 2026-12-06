@@ -28,7 +28,6 @@ export const default_hidden_env: readonly string[] = [
 	'*_KEY',
 	'*CREDENTIAL*',
 	'*PRIVATE*',
-	'*SESSION*',
 	'AWS_*',
 	'AZURE_*',
 	'GOOGLE_APPLICATION_CREDENTIALS',

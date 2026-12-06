@@ -42,6 +42,7 @@
 {#snippet action(label: string, color: string, fn: () => void)}
 	<text
 		fg={color}
+		selectable={false}
 		onMouseDown={(e) => {
 			if (active && e.button === MouseButton.LEFT) fn();
 		}}>{label}</text
