@@ -213,7 +213,7 @@ test('keeps runtime imports out of runtime-agnostic packages', () => {
 
 test('checks Svelte imports, not text that resembles imports', () => {
 	const root = fixture({
-		'apps/web/src/Page.svelte': [
+		'apps/web/src/page.svelte': [
 			'<script lang="ts">',
 			"import {} from '@svarness/view/src/index.ts';",
 			'</script>',
@@ -258,7 +258,7 @@ test('allows packages that are not runtime-agnostic to use the runtime', () => {
 
 test('reports Svelte parse failures instead of silently skipping a file', () => {
 	const root = fixture({
-		'apps/web/src/Broken.svelte': '<script>import {',
+		'apps/web/src/broken.svelte': '<script>import {',
 	});
 
 	expect(messages(root)[0]).toMatch(/Could not parse imports/);
@@ -313,7 +313,7 @@ test('keeps the Pi packages inside the model package and the app', () => {
 
 test('flags $effect in Svelte UI only', () => {
 	const root = fixture({
-		'apps/web/src/Page.svelte':
+		'apps/web/src/page.svelte':
 			'<script lang="ts">\n$effect(() => {});\n</script>',
 		'packages/core/src/index.ts': '$effect(() => {});',
 	});
@@ -323,7 +323,22 @@ test('flags $effect in Svelte UI only', () => {
 	);
 
 	expect(issues.map((issue) => issue.file)).toEqual([
-		'apps/web/src/Page.svelte',
+		'apps/web/src/page.svelte',
+	]);
+});
+
+test('requires kebab-case file names', () => {
+	const root = fixture({
+		'apps/web/src/BadName.svelte': '<p></p>',
+		'apps/web/src/good-name.svelte': '<p></p>',
+	});
+
+	const issues = inspect_boundaries(root).issues.filter((issue) =>
+		issue.message.startsWith('File names use kebab-case'),
+	);
+
+	expect(issues.map((issue) => issue.file)).toEqual([
+		'apps/web/src/BadName.svelte',
 	]);
 });
 

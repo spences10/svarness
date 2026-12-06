@@ -9,6 +9,7 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
+import { file_name_issues } from './filenames.ts';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
@@ -117,6 +118,20 @@ const ignored = new Set([
 	'test-results',
 	'playwright-report',
 ]);
+
+/** Every file under a directory, without dependencies and build output. */
+function all_files(directory: string): string[] {
+	if (!existsSync(directory)) return [];
+
+	return readdirSync(directory, { withFileTypes: true }).flatMap(
+		(entry) => {
+			if (ignored.has(entry.name)) return [];
+			const path = resolve(directory, entry.name);
+
+			return entry.isDirectory() ? all_files(path) : [path];
+		},
+	);
+}
 
 function source_files(directory: string): string[] {
 	if (!existsSync(directory)) return [];
@@ -430,6 +445,16 @@ export function inspect_boundaries(
 
 	issues.push(...size_issues(too_long, size_baseline));
 	issues.push(...prefix_group_issues(owned));
+
+	issues.push(
+		...file_name_issues(
+			['apps', 'packages', 'tools'].flatMap((group) =>
+				all_files(resolve(root, group)).map((file) =>
+					relative(root, file),
+				),
+			),
+		),
+	);
 
 	return { issues, source_count, too_long };
 }
