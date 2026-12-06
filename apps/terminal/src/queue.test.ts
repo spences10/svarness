@@ -1,5 +1,6 @@
 import { Conversation, type ChatModel } from '@svarness/core';
 import { expect, test } from 'bun:test';
+import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import { commands_now } from './commands';
@@ -51,15 +52,6 @@ async function mount(chat: Conversation, services?: AppServices) {
 	});
 
 	return retry_frame_waits(ui);
-}
-
-async function until(ready: () => boolean, ms = 10_000) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error('Timed out');
-		await Bun.sleep(10);
-	}
 }
 
 test('Enter while replying queues in order; ↑ edits the newest, × removes one', async () => {

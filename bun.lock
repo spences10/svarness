@@ -42,6 +42,7 @@
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
         "@svarness/telemetry": "workspace:*",
+        "@svarness/test-support": "workspace:*",
         "@svarness/ui": "workspace:*",
         "@svarness/view": "workspace:*",
         "@svarness/views": "workspace:*",
@@ -77,6 +78,9 @@
         "@svarness/views": "workspace:*",
         "svelte": "5.60.2",
       },
+      "devDependencies": {
+        "@svarness/test-support": "workspace:*",
+      },
     },
     "packages/directives": {
       "name": "@svarness/directives",
@@ -95,6 +99,7 @@
         "@svarness/core": "workspace:*",
       },
       "devDependencies": {
+        "@svarness/test-support": "workspace:*",
         "svelte": "5.60.2",
       },
     },
@@ -131,6 +136,9 @@
         "@svarness/core": "workspace:*",
         "@svarness/sqlite": "workspace:*",
       },
+    },
+    "packages/test-support": {
+      "name": "@svarness/test-support",
     },
     "packages/ui": {
       "name": "@svarness/ui",
@@ -506,6 +514,8 @@
     "@svarness/sqlite": ["@svarness/sqlite@workspace:packages/sqlite"],
 
     "@svarness/telemetry": ["@svarness/telemetry@workspace:packages/telemetry"],
+
+    "@svarness/test-support": ["@svarness/test-support@workspace:packages/test-support"],
 
     "@svarness/ui": ["@svarness/ui@workspace:packages/ui"],
 

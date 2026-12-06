@@ -9,5 +9,8 @@
 	"dependencies": {
 		"@svarness/views": "workspace:*",
 		"svelte": "5.60.2"
+	},
+	"devDependencies": {
+		"@svarness/test-support": "workspace:*"
 	}
 }

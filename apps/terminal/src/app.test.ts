@@ -9,12 +9,13 @@ import { create_local_sources, run_check } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
+import { until } from '@svarness/test-support';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { png } from './test-image';
 import { testRender } from 'opentui-svelte';
-import { retry_frame_waits } from './test-frames';
+import { frame_with, retry_frame_waits } from './test-frames';
 import App from './app.svelte';
 import { history_options, revert_text } from './commands';
 import { create_demo } from './demo';
@@ -66,14 +67,25 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 	};
 }
 
+type MountOptions = {
+	services?: AppServices;
+	settings?: Settings;
+	height?: number;
+	welcome?: string;
+	cwd?: string;
+	now?: () => number;
+};
+
 async function mount(
 	conversation: Conversation,
-	app_services?: AppServices,
-	settings = new Settings(),
-	height = 24,
-	welcome?: string,
-	cwd?: string,
-	now?: () => number,
+	{
+		services: app_services,
+		settings = new Settings(),
+		height = 24,
+		welcome,
+		cwd,
+		now,
+	}: MountOptions = {},
 ) {
 	const ui = await testRender(App, {
 		width: 84,
@@ -93,36 +105,6 @@ async function mount(
 	retry_frame_waits(ui);
 
 	return ui;
-}
-
-// Real file writes and checks need wall-clock time, not render passes.
-async function until(ready: () => boolean, ms = 10_000) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error('Timed out');
-		await Bun.sleep(10);
-	}
-}
-
-// A view compiles and imports in the background, which can take longer than
-// one frame wait on a cold cache.
-async function frame_with(
-	ui: Awaited<ReturnType<typeof mount>>,
-	text: string,
-	ms = 10_000,
-) {
-	const end = Date.now() + ms;
-
-	for (;;) {
-		try {
-			return await ui.waitForFrame((s) => s.includes(text));
-		} catch (error) {
-			if (Date.now() > end) throw error;
-			// Let the compile and import, which wait on I/O, move on.
-			await Bun.sleep(20);
-		}
-	}
 }
 
 async function with_demo(
@@ -160,15 +142,12 @@ async function with_demo(
 
 	demo.bind(chat);
 
-	const ui = await mount(
-		chat,
-		app_services,
-		undefined,
+	const ui = await mount(chat, {
+		services: app_services,
 		height,
-		demo.welcome,
-		undefined,
+		welcome: demo.welcome,
 		now,
-	);
+	});
 
 	try {
 		await run(ui, chat, demo.cwd);
@@ -269,9 +248,8 @@ test('a usage directive in a reply shows live totals from the app services', asy
 		},
 	});
 
-	const ui = await mount(
-		chat,
-		services({
+	const ui = await mount(chat, {
+		services: services({
 			usage: () => ({
 				totals: {
 					turns: ++turns,
@@ -287,7 +265,7 @@ test('a usage directive in a reply shows live totals from the app services', asy
 				tools: [],
 			}),
 		}),
-	);
+	});
 
 	try {
 		await ui.mockInput.typeText('hi');
@@ -670,9 +648,8 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		'/w',
 	);
 
-	const ui = await mount(
-		chat,
-		services({
+	const ui = await mount(chat, {
+		services: services({
 			async run_code(js) {
 				code.push(js);
 
@@ -680,7 +657,7 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 			},
 		}),
 		settings,
-	);
+	});
 
 	const keys = ui.mockInput;
 
@@ -745,7 +722,7 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 	});
 
 	const settings = new Settings();
-	const ui = await mount(chat, undefined, settings);
+	const ui = await mount(chat, { settings });
 	const keys = ui.mockInput;
 
 	try {
@@ -796,9 +773,8 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 		},
 	});
 
-	const ui = await mount(
-		chat,
-		services({
+	const ui = await mount(chat, {
+		services: services({
 			async list_files(directory) {
 				directories.push(directory);
 
@@ -811,7 +787,7 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 				};
 			},
 		}),
-	);
+	});
 
 	const keys = ui.mockInput;
 
@@ -857,9 +833,8 @@ test('history searches message bodies, recovers from no matches and resumes by i
 		},
 	];
 
-	const ui = await mount(
-		chat,
-		services({
+	const ui = await mount(chat, {
+		services: services({
 			list_sessions(query = '') {
 				queries.push(query);
 
@@ -885,7 +860,7 @@ test('history searches message bodies, recovers from no matches and resumes by i
 				chat.restore([]);
 			},
 		}),
-	);
+	});
 
 	try {
 		await ui.mockInput.typeText('/history');
@@ -1005,9 +980,8 @@ test('a finished reply shows one usage line, and /usage prints session and works
 		duration_ms: 4000,
 	});
 
-	const ui = await mount(
-		chat,
-		services({
+	const ui = await mount(chat, {
+		services: services({
 			usage(scope) {
 				scopes.push(scope);
 
@@ -1017,7 +991,7 @@ test('a finished reply shows one usage line, and /usage prints session and works
 				};
 			},
 		}),
-	);
+	});
 
 	const keys = ui.mockInput;
 
@@ -1161,9 +1135,8 @@ test('branching from the panel switches sessions and fills the draft', async () 
 	const chat = new Conversation({ model: answer });
 	const branched: number[] = [];
 
-	const ui = await mount(
-		chat,
-		services({
+	const ui = await mount(chat, {
+		services: services({
 			branch_session(turn) {
 				branched.push(turn);
 				chat.restore([]);
@@ -1171,7 +1144,7 @@ test('branching from the panel switches sessions and fills the draft', async () 
 				return { draft: 'first question', images: [] };
 			},
 		}),
-	);
+	});
 
 	try {
 		await chat.send('first question');
@@ -1578,14 +1551,7 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 
 	const chat = new Conversation({ model });
 
-	const ui = await mount(
-		chat,
-		undefined,
-		undefined,
-		24,
-		undefined,
-		dir,
-	);
+	const ui = await mount(chat, { cwd: dir });
 
 	try {
 		const keys = ui.mockInput;
@@ -1701,14 +1667,7 @@ test('rewinding restores the attached images so the draft can be sent again', as
 
 	const chat = new Conversation({ model });
 
-	const ui = await mount(
-		chat,
-		undefined,
-		undefined,
-		24,
-		undefined,
-		dir,
-	);
+	const ui = await mount(chat, { cwd: dir });
 
 	try {
 		const keys = ui.mockInput;
@@ -1741,14 +1700,7 @@ test('a path that is not an image stays as typed text', async () => {
 	writeFileSync(join(dir, 'fake.png'), 'plain text');
 	const chat = new Conversation({ model: answer });
 
-	const ui = await mount(
-		chat,
-		undefined,
-		undefined,
-		24,
-		undefined,
-		dir,
-	);
+	const ui = await mount(chat, { cwd: dir });
 
 	try {
 		await ui.mockInput.pasteBracketedText(join(dir, 'fake.png'));

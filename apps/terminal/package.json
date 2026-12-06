@@ -62,6 +62,7 @@
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
 		"@svarness/telemetry": "workspace:*",
+		"@svarness/test-support": "workspace:*",
 		"@svarness/ui": "workspace:*",
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",

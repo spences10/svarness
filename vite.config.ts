@@ -269,13 +269,6 @@ export default defineConfig({
 				],
 				rules: { 'max-depth': 'off' },
 			},
-			{
-				// More than 6 parameters; the callers pass them positionally.
-				// Group them into a named type when the function is next
-				// changed, then remove the file from this list.
-				files: ['apps/terminal/src/app.test.ts'],
-				rules: { 'max-params': 'off' },
-			},
 		],
 	},
 });

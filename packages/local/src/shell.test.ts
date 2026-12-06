@@ -1,3 +1,4 @@
+import { until } from '@svarness/test-support';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -32,15 +33,6 @@ const alive = (pid: number) => {
 	} catch {
 		return false;
 	}
-};
-
-const until = async (check: () => boolean, ms = 3000) => {
-	const end = Date.now() + ms;
-
-	while (!check() && Date.now() < end)
-		await new Promise((r) => setTimeout(r, 20));
-
-	return check();
 };
 
 const run = (
@@ -93,7 +85,7 @@ test('a timeout stops the whole process group', async () => {
 
 	expect(result.timed_out).toBe(true);
 	expect(result.exit_code).toBeNull();
-	expect(await until(() => !alive(pids[0]))).toBe(true);
+	await until(() => !alive(pids[0]));
 });
 
 test('aborting stops the whole process group', async () => {
@@ -114,7 +106,7 @@ test('aborting stops the whole process group', async () => {
 
 	expect(result.timed_out).toBe(false);
 	expect(result.exit_code).toBeNull();
-	expect(await until(() => !alive(pids[0]))).toBe(true);
+	await until(() => !alive(pids[0]));
 });
 
 test('background jobs end with the command instead of holding it open', async () => {
@@ -123,7 +115,7 @@ test('background jobs end with the command instead of holding it open', async ()
 	const pid = Number(result.output.trim());
 
 	expect(Date.now() - started).toBeLessThan(5000);
-	expect(await until(() => !alive(pid))).toBe(true);
+	await until(() => !alive(pid));
 });
 
 test('output is bounded to the last part', async () => {
