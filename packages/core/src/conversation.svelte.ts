@@ -1,8 +1,8 @@
-import { untrack } from 'svelte';
 import {
 	MAX_VIEW_DATA_BYTES,
 	validate_template,
 } from '@svarness/views';
+import { untrack } from 'svelte';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -11,6 +11,7 @@ import type {
 	CheckResult,
 	ContextStore,
 	FileChange,
+	ImageAttachment,
 	Mode,
 	ViewPort,
 	ViewRecord,
@@ -168,7 +169,10 @@ export function transcript_text({
 // diffs and check reappear where they happened. A note that is gone gets its
 // marker at the end.
 function anchored(message: ChatMessage): ChatMessage {
-	const { role, text, changes, check, widgets, views } = message;
+	const { role, text, changes, check, widgets, views, images } =
+		message;
+	if (role === 'user' && images?.length)
+		return { role, text, images };
 	if (
 		role !== 'assistant' ||
 		(!changes?.length && !check && !widgets?.length && !views?.length)
@@ -287,11 +291,12 @@ export class Conversation {
 		this.can_check = !!options.checker;
 	}
 
-	async send(input: string) {
+	async send(input: string, images?: readonly ImageAttachment[]) {
 		const text = input.trim();
 		if (this.#disposed || this.phase !== 'idle' || !text) return;
 		const history: ChatMessage[] = $state.snapshot(this.messages);
 		const user: ChatMessage = { role: 'user', text };
+		if (images?.length) user.images = images.map((i) => ({ ...i }));
 		this.error = undefined;
 		this.messages.push(user, { role: 'assistant', text: '' });
 		const reply = this.messages.at(-1)!;
@@ -306,6 +311,7 @@ export class Conversation {
 				messages: [...history, user].map((message) => ({
 					role: message.role,
 					text: transcript_text(message),
+					...(message.images?.length && { images: message.images }),
 				})),
 				signal,
 				context,

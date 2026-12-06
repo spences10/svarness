@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_history } from './index';
+import { MAX_IMAGE_BYTES, open_history } from './index';
 
 test('only displayed transcript fields survive reopening the database file', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-history-'));
@@ -238,13 +238,70 @@ test('views keep their template and data, never a script, and oversized ones kee
 	]);
 });
 
-test('an older history schema asks for a fresh database', () => {
+test('a database from an older history version with no migration path is refused', () => {
 	using db = open_database(':memory:');
 	db.run(
 		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
 	db.run("INSERT INTO schema_versions VALUES ('history', 2)");
-	expect(() => open_history(db)).toThrow('Delete');
+	expect(() => open_history(db)).toThrow('no migration to version 3');
+});
+
+test('a database from a newer history version is refused as too new', () => {
+	using db = open_database(':memory:');
+	db.run(
+		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
+	);
+	db.run("INSERT INTO schema_versions VALUES ('history', 99)");
+	expect(() => open_history(db)).toThrow('newer svarness');
+});
+
+test('reopening a current database keeps sessions and the schema unchanged', () => {
+	using db = open_database(':memory:');
+	const fresh = () =>
+		db.query('SELECT sql FROM sqlite_schema ORDER BY name').values();
+	const history = open_history(db);
+	history.save('w', 's', [{ role: 'user', text: 'hello' }]);
+	const before = fresh();
+	const reopened = open_history(db);
+	expect(fresh()).toEqual(before);
+	expect(reopened.load('w', 's')).toEqual([
+		{ role: 'user', text: 'hello' },
+	]);
+});
+
+test('a user message keeps small images, and a large one keeps only its details', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const small = {
+		name: 'a.png',
+		mime: 'image/png',
+		data: 'AAAA',
+		bytes: 3,
+	};
+	const large = {
+		name: 'big.png',
+		mime: 'image/png',
+		data: 'B'.repeat(10),
+		bytes: MAX_IMAGE_BYTES + 1,
+	};
+	history.save('w', 's', [
+		{
+			role: 'user',
+			text: '[Image #1] [Image #2]',
+			images: [small, large],
+		},
+		{ role: 'assistant', text: 'ok' },
+	]);
+	const [user, reply] = history.load('w', 's')!;
+	expect(user.images).toEqual([
+		small,
+		{ ...large, data: '', omitted: true },
+	]);
+	expect(reply.images).toBeUndefined();
+	// Saving the restored transcript again changes nothing.
+	history.save('w', 's', [user, reply]);
+	expect(history.load('w', 's')![0].images).toEqual(user.images);
 });
 
 test('a branch is a new session that remembers its parent and turn, leaving the parent untouched', () => {

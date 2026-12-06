@@ -7,6 +7,7 @@ export type {
 	CheckResult,
 	ContextStore,
 	FileChange,
+	ImageAttachment,
 	Mode,
 	ReplyEvent,
 	ReplyInput,

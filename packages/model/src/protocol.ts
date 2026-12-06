@@ -2,11 +2,14 @@ import type {
 	AssistantMessage,
 	AssistantMessageEvent,
 	Context,
+	ImageContent,
 	Message,
+	TextContent,
 } from '@earendil-works/pi-ai';
 import type {
 	ChatMessage,
 	ChatModel,
+	ImageAttachment,
 	WorkspaceTools,
 } from '@svarness/core';
 import { DIRECTIVES_PROMPT } from '@svarness/directives/prompt';
@@ -70,13 +73,37 @@ export class ConfigurationError extends Error {}
 const max_rounds = 24;
 const max_calls = 64;
 
+// Text plus the attached images. An image that was not kept becomes a note.
+export function user_content(
+	text: string,
+	images: readonly ImageAttachment[],
+): (TextContent | ImageContent)[] {
+	const notes = images
+		.filter((i) => i.omitted)
+		.map((i) => `[image omitted: ${i.name}]`);
+	return [
+		{ type: 'text', text: [text, ...notes].join('\n') },
+		...images
+			.filter((i) => !i.omitted)
+			.map((i): ImageContent => ({
+				type: 'image',
+				data: i.data,
+				mimeType: i.mime,
+			})),
+	];
+}
+
 function replay(
 	messages: readonly ChatMessage[],
 	{ api, provider, id }: Parameters<ContextFor>[0],
 ): Message[] {
-	return messages.map(({ role, text }) =>
+	return messages.map(({ role, text, images }) =>
 		role === 'user'
-			? { role, content: text, timestamp: Date.now() }
+			? {
+					role,
+					content: images?.length ? user_content(text, images) : text,
+					timestamp: Date.now(),
+				}
 			: {
 					role,
 					content: [{ type: 'text', text }],
@@ -96,8 +123,27 @@ export function bind_model(
 ): ChatModel {
 	const request: Request = async (context, signal, on_text) => {
 		signal.throwIfAborted();
+		// A model that lists its input types without images cannot take attachments.
+		const checked: ContextFor = (model) => {
+			const built = context(model);
+			const input = (model as { input?: unknown }).input;
+			if (
+				Array.isArray(input) &&
+				!input.includes('image') &&
+				built.messages.some(
+					(m) =>
+						m.role === 'user' &&
+						Array.isArray(m.content) &&
+						m.content.some((c) => c.type === 'image'),
+				)
+			)
+				throw new ConfigurationError(
+					'This model does not accept images. Choose another model in /settings or remove the image.',
+				);
+			return built;
+		};
 		try {
-			const reply = await transport(context, signal, on_text);
+			const reply = await transport(checked, signal, on_text);
 			signal.throwIfAborted();
 			return reply;
 		} catch (error) {

@@ -585,3 +585,29 @@ test('a revert in progress blocks sending', async () => {
 	await undoing;
 	expect(chat.phase).toBe('idle');
 });
+
+test('send keeps images on the user message and hands them to the model', async () => {
+	const model = scripted('seen');
+	const chat = new Conversation({ model });
+	const image = {
+		name: 'a.png',
+		mime: 'image/png',
+		data: 'AAAA',
+		bytes: 3,
+	};
+	await chat.send('look [Image #1]', [image]);
+	expect(chat.messages[0].images).toEqual([image]);
+	const sent = model.inputs[0].messages;
+	expect(sent[0]).toMatchObject({
+		role: 'user',
+		text: 'look [Image #1]',
+		images: [image],
+	});
+	await chat.send('and now?');
+	// The earlier image is replayed with the later turn.
+	expect(model.inputs[1].messages[0].images).toEqual([image]);
+	expect(model.inputs[1].messages[2].images).toBeUndefined();
+	// A restored message keeps its images.
+	chat.restore(JSON.parse(JSON.stringify(chat.messages)));
+	expect(chat.messages[0].images).toEqual([image]);
+});

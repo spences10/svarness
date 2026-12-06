@@ -112,9 +112,21 @@ export type ViewRecord = {
 	error?: string;
 };
 
+// An image the user attached to a message. `data` is base64. A restored image
+// that was too large to keep has empty data and `omitted: true`.
+export type ImageAttachment = {
+	name: string;
+	mime: string;
+	data: string;
+	bytes: number;
+	omitted?: boolean;
+};
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
+	// User messages only. Never part of transcript_text().
+	images?: ImageAttachment[];
 	// Live-session detail. Persistence and model replay use transcript_text().
 	changes?: FileChange[];
 	check?: CheckResult;

@@ -857,3 +857,71 @@ test('tool_start precedes tool_end for each call and carries its id', async () =
 		'request',
 	]);
 });
+
+test('user images become image content, and omitted ones a text note', async () => {
+	let request: Context | undefined;
+	const model = bind_model(async (build) => {
+		request = build(model_info);
+		return answer;
+	});
+	await model.reply(
+		input({
+			messages: [
+				{
+					role: 'user',
+					text: 'look [Image #1] [Image #2]',
+					images: [
+						{
+							name: 'a.png',
+							mime: 'image/png',
+							data: 'AAAA',
+							bytes: 3,
+						},
+						{
+							name: 'old.png',
+							mime: 'image/png',
+							data: '',
+							bytes: 9,
+							omitted: true,
+						},
+					],
+				},
+			],
+		}),
+	);
+	expect(request?.messages[0].content).toEqual([
+		{
+			type: 'text',
+			text: 'look [Image #1] [Image #2]\n[image omitted: old.png]',
+		},
+		{ type: 'image', data: 'AAAA', mimeType: 'image/png' },
+	]);
+});
+
+test('a model that takes no image input gives a clear error', async () => {
+	const model = bind_model(async (build) => {
+		build({ ...model_info, input: ['text'] } as typeof model_info);
+		return answer;
+	});
+	await rejects(
+		model.reply(
+			input({
+				messages: [
+					{
+						role: 'user',
+						text: 'x',
+						images: [
+							{
+								name: 'a.png',
+								mime: 'image/png',
+								data: 'A',
+								bytes: 1,
+							},
+						],
+					},
+				],
+			}),
+		),
+		/does not accept images/,
+	);
+});

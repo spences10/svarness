@@ -1,15 +1,17 @@
 // Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql' with { type: 'text' };
 import type {
 	ChangeStatus,
 	ChatMessage,
 	CheckResult,
 	FileChange,
+	ImageAttachment,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
+import { migrations } from './migrations';
+import schema from './schema.sql' with { type: 'text' };
 
 type SessionSummary = {
 	id: string;
@@ -48,7 +50,24 @@ type Parts = {
 	check?: CheckResult;
 	widgets?: StoredWidget[];
 	views?: ViewRecord[];
+	images?: ImageAttachment[];
 };
+
+// An image larger than this keeps only its name, type and size.
+export const MAX_IMAGE_BYTES = 1024 * 1024;
+
+function stored_image({
+	name,
+	mime,
+	data,
+	bytes,
+	omitted,
+}: ImageAttachment) {
+	const kept = !omitted && bytes <= MAX_IMAGE_BYTES;
+	return kept
+		? { name, mime, data, bytes }
+		: { name, mime, data: '', bytes, omitted: true };
+}
 
 // A view whose template or data exceeds these keeps only its name and an error.
 export const MAX_VIEW_TEMPLATE_BYTES = 8 * 1024;
@@ -99,7 +118,10 @@ function parts_of({
 	check,
 	widgets,
 	views,
+	images,
 }: ChatMessage) {
+	if (role === 'user' && images?.length)
+		return JSON.stringify({ images: images.map(stored_image) });
 	if (
 		role !== 'assistant' ||
 		(!changes?.length && !check && !widgets?.length && !views?.length)
@@ -164,11 +186,12 @@ function restored_message(row: StoredMessage): ChatMessage {
 			live: false,
 		}));
 	if (parts.views) message.views = parts.views;
+	if (parts.images) message.images = parts.images;
 	return message;
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 3, schema);
+	apply_schema(db, 'history', 3, schema, migrations);
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const upsert =
 		db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
@@ -277,6 +300,7 @@ export function open_history(db: Database) {
 			check: m.check,
 			widgets: m.widgets,
 			views: m.views,
+			images: m.images,
 		}));
 		persist(workspace, id, title_of(transcript), transcript);
 	};
