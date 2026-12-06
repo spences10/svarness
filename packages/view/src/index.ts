@@ -2,9 +2,11 @@
 export { bar, sparkline } from './bars';
 
 export {
+	change_label,
 	command_detail,
 	command_label,
 	command_tone,
+	is_created,
 	output_tail,
 	type CommandTone,
 } from './command';

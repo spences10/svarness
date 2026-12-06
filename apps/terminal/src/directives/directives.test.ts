@@ -416,7 +416,7 @@ test('a command shows its status, command and the end of its output; a pending o
 		parts: parts('done'),
 	});
 
-	expect(done).toContain('Failed $ bun test exit 1 · 2.5 s');
+	expect(done).toContain('Failed $ bun test exit 1 · 2.5s');
 	expect(done).toContain('… 14 earlier lines');
 	expect(done).toContain('line 20');
 	expect(done).not.toContain('line 14\n');

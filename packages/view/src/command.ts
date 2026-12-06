@@ -1,5 +1,9 @@
 // How a shell command is shown in the terminal and the browser twin.
-import type { CommandRun } from '@svarness/core';
+import type {
+	ChangeStatus,
+	CommandRun,
+	FileChange,
+} from '@svarness/core';
 import { seconds } from './format';
 
 export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -35,6 +39,27 @@ export function command_tone(run: CommandRun): CommandTone {
 
 	return 'danger';
 }
+
+// A change that makes a file that was not there.
+export const is_created = (change: Pick<FileChange, 'before'>) =>
+	change.before === null;
+
+// The heading word of a file change.
+export const change_labels: Record<ChangeStatus, string> = {
+	pending: 'Awaiting review',
+	applying: 'Writing',
+	applied: 'Edited',
+	declined: 'Declined',
+	stale: 'Changed on disk, not written',
+	failed: 'Failed',
+	reverted: 'Reverted',
+};
+
+export const change_label = (
+	status: ChangeStatus,
+	created: boolean,
+) =>
+	status === 'applied' && created ? 'Created' : change_labels[status];
 
 // "exit 0 · 1.2s", or less while it is still going.
 export function command_detail(run: CommandRun) {

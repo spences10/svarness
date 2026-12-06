@@ -2,7 +2,9 @@
 	import type { FileChange } from '@svarness/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import {
+		change_label,
 		diff_rows,
+		is_created,
 		path_language,
 		type Theme,
 	} from '@svarness/view';
@@ -39,15 +41,7 @@
 	);
 
 	let label = $derived(
-		{
-			pending: 'Awaiting review',
-			applying: 'Writing',
-			applied: change.before === null ? 'Created' : 'Edited',
-			declined: 'Declined',
-			stale: 'Changed on disk, not written',
-			failed: 'Failed',
-			reverted: 'Reverted',
-		}[change.status],
+		change_label(change.status, is_created(change)),
 	);
 
 	let color = $derived.by(() => {
