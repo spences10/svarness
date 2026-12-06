@@ -523,3 +523,14 @@ export async function run_command(
 			);
 	}
 }
+
+// A compact system-prompt note generated from the registry, so a new
+// command shows up without editing prompt text.
+export const capabilities_summary = (
+	list: readonly Choice[] = commands,
+) =>
+	'You run inside svarness, a terminal coding harness with a browser twin. ' +
+	'The user can type slash commands (' +
+	list.map((c) => c.label).join(' ') +
+	'), @ to mention workspace files, drag in image paths, press Shift+Tab to switch between auto and ask edit modes, and press F2 for settings. ' +
+	'You can suggest them when they fit, for example /watch to pin something live or /web to open the browser.';

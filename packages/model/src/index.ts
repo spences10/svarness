@@ -19,6 +19,7 @@ function create_live_model(
 	tools?: WorkspaceTools,
 	selection?: () => Selection,
 	access?: Promise<ModelAccess>,
+	capabilities?: string,
 ): ChatModel {
 	let opened = access;
 	return bind_model(async (context, signal, on_text, on_thinking) => {
@@ -37,7 +38,7 @@ function create_live_model(
 			reasoning,
 		});
 		return consume_stream(events, signal, on_text, on_thinking);
-	}, tools);
+	}, tools, capabilities);
 }
 
 export { create_live_model as createLiveModel };

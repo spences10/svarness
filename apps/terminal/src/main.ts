@@ -19,6 +19,7 @@ import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
 import App from './App.svelte';
 import { parse_launch, usage } from './args';
+import { capabilities_summary } from './commands';
 import { create_demo } from './demo';
 import {
 	bind_session_services,
@@ -88,6 +89,7 @@ async function main() {
 					thinking: settings.thinking,
 				}),
 				Promise.resolve(access!),
+				capabilities_summary(),
 			);
 		let sidecar: (() => ContextStore) | undefined;
 		// The usage source needs the session services, which need the conversation.
