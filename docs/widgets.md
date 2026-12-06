@@ -39,6 +39,12 @@ source and arguments. Source:
 | `check`      | none      | Your configured check, re-run on changes (500 ms)       |
 | `usage`      | `scope`   | `session` or `workspace` totals, refreshed after a turn |
 
+`/watch` also takes a short source name when only one source starts
+with it (`/watch git` is `git_status`) and `status` for `git_status`.
+In the terminal, Tab after `/watch ` completes source names, then the
+`key=` arguments the source takes. Source:
+[apps/terminal/src/watch-completion.ts](../apps/terminal/src/watch-completion.ts).
+
 Limits:
 
 - No model-supplied commands. `git_status` runs one fixed

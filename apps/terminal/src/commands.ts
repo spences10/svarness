@@ -1,11 +1,8 @@
-import type {
-	Conversation,
-	RevertSummary,
-	WidgetSourceInfo,
-} from '@svarness/core';
+import type { Conversation, RevertSummary } from '@svarness/core';
 import { tokens_text, money, seconds } from '@svarness/view';
 import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
+import { parse_watch } from './watch-completion';
 
 export type Choice = {
 	id: string;
@@ -120,58 +117,6 @@ export const tools_help = [
 	'edit_file / write_file · Change or create workspace files. Auto mode applies them; ask mode (⇧Tab) reviews each first.',
 	'Private files (.env, keys, .git, …) can never be read or written.',
 ].join('\n');
-
-// `file greet.ts`, `file path="my file.ts"`, `usage scope=workspace`. A value
-// with no key fills the first required argument that is still empty.
-export function parse_watch(
-	args: string,
-	sources: readonly WidgetSourceInfo[],
-) {
-	const tokens =
-		args.match(/(?:[\w-]+=)?(?:"(?:[^"\\]|\\.)*"|\S+)/g) ?? [];
-
-	const [name, ...rest] = tokens;
-	const source = sources.find((s) => s.name === name);
-
-	if (!source)
-		throw new Error(
-			`Usage: /watch <source> [key=value …]. Sources: ${sources.map((s) => s.name).join(', ') || 'none'}.`,
-		);
-	const values: Record<string, string> = {};
-	const positional: string[] = [];
-
-	for (const token of rest) {
-		const match = /^([\w-]+)=([\s\S]*)$/.exec(token);
-
-		const [key, raw] = match
-			? [match[1], match[2]]
-			: [undefined, token];
-
-		let value = raw;
-
-		if (/^".*"$/s.test(raw))
-			try {
-				value = JSON.parse(raw);
-			} catch {
-				value = raw.slice(1, -1);
-			}
-
-		if (key) values[key] = value;
-		else positional.push(value);
-	}
-
-	for (const value of positional) {
-		const key = Object.entries(source.args).find(
-			([k, spec]) => spec.required && !(k in values),
-		)?.[0];
-
-		if (!key)
-			throw new Error(`${source.name} takes no more arguments.`);
-		values[key] = value;
-	}
-
-	return { source: source.name, args: values };
-}
 
 // Where a widget shows: pinned, or inside a reply.
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {

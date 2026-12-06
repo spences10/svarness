@@ -5,7 +5,8 @@ import {
 } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
-import { parse_watch, run_command } from './commands';
+import { run_command } from './commands';
+import { parse_watch } from './watch-completion';
 import { Settings } from './settings.svelte';
 import { create_usage_source } from './usage-source.svelte';
 
