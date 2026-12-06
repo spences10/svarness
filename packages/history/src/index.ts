@@ -3,6 +3,7 @@ import type {
 	ChatMessage,
 	CheckResult,
 	FileChange,
+	ViewRecord,
 	WidgetRecord,
 } from '@sth/core';
 import { apply_schema } from '@sth/sqlite';
@@ -50,7 +51,30 @@ type Parts = {
 	changes?: StoredChange[];
 	check?: CheckResult;
 	widgets?: StoredWidget[];
+	views?: ViewRecord[];
 };
+
+// A view whose template or data exceeds these keeps only its name and an error.
+export const MAX_VIEW_TEMPLATE_BYTES = 8 * 1024;
+export const MAX_VIEW_DATA_BYTES = 64 * 1024;
+
+function stored_view({ name, template, data, error }: ViewRecord) {
+	const json = JSON.stringify(data ?? null);
+	if (
+		typeof template !== 'string' ||
+		Buffer.byteLength(template) > MAX_VIEW_TEMPLATE_BYTES ||
+		Buffer.byteLength(json) > MAX_VIEW_DATA_BYTES
+	)
+		return {
+			name,
+			template: '',
+			data: null,
+			error: 'View too large to keep.',
+		};
+	const view: ViewRecord = { name, template, data: JSON.parse(json) };
+	if (error !== undefined) view.error = error;
+	return view;
+}
 
 function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	if (
@@ -73,10 +97,16 @@ function title_of(messages: readonly ChatMessage[]) {
 	);
 }
 
-function parts_of({ role, changes, check, widgets }: ChatMessage) {
+function parts_of({
+	role,
+	changes,
+	check,
+	widgets,
+	views,
+}: ChatMessage) {
 	if (
 		role !== 'assistant' ||
-		(!changes?.length && !check && !widgets?.length)
+		(!changes?.length && !check && !widgets?.length && !views?.length)
 	)
 		return null;
 	const parts: Parts = {};
@@ -111,6 +141,7 @@ function parts_of({ role, changes, check, widgets }: ChatMessage) {
 			value: w.value,
 			updated_at: w.updated_at,
 		}));
+	if (views?.length) parts.views = views.map(stored_view);
 	return JSON.stringify(parts);
 }
 
@@ -136,6 +167,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 			...w,
 			live: false,
 		}));
+	if (parts.views) message.views = parts.views;
 	return message;
 }
 
@@ -248,6 +280,7 @@ export function open_history(db: Database) {
 			changes: m.changes,
 			check: m.check,
 			widgets: m.widgets,
+			views: m.views,
 		}));
 		persist(workspace, id, title_of(transcript), transcript);
 	};
