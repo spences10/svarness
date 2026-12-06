@@ -62,11 +62,24 @@ export async function smoke() {
 			},
 		});
 		let frame = '';
+		// waitForFrame renders and reads one frame at a time. Capturing a frame
+		// while a render is in flight fails with OutputBusy.
 		const shows = async (...texts: string[]) => {
-			await until(() => {
-				frame = ui.captureCharFrame();
-				return texts.every((t) => frame.includes(t));
-			}, texts.join(', '));
+			const end = Date.now() + 30_000;
+			for (;;) {
+				try {
+					frame = await ui.waitForFrame((f) =>
+						texts.every((t) => f.includes(t)),
+					);
+					break;
+				} catch (error) {
+					if (Date.now() > end)
+						throw new Error(`Timed out: ${texts.join(', ')}`, {
+							cause: error,
+						});
+					await Bun.sleep(20);
+				}
+			}
 			if (frame.includes('⚠')) throw new Error(frame);
 		};
 		let sent = 0;
