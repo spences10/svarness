@@ -75,8 +75,8 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 	try {
 		expect(text).toBe(
 			[
-				'☑ done',
-				'☐ todo',
+				'[x] done',
+				'[ ] todo',
 				'',
 				'3. three',
 				'4. four',
@@ -153,7 +153,9 @@ test('plain and task list items start their text in the same column', async () =
 		'- plain\n- [x] done\n- [ ] todo\n',
 	);
 	try {
-		expect(text).toBe(['• plain', '☑ done', '☐ todo'].join('\n'));
+		expect(text).toBe(
+			['•   plain', '[x] done', '[ ] todo'].join('\n'),
+		);
 	} finally {
 		await ui.dispose();
 	}

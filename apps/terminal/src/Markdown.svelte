@@ -280,9 +280,14 @@
 	{@const ordered = n.attrs.ordered === true}
 	{@const start = Number(n.attrs.start ?? 1)}
 	{@const tight = n.attrs.tight === true}
-	{@const marker_width = ordered
-		? String(start + items.length - 1).length + 2
-		: 2}
+	{@const has_tasks = items.some(
+		(item) => typeof item.attrs.checked === 'boolean',
+	)}
+	{@const ordered_width = String(start + items.length - 1).length + 2}
+	{@const plain_width = ordered ? ordered_width : 2}
+	{@const marker_width = has_tasks
+		? Math.max(4, plain_width)
+		: plain_width}
 	{#each items as item, i (item.id)}
 		{@const checked = item.attrs.checked}
 		<box
@@ -293,8 +298,8 @@
 			<text fg={colors.list} flexShrink={0} width={marker_width}
 				>{typeof checked === 'boolean'
 					? checked
-						? '☑'
-						: '☐'
+						? '[x]'
+						: '[ ]'
 					: ordered
 						? start + i + '.'
 						: '•'}</text
