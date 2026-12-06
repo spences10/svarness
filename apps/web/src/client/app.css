@@ -140,10 +140,13 @@ svg text {
 	flex-direction: column;
 	gap: 0.75rem;
 }
-/* Pinned widgets: a column beside the conversation, as in the terminal. */
+/*
+ * Pinned widgets: a column beside the conversation, as in the terminal,
+ * sized to the window within readable limits.
+ */
 .widgets {
 	flex: none;
-	width: 22rem;
+	width: clamp(18rem, 28%, 36rem);
 	min-height: 0;
 	overflow-y: auto;
 }
