@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { diff_lines, line_color, preview } from './diff';
+import { diff, diff_lines, line_color, preview } from './diff';
 import { themes } from './theme';
 
 test('an unchanged file previews as no changes', () => {
@@ -30,4 +30,28 @@ test('diff lines are coloured by their marker', () => {
 	expect(line_color('- a', theme)).toBe(theme.danger);
 	expect(line_color('@@ -1 +1 @@', theme)).toBe(theme.accent);
 	expect(line_color('  a', theme)).toBe(theme.text);
+});
+
+test('diff aligns moved and inserted lines, removals before additions', () => {
+	expect(
+		diff(['a', 'b', 'c', 'd'], ['a', 'x', 'c', 'd', 'e']),
+	).toEqual([
+		[0, 'a'],
+		[1, 'b'],
+		[-1, 'x'],
+		[0, 'c'],
+		[0, 'd'],
+		[-1, 'e'],
+	]);
+	expect(diff([], ['a'])).toEqual([[-1, 'a']]);
+	expect(diff(['a'], [])).toEqual([[1, 'a']]);
+});
+
+test('a huge rewrite falls back to one replacement', () => {
+	const a = Array.from({ length: 3000 }, (_, i) => `a${i}`);
+	const b = Array.from({ length: 3000 }, (_, i) => `b${i}`);
+	const changes = diff(a, b);
+	expect(changes).toHaveLength(6000);
+	expect(changes[0]).toEqual([1, 'a0']);
+	expect(changes[3000]).toEqual([-1, 'b0']);
 });
