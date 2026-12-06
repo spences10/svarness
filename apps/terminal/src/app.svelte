@@ -31,12 +31,12 @@
 		commands_now,
 		takes_args,
 		history_options,
-		model_options,
 		provider_options,
 		revert_text,
 		run_command,
 		type Choice,
 	} from './commands';
+	import { model_label, model_options } from './model-choices';
 	import LoginPanel from './login-panel.svelte';
 	import {
 		attach_images,
@@ -135,7 +135,7 @@
 
 	let header = $derived(
 		models && settings.model
-			? `${settings.provider}/${settings.model}`
+			? model_label(models, settings.provider, settings.model)
 			: mode,
 	);
 
@@ -373,10 +373,7 @@
 			else if (result.kind === 'pick')
 				open_pick({
 					kind: result.pick,
-					title:
-						result.pick === 'model'
-							? 'Model · provider/model'
-							: 'Log out of',
+					title: result.pick === 'model' ? 'Model' : 'Log out of',
 					options: result.options,
 					back: false,
 				});
@@ -434,7 +431,7 @@
 				if (options.length)
 					open_pick({
 						kind: 'model',
-						title: 'Model · provider/model',
+						title: 'Model',
 						options,
 						back: true,
 					});

@@ -3,6 +3,7 @@ import { tokens_text, money, seconds } from '@svarness/view';
 import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
 import { history_options } from './history-options';
+import { model_options } from './model-choices';
 import { parse_watch } from './watch-completion';
 
 export { history_options } from './history-options';
@@ -13,6 +14,12 @@ export type Choice = {
 	description: string;
 	// Changes the conversation or session, so it waits for the turn to end.
 	changes?: boolean;
+	// Optional picker details, used by model_options.
+	group?: string;
+	hint?: string;
+	marker?: string;
+	legend?: string;
+	search?: string;
 };
 
 export const commands: readonly Choice[] = [
@@ -225,25 +232,6 @@ export async function provider_options(
 		...all.filter((p) => ready.has(p.id)),
 		...all.filter((p) => !ready.has(p.id)),
 	].map(option);
-}
-
-// `provider/model` choices: one provider's models, or those of every
-// provider that has credentials.
-export async function model_options(
-	models: ModelServices,
-	provider?: string,
-): Promise<Choice[]> {
-	const providers = provider
-		? [provider]
-		: (await models.configured()).map((c) => c.provider);
-
-	return providers.flatMap((p) =>
-		models.models(p).map((m) => ({
-			id: `${p}/${m.id}`,
-			label: `${p}/${m.id}`,
-			description: m.name + (m.thinking.length ? ' · thinking' : ''),
-		})),
-	);
 }
 
 // Sets provider and model from a `provider/model` choice id.
