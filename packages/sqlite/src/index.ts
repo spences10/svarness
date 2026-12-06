@@ -55,13 +55,19 @@ export function open_database(
 	}
 }
 
-// Runs `sql` once per module and records its version. A database written by
-// another version of the module is refused rather than migrated.
+export type Migration = { version: number; sql: string };
+
+// Brings a module's tables to `version`. A new database gets `sql`, the full
+// current schema. An older one runs each migration newer than its recorded
+// version, in order and in one transaction, then records `version`. Each
+// migration upgrades from the version before its own, so the list must cover
+// every step. A database from a newer build is refused.
 export function apply_schema(
 	db: Database,
 	module: string,
 	version: number,
 	sql: string,
+	migrations: readonly Migration[] = [],
 ): void {
 	db.run(
 		'CREATE TABLE IF NOT EXISTS schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
@@ -78,9 +84,24 @@ export function apply_schema(
 				'INSERT INTO schema_versions (module, version) VALUES (?, ?)',
 				[module, version],
 			);
-		} else if (found !== version) {
+		} else if (found > version) {
 			throw new Error(
-				`${module} schema is version ${found}, this build needs ${version}. Delete ${db.filename} to start fresh.`,
+				`${module} schema is version ${found}, this build needs ${version}. This database was written by a newer svarness; upgrade svarness.`,
+			);
+		} else if (found < version) {
+			const steps = migrations
+				.filter((m) => m.version > found && m.version <= version)
+				.sort((a, b) => a.version - b.version);
+			for (let v = found + 1; v <= version; v++) {
+				if (steps[v - found - 1]?.version !== v)
+					throw new Error(
+						`${module} schema is version ${found}, this build needs ${version}, and there is no migration to version ${v}. Delete ${db.filename} to start fresh.`,
+					);
+			}
+			for (const step of steps) db.run(step.sql);
+			db.run(
+				'UPDATE schema_versions SET version = ? WHERE module = ?',
+				[version, module],
 			);
 		}
 	}).immediate();

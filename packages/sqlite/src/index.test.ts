@@ -61,8 +61,51 @@ test('apply_schema runs once, is idempotent at the same version and refuses anot
 	]);
 	expect(() =>
 		apply_schema(db, 'a', 2, 'CREATE TABLE a (x)'),
+	).toThrow('there is no migration to version 2');
+});
+
+test('apply_schema runs missing migrations in order and records the new version', () => {
+	using db = new Database(':memory:');
+	apply_schema(db, 'a', 1, 'CREATE TABLE a (x)');
+	db.run('INSERT INTO a VALUES (7)');
+	const migrations = [
+		{ version: 3, sql: 'ALTER TABLE a ADD COLUMN z DEFAULT 3' },
+		{ version: 2, sql: 'ALTER TABLE a ADD COLUMN y DEFAULT 2' },
+	];
+	apply_schema(db, 'a', 3, 'CREATE TABLE a (x, y, z)', migrations);
+	expect(db.query('SELECT x, y, z FROM a').values()).toEqual([
+		[7, 2, 3],
+	]);
+	expect(
+		db
+			.query("SELECT version FROM schema_versions WHERE module = 'a'")
+			.values(),
+	).toEqual([[3]]);
+});
+
+test('apply_schema errors on a gap in the migrations and changes nothing', () => {
+	using db = new Database(':memory:');
+	apply_schema(db, 'a', 1, 'CREATE TABLE a (x)');
+	expect(() =>
+		apply_schema(db, 'a', 3, 'CREATE TABLE a (x)', [
+			{ version: 3, sql: 'ALTER TABLE a ADD COLUMN z' },
+		]),
+	).toThrow('no migration to version 2');
+	expect(
+		db
+			.query("SELECT version FROM schema_versions WHERE module = 'a'")
+			.values(),
+	).toEqual([[1]]);
+	expect(db.query('PRAGMA table_info(a)').all()).toHaveLength(1);
+});
+
+test('apply_schema refuses a database from a newer build', () => {
+	using db = new Database(':memory:');
+	apply_schema(db, 'a', 5, 'CREATE TABLE a (x)');
+	expect(() =>
+		apply_schema(db, 'a', 4, 'CREATE TABLE a (x)'),
 	).toThrow(
-		'a schema is version 1, this build needs 2. Delete :memory: to start fresh.',
+		'a schema is version 5, this build needs 4. This database was written by a newer svarness',
 	);
 });
 

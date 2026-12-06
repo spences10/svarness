@@ -17,7 +17,7 @@ test('settings are stored, replaced and removed', () => {
 	expect(open_settings(db).getSetting('theme')).toBe('light');
 });
 
-test('a different recorded schema version is refused', () => {
+test('a newer recorded schema version is refused', () => {
 	using db = new Database(':memory:');
 	apply_schema(db, 'settings', 9, 'CREATE TABLE settings (x)');
 	expect(() => open_settings(db)).toThrow(
