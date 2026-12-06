@@ -68,6 +68,7 @@ export function bind_session_services(
 			widgets: untrack(() => $state.snapshot(message.widgets)),
 			views: $state.snapshot(message.views),
 			telemetry: $state.snapshot(message.telemetry),
+			images: $state.snapshot(message.images),
 		}));
 	const flush = () => {
 		if (chat.phase !== 'idle') return;

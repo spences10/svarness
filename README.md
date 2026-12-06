@@ -155,6 +155,26 @@ Components only receive data: a spec lists typed arguments and a body,
 never code. App data (such as usage) reaches a component through a
 Svelte context the app sets, not through imports of stores.
 
+### Images
+
+Drag a screenshot into the terminal, paste its path, or type it
+(absolute, `~/`, relative to the workspace, quoted, with escaped
+spaces, or a `file://` URL). A `.png`, `.jpg`, `.jpeg`, `.gif` or
+`.webp` file that exists, is a regular file, is at most 5 MB and
+really is that image type (checked by its first bytes) turns into a
+chip, `[Image #1]`, and is listed above the composer as
+`[Image #1] name.png · 214 KB`. Backspace right after a chip removes
+it. Anything else stays as plain text. On Enter the images go to the
+model with your message, so the model must accept images ("This model
+does not accept images" otherwise). The model's own file tools stay
+inside the workspace.
+
+Sessions keep images up to 1 MB; a larger one is saved by name, type
+and size only, and is replayed to the model as
+`[image omitted: name]`. The browser twin shows `[Image #n] name`
+under a message but cannot attach images. The offline demo answers an
+image with its type, size and pixel dimensions.
+
 ### Edits
 
 The model changes files with `edit_file` (replace one exact, unique
@@ -418,21 +438,22 @@ scratch directory is removed on normal exit.
 
 ## Terminal controls
 
-| Key                        | Action                                                                    |
-| -------------------------- | ------------------------------------------------------------------------- |
-| Enter / Shift+Enter        | Send / insert a newline (terminal support varies)                         |
-| `@` / `/`                  | Browse workspace files / slash commands                                   |
-| Tab in the composer picker | Complete the highlighted file or command without sending                  |
-| Shift+Tab                  | Toggle auto-apply / ask before each edit                                  |
-| ↑ / ↓ in the composer      | Recall earlier prompts (this session, then earlier ones in the workspace) |
-| Esc while replying         | Stop the turn                                                             |
-| Ctrl+Z (empty composer)    | Undo the last turn's file changes (`/undo`)                               |
-| Esc Esc (empty composer)   | Open the rewind panel (`/rewind`): Enter / c / b / Esc                    |
-| Enter / A / E / Esc        | In review: apply / apply all from now / edit contents / decline           |
-| F2 or `/settings`          | Open settings                                                             |
-| F6 or `/theme`             | Open the theme selector; choose with arrows and Enter, or cancel with Esc |
-| PgUp / PgDn                | Scroll                                                                    |
-| Ctrl+C                     | Quit                                                                      |
+| Key                          | Action                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                         |
+| `@` / `/`                    | Browse workspace files / slash commands                                   |
+| Tab in the composer picker   | Complete the highlighted file or command without sending                  |
+| Shift+Tab                    | Toggle auto-apply / ask before each edit                                  |
+| ↑ / ↓ in the composer        | Recall earlier prompts (this session, then earlier ones in the workspace) |
+| Backspace after `[Image #n]` | Remove that image attachment                                              |
+| Esc while replying           | Stop the turn                                                             |
+| Ctrl+Z (empty composer)      | Undo the last turn's file changes (`/undo`)                               |
+| Esc Esc (empty composer)     | Open the rewind panel (`/rewind`): Enter / c / b / Esc                    |
+| Enter / A / E / Esc          | In review: apply / apply all from now / edit contents / decline           |
+| F2 or `/settings`            | Open settings                                                             |
+| F6 or `/theme`               | Open the theme selector; choose with arrows and Enter, or cancel with Esc |
+| PgUp / PgDn                  | Scroll                                                                    |
+| Ctrl+C                       | Quit                                                                      |
 
 Themes can be switched during a session. Pick **Neon Afterglow** in
 `/theme` for the
@@ -473,9 +494,19 @@ index of message text for history search),
 [`context`](packages/context/src/schema.sql). The
 [`@svarness/sqlite`](packages/sqlite/src/index.ts) `apply_schema` runs
 each file once and records its version in the `schema_versions` table.
-If the recorded version differs from the one the build needs, launch
-fails with a message naming the file: delete it to start fresh. There
-are no migrations. Conversation tables store history, not tool output.
+A module's `schema.sql` is always the full current schema, used for
+new databases. To change a table, bump the module's version, edit
+`schema.sql`, and add an ordered migration (`{ version, sql }`) that
+upgrades from the version before it; `apply_schema` runs the missing
+ones in one transaction and records the new version, so existing
+`state.db` files keep their data.
+[History](packages/history/src/migrations.ts) shows where to list
+them. A test should check that a migrated database has the same
+`sqlite_schema` as a new one. A missing step fails with a message
+naming it. A database written by a newer svarness is refused; upgrade
+svarness. Data that fits in an existing JSON column (such as image
+attachments in `parts_json`) needs no migration. Conversation tables
+store history, not tool output.
 
 #### Telemetry
 

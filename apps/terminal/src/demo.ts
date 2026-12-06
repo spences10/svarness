@@ -1,5 +1,6 @@
 import type { ChatModel, Mode, ReplyInput } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
+import { format_size, image_dimensions } from './attachments';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -562,6 +563,26 @@ export async function create_demo() {
 		const say: Say = (text) => say_to(text, on_event, signal);
 		const users = messages.filter((m) => m.role === 'user');
 		const prompt = (users.at(-1)?.text ?? '').trim();
+		const images = users.at(-1)?.images;
+		if (images?.length)
+			return say(
+				images
+					.map((image, i) => {
+						const label = `[Image #${i + 1}] \`${image.name}\``;
+						if (image.omitted) return `${label} was not kept.`;
+						const size = image_dimensions(
+							Buffer.from(image.data, 'base64'),
+						);
+						return (
+							`${label}: ${image.mime}, ${format_size(image.bytes)}` +
+							(size
+								? `, ${size.width} x ${size.height} pixels.`
+								: '.')
+						);
+					})
+					.join('\n\n') +
+					'\n\nThe scripted model cannot see pictures, only read their headers.',
+			);
 		const number = /^(?:step\s*)?(\d)\s*[.)]?$/i.exec(prompt);
 		if (number && +number[1] >= 1 && +number[1] <= TOUR.length)
 			return step(+number[1], input, say);

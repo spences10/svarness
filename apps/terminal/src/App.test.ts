@@ -8,7 +8,10 @@ import { create_local_sources, run_check } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { png } from './test-image';
 import { testRender } from 'opentui-svelte';
 import App from './App.svelte';
 import { history_options, revert_text } from './commands';
@@ -64,6 +67,7 @@ async function mount(
 	settings = new Settings(),
 	height = 24,
 	welcome?: string,
+	cwd?: string,
 ) {
 	return testRender(App, {
 		width: 84,
@@ -75,6 +79,7 @@ async function mount(
 			services: app_services,
 			settings,
 			welcome,
+			cwd,
 		},
 	});
 }
@@ -1242,3 +1247,94 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 		chat.dispose();
 	}
 });
+
+test('a pasted image path becomes a chip, Backspace removes it, and a sent chip reaches the model', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-app-img-'));
+	const file = join(dir, 'Screenshot 1.png');
+	writeFileSync(file, png(30, 20));
+	const seen: ReplyInput['messages'][] = [];
+	const model: ChatModel = {
+		async reply({ messages, on_event }) {
+			seen.push(messages);
+			on_event({ type: 'text', delta: 'ok' });
+		},
+	};
+	const chat = new Conversation({ model });
+	const ui = await mount(
+		chat,
+		undefined,
+		undefined,
+		24,
+		undefined,
+		dir,
+	);
+	try {
+		const keys = ui.mockInput;
+		await keys.typeText('see ');
+		await keys.pasteBracketedText(`'${file}'`);
+		const frame = await frame_with(ui, '[Image #1] Screenshot 1.png');
+		expect(frame).toContain('see [Image #1]');
+		expect(frame).toContain(
+			'[Image #1] Screenshot 1.png \u00b7 1 KB',
+		);
+		keys.pressBackspace();
+		const removed = await ui.waitForFrame(
+			(f) => !f.includes('Screenshot 1.png'),
+		);
+		expect(removed).not.toContain('[Image #1]');
+		// Paste again, add a typed path for a second image, and send.
+		await keys.pasteBracketedText(`"${file}"`);
+		await frame_with(ui, 'Screenshot 1.png');
+		await keys.typeText(' and ' + file.replace(/ /g, '\\ '));
+		keys.pressEnter();
+		await until(() => chat.phase === 'idle' && seen.length === 1);
+		const sent = seen[0][0];
+		expect(sent.text).toBe('see [Image #1] and [Image #2]');
+		expect(
+			sent.images?.map((i) => [i.name, i.mime, i.bytes]),
+		).toEqual([
+			['Screenshot 1.png', 'image/png', 33],
+			['Screenshot 1.png', 'image/png', 33],
+		]);
+		const shown = await frame_with(ui, '[Image #2] Screenshot 1.png');
+		expect(shown).toContain('[Image #1] Screenshot 1.png');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a path that is not an image stays as typed text', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-app-img-'));
+	writeFileSync(join(dir, 'fake.png'), 'plain text');
+	const chat = new Conversation({ model: answer });
+	const ui = await mount(
+		chat,
+		undefined,
+		undefined,
+		24,
+		undefined,
+		dir,
+	);
+	try {
+		await ui.mockInput.pasteBracketedText(join(dir, 'fake.png'));
+		const frame = await frame_with(ui, 'fake.png');
+		expect(frame).not.toContain('[Image #1]');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the demo model answers an attached image with its size', () =>
+	with_demo('auto', async (ui, chat, cwd) => {
+		const file = join(cwd, 'shot.png');
+		writeFileSync(file, png(640, 480));
+		await ui.mockInput.typeText('what is in ' + file);
+		ui.mockInput.pressEnter();
+		const frame = await frame_with(ui, '640 x 480 pixels');
+		expect(frame).toContain('[Image #1] shot.png: image/png');
+		expect(chat.messages[0].images).toHaveLength(1);
+	}));

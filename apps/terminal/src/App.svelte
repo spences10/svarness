@@ -26,6 +26,14 @@
 		run_command,
 		type Choice,
 	} from './commands';
+	import {
+		attach_images,
+		chip_line,
+		find_image_paths,
+		finalize,
+		remove_chip_before,
+		type Attachment,
+	} from './attachments';
 	import { insert_mention, mention_at } from './mentions';
 	import { PromptHistory } from './prompt-history';
 	import RewindPanel, {
@@ -42,6 +50,7 @@
 		settings = new Settings(),
 		earlier_prompts,
 		welcome,
+		cwd = process.cwd(),
 	}: {
 		conversation: Conversation;
 		mode: string;
@@ -51,6 +60,8 @@
 		earlier_prompts?: () => readonly string[];
 		// Shown as a reply while the conversation is empty. Never saved.
 		welcome?: string;
+		// Where relative image paths in the draft are resolved from.
+		cwd?: string;
 	} = $props();
 	const prompts = new PromptHistory(() => [
 		...(earlier_prompts?.() ?? []),
@@ -115,6 +126,12 @@
 	let draft = $state('');
 	let dismissed = $state('');
 	let caret = $state(0);
+	// Images attached to the draft; a chip token in the draft stands for each.
+	let attachments = $state.raw<Attachment[]>([]);
+	let next_image = 1;
+	let chips = $derived(
+		attachments.filter((a) => draft.includes(a.token)),
+	);
 	let review = $derived(chat.pending);
 	let ready = $derived(!busy && chat.phase === 'idle');
 	let picking = $derived(
@@ -299,6 +316,35 @@
 		}
 	}
 	let last_escape = 0;
+	function add_attachments(added: Attachment[]) {
+		attachments = [...attachments, ...added];
+		next_image += added.length;
+	}
+	// A pasted or dropped path to an image becomes a chip instead of text.
+	function on_paste(event: {
+		bytes: Uint8Array;
+		preventDefault(): void;
+	}) {
+		const pasted = new TextDecoder().decode(event.bytes);
+		if (!find_image_paths(pasted, cwd).length) return;
+		event.preventDefault();
+		void attach_images(pasted, cwd, next_image).then((result) => {
+			if (input.isDestroyed) return;
+			add_attachments(result.attachments);
+			input.insertText(result.text);
+		});
+	}
+	// Backspace right after a chip removes the whole chip.
+	function remove_chip() {
+		if (!input) return false;
+		const removed = remove_chip_before(input.plainText, caret);
+		if (!removed) return false;
+		input.replaceText(removed.text);
+		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
+			removed.caret,
+		);
+		return true;
+	}
 	async function submit() {
 		if (panel || !ready) return;
 		const original = input.plainText;
@@ -307,11 +353,23 @@
 		prompts.reset();
 		if (text.startsWith('/')) return command(text, original);
 		command_error = notice = '';
+		// A path typed rather than pasted still becomes an attachment.
+		const typed = find_image_paths(text, cwd).length
+			? await attach_images(text, cwd, next_image)
+			: { text, attachments: [] };
+		if (input.isDestroyed) return;
+		const held = [...attachments, ...typed.attachments];
+		const { text: final, images } = finalize(typed.text, held);
 		input.clear();
+		attachments = [];
+		next_image = 1;
 		log.scrollTo(Infinity);
-		await chat.send(text);
-		if (chat.error && !input.isDestroyed && !input.plainText)
-			input.insertText(original);
+		await chat.send(final, images);
+		if (chat.error && !input.isDestroyed && !input.plainText) {
+			attachments = held;
+			next_image = held.length + 1;
+			input.insertText(typed.text);
+		}
 	}
 	onKeyPress((key) => {
 		if (panel) return;
@@ -320,6 +378,13 @@
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
 		else if (
+			key.name === 'backspace' &&
+			!key.ctrl &&
+			!key.meta &&
+			remove_chip()
+		) {
+			// removed a chip
+		} else if (
 			(key.name === 'up' || key.name === 'down') &&
 			!key.ctrl &&
 			!key.meta &&
@@ -420,6 +485,12 @@
 						flexShrink={0}
 					>
 						<text fg={theme.user} content={message.text}></text>
+						{#each message.images ?? [] as image, n (n)}
+							<text
+								fg={theme.muted}
+								content={`[Image #${n + 1}] ${image.name}`}
+							></text>
+						{/each}
 					</box>
 				{:else if message.text}
 					<Reply
@@ -510,6 +581,9 @@
 					fg={theme.danger}
 					content={command_error}
 				></text>{/if}
+			{#each chips as chip (chip.token)}
+				<text fg={theme.accent} content={chip_line(chip)}></text>
+			{/each}
 			<box
 				border
 				borderStyle="rounded"
@@ -540,6 +614,7 @@
 						{ name: 'kpenter', shift: true, action: 'newline' },
 					]}
 					onSubmit={submit}
+					onPaste={on_paste}
 					{@attach (el) => {
 						input = el.renderable;
 					}}></textarea>

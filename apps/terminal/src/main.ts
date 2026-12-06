@@ -113,6 +113,7 @@ async function main() {
 						conversation,
 						services: session.services,
 						settings,
+						cwd,
 						mode: demo ? 'Offline demo' : 'OpenAI',
 						welcome: demo?.welcome,
 						earlier_prompts: () =>
