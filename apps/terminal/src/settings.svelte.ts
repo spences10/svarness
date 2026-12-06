@@ -19,7 +19,8 @@ export type Field =
 				| 'shell_review'
 				| 'diff_lines'
 				| 'tool_rounds'
-				| 'context_sidecar';
+				| 'context_sidecar'
+				| 'project_context';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -126,6 +127,16 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'project_context',
+		label: 'Project context',
+		hint: 'Send AGENTS.md or CLAUDE.md and .agents/skills from this workspace to the model. Off: only your ~/.agents files.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
 		key: 'provider',
 		label: 'Provider',
 		hint: 'Where requests go. /login adds a key or sign-in; environment keys also work.',
@@ -200,6 +211,7 @@ export class Settings {
 	model = $state('');
 	thinking = $state('off');
 	context_sidecar = $state('on');
+	project_context = $state('on');
 	deny = $state('');
 	outside_writes = $state('review');
 	shell_review = $state('mode');

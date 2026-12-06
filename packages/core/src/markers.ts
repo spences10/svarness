@@ -11,5 +11,9 @@ export const check_marker = '\n\n::check\n\n';
 export const widget_marker = (id: number) =>
 	`\n\n::widget(id=${id})\n\n`;
 
+// Names keep only characters a skill name may hold, so the marker stays one line.
+export const skill_marker = (name: string) =>
+	`\n\n::skill(name="${name.replace(/[^\w.-]/g, '')}")\n\n`;
+
 export const view_marker = (index: number) =>
 	`\n\n::view(index=${index})\n\n`;

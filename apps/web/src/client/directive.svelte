@@ -12,6 +12,7 @@
 	import ChangeView from './directives/change-view.svelte';
 	import CheckView from './directives/check-view.svelte';
 	import CommandView from './directives/command-view.svelte';
+	import SkillView from './directives/skill-view.svelte';
 	import ViewFrame from './directives/view-frame.svelte';
 	import WidgetView from './directives/widget-view.svelte';
 	import Markdown from './markdown.svelte';
@@ -77,6 +78,8 @@
 		<CheckView {node} />
 	{:else if name === 'command'}
 		<CommandView {node} args={checked.args} />
+	{:else if name === 'skill'}
+		<SkillView args={checked.args} />
 	{:else if name === 'widget'}
 		<WidgetView {node} args={checked.args} />
 	{:else if name === 'view'}

@@ -669,7 +669,7 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		);
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('/help ·'));
-		await keys.typeText('co');
+		await keys.typeText('cod');
 
 		const filtered = await ui.waitForFrame(
 			(s) => s.includes('› /codemode ·') && !s.includes('/help ·'),

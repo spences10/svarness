@@ -24,20 +24,13 @@ import {
 	type Decision,
 } from './command-run';
 import { revert_change, run_change } from './change-run';
-import { check_marker, widget_marker } from './markers';
+import { check_marker, skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
 import { round_limit } from './round-limit';
 import { anchored, transcript_text } from './transcript';
 import { create_view } from './view-run';
 import { widget_port } from './widget-port';
 import { Widget } from './widget.svelte';
-
-export {
-	change_marker,
-	check_marker,
-	view_marker,
-	widget_marker,
-} from './markers';
 
 export { max_views } from './view-run';
 
@@ -383,6 +376,8 @@ export class Conversation {
 			if (reply.thinking) reply.thinking.text += event.delta;
 		} else if (event.type === 'tool_start')
 			this.activity = event.name;
+		else if (event.type === 'skill')
+			reply.text += skill_marker(event.name);
 		else {
 			// Assign then read back: `??=` would return the raw object, not the proxy.
 			reply.telemetry ??= { requests: [], tools: [] };

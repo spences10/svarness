@@ -290,6 +290,13 @@ test('the internal directives show only what the reply holds, once, and never wa
 	expect(await frame_of('::change(index=0)\n\n::check\n')).toBe('');
 });
 
+test('a skill marker shows which skill was loaded', async () => {
+	const text = await frame_of('::skill(name="release")\n');
+	expect(text).toContain('Skill loaded');
+	expect(text).toContain('release');
+	expect(text).not.toContain('⚠');
+});
+
 const sample = [
 	'Here is everything.',
 	'',

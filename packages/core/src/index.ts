@@ -1,4 +1,5 @@
 export type {
+	AgentInfo,
 	ChangeRequest,
 	ChangeStatus,
 	ChatMessage,
@@ -40,11 +41,11 @@ export type {
 
 export { command_marker, command_note } from './command-run';
 
+export { skill_marker, view_marker, widget_marker } from './markers';
+
 export {
 	Conversation,
 	transcript_text,
-	view_marker,
-	widget_marker,
 	type ConversationOptions,
 	type RevertSummary,
 	type Turn,

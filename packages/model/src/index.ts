@@ -4,6 +4,7 @@ import {
 	type ModelAccess,
 	type Selection,
 } from './access';
+import type { AgentContext } from './agent-context';
 import { request_reasoning_summary } from './reasoning-summary';
 import { bind_model, consume_stream } from './protocol';
 
@@ -22,6 +23,7 @@ function create_live_model(
 	selection?: () => Selection,
 	access?: Promise<ModelAccess>,
 	capabilities?: string,
+	agent?: () => AgentContext,
 ): ChatModel {
 	let opened = access;
 
@@ -50,6 +52,8 @@ function create_live_model(
 		},
 		tools,
 		capabilities,
+		undefined,
+		agent,
 	);
 }
 
@@ -68,6 +72,13 @@ export {
 } from './access';
 
 export { AuthFileError, default_auth_path } from './auth-file';
+
+export {
+	agent_info,
+	create_agent_source,
+	load_agent_context,
+	type AgentContext,
+} from './agent-context';
 
 export { ConfigurationError } from './protocol';
 

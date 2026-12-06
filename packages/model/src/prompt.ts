@@ -13,6 +13,8 @@ export type PromptParts = {
 	views: boolean;
 	capabilities?: string;
 	docs: boolean;
+	// Project instructions and the skill list, already written out.
+	agent?: string;
 };
 
 export function system_prompt(parts: PromptParts) {
@@ -43,6 +45,7 @@ export function system_prompt(parts: PromptParts) {
 			: 'You cannot change files.') +
 		(parts.command
 			? ' Use run_command for builds, tests, git and other shell work; use read and list to read files. If a command is declined, do not retry it unprompted.'
-			: '')
+			: '') +
+		(parts.agent ? '\n\n' + parts.agent : '')
 	);
 }

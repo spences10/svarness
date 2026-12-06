@@ -18,6 +18,7 @@ export type ModelServices = Pick<
 
 // Terminal actions; the view never opens the database or evaluates code itself.
 import type {
+	AgentInfo,
 	ImageAttachment,
 	UsageScope,
 	UsageSummary,
@@ -46,6 +47,8 @@ export type AppServices = {
 		directory: string,
 	): Promise<{ entries: string[]; omitted: boolean }>;
 	run_code(code: string): Promise<string>;
+	// The context files and skills the model gets. Absent in the offline demo.
+	agent_info?(): AgentInfo;
 	// A workspace file's text for the browser twin; the denylist applies.
 	read_file(path: string): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
