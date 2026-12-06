@@ -5,39 +5,40 @@
 // waits for the page to send the data, renders the view and reports its
 // height.
 import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/ViewCallout.svelte';
-import Chart from '@svarness/ui/ViewChart.svelte';
-import Link from '@svarness/ui/ViewLink.svelte';
-import Progress from '@svarness/ui/ViewProgress.svelte';
-import Tree from '@svarness/ui/ViewTree.svelte';
-import { VIEW_MODULES } from '@svarness/views/link';
+import Callout from '@svarness/ui/view-callout.svelte';
+import Chart from '@svarness/ui/view-chart.svelte';
+import Link from '@svarness/ui/view-link.svelte';
+import Progress from '@svarness/ui/view-progress.svelte';
+import Tree from '@svarness/ui/view-tree.svelte';
+import { view_modules } from '@svarness/views/link';
 import * as runtime from '@svarness/views/runtime';
 import { mount, unmount, type Component } from 'svelte';
 import 'svelte/internal/disclose-version';
 import 'svelte/internal/init-operations';
 import * as svelte_client from 'svelte/internal/client';
-import Frame from './Frame.svelte';
-import { FRAME_MODULES, FRAME_START } from './modules';
+import Frame from './frame.svelte';
+import { frame_modules, frame_start } from './modules';
 import { parse_render, type SizeMessage } from './protocol';
 
 const modules: Record<
-	(typeof FRAME_MODULES)[number],
+	(typeof frame_modules)[number],
 	Record<string, unknown>
 > = {
 	'svelte/internal/client': svelte_client,
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/init-operations': {},
 	'@svarness/ui': ui,
-	'@svarness/ui/ViewCallout.svelte': { default: Callout },
-	'@svarness/ui/ViewChart.svelte': { default: Chart },
-	'@svarness/ui/ViewTree.svelte': { default: Tree },
-	'@svarness/ui/ViewProgress.svelte': { default: Progress },
-	'@svarness/ui/ViewLink.svelte': { default: Link },
+	'@svarness/ui/view-callout.svelte': { default: Callout },
+	'@svarness/ui/view-chart.svelte': { default: Chart },
+	'@svarness/ui/view-tree.svelte': { default: Tree },
+	'@svarness/ui/view-progress.svelte': { default: Progress },
+	'@svarness/ui/view-link.svelte': { default: Link },
 	'@svarness/views/runtime': runtime,
 };
-(globalThis as Record<symbol, unknown>)[VIEW_MODULES] = modules;
 
-function start(View: Component<{ data: unknown }>) {
+(globalThis as Record<symbol, unknown>)[view_modules] = modules;
+
+function start(view_component: Component<{ data: unknown }>) {
 	let current: ReturnType<typeof mount> | undefined;
 	let last = -1;
 
@@ -45,6 +46,7 @@ function start(View: Component<{ data: unknown }>) {
 		const height = Math.ceil(
 			document.documentElement.getBoundingClientRect().height,
 		);
+
 		if (height === last) return;
 		last = height;
 		const message: SizeMessage = { type: 'size', height };
@@ -56,14 +58,17 @@ function start(View: Component<{ data: unknown }>) {
 	addEventListener('message', (event) => {
 		if (parent === window || event.source !== parent) return;
 		const message = parse_render(event.data);
+
 		if (!message) return;
 		const root = document.documentElement;
+
 		for (const [name, value] of Object.entries(message.theme_vars))
 			root.style.setProperty(name, value);
+
 		if (current) void unmount(current);
 		current = mount(Frame, {
 			target: document.body,
-			props: { View, data: message.data },
+			props: { view_component, data: message.data },
 		});
 		report();
 	});
@@ -71,5 +76,5 @@ function start(View: Component<{ data: unknown }>) {
 	new ResizeObserver(report).observe(document.documentElement);
 }
 
-(globalThis as Record<symbol, unknown>)[Symbol.for(FRAME_START)] =
+(globalThis as Record<symbol, unknown>)[Symbol.for(frame_start)] =
 	start;

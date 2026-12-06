@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { parse } from 'svelte/compiler';
-import { VIEW_EXAMPLE } from './prompt';
+import { view_example } from './prompt';
 import { list, safe_href } from './runtime';
 import {
 	component_source,
-	MAX_TEMPLATE_BYTES,
+	max_template_bytes,
 	validate_template,
 } from './validate';
 
@@ -70,7 +70,7 @@ const accepted: [string, string][] = [
 		'<Box><Callout kind="tip" text="t" /><Tree paths={data.paths} /><Progress value={3} max={5} label="x" /></Box>',
 	],
 	['blank text between blocks', '<Box>\n\t<Text>a</Text>\n</Box>\n'],
-	['example', VIEW_EXAMPLE.template],
+	['example', view_example.template],
 ];
 
 const rejected: [string, string, RegExp][] = [
@@ -273,7 +273,7 @@ const rejected: [string, string, RegExp][] = [
 	['bad syntax', '<Text>{</Text>', /does not parse/],
 	[
 		'too large',
-		'<Text>' + 'x'.repeat(MAX_TEMPLATE_BYTES) + '</Text>',
+		'<Text>' + 'x'.repeat(max_template_bytes) + '</Text>',
 		/larger than/,
 	],
 	['nul', '<Text>\0</Text>', /NUL/],
@@ -291,6 +291,7 @@ test.each(accepted)('accepts %s', (_, template) => {
 test.each(rejected)('rejects %s', (_, template, error) => {
 	const result = validate_template(template);
 	expect(result.ok).toBe(false);
+
 	if (!result.ok) expect(result.errors.join('\n')).toMatch(error);
 	expect(() => component_source(template)).toThrow();
 });
@@ -299,6 +300,7 @@ test('component_source prepends the fixed script and guards each lists', () => {
 	const source = component_source(
 		'{#each data.a as x}{#each x.b as y}<Text>{y}</Text>{/each}{/each}',
 	);
+
 	expect(source.startsWith('<script>\n')).toBe(true);
 	expect(source).toContain(
 		'{#each __list(data.a) as x}{#each __list(x.b) as y}<Text>{y}</Text>{/each}{/each}',

@@ -3,6 +3,7 @@ import { Settings } from './settings.svelte';
 
 test('the denylist setting is saved and rebuilds the guardrails policy', () => {
 	const data = new Map<string, string>([['deny', '*.csv']]);
+
 	const settings = new Settings(
 		{
 			getSetting: (key) => data.get(key),
@@ -13,6 +14,7 @@ test('the denylist setting is saved and rebuilds the guardrails policy', () => {
 		},
 		'/w',
 	);
+
 	expect(settings.guardrails.denied('/w/a.csv', '/w')).toBe(true);
 	expect(settings.guardrails.denied('/w/.git/config', '/w')).toBe(
 		true,
@@ -29,6 +31,7 @@ test('the denylist setting is saved and rebuilds the guardrails policy', () => {
 
 test('outside writes are reviewed by default; the setting lets them follow the edit mode', () => {
 	const data = new Map<string, string>();
+
 	const store = {
 		getSetting: (key: string) => data.get(key),
 		setSetting: (key: string, value: string | undefined) => {
@@ -36,6 +39,7 @@ test('outside writes are reviewed by default; the setting lets them follow the e
 			else data.set(key, value);
 		},
 	};
+
 	const settings = new Settings(store, '/w');
 	expect(
 		settings.guardrails.always_review('/elsewhere/a', '/w'),

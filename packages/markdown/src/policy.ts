@@ -25,6 +25,7 @@ const blank = (child: string | MarkdownNode) =>
 function sole_child(node: MarkdownNode, kind: string) {
 	const kids = node.children.filter((c) => !blank(c));
 	const only = kids.length === 1 ? kids[0] : undefined;
+
 	return typeof only === 'object' && only.kind === kind;
 }
 
@@ -47,6 +48,7 @@ export function inline_role(
 					? 'transparent'
 					: 'strong';
 			}
+
 			return sole_child(node, 'emphasis') ? 'strong' : 'emphasis';
 		case 'strikethrough':
 		case 'superscript':
@@ -70,5 +72,6 @@ export function inline_role(
 // The text a node shows when it is drawn as plain text (`{expr}` keeps its braces).
 export function plain_text(child: string | MarkdownNode): string {
 	if (typeof child === 'string') return child;
+
 	return child.children.map(plain_text).join('');
 }

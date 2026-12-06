@@ -13,11 +13,13 @@ import {
 function memory_writer(files: Record<string, string> = {}) {
 	const writes: [string, string | null, string][] = [];
 	const removals: string[] = [];
+
 	const writer: WorkspaceWriter = {
 		// Absolute paths stand for outside the workspace; ~/ resolves to one.
 		async resolve(path) {
 			if (path === 'denied') throw new Error('on the denylist');
 			const resolved = path.replace(/^~\//, '/home/me/');
+
 			return { path: resolved, review: resolved.startsWith('/') };
 		},
 		async snapshot(path) {
@@ -27,15 +29,18 @@ function memory_writer(files: Record<string, string> = {}) {
 			if ((files[path] ?? null) !== before) return 'stale';
 			writes.push([path, before, after]);
 			files[path] = after;
+
 			return 'applied';
 		},
 		async remove(path, expected) {
 			if (files[path] !== expected) return 'stale';
 			removals.push(path);
 			delete files[path];
+
 			return 'applied';
 		},
 	};
+
 	return { files, writes, removals, writer };
 }
 
@@ -46,12 +51,14 @@ function scripted(
 ): ChatModel & { inputs: ReplyInput[]; results: string[] } {
 	const inputs: ReplyInput[] = [];
 	const results: string[] = [];
+
 	return {
 		inputs,
 		results,
 		async reply(input) {
 			inputs.push(input);
 			input.on_event({ type: 'text', delta: text });
+
 			for (const request of requests)
 				results.push(await input.on_change!(request));
 		},
@@ -63,14 +70,17 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 test('streams into the assistant message and replays the transcript on the next turn', async () => {
 	const pending = Promise.withResolvers<void>();
 	let input!: ReplyInput;
+
 	const chat = new Conversation({
 		model: {
 			reply(i) {
 				input = i;
+
 				return pending.promise;
 			},
 		},
 	});
+
 	await chat.send('   ');
 	expect(chat.messages).toEqual([]);
 	const sent = chat.send(' Hello ');
@@ -99,6 +109,7 @@ test('a failed turn with no output is removed and reports the error', async () =
 			},
 		},
 	});
+
 	await chat.send('Hello');
 	expect(chat.messages).toEqual([]);
 	expect(chat.error).toBe('quota');
@@ -107,6 +118,7 @@ test('a failed turn with no output is removed and reports the error', async () =
 
 test('auto mode applies edits and writes, reporting results to the model', async () => {
 	const { files, writer } = memory_writer({ 'a.ts': 'one two' });
+
 	const model = scripted(
 		'Done.',
 		{ path: 'a.ts', old_text: 'two', new_text: '2' },
@@ -114,6 +126,7 @@ test('auto mode applies edits and writes, reporting results to the model', async
 		{ path: 'a.ts', old_text: 'missing', new_text: 'x' },
 		{ path: 'nope.ts', old_text: 'x', new_text: 'y' },
 	);
+
 	const chat = new Conversation({ model, writer });
 	await chat.send('Change it');
 	expect(files).toEqual({ 'a.ts': 'one 2', 'new/b.md': '# B\n' });
@@ -133,11 +146,13 @@ test('auto mode applies edits and writes, reporting results to the model', async
 
 test('an ambiguous old_text is rejected without writing', async () => {
 	const { writes, writer } = memory_writer({ 'a.ts': 'x x' });
+
 	const model = scripted('', {
 		path: 'a.ts',
 		old_text: 'x',
 		new_text: 'y',
 	});
+
 	await new Conversation({ model, writer }).send('go');
 	expect(model.results[0]).toContain('matches 2 places');
 	expect(writes).toEqual([]);
@@ -145,6 +160,7 @@ test('an ambiguous old_text is rejected without writing', async () => {
 
 test('ask mode waits for approval, supports amend, decline and approve all', async () => {
 	const { files, writer } = memory_writer();
+
 	const model = scripted(
 		'',
 		{ path: 'one', contents: '1' },
@@ -152,6 +168,7 @@ test('ask mode waits for approval, supports amend, decline and approve all', asy
 		{ path: 'three', contents: '3' },
 		{ path: 'four', contents: '4' },
 	);
+
 	const chat = new Conversation({ model, writer, mode: 'ask' });
 	const turn = chat.send('make files');
 	await tick();
@@ -181,12 +198,14 @@ test('ask mode waits for approval, supports amend, decline and approve all', asy
 
 test('a write the writer marks for review asks even in auto mode, under its resolved path', async () => {
 	const { files, writer } = memory_writer();
+
 	const model = scripted(
 		'',
 		{ path: '~/out.txt', contents: 'o' },
 		{ path: 'in.txt', contents: 'i' },
 		{ path: 'denied', contents: 'x' },
 	);
+
 	const chat = new Conversation({ model, writer, mode: 'auto' });
 	const turn = chat.send('go');
 	await tick();
@@ -208,6 +227,7 @@ test('a write the writer marks for review asks even in auto mode, under its reso
 
 test('stop() declines a pending change and marks the turn stopped', async () => {
 	const { files, writer } = memory_writer();
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_change, signal }) {
@@ -218,6 +238,7 @@ test('stop() declines a pending change and marks the turn stopped', async () => 
 		writer,
 		mode: 'ask',
 	});
+
 	const turn = chat.send('go');
 	await tick();
 	expect(chat.pending).toBeDefined();
@@ -247,11 +268,13 @@ test('a stale write is reported and not retried', async () => {
 
 test('the check runs only after turns that applied changes', async () => {
 	const { writer } = memory_writer({ a: 'old' });
+
 	const checker = mock(async (argv: readonly string[]) => ({
 		command: argv.join(' '),
 		exitCode: 1,
 		output: 'fail',
 	}));
+
 	const chat = new Conversation({
 		model: {
 			async reply({ messages, on_change, on_event }) {
@@ -264,6 +287,7 @@ test('the check runs only after turns that applied changes', async () => {
 		checker,
 		check: () => ['bun', 'test'],
 	});
+
 	await chat.send('hello');
 	expect(checker).not.toHaveBeenCalled();
 	await chat.send('edit');
@@ -283,9 +307,11 @@ test('restore replaces the transcript only when idle', async () => {
 	chat.restore([{ role: 'user', text: 'old' }]);
 	expect(chat.messages).toEqual([{ role: 'user', text: 'old' }]);
 	const pending = Promise.withResolvers<void>();
+
 	const busy = new Conversation({
 		model: { reply: () => pending.promise },
 	});
+
 	const turn = busy.send('hi');
 	expect(() => busy.restore([])).toThrow('Finish the current turn');
 	pending.resolve();
@@ -302,6 +328,7 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 		cache_write_tokens: 0,
 		cost_usd: 0,
 	};
+
 	const tool = {
 		call_id: 'c',
 		name: 'read',
@@ -310,7 +337,9 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 		is_error: false,
 		result_bytes: 5,
 	};
+
 	let input!: ReplyInput;
+
 	const chat = new Conversation({
 		model: {
 			async reply(i) {
@@ -327,6 +356,7 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 			},
 		},
 	});
+
 	await chat.send('go');
 	expect(chat.messages[1].telemetry).toEqual({
 		requests: [request, request],
@@ -345,6 +375,7 @@ test('reads the context getter at the start of each turn and passes it to the mo
 		search: () => [],
 		get: () => [],
 	};
+
 	let current: ContextStore | undefined = store;
 	const model = scripted('ok');
 	const chat = new Conversation({ model, context: () => current });
@@ -359,6 +390,7 @@ test('reads the context getter at the start of each turn and passes it to the mo
 
 test('edits and the check are marked in the text where they happened', async () => {
 	const { writer } = memory_writer({ a: 'old' });
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event, on_change }) {
@@ -377,6 +409,7 @@ test('edits and the check are marked in the text where they happened', async () 
 		}),
 		check: () => ['bun', 'test'],
 	});
+
 	await chat.send('go');
 	const reply = chat.messages.at(-1)!;
 	expect(reply.text).toBe(
@@ -394,6 +427,7 @@ test('transcript_text notes each change once, drops markers with nothing behind 
 		after: 'y',
 		status: 'applied' as const,
 	});
+
 	expect(
 		transcript_text({
 			role: 'assistant',
@@ -412,6 +446,7 @@ test('transcript_text notes each change once, drops markers with nothing behind 
 
 test('restore puts markers back where the notes were, and at the end when a note is gone', () => {
 	const chat = new Conversation({ model: scripted('x') });
+
 	const changes = [
 		{
 			path: 'a',
@@ -426,6 +461,7 @@ test('restore puts markers back where the notes were, and at the end when a note
 			status: 'applied' as const,
 		},
 	];
+
 	const check = { command: 'bun test', exitCode: 0, output: '' };
 	chat.restore([
 		{
@@ -448,6 +484,7 @@ test('restore puts markers back where the notes were, and at the end when a note
 // Three turns: edit a.ts, create b.ts and edit a.ts again, and a plain one.
 async function worked() {
 	const memory = memory_writer({ 'a.ts': 'one' });
+
 	const replies = [
 		scripted('First.', {
 			path: 'a.ts',
@@ -461,14 +498,18 @@ async function worked() {
 		),
 		scripted('Just talking.'),
 	];
+
 	let next = 0;
+
 	const chat = new Conversation({
 		model: { reply: (input) => replies[next++].reply(input) },
 		writer: memory.writer,
 	});
+
 	await chat.send('edit');
 	await chat.send('create and edit');
 	await chat.send('talk');
+
 	return { chat, ...memory };
 }
 
@@ -553,6 +594,7 @@ test('undo reports a throwing writer and a change whose text was not kept as fai
 	writer.remove = async () => {
 		throw new Error('boom');
 	};
+
 	chat.messages[3].changes![1].omitted = true;
 	expect(await chat.undo()).toEqual({
 		reverted: 0,
@@ -590,10 +632,12 @@ test('rewind with files reverts every later turn first', async () => {
 test('rewind and undo refuse while a turn is running or for a missing turn', async () => {
 	const { chat } = await worked();
 	const pending = Promise.withResolvers<void>();
+
 	const busy = new Conversation({
 		model: { reply: () => pending.promise },
 		writer: memory_writer().writer,
 	});
+
 	const sent = busy.send('hello');
 	await rejects(busy.undo(), {
 		message: new RegExp('Finish the current turn'),
@@ -626,12 +670,14 @@ test('a revert in progress blocks sending', async () => {
 test('send keeps images on the user message and hands them to the model', async () => {
 	const model = scripted('seen');
 	const chat = new Conversation({ model });
+
 	const image = {
 		name: 'a.png',
 		mime: 'image/png',
 		data: 'AAAA',
 		bytes: 3,
 	};
+
 	await chat.send('look [Image #1]', [image]);
 	expect(chat.messages[0].images).toEqual([image]);
 	const sent = model.inputs[0].messages;
@@ -651,6 +697,7 @@ test('send keeps images on the user message and hands them to the model', async 
 
 test('thinking streams into the reply, stops at the first text, stays out of the transcript and survives restore', async () => {
 	const model = scripted('Answer');
+
 	const chat = new Conversation({
 		model: {
 			async reply(input) {
@@ -658,10 +705,12 @@ test('thinking streams into the reply, stops at the first text, stays out of the
 				input.on_event({ type: 'thinking', delta: 'options.' });
 				expect(chat.messages.at(-1)!.thinking?.ms).toBeUndefined();
 				await tick();
+
 				return model.reply(input);
 			},
 		},
 	});
+
 	await chat.send('Q');
 	const reply = chat.messages[1];
 	expect(reply.thinking?.text).toBe('Weighing options.');
@@ -689,6 +738,7 @@ test('a reply with no reasoning text still records how long it thought', async (
 			},
 		},
 	});
+
 	await chat.send('Q');
 	expect(chat.messages[1].thinking?.text).toBe('');
 	expect(chat.messages[1].thinking?.ms).toBeGreaterThanOrEqual(10);

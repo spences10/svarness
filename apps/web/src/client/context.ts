@@ -18,10 +18,12 @@ export type AppData = {
 	// The terminal's theme, for view frames, which cannot read the page's CSS.
 	theme?(): WebTheme;
 };
-export const APP = Symbol('app-data');
-export const set_app = (data: AppData) => setContext(APP, data);
+
+export const app_key = Symbol('app-data');
+export const set_app = (data: AppData) => setContext(app_key, data);
+
 export const get_app = () =>
-	getContext<AppData | undefined>(APP) ?? {
+	getContext<AppData | undefined>(app_key) ?? {
 		now: () => Date.now(),
 		usage: () => Promise.reject(new Error('unavailable')),
 		revision: () => 0,
@@ -36,8 +38,11 @@ export type ReplyParts = {
 	// Whether this marker node is the one that shows its change or the check.
 	owns(node_id: number): boolean;
 };
-export const PARTS = Symbol('reply-parts');
+
+export const parts_key = Symbol('reply-parts');
+
 export const set_reply_parts = (parts: ReplyParts) =>
-	setContext(PARTS, parts);
+	setContext(parts_key, parts);
+
 export const reply_parts = () =>
-	getContext<ReplyParts | undefined>(PARTS);
+	getContext<ReplyParts | undefined>(parts_key);

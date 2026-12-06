@@ -56,6 +56,7 @@ export const syntax_tokens = [
 	'operator',
 	'variable',
 ] as const;
+
 export type SyntaxToken = (typeof syntax_tokens)[number];
 
 // Colours used by the Markdown renderer, with the palette as the fallback.
@@ -154,6 +155,7 @@ export type ThemeData = Omit<Theme, 'syntax'> & {
 // The theme as CSS custom properties; the page follows the terminal.
 export function theme_vars(theme: ThemeData): Record<string, string> {
 	const markup = markup_colors(theme as Theme);
+
 	const vars: Record<string, string> = {
 		'--bg': theme.background,
 		'--surface': theme.surface,
@@ -171,16 +173,20 @@ export function theme_vars(theme: ThemeData): Record<string, string> {
 		'--quote': markup.quote,
 		'--code': markup.code,
 	};
+
 	for (const [token, color] of Object.entries(theme.syntax))
 		vars[`--syntax-${token}`] = color;
+
 	return vars;
 }
 
 export function is_light(hex: string) {
 	const n = parseInt(hex.slice(1), 16);
+
 	if (!Number.isFinite(n)) return false;
 	const r = (n >> 16) & 255;
 	const g = (n >> 8) & 255;
 	const b = n & 255;
+
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
 }

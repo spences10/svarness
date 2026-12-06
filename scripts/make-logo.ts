@@ -6,10 +6,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import opentype from 'opentype.js';
 
-const FONT_DIR =
+const font_dir =
 	process.env.JETBRAINS_MONO_DIR ?? '/usr/share/fonts/TTF';
+
 const load = (file: string) => {
-	const bytes = readFileSync(join(FONT_DIR, file));
+	const bytes = readFileSync(join(font_dir, file));
+
 	return opentype.parse(
 		bytes.buffer.slice(
 			bytes.byteOffset,
@@ -17,11 +19,13 @@ const load = (file: string) => {
 		),
 	);
 };
+
 const fonts = {
 	bold: load('JetBrainsMono-ExtraBold.ttf'),
 	regular: load('JetBrainsMono-Regular.ttf'),
 };
-const C = {
+
+const colors = {
 	bg: '#06040f',
 	tile: '#19103a',
 	border: '#9d4dff',
@@ -32,10 +36,12 @@ const C = {
 	glow: '#7df9ff',
 	plus: '#ff5efc',
 };
+
 type Weight = keyof typeof fonts;
 
 // opentype.js 2's toPathData can emit NaN while rounding; format it here.
 const n = (v: number) => String(Math.round(v * 100) / 100);
+
 function path_data(path: opentype.Path) {
 	return path.commands
 		.map((c) => {
@@ -67,12 +73,14 @@ function run(
 	const scale = size / font.unitsPerEm;
 	let cursor = x;
 	const parts: string[] = [];
+
 	for (const glyph of Array.from(text, (ch) =>
 		font.charToGlyph(ch),
 	)) {
 		parts.push(path_data(glyph.getPath(cursor, y, size)));
 		cursor += (glyph.advanceWidth ?? 0) * scale + spacing * size;
 	}
+
 	return {
 		d: parts.filter(Boolean).join(' '),
 		width: cursor - x - spacing * size,
@@ -89,18 +97,21 @@ const glow = (id: string, color: string, std: number) =>
 function icon(size: number, compact = false, glows = true) {
 	const r = size * 0.19;
 	const bw = Math.max(1, size * 0.012);
+
 	const glyphs: [string, string][] = compact
 		? [
-				['s', C.pink],
-				['_', C.lime],
+				['s', colors.pink],
+				['_', colors.lime],
 			]
 		: [
-				['›', C.cyan],
-				['s', C.pink],
-				['_', C.lime],
+				['›', colors.cyan],
+				['s', colors.pink],
+				['_', colors.lime],
 			];
+
 	const fs = size * (compact ? 0.56 : 0.4);
 	const sp = -0.05;
+
 	const total = run(
 		glyphs.map(([g]) => g).join(''),
 		'bold',
@@ -109,20 +120,25 @@ function icon(size: number, compact = false, glows = true) {
 		0,
 		sp,
 	).width;
+
 	let x = (size - total) / 2;
 	const base = size / 2 + fs * 0.3;
+
 	const parts = [
-		`<rect x="${bw / 2}" y="${bw / 2}" width="${size - bw}" height="${size - bw}" rx="${r}" fill="${C.tile}" stroke="${C.border}" stroke-width="${bw}"/>`,
+		`<rect x="${bw / 2}" y="${bw / 2}" width="${size - bw}" height="${size - bw}" rx="${r}" fill="${colors.tile}" stroke="${colors.border}" stroke-width="${bw}"/>`,
 	];
+
 	const defs: string[] = [];
 	glyphs.forEach(([ch, color], i) => {
 		const { d, width } = run(ch, 'bold', fs, x, base);
+
 		if (glows) defs.push(glow(`g${i}`, color, size * 0.02));
 		parts.push(
 			`<path d="${d}" fill="${color}"${glows ? ` filter="url(#g${i})"` : ''}/>`,
 		);
 		x += width + sp * fs;
 	});
+
 	return (
 		(defs.length ? `<defs>${defs.join('')}</defs>` : '') +
 		parts.join('')
@@ -133,6 +149,7 @@ function icon(size: number, compact = false, glows = true) {
 function wordmark(x: number, y: number, fs: number) {
 	const sp = -0.045;
 	const sv = run('sv', 'bold', fs, x, y, sp);
+
 	const rest = run(
 		'arness',
 		'bold',
@@ -141,6 +158,7 @@ function wordmark(x: number, y: number, fs: number) {
 		y,
 		sp,
 	);
+
 	const total = sv.width + sp * fs + rest.width;
 	const uy = y + fs * 0.2;
 	const ts = fs * 0.23;
@@ -148,12 +166,14 @@ function wordmark(x: number, y: number, fs: number) {
 	const a = run('svelte ', 'regular', ts, x, ty);
 	const b = run('+', 'regular', ts, x + a.width, ty);
 	const c = run(' harness', 'regular', ts, x + a.width + b.width, ty);
+
 	const body =
-		`<defs>${glow('gpink', C.pink, fs * 0.08)}${glow('gcyan', C.cyan, fs * 0.06)}</defs>` +
-		`<path d="${sv.d}" fill="${C.pink}" filter="url(#gpink)"/>` +
-		`<path d="${rest.d}" fill="${C.white}"/>` +
-		`<rect x="${x}" y="${uy}" width="${total * 0.82}" height="${fs * 0.06}" rx="${fs * 0.03}" fill="${C.cyan}" filter="url(#gcyan)"/>` +
-		`<path d="${a.d}" fill="${C.glow}"/><path d="${b.d}" fill="${C.plus}"/><path d="${c.d}" fill="${C.glow}"/>`;
+		`<defs>${glow('gpink', colors.pink, fs * 0.08)}${glow('gcyan', colors.cyan, fs * 0.06)}</defs>` +
+		`<path d="${sv.d}" fill="${colors.pink}" filter="url(#gpink)"/>` +
+		`<path d="${rest.d}" fill="${colors.white}"/>` +
+		`<rect x="${x}" y="${uy}" width="${total * 0.82}" height="${fs * 0.06}" rx="${fs * 0.03}" fill="${colors.cyan}" filter="url(#gcyan)"/>` +
+		`<path d="${a.d}" fill="${colors.glow}"/><path d="${b.d}" fill="${colors.plus}"/><path d="${c.d}" fill="${colors.glow}"/>`;
+
 	return { body, width: total, height: ty + ts * 0.3 };
 }
 
@@ -161,22 +181,28 @@ const svg = (w: number, h: number, body: string, title: string) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${title}"><title>${title}</title>${body}</svg>\n`;
 
 const out = process.argv[2] ?? 'assets';
+
 mkdirSync(out, { recursive: true });
+
 const files: Record<string, string> = {};
+
 files['icon.svg'] = svg(512, 512, icon(512), 'svarness');
+
 files['favicon.svg'] = svg(32, 32, icon(32, true, false), 'svarness');
 
 const pad = 40;
+
 {
 	const fs = 120;
 	const w = wordmark(pad, pad + fs * 0.78, fs);
 	files['wordmark.svg'] = svg(
 		Math.round(w.width + pad * 2),
 		Math.round(w.height + pad),
-		`<rect width="100%" height="100%" rx="24" fill="${C.bg}"/>${w.body}`,
+		`<rect width="100%" height="100%" rx="24" fill="${colors.bg}"/>${w.body}`,
 		'svarness: svelte + harness',
 	);
 }
+
 {
 	const size = 200;
 	const fs = 104;
@@ -185,10 +211,11 @@ const pad = 40;
 	files['lockup.svg'] = svg(
 		Math.round(pad + size + gap + w.width + pad),
 		size + pad * 2,
-		`<rect width="100%" height="100%" rx="28" fill="${C.bg}"/><g transform="translate(${pad},${pad})">${icon(size)}</g>${w.body}`,
+		`<rect width="100%" height="100%" rx="28" fill="${colors.bg}"/><g transform="translate(${pad},${pad})">${icon(size)}</g>${w.body}`,
 		'svarness: svelte + harness',
 	);
 }
+
 for (const [name, text] of Object.entries(files))
 	writeFileSync(join(out, name), text);
 
@@ -200,6 +227,7 @@ const pngs: [string, string, number][] = [
 	['lockup.svg', 'lockup.png', 1200],
 	['wordmark.svg', 'wordmark.png', 1200],
 ];
+
 for (const [from, to, width] of pngs)
 	writeFileSync(
 		join(out, to),
@@ -209,6 +237,7 @@ for (const [from, to, width] of pngs)
 			.render()
 			.asPng(),
 	);
+
 console.log(
 	`wrote ${Object.keys(files).length} SVGs and ${pngs.length} PNGs to ${out}`,
 );

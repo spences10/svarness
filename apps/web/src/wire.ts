@@ -110,12 +110,12 @@ export type Action =
 	| { action: 'unwatch'; id: number }
 	| { action: 'stop' | 'decline' | 'toggle_mode' | 'undo' };
 
-export const MAX_TEXT = 100_000;
-export const MAX_AFTER = 1_000_000;
-export const MAX_IMAGES = 4;
-export const MAX_NAME = 255;
+export const max_text = 100_000;
+export const max_after = 1_000_000;
+export const max_images = 4;
+export const max_name = 255;
 
-const NO_ARGS = new Set(['stop', 'decline', 'toggle_mode', 'undo']);
+const no_args = new Set(['stop', 'decline', 'toggle_mode', 'undo']);
 
 // Strict: unknown actions, unknown or mistyped fields and oversized text are
 // all rejected, never coerced.
@@ -126,31 +126,41 @@ export function parse_action(
 		return { ok: false, error: 'Body must be a JSON object.' };
 	const record = body as Record<string, unknown>;
 	const name = record.action;
+
 	const extra = (allowed: string[]) =>
 		Object.keys(record).find((k) => !allowed.includes(k));
+
 	if (name === 'send') {
 		const bad = extra(['action', 'text', 'images']);
+
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 		const { text, images } = record;
+
 		if (typeof text !== 'string' || !text.trim())
 			return { ok: false, error: 'text must be a non-empty string.' };
-		if (text.length > MAX_TEXT)
+
+		if (text.length > max_text)
 			return { ok: false, error: 'text is too long.' };
+
 		if (images === undefined)
 			return { ok: true, action: { action: 'send', text } };
+
 		if (!Array.isArray(images))
 			return { ok: false, error: 'images must be an array.' };
-		if (images.length > MAX_IMAGES)
+
+		if (images.length > max_images)
 			return {
 				ok: false,
-				error: `At most ${MAX_IMAGES} images per message.`,
+				error: `At most ${max_images} images per message.`,
 			};
 		const uploads: UploadImage[] = [];
+
 		for (const item of images) {
 			const fields =
 				item && typeof item === 'object' && !Array.isArray(item)
 					? (item as Record<string, unknown>)
 					: undefined;
+
 			if (
 				!fields ||
 				Object.keys(fields).some(
@@ -158,7 +168,7 @@ export function parse_action(
 				) ||
 				typeof fields.name !== 'string' ||
 				!fields.name ||
-				fields.name.length > MAX_NAME ||
+				fields.name.length > max_name ||
 				typeof fields.mime !== 'string' ||
 				typeof fields.data !== 'string'
 			)
@@ -172,36 +182,50 @@ export function parse_action(
 				data: fields.data,
 			});
 		}
+
 		return {
 			ok: true,
 			action: { action: 'send', text, images: uploads },
 		};
 	}
+
 	if (name === 'unwatch') {
 		const bad = extra(['action', 'id']);
+
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 		const { id } = record;
+
 		if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1)
 			return { ok: false, error: 'id must be a positive integer.' };
+
 		return { ok: true, action: { action: 'unwatch', id } };
 	}
+
 	if (name === 'approve' || name === 'approve_all') {
 		const bad = extra(['action', 'after']);
+
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 		const { after } = record;
+
 		if (after !== undefined && typeof after !== 'string')
 			return { ok: false, error: 'after must be a string.' };
-		if (typeof after === 'string' && after.length > MAX_AFTER)
+
+		if (typeof after === 'string' && after.length > max_after)
 			return { ok: false, error: 'after is too long.' };
+
 		return { ok: true, action: { action: name, after } };
 	}
-	if (typeof name === 'string' && NO_ARGS.has(name)) {
+
+	if (typeof name === 'string' && no_args.has(name)) {
 		const bad = extra(['action']);
+
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
+
 		return {
 			ok: true,
 			action: { action: name } as Action,
 		};
 	}
+
 	return { ok: false, error: 'Unknown action.' };
 }

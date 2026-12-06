@@ -45,7 +45,7 @@ export function to_plain(node: MarkdownNode): PlainNode {
 }
 
 // Kinds that hold or are blocks, used when an unclosed html element is repaired.
-const BLOCKS = new Set([
+const block_kinds = new Set([
 	'paragraph',
 	'heading',
 	'code_fence',
@@ -61,8 +61,10 @@ const BLOCKS = new Set([
 	'directive_container',
 	'frontmatter',
 ]);
-const BLOCK_PARENTS = new Set(['root', 'block_quote', 'list_item']);
-const NO_PARAGRAPH = new Set([
+
+const block_parents = new Set(['root', 'block_quote', 'list_item']);
+
+const no_paragraph = new Set([
 	'html',
 	'html_comment',
 	'svelte_tag',
@@ -72,18 +74,22 @@ const NO_PARAGRAPH = new Set([
 ]);
 
 const is_block = (c: MarkdownChild) =>
-	typeof c !== 'string' && BLOCKS.has(c.kind);
+	typeof c !== 'string' && block_kinds.has(c.kind);
 
 function merge(items: MarkdownChild[]): MarkdownChild[] {
 	const out: MarkdownChild[] = [];
+
 	for (const item of items) {
 		const last = out.length - 1;
+
 		if (typeof item === 'string') {
 			if (!item) continue;
+
 			if (typeof out[last] === 'string') out[last] += item;
 			else out.push(item);
 		} else out.push(item);
 	}
+
 	return out;
 }
 
@@ -114,6 +120,7 @@ export class MarkdownDocument {
 	static parse(source: string) {
 		const doc = new MarkdownDocument();
 		doc.#load(source);
+
 		return doc;
 	}
 
@@ -129,10 +136,13 @@ export class MarkdownDocument {
 	// text was replaced. `done` finishes the document; a complete text parses in one call.
 	sync(text: string, done = false) {
 		if (this.finished && (!done || text !== this.#fed)) this.reset();
+
 		if (!this.#fed.length && done) return this.#load(text);
+
 		if (text.length < this.#fed.length || !text.startsWith(this.#fed))
 			this.reset();
 		this.feed(text.slice(this.#fed.length));
+
 		if (done) this.finish();
 	}
 
@@ -149,11 +159,13 @@ export class MarkdownDocument {
 		this.#fed += delta;
 		let text = this.#held + delta;
 		this.#held = '';
+
 		// A chunk can end between the two halves of a surrogate pair.
 		if (ends_in_high_surrogate(text)) {
 			this.#held = text.slice(-1);
 			text = text.slice(0, -1);
 		}
+
 		if (!text) return;
 		this.#source += text;
 		this.#emitter.set_source(normalize_newlines(this.#source));
@@ -165,11 +177,13 @@ export class MarkdownDocument {
 	finish() {
 		if (this.finished) return;
 		this.finished = true;
+
 		if (this.#held) {
 			this.#source += this.#held;
 			this.#parser.feed(this.#held);
 			this.#held = '';
 		}
+
 		this.#emitter.set_source(normalize_newlines(this.#source));
 		this.#parser.finish();
 		this.#apply(this.#emitter.flush());
@@ -210,13 +224,17 @@ export class MarkdownDocument {
 					break;
 				case 'A': {
 					const node = this.#nodes.get(op[1] as number);
+
 					if (node) node.attrs[op[2] as string] = op[3];
 					break;
 				}
+
 				case 'C': {
 					const node = this.#nodes.get(op[1] as number);
+
 					if (!node) break;
 					node.closed = true;
+
 					// A pending paragraph and a delimiter closed unmatched settle at K or R.
 					if (
 						op[2] !== 1 &&
@@ -225,18 +243,23 @@ export class MarkdownDocument {
 						node.pending = false;
 					break;
 				}
+
 				case 'K': {
 					const node = this.#nodes.get(op[1] as number);
+
 					if (node) node.pending = false;
 					break;
 				}
+
 				case 'X': {
 					const node = this.#nodes.get(op[1] as number);
+
 					if (!node) break;
 					this.#forget(node.children);
 					node.children = [];
 					break;
 				}
+
 				case 'R':
 					this.#revoke(op[1] as number, (op[2] as string) ?? '');
 					break;
@@ -252,6 +275,7 @@ export class MarkdownDocument {
 		extra: number,
 	) {
 		let node: MarkdownNode;
+
 		if (parent_id === -1) {
 			node = this.root;
 			node.id = id;
@@ -260,18 +284,22 @@ export class MarkdownDocument {
 			node.pending = pending;
 		} else {
 			const parent = this.#nodes.get(parent_id);
+
 			if (!parent) return;
 			node = new MarkdownNode(id, kind, extra, pending);
 			parent.children.push(node);
 			this.#parents.set(id, parent);
 		}
+
 		this.#nodes.set(id, node);
 	}
 
 	#text(id: number, text: string) {
 		const node = this.#nodes.get(id);
+
 		if (!node || !text) return;
 		const last = node.children.length - 1;
+
 		if (typeof node.children[last] === 'string')
 			node.children[last] += text;
 		else node.children.push(text);
@@ -296,13 +324,18 @@ export class MarkdownDocument {
 	#revoke(id: number, delimiter: string) {
 		const node = this.#nodes.get(id);
 		const parent = this.#parents.get(id);
+
 		if (!node || !parent) return;
-		if (node.kind === 'html' && BLOCK_PARENTS.has(parent.kind)) {
+
+		if (node.kind === 'html' && block_parents.has(parent.kind)) {
 			this.#revoke_html(node, parent, delimiter);
+
 			return;
 		}
+
 		const siblings = [...parent.children];
 		const at = siblings.indexOf(node);
+
 		if (at < 0) return;
 		const kids = [...node.children];
 		siblings.splice(at, 1, delimiter, ...kids);
@@ -320,15 +353,19 @@ export class MarkdownDocument {
 	) {
 		const siblings = [...parent.children];
 		const at = siblings.indexOf(node);
+
 		if (at < 0) return;
 		let from = at;
 		let to = at + 1;
+
 		while (from > 0 && !is_block(siblings[from - 1])) from--;
+
 		while (to < siblings.length && !is_block(siblings[to])) to++;
 		const left = siblings.slice(from, at);
 		const right = siblings.slice(at + 1, to);
 		const kids = [...node.children];
 		let first_block = kids.findIndex(is_block);
+
 		if (first_block < 0) first_block = kids.length;
 		const lead = kids.slice(0, first_block);
 		const rest = kids.slice(first_block);
@@ -336,6 +373,7 @@ export class MarkdownDocument {
 
 		let paragraph: MarkdownNode;
 		const next = rest[0];
+
 		if (typeof next === 'object' && next.kind === 'paragraph') {
 			paragraph = next;
 			rest.shift();
@@ -349,17 +387,21 @@ export class MarkdownDocument {
 			node.pending = false;
 			node.children = merge(head);
 		}
+
 		this.#adopt(head, paragraph);
 
 		const moved: MarkdownChild[] = [];
 		let run: MarkdownChild[] = [];
+
 		const end_run = () => {
 			const only_tags = run.every(
 				(c) =>
 					(typeof c === 'string' && !c.trim()) ||
-					(typeof c !== 'string' && NO_PARAGRAPH.has(c.kind)),
+					(typeof c !== 'string' && no_paragraph.has(c.kind)),
 			);
+
 			if (!run.length) return;
+
 			if (only_tags)
 				moved.push(...run.filter((c) => typeof c !== 'string'));
 			else {
@@ -371,14 +413,17 @@ export class MarkdownDocument {
 				this.#adopt(p.children, p);
 				moved.push(p);
 			}
+
 			run = [];
 		};
+
 		for (const item of rest) {
 			if (is_block(item)) {
 				end_run();
 				moved.push(item);
 			} else run.push(item);
 		}
+
 		end_run();
 		this.#adopt(moved, parent);
 		this.#parents.set(paragraph.id, parent);

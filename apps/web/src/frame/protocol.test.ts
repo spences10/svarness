@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
 	frame_height,
-	MAX_FRAME_HEIGHT,
+	max_frame_height,
 	parse_render,
 	parse_size,
 } from './protocol';
@@ -9,8 +9,10 @@ import {
 test('the page takes a size only from its own frame and only in the right shape', () => {
 	const frame = {};
 	const other = {};
+
 	const from = (source: unknown, data: unknown) =>
 		frame_height({ source, data }, frame);
+
 	expect(from(frame, { type: 'size', height: 120.2 })).toBe(121);
 	expect(from(other, { type: 'size', height: 120 })).toBeUndefined();
 	expect(from(null, { type: 'size', height: 120 })).toBeUndefined();
@@ -20,6 +22,7 @@ test('the page takes a size only from its own frame and only in the right shape'
 			undefined,
 		),
 	).toBeUndefined();
+
 	for (const data of [
 		null,
 		'size',
@@ -33,7 +36,7 @@ test('the page takes a size only from its own frame and only in the right shape'
 		expect(from(frame, data)).toBeUndefined();
 	expect(from(frame, { type: 'size', height: -5 })).toBe(0);
 	expect(from(frame, { type: 'size', height: 1e9 })).toBe(
-		MAX_FRAME_HEIGHT,
+		max_frame_height,
 	);
 	expect(parse_size({ type: 'size', height: 4000 })).toBe(4000);
 });

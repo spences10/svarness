@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
 	chart_bars,
-	DIRECTIVES_PROMPT,
+	directives_prompt,
 	specs,
 	split_list_row,
 	tree_lines,
@@ -29,8 +29,10 @@ test('validate types arguments and applies defaults', () => {
 test('validate reports the first problem', () => {
 	const error = (name: string, args?: Record<string, unknown>) => {
 		const result = validate(name, args);
+
 		return result.ok ? undefined : result.error;
 	};
+
 	expect(error('nope')).toBe('unknown directive "nope"');
 	expect(error('progress')).toBe('missing required argument "value"');
 	expect(error('progress', { value: 'x' })).toBe(
@@ -49,20 +51,21 @@ test('validate reports the first problem', () => {
 
 test('the prompt lists every public directive and no internal one', () => {
 	for (const spec of specs) {
-		const listed = DIRECTIVES_PROMPT.includes(`${spec.name}(`);
+		const listed = directives_prompt.includes(`${spec.name}(`);
 		expect(listed).toBe(!spec.internal);
 		expect(true).toBe(true);
 	}
-	expect(DIRECTIVES_PROMPT).toContain(
+
+	expect(directives_prompt).toContain(
 		'- callout (container, [kind=info|tip|warning|danger])',
 	);
-	expect(DIRECTIVES_PROMPT).toContain(
+	expect(directives_prompt).toContain(
 		'- progress (leaf, value=number [max=number] [label=text])',
 	);
-	expect(DIRECTIVES_PROMPT).toContain(
+	expect(directives_prompt).toContain(
 		'Never write ::change, ::check, ::widget or ::view',
 	);
-	expect(DIRECTIVES_PROMPT.length).toBeLessThan(2500);
+	expect(directives_prompt.length).toBeLessThan(2500);
 });
 
 test('chart rows skip and count non-numeric values, and wait for a value', () => {
@@ -108,6 +111,7 @@ test('tree lines carry connectors', () => {
 		},
 		{ name: 'README', children: [] },
 	]).map((l) => l.prefix + l.name);
+
 	expect(lines).toEqual([
 		'├─ src/',
 		'│  ├─ a.ts',

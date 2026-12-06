@@ -20,6 +20,7 @@ test('chunking splits on markdown headings and titles chunks with them', () => {
 	const chunks = chunk_text(
 		'intro\n# One\nalpha\n## Two\nbeta\n```\n# not a heading\n```\n',
 	);
+
 	expect(chunks.map((c) => c.title)).toEqual([
 		'lines 1–1',
 		'One',
@@ -36,9 +37,11 @@ test('chunking falls back to lines, caps size and covers every byte', () => {
 		{ length: 1000 },
 		(_, i) => `line ${i}`,
 	).join('\n');
+
 	const chunks = chunk_text(text);
 	expect(chunks.length).toBeGreaterThan(1);
 	expect(chunks[0].title).toMatch(/^lines 1–\d+$/);
+
 	for (const c of chunks)
 		expect(bytes(c.content)).toBeLessThanOrEqual(max);
 	expect(chunks.map((c) => c.content).join('')).toBe(text);
@@ -48,12 +51,14 @@ test('chunking splits one huge line and long heading sections within the cap', (
 	const line = 'é'.repeat(5000);
 	const chunks = chunk_text(line);
 	expect(chunks.length).toBeGreaterThan(2);
+
 	for (const c of chunks)
 		expect(bytes(c.content)).toBeLessThanOrEqual(max);
 	expect(chunks.map((c) => c.content).join('')).toBe(line);
 	const section = chunk_text(`# Big\n${'row\n'.repeat(3000)}`);
 	expect(section[0].title).toBe('Big');
 	expect(section[1].title).toMatch(/^Big \(lines \d+–\d+\)$/);
+
 	for (const c of section)
 		expect(bytes(c.content)).toBeLessThanOrEqual(max);
 	expect(chunk_text('')).toEqual([]);
@@ -63,11 +68,13 @@ test('capture, search and get roundtrip within a session', () => {
 	using s = open();
 	const ctx = s.store('w', 'one');
 	const text = `# Setup\nInstall the widget.\n# Usage\nRun frobnicate --fast.\n`;
+
 	const receipt = ctx.capture({
 		tool: 'read',
 		summary: 'read A.md',
 		text,
 	});
+
 	expect(receipt).toMatchObject({
 		bytes: bytes(text),
 		lines: 4,
@@ -100,6 +107,7 @@ test('query text cannot inject fts syntax', () => {
 		summary: 's',
 		text: 'near the "quoted" thing (a) b*',
 	});
+
 	for (const q of [
 		'"unbalanced',
 		'a*',
@@ -120,19 +128,23 @@ test('query text cannot inject fts syntax', () => {
 test('deleting a source cascades to its chunks and the index; purge removes only old sources of the workspace', () => {
 	using s = open();
 	const ctx = s.store('w', 'one');
+
 	const old = ctx.capture({
 		tool: 'read',
 		summary: 'old',
 		text: '# A\nfindme\n',
 	});
+
 	const fresh = ctx.capture({
 		tool: 'read',
 		summary: 'new',
 		text: '# B\nkeepme\n',
 	});
+
 	const other = s
 		.store('o', 'one')
 		.capture({ tool: 'read', summary: 'o', text: 'findme\n' });
+
 	s.db.run(
 		'UPDATE context_sources SET created_at = ? WHERE id IN (?, ?)',
 		[Date.now() - 10 * 86_400_000, old.id, other.id],

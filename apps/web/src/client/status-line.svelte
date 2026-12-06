@@ -1,0 +1,62 @@
+<script lang="ts">
+	import type { Mode } from '@svarness/core';
+	import type { Phase } from '../wire';
+
+	let {
+		mode,
+		phase,
+		activity,
+		error,
+		notice,
+		connected,
+		route,
+		ontoggle,
+		onstop,
+		onundo,
+	}: {
+		mode: Mode;
+		phase: Phase;
+		activity: string | null;
+		error: string | null;
+		notice: string;
+		connected: boolean;
+		route: 'chat' | 'usage';
+		ontoggle: () => void;
+		onstop: () => void;
+		onundo: () => void;
+	} = $props();
+
+	const busy = $derived(phase !== 'idle');
+
+	const label = $derived(
+		{
+			idle: 'Ready',
+			replying: activity ? `Working · ${activity}` : 'Replying…',
+			checking: 'Running check…',
+			reverting: 'Undoing…',
+		}[phase],
+	);
+</script>
+
+<header class="status">
+	<strong class="brand">svarness</strong>
+	<button
+		type="button"
+		class="mode"
+		onclick={ontoggle}
+		title="Toggle auto-apply / ask before each edit"
+		>Mode: {mode === 'auto' ? 'auto-apply' : 'ask first'}</button
+	>
+	<span class="phase" class:busy
+		>{connected ? label : 'Disconnected'}</span
+	>
+	{#if busy}<button type="button" class="stop" onclick={onstop}
+			>Stop</button
+		>{:else}<button type="button" onclick={onundo}>Undo</button>{/if}
+	<span class="spacer"></span>
+	{#if notice}<span class="warning" role="status">{notice}</span>{/if}
+	{#if error}<span class="danger" role="alert">{error}</span>{/if}
+	{#if route === 'usage'}<a href="#/">Chat</a>{:else}<a href="#/usage"
+			>Usage</a
+		>{/if}
+</header>

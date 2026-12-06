@@ -11,6 +11,7 @@ export function env_selection(
 	value = process.env.SVARNESS_MODEL,
 ): Selection | undefined {
 	const match = value && /^([^/\s]+)\/(\S+)$/.exec(value.trim());
+
 	return match ? { provider: match[1], model: match[2] } : undefined;
 }
 
@@ -22,22 +23,27 @@ function create_live_model(
 	capabilities?: string,
 ): ChatModel {
 	let opened = access;
+
 	return bind_model(
 		async (context, signal, on_text, on_thinking) => {
 			opened ??= open_model_access();
 			const models = await opened;
 			signal.throwIfAborted();
 			const saved = selection?.() ?? {};
+
 			const { model, reasoning } = await models.resolve({
 				...saved,
 				...env_selection(),
 			});
+
 			signal.throwIfAborted();
+
 			const events = models.stream(model, context(model), {
 				signal,
 				toolChoice: 'auto',
 				reasoning,
 			});
+
 			return consume_stream(events, signal, on_text, on_thinking);
 		},
 		tools,
@@ -45,7 +51,8 @@ function create_live_model(
 	);
 }
 
-export { create_live_model as createLiveModel };
+export { create_live_model };
+
 export {
 	allowed_subscription_sign_ins,
 	login_methods,
@@ -57,9 +64,13 @@ export {
 	type ProviderInfo,
 	type Selection,
 } from './access';
+
 export { AuthFileError, default_auth_path } from './auth-file';
+
 export { ConfigurationError } from './protocol';
+
 export { mask, redact } from './secrets';
+
 export type {
 	AuthEvent,
 	AuthInteraction,

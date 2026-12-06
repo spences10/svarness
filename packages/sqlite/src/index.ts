@@ -21,6 +21,7 @@ function database_path(path: string | undefined) {
 	if (path === ':memory:') return path;
 	const file = resolve(path ?? join(state_dir(), 'state.db'));
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+
 	// SQLite's creation mode depends on the caller's umask. Create privately before opening it.
 	const fd = openSync(
 		file,
@@ -30,6 +31,7 @@ function database_path(path: string | undefined) {
 			constants.O_NONBLOCK,
 		0o600,
 	);
+
 	try {
 		if (!fstatSync(fd).isFile())
 			throw new Error('Database must be a regular file');
@@ -37,6 +39,7 @@ function database_path(path: string | undefined) {
 	} finally {
 		closeSync(fd);
 	}
+
 	return file;
 }
 
@@ -45,9 +48,12 @@ export function open_database(
 ): Database {
 	const file = database_path(path);
 	const db = new Database(file);
+
 	try {
 		db.run('PRAGMA foreign_keys = ON');
+
 		if (file !== ':memory:') db.run('PRAGMA journal_mode = WAL');
+
 		return db;
 	} catch (error) {
 		db.close();
@@ -72,12 +78,15 @@ export function apply_schema(
 	db.run(
 		'CREATE TABLE IF NOT EXISTS schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
+
 	const read = db.prepare<{ version: number }, [string]>(
 		'SELECT version FROM schema_versions WHERE module = ?',
 	);
+
 	db.transaction(() => {
 		// Read under the write lock: another opener may have applied it first.
 		const found = read.get(module)?.version;
+
 		if (found === undefined) {
 			db.run(sql);
 			db.run(
@@ -92,12 +101,14 @@ export function apply_schema(
 			const steps = migrations
 				.filter((m) => m.version > found && m.version <= version)
 				.sort((a, b) => a.version - b.version);
+
 			for (let v = found + 1; v <= version; v++) {
 				if (steps[v - found - 1]?.version !== v)
 					throw new Error(
 						`${module} schema is version ${found}, this build needs ${version}, and there is no migration to version ${v}. Delete ${db.filename} to start fresh.`,
 					);
 			}
+
 			for (const step of steps) db.run(step.sql);
 			db.run(
 				'UPDATE schema_versions SET version = ? WHERE module = ?',

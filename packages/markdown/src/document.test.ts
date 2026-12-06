@@ -7,7 +7,7 @@ import {
 	type MarkdownNode,
 } from './index';
 
-const SAMPLE = [
+const sample = [
 	'# Title 🐧 é',
 	'',
 	'Some _emphasis_, *strong*, `code`, ~~gone~~ and a [link](https://x.y "t").',
@@ -39,28 +39,33 @@ const SAMPLE = [
 function stream(source: string, size: (i: number) => number) {
 	const doc = new MarkdownDocument();
 	let at = 0;
+
 	for (let i = 0; at < source.length; i++) {
 		const n = size(i);
 		doc.feed(source.slice(at, at + n));
 		at += n;
 	}
+
 	doc.finish();
+
 	return doc;
 }
 
 describe('MarkdownDocument', () => {
-	const expected = to_plain(MarkdownDocument.parse(SAMPLE).root);
+	const expected = to_plain(MarkdownDocument.parse(sample).root);
 
 	test('streams in 1-char chunks like parse()', () => {
-		expect(to_plain(stream(SAMPLE, () => 1).root)).toEqual(expected);
+		expect(to_plain(stream(sample, () => 1).root)).toEqual(expected);
 	});
 
 	test('streams in random chunk sizes like parse()', () => {
 		let seed = 7;
+
 		const rand = () =>
 			(seed = (seed * 1103515245 + 12345) & 0x7fffffff);
+
 		for (let round = 0; round < 25; round++) {
-			const doc = stream(SAMPLE, () => 1 + (rand() % 9));
+			const doc = stream(sample, () => 1 + (rand() % 9));
 			expect(to_plain(doc.root)).toEqual(expected);
 		}
 	});
@@ -109,9 +114,11 @@ describe('MarkdownDocument', () => {
 		const doc = MarkdownDocument.parse('- one\n- two\n');
 		const list = doc.blocks[0];
 		expect(list.attrs.tight).toBe(true);
+
 		const item = list.children.find(
 			(c) => typeof c !== 'string' && c.kind === 'list_item',
 		) as MarkdownNode;
+
 		expect(item.children).toEqual(['one']);
 	});
 
@@ -119,6 +126,7 @@ describe('MarkdownDocument', () => {
 		const doc = MarkdownDocument.parse(
 			'| a | b |\n|:-|-:|\n| 1 | 2 |\n',
 		);
+
 		const table = doc.blocks[0];
 		expect(table.kind).toBe('table');
 		expect(table.attrs.alignments).toEqual(['left', 'right']);
@@ -126,9 +134,11 @@ describe('MarkdownDocument', () => {
 		expect(
 			plain.children.map((c) => (c as { kind: string }).kind),
 		).toEqual(['table_header', 'table_row']);
+
 		const row = plain.children[1] as {
 			children: { children: string[] }[];
 		};
+
 		expect(row.children.map((c) => c.children)).toEqual([
 			['1'],
 			['2'],
@@ -139,6 +149,7 @@ describe('MarkdownDocument', () => {
 		const doc = MarkdownDocument.parse(
 			'::leaf(x="y")\n\n:::box(a="1", b="two")\ninner\n:::\n',
 		);
+
 		const [leaf, box] = doc.blocks;
 		expect(leaf.kind).toBe('directive_leaf');
 		expect(leaf.attrs.name).toBe('leaf');
@@ -173,7 +184,7 @@ describe('MarkdownDocument', () => {
 		doc.sync('Other text\n', true);
 		expect(doc.finished).toBe(true);
 		const restored = new MarkdownDocument();
-		restored.sync(SAMPLE, true);
+		restored.sync(sample, true);
 		expect(to_plain(restored.root)).toEqual(expected);
 		restored.sync('again', false);
 		expect(restored.finished).toBe(false);
@@ -196,6 +207,7 @@ describe('rendering policy', () => {
 		const paragraph = MarkdownDocument.parse(source).blocks[0];
 		const outer = paragraph.children[0] as MarkdownNode;
 		const inner = outer.children[0] as MarkdownNode;
+
 		return { outer, inner };
 	};
 
@@ -209,14 +221,17 @@ describe('rendering policy', () => {
 		const { outer, inner } = role('__x__\n');
 		expect(inline_role(outer)).toBe('strong');
 		expect(inline_role(inner, outer)).toBe('transparent');
+
 		const single = MarkdownDocument.parse('_x_\n').blocks[0]
 			.children[0] as MarkdownNode;
+
 		expect(inline_role(single)).toBe('emphasis');
 	});
 
 	test('*x* is strong', () => {
 		const single = MarkdownDocument.parse('*x*\n').blocks[0]
 			.children[0] as MarkdownNode;
+
 		expect(inline_role(single)).toBe('strong');
 	});
 
@@ -225,6 +240,7 @@ describe('rendering policy', () => {
 			const doc = stream('a {b} c\n', () => size);
 			expect(plain_text(doc.blocks[0])).toBe('a {b} c');
 		}
+
 		const doc = MarkdownDocument.parse('a {b.c + 1} c {x}\n');
 		expect(plain_text(doc.blocks[0])).toBe('a {b.c + 1} c {x}');
 		const mustache = doc.blocks[0].children[1] as MarkdownNode;

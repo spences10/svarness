@@ -1,0 +1,27 @@
+<script lang="ts">
+	import type { Widget } from '@svarness/core';
+	import type { Theme } from '@svarness/view';
+	import { pin_column_width } from './pins';
+	import WidgetBox from './widget-box.svelte';
+
+	let {
+		widgets,
+		theme,
+		onclose,
+	}: {
+		widgets: readonly Widget[];
+		theme: Theme;
+		onclose: (id: number) => void;
+	} = $props();
+</script>
+
+<scrollbox
+	width={pin_column_width}
+	flexShrink={0}
+	marginLeft={1}
+	scrollX={false}
+>
+	{#each widgets as widget (widget.id)}
+		<WidgetBox {widget} {theme} onclose={() => onclose(widget.id)} />
+	{/each}
+</scrollbox>

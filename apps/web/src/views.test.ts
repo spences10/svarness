@@ -23,13 +23,16 @@ test('the frame document carries a CSP that allows only its own script', () => {
 	const { html, csp } = frame_document('go("</script>")');
 	const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 	expect(scripts).toHaveLength(1);
+
 	const sha = createHash('sha256')
 		.update(scripts[0][1])
 		.digest('base64');
+
 	const meta =
 		/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(
 			html,
 		)?.[1];
+
 	for (const policy of [meta!, csp]) {
 		expect(policy).toContain("default-src 'none'");
 		expect(policy).toContain(`script-src 'sha256-${sha}'`);
@@ -39,6 +42,7 @@ test('the frame document carries a CSP that allows only its own script', () => {
 			/connect-src|img-src|frame-src|unsafe-eval/,
 		);
 	}
+
 	expect(csp).toContain('sandbox allow-scripts');
 	expect(csp).not.toContain('allow-same-origin');
 	expect(csp).toContain("frame-ancestors 'self'");
@@ -46,11 +50,15 @@ test('the frame document carries a CSP that allows only its own script', () => {
 
 test('bundles are cached by hash, least recently used first out, failures dropped', async () => {
 	const built: string[] = [];
+
 	const bundles = new ViewBundles(async (template) => {
 		built.push(template);
+
 		if (template === 'bad') throw new Error('no');
+
 		return template;
 	});
+
 	for (let i = 0; i < 33; i++) await bundles.get(`h${i}`, `t${i}`);
 	expect(bundles.size).toBe(32);
 	await bundles.get('h1', 't1');

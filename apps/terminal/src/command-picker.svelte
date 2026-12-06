@@ -1,0 +1,132 @@
+<script lang="ts">
+	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import { MouseButton } from 'opentui-svelte/core';
+	import type { Choice } from './commands';
+	import type { Theme } from '@svarness/view';
+
+	let {
+		title,
+		options,
+		query,
+		theme,
+		onchoose,
+		onclose,
+		oncomplete,
+		onfilter,
+		placeholder = 'Type to filter…',
+		empty = 'No matches',
+	}: {
+		title: string;
+		options: readonly Choice[];
+		query?: string;
+		theme: Theme;
+		onchoose: (option: Choice) => void;
+		onclose: () => void;
+		oncomplete?: (option: Choice) => void;
+		onfilter?: (filter: string) => void;
+		placeholder?: string;
+		empty?: string;
+	} = $props();
+
+	const dimensions = new TerminalDimensions();
+	let filter = $state('');
+
+	let search = $derived(
+		(query ?? filter).toLowerCase().replace(/^\//, ''),
+	);
+
+	let matches = $derived(
+		onfilter
+			? options
+			: options.filter((option) =>
+					option.label.startsWith('/')
+						? option.label.slice(1).toLowerCase().startsWith(search)
+						: option.label.toLowerCase().includes(search),
+				),
+	);
+
+	let index = $derived(matches.length ? 0 : -1);
+
+	let can_complete = $derived(
+		!!oncomplete ||
+			(query === undefined &&
+				!onfilter &&
+				options.some((option) => option.label.startsWith('/'))),
+	);
+
+	let count = $derived(
+		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
+	);
+
+	let start = $derived(Math.max(0, index - count + 1));
+
+	onKeyPress((key) => {
+		if (key.defaultPrevented || key.ctrl || key.meta || key.shift)
+			return;
+
+		if (key.name === 'escape') onclose();
+		else if (key.name === 'up' || key.name === 'down') {
+			if (matches.length)
+				index =
+					(index + (key.name === 'down' ? 1 : -1) + matches.length) %
+					matches.length;
+		} else if (key.name === 'tab' && can_complete) {
+			const option = matches[index];
+
+			if (option && oncomplete) oncomplete(option);
+			else if (option && query === undefined) filter = option.label;
+		} else if (key.name === 'return' || key.name === 'kpenter') {
+			if (matches[index]) onchoose(matches[index]);
+		} else return;
+		key.preventDefault();
+	});
+</script>
+
+<box
+	{title}
+	titleColor={theme.accent}
+	border
+	borderColor={theme.border}
+	backgroundColor={theme.surface}
+	paddingX={1}
+	flexShrink={0}
+>
+	{#if query === undefined}
+		<input
+			focused
+			value={filter}
+			{placeholder}
+			onInput={(value) => {
+				filter = value;
+				onfilter?.(value);
+			}}
+			textColor={theme.text}
+			focusedTextColor={theme.text}
+			focusedBackgroundColor={theme.surface}
+		/>
+	{/if}
+	{#each matches.slice(start, start + count) as option, i (option.id)}
+		<text
+			height={1}
+			fg={start + i === index ? theme.accent : theme.text}
+			onMouseDown={(e) => {
+				if (e.button === MouseButton.LEFT) onchoose(option);
+			}}
+			content={(start + i === index ? '› ' : '  ') +
+				option.label +
+				' · ' +
+				option.description}
+		></text>
+	{:else}
+		<text fg={theme.warning} content={empty}></text>
+	{/each}
+	<text
+		fg={theme.muted}
+		onMouseDown={(e) => {
+			if (e.button === MouseButton.LEFT) onclose();
+		}}
+	>
+		↑/↓ browse · {can_complete ? 'Tab complete · ' : ''}Enter choose ·
+		Esc close
+	</text>
+</box>

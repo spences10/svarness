@@ -1,4 +1,5 @@
 export type TreeEntry = { name: string; children: TreeEntry[] };
+
 export type TreeLine = {
 	// Connector prefix such as "│  ├─ ".
 	prefix: string;
@@ -13,6 +14,7 @@ export function tree_lines(
 ): TreeLine[] {
 	return entries.flatMap((entry, i) => {
 		const last = i === entries.length - 1;
+
 		return [
 			{
 				prefix: trail + (last ? '└─ ' : '├─ '),

@@ -8,6 +8,7 @@ import { compile, compileModule } from 'svelte/compiler';
 const entry = fileURLToPath(
 	new URL('./client/main.ts', import.meta.url),
 );
+
 const frame_entry = fileURLToPath(
 	new URL('./frame/runtime.ts', import.meta.url),
 );
@@ -42,6 +43,7 @@ const frame_plugin: Bun.BunPlugin = {
 		const src = dirname(
 			fileURLToPath(import.meta.resolve('@svarness/view')),
 		);
+
 		build.onResolve({ filter: /^@svarness\/view$/ }, () => ({
 			path: join(src, '__frame__.ts'),
 		}));
@@ -68,6 +70,7 @@ async function bundle(
 		minify: true,
 		plugins,
 	});
+
 	if (!result.success || !result.outputs.length)
 		throw new Error(
 			result.logs
@@ -76,6 +79,7 @@ async function bundle(
 				.slice(0, 2000) || 'Client build failed.',
 		);
 	const js = result.outputs.find((o) => o.kind === 'entry-point');
+
 	return (js ?? result.outputs[0]).text();
 }
 
@@ -84,6 +88,7 @@ async function bundle(
 // into dist/web/, next to the bundle, and read from there instead of being
 // compiled from these sources, which the package does not ship.
 declare const SVARNESS_PREBUILT: boolean;
+
 const prebuilt = (name: string) =>
 	typeof SVARNESS_PREBUILT !== 'undefined'
 		? Bun.file(

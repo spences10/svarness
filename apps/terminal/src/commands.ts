@@ -12,6 +12,7 @@ export type Choice = {
 	label: string;
 	description: string;
 };
+
 export const commands: readonly Choice[] = [
 	{ id: 'help', label: '/help', description: 'Browse commands' },
 	{
@@ -110,6 +111,7 @@ export const commands: readonly Choice[] = [
 		description: 'Remove stored provider credentials',
 	},
 ];
+
 export const tools_help = [
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
@@ -127,39 +129,56 @@ export function parse_watch(
 ) {
 	const tokens =
 		args.match(/(?:[\w-]+=)?(?:"(?:[^"\\]|\\.)*"|\S+)/g) ?? [];
+
 	const [name, ...rest] = tokens;
 	const source = sources.find((s) => s.name === name);
+
 	if (!source)
 		throw new Error(
 			`Usage: /watch <source> [key=value …]. Sources: ${sources.map((s) => s.name).join(', ') || 'none'}.`,
 		);
 	const values: Record<string, string> = {};
 	const positional: string[] = [];
+
 	for (const token of rest) {
 		const match = /^([\w-]+)=([\s\S]*)$/.exec(token);
+
 		const [key, raw] = match
 			? [match[1], match[2]]
 			: [undefined, token];
+
 		let value = raw;
+
 		if (/^".*"$/s.test(raw))
 			try {
 				value = JSON.parse(raw);
 			} catch {
 				value = raw.slice(1, -1);
 			}
+
 		if (key) values[key] = value;
 		else positional.push(value);
 	}
+
 	for (const value of positional) {
 		const key = Object.entries(source.args).find(
 			([k, spec]) => spec.required && !(k in values),
 		)?.[0];
+
 		if (!key)
 			throw new Error(`${source.name} takes no more arguments.`);
 		values[key] = value;
 	}
+
 	return { source: source.name, args: values };
 }
+
+// Where a widget shows: pinned, or inside a reply.
+const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
+	if (w.pinned) return ' · pinned';
+
+	return w.in_reply ? ' · in a reply' : '';
+};
 
 export const widget_label = (w: {
 	source: string;
@@ -180,6 +199,7 @@ export function revert_text({
 	failed,
 }: RevertSummary) {
 	const plural = (n: number) => `${n} change${n === 1 ? '' : 's'}`;
+
 	return [
 		reverted || (!stale.length && !failed.length)
 			? `Reverted ${plural(reverted)}`
@@ -199,13 +219,15 @@ export function history_options(
 	services?: AppServices,
 	query?: string,
 ): Choice[] {
-	const sessions = services?.listSessions(query) ?? [];
-	const current = services?.currentSession();
+	const sessions = services?.list_sessions(query) ?? [];
+	const current = services?.current_session();
 	const ids = new Set(sessions.map((s) => s.id));
+
 	const children = Map.groupBy(
 		sessions.filter((s) => s.parent_id && ids.has(s.parent_id)),
 		(s) => s.parent_id,
 	);
+
 	const option = (
 		{
 			id,
@@ -227,18 +249,23 @@ export function history_options(
 			new Date(updated).toLocaleString() +
 			(id === current ? ' · current' : ''),
 	});
+
 	const out: Choice[] = [];
+
 	const add = (
 		session: (typeof sessions)[number],
 		nested: boolean,
 	) => {
 		out.push(option(session, nested));
+
 		for (const child of children.get(session.id) ?? [])
 			add(child, true);
 	};
+
 	for (const session of sessions)
 		if (!(session.parent_id && ids.has(session.parent_id)))
 			add(session, false);
+
 	return out;
 }
 
@@ -249,10 +276,12 @@ export async function provider_options(
 	const ready = new Map(
 		(await models.configured()).map((c) => [c.provider, c]),
 	);
+
 	const option = (
 		p: ReturnType<ModelServices['providers']>[number],
 	) => {
 		const found = ready.get(p.id);
+
 		return {
 			id: p.id,
 			label: p.name,
@@ -268,7 +297,9 @@ export async function provider_options(
 				.join(' · '),
 		};
 	};
+
 	const all = models.providers();
+
 	return [
 		...all.filter((p) => ready.has(p.id)),
 		...all.filter((p) => !ready.has(p.id)),
@@ -284,6 +315,7 @@ export async function model_options(
 	const providers = provider
 		? [provider]
 		: (await models.configured()).map((c) => c.provider);
+
 	return providers.flatMap((p) =>
 		models.models(p).map((m) => ({
 			id: `${p}/${m.id}`,
@@ -298,6 +330,7 @@ export function choose_model(settings: Settings, id: string) {
 	const at = id.indexOf('/');
 	settings.set('provider', id.slice(0, at));
 	settings.set('model', id.slice(at + 1));
+
 	return `Model · ${id}`;
 }
 
@@ -317,6 +350,7 @@ type Result =
 	| { kind: 'message'; text: string }
 	| { kind: 'history'; options: Choice[] }
 	| { kind: 'pick'; pick: 'model' | 'logout'; options: Choice[] };
+
 export async function run_command(
 	text: string,
 	chat: Conversation,
@@ -329,11 +363,14 @@ export async function run_command(
 			throw new Error(
 				'Model providers are unavailable in this mode.',
 			);
+
 		return models;
 	};
+
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
+
 	switch (name) {
 		case '':
 		case 'help':
@@ -344,25 +381,32 @@ export async function run_command(
 			return { kind: 'settings' };
 		case 'model': {
 			const options = await model_options(need_models());
+
 			return options.length
 				? { kind: 'pick', pick: 'model', options }
 				: { kind: 'message', text: no_provider };
 		}
+
 		case 'login': {
 			const m = need_models();
+
 			if (m.auth_error) throw new Error(m.auth_error);
+
 			return { kind: 'login' };
 		}
+
 		case 'logout': {
 			const m = need_models();
 			const stored = await m.stored();
 			const id = args.trim();
+
 			if (!id) {
 				const options = stored.map((p) => ({
 					id: p,
 					label: m.provider_name(p),
 					description: p,
 				}));
+
 				return options.length
 					? { kind: 'pick', pick: 'logout', options }
 					: {
@@ -370,16 +414,20 @@ export async function run_command(
 							text: 'No stored credentials. Environment keys are not stored here; unset them in your shell.',
 						};
 			}
+
 			if (!stored.includes(id))
 				throw new Error(`No stored credentials for ${id}.`);
 			await m.logout(id);
+
 			return {
 				kind: 'message',
 				text: `Removed the stored ${m.provider_name(id)} credentials from ${m.auth_path}.`,
 			};
 		}
+
 		case 'mode':
 			chat.toggle_mode();
+
 			return {
 				kind: 'message',
 				text:
@@ -390,6 +438,7 @@ export async function run_command(
 		case 'check':
 			if (!chat.can_check) throw new Error('Checks are unavailable.');
 			settings.set('check', args.trim());
+
 			return {
 				kind: 'message',
 				text: settings.check_argv
@@ -400,6 +449,7 @@ export async function run_command(
 			return { kind: 'message', text: tools_help };
 		case 'history': {
 			const options = history_options(services);
+
 			return options.length
 				? { kind: 'history', options }
 				: {
@@ -407,15 +457,18 @@ export async function run_command(
 						text: 'No saved sessions in this workspace.',
 					};
 		}
+
 		case 'new':
 			if (!services) throw new Error('Session storage unavailable.');
-			services.newSession();
+			services.new_session();
+
 			return {
 				kind: 'message',
 				text: 'Started a new workspace session.',
 			};
 		case 'undo': {
 			const summary = await chat.undo();
+
 			return {
 				kind: 'message',
 				text:
@@ -426,21 +479,25 @@ export async function run_command(
 						: 'Nothing to undo.',
 			};
 		}
+
 		case 'rewind':
 			return chat.turns.length
 				? { kind: 'rewind' }
 				: { kind: 'message', text: 'Nothing to rewind to yet.' };
 		case 'usage': {
 			if (!services) throw new Error('Usage history unavailable.');
+
 			const lines = (['session', 'workspace'] as const).map(
 				(scope) => {
 					const { totals: t, tools } = services.usage(scope);
+
 					const top = tools
 						.map(
 							(x) =>
 								`${x.name} x${x.calls}${x.errors ? ` (${x.errors} failed)` : ''} ${x.avg_ms}ms`,
 						)
 						.join(', ');
+
 					return (
 						`${scope === 'session' ? 'This session' : 'This workspace'} · ` +
 						`${t.turns} turns · ${t.requests} requests · ${t.tools} tool calls` +
@@ -452,19 +509,24 @@ export async function run_command(
 					);
 				},
 			);
+
 			return { kind: 'message', text: lines.join('\n') };
 		}
+
 		case 'watch': {
 			const { source, args: values } = parse_watch(
 				args,
 				chat.sources,
 			);
+
 			const widget = chat.watch(source, values);
+
 			return {
 				kind: 'message',
 				text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
 			};
 		}
+
 		case 'widgets':
 			return {
 				kind: 'message',
@@ -472,35 +534,45 @@ export async function run_command(
 					? chat.widgets
 							.map(
 								(w) =>
-									`${w.id} · ${widget_label(w)} · ${w.value.status}${w.pinned ? ' · pinned' : w.in_reply ? ' · in a reply' : ''}`,
+									`${w.id} · ${widget_label(w)} · ${w.value.status}${widget_place(w)}`,
 							)
 							.join('\n')
 					: 'No live widgets. /watch <source> starts one.',
 			};
 		case 'pin': {
 			const id = Number(args.trim());
+
 			if (!Number.isInteger(id) || id < 1)
 				throw new Error('Usage: /pin <id>. /widgets lists them.');
+
 			if (!chat.pin(id)) throw new Error(`No live widget ${id}.`);
+
 			return { kind: 'message', text: `Pinned widget ${id}.` };
 		}
+
 		case 'unwatch': {
 			// No id: the newest pinned widget, like the ^X key.
 			const newest = chat.pinned.at(-1);
+
 			const id =
 				args.trim() === '' && newest
 					? newest.id
 					: Number(args.trim());
+
 			if (!Number.isInteger(id) || id < 1)
 				throw new Error('Usage: /unwatch <id>. /widgets lists them.');
+
 			if (!chat.unwatch(id)) throw new Error(`No live widget ${id}.`);
+
 			return { kind: 'message', text: `Stopped widget ${id}.` };
 		}
+
 		case 'web': {
 			if (!services)
 				throw new Error('The browser twin is unavailable.');
 			const url = await services.web();
-			const opened = await services.openUrl(url);
+			const opened = await services.open_url(url);
+
 			return {
 				kind: 'message',
 				text:
@@ -510,12 +582,15 @@ export async function run_command(
 					'\nThe link carries a private token and stops working when you exit.',
 			};
 		}
+
 		case 'codemode':
 			if (!args) throw new Error('Usage: /codemode <JavaScript>');
+
 			if (!services) throw new Error('Workspace tools unavailable.');
+
 			return {
 				kind: 'message',
-				text: 'Codemode result · ' + (await services.runCode(args)),
+				text: 'Codemode result · ' + (await services.run_code(args)),
 			};
 		default:
 			throw new Error(

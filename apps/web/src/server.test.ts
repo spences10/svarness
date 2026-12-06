@@ -27,6 +27,7 @@ const theme = (name: string): WebTheme => ({
 	user: '#d4b7ff',
 	syntax: { keyword: '#d4b7ff' },
 });
+
 const themes = [theme('Midnight'), theme('Paper')];
 
 const usage: UsageSummary = {
@@ -55,14 +56,17 @@ function memory_writer(files: Record<string, string> = {}) {
 		async write(path, before, after) {
 			if ((files[path] ?? null) !== before) return 'stale';
 			files[path] = after;
+
 			return 'applied';
 		},
 		async remove(path, expected) {
 			if (files[path] !== expected) return 'stale';
 			delete files[path];
+
 			return 'applied';
 		},
 	};
+
 	return { files, writer };
 }
 
@@ -73,11 +77,13 @@ const scripted = (
 	async reply(input) {
 		for (const char of text)
 			input.on_event({ type: 'text', delta: char });
+
 		for (const request of requests) await input.on_change!(request);
 	},
 });
 
 const running: { stop(): void }[] = [];
+
 afterEach(() => {
 	for (const server of running.splice(0)) server.stop();
 });
@@ -93,6 +99,7 @@ function open(
 	} = {},
 ) {
 	const { files, writer } = memory_writer(options.files);
+
 	const conversation = new Conversation({
 		model,
 		writer,
@@ -100,7 +107,9 @@ function open(
 		views: options.views,
 		sources: options.sources,
 	});
+
 	const settings = new TestSettings();
+
 	const web = start_web({
 		conversation,
 		services: { usage: () => usage },
@@ -108,11 +117,13 @@ function open(
 		themes,
 		build_view: options.build_view,
 	});
+
 	running.push(web, { stop: () => conversation.dispose() });
 	const base = new URL(web.url);
 	const token = base.searchParams.get('token')!;
 	const origin = base.origin;
 	const cookie = `svarness_web=${token}`;
+
 	const post = (
 		body: unknown,
 		headers: Record<string, string> = {},
@@ -126,6 +137,7 @@ function open(
 			},
 			body: typeof body === 'string' ? body : JSON.stringify(body),
 		});
+
 	return {
 		web,
 		conversation,
@@ -141,28 +153,35 @@ function open(
 }
 
 type Event = { event: string; data: string };
+
 // Reads server-sent events from a fetch response.
 function sse(response: Response) {
 	const reader = response.body!.getReader();
 	const decoder = new TextDecoder();
 	let buffer = '';
 	const events: Event[] = [];
+
 	async function next(): Promise<Event> {
 		while (!events.length) {
 			const chunk = await reader.read();
+
 			if (chunk.done) throw new Error('stream ended');
 			buffer += decoder.decode(chunk.value, { stream: true });
 			let end;
+
 			while ((end = buffer.indexOf('\n\n')) >= 0) {
 				const block = buffer.slice(0, end);
 				buffer = buffer.slice(end + 2);
 				const event = /^event: (.*)$/m.exec(block)?.[1];
 				const data = /^data: (.*)$/m.exec(block)?.[1];
+
 				if (event && data) events.push({ event, data });
 			}
 		}
+
 		return events.shift()!;
 	}
+
 	return { next, close: () => reader.cancel() };
 }
 
@@ -173,19 +192,24 @@ async function until(
 	done: (state: Snapshot) => boolean,
 ) {
 	let updates = 0;
+
 	for (let i = 0; i < 200 && !done(state); i++) {
 		const { event, data } = await stream.next();
+
 		if (event === 'snapshot') Object.assign(state, JSON.parse(data));
 		else {
 			updates++;
 			const update: Update = JSON.parse(data);
 			const messages = state.messages.slice(0, update.count);
+
 			for (const { index, message } of update.changes)
 				messages[index] = message;
 			Object.assign(state, update.state, { messages });
 		}
 	}
+
 	expect(done(state)).toBe(true);
+
 	return updates;
 }
 
@@ -214,18 +238,24 @@ test('every request needs the token, and the Host must be loopback', async () =>
 			})
 		).status,
 	).toBe(401);
+
 	// DNS rebinding: right token, someone else's name.
 	const rebound = await fetch(`${s.origin}/?token=${s.token}`, {
 		headers: { host: `evil.example:${new URL(s.origin).port}` },
 	});
+
 	expect(rebound.status).toBe(403);
+
 	const other_port = await fetch(`${s.origin}/?token=${s.token}`, {
 		headers: { host: '127.0.0.1:1' },
 	});
+
 	expect(other_port.status).toBe(403);
+
 	const localhost = await fetch(`${s.origin}/?token=${s.token}`, {
 		headers: { host: `localhost:${new URL(s.origin).port}` },
 	});
+
 	expect(localhost.status).toBe(200);
 });
 
@@ -278,12 +308,14 @@ test('events start with a snapshot, then deliver an update after a send', async 
 
 	const sent = await s.post({ action: 'send', text: 'Hi' });
 	expect(sent.status).toBe(202);
+
 	const updates = await until(
 		stream,
 		state,
 		(x) =>
 			x.phase === 'idle' && x.messages.at(-1)?.text === 'Hello there',
 	);
+
 	expect(state.messages.map((m) => m.role)).toEqual([
 		'user',
 		'assistant',
@@ -309,19 +341,23 @@ test('a late client gets the whole conversation, and a shrinking one gets a snap
 	]);
 	await s.conversation.rewind(0, { files: false });
 	let saw_snapshot = false;
+
 	while (state.messages.length) {
 		const { event, data } = await stream.next();
+
 		if (event === 'snapshot') {
 			saw_snapshot = true;
 			Object.assign(state, JSON.parse(data));
 		}
 	}
+
 	expect(saw_snapshot).toBe(true);
 	await stream.close();
 });
 
 test('actions are validated strictly', async () => {
 	const s = open(scripted('ok'));
+
 	const bad: unknown[] = [
 		'not json',
 		'[]',
@@ -344,6 +380,7 @@ test('actions are validated strictly', async () => {
 		{ action: 'unwatch', id: 1.5 },
 		{ action: 'unwatch', id: 1, extra: true },
 	];
+
 	for (const body of bad)
 		expect((await s.post(body)).status).toBe(400);
 	expect(s.conversation.messages).toEqual([]);
@@ -351,11 +388,14 @@ test('actions are validated strictly', async () => {
 	const wrong_type = await s.post('{"action":"stop"}', {
 		'content-type': 'text/plain',
 	});
+
 	expect(wrong_type.status).toBe(415);
+
 	const cross_origin = await s.post(
 		{ action: 'toggle_mode' },
 		{ origin: 'http://evil.example' },
 	);
+
 	expect(cross_origin.status).toBe(403);
 	expect(s.conversation.mode).toBe('auto');
 
@@ -387,6 +427,7 @@ test('a change waits for review, and approve can amend it', async () => {
 		}),
 		{ ask: true },
 	);
+
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
 	expect(state.mode).toBe('ask');
@@ -408,6 +449,7 @@ test('a change waits for review, and approve can amend it', async () => {
 		action: 'approve',
 		after: 'export const hi = 2;\n',
 	});
+
 	expect(approved.status).toBe(200);
 	await until(stream, state, (x) => x.phase === 'idle' && !x.pending);
 	expect(s.files['greet.ts']).toBe('export const hi = 2;\n');
@@ -430,6 +472,7 @@ test('decline refuses the change', async () => {
 		scripted('Editing', { path: 'a.ts', contents: 'x\n' }),
 		{ ask: true },
 	);
+
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
 	await s.post({ action: 'send', text: 'go' });
@@ -443,11 +486,13 @@ test('decline refuses the change', async () => {
 
 test('/api/usage returns session and workspace totals and rejects other scopes', async () => {
 	const s = open(scripted('x'));
+
 	for (const scope of ['session', 'workspace']) {
 		const response = await s.get(`/api/usage?scope=${scope}`);
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual(usage);
 	}
+
 	expect((await s.get('/api/usage')).status).toBe(200);
 	expect((await s.get('/api/usage?scope=all')).status).toBe(400);
 });
@@ -466,28 +511,32 @@ test('stop closes the port and open streams', async () => {
 
 // ---- model-written views ----
 
-const VIEW =
+const view_source =
 	'<Box><Text bold>{data.title}</Text><Chart rows={data.rows} /></Box>';
 
 // A model that builds one view with this template.
-const viewing = (template = VIEW): ChatModel => ({
+const viewing = (template = view_source): ChatModel => ({
 	async reply({ on_event, views }) {
 		on_event({ type: 'text', delta: 'Here.' });
 		await views?.create('Summary', template, 'return 1');
 	},
 });
+
 const runner: ViewRunner = {
 	async run() {
 		return { title: 'Hi', rows: [{ label: 'a', value: 2 }] };
 	},
 };
+
 // A bundler that records what it was asked to build.
 function stub_builder() {
 	const built: string[] = [];
+
 	return {
 		built,
 		build_view: async (template: string) => {
 			built.push(template);
+
 			return '(()=>{})();';
 		},
 	};
@@ -502,7 +551,7 @@ test('views are sent by hash, without the template', async () => {
 	expect(state.messages[1].views).toEqual([
 		{
 			name: 'Summary',
-			hash: view_hash(VIEW),
+			hash: view_hash(view_source),
 			data: { title: 'Hi', rows: [{ label: 'a', value: 2 }] },
 		},
 	]);
@@ -513,7 +562,7 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 	const stub = stub_builder();
 	const s = open(viewing(), { views: runner, ...stub });
 	await s.conversation.send('go');
-	const hash = view_hash(VIEW);
+	const hash = view_hash(view_source);
 	expect((await fetch(`${s.origin}/views/${hash}.js`)).status).toBe(
 		401,
 	);
@@ -523,6 +572,7 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 	// A valid template that is not in the conversation is never built.
 	const other = view_hash('<Text>other</Text>');
 	expect((await s.get(`/views/${other}.js`)).status).toBe(404);
+
 	for (const bad of [
 		'/views/abc.js',
 		`/views/${hash.toUpperCase()}.js`,
@@ -537,7 +587,7 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 	expect(js.headers.get('content-type')).toContain('javascript');
 	// Cached by hash: a second request does not build again.
 	await s.get(`/views/${hash}.js`);
-	expect(stub.built).toEqual([VIEW]);
+	expect(stub.built).toEqual([view_source]);
 });
 
 test('a template that fails validation is refused and never built, even if stored', async () => {
@@ -560,16 +610,16 @@ test('a view that recorded an error is not built', async () => {
 	const s = open(viewing(), { views: runner, ...stub });
 	await s.conversation.send('go');
 	s.conversation.messages[1].views![0].error = 'failed';
-	expect((await s.get(`/views/${view_hash(VIEW)}.js`)).status).toBe(
-		404,
-	);
+	expect(
+		(await s.get(`/views/${view_hash(view_source)}.js`)).status,
+	).toBe(404);
 	expect(stub.built).toEqual([]);
 });
 
 test('the frame document is sandboxed, has no network and only runs its bundle', async () => {
 	const s = open(viewing(), { views: runner, ...stub_builder() });
 	await s.conversation.send('go');
-	const frame = await s.get(`/views/${view_hash(VIEW)}.html`);
+	const frame = await s.get(`/views/${view_hash(view_source)}.html`);
 	expect(frame.status).toBe(200);
 	expect(frame.headers.get('content-type')).toContain('text/html');
 	const csp = frame.headers.get('content-security-policy')!;
@@ -592,7 +642,7 @@ test('the frame document is sandboxed, has no network and only runs its bundle',
 test('a valid view builds into one script with no imports', async () => {
 	const s = open(viewing(), { views: runner });
 	await s.conversation.send('go');
-	const response = await s.get(`/views/${view_hash(VIEW)}.js`);
+	const response = await s.get(`/views/${view_hash(view_source)}.js`);
 	expect(response.status).toBe(200);
 	const bundle = await response.text();
 	expect(bundle.length).toBeGreaterThan(1000);
@@ -611,9 +661,11 @@ test('a valid view builds into one script with no imports', async () => {
 	);
 }, 30_000);
 
-const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const png_head = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
 const png_bytes = (extra = 0) =>
-	Buffer.concat([Buffer.from(PNG_HEAD), Buffer.alloc(extra, 7)]);
+	Buffer.concat([Buffer.from(png_head), Buffer.alloc(extra, 7)]);
+
 const upload = (
 	bytes: Buffer,
 	mime = 'image/png',
@@ -626,11 +678,13 @@ const upload = (
 
 test('send validates uploaded images like the terminal path', async () => {
 	const s = open(scripted('ok'));
+
 	const with_images = (images: unknown) => ({
 		action: 'send',
 		text: 'hi',
 		images,
 	});
+
 	const bad: unknown[] = [
 		with_images('x'),
 		with_images([null]),
@@ -644,6 +698,7 @@ test('send validates uploaded images like the terminal path', async () => {
 		with_images([{ name: 'a.png', mime: 'image/png', data: '' }]),
 		with_images([upload(png_bytes(5 * 1024 * 1024))]),
 	];
+
 	for (const body of bad)
 		expect((await s.post(body)).status).toBe(400);
 	expect(s.conversation.messages).toEqual([]);
@@ -654,11 +709,13 @@ test('an uploaded image reaches the conversation and is served by hash', async (
 	const bytes = png_bytes(40);
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
+
 	const sent = await s.post({
 		action: 'send',
 		text: '[Image #1] what is this',
 		images: [upload(bytes)],
 	});
+
 	expect(sent.status).toBe(202);
 	await until(
 		stream,
@@ -703,6 +760,7 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 			emit({ text: 'hi', status: 'ok' });
 		},
 	};
+
 	const s = open(scripted('ok'), { sources: [source] });
 	const pinned = s.conversation.watch('note');
 	const stream = sse(await s.get('/events'));

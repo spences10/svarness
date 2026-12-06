@@ -4,17 +4,17 @@
 	"type": "module",
 	"exports": {
 		".": "./src/primitives.ts",
-		"./Callout.svelte": "./src/Callout.svelte",
-		"./Chart.svelte": "./src/Chart.svelte",
-		"./Tree.svelte": "./src/Tree.svelte",
-		"./Progress.svelte": "./src/Progress.svelte",
-		"./Details.svelte": "./src/Details.svelte",
-		"./Usage.svelte": "./src/Usage.svelte",
-		"./ViewCallout.svelte": "./src/ViewCallout.svelte",
-		"./ViewChart.svelte": "./src/ViewChart.svelte",
-		"./ViewTree.svelte": "./src/ViewTree.svelte",
-		"./ViewProgress.svelte": "./src/ViewProgress.svelte",
-		"./ViewLink.svelte": "./src/ViewLink.svelte"
+		"./callout.svelte": "./src/callout.svelte",
+		"./chart.svelte": "./src/chart.svelte",
+		"./tree.svelte": "./src/tree.svelte",
+		"./progress.svelte": "./src/progress.svelte",
+		"./details.svelte": "./src/details.svelte",
+		"./usage.svelte": "./src/usage.svelte",
+		"./view-callout.svelte": "./src/view-callout.svelte",
+		"./view-chart.svelte": "./src/view-chart.svelte",
+		"./view-tree.svelte": "./src/view-tree.svelte",
+		"./view-progress.svelte": "./src/view-progress.svelte",
+		"./view-link.svelte": "./src/view-link.svelte"
 	},
 	"scripts": {
 		"check": "svelte-check --tsconfig ./tsconfig.json"

@@ -9,14 +9,17 @@ import {
 
 function luminance(hex: string) {
 	const n = parseInt(hex.slice(1), 16);
+
 	const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(
 		(byte) => {
 			const channel = byte / 255;
+
 			return channel <= 0.04045
 				? channel / 12.92
 				: ((channel + 0.055) / 1.055) ** 2.4;
 		},
 	);
+
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -35,6 +38,7 @@ for (const theme of themes) {
 			] as const) {
 				const a = luminance(theme[key]),
 					b = luminance(surface);
+
 				expect(
 					(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
 				).toBeGreaterThanOrEqual(key === 'border' ? 3 : 4.5);
@@ -49,6 +53,7 @@ for (const theme of themes) {
 			for (const token of syntax_tokens) {
 				const a = luminance(theme.syntax[token]),
 					b = luminance(surface);
+
 				expect(
 					(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
 				).toBeGreaterThanOrEqual(4.5);
@@ -61,6 +66,7 @@ test('Neon Afterglow keeps the original link, list, quote and code colours indep
 	const theme = themes.find(
 		(theme) => theme.name === 'Neon Afterglow',
 	);
+
 	expect(theme).toBeDefined();
 	expect(markup_colors(theme!)).toMatchObject({
 		heading: '#ff00cc',
@@ -87,6 +93,7 @@ test('the terminal theme becomes CSS variables', () => {
 		syntax: { keyword: '#111111' },
 		markup: { link: '#222222' },
 	});
+
 	expect(vars['--bg']).toBe('#000001');
 	expect(vars['--accent']).toBe('#000005');
 	expect(vars['--syntax-keyword']).toBe('#111111');

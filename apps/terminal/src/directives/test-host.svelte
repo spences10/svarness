@@ -1,0 +1,34 @@
+<script lang="ts">
+	// Test-only: mounts Markdown with the contexts the app sets.
+	import type { MarkdownNode } from '@svarness/markdown';
+	import Markdown from '../markdown.svelte';
+	import type { Theme } from '@svarness/view';
+	import {
+		set_directive_data,
+		type DirectiveData,
+	} from '@svarness/ui';
+	import { set_reply_parts, type ReplyParts } from './context';
+
+	let {
+		node,
+		theme,
+		streaming = false,
+		data = {},
+		parts,
+	}: {
+		node: MarkdownNode;
+		theme: Theme;
+		streaming?: boolean;
+		data?: DirectiveData;
+		parts?: ReplyParts;
+	} = $props();
+
+	// The test mounts once with fixed data.
+	// svelte-ignore state_referenced_locally
+	set_directive_data(data);
+
+	// svelte-ignore state_referenced_locally
+	if (parts) set_reply_parts(parts);
+</script>
+
+<Markdown {node} {theme} {streaming} />

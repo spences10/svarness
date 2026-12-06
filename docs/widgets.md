@@ -28,7 +28,7 @@ top right. A widget a reply started stays in that reply until pinned.
 Pins are saved with the session; resuming starts them again from their
 source and arguments. Source:
 [apps/terminal/src/widgets/pins.ts](../apps/terminal/src/widgets/pins.ts),
-[apps/terminal/src/widgets/PinnedColumn.svelte](../apps/terminal/src/widgets/PinnedColumn.svelte).
+[apps/terminal/src/widgets/pinned-column.svelte](../apps/terminal/src/widgets/pinned-column.svelte).
 
 ## Sources and limits
 

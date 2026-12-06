@@ -5,5 +5,7 @@ export {
 	type MarkdownChild,
 	type PlainNode,
 } from './document.svelte';
+
 export { inline_role, plain_text, type InlineRole } from './policy';
-export { PFM_PROMPT } from './prompt';
+
+export { pfm_prompt } from './prompt';

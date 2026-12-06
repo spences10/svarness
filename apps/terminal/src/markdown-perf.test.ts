@@ -2,7 +2,7 @@ import { Conversation, type ReplyInput } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { Settings } from './settings.svelte';
 
 // OpenTUI's built-in <markdown> took about 660 ms for the same 3,002 chunks.
@@ -10,18 +10,22 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 	const readme = await Bun.file(
 		join(import.meta.dir, '../../../README.md'),
 	).text();
+
 	let input!: ReplyInput;
 	let finish!: () => void;
+
 	const chat = new Conversation({
 		model: {
 			reply(turn) {
 				input = turn;
+
 				return new Promise<void>((done) => {
 					finish = done;
 				});
 			},
 		},
 	});
+
 	const ui = await testRender(App, {
 		width: 100,
 		height: 40,
@@ -32,6 +36,7 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 			settings: new Settings(),
 		},
 	});
+
 	try {
 		await ui.mockInput.typeText('Summarize');
 		ui.mockInput.pressEnter();
@@ -40,6 +45,7 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 		const marks: number[] = [];
 		const started = performance.now();
 		let chunks = 0;
+
 		for (let at = 0; at < readme.length; at += 4) {
 			if ([0, quarter, 3 * quarter].includes(chunks))
 				marks.push(performance.now());
@@ -50,6 +56,7 @@ test('streaming the README in 4-character chunks renders fast', async () => {
 			await ui.renderOnce();
 			chunks++;
 		}
+
 		const elapsed = performance.now() - started;
 		console.log(
 			`markdown stream: ${chunks} chunks, ${elapsed.toFixed(0)} ms`,

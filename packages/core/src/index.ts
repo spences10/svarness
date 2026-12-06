@@ -29,6 +29,7 @@ export type {
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';
+
 export {
 	Conversation,
 	transcript_text,
@@ -38,14 +39,16 @@ export {
 	type RevertSummary,
 	type Turn,
 } from './conversation.svelte';
+
 export {
 	bound_text,
 	Widget,
-	WIDGET_TEXT_BYTES,
+	widget_text_bytes,
 } from './widget.svelte';
+
 export {
 	check_image,
-	IMAGE_MIMES,
+	image_mimes,
 	image_mime,
-	MAX_ATTACHMENT_BYTES,
+	max_attachment_bytes,
 } from './images';

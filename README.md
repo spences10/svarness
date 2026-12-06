@@ -99,7 +99,7 @@ Replies are parsed as Penguin-Flavoured Markdown (PFM) by
 [`@mdsvex/parse`](https://www.npmjs.com/package/@mdsvex/parse) into
 the streaming tree in
 [`@svarness/markdown`](packages/markdown/src/index.ts), and drawn by
-[`Markdown.svelte`](apps/terminal/src/Markdown.svelte). The system
+[`markdown.svelte`](apps/terminal/src/markdown.svelte). The system
 prompt asks the model for PFM (`_emphasis_`, `*strong*`, fenced code,
 ATX headings, `<https://…>` links). Fenced code is coloured by
 [twinkleplop](https://www.npmjs.com/package/@twinkleplop/core) with

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { open_history } from './index';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
+
 const answer = (text: string): ChatMessage => ({
 	role: 'assistant',
 	text,
@@ -17,6 +18,7 @@ function with_database(
 	run: (store: ReturnType<typeof open_history>, db: Database) => void,
 ) {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-relational-'));
+
 	try {
 		using db = open_database(join(dir, 'state.db'));
 		run(open_history(db), db);
@@ -33,22 +35,27 @@ test('append preserves existing turn and message rows, including irregular turn 
 			user('question'),
 			answer('reply'),
 		];
+
 		store.save('w', 's', history);
+
 		const rows = db.query<
 			{ turn_id: number; id: number; turn: number; message: number },
 			[]
 		>(`SELECT t.id AS turn_id, m.id, t.ordinal AS turn, m.ordinal AS message
 			FROM turns t JOIN messages m ON t.id = m.turn_id ORDER BY t.ordinal, m.ordinal`);
+
 		const before = rows.all();
 		// Identical integer IDs alone could mask a delete/reinsert of the last rows.
 		db.run(`CREATE TRIGGER no_message_delete BEFORE DELETE ON messages BEGIN SELECT RAISE(ABORT, 'delete'); END;
 			CREATE TRIGGER no_message_update BEFORE UPDATE ON messages BEGIN SELECT RAISE(ABORT, 'update'); END;`);
+
 		const appended = [
 			...history,
 			answer('more'),
 			user('next'),
 			user('final'),
 		];
+
 		store.save('w', 's', appended);
 		const after = rows.all();
 		expect(after.slice(0, before.length)).toEqual(before);
@@ -78,6 +85,7 @@ test('replacement trims a suffix and atomically rolls back metadata, rows and se
 		const kept = [first, answer('replacement')];
 		store.save('w', 's', kept);
 		expect(store.load('w', 's')).toEqual(kept);
+
 		for (const gone of ['obsolete', 'discarded'])
 			expect(store.list('w', gone)).toEqual([]);
 		const summary = store.list('w', 'replacement');
@@ -106,6 +114,7 @@ test('search finds older sessions by literal prefix terms and title without cros
 			user('outside'),
 			answer('needle haystack'),
 		]);
+
 		for (let i = 0; i < 101; i++)
 			store.save('w', `new${i}`, [user('recent')]);
 		store.save('w', 'fresh', [user('literal * punctuation')]);

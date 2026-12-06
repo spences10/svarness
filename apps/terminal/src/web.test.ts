@@ -14,6 +14,7 @@ const opened: string[] = [];
 
 function open_session(with_web = true) {
 	const db = open_database(':memory:');
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -21,7 +22,9 @@ function open_session(with_web = true) {
 			},
 		},
 	});
+
 	const settings = new Settings();
+
 	const session = bind_session_services(
 		chat,
 		{
@@ -44,11 +47,13 @@ function open_session(with_web = true) {
 			copy_text: async () => true,
 		},
 	);
+
 	return { db, chat, settings, session };
 }
 
 test('/web prints the private URL, serves the live conversation, and stops with the session', async () => {
 	const { db, chat, settings, session } = open_session();
+
 	try {
 		const result = await run_command(
 			'/web',
@@ -56,12 +61,15 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 			settings,
 			session.services,
 		);
+
 		expect(result.kind).toBe('message');
 		const text = (result as { text: string }).text;
+
 		const url =
 			/http:\/\/127\.0\.0\.1:\d+\/\?token=[0-9a-f]{64}/.exec(
 				text,
 			)?.[0];
+
 		expect(url).toBeDefined();
 		expect(text).toContain('Opened the browser twin');
 		expect(opened.length).toBeGreaterThan(0);
@@ -71,20 +79,26 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 		const page = await fetch(url!);
 		expect(page.status).toBe(200);
 		const cookie = page.headers.get('set-cookie')!.split(';')[0];
+
 		// The client bundles inside the terminal process too.
 		const bundle = await fetch(new URL('/app.js', url), {
 			headers: { cookie },
 		});
+
 		expect(bundle.status).toBe(200);
 		expect((await bundle.text()).length).toBeGreaterThan(10_000);
 		await chat.send('hi');
+
 		const events = await fetch(new URL('/events', url), {
 			headers: { cookie },
 		});
+
 		const reader = events.body!.getReader();
+
 		const chunk = new TextDecoder().decode(
 			(await reader.read()).value,
 		);
+
 		expect(chunk).toContain('event: snapshot');
 		expect(chunk).toContain('hello from the terminal');
 		expect(chunk).toContain(`"theme":{"name":"${themes[0].name}"`);
@@ -101,6 +115,7 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 
 test('/web reports when the browser twin is unavailable', async () => {
 	const { db, chat, settings, session } = open_session(false);
+
 	try {
 		await rejects(
 			run_command('/web', chat, settings, session.services),

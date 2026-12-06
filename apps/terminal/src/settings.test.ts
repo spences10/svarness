@@ -2,12 +2,13 @@ import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 import { gated_context, Settings } from './settings.svelte';
 import { themes } from '@svarness/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
 	const data = new Map<string, string>();
+
 	return {
 		data,
 		getSetting: (key) => data.get(key),
@@ -37,17 +38,21 @@ test('settings load saved values, ignore unknown choices and keep check per work
 test('F2 opens settings; arrows change choices and Enter edits text fields', async () => {
 	const store = memory();
 	const settings = new Settings(store, '/w');
+
 	const chat = new Conversation({
 		model: { async reply() {} },
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
 	});
+
 	const ui = await testRender(App, {
 		width: 84,
 		height: 24,
 		kittyKeyboard: true,
 		props: { conversation: chat, mode: 'Fixture', settings },
 	});
+
 	const keys = ui.mockInput;
+
 	try {
 		keys.pressKey('F2');
 		await ui.waitForFrame(
@@ -81,12 +86,15 @@ test('the context sidecar setting defaults on, persists, and hides the store fro
 	const store = memory();
 	const settings = new Settings(store, '/w');
 	expect(settings.context_sidecar).toBe('on');
+
 	const sidecar: ContextStore = {
 		capture: () => ({ id: 'x', bytes: 0, lines: 0, chunks: 0 }),
 		search: () => [],
 		get: () => [],
 	};
+
 	const seen: (ContextStore | undefined)[] = [];
+
 	const chat = new Conversation({
 		model: {
 			async reply({ context, on_event }) {
@@ -96,6 +104,7 @@ test('the context sidecar setting defaults on, persists, and hides the store fro
 		},
 		context: gated_context(settings, () => sidecar),
 	});
+
 	await chat.send('one');
 	settings.set('context_sidecar', 'off');
 	expect(store.data.get('context_sidecar')).toBe('off');

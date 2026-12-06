@@ -6,30 +6,36 @@ import {
 	type ViewRunner,
 } from './index';
 
-const TEMPLATE = '<Text>{data.lines} lines</Text>';
+const lines_template = '<Text>{data.lines} lines</Text>';
 
 // A model that builds one view with the given template, then says after.
-function building(template = TEMPLATE, name = 'Lines') {
+function building(template = lines_template, name = 'Lines') {
 	const results: string[] = [];
+
 	const model: ChatModel = {
 		async reply({ on_event, views }) {
 			on_event({ type: 'text', delta: 'Here.' });
+
 			if (views)
 				results.push(await views.create(name, template, 'return x'));
 			on_event({ type: 'text', delta: ' After.' });
 		},
 	};
+
 	return { model, results };
 }
 
 function runner(value: unknown = { lines: 3 }) {
 	const scripts: string[] = [];
+
 	const views: ViewRunner = {
 		async run(script) {
 			scripts.push(script);
+
 			return value;
 		},
 	};
+
 	return { views, scripts };
 }
 
@@ -42,7 +48,7 @@ test('create_view runs the script, stores the view and appends a marker', async 
 	expect(scripts).toEqual(['return x']);
 	expect(reply.text).toBe('Here.\n\n::view(index=0)\n\n After.');
 	expect(reply.views).toEqual([
-		{ name: 'Lines', template: TEMPLATE, data: { lines: 3 } },
+		{ name: 'Lines', template: lines_template, data: { lines: 3 } },
 	]);
 	expect(results[0]).toStartWith('Showing view "Lines"');
 	expect(results[0]).toContain('{"lines":3}');
@@ -85,8 +91,9 @@ test('bad names, failing scripts, non-JSON and oversized data store nothing', as
 			/limit is 65536/,
 		],
 	];
+
 	for (const [views, name, error] of cases) {
-		const { model, results } = building(TEMPLATE, name);
+		const { model, results } = building(lines_template, name);
 		const chat = new Conversation({ model, views });
 		await chat.send('go');
 		expect(results[0]).toMatch(error);
@@ -107,11 +114,13 @@ test('restore brings the marker back where the note was', async () => {
 	const { model } = building();
 	const chat = new Conversation({ model, views: runner().views });
 	await chat.send('go');
+
 	const saved = chat.messages.map((m) => ({
 		role: m.role,
 		text: transcript_text(m),
 		views: m.views && JSON.parse(JSON.stringify(m.views)),
 	}));
+
 	chat.restore(saved);
 	expect(chat.messages[1].text).toBe(
 		'Here.\n\n::view(index=0)\n\n After.',

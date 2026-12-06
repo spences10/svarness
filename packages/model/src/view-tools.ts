@@ -1,6 +1,6 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { ViewPort } from '@svarness/core';
-import { MAX_TEMPLATE_BYTES } from '@svarness/views';
+import { max_template_bytes } from '@svarness/views';
 import { tool_result } from './workspace-tools';
 
 const name_limit = 64;
@@ -20,7 +20,7 @@ export const view_tools: Tool[] = [
 				},
 				template: {
 					type: 'string',
-					description: `Restricted Svelte template, at most ${MAX_TEMPLATE_BYTES} bytes, that reads \`data\`.`,
+					description: `Restricted Svelte template, at most ${max_template_bytes} bytes, that reads \`data\`.`,
 				},
 				script: {
 					type: 'string',
@@ -41,6 +41,7 @@ export async function run_view(
 ) {
 	const args = call.arguments;
 	const { name, template, script } = args ?? {};
+
 	if (
 		call.argumentsError !== undefined ||
 		!args ||
@@ -49,7 +50,7 @@ export async function run_view(
 		!name.trim() ||
 		name.length > name_limit ||
 		typeof template !== 'string' ||
-		Buffer.byteLength(template) > MAX_TEMPLATE_BYTES ||
+		Buffer.byteLength(template) > max_template_bytes ||
 		typeof script !== 'string' ||
 		!script.trim() ||
 		script.length > script_limit ||
@@ -61,8 +62,10 @@ export async function run_view(
 			true,
 		);
 	on_tool?.(call.name);
+
 	try {
 		const outcome = await views.create(name, template, script);
+
 		return tool_result(
 			call,
 			outcome,

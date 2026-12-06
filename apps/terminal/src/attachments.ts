@@ -2,7 +2,7 @@
 // files and swap each path for a `[Image #N]` chip.
 import {
 	image_mime,
-	MAX_ATTACHMENT_BYTES,
+	max_attachment_bytes,
 	type ImageAttachment,
 } from '@svarness/core';
 import { open, stat } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export { image_mime, MAX_ATTACHMENT_BYTES };
+export { image_mime, max_attachment_bytes };
 
 export type Attachment = ImageAttachment & {
 	// The chip token in the draft, e.g. `[Image #1]`.
@@ -35,7 +35,8 @@ const extension_mime: Record<string, string> = {
 };
 
 // A quoted string, or a run of characters where `\ ` escapes a space.
-const CANDIDATE = /'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
+const candidate_pattern =
+	/'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
 
 export function chip_token(n: number) {
 	return `[Image #${n}]`;
@@ -43,6 +44,7 @@ export function chip_token(n: number) {
 
 function expand(raw: string, cwd: string) {
 	let path = raw;
+
 	if (/^file:\/\//i.test(path)) {
 		try {
 			return fileURLToPath(path);
@@ -50,8 +52,10 @@ function expand(raw: string, cwd: string) {
 			return undefined;
 		}
 	}
+
 	if (path === '~' || path.startsWith('~/'))
 		path = homedir() + path.slice(1);
+
 	return isAbsolute(path) ? path : resolve(cwd, path);
 }
 
@@ -63,18 +67,21 @@ export function find_image_paths(
 	cwd: string,
 ): PathMatch[] {
 	const found: PathMatch[] = [];
-	const pattern = new RegExp(CANDIDATE);
+	const pattern = new RegExp(candidate_pattern);
+
 	for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
 		const quoted = m[1] ?? m[2];
 		const raw = quoted ?? m[3].replace(/\\(.)/gu, '$1');
 		const ext = /\.([a-z]+)$/iu.exec(raw)?.[1].toLowerCase();
 		const mime = ext && extension_mime[ext];
 		const path = mime ? expand(raw, cwd) : undefined;
+
 		if (!mime || !path) {
 			// An apostrophe in prose must not swallow a path after it.
 			if (quoted !== undefined) pattern.lastIndex = m.index + 1;
 			continue;
 		}
+
 		found.push({
 			start: m.index,
 			end: m.index + m[0].length,
@@ -82,6 +89,7 @@ export function find_image_paths(
 			mime,
 		});
 	}
+
 	return found;
 }
 
@@ -93,29 +101,36 @@ export async function load_image(
 ): Promise<Omit<Attachment, 'token'> | undefined> {
 	try {
 		const info = await stat(path);
+
 		if (
 			!info.isFile() ||
-			info.size > MAX_ATTACHMENT_BYTES ||
+			info.size > max_attachment_bytes ||
 			!info.size
 		)
 			return undefined;
 		const file = await open(path, 'r');
 		let bytes: Uint8Array;
+
 		try {
 			// Read one byte past the limit in case the file grew since stat.
-			const buffer = Buffer.alloc(MAX_ATTACHMENT_BYTES + 1);
-			const { bytesRead } = await file.read(
+			const buffer = Buffer.alloc(max_attachment_bytes + 1);
+
+			const { bytesRead: bytes_read } = await file.read(
 				buffer,
 				0,
 				buffer.length,
 				0,
 			);
-			bytes = buffer.subarray(0, bytesRead);
+
+			bytes = buffer.subarray(0, bytes_read);
 		} finally {
 			await file.close();
 		}
-		if (bytes.length > MAX_ATTACHMENT_BYTES) return undefined;
+
+		if (bytes.length > max_attachment_bytes) return undefined;
+
 		if (image_mime(bytes) !== mime) return undefined;
+
 		return {
 			name: basename(path),
 			path,
@@ -136,20 +151,24 @@ export async function attach_images(
 	first: number,
 ): Promise<{ text: string; attachments: Attachment[] }> {
 	const matches = find_image_paths(text, cwd);
+
 	const loaded = await Promise.all(
 		matches.map((m) => load_image(m.path, m.mime)),
 	);
+
 	const attachments: Attachment[] = [];
 	let out = '';
 	let from = 0;
 	matches.forEach((match, i) => {
 		const image = loaded[i];
+
 		if (!image) return;
 		const token = chip_token(first + attachments.length);
 		attachments.push({ ...image, token });
 		out += text.slice(from, match.start) + token;
 		from = match.end;
 	});
+
 	return { text: out + text.slice(from), attachments };
 }
 
@@ -182,7 +201,9 @@ export function chip_line(
 export function remove_chip_before(text: string, caret: number) {
 	const before = text.slice(0, caret);
 	const m = /\[Image #\d+\]$/u.exec(before);
+
 	if (!m) return undefined;
+
 	return {
 		text: before.slice(0, m.index) + text.slice(caret),
 		caret: m.index,
@@ -199,9 +220,11 @@ export function finalize(
 	const kept = attachments
 		.filter((a) => text.includes(a.token))
 		.sort((a, b) => text.indexOf(a.token) - text.indexOf(b.token));
+
 	const renamed = new Map(
 		kept.map((a, i) => [a.token, chip_token(i + 1)]),
 	);
+
 	return {
 		text: text.replace(
 			/\[Image #\d+\]/gu,
@@ -225,23 +248,29 @@ export function image_dimensions(
 		bytes.byteOffset,
 		bytes.byteLength,
 	);
+
 	const mime = image_mime(bytes);
+
 	try {
 		if (mime === 'image/png')
 			return {
 				width: view.getUint32(16),
 				height: view.getUint32(20),
 			};
+
 		if (mime === 'image/gif')
 			return {
 				width: view.getUint16(6, true),
 				height: view.getUint16(8, true),
 			};
+
 		if (mime === 'image/jpeg') {
 			let i = 2;
+
 			while (i + 9 < bytes.length) {
 				if (bytes[i] !== 0xff) return undefined;
 				const marker = bytes[i + 1];
+
 				// Start-of-frame markers, except DHT, JPG and DAC.
 				if (
 					marker >= 0xc0 &&
@@ -254,22 +283,28 @@ export function image_dimensions(
 					};
 				i += 2 + view.getUint16(i + 2);
 			}
+
 			return undefined;
 		}
+
 		if (mime === 'image/webp') {
 			const kind = String.fromCharCode(...bytes.subarray(12, 16));
+
 			if (kind === 'VP8X')
 				return {
 					width: 1 + (view.getUint32(24, true) & 0xffffff),
 					height: 1 + (view.getUint32(27, true) & 0xffffff),
 				};
+
 			if (kind === 'VP8 ')
 				return {
 					width: view.getUint16(26, true) & 0x3fff,
 					height: view.getUint16(28, true) & 0x3fff,
 				};
+
 			if (kind === 'VP8L') {
 				const bits = view.getUint32(21, true);
+
 				return {
 					width: (bits & 0x3fff) + 1,
 					height: ((bits >> 14) & 0x3fff) + 1,
@@ -279,5 +314,6 @@ export function image_dimensions(
 	} catch {
 		return undefined;
 	}
+
 	return undefined;
 }

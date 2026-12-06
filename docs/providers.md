@@ -11,7 +11,7 @@ Live mode works with any provider in pi-ai's catalogue.
 - `/login`: store an API key, or sign in where the provider offers a
   sign-in svarness supports (marked "Sign in"; others are "Paste a
   key"). Keys are masked as you type and never shown or logged. Panel:
-  [apps/terminal/src/LoginPanel.svelte](../apps/terminal/src/LoginPanel.svelte).
+  [apps/terminal/src/login-panel.svelte](../apps/terminal/src/login-panel.svelte).
 - `/logout`: pick a stored credential to remove, or
   `/logout <provider>`. Environment keys are not stored; unset them in
   your shell.

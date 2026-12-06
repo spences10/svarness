@@ -17,15 +17,19 @@ export function run_check(
 ): Promise<CheckResult> {
 	return new Promise((resolve, reject) => {
 		signal?.throwIfAborted();
+
 		if (!argv[0]) throw new Error('No check command supplied.');
 		const group = process.platform !== 'win32';
+
 		const child = spawn(argv[0], argv.slice(1), {
 			cwd,
 			stdio: ['ignore', 'pipe', 'pipe'],
 			detached: group,
 		});
+
 		const stop = () => {
 			if (!child.pid) return;
+
 			try {
 				if (group) process.kill(-child.pid, 'SIGKILL');
 				else child.kill('SIGKILL');
@@ -34,21 +38,27 @@ export function run_check(
 					throw error;
 			}
 		};
+
 		signal?.addEventListener('abort', stop, { once: true });
+
 		let output = '',
 			truncated = false;
+
 		const append = (chunk: string) => {
 			output += chunk;
+
 			if (output.length > 32_768) {
 				output = output.slice(-32_768);
 				truncated = true;
 			}
 		};
+
 		for (const stream of [child.stdout, child.stderr])
 			stream.setEncoding('utf8').on('data', append);
 		child.once('error', reject);
 		child.once('close', (code, killed_by) => {
 			signal?.removeEventListener('abort', stop);
+
 			if (killed_by) append(`\nTerminated by ${killed_by}.`);
 			resolve({
 				command: describe_command(argv),

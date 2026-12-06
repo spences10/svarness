@@ -19,22 +19,27 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { login_methods, open_model_access } from './access';
-import { createLiveModel, env_selection } from './index';
+import { create_live_model, env_selection } from './index';
 import { mask, redact } from './secrets';
 
 const roots: string[] = [];
 const saved_env = { ...process.env };
+
 function auth_path() {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-access-'));
 	roots.push(dir);
+
 	return join(dir, 'svarness', 'auth.json');
 }
+
 // Environment keys pi-ai reads for the providers these tests touch.
 for (const key of Object.keys(process.env))
 	if (/_API_KEY$|_TOKEN$/.test(key)) delete process.env[key];
+
 afterEach(() => {
 	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
 	process.env = { ...saved_env };
+
 	for (const key of Object.keys(process.env))
 		if (/_API_KEY$|_TOKEN$/.test(key)) delete process.env[key];
 });
@@ -63,23 +68,29 @@ test('secrets are masked to dots and redacted from messages', () => {
 test('subscription sign-ins are left out unless allowed; API keys and other sign-ins stay', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
 	const by_id = new Map(access.providers().map((p) => [p.id, p]));
+
 	const types = (id: string) =>
 		by_id.get(id)?.methods.map((m) => m.type) ?? [];
+
 	expect(types('anthropic')).toEqual(['api_key']);
 	expect(types('openai')).toEqual(['api_key']);
 	expect(types('openrouter')).toEqual(['oauth', 'api_key']);
+
 	for (const id of ['github-copilot', 'kimi-coding', 'xai', 'meta'])
 		expect(types(id)).toEqual(['api_key']);
 	// ChatGPT/Codex sign-in is allowed.
 	expect(types('openai-codex')).toEqual(['oauth']);
+
 	// With nothing allowed, a subscription-only provider has no way in.
 	const none = await open_model_access({
 		auth_path: auth_path(),
 		allowed: new Set(),
 	});
+
 	expect(none.providers().some((p) => p.id === 'openai-codex')).toBe(
 		false,
 	);
+
 	const provider = {
 		id: 'x',
 		auth: {
@@ -87,6 +98,7 @@ test('subscription sign-ins are left out unless allowed; API keys and other sign
 			apiKey: { name: 'X key', login() {} },
 		},
 	} as unknown as Provider;
+
 	expect(login_methods(provider).map((m) => m.type)).toEqual([
 		'api_key',
 	]);
@@ -99,11 +111,14 @@ test('models come from the catalogue, with thinking levels only for reasoning mo
 	const access = await open_model_access({ auth_path: auth_path() });
 	const models = access.models('anthropic');
 	expect(models.length).toBeGreaterThan(0);
+
 	for (const m of models) expect(m.provider).toBe('anthropic');
+
 	const faux = fauxProvider({
 		provider: 'plain',
 		models: [{ id: 'flat', reasoning: false }],
 	});
+
 	access.register(faux.provider);
 	expect(access.model('plain', 'flat')?.thinking).toEqual([]);
 	expect(
@@ -176,6 +191,7 @@ test('a refused credential file is not used, but environment keys still work', a
 test('the live model uses the chosen provider and model and passes the thinking level', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
 	const seen: (SimpleStreamOptions | undefined)[] = [];
+
 	const faux = fauxProvider({
 		provider: 'fake',
 		models: [
@@ -183,28 +199,35 @@ test('the live model uses the chosen provider and model and passes the thinking 
 			{ id: 'plain', reasoning: false },
 		],
 	});
+
 	faux.setResponses([
 		(_context, options) => {
 			seen.push(options);
+
 			return fauxAssistantMessage('hello');
 		},
 		(_context, options) => {
 			seen.push(options);
+
 			return fauxAssistantMessage('again');
 		},
 	]);
 	access.register(faux.provider);
+
 	let selection = {
 		provider: 'fake',
 		model: 'thinker',
 		thinking: 'high',
 	};
-	const model = createLiveModel(
+
+	const model = create_live_model(
 		undefined,
 		() => selection,
 		Promise.resolve(access),
 	);
+
 	const text: string[] = [];
+
 	const run = () =>
 		model.reply({
 			messages: [{ role: 'user', text: 'hi' }],
@@ -213,6 +236,7 @@ test('the live model uses the chosen provider and model and passes the thinking 
 				if (event.type === 'text') text.push(event.delta);
 			},
 		});
+
 	await run();
 	expect(text.join('')).toContain('hello');
 	expect(seen[0]?.reasoning).toBe('high');
@@ -223,10 +247,12 @@ test('the live model uses the chosen provider and model and passes the thinking 
 
 test('the live model streams a reasoning model\u2019s thinking separately from its text', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
+
 	const faux = fauxProvider({
 		provider: 'fake',
 		models: [{ id: 'thinker', reasoning: true }],
 	});
+
 	faux.setResponses([
 		fauxAssistantMessage([
 			fauxThinking('Check the config first.'),
@@ -234,11 +260,13 @@ test('the live model streams a reasoning model\u2019s thinking separately from i
 		]),
 	]);
 	access.register(faux.provider);
-	const model = createLiveModel(
+
+	const model = create_live_model(
 		undefined,
 		() => ({ provider: 'fake', model: 'thinker', thinking: 'high' }),
 		Promise.resolve(access),
 	);
+
 	const thinking: string[] = [];
 	const text: string[] = [];
 	await model.reply({
@@ -246,6 +274,7 @@ test('the live model streams a reasoning model\u2019s thinking separately from i
 		signal: new AbortController().signal,
 		on_event(event) {
 			if (event.type === 'thinking') thinking.push(event.delta);
+
 			if (event.type === 'text') text.push(event.delta);
 		},
 	});

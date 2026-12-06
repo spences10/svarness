@@ -1,14 +1,14 @@
 import { state_dir } from '@svarness/sqlite';
 import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/ViewCallout.svelte';
-import Chart from '@svarness/ui/ViewChart.svelte';
-import Link from '@svarness/ui/ViewLink.svelte';
-import Progress from '@svarness/ui/ViewProgress.svelte';
-import Tree from '@svarness/ui/ViewTree.svelte';
+import Callout from '@svarness/ui/view-callout.svelte';
+import Chart from '@svarness/ui/view-chart.svelte';
+import Link from '@svarness/ui/view-link.svelte';
+import Progress from '@svarness/ui/view-progress.svelte';
+import Tree from '@svarness/ui/view-tree.svelte';
 import { component_source, validate_template } from '@svarness/views';
 import {
 	link_view,
-	VIEW_MODULES,
+	view_modules,
 	type ViewModules,
 } from '@svarness/views/link';
 import * as runtime from '@svarness/views/runtime';
@@ -35,19 +35,20 @@ const modules: ViewModules = {
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/flags/custom-renderer': {},
 	'@svarness/ui': ui,
-	'@svarness/ui/ViewCallout.svelte': { default: Callout },
-	'@svarness/ui/ViewChart.svelte': { default: Chart },
-	'@svarness/ui/ViewTree.svelte': { default: Tree },
-	'@svarness/ui/ViewProgress.svelte': { default: Progress },
-	'@svarness/ui/ViewLink.svelte': { default: Link },
+	'@svarness/ui/view-callout.svelte': { default: Callout },
+	'@svarness/ui/view-chart.svelte': { default: Chart },
+	'@svarness/ui/view-tree.svelte': { default: Tree },
+	'@svarness/ui/view-progress.svelte': { default: Progress },
+	'@svarness/ui/view-link.svelte': { default: Link },
 	'@svarness/views/runtime': runtime,
 };
-(globalThis as Record<symbol, unknown>)[VIEW_MODULES] = modules;
+
+(globalThis as Record<symbol, unknown>)[view_modules] = modules;
 
 // Compiled views are cached under the state directory. They import nothing,
 // so where they live does not matter for resolution.
 export const view_cache = () => join(state_dir(), 'views');
-const RENDERER = 'opentui-svelte/renderer';
+const renderer_module = 'opentui-svelte/renderer';
 
 const loaded = new Map<string, Promise<ViewComponent>>();
 
@@ -57,26 +58,32 @@ const loaded = new Map<string, Promise<ViewComponent>>();
 // cache is never imported as is.
 export function load_view(template: string): Promise<ViewComponent> {
 	const checked = validate_template(template);
+
 	if (!checked.ok)
 		return Promise.reject(
 			new Error(`Invalid view template: ${checked.errors[0]}`),
 		);
 	let source: string;
+
 	try {
 		source = component_source(template);
 	} catch (error) {
 		return Promise.reject(error);
 	}
+
 	const hash = createHash('sha256')
-		.update(`${VERSION}\0${RENDERER}\0${source}`)
+		.update(`${VERSION}\0${renderer_module}\0${source}`)
 		.digest('hex')
 		.slice(0, 32);
+
 	let found = loaded.get(hash);
+
 	if (!found) {
 		found = compile_and_import(hash, source);
 		loaded.set(hash, found);
 		found.catch(() => loaded.delete(hash));
 	}
+
 	return found;
 }
 
@@ -86,22 +93,27 @@ async function compile_and_import(
 ): Promise<ViewComponent> {
 	const dir = view_cache();
 	const file = join(dir, `${hash}.js`);
+
 	const code = link_view(
 		compile_component(source, `view-${hash}.svelte`, {
-			renderer: RENDERER,
+			renderer: renderer_module,
 			dev: false,
 		}),
 		Object.keys(modules),
 	);
+
 	await mkdir(dir, { recursive: true, mode: 0o700 });
 	const current = await readFile(file, 'utf8').catch(() => undefined);
+
 	if (current !== code) {
 		const temporary = `${file}.${process.pid}.tmp`;
 		await writeFile(temporary, code);
 		await rename(temporary, file);
 	}
+
 	const module = (await import(pathToFileURL(file).href)) as {
 		default: ViewComponent;
 	};
+
 	return module.default;
 }

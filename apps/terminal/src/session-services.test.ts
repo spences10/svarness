@@ -16,6 +16,7 @@ import { bind_session_services } from './session-services.svelte';
 
 function open_stores(path: string) {
 	const db = open_database(path);
+
 	return {
 		db,
 		history: open_history(db),
@@ -37,9 +38,11 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-history-test-'));
 	const file = join(dir, 'state.sqlite');
 	let id = '';
+
 	try {
 		{
 			const gate = Promise.withResolvers<void>();
+
 			const chat = new Conversation({
 				model: {
 					async reply({ on_event }) {
@@ -49,19 +52,24 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 					},
 				},
 			});
+
 			const stores = open_stores(file);
+
 			const session = bind_session_services(
 				chat,
 				stores,
 				'/project',
 				tools,
 			);
+
 			try {
 				const turn = chat.send('hello');
-				expect(session.services.listSessions()).toEqual([]);
+				expect(session.services.list_sessions()).toEqual([]);
 				gate.resolve();
 				await turn;
-				[id] = session.services.listSessions().map((item) => item.id);
+				[id] = session.services
+					.list_sessions()
+					.map((item) => item.id);
 				expect(id).toBeTruthy();
 			} finally {
 				session.dispose();
@@ -69,29 +77,36 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 				stores.db.close();
 			}
 		}
+
 		{
 			const stores = open_stores(file);
 			let seen: readonly ChatMessage[] = [];
+
 			const model: ChatModel = {
 				async reply({ messages, on_event }) {
 					seen = messages;
 					on_event({ type: 'text', delta: 'second answer' });
 				},
 			};
+
 			const chat = new Conversation({ model });
+
 			const session = bind_session_services(
 				chat,
 				stores,
 				'/project',
 				tools,
 			);
+
 			try {
 				expect(chat.messages).toEqual([]);
 				expect(
-					session.services.listSessions('partial').map((s) => s.id),
+					session.services.list_sessions('partial').map((s) => s.id),
 				).toEqual([id]);
-				expect(session.services.listSessions('notfound')).toEqual([]);
-				session.services.resumeSession(id);
+				expect(session.services.list_sessions('notfound')).toEqual(
+					[],
+				);
+				session.services.resume_session(id);
 				expect(chat.messages.at(-1)?.text).toBe('partial answer');
 				expect(seen).toEqual([]);
 				await chat.send('follow-up');
@@ -101,9 +116,9 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 					'follow-up',
 				]);
 				expect(stores.history.load('/project', id)).toHaveLength(4);
-				session.services.newSession();
+				session.services.new_session();
 				expect(chat.messages).toEqual([]);
-				expect(session.services.listSessions()).toHaveLength(1);
+				expect(session.services.list_sessions()).toHaveLength(1);
 				expect(stores.history.list('/other')).toEqual([]);
 			} finally {
 				session.dispose();
@@ -143,15 +158,19 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 			},
 		},
 	});
+
 	const stores = open_stores(':memory:');
+
 	const session = bind_session_services(
 		chat,
 		stores,
 		'/project',
 		tools,
 	);
+
 	try {
 		await chat.send('hello');
+
 		for (const scope of ['session', 'workspace'] as const) {
 			const { totals, tools: top } = session.services.usage(scope);
 			expect(totals).toMatchObject({
@@ -190,13 +209,16 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 			},
 		},
 	});
+
 	const stores = open_stores(':memory:');
+
 	const session = bind_session_services(
 		chat,
 		stores,
 		'/project',
 		tools,
 	);
+
 	try {
 		await chat.send('one');
 		await chat.send('two');
@@ -222,6 +244,7 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 test('a resumed session shows its edits and check where they happened', async () => {
 	const stores = open_stores(':memory:');
 	const files: Record<string, string> = { 'a.ts': 'one' };
+
 	const model: ChatModel = {
 		async reply({ on_event, on_change }) {
 			on_event({ type: 'text', delta: 'Before.' });
@@ -229,6 +252,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 			on_event({ type: 'text', delta: 'After.' });
 		},
 	};
+
 	const chat = new Conversation({
 		model,
 		writer: {
@@ -240,10 +264,12 @@ test('a resumed session shows its edits and check where they happened', async ()
 			},
 			async write(path, _before, after) {
 				files[path] = after;
+
 				return 'applied';
 			},
 			async remove(path) {
 				delete files[path];
+
 				return 'applied';
 			},
 		},
@@ -254,19 +280,21 @@ test('a resumed session shows its edits and check where they happened', async ()
 		}),
 		check: () => ['bun', 'test'],
 	});
+
 	const session = bind_session_services(
 		chat,
 		stores,
 		'/project',
 		tools,
 	);
+
 	try {
 		await chat.send('go');
 		const original = chat.messages.at(-1)!.text;
-		const [{ id }] = session.services.listSessions();
-		session.services.newSession();
+		const [{ id }] = session.services.list_sessions();
+		session.services.new_session();
 		expect(chat.messages).toEqual([]);
-		session.services.resumeSession(id);
+		session.services.resume_session(id);
 		const reply = chat.messages.at(-1)!;
 		expect(reply.changes).toEqual([
 			{
@@ -288,6 +316,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 
 test('rewinding forgets the telemetry of the dropped turns; a branch starts clean and leaves its parent alone', async () => {
 	const files: Record<string, string> = { 'a.ts': 'one' };
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event, on_change }) {
@@ -315,33 +344,38 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 			async write(path, before, after) {
 				if ((files[path] ?? null) !== before) return 'stale';
 				files[path] = after;
+
 				return 'applied';
 			},
 			async remove(path) {
 				delete files[path];
+
 				return 'applied';
 			},
 		},
 	});
+
 	const stores = open_stores(':memory:');
+
 	const session = bind_session_services(
 		chat,
 		stores,
 		'/project',
 		tools,
 	);
+
 	try {
 		await chat.send('one');
 		files['a.ts'] = 'one';
 		await chat.send('two');
 		await chat.send('three');
-		const parent = session.services.currentSession();
+		const parent = session.services.current_session();
 		expect(session.services.usage('session').totals.turns).toBe(3);
-		expect(session.services.branchSession(1)).toEqual({
+		expect(session.services.branch_session(1)).toEqual({
 			draft: 'two',
 			images: [],
 		});
-		const branch = session.services.currentSession();
+		const branch = session.services.current_session();
 		expect(branch).not.toBe(parent);
 		expect(chat.messages.map((m) => m.role)).toEqual([
 			'user',
@@ -351,9 +385,9 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 		expect(session.services.usage('session').totals.turns).toBe(0);
 		expect(stores.history.load('/project', parent)).toHaveLength(6);
 		expect(
-			session.services.listSessions().find((s) => s.id === branch),
+			session.services.list_sessions().find((s) => s.id === branch),
 		).toMatchObject({ parent_id: parent, parent_turn: 1 });
-		session.services.resumeSession(parent);
+		session.services.resume_session(parent);
 		expect(session.services.usage('session').totals.turns).toBe(3);
 		// Rewind two turns of the parent: their telemetry goes, the first stays.
 		const { draft } = await chat.rewind(1, { files: true });
@@ -364,7 +398,7 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 			requests: 1,
 		});
 		expect(stores.history.load('/project', parent)).toHaveLength(2);
-		expect(() => session.services.branchSession(5)).toThrow(
+		expect(() => session.services.branch_session(5)).toThrow(
 			'No turn',
 		);
 	} finally {
@@ -377,6 +411,7 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 test('a pinned widget saves its last value on a session switch and resumes as ended', async () => {
 	let value = 'one';
 	let emit!: (text: string) => void;
+
 	const chat = new Conversation({
 		model: {
 			async reply({ widgets, on_event }) {
@@ -396,22 +431,25 @@ test('a pinned widget saves its last value on a session switch and resumes as en
 			},
 		],
 	});
+
 	const stores = open_stores(':memory:');
+
 	const session = bind_session_services(
 		chat,
 		stores,
 		'/project',
 		tools,
 	);
+
 	try {
 		await chat.send('watch');
-		const id = session.services.currentSession();
+		const id = session.services.current_session();
 		value = 'two';
 		emit('two');
 		// Leaving the session saves the value it had then and stops the widget.
-		session.services.newSession();
+		session.services.new_session();
 		expect(chat.widgets).toEqual([]);
-		session.services.resumeSession(id);
+		session.services.resume_session(id);
 		const widget = chat.messages[1].widgets![0];
 		expect(widget).toMatchObject({
 			source: 'thing',
@@ -444,7 +482,9 @@ test('pinned widgets are saved with the session and start again on resume', asyn
 			},
 		},
 	];
+
 	const stores = open_stores(':memory:');
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -453,30 +493,32 @@ test('pinned widgets are saved with the session and start again on resume', asyn
 		},
 		sources,
 	});
+
 	const session = bind_session_services(
 		chat,
 		stores,
 		'/project',
 		tools,
 	);
+
 	try {
 		chat.watch('note', { text: 'first' });
 		chat.watch('note', { text: 'second' });
 		await chat.send('hello');
-		const id = session.services.currentSession();
+		const id = session.services.current_session();
 		expect(stores.history.load_pins('/project', id)).toEqual([
 			{ source: 'note', args: { text: 'first' } },
 			{ source: 'note', args: { text: 'second' } },
 		]);
 		// Unpinning is saved too, without a new message.
 		chat.unwatch(chat.pinned[0].id);
-		session.services.listSessions();
+		session.services.list_sessions();
 		expect(stores.history.load_pins('/project', id)).toEqual([
 			{ source: 'note', args: { text: 'second' } },
 		]);
-		session.services.newSession();
+		session.services.new_session();
 		expect(chat.pinned).toEqual([]);
-		session.services.resumeSession(id);
+		session.services.resume_session(id);
 		expect(
 			chat.pinned.map((w) => [w.args.text, w.live, w.value.text]),
 		).toEqual([['second', true, 'second']]);

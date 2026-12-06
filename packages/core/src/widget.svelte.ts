@@ -1,19 +1,20 @@
 import type { WidgetSource, WidgetValue } from './contracts';
 
-export const WIDGET_TEXT_BYTES = 16_384;
-const DATA_BYTES = 65_536;
-const READY_MS = 3000;
-const TRUNCATED = '\n[truncated]';
+export const widget_text_bytes = 16_384;
+const data_bytes = 65_536;
+const ready_ms = 3000;
+const truncated_note = '\n[truncated]';
 
 // Bounds the text the model reads, cutting at a character boundary.
 export function bound_text(text: string) {
-	if (Buffer.byteLength(text) <= WIDGET_TEXT_BYTES) return text;
-	const room = WIDGET_TEXT_BYTES - Buffer.byteLength(TRUNCATED);
+	if (Buffer.byteLength(text) <= widget_text_bytes) return text;
+	const room = widget_text_bytes - Buffer.byteLength(truncated_note);
+
 	return (
 		Buffer.from(text)
 			.subarray(0, room)
 			.toString()
-			.replace(/�+$/, '') + TRUNCATED
+			.replace(/�+$/, '') + truncated_note
 	);
 }
 
@@ -22,19 +23,23 @@ function bounded_value(value: WidgetValue): WidgetValue {
 		value.status === 'error' || value.status === 'running'
 			? value.status
 			: 'ok';
+
 	const out: WidgetValue = {
 		text: bound_text(String(value.text ?? '')),
 		status,
 	};
+
 	if (value.data !== undefined) {
 		try {
 			const json = JSON.stringify(value.data);
-			if (json !== undefined && json.length <= DATA_BYTES)
+
+			if (json !== undefined && json.length <= data_bytes)
 				out.data = JSON.parse(json);
 		} catch {
 			/* data that is not JSON is dropped */
 		}
 	}
+
 	return out;
 }
 
@@ -74,11 +79,13 @@ export class Widget {
 		this.args = { ...args };
 		this.in_reply = in_reply;
 		this.#on_change = on_change;
-		this.#timer = setTimeout(() => this.#settle(), READY_MS);
+		this.#timer = setTimeout(() => this.#settle(), ready_ms);
 		this.#timer.unref?.();
 		const { signal } = this.#abort;
+
 		const fail = () =>
 			this.#emit({ text: 'Widget source failed.', status: 'error' });
+
 		try {
 			Promise.resolve(
 				source.start(
@@ -97,6 +104,7 @@ export class Widget {
 		this.value = bounded_value(value);
 		this.updated_at = Date.now();
 		this.#on_change?.(this);
+
 		// The first settled value is what a caller waiting on `ready` reads.
 		if (this.value.status !== 'running') this.#settle();
 	}

@@ -3,7 +3,7 @@
 // - dist/main.js: src/main.ts and every @svarness/* workspace package, with
 //   .svelte and .svelte.ts precompiled for OpenTUI. A published install has
 //   no bunfig preload, so nothing may be compiled from source at startup.
-//   The packages in EXTERNAL stay imports and are the package's
+//   The packages in external_packages stay imports and are the package's
 //   dependencies.
 // - dist/cli.js: the bin. It registers opentui-svelte's Bun plugin before
 //   loading main.js, so the external `svelte` resolves to the runtime that
@@ -37,7 +37,7 @@ const dist = join(here, 'dist');
 // Native code (OpenTUI), Svelte (the compiler is needed at run time and views
 // must share the app's runtime instance) and the pi packages, which read
 // their own package files at run time.
-const EXTERNAL = [
+const external_packages = [
 	'svelte',
 	'opentui-svelte',
 	'@opentui/core',
@@ -45,13 +45,15 @@ const EXTERNAL = [
 	'@earendil-works/pi-coding-agent',
 	'@earendil-works/pi-codemode',
 ];
-const missing = EXTERNAL.filter(
+
+const missing = external_packages.filter(
 	(name) =>
 		!(name in pkg.dependencies) &&
 		!(
 			name === '@opentui/core' && 'opentui-svelte' in pkg.dependencies
 		),
 );
+
 if (missing.length)
 	throw new Error(`Not in dependencies: ${missing.join(', ')}`);
 
@@ -62,7 +64,7 @@ const result = await Bun.build({
 	outdir: dist,
 	target: 'bun',
 	format: 'esm',
-	external: EXTERNAL.flatMap((name) => [name, `${name}/*`]),
+	external: external_packages.flatMap((name) => [name, `${name}/*`]),
 	plugins: [
 		createSveltePlugin({
 			configFile: join(here, 'svelte.config.js'),
@@ -70,15 +72,20 @@ const result = await Bun.build({
 	],
 	define: { SVARNESS_PREBUILT: 'true' },
 });
+
 if (!result.success) {
 	for (const log of result.logs) console.error(log);
 	throw new Error('Build failed.');
 }
 
 const web = join(dist, 'web');
+
 await mkdir(web, { recursive: true });
+
 await writeFile(join(web, 'client.js'), await build_client());
+
 await writeFile(join(web, 'frame.js'), await build_frame_runtime());
+
 await writeFile(join(web, 'app.css'), await stylesheet());
 
 await writeFile(
@@ -99,7 +106,9 @@ await import('./main.js');
 // dist/docs/: the user docs the model reads with its svarness_docs tool. The
 // tool resolves them next to main.js. releases.md is for contributors.
 const docs = join(dist, 'docs');
+
 await mkdir(docs, { recursive: true });
+
 for (const file of await readdir(join(here, '../..', 'docs')))
 	if (file.endsWith('.md') && file !== 'releases.md')
 		await copyFile(
@@ -109,14 +118,16 @@ for (const file of await readdir(join(here, '../..', 'docs')))
 
 // npm packs README and LICENSE only from the package's own folder. The
 // package has no assets/, so the npm README points its images at GitHub.
-const RAW =
+const raw_base =
 	'https://raw.githubusercontent.com/spences10/svarness/main/';
+
 await copyFile(join(here, '../..', 'LICENSE'), join(here, 'LICENSE'));
+
 await Bun.write(
 	join(here, 'README.md'),
 	(
 		await Bun.file(join(here, '../..', 'README.md')).text()
-	).replaceAll('](assets/', `](${RAW}assets/`),
+	).replaceAll('](assets/', `](${raw_base}assets/`),
 );
 
 for (const output of result.outputs)

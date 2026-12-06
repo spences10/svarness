@@ -5,7 +5,7 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { themes } from '@svarness/view';
 import type { DirectiveData } from '@svarness/ui';
-import TestHost from './TestHost.svelte';
+import TestHost from './test-host.svelte';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
@@ -27,7 +27,9 @@ async function mount(
 		height,
 		props: { node, theme, ...extra },
 	});
+
 	await ui.renderOnce();
+
 	return { ui, frame: () => tidy(ui.captureCharFrame()) };
 }
 
@@ -36,6 +38,7 @@ async function frame_of(source: string, extra = {}) {
 		MarkdownDocument.parse(source).root,
 		extra,
 	);
+
 	try {
 		return frame();
 	} finally {
@@ -49,12 +52,15 @@ test('a callout is a labelled box around markdown, coloured by kind', async () =
 			':::callout(kind=warning)\nMind the *gap*.\n:::\n',
 		).root,
 	);
+
 	try {
 		expect(frame()).toBe('│ Warning\n│ Mind the gap.');
+
 		const label = ui
 			.captureSpans()
 			.lines.flatMap((l) => l.spans)
 			.find((s) => s.text.includes('Warning'));
+
 		expect(label?.fg.toInts()).toEqual(rgb(theme.warning));
 	} finally {
 		await ui.dispose();
@@ -65,6 +71,7 @@ test('a chart draws bars from a table or a list and counts skipped rows', async 
 	const table = await frame_of(
 		':::chart(type=bar, title=Sales)\n| item | n |\n|---|---|\n| kiwi | 10 |\n| fig | 5 |\n| bad | lots |\n:::\n',
 	);
+
 	expect(table).toBe(
 		[
 			'Sales',
@@ -73,9 +80,11 @@ test('a chart draws bars from a table or a list and counts skipped rows', async 
 			'1 row skipped (not a number)',
 		].join('\n'),
 	);
+
 	const list = await frame_of(
 		':::chart(type=sparkline)\n- a: 1\n- b: 4\n- c: 2\n:::\n',
 	);
+
 	expect(list).toBe('▁█▃ 1–4');
 });
 
@@ -83,6 +92,7 @@ test('a chart grows while its body streams', async () => {
 	const doc = new MarkdownDocument();
 	doc.feed(':::chart(type=bar)\n- a: 4\n- b: ');
 	const { ui, frame } = await mount(doc.root, { streaming: true });
+
 	try {
 		expect(frame()).toBe('a ' + '█'.repeat(20) + ' 4');
 		doc.feed('2\n- c: 3');
@@ -103,6 +113,7 @@ test('a tree draws connectors and styles folders', async () => {
 			':::tree(title=app)\n- src/\n  - a.ts\n  - lib/\n    - b.ts\n- README\n:::\n',
 		).root,
 	);
+
 	try {
 		expect(frame()).toBe(
 			[
@@ -140,6 +151,7 @@ test('details start collapsed and toggle on a left click', async () => {
 			':::details(summary="Full log")\nthe **hidden** text\n:::\n',
 		).root,
 	);
+
 	try {
 		expect(frame()).toBe('▸ Full log (click to expand)');
 		await ui.mockMouse.click(3, 0);
@@ -159,10 +171,13 @@ test('usage reads the app data from context and again when the revision changes'
 	const chat = new Conversation({
 		model: { async reply() {} },
 	});
+
 	let reads = 0;
+
 	const data: DirectiveData = {
 		usage(scope) {
 			reads++;
+
 			return {
 				totals: {
 					turns: chat.messages.length / 2,
@@ -180,10 +195,12 @@ test('usage reads the app data from context and again when the revision changes'
 		},
 		revision: () => chat.messages.length,
 	};
+
 	const { ui, frame } = await mount(
 		MarkdownDocument.parse('::usage(scope=workspace)\n').root,
 		{ data },
 	);
+
 	try {
 		expect(frame()).toContain('This workspace · 0 turns · 1 request');
 		expect(frame()).toContain('1.5k');
@@ -194,6 +211,7 @@ test('usage reads the app data from context and again when the revision changes'
 	} finally {
 		await ui.dispose();
 	}
+
 	expect(await frame_of('::usage(scope=session)\n')).toBe(
 		'Usage is not available.',
 	);
@@ -227,9 +245,11 @@ test('the internal directives show only what the reply holds, once, and never wa
 		after: 'two\n',
 		status: 'applied' as const,
 	};
+
 	const doc = MarkdownDocument.parse(
 		'Before\n\n::change(index=0)\n\nAfter\n\n::check\n\n::change(index=9)\n\n::change\n',
 	);
+
 	const owned = new Set(
 		doc.root.children
 			.filter(
@@ -237,13 +257,16 @@ test('the internal directives show only what the reply holds, once, and never wa
 			)
 			.map((c) => (c as { id: number }).id),
 	);
+
 	const parts = {
 		changes: () => [change],
 		check: () => ({ command: 'bun test', exitCode: 0, output: '' }),
 		diff_lines: () => 12,
 		owns: (id: number) => owned.has(id),
 	};
+
 	const { ui, frame } = await mount(doc.root, { parts }, 30);
+
 	try {
 		const text = frame();
 		expect(text).toContain('Before');
@@ -262,11 +285,12 @@ test('the internal directives show only what the reply holds, once, and never wa
 	} finally {
 		await ui.dispose();
 	}
+
 	// With nothing behind them they render nothing at all.
 	expect(await frame_of('::change(index=0)\n\n::check\n')).toBe('');
 });
 
-const SAMPLE = [
+const sample = [
 	'Here is everything.',
 	'',
 	':::callout(kind=tip)',
@@ -298,12 +322,13 @@ const SAMPLE = [
 
 test('every directive renders in all four themes', async () => {
 	expect(themes.length).toBe(4);
+
 	for (const t of themes) {
 		const ui = await testRender(TestHost, {
 			width: 60,
 			height: 40,
 			props: {
-				node: MarkdownDocument.parse(SAMPLE).root,
+				node: MarkdownDocument.parse(sample).root,
 				theme: t,
 				data: {
 					usage: () => ({
@@ -323,9 +348,11 @@ test('every directive renders in all four themes', async () => {
 				},
 			},
 		});
+
 		try {
 			await ui.renderOnce();
 			const text = tidy(ui.captureCharFrame());
+
 			for (const word of [
 				'Tip',
 				'Tests per package',
@@ -356,6 +383,7 @@ test('a change restored without its diff says so', async () => {
 		diff_lines: () => 12,
 		owns: () => true,
 	};
+
 	const text = await frame_of('::change(index=0)\n', { parts });
 	expect(text).toContain('Edited big.ts');
 	expect(text).toContain('diff not saved');
@@ -423,6 +451,7 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		'The **long** text.',
 		':::',
 	].join('\n');
+
 	const totals = {
 		turns: 2,
 		requests: 3,
@@ -434,6 +463,7 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		cost_usd: 0.0123,
 		duration_ms: 4200,
 	};
+
 	const top = [
 		'src',
 		'├─ lib/',
@@ -448,11 +478,13 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		'Details:',
 		'',
 	];
+
 	const { ui, frame } = await mount(
 		MarkdownDocument.parse(source).root,
 		{ data: { usage: () => ({ totals, tools: [] }) } },
 		20,
 	);
+
 	try {
 		expect(frame()).toBe(
 			[...top, '▸ Full log (click to expand)'].join('\n'),

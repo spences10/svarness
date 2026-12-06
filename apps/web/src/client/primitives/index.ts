@@ -1,9 +1,9 @@
 import type { Primitives } from '@svarness/ui';
-import Markdown from '../Markdown.svelte';
-import Box from './Box.svelte';
-import Link from './Link.svelte';
-import Span from './Span.svelte';
-import Text from './Text.svelte';
+import Markdown from '../markdown.svelte';
+import Box from './box.svelte';
+import Link from './link.svelte';
+import Span from './span.svelte';
+import Text from './text.svelte';
 
 // The page's drawing primitives for @svarness/ui: DOM elements with inline styles.
 // A function, because Markdown renders directives, which use these.

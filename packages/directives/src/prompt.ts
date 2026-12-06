@@ -2,14 +2,14 @@ import { specs, type DirectiveSpec } from './specs';
 
 function line(spec: DirectiveSpec) {
 	const args = Object.entries(spec.args).map(([key, arg]) => {
-		const shown =
-			arg.type === 'enum'
-				? arg.values!.join('|')
-				: arg.type === 'number'
-					? 'number'
-					: 'text';
+		let shown = 'text';
+
+		if (arg.type === 'enum') shown = arg.values!.join('|');
+		else if (arg.type === 'number') shown = 'number';
+
 		return arg.required ? `${key}=${shown}` : `[${key}=${shown}]`;
 	});
+
 	return (
 		`- ${spec.name} (${spec.kind}${args.length ? ', ' + args.join(' ') : ''}): ${spec.description}` +
 		(spec.body ? ` Body: ${spec.body}.` : '') +
@@ -19,7 +19,7 @@ function line(spec: DirectiveSpec) {
 }
 
 // Generated from the specs, so the prompt and the validator cannot disagree.
-export const DIRECTIVES_PROMPT =
+export const directives_prompt =
 	'You can place small components in a reply with directives. A leaf is one line: ::name(key=value, ...). ' +
 	'A container is :::name(key=value, ...) on its own line, the body, then ::: on its own line. ' +
 	'Quote values that contain spaces. Arguments in [brackets] are optional. ' +

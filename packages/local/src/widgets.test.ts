@@ -25,11 +25,13 @@ let root: string;
 let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 let check: readonly string[] | undefined;
 let running: Widget[] = [];
+
 beforeEach(async () => {
 	root = await mkdtemp(join(tmpdir(), 'svarness-widgets-'));
 	tools = await create_workspace_tools(root);
 	check = undefined;
 });
+
 afterEach(async () => {
 	for (const widget of running) widget.stop();
 	running = [];
@@ -43,19 +45,25 @@ function source(name: string): WidgetSource {
 		check: () => check,
 	}).find((s) => s.name === name)!;
 }
+
 function start(name: string, args: Record<string, string> = {}) {
 	const widget = new Widget(1, source(name), args);
 	running.push(widget);
+
 	return widget;
 }
+
 async function until(ready: () => boolean, ms = 5000) {
 	const end = Date.now() + ms;
+
 	while (!ready()) {
 		if (Date.now() > end) throw new Error('Timed out');
 		await Bun.sleep(10);
 	}
 }
+
 const data = (widget: Widget) => widget.value.data as any;
+
 const wait_for = (
 	widget: Widget,
 	test: (v: WidgetValue) => boolean,
@@ -66,6 +74,7 @@ test('the sources are file, git_status and check, with documented arguments', ()
 		cwd: root,
 		read: tools.read,
 	});
+
 	expect(sources.map((s) => s.name)).toEqual([
 		'file',
 		'git_status',
@@ -122,6 +131,7 @@ test('file follows the read policy: denylist refused, symlinks resolved, a folde
 	await writeFile(join(root, 'real.txt'), 'x');
 	await symlink('real.txt', join(root, 'link.txt'));
 	await symlink('.env', join(root, 'env-alias'));
+
 	for (const path of ['.env', 'env-alias', '../x', '.git/config']) {
 		const widget = start('file', { path });
 		await widget.ready();
@@ -129,6 +139,7 @@ test('file follows the read policy: denylist refused, symlinks resolved, a folde
 		expect(widget.value.text).not.toContain('SECRET');
 		widget.stop();
 	}
+
 	const linked = start('file', { path: 'link.txt' });
 	await linked.ready();
 	expect(linked.value.text).toBe('x');
@@ -170,12 +181,15 @@ test('parse_status reads branch, statuses and renames, and hides private names',
 });
 
 let git_ok = true;
+
 try {
 	execFileSync('git', ['--version'], { stdio: 'ignore' });
 } catch {
 	git_ok = false;
 }
+
 const git_test = git_ok ? test : test.skip;
+
 const git = (...args: string[]) =>
 	execFileSync(
 		'git',

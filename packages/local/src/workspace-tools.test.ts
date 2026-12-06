@@ -20,7 +20,9 @@ import { create_workspace_tools, run_check } from './index';
 let root: string,
 	parent: string,
 	tools: Awaited<ReturnType<typeof create_workspace_tools>>;
+
 const signal = new AbortController().signal;
+
 beforeEach(async () => {
 	parent = await mkdtemp(join(tmpdir(), 'svarness-tools-test-'));
 	root = join(parent, 'workspace');
@@ -28,6 +30,7 @@ beforeEach(async () => {
 	await writeFile(join(root, 'src/hello.txt'), 'hello, 🌍!\n');
 	tools = await create_workspace_tools(root);
 });
+
 afterEach(async () => {
 	await rm(parent, { recursive: true, force: true });
 });
@@ -43,6 +46,7 @@ test('direct tools read relative UTF-8 and list only visible, ordinary entries',
 		'release.p12',
 		'credentials.json',
 	];
+
 	for (const name of hidden)
 		await writeFile(join(root, name), 'fixture');
 	await mkdir(join(root, '.git'));
@@ -61,9 +65,11 @@ test('direct tools read relative UTF-8 and list only visible, ordinary entries',
 		'hello, 🌍!\n',
 	);
 	expect(await tools.list('linked', signal)).toBe('hello.txt');
+
 	for (const path of [...hidden, '.git/config', 'pipe', 'src']) {
 		await rejects(tools.read(path, signal));
 	}
+
 	for (const path of ['.git', 'pipe', 'alias'])
 		await rejects(tools.list(path, signal));
 });
@@ -124,6 +130,7 @@ test('writer refuses denylisted names, symlinks, hard links and oversized conten
 	await symlink('src/hello.txt', join(root, 'alias'));
 	await writeFile(join(root, '.env'), 'secret');
 	await link(join(root, '.env'), join(root, 'public.txt'));
+
 	for (const path of [
 		'outside/escaped',
 		'.git/config',
@@ -137,6 +144,7 @@ test('writer refuses denylisted names, symlinks, hard links and oversized conten
 		await rejects(writer.snapshot(path, signal));
 		await rejects(writer.write(path, null, 'x', signal));
 	}
+
 	expect(await Bun.file(join(parent, 'escaped')).exists()).toBe(
 		false,
 	);
@@ -171,6 +179,7 @@ test('check runs argv without a shell and reports exit code and output', async (
 		],
 		signal,
 	);
+
 	expect(result).toMatchObject({ exitCode: 7, output: 'hi $HOME\n' });
 });
 
@@ -191,6 +200,7 @@ test('malformed paths and replaced workspace roots cannot redirect access', asyn
 	]) {
 		await rejects(tools.list(path, signal));
 	}
+
 	expect(await tools.list('../workspace', signal)).toBe('src/');
 	expect(await tools.list('src/../src', signal)).toBe('hello.txt');
 	await rejects(tools.read('missing', signal), {
@@ -206,10 +216,12 @@ test('direct read rejects large or binary files, listing marks omitted entries a
 	await rejects(tools.read('large', signal), {
 		message: /1048576 bytes/,
 	});
+
 	for (const bytes of [[0, 4], [0xff]]) {
 		await writeFile(join(root, 'binary'), Buffer.from(bytes));
 		await rejects(tools.read('binary', signal), { message: /UTF-8/ });
 	}
+
 	await Promise.all(
 		Array.from({ length: 101 }, (_, i) =>
 			writeFile(join(root, `entry${i}`), ''),
@@ -228,6 +240,7 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 		console.log(await tools.list({path:'src'}));
 		return {text:await tools.read({path:'src/hello.txt'}), tools:Object.keys(tools).sort(),
 			host:[typeof Bun,typeof process,typeof require,typeof fetch,typeof WebSocket]};`;
+
 	const lines = (await tools.codemode(source, signal)).split('\n');
 	expect(lines.slice(0, 2)).toEqual(['src/', 'hello.txt']);
 	expect(JSON.parse(lines[2])).toEqual({
@@ -252,10 +265,12 @@ test('sandbox bounds source, output, VM memory, call count and computation time'
 	await rejects(tools.codemode(' '.repeat(16_385), signal), {
 		message: /16384/,
 	});
+
 	const output = await tools.codemode(
 		'return "x".repeat(20000)',
 		signal,
 	);
+
 	expect(output.length).toBe(16_384);
 	expect(output.endsWith('[output truncated]')).toBe(true);
 	await rejects(
@@ -282,6 +297,7 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 		"const text = await tools.read({path:'src/hello.txt'}); return {lines: text.split('\\n'), n: 2, ok: true, none: null};",
 		signal,
 	);
+
 	expect(data).toEqual({
 		lines: ['hello, 🌍!', ''],
 		n: 2,
@@ -292,6 +308,7 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 	expect(
 		await tools.view_script('return [1/0, new Date(0)]', signal),
 	).toEqual([null, '1970-01-01T00:00:00.000Z']);
+
 	for (const [code, message] of [
 		['text("only output")', /must return a JSON value/],
 		['return () => 1', /must return a JSON value/],
@@ -312,17 +329,21 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 test('bound concurrent executions across workspaces and cancel a running script', async () => {
 	const other = await create_workspace_tools(root);
 	const controller = new AbortController();
+
 	const active = [tools, other].map((t) =>
 		t.codemode('while(true){}', controller.signal),
 	);
+
 	const outcomes = Promise.allSettled(active);
 	await rejects(other.codemode('return 1', signal), {
 		message: /busy/,
 	});
 	await Bun.sleep(100);
 	controller.abort(new Error('user cancelled'));
+
 	for (const outcome of await outcomes) {
 		expect(outcome.status).toBe('rejected');
+
 		if (outcome.status === 'rejected')
 			expect(outcome.reason.message).toBe('user cancelled');
 	}
@@ -361,6 +382,7 @@ test('writer refuses to remove denylisted names, symlinks and hard links', async
 	await writeFile(join(parent, 'escaped'), 'outside');
 	await writeFile(join(root, '.env'), 'secret');
 	await link(join(root, '.env'), join(root, 'public.txt'));
+
 	for (const [path, expected] of [
 		['outside/escaped', 'outside'],
 		['.git/config', 'x'],

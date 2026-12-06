@@ -3,7 +3,7 @@ import { run_check } from '@svarness/local';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { parse_argv, parse_launch } from './args';
-import { create_demo, make_changelog, TOUR } from './demo';
+import { create_demo, make_changelog, tour } from './demo';
 
 test('live chat starts in auto mode without a check; --ask and -- CHECK are optional', () => {
 	expect(parse_launch([], '/project')).toEqual({
@@ -44,12 +44,14 @@ test('/check arguments stay literal without shell expansion', () => {
 
 test('demo recalls a turn, then edits a real file and runs its check', async () => {
 	const demo = await create_demo();
+
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
 		check: () => demo.check,
 	});
+
 	try {
 		await chat.send('hello');
 		await chat.send('what did I just ask?');
@@ -72,18 +74,23 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 
 test('demo lists the tour on help and tour, and the changelog is over the sidecar limit', async () => {
 	const demo = await create_demo();
+
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
 	});
+
 	try {
 		expect(demo.welcome).toContain('1. Markdown and components');
+
 		for (const prompt of ['help', 'tour', 'something else']) {
 			await chat.send(prompt);
 			const text = chat.messages.at(-1)!.text;
-			for (const [i, step] of TOUR.entries())
+
+			for (const [i, step] of tour.entries())
 				expect(text).toContain(`${i + 1}. ${step.title}`);
 		}
+
 		await chat.send('make a file called a.md');
 		expect(chat.messages.at(-1)!.text).toContain('Created a.md');
 		expect(make_changelog().length).toBeGreaterThan(40_000);

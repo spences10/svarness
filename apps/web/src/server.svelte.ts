@@ -20,7 +20,7 @@ import {
 	build_view,
 	frame_document,
 	view_hash,
-	VIEW_HASH,
+	view_hash_pattern,
 	ViewBundles,
 } from './views';
 import {
@@ -46,13 +46,14 @@ export type WebOptions = {
 	build_view?: (template: string) => Promise<string>;
 };
 
-const THROTTLE_MS = 50;
-const KEEPALIVE_MS = 15_000;
-// Room for MAX_IMAGES base64 images at the size limit, plus the text.
-const MAX_BODY = 30_000_000;
-const COOKIE = 'svarness_web';
+const throttle_ms = 50;
+const keepalive_ms = 15_000;
 
-const SHELL = `<!doctype html>
+// Room for max_images base64 images at the size limit, plus the text.
+const max_body = 30_000_000;
+const cookie_name = 'svarness_web';
+
+const shell_html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -68,7 +69,7 @@ const SHELL = `<!doctype html>
 </html>
 `;
 
-const HEADERS = {
+const base_headers = {
 	'cache-control': 'no-store',
 	'x-content-type-options': 'nosniff',
 	'referrer-policy': 'no-referrer',
@@ -85,19 +86,23 @@ function respond(
 ) {
 	return new Response(body, {
 		status,
-		headers: { ...HEADERS, 'content-type': type, ...extra },
+		headers: { ...base_headers, 'content-type': type, ...extra },
 	});
 }
+
 const text = (message: string, status: number) =>
 	respond(message + '\n', status, 'text/plain; charset=utf-8');
+
 const json = (value: unknown, status = 200) =>
 	respond(JSON.stringify(value), status, 'application/json');
 
 function cookie_value(header: string | null, name: string) {
 	for (const part of (header ?? '').split(';')) {
 		const [key, ...rest] = part.trim().split('=');
+
 		if (key === name) return rest.join('=');
 	}
+
 	return null;
 }
 
@@ -109,6 +114,7 @@ export function start_web({
 	build_view: builder = build_view,
 }: WebOptions): { url: string; stop(): void } {
 	const token = randomBytes(32).toString('hex');
+
 	const same = (given: string | null | undefined) =>
 		!!given &&
 		given.length === token.length &&
@@ -116,34 +122,45 @@ export function start_web({
 
 	// ---- state -> wire ----
 	const diffs = new Map<string, string[]>();
+
 	function diff_of(change: FileChange) {
 		const key = String(
 			Bun.hash(
 				`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
 			),
 		);
+
 		let lines = diffs.get(key);
+
 		if (!lines) {
 			lines = diff_lines(change.before ?? '', change.after);
+
 			if (diffs.size > 64) diffs.delete(diffs.keys().next().value!);
 			diffs.set(key, lines);
 		}
+
 		return lines;
 	}
+
 	// SHA-256 of an image's data, remembered per data string so a streaming
 	// reply does not rehash every image on each update.
 	const hashes = new Map<string, string>();
+
 	function image_hash(image: ImageAttachment) {
 		if (image.omitted || !image.data) return undefined;
 		let hash = hashes.get(image.data);
+
 		if (!hash) {
 			hash = createHash('sha256').update(image.data).digest('hex');
+
 			if (hashes.size > 64)
 				hashes.delete(hashes.keys().next().value!);
 			hashes.set(image.data, hash);
 		}
+
 		return hash;
 	}
+
 	const wire_change = (change: FileChange): WireChange => ({
 		path: change.path,
 		status: change.status,
@@ -175,7 +192,9 @@ export function start_web({
 					error: v.error,
 				})),
 			}));
+
 		const pending = chat.pending;
+
 		const scalars: WireScalars = {
 			phase: chat.phase,
 			activity: chat.activity ?? null,
@@ -197,17 +216,21 @@ export function start_web({
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
 			check: settings.check,
 		};
+
 		return { messages, scalars };
 	}
+
 	type State = ReturnType<typeof read_state>;
 
 	// ---- SSE clients ----
 	const encoder = new TextEncoder();
+
 	type Client = {
 		controller: ReadableStreamDefaultController<Uint8Array>;
 		sent: string[];
 		scalars: string;
 	};
+
 	const clients = new Set<Client>();
 	let stop_watching: (() => void) | undefined;
 	let keepalive: ReturnType<typeof setInterval> | undefined;
@@ -229,6 +252,7 @@ export function start_web({
 	function flush(state: State) {
 		const serial = state.messages.map((m) => JSON.stringify(m));
 		const scalars = JSON.stringify(state.scalars);
+
 		for (const client of clients) {
 			if (serial.length < client.sent.length)
 				emit(
@@ -242,6 +266,7 @@ export function start_web({
 					if (client.sent[index] !== message)
 						changed.push(`{"index":${index},"message":${message}}`);
 				});
+
 				if (!changed.length && client.scalars === scalars) continue;
 				emit(
 					client,
@@ -249,19 +274,22 @@ export function start_web({
 					`{"count":${serial.length},"changes":[${changed.join(',')}],"state":${scalars}}`,
 				);
 			}
+
 			client.sent = serial;
 			client.scalars = scalars;
 		}
 	}
 
-	// At most one send per THROTTLE_MS; the newest state wins.
+	// At most one send per throttle_ms; the newest state wins.
 	function schedule(state: State) {
 		latest = state;
+
 		if (timer || stopped) return;
-		const wait = Math.max(0, last_flush + THROTTLE_MS - Date.now());
+		const wait = Math.max(0, last_flush + throttle_ms - Date.now());
 		timer = setTimeout(() => {
 			timer = undefined;
 			last_flush = Date.now();
+
 			if (latest) flush(latest);
 		}, wait);
 	}
@@ -281,7 +309,7 @@ export function start_web({
 					drop(client);
 				}
 			}
-		}, KEEPALIVE_MS);
+		}, keepalive_ms);
 		keepalive.unref?.();
 	}
 
@@ -297,16 +325,19 @@ export function start_web({
 
 	function drop(client: Client) {
 		if (!clients.delete(client)) return;
+
 		try {
 			client.controller.close();
 		} catch {
 			/* already closed */
 		}
+
 		if (!clients.size) stop_idle();
 	}
 
 	function events(req: Request) {
 		let client: Client;
+
 		const stream = new ReadableStream<Uint8Array>({
 			start(controller) {
 				const state = untrack(read_state);
@@ -319,13 +350,16 @@ export function start_web({
 					'snapshot',
 					`{"messages":[${serial.join(',')}],${scalars.slice(1)}`,
 				);
+
 				if (!stop_watching) start_watching();
 			},
 			cancel() {
 				drop(client);
 			},
 		});
+
 		req.signal.addEventListener('abort', () => drop(client));
+
 		return respond(stream, 200, 'text/event-stream', {
 			connection: 'keep-alive',
 			'x-accel-buffering': 'no',
@@ -338,53 +372,70 @@ export function start_web({
 			.split(';')[0]
 			.trim()
 			.toLowerCase();
+
 		if (type !== 'application/json')
 			return text('Content-Type must be application/json.', 415);
 		const length = Number(req.headers.get('content-length') ?? 0);
-		if (length > MAX_BODY) return text('Body too large.', 413);
+
+		if (length > max_body) return text('Body too large.', 413);
 		let body: unknown;
+
 		try {
 			const raw = await req.text();
-			if (raw.length > MAX_BODY) return text('Body too large.', 413);
+
+			if (raw.length > max_body) return text('Body too large.', 413);
 			body = JSON.parse(raw);
 		} catch {
 			return text('Body must be JSON.', 400);
 		}
+
 		const parsed = parse_action(body);
+
 		if (!parsed.ok) return text(parsed.error, 400);
 		const { action } = parsed;
+
 		switch (action.action) {
 			case 'send': {
 				if (chat.phase !== 'idle')
 					return text('A turn is already running.', 409);
 				const images: ImageAttachment[] = [];
+
 				for (const upload of action.images ?? []) {
 					const checked = check_image(upload);
+
 					if (!checked.ok) return text(checked.error, 400);
 					images.push(checked.image);
 				}
+
 				chat.send(action.text, images).catch(() => {});
+
 				return json({ ok: true }, 202);
 			}
+
 			case 'stop':
 				chat.stop();
+
 				return json({ ok: true });
 			case 'unwatch':
 				if (!chat.unwatch(action.id))
 					return text(`No live widget ${action.id}.`, 409);
+
 				return json({ ok: true });
 			case 'toggle_mode':
 				chat.toggle_mode();
+
 				return json({ ok: true, mode: chat.mode });
 			case 'approve':
 			case 'approve_all':
 			case 'decline':
 				if (!chat.pending)
 					return text('No change is waiting for review.', 409);
+
 				if (action.action === 'approve') chat.approve(action.after);
 				else if (action.action === 'approve_all')
 					chat.approve_all(action.after);
 				else chat.decline();
+
 				return json({ ok: true });
 			case 'undo':
 				try {
@@ -404,11 +455,14 @@ export function start_web({
 	async function asset(path: string) {
 		if (path === '/app.css')
 			return respond(await stylesheet(), 200, 'text/css');
+
 		try {
 			bundle ??= build_client();
+
 			return respond(await bundle, 200, 'text/javascript');
 		} catch (error) {
 			bundle = undefined;
+
 			return text(
 				error instanceof Error ? error.message : 'Build failed.',
 				500,
@@ -420,28 +474,35 @@ export function start_web({
 	// Only templates in the conversation are built, found by hash, and each
 	// is validated again before it is compiled.
 	const bundles = new ViewBundles(builder);
+
 	function find_template(hash: string) {
 		for (const message of untrack(() => chat.messages))
 			for (const view of message.views ?? [])
 				if (!view.error && view_hash(view.template) === hash)
 					return view.template;
+
 		return undefined;
 	}
+
 	async function view_asset(path: string) {
 		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(path);
-		if (!match || !VIEW_HASH.test(match[1]))
+
+		if (!match || !view_hash_pattern.test(match[1]))
 			return text('Not found.', 404);
 		const template = find_template(match[1]);
+
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
 		// Never trust that a stored template was checked.
 		const checked = validate_template(template);
+
 		if (!checked.ok)
 			return text(
 				`Invalid view template: ${checked.errors[0]}`.slice(0, 300),
 				422,
 			);
 		let bundle: string;
+
 		try {
 			bundle = await bundles.get(match[1], template);
 		} catch (error) {
@@ -455,9 +516,11 @@ export function start_web({
 				422,
 			);
 		}
+
 		if (match[2] === 'js')
 			return respond(bundle, 200, 'text/javascript');
 		const frame = frame_document(bundle);
+
 		return respond(frame.html, 200, 'text/html; charset=utf-8', {
 			'content-security-policy': frame.csp,
 		});
@@ -468,7 +531,9 @@ export function start_web({
 	// their data, with the type their bytes were checked to have.
 	function image_asset(path: string) {
 		const match = /^\/images\/([0-9a-f]{64})$/.exec(path);
+
 		if (!match) return text('Not found.', 404);
+
 		for (const message of untrack(() => chat.messages))
 			for (const image of message.images ?? [])
 				if (image_hash(image) === match[1])
@@ -480,6 +545,7 @@ export function start_web({
 							'cache-control': 'private, max-age=31536000, immutable',
 						},
 					);
+
 		return text('No such image in this conversation.', 404);
 	}
 
@@ -491,6 +557,7 @@ export function start_web({
 			// DNS rebinding: a page on another name resolving to 127.0.0.1
 			// still sends its own Host.
 			const host = req.headers.get('host')?.toLowerCase();
+
 			if (
 				host !== `127.0.0.1:${server.port}` &&
 				host !== `localhost:${server.port}`
@@ -499,50 +566,67 @@ export function start_web({
 			const url = new URL(req.url);
 			const query = url.searchParams.get('token');
 			const from_query = req.method === 'GET' && same(query);
+
 			if (
 				!from_query &&
-				!same(cookie_value(req.headers.get('cookie'), COOKIE)) &&
+				!same(cookie_value(req.headers.get('cookie'), cookie_name)) &&
 				!same(req.headers.get('x-svarness-token'))
 			)
 				return text('Unauthorized.', 401);
+
 			if (req.method === 'POST') {
 				if (url.pathname !== '/action')
 					return text('Not found.', 404);
 				const origin = req.headers.get('origin');
+
 				if (origin && origin !== `http://${host}`)
 					return text('Forbidden origin.', 403);
+
 				return act(req);
 			}
+
 			if (req.method !== 'GET')
 				return text('Method not allowed.', 405);
+
 			switch (url.pathname) {
 				case '/':
-					return respond(SHELL, 200, 'text/html; charset=utf-8', {
-						...(from_query && {
-							'set-cookie': `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/`,
-						}),
-					});
+					return respond(
+						shell_html,
+						200,
+						'text/html; charset=utf-8',
+						{
+							...(from_query && {
+								'set-cookie': `${cookie_name}=${token}; HttpOnly; SameSite=Strict; Path=/`,
+							}),
+						},
+					);
 				case '/app.js':
 				case '/app.css':
 					return asset(url.pathname);
 				case '/events':
 					srv.timeout(req, 0);
+
 					return events(req);
 				case '/api/usage': {
 					const scope = url.searchParams.get('scope') ?? 'session';
+
 					if (scope !== 'session' && scope !== 'workspace')
 						return text('scope must be session or workspace.', 400);
+
 					try {
 						return json(services.usage(scope));
 					} catch {
 						return text('Usage is not available.', 503);
 					}
 				}
+
 				default:
 					if (url.pathname.startsWith('/images/'))
 						return image_asset(url.pathname);
+
 					if (url.pathname.startsWith('/views/'))
 						return view_asset(url.pathname);
+
 					return text('Not found.', 404);
 			}
 		},
@@ -553,6 +637,7 @@ export function start_web({
 		stop() {
 			if (stopped) return;
 			stopped = true;
+
 			for (const client of clients) drop(client);
 			stop_idle();
 			void server.stop(true);

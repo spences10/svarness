@@ -27,13 +27,17 @@ test('an open block colours the line being typed', () => {
 	// The line being typed is coloured, not held back until its newline.
 	const second = open.find((s) => s.text === 'const' && s.token);
 	expect(second?.token).toBe('keyword');
+
 	const at = (index: number) => {
 		let pos = 0;
+
 		for (const seg of open) {
 			pos += seg.text.length;
+
 			if (pos > index) return seg;
 		}
 	};
+
 	expect(at(code.lastIndexOf('\n') + 1)?.token).toBe('keyword');
 });
 

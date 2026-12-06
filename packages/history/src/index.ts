@@ -22,12 +22,14 @@ type SessionSummary = {
 	parent_id: string | null;
 	parent_turn: number | null;
 };
+
 type StoredMessage = ChatMessage & {
 	parts_json: string | null;
 	turn_id: number;
 	turn_ordinal: number;
 	ordinal: number;
 };
+
 export type History = ReturnType<typeof open_history>;
 
 function starts_turn(role: ChatMessage['role'], has_turn: boolean) {
@@ -35,7 +37,7 @@ function starts_turn(role: ChatMessage['role'], has_turn: boolean) {
 }
 
 // A change whose before and after together exceed this keeps only its path and status.
-export const MAX_DIFF_BYTES = 256 * 1024;
+export const max_diff_bytes = 256 * 1024;
 
 type StoredChange = {
 	path: string;
@@ -46,7 +48,9 @@ type StoredChange = {
 	before?: string;
 	after?: string;
 };
+
 type StoredWidget = Omit<WidgetRecord, 'live'>;
+
 type Parts = {
 	changes?: StoredChange[];
 	check?: CheckResult;
@@ -57,7 +61,7 @@ type Parts = {
 };
 
 // An image larger than this keeps only its name, type and size.
-export const MAX_IMAGE_BYTES = 1024 * 1024;
+export const max_image_bytes = 1024 * 1024;
 
 function stored_image({
 	name,
@@ -66,22 +70,24 @@ function stored_image({
 	bytes,
 	omitted,
 }: ImageAttachment) {
-	const kept = !omitted && bytes <= MAX_IMAGE_BYTES;
+	const kept = !omitted && bytes <= max_image_bytes;
+
 	return kept
 		? { name, mime, data, bytes }
 		: { name, mime, data: '', bytes, omitted: true };
 }
 
 // A view whose template or data exceeds these keeps only its name and an error.
-export const MAX_VIEW_TEMPLATE_BYTES = 8 * 1024;
-export const MAX_VIEW_DATA_BYTES = 64 * 1024;
+export const max_view_template_bytes = 8 * 1024;
+export const max_view_data_bytes = 64 * 1024;
 
 function stored_view({ name, template, data, error }: ViewRecord) {
 	const json = JSON.stringify(data ?? null);
+
 	if (
 		typeof template !== 'string' ||
-		Buffer.byteLength(template) > MAX_VIEW_TEMPLATE_BYTES ||
-		Buffer.byteLength(json) > MAX_VIEW_DATA_BYTES
+		Buffer.byteLength(template) > max_view_template_bytes ||
+		Buffer.byteLength(json) > max_view_data_bytes
 	)
 		return {
 			name,
@@ -90,7 +96,9 @@ function stored_view({ name, template, data, error }: ViewRecord) {
 			error: 'View too large to keep.',
 		};
 	const view: ViewRecord = { name, template, data: JSON.parse(json) };
+
 	if (error !== undefined) view.error = error;
+
 	return view;
 }
 
@@ -101,12 +109,14 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	) {
 		throw new Error('Invalid transcript message');
 	}
+
 	return { role, text };
 }
 
 function title_of(messages: readonly ChatMessage[]) {
 	const first =
 		messages.find(({ role }) => role === 'user') ?? messages[0];
+
 	return (
 		first.text
 			.trim()
@@ -126,6 +136,7 @@ function parts_of({
 }: ChatMessage) {
 	if (role === 'user' && images?.length)
 		return JSON.stringify({ images: images.map(stored_image) });
+
 	if (
 		role !== 'assistant' ||
 		(!changes?.length &&
@@ -136,12 +147,14 @@ function parts_of({
 	)
 		return null;
 	const parts: Parts = {};
+
 	if (thinking)
 		parts.thinking = {
 			text: thinking.text,
 			started_at: thinking.started_at,
 			...(thinking.ms !== undefined && { ms: thinking.ms }),
 		};
+
 	if (changes?.length)
 		parts.changes = changes.map((c) => {
 			const stored: StoredChange = {
@@ -149,22 +162,28 @@ function parts_of({
 				status: c.status,
 				created: c.before === null,
 			};
+
 			if (c.error !== undefined) stored.error = c.error;
+
 			const size =
 				Buffer.byteLength(c.before ?? '') +
 				Buffer.byteLength(c.after);
-			if (size <= MAX_DIFF_BYTES && !c.omitted) {
+
+			if (size <= max_diff_bytes && !c.omitted) {
 				stored.before = c.before ?? undefined;
 				stored.after = c.after;
 			}
+
 			return stored;
 		});
+
 	if (check)
 		parts.check = {
 			command: check.command,
 			exitCode: check.exitCode,
 			output: check.output,
 		};
+
 	if (widgets?.length)
 		parts.widgets = widgets.map((w) => ({
 			id: w.id,
@@ -173,50 +192,74 @@ function parts_of({
 			value: w.value,
 			updated_at: w.updated_at,
 		}));
+
 	if (views?.length) parts.views = views.map(stored_view);
+
 	return JSON.stringify(parts);
+}
+
+// What a stored change replaced: nothing for a created file.
+function stored_before(
+	c: { before?: string | null; created?: boolean },
+	kept: boolean,
+) {
+	if (kept) return c.before ?? null;
+
+	return c.created ? null : '';
 }
 
 function restored_message(row: StoredMessage): ChatMessage {
 	const message = displayed_message(row);
+
 	if (!row.parts_json) return message;
 	const parts = JSON.parse(row.parts_json) as Parts;
+
 	if (parts.changes)
 		message.changes = parts.changes.map((c): FileChange => {
 			const kept = c.after !== undefined;
+
 			return {
 				path: c.path,
 				status: c.status,
-				before: kept ? (c.before ?? null) : c.created ? null : '',
+				before: stored_before(c, kept),
 				after: kept ? c.after! : '',
 				...(c.error !== undefined && { error: c.error }),
 				...(!kept && { omitted: true }),
 			};
 		});
+
 	if (parts.check) message.check = parts.check;
+
 	if (parts.widgets)
 		message.widgets = parts.widgets.map((w) => ({
 			...w,
 			live: false,
 		}));
+
 	if (parts.views) message.views = parts.views;
+
 	if (parts.images) message.images = parts.images;
+
 	if (parts.thinking) message.thinking = parts.thinking;
+
 	return message;
 }
 
 export function open_history(db: Database) {
 	apply_schema(db, 'history', 4, schema, migrations);
+
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const upsert =
 		db.prepare(`INSERT INTO sessions (workspace, id, title, updated)
 		VALUES (?, ?, ?, ?) ON CONFLICT(workspace, id) DO UPDATE SET
 		rowid = excluded.rowid, title = excluded.title, updated = excluded.updated`);
+
 	const recent = db.prepare<
 		SessionSummary,
 		[string]
 	>(`SELECT id, title, updated, parent_id, parent_turn
 		FROM sessions WHERE workspace = ? ORDER BY updated DESC, rowid DESC LIMIT 100`);
+
 	const user_prompts = db.prepare<
 		{ text: string },
 		[string, string, number]
@@ -226,6 +269,7 @@ export function open_history(db: Database) {
 		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
 		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
 		LIMIT ?`);
+
 	const search = db.prepare<
 		SessionSummary,
 		[string, string, string, string]
@@ -238,29 +282,37 @@ export function open_history(db: Database) {
 				WHERE t.workspace = ? AND message_fts MATCH ?
 			)
 		) ORDER BY updated DESC, rowid DESC LIMIT 100`);
+
 	const exists = db.prepare(
 		'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
 	);
+
 	const add_branch = db.prepare(
 		`INSERT INTO sessions (workspace, id, title, updated, parent_id, parent_turn)
 		VALUES (?, ?, ?, ?, ?, ?)`,
 	);
+
 	const rows = db.prepare<StoredMessage, [string, string]>(`
 		SELECT t.id AS turn_id, t.ordinal AS turn_ordinal, m.ordinal, m.role, m.text, m.parts_json
 		FROM turns t JOIN messages m ON m.turn_id = t.id
 		WHERE t.workspace = ? AND t.session_id = ? ORDER BY t.ordinal, m.ordinal`);
+
 	const trim_turns = db.prepare(
 		'DELETE FROM turns WHERE workspace = ? AND session_id = ? AND ordinal > ?',
 	);
+
 	const trim_messages = db.prepare(
 		'DELETE FROM messages WHERE turn_id = ? AND ordinal > ?',
 	);
+
 	const new_turn = db.prepare(
 		'INSERT INTO turns (workspace, session_id, ordinal) VALUES (?, ?, ?)',
 	);
+
 	const new_message = db.prepare(
 		'INSERT INTO messages (turn_id, ordinal, role, text, parts_json) VALUES (?, ?, ?, ?, ?)',
 	);
+
 	const persist = db.transaction(
 		(
 			workspace: string,
@@ -271,6 +323,7 @@ export function open_history(db: Database) {
 			upsert.run(workspace, id, title, Date.now());
 			const previous = rows.all(workspace, id);
 			let i = 0;
+
 			while (
 				i < previous.length &&
 				i < transcript.length &&
@@ -285,13 +338,17 @@ export function open_history(db: Database) {
 			let turn = last?.turn_id;
 			let turn_ordinal = last?.turn_ordinal ?? -1;
 			let ordinal = last?.ordinal ?? -1;
+
 			if (i < previous.length) {
 				trim_turns.run(workspace, id, turn_ordinal);
+
 				if (last) trim_messages.run(last.turn_id, ordinal);
 			}
+
 			for (; i < transcript.length; i++) {
 				const { role, text } = transcript[i];
 				const parts = parts_of(transcript[i]);
+
 				if (starts_turn(role, turn !== undefined)) {
 					turn = Number(
 						new_turn.run(workspace, id, ++turn_ordinal)
@@ -299,16 +356,19 @@ export function open_history(db: Database) {
 					);
 					ordinal = -1;
 				}
+
 				new_message.run(turn, ++ordinal, role, text, parts);
 			}
 		},
 	);
+
 	const save = (
 		workspace: string,
 		id: string,
 		messages: readonly ChatMessage[],
 	) => {
 		if (!messages.length) return;
+
 		const transcript = messages.map((m) => ({
 			...displayed_message(m),
 			changes: m.changes,
@@ -318,15 +378,19 @@ export function open_history(db: Database) {
 			images: m.images,
 			thinking: m.thinking,
 		}));
+
 		persist(workspace, id, title_of(transcript), transcript);
 	};
+
 	const write_pins = db.prepare(
 		'UPDATE sessions SET pins_json = ? WHERE workspace = ? AND id = ?',
 	);
+
 	const read_pins = db.prepare<
 		{ pins_json: string | null },
 		[string, string]
 	>('SELECT pins_json FROM sessions WHERE workspace = ? AND id = ?');
+
 	const fork = db.transaction(
 		(
 			workspace: string,
@@ -337,8 +401,10 @@ export function open_history(db: Database) {
 		) => {
 			if (!exists.get(workspace, from))
 				throw new Error('Session to branch from not found.');
+
 			if (exists.get(workspace, id))
 				throw new Error('Session already exists.');
+
 			if (!Number.isInteger(turn) || turn < 0)
 				throw new Error('Invalid turn to branch from.');
 			const title = messages.length ? title_of(messages) : 'Untitled';
@@ -346,6 +412,7 @@ export function open_history(db: Database) {
 			save(workspace, id, messages);
 		},
 	);
+
 	return {
 		save,
 		// The widgets pinned in a session. Needs the session to be saved first.
@@ -362,9 +429,12 @@ export function open_history(db: Database) {
 		},
 		load_pins(workspace: string, id: string): PinnedWidget[] {
 			const json = read_pins.get(workspace, id)?.pins_json;
+
 			if (!json) return [];
+
 			try {
 				const pins = JSON.parse(json) as PinnedWidget[];
+
 				return Array.isArray(pins)
 					? pins.filter(
 							(p) =>
@@ -389,10 +459,13 @@ export function open_history(db: Database) {
 		},
 		list(workspace: string, query = ''): SessionSummary[] {
 			const needle = query.trim();
+
 			if (!needle) return recent.all(workspace);
 			const words = needle.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+
 			const expression =
 				words.map((w) => `"${w}"*`).join(' AND ') || '""';
+
 			return search.all(workspace, needle, workspace, expression);
 		},
 		// User prompts from other sessions in the workspace, oldest first.
@@ -408,8 +481,10 @@ export function open_history(db: Database) {
 		},
 		load(workspace: string, id: string): ChatMessage[] | undefined {
 			const found = rows.all(workspace, id);
+
 			if (found.length || exists.get(workspace, id))
 				return found.map(restored_message);
+
 			return undefined;
 		},
 	};

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 type Say = (text: string) => Promise<void>;
 
-export const TOUR = [
+export const tour = [
 	{ title: 'Markdown and components', phrase: 'show me components' },
 	{ title: 'Live widget', phrase: 'watch the greeting' },
 	{ title: 'Edit in auto mode', phrase: 'fix the greeting' },
@@ -19,11 +19,11 @@ export const TOUR = [
 	{ title: 'Usage', phrase: 'usage' },
 ] as const;
 
-const tour_list = TOUR.map(
-	(step, i) => `${i + 1}. ${step.title} (_${step.phrase}_)`,
-).join('\n');
+const tour_list = tour
+	.map((step, i) => `${i + 1}. ${step.title} (_${step.phrase}_)`)
+	.join('\n');
 
-export const WELCOME = [
+export const welcome = [
 	'**Welcome to the offline tour**',
 	'',
 	'Only the model is scripted. Files, checks, widgets, views, storage and the web page are real, in a scratch folder.',
@@ -36,8 +36,8 @@ export const WELCOME = [
 ].join('\n');
 
 const next_line = (n: number) =>
-	n < TOUR.length
-		? `Next: step ${n + 1}, ${TOUR[n].title}. Type \`next\` or \`${n + 1}\`.`
+	n < tour.length
+		? `Next: step ${n + 1}, ${tour[n].title}. Type \`next\` or \`${n + 1}\`.`
 		: 'That was the last step. Type `tour` to list them again.';
 
 // A scripted changelog over the 16 KiB tool-result limit, so reading it
@@ -53,6 +53,7 @@ export function make_changelog(versions = 130) {
 		'themes can be switched while a reply streams',
 		'a progress bar for long checks',
 	];
+
 	const fixed = [
 		'the composer lost its draft after a theme change',
 		'a long diff line pushed the scrollbar off screen',
@@ -63,6 +64,7 @@ export function make_changelog(versions = 130) {
 		'tab completion replaced the wrong command',
 		'a chart with one row drew an empty bar',
 	];
+
 	const changed = [
 		'check output keeps the last 40 lines',
 		'settings are saved after every change',
@@ -71,9 +73,12 @@ export function make_changelog(versions = 130) {
 		'file reads accept larger files',
 		'the status bar shows the check command',
 	];
+
 	const pick = (list: string[], i: number, k: number) =>
 		list[(i * 3 + k * 5) % list.length];
+
 	const out = ['# Changelog', ''];
+
 	for (let i = 0; i < versions; i++) {
 		const n = versions - i;
 		const day = 1 + ((i * 7) % 28);
@@ -81,15 +86,18 @@ export function make_changelog(versions = 130) {
 		const year = 2026 - Math.floor(i / 48);
 		const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 		out.push(`## 0.${n}.0 (${date})`, '', '### Added', '');
+
 		for (let k = 0; k < 2; k++)
 			out.push(
 				`- Added ${pick(added, i, k)} (#${1000 + i * 4 + k}).`,
 			);
 		out.push('', '### Fixed', '');
+
 		for (let k = 0; k < 2; k++)
 			out.push(
 				`- Fixed ${pick(fixed, i, k)} (#${1000 + i * 4 + k + 2}).`,
 			);
+
 		if (n === 57)
 			out.push(
 				'- Fixed `/rewind` leaving stale widgets running after a branch (#1337).',
@@ -97,11 +105,12 @@ export function make_changelog(versions = 130) {
 		out.push('', '### Changed', '');
 		out.push(`- Changed: ${pick(changed, i, 0)} (#${900 + i}).`, '');
 	}
+
 	return out.join('\n');
 }
 
 // What the scripted model sends to create_view in step 7.
-export const TOUR_VIEW = {
+export const tour_view = {
 	name: 'workspace-files',
 	script: [
 		"const listing = await tools.list({path: '.'});",
@@ -134,9 +143,10 @@ export const TOUR_VIEW = {
 	].join('\n'),
 };
 
-const GREET =
+const greet_source =
 	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
-const GREET_TEST = `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`;
+
+const greet_test = `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`;
 
 async function git(cwd: string, ...args: string[]) {
 	const proc = Bun.spawn(
@@ -161,6 +171,7 @@ async function git(cwd: string, ...args: string[]) {
 			},
 		},
 	);
+
 	if ((await proc.exited) !== 0) throw new Error(`git ${args[0]}`);
 }
 
@@ -171,15 +182,17 @@ export async function create_demo() {
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
 	let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 	let has_git = false;
+
 	try {
 		tools = await create_workspace_tools(cwd);
 		await writeFile(
 			join(cwd, 'README.md'),
 			'# Greeting demo\n\nAn offline workspace with a greeting function and a test.\n',
 		);
-		await writeFile(join(cwd, 'greet.ts'), GREET);
-		await writeFile(join(cwd, 'greet.test.ts'), GREET_TEST);
+		await writeFile(join(cwd, 'greet.ts'), greet_source);
+		await writeFile(join(cwd, 'greet.test.ts'), greet_test);
 		await writeFile(join(cwd, 'CHANGELOG.md'), make_changelog());
+
 		if (Bun.which('git')) {
 			try {
 				await git(cwd, 'init', '-q', '-b', 'main');
@@ -194,6 +207,7 @@ export async function create_demo() {
 		await cleanup();
 		throw error;
 	}
+
 	// Set by bind(): the conversation the scripted model may switch modes on.
 	let chat: { mode: Mode } | undefined;
 	let last = 0;
@@ -222,8 +236,10 @@ export async function create_demo() {
 		on_event({ type: 'tool_start', call_id, name });
 		let result = '';
 		let is_error = false;
+
 		try {
 			result = await run();
+
 			return result;
 		} catch (error) {
 			is_error = true;
@@ -248,15 +264,20 @@ export async function create_demo() {
 	): Promise<void> {
 		const { signal, on_event, on_change, widgets, views, context } =
 			input;
+
 		const run = (name: string, fn: () => Promise<string>) =>
 			tool(on_event, name, fn);
+
 		const head = (title: string) =>
-			say(`**Step ${n} of ${TOUR.length} · ${title}**\n\n`);
+			say(`**Step ${n} of ${tour.length} · ${title}**\n\n`);
+
 		const unavailable = (what: string) =>
 			say(
 				`${what} is not available in this launch, so this step cannot run. ${next_line(n)}`,
 			);
+
 		last = n;
+
 		switch (n) {
 			case 1: {
 				await head('Markdown and components');
@@ -307,10 +328,13 @@ export async function create_demo() {
 						next_line(n),
 					].join('\n'),
 				);
+
 				return;
 			}
+
 			case 2: {
 				await head('Live widget');
+
 				if (!widgets) return unavailable('Live widgets');
 				await say(
 					'A widget is a result that stays live. Pinning `greet.ts`.\n\n',
@@ -318,6 +342,7 @@ export async function create_demo() {
 				await run('watch', () =>
 					widgets.watch('file', { path: 'greet.ts' }),
 				);
+
 				if (
 					has_git &&
 					widgets.sources.some((s) => s.name === 'git_status')
@@ -325,6 +350,7 @@ export async function create_demo() {
 					await say('And the git status of the workspace.\n\n');
 					await run('watch', () => widgets.watch('git_status', {}));
 				}
+
 				await say(
 					[
 						'Both refresh when files change.',
@@ -336,16 +362,21 @@ export async function create_demo() {
 						next_line(n),
 					].join('\n'),
 				);
+
 				return;
 			}
+
 			case 3: {
 				await head('Edit in auto mode');
+
 				if (!on_change) return unavailable('Editing');
+
 				if (chat) chat.mode = 'auto';
 				await run('read', () => tools.read('greet.ts', signal));
 				await say(
 					'Auto mode writes edits as soon as I propose them. Fixing the greeting.\n\n',
 				);
+
 				const result = await run('edit_file', () =>
 					on_change({
 						path: 'greet.ts',
@@ -353,6 +384,7 @@ export async function create_demo() {
 						new_text: 'return `Hello, ${name}!`;',
 					}),
 				);
+
 				await say(
 					result.startsWith('Updated')
 						? 'Updated `greet.ts` to greet by name. The check, `bun test`, runs right after this reply and its result lands below. If you ran step 2, the widget above already shows the new line.\n\n'
@@ -361,11 +393,15 @@ export async function create_demo() {
 				await say(
 					`Try: Shift+Tab flips between auto and ask mode.\n\n${next_line(n)}`,
 				);
+
 				return;
 			}
+
 			case 4: {
 				await head('Ask mode review');
+
 				if (!on_change) return unavailable('Editing');
+
 				if (chat) chat.mode = 'ask';
 				await say(
 					[
@@ -382,6 +418,7 @@ export async function create_demo() {
 					].join('\n'),
 				);
 				const code = await tools.read('greet.ts', signal);
+
 				if (code.includes('farewell')) {
 					await say(
 						'`farewell` is already there from an earlier run, so there is nothing to propose.\n\n',
@@ -393,6 +430,7 @@ export async function create_demo() {
 							contents: `${code.trimEnd()}\n\nexport function farewell(name: string) {\n\treturn \`Goodbye, \${name}!\`;\n}\n`,
 						}),
 					);
+
 					if (!first.startsWith('Updated')) {
 						await say(
 							first.includes('declined')
@@ -401,6 +439,7 @@ export async function create_demo() {
 						);
 					} else {
 						const spec = await tools.read('greet.test.ts', signal);
+
 						const second = await run('edit_file', () =>
 							on_change({
 								path: 'greet.test.ts',
@@ -414,6 +453,7 @@ export async function create_demo() {
 									"\ntest('says goodbye', () => expect(farewell('Ada')).toBe('Goodbye, Ada!'));\n",
 							}),
 						);
+
 						await say(
 							second.startsWith('Updated')
 								? 'Both edits are in. The check runs next and now covers `farewell`.\n\n'
@@ -421,12 +461,15 @@ export async function create_demo() {
 						);
 					}
 				}
+
 				if (chat) chat.mode = 'auto';
 				await say(
 					`I put you back in auto mode.\n\nTry: Shift+Tab to ask again.\n\n${next_line(n)}`,
 				);
+
 				return;
 			}
+
 			case 5: {
 				await head('Undo, rewind and branch');
 				await say(
@@ -443,32 +486,42 @@ export async function create_demo() {
 						next_line(n),
 					].join('\n'),
 				);
+
 				return;
 			}
+
 			case 6: {
 				await head('Context sidecar');
+
 				if (!context) return unavailable('The context sidecar');
+
 				const text = await run('read', () =>
 					tools.read('CHANGELOG.md', signal),
 				);
+
 				const kb = (text.length / 1024).toFixed(0);
 				await say(
 					`Read \`CHANGELOG.md\`, ${kb} KB. A tool result over 16 KiB would flood the model, so the full text goes to a local sidecar and I get a receipt.\n\n`,
 				);
+
 				const stored = context.capture({
 					tool: 'read',
 					summary: 'read CHANGELOG.md',
 					text,
 				});
+
 				await say(
 					`Stored as source \`${stored.id}\`: ${stored.bytes} bytes, ${stored.lines} lines, ${stored.chunks} chunks.\n\nSearching it for the stale widgets bug.\n\n`,
 				);
+
 				const hit = await run('context_search', async () => {
 					const [first] = context.search('stale widgets branch', 3);
+
 					return first
 						? `chunk ${first.ordinal} (${first.title}): ${first.snippet.replace(/\s+/g, ' ')}`
 						: 'No matches.';
 				});
+
 				await say(
 					[
 						hit.startsWith('chunk') ? `> ${hit}` : hit,
@@ -480,21 +533,26 @@ export async function create_demo() {
 						next_line(n),
 					].join('\n'),
 				);
+
 				return;
 			}
+
 			case 7: {
 				await head('Model-written view');
+
 				if (!views) return unavailable('Views');
 				await say(
 					'I write a script that runs in a sandbox over the workspace, and a template that lays out what it returns.\n\n',
 				);
+
 				const result = await run('create_view', () =>
 					views.create(
-						TOUR_VIEW.name,
-						TOUR_VIEW.template,
-						TOUR_VIEW.script,
+						tour_view.name,
+						tour_view.template,
+						tour_view.script,
 					),
 				);
+
 				await say(
 					[
 						result.startsWith('Showing view')
@@ -506,8 +564,10 @@ export async function create_demo() {
 						next_line(n),
 					].join('\n'),
 				);
+
 				return;
 			}
+
 			case 8: {
 				await head('Browser twin');
 				await say(
@@ -523,8 +583,10 @@ export async function create_demo() {
 						next_line(n),
 					].join('\n'),
 				);
+
 				return;
 			}
+
 			case 9: {
 				await head('Usage');
 				await say(
@@ -540,6 +602,7 @@ export async function create_demo() {
 						'That was the last step. Type `/new` for a fresh tour, or `tour` to list the steps.',
 					].join('\n'),
 				);
+
 				return;
 			}
 		}
@@ -564,15 +627,19 @@ export async function create_demo() {
 		const users = messages.filter((m) => m.role === 'user');
 		const prompt = (users.at(-1)?.text ?? '').trim();
 		const images = users.at(-1)?.images;
+
 		if (images?.length)
 			return say(
 				images
 					.map((image, i) => {
 						const label = `[Image #${i + 1}] \`${image.name}\``;
+
 						if (image.omitted) return `${label} was not kept.`;
+
 						const size = image_dimensions(
 							Buffer.from(image.data, 'base64'),
 						);
+
 						return (
 							`${label}: ${image.mime}, ${format_size(image.bytes)}` +
 							(size
@@ -584,25 +651,32 @@ export async function create_demo() {
 					'\n\nThe scripted model cannot see pictures, only read their headers.',
 			);
 		const number = /^(?:step\s*)?(\d)\s*[.)]?$/i.exec(prompt);
-		if (number && +number[1] >= 1 && +number[1] <= TOUR.length)
+
+		if (number && +number[1] >= 1 && +number[1] <= tour.length)
 			return step(+number[1], input, say);
+
 		if (/^(next|continue|go on|n)\s*[.!]?$/i.test(prompt)) {
-			if (last >= TOUR.length)
+			if (last >= tour.length)
 				return say(
 					`You finished the tour.\n\n${tour_list}\n\nPick one to repeat.`,
 				);
+
 			return step(last + 1, input, say);
 		}
+
 		const previous = users.at(-2);
+
 		if (
 			previous &&
 			/\b(previous|last|before|just (ask|say|said))\b/i.test(prompt)
 		)
 			return say(`Your previous message was: ${previous.text}`);
+
 		if (/^(help|tour|steps|menu)\b/i.test(prompt))
 			return say(
 				`The tour:\n\n${tour_list}\n\nType a number or \`next\`.`,
 			);
+
 		if (
 			on_change &&
 			/^(?:make|create|add) (?:a |an |the )?(?:new )?file\b/i.test(
@@ -612,20 +686,26 @@ export async function create_demo() {
 			const path =
 				prompt.match(/\b(?:called|named) ([\w./-]+)/i)?.[1] ??
 				'NOTES.md';
+
 			return say(
 				await tool(on_event, 'write_file', () =>
 					on_change({ path, contents: '# Notes\n' }),
 				),
 			);
 		}
+
 		if (/\breadme\b/i.test(prompt)) {
 			const text = await tool(on_event, 'read', () =>
 				tools.read('README.md', signal),
 			);
+
 			return say(text);
 		}
+
 		const found = phrases.findIndex((p) => p.test(prompt));
+
 		if (found >= 0) return step(found + 1, input, say);
+
 		return say(
 			`I only know the tour.\n\n${tour_list}\n\nType a number or \`next\`.`,
 		);
@@ -643,10 +723,12 @@ export async function create_demo() {
 					input.on_event(event);
 				},
 			});
+
 			const prompt = input.messages.reduce(
 				(n, m) => n + m.text.length,
 				0,
 			);
+
 			input.on_event({
 				type: 'request',
 				provider: 'demo',
@@ -662,12 +744,13 @@ export async function create_demo() {
 			});
 		},
 	};
+
 	return {
 		cwd,
 		check: [process.execPath, 'test', 'greet.test.ts'],
 		model,
 		tools,
-		welcome: WELCOME,
+		welcome: welcome,
 		// Lets the scripted model switch auto and ask mode in step 3 and 4.
 		bind(conversation: { mode: Mode }) {
 			chat = conversation;

@@ -169,6 +169,7 @@ export class Settings {
 	check_argv = $derived.by(() => {
 		try {
 			const argv = parse_argv(this.check);
+
 			return argv.length ? argv : undefined;
 		} catch {
 			return undefined;
@@ -187,9 +188,12 @@ export class Settings {
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
+
 		for (const field of fields) {
 			const saved = store?.getSetting(this.#key(field.key));
+
 			if (saved === undefined) continue;
+
 			if (
 				field.kind === 'choice' &&
 				!field.options.some((o) => o.value === saved)
@@ -210,6 +214,7 @@ export class Settings {
 
 	set(key: Field['key'], value: string) {
 		if (key === 'check') parse_argv(value); // throws on unfinished quotes
+
 		// Model ids belong to one provider.
 		if (key === 'provider' && value !== this.provider)
 			this.set('model', '');
@@ -224,15 +229,19 @@ export class Settings {
 	// Choices the panel offers; thinking levels depend on the chosen model.
 	choices(field: Field): readonly { value: string; label: string }[] {
 		if (field.kind !== 'choice') return [];
+
 		if (field.key !== 'thinking') return field.options;
+
 		const levels =
 			this.catalog?.model(this.provider, this.model)?.thinking ?? [];
+
 		return field.options.filter((o) => levels.includes(o.value));
 	}
 
 	// Shown for a pick field.
 	describe(key: 'provider' | 'model'): string {
 		if (key === 'model') return this.model;
+
 		return this.provider
 			? (this.catalog?.provider_name(this.provider) ?? this.provider)
 			: '';

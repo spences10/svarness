@@ -19,10 +19,12 @@ type Launch =
 // evaluation, variable expansion, pipes, or shell execution.
 export function parse_argv(spec: string): string[] {
 	const args: string[] = [];
+
 	let word = '',
 		quote = '',
 		escaped = false,
 		started = false;
+
 	for (const char of spec) {
 		if (escaped) {
 			word += char;
@@ -45,22 +47,30 @@ export function parse_argv(spec: string): string[] {
 			started = true;
 		}
 	}
+
 	if (escaped || quote)
 		throw new Error('Unfinished quote or escape.');
+
 	if (started) args.push(word);
+
 	return args;
 }
 
 export function parse_launch(args: string[], cwd: string): Launch {
 	let ask = false,
 		demo = false;
+
 	let check: string[] | undefined;
+
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
+
 		if (arg === '--help' || arg === '-h') return { kind: 'help' };
+
 		// Hidden, not in usage: runs part of the tour without a terminal to
 		// check an installed package (see smoke.ts).
 		if (arg === '--smoke') return { kind: 'smoke' };
+
 		if (arg === '--demo') demo = true;
 		else if (arg === '--workspace' && args[i + 1])
 			cwd = resolve(cwd, args[++i]);
@@ -70,5 +80,6 @@ export function parse_launch(args: string[], cwd: string): Launch {
 			break;
 		} else throw new Error(usage);
 	}
+
 	return demo ? { kind: 'demo' } : { kind: 'live', cwd, ask, check };
 }

@@ -18,8 +18,8 @@ export type LocalSourceOptions = {
 	check?: () => readonly string[] | undefined;
 };
 
-export const FILE_DISPLAY_LINES = 200;
-export const CHECK_TAIL_LINES = 40;
+export const file_display_lines = 200;
+export const check_tail_lines = 40;
 const git_entries = 200;
 const git_listed = 100;
 
@@ -29,8 +29,10 @@ function debounced(ms: number, fn: () => void, signal: AbortSignal) {
 	signal.addEventListener('abort', () => clearTimeout(timer), {
 		once: true,
 	});
+
 	return () => {
 		clearTimeout(timer);
+
 		if (!signal.aborted) timer = setTimeout(fn, ms);
 	};
 }
@@ -45,6 +47,7 @@ function watch_path(
 	signal: AbortSignal,
 ) {
 	if (signal.aborted) return false;
+
 	for (const mode of recursive ? [true, false] : [false]) {
 		try {
 			const watcher = watch(
@@ -53,15 +56,18 @@ function watch_path(
 				(_event, name) =>
 					on_event(name === null ? null : String(name)),
 			);
+
 			watcher.on('error', () => watcher.close());
 			signal.addEventListener('abort', () => watcher.close(), {
 				once: true,
 			});
+
 			return true;
 		} catch {
 			/* try the next mode */
 		}
 	}
+
 	return false;
 }
 
@@ -70,9 +76,12 @@ function watch_path(
 function relevant(name: string | null) {
 	if (name === null) return true;
 	const path = name.replaceAll('\\', '/');
+
 	if (path === '.git' || path.startsWith('.git/'))
 		return path === '.git/HEAD' || path === '.git/index';
+
 	if (path.split('/').includes('node_modules')) return false;
+
 	return !/(^|\/)\.svarness-[\w-]+\.tmp$/.test(path);
 }
 
@@ -81,6 +90,7 @@ const last_lines = (text: string, count: number) =>
 
 function read_error(error: unknown) {
 	const message = error instanceof Error ? error.message : '';
+
 	return message.startsWith('Path missing')
 		? 'missing'
 		: message || 'Cannot read this file.';
@@ -129,15 +139,19 @@ function file_source({
 		async start({ path }, emit, signal) {
 			let generation = 0;
 			let last = '';
+
 			const publish = (value: WidgetValue) => {
 				const key = JSON.stringify(value);
+
 				if (key === last || signal.aborted) return;
 				last = key;
 				emit(value);
 			};
+
 			const load = async () => {
 				const mine = ++generation;
 				let value: WidgetValue;
+
 				try {
 					const text = await read(path, signal);
 					const lines = text.replace(/\n$/, '').split('\n');
@@ -147,21 +161,26 @@ function file_source({
 						data: {
 							path,
 							lines: text ? lines.length : 0,
-							text: lines.slice(0, FILE_DISPLAY_LINES).join('\n'),
+							text: lines.slice(0, file_display_lines).join('\n'),
 						},
 					};
 				} catch (error) {
 					if (signal.aborted) return;
 					value = { status: 'error', text: read_error(error) };
 				}
+
 				if (mine === generation) publish(value);
 			};
+
 			await load();
+
 			if (!lexical_path(path, denied ?? default_denied)) return;
 			const name = basename(path);
 			const reload = debounced(100, () => void load(), signal);
+
 			const dir =
 				dirname(path) === '.' ? cwd : `${cwd}/${dirname(path)}`;
+
 			const watching = watch_path(
 				dir,
 				false,
@@ -170,6 +189,7 @@ function file_source({
 				},
 				signal,
 			);
+
 			// Its folder does not exist yet: look again until it does.
 			if (!watching) {
 				const timer = setInterval(() => void load(), 1000);
@@ -204,7 +224,9 @@ function capture(
 				unavailable: false,
 				...extra,
 			});
+
 		if (signal.aborted) return done();
+
 		const child = spawn(argv[0], argv.slice(1), {
 			cwd,
 			stdio: ['ignore', 'pipe', 'pipe'],
@@ -215,10 +237,13 @@ function capture(
 				GIT_TERMINAL_PROMPT: '0',
 			},
 		});
+
 		const stop = () => child.kill('SIGKILL');
 		signal.addEventListener('abort', stop, { once: true });
+
 		let stdout = '',
 			stderr = '';
+
 		child.stdout.setEncoding('utf8').on('data', (c: string) => {
 			if (stdout.length < 1_048_576) stdout += c;
 		});
@@ -245,6 +270,7 @@ export function parse_status(
 	const lines = output.split('\n').filter(Boolean);
 	let branch = '(unknown)';
 	const entries: GitEntry[] = [];
+
 	for (const line of lines) {
 		if (line.startsWith('## ')) {
 			branch = line
@@ -254,11 +280,14 @@ export function parse_status(
 				.replace(/ \[.*\]$/, '');
 			continue;
 		}
+
 		const path = line.slice(3);
+
 		// A rename shows both names.
 		if (path.split(' -> ').some(denied)) continue;
 		entries.push({ status: line.slice(0, 2).trim() || '?', path });
 	}
+
 	return { branch, entries };
 }
 
@@ -284,21 +313,27 @@ function git_source({
 		async start(_args, emit, signal) {
 			let generation = 0;
 			let last = '';
+
 			const publish = (value: WidgetValue) => {
 				const key = JSON.stringify(value);
+
 				if (key === last || signal.aborted) return;
 				last = key;
 				emit(value);
 			};
+
 			const load = async () => {
 				const mine = ++generation;
 				const result = await capture(cwd, git_argv, signal);
+
 				if (signal.aborted || mine !== generation) return;
+
 				if (result.unavailable)
 					return publish({
 						status: 'error',
 						text: 'git is not available.',
 					});
+
 				if (result.code !== 0)
 					return publish({
 						status: 'error',
@@ -306,13 +341,16 @@ function git_source({
 							? 'Not a git repository.'
 							: 'git status failed.',
 					});
+
 				const { branch, entries } = parse_status(
 					result.stdout,
 					denied,
 				);
+
 				const shown = entries
 					.slice(0, git_listed)
 					.map((e) => `${e.status.padEnd(2)} ${e.path}`);
+
 				if (entries.length > git_listed)
 					shown.push(`… ${entries.length - git_listed} more`);
 				publish({
@@ -323,6 +361,7 @@ function git_source({
 					data: { branch, entries: entries.slice(0, git_entries) },
 				});
 			};
+
 			await load();
 			const reload = debounced(300, () => void load(), signal);
 			watch_path(
@@ -349,11 +388,13 @@ function check_source({
 			let generation = 0;
 			// One run at a time: a new run waits for the aborted one to end.
 			let queue: Promise<void> = Promise.resolve();
+
 			const run = () => {
 				current?.abort();
 				const mine = (current = new AbortController());
 				const id = ++generation;
 				const argv = check?.();
+
 				if (!argv?.length)
 					return emit({
 						status: 'error',
@@ -364,13 +405,17 @@ function check_source({
 				emit({ status: 'running', text: `Running ${command}…` });
 				queue = queue.then(async () => {
 					if (stop.aborted) return;
+
 					try {
 						const result = await run_check(cwd, argv, stop);
+
 						if (stop.aborted || id !== generation) return;
+
 						const output = last_lines(
 							result.output,
-							CHECK_TAIL_LINES,
+							check_tail_lines,
 						);
+
 						emit({
 							status: 'ok',
 							text: `Check ${result.exitCode === 0 ? 'passed' : 'failed'}: ${command} (${result.exitCode === null ? 'no exit code' : `exit ${result.exitCode}`})${output ? '\n' + output : ''}`,
@@ -390,6 +435,7 @@ function check_source({
 					}
 				});
 			};
+
 			signal.addEventListener('abort', () => current?.abort(), {
 				once: true,
 			});

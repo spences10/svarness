@@ -1,13 +1,14 @@
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import Review from './Review.svelte';
-import ThemeSelector from './ThemeSelector.svelte';
+import Review from './review.svelte';
+import ThemeSelector from './theme-selector.svelte';
 import { themes, type Theme } from '@svarness/view';
 
 test('chooser starts at active theme; arrows browse, Enter applies, Escape cancels, click chooses a row', async () => {
 	const choices: Theme[] = [];
 	let closes = 0;
+
 	const ui = await testRender(ThemeSelector, {
 		width: 56,
 		height: 12,
@@ -20,6 +21,7 @@ test('chooser starts at active theme; arrows browse, Enter applies, Escape cance
 			},
 		},
 	});
+
 	try {
 		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
 		ui.mockInput.pressArrow('down');
@@ -34,9 +36,11 @@ test('chooser starts at active theme; arrows browse, Enter applies, Escape cance
 		await ui.waitFor(() => choices.length === 1);
 		expect(choices[0]).toEqual(themes[1]);
 		const rows = ui.captureCharFrame().split('\n');
+
 		const row = rows.findIndex((line) =>
 			line.includes(themes[0].name),
 		);
+
 		await ui.mockMouse.click(rows[row].indexOf(themes[0].name), row);
 		expect(choices[1]).toEqual(themes[0]);
 	} finally {
@@ -46,6 +50,7 @@ test('chooser starts at active theme; arrows browse, Enter applies, Escape cance
 
 test('review differentiates removal, addition and approval actions with the selected palette', async () => {
 	const theme = themes[1];
+
 	const ui = await testRender(Review, {
 		width: 70,
 		height: 16,
@@ -60,11 +65,14 @@ test('review differentiates removal, addition and approval actions with the sele
 			chat: { approve() {}, approve_all() {}, decline() {} },
 		},
 	});
+
 	try {
 		await ui.waitForFrame((s) => s.includes('+ new'));
+
 		const spans = ui
 			.captureSpans()
 			.lines.flatMap((line) => line.spans);
+
 		for (const [text, color] of [
 			['- old', theme.danger],
 			['+ new', theme.success],
@@ -76,12 +84,15 @@ test('review differentiates removal, addition and approval actions with the sele
 				spans.find((span) => span.text.includes(text))?.fg.toInts(),
 			).toEqual(RGBA.fromHex(color).toInts());
 		}
+
 		ui.mockInput.pressKey('e');
 		await ui.waitForFrame((s) => s.includes('Edit contents'));
+
 		const input = ui
 			.captureSpans()
 			.lines.flatMap((line) => line.spans)
 			.find((span) => span.text.includes('new'));
+
 		expect(input?.fg.toInts()).toEqual(
 			RGBA.fromHex(theme.text).toInts(),
 		);
