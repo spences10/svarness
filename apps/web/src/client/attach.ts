@@ -13,8 +13,6 @@ export const image_mimes = [
 	'image/webp',
 ];
 
-export const accept_types = image_mimes.join(',');
-
 export const rejected_message =
 	'Only PNG, JPEG, GIF or WebP images up to 5 MB can be attached.';
 

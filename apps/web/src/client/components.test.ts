@@ -600,14 +600,15 @@ test('a pinned widget leaves its reply, and the pinned panel card has a working 
 	);
 });
 
-test('the composer has an Attach button and no Send button; Enter sends', () => {
+test('the composer has no Attach or Send button; Enter sends', () => {
 	const out = html(Composer, {
 		busy: false,
 		onsend: () => Promise.resolve(true),
 		onerror: () => {},
 	});
 
-	expect(out).toContain('aria-label="Attach image"');
+	expect(out).not.toContain('>Attach<');
+	expect(out).not.toContain('type="file"');
 	expect(out).not.toContain('type="submit"');
 	expect(out).not.toContain('>Send<');
 	expect(out).toContain('Enter sends, Shift+Enter adds a line');

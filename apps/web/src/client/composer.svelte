@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { max_images, type UploadImage } from '../wire';
 	import {
-		accept_types,
 		chip_token,
 		finalize,
 		is_image_file,
@@ -29,7 +28,6 @@
 	let held = $state<Held[]>([]);
 	let next = 1;
 	let box: HTMLTextAreaElement | undefined;
-	let picker: HTMLInputElement | undefined;
 
 	// While a turn runs the terminal queues it.
 	async function send(steer = false) {
@@ -147,27 +145,10 @@
 					void send(event.altKey);
 				}
 			}}></textarea>
-		<input
-			bind:this={picker}
-			type="file"
-			accept={accept_types}
-			multiple
-			hidden
-			onchange={(event) => {
-				void add_files([...(event.currentTarget.files ?? [])]);
-				event.currentTarget.value = '';
-			}}
-		/>
 		{#if busy}<button
 				type="button"
 				title="Add to this turn at its next tool step (Alt+Enter)"
 				onclick={() => void send(true)}>Steer</button
 			>{/if}
-		<button
-			type="button"
-			aria-label="Attach image"
-			title="Attach image"
-			onclick={() => picker?.click()}>Attach</button
-		>
 	</form>
 </div>
