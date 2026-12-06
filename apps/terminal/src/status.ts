@@ -2,13 +2,16 @@ import type { Conversation } from '@svarness/core';
 
 // The words in the composer's title: what the app is doing right now.
 export function status_text(
-	chat: Pick<Conversation, 'activity' | 'phase'>,
+	chat: Pick<Conversation, 'activity' | 'phase' | 'round_limit'>,
 	busy: string,
 	reviewing: boolean,
 ) {
 	if (busy) return busy;
 
 	if (reviewing) return 'Review required';
+
+	if (chat.round_limit)
+		return `Continue for another ${chat.round_limit} rounds? Enter continues · Esc stops`;
 
 	if (chat.activity) return 'Using ' + chat.activity;
 
@@ -36,4 +39,14 @@ export function clip_label(label: string, width: number): string {
 	}
 
 	return out + '…';
+}
+
+// The key line under the composer when nothing waits for review.
+export function key_hint(idle: boolean, pins: boolean) {
+	return (
+		(pins ? '^X unpin · ' : '') +
+		(idle
+			? '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit'
+			: 'Enter queue · ⌥Enter steer · Esc stop · / commands · ^T thinking · F2 settings')
+	);
 }

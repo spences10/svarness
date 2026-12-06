@@ -609,8 +609,8 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 		);
 
 		expect(markdown).not.toContain('**bold**');
+		// Left in the composer, not queued: it must survive the updates.
 		await keys.typeText('next question');
-		keys.pressEnter();
 		expect(requests).toEqual(['Explain this']);
 		input.on_event({
 			type: 'text',

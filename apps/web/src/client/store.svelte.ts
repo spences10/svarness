@@ -8,6 +8,8 @@ import type {
 	WebTheme,
 	WireMessage,
 	WirePending,
+	WireQueued,
+	UploadImage,
 } from '../wire';
 
 const empty_theme: WebTheme = {
@@ -38,6 +40,8 @@ export class Session {
 	widgets = $state.raw<WidgetRecord[]>([]);
 	theme = $state.raw<WebTheme>(empty_theme);
 	check = $state('');
+	queue = $state.raw<WireQueued[]>([]);
+	round_limit = $state<number | null>(null);
 	connected = $state(false);
 	notice = $state('');
 	now = $state(Date.now());
@@ -86,6 +90,8 @@ export class Session {
 		this.widgets = state.widgets;
 		this.theme = state.theme;
 		this.check = state.check;
+		this.queue = state.queue ?? [];
+		this.round_limit = state.round_limit ?? null;
 	}
 
 	apply_snapshot(snapshot: Snapshot) {
@@ -130,6 +136,26 @@ export class Session {
 
 			return false;
 		}
+	}
+
+	// Takes a queued item out; its text and images, to edit.
+	async unqueue(
+		id: number,
+	): Promise<{ text: string; images: UploadImage[] } | undefined> {
+		try {
+			const response = await fetch('/action', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ action: 'unqueue', id }),
+			});
+
+			if (response.ok) return response.json();
+			this.flash((await response.text()).trim() || 'Not accepted.');
+		} catch {
+			this.flash('Could not reach the terminal.');
+		}
+
+		return undefined;
 	}
 
 	async usage(scope: 'session' | 'workspace'): Promise<UsageSummary> {

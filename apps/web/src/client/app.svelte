@@ -7,6 +7,7 @@
 	import WidgetBox from './directives/widget-box.svelte';
 	import CommandReview from './command-review.svelte';
 	import Review from './review.svelte';
+	import QueueList from './queue-list.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte';
 	import { apply_theme } from './theme';
@@ -119,6 +120,8 @@
 		connected={session.connected}
 		{route}
 		ontoggle={() => session.act({ action: 'toggle_mode' })}
+		round_limit={session.round_limit}
+		oncontinue={() => session.act({ action: 'continue' })}
 		onstop={() => session.act({ action: 'stop' })}
 		onundo={() => session.act({ action: 'undo' })}
 	/>
@@ -143,14 +146,23 @@
 						onact={(action) => session.act({ action })}
 					/>
 				{/if}
+				<QueueList
+					items={session.queue}
+					onedit={async (id) => {
+						const item = await session.unqueue(id);
+						if (item) composer?.edit(item.text, item.images);
+					}}
+					onremove={(id) => void session.unqueue(id)}
+				/>
 				<Composer
 					bind:this={composer}
 					{busy}
-					onsend={(text, images) =>
+					onsend={(text, images, steer) =>
 						session.act({
 							action: 'send',
 							text,
 							...(images.length && { images }),
+							...(steer && { steer }),
 						})}
 					onerror={(message) => session.flash(message)}
 				/>

@@ -1,0 +1,82 @@
+<script lang="ts">
+	import type { Conversation } from '@svarness/core';
+	import { usage_line, type Theme } from '@svarness/view';
+	import Reply from './reply.svelte';
+	import Thinking from './thinking.svelte';
+
+	let {
+		chat,
+		theme,
+		welcome,
+		thinking_open,
+		width,
+		max_lines,
+	}: {
+		chat: Conversation;
+		theme: Theme;
+		// Shown as a reply while the conversation is empty.
+		welcome?: string;
+		thinking_open: boolean;
+		width: number;
+		max_lines: number;
+	} = $props();
+</script>
+
+<!-- Each slot stays mounted as its assistant message streams. -->
+{#each chat.messages as message, i (i)}
+	{@const streaming =
+		chat.phase === 'replying' && i === chat.messages.length - 1}
+	{#if message.role === 'user'}
+		<box
+			marginTop={1}
+			paddingX={1}
+			border={['left']}
+			borderColor={theme.user}
+			backgroundColor={theme.surface}
+			flexShrink={0}
+		>
+			<text fg={theme.user} content={message.text}></text>
+			{#each message.images ?? [] as image, n (n)}
+				<text
+					fg={theme.muted}
+					content={`[Image #${n + 1}] ${image.name}`}
+				></text>
+			{/each}
+		</box>
+	{:else}
+		{#if message.thinking}
+			<Thinking
+				thinking={message.thinking}
+				{streaming}
+				open={thinking_open}
+				{theme}
+				{width}
+			/>
+		{/if}
+		{#if message.text}
+			<Reply
+				{message}
+				{streaming}
+				{theme}
+				{max_lines}
+				onpin={(id) => chat.pin(id)}
+			/>
+		{/if}
+	{/if}
+	{#if message.telemetry && !streaming}
+		<text fg={theme.muted} content={usage_line(message.telemetry)}
+		></text>
+	{/if}
+{:else}
+	{#if welcome}
+		<Reply
+			message={{ role: 'assistant', text: welcome }}
+			streaming={false}
+			{theme}
+		/>
+	{:else}
+		<text marginTop={1} fg={theme.muted}
+			>Ask about the project or for a change. @ mentions a file.</text
+		>
+	{/if}
+{/each}

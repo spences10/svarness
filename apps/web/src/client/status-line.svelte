@@ -10,9 +10,11 @@
 		notice,
 		connected,
 		route,
+		round_limit = null,
 		ontoggle,
 		onstop,
 		onundo,
+		oncontinue = () => {},
 	}: {
 		mode: Mode;
 		phase: Phase;
@@ -21,7 +23,10 @@
 		notice: string;
 		connected: boolean;
 		route: 'chat' | 'usage';
+		// The turn waits at its tool round limit.
+		round_limit?: number | null;
 		ontoggle: () => void;
+		oncontinue?: () => void;
 		onstop: () => void;
 		onundo: () => void;
 	} = $props();
@@ -50,6 +55,9 @@
 	<span class="phase" class:busy
 		>{connected ? label : 'Disconnected'}</span
 	>
+	{#if round_limit}<span class="warning"
+			>Continue for another {round_limit} rounds?</span
+		><button type="button" onclick={oncontinue}>Continue</button>{/if}
 	{#if busy}<button type="button" class="stop" onclick={onstop}
 			>Stop</button
 		>{:else}<button type="button" onclick={onundo}>Undo</button>{/if}

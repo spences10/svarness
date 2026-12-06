@@ -24,9 +24,9 @@ spaces, `file://` URL.
   [apps/terminal/src/attachments.ts](../apps/terminal/src/attachments.ts).
 - Sessions keep images up to 1 MB. A larger one is saved as name, type
   and size, and replayed to the model as `[image omitted: name]`.
-- The browser twin attaches images by drop, paste or the Attach
-  button, with thumbnails in the composer and transcript. Same types
-  and 5 MB limit, at most 4 per message, checked again by the server
+- The browser twin attaches images by drop or paste, with thumbnails
+  in the composer and transcript. Same types and 5 MB limit, at most 4
+  per message, checked again by the server
   ([apps/web/src/client/attach.ts](../apps/web/src/client/attach.ts),
   [apps/web/src/wire.ts](../apps/web/src/wire.ts)).
 - The demo (`svarness --demo`) answers an image with its type, size

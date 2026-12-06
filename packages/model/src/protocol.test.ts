@@ -600,7 +600,10 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 		files,
 	);
 
-	await rejects(loop.reply(input()), { message: /round limit/ });
+	// No one to ask: the limit fails the turn.
+	await rejects(loop.reply(input({ max_rounds: 24 })), {
+		message: /round limit/,
+	});
 	expect(count).toBe(24);
 
 	for (const batch of [
@@ -612,6 +615,68 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 		await rejects(model.reply(input()));
 		expect(count).toBe(24);
 	}
+});
+
+test('at the round limit the turn asks; continuing allows as many rounds again', async () => {
+	let rounds = 0;
+	const asked: number[] = [];
+
+	const model = bind_model(async () => {
+		rounds++;
+
+		return rounds <= 7
+			? asking(tool_call(String(rounds), 'list', { path: '.' }))
+			: answer;
+	}, fixture());
+
+	await model.reply(
+		input({
+			max_rounds: 3,
+			on_round_limit: async () => {
+				asked.push(rounds);
+
+				return true;
+			},
+		}),
+	);
+
+	// Asked before running round 4 and round 7; the turn then finished.
+	expect(asked).toEqual([4, 7]);
+	expect(rounds).toBe(8);
+});
+
+test('stopping at the round limit ends the turn as stopped, without running more tools', async () => {
+	const controller = new AbortController();
+	let listed = 0;
+
+	const model = bind_model(
+		async () =>
+			asking(tool_call(String(Math.random()), 'list', { path: '.' })),
+		{
+			...fixture(),
+			async list() {
+				listed++;
+
+				return 'file';
+			},
+		},
+	);
+
+	await rejects(
+		model.reply(
+			input({
+				signal: controller.signal,
+				max_rounds: 2,
+				on_round_limit: async () => {
+					controller.abort(new Error('stopped'));
+
+					return false;
+				},
+			}),
+		),
+		{ message: 'stopped' },
+	);
+	expect(listed).toBe(2);
 });
 
 test('cancellation during a tool prevents remaining tools and another provider request', async () => {
@@ -1123,4 +1188,41 @@ test('change tool descriptions follow the outside writes setting', async () => {
 		expect(text).not.toContain('always');
 		expect(text).toContain('follow the edit mode');
 	}
+});
+
+test('a steering message joins the turn after the tool results, before the next request', async () => {
+	const requests: Context[] = [];
+	let steered = 0;
+
+	const model = bind_model(async (build) => {
+		requests.push(build(model_info));
+
+		return requests.length === 1
+			? asking(tool_call('r', 'read', { path: 'README.md' }))
+			: answer;
+	}, fixture());
+
+	await model.reply(
+		input({
+			messages: [{ role: 'user', text: 'Look around' }],
+			steer: () =>
+				steered++
+					? []
+					: [{ text: 'Check the tests too', images: [] }],
+		}),
+	);
+
+	expect(requests).toHaveLength(2);
+	expect(requests[0].messages.map((m) => m.role)).toEqual(['user']);
+	expect(requests[1].messages.map((m) => m.role)).toEqual([
+		'user',
+		'assistant',
+		'toolResult',
+		'user',
+	]);
+	expect(requests[1].messages.at(-1)?.content).toEqual([
+		{ type: 'text', text: 'Check the tests too' },
+	]);
+	// Asked once per tool round only, never after the final answer.
+	expect(steered).toBe(1);
 });

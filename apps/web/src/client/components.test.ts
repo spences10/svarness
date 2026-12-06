@@ -10,6 +10,7 @@ import { box_style } from './primitives/style';
 import Reply from './reply.svelte';
 import WidgetBox from './directives/widget-box.svelte';
 import Composer from './composer.svelte';
+import QueueList from './queue-list.svelte';
 import CommandReview from './command-review.svelte';
 import Review from './review.svelte';
 import Transcript from './transcript.svelte';
@@ -599,17 +600,53 @@ test('a pinned widget leaves its reply, and the pinned panel card has a working 
 	);
 });
 
-test('the composer has an Attach button and no Send button; Enter sends', () => {
+test('the composer has no Attach or Send button; Enter sends', () => {
 	const out = html(Composer, {
 		busy: false,
 		onsend: () => Promise.resolve(true),
 		onerror: () => {},
 	});
 
-	expect(out).toContain('aria-label="Attach image"');
+	expect(out).not.toContain('>Attach<');
+	expect(out).not.toContain('type="file"');
 	expect(out).not.toContain('type="submit"');
 	expect(out).not.toContain('>Send<');
 	expect(out).toContain('Enter sends, Shift+Enter adds a line');
+});
+
+test('while a turn runs the composer offers Steer, and queued items show with Edit and ×', () => {
+	const busy = html(Composer, {
+		busy: true,
+		onsend: () => Promise.resolve(true),
+		onerror: () => {},
+	});
+
+	expect(busy).toContain('>Steer<');
+	expect(busy).toContain('Alt+Enter steers this turn');
+
+	const out = html(QueueList, {
+		items: [
+			{ id: 1, text: 'later', kind: 'message', images: 2 },
+			{ id: 2, text: 'also tests', kind: 'steer', images: 0 },
+		],
+		onedit: () => {},
+		onremove: () => {},
+	});
+
+	expect(out).toContain('after the reply');
+	expect(out).toContain('later');
+	expect(out).toContain('2 images');
+	expect(out).toContain('class="steer"');
+	expect(out).toContain('next tool step');
+	expect(out.match(/aria-label="Edit queued message"/g)).toHaveLength(
+		2,
+	);
+	expect(
+		out.match(/aria-label="Remove queued message"/g),
+	).toHaveLength(2);
+	expect(
+		html(QueueList, { items: [], onedit() {}, onremove() {} }),
+	).not.toContain('queue');
 });
 
 test('the transcript scrolls inside a wrapper and shows no jump pill while following', () => {

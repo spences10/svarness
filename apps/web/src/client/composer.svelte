@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { max_images, type UploadImage } from '../wire';
 	import {
-		accept_types,
 		chip_token,
 		finalize,
 		is_image_file,
@@ -16,7 +15,12 @@
 		onerror,
 	}: {
 		busy: boolean;
-		onsend: (text: string, images: UploadImage[]) => Promise<boolean>;
+		// steer: add to the running turn at its next tool step.
+		onsend: (
+			text: string,
+			images: UploadImage[],
+			steer: boolean,
+		) => Promise<boolean>;
 		onerror: (message: string) => void;
 	} = $props();
 
@@ -24,15 +28,15 @@
 	let held = $state<Held[]>([]);
 	let next = 1;
 	let box: HTMLTextAreaElement | undefined;
-	let picker: HTMLInputElement | undefined;
 
-	async function send() {
+	// While a turn runs the terminal queues it.
+	async function send(steer = false) {
 		const value = text.trim();
 
-		if (!value || busy) return;
+		if (!value) return;
 		const final = finalize(value, held);
 
-		if (await onsend(final.text, final.images)) {
+		if (await onsend(final.text, final.images, steer)) {
 			text = '';
 			held = [];
 			next = 1;
@@ -73,6 +77,21 @@
 		box?.focus();
 	}
 
+	// Puts a queued message and its images back to edit.
+	export function edit(
+		draft: string,
+		images: readonly UploadImage[],
+	) {
+		held = images.map((image, i) => ({
+			...image,
+			token: chip_token(i + 1),
+			url: `data:${image.mime};base64,${image.data}`,
+		}));
+		next = images.length + 1;
+		text = draft;
+		box?.focus();
+	}
+
 	function remove(held_image: Held) {
 		held = held.filter((h) => h !== held_image);
 		text = text.replace(held_image.token, '').replace(/ {2,}/gu, ' ');
@@ -106,7 +125,9 @@
 			bind:this={box}
 			bind:value={text}
 			rows="2"
-			placeholder="Message · Enter sends, Shift+Enter adds a line · drop or paste an image"
+			placeholder={busy
+				? 'Enter queues for after the reply · Alt+Enter steers this turn'
+				: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image'}
 			aria-label="Message"
 			onpaste={(event) => {
 				const files = [...(event.clipboardData?.files ?? [])];
@@ -121,25 +142,13 @@
 					!event.isComposing
 				) {
 					event.preventDefault();
-					void send();
+					void send(event.altKey);
 				}
 			}}></textarea>
-		<input
-			bind:this={picker}
-			type="file"
-			accept={accept_types}
-			multiple
-			hidden
-			onchange={(event) => {
-				void add_files([...(event.currentTarget.files ?? [])]);
-				event.currentTarget.value = '';
-			}}
-		/>
-		<button
-			type="button"
-			aria-label="Attach image"
-			title="Attach image"
-			onclick={() => picker?.click()}>Attach</button
-		>
+		{#if busy}<button
+				type="button"
+				title="Add to this turn at its next tool step (Alt+Enter)"
+				onclick={() => void send(true)}>Steer</button
+			>{/if}
 	</form>
 </div>

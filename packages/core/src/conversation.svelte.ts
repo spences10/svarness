@@ -6,7 +6,6 @@ import type {
 	CommandRequest,
 	CommandRunner,
 	ContextStore,
-	FileChange,
 	ImageAttachment,
 	Mode,
 	ReplyEvent,
@@ -14,7 +13,6 @@ import type {
 	ViewPort,
 	ViewRunner,
 	PinnedWidget,
-	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
 	WidgetSourceInfo,
@@ -25,13 +23,12 @@ import {
 	run_command,
 	type Decision,
 } from './command-run';
-import {
-	change_marker,
-	check_marker,
-	widget_marker,
-} from './markers';
-import { anchored, args_text, transcript_text } from './transcript';
+import { revert_change, run_change } from './change-run';
+import { check_marker, widget_marker } from './markers';
+import { MessageQueue, type QueueKind } from './queue.svelte';
+import { anchored, transcript_text } from './transcript';
 import { create_view } from './view-run';
+import { widget_port } from './widget-port';
 import { Widget } from './widget.svelte';
 
 export {
@@ -66,6 +63,8 @@ export type ConversationOptions = {
 	rules?: () => ReviewRules;
 	// Runs shell commands. Absent: the model cannot run commands.
 	shell?: CommandRunner;
+	// Tool rounds before a turn pauses to ask. Read at the start of each turn.
+	rounds?: () => number;
 };
 
 export type Turn = {
@@ -133,8 +132,15 @@ export class Conversation {
 
 		return turns;
 	});
+	// Set while the turn waits at its tool round limit: the rounds that
+	// continue_turn() allows again. stop() ends the turn instead.
+	round_limit = $state<number>();
 	// Live widgets of this session, newest last.
 	widgets = $state.raw<Widget[]>([]);
+	// What the user sent while a turn ran; it goes out when the turn ends.
+	readonly queue = new MessageQueue();
+	// Runs a queued slash command when its turn comes. Set by the app.
+	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
 	readonly can_check: boolean;
 	readonly can_run: boolean;
@@ -148,6 +154,9 @@ export class Conversation {
 	#turn?: AbortController;
 	#decide?: (decision: Decision) => void;
 	#disposed = false;
+	#draining = false;
+	#rounds: () => number | undefined;
+	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
 	#shell?: CommandRunner;
@@ -168,6 +177,7 @@ export class Conversation {
 		this.#sources = options.sources ?? [];
 		this.#views = options.views;
 		this.#shell = options.shell;
+		this.#rounds = options.rounds ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 		this.can_run = !!options.shell;
@@ -187,8 +197,9 @@ export class Conversation {
 			text: '',
 			thinking: { text: '', started_at: Date.now() },
 		});
-		const reply = this.messages.at(-1)!;
+		let reply = this.messages.at(-1)!;
 		this.#reply = reply;
+		const replies = [reply];
 		const context = this.#context();
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
@@ -208,7 +219,17 @@ export class Conversation {
 					if (live()) this.#on_event(reply, event);
 				},
 				rules: this.#rules(),
-				...this.#ports(reply, live, signal),
+				// A steering message starts a new reply after it.
+				steer: () => {
+					const user = live() && this.#steering(reply);
+
+					if (!user) return [];
+					replies.push((reply = this.#reply!));
+
+					return [user];
+				},
+				...this.#limit(signal),
+				...this.#ports(() => reply, live, signal),
 			});
 		} catch (error) {
 			if (!live()) return;
@@ -216,6 +237,7 @@ export class Conversation {
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
 			else if (
+				replies.length === 1 &&
 				!reply.text &&
 				!reply.changes?.length &&
 				!reply.commands?.length &&
@@ -233,62 +255,100 @@ export class Conversation {
 		if (!live()) return;
 		this.activity = undefined;
 
-		const applied = reply.changes?.some(
-			(c) => c.status === 'applied',
+		const applied = replies.some((r) =>
+			r.changes?.some((c) => c.status === 'applied'),
 		);
 
+		if (applied && !signal.aborted)
+			await this.#run_check(reply, signal, live);
+		this.#settle(turn);
+	}
+
+	// The check the user set, after a turn that applied changes.
+	async #run_check(
+		reply: ChatMessage,
+		signal: AbortSignal,
+		live: () => boolean,
+	) {
 		const check = this.#check();
 
-		if (
-			applied &&
-			check?.length &&
-			this.#checker &&
-			!signal.aborted
-		) {
-			this.phase = 'checking';
+		if (!check?.length || !this.#checker) return;
+		this.phase = 'checking';
 
-			try {
-				const result = await this.#checker(check, signal);
+		try {
+			const result = await this.#checker(check, signal);
 
-				if (live()) {
-					reply.check = result;
-					reply.text += check_marker;
-				}
-			} catch (error) {
-				if (live() && !signal.aborted) {
-					reply.check = {
-						command: check.join(' '),
-						exitCode: null,
-						output: error_text(error),
-					};
-					reply.text += check_marker;
-				}
+			if (live()) {
+				reply.check = result;
+				reply.text += check_marker;
+			}
+		} catch (error) {
+			if (live() && !signal.aborted) {
+				reply.check = {
+					command: check.join(' '),
+					exitCode: null,
+					output: error_text(error),
+				};
+				reply.text += check_marker;
 			}
 		}
+	}
 
-		this.#settle(turn);
+	// The tool round limit and the pause when it is reached.
+	#limit(signal: AbortSignal) {
+		const rounds = this.#rounds();
+
+		if (!rounds) return {};
+
+		return {
+			max_rounds: rounds,
+			on_round_limit: async () => {
+				this.round_limit = rounds;
+
+				const go = await new Promise<boolean>((resolve) => {
+					this.#resume = resolve;
+					signal.addEventListener('abort', () => resolve(false));
+				});
+
+				this.#resume = this.round_limit = undefined;
+
+				return go;
+			},
+		};
+	}
+
+	// Continues a turn paused at its tool round limit.
+	continue_turn() {
+		this.#resume?.(true);
 	}
 
 	// What the model may do in this reply, beyond reading.
 	#ports(
-		reply: ChatMessage,
+		at: () => ChatMessage,
 		live: () => boolean,
 		signal: AbortSignal,
 	) {
 		return {
 			on_change: this.#writer
 				? (request: ChangeRequest) =>
-						this.#change(reply, request, signal)
+						run_change({
+							writer: this.#writer!,
+							reply: at(),
+							request,
+							signal,
+							mode: this.mode,
+							wait: () => this.#wait(signal),
+						})
 				: undefined,
 			on_command: this.#shell
 				? (request: CommandRequest) =>
-						this.#command(reply, request, signal)
+						this.#command(at(), request, signal)
 				: undefined,
 			widgets: this.#sources.length
-				? this.#port(reply, live)
+				? widget_port(this, live)
 				: undefined,
 			views: this.#views
-				? this.#view_port(reply, live, signal)
+				? this.#view_port(at, live, signal)
 				: undefined,
 		};
 	}
@@ -363,7 +423,92 @@ export class Conversation {
 		this.#turn = undefined;
 		this.#reply = undefined;
 		this.activity = undefined;
+		this.queue.settle();
 		this.phase = 'idle';
+		void this.#drain();
+	}
+
+	// Takes the steering messages as one user message and starts a new
+	// reply after it. Undefined when there are none.
+	#steering(reply: ChatMessage) {
+		const taken = this.queue.take_steering();
+
+		if (!taken.length) return undefined;
+		const images = taken.flatMap((t) => t.images);
+
+		const user: ChatMessage = {
+			role: 'user',
+			text: taken.map((t) => t.text).join('\n\n'),
+			...(images.length && { images }),
+		};
+
+		this.#end_thinking(reply);
+		this.messages.push(user, {
+			role: 'assistant',
+			text: '',
+			thinking: { text: '', started_at: Date.now() },
+		});
+		this.#reply = this.messages.at(-1)!;
+
+		return user;
+	}
+
+	// Adds to the queue. Steering applies only while a reply runs; when
+	// idle, the queue starts at once.
+	enqueue(
+		text: string,
+		images?: readonly ImageAttachment[],
+		kind: QueueKind = 'message',
+	) {
+		const steer = kind === 'steer' && this.phase === 'replying';
+
+		const item = this.queue.add(
+			text,
+			images,
+			kind === 'steer' && !steer ? 'message' : kind,
+		);
+
+		if (this.phase === 'idle') void this.#drain();
+		// A steering message also continues a turn paused at its limit.
+		else if (steer) this.continue_turn();
+
+		return item;
+	}
+
+	// Sends queued items in order while idle. A failed send stops it, and
+	// keeps the message for the next try; the next turn that ends restarts it.
+	async #drain() {
+		if (this.#draining) return;
+		this.#draining = true;
+
+		try {
+			for (;;) {
+				// Let the app see the turn end (and save it) first.
+				await new Promise((resolve) => setTimeout(resolve, 0));
+
+				if (this.#disposed || this.phase !== 'idle' || this.error)
+					return;
+				const item = this.queue.shift();
+
+				if (!item) return;
+
+				if (item.kind === 'command') {
+					try {
+						await this.run_queued_command?.(item.text);
+					} catch {
+						/* the app reports its own command errors */
+					}
+				} else {
+					const count = this.messages.length;
+					await this.send(item.text, item.images);
+
+					if (this.messages.length === count)
+						this.queue.put_back(item);
+				}
+			}
+		} finally {
+			this.#draining = false;
+		}
 	}
 
 	get sources(): readonly WidgetSourceInfo[] {
@@ -507,175 +652,24 @@ export class Conversation {
 				this.unwatch(widget.id);
 	}
 
-	#port(reply: ChatMessage, live: () => boolean): WidgetPort {
-		const find = (id: number) => {
-			const widget = this.widgets.find((w) => w.id === id);
-
-			if (!widget) throw new Error(`No live widget ${id}.`);
-
-			return widget;
-		};
-
-		const label = (w: Widget) =>
-			[w.source, args_text({ ...w.args })].filter(Boolean).join(' ');
-
-		return {
-			sources: this.#sources.map(({ name, description, args }) => ({
-				name,
-				description,
-				args,
-			})),
-			watch: async (source, args) => {
-				if (!live() || reply !== this.#reply)
-					throw new Error('This reply has ended.');
-				const widget = this.watch(source, args);
-				await widget.ready();
-
-				return `Watching ${label(widget)} as widget ${widget.id}. The user sees it in your reply and it keeps updating, and it stays live after your reply ends. Leave it running: the user can pin it with the pin control in its header or Ctrl+P. Current value:\n${widget.value.text}`;
-			},
-			read: (id) => {
-				const widget = find(id);
-
-				const seconds = Math.max(
-					0,
-					Math.round((Date.now() - widget.updated_at) / 1000),
-				);
-
-				return `${widget.value.text}\n\n(${label(widget)}; status ${widget.value.status}; updated ${seconds}s ago)`;
-			},
-			pin: (id) => {
-				const widget = find(id);
-				this.pin(id);
-
-				return `Pinned widget ${id} (${label(widget)}). It now stays visible beside the conversation instead of in your reply.`;
-			},
-			unwatch: (id) => {
-				const widget = find(id);
-				this.unwatch(id);
-
-				return `Stopped widget ${id} (${label(widget)}).`;
-			},
-		};
-	}
-
 	#view_port(
-		reply: ChatMessage,
+		at: () => ChatMessage,
 		live: () => boolean,
 		signal: AbortSignal,
 	): ViewPort {
 		return {
-			create: (name, template, script) =>
-				create_view(
+			create: (name, template, script) => {
+				const reply = at();
+
+				return create_view(
 					this.#views!,
 					reply,
 					() => live() && reply === this.#reply,
 					signal,
 					{ name, template, script },
-				),
+				);
+			},
 		};
-	}
-
-	async #change(
-		reply: ChatMessage,
-		request: ChangeRequest,
-		signal: AbortSignal,
-	): Promise<string> {
-		const writer = this.#writer!;
-		let path = request.path;
-		let before: string | null, review: boolean;
-
-		try {
-			// From here on `path` is the writer's resolved path, so the review
-			// decision and the write are about the same file.
-			({ path, review } = await writer.resolve(path, signal));
-			before = await writer.snapshot(path, signal);
-		} catch (error) {
-			return `Cannot change ${path}: ${error_text(error)}`;
-		}
-
-		let after: string;
-
-		if ('contents' in request) after = request.contents;
-		else {
-			if (before === null)
-				return `${path} does not exist. Use write_file to create it.`;
-
-			const count = request.old_text
-				? before.split(request.old_text).length - 1
-				: 0;
-
-			if (count !== 1)
-				return count
-					? `old_text matches ${count} places in ${path}; include more surrounding text.`
-					: `old_text was not found in ${path}. Read the file and copy the text exactly.`;
-			after = before.replace(
-				request.old_text,
-				() => request.new_text,
-			);
-		}
-
-		if (after === before)
-			return `No change: ${path} already has that content.`;
-		signal.throwIfAborted();
-
-		// Assign then read back: `??=` would return the raw array, not the proxy.
-		reply.changes ??= [];
-		reply.changes.push({
-			path,
-			before,
-			after,
-			// The policy can require review (writes outside the workspace) even in auto mode.
-			status: review || this.mode === 'ask' ? 'pending' : 'applying',
-			// resolve() returns absolute paths only outside the workspace.
-			...(path.startsWith('/') && { outside: true }),
-		});
-		const change: FileChange = reply.changes.at(-1)!;
-		reply.text += change_marker(reply.changes.length - 1);
-		let amended = false;
-
-		if (change.status === 'pending') {
-			const decision = await this.#wait(signal);
-
-			if (!decision.approve) {
-				change.status = 'declined';
-				signal.throwIfAborted();
-
-				return `The user declined the change to ${path}. Nothing was written. Ask what they want instead of retrying the same change.`;
-			}
-
-			if (decision.after !== undefined && decision.after !== after) {
-				change.after = decision.after;
-				amended = true;
-			}
-
-			change.status = 'applying';
-		}
-
-		try {
-			const outcome = await writer.write(
-				path,
-				before,
-				change.after,
-				signal,
-			);
-
-			change.status = outcome;
-
-			if (outcome === 'stale')
-				return `${path} changed on disk before the write. Nothing was written; read it again.`;
-		} catch (error) {
-			change.status = 'failed';
-			change.error = error_text(error);
-
-			return `Writing ${path} failed: ${change.error}`;
-		}
-
-		return (
-			(before === null ? `Created ${path}.` : `Updated ${path}.`) +
-			(amended
-				? ' The user amended the contents before applying; read the file for the final text.'
-				: '')
-		);
 	}
 
 	approve(after?: string) {
@@ -782,7 +776,7 @@ export class Conversation {
 
 		try {
 			for (const change of applied) {
-				const outcome = await this.#revert(
+				const outcome = await revert_change(
 					writer,
 					change,
 					turn.signal,
@@ -796,34 +790,6 @@ export class Conversation {
 		}
 
 		return summary;
-	}
-
-	async #revert(
-		writer: WorkspaceWriter,
-		change: FileChange,
-		signal: AbortSignal,
-	): Promise<'reverted' | 'stale' | 'failed'> {
-		// Without the saved text there is nothing safe to put back.
-		if (change.omitted) return 'failed';
-
-		try {
-			const outcome =
-				change.before === null
-					? await writer.remove(change.path, change.after, signal)
-					: await writer.write(
-							change.path,
-							change.after,
-							change.before,
-							signal,
-						);
-
-			if (outcome === 'stale') return 'stale';
-			change.status = 'reverted';
-
-			return 'reverted';
-		} catch {
-			return 'failed';
-		}
 	}
 
 	restore(

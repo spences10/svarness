@@ -1,11 +1,10 @@
 // The browser twin's server. It runs inside the terminal process, which stays
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
-import {
-	check_image,
-	type Conversation,
-	type FileChange,
-	type ImageAttachment,
+import type {
+	Conversation,
+	FileChange,
+	ImageAttachment,
 } from '@svarness/core';
 import { diff_lines } from '@svarness/view/diff';
 import { validate_template } from '@svarness/views';
@@ -17,7 +16,15 @@ import {
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
 import { remember } from './remember';
-import { cookie_value, file_route, usage_route } from './routes';
+import { shell_html } from './shell';
+import { wire_queued, wire_widget } from './wire-map';
+import {
+	cookie_value,
+	file_route,
+	send_route,
+	unqueue_route,
+	usage_route,
+} from './routes';
 import {
 	build_view,
 	frame_document,
@@ -56,22 +63,6 @@ const keepalive_ms = 15_000;
 // Room for max_images base64 images at the size limit, plus the text.
 const max_body = 30_000_000;
 const cookie_name = 'svarness_web';
-
-const shell_html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>svarness</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' role='img' aria-label='svarness'%3E%3Ctitle%3Esvarness%3C/title%3E%3Crect x='0.5' y='0.5' width='31' height='31' rx='6.08' fill='%2319103a' stroke='%239d4dff' stroke-width='1'/%3E%3Cpath d='M10.659839999999999 21.555200000000003Q9.44128 21.555200000000003 8.52736 21.16992Q7.61344 20.78464 7.10272 20.10368Q6.592 19.42272 6.592 18.5088H9.22624Q9.22624 19.01056 9.60256 19.26144Q9.97888 19.512320000000003 10.659839999999999 19.512320000000003H11.44832Q12.18304 19.512320000000003 12.58624 19.26144Q12.98944 19.01056 12.98944 18.54464Q12.98944 18.09664 12.666879999999999 17.89056Q12.34432 17.68448 11.681280000000001 17.6128L9.42336 17.344Q8.1152 17.18272 7.41632 16.367359999999998Q6.71744 15.552 6.71744 14.33344Q6.71744 11.3408 10.55232 11.3408H11.39456Q13.20448 11.3408 14.27968 12.12928Q15.354880000000001 12.91776 15.354880000000001 14.24384H12.72064Q12.72064 13.81376 12.3712 13.5808Q12.02176 13.34784 11.39456 13.34784H10.55232Q9.92512 13.34784 9.60256 13.5808Q9.280000000000001 13.81376 9.280000000000001 14.22592Q9.280000000000001 14.63808 9.5936 14.78144Q9.9072 14.924800000000001 10.480640000000001 14.996480000000002L12.63104 15.26528Q14.08256 15.44448 14.81728 16.28672Q15.552000000000001 17.12896 15.552000000000001 18.5088Q15.552000000000001 19.960320000000003 14.512640000000001 20.757760000000005Q13.47328 21.555200000000003 11.44832 21.555200000000003Z' fill='%23ff00cc'/%3E%3Cpath d='M16.6272 24.332800000000002V21.824H25.2288V24.332800000000002Z' fill='%23ccff00'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/app.css">
-<script type="module" src="/app.js"></script>
-</head>
-<body>
-<div id="app"></div>
-</body>
-</html>
-`;
 
 const base_headers = {
 	'cache-control': 'no-store',
@@ -181,18 +172,12 @@ export function start_web({
 				? { ...wire_change(chat.pending), after: chat.pending.after }
 				: null,
 			pending_command: chat.pending_command ?? null,
-			widgets: chat.widgets.map((w) => ({
-				id: w.id,
-				source: w.source,
-				args: { ...w.args },
-				value: w.value,
-				updated_at: w.updated_at,
-				live: w.live,
-				pinned: w.pinned,
-			})),
+			widgets: chat.widgets.map(wire_widget),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
 			check: settings.check,
+			queue: chat.queue.items.map(wire_queued),
+			round_limit: chat.round_limit ?? null,
 		};
 
 		return { messages, scalars };
@@ -373,25 +358,9 @@ export function start_web({
 		const { action } = parsed;
 
 		switch (action.action) {
-			case 'send': {
-				if (chat.phase !== 'idle')
-					return text('A turn is already running.', 409);
-				const images: ImageAttachment[] = [];
-
-				for (const upload of action.images ?? []) {
-					const checked = check_image(upload);
-
-					if (!checked.ok) return text(checked.error, 400);
-					images.push(checked.image);
-				}
-
-				chat.send(action.text, images).catch(() => {});
-
-				return json({ ok: true }, 202);
-			}
-
 			case 'stop':
-				chat.stop();
+			case 'continue':
+				chat[action.action === 'stop' ? 'stop' : 'continue_turn']();
 
 				return json({ ok: true });
 			case 'pin':
@@ -400,6 +369,16 @@ export function start_web({
 					return text(`No live widget ${action.id}.`, 409);
 
 				return json({ ok: true });
+			case 'send':
+			case 'unqueue': {
+				const routed =
+					action.action === 'send'
+						? send_route(chat, action)
+						: unqueue_route(chat, action);
+
+				return respond(routed.body, routed.status, routed.type);
+			}
+
 			case 'toggle_mode':
 				chat.toggle_mode();
 

@@ -18,6 +18,7 @@ export type Field =
 				| 'outside_writes'
 				| 'shell_review'
 				| 'diff_lines'
+				| 'tool_rounds'
 				| 'context_sidecar';
 			label: string;
 			hint: string;
@@ -105,6 +106,16 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'tool_rounds',
+		label: 'Tool rounds per turn',
+		hint: 'Tool rounds before a turn pauses to ask "Continue?". Enter continues for as many again; Esc stops.',
+		kind: 'choice',
+		options: ['25', '50', '100', '250', '500'].map((n) => ({
+			value: n,
+			label: n + ' rounds',
+		})),
+	},
+	{
 		key: 'context_sidecar',
 		label: 'Context sidecar',
 		hint: 'Store oversized tool output locally so the model can search it instead of erroring.',
@@ -184,6 +195,7 @@ export class Settings {
 	edit_mode = $state<Mode>('auto');
 	check = $state('');
 	diff_lines = $state('12');
+	tool_rounds = $state('100');
 	provider = $state('');
 	model = $state('');
 	thinking = $state('off');
@@ -220,6 +232,7 @@ export class Settings {
 	turn_options = {
 		check: () => this.check_argv,
 		rules: () => this.rules,
+		rounds: () => Number(this.tool_rounds) || 100,
 	};
 	check_argv = $derived.by(() => {
 		try {

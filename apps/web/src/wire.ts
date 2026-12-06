@@ -5,6 +5,7 @@ import type {
 	CheckResult,
 	CommandRun,
 	Mode,
+	QueueKind,
 	WidgetRecord,
 } from '@svarness/core';
 import type { ThemeData } from '@svarness/view';
@@ -58,6 +59,15 @@ export type WireMessage = {
 
 export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';
 
+// A message or command waiting for the turn to end (or, steering, for its
+// next tool step). Images are counted, not sent.
+export type WireQueued = {
+	id: number;
+	text: string;
+	kind: QueueKind;
+	images: number;
+};
+
 // Everything except the messages.
 export type WireScalars = {
 	phase: Phase;
@@ -70,6 +80,10 @@ export type WireScalars = {
 	widgets: WidgetRecord[];
 	theme: WebTheme;
 	check: string;
+	queue: WireQueued[];
+	// Set while the turn waits at its tool round limit: the rounds that
+	// continue allows again. stop ends the turn.
+	round_limit: number | null;
 };
 
 export type Snapshot = WireScalars & { messages: WireMessage[] };
@@ -109,17 +123,38 @@ export type UploadImage = {
 };
 
 export type Action =
-	| { action: 'send'; text: string; images?: UploadImage[] }
+	// While a turn runs, a send is queued; steer adds it to the turn at
+	// its next tool step.
+	| {
+			action: 'send';
+			text: string;
+			images?: UploadImage[];
+			steer?: boolean;
+	  }
 	| { action: 'approve' | 'approve_all'; after?: string }
-	| { action: 'unwatch' | 'pin'; id: number }
-	| { action: 'stop' | 'decline' | 'toggle_mode' | 'undo' };
+	// unqueue: takes a queued item out, returning it to edit.
+	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
+	| {
+			action:
+				| 'stop'
+				| 'continue'
+				| 'decline'
+				| 'toggle_mode'
+				| 'undo';
+	  };
 
 export const max_text = 100_000;
 export const max_after = 1_000_000;
 export const max_images = 4;
 export const max_name = 255;
 
-const no_args = new Set(['stop', 'decline', 'toggle_mode', 'undo']);
+const no_args = new Set([
+	'stop',
+	'continue',
+	'decline',
+	'toggle_mode',
+	'undo',
+]);
 
 // Strict: unknown actions, unknown or mistyped fields and oversized text are
 // all rejected, never coerced.
@@ -135,10 +170,10 @@ export function parse_action(
 		Object.keys(record).find((k) => !allowed.includes(k));
 
 	if (name === 'send') {
-		const bad = extra(['action', 'text', 'images']);
+		const bad = extra(['action', 'text', 'images', 'steer']);
 
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
-		const { text, images } = record;
+		const { text, images, steer } = record;
 
 		if (typeof text !== 'string' || !text.trim())
 			return { ok: false, error: 'text must be a non-empty string.' };
@@ -146,54 +181,25 @@ export function parse_action(
 		if (text.length > max_text)
 			return { ok: false, error: 'text is too long.' };
 
-		if (images === undefined)
-			return { ok: true, action: { action: 'send', text } };
+		if (steer !== undefined && typeof steer !== 'boolean')
+			return { ok: false, error: 'steer must be a boolean.' };
+		const uploads = parse_images(images);
 
-		if (!Array.isArray(images))
-			return { ok: false, error: 'images must be an array.' };
-
-		if (images.length > max_images)
-			return {
-				ok: false,
-				error: `At most ${max_images} images per message.`,
-			};
-		const uploads: UploadImage[] = [];
-
-		for (const item of images) {
-			const fields =
-				item && typeof item === 'object' && !Array.isArray(item)
-					? (item as Record<string, unknown>)
-					: undefined;
-
-			if (
-				!fields ||
-				Object.keys(fields).some(
-					(k) => k !== 'name' && k !== 'mime' && k !== 'data',
-				) ||
-				typeof fields.name !== 'string' ||
-				!fields.name ||
-				fields.name.length > max_name ||
-				typeof fields.mime !== 'string' ||
-				typeof fields.data !== 'string'
-			)
-				return {
-					ok: false,
-					error: 'Each image needs a name, mime and data string.',
-				};
-			uploads.push({
-				name: fields.name,
-				mime: fields.mime,
-				data: fields.data,
-			});
-		}
+		if (typeof uploads === 'string')
+			return { ok: false, error: uploads };
 
 		return {
 			ok: true,
-			action: { action: 'send', text, images: uploads },
+			action: {
+				action: 'send',
+				text,
+				...(uploads && { images: uploads }),
+				...(steer && { steer }),
+			},
 		};
 	}
 
-	if (name === 'unwatch' || name === 'pin') {
+	if (name === 'unwatch' || name === 'pin' || name === 'unqueue') {
 		const bad = extra(['action', 'id']);
 
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
@@ -232,4 +238,44 @@ export function parse_action(
 	}
 
 	return { ok: false, error: 'Unknown action.' };
+}
+
+// The uploads of a send, or why they are refused.
+function parse_images(
+	images: unknown,
+): UploadImage[] | undefined | string {
+	if (images === undefined) return undefined;
+
+	if (!Array.isArray(images)) return 'images must be an array.';
+
+	if (images.length > max_images)
+		return `At most ${max_images} images per message.`;
+	const uploads: UploadImage[] = [];
+
+	for (const item of images) {
+		const fields =
+			item && typeof item === 'object' && !Array.isArray(item)
+				? (item as Record<string, unknown>)
+				: undefined;
+
+		if (
+			!fields ||
+			Object.keys(fields).some(
+				(k) => k !== 'name' && k !== 'mime' && k !== 'data',
+			) ||
+			typeof fields.name !== 'string' ||
+			!fields.name ||
+			fields.name.length > max_name ||
+			typeof fields.mime !== 'string' ||
+			typeof fields.data !== 'string'
+		)
+			return 'Each image needs a name, mime and data string.';
+		uploads.push({
+			name: fields.name,
+			mime: fields.mime,
+			data: fields.data,
+		});
+	}
+
+	return uploads;
 }
