@@ -369,6 +369,23 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 	chat.dispose();
 });
 
+test('a loaded skill leaves a marker in the reply', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'Loading.' });
+				on_event({ type: 'skill', name: 'release' });
+			},
+		},
+	});
+
+	await chat.send('go');
+	expect(chat.messages[1].text).toBe(
+		'Loading.\n\n::skill(name="release")\n\n',
+	);
+	chat.dispose();
+});
+
 test('reads the context getter at the start of each turn and passes it to the model', async () => {
 	const store: ContextStore = {
 		capture: () => ({ id: 'x', bytes: 0, lines: 0, chunks: 0 }),
