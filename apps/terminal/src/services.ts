@@ -1,3 +1,21 @@
+import type { ModelAccess } from '@svarness/model';
+
+// Providers, models and sign-ins from pi's model layer. Secrets never
+// leave it: callers see provider ids, names and where a credential is from.
+export type ModelServices = Pick<
+	ModelAccess,
+	| 'auth_path'
+	| 'auth_error'
+	| 'providers'
+	| 'provider_name'
+	| 'models'
+	| 'model'
+	| 'configured'
+	| 'stored'
+	| 'login'
+	| 'logout'
+>;
+
 // Terminal actions; the view never opens the database or evaluates code itself.
 import type { ImageAttachment } from '@svarness/core';
 export type AppServices = {

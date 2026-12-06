@@ -12,23 +12,44 @@
 		settings,
 		theme,
 		onchange,
+		onpick,
 		onclose,
+		initial,
 	}: {
 		settings: Settings;
 		theme: Theme;
 		// Called after a value is saved, e.g. to apply it to the session.
 		onchange?: (key: Field['key']) => void;
+		// Opens the list for a provider or model field.
+		onpick?: (key: 'provider' | 'model') => void;
 		onclose: () => void;
+		// The field selected when the panel opens.
+		initial?: Field['key'];
 	} = $props();
 
-	let selected = $state(0);
+	// Model fields need the catalogue; thinking only for models that reason.
+	let shown = $derived(
+		fields.filter((f) =>
+			f.kind === 'pick'
+				? !!settings.catalog
+				: f.key !== 'thinking' || settings.choices(f).length > 0,
+		),
+	);
+	const start = () =>
+		Math.max(
+			0,
+			shown.findIndex((f) => f.key === initial),
+		);
+	let selected = $state(start());
 	let editing = $state(false);
 	let error = $state('');
-	let field = $derived(fields[selected]);
+	let field = $derived(shown[Math.min(selected, shown.length - 1)]);
 	const label_width =
 		Math.max(...fields.map((f) => f.label.length)) + 2;
 
 	function display(f: Field) {
+		if (f.kind === 'pick')
+			return settings.describe(f.key) || f.placeholder;
 		const value = settings.get(f.key);
 		if (f.kind === 'text') return value || f.placeholder;
 		return f.options.find((o) => o.value === value)?.label ?? value;
@@ -46,7 +67,8 @@
 	}
 	function cycle(step: number) {
 		if (field.kind !== 'choice') return;
-		const { options } = field;
+		const options = settings.choices(field);
+		if (!options.length) return;
 		const at = options.findIndex(
 			(o) => o.value === settings.get(field.key),
 		);
@@ -57,6 +79,7 @@
 	function activate(index: number) {
 		selected = index;
 		if (field.kind === 'text') editing = true;
+		else if (field.kind === 'pick') onpick?.(field.key);
 		else cycle(1);
 	}
 
@@ -67,9 +90,9 @@
 			error = '';
 		} else if (key.name === 'escape') onclose();
 		else if (key.name === 'up' || (key.name === 'tab' && key.shift))
-			selected = (selected - 1 + fields.length) % fields.length;
+			selected = (selected - 1 + shown.length) % shown.length;
 		else if (key.name === 'down' || key.name === 'tab')
-			selected = (selected + 1) % fields.length;
+			selected = (selected + 1) % shown.length;
 		else if (key.name === 'left') cycle(-1);
 		else if (key.name === 'right') cycle(1);
 		else if (key.name === 'return' || key.name === 'space')
@@ -91,7 +114,7 @@
 	width={64}
 	flexShrink={0}
 >
-	{#each fields as f, i (f.key)}
+	{#each shown as f, i (f.key)}
 		{@const active = i === selected}
 		<box
 			flexDirection="row"
@@ -160,6 +183,8 @@
 			? 'Enter save · Esc cancel'
 			: field.kind === 'text'
 				? '↑↓ move · Enter edit · Esc close'
-				: '↑↓ move · ←→ change · Esc close'}</text
+				: field.kind === 'pick'
+					? '↑↓ move · Enter choose · Esc close'
+					: '↑↓ move · ←→ change · Esc close'}</text
 	>
 </box>

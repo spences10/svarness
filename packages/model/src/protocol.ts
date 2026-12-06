@@ -138,7 +138,7 @@ export function bind_model(
 				)
 			)
 				throw new ConfigurationError(
-					'This model does not accept images. Choose another model in /settings or remove the image.',
+					'This model does not accept images. Choose another model with /model or remove the image.',
 				);
 			return built;
 		};
@@ -151,7 +151,7 @@ export function bind_model(
 			if (error instanceof ConfigurationError) throw error;
 			// Provider, auth and runtime errors may contain credentials or prompt data.
 			throw new Error(
-				'OpenAI request failed. Check your connection, login or API key, model access and quota.',
+				'Model request failed. Check your connection, login or API key, model access and quota.',
 			);
 		}
 	};

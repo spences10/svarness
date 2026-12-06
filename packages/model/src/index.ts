@@ -1,42 +1,63 @@
-import { createModels, hasApi } from '@earendil-works/pi-ai';
-import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import type { ChatModel, WorkspaceTools } from '@svarness/core';
 import {
-	bind_model,
-	ConfigurationError,
-	consume_stream,
-} from './protocol';
+	open_model_access,
+	type ModelAccess,
+	type Selection,
+} from './access';
+import { bind_model, consume_stream } from './protocol';
 
-// model: a configured model id; OPENAI_MODEL takes precedence.
+// SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
+export function env_selection(
+	value = process.env.SVARNESS_MODEL,
+): Selection | undefined {
+	const match = value && /^([^/\s]+)\/(\S+)$/.exec(value.trim());
+	return match ? { provider: match[1], model: match[2] } : undefined;
+}
+
+// selection: the saved provider, model and thinking level.
 function create_live_model(
 	tools?: WorkspaceTools,
-	model?: () => string | undefined,
+	selection?: () => Selection,
+	access?: Promise<ModelAccess>,
 ): ChatModel {
-	const models = createModels();
-	models.setProvider(openaiProvider());
-	const configured = () =>
-		process.env.OPENAI_MODEL || model?.() || undefined;
+	let opened = access;
 	return bind_model(async (context, signal, on_text) => {
-		const api_key = process.env.OPENAI_API_KEY;
-		if (!api_key) {
-			const { request_with_pi } = await import('./pi-login');
-			signal.throwIfAborted();
-			return request_with_pi(context, signal, on_text, configured());
-		}
-		const id = configured() ?? 'gpt-4.1-mini';
-		const model = models.getModel('openai', id);
-		if (!model || !hasApi(model, 'openai-responses')) {
-			throw new ConfigurationError(
-				'Choose a supported OpenAI chat model in /settings or OPENAI_MODEL.',
-			);
-		}
+		opened ??= open_model_access();
+		const models = await opened;
+		signal.throwIfAborted();
+		const saved = selection?.() ?? {};
+		const { model, reasoning } = await models.resolve({
+			...saved,
+			...env_selection(),
+		});
+		signal.throwIfAborted();
 		const events = models.stream(model, context(model), {
-			apiKey: api_key,
 			signal,
 			toolChoice: 'auto',
+			reasoning,
 		});
 		return consume_stream(events, signal, on_text);
 	}, tools);
 }
 
 export { create_live_model as createLiveModel };
+export {
+	allowed_subscription_sign_ins,
+	login_methods,
+	open_model_access,
+	type CredentialSource,
+	type LoginMethod,
+	type ModelAccess,
+	type ModelInfo,
+	type ProviderInfo,
+	type Selection,
+} from './access';
+export { AuthFileError, default_auth_path } from './auth-file';
+export { ConfigurationError } from './protocol';
+export { mask, redact } from './secrets';
+export type {
+	AuthEvent,
+	AuthInteraction,
+	AuthPrompt,
+	AuthType,
+} from '@earendil-works/pi-ai';

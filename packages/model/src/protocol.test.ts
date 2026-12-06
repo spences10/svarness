@@ -290,7 +290,7 @@ test('does not expose transport exceptions and preserves aborts before or during
 		throw new Error('sensitive provider detail');
 	});
 	await rejects(failing.reply(input()), {
-		message: /^OpenAI request failed\.[^.]+\.$/,
+		message: /^Model request failed\.[^.]+\.$/,
 	});
 	const reason = new Error('Cancelled');
 	expect(
@@ -667,7 +667,7 @@ test('a failed request emits a generic error record and still rethrows', async (
 				},
 			}),
 		),
-		/OpenAI request failed/,
+		/Model request failed/,
 	);
 	expect(records).toHaveLength(1);
 	expect(records[0]).toMatchObject({

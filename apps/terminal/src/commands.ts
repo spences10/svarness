@@ -4,7 +4,7 @@ import type {
 	WidgetSourceInfo,
 } from '@svarness/core';
 import { tokens_text, money, seconds } from '@svarness/view';
-import type { AppServices } from './services';
+import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
 
 export type Choice = {
@@ -17,7 +17,7 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'settings',
 		label: '/settings',
-		description: 'Theme, edit mode, check, model… (F2)',
+		description: 'Theme, edit mode, check, provider, model… (F2)',
 	},
 	{
 		id: 'theme',
@@ -88,6 +88,21 @@ export const commands: readonly Choice[] = [
 		id: 'codemode',
 		label: '/codemode',
 		description: 'Run read-only workspace JavaScript',
+	},
+	{
+		id: 'model',
+		label: '/model',
+		description: 'Choose the provider and model',
+	},
+	{
+		id: 'login',
+		label: '/login',
+		description: 'Add an API key or sign in to a provider',
+	},
+	{
+		id: 'logout',
+		label: '/logout',
+		description: 'Remove stored provider credentials',
 	},
 ];
 export const tools_help = [
@@ -222,16 +237,95 @@ export function history_options(
 	return out;
 }
 
+// Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.
+export async function provider_options(
+	models: ModelServices,
+): Promise<Choice[]> {
+	const ready = new Map(
+		(await models.configured()).map((c) => [c.provider, c]),
+	);
+	const option = (
+		p: ReturnType<ModelServices['providers']>[number],
+	) => {
+		const found = ready.get(p.id);
+		return {
+			id: p.id,
+			label: p.name,
+			description: [
+				p.methods.map((m) => m.label).join(' or ') ||
+					'environment only',
+				found &&
+					(found.source === 'stored'
+						? 'ready · stored'
+						: `ready · ${found.source}`),
+			]
+				.filter(Boolean)
+				.join(' · '),
+		};
+	};
+	const all = models.providers();
+	return [
+		...all.filter((p) => ready.has(p.id)),
+		...all.filter((p) => !ready.has(p.id)),
+	].map(option);
+}
+
+// `provider/model` choices: one provider's models, or those of every
+// provider that has credentials.
+export async function model_options(
+	models: ModelServices,
+	provider?: string,
+): Promise<Choice[]> {
+	const providers = provider
+		? [provider]
+		: (await models.configured()).map((c) => c.provider);
+	return providers.flatMap((p) =>
+		models.models(p).map((m) => ({
+			id: `${p}/${m.id}`,
+			label: `${p}/${m.id}`,
+			description: m.name + (m.thinking.length ? ' · thinking' : ''),
+		})),
+	);
+}
+
+// Sets provider and model from a `provider/model` choice id.
+export function choose_model(settings: Settings, id: string) {
+	const at = id.indexOf('/');
+	settings.set('provider', id.slice(0, at));
+	settings.set('model', id.slice(at + 1));
+	return `Model · ${id}`;
+}
+
+const no_provider =
+	'No provider is set up. /login adds an API key or sign-in, or set the provider’s API key environment variable, e.g. OPENAI_API_KEY.';
+
 type Result =
-	| { kind: 'help' | 'theme' | 'settings' | 'rewind' | 'done' }
+	| {
+			kind:
+				| 'help'
+				| 'theme'
+				| 'settings'
+				| 'rewind'
+				| 'login'
+				| 'done';
+	  }
 	| { kind: 'message'; text: string }
-	| { kind: 'history'; options: Choice[] };
+	| { kind: 'history'; options: Choice[] }
+	| { kind: 'pick'; pick: 'model' | 'logout'; options: Choice[] };
 export async function run_command(
 	text: string,
 	chat: Conversation,
 	settings: Settings,
 	services?: AppServices,
+	models?: ModelServices,
 ): Promise<Result> {
+	const need_models = () => {
+		if (!models)
+			throw new Error(
+				'Model providers are unavailable in this mode.',
+			);
+		return models;
+	};
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
@@ -243,6 +337,42 @@ export async function run_command(
 			return { kind: 'theme' };
 		case 'settings':
 			return { kind: 'settings' };
+		case 'model': {
+			const options = await model_options(need_models());
+			return options.length
+				? { kind: 'pick', pick: 'model', options }
+				: { kind: 'message', text: no_provider };
+		}
+		case 'login': {
+			const m = need_models();
+			if (m.auth_error) throw new Error(m.auth_error);
+			return { kind: 'login' };
+		}
+		case 'logout': {
+			const m = need_models();
+			const stored = await m.stored();
+			const id = args.trim();
+			if (!id) {
+				const options = stored.map((p) => ({
+					id: p,
+					label: m.provider_name(p),
+					description: p,
+				}));
+				return options.length
+					? { kind: 'pick', pick: 'logout', options }
+					: {
+							kind: 'message',
+							text: 'No stored credentials. Environment keys are not stored here; unset them in your shell.',
+						};
+			}
+			if (!stored.includes(id))
+				throw new Error(`No stored credentials for ${id}.`);
+			await m.logout(id);
+			return {
+				kind: 'message',
+				text: `Removed the stored ${m.provider_name(id)} credentials from ${m.auth_path}.`,
+			};
+		}
 		case 'mode':
 			chat.toggle_mode();
 			return {
