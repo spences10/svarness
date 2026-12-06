@@ -39,6 +39,8 @@
 	},
 	"scripts": {
 		"build": "bun build.ts",
+		"prepack": "bun pack.ts strip",
+		"postpack": "bun pack.ts restore",
 		"test": "bun test",
 		"test:perf": "SVARNESS_PERF=1 bun test src/markdown-perf.test.ts",
 		"start": "bun src/main.ts",

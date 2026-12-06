@@ -58,6 +58,11 @@ bunx svarness --help
 SVARNESS_DB_PATH=:memory: bunx svarness --smoke
 ```
 
+Packing runs `pack.ts` around it (`prepack` and `postpack` in
+[the package's scripts](../apps/terminal/package.json)): the
+`@svarness/*` workspace packages are bundled into `dist/`, so they are
+left out of the published `package.json`, then the file is restored.
+
 `--smoke` is a hidden flag: it runs tour steps 1, 3 and 7 headlessly
 and builds the browser twin's client and a view frame, printing an
 `OK` line for each and exiting 0.

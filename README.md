@@ -23,10 +23,15 @@ svarness runs on [Bun](https://bun.sh) 1.4.5 or later (it uses
 npm in the project you want to work on:
 
 ```sh
-bunx svarness                # or: bun add -g svarness && svarness
-bunx svarness --demo         # the offline guided tour, no account
-bunx svarness --help
+bunx svarness@latest         # or: bun add -g svarness && svarness
+bunx svarness@latest --demo  # the offline guided tour, no account
+bunx svarness@latest --help
 ```
+
+`bunx` keeps the version it fetched first; `@latest` asks npm for the
+newest. Bun may report one blocked postinstall, from `protobufjs` (a
+dependency of the Gemini client in Pi): it only prints version
+warnings, and svarness works without it.
 
 The workspace is the current directory; pass `--workspace DIR` to work
 elsewhere. Add a provider with `/login` and pick a model with `/model`
