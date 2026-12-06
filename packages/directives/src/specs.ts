@@ -132,6 +132,14 @@ export const specs: readonly DirectiveSpec[] = [
 		internal: true,
 	},
 	{
+		name: 'skill',
+		kind: 'leaf',
+		description: 'A skill the model loaded in this reply.',
+		args: { name: { type: 'string', required: true } },
+		example: '::skill(name="release")',
+		internal: true,
+	},
+	{
 		name: 'view',
 		kind: 'leaf',
 		description: 'A view the model built in this reply.',

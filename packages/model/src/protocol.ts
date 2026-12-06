@@ -13,7 +13,9 @@ import type {
 	ImageAttachment,
 	WorkspaceTools,
 } from '@svarness/core';
+import { agent_prompt, type AgentContext } from './agent-context';
 import { bundled_docs_dir } from './docs-tool';
+import { failed_request, finished_request } from './request-events';
 import { system_prompt } from './prompt';
 import { offered_tools, run_call } from './tool-dispatch';
 
@@ -166,6 +168,8 @@ export function bind_model(
 	// What the app can do, generated from its command registry.
 	capabilities?: string,
 	docs?: string,
+	// Project instructions and skills, read at each reply.
+	agent?: () => AgentContext,
 ): ChatModel {
 	// The docs tool goes with the capabilities note that points to it.
 	const docs_dir =
@@ -226,7 +230,8 @@ export function bind_model(
 	return {
 		async reply(input) {
 			const { messages, signal, on_event } = input;
-			const offered = offered_tools(input, tools, docs_dir);
+			const loaded = agent?.();
+			const offered = offered_tools(input, tools, docs_dir, loaded);
 
 			const prompt = system_prompt({
 				tools: !!tools,
@@ -237,6 +242,7 @@ export function bind_model(
 				views: !!input.views,
 				capabilities,
 				docs: !!docs_dir,
+				agent: loaded && agent_prompt(loaded),
 			});
 
 			const hops: Message[] = [];
@@ -275,35 +281,11 @@ export function bind_model(
 						thinking.write,
 					);
 				} catch (error) {
-					on_event({
-						type: 'request',
-						started_at,
-						ended_at: Date.now(),
-						input_tokens: 0,
-						output_tokens: 0,
-						cache_read_tokens: 0,
-						cache_write_tokens: 0,
-						cost_usd: 0,
-						error: signal.aborted
-							? 'Request stopped.'
-							: 'Request failed.',
-					});
+					on_event(failed_request(started_at, signal.aborted));
 					throw error;
 				}
 
-				on_event({
-					type: 'request',
-					provider: reply.provider,
-					model: reply.model,
-					started_at,
-					ended_at: Date.now(),
-					stop_reason: reply.stopReason,
-					input_tokens: reply.usage?.input ?? 0,
-					output_tokens: reply.usage?.output ?? 0,
-					cache_read_tokens: reply.usage?.cacheRead ?? 0,
-					cache_write_tokens: reply.usage?.cacheWrite ?? 0,
-					cost_usd: reply.usage?.cost?.total ?? 0,
-				});
+				on_event(finished_request(reply, started_at));
 
 				const calls = reply.content.filter(
 					(block) => block.type === 'toolCall',
@@ -343,6 +325,10 @@ export function bind_model(
 						on_tool,
 						tools,
 						docs_dir,
+						loaded && {
+							context: loaded,
+							on_skill: (name) => on_event({ type: 'skill', name }),
+						},
 					);
 
 					on_event({

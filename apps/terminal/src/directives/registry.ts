@@ -8,6 +8,7 @@ import type { Component } from 'svelte';
 import ChangeView from './change-view.svelte';
 import CheckView from './check-view.svelte';
 import CommandView from './command-view.svelte';
+import SkillView from './skill-view.svelte';
 import ViewHost from './view-host.svelte';
 import WidgetView from './widget-view.svelte';
 
@@ -37,6 +38,8 @@ export function component_for(
 			return CommandView;
 		case 'widget':
 			return WidgetView;
+		case 'skill':
+			return SkillView;
 		case 'view':
 			return ViewHost;
 	}

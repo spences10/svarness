@@ -1,9 +1,10 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
-import { tokens_text, money, seconds } from '@svarness/view';
 import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
+import { context_text, skills_text } from './agent-commands';
 import { history_options } from './history-options';
 import { model_options } from './model-choices';
+import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 
 export { history_options } from './history-options';
@@ -77,6 +78,16 @@ export const commands: readonly Choice[] = [
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
+	},
+	{
+		id: 'skills',
+		label: '/skills',
+		description: 'List agent skills and which were loaded',
+	},
+	{
+		id: 'context',
+		label: '/context',
+		description: 'Show the AGENTS.md files in the prompt',
 	},
 	{
 		id: 'watch',
@@ -393,34 +404,23 @@ export async function run_command(
 			return chat.turns.length
 				? { kind: 'rewind' }
 				: { kind: 'message', text: 'Nothing to rewind to yet.' };
-		case 'usage': {
+		case 'usage':
 			if (!services) throw new Error('Usage history unavailable.');
 
-			const lines = (['session', 'workspace'] as const).map(
-				(scope) => {
-					const { totals: t, tools } = services.usage(scope);
-
-					const top = tools
-						.map(
-							(x) =>
-								`${x.name} x${x.calls}${x.errors ? ` (${x.errors} failed)` : ''} ${x.avg_ms}ms`,
-						)
-						.join(', ');
-
-					return (
-						`${scope === 'session' ? 'This session' : 'This workspace'} · ` +
-						`${t.turns} turns · ${t.requests} requests · ${t.tools} tool calls` +
-						(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
-						` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
-						(t.cost_usd ? ` · ${money(t.cost_usd)}` : '') +
-						` · ${seconds(t.duration_ms)}` +
-						(top ? `\n  Top tools · ${top}` : '')
-					);
-				},
-			);
-
-			return { kind: 'message', text: lines.join('\n') };
-		}
+			return { kind: 'message', text: usage_text(services) };
+		case 'skills':
+			return {
+				kind: 'message',
+				text: skills_text(services?.agent_info?.(), chat.messages),
+			};
+		case 'context':
+			return {
+				kind: 'message',
+				text: context_text(
+					services?.agent_info?.(),
+					settings.project_context === 'on',
+				),
+			};
 
 		case 'watch': {
 			const { source, args: values } = parse_watch(
