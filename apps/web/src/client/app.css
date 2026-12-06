@@ -519,12 +519,16 @@ textarea {
    1px, so the inset matches it and the padding matches the textarea's. */
 .composer .ghost {
 	position: absolute;
+	z-index: 1;
 	inset: 1px;
 	padding: 0.4rem 0.6rem;
 	color: var(--muted);
 	pointer-events: none;
 	overflow: hidden;
 	white-space: pre-wrap;
+}
+.composer .ghost-key {
+	opacity: 0.7;
 }
 
 .queue {

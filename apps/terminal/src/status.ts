@@ -41,9 +41,15 @@ export function clip_label(label: string, width: number): string {
 	return out + '…';
 }
 
-// The key line under the composer when nothing waits for review.
-export function key_hint(idle: boolean, pins: boolean) {
+// The key line under the composer when nothing waits for review. A
+// suggested prompt names Tab first, since nothing else says Tab takes it.
+export function key_hint(
+	idle: boolean,
+	pins: boolean,
+	suggestion = false,
+) {
 	return (
+		(idle && suggestion ? 'Tab take suggestion · ' : '') +
 		(pins ? '^X unpin · ' : '') +
 		(idle
 			? '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit'

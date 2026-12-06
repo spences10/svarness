@@ -103,6 +103,15 @@
 		held = held.filter((h) => h !== held_image);
 		text = text.replace(held_image.token, '').replace(/ {2,}/gu, ' ');
 	}
+
+	// The ghost text stands in for the placeholder, so the two never overlap.
+	const placeholder = $derived.by(() => {
+		if (suggestion) return '';
+
+		return busy
+			? `Enter queues for ${after_reply_text} · Alt+Enter steers this turn`
+			: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image';
+	});
 </script>
 
 <div class="composer-box">
@@ -130,15 +139,17 @@
 	>
 		<div class="field">
 			{#if !text && suggestion}
-				<div class="ghost" aria-hidden="true">{suggestion}</div>
+				<div class="ghost" aria-hidden="true">
+					{suggestion}<span class="ghost-key"
+						>{' · Tab takes it'}</span
+					>
+				</div>
 			{/if}
 			<textarea
 				bind:this={box}
 				bind:value={text}
 				rows="2"
-				placeholder={busy
-					? `Enter queues for ${after_reply_text} · Alt+Enter steers this turn`
-					: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image'}
+				{placeholder}
 				aria-label="Message"
 				onpaste={(event) => {
 					const files = [...(event.clipboardData?.files ?? [])];
