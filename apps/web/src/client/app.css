@@ -181,6 +181,8 @@ svg text {
 	flex: none;
 	position: sticky;
 	bottom: 0;
+	/* Room from the last reply above and the window's edge below. */
+	padding: 0.75rem 0 1rem;
 	background: var(--bg);
 }
 .empty {
