@@ -6,8 +6,9 @@ description: Use when asked to commit svarness work, to split it into logical co
 
 # Commits in logical groups
 
-Commit only when the user says so. The user pushes; do not push unless
-asked. Never rewrite pushed history or touch a stash you did not make.
+Commit only when the user says so. On `main` the user pushes; do not
+push unless asked. Subagent PR branches are pushed (`subagent-prs`).
+Never rewrite pushed history or touch a stash you did not make.
 
 ## Before each commit
 
