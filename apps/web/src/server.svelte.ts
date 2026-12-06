@@ -1,10 +1,19 @@
 // The browser twin's server. It runs inside the terminal process, which stays
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
-import type { Conversation, FileChange } from '@svarness/core';
+import {
+	check_image,
+	type Conversation,
+	type FileChange,
+	type ImageAttachment,
+} from '@svarness/core';
 import { diff_lines } from '@svarness/view/diff';
 import { validate_template } from '@svarness/views';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+	createHash,
+	randomBytes,
+	timingSafeEqual,
+} from 'node:crypto';
 import { untrack } from 'svelte';
 import { build_client, stylesheet } from './build';
 import {
@@ -39,7 +48,8 @@ export type WebOptions = {
 
 const THROTTLE_MS = 50;
 const KEEPALIVE_MS = 15_000;
-const MAX_BODY = 2_000_000;
+// Room for MAX_IMAGES base64 images at the size limit, plus the text.
+const MAX_BODY = 30_000_000;
 const COOKIE = 'svarness_web';
 
 const SHELL = `<!doctype html>
@@ -120,6 +130,20 @@ export function start_web({
 		}
 		return lines;
 	}
+	// SHA-256 of an image's data, remembered per data string so a streaming
+	// reply does not rehash every image on each update.
+	const hashes = new Map<string, string>();
+	function image_hash(image: ImageAttachment) {
+		if (image.omitted || !image.data) return undefined;
+		let hash = hashes.get(image.data);
+		if (!hash) {
+			hash = createHash('sha256').update(image.data).digest('hex');
+			if (hashes.size > 64)
+				hashes.delete(hashes.keys().next().value!);
+			hashes.set(image.data, hash);
+		}
+		return hash;
+	}
 	const wire_change = (change: FileChange): WireChange => ({
 		path: change.path,
 		status: change.status,
@@ -135,7 +159,11 @@ export function start_web({
 			.map((m) => ({
 				role: m.role,
 				text: m.text,
-				images: m.images?.map(({ name, bytes }) => ({ name, bytes })),
+				images: m.images?.map((image) => ({
+					name: image.name,
+					bytes: image.bytes,
+					hash: image_hash(image),
+				})),
 				changes: m.changes?.map(wire_change),
 				check: m.check,
 				widgets: m.widgets,
@@ -324,11 +352,18 @@ export function start_web({
 		if (!parsed.ok) return text(parsed.error, 400);
 		const { action } = parsed;
 		switch (action.action) {
-			case 'send':
+			case 'send': {
 				if (chat.phase !== 'idle')
 					return text('A turn is already running.', 409);
-				chat.send(action.text).catch(() => {});
+				const images: ImageAttachment[] = [];
+				for (const upload of action.images ?? []) {
+					const checked = check_image(upload);
+					if (!checked.ok) return text(checked.error, 400);
+					images.push(checked.image);
+				}
+				chat.send(action.text, images).catch(() => {});
 				return json({ ok: true }, 202);
+			}
 			case 'stop':
 				chat.stop();
 				return json({ ok: true });
@@ -422,6 +457,26 @@ export function start_web({
 		});
 	}
 
+	// ---- images ----
+	// Only images in the conversation are served, found by the hash of
+	// their data, with the type their bytes were checked to have.
+	function image_asset(path: string) {
+		const match = /^\/images\/([0-9a-f]{64})$/.exec(path);
+		if (!match) return text('Not found.', 404);
+		for (const message of untrack(() => chat.messages))
+			for (const image of message.images ?? [])
+				if (image_hash(image) === match[1])
+					return respond(
+						Buffer.from(image.data, 'base64'),
+						200,
+						image.mime,
+						{
+							'cache-control': 'private, max-age=31536000, immutable',
+						},
+					);
+		return text('No such image in this conversation.', 404);
+	}
+
 	// ---- server ----
 	const server = Bun.serve({
 		hostname: '127.0.0.1',
@@ -478,6 +533,8 @@ export function start_web({
 					}
 				}
 				default:
+					if (url.pathname.startsWith('/images/'))
+						return image_asset(url.pathname);
 					if (url.pathname.startsWith('/views/'))
 						return view_asset(url.pathname);
 					return text('Not found.', 404);

@@ -41,8 +41,9 @@ export type WireMessage = {
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
 	views?: WireView[];
-	// Name and size only; the page never receives the image bytes.
-	images?: { name: string; bytes: number }[];
+	// Name, size and the SHA-256 of the data. The page loads the image from
+	// /images/<hash>; a restored image with no data has no hash.
+	images?: { name: string; bytes: number; hash?: string }[];
 };
 
 export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';
@@ -88,13 +89,22 @@ export type UsageSummary = {
 	}[];
 };
 
+// An image the page uploads; the server checks it and measures it.
+export type UploadImage = {
+	name: string;
+	mime: string;
+	data: string;
+};
+
 export type Action =
-	| { action: 'send'; text: string }
+	| { action: 'send'; text: string; images?: UploadImage[] }
 	| { action: 'approve' | 'approve_all'; after?: string }
 	| { action: 'stop' | 'decline' | 'toggle_mode' | 'undo' };
 
 export const MAX_TEXT = 100_000;
 export const MAX_AFTER = 1_000_000;
+export const MAX_IMAGES = 4;
+export const MAX_NAME = 255;
 
 const NO_ARGS = new Set(['stop', 'decline', 'toggle_mode', 'undo']);
 
@@ -110,14 +120,53 @@ export function parse_action(
 	const extra = (allowed: string[]) =>
 		Object.keys(record).find((k) => !allowed.includes(k));
 	if (name === 'send') {
-		const bad = extra(['action', 'text']);
+		const bad = extra(['action', 'text', 'images']);
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
-		const { text } = record;
+		const { text, images } = record;
 		if (typeof text !== 'string' || !text.trim())
 			return { ok: false, error: 'text must be a non-empty string.' };
 		if (text.length > MAX_TEXT)
 			return { ok: false, error: 'text is too long.' };
-		return { ok: true, action: { action: 'send', text } };
+		if (images === undefined)
+			return { ok: true, action: { action: 'send', text } };
+		if (!Array.isArray(images))
+			return { ok: false, error: 'images must be an array.' };
+		if (images.length > MAX_IMAGES)
+			return {
+				ok: false,
+				error: `At most ${MAX_IMAGES} images per message.`,
+			};
+		const uploads: UploadImage[] = [];
+		for (const item of images) {
+			const fields =
+				item && typeof item === 'object' && !Array.isArray(item)
+					? (item as Record<string, unknown>)
+					: undefined;
+			if (
+				!fields ||
+				Object.keys(fields).some(
+					(k) => k !== 'name' && k !== 'mime' && k !== 'data',
+				) ||
+				typeof fields.name !== 'string' ||
+				!fields.name ||
+				fields.name.length > MAX_NAME ||
+				typeof fields.mime !== 'string' ||
+				typeof fields.data !== 'string'
+			)
+				return {
+					ok: false,
+					error: 'Each image needs a name, mime and data string.',
+				};
+			uploads.push({
+				name: fields.name,
+				mime: fields.mime,
+				data: fields.data,
+			});
+		}
+		return {
+			ok: true,
+			action: { action: 'send', text, images: uploads },
+		};
 	}
 	if (name === 'approve' || name === 'approve_all') {
 		const bad = extra(['action', 'after']);
