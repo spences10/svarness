@@ -2,12 +2,17 @@ import type { Conversation, RevertSummary } from '@svarness/core';
 import { tokens_text, money, seconds } from '@svarness/view';
 import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
+import { history_options } from './history-options';
 import { parse_watch } from './watch-completion';
+
+export { history_options } from './history-options';
 
 export type Choice = {
 	id: string;
 	label: string;
 	description: string;
+	// Changes the conversation or session, so it waits for the turn to end.
+	changes?: boolean;
 };
 
 export const commands: readonly Choice[] = [
@@ -41,21 +46,25 @@ export const commands: readonly Choice[] = [
 		id: 'history',
 		label: '/history',
 		description: 'Resume a workspace session',
+		changes: true,
 	},
 	{
 		id: 'new',
 		label: '/new',
 		description: 'Start a fresh workspace session',
+		changes: true,
 	},
 	{
 		id: 'undo',
 		label: '/undo',
 		description: "Revert the last turn's file changes (^Z)",
+		changes: true,
 	},
 	{
 		id: 'rewind',
 		label: '/rewind',
 		description: 'Go back to an earlier turn, or branch (Esc Esc)',
+		changes: true,
 	},
 	{
 		id: 'usage',
@@ -101,13 +110,36 @@ export const commands: readonly Choice[] = [
 		id: 'login',
 		label: '/login',
 		description: 'Add an API key or sign in to a provider',
+		changes: true,
 	},
 	{
 		id: 'logout',
 		label: '/logout',
 		description: 'Remove stored provider credentials',
+		changes: true,
 	},
 ];
+
+// The command a slash text names, if any.
+export const command_of = (text: string) =>
+	commands.find((c) => c.label === text.trim().split(/\s/)[0]);
+
+// Commands that need arguments: choosing one completes it instead.
+export const takes_args = (id: string) =>
+	['codemode', 'check', 'watch', 'pin', 'unwatch'].includes(id);
+
+// While a turn runs, commands that change the conversation say they wait.
+export const commands_now = (idle: boolean): readonly Choice[] =>
+	idle
+		? commands
+		: commands.map((c) =>
+				c.changes
+					? {
+							...c,
+							description: c.description + ' · after the reply',
+						}
+					: c,
+			);
 
 export const tools_help = [
 	'read · Read a file in the workspace.',
@@ -156,62 +188,6 @@ export function revert_text({
 	]
 		.filter(Boolean)
 		.join(' · ');
-}
-
-// Branches sit under their parent as `↳ title (from turn N)`; the session
-// you are in is marked.
-export function history_options(
-	services?: AppServices,
-	query?: string,
-): Choice[] {
-	const sessions = services?.list_sessions(query) ?? [];
-	const current = services?.current_session();
-	const ids = new Set(sessions.map((s) => s.id));
-
-	const children = Map.groupBy(
-		sessions.filter((s) => s.parent_id && ids.has(s.parent_id)),
-		(s) => s.parent_id,
-	);
-
-	const option = (
-		{
-			id,
-			title,
-			updated,
-			parent_id,
-			parent_turn,
-		}: (typeof sessions)[number],
-		nested: boolean,
-	): Choice => ({
-		id,
-		label:
-			(nested ? '↳ ' : '') +
-			(title || 'Untitled session') +
-			(parent_id && parent_turn !== null
-				? ` (from turn ${parent_turn + 1})`
-				: ''),
-		description:
-			new Date(updated).toLocaleString() +
-			(id === current ? ' · current' : ''),
-	});
-
-	const out: Choice[] = [];
-
-	const add = (
-		session: (typeof sessions)[number],
-		nested: boolean,
-	) => {
-		out.push(option(session, nested));
-
-		for (const child of children.get(session.id) ?? [])
-			add(child, true);
-	};
-
-	for (const session of sessions)
-		if (!(session.parent_id && ids.has(session.parent_id)))
-			add(session, false);
-
-	return out;
 }
 
 // Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.

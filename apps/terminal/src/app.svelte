@@ -2,7 +2,7 @@
 	import type { Conversation, ImageAttachment } from '@svarness/core';
 	import { describe_command } from '@svarness/local';
 	import { set_directive_data } from '@svarness/ui';
-	import { themes, usage_line, type Theme } from '@svarness/view';
+	import { themes, type Theme } from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type {
 		ScrollBoxRenderable,
@@ -13,10 +13,10 @@
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import { notice_parts } from './notice';
-	import Reply from './reply.svelte';
-	import { status_text } from './status';
+	import QueueList from './queue-list.svelte';
+	import { key_hint, status_text } from './status';
 	import { ScrollWatch } from './scroll-watch.svelte';
-	import Thinking from './thinking.svelte';
+	import Transcript from './transcript.svelte';
 	import ReviewPanel, { review_hint } from './review-panel.svelte';
 	import ThemeSelector from './theme-selector.svelte';
 	import PinnedColumn from './widgets/pinned-column.svelte';
@@ -27,7 +27,9 @@
 	import MentionPicker from './mention-picker.svelte';
 	import {
 		choose_model,
-		commands,
+		command_of,
+		commands_now,
+		takes_args,
 		history_options,
 		model_options,
 		provider_options,
@@ -171,7 +173,11 @@
 
 	renderer.on('selection', on_selection);
 
+	// Slash commands queued during a turn run here when their turn comes.
+	untrack(() => (chat.run_queued_command = (t) => command(t, '')));
+
 	onDestroy(() => {
+		chat.run_queued_command = undefined;
 		renderer.off('selection', on_selection);
 		clearTimeout(copied_timer);
 	});
@@ -190,20 +196,22 @@
 	);
 
 	let review = $derived(chat.pending ?? chat.pending_command);
-	let ready = $derived(!busy && chat.phase === 'idle');
+	let idle = $derived(chat.phase === 'idle');
+	let ready = $derived(!busy && idle);
+	let listed = $derived(commands_now(idle));
 
 	let picking = $derived(
-		ready && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
+		!busy && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
 	);
 
 	let watching = $derived(
-		ready && !panel && draft !== dismissed
+		!busy && !panel && draft !== dismissed
 			? watch_completion(draft, chat.sources)
 			: undefined,
 	);
 
 	let mention = $derived(
-		ready && !panel && draft !== dismissed
+		!busy && !panel && draft !== dismissed
 			? mention_at(draft, caret)
 			: undefined,
 	);
@@ -251,6 +259,9 @@
 		if (!input) return false;
 		const text = input.plainText;
 
+		if (direction === 'up' && !text && chat.queue.items.length)
+			return edit_queued();
+
 		if (direction === 'up' && text.slice(0, caret).includes('\n'))
 			return false;
 
@@ -269,6 +280,25 @@
 		);
 
 		return true;
+	}
+
+	// Takes the newest queued item back into the composer to edit.
+	function edit_queued() {
+		const item = chat.queue.take();
+
+		if (item) fill(item.text, item.images);
+
+		return !!item;
+	}
+
+	// Puts a message and its images in the composer to edit.
+	function fill(text: string, images: readonly ImageAttachment[]) {
+		attachments = restore_attachments(images);
+		next_image = images.length + 1;
+		input.replaceText(text);
+		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
+			text.length,
+		);
 	}
 
 	function dismiss_picker() {
@@ -312,6 +342,16 @@
 
 	async function command(text: string, original: string) {
 		command_error = notice = '';
+
+		// It would change the conversation under the turn: run it after.
+		if (!idle && command_of(text)?.changes) {
+			chat.enqueue(text, [], 'command');
+
+			if (input.plainText === original) input.clear();
+
+			return;
+		}
+
 		busy = 'Running command';
 
 		try {
@@ -364,15 +404,8 @@
 		const original = input.plainText;
 		panel = undefined;
 
-		if (
-			option.id === 'codemode' ||
-			option.id === 'check' ||
-			option.id === 'watch' ||
-			option.id === 'pin' ||
-			option.id === 'unwatch'
-		) {
-			complete_command(option);
-		} else void command(option.label, original);
+		if (takes_args(option.id)) complete_command(option);
+		else void command(option.label, original);
 	}
 
 	function open_pick(next: NonNullable<typeof pick>) {
@@ -498,10 +531,7 @@
 			}
 
 			if (input.isDestroyed) return;
-			input.clear();
-			attachments = restore_attachments(restored.images);
-			next_image = restored.images.length + 1;
-			input.insertText(restored.draft);
+			fill(restored.draft, restored.images);
 			log.scrollTo(Infinity);
 		} catch (error) {
 			report(error);
@@ -549,8 +579,10 @@
 		return true;
 	}
 
-	async function submit() {
-		if (panel || !ready) return;
+	// Enter while a turn runs queues the message; steer (Alt+Enter) adds it
+	// to the running turn at its next tool step.
+	async function submit(steer = false) {
+		if (panel || busy) return;
 		const original = input.plainText;
 		const text = original.trim();
 
@@ -572,6 +604,13 @@
 		attachments = [];
 		next_image = 1;
 		log.scrollTo(Infinity);
+
+		if (!idle || steer)
+			return void chat.enqueue(
+				final,
+				images,
+				steer ? 'steer' : 'message',
+			);
 		await chat.send(final, images);
 
 		if (chat.error && !input.isDestroyed && !input.plainText) {
@@ -588,6 +627,11 @@
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
+		else if (
+			key.meta &&
+			(key.name === 'return' || key.name === 'kpenter')
+		)
+			void submit(true);
 		else if (
 			key.name === 'backspace' &&
 			!key.ctrl &&
@@ -658,68 +702,14 @@
 					scroll.attach(el.renderable);
 				}}
 			>
-				<!-- Each slot stays mounted as its assistant message streams. -->
-				{#each chat.messages as message, i (i)}
-					{@const streaming =
-						chat.phase === 'replying' &&
-						i === chat.messages.length - 1}
-					{#if message.role === 'user'}
-						<box
-							marginTop={1}
-							paddingX={1}
-							border={['left']}
-							borderColor={theme.user}
-							backgroundColor={theme.surface}
-							flexShrink={0}
-						>
-							<text fg={theme.user} content={message.text}></text>
-							{#each message.images ?? [] as image, n (n)}
-								<text
-									fg={theme.muted}
-									content={`[Image #${n + 1}] ${image.name}`}
-								></text>
-							{/each}
-						</box>
-					{:else}
-						{#if message.thinking}
-							<Thinking
-								thinking={message.thinking}
-								{streaming}
-								open={thinking_open}
-								{theme}
-								width={dimensions.width - 4}
-							/>
-						{/if}
-						{#if message.text}
-							<Reply
-								{message}
-								{streaming}
-								{theme}
-								max_lines={Number(settings.diff_lines) || Infinity}
-								onpin={(id) => chat.pin(id)}
-							/>
-						{/if}
-					{/if}
-					{#if message.telemetry && !streaming}
-						<text
-							fg={theme.muted}
-							content={usage_line(message.telemetry)}
-						></text>
-					{/if}
-				{:else}
-					{#if welcome}
-						<Reply
-							message={{ role: 'assistant', text: welcome }}
-							streaming={false}
-							{theme}
-						/>
-					{:else}
-						<text marginTop={1} fg={theme.muted}
-							>Ask about the project or for a change. @ mentions a
-							file.</text
-						>
-					{/if}
-				{/each}
+				<Transcript
+					{chat}
+					{theme}
+					{welcome}
+					{thinking_open}
+					width={dimensions.width - 4}
+					max_lines={Number(settings.diff_lines) || Infinity}
+				/>
 				{#if notice}<box marginTop={1} flexShrink={0}
 						>{#each notice_lines as parts, l (l)}<text
 								fg={theme.text}
@@ -756,7 +746,7 @@
 			{#if picking}
 				<CommandPicker
 					title="Commands"
-					options={commands}
+					options={listed}
 					query={draft}
 					{theme}
 					onchoose={choose}
@@ -787,6 +777,15 @@
 					fg={theme.danger}
 					content={command_error}
 				></text>{/if}
+			<QueueList
+				items={chat.queue.items}
+				{theme}
+				width={dimensions.width}
+				onremove={(id) => {
+					chat.queue.take(id);
+					input?.focus();
+				}}
+			/>
 			{#each chips as chip (chip.token)}
 				<text fg={theme.accent} content={chip_line(chip)}></text>
 			{/each}
@@ -810,16 +809,16 @@
 					cursorColor={theme.accent}
 					selectionBg={theme.accent}
 					selectionFg={theme.background}
-					placeholder={ready
+					placeholder={idle
 						? 'Ask a question · @ file · / command…'
-						: 'Draft your next message…'}
+						: 'Enter queues · Alt+Enter steers this turn…'}
 					keyBindings={[
 						{ name: 'return', action: 'submit' },
 						{ name: 'return', shift: true, action: 'newline' },
 						{ name: 'kpenter', action: 'submit' },
 						{ name: 'kpenter', shift: true, action: 'newline' },
 					]}
-					onSubmit={submit}
+					onSubmit={() => submit()}
 					onPaste={on_paste}
 					{@attach (el) => {
 						input = el.renderable;
@@ -833,8 +832,7 @@
 			content={copied ||
 				(review
 					? review_hint(chat)
-					: (pinned.length ? '^X unpin · ' : '') +
-						'/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit')}
+					: key_hint(idle, pinned.length > 0))}
 		></text>
 	</box>
 	{#if panel}
@@ -908,7 +906,7 @@
 			{:else}
 				<CommandPicker
 					title={panel === 'help' ? 'Commands' : 'Workspace history'}
-					options={panel === 'help' ? commands : sessions}
+					options={panel === 'help' ? listed : sessions}
 					onfilter={panel === 'history' ? search_history : undefined}
 					placeholder={panel === 'history'
 						? 'Search titles and messages…'
