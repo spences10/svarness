@@ -1,4 +1,5 @@
 // Terminal actions; the view never opens the database or evaluates code itself.
+import type { ImageAttachment } from '@svarness/core';
 export type AppServices = {
 	listSessions(query?: string): readonly {
 		id: string;
@@ -11,8 +12,11 @@ export type AppServices = {
 	// The session the conversation is in now.
 	currentSession(): string;
 	// A conversation-only fork before turn `turn_index`: switches to a new
-	// session holding the messages before it. Returns that turn's text as a draft.
-	branchSession(turn_index: number): string;
+	// session holding the messages before it. Returns that turn's text and images as a draft.
+	branchSession(turn_index: number): {
+		draft: string;
+		images: ImageAttachment[];
+	};
 	resumeSession(id: string): void;
 	newSession(): void;
 	listFiles(

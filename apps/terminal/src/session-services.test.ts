@@ -330,7 +330,10 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 		await chat.send('three');
 		const parent = session.services.currentSession();
 		expect(session.services.usage('session').totals.turns).toBe(3);
-		expect(session.services.branchSession(1)).toBe('two');
+		expect(session.services.branchSession(1)).toEqual({
+			draft: 'two',
+			images: [],
+		});
 		const branch = session.services.currentSession();
 		expect(branch).not.toBe(parent);
 		expect(chat.messages.map((m) => m.role)).toEqual([
