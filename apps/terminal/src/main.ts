@@ -19,7 +19,7 @@ import { render } from 'opentui-svelte';
 import App from './app.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
-import { open_live_model } from './live-model';
+import { bind_live_services, open_live_model } from './live-model';
 import {
 	bind_session_services,
 	type SessionStores,
@@ -103,7 +103,6 @@ async function main() {
 		const opened =
 			live && open_live_model(live, cwd, tools, settings, access!);
 
-		const agent = opened?.agent;
 		const model = demo?.model ?? opened!.model;
 
 		let sidecar: (() => ContextStore) | undefined;
@@ -142,6 +141,9 @@ async function main() {
 			);
 
 			sidecar = session.context;
+
+			if (opened)
+				bind_live_services(session.services, opened, conversation);
 			sources.push(
 				create_usage_source(conversation, session.services),
 			);
@@ -150,9 +152,7 @@ async function main() {
 				const { renderer } = await render(App, {
 					props: {
 						conversation,
-						services: agent
-							? { ...session.services, agent_info: agent.info }
-							: session.services,
+						services: session.services,
 						settings,
 						cwd,
 						mode: demo ? 'Offline demo' : 'Live',

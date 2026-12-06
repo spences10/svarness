@@ -76,6 +76,8 @@ export const usage: Step = async ({ say, head, next }) => {
 		[
 			'Every reply ends with a usage line: tokens, cost and time for its requests. This tour reports scripted numbers, so they grow as you go.',
 			'',
+			"The footer shows how full the context is: the last request's input against the model's window, here a scripted 128k. It turns to the warning colour from 80%. With a real model, `/context` also says what fills it.",
+			'',
 			'`/usage` shows the same totals for the session and the workspace, with tool time. Here is the workspace:',
 			'',
 			'::usage(scope=workspace)',

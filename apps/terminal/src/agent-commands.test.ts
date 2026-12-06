@@ -61,17 +61,54 @@ test('/skills lists skills, their source and which were loaded this session', as
 	chat.dispose();
 });
 
+const agent_only = { agent_info: () => info };
+
 test('/context lists the files in the prompt and says when project context is off', () => {
-	expect(context_text(info, true)).toBe(
-		'Context files in the prompt · 1\n/work/AGENTS.md · 120 bytes',
+	expect(context_text(agent_only, true)).toBe(
+		'No request yet, so no sizes to show.\n\nContext files in the prompt · 1\n/work/AGENTS.md · 120 bytes',
 	);
-	expect(context_text(info, false)).toContain(
+	expect(context_text(agent_only, false)).toContain(
 		'Project context is off',
 	);
-	expect(context_text({ ...info, files: [] }, true)).toContain(
-		'No context files',
-	);
+
+	expect(
+		context_text(
+			{ agent_info: () => ({ ...info, files: [] }) },
+			true,
+		),
+	).toContain('No context files');
 	expect(skills_text(undefined, [])).toContain('unavailable');
+	expect(context_text(undefined, true)).toContain('unavailable');
+});
+
+test('/context shows what fills the context, largest first, above the file list', () => {
+	const text = context_text(
+		{
+			...agent_only,
+			context_breakdown: () => ({
+				used: 42_300,
+				window: 200_000,
+				estimated: 38_000,
+				parts: [
+					{ label: 'Your messages', tokens: 22_300 },
+					{ label: 'Tool result · read', tokens: 20_000 },
+				],
+			}),
+		},
+		true,
+	);
+
+	expect(text).toStartWith('Context · 42k of 200k tokens · 21%\n');
+	expect(text).toContain('estimated with Pi');
+	expect(text).toContain('(38k)');
+	expect(text).toContain('   20k  Tool result · read');
+	expect(text.indexOf('Your messages')).toBeLessThan(
+		text.indexOf('Tool result'),
+	);
+
+	expect(text.indexOf('Tool result')).toBeLessThan(
+		text.indexOf('Context files in the prompt'),
+	);
 });
 
 test('both commands read state only, so they run during a reply', () => {

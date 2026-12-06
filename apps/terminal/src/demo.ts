@@ -187,6 +187,7 @@ function scripted_model(
 				cache_read_tokens: Math.ceil(prompt / 8),
 				cache_write_tokens: 0,
 				cost_usd: 0,
+				context_window: 128_000,
 			});
 		},
 		suggest: async () => next(),
