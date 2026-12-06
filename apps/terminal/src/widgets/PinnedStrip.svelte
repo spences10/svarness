@@ -6,7 +6,7 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { first_line, PIN_STRIP_ROWS } from './pins';
+	import { first_line, pin_strip_rows } from './pins';
 
 	let {
 		widgets,
@@ -18,7 +18,7 @@
 		onclose: (id: number) => void;
 	} = $props();
 
-	const shown = $derived(widgets.slice(-PIN_STRIP_ROWS));
+	const shown = $derived(widgets.slice(-pin_strip_rows));
 	const hidden = $derived(widgets.length - shown.length);
 </script>
 

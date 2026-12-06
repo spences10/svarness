@@ -11,26 +11,27 @@
 	const { Box, Text } = get_primitives();
 	const theme = view_theme();
 
-	const color = $derived(
-		kind === 'tip'
-			? theme().success
-			: kind === 'warning'
-				? theme().warning
-				: kind === 'danger'
-					? theme().danger
-					: theme().accent,
-	);
+	const color = $derived.by(() => {
+		if (kind === 'tip') return theme().success;
 
-	const heading = $derived(
-		text_of(title) ||
-			(kind === 'tip'
-				? 'Tip'
-				: kind === 'warning'
-					? 'Warning'
-					: kind === 'danger'
-						? 'Danger'
-						: 'Info'),
-	);
+		if (kind === 'warning') return theme().warning;
+
+		if (kind === 'danger') return theme().danger;
+
+		return theme().accent;
+	});
+
+	const heading = $derived.by(() => {
+		const given = text_of(title);
+
+		if (given) return given;
+
+		if (kind === 'tip') return 'Tip';
+
+		if (kind === 'warning') return 'Warning';
+
+		return kind === 'danger' ? 'Danger' : 'Info';
+	});
 </script>
 
 <Box

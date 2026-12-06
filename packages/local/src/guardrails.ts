@@ -6,8 +6,8 @@
 // 3. Writes outside the workspace: always reviewed, even in auto mode,
 //    unless the user turns that off (review_outside: false).
 // 4. Denylisted paths are never read, listed or written. Entries are
-//    exact globs per path component (see DEFAULT_DENYLIST); names on
-//    DEFAULT_ALLOWLIST (.env.example and friends) never match.
+//    exact globs per path component (see default_denylist); names on
+//    default_allowlist (.env.example and friends) never match.
 // 5. Hard-linked files (a second name can point at a secret) are refused,
 //    except reads inside node_modules, where package managers hard-link
 //    from their store. Writes never go through a hard link.
@@ -53,7 +53,7 @@ const key_extensions = [
 // Backup suffixes: key.pem.bak is denied, keyboard.key.ts is not.
 const backups = ['bak', 'old', 'orig', 'backup', 'save', 'tmp'];
 
-export const DEFAULT_DENYLIST: readonly string[] = [
+export const default_denylist: readonly string[] = [
 	// Version control internals and credential stores
 	'.git',
 	'.git-credentials',
@@ -114,7 +114,7 @@ export const DEFAULT_DENYLIST: readonly string[] = [
 
 // Names that are never denied, whatever entry matches them: committed
 // templates of env files.
-export const DEFAULT_ALLOWLIST: readonly string[] = [
+export const default_allowlist: readonly string[] = [
 	'.env.example',
 	'.env.sample',
 	'.env.template',
@@ -131,7 +131,7 @@ export function parse_denylist(text: string): string[] {
 // The defaults plus `deny`. An entry starting with `!` removes an entry
 // added before it, so `!.git` lets the model read `.git`.
 export function denylist(deny: readonly string[] = []) {
-	const entries = new Set<string>(DEFAULT_DENYLIST);
+	const entries = new Set<string>(default_denylist);
 
 	for (const entry of deny) {
 		if (entry.startsWith('!')) entries.delete(entry.slice(1).trim());
@@ -189,7 +189,7 @@ export function create_guardrails(
 		.filter((p) => p !== undefined);
 
 	const allowed = new Set(
-		DEFAULT_ALLOWLIST.map((name) =>
+		default_allowlist.map((name) =>
 			name.normalize('NFC').toLowerCase(),
 		),
 	);

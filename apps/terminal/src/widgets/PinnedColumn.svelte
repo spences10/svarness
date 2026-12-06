@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Widget } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
-	import { PIN_COLUMN_WIDTH } from './pins';
+	import { pin_column_width } from './pins';
 	import WidgetBox from './WidgetBox.svelte';
 
 	let {
@@ -16,7 +16,7 @@
 </script>
 
 <scrollbox
-	width={PIN_COLUMN_WIDTH}
+	width={pin_column_width}
 	flexShrink={0}
 	marginLeft={1}
 	scrollX={false}

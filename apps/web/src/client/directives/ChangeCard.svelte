@@ -24,15 +24,19 @@
 		}[change.status],
 	);
 
-	const tone = $derived(
-		change.status === 'applied'
-			? 'success'
-			: change.status === 'pending' || change.status === 'applying'
-				? 'warning'
-				: change.status === 'declined' || change.status === 'reverted'
-					? 'muted'
-					: 'danger',
-	);
+	const tone = $derived.by(() => {
+		const { status } = change;
+
+		if (status === 'applied') return 'success';
+
+		if (status === 'pending' || status === 'applying')
+			return 'warning';
+
+		if (status === 'declined' || status === 'reverted')
+			return 'muted';
+
+		return 'danger';
+	});
 </script>
 
 <section class="card change tone-{tone}">

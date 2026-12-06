@@ -661,10 +661,10 @@ test('a valid view builds into one script with no imports', async () => {
 	);
 }, 30_000);
 
-const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const png_head = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const png_bytes = (extra = 0) =>
-	Buffer.concat([Buffer.from(PNG_HEAD), Buffer.alloc(extra, 7)]);
+	Buffer.concat([Buffer.from(png_head), Buffer.alloc(extra, 7)]);
 
 const upload = (
 	bytes: Buffer,

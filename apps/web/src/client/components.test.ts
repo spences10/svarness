@@ -1,5 +1,5 @@
 import { MarkdownDocument } from '@svarness/markdown';
-import { directive_data_key } from '@svarness/ui';
+import { directive_data_key, type DirectiveData } from '@svarness/ui';
 import { expect, test } from 'bun:test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -369,7 +369,7 @@ test('usage reads the data context, says so when there is none, and waits for a 
 
 	const source = '::usage(scope=workspace)';
 
-	const doc = (data?: object) =>
+	const doc = (data?: DirectiveData) =>
 		html(
 			Markdown,
 			{ node: MarkdownDocument.parse(source).root },

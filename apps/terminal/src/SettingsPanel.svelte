@@ -60,6 +60,23 @@
 		return f.options.find((o) => o.value === value)?.label ?? value;
 	}
 
+	function choice_color(f: Field, active: boolean) {
+		if (f.key === 'edit_mode')
+			return settings.edit_mode === 'auto'
+				? theme.success
+				: theme.warning;
+
+		return active ? theme.text : theme.muted;
+	}
+
+	function hint(field: Field) {
+		if (editing) return 'Enter save · Esc cancel';
+
+		return field.kind === 'text'
+			? '↑↓ move · Enter edit · Esc close'
+			: '↑↓ move · ←→ change · Esc close';
+	}
+
 	function save(key: Field['key'], value: string) {
 		try {
 			settings.set(key, value);
@@ -171,15 +188,7 @@
 					><text fg={theme.accent} content={active ? '‹' : ''}
 					></text></box
 				>
-				<text
-					fg={f.key === 'edit_mode'
-						? settings.edit_mode === 'auto'
-							? theme.success
-							: theme.warning
-						: active
-							? theme.text
-							: theme.muted}
-					content={display(f)}
+				<text fg={choice_color(f, active)} content={display(f)}
 				></text>
 				{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
 			{:else}
@@ -193,13 +202,5 @@
 	{/each}
 	<text marginTop={1} fg={theme.muted} content={field.hint}></text>
 	{#if error}<text fg={theme.danger} content={error}></text>{/if}
-	<text marginTop={1} fg={theme.muted}
-		>{editing
-			? 'Enter save · Esc cancel'
-			: field.kind === 'text'
-				? '↑↓ move · Enter edit · Esc close'
-				: field.kind === 'pick'
-					? '↑↓ move · Enter choose · Esc close'
-					: '↑↓ move · ←→ change · Esc close'}</text
-	>
+	<text marginTop={1} fg={theme.muted}>{hint(field)}</text>
 </box>

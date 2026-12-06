@@ -99,8 +99,10 @@ export function preview(before: string, after: string): string {
 
 		if (visible) {
 			if (!in_hunk) output.push(`@@ -${old_line} +${new_line} @@`);
+			const marks: Record<number, string> = { 1: '- ', [-1]: '+ ' };
+
 			output.push(
-				(kind === 1 ? '- ' : kind === -1 ? '+ ' : '  ') +
+				(marks[kind] ?? '  ') +
 					line.replace(/\n$/, '').replace(/\r/g, '␍'),
 			);
 

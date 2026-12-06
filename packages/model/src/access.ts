@@ -68,7 +68,7 @@ export function login_methods(
 	provider: Provider,
 	allowed: ReadonlySet<string> = allowed_subscription_sign_ins,
 ): LoginMethod[] {
-	const { apiKey, oauth } = provider.auth;
+	const { apiKey: api_key, oauth } = provider.auth;
 	const methods: LoginMethod[] = [];
 
 	if (oauth && (!oauth.isSubscription || allowed.has(provider.id)))
@@ -77,8 +77,8 @@ export function login_methods(
 			label: oauth.loginLabel ?? `Sign in · ${oauth.name}`,
 		});
 
-	if (apiKey?.login)
-		methods.push({ type: 'api_key', label: apiKey.name });
+	if (api_key?.login)
+		methods.push({ type: 'api_key', label: api_key.name });
 
 	return methods;
 }

@@ -14,17 +14,15 @@
 		ondecline: () => void;
 	} = $props();
 
-	let editing = $state(false);
 	let draft = $state('');
 
-	// The edit follows the change; a different change starts over.
-	let draft_path = '';
+	// The edit follows the change: a different change starts over. A
+	// $derived that is assigned to resets when its dependency changes
+	// and still takes assignments from the buttons.
+	let editing = $derived.by(() => {
+		void pending.path;
 
-	$effect(() => {
-		if (pending.path !== draft_path) {
-			draft_path = pending.path;
-			editing = false;
-		}
+		return false;
 	});
 
 	const amended = $derived(editing && draft !== pending.after);

@@ -1,21 +1,21 @@
 // Image attachments in the composer: check a file, read it as base64, and
 // keep the `[Image #n]` chips in the draft in step with the images held.
 // The server checks everything again; these checks only save a round trip.
-import { MAX_IMAGES, type UploadImage } from '../wire';
+import { max_images, type UploadImage } from '../wire';
 
 // The same limits as the terminal's path attach (packages/core/src/images.ts).
 export const max_attachment_bytes = 5 * 1024 * 1024;
 
-export const IMAGE_MIMES = [
+export const image_mimes = [
 	'image/png',
 	'image/jpeg',
 	'image/gif',
 	'image/webp',
 ];
 
-export const ACCEPT = IMAGE_MIMES.join(',');
+export const accept_types = image_mimes.join(',');
 
-export const REJECTED =
+export const rejected_message =
 	'Only PNG, JPEG, GIF or WebP images up to 5 MB can be attached.';
 
 export type Held = UploadImage & {
@@ -28,18 +28,18 @@ export type Held = UploadImage & {
 export const chip_token = (n: number) => `[Image #${n}]`;
 
 export const is_image_file = (file: File) =>
-	IMAGE_MIMES.includes(file.type);
+	image_mimes.includes(file.type);
 
 // The reason a file cannot be attached, or undefined if it can.
 export function reject_reason(file: File, held: number) {
 	if (!is_image_file(file))
-		return `${file.name || 'File'}: ${REJECTED}`;
+		return `${file.name || 'File'}: ${rejected_message}`;
 
 	if (!file.size || file.size > max_attachment_bytes)
-		return `${file.name || 'File'}: ${REJECTED}`;
+		return `${file.name || 'File'}: ${rejected_message}`;
 
-	if (held >= MAX_IMAGES)
-		return `At most ${MAX_IMAGES} images per message.`;
+	if (held >= max_images)
+		return `At most ${max_images} images per message.`;
 
 	return undefined;
 }

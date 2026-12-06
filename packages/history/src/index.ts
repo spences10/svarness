@@ -198,6 +198,16 @@ function parts_of({
 	return JSON.stringify(parts);
 }
 
+// What a stored change replaced: nothing for a created file.
+function stored_before(
+	c: { before?: string | null; created?: boolean },
+	kept: boolean,
+) {
+	if (kept) return c.before ?? null;
+
+	return c.created ? null : '';
+}
+
 function restored_message(row: StoredMessage): ChatMessage {
 	const message = displayed_message(row);
 
@@ -211,7 +221,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 			return {
 				path: c.path,
 				status: c.status,
-				before: kept ? (c.before ?? null) : c.created ? null : '',
+				before: stored_before(c, kept),
 				after: kept ? c.after! : '',
 				...(c.error !== undefined && { error: c.error }),
 				...(!kept && { omitted: true }),

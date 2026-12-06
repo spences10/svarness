@@ -10,8 +10,8 @@ export {
 
 export {
 	create_guardrails,
-	DEFAULT_ALLOWLIST,
-	DEFAULT_DENYLIST,
+	default_allowlist,
+	default_denylist,
 	default_guardrails,
 	denylist,
 	parse_denylist,

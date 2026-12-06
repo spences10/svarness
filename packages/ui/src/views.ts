@@ -22,14 +22,13 @@ export function view_theme(): () => ThemeColors {
 
 const max_rows = 200;
 
-export const text_of = (value: unknown) =>
-	value === undefined || value === null
-		? ''
-		: typeof value === 'string'
-			? value
-			: typeof value === 'number' || typeof value === 'boolean'
-				? String(value)
-				: '';
+export const text_of = (value: unknown) => {
+	if (typeof value === 'string') return value;
+
+	return typeof value === 'number' || typeof value === 'boolean'
+		? String(value)
+		: '';
+};
 
 export const number_of = (value: unknown, fallback: number) => {
 	const n = typeof value === 'string' ? Number(value) : value;

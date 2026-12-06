@@ -211,20 +211,23 @@
 			: undefined,
 	);
 
-	let status = $derived(
-		busy ||
-			(review
-				? 'Review required'
-				: chat.activity
-					? 'Using ' + chat.activity
-					: chat.phase === 'reverting'
-						? 'Reverting files… Esc to stop'
-						: chat.phase === 'replying'
-							? 'Replying… Esc to stop'
-							: chat.phase === 'checking'
-								? 'Running check… Esc to stop'
-								: 'Ready'),
-	);
+	let status = $derived.by(() => {
+		if (busy) return busy;
+
+		if (review) return 'Review required';
+
+		if (chat.activity) return 'Using ' + chat.activity;
+
+		if (chat.phase === 'reverting')
+			return 'Reverting files… Esc to stop';
+
+		if (chat.phase === 'replying') return 'Replying… Esc to stop';
+
+		if (chat.phase === 'checking')
+			return 'Running check… Esc to stop';
+
+		return 'Ready';
+	});
 
 	let mode_label = $derived(
 		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',

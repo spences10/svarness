@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { MAX_IMAGES, type UploadImage } from '../wire';
+	import { max_images, type UploadImage } from '../wire';
 	import {
-		ACCEPT,
+		accept_types,
 		chip_token,
 		finalize,
 		is_image_file,
@@ -61,7 +61,7 @@
 			}
 
 			// Another file may have filled the last slot while this one read.
-			if (held.length >= MAX_IMAGES) break;
+			if (held.length >= max_images) break;
 			const token = chip_token(next++);
 			held.push({ ...image, token });
 			const at = box?.selectionEnd ?? text.length;
@@ -127,7 +127,7 @@
 		<input
 			bind:this={picker}
 			type="file"
-			accept={ACCEPT}
+			accept={accept_types}
 			multiple
 			hidden
 			onchange={(event) => {

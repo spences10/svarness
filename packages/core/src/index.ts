@@ -48,7 +48,7 @@ export {
 
 export {
 	check_image,
-	IMAGE_MIMES,
+	image_mimes,
 	image_mime,
 	max_attachment_bytes,
 } from './images';

@@ -807,18 +807,19 @@ test('history searches message bodies, recovers from no matches and resumes by i
 			list_sessions(query = '') {
 				queries.push(query);
 
-				return sessions
-					.filter(
-						({ title, body }) =>
-							title.includes(query) || body.includes(query),
-					)
-					.map(({ id, title, updated }) => ({
-						id,
-						title,
-						updated,
-						parent_id: null,
-						parent_turn: null,
-					}));
+				return sessions.flatMap(({ id, title, body, updated }) =>
+					title.includes(query) || body.includes(query)
+						? [
+								{
+									id,
+									title,
+									updated,
+									parent_id: null,
+									parent_turn: null,
+								},
+							]
+						: [],
+				);
 			},
 			resume_session(id) {
 				resumed.push(id);

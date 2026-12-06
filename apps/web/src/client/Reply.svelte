@@ -21,6 +21,25 @@
 		untrack(() => doc.sync(current, done));
 	});
 
+	// The marker a leaf directive claims, if it is one that counts.
+	const owner_key = (
+		name: unknown,
+		args: { index?: string; id?: string } | undefined,
+	) => {
+		if (name === 'change' && args?.index !== undefined)
+			return 'change' + Number(args.index);
+
+		if (name === 'check') return 'check';
+
+		if (name === 'widget' && args?.id !== undefined)
+			return 'widget' + Number(args.id);
+
+		if (name === 'view' && args?.index !== undefined)
+			return 'view' + Number(args.index);
+
+		return undefined;
+	};
+
 	// Only top-level markers the conversation inserted count, and the first one
 	// for each change (or the check) wins. A marker the model writes for a
 	// change that does not exist, or a second one, renders as nothing.
@@ -39,17 +58,7 @@
 				| { index?: string; id?: string }
 				| undefined;
 
-			const key =
-				child.attrs.name === 'change' && args?.index !== undefined
-					? 'change' + Number(args.index)
-					: child.attrs.name === 'check'
-						? 'check'
-						: child.attrs.name === 'widget' && args?.id !== undefined
-							? 'widget' + Number(args.id)
-							: child.attrs.name === 'view' &&
-								  args?.index !== undefined
-								? 'view' + Number(args.index)
-								: undefined;
+			const key = owner_key(child.attrs.name, args);
 
 			if (key && !seen.has(key)) {
 				seen.add(key);

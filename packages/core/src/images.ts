@@ -4,7 +4,7 @@ import type { ImageAttachment } from './contracts';
 
 export const max_attachment_bytes = 5 * 1024 * 1024;
 
-export const IMAGE_MIMES = [
+export const image_mimes = [
 	'image/png',
 	'image/jpeg',
 	'image/gif',
@@ -45,7 +45,7 @@ export function check_image(upload: {
 	| { ok: false; error: string } {
 	const { name, mime, data } = upload;
 
-	if (!(IMAGE_MIMES as readonly string[]).includes(mime))
+	if (!(image_mimes as readonly string[]).includes(mime))
 		return { ok: false, error: `${name}: unsupported image type.` };
 
 	if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(data))

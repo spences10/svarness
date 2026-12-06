@@ -84,14 +84,10 @@ export function chunk_text(text: string, max = chunk_bytes): Chunk[] {
 		const flush = () => {
 			if (!content) return;
 			const range = `lines ${first + 1}–${last + 1}`;
-			chunks.push({
-				title: !heading
-					? range
-					: count
-						? `${heading} (${range})`
-						: heading,
-				content,
-			});
+			let title = range;
+
+			if (heading) title = count ? `${heading} (${range})` : heading;
+			chunks.push({ title, content });
 			content = '';
 			count++;
 		};

@@ -34,12 +34,10 @@ export function thinking_view(
 
 		const room = Math.max(0, width - header.length - 3);
 
-		const tail =
-			last.length > room
-				? room > 1
-					? last.slice(0, room - 1) + '…'
-					: ''
-				: last;
+		let tail = last;
+
+		if (last.length > room)
+			tail = room > 1 ? last.slice(0, room - 1) + '…' : '';
 
 		if (tail) header += ' · ' + tail;
 	}

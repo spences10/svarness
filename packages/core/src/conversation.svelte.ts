@@ -52,16 +52,16 @@ const view_name = /^[\p{L}\p{N} ._-]{1,64}$/u;
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 
-const verb_of = (change: FileChange) =>
-	change.status === 'applied'
-		? change.before === null
-			? 'Created'
-			: 'Edited'
-		: change.status === 'declined'
-			? 'Declined change to'
-			: change.status === 'reverted'
-				? 'Reverted change to'
-				: 'Failed to change';
+function verb_of(change: FileChange) {
+	if (change.status === 'applied')
+		return change.before === null ? 'Created' : 'Edited';
+
+	if (change.status === 'declined') return 'Declined change to';
+
+	return change.status === 'reverted'
+		? 'Reverted change to'
+		: 'Failed to change';
+}
 
 const change_note = (change: FileChange) =>
 	`${verb_of(change)} \`${change.path}\`.`;

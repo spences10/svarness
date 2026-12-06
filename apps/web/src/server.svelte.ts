@@ -49,7 +49,7 @@ export type WebOptions = {
 const throttle_ms = 50;
 const keepalive_ms = 15_000;
 
-// Room for MAX_IMAGES base64 images at the size limit, plus the text.
+// Room for max_images base64 images at the size limit, plus the text.
 const max_body = 30_000_000;
 const cookie_name = 'svarness_web';
 

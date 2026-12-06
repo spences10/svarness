@@ -27,19 +27,24 @@
 	const spec = $derived(find_spec(name));
 	const container = $derived(node.kind === 'directive_container');
 
-	const checked = $derived(
-		!spec
-			? ({ ok: false, error: 'unknown directive' } as const)
-			: spec.kind !== (container ? 'container' : 'leaf')
-				? ({
-						ok: false,
-						error: `is a ${spec.kind} directive; write it as ${spec.kind === 'leaf' ? '::' : ':::'}${name}`,
-					} as const)
-				: validate(
-						name,
-						node.attrs.args as Record<string, unknown> | undefined,
-					),
-	);
+	const checked = $derived.by(() => {
+		if (!spec)
+			return { ok: false, error: 'unknown directive' } as const;
+
+		if (spec.kind !== (container ? 'container' : 'leaf')) {
+			const marker = spec.kind === 'leaf' ? '::' : ':::';
+
+			return {
+				ok: false,
+				error: `is a ${spec.kind} directive; write it as ${marker}${name}`,
+			} as const;
+		}
+
+		return validate(
+			name,
+			node.attrs.args as Record<string, unknown> | undefined,
+		);
+	});
 </script>
 
 {#if checked.ok}

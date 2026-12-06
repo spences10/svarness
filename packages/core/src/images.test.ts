@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { check_image, max_attachment_bytes } from './images';
 
-const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const png_bytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const png = (extra = 0) =>
-	Buffer.concat([Buffer.from(PNG), Buffer.alloc(extra, 1)]);
+	Buffer.concat([Buffer.from(png_bytes), Buffer.alloc(extra, 1)]);
 
 const b64 = (bytes: Buffer) => bytes.toString('base64');
 

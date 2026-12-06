@@ -31,12 +31,11 @@ function run(argv: string[], input?: string) {
 export async function open_url(url: string): Promise<boolean> {
 	if (!/^https?:\/\//.test(url)) return false;
 
-	const opener =
-		process.platform === 'darwin'
-			? ['open']
-			: process.platform === 'win32'
-				? undefined
-				: first_available([['xdg-open'], ['gio', 'open']]);
+	let opener: string[] | undefined;
+
+	if (process.platform === 'darwin') opener = ['open'];
+	else if (process.platform !== 'win32')
+		opener = first_available([['xdg-open'], ['gio', 'open']]);
 
 	return opener ? run([...opener, url]) : false;
 }

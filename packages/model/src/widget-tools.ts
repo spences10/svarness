@@ -168,15 +168,13 @@ export async function run_widget(
 			return invalid('expected one positive integer id');
 		on_tool?.(call.name);
 
-		return tool_result(
-			call,
-			call.name === 'read_widget'
-				? widgets.read(id)
-				: call.name === 'pin'
-					? widgets.pin(id)
-					: widgets.unwatch(id),
-			false,
-		);
+		let text: string;
+
+		if (call.name === 'read_widget') text = widgets.read(id);
+		else if (call.name === 'pin') text = widgets.pin(id);
+		else text = widgets.unwatch(id);
+
+		return tool_result(call, text, false);
 	} catch (error) {
 		return tool_result(
 			call,

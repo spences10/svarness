@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { set_directive_data } from '@svarness/ui';
 	import { onMount } from 'svelte';
-	import { is_image_file, REJECTED } from './attach';
+	import { is_image_file, rejected_message } from './attach';
 	import Composer from './Composer.svelte';
 	import { set_app } from './context';
 	import WidgetBox from './directives/WidgetBox.svelte';
@@ -76,7 +76,7 @@
 
 		for (const file of files)
 			if (!is_image_file(file))
-				session.flash(`${file.name || 'File'}: ${REJECTED}`);
+				session.flash(`${file.name || 'File'}: ${rejected_message}`);
 
 		if (!images.length) return;
 

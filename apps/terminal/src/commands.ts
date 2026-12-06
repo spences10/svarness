@@ -173,6 +173,13 @@ export function parse_watch(
 	return { source: source.name, args: values };
 }
 
+// Where a widget shows: pinned, or inside a reply.
+const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
+	if (w.pinned) return ' · pinned';
+
+	return w.in_reply ? ' · in a reply' : '';
+};
+
 export const widget_label = (w: {
 	source: string;
 	args: Readonly<Record<string, string>>;
@@ -527,7 +534,7 @@ export async function run_command(
 					? chat.widgets
 							.map(
 								(w) =>
-									`${w.id} · ${widget_label(w)} · ${w.value.status}${w.pinned ? ' · pinned' : w.in_reply ? ' · in a reply' : ''}`,
+									`${w.id} · ${widget_label(w)} · ${w.value.status}${widget_place(w)}`,
 							)
 							.join('\n')
 					: 'No live widgets. /watch <source> starts one.',

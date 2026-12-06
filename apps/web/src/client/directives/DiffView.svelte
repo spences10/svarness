@@ -7,16 +7,15 @@
 	const shown = $derived(lines.slice(0, max_lines));
 	const rest = $derived(lines.slice(max_lines));
 
-	const kind = (line: string) =>
-		line.startsWith('+ ')
-			? 'add'
-			: line.startsWith('- ')
-				? 'del'
-				: line.startsWith('@@')
-					? 'hunk'
-					: line.startsWith('\\')
-						? 'note'
-						: 'ctx';
+	const kind = (line: string) => {
+		if (line.startsWith('+ ')) return 'add';
+
+		if (line.startsWith('- ')) return 'del';
+
+		if (line.startsWith('@@')) return 'hunk';
+
+		return line.startsWith('\\') ? 'note' : 'ctx';
+	};
 </script>
 
 {#snippet rows(items: readonly string[])}

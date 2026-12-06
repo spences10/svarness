@@ -37,15 +37,19 @@
 		}[change.status],
 	);
 
-	let color = $derived(
-		change.status === 'applied'
-			? theme.success
-			: change.status === 'pending' || change.status === 'applying'
-				? theme.warning
-				: change.status === 'declined' || change.status === 'reverted'
-					? theme.muted
-					: theme.danger,
-	);
+	let color = $derived.by(() => {
+		const { status } = change;
+
+		if (status === 'applied') return theme.success;
+
+		if (status === 'pending' || status === 'applying')
+			return theme.warning;
+
+		if (status === 'declined' || status === 'reverted')
+			return theme.muted;
+
+		return theme.danger;
+	});
 </script>
 
 <box

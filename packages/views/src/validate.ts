@@ -238,12 +238,12 @@ function check_expression(
 						'Objects may only have plain key: value properties.',
 					);
 
-				const key =
-					property.key.type === 'Identifier'
-						? property.key.name
-						: property.key.type === 'Literal'
-							? String(property.key.value)
-							: undefined;
+				let key: string | undefined;
+
+				if (property.key.type === 'Identifier')
+					key = property.key.name;
+				else if (property.key.type === 'Literal')
+					key = String(property.key.value);
 
 				if (key === undefined || forbidden_name(key))
 					return fail(`Property name "${key}" is not allowed.`);
@@ -532,12 +532,11 @@ function check_node(
 					`<${name}> is not allowed. Use ${Object.keys(view_components).join(', ')}.`,
 				);
 
-			const allowed =
-				content === 'block'
-					? block_children.has(name)
-					: content === 'inline'
-						? inline_children.has(name)
-						: false;
+			let allowed = false;
+
+			if (content === 'block') allowed = block_children.has(name);
+			else if (content === 'inline')
+				allowed = inline_children.has(name);
 
 			if (!allowed)
 				return fail(

@@ -2,12 +2,10 @@ import { specs, type DirectiveSpec } from './specs';
 
 function line(spec: DirectiveSpec) {
 	const args = Object.entries(spec.args).map(([key, arg]) => {
-		const shown =
-			arg.type === 'enum'
-				? arg.values!.join('|')
-				: arg.type === 'number'
-					? 'number'
-					: 'text';
+		let shown = 'text';
+
+		if (arg.type === 'enum') shown = arg.values!.join('|');
+		else if (arg.type === 'number') shown = 'number';
 
 		return arg.required ? `${key}=${shown}` : `[${key}=${shown}]`;
 	});

@@ -112,8 +112,8 @@ export type Action =
 
 export const max_text = 100_000;
 export const max_after = 1_000_000;
-export const MAX_IMAGES = 4;
-export const MAX_NAME = 255;
+export const max_images = 4;
+export const max_name = 255;
 
 const no_args = new Set(['stop', 'decline', 'toggle_mode', 'undo']);
 
@@ -148,10 +148,10 @@ export function parse_action(
 		if (!Array.isArray(images))
 			return { ok: false, error: 'images must be an array.' };
 
-		if (images.length > MAX_IMAGES)
+		if (images.length > max_images)
 			return {
 				ok: false,
-				error: `At most ${MAX_IMAGES} images per message.`,
+				error: `At most ${max_images} images per message.`,
 			};
 		const uploads: UploadImage[] = [];
 
@@ -168,7 +168,7 @@ export function parse_action(
 				) ||
 				typeof fields.name !== 'string' ||
 				!fields.name ||
-				fields.name.length > MAX_NAME ||
+				fields.name.length > max_name ||
 				typeof fields.mime !== 'string' ||
 				typeof fields.data !== 'string'
 			)

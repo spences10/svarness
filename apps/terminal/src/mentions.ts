@@ -40,17 +40,14 @@ export function insert_mention(
 	const suffix = draft.slice(mention.end);
 	const space = !directory && !/^\s/.test(suffix) ? ' ' : '';
 
+	// Inside the closing quote of a directory; after a space otherwise.
+	let shift = 0;
+
+	if (directory) shift = quoted ? -1 : 0;
+	else if (space || suffix.startsWith(' ')) shift = 1;
+
 	return {
 		text: draft.slice(0, mention.start) + token + space + suffix,
-		caret:
-			mention.start +
-			token.length +
-			(directory
-				? quoted
-					? -1
-					: 0
-				: space || suffix.startsWith(' ')
-					? 1
-					: 0),
+		caret: mention.start + token.length + shift,
 	};
 }

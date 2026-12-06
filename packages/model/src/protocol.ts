@@ -95,19 +95,17 @@ export function user_content(
 	text: string,
 	images: readonly ImageAttachment[],
 ): (TextContent | ImageContent)[] {
-	const notes = images
-		.filter((i) => i.omitted)
-		.map((i) => `[image omitted: ${i.name}]`);
+	const notes = images.flatMap((i) =>
+		i.omitted ? [`[image omitted: ${i.name}]`] : [],
+	);
 
 	return [
 		{ type: 'text', text: [text, ...notes].join('\n') },
-		...images
-			.filter((i) => !i.omitted)
-			.map((i): ImageContent => ({
-				type: 'image',
-				data: i.data,
-				mimeType: i.mime,
-			})),
+		...images.flatMap((i): ImageContent[] =>
+			i.omitted
+				? []
+				: [{ type: 'image', data: i.data, mimeType: i.mime }],
+		),
 	];
 }
 
@@ -356,37 +354,44 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 
-					const result =
-						docs_dir && call.name === docs_tool_name
-							? run_docs(call, docs_dir, on_tool)
-							: views && call.name === 'create_view'
-								? await run_view(call, views, on_tool)
-								: widgets &&
-									  (widget_tool_names as readonly string[]).includes(
-											call.name,
-									  )
-									? await run_widget(call, widgets, on_tool)
-									: on_change &&
-										  change_tools.some((t) => t.name === call.name)
-										? await run_change(call, on_change, on_tool)
-										: context &&
-											  context_tools.some(
-													(t) => t.name === call.name,
-											  )
-											? run_context(call, context, on_tool)
-											: tools
-												? await run_tool(
-														tools,
-														call,
-														signal,
-														on_tool,
-														context,
-													)
-												: tool_result(
-														call,
-														'No workspace tools available.',
-														true,
-													);
+					const run_call = async () => {
+						if (docs_dir && call.name === docs_tool_name)
+							return run_docs(call, docs_dir, on_tool);
+
+						if (views && call.name === 'create_view')
+							return run_view(call, views, on_tool);
+
+						if (
+							widgets &&
+							(widget_tool_names as readonly string[]).includes(
+								call.name,
+							)
+						)
+							return run_widget(call, widgets, on_tool);
+
+						if (
+							on_change &&
+							change_tools.some((t) => t.name === call.name)
+						)
+							return run_change(call, on_change, on_tool);
+
+						if (
+							context &&
+							context_tools.some((t) => t.name === call.name)
+						)
+							return run_context(call, context, on_tool);
+
+						if (tools)
+							return run_tool(tools, call, signal, on_tool, context);
+
+						return tool_result(
+							call,
+							'No workspace tools available.',
+							true,
+						);
+					};
+
+					const result = await run_call();
 
 					on_event({
 						type: 'tool_end',

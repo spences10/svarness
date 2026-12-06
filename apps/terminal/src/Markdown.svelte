@@ -150,12 +150,10 @@
 
 		const spare = width - used;
 
-		const before =
-			align === 'right'
-				? spare
-				: align === 'center'
-					? Math.floor(spare / 2)
-					: 0;
+		let before = 0;
+
+		if (align === 'right') before = spare;
+		else if (align === 'center') before = Math.floor(spare / 2);
 
 		return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
 	}
@@ -169,6 +167,16 @@
 		right: string,
 		widths: number[],
 	) => left + widths.map((w) => '─'.repeat(w + 2)).join(mid) + right;
+
+	function marker_text(
+		checked: unknown,
+		ordered: boolean,
+		number: number,
+	) {
+		if (typeof checked === 'boolean') return checked ? '[x]' : '[ ]';
+
+		return ordered ? number + '.' : '•';
+	}
 </script>
 
 {#snippet inline(
@@ -314,13 +322,7 @@
 			marginTop={i > 0 && !tight ? 1 : 0}
 		>
 			<text fg={colors.list} flexShrink={0} width={marker_width}
-				>{typeof checked === 'boolean'
-					? checked
-						? '[x]'
-						: '[ ]'
-					: ordered
-						? start + i + '.'
-						: '•'}</text
+				>{marker_text(checked, ordered, start + i)}</text
 			>
 			<box flexGrow={1} flexShrink={1}>
 				<Markdown
