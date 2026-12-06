@@ -22,6 +22,7 @@ skill before the work:
 | Task                                                 | Skill            |
 | ---------------------------------------------------- | ---------------- |
 | Write, plan or assess any code                       | `whole-project`  |
+| Check for drift after a large feature, or on request | `drift-audit`    |
 | Commit work                                          | `commit-groups`  |
 | Brief subagents, open, review or rebase PRs          | `subagent-prs`   |
 | Propose or change a feature, tool, setting or policy | `harness-design` |
