@@ -16,6 +16,9 @@
 		"./ViewProgress.svelte": "./src/ViewProgress.svelte",
 		"./ViewLink.svelte": "./src/ViewLink.svelte"
 	},
+	"scripts": {
+		"check": "svelte-check --tsconfig ./tsconfig.json"
+	},
 	"dependencies": {
 		"@sth/directives": "workspace:*",
 		"@sth/markdown": "workspace:*",
@@ -24,7 +27,8 @@
 		"svelte": "5.60.2"
 	},
 	"devDependencies": {
-		"opentui-svelte": "0.0.2"
+		"opentui-svelte": "0.0.2",
+		"svelte-check": "^4.7.9"
 	},
 	"peerDependencies": {
 		"opentui-svelte": "0.0.2"
