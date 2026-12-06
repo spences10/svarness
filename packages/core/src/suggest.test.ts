@@ -4,6 +4,7 @@ import type {
 	ChatModel,
 	SuggestInput,
 } from './contracts';
+import { Conversation } from './conversation.svelte';
 import { Suggestion } from './suggest.svelte';
 
 const exchange: ChatMessage[] = [
@@ -162,5 +163,75 @@ describe('Suggestion', () => {
 		suggestion.dismiss();
 
 		expect(suggestion.text).toBe('');
+	});
+});
+
+describe('Conversation suggestion', () => {
+	// Replies with text, and suggests whatever `next` holds when asked.
+	function suggesting(
+		next: () => Promise<string | undefined>,
+	): ChatModel {
+		return {
+			async reply(input) {
+				input.on_event({
+					type: 'text',
+					delta: 'the query is unbounded',
+				});
+			},
+			suggest: next,
+		};
+	}
+
+	const settled = () => new Promise((done) => setTimeout(done, 0));
+
+	test('a turn that settles offers a suggestion', async () => {
+		const chat = new Conversation({
+			model: suggesting(async () => 'add an index'),
+		});
+
+		await chat.send('why is it slow');
+		await settled();
+
+		expect(chat.suggestion).toBe('add an index');
+	});
+
+	test('switching sessions clears the suggestion', async () => {
+		const chat = new Conversation({
+			model: suggesting(async () => 'add an index'),
+		});
+
+		await chat.send('why is it slow');
+		await settled();
+		chat.restore([]);
+
+		expect(chat.suggestion).toBe('');
+	});
+
+	test('an answer that arrives after a session switch is dropped', async () => {
+		let release: (text: string) => void = () => {};
+
+		const held = new Promise<string>((resolve) => {
+			release = resolve;
+		});
+
+		let asked = false;
+
+		const chat = new Conversation({
+			model: suggesting(() => {
+				asked = true;
+
+				return held;
+			}),
+		});
+
+		await chat.send('why is it slow');
+		await settled();
+		// The request is in flight when the session changes.
+		expect(asked).toBe(true);
+		chat.restore([]);
+		release('add an index');
+		await settled();
+
+		expect(chat.suggestion).toBe('');
 	});
 });

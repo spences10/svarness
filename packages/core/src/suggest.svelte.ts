@@ -55,5 +55,8 @@ export class Suggestion {
 		this.#controller?.abort();
 		this.#controller = undefined;
 		this.text = '';
+		// The next exchange is asked about even if its message count matches
+		// one asked before, as after a rewind or a session switch.
+		this.#asked_at = -1;
 	}
 }

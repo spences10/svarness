@@ -388,11 +388,6 @@ export class Conversation {
 		void this.#drain();
 	}
 
-	// Offers the prompt the user is most likely to send next.
-	#offer_suggestion() {
-		void this.#suggestion.offer($state.snapshot(this.messages), true);
-	}
-
 	// Drops the suggestion, for instance because the user is sending now.
 	dismiss_suggestion() {
 		this.#suggestion.dismiss();
@@ -469,8 +464,11 @@ export class Conversation {
 				const item = this.queue.shift();
 
 				if (!item) {
-					// Idle with nothing queued: this is the user's move.
-					this.#offer_suggestion();
+					// Idle with nothing queued: the user's move, so suggest one.
+					void this.#suggestion.offer(
+						$state.snapshot(this.messages),
+						true,
+					);
 
 					return;
 				}
@@ -737,9 +735,11 @@ export class Conversation {
 	}
 
 	// Throws unless no turn is running; `doing` finishes "Finish the current turn before ...".
+	// Callers change the conversation, so the suggestion (or a late answer) goes.
 	require_idle(doing: string) {
 		if (this.phase !== 'idle')
 			throw new Error(`Finish the current turn before ${doing}.`);
+		this.dismiss_suggestion();
 	}
 
 	// Newest change first, across turns, so each file passes back through the
