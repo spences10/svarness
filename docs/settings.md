@@ -31,4 +31,5 @@ immediately. Fields:
 
 Sign-in and credentials: see providers. Themes are defined in
 [packages/view](../packages/view/src/index.ts); `/theme` or F6 picks
-one, Esc cancels. The choice is saved.
+one, Esc cancels. The choice is saved. The next-prompt suggestion is
+also `/suggest on` and `/suggest off`.

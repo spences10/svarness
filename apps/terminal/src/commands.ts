@@ -12,6 +12,11 @@ import {
 	name_command,
 	new_session_command,
 } from './session-commands';
+import {
+	check_command,
+	mode_command,
+	suggest_command,
+} from './setting-commands';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 
@@ -52,6 +57,12 @@ export const commands: readonly Choice[] = [
 		id: 'check',
 		label: '/check',
 		description: 'Set the check run after edits; empty clears',
+	},
+	{
+		id: 'suggest',
+		label: '/suggest',
+		description:
+			'Next-prompt suggestion: on, off, or empty to show it',
 	},
 	{
 		id: 'tools',
@@ -311,25 +322,12 @@ export async function run_command(
 			return logout_command(args, models);
 
 		case 'mode':
-			chat.toggle_mode();
-
-			return {
-				kind: 'message',
-				text:
-					chat.mode === 'auto'
-						? 'Auto mode · edits apply immediately.'
-						: 'Ask mode · each edit waits for your review.',
-			};
+			return mode_command(chat);
 		case 'check':
-			if (!chat.can_check) throw new Error('Checks are unavailable.');
-			settings.set('check', args.trim());
+			return check_command(args, chat, settings);
+		case 'suggest':
+			return suggest_command(args, settings);
 
-			return {
-				kind: 'message',
-				text: settings.check_argv
-					? 'Check after edits · ' + settings.check
-					: 'Check cleared.',
-			};
 		case 'tools':
 			return { kind: 'message', text: tools_help };
 		case 'history':
