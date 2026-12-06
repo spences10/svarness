@@ -106,8 +106,6 @@ svg text {
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-	max-width: 1200px;
-	margin: 0 auto;
 }
 .status {
 	display: flex;
@@ -142,17 +140,12 @@ svg text {
 	flex-direction: column;
 	gap: 0.75rem;
 }
+/* Pinned widgets: a column beside the conversation, as in the terminal. */
 .widgets {
-	position: fixed;
-	top: 3rem;
-	right: 1rem;
-	z-index: 5;
+	flex: none;
 	width: 22rem;
-	max-height: calc(100vh - 4rem);
+	min-height: 0;
 	overflow-y: auto;
-}
-.body.has-pins {
-	padding-right: 24rem;
 }
 .widget .unpin {
 	float: right;
@@ -614,13 +607,8 @@ textarea {
 		flex-direction: column;
 		overflow-y: auto;
 	}
-	.body.has-pins {
-		padding-right: 1rem;
-	}
 	.widgets {
-		position: static;
 		width: auto;
-		max-height: none;
 		overflow: visible;
 	}
 	.transcript-wrap {

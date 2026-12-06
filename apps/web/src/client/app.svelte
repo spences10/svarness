@@ -131,7 +131,7 @@
 	{#if route === 'usage'}
 		<UsagePage />
 	{:else}
-		<div class="body" class:has-pins={pinned.length > 0}>
+		<div class="body">
 			<main class="column">
 				<Transcript messages={session.messages} {busy} />
 				{#if session.pending}

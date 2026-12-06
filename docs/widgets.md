@@ -29,10 +29,11 @@ past it.
 Pinned widgets stay visible while the conversation scrolls. A terminal
 at least 110 columns wide stacks them in a column on the right; a
 narrower one shows a strip above the composer (three rows, then
-`+N more pinned`). The browser twin shows them in a fixed panel at the
-top right. A widget a reply started stays in that reply until pinned.
-Pins are saved with the session; resuming starts them again from their
-source and arguments. Source:
+`+N more pinned`). The browser twin shows them in a column beside the
+conversation, as the terminal does, below it on a narrow screen. A
+widget a reply started stays in that reply until pinned. Pins are
+saved with the session; resuming starts them again from their source
+and arguments. Source:
 [apps/terminal/src/widgets/pins.ts](../apps/terminal/src/widgets/pins.ts),
 [apps/terminal/src/widgets/pinned-column.svelte](../apps/terminal/src/widgets/pinned-column.svelte).
 
