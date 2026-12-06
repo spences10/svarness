@@ -18,12 +18,47 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'model' | 'deny';
+			key: 'thinking';
+			label: string;
+			hint: string;
+			kind: 'choice';
+			// Every level; the panel offers those the chosen model accepts.
+			options: readonly { value: string; label: string }[];
+	  }
+	| {
+			key: 'check' | 'deny';
 			label: string;
 			hint: string;
 			kind: 'text';
 			placeholder: string;
+	  }
+	| {
+			// Opens a list to pick from.
+			key: 'provider' | 'model';
+			label: string;
+			hint: string;
+			kind: 'pick';
+			placeholder: string;
 	  };
+
+// What settings need from pi's catalogue. Never credentials.
+export type ModelCatalog = {
+	provider_name(id: string): string;
+	model(
+		provider: string,
+		id: string,
+	): { thinking: readonly string[] } | undefined;
+};
+
+export const thinking_levels = [
+	{ value: 'off', label: 'Off' },
+	{ value: 'minimal', label: 'Minimal' },
+	{ value: 'low', label: 'Low' },
+	{ value: 'medium', label: 'Medium' },
+	{ value: 'high', label: 'High' },
+	{ value: 'xhigh', label: 'Extra high' },
+	{ value: 'max', label: 'Max' },
+] as const;
 
 export const fields: readonly Field[] = [
 	{
@@ -73,11 +108,25 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'provider',
+		label: 'Provider',
+		hint: 'Where requests go. /login adds a key or sign-in; environment keys also work.',
+		kind: 'pick',
+		placeholder: 'first set up',
+	},
+	{
 		key: 'model',
 		label: 'Model',
-		hint: 'Model id for the provider. OPENAI_MODEL overrides it when set.',
-		kind: 'text',
-		placeholder: 'provider default',
+		hint: 'Models that can call tools. SVARNESS_MODEL=provider/model overrides it.',
+		kind: 'pick',
+		placeholder: 'choose one',
+	},
+	{
+		key: 'thinking',
+		label: 'Thinking',
+		hint: 'How much the model reasons before answering. Higher is slower and costs more.',
+		kind: 'choice',
+		options: thinking_levels,
 	},
 	{
 		key: 'deny',
@@ -104,7 +153,9 @@ export class Settings {
 	edit_mode = $state<Mode>('auto');
 	check = $state('');
 	diff_lines = $state('12');
+	provider = $state('');
 	model = $state('');
+	thinking = $state('off');
 	context_sidecar = $state('on');
 	deny = $state('');
 	outside_writes = $state('review');
@@ -126,10 +177,16 @@ export class Settings {
 
 	#store?: SettingsStore;
 	#workspace: string;
+	catalog?: ModelCatalog;
 
-	constructor(store?: SettingsStore, workspace = '') {
+	constructor(
+		store?: SettingsStore,
+		workspace = '',
+		catalog?: ModelCatalog,
+	) {
 		this.#store = store;
 		this.#workspace = workspace;
+		this.catalog = catalog;
 		for (const field of fields) {
 			const saved = store?.getSetting(this.#key(field.key));
 			if (saved === undefined) continue;
@@ -153,12 +210,32 @@ export class Settings {
 
 	set(key: Field['key'], value: string) {
 		if (key === 'check') parse_argv(value); // throws on unfinished quotes
+		// Model ids belong to one provider.
+		if (key === 'provider' && value !== this.provider)
+			this.set('model', '');
 		this.#assign(key, value);
 		this.#store?.setSetting(this.#key(key), value || undefined);
 	}
 
 	get(key: Field['key']): string {
 		return this[key];
+	}
+
+	// Choices the panel offers; thinking levels depend on the chosen model.
+	choices(field: Field): readonly { value: string; label: string }[] {
+		if (field.kind !== 'choice') return [];
+		if (field.key !== 'thinking') return field.options;
+		const levels =
+			this.catalog?.model(this.provider, this.model)?.thinking ?? [];
+		return field.options.filter((o) => levels.includes(o.value));
+	}
+
+	// Shown for a pick field.
+	describe(key: 'provider' | 'model'): string {
+		if (key === 'model') return this.model;
+		return this.provider
+			? (this.catalog?.provider_name(this.provider) ?? this.provider)
+			: '';
 	}
 }
 

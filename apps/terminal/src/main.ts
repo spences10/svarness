@@ -46,11 +46,14 @@ async function main() {
 		const cwd = await realpath(
 			launch.kind === 'live' ? launch.cwd : demo!.cwd,
 		);
+		// Checks and fixes the credential file's permissions on every start.
+		const live = demo ? undefined : await import('@svarness/model');
+		const access = await live?.open_model_access();
 		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
 		let settings: Settings, stores: SessionStores;
 		try {
-			settings = new Settings(open_settings(db), workspace);
+			settings = new Settings(open_settings(db), workspace, access);
 			stores = {
 				history: open_history(db),
 				telemetry: open_telemetry(db),
@@ -77,9 +80,14 @@ async function main() {
 		if (check) settings.set('check', describe_command(check));
 		const model =
 			demo?.model ??
-			(await import('@svarness/model')).createLiveModel(
+			live!.createLiveModel(
 				tools,
-				() => settings.model || undefined,
+				() => ({
+					provider: settings.provider,
+					model: settings.model,
+					thinking: settings.thinking,
+				}),
+				Promise.resolve(access!),
 			);
 		let sidecar: (() => ContextStore) | undefined;
 		// The usage source needs the session services, which need the conversation.
@@ -122,7 +130,11 @@ async function main() {
 						services: session.services,
 						settings,
 						cwd,
-						mode: demo ? 'Offline demo' : 'OpenAI',
+						mode: demo ? 'Offline demo' : 'Live',
+						models: access,
+						startup_notice: access?.auth_error
+							? `${access.auth_error} Environment API keys still work.`
+							: undefined,
 						welcome: demo?.welcome,
 						earlier_prompts: () =>
 							stores.history.prompts(
@@ -142,6 +154,7 @@ async function main() {
 		} finally {
 			conversation.dispose();
 			db.close();
+			await access?.close();
 		}
 	} finally {
 		await demo?.cleanup();

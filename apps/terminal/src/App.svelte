@@ -12,7 +12,7 @@
 		ScrollBoxRenderable,
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import Reply from './Reply.svelte';
 	import Review from './Review.svelte';
 	import ThemeSelector from './ThemeSelector.svelte';
@@ -20,12 +20,16 @@
 
 	import CommandPicker from './CommandPicker.svelte';
 	import {
+		choose_model,
 		commands,
 		history_options,
+		model_options,
+		provider_options,
 		revert_text,
 		run_command,
 		type Choice,
 	} from './commands';
+	import LoginPanel from './LoginPanel.svelte';
 	import {
 		attach_images,
 		chip_line,
@@ -40,7 +44,7 @@
 	import RewindPanel, {
 		type RewindAction,
 	} from './RewindPanel.svelte';
-	import type { AppServices } from './services';
+	import type { AppServices, ModelServices } from './services';
 	import { Settings } from './settings.svelte';
 	import SettingsPanel from './SettingsPanel.svelte';
 
@@ -53,10 +57,16 @@
 		welcome,
 		cwd = process.cwd(),
 		now = Date.now,
+		models,
+		startup_notice = '',
 	}: {
 		conversation: Conversation;
 		mode: string;
 		services?: AppServices;
+		// Providers, models and sign-ins; absent in the offline demo.
+		models?: ModelServices;
+		// Shown once at start, e.g. why the credential file is not used.
+		startup_notice?: string;
 		settings?: Settings;
 		// Prompts from earlier sessions in this workspace, oldest first.
 		earlier_prompts?: () => readonly string[];
@@ -87,11 +97,30 @@
 		themes.find((t) => t.name === settings.theme) ?? themes[0],
 	);
 	let panel = $state<
-		'theme' | 'history' | 'help' | 'settings' | 'rewind'
+		| 'theme'
+		| 'history'
+		| 'help'
+		| 'settings'
+		| 'rewind'
+		| 'login'
+		| 'pick'
 	>();
+	// A list to pick from; back returns to the settings panel.
+	let pick = $state.raw<{
+		kind: 'model' | 'provider' | 'logout';
+		title: string;
+		options: Choice[];
+		back: boolean;
+	}>();
+	let settings_focus = $state<'provider' | 'model'>();
+	let header = $derived(
+		models && settings.model
+			? `${settings.provider}/${settings.model}`
+			: mode,
+	);
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
-	let notice = $state('');
+	let notice = $state(untrack(() => startup_notice));
 	// Notice text split so URLs render as terminal hyperlinks (OSC 8).
 	let notice_lines = $derived(
 		notice
@@ -232,6 +261,7 @@
 				chat,
 				settings,
 				services,
+				models,
 			);
 			if (input.isDestroyed) return;
 			if (input.plainText === original) input.clear();
@@ -239,9 +269,20 @@
 				result.kind === 'theme' ||
 				result.kind === 'help' ||
 				result.kind === 'settings' ||
-				result.kind === 'rewind'
+				result.kind === 'rewind' ||
+				result.kind === 'login'
 			)
 				panel = result.kind;
+			else if (result.kind === 'pick')
+				open_pick({
+					kind: result.pick,
+					title:
+						result.pick === 'model'
+							? 'Model · provider/model'
+							: 'Log out of',
+					options: result.options,
+					back: false,
+				});
 			else if (result.kind === 'history') {
 				sessions = result.options;
 				panel = 'history';
@@ -267,6 +308,72 @@
 		) {
 			complete_command(option);
 		} else void command(option.label, original);
+	}
+	function open_pick(next: NonNullable<typeof pick>) {
+		pick = next;
+		panel = 'pick';
+	}
+	function close_pick() {
+		panel = pick?.back ? 'settings' : undefined;
+		pick = undefined;
+	}
+	async function pick_from_settings(key: 'provider' | 'model') {
+		if (!models) return;
+		settings_focus = key;
+		try {
+			if (key === 'provider')
+				open_pick({
+					kind: 'provider',
+					title: 'Provider',
+					options: await provider_options(models),
+					back: true,
+				});
+			else {
+				const options = await model_options(
+					models,
+					settings.provider || undefined,
+				);
+				if (options.length)
+					open_pick({
+						kind: 'model',
+						title: 'Model · provider/model',
+						options,
+						back: true,
+					});
+				else
+					report(
+						'No provider is set up. Choose a provider first, or /login.',
+					);
+			}
+		} catch (error) {
+			report(error);
+		}
+	}
+	async function chose(option: Choice) {
+		const current = pick;
+		if (!current || !models) return;
+		try {
+			if (current.kind === 'model') {
+				const text = choose_model(settings, option.id);
+				close_pick();
+				if (!current.back) notice = text;
+			} else if (current.kind === 'provider') {
+				settings.set('provider', option.id);
+				settings_focus = 'model';
+				open_pick({
+					kind: 'model',
+					title: `Model · ${option.label}`,
+					options: await model_options(models, option.id),
+					back: true,
+				});
+			} else {
+				close_pick();
+				void command('/logout ' + option.id, '');
+			}
+		} catch (error) {
+			report(error);
+			close_pick();
+		}
 	}
 	function search_history(query: string) {
 		try {
@@ -464,7 +571,7 @@
 					? ' · check ' + describe_command(settings.check_argv)
 					: ''}</text
 			>
-			<text fg={theme.muted} content={mode}></text>
+			<text fg={theme.muted} content={header}></text>
 		</box>
 		<scrollbox
 			flexGrow={1}
@@ -647,15 +754,37 @@
 			alignItems="center"
 			justifyContent="center"
 		>
-			{#if panel === 'settings'}
+			{#if panel === 'login' && models}
+				<LoginPanel
+					{models}
+					{theme}
+					open_url={services?.openUrl}
+					onclose={(message, failed) => {
+						panel = undefined;
+						if (failed) command_error = message ?? '';
+						else if (message) notice = message;
+					}}
+				/>
+			{:else if panel === 'pick' && pick}
+				<CommandPicker
+					title={pick.title}
+					options={pick.options}
+					{theme}
+					onchoose={chose}
+					onclose={close_pick}
+				/>
+			{:else if panel === 'settings'}
 				<SettingsPanel
 					{settings}
 					{theme}
+					initial={settings_focus}
+					onpick={pick_from_settings}
 					onchange={(key) => {
 						if (key === 'edit_mode') chat.mode = settings.edit_mode;
 					}}
 					onclose={() => {
 						panel = undefined;
+						settings_focus = undefined;
 					}}
 				/>
 			{:else if panel === 'rewind'}
