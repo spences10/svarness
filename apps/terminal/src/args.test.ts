@@ -3,7 +3,7 @@ import { run_check } from '@sth/local';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { parse_argv, parse_launch } from './args';
-import { create_demo } from './demo';
+import { create_demo, make_changelog, TOUR } from './demo';
 
 test('live chat starts in auto mode without a check; --ask and -- CHECK are optional', () => {
 	expect(parse_launch([], '/project')).toEqual({
@@ -64,6 +64,32 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 			await Bun.file(join(demo.cwd, 'greet.ts')).text(),
 		).toContain('Hello, ${name}!');
 		expect(chat.phase).toBe('idle');
+	} finally {
+		chat.dispose();
+		await demo.cleanup();
+	}
+});
+
+test('demo lists the tour on help and tour, and the changelog is over the sidecar limit', async () => {
+	const demo = await create_demo();
+	const chat = new Conversation({
+		model: demo.model,
+		writer: demo.tools.writer,
+	});
+	try {
+		expect(demo.welcome).toContain('1. Markdown and components');
+		for (const prompt of ['help', 'tour', 'something else']) {
+			await chat.send(prompt);
+			const text = chat.messages.at(-1)!.text;
+			for (const [i, step] of TOUR.entries())
+				expect(text).toContain(`${i + 1}. ${step.title}`);
+		}
+		await chat.send('make a file called a.md');
+		expect(chat.messages.at(-1)!.text).toContain('Created a.md');
+		expect(make_changelog().length).toBeGreaterThan(40_000);
+		expect(
+			(await Bun.file(join(demo.cwd, 'CHANGELOG.md')).text()).length,
+		).toBeGreaterThan(40_000);
 	} finally {
 		chat.dispose();
 		await demo.cleanup();

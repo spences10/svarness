@@ -91,6 +91,7 @@ async function main() {
 			views: { run: tools.view_script },
 		});
 		try {
+			demo?.bind(conversation);
 			const session = bind_session_services(
 				conversation,
 				stores,
@@ -109,6 +110,7 @@ async function main() {
 						services: session.services,
 						settings,
 						mode: demo ? 'Offline demo' : 'OpenAI',
+						welcome: demo?.welcome,
 						earlier_prompts: () =>
 							stores.history.prompts(
 								workspace,

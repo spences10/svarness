@@ -1,20 +1,20 @@
 <script lang="ts">
 	import type { Conversation } from '@sth/core';
 	import { describe_command } from '@sth/local';
+	import { set_directive_data } from '@sth/ui';
+	import { themes, usage_line, type Theme } from '@sth/view';
 	import {
 		getRenderer,
 		onKeyPress,
 		TerminalDimensions,
 	} from 'opentui-svelte';
-	import { onDestroy } from 'svelte';
 	import type {
 		ScrollBoxRenderable,
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { set_directive_data } from '@sth/ui';
+	import { onDestroy } from 'svelte';
 	import Reply from './Reply.svelte';
 	import Review from './Review.svelte';
-	import { themes, usage_line, type Theme } from '@sth/view';
 	import ThemeSelector from './ThemeSelector.svelte';
 	import WidgetBox from './widgets/WidgetBox.svelte';
 
@@ -27,11 +27,11 @@
 		type Choice,
 	} from './commands';
 	import { insert_mention, mention_at } from './mentions';
+	import { PromptHistory } from './prompt-history';
 	import RewindPanel, {
 		type RewindAction,
 	} from './RewindPanel.svelte';
 	import type { AppServices } from './services';
-	import { PromptHistory } from './prompt-history';
 	import { Settings } from './settings.svelte';
 	import SettingsPanel from './SettingsPanel.svelte';
 
@@ -41,6 +41,7 @@
 		services,
 		settings = new Settings(),
 		earlier_prompts,
+		welcome,
 	}: {
 		conversation: Conversation;
 		mode: string;
@@ -48,6 +49,8 @@
 		settings?: Settings;
 		// Prompts from earlier sessions in this workspace, oldest first.
 		earlier_prompts?: () => readonly string[];
+		// Shown as a reply while the conversation is empty. Never saved.
+		welcome?: string;
 	} = $props();
 	const prompts = new PromptHistory(() => [
 		...(earlier_prompts?.() ?? []),
@@ -435,9 +438,17 @@
 					></text>
 				{/if}
 			{:else}
-				<text marginTop={1} fg={theme.muted}
-					>Ask about the project or for a change. @ mentions a file.</text
-				>
+				{#if welcome}
+					<Reply
+						message={{ role: 'assistant', text: welcome }}
+						streaming={false}
+						{theme}
+					/>
+				{:else}
+					<text marginTop={1} fg={theme.muted}
+						>Ask about the project or for a change. @ mentions a file.</text
+					>
+				{/if}
 			{/each}
 			{#if notice}<box marginTop={1} flexShrink={0}
 					>{#each notice_lines as parts, l (l)}<text

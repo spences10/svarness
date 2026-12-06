@@ -1,9 +1,11 @@
+import { open_context } from '@sth/context';
 import {
 	Conversation,
 	type ChatModel,
 	type ReplyInput,
 } from '@sth/core';
 import { create_local_sources, run_check } from '@sth/local';
+import { open_database } from '@sth/sqlite';
 import { themes } from '@sth/view';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
@@ -61,6 +63,7 @@ async function mount(
 	app_services?: AppServices,
 	settings = new Settings(),
 	height = 24,
+	welcome?: string,
 ) {
 	return testRender(App, {
 		width: 84,
@@ -71,6 +74,7 @@ async function mount(
 			mode: 'Offline fixture',
 			services: app_services,
 			settings,
+			welcome,
 		},
 	});
 }
@@ -111,8 +115,13 @@ async function with_demo(
 		cwd: string,
 	) => Promise<void>,
 	height = 24,
+	app_services?: AppServices,
 ) {
 	const demo = await create_demo();
+	const context = open_context(open_database(':memory:')).store(
+		'demo',
+		'session',
+	);
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
@@ -125,8 +134,16 @@ async function with_demo(
 			check: () => demo.check,
 		}),
 		views: { run: demo.tools.view_script },
+		context: () => context,
 	});
-	const ui = await mount(chat, undefined, undefined, height);
+	demo.bind(chat);
+	const ui = await mount(
+		chat,
+		app_services,
+		undefined,
+		height,
+		demo.welcome,
+	);
 	try {
 		await run(ui, chat, demo.cwd);
 	} finally {
@@ -135,39 +152,6 @@ async function with_demo(
 		await demo.cleanup();
 	}
 }
-
-test('the demo builds a view: the script reads greet.ts and the compiled template renders it', () =>
-	with_demo(
-		'auto',
-		async (ui, chat) => {
-			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
-			await ui.mockInput.typeText('make a view of greet.ts');
-			ui.mockInput.pressEnter();
-			await until(() => chat.phase === 'idle' && !!chat.messages[1]);
-			expect(chat.messages[1].views?.[0]?.data).toEqual({
-				path: 'greet.ts',
-				lines: [
-					'export function greet(name: string) {',
-					'\treturn "Hello";',
-					'}',
-				],
-				max: 5,
-			});
-			const frame = await frame_with(ui, 'laid it out');
-			if (process.env.PRINT_VIEW_FRAME) console.log(frame);
-			for (const value of [
-				'greet.ts: 3 lines',
-				'│   1 export function greet(name: string) {',
-				'│   3 }',
-				'lines  ',
-				'60%',
-				'the template laid it out',
-			])
-				expect(frame).toContain(value);
-			expect(frame).not.toContain('⚠');
-		},
-		30,
-	));
 
 test('a view that fails to render shows a one-line warning, not the app error', async () => {
 	const model: ChatModel = {
@@ -229,10 +213,7 @@ test('the demo edit shows its diff and check inside the reply text, in order', (
 			(s) => s.includes('Check passed') && chat.phase === 'idle',
 		);
 		const at = (text: string) => frame.indexOf(text);
-		expect(at('Fixing the greeting.')).toBeGreaterThan(-1);
-		expect(at('Fixing the greeting.')).toBeLessThan(
-			at('Edited greet.ts'),
-		);
+		expect(at('Edited greet.ts')).toBeGreaterThan(-1);
 		expect(at('Edited greet.ts')).toBeLessThan(
 			at('Updated greet.ts to greet by name.'),
 		);
@@ -287,7 +268,7 @@ test('a usage directive in a reply shows live totals from the app services', asy
 	}
 });
 
-test('Shift+Tab switches to ask mode; decline leaves the file, amend writes the amended text', () =>
+test('Shift+Tab switches to ask mode; the review step: decline leaves the file, amend writes the amended text', () =>
 	with_demo('auto', async (ui, chat, cwd) => {
 		const file = Bun.file(join(cwd, 'greet.ts'));
 		const original = await file.text();
@@ -296,23 +277,21 @@ test('Shift+Tab switches to ask mode; decline leaves the file, amend writes the 
 		await ui.waitForFrame((s) => s.includes('Ask before edits'));
 		expect(chat.mode).toBe('ask');
 
-		await keys.typeText('fix the greeting');
+		await keys.typeText('review an edit');
 		keys.pressEnter();
 		await until(() => chat.pending !== undefined);
 		const review = await ui.waitForFrame((s) =>
 			s.includes('[Enter Apply]'),
 		);
 		expect(review).toContain('Edit greet.ts');
-		expect(review).toContain('return `Hello, ${name}!`;');
+		expect(review).toContain('farewell');
 		expect(await file.text()).toBe(original);
 		keys.pressEscape();
 		await until(() => chat.phase === 'idle');
-		await ui.waitForFrame(
-			(s) => s.includes('Declined greet.ts') && chat.phase === 'idle',
-		);
+		await frame_with(ui, 'Declined greet.ts');
 		expect(await file.text()).toBe(original);
 
-		await keys.typeText('fix the greeting');
+		await keys.typeText('review an edit');
 		keys.pressEnter();
 		await until(() => chat.pending !== undefined);
 		await ui.waitForFrame((s) => s.includes('[Enter Apply]'));
@@ -329,15 +308,20 @@ test('Shift+Tab switches to ask mode; decline leaves the file, amend writes the 
 				s.includes('+ export const greet = (n: string)'),
 		);
 		keys.pressEnter();
+		// The second edit, to the test, is declined.
+		await until(() => chat.pending?.path === 'greet.test.ts');
+		keys.pressEscape();
 		await until(() => chat.phase === 'idle');
 		await ui.waitForFrame(
 			(s) =>
-				s.includes('Edited greet.ts') && s.includes('Check passed'),
+				s.includes('Declined greet.test.ts') &&
+				s.includes('Check passed'),
 		);
 		expect(await file.text()).toBe(
 			'export const greet = (n: string) => `Hello, ${n}!`;',
 		);
-		expect(chat.mode).toBe('ask');
+		// The demo steps back to auto mode after the review.
+		expect(chat.mode).toBe('auto');
 	}));
 
 test('Esc stops a streaming reply', async () => {
@@ -817,27 +801,6 @@ test('a finished reply shows one usage line, and /usage prints session and works
 	}
 });
 
-test('the demo showcase streams every reply component', () =>
-	with_demo('auto', async (ui, chat) => {
-		await ui.mockInput.typeText('show me components');
-		ui.mockInput.pressEnter();
-		await until(
-			() => chat.phase === 'idle' && chat.messages.length === 2,
-		);
-		const bottom = await ui.waitForFrame(
-			(s) => s.includes('└─ greet.test.ts') && s.includes('60%'),
-		);
-		expect(bottom).toContain('▸ How the demo works');
-		expect(bottom).not.toContain('⚠');
-		ui.mockInput.pressKey('\x1b[5~'); // PageUp
-		const top = await ui.waitForFrame((s) =>
-			s.includes('Example: tests per package'),
-		);
-		expect(top).toContain('│ Tip');
-		expect(top).toContain('████');
-		expect(top).not.toContain('⚠');
-	}));
-
 const original_greet =
 	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
 
@@ -1005,49 +968,6 @@ test('the undo notice names skipped and failed files', () => {
 	).toBe('Nothing reverted · 1 failed: a.ts');
 });
 
-test('watching the greeting pins a live file widget that updates when the greeting is fixed', () =>
-	with_demo(
-		'auto',
-		async (ui, chat) => {
-			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
-			await ui.mockInput.typeText('watch the greeting');
-			ui.mockInput.pressEnter();
-			await until(
-				() => chat.widgets.length === 1 && chat.phase === 'idle',
-			);
-			const first = await ui.waitForFrame(
-				(s) =>
-					s.includes('live · file greet.ts') && chat.phase === 'idle',
-			);
-			expect(first).toContain('greet.ts · 3 lines');
-			expect(first).toContain('return "Hello";');
-			expect(first).toContain('updated');
-			expect(first).not.toContain('::widget');
-			expect(chat.widgets.map((w) => w.source)).toEqual(['file']);
-
-			await ui.mockInput.typeText('fix the greeting');
-			ui.mockInput.pressEnter();
-			await until(
-				() =>
-					chat.messages.at(-1)?.check !== undefined &&
-					chat.phase === 'idle' &&
-					chat.widgets[0].value.text.includes('Hello, ${name}!'),
-			);
-			const after = await ui.waitForFrame(
-				(s) =>
-					/2 │\s+return `Hello, \$\{name\}!`;/.test(s) &&
-					chat.phase === 'idle',
-			);
-			expect(after).toContain('live · file greet.ts');
-			expect(chat.widgets[0].value.text).toContain('Hello, ${name}!');
-			// The first reply keeps the widget; the new line is in it, not the old.
-			expect(chat.messages[1].widgets![0].value.text).toContain(
-				'Hello, ${name}!',
-			);
-		},
-		60,
-	));
-
 test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 	with_demo(
 		'auto',
@@ -1082,6 +1002,156 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 		},
 		40,
 	));
+
+test('the guided tour runs end to end, step by step', async () => {
+	let chat!: Conversation;
+	const totals = (scope: 'session' | 'workspace') => {
+		const telemetry = chat.messages.flatMap((m) => m.telemetry ?? []);
+		const requests = telemetry.flatMap((t) => t.requests);
+		return {
+			totals: {
+				turns: chat.messages.filter((m) => m.role === 'user').length,
+				requests: requests.length,
+				tools: telemetry.flatMap((t) => t.tools).length,
+				tool_errors: 0,
+				input_tokens: requests.reduce(
+					(n, r) => n + r.input_tokens,
+					0,
+				),
+				output_tokens: requests.reduce(
+					(n, r) => n + r.output_tokens,
+					0,
+				),
+				cache_read_tokens: 0,
+				cost_usd: 0,
+				duration_ms: 1000,
+			},
+			tools: [],
+			scope,
+		};
+	};
+	await with_demo(
+		'auto',
+		async (ui, c, cwd) => {
+			chat = c;
+			const keys = ui.mockInput;
+			const file = (name: string) => Bun.file(join(cwd, name)).text();
+			let sent = 0;
+			async function ask(text: string) {
+				await keys.typeText(text);
+				keys.pressEnter();
+				sent++;
+				await until(() => chat.messages.length === sent * 2);
+			}
+			async function settled(text: string) {
+				await until(() => chat.phase === 'idle', 20_000);
+				const frame = await frame_with(ui, text, 20_000);
+				expect(frame).not.toContain('⚠');
+				return frame;
+			}
+
+			const welcome = await ui.waitForFrame((s) =>
+				s.includes('Welcome to the offline tour'),
+			);
+			if (process.env.PRINT_WELCOME_FRAME) console.log(welcome);
+			for (const value of ['1. Markdown and components', '9. Usage'])
+				expect(welcome).toContain(value);
+
+			await ask('1');
+			let frame = await settled('Next: step 2, Live widget');
+			expect(frame).toContain('This session');
+			keys.pressKey('\x1b[5~'); // PageUp
+			await frame_with(ui, 'Tests per package');
+
+			await ask('watch the greeting');
+			frame = await settled('Next: step 3, Edit in auto mode');
+			expect(frame).toContain('live · file greet.ts');
+			expect(chat.widgets.map((w) => w.source)).toEqual(
+				Bun.which('git') ? ['file', 'git_status'] : ['file'],
+			);
+			if (Bun.which('git'))
+				expect(frame).toContain('branch main · clean');
+
+			await ask('next');
+			await until(
+				() =>
+					chat.messages.at(-1)?.check !== undefined &&
+					chat.phase === 'idle' &&
+					chat.widgets[0].value.text.includes('Hello, ${name}!'),
+				20_000,
+			);
+			await frame_with(ui, 'Check passed', 20_000);
+			frame = await settled('Next: step 4, Ask mode review');
+			for (const value of [
+				'Edited greet.ts',
+				'Check passed',
+				'return `Hello, ${name}!`;',
+			])
+				expect(frame).toContain(value);
+			const fixed = await file('greet.ts');
+			expect(fixed).toContain('Hello, ${name}!');
+
+			await ask('next');
+			await until(() => chat.pending?.path === 'greet.ts');
+			frame = await frame_with(ui, '[Enter Apply]');
+			expect(chat.mode).toBe('ask');
+			expect(frame).toContain('Edit greet.ts');
+			keys.pressEnter();
+			await until(() => chat.pending?.path === 'greet.test.ts');
+			await frame_with(ui, 'Edit greet.test.ts');
+			keys.pressEnter();
+			await until(
+				() => chat.messages.at(-1)?.check !== undefined,
+				20_000,
+			);
+			await frame_with(ui, 'Check passed', 20_000);
+			frame = await settled('Next: step 5, Undo, rewind and branch');
+			expect(frame).toContain('Check passed');
+			expect(chat.mode).toBe('auto');
+			expect(await file('greet.ts')).toContain('farewell');
+
+			await ask('next');
+			await settled('Next: step 6, Context sidecar');
+			await keys.typeText('/undo');
+			keys.pressEnter();
+			await frame_with(ui, 'Reverted 2 changes');
+			expect(await file('greet.ts')).toBe(fixed);
+			expect(await file('greet.test.ts')).not.toContain('farewell');
+			await until(() => chat.phase === 'idle');
+
+			await ask('next');
+			frame = await settled('Next: step 7, Model-written view');
+			expect(frame).toContain('Stored as source');
+			expect(frame).toContain('1337');
+
+			await ask('next');
+			frame = await settled('Next: step 8, Browser twin');
+			expect(chat.messages.at(-1)!.views?.[0]?.name).toBe(
+				'workspace-files',
+			);
+			expect(frame).toContain('files under 100 lines');
+			expect(frame).toContain('CHANGELOG.md');
+
+			await ask('next');
+			frame = await settled('Next: step 9, Usage');
+			expect(frame).toContain('/web');
+
+			await ask('next');
+			frame = await settled('That was the last step.');
+			expect(frame).toContain('This workspace');
+			const replies = chat.messages.filter(
+				(m) => m.role === 'assistant',
+			);
+			expect(
+				replies.every((m) => (m.telemetry?.requests.length ?? 0) > 0),
+			).toBe(true);
+		},
+		60,
+		services({ usage: totals }),
+	);
+	// Nothing keeps watching: every widget stopped with the conversation.
+	expect(chat.widgets.every((w) => !w.live)).toBe(true);
+}, 90_000);
 
 test('a widget in a resumed session renders its last value as ended', async () => {
 	const chat = new Conversation({ model: answer });
