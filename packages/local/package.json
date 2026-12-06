@@ -11,6 +11,7 @@
 		"@svarness/core": "workspace:*"
 	},
 	"devDependencies": {
+		"@svarness/test-support": "workspace:*",
 		"svelte": "5.60.2"
 	}
 }

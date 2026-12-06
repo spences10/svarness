@@ -259,23 +259,6 @@ export default defineConfig({
 						'off',
 				},
 			},
-			{
-				// Nested deeper than 4 inside functions already over the
-				// length limit (tools/checks/size-baseline.json). Remove a
-				// file from this list when its long function is split.
-				files: [
-					'tools/checks/boundaries.ts',
-					'tools/checks/naming.ts',
-				],
-				rules: { 'max-depth': 'off' },
-			},
-			{
-				// More than 6 parameters; the callers pass them positionally.
-				// Group them into a named type when the function is next
-				// changed, then remove the file from this list.
-				files: ['apps/terminal/src/app.test.ts'],
-				rules: { 'max-params': 'off' },
-			},
 		],
 	},
 });

@@ -22,7 +22,7 @@ export const package_policy = {
 	// Conversation state, messages and tools. Only the view source
 	// types come from elsewhere.
 	'@svarness/core': {
-		packages: ['@svarness/views'],
+		packages: ['@svarness/test-support', '@svarness/views'],
 		runtime_agnostic: true,
 	},
 	// Directive parsing for markdown, no dependencies.
@@ -31,6 +31,8 @@ export const package_policy = {
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
 	// SQLite access over bun:sqlite.
 	'@svarness/sqlite': { packages: [] },
+	// Wait helpers for tests; imported by test files only.
+	'@svarness/test-support': { packages: [] },
 	// Model-written view source and its validation. Reads files, so it
 	// is not runtime-agnostic.
 	'@svarness/views': { packages: [] },
@@ -65,7 +67,9 @@ export const package_policy = {
 		packages: ['@svarness/core', '@svarness/sqlite'],
 	},
 	// Tools that run on the user's machine.
-	'@svarness/local': { packages: ['@svarness/core'] },
+	'@svarness/local': {
+		packages: ['@svarness/core', '@svarness/test-support'],
+	},
 	// The model loop: providers, login and widget tools.
 	'@svarness/model': {
 		packages: [
@@ -101,6 +105,7 @@ export const package_policy = {
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/telemetry',
+			'@svarness/test-support',
 			'@svarness/ui',
 			'@svarness/view',
 			'@svarness/views',

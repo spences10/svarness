@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { WireEmitter } from '@mdsvex/parse';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { join } from 'node:path';
 import {
 	inline_plain,
 	inline_role,
@@ -258,4 +260,46 @@ describe('inline_plain', () => {
 			'Read a.ts and docs',
 		);
 	});
+});
+
+// Work per chunk is counted in wire operations, so the check does not
+// depend on how fast or loaded the machine is. A document that re-parses
+// or re-emits the whole text on each chunk makes the last quarter cost
+// far more per chunk than the first.
+test('streaming a long document in 4-character chunks does work that stays flat per chunk', async () => {
+	const long_text = await Bun.file(
+		join(import.meta.dir, 'fixtures/long.md'),
+	).text();
+
+	const flush = spyOn(WireEmitter.prototype, 'flush');
+
+	const batch_ops = () =>
+		flush.mock.results.reduce(
+			(total, result) => total + (result.value as unknown[]).length,
+			0,
+		);
+
+	try {
+		const doc = new MarkdownDocument();
+		const per_chunk: number[] = [];
+
+		for (let at = 0; at < long_text.length; at += 4) {
+			const before = batch_ops();
+			doc.feed(long_text.slice(at, at + 4));
+			per_chunk.push(batch_ops() - before);
+		}
+
+		const quarter = Math.floor(per_chunk.length / 4);
+
+		const sum = (items: number[]) =>
+			items.reduce((total, n) => total + n, 0);
+
+		const first = sum(per_chunk.slice(0, quarter));
+		const last = sum(per_chunk.slice(-quarter));
+
+		expect(first).toBeGreaterThan(0);
+		expect(last / first).toBeLessThan(3);
+	} finally {
+		flush.mockRestore();
+	}
 });

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { until } from '@svarness/test-support';
 import {
 	Conversation,
 	MessageQueue,
@@ -33,15 +34,6 @@ function held() {
 	};
 
 	return { model, inputs, release: () => release() };
-}
-
-async function until(ready: () => boolean, ms = 5000) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error('Timed out');
-		await Bun.sleep(5);
-	}
 }
 
 const users = (chat: Conversation) =>

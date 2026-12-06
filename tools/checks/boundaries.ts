@@ -2,7 +2,6 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import {
 	dirname,
-	extname,
 	isAbsolute,
 	relative,
 	resolve,
@@ -10,6 +9,7 @@ import {
 } from 'node:path';
 import * as v from 'valibot';
 import { file_name_issues } from './filenames.ts';
+import { all_files, source_files } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
@@ -106,50 +106,6 @@ function external_violation(importer: string, name: string) {
 	}
 
 	return undefined;
-}
-
-const ignored = new Set([
-	'node_modules',
-	'.git',
-	'.svelte-kit',
-	'build',
-	'dist',
-	'coverage',
-	'test-results',
-	'playwright-report',
-]);
-
-/** Every file under a directory, without dependencies and build output. */
-function all_files(directory: string): string[] {
-	if (!existsSync(directory)) return [];
-
-	return readdirSync(directory, { withFileTypes: true }).flatMap(
-		(entry) => {
-			if (ignored.has(entry.name)) return [];
-			const path = resolve(directory, entry.name);
-
-			return entry.isDirectory() ? all_files(path) : [path];
-		},
-	);
-}
-
-function source_files(directory: string): string[] {
-	if (!existsSync(directory)) return [];
-
-	return readdirSync(directory, { withFileTypes: true }).flatMap(
-		(entry) => {
-			if (ignored.has(entry.name)) return [];
-			const path = resolve(directory, entry.name);
-
-			if (entry.isDirectory()) return source_files(path);
-
-			return ['.ts', '.tsx', '.js', '.jsx', '.svelte'].includes(
-				extname(path),
-			)
-				? [path]
-				: [];
-		},
-	);
 }
 
 function load_package(path: string): Package {
@@ -267,6 +223,164 @@ function dependency_issues(
 	return issues;
 }
 
+/** What the checks on one package's files share. */
+type PackageContext = {
+	root: string;
+	found: Package;
+	packages: ReadonlyMap<string, Package>;
+	policy: PackagePolicy | undefined;
+	dependencies: Record<string, string>;
+};
+
+type Report = (line: number, message: string) => void;
+
+/** The issues for one `@svarness/...` import. */
+function workspace_import_issues(
+	context: PackageContext,
+	specifier: string,
+): string[] {
+	const { root, found, packages, policy, dependencies } = context;
+	const { manifest } = found;
+	const allowed = policy?.packages;
+	const issues: string[] = [];
+	const parts = specifier.split('/');
+	const name = parts.slice(0, 2).join('/');
+	const target = packages.get(name);
+
+	if (!target) return [`Unknown package ${name}.`];
+
+	if (private_app(root, target, policy))
+		issues.push('Application packages are not package APIs.');
+
+	if (name !== manifest.name && !(name in dependencies))
+		issues.push(
+			`Declare ${name} in ${manifest.name}'s dependencies.`,
+		);
+
+	if (allowed && name !== manifest.name && !allowed.includes(name))
+		issues.push(`${manifest.name} must not import ${name}.`);
+
+	const subpath =
+		parts.length === 2 ? '.' : './' + parts.slice(2).join('/');
+
+	if (!public_entrypoint(target.manifest, subpath))
+		issues.push(`${specifier} is not a public package export.`);
+
+	return issues;
+}
+
+/** Check each import of one file against the package's policy. */
+function check_imports(
+	context: PackageContext,
+	file: string,
+	imports: { specifier: string; line: number }[],
+	report: Report,
+) {
+	const { policy, found } = context;
+
+	for (const { specifier, line } of imports) {
+		if (specifier.startsWith('.')) {
+			if (!within(found.path, resolve(dirname(file), specifier)))
+				report(
+					line,
+					'Cross-package source import; use a public package entrypoint.',
+				);
+
+			continue;
+		}
+
+		if (
+			policy?.runtime_agnostic &&
+			is_runtime_builtin(specifier) &&
+			!test_support.test(file)
+		) {
+			report(
+				line,
+				`${found.manifest.name} is runtime-agnostic; Node built-ins belong outside domain and rules.`,
+			);
+		}
+
+		if (!specifier.startsWith('@svarness/')) {
+			const external = is_runtime_builtin(specifier)
+				? undefined
+				: external_violation(
+						found.manifest.name,
+						package_of(specifier),
+					);
+
+			if (external) report(line, external);
+			continue;
+		}
+
+		for (const message of workspace_import_issues(context, specifier))
+			report(line, message);
+	}
+}
+
+/** The source files a package owns, or the repo's own tooling for the root. */
+function package_files(root: string, path: string) {
+	if (path !== root) return source_files(path);
+
+	return [
+		...source_files(resolve(root, 'tools')),
+		...source_files(resolve(root, 'scripts')),
+		...readdirSync(root)
+			.filter((name) => name.endsWith('.config.ts'))
+			.map((name) => resolve(root, name)),
+	];
+}
+
+type Inspected = {
+	issues: BoundaryIssue[];
+	too_long: Oversized[];
+	owned: string[];
+};
+
+/** Every check that reads one source file. */
+function inspect_file(
+	context: PackageContext,
+	file: string,
+	into: Inspected,
+) {
+	const name = relative(context.root, file);
+
+	const report: Report = (line, message) => {
+		into.issues.push({ file: name, line, message });
+	};
+
+	const text = readFileSync(file, 'utf8');
+	let imports;
+
+	try {
+		imports = collect_imports(file, text);
+	} catch (error) {
+		report(1, `Could not parse imports: ${String(error)}`);
+
+		return;
+	}
+
+	if (!vendored_paths.some((prefix) => name.startsWith(prefix))) {
+		for (const issue of naming_issues(file, text))
+			report(issue.line, issue.message);
+
+		for (const line of nested_ternary_lines(file, text))
+			report(line, nested_ternary_message);
+
+		into.too_long.push(...oversized(name, text));
+		into.owned.push(name);
+	}
+
+	if (
+		in_runes_scope(name) &&
+		!effect_exempt.some((entry) => entry.path === name)
+	) {
+		for (const line of effect_lines(file, text))
+			report(line, no_effect_message);
+	}
+
+	check_imports(context, file, imports, report);
+}
+
 export function inspect_boundaries(
 	root: string,
 	size_baseline: SizeBaseline = {},
@@ -277,23 +391,17 @@ export function inspect_boundaries(
 		listed.map((found) => [found.manifest.name, found]),
 	);
 
-	const issues: BoundaryIssue[] = [];
-	const too_long: Oversized[] = [];
-	const owned: string[] = [];
+	const inspected: Inspected = {
+		issues: [],
+		too_long: [],
+		owned: [],
+	};
+
 	let source_count = 0;
 
 	for (const found of listed) {
 		const { manifest, path } = found;
-
-		const dependencies = {
-			...manifest.dependencies,
-			...manifest.devDependencies,
-			...manifest.optionalDependencies,
-			...manifest.peerDependencies,
-		};
-
 		const policy = policies.get(manifest.name);
-		const allowed = policy?.packages;
 
 		const manifest_file = relative(
 			root,
@@ -301,148 +409,37 @@ export function inspect_boundaries(
 		);
 
 		if (!policy) {
-			issues.push({
+			inspected.issues.push({
 				file: manifest_file,
 				line: 1,
 				message: `${manifest.name} has no boundary policy; add it to tools/checks/policy.ts.`,
 			});
 		}
 
-		issues.push(
+		inspected.issues.push(
 			...dependency_issues(manifest, manifest_file, packages),
 		);
 
-		const files =
-			path === root
-				? [
-						...source_files(resolve(root, 'tools')),
-						...source_files(resolve(root, 'scripts')),
-						...readdirSync(root)
-							.filter((name) => name.endsWith('.config.ts'))
-							.map((name) => resolve(root, name)),
-					]
-				: source_files(path);
+		const context: PackageContext = {
+			root,
+			found,
+			packages,
+			policy,
+			dependencies: {
+				...manifest.dependencies,
+				...manifest.devDependencies,
+				...manifest.optionalDependencies,
+				...manifest.peerDependencies,
+			},
+		};
 
-		for (const file of files) {
+		for (const file of package_files(root, path)) {
 			source_count++;
-
-			const report = (line: number, message: string) => {
-				issues.push({ file: relative(root, file), line, message });
-			};
-
-			let imports;
-			const text = readFileSync(file, 'utf8');
-
-			try {
-				imports = collect_imports(file, text);
-			} catch (error) {
-				report(1, `Could not parse imports: ${String(error)}`);
-				continue;
-			}
-
-			const vendored = vendored_paths.some((prefix) =>
-				relative(root, file).startsWith(prefix),
-			);
-
-			if (!vendored) {
-				for (const issue of naming_issues(file, text)) {
-					report(issue.line, issue.message);
-				}
-
-				for (const line of nested_ternary_lines(file, text)) {
-					report(line, nested_ternary_message);
-				}
-
-				too_long.push(...oversized(relative(root, file), text));
-				owned.push(relative(root, file));
-			}
-
-			if (
-				in_runes_scope(relative(root, file)) &&
-				!effect_exempt.some(
-					(entry) => entry.path === relative(root, file),
-				)
-			) {
-				for (const line of effect_lines(file, text))
-					report(line, no_effect_message);
-			}
-
-			for (const { specifier, line } of imports) {
-				if (specifier.startsWith('.')) {
-					if (!within(path, resolve(dirname(file), specifier))) {
-						report(
-							line,
-							'Cross-package source import; use a public package entrypoint.',
-						);
-					}
-
-					continue;
-				}
-
-				if (
-					policy?.runtime_agnostic &&
-					is_runtime_builtin(specifier) &&
-					!test_support.test(file)
-				) {
-					report(
-						line,
-						`${manifest.name} is runtime-agnostic; Node built-ins belong outside domain and rules.`,
-					);
-				}
-
-				if (!specifier.startsWith('@svarness/')) {
-					const external = is_runtime_builtin(specifier)
-						? undefined
-						: external_violation(
-								manifest.name,
-								package_of(specifier),
-							);
-
-					if (external) report(line, external);
-					continue;
-				}
-
-				const parts = specifier.split('/');
-				const name = parts.slice(0, 2).join('/');
-				const target = packages.get(name);
-
-				if (!target) {
-					report(line, `Unknown package ${name}.`);
-					continue;
-				}
-
-				if (private_app(root, target, policy)) {
-					report(line, 'Application packages are not package APIs.');
-				}
-
-				if (name !== manifest.name && !(name in dependencies)) {
-					report(
-						line,
-						`Declare ${name} in ${manifest.name}'s dependencies.`,
-					);
-				}
-
-				if (
-					allowed &&
-					name !== manifest.name &&
-					!allowed.includes(name)
-				) {
-					report(line, `${manifest.name} must not import ${name}.`);
-				}
-
-				const subpath =
-					parts.length === 2 ? '.' : './' + parts.slice(2).join('/');
-
-				if (!public_entrypoint(target.manifest, subpath)) {
-					report(
-						line,
-						`${specifier} is not a public package export.`,
-					);
-				}
-			}
+			inspect_file(context, file, inspected);
 		}
 	}
 
+	const { issues, too_long, owned } = inspected;
 	issues.push(...size_issues(too_long, size_baseline));
 	issues.push(...prefix_group_issues(owned));
 

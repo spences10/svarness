@@ -4,6 +4,7 @@ import {
 	type WidgetValue,
 } from '@svarness/core';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { until } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import {
 	mkdir,
@@ -51,15 +52,6 @@ function start(name: string, args: Record<string, string> = {}) {
 	running.push(widget);
 
 	return widget;
-}
-
-async function until(ready: () => boolean, ms = 5000) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error('Timed out');
-		await Bun.sleep(10);
-	}
 }
 
 const data = (widget: Widget) => widget.value.data as any;

@@ -5,6 +5,7 @@ import {
 	run_check,
 } from '@svarness/local';
 import { expect, test } from 'bun:test';
+import { until } from '@svarness/test-support';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
@@ -64,15 +65,6 @@ async function with_tour(
 		await ui.dispose();
 		chat.dispose();
 		await demo.cleanup();
-	}
-}
-
-async function until(ready: () => boolean, ms = 15_000) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error('Timed out');
-		await Bun.sleep(10);
 	}
 }
 

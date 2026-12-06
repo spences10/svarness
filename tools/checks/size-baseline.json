@@ -20,8 +20,5 @@
 	"packages/telemetry/src/index.ts#open_telemetry": 123,
 	"packages/views/src/validate.ts": 712,
 	"packages/views/src/validate.ts#check_expression": 106,
-	"packages/views/src/validate.ts#check_node": 154,
-	"tools/checks/boundaries.ts#inspect_boundaries": 191,
-	"tools/checks/naming.ts#naming_issues": 189,
-	"tools/checks/naming.ts#naming_issues.visit": 147
+	"packages/views/src/validate.ts#check_node": 154
 }
