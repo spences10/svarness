@@ -15,8 +15,9 @@ directives, diffs, checks, widgets, views), send messages (Enter
 sends, Shift+Enter adds a line; there is no Send button), stop a
 reply, toggle auto/ask, attach images (drop, paste or Attach), undo
 the last turn, see pinned widgets in a top-right panel, open the
-thinking block, and review a pending change (Apply, Apply all, Edit,
-Decline). `#/usage` shows totals and a tool-time chart. The composer
+thinking block, review a pending change (Apply, Apply all, Edit,
+Decline) or command (Run, Run all, Decline), and open a command's
+output. `#/usage` shows totals and a tool-time chart. The composer
 stays pinned at the bottom and the transcript follows new output;
 scroll up to stop following, then use "Jump to bottom" (or End) to
 resume. It follows the terminal theme. Relative links in replies open

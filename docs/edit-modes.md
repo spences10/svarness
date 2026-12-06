@@ -19,6 +19,10 @@ created). Each write shows inline as a diff.
 Switch with Shift+Tab, `/mode`, `--ask` at launch, or the Edit mode
 setting (default for new launches; Shift+Tab is session-only).
 
+Shell commands (`run_command`) follow the same mode: auto runs them,
+ask reviews each (Enter runs, A runs and switches to auto, Esc
+declines). See shell.
+
 Safety:
 
 - Writes are compare-and-swap: if the file changed on disk since the

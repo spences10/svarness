@@ -22,6 +22,9 @@ immediately. Fields:
 | Thinking         | Off, Minimal, Low, Medium, High, Extra high, Max | Only levels the model accepts (see thinking)                        |
 | Secrets denylist | entries, comma separated                         | Added to the default denylist; `!name` removes one (see guardrails) |
 | Outside writes   | Always review, Follow edit mode                  | Default Always review (see guardrails)                              |
+| Shell review     | Follow edit mode, Always review                  | Default Follow edit mode (see shell)                                |
+| Shell allowlist  | first words, comma separated                     | Unreviewed with Always review; `!entry` removes a default (shell)   |
+| Hidden env vars  | name globs, comma separated                      | Removed before a command runs; `!entry` removes a default (shell)   |
 
 Sign-in and credentials: see providers. Themes are defined in
 [packages/view](../packages/view/src/index.ts); `/theme` or F6 picks

@@ -196,6 +196,17 @@ missing folders are created). Each write is shown inline as a diff.
   either mode and after A, labelled "outside the project". See
   [Guardrails](#guardrails).
 
+### Shell commands
+
+The model runs commands with `run_command` (`bash -c` in the
+workspace, no stdin, default timeout 120 s, at most 600 s). They
+follow the edit mode: auto runs them, ask shows the exact command,
+folder and reason for review (Enter run, A run all, Esc decline). The
+**Shell review** setting (F2) can review every command instead, except
+plain commands on a short allowlist. Secret-looking environment
+variables are removed; SSH and GPG agent sockets are kept. Details:
+[docs/shell.md](docs/shell.md).
+
 ### Guardrails
 
 The safety boundary is a policy in its own module,
@@ -212,6 +223,11 @@ another policy to `create_workspace_tools`, to change it. The rules:
    instead.
 4. **Denylisted paths** are never read, listed or written. Listings
    hide them.
+
+**These rules do not constrain shell commands.** A command the model
+runs with `run_command` can read any file you can, denylisted ones
+included, and write anywhere. Use ask mode or Shell review: Always
+review to see each command first.
 
 The denylist is checked against the path as named (after `~`, `.` and
 `..`) and against its real path after symlinks, so a harmless name
@@ -641,22 +657,25 @@ save immediately.
 | Thinking         | Off … Max                       | Shown for reasoning models; only the levels they accept.           |
 | Secrets denylist | entries, comma separated        | Added to the [default denylist](#guardrails); `!name` removes one. |
 | Outside writes   | Always review, Follow edit mode | Writes outside the workspace. Default Always review.               |
+| Shell review     | Follow edit mode, Always review | Commands the model runs. Default Follow edit mode.                 |
+| Shell allowlist  | first words, comma separated    | Run unreviewed under Always review; `!entry` removes a default.    |
+| Hidden env vars  | name globs, comma separated     | Removed from commands' environment; `!entry` removes a default.    |
 
 ## Boundaries
 
-| Workspace package                                          | Responsibility                                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@svarness/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                                                                  |
-| [`@svarness/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                                                                    |
-| [`@svarness/model`](packages/model/src/index.ts)           | Adapts pi's model runtime (any pi-ai provider, svarness's own credential file) to `ChatModel`, and adds `PFM_PROMPT` from `@svarness/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk. |
-| [`@svarness/local`](packages/local/src/index.ts)           | [Read/list and the writer](packages/local/src/workspace-tools.ts) under the [guardrails policy](packages/local/src/guardrails.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in) and the [check runner](packages/local/src/check.ts).                                   |
-| [`@svarness/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                                                                   |
-| [`@svarness/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                                                               |
-| [`@svarness/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                                                                  |
-| [`@svarness/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                                                                   |
-| [`@svarness/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                                                                   |
-| [`@svarness/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                                                           |
-| [`svarness`](apps/terminal/src/main.ts)                    | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                                                                       |
+| Workspace package                                          | Responsibility                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@svarness/core`](packages/core/src/index.ts)             | The [`Conversation`](packages/core/src/conversation.svelte.ts) class: transcript, streaming, auto/ask mode, pending review, edit semantics and the post-turn check. State is Svelte 5 runes, so components read it directly. Depends only on `svelte`.                                                                                 |
+| [`@svarness/markdown`](packages/markdown/src/index.ts)     | `MarkdownDocument`: a streaming PFM tree whose nodes are updated in place (Svelte runes), the display policy for model-style Markdown, and `PFM_PROMPT`. Renderer-agnostic; depends on `svelte` and `@mdsvex/parse`.                                                                                                                   |
+| [`@svarness/model`](packages/model/src/index.ts)           | Adapts pi's model runtime (any pi-ai provider, svarness's own credential file) to `ChatModel`, and adds `PFM_PROMPT` from `@svarness/markdown` to the system prompt. Runs the tool loop: read/list/codemode, plus `edit_file`/`write_file`, which go through the conversation (and its mode) rather than touching disk.                |
+| [`@svarness/local`](packages/local/src/index.ts)           | [Read/list and the writer](packages/local/src/workspace-tools.ts) under the [guardrails policy](packages/local/src/guardrails.ts), [QuickJS codemode](packages/local/src/codemode.ts) (read-only; the writer is never passed in), the [check runner](packages/local/src/check.ts) and the [shell runner](packages/local/src/shell.ts). |
+| [`@svarness/sqlite`](packages/sqlite/src/index.ts)         | Opens the database (path, pragmas) and applies versioned per-module schemas. No module-specific code.                                                                                                                                                                                                                                  |
+| [`@svarness/settings`](packages/settings/src/index.ts)     | Key/value settings table.                                                                                                                                                                                                                                                                                                              |
+| [`@svarness/directives`](packages/directives/src/index.ts) | Renderer-agnostic specs, validation and prompt for the components a reply can contain.                                                                                                                                                                                                                                                 |
+| [`@svarness/history`](packages/history/src/index.ts)       | Completed chat sessions, with search.                                                                                                                                                                                                                                                                                                  |
+| [`@svarness/telemetry`](packages/telemetry/src/index.ts)   | Model request and tool call records and usage totals.                                                                                                                                                                                                                                                                                  |
+| [`@svarness/context`](packages/context/src/index.ts)       | Searchable sidecar for oversized tool output.                                                                                                                                                                                                                                                                                          |
+| [`svarness`](apps/terminal/src/main.ts)                    | Wires the adapters and renders the workflow using Svelte and OpenTUI, including the Markdown and code components and syntax highlighting. The components don't access files or talk to providers.                                                                                                                                      |
 
 Both renderers of a session draw from two shared packages:
 

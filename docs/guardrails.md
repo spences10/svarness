@@ -21,6 +21,11 @@ Applied by
 4. Denylisted paths are never read, listed or written. Listings hide
    them.
 
+These rules cover the file tools only. Shell commands (`run_command`)
+are not constrained by them: a command can read a denylisted file or
+write anywhere. Commands follow the edit mode, or Shell review; see
+shell.
+
 Checks:
 
 - The denylist is matched on the path as named (after `~`, `.`, `..`)
