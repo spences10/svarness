@@ -1,4 +1,9 @@
-import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
+import {
+	unlimited_rounds,
+	type ContextStore,
+	type Mode,
+	type ReviewRules,
+} from '@svarness/core';
 import {
 	create_guardrails,
 	default_hidden_env,
@@ -110,12 +115,15 @@ export const fields: readonly Field[] = [
 	{
 		key: 'tool_rounds',
 		label: 'Tool rounds per turn',
-		hint: 'Tool rounds before a turn pauses to ask "Continue?". Enter continues for as many again; Esc stops.',
+		hint: 'Tool rounds before a turn pauses to ask "Continue?". Enter continues for as many again; Esc stops. Off never pauses: a looping model keeps spending until you stop it (Esc).',
 		kind: 'choice',
-		options: ['25', '50', '100', '250', '500'].map((n) => ({
-			value: n,
-			label: n + ' rounds',
-		})),
+		options: [
+			...['25', '50', '100', '250', '500'].map((n) => ({
+				value: n,
+				label: n + ' rounds',
+			})),
+			{ value: 'off', label: 'Off' },
+		],
 	},
 	{
 		key: 'context_sidecar',
@@ -211,6 +219,13 @@ export const fields: readonly Field[] = [
 	},
 ];
 
+// The tool rounds a saved choice stands for; Off is unlimited.
+export function round_count(choice: string): number {
+	if (choice === 'off') return unlimited_rounds;
+
+	return Number(choice) || 100;
+}
+
 // Preferences, saved as they change. The check command is per workspace.
 export class Settings {
 	theme = $state(themes[0].name);
@@ -257,7 +272,7 @@ export class Settings {
 	turn_options = {
 		check: () => this.check_argv,
 		rules: () => this.rules,
-		rounds: () => Number(this.tool_rounds) || 100,
+		rounds: () => round_count(this.tool_rounds),
 	};
 	check_argv = $derived.by(() => {
 		try {

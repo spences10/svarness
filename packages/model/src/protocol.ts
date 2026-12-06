@@ -77,7 +77,8 @@ export type Request = (
 
 export class ConfigurationError extends Error {}
 
-// Tool rounds before a turn pauses to ask, unless the caller sets it.
+// Tool rounds before a turn pauses to ask, unless the caller sets it
+// (Infinity never pauses).
 export const default_rounds = 100;
 
 // Tool calls in one model response.

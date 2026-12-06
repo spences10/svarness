@@ -35,6 +35,18 @@ test('settings load saved values, ignore unknown choices and keep check per work
 	expect(a.check).toBe('');
 });
 
+test('tool rounds Off round-trips and means unlimited', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.turn_options.rounds()).toBe(100);
+	settings.set('tool_rounds', 'off');
+	expect(store.data.get('tool_rounds')).toBe('off');
+
+	const again = new Settings(store, '/a');
+	expect(again.tool_rounds).toBe('off');
+	expect(again.turn_options.rounds()).toBe(Infinity);
+});
+
 test('shell settings default to following the edit mode and feed the review rules', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');

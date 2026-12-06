@@ -35,7 +35,12 @@ another N rounds?" in the composer title. Enter on an empty composer
 continues for as many rounds again; Esc stops the turn and keeps what
 it did so far. A steering message (Alt+Enter) also continues it, and
 joins after that round's tool results. One model response may make at
-most 64 tool calls. Source: `on_round_limit` in
+most 64 tool calls.
+
+Off (the last choice) sets no limit and never pauses, so a session can
+run unattended. A model that loops then keeps spending until you stop
+the turn with Esc; there is no cost or time budget. Source:
+`on_round_limit` in
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts),
 `continue_turn` in
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).

@@ -255,6 +255,7 @@ export type ReplyInput = {
 	// user messages sent meanwhile, to append to the turn. Usually empty.
 	steer?: () => readonly SteerMessage[];
 	// Tool rounds before the turn pauses to ask. Absent: the model's default.
+	// Infinity: no limit and no pause.
 	max_rounds?: number;
 	// Called when the rounds run out: resolves true to allow as many again,
 	// false when the turn was stopped.

@@ -52,6 +52,8 @@ export {
 
 export { build_turns, type Turn } from './turns';
 
+export { unlimited_rounds } from './round-limit';
+
 export {
 	MessageQueue,
 	type QueuedItem,
