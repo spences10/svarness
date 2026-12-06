@@ -3,16 +3,14 @@
 	import { describe_command } from '@svarness/local';
 	import { set_directive_data } from '@svarness/ui';
 	import { themes, usage_line, type Theme } from '@svarness/view';
-	import {
-		getRenderer,
-		onKeyPress,
-		TerminalDimensions,
-	} from 'opentui-svelte';
+	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type {
 		ScrollBoxRenderable,
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
+	import { provide_dimensions } from './dimensions';
+	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import { notice_parts } from './notice';
 	import Reply from './reply.svelte';
@@ -220,11 +218,7 @@
 
 	let status = $derived(status_text(chat, busy, !!review));
 
-	let mode_label = $derived(
-		chat.mode === 'auto' ? 'Auto-apply edits' : 'Ask before edits',
-	);
-
-	const dimensions = new TerminalDimensions();
+	const dimensions = provide_dimensions();
 	const pinned = $derived(chat.pinned);
 
 	const pins_beside = $derived(
@@ -643,23 +637,14 @@
 		height="100%"
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
-		<box
-			flexDirection="row"
-			height={1}
-			flexShrink={0}
-			justifyContent="space-between"
-		>
-			<text fg={theme.muted}
-				><b fg={theme.accent}>SVARNESS</b> ·
-				<span
-					fg={chat.mode === 'auto' ? theme.success : theme.warning}
-					>{mode_label}</span
-				>{settings.check_argv
-					? ' · check ' + describe_command(settings.check_argv)
-					: ''}</text
-			>
-			<text fg={theme.muted} content={header}></text>
-		</box>
+		<Header
+			{theme}
+			auto={chat.mode === 'auto'}
+			check={settings.check_argv
+				? describe_command(settings.check_argv)
+				: undefined}
+			label={header}
+		/>
 		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
 			<scrollbox
 				flexGrow={1}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Turn } from '@svarness/core';
-	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import { onKeyPress } from 'opentui-svelte';
+	import { use_dimensions } from './dimensions';
 	import { MouseButton } from 'opentui-svelte/core';
 	import type { Theme } from '@svarness/view';
 
@@ -18,7 +19,7 @@
 		onclose: () => void;
 	} = $props();
 
-	const dimensions = new TerminalDimensions();
+	const dimensions = use_dimensions();
 
 	// Newest first.
 	let ordered = $derived(turns.toReversed());

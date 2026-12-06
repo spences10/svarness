@@ -14,8 +14,8 @@
 	} from './markdown-text';
 	import Markdown from './markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
-	import { TerminalDimensions } from 'opentui-svelte';
 	import { fit_widths } from './markdown-text';
+	import { use_dimensions } from './dimensions';
 	import WrappedTable from './wrapped-table.svelte';
 
 	let {
@@ -35,7 +35,7 @@
 		width?: number;
 	} = $props();
 
-	const dimensions = new TerminalDimensions();
+	const dimensions = use_dimensions();
 
 	const available = $derived(
 		width ?? Math.max(10, dimensions.width - 5),

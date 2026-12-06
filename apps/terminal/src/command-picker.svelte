@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onKeyPress, TerminalDimensions } from 'opentui-svelte';
+	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import type { Choice } from './commands';
+	import { use_dimensions } from './dimensions';
 	import type { Theme } from '@svarness/view';
 
 	let {
@@ -28,7 +29,7 @@
 		empty?: string;
 	} = $props();
 
-	const dimensions = new TerminalDimensions();
+	const dimensions = use_dimensions();
 	let filter = $state('');
 
 	let search = $derived(
