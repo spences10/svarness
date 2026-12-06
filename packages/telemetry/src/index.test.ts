@@ -131,3 +131,68 @@ test('the schema has no foreign keys and keys rows by turn ordinal', () => {
 			.all(),
 	).toHaveLength(1);
 });
+
+const run = (command: string, exit_code: number | null) => ({
+	command,
+	status: 'done' as const,
+	exit_code,
+	started_at: 10,
+	ended_at: 20,
+});
+
+test('commands are stored with status, exit code and timing, and forgotten with their turn', () => {
+	using db = new Database(':memory:');
+	const store = open_telemetry(db);
+
+	store.record('w', 's', 0, {
+		requests: [],
+		tools: [],
+		commands: [run('ls', 0), run('false', 1)],
+	});
+	store.record('w', 's', 1, {
+		requests: [],
+		tools: [],
+		commands: [run('make', null)],
+	});
+	expect(
+		db
+			.query(
+				'SELECT turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at FROM command_runs ORDER BY id',
+			)
+			.values(),
+	).toEqual([
+		[0, 0, 'ls', 'done', 0, 10, 20],
+		[0, 1, 'false', 'done', 1, 10, 20],
+		[1, 0, 'make', 'done', null, 10, 20],
+	]);
+	store.forget('w', 's', 1);
+	expect(count(db, 'command_runs')).toBe(2);
+});
+
+test('a version 1 database upgrades to keep commands and matches a fresh one', () => {
+	using old = new Database(':memory:');
+	using fresh = new Database(':memory:');
+	open_telemetry(fresh);
+
+	// Version 1: the current schema without the command table.
+	open_telemetry(old);
+	old.run('DROP TABLE command_runs');
+	old.run(
+		"UPDATE schema_versions SET version = 1 WHERE module = 'telemetry'",
+	);
+	open_telemetry(old).record('w', 's', 0, {
+		requests: [],
+		tools: [],
+		commands: [run('ls', 0)],
+	});
+	expect(count(old, 'command_runs')).toBe(1);
+
+	const tables = (db: Database) =>
+		db
+			.query(
+				"SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name",
+			)
+			.values();
+
+	expect(tables(old)).toEqual(tables(fresh));
+});

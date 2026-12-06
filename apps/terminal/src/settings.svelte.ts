@@ -2,7 +2,13 @@ import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
 import { parse_argv } from './args';
 import { themes } from '@svarness/view';
-import { create_guardrails, parse_denylist } from '@svarness/local';
+import {
+	create_guardrails,
+	default_hidden_env,
+	default_shell_allowlist,
+	merge_list,
+	parse_denylist,
+} from '@svarness/local';
 
 export type Field =
 	| {
@@ -10,6 +16,7 @@ export type Field =
 				| 'theme'
 				| 'edit_mode'
 				| 'outside_writes'
+				| 'shell_review'
 				| 'diff_lines'
 				| 'context_sidecar';
 			label: string;
@@ -26,7 +33,7 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'deny';
+			key: 'check' | 'deny' | 'shell_allow' | 'shell_env';
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -145,6 +152,30 @@ export const fields: readonly Field[] = [
 			{ value: 'mode', label: 'Follow edit mode' },
 		],
 	},
+	{
+		key: 'shell_review',
+		label: 'Shell review',
+		hint: 'Commands the model runs: follow the edit mode (auto runs, ask reviews), or always review except plain allowlisted commands.',
+		kind: 'choice',
+		options: [
+			{ value: 'mode', label: 'Follow edit mode' },
+			{ value: 'always', label: 'Always review' },
+		],
+	},
+	{
+		key: 'shell_allow',
+		label: 'Shell allowlist',
+		hint: 'With Always review: commands that may run unreviewed, comma-separated first words (bun test). Defaults: git status, git diff, git log, git show, ls, pwd. !entry removes a default.',
+		kind: 'text',
+		placeholder: 'defaults only',
+	},
+	{
+		key: 'shell_env',
+		label: 'Hidden env vars',
+		hint: 'Variable name globs removed before a command runs, comma-separated (*_DSN). Defaults cover *TOKEN*, *SECRET*, *API_KEY*, AWS_* and more. !entry removes a default.',
+		kind: 'text',
+		placeholder: 'defaults only',
+	},
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
@@ -159,6 +190,20 @@ export class Settings {
 	context_sidecar = $state('on');
 	deny = $state('');
 	outside_writes = $state('review');
+	shell_review = $state('mode');
+	shell_allow = $state('');
+	shell_env = $state('');
+	// The lists commands are checked against, defaults included.
+	shell_lists = $derived({
+		allow: merge_list(
+			default_shell_allowlist,
+			parse_denylist(this.shell_allow),
+		),
+		hidden: merge_list(
+			default_hidden_env,
+			parse_denylist(this.shell_env),
+		),
+	});
 	// The guardrails policy for this denylist, rebuilt when it changes.
 	guardrails = $derived(
 		create_guardrails({
@@ -169,6 +214,7 @@ export class Settings {
 	// What the model is told about reviews beyond the edit mode.
 	rules: ReviewRules = $derived({
 		outside_writes: this.outside_writes !== 'mode',
+		commands: this.shell_review === 'always',
 	});
 	// Conversation options read at each turn, so they follow these settings.
 	turn_options = {

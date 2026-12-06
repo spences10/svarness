@@ -1,14 +1,16 @@
 // Inlined as text, so the schema ships inside a bundle.
-import type {
-	ChangeStatus,
-	ChatMessage,
-	CheckResult,
-	FileChange,
-	ImageAttachment,
-	Thinking,
-	PinnedWidget,
-	ViewRecord,
-	WidgetRecord,
+import {
+	command_tail,
+	type ChangeStatus,
+	type ChatMessage,
+	type CheckResult,
+	type CommandRun,
+	type FileChange,
+	type ImageAttachment,
+	type Thinking,
+	type PinnedWidget,
+	type ViewRecord,
+	type WidgetRecord,
 } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
@@ -58,6 +60,7 @@ type Parts = {
 	views?: ViewRecord[];
 	images?: ImageAttachment[];
 	thinking?: Thinking;
+	commands?: CommandRun[];
 };
 
 // An image larger than this keeps only its name, type and size.
@@ -133,6 +136,7 @@ function parts_of({
 	views,
 	images,
 	thinking,
+	commands,
 }: ChatMessage) {
 	if (role === 'user' && images?.length)
 		return JSON.stringify({ images: images.map(stored_image) });
@@ -143,6 +147,7 @@ function parts_of({
 			!check &&
 			!widgets?.length &&
 			!views?.length &&
+			!commands?.length &&
 			!thinking)
 	)
 		return null;
@@ -195,6 +200,12 @@ function parts_of({
 
 	if (views?.length) parts.views = views.map(stored_view);
 
+	if (commands?.length)
+		parts.commands = commands.map((c) => ({
+			...c,
+			output: c.output.slice(-command_tail),
+		}));
+
 	return JSON.stringify(parts);
 }
 
@@ -241,6 +252,8 @@ function restored_message(row: StoredMessage): ChatMessage {
 	if (parts.images) message.images = parts.images;
 
 	if (parts.thinking) message.thinking = parts.thinking;
+
+	if (parts.commands) message.commands = parts.commands;
 
 	return message;
 }
@@ -369,14 +382,10 @@ export function open_history(db: Database) {
 	) => {
 		if (!messages.length) return;
 
+		// parts_of keeps only the parts it knows.
 		const transcript = messages.map((m) => ({
+			...m,
 			...displayed_message(m),
-			changes: m.changes,
-			check: m.check,
-			widgets: m.widgets,
-			views: m.views,
-			images: m.images,
-			thinking: m.thinking,
 		}));
 
 		persist(workspace, id, title_of(transcript), transcript);

@@ -33,6 +33,28 @@ const turn_ordinal = (
 			.length - 1,
 	);
 
+// The telemetry of each turn, merged across its replies.
+function turn_telemetry(messages: readonly ChatMessage[]) {
+	const turns = new Map<number, Required<Telemetry>>();
+	messages.forEach((message, index) => {
+		if (message.role !== 'assistant' || !message.telemetry) return;
+		const turn = turn_ordinal(messages, index);
+
+		const merged = turns.get(turn) ?? {
+			requests: [],
+			tools: [],
+			commands: [],
+		};
+
+		merged.requests.push(...message.telemetry.requests);
+		merged.tools.push(...message.telemetry.tools);
+		merged.commands.push(...(message.telemetry.commands ?? []));
+		turns.set(turn, merged);
+	});
+
+	return turns;
+}
+
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
@@ -70,6 +92,7 @@ export function bind_session_services(
 			// end, a session switch or exit, not every update.
 			widgets: untrack(() => $state.snapshot(message.widgets)),
 			views: $state.snapshot(message.views),
+			commands: $state.snapshot(message.commands),
 			telemetry: $state.snapshot(message.telemetry),
 			images: $state.snapshot(message.images),
 			thinking: $state.snapshot(message.thinking),
@@ -117,17 +140,8 @@ export function bind_session_services(
 						: Infinity,
 				),
 			);
-		const turns = new Map<number, Telemetry>();
-		messages.forEach((message, index) => {
-			if (message.role !== 'assistant' || !message.telemetry) return;
-			const turn = turn_ordinal(messages, index);
-			const merged = turns.get(turn) ?? { requests: [], tools: [] };
-			merged.requests.push(...message.telemetry.requests);
-			merged.tools.push(...message.telemetry.tools);
-			turns.set(turn, merged);
-		});
 
-		for (const [turn, merged] of turns)
+		for (const [turn, merged] of turn_telemetry(messages))
 			telemetry.record(workspace, id, turn, merged);
 		saved = key;
 		saved_messages = messages;

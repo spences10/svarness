@@ -35,6 +35,31 @@ test('settings load saved values, ignore unknown choices and keep check per work
 	expect(a.check).toBe('');
 });
 
+test('shell settings default to following the edit mode and feed the review rules', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+
+	expect(settings.rules).toEqual({
+		outside_writes: true,
+		commands: false,
+	});
+	expect(settings.shell_lists.allow).toContain('git status');
+	expect(settings.shell_lists.hidden).toContain('*TOKEN*');
+
+	settings.set('shell_review', 'always');
+	settings.set('outside_writes', 'mode');
+	settings.set('shell_allow', 'bun test, !ls');
+	settings.set('shell_env', '*_DSN');
+	expect(settings.rules).toEqual({
+		outside_writes: false,
+		commands: true,
+	});
+	expect(settings.shell_lists.allow).toContain('bun test');
+	expect(settings.shell_lists.allow).not.toContain('ls');
+	expect(settings.shell_lists.hidden).toContain('*_DSN');
+	expect(store.data.get('shell_review')).toBe('always');
+});
+
 test('F2 opens settings; arrows change choices and Enter edits text fields', async () => {
 	const store = memory();
 	const settings = new Settings(store, '/w');
