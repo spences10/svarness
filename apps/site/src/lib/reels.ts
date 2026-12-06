@@ -2,13 +2,36 @@
  * The live reels: the browser twin's real client playing a script
  * (apps/reels), built into static/reels/build/ before the site.
  */
+import { frames, type ReelName } from '@svarness/reels/frames';
 
-/** The reels there are, by their scene's name (apps/reels/src/scenes). */
-export type ReelName = 'components';
+export type { ReelName };
 
-/** The size the stage lays the page out at, before it is scaled. */
-export const reel_stage = { width: 1000, height: 560 } as const;
+export type Shape = keyof typeof frames;
 
-/** The stage page that plays one reel in one of the app's themes. */
-export const reel_page = (name: ReelName, theme: string) =>
-	`/reels/build/index.html?scene=${name}&theme=${encodeURIComponent(theme)}`;
+export { frames };
+
+/** Below this width the page shows the tall reel, as on a phone. */
+export const tall_below_px = 640;
+
+const stills = import.meta.glob<string>('./reels/*.webp', {
+	eager: true,
+	import: 'default',
+	query: '?url',
+});
+
+/** A reel's last frame, shown until the reel runs. Absent before `bun run reels:stills`. */
+export function reel_still(
+	name: ReelName,
+	shape: Shape,
+	theme: string,
+) {
+	return stills[`./reels/${name}-${shape}-${theme}.webp`];
+}
+
+/** The stage page that plays one reel in one shape and theme. */
+export const reel_page = (
+	name: ReelName,
+	shape: Shape,
+	theme: string,
+) =>
+	`/reels/build/index.html?scene=${name}&shape=${shape}&theme=${encodeURIComponent(theme)}`;

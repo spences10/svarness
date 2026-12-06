@@ -14,6 +14,7 @@
 		"test": "vp test run"
 	},
 	"dependencies": {
+		"@svarness/reels": "workspace:*",
 		"@svarness/view": "workspace:*"
 	},
 	"devDependencies": {

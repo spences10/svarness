@@ -1,13 +1,17 @@
 <!--
 	A live reel: the browser twin's own client in a frame, playing a
-	scene. The still (an HTML mock) shows until the frame has loaded.
+	scene. Wide on a desktop, tall on a phone. Its still (the last
+	frame, or a mock before stills exist) shows until the frame loads.
 	The frame follows the site's theme and cannot be focused or clicked.
 -->
 <script lang="ts">
 	import {
+		frames,
 		reel_page,
-		reel_stage,
+		reel_still,
+		tall_below_px,
 		type ReelName,
+		type Shape,
 	} from '#lib/reels.ts';
 	import { current_theme, default_theme } from '#lib/themes.ts';
 	import type { Snippet } from 'svelte';
@@ -15,25 +19,34 @@
 
 	type Props = {
 		name: ReelName;
-		/** What shows before the reel runs. */
-		still: Snippet;
+		/** What the reel shows, for screen readers. */
+		label: string;
+		/** Shown before the reel runs when there is no still yet. */
+		fallback?: Snippet;
 	};
 
-	let { name, still }: Props = $props();
+	let { name, label, fallback }: Props = $props();
 
 	let theme = $state(default_theme);
-	let scale = $state(0);
+	let width = $state(0);
 	let loaded = $state(false);
 
-	const src = $derived(reel_page(name, theme));
+	const shape: Shape = $derived(
+		width > 0 && width < tall_below_px ? 'tall' : 'wide',
+	);
 
-	/** Scales the stage to the frame's width as it changes. */
-	function fit(frame: HTMLElement) {
+	const frame = $derived(frames[shape]);
+	const scale = $derived(width / frame.width);
+	const src = $derived(reel_page(name, shape, theme));
+	const still = $derived(reel_still(name, shape, theme));
+
+	/** Tracks the frame's width as the page resizes. */
+	function measure(box: HTMLElement) {
 		const observer = new ResizeObserver(([entry]) => {
-			if (entry) scale = entry.contentRect.width / reel_stage.width;
+			if (entry) width = entry.contentRect.width;
 		});
 
-		observer.observe(frame);
+		observer.observe(box);
 
 		return () => observer.disconnect();
 	}
@@ -56,61 +69,69 @@
 	}
 </script>
 
-<div class="reel" {@attach follow_theme}>
-	<div class="still" class:hidden={loaded}>
-		{@render still()}
-	</div>
-	<div class="live" class:shown={loaded}>
-		<Pane kind="browser" title="127.0.0.1:41207" bare>
-			<div
-				class="frame"
-				style:aspect-ratio="{reel_stage.width} / {reel_stage.height}"
-				{@attach fit}
-			>
-				{#if scale > 0}
+<figure class="reel" aria-label={label} {@attach follow_theme}>
+	<Pane kind="browser" title="127.0.0.1:41207" bare>
+		<div
+			class="frame"
+			style:aspect-ratio="{frame.width} / {frame.height}"
+			{@attach measure}
+		>
+			<div class="still" class:hidden={loaded}>
+				{#if still}
+					<img
+						src={still}
+						alt=""
+						width={frame.width}
+						height={frame.height}
+					/>
+				{:else if fallback}
+					{@render fallback()}
+				{/if}
+			</div>
+			{#if width > 0}
+				{#key src}
 					<iframe
 						{src}
-						title="The browser twin playing a reply"
+						title={label}
 						loading="lazy"
 						tabindex="-1"
 						aria-hidden="true"
-						width={reel_stage.width}
-						height={reel_stage.height}
+						width={frame.width}
+						height={frame.height}
+						class:shown={loaded}
 						style:transform="scale({scale})"
 						onload={() => (loaded = true)}
 					></iframe>
-				{/if}
-			</div>
-		</Pane>
-	</div>
-</div>
+				{/key}
+			{/if}
+		</div>
+	</Pane>
+</figure>
 
 <style>
 	.reel {
-		display: grid;
+		margin: 0;
 	}
 
-	.still,
-	.live {
-		grid-area: 1 / 1;
+	.frame {
+		position: relative;
+		overflow: hidden;
 	}
 
-	.live {
-		opacity: 0;
-		transition: opacity 300ms ease;
-	}
-
-	.live.shown {
-		opacity: 1;
+	.still {
+		position: absolute;
+		inset: 0;
 	}
 
 	.still.hidden {
 		visibility: hidden;
 	}
 
-	.frame {
-		position: relative;
-		overflow: hidden;
+	.still img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	iframe {
@@ -119,5 +140,11 @@
 		border: 0;
 		transform-origin: 0 0;
 		pointer-events: none;
+		opacity: 0;
+		transition: opacity 300ms ease;
+	}
+
+	iframe.shown {
+		opacity: 1;
 	}
 </style>
