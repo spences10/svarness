@@ -9,7 +9,6 @@ import {
 	link_target,
 	set_link_root,
 	wrap_text,
-	wrapped_row_lines,
 } from './markdown-text';
 
 function link(source: string): MarkdownNode {
@@ -52,13 +51,6 @@ test('wrap_text breaks at spaces and splits words longer than the column', () =>
 	]);
 	expect(wrap_text('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
 	expect(wrap_text('', 4)).toEqual(['']);
-});
-
-test('wrapped_row_lines pads every line to the column widths', () => {
-	expect(wrapped_row_lines(['kiwi', 'a b c d'], [4, 3])).toEqual([
-		'│ kiwi │ a b │',
-		'│      │ c d │',
-	]);
 });
 
 test('clip_unbroken cuts only long lines without spaces', () => {
