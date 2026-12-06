@@ -13,6 +13,7 @@ export type {
 	ReplyInput,
 	RequestRecord,
 	Telemetry,
+	Thinking,
 	ToolRecord,
 	ViewPort,
 	ViewRecord,

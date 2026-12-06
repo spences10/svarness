@@ -21,7 +21,7 @@ function create_live_model(
 	access?: Promise<ModelAccess>,
 ): ChatModel {
 	let opened = access;
-	return bind_model(async (context, signal, on_text) => {
+	return bind_model(async (context, signal, on_text, on_thinking) => {
 		opened ??= open_model_access();
 		const models = await opened;
 		signal.throwIfAborted();
@@ -36,7 +36,7 @@ function create_live_model(
 			toolChoice: 'auto',
 			reasoning,
 		});
-		return consume_stream(events, signal, on_text);
+		return consume_stream(events, signal, on_text, on_thinking);
 	}, tools);
 }
 

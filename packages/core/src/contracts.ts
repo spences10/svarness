@@ -124,6 +124,15 @@ export type ImageAttachment = {
 	omitted?: boolean;
 };
 
+// What the model reasoned before and between its replies. `ms` is the time
+// until its first text, and is absent while the model is still thinking.
+// `text` is empty when the provider sends no reasoning.
+export type Thinking = {
+	text: string;
+	started_at: number;
+	ms?: number;
+};
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
@@ -134,6 +143,8 @@ export type ChatMessage = {
 	check?: CheckResult;
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
+	// Assistant messages only. Never part of transcript_text() or sent back.
+	thinking?: Thinking;
 	// Assistant messages only. Never part of transcript_text().
 	telemetry?: Telemetry;
 };
@@ -201,6 +212,7 @@ export type ContextStore = {
 // Everything the model reports while it works on a reply.
 export type ReplyEvent =
 	| { type: 'text'; delta: string }
+	| { type: 'thinking'; delta: string }
 	| { type: 'tool_start'; call_id: string; name: string }
 	| ({ type: 'tool_end' } & ToolRecord)
 	| ({ type: 'request' } & RequestRecord);

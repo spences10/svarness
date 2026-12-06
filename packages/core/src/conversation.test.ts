@@ -84,9 +84,9 @@ test('streams into the assistant message and replays the transcript on the next 
 	pending.resolve();
 	await sent;
 	expect(chat.phase).toBe('idle');
-	expect(chat.messages).toEqual([
-		{ role: 'user', text: 'Hello' },
-		{ role: 'assistant', text: 'Hi there' },
+	expect(chat.messages.map((m) => [m.role, m.text])).toEqual([
+		['user', 'Hello'],
+		['assistant', 'Hi there'],
 	]);
 	expect(input.on_change).toBeUndefined();
 });
@@ -647,4 +647,49 @@ test('send keeps images on the user message and hands them to the model', async 
 	// A restored message keeps its images.
 	chat.restore(JSON.parse(JSON.stringify(chat.messages)));
 	expect(chat.messages[0].images).toEqual([image]);
+});
+
+test('thinking streams into the reply, stops at the first text, stays out of the transcript and survives restore', async () => {
+	const model = scripted('Answer');
+	const chat = new Conversation({
+		model: {
+			async reply(input) {
+				input.on_event({ type: 'thinking', delta: 'Weighing ' });
+				input.on_event({ type: 'thinking', delta: 'options.' });
+				expect(chat.messages.at(-1)!.thinking?.ms).toBeUndefined();
+				await tick();
+				return model.reply(input);
+			},
+		},
+	});
+	await chat.send('Q');
+	const reply = chat.messages[1];
+	expect(reply.thinking?.text).toBe('Weighing options.');
+	expect(reply.thinking?.ms).toBeGreaterThanOrEqual(0);
+	expect(reply.text).toBe('Answer');
+	await chat.send('Again');
+	expect(model.inputs[1].messages.map((m) => m.text)).toEqual([
+		'Q',
+		'Answer',
+		'Again',
+	]);
+	expect(JSON.stringify(model.inputs[1].messages)).not.toContain(
+		'Weighing',
+	);
+	chat.restore(JSON.parse(JSON.stringify(chat.messages)));
+	expect(chat.messages[1].thinking?.text).toBe('Weighing options.');
+});
+
+test('a reply with no reasoning text still records how long it thought', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				await new Promise((r) => setTimeout(r, 15));
+				on_event({ type: 'text', delta: 'ok' });
+			},
+		},
+	});
+	await chat.send('Q');
+	expect(chat.messages[1].thinking?.text).toBe('');
+	expect(chat.messages[1].thinking?.ms).toBeGreaterThanOrEqual(10);
 });

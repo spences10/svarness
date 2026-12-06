@@ -35,10 +35,12 @@ export async function consume_stream(
 	events: AsyncIterable<AssistantMessageEvent>,
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
+	on_thinking?: (delta: string) => void,
 ) {
 	for await (const event of events) {
 		signal.throwIfAborted();
 		if (event.type === 'text_delta') on_text?.(event.delta);
+		if (event.type === 'thinking_delta') on_thinking?.(event.delta);
 		if (event.type === 'done') return event.message;
 		if (event.type === 'error') break;
 	}
@@ -67,6 +69,7 @@ export type Request = (
 	context: ContextFor,
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
+	on_thinking?: (delta: string) => void,
 ) => Promise<AssistantMessage>;
 export class ConfigurationError extends Error {}
 
@@ -121,7 +124,12 @@ export function bind_model(
 	transport: Request,
 	tools?: WorkspaceTools,
 ): ChatModel {
-	const request: Request = async (context, signal, on_text) => {
+	const request: Request = async (
+		context,
+		signal,
+		on_text,
+		on_thinking,
+	) => {
 		signal.throwIfAborted();
 		// A model that lists its input types without images cannot take attachments.
 		const checked: ContextFor = (model) => {
@@ -143,7 +151,12 @@ export function bind_model(
 			return built;
 		};
 		try {
-			const reply = await transport(checked, signal, on_text);
+			const reply = await transport(
+				checked,
+				signal,
+				on_text,
+				on_thinking,
+			);
 			signal.throwIfAborted();
 			return reply;
 		} catch (error) {
@@ -205,6 +218,16 @@ export function bind_model(
 				streamed = true;
 				on_event({ type: 'text', delta });
 			};
+			// Thinking from separate hops stays in separate paragraphs.
+			let thought = false,
+				think_gap = false;
+			const thinking = (delta: string) => {
+				if (!delta) return;
+				if (think_gap) on_event({ type: 'thinking', delta: '\n\n' });
+				think_gap = false;
+				thought = true;
+				on_event({ type: 'thinking', delta });
+			};
 			for (let round = 0; ; round++) {
 				const started_at = Date.now();
 				let reply: AssistantMessage;
@@ -220,6 +243,7 @@ export function bind_model(
 						}),
 						signal,
 						text,
+						thinking,
 					);
 				} catch (error) {
 					on_event({
@@ -320,6 +344,7 @@ export function bind_model(
 					hops.push(result);
 				}
 				gap = streamed;
+				think_gap = thought;
 			}
 		},
 	};
