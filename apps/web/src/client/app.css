@@ -22,7 +22,8 @@
 	box-sizing: border-box;
 }
 html,
-body {
+body,
+#app {
 	height: 100%;
 	margin: 0;
 }
@@ -135,6 +136,8 @@ svg text {
 .column {
 	flex: 1;
 	min-width: 0;
+	/* Lets the transcript, not the page, scroll on long replies. */
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
@@ -179,10 +182,6 @@ svg text {
 }
 .composer-box {
 	flex: none;
-	position: sticky;
-	bottom: 0;
-	/* Room from the last reply above and the window's edge below. */
-	padding: 0.75rem 0 1rem;
 	background: var(--bg);
 }
 .empty {
@@ -627,5 +626,14 @@ textarea {
 	.transcript-wrap {
 		flex: none;
 		min-height: 50vh;
+	}
+	/*
+	 * Here the page scrolls, so the input sticks to the bottom. Wider,
+	 * the layout pins it already; sticky there only adds a layer whose
+	 * edge shows as a faint seam when the page is scaled (the reels).
+	 */
+	.composer-box {
+		position: sticky;
+		bottom: 0;
 	}
 }

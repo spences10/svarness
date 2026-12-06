@@ -2,5 +2,5 @@
 'svarness': patch
 ---
 
-The browser twin's input has room above and below it, apart from the
-last reply.
+On long replies the browser twin's transcript scrolls by itself,
+keeping the input in view with room around it.
