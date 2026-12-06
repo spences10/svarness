@@ -38,11 +38,7 @@ export type {
 	WorkspaceWriter,
 } from './contracts';
 
-export {
-	command_marker,
-	command_note,
-	command_tail,
-} from './command-run';
+export { command_marker, command_note } from './command-run';
 
 export {
 	Conversation,
@@ -66,6 +62,13 @@ export {
 	Widget,
 	widget_text_bytes,
 } from './widget.svelte';
+
+export { max_output_chars, max_script_chars } from './limits';
+
+export {
+	max_template_bytes,
+	max_view_data_bytes,
+} from '@svarness/views';
 
 export { check_image, image_mime } from './images';
 

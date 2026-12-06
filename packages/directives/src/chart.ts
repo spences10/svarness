@@ -1,6 +1,6 @@
 export type Bar = { label: string; value: number };
 
-function number_of(text: string) {
+function chart_number(text: string) {
 	const clean = text.trim().replaceAll(',', '');
 
 	if (!clean) return undefined;
@@ -21,7 +21,7 @@ export function chart_bars(
 
 	for (const [i, [label, text]] of rows.entries()) {
 		if (open && i === rows.length - 1 && !text.trim()) continue;
-		const value = number_of(text);
+		const value = chart_number(text);
 
 		if (value === undefined || !label.trim()) skipped++;
 		else bars.push({ label: label.trim(), value });

@@ -3,16 +3,16 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type {
-	ChangeRequest,
-	ContextStore,
-	ReviewRules,
-	WorkspaceTools,
+import {
+	max_output_chars,
+	max_script_chars,
+	type ChangeRequest,
+	type ContextStore,
+	type ReviewRules,
+	type WorkspaceTools,
 } from '@svarness/core';
 
 const path_limit = 4096;
-const code_limit = 16_384;
-export const result_limit = 16_384;
 const contents_limit = 262_144;
 const preview_limit = 2048;
 const id_limit = 128;
@@ -60,7 +60,7 @@ export const workspace_tools = [
 		'codemode',
 		"Run a read-only JavaScript async function body. Use await tools.read({path:'README.md'}) or await tools.list({path:'.'}). Use return or text(value) for output. No shell, network or file writes.",
 		'code',
-		code_limit,
+		max_script_chars,
 	),
 ];
 
@@ -100,7 +100,8 @@ export async function run_tool(
 		Object.keys(args).length !== 1 ||
 		typeof input !== 'string' ||
 		!input.trim() ||
-		input.length > (field === 'code' ? code_limit : path_limit) ||
+		input.length >
+			(field === 'code' ? max_script_chars : path_limit) ||
 		input.includes('\0')
 	) {
 		return tool_result(
@@ -155,7 +156,7 @@ export function bounded_result(
 ) {
 	const { text, is_error } = output;
 
-	if (text.length <= result_limit)
+	if (text.length <= max_output_chars)
 		return tool_result(call, text, is_error);
 
 	if (!context)
@@ -297,10 +298,10 @@ export function run_context(
 		for (const chunk of chunks) {
 			const block = `--- chunk ${chunk.ordinal}: ${chunk.title}\n${chunk.content}\n`;
 
-			if (used + block.length > result_limit - 200) {
+			if (used + block.length > max_output_chars - 200) {
 				if (shown.length) break;
-				shown.push(block.slice(0, result_limit - 200));
-				used = result_limit;
+				shown.push(block.slice(0, max_output_chars - 200));
+				used = max_output_chars;
 				break;
 			}
 
@@ -327,7 +328,7 @@ function bounded(lines: string[]) {
 	let used = 0;
 
 	for (const line of lines) {
-		if (used + line.length + 1 > result_limit) break;
+		if (used + line.length + 1 > max_output_chars) break;
 		out.push(line);
 		used += line.length + 1;
 	}

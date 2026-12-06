@@ -1,6 +1,8 @@
 // Inlined as text, so the schema ships inside a bundle.
 import {
-	command_tail,
+	max_output_chars,
+	max_template_bytes,
+	max_view_data_bytes,
 	type ChangeStatus,
 	type ChatMessage,
 	type CheckResult,
@@ -81,15 +83,13 @@ function stored_image({
 }
 
 // A view whose template or data exceeds these keeps only its name and an error.
-export const max_view_template_bytes = 8 * 1024;
-export const max_view_data_bytes = 64 * 1024;
 
 function stored_view({ name, template, data, error }: ViewRecord) {
 	const json = JSON.stringify(data ?? null);
 
 	if (
 		typeof template !== 'string' ||
-		Buffer.byteLength(template) > max_view_template_bytes ||
+		Buffer.byteLength(template) > max_template_bytes ||
 		Buffer.byteLength(json) > max_view_data_bytes
 	)
 		return {
@@ -203,7 +203,7 @@ function parts_of({
 	if (commands?.length)
 		parts.commands = commands.map((c) => ({
 			...c,
-			output: c.output.slice(-command_tail),
+			output: c.output.slice(-max_output_chars),
 		}));
 
 	return JSON.stringify(parts);

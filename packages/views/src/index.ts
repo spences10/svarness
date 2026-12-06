@@ -4,7 +4,7 @@ export { list, max_items, safe_href } from './runtime';
 
 export {
 	component_source,
-	max_depth,
+	max_template_depth,
 	max_each_depth,
 	max_pad,
 	max_template_bytes,

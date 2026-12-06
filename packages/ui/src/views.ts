@@ -30,7 +30,7 @@ export const text_of = (value: unknown) => {
 		: '';
 };
 
-export const number_of = (value: unknown, fallback: number) => {
+export const view_number = (value: unknown, fallback: number) => {
 	const n = typeof value === 'string' ? Number(value) : value;
 
 	return typeof n === 'number' && Number.isFinite(n) ? n : fallback;
@@ -43,7 +43,7 @@ export function view_rows(rows: unknown) {
 	return rows.slice(0, max_rows).flatMap((row) => {
 		if (!row || typeof row !== 'object') return [];
 		const { label, value } = row as Record<string, unknown>;
-		const n = number_of(value, NaN);
+		const n = view_number(value, NaN);
 
 		return Number.isNaN(n)
 			? []

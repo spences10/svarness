@@ -1,10 +1,9 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { ViewPort } from '@svarness/core';
+import { max_script_chars, type ViewPort } from '@svarness/core';
 import { max_template_bytes } from '@svarness/views';
 import { tool_result } from './workspace-tools';
 
 const name_limit = 64;
-const script_limit = 16_384;
 
 export const view_tools: Tool[] = [
 	{
@@ -24,7 +23,7 @@ export const view_tools: Tool[] = [
 				},
 				script: {
 					type: 'string',
-					description: `Codemode async function body that returns the JSON data, at most ${script_limit} characters.`,
+					description: `Codemode async function body that returns the JSON data, at most ${max_script_chars} characters.`,
 				},
 			},
 			required: ['name', 'template', 'script'],
@@ -53,7 +52,7 @@ export async function run_view(
 		Buffer.byteLength(template) > max_template_bytes ||
 		typeof script !== 'string' ||
 		!script.trim() ||
-		script.length > script_limit ||
+		script.length > max_script_chars ||
 		[name, template, script].some((value) => value.includes('\0'))
 	)
 		return tool_result(

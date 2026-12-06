@@ -5,7 +5,7 @@ import { parse } from 'svelte/compiler';
 // only read `data` and call a few pure string/number/array methods.
 
 export const max_template_bytes = 8 * 1024;
-export const max_depth = 32;
+export const max_template_depth = 32;
 
 // {#each} inside {#each} inside {#each} is refused.
 export const max_each_depth = 2;
@@ -426,9 +426,9 @@ function check_fragment(
 	depth: number,
 	each_depth: number,
 ) {
-	if (depth > max_depth)
+	if (depth > max_template_depth)
 		return walk.errors.push(
-			`Nesting deeper than ${max_depth} levels is not allowed.`,
+			`Nesting deeper than ${max_template_depth} levels is not allowed.`,
 		);
 
 	for (const node of nodes)
