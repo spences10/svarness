@@ -2,6 +2,7 @@
 	import DocOutline from '#lib/components/docs/outline.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_card } from '#lib/og/cards.ts';
+	import { doc_data } from '#lib/structured-data.ts';
 	import { highlight_search } from '#lib/docs/highlight.ts';
 	import {
 		doc_file,
@@ -40,6 +41,7 @@
 	{path}
 	{markdown}
 	card={doc_card(data.doc)}
+	data={doc_data(data.doc)}
 />
 
 <div class="doc">

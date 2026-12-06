@@ -39,7 +39,11 @@ bun run --filter @svarness/site test
   once before `dev`.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
-  (`src/lib/server/machine-files.ts`).
+  (`src/lib/server/machine-files.ts`). Every page links to `/llms.txt`
+  in its head.
+- Structured data: JSON-LD from `src/lib/structured-data.ts`, written
+  by svead's `SchemaOrg` through `seo.svelte`: the site and the
+  software on `/`, an article and breadcrumbs per doc.
 
 ## Deploy
 

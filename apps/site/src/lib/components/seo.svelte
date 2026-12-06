@@ -9,7 +9,12 @@
 		type Card,
 	} from '#lib/og/cards.ts';
 	import { absolute_url, site } from '#lib/site.ts';
-	import { Head, type SeoConfig } from 'svead';
+	import {
+		Head,
+		SchemaOrg,
+		type SchemaOrgProps,
+		type SeoConfig,
+	} from 'svead';
 
 	type Props = {
 		/** The page's own title; the product name is added after it. */
@@ -21,6 +26,8 @@
 		markdown?: string;
 		/** The share card (src/lib/og/cards.ts); the site's by default. */
 		card?: Card;
+		/** What the page is, in schema.org terms (src/lib/structured-data.ts). */
+		data?: SchemaOrgProps['schema'];
 	};
 
 	let {
@@ -29,6 +36,7 @@
 		path,
 		markdown,
 		card = site_card,
+		data,
 	}: Props = $props();
 
 	const seo_config: SeoConfig = $derived({
@@ -51,7 +59,18 @@
 
 <Head {seo_config} />
 
+{#if data}
+	<SchemaOrg schema={data} />
+{/if}
+
 <svelte:head>
+	<!-- Where an agent finds every doc as markdown. -->
+	<link
+		rel="alternate"
+		type="text/plain"
+		title="llms.txt"
+		href={absolute_url('/llms.txt')}
+	/>
 	{#if markdown}
 		<link
 			rel="alternate"

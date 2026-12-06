@@ -14,6 +14,10 @@
 	import Seo from '#lib/components/seo.svelte';
 	import { landing_copy, product } from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
+	import {
+		software_data,
+		website_data,
+	} from '#lib/structured-data.ts';
 	import { brand } from '#lib/brand.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
@@ -23,7 +27,11 @@
 	const copy = landing_copy;
 </script>
 
-<Seo description={product.description} path="/" />
+<Seo
+	description={product.description}
+	path="/"
+	data={[website_data, software_data]}
+/>
 
 {#snippet mock(id: string)}
 	{#if id === 'components'}

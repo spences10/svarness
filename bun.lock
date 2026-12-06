@@ -44,6 +44,7 @@
         "@sveltejs/kit": "^3.4.1",
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
         "mdsvex": "^1.1.0",
+        "schema-dts": "2.1.0",
         "svead": "0.2.0",
         "svelte": "5.60.2",
         "svelte-check": "^4.7.9",
