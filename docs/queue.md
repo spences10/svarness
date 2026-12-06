@@ -17,8 +17,9 @@ The composer stays open while a reply runs.
   message stays queued and goes out after the turn. While idle,
   Alt+Enter sends like Enter.
 - **Up** on an empty composer takes the newest queued item back into
-  the composer to edit; Enter queues it again (at the end). **×**
-  removes an item.
+  the composer to edit; clicking an item's text does the same for that
+  item. Enter queues it again in its old place (first, if the items
+  after it have already gone out). **×** removes an item.
 - **Esc** stops the reply; the queue then goes out.
 - A pending edit or command review is answered first: the queue only
   sends once the turn has ended.
@@ -51,7 +52,10 @@ Commands that change the conversation or session (`/history`, `/new`,
 `/undo`, `/rewind` and branch, `/login`, `/logout`) are queued like a
 message, can be edited or removed the same way, and run in their place
 in the queue once the turn ends. The picker marks them "after the
-reply" while a turn runs. They carry `changes: true` in the registry,
+reply" while a turn runs. While a panel such a command opened is up
+(`/rewind` and branch, `/history`, `/login`, `/logout`), the rest of
+the queue waits; it goes on when the panel closes. They carry
+`changes: true` in the registry,
 [apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
 
 ## Browser twin

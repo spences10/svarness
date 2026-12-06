@@ -161,6 +161,95 @@ test('Alt+Enter steers into the turn at its next tool step, or waits for the nex
 	}
 });
 
+test('a queued item clicked to edit goes back to its place when queued again', async () => {
+	const fake = held();
+	const chat = new Conversation({ model: fake.model });
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('first');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Reply 1'));
+
+		for (const text of ['second', 'third', 'fourth']) {
+			await keys.typeText(text);
+			keys.pressEnter();
+		}
+
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('after the reply · fourth'),
+		);
+
+		const rows = frame.split('\n');
+		const row = rows.findIndex((r) => r.includes('· third'));
+		await ui.mockMouse.click(rows[row].indexOf('third'), row);
+		await ui.waitForFrame((s) => !s.includes('reply · third'));
+		await keys.typeText(' edited');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('· third edited'));
+		expect(chat.queue.items.map((i) => i.text)).toEqual([
+			'second',
+			'third edited',
+			'fourth',
+		]);
+
+		// Up takes the newest; it goes back to the end.
+		keys.pressArrow('up');
+		await ui.waitForFrame((s) => !s.includes('reply · fourth'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('reply · fourth'));
+		expect(chat.queue.items.map((i) => i.text)).toEqual([
+			'second',
+			'third edited',
+			'fourth',
+		]);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('a queued command whose panel opens holds the rest of the queue until the panel closes', async () => {
+	const fake = held();
+	const chat = new Conversation({ model: fake.model });
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('first');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Reply 1'));
+		await keys.typeText('/rewind');
+		await ui.waitForFrame((s) => s.includes('after the reply'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('after the reply · /rewind'),
+		);
+		await keys.typeText('next');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('after the reply · next'),
+		);
+
+		fake.release();
+		await ui.waitForFrame((s) =>
+			s.includes('Rewind conversation + files'),
+		);
+		await Bun.sleep(50);
+		expect(fake.sent).toEqual(['first']);
+		expect(chat.queue.items.map((i) => i.text)).toEqual(['next']);
+
+		keys.pressEscape();
+		await until(() => fake.sent.length === 2);
+		expect(fake.sent).toEqual(['first', 'next']);
+		fake.release();
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('Esc stops the reply and the queue goes out', async () => {
 	const fake = held();
 	const chat = new Conversation({ model: fake.model });

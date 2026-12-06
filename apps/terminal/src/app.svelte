@@ -9,6 +9,7 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
+	import { SelectionCopy } from './selection-copy.svelte';
 	import { provide_dimensions } from './dimensions';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
@@ -146,40 +147,23 @@
 	// Notice text split so URLs render as terminal hyperlinks (OSC 8).
 	let notice_lines = $derived(notice_parts(notice));
 
-	// Selecting text with the mouse copies it, like a normal terminal.
-	const renderer = getRenderer();
-	let copied_timer: ReturnType<typeof setTimeout> | undefined;
+	const selection = new SelectionCopy(
+		getRenderer(),
+		async (text) => (await services?.copy_text(text)) ?? false,
+	);
 
-	function on_selection(
-		selection: { getSelectedText(): string } | null,
-	) {
-		const text = selection?.getSelectedText() ?? '';
+	// Queued slash commands run here; the queue waits while the panel one
+	// opened is up, and goes on when it closes.
+	let hold = false;
 
-		if (!text.trim()) return;
-
-		const osc52 =
-			renderer.capabilities?.osc52_support !== 'unsupported';
-
-		if (osc52) renderer.copyToClipboardOSC52(text);
-		void services?.copy_text(text).then((ok) => {
-			if (!ok && !osc52) return;
-			copied = `Copied ${text.length} characters`;
-			clearTimeout(copied_timer);
-			copied_timer = setTimeout(() => (copied = ''), 2000);
-		});
-	}
-
-	let copied = $state('');
-
-	renderer.on('selection', on_selection);
-
-	// Slash commands queued during a turn run here when their turn comes.
-	untrack(() => (chat.run_queued_command = (t) => command(t, '')));
+	untrack(() => {
+		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
+		chat.queue_paused = () => hold && !!panel;
+	});
 
 	onDestroy(() => {
-		chat.run_queued_command = undefined;
-		renderer.off('selection', on_selection);
-		clearTimeout(copied_timer);
+		chat.run_queued_command = chat.queue_paused = undefined;
+		selection.dispose();
 	});
 
 	let command_error = $state('');
@@ -283,12 +267,24 @@
 	}
 
 	// Takes the newest queued item back into the composer to edit.
-	function edit_queued() {
-		const item = chat.queue.take();
+	function edit_queued(id?: number) {
+		const item = chat.queue.take(id);
 
 		if (item) fill(item.text, item.images);
+		back = item && { before: item.before };
 
 		return !!item;
+	}
+
+	// Where an item taken back to edit goes when it is queued again: its
+	// old place. Undefined for a new message (the end).
+	let back: { before?: number } | undefined;
+
+	function back_place() {
+		const before = back?.before;
+		back = undefined;
+
+		return before;
 	}
 
 	// Puts a message and its images in the composer to edit.
@@ -345,7 +341,7 @@
 
 		// It would change the conversation under the turn: run it after.
 		if (!idle && command_of(text)?.changes) {
-			chat.enqueue(text, [], 'command');
+			chat.enqueue(text, [], 'command', back_place());
 
 			if (input.plainText === original) input.clear();
 
@@ -605,11 +601,12 @@
 		next_image = 1;
 		log.scrollTo(Infinity);
 
-		if (!idle || steer)
+		if (!idle || steer || back)
 			return void chat.enqueue(
 				final,
 				images,
 				steer ? 'steer' : 'message',
+				back_place(),
 			);
 		await chat.send(final, images);
 
@@ -781,6 +778,7 @@
 				items={chat.queue.items}
 				{theme}
 				width={dimensions.width}
+				onedit={(id) => !draft && edit_queued(id)}
 				onremove={(id) => {
 					chat.queue.take(id);
 					input?.focus();
@@ -829,7 +827,7 @@
 			fg={theme.muted}
 			flexShrink={0}
 			height={1}
-			content={copied ||
+			content={selection.copied ||
 				(review
 					? review_hint(chat)
 					: key_hint(idle, pinned.length > 0))}
@@ -837,6 +835,7 @@
 	</box>
 	{#if panel}
 		<box
+			{@attach () => () => ((hold = false), chat.resume_queue())}
 			position="absolute"
 			top={0}
 			left={0}

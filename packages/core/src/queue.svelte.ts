@@ -12,39 +12,56 @@ export type QueuedItem = {
 	kind: QueueKind;
 };
 
+// A taken item, with the id of the item that followed it (none: it was
+// last), so it can go back to its place.
+export type TakenItem = QueuedItem & { before?: number };
+
 export class MessageQueue {
 	items = $state<QueuedItem[]>([]);
 	#next = 1;
 
-	// Undefined for empty text.
+	// Undefined for empty text. With `before`, it goes in front of that
+	// item; if that item has gone (sent), at the front.
 	add(
 		text: string,
 		images: readonly ImageAttachment[] = [],
 		kind: QueueKind = 'message',
+		before?: number,
 	): QueuedItem | undefined {
 		const trimmed = text.trim();
 
 		if (!trimmed) return undefined;
-		this.items.push({
+
+		const at =
+			before === undefined
+				? this.items.length
+				: Math.max(
+						0,
+						this.items.findIndex((i) => i.id === before),
+					);
+
+		this.items.splice(at, 0, {
 			id: this.#next++,
 			text: trimmed,
 			images: images.map((i) => ({ ...i })),
 			kind,
 		});
 
-		return $state.snapshot(this.items.at(-1)!);
+		return $state.snapshot(this.items[at]);
 	}
 
 	// Removes and returns an item; without an id, the newest one.
-	take(id?: number): QueuedItem | undefined {
+	take(id?: number): TakenItem | undefined {
 		const at =
 			id === undefined
 				? this.items.length - 1
 				: this.items.findIndex((i) => i.id === id);
 
 		if (at < 0) return undefined;
+		const before = this.items[at + 1]?.id;
+		const item = $state.snapshot(this.items.splice(at, 1)[0]);
 
-		return $state.snapshot(this.items.splice(at, 1)[0]);
+		return before === undefined ? item : { ...item, before };
 	}
 
 	// The oldest item, removed.

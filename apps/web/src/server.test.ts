@@ -383,6 +383,8 @@ test('actions are validated strictly', async () => {
 		{ action: 'send', text: 'x'.repeat(100_001) },
 		{ action: 'send', text: 'hi', extra: true },
 		{ action: 'send', text: 'hi', steer: 'yes' },
+		{ action: 'send', text: 'hi', before: 0 },
+		{ action: 'send', text: 'hi', before: '2' },
 		{ action: 'unqueue' },
 		{ action: 'unqueue', id: 0 },
 		{ action: 'stop', text: 'hi' },
@@ -917,7 +919,26 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 		ok: true,
 		text: 'later [Image #1]',
 		images: [{ name: 'a.png', mime: 'image/png', data: png_data }],
+		before: drop.id,
 	});
+
+	// Sent again after an edit, it goes back to its place.
+	await s.post({
+		action: 'send',
+		text: 'later, edited',
+		before: drop.id,
+	});
+	await until(
+		stream,
+		state,
+		(x) => x.queue[0]?.text === 'later, edited',
+	);
+	expect(state.queue.map((q) => q.text)).toEqual([
+		'later, edited',
+		'drop me',
+		'and tests',
+	]);
+	await s.post({ action: 'unqueue', id: state.queue[0].id });
 	expect(
 		(await s.post({ action: 'unqueue', id: drop.id })).status,
 	).toBe(200);
