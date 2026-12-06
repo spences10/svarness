@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { queue_when } from '@svarness/view';
 	import type { WireQueued } from '../wire';
 
 	let {
@@ -11,8 +12,7 @@
 		onremove: (id: number) => void;
 	} = $props();
 
-	const when = (item: WireQueued) =>
-		item.kind === 'steer' ? 'next tool step' : 'after the reply';
+	const when = (item: WireQueued) => queue_when(item.kind);
 </script>
 
 {#if items.length}

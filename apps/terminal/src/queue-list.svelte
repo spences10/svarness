@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { QueuedItem } from '@svarness/core';
-	import type { Theme } from '@svarness/view';
+	import { queue_when, type Theme } from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
 
 	let {
@@ -18,8 +18,7 @@
 		onremove: (id: number) => void;
 	} = $props();
 
-	const when = (item: QueuedItem) =>
-		item.kind === 'steer' ? 'next tool step' : 'after the reply';
+	const when = (item: QueuedItem) => queue_when(item.kind);
 
 	// One line per item: when it goes, its first line and its images.
 	function line(item: QueuedItem) {

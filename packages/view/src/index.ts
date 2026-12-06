@@ -47,6 +47,8 @@ export {
 	type ThemeData,
 } from './theme';
 
+export { after_reply_text, queue_when } from './queue';
+
 export {
 	format_elapsed,
 	latest_line,
