@@ -3,6 +3,8 @@
 	scene. Wide on a desktop, tall on a phone. Its still (the last
 	frame, or a mock before stills exist) shows until the frame loads.
 	The frame follows the site's theme and cannot be focused or clicked.
+	It plays only while it is near the screen: off it, the frame is
+	removed and the still stays, so eight reels do not all run at once.
 -->
 <script lang="ts">
 	import {
@@ -30,6 +32,7 @@
 	let theme = $state(default_theme);
 	let width = $state(0);
 	let loaded = $state(false);
+	let near = $state(false);
 
 	const shape: Shape = $derived(
 		width > 0 && width < tall_below_px ? 'tall' : 'wide',
@@ -45,6 +48,22 @@
 		const observer = new ResizeObserver(([entry]) => {
 			if (entry) width = entry.contentRect.width;
 		});
+
+		observer.observe(box);
+
+		return () => observer.disconnect();
+	}
+
+	/** Plays the reel only while it is within a screen of being seen. */
+	function watch_view(box: HTMLElement) {
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				near = entry?.isIntersecting ?? false;
+
+				if (!near) loaded = false;
+			},
+			{ rootMargin: '50% 0px' },
+		);
 
 		observer.observe(box);
 
@@ -75,6 +94,7 @@
 			class="frame"
 			style:aspect-ratio="{frame.width} / {frame.height}"
 			{@attach measure}
+			{@attach watch_view}
 		>
 			<div class="still" class:hidden={loaded}>
 				{#if still}
@@ -88,12 +108,11 @@
 					{@render fallback()}
 				{/if}
 			</div>
-			{#if width > 0}
+			{#if width > 0 && near}
 				{#key src}
 					<iframe
 						{src}
 						title={label}
-						loading="lazy"
 						tabindex="-1"
 						aria-hidden="true"
 						width={frame.width}
