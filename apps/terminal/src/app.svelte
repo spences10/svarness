@@ -31,14 +31,14 @@
 		type Choice,
 	} from './commands';
 	import { composer_hint } from './composer';
-	import { provide_dimensions } from './dimensions';
+	import { composer_gap, provide_dimensions } from './dimensions';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
 	import { insert_mention, mention_at } from './mentions';
 	import { model_label, model_options } from './model-choices';
-	import { notice_parts } from './notice';
+	import NoticeBox from './notice-box.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
 	import ReviewPanel, { review_hint } from './review-panel.svelte';
@@ -140,9 +140,6 @@
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
 	let notice = $state(untrack(() => startup_notice));
-
-	// Notice text split so URLs render as terminal hyperlinks (OSC 8).
-	let notice_lines = $derived(notice_parts(notice));
 
 	const selection = new SelectionCopy(
 		getRenderer(),
@@ -704,16 +701,7 @@
 					width={dimensions.width - 4}
 					max_lines={Number(settings.diff_lines) || Infinity}
 				/>
-				{#if notice}<box marginTop={1} flexShrink={0}
-						>{#each notice_lines as parts, l (l)}<text
-								fg={theme.text}
-								whiteSpace="pre"
-								>{#each parts as part, i (i)}{#if part.url}<a
-											href={part.text}
-											fg={theme.accent}>{part.text}</a
-										>{:else}{part.text}{/if}{/each}</text
-							>{/each}</box
-					>{/if}
+				<NoticeBox {notice} {theme} />
 				{#if chat.error}<text
 						marginTop={1}
 						fg={theme.danger}
@@ -736,7 +724,11 @@
 				<ReviewPanel {chat} {theme} active={!panel} />
 			</box>
 		{/if}
-		<box visible={!review} flexShrink={0}>
+		<box
+			visible={!review}
+			flexShrink={0}
+			marginTop={composer_gap(dimensions.height)}
+		>
 			{#if picking}
 				<CommandPicker
 					title="Commands"
