@@ -1,12 +1,16 @@
 // Image attachments for the composer: find image paths in a draft, check the
 // files and swap each path for a `[Image #N]` chip.
-import type { ImageAttachment } from '@svarness/core';
+import {
+	image_mime,
+	MAX_ATTACHMENT_BYTES,
+	type ImageAttachment,
+} from '@svarness/core';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+export { image_mime, MAX_ATTACHMENT_BYTES };
 
 export type Attachment = ImageAttachment & {
 	// The chip token in the draft, e.g. `[Image #1]`.
@@ -35,24 +39,6 @@ const CANDIDATE = /'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
 
 export function chip_token(n: number) {
 	return `[Image #${n}]`;
-}
-
-// The mime type the bytes really have, from their magic numbers.
-export function image_mime(bytes: Uint8Array): string | undefined {
-	const at = (i: number, ...values: number[]) =>
-		values.every((v, k) => bytes[i + k] === v);
-	if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
-		return 'image/png';
-	if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
-	if (
-		at(0, 0x47, 0x49, 0x46, 0x38) &&
-		(bytes[4] === 0x37 || bytes[4] === 0x39) &&
-		bytes[5] === 0x61
-	)
-		return 'image/gif';
-	if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50))
-		return 'image/webp';
-	return undefined;
 }
 
 function expand(raw: string, cwd: string) {

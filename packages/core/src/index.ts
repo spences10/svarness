@@ -41,3 +41,9 @@ export {
 	Widget,
 	WIDGET_TEXT_BYTES,
 } from './widget.svelte';
+export {
+	check_image,
+	IMAGE_MIMES,
+	image_mime,
+	MAX_ATTACHMENT_BYTES,
+} from './images';
