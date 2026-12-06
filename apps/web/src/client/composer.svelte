@@ -1,7 +1,10 @@
 <script lang="ts">
-	import { max_images, type UploadImage } from '../wire';
 	import {
 		chip_token,
+		max_images,
+	} from '@svarness/core/image-limits';
+	import type { UploadImage } from '../wire';
+	import {
 		finalize,
 		is_image_file,
 		read_image,

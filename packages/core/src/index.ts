@@ -67,9 +67,17 @@ export {
 	widget_text_bytes,
 } from './widget.svelte';
 
+export { check_image, image_mime } from './images';
+
 export {
-	check_image,
+	chip_at_end,
+	chip_label,
+	chip_pattern,
+	chip_token,
 	image_mimes,
-	image_mime,
+	image_too_many,
 	max_attachment_bytes,
-} from './images';
+	max_attachment_label,
+	max_images,
+	renumber_chips,
+} from './image-limits';

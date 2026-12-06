@@ -1,15 +1,7 @@
 // The limits and checks for image attachments, shared by the terminal's path
 // attach and the browser twin's upload so both accept the same files.
 import type { ImageAttachment } from './contracts';
-
-export const max_attachment_bytes = 5 * 1024 * 1024;
-
-export const image_mimes = [
-	'image/png',
-	'image/jpeg',
-	'image/gif',
-	'image/webp',
-] as const;
+import { image_mimes, max_attachment_bytes } from './image-limits';
 
 // The mime type the bytes really have, from their magic numbers.
 export function image_mime(bytes: Uint8Array): string | undefined {

@@ -9,15 +9,14 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { image_mime, max_attachment_bytes } from '@svarness/core';
 import {
 	attach_images,
 	chip_line,
 	find_image_paths,
 	finalize,
 	image_dimensions,
-	image_mime,
 	load_image,
-	max_attachment_bytes,
 	remove_chip_before,
 } from './attachments';
 import { png } from './test-image';
@@ -136,6 +135,24 @@ test('attach_images swaps valid paths for numbered chips and leaves the rest', a
 		expect(relative.attachments).toHaveLength(0);
 		const rel = await attach_images('\\a\\ b.png', dir, 1);
 		expect(rel.text).toBe('\\a\\ b.png'.replace(/.*/, '[Image #1]'));
+	} finally {
+		done();
+	}
+});
+
+test('attach_images stops at the image limit and says so', async () => {
+	const { dir, done } = sandbox();
+
+	try {
+		writeFileSync(join(dir, 'a.png'), png());
+		const text = `${join(dir, 'a.png')} ${join(dir, 'a.png')} ${join(dir, 'a.png')}`;
+		const result = await attach_images(text, dir, 1, [{}, {}]);
+		expect(result.attachments).toHaveLength(2);
+		expect(result.text).toBe(
+			`[Image #1] [Image #2] ${join(dir, 'a.png')}`,
+		);
+		expect(result.notice).toBe('At most 4 images per message.');
+		expect((await attach_images('hi', dir, 1)).notice).toBe('');
 	} finally {
 		done();
 	}

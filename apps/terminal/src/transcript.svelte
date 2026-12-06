@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Conversation } from '@svarness/core';
+	import { chip_label, type Conversation } from '@svarness/core';
 	import { usage_line, type Theme } from '@svarness/view';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
@@ -37,9 +37,7 @@
 		>
 			<text fg={theme.user} content={message.text}></text>
 			{#each message.images ?? [] as image, n (n)}
-				<text
-					fg={theme.muted}
-					content={`[Image #${n + 1}] ${image.name}`}
+				<text fg={theme.muted} content={chip_label(n, image.name)}
 				></text>
 			{/each}
 		</box>

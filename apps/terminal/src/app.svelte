@@ -550,14 +550,15 @@
 		bytes: Uint8Array;
 		preventDefault(): void;
 	}) {
-		const pasted = new TextDecoder().decode(event.bytes);
+		const text = new TextDecoder().decode(event.bytes);
 
-		if (!find_image_paths(pasted, cwd).length) return;
+		if (!find_image_paths(text, cwd).length) return;
 		event.preventDefault();
-		void attach_images(pasted, cwd, next_image).then((result) => {
+		void attach_images(text, cwd, next_image, chips).then((done) => {
 			if (input.isDestroyed) return;
-			add_attachments(result.attachments);
-			input.insertText(result.text);
+			add_attachments(done.attachments);
+			input.insertText(done.text);
+			notice = done.notice || notice;
 		});
 	}
 
@@ -589,9 +590,8 @@
 		command_error = notice = '';
 
 		// A path typed rather than pasted still becomes an attachment.
-		const typed = find_image_paths(text, cwd).length
-			? await attach_images(text, cwd, next_image)
-			: { text, attachments: [] };
+		const typed = await attach_images(text, cwd, next_image, chips);
+		notice = typed.notice;
 
 		if (input.isDestroyed) return;
 		const held = [...attachments, ...typed.attachments];

@@ -33,6 +33,7 @@ import {
 	ViewBundles,
 } from './views';
 import {
+	max_body,
 	parse_action,
 	type UsageSummary,
 	type WebTheme,
@@ -60,8 +61,6 @@ export type WebOptions = {
 const throttle_ms = 50;
 const keepalive_ms = 15_000;
 
-// Room for max_images base64 images at the size limit, plus the text.
-const max_body = 30_000_000;
 const cookie_name = 'svarness_web';
 
 const base_headers = {

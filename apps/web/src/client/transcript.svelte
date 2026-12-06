@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { chip_label } from '@svarness/core/image-limits';
 	import type { WireMessage } from '../wire';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
@@ -68,7 +69,7 @@
 								loading="lazy"
 							/>
 						{/if}
-						<p class="image-chip">[Image #{n + 1}] {image.name}</p>
+						<p class="image-chip">{chip_label(n, image.name)}</p>
 					{/each}
 				</div>
 			{:else}
