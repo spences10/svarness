@@ -51,10 +51,22 @@ afterEach(async () => {
 const denied = (path: string, root = '/w') =>
 	default_guardrails.denied(path, root);
 
-test('the default denylist matches names, suffixes, extensions, nested and anchored entries, ignoring case', () => {
+test('the default denylist matches exact names, explicit variants, extensions, nested and anchored entries, ignoring case', () => {
 	for (const path of [
 		'/w/.env',
 		'/w/.env.local',
+		'/w/.env.production',
+		'/w/secrets',
+		'/w/secrets/db.txt',
+		'/w/config/credentials',
+		'/home/u/.cargo/credentials.toml',
+		'/w/key.pem.bak',
+		'/w/key.pem~',
+		'/w/key.pem.old',
+		'/w/tls/server.key',
+		'/w/infra/terraform.tfstate.backup',
+		'/home/u/.ssh/id_rsa.pub',
+		'/w/id_rsa',
 		'/w/config/.ENV',
 		'/w/prod.env',
 		'/w/.ssh',
@@ -82,6 +94,23 @@ test('the default denylist matches names, suffixes, extensions, nested and ancho
 		'/home/u/Downloads/some.csv',
 		'/w/gh/hosts.yml',
 		'/w/docs/proc/notes.md',
+		// Ordinary source that only resembles a secret name.
+		'/w/src/secrets.ts',
+		'/w/src/secret.ts',
+		'/w/secret-manager/index.ts',
+		'/w/credentials.test.ts',
+		'/w/src/credential.ts',
+		'/w/gcloud-utils/x.ts',
+		'/w/keyrings.md',
+		'/w/auth.json.example',
+		'/w/kubeconfig.md',
+		'/w/environment.ts',
+		'/w/.envoy/config.yaml',
+		'/w/src/keyboard.key.ts',
+		// Committed templates of env files.
+		'/w/.env.example',
+		'/w/.env.sample',
+		'/w/.ENV.Template',
 	])
 		expect([path, denied(path)]).toEqual([path, false]);
 });
@@ -90,12 +119,16 @@ test('the whole real path is matched, the folders above the workspace included',
 	const root = '/home/u/.ssh';
 	expect(denied('/home/u/.ssh/id_rsa', root)).toBe(true);
 	expect(denied('/home/u/.ssh/notes.txt', root)).toBe(true);
+	// Only an exact folder name counts: secrets-app is an ordinary workspace.
 	expect(
 		denied(
-			'/home/u/secrets-project/src/a.ts',
-			'/home/u/secrets-project',
+			'/home/u/repos/secrets-app/src/a.ts',
+			'/home/u/repos/secrets-app',
 		),
-	).toBe(true);
+	).toBe(false);
+	expect(denied('/home/u/secrets/src/a.ts', '/home/u/secrets')).toBe(
+		true,
+	);
 	expect(
 		default_guardrails.denied(
 			'/home/u/.config/gh/a',
@@ -482,4 +515,58 @@ test('rule 5: hard-linked files read inside node_modules only, never written, de
 	expect(await Bun.file(join(store, 'index.js')).text()).toBe(
 		'export {};\n',
 	);
+});
+
+test('ordinary source with secret-like names stays readable; real secrets stay denied', async () => {
+	const app = join(home, 'repos/secrets-app');
+	const files: Record<string, string> = {
+		'src/secrets.ts': 'export {};\n',
+		'credentials.test.ts': 'test;\n',
+		'gcloud-utils/x.ts': 'x;\n',
+		'secret-manager/index.ts': 'm;\n',
+		'.env.example': 'TOKEN=\n',
+		'.env': 'TOKEN=1\n',
+		'.env.local': 'TOKEN=2\n',
+		'keys/id_rsa.pub': 'ssh-rsa x\n',
+		'certs/key.pem.bak': 'KEY\n',
+		'secrets/db.txt': 'pw\n',
+	};
+	for (const [path, text] of Object.entries(files)) {
+		await mkdir(join(app, path, '..'), { recursive: true });
+		await writeFile(join(app, path), text);
+	}
+	// secrets-app is the workspace root, and it is not denied.
+	const project = await create_workspace_tools(app, { home });
+	for (const path of [
+		'src/secrets.ts',
+		'credentials.test.ts',
+		'gcloud-utils/x.ts',
+		'secret-manager/index.ts',
+		'.env.example',
+	])
+		expect(await project.read(path, signal)).toBe(files[path]);
+	for (const path of [
+		'.env',
+		'.env.local',
+		'keys/id_rsa.pub',
+		'certs/key.pem.bak',
+		'secrets/db.txt',
+		'~/.aws/credentials',
+	])
+		await rejects(project.read(path, signal), {
+			message: /secrets denylist/,
+		});
+	await rejects(project.list('secrets', signal));
+	expect((await project.list('.', signal)).split('\n')).toEqual([
+		'.env.example',
+		'certs/',
+		'credentials.test.ts',
+		'gcloud-utils/',
+		'keys/',
+		'secret-manager/',
+		'src/',
+	]);
+	expect(
+		await project.writer.resolve('.env.example', signal),
+	).toEqual({ path: '.env.example', review: false });
 });

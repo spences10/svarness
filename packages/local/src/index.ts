@@ -7,6 +7,7 @@ export {
 } from './widgets';
 export {
 	create_guardrails,
+	DEFAULT_ALLOWLIST,
 	DEFAULT_DENYLIST,
 	default_guardrails,
 	denylist,

@@ -5,7 +5,9 @@
 // 2. Writes inside the workspace: follow the edit mode (auto or ask).
 // 3. Writes outside the workspace: always reviewed, even in auto mode,
 //    unless the user turns that off (review_outside: false).
-// 4. Denylisted paths are never read, listed or written.
+// 4. Denylisted paths are never read, listed or written. Entries are
+//    exact globs per path component (see DEFAULT_DENYLIST); names on
+//    DEFAULT_ALLOWLIST (.env.example and friends) never match.
 // 5. Hard-linked files (a second name can point at a secret) are refused,
 //    except reads inside node_modules, where package managers hard-link
 //    from their store. Writes never go through a hard link.
@@ -28,11 +30,29 @@ export type Guardrails = {
 	read_hard_link(path: string): boolean;
 };
 
-// Each entry matches one path component, or consecutive components when it
-// contains `/`. A leading `/` anchors it at the filesystem root. `*` matches
-// any characters and `?` one. Matching ignores case, and a name also matches
-// when followed by `.`, `~`, `_` or `-` and more: `.env` covers `.env.local`,
-// `id_rsa` covers `id_rsa.pub`, `*.pem` covers `key.pem.bak`.
+// Each entry is a glob for one path component, or for consecutive
+// components when it contains `/`. A leading `/` anchors it at the
+// filesystem root. `*` matches any characters (`/` excluded) and `?` one.
+// Matching ignores case. There is no implicit suffix: `secrets` denies a
+// folder or file named exactly `secrets`, not `secrets.ts`; write
+// `.env.*` or `id_rsa*` to cover variants.
+const key_extensions = [
+	'pem',
+	'key',
+	'keytab',
+	'ppk',
+	'p8',
+	'pfx',
+	'p12',
+	'jks',
+	'keystore',
+	'kdbx',
+	'tfstate',
+];
+
+// Backup suffixes: key.pem.bak is denied, keyboard.key.ts is not.
+const backups = ['bak', 'old', 'orig', 'backup', 'save', 'tmp'];
+
 export const DEFAULT_DENYLIST: readonly string[] = [
 	// Version control internals and credential stores
 	'.git',
@@ -50,43 +70,38 @@ export const DEFAULT_DENYLIST: readonly string[] = [
 	'.docker',
 	'.config/gh',
 	'.terraform.d',
-	'*.tfstate',
 	'.vault-token',
 	// Environment and package-manager tokens
 	'.env',
+	'.env.*',
+	'*.env',
 	'.envrc',
 	'.direnv',
-	'*.env',
 	'.npmrc',
 	'.pypirc',
 	'.netrc',
-	'netrc',
 	'_netrc',
 	'.pgpass',
 	'.my.cnf',
 	'.htpasswd',
 	'auth.json',
-	'credential',
 	'credentials',
+	'credentials.json',
+	'credentials.toml',
 	'.secret',
 	'.secrets',
-	'secret',
 	'secrets',
-	// Private keys and keystores
-	'id_rsa',
-	'id_dsa',
-	'id_ecdsa',
-	'id_ed25519',
-	'*.key',
-	'*.keytab',
-	'*.pem',
-	'*.ppk',
-	'*.p8',
-	'*.pfx',
-	'*.p12',
-	'*.jks',
-	'*.keystore',
-	'*.kdbx',
+	// Private keys, certificates, keystores and Terraform state, with
+	// backups such as key.pem.bak and key.pem~
+	'id_rsa*',
+	'id_dsa*',
+	'id_ecdsa*',
+	'id_ed25519*',
+	...key_extensions.flatMap((ext) => [
+		`*.${ext}`,
+		`*.${ext}~`,
+		...backups.map((backup) => `*.${ext}.${backup}`),
+	]),
 	// Shell history and browser profiles
 	'.*_history',
 	'.mozilla',
@@ -95,6 +110,14 @@ export const DEFAULT_DENYLIST: readonly string[] = [
 	// Process environments (API keys) and devices
 	'/proc',
 	'/dev',
+];
+
+// Names that are never denied, whatever entry matches them: committed
+// templates of env files.
+export const DEFAULT_ALLOWLIST: readonly string[] = [
+	'.env.example',
+	'.env.sample',
+	'.env.template',
 ];
 
 // Split a user setting into entries: commas or newlines separate them.
@@ -130,9 +153,9 @@ function compile(entry: string): Pattern | undefined {
 						segment
 							.normalize('NFC')
 							.replace(/[\\^$.|+()[\]{}]/g, '\\$&')
-							.replaceAll('*', '.*')
-							.replaceAll('?', '.') +
-						'(?:[.~_-].*)?$',
+							.replaceAll('*', '[^/]*')
+							.replaceAll('?', '[^/]') +
+						'$',
 					'isu',
 				),
 		),
@@ -158,6 +181,11 @@ export function create_guardrails(
 	const patterns = denylist(options.deny)
 		.map(compile)
 		.filter((p) => p !== undefined);
+	const allowed = new Set(
+		DEFAULT_ALLOWLIST.map((name) =>
+			name.normalize('NFC').toLowerCase(),
+		),
+	);
 	return {
 		denied(path) {
 			const parts = path
@@ -172,7 +200,11 @@ export function create_guardrails(
 				return starts.some((start) =>
 					segments.every((re, i) => {
 						const part = parts[start + i];
-						return part !== undefined && re.test(part);
+						return (
+							part !== undefined &&
+							!allowed.has(part.toLowerCase()) &&
+							re.test(part)
+						);
 					}),
 				);
 			});

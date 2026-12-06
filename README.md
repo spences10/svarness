@@ -221,28 +221,32 @@ redirecting the open. A write is resolved once (symlinks followed,
 path made workspace-relative or absolute), reviewed on that path, then
 written by that path with the same no-follow walk. The whole real path
 is matched, the folders above the workspace included, so launching
-inside a denied folder (such as `~/.ssh`) exposes nothing; a workspace
-at `~/secrets-app` is denied entirely.
+inside a denied folder (such as `~/.ssh`) exposes nothing.
 
-Each entry matches one path component, or consecutive components when
-it contains `/`; a leading `/` anchors it at the filesystem root. `*`
-matches any characters and `?` one. Matching ignores case, and a name
-also matches when followed by `.`, `~`, `_` or `-` and more (`.env`
-covers `.env.local`, `*.pem` covers `key.pem.bak`). The default
-denylist:
+Each entry is a glob for one path component, or for consecutive
+components when it contains `/`; a leading `/` anchors it at the
+filesystem root. `*` matches any characters within a component and `?`
+one. Matching ignores case. There is no implicit suffix: `secrets`
+denies a folder or file named exactly `secrets`, not `src/secrets.ts`
+or `secrets-app/`; variants are listed explicitly (`.env.*`,
+`id_rsa*`). The default denylist:
 
 ```text
 .git .git-credentials .ssh .gnupg .password-store keyrings
 .aws .azure gcloud .kube kubeconfig .docker .config/gh .terraform.d
-*.tfstate .vault-token
-.env .envrc .direnv *.env .npmrc .pypirc .netrc netrc _netrc .pgpass
-.my.cnf .htpasswd auth.json credential credentials .secret .secrets
-secret secrets
-id_rsa id_dsa id_ecdsa id_ed25519 *.key *.keytab *.pem *.ppk *.p8
-*.pfx *.p12 *.jks *.keystore *.kdbx
+.vault-token
+.env .env.* *.env .envrc .direnv .npmrc .pypirc .netrc _netrc .pgpass
+.my.cnf .htpasswd auth.json credentials credentials.json
+credentials.toml .secret .secrets secrets
+id_rsa* id_dsa* id_ecdsa* id_ed25519*
+*.EXT *.EXT~ *.EXT.bak *.EXT.old *.EXT.orig *.EXT.backup *.EXT.save
+*.EXT.tmp   for EXT in pem key keytab ppk p8 pfx p12 jks keystore
+            kdbx tfstate
 .*_history .mozilla .config/google-chrome .config/chromium
 /proc /dev
 ```
+
+`.env.example`, `.env.sample` and `.env.template` are always allowed.
 
 Add entries with the **Secrets denylist** setting (F2), comma
 separated, for example `*.sqlite, notes/private`. `!name` removes a

@@ -82,7 +82,7 @@ export const fields: readonly Field[] = [
 	{
 		key: 'deny',
 		label: 'Secrets denylist',
-		hint: 'Extra names the model may never read, list or write, comma-separated (*.sqlite, notes/private). !name removes a default (!.git).',
+		hint: 'Extra globs the model may never read, list or write, comma-separated (*.sqlite, notes/private). Exact names: secrets does not cover secrets.ts. !entry removes a default (!.git).',
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
