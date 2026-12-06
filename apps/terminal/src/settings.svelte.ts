@@ -1,7 +1,4 @@
 import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
-import type { SettingsStore } from '@svarness/settings';
-import { parse_argv } from './args';
-import { themes } from '@svarness/view';
 import {
 	create_guardrails,
 	default_hidden_env,
@@ -9,6 +6,9 @@ import {
 	merge_list,
 	parse_denylist,
 } from '@svarness/local';
+import type { SettingsStore } from '@svarness/settings';
+import { themes } from '@svarness/view';
+import { parse_argv } from './args';
 
 export type Field =
 	| {
@@ -223,7 +223,8 @@ export class Settings {
 	thinking = $state('off');
 	context_sidecar = $state('on');
 	project_context = $state('on');
-	suggest = $state('on');
+	// Off until its requests are recorded in usage: each one is billed.
+	suggest = $state('off');
 	deny = $state('');
 	outside_writes = $state('review');
 	shell_review = $state('mode');

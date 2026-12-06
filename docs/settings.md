@@ -19,7 +19,7 @@ immediately. Fields:
 | Tool rounds per turn   | 25, 50, 100, 250, 500 rounds                     | Tool rounds before a turn pauses to ask; see queue. Default 100                 |
 | Context sidecar        | On, Off                                          | Store oversized tool output for search. Default On                              |
 | Project context        | On, Off                                          | Send this workspace's AGENTS.md and skills to the model; see skills. Default On |
-| Next-prompt suggestion | On, Off                                          | One extra request per turn for a prompt Tab takes; default On                   |
+| Next-prompt suggestion | On, Off                                          | One extra request per turn for a prompt Tab takes; default Off                  |
 | Provider               | any pi-ai provider                               | Blank uses the first with credentials (see providers)                           |
 | Model                  | that provider's model                            | Tool-capable models only; `SVARNESS_MODEL` wins                                 |
 | Thinking               | Off, Minimal, Low, Medium, High, Extra high, Max | Only levels the model accepts (see thinking)                                    |
