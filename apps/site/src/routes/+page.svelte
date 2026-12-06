@@ -24,6 +24,24 @@
 
 <Seo description={product.description} path="/" />
 
+{#snippet mock(id: string)}
+	{#if id === 'components'}
+		<ComponentsMock progress={data.progress} />
+	{:else if id === 'web'}
+		<WebMock />
+	{:else if id === 'models'}
+		<ModelsMock />
+	{:else if id === 'guardrails'}
+		<GuardrailsMock />
+	{:else if id === 'queue'}
+		<QueueMock />
+	{:else if id === 'widgets'}
+		<WidgetsMock />
+	{:else if id === 'thinking'}
+		<ThinkingMock />
+	{/if}
+{/snippet}
+
 <main>
 	<section class="hero">
 		<div class="pitch">
@@ -43,33 +61,29 @@
 				<a href={site.npm}>npm</a>
 			</p>
 		</div>
-		<div class="visual">
-			<Twin chart={data.chart} />
-		</div>
+	</section>
+
+	<section class="showreel" aria-label={copy.reel_label}>
+		<LiveReel name="showreel" label={copy.reel_label}>
+			{#snippet fallback()}
+				<Twin chart={data.chart} />
+			{/snippet}
+		</LiveReel>
+		<p class="note">{copy.reel_note}</p>
 	</section>
 
 	<section class="features" aria-labelledby="features-title">
 		<h2 id="features-title">{copy.features_title}</h2>
 		{#each copy.features as feature, index (feature.id)}
 			<FeatureRow {feature} doc={data.feature_docs[index]}>
-				{#if feature.id === 'components'}
-					<LiveReel name="components">
-						{#snippet still()}
-							<ComponentsMock progress={data.progress} />
+				{#if feature.reel}
+					<LiveReel name={feature.reel} label={feature.title}>
+						{#snippet fallback()}
+							{@render mock(feature.id)}
 						{/snippet}
 					</LiveReel>
-				{:else if feature.id === 'web'}
-					<WebMock />
-				{:else if feature.id === 'models'}
-					<ModelsMock />
-				{:else if feature.id === 'guardrails'}
-					<GuardrailsMock />
-				{:else if feature.id === 'queue'}
-					<QueueMock />
-				{:else if feature.id === 'widgets'}
-					<WidgetsMock />
 				{:else}
-					<ThinkingMock />
+					{@render mock(feature.id)}
 				{/if}
 			</FeatureRow>
 		{/each}
@@ -90,15 +104,22 @@
 	}
 
 	.hero {
-		display: grid;
-		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-		gap: clamp(2rem, 5vw, 4.5rem);
-		align-items: center;
-		padding-block: clamp(2.5rem, 7vw, 6rem);
+		padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 4vw, 3rem);
+	}
+
+	.showreel {
+		padding-bottom: clamp(3rem, 7vw, 6rem);
+	}
+
+	.note {
+		margin-top: 0.75rem;
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+		color: var(--muted);
 	}
 
 	h1 {
-		max-width: 19ch;
+		max-width: 24ch;
 		font-family: var(--font-mono);
 		font-size: clamp(2rem, 3.4vw, 3rem);
 		font-weight: 500;
@@ -182,11 +203,5 @@
 
 	.closing p {
 		color: var(--muted);
-	}
-
-	@media (max-width: 60rem) {
-		.hero {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 </style>

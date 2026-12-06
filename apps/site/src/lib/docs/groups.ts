@@ -29,6 +29,13 @@ export const doc_groups: readonly {
 	},
 	{
 		title: 'Live and beside',
-		slugs: ['widgets', 'views', 'web', 'usage', 'context-sidecar'],
+		slugs: [
+			'widgets',
+			'views',
+			'web',
+			'skills',
+			'usage',
+			'context-sidecar',
+		],
 	},
 ];

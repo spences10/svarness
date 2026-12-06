@@ -1,4 +1,4 @@
-<!-- One feature: what it does, the doc about it, and a mock of it. -->
+<!-- One feature: what it does and the doc about it, then its reel. -->
 <script lang="ts">
 	import { doc_path } from '#lib/docs/links.ts';
 	import type { DocLink } from '#lib/docs/types.ts';
@@ -22,40 +22,44 @@
 >
 	<div class="text">
 		<h3 id={`${feature.id}-title`}>{feature.title}</h3>
-		<p>{feature.body}</p>
-		<a href={doc_path(doc.slug)}>
-			{landing_copy.read_more}
-			{doc.title.toLowerCase()}
-		</a>
+		<div>
+			<p>{feature.body}</p>
+			<a href={doc_path(doc.slug)}>
+				{landing_copy.read_more}
+				{doc.title.toLowerCase()}
+			</a>
+		</div>
 	</div>
-	<div class="mock" aria-hidden="true">
+	<div class="media">
 		{@render children()}
 	</div>
 </section>
 
 <style>
 	.row {
-		display: grid;
-		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-		gap: clamp(1.5rem, 5vw, 4.5rem);
-		align-items: center;
-		padding-block: clamp(2.5rem, 6vw, 4.5rem);
+		padding-block: clamp(2.5rem, 6vw, 5rem);
 		border-top: 1px solid
 			color-mix(in srgb, var(--border) 35%, transparent);
 	}
 
+	.text {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: 0.75rem clamp(1.5rem, 5vw, 4rem);
+	}
+
 	h3 {
 		font-family: var(--font-mono);
-		font-size: 1.375rem;
+		font-size: clamp(1.375rem, 2.4vw, 2rem);
 		font-weight: 500;
-		line-height: 1.25;
-		letter-spacing: -0.02em;
+		line-height: 1.2;
+		letter-spacing: -0.03em;
 		color: var(--heading);
+		text-wrap: balance;
 	}
 
 	p {
-		margin-top: 0.875rem;
-		max-width: 38ch;
+		max-width: 52ch;
 		font-size: 1.0625rem;
 		line-height: 1.65;
 		color: var(--text);
@@ -68,8 +72,12 @@
 		font-size: 0.8125rem;
 	}
 
+	.media {
+		margin-top: clamp(1.5rem, 3vw, 2.5rem);
+	}
+
 	@media (max-width: 52rem) {
-		.row {
+		.text {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
