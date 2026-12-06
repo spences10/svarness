@@ -4,6 +4,7 @@
 		max_images,
 	} from '@svarness/core/image-limits';
 	import { after_reply_text } from '@svarness/view';
+	import { tick } from 'svelte';
 	import type { UploadImage } from '../wire';
 	import {
 		finalize,
@@ -48,6 +49,15 @@
 			held = [];
 			next = 1;
 		}
+	}
+
+	// Tab takes the ghost text, with the caret after it so the user can carry
+	// on typing. `text` is bound, so the field holds the new value only after
+	// the next tick, and setting the caret before then would be clamped to 0.
+	async function take_suggestion(taken: string) {
+		text = taken;
+		await tick();
+		box?.setSelectionRange(taken.length, taken.length);
 	}
 
 	// Attaches the image files among `files`; says why for the others.
@@ -177,7 +187,7 @@
 					) {
 						// Ghost text is showing; Tab takes it. Enter still sends.
 						event.preventDefault();
-						text = suggestion;
+						void take_suggestion(suggestion);
 					}
 				}}></textarea>
 		</div>

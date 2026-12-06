@@ -63,10 +63,23 @@ export function key_hint(
 // only reaches this when none is.
 export function tab_key(
 	chat: Pick<Conversation, 'suggestion' | 'dismiss_suggestion'>,
-	composer: { plainText: string; setText(text: string): void },
+	composer: {
+		plainText: string;
+		setText(text: string): void;
+		cursorOffset: number;
+		editBuffer: { stringIndexToCellOffset(index: number): number };
+	},
 ): boolean {
-	if (!chat.suggestion || composer.plainText) return false;
-	composer.setText(chat.suggestion);
+	const taken = chat.suggestion;
+
+	if (!taken || composer.plainText) return false;
+	composer.setText(taken);
+	// setText leaves the cursor at the start of the buffer, so put it after the
+	// taken text and let the user carry on typing. Cells, not characters: a
+	// suggestion may hold a character wider than one cell.
+	composer.cursorOffset = composer.editBuffer.stringIndexToCellOffset(
+		taken.length,
+	);
 	chat.dismiss_suggestion();
 
 	return true;
