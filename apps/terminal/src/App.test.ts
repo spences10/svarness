@@ -68,8 +68,9 @@ async function mount(
 	height = 24,
 	welcome?: string,
 	cwd?: string,
+	now?: () => number,
 ) {
-	return testRender(App, {
+	const ui = await testRender(App, {
 		width: 84,
 		height,
 		kittyKeyboard: true,
@@ -80,11 +81,28 @@ async function mount(
 			settings,
 			welcome,
 			cwd,
+			now,
 		},
 	});
+	// waitForFrame gives up after a fixed number of render passes, which a
+	// loaded machine can burn before background work finishes. Retry on
+	// wall-clock time instead.
+	const wait_for_pass = ui.waitForFrame.bind(ui);
+	ui.waitForFrame = async (ready) => {
+		const end = Date.now() + 10_000;
+		for (;;) {
+			try {
+				return await wait_for_pass(ready);
+			} catch (error) {
+				if (Date.now() > end) throw error;
+				await Bun.sleep(10);
+			}
+		}
+	};
+	return ui;
 }
 
-// Frame waits are pass-bounded; real file writes and checks need wall-clock time.
+// Real file writes and checks need wall-clock time, not render passes.
 async function until(ready: () => boolean, ms = 10_000) {
 	const end = Date.now() + ms;
 	while (!ready()) {
@@ -121,6 +139,7 @@ async function with_demo(
 	) => Promise<void>,
 	height = 24,
 	app_services?: AppServices,
+	now?: () => number,
 ) {
 	const demo = await create_demo();
 	const context = open_context(open_database(':memory:')).store(
@@ -148,6 +167,8 @@ async function with_demo(
 		undefined,
 		height,
 		demo.welcome,
+		undefined,
+		now,
 	);
 	try {
 		await run(ui, chat, demo.cwd);
@@ -893,20 +914,27 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 		expect(frame).toContain('fix the greeting');
 	}));
 
-test('rewinding with files reverts the edit, and Esc Esc opens the panel', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
-		await fix_greeting(ui, chat);
-		ui.mockInput.pressEscape();
-		await Bun.sleep(50);
-		ui.mockInput.pressEscape();
-		await ui.waitForFrame((s) => s.includes('Branch from here'));
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
-		expect(chat.messages).toEqual([]);
-		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
-			original_greet,
-		);
-	}));
+test('rewinding with files reverts the edit, and Esc Esc opens the panel', () => {
+	// A frozen clock keeps both presses inside the double-Esc window.
+	return with_demo(
+		'auto',
+		async (ui, chat, cwd) => {
+			await fix_greeting(ui, chat);
+			ui.mockInput.pressEscape();
+			ui.mockInput.pressEscape();
+			await ui.waitForFrame((s) => s.includes('Branch from here'));
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
+			expect(chat.messages).toEqual([]);
+			expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+				original_greet,
+			);
+		},
+		24,
+		undefined,
+		() => 1_000,
+	);
+});
 
 test('branching from the panel switches sessions and fills the draft', async () => {
 	const chat = new Conversation({ model: answer });
@@ -987,6 +1015,8 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 				'Watching file path=greet.ts · widget 1',
 			);
 			expect(chat.messages).toEqual([]);
+			// The widget is listed as running until its first load settles.
+			await until(() => chat.widgets[0]?.value.status === 'ok');
 			await ui.mockInput.typeText('/widgets');
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((s) =>
@@ -1296,7 +1326,12 @@ test('a pasted image path becomes a chip, Backspace removes it, and a sent chip 
 			['Screenshot 1.png', 'image/png', 33],
 			['Screenshot 1.png', 'image/png', 33],
 		]);
-		const shown = await frame_with(ui, '[Image #2] Screenshot 1.png');
+		// The composer shows a lone chip until the sent message renders.
+		const shown = await ui.waitForFrame(
+			(f) =>
+				f.includes('[Image #2] Screenshot 1.png') &&
+				f.includes('[Image #1] Screenshot 1.png'),
+		);
 		expect(shown).toContain('[Image #1] Screenshot 1.png');
 	} finally {
 		await ui.dispose();
