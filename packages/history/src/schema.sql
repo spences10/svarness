@@ -15,11 +15,24 @@ CREATE TABLE sessions (
     -- because ALTER TABLE ADD COLUMN leaves it last and an upgraded database
     -- has to match this one.
     title_source TEXT NOT NULL DEFAULT 'derived',
+    -- An agent: the coordinator session (same workspace) it ran for, and its
+    -- name. Not a branch; parent_id means that. Appended by migration 006.
+    -- Deleting a coordinator deletes its agents (trigger below).
+    agent_of TEXT,
+    agent_name TEXT,
     PRIMARY KEY (workspace, id)
 );
 
 CREATE INDEX sessions_recent
     ON sessions (workspace, updated DESC);
+
+CREATE INDEX sessions_agents
+    ON sessions (workspace, agent_of);
+
+CREATE TRIGGER sessions_agents_delete AFTER DELETE ON sessions BEGIN
+    DELETE FROM sessions
+    WHERE workspace = old.workspace AND agent_of = old.id;
+END;
 
 CREATE TABLE turns (
     id INTEGER PRIMARY KEY,

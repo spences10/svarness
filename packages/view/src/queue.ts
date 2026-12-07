@@ -1,7 +1,6 @@
 // When a queued message goes, as the queue list in either app words it.
 import type { QueueKind } from '@svarness/core';
-
-export const after_reply_text = 'after the reply';
+import { after_reply_text, next_tool_step_text } from './wording';
 
 export const queue_when = (kind: QueueKind) =>
-	kind === 'steer' ? 'next tool step' : after_reply_text;
+	kind === 'steer' ? next_tool_step_text : after_reply_text;

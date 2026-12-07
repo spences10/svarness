@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { skill_loaded_text } from '@svarness/view';
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { Theme } from '@svarness/view';
 
@@ -14,7 +15,7 @@
 	backgroundColor={theme.surface}
 >
 	<text fg={theme.accent} wrapMode="word"
-		><b>Skill loaded</b>
+		><b>{skill_loaded_text}</b>
 		<span fg={theme.muted}>{String(args.name ?? '')}</span></text
 	>
 </box>

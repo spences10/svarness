@@ -43,7 +43,11 @@ export function recall_line(hit: RecallHit) {
 	const date = new Date(hit.updated).toISOString().slice(0, 10);
 	const who = hit.role === 'user' ? 'user' : 'assistant';
 
-	return `${hit.title} · ${date} · turn ${hit.turn + 1} · ${who}: ${hit.excerpt.replace(/\s+/g, ' ')}`;
+	const session = hit.agent
+		? `${hit.title} (agent ${hit.agent})`
+		: hit.title;
+
+	return `${session} · ${date} · turn ${hit.turn + 1} · ${who}: ${hit.excerpt.replace(/\s+/g, ' ')}`;
 }
 
 export function run_recall(

@@ -18,6 +18,8 @@ export type MessageHit = {
 	role: 'user' | 'assistant';
 	// A window of the message around the match; matched words sit in « ».
 	excerpt: string;
+	// The agent's name when the session is an agent's.
+	agent?: string;
 };
 
 // Every word must match, as a prefix, in the same message.
@@ -34,9 +36,10 @@ const excerpt_words = 24;
 // Finds messages by their words, best match first, in one workspace.
 export function open_search(db: Database) {
 	const find = db.prepare<
-		MessageHit,
+		Omit<MessageHit, 'agent'> & { agent: string | null },
 		[string, string, string, number]
 	>(`SELECT s.id AS session_id, s.title, s.updated, t.ordinal AS turn, m.role,
+			s.agent_name AS agent,
 			snippet(message_fts, 0, '«', '»', '…', ${excerpt_words}) AS excerpt
 		FROM message_fts
 		JOIN messages m ON m.id = message_fts.rowid
@@ -45,11 +48,32 @@ export function open_search(db: Database) {
 		WHERE t.workspace = ? AND t.session_id <> ? AND message_fts MATCH ?
 		ORDER BY rank LIMIT ?`);
 
+	// Agent sessions belong to their coordinator and are not listed.
+	const latest = db.prepare<
+		SessionSummary,
+		[string]
+	>(`SELECT id, title, updated, parent_id, parent_turn
+		FROM sessions WHERE workspace = ? AND agent_of IS NULL
+		ORDER BY updated DESC, rowid DESC LIMIT 100`);
+
+	// A user's own prompts: an agent's task is not one.
+	const prompts = db.prepare<
+		{ text: string },
+		[string, string, number]
+	>(`SELECT m.text FROM messages m
+		JOIN turns t ON t.id = m.turn_id
+		JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
+		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
+			AND s.agent_of IS NULL
+		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
+		LIMIT ?`);
+
 	const titled = db.prepare<
 		SessionSummary,
 		[string, string, string, string]
 	>(`
-		SELECT id, title, updated, parent_id, parent_turn FROM sessions WHERE workspace = ? AND (
+		SELECT id, title, updated, parent_id, parent_turn FROM sessions
+		WHERE workspace = ? AND agent_of IS NULL AND (
 			instr(lower(title), lower(?)) > 0 OR id IN (
 				SELECT t.session_id FROM message_fts
 				JOIN messages m ON m.id = message_fts.rowid
@@ -59,6 +83,17 @@ export function open_search(db: Database) {
 		) ORDER BY updated DESC, rowid DESC LIMIT 100`);
 
 	return {
+		recent: (workspace: string) => latest.all(workspace),
+		// Oldest first, from sessions other than `except_session`.
+		user_prompts: (
+			workspace: string,
+			except_session: string,
+			limit: number,
+		) =>
+			prompts
+				.all(workspace, except_session, limit)
+				.map((row) => row.text)
+				.reverse(),
 		// Sessions whose title or any message matches, newest first.
 		sessions: (workspace: string, needle: string) =>
 			titled.all(
@@ -85,6 +120,10 @@ export function open_search(db: Database) {
 					match_expression(query),
 					limit * 5,
 				)
+				.map(({ agent, ...hit }): MessageHit => ({
+					...hit,
+					...(agent !== null && { agent }),
+				}))
 				.filter((hit) => {
 					const n = (seen.get(hit.session_id) ?? 0) + 1;
 					seen.set(hit.session_id, n);

@@ -3,11 +3,14 @@
 	import { get_app } from '../context';
 	import {
 		ago_short,
+		check_failed_text,
+		check_passed_text,
 		code_lines,
 		compact,
 		git_tone,
 		money,
 		path_language,
+		scope_label,
 		seconds,
 		widget_args_text,
 		widget_tone,
@@ -163,8 +166,8 @@
 			<p class={check.exit_code === 0 ? 'success' : 'danger'}>
 				<strong
 					>{check.exit_code === 0
-						? 'Check passed'
-						: 'Check failed'}</strong
+						? check_passed_text
+						: check_failed_text}</strong
 				>
 				<span class="muted"
 					>{check.command} · exit {check.exit_code ?? 'none'}</span
@@ -177,9 +180,9 @@
 	{:else if widget.source === 'usage' && totals}
 		<p class="usage">
 			<span class="muted"
-				>{widget.args.scope === 'workspace'
-					? 'This workspace'
-					: 'This session'} ·</span
+				>{scope_label(
+					widget.args.scope === 'workspace' ? 'workspace' : 'session',
+				)} ·</span
 			>
 			{totals.turns}
 			{totals.turns === 1 ? 'turn' : 'turns'} · {totals.requests}

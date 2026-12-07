@@ -1,4 +1,9 @@
-export { Agent, type AgentStatus } from './agent.svelte';
+export {
+	Agent,
+	type AgentStatus,
+	type AgentWorkspace,
+	type WorkspaceResult,
+} from './agent.svelte';
 
 export {
 	agent_options,
@@ -6,6 +11,7 @@ export {
 	type AgentChoices,
 	type AgentTool,
 	type ModelFor,
+	type WorkspacePorts,
 } from './agent-options';
 
 export type { CoordinatorPort } from './coordinator-inbox';
@@ -23,7 +29,10 @@ export {
 export {
 	default_agent_limit,
 	Team,
+	type AgentPlace,
 	type AgentSpec,
+	type OpenedWorkspace,
+	type OpenWorkspace,
 	type Post,
 	type TeamOptions,
 } from './team.svelte';

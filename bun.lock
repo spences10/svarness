@@ -77,6 +77,7 @@
         "@svarness/lsp": "workspace:*",
         "@svarness/markdown": "workspace:*",
         "@svarness/model": "workspace:*",
+        "@svarness/observability": "workspace:*",
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
         "@svarness/talk": "workspace:*",
@@ -133,6 +134,18 @@
     "packages/directives": {
       "name": "@svarness/directives",
     },
+    "packages/eval": {
+      "name": "@svarness/eval",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "@svarness/local": "workspace:*",
+        "@svarness/model": "workspace:*",
+        "valibot": "^1.6.0",
+      },
+      "devDependencies": {
+        "svelte": "5.60.2",
+      },
+    },
     "packages/history": {
       "name": "@svarness/history",
       "dependencies": {
@@ -176,6 +189,13 @@
         "@svarness/markdown": "workspace:*",
         "@svarness/views": "workspace:*",
         "valibot": "^1.6.0",
+      },
+    },
+    "packages/observability": {
+      "name": "@svarness/observability",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "@svarness/sqlite": "workspace:*",
       },
     },
     "packages/settings": {
@@ -592,6 +612,8 @@
 
     "@svarness/directives": ["@svarness/directives@workspace:packages/directives"],
 
+    "@svarness/eval": ["@svarness/eval@workspace:packages/eval"],
+
     "@svarness/history": ["@svarness/history@workspace:packages/history"],
 
     "@svarness/local": ["@svarness/local@workspace:packages/local"],
@@ -601,6 +623,8 @@
     "@svarness/markdown": ["@svarness/markdown@workspace:packages/markdown"],
 
     "@svarness/model": ["@svarness/model@workspace:packages/model"],
+
+    "@svarness/observability": ["@svarness/observability@workspace:packages/observability"],
 
     "@svarness/reels": ["@svarness/reels@workspace:apps/reels"],
 

@@ -86,6 +86,14 @@ export type ToolRecord = {
 	masked?: number;
 };
 
+// What a tool call was given and returned, for the observability log. Not
+// part of ToolRecord: it is not saved with the conversation.
+export type ToolDetail = {
+	// The call's arguments as JSON text.
+	arguments: string;
+	output: string;
+};
+
 export type Telemetry = {
 	requests: RequestRecord[];
 	tools: ToolRecord[];
@@ -269,7 +277,7 @@ export type ReplyEvent =
 	| { type: 'tool_start'; call_id: string; name: string }
 	// The model loaded a skill; the reply shows a marker for it.
 	| { type: 'skill'; name: string }
-	| ({ type: 'tool_end' } & ToolRecord)
+	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 
 export type ReplyInput = {
@@ -333,6 +341,8 @@ export type RecallHit = {
 	role: 'user' | 'assistant';
 	// A window of the message around the match; matched words sit in « ».
 	excerpt: string;
+	// The agent's name when the session is an agent's.
+	agent?: string;
 };
 
 // What the model may do with earlier sessions of this workspace.

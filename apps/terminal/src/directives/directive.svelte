@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		unknown_directive_text,
+		wrong_directive_kind_text,
+	} from '@svarness/view';
 	import { find_spec, validate } from '@svarness/directives';
 	import { set_primitives } from '@svarness/ui';
 	import type { MarkdownNode } from '@svarness/markdown';
@@ -25,14 +29,14 @@
 
 	const checked = $derived.by(() => {
 		if (!spec)
-			return { ok: false, error: 'unknown directive' } as const;
+			return { ok: false, error: unknown_directive_text } as const;
 
 		if (spec.kind !== (container ? 'container' : 'leaf')) {
 			const marker = spec.kind === 'leaf' ? '::' : ':::';
 
 			return {
 				ok: false,
-				error: `is a ${spec.kind} directive; write it as ${marker}${name}`,
+				error: wrong_directive_kind_text(spec.kind, marker, name),
 			} as const;
 		}
 

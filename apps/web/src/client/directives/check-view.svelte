@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		check_failed_text,
+		check_passed_text,
+	} from '@svarness/view';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { reply_parts } from '../context';
 
@@ -16,7 +20,8 @@
 {#if check}
 	<section class="card tone-{passed ? 'success' : 'danger'}">
 		<header>
-			<strong>{passed ? 'Check passed' : 'Check failed'}</strong>
+			<strong>{passed ? check_passed_text : check_failed_text}</strong
+			>
 			<span class="muted"
 				>{check.command} · exit {check.exitCode ?? 'none'}</span
 			>

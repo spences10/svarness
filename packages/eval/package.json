@@ -1,0 +1,18 @@
+{
+	"name": "@svarness/eval",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@svarness/core": "workspace:*",
+		"@svarness/local": "workspace:*",
+		"@svarness/model": "workspace:*",
+		"valibot": "^1.6.0"
+	},
+	"devDependencies": {
+		"svelte": "5.60.2"
+	}
+}

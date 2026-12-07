@@ -44,7 +44,8 @@ export const finished_request = (
 	}),
 });
 
-// The record of a tool call that finished, with the size of its result.
+// The record of a tool call that finished, with the size of its result and,
+// for the observability log, its arguments and output.
 export const finished_tool = (
 	call: ToolCall,
 	started_at: number,
@@ -66,4 +67,10 @@ export const finished_tool = (
 		0,
 	),
 	...(masked > 0 && { masked }),
+	detail: {
+		arguments: JSON.stringify(call.arguments ?? {}),
+		output: result.content
+			.flatMap((block) => (block.type === 'text' ? [block.text] : []))
+			.join('\n'),
+	},
 });

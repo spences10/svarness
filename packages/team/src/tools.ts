@@ -44,6 +44,7 @@ const spawn_schema = v.object({
 	model: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	thinking: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	tools: v.optional(v.array(v.picklist(agent_tools))),
+	workspace: v.optional(v.picklist(['here', 'worktree'])),
 });
 
 const send_schema = v.object({
@@ -168,18 +169,30 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 					description:
 						'Your tools it keeps beyond reading: write (file edits), shell, views, recall, extensions. Default: all.',
 				},
+				...(team.worktrees && {
+					workspace: {
+						type: 'string',
+						enum: ['here', 'worktree'],
+						description:
+							'here (default): this checkout. worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; its extension tools are left out.',
+					},
+				}),
 			},
 			required: ['name', 'task'],
 		},
 		spawn_schema,
-		(spec) => {
+		async (spec) => {
 			if (!choices && (spec.model || spec.thinking))
 				throw new Error(
 					'This session cannot choose a model for an agent.',
 				);
-			const agent = team.spawn(spec);
+			const agent = await team.open(spec);
+			const where = agent.branch ? ` on branch ${agent.branch}` : '';
 
-			return `Agent ${agent.name} is ${agent.status}.`;
+			return [
+				`Agent ${agent.name} is ${agent.status}${where}.`,
+				...agent.notes,
+			].join('\n');
 		},
 	);
 

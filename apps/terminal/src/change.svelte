@@ -2,11 +2,12 @@
 	import type { FileChange } from '@svarness/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import {
+		type Theme,
 		change_label,
+		diff_not_saved_text,
 		diff_rows,
 		is_created,
 		path_language,
-		type Theme,
 	} from '@svarness/view';
 	import CodeRow from './code-row.svelte';
 	import { text_room, use_dimensions } from './dimensions';
@@ -79,7 +80,9 @@
 	>
 	{#if change.error}<text fg={theme.danger} content={change.error}
 		></text>{/if}
-	{#if change.omitted}<text fg={theme.muted}>diff not saved</text>
+	{#if change.omitted}<text fg={theme.muted}
+			>{diff_not_saved_text}</text
+		>
 	{:else if change.status !== 'declined' && change.status !== 'reverted'}
 		{#each shown as row, i (i)}
 			<CodeRow

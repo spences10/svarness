@@ -4,15 +4,29 @@ import {
 	type ConversationOptions,
 	type WorkspaceTools,
 } from '@svarness/core';
-import { create_secret_mask, policy_files } from '@svarness/local';
+import {
+	create_secret_mask,
+	create_worktree_opener,
+	policy_files,
+} from '@svarness/local';
 import type { ModelAccess, Selection } from '@svarness/model';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
 import { policy_note } from './guardrails-text';
 import { bind_team, start_extensions } from './extensions';
+import { command_options } from './local-ports';
 import { team_models } from './team-models';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
+
+// The keys stored for models and talk, read afresh at each use.
+export const known_secrets = (
+	live: typeof import('@svarness/model'),
+	access: Pick<ModelAccess, 'auth_path'>,
+) => [
+	...live.stored_secrets(access.auth_path),
+	...talk_keys(access.auth_path),
+];
 
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
@@ -32,10 +46,7 @@ export function open_live_model(
 	// stored for models and talk, read afresh at each tool result.
 	const mask = create_secret_mask({
 		enabled: () => settings.mask_secrets === 'on',
-		known: () => [
-			...live.stored_secrets(access.auth_path),
-			...talk_keys(access.auth_path),
-		],
+		known: () => known_secrets(live, access),
 	});
 
 	// A model with this session's tools and context, for the given choice.
@@ -77,7 +88,15 @@ export function open_live_model(
 		model,
 		agent,
 		extensions,
-		team_models: team_models(open, settings, access),
+		// What the agents of this session's team are built with.
+		team: {
+			...team_models(open, settings, access),
+			limit: () => Number(settings.agent_limit),
+			open_workspace: create_worktree_opener(
+				cwd,
+				command_options(settings),
+			),
+		},
 	};
 }
 
@@ -108,7 +127,6 @@ export function bind_live_services(
 // own model, and whose results and questions wake this conversation.
 export function open_conversation(
 	opened: ReturnType<typeof open_live_model> | undefined,
-	settings: Pick<Settings, 'agent_limit'>,
 	options: ConversationOptions,
 ) {
 	const chat = new Conversation(options);
@@ -120,10 +138,11 @@ export function open_conversation(
 				parent: options,
 				mode: () => chat.mode,
 				coordinator: chat,
-				model_for: opened.team_models.model_for,
-				limit: () => Number(settings.agent_limit),
+				model_for: opened.team.model_for,
+				limit: opened.team.limit,
+				open_workspace: opened.team.open_workspace,
 			},
-			opened.team_models.describe,
+			opened.team.describe,
 		);
 
 	return chat;

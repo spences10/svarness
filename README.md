@@ -86,6 +86,8 @@ Each line links to the page that describes it.
 - Thinking blocks and levels: [thinking](docs/thinking.md).
 - Saved sessions and history: [sessions](docs/sessions.md).
 - Usage and telemetry: [usage](docs/usage.md).
+- Tool arguments, results and errors kept for diagnosis:
+  [observability](docs/observability.md).
 - Context sidecar for oversized tool output:
   [context sidecar](docs/context-sidecar.md).
 - Browser twin (`/web`): [web](docs/web.md).

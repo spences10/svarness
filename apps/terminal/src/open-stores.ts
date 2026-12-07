@@ -1,19 +1,26 @@
 import { open_context } from '@svarness/context';
 import { open_history } from '@svarness/history';
+import {
+	open_observability,
+	type Redact,
+} from '@svarness/observability';
 import type { Database } from 'bun:sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import type { SessionStores } from './session-services.svelte';
 
 // The stores a session saves to, all in the one database. `auto_name` is
-// read at each settled first exchange.
+// read at each settled first exchange. `redact` masks what the
+// observability log stores.
 export function open_session_stores(
 	db: Database,
 	auto_name: () => boolean,
+	redact: Redact,
 ): SessionStores {
 	return {
 		history: open_history(db),
 		telemetry: open_telemetry(db),
 		context: open_context(db),
+		observability: open_observability(db, { redact }),
 		auto_name,
 	};
 }

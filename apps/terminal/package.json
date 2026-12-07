@@ -64,6 +64,7 @@
 		"@svarness/lsp": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/model": "workspace:*",
+		"@svarness/observability": "workspace:*",
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
 		"@svarness/talk": "workspace:*",
