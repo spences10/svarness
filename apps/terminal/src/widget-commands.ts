@@ -1,4 +1,8 @@
 import type { Conversation } from '@svarness/core';
+import {
+	no_live_widget_text,
+	no_live_widgets_text,
+} from '@svarness/view';
 
 // Where a widget shows: pinned, or inside a reply.
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
@@ -30,7 +34,7 @@ export function widgets_command(chat: Conversation) {
 							`${w.id} · ${widget_label(w)} · ${w.value.status}${widget_place(w)}`,
 					)
 					.join('\n')
-			: 'No live widgets. /watch <source> starts one.',
+			: no_live_widgets_text,
 	};
 }
 
@@ -50,7 +54,7 @@ export function pin_command(args: string, chat: Conversation) {
 		'Usage: /pin <id>. /widgets lists them.',
 	);
 
-	if (!chat.pin(id)) throw new Error(`No live widget ${id}.`);
+	if (!chat.pin(id)) throw new Error(no_live_widget_text(id));
 
 	return { kind: 'message' as const, text: `Pinned widget ${id}.` };
 }
@@ -64,7 +68,7 @@ export function unwatch_command(args: string, chat: Conversation) {
 			? newest.id
 			: widget_id(args, 'Usage: /unwatch <id>. /widgets lists them.');
 
-	if (!chat.unwatch(id)) throw new Error(`No live widget ${id}.`);
+	if (!chat.unwatch(id)) throw new Error(no_live_widget_text(id));
 
 	return { kind: 'message' as const, text: `Stopped widget ${id}.` };
 }

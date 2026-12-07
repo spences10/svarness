@@ -1,3 +1,5 @@
+import { pinned_widgets_text } from '@svarness/view';
+
 // The tour's steps in order: what each is called, the phrase that starts it
 // and the looser words that also do. `key` lets one step point at another by
 // name, so renumbering the tour does not break the text.
@@ -12,7 +14,11 @@ export const tour = [
 		title: 'Live widget',
 		phrase: 'watch the greeting',
 	},
-	{ key: 'pins', title: 'Pinned widgets', phrase: 'pin the widgets' },
+	{
+		key: 'pins',
+		title: pinned_widgets_text,
+		phrase: 'pin the widgets',
+	},
 	{
 		key: 'thinking',
 		title: 'Thinking',

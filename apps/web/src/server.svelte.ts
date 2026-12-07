@@ -2,7 +2,6 @@
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
 import type { Conversation } from '@svarness/core';
-import { validate_template } from '@svarness/views';
 import { untrack } from 'svelte';
 import { create_access } from './access';
 import { build_client, stylesheet } from './build';
@@ -23,11 +22,13 @@ import { create_state_reader, type WireState } from './state.svelte';
 import {
 	build_view,
 	frame_document,
+	template_error,
 	view_hash,
 	view_hash_pattern,
 	ViewBundles,
 } from './views';
 import { max_body, parse_action, type WebTheme } from './wire';
+import { no_live_widget_text } from '@svarness/view';
 
 export type { UsageSummary, WebTheme } from './wire';
 
@@ -272,7 +273,7 @@ export function start_web({
 			case 'pin':
 			case 'unwatch':
 				if (!chat[action.action](action.id))
-					return text(`No live widget ${action.id}.`, 409);
+					return text(no_live_widget_text(action.id), 409);
 
 				return json({ ok: true });
 			case 'send':
@@ -358,13 +359,9 @@ export function start_web({
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
 		// Never trust that a stored template was checked.
-		const checked = validate_template(template);
+		const invalid = template_error(template);
 
-		if (!checked.ok)
-			return text(
-				`Invalid view template: ${checked.errors[0]}`.slice(0, 300),
-				422,
-			);
+		if (invalid) return text(invalid.slice(0, 300), 422);
 		let bundle: string;
 
 		try {

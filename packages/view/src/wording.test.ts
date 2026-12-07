@@ -1,0 +1,78 @@
+import { describe, expect, test } from 'bun:test';
+import type { CommandRun, CommandStatus } from '@svarness/core';
+import { change_label, command_label, review_note } from './command';
+import { scope_label } from './format';
+import { queue_when } from './queue';
+import { mode_label, status_words } from './status';
+import { thinking_label } from './thinking';
+import {
+	after_reply_text,
+	change_labels,
+	command_failed_label,
+	command_ran_label,
+	command_status_labels,
+	next_tool_step_text,
+	this_session_text,
+	this_workspace_text,
+} from './wording';
+
+const run = (
+	status: CommandStatus,
+	exit_code?: number,
+): CommandRun => ({
+	command: 'ls',
+	cwd: '.',
+	status,
+	exit_code,
+	output: '',
+});
+
+describe('wording is what the logic shows', () => {
+	test('command labels', () => {
+		expect(command_label(run('pending'))).toBe(
+			command_status_labels.pending,
+		);
+		expect(command_label(run('done', 0))).toBe(command_ran_label);
+		expect(command_label(run('done', 1))).toBe(command_failed_label);
+	});
+
+	test('change labels', () => {
+		expect(change_label('applied', true)).toBe('Created');
+		expect(change_label('applied', false)).toBe(
+			change_labels.applied,
+		);
+	});
+
+	test('review note', () => {
+		expect(review_note({ outside: true })).toBe(
+			' (outside the project, always reviewed)',
+		);
+		expect(review_note({ reason: 'why' })).toBe(' (why)');
+	});
+
+	test('status words', () => {
+		const idle = { phase: 'idle', reviewing: false } as const;
+
+		expect(status_words(idle)).toBe('Ready');
+		expect(status_words({ ...idle, reviewing: true })).toBe(
+			'Review required',
+		);
+		expect(status_words({ ...idle, phase: 'replying' })).toBe(
+			'Replying… Esc to stop',
+		);
+		expect(
+			status_words({ ...idle, phase: 'checking', elapsed_ms: 4000 }),
+		).toBe('Running check… 4s · Esc to stop');
+		expect(mode_label(true)).toBe('Auto-apply edits');
+		expect(mode_label(false)).toBe('Ask before edits');
+	});
+
+	test('queue, thinking and usage scope', () => {
+		expect(queue_when('steer')).toBe(next_tool_step_text);
+		expect(queue_when('message')).toBe(after_reply_text);
+		expect(thinking_label(true, 4000)).toBe('Thinking… 4s');
+		expect(thinking_label(false, 4000)).toBe('Thought for 4s');
+		expect(scope_label('session')).toBe(this_session_text);
+		expect(scope_label('workspace')).toBe(this_workspace_text);
+	});
+});
