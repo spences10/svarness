@@ -293,6 +293,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'networkBlockAll',
 	'domainAllowList',
 	'toolboxProxyUrl',
+	'errorReason',
 	// The Language Server Protocol's message keys, read in
 	// packages/lsp/src/fake-server.ts
 	'textDocument',

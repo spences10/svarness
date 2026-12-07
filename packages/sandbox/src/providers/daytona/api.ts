@@ -5,13 +5,16 @@
 import * as v from 'valibot';
 
 /** What svarness reads of a Daytona sandbox. */
+// Daytona sends null for these on a sandbox that has nothing to report
+// (`errorReason` of a sandbox that started, `labels`, the proxy url), so
+// both null and absent must read as "nothing".
 export const daytona_sandbox_schema = v.object({
 	id: v.string(),
 	name: v.string(),
-	state: v.optional(v.string()),
-	errorReason: v.optional(v.string()),
-	labels: v.optional(v.record(v.string(), v.string())),
-	toolboxProxyUrl: v.optional(v.string()),
+	state: v.optional(v.nullable(v.string())),
+	errorReason: v.optional(v.nullable(v.string())),
+	labels: v.optional(v.nullable(v.record(v.string(), v.string()))),
+	toolboxProxyUrl: v.optional(v.nullable(v.string())),
 });
 
 export type DaytonaRemote = v.InferOutput<

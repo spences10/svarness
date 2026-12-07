@@ -24,6 +24,8 @@ type Remote = {
 	state: string;
 	labels: Record<string, string>;
 	toolboxProxyUrl: string;
+	/** Daytona sends null while there is nothing to report. */
+	errorReason: string | null;
 };
 
 const labels_schema = v.record(v.string(), v.string());
@@ -136,6 +138,8 @@ function fake_daytona() {
 				state: 'creating',
 				labels: body.labels,
 				toolboxProxyUrl: toolbox,
+				// A real reply has null here; the schema reads it as nothing.
+				errorReason: null,
 			};
 
 			remotes.set(id, remote);
@@ -316,6 +320,7 @@ test('list follows pages and remove deletes by name', async () => {
 		state: 'started',
 		labels: {},
 		toolboxProxyUrl: toolbox,
+		errorReason: null,
 	});
 
 	expect(await provider.list()).toEqual([
