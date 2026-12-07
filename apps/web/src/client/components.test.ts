@@ -654,12 +654,14 @@ test('the composer has no Attach or Send button; Enter sends', () => {
 	expect(out).toContain('Enter sends, Shift+Enter adds a line');
 });
 
-test('the composer shows the session name above its right edge, and nothing before there is one', () => {
+test('the composer frame shows the status on the left of its top border, the name on the right, and the keys below, as the terminal', () => {
 	const props = {
 		busy: false,
+		status: 'Ready',
 		suggestion: '',
 		onsend: () => Promise.resolve(true),
 		onerror: () => {},
+		onkey: () => {},
 	};
 
 	const named = html(Composer, {
@@ -667,11 +669,26 @@ test('the composer shows the session name above its right edge, and nothing befo
 		session_name: 'modular-app-features',
 	});
 
-	expect(named).toContain('class="session-name"');
-	expect(named).toContain('>modular-app-features</p>');
+	expect(named).toContain('class="frame-name"');
+	expect(named).toContain('>modular-app-features</span>');
+	// Ready shows no title, as in the terminal.
+	expect(named).not.toContain('frame-title');
+	expect(named).toContain('⇧Tab mode · ^Z undo');
 	expect(
 		html(Composer, { ...props, session_name: '' }),
-	).not.toContain('session-name');
+	).not.toContain('frame-name');
+
+	const running = html(Composer, {
+		...props,
+		busy: true,
+		session_name: '',
+		status: 'Replying… 1m 15s · Esc to stop',
+	});
+
+	expect(running).toContain(
+		'<span class="frame-title" role="status">Replying… 1m 15s · Esc to stop</span>',
+	);
+	expect(running).toContain('Enter queue · ^Enter steer · Esc stop');
 });
 
 test('while a turn runs the composer names Ctrl+Enter with no Steer button, and queued items show with Edit and ×', () => {
@@ -736,29 +753,22 @@ test('a finished reply shows how long it took; the streaming one does not', () =
 	expect(running).not.toContain('Took 0.5s');
 });
 
-test('the status line shows the running turn time, and none when idle', () => {
+test('the header names the edit mode as the terminal does, with no buttons', () => {
 	const props = {
-		mode: 'auto',
-		activity: null,
 		error: null,
 		notice: '',
 		connected: true,
 		route: 'chat',
-		ontoggle() {},
-		onstop() {},
-		onundo() {},
 	};
 
-	const running = html(StatusLine, {
-		...props,
-		phase: 'replying',
-		run_started_at: 1_000,
-		now: 76_000,
-	});
+	const auto = html(StatusLine, { ...props, mode: 'auto' });
 
-	expect(running).toContain('Replying… · 1m 15s');
-
+	expect(auto).toContain('Auto-apply edits');
+	expect(auto).not.toContain('<button');
+	expect(html(StatusLine, { ...props, mode: 'ask' })).toContain(
+		'Ask before edits',
+	);
 	expect(
-		html(StatusLine, { ...props, phase: 'idle', now: 76_000 }),
-	).not.toContain(' · 1m');
+		html(StatusLine, { ...props, mode: 'auto', connected: false }),
+	).toContain('Disconnected');
 });
