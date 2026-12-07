@@ -86,6 +86,12 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 
+	// Agents: each one a conversation built from the parent's ports.
+	'@svarness/team': {
+		packages: ['@svarness/core', '@svarness/test-support'],
+		runtime_agnostic: true,
+	},
+
 	// Language-server client, and the tools and report built on it.
 	'@svarness/lsp': {
 		packages: ['@svarness/core'],
