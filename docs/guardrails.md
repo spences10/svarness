@@ -1,14 +1,17 @@
 ---
 title: Guardrails (file access policy)
 description:
-  What the model may read and write, the secrets denylist,
-  outside-workspace writes and masking secrets in tool output.
+  What the model may read and write, the policy files that set the
+  secrets denylist and outside-workspace review, and masking secrets
+  in tool output.
 ---
 
 # Guardrails
 
-Policy:
+Matching:
 [packages/local/src/guardrails.ts](../packages/local/src/guardrails.ts).
+Policy files:
+[packages/local/src/policy.ts](../packages/local/src/policy.ts).
 Applied by
 [packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
@@ -17,7 +20,7 @@ Applied by
    denylist.
 2. Writes inside the workspace follow the edit mode (auto or ask).
 3. Writes outside the workspace are always reviewed, even in auto
-   mode, unless the Outside writes setting (F2) is Follow edit mode.
+   mode, unless the policy sets `review_outside` to false.
 4. Denylisted paths are never read, listed or written. Listings hide
    them.
 
@@ -32,8 +35,8 @@ Checks:
   and on its real path after symlinks. Folders above the workspace
   count too, so launching inside `~/.ssh` exposes nothing.
 - Hard-linked files are refused, except reads where the path and the
-  real path are both inside `node_modules`. Writes never go through a
-  hard link.
+  real path both have a folder named in `hard_link_reads`
+  (`node_modules` by default). Writes never go through a hard link.
 - Files open by walking directory descriptors without following
   symlinks. A write is resolved once, reviewed on that path, then
   written by that path.
@@ -41,17 +44,69 @@ Checks:
 - Filename checks are not secret scanning. Only let the model read
   files you are happy to send to the provider.
 
-Default denylist entries (`default_denylist` in guardrails.ts) are
-globs for one path component (or several when they contain `/`; a
-leading `/` anchors at the root), case insensitive, no implicit
-suffix. They cover VCS and credential folders, env files, key and
-certificate files, state files, shell history, browser profiles and
-`/proc` and `/dev`. `default_allowlist` in the same file lists the
-names let through, such as `.env.example`.
+## Policy files
 
-Change it in F2: Secrets denylist takes comma-separated entries, for
-example `*.sqlite, notes/private`; `!name` removes a default
-(`!.git`). Changes apply on the next tool call.
+Three JSON files, merged in this order. `/guardrails` shows the policy
+in effect and which file each entry came from.
+
+| File    | Path                                                                     |
+| ------- | ------------------------------------------------------------------------ |
+| default | `guardrails.default.json`, shipped with svarness (next to `main.js`)     |
+| user    | `$XDG_CONFIG_HOME/svarness/guardrails.json` (`~/.config/...` when unset) |
+| project | `.svarness/guardrails.json` in the workspace                             |
+
+The default file is
+[packages/local/src/guardrails.default.json](../packages/local/src/guardrails.default.json);
+it holds every default list. The user and project files are optional.
+Every field is optional:
+
+```json
+{
+	"deny": ["*.sqlite", "notes/private", "!.git"],
+	"allow": [".env.local.example"],
+	"review_outside": true,
+	"hard_link_reads": ["node_modules"]
+}
+```
+
+- `deny`: globs the file tools never read, list or write. Each is a
+  glob for one path component (or several when it contains `/`; a
+  leading `/` anchors at the root), case insensitive, no implicit
+  suffix: `secrets` does not cover `secrets.ts`. `*` matches any
+  characters except `/`, `?` one.
+- `allow`: names never denied, whatever `deny` entry matches them,
+  such as `.env.example`.
+- `review_outside`: writes outside the workspace are reviewed in every
+  edit mode. Default true.
+- `hard_link_reads`: folder names where a file with several hard links
+  may be read.
+- `rules`: coding rules that stop a command or file change and give
+  the model a reason; see rules.
+
+In the user file an entry adds to the default list and `!entry`
+removes one (`"!.git"` lets the model read `.git`); `review_outside`
+replaces the default. The project file only adds: `deny` entries and
+`rules`, and `review_outside` set to true. It has no `!entry`, `allow`
+or `hard_link_reads`; any of those makes it not valid, with the file
+and line, so loosening cannot be written there and a cloned repository
+cannot widen what the model reads.
+
+The files are read again when one changes, so an edit applies on the
+next tool call. A file that is not valid JSON or does not match the
+format stops the model's tools: each tool call fails with the file and
+line, for example
+`~/.config/svarness/guardrails.json:4: Invalid type`, and the terminal
+shows it at startup. Nothing falls back to the defaults.
+
+The policy is yours. svarness creates or changes the user and project
+files only when you ask, and every model write to either one waits in
+the review panel, whatever the edit mode and `review_outside`, marked
+"Policy files change only when you ask". The review is where you
+confirm the exact change. A shell command that names `guardrails.json`
+or the `.svarness` folder is reviewed the same way
+([packages/local/src/command-policy.ts](../packages/local/src/command-policy.ts));
+that is text matching, so a command that builds the path or runs a
+script that writes the file is not seen.
 
 ## Masking secrets in tool output
 

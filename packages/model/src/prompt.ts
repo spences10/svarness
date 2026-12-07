@@ -75,7 +75,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'File changes',
 			text: parts.change
-				? 'When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted.'
+				? "When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted. If a coding rule blocks a call, the rule is the user's: never edit the guardrails policy files to get past it; say what was blocked and ask the user. Change those files only when the user asks."
 				: 'You cannot change files.',
 		},
 		{

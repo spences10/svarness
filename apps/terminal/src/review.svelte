@@ -7,7 +7,7 @@
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
-	import type { Theme } from '@svarness/view';
+	import { review_note, type Theme } from '@svarness/view';
 
 	let {
 		change,
@@ -72,9 +72,9 @@
 
 <text fg={theme.warning} flexShrink={0}
 	><b>{change.before === null ? 'Create' : 'Edit'}</b>
-	<span fg={theme.text}>{change.path}</span>{change.outside
-		? ' (outside the project, always reviewed)'
-		: ''}{replacement !== change.after ? ' (amended)' : ''}</text
+	<span fg={theme.text}>{change.path}</span>{review_note(
+		change,
+	)}{replacement !== change.after ? ' (amended)' : ''}</text
 >
 {#if editing}
 	<box

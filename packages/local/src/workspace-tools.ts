@@ -26,11 +26,8 @@ import {
 	run_codemode,
 	run_view_script,
 } from './codemode';
-import {
-	default_guardrails,
-	inside,
-	type Guardrails,
-} from './guardrails';
+import { inside, review_of, type Guardrails } from './guardrails';
+import { default_guardrails } from './policy';
 
 const read_bytes = 1_048_576;
 
@@ -208,7 +205,7 @@ function fs_error(error: unknown) {
 }
 
 export type WorkspaceToolsOptions = {
-	// The policy, read on every call so it can follow a setting.
+	// The policy, read on every call; throws (failing the tool) if invalid.
 	guardrails?: () => Guardrails;
 	// What ~/ expands to. Defaults to the user's home folder.
 	home?: string;
@@ -223,7 +220,7 @@ export async function create_workspace_tools(
 
 	if (!identity.isDirectory())
 		throw new Error('Expected a workspace directory.');
-	const policy = options.guardrails ?? (() => default_guardrails);
+	const policy = options.guardrails ?? default_guardrails;
 	const home = options.home ?? homedir();
 	const denied = (path: string) => policy().denied(path, root);
 
@@ -451,7 +448,7 @@ export async function create_workspace_tools(
 
 			return {
 				path: inside(file, root) ? relative(root, file) : file,
-				review: policy().always_review(file, root),
+				...review_of(policy(), file, root),
 			};
 		},
 		async snapshot(path, signal) {

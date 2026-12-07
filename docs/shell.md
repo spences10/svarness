@@ -122,6 +122,11 @@ A command skips review only if all of these hold:
 
 ## Limits
 
+- A coding rule with target `command` stops a matching command before
+  review; the model gets the rule's reason (see rules).
+- A command that names `guardrails.json` or the `.svarness` folder is
+  reviewed in every edit mode: policy files change only when you ask
+  (see guardrails).
 - File guardrails do not constrain shell commands. A command can read
   any file your user can, including denylisted ones, and write
   anywhere. Hiding variables stops `env` from printing keys; it does

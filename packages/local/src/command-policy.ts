@@ -3,7 +3,11 @@
 // names no path outside the workspace or on the secrets denylist.
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { inside, type Guardrails } from './guardrails';
+import {
+	inside,
+	policy_review_reason,
+	type Guardrails,
+} from './guardrails';
 
 // Each entry is the first words of a command: `git status` allows
 // `git status --short`, not `git stash`.
@@ -81,3 +85,13 @@ export function allowlisted(
 		)
 	);
 }
+
+// A command that names a guardrails policy file (guardrails.json, or the
+// project's .svarness folder) is reviewed in every edit mode: the policy
+// is the user's. This is text matching: a command that builds the path
+// or runs a script that writes the file is not seen.
+const policy_path =
+	/guardrails\.json|(^|[\s/'"=:])\.svarness([\s/'"]|$)/;
+
+export const policy_command = (command: string) =>
+	policy_path.test(command) ? policy_review_reason : undefined;

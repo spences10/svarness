@@ -28,7 +28,14 @@ export const doc_groups: readonly {
 	},
 	{
 		title: 'Changes and safety',
-		slugs: ['edit-modes', 'shell', 'guardrails', 'check', 'lsp'],
+		slugs: [
+			'edit-modes',
+			'shell',
+			'guardrails',
+			'rules',
+			'check',
+			'lsp',
+		],
 	},
 	{
 		title: 'Live and beside',

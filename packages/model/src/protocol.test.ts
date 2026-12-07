@@ -1188,7 +1188,7 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 	).toBe('First.\n\nSecond.');
 });
 
-test('change tool descriptions follow the outside writes setting', async () => {
+test('change tool descriptions follow review_outside and say a rule can block a change', async () => {
 	const described = async (rules?: ReplyInput['rules']) => {
 		let request: Context | undefined;
 
@@ -1216,9 +1216,17 @@ test('change tool descriptions follow the outside writes setting', async () => {
 		expect(text).toContain("always need the user's approval");
 
 	for (const text of await described({ outside_writes: false })) {
-		expect(text).not.toContain('always');
-		expect(text).toContain('follow the edit mode');
+		expect(text).toContain('follow the edit mode, like any other');
+		expect(text).not.toContain('outside the workspace always');
 	}
+
+	for (const text of await described())
+		for (const part of [
+			"Writes to the guardrails policy files (guardrails.json) always need the user's approval",
+			"A coding rule in the user's guardrails policy can block a change",
+			'Never edit the policy files to get past a rule',
+		])
+			expect(text).toContain(part);
 });
 
 test('a steering message joins the turn after the tool results, before the next request', async () => {

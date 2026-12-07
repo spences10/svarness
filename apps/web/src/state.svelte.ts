@@ -66,6 +66,8 @@ export function create_state_reader(
 		path: change.path,
 		status: change.status,
 		error: change.error,
+		outside: change.outside,
+		reason: change.reason,
 		omitted: change.omitted,
 		created: change.before === null,
 		diff: change.omitted ? [] : diff_of(change),

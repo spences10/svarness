@@ -3,10 +3,11 @@ import {
 	type Conversation,
 	type WorkspaceTools,
 } from '@svarness/core';
-import { create_secret_mask } from '@svarness/local';
+import { create_secret_mask, policy_files } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
+import { policy_note } from './guardrails-text';
 import { start_extensions } from './extensions';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
@@ -48,7 +49,7 @@ export function open_live_model(
 			thinking: settings.thinking,
 		}),
 		Promise.resolve(access),
-		capabilities_summary(),
+		capabilities_summary() + ' ' + policy_note(policy_files(cwd)),
 		agent.context,
 		// Read at each ask, so turning it off stops the next request.
 		() => settings.suggest === 'on',

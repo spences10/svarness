@@ -9,6 +9,7 @@
 //   loading main.js, so the external `svelte` resolves to the runtime that
 //   drives a custom renderer (what the bunfig preload does from source).
 // - dist/docs/: the user docs pages, read by the svarness_docs tool.
+// - dist/guardrails.default.json: the default guardrails policy.
 // - dist/web/: the browser twin's client, its stylesheet and the view frame
 //   runtime, built ahead of time; the web server reads them from here.
 //
@@ -101,6 +102,13 @@ plugin(createSveltePlugin({ configFile: false }));
 await import('./main.js');
 `,
 	{ mode: 0o755 },
+);
+
+// dist/guardrails.default.json: the shipped guardrails policy, read at
+// startup from next to main.js (packages/local/src/policy.ts).
+await copyFile(
+	join(here, '../../packages/local/src/guardrails.default.json'),
+	join(dist, 'guardrails.default.json'),
 );
 
 // dist/docs/: the user docs the model reads with its svarness_docs tool. The

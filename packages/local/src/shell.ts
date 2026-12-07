@@ -6,9 +6,12 @@ import { spawn } from 'node:child_process';
 import {
 	allowlisted,
 	default_shell_allowlist,
+	policy_command,
 } from './command-policy';
 import { destructive_reason } from './destructive/rules';
-import { default_guardrails, type Guardrails } from './guardrails';
+import type { Guardrails } from './guardrails';
+import { default_guardrails, type LoadedPolicy } from './policy';
+import { command_block } from './rules';
 
 // Output kept for the model; the start is dropped first.
 export const max_command_output = 1_048_576;
@@ -200,6 +203,9 @@ export type CommandRunnerOptions = {
 	// Read on every call, so they follow the settings.
 	guardrails?: () => Guardrails;
 	allowlist?: () => readonly string[];
+	// The policy whose coding rules a command is checked against.
+	// Absent: no rules.
+	policy?: () => LoadedPolicy;
 	hidden_env?: () => readonly string[];
 	env?: Readonly<Record<string, string | undefined>>;
 };
@@ -208,7 +214,7 @@ export function create_command_runner(
 	options: CommandRunnerOptions,
 ): CommandRunner {
 	const { cwd } = options;
-	const policy = options.guardrails ?? (() => default_guardrails);
+	const policy = options.guardrails ?? default_guardrails;
 
 	const allowlist =
 		options.allowlist ?? (() => default_shell_allowlist);
@@ -219,6 +225,8 @@ export function create_command_runner(
 		cwd,
 		allowlisted: (command) =>
 			allowlisted(command, allowlist(), cwd, policy()),
+		...(options.policy && { blocked: command_block(options.policy) }),
+		always_review: policy_command,
 		destructive: (command) => destructive_reason(command, cwd),
 		run: (command, { timeout_ms, signal, on_output }) =>
 			run_shell(cwd, command, {

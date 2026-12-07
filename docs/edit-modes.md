@@ -11,8 +11,8 @@ created). Each write shows inline as a diff.
 
 - Auto (default): writes inside the workspace apply immediately.
 - Writes outside the workspace wait in the review panel in either
-  mode, labelled "outside the project", unless the Outside writes
-  setting is Follow edit mode (see [guardrails](guardrails.md)).
+  mode, labelled "outside the project", unless the guardrails policy
+  sets `review_outside` to false (see [guardrails](guardrails.md)).
 - Ask: each write waits in a review panel. Enter applies, A applies
   and switches to auto, E edits the contents first (Ctrl+Enter when
   done), Esc declines. The model is told the outcome and carries on.

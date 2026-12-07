@@ -19,7 +19,7 @@ export const guardrails: Step = async (ctx) => {
 	);
 	await run('read', () => tools.read(notes, signal));
 	await say(
-		'Now a write to the same file. Writes inside the project follow the edit mode, but a write outside it goes to review even in auto mode. The review panel marks it "outside the project, always reviewed". If the Outside writes setting (F2) is Follow edit mode, it follows the edit mode instead.\n\n',
+		'Now a write to the same file. Writes inside the project follow the edit mode, but a write outside it goes to review even in auto mode. The review panel marks it "outside the project, always reviewed". If the guardrails policy sets `review_outside` to false, it follows the edit mode instead.\n\n',
 	);
 
 	const result = await run('edit_file', () =>
@@ -56,7 +56,7 @@ export const guardrails: Step = async (ctx) => {
 			'',
 			'The denylist covers `.env`, `.ssh`, keys, tokens and similar names, and also the real path after symlinks.',
 			'',
-			'Try: F2 has Secrets denylist and Outside writes. Changes apply on the next tool call. Shell commands are not covered by these rules; the next step shows how they are reviewed.',
+			'Try: /guardrails shows the policy and its files; add entries in ~/.config/svarness/guardrails.json or .svarness/guardrails.json. Changes apply on the next tool call. Shell commands are not covered by these rules; the next step shows how they are reviewed.',
 			'',
 			next(),
 		].join('\n'),
