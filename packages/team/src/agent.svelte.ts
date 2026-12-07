@@ -25,6 +25,8 @@ export type WorkspaceResult = {
 	commits: number;
 	/** `git diff --stat` of those commits; empty when there are none. */
 	diffstat: string;
+	/** What else the user should know, such as a sandbox not deleted. */
+	note?: string;
 };
 
 /** An agent's own checkout: a branch it works on, and how to close it. */
@@ -49,6 +51,8 @@ export class Agent {
 	readonly conversation: Conversation;
 	/** The branch of its own checkout; undefined when it works in the parent's. */
 	readonly branch?: string;
+	/** The provider id of its sandbox; undefined when it works on this machine. */
+	readonly sandbox?: string;
 	/** Things the coordinator should know about how it was set up. */
 	readonly notes: readonly string[];
 	/** Why it failed. */
@@ -76,6 +80,7 @@ export class Agent {
 			model?: string;
 			thinking?: string;
 			call?: string;
+			sandbox?: string;
 		},
 		options: ConversationOptions,
 		workspace?: AgentWorkspace,
@@ -86,6 +91,7 @@ export class Agent {
 		this.model = spec.model;
 		this.thinking = spec.thinking;
 		this.call = spec.call;
+		this.sandbox = spec.sandbox;
 		this.conversation = new Conversation(options);
 		// The agent sends what waits in its queue itself, under the team's limit.
 		this.conversation.queue_paused = () => true;

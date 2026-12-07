@@ -127,6 +127,30 @@ test('run_command is offered only with a command port, and says how review works
 	).toContain('may destroy work Git cannot restore');
 });
 
+test('in a sandbox, run_command and the write tools say nothing waits for review', async () => {
+	const sandboxed = await run([], {
+		on_command: async () => ({ text: '', is_error: false }),
+		on_change: async () => '',
+		rules: {
+			outside_writes: true,
+			commands: 'always',
+			sandbox: true,
+		},
+	});
+
+	for (const name of ['run_command', 'edit_file', 'write_file']) {
+		const { description } = sandboxed.requests[0].tools!.find(
+			(t) => t.name === name,
+		)!;
+
+		expect(description).toContain(
+			'without review, whatever the edit mode',
+		);
+		expect(description).toContain('branch agents/<your name>');
+		expect(description).not.toContain('approval');
+	}
+});
+
 test('a valid call reaches the port with the default timeout and returns its result', async () => {
 	const seen: CommandRequest[] = [];
 

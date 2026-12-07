@@ -21,6 +21,7 @@ export {
 } from './tools';
 
 export {
+	create_sandbox_checker,
 	create_sandbox_runner,
 	type SandboxRunnerOptions,
 } from './runner';
@@ -91,3 +92,13 @@ export {
 	type LeftOver,
 	type LeftSandbox,
 } from './setup/workspace';
+
+export {
+	create_sandbox_ports,
+	open_sandbox_workspace,
+	recover_sandbox,
+	type Recovered,
+	type SandboxPortsOptions,
+	type SandboxResult,
+	type SandboxWorkspace,
+} from './agent-workspace';

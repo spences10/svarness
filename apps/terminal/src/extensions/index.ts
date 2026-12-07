@@ -14,6 +14,7 @@ import { agents, TeamSlot } from './agents';
 import { ask_user } from './ask-user';
 import { lsp } from './lsp';
 import { sandbox } from './sandbox';
+import { SandboxSetup } from './sandbox/setup';
 import { talk } from './talk';
 
 // Every extension the terminal app has. Adding one is a folder under
@@ -55,6 +56,12 @@ export const team_of = (slots: readonly ExtensionSlot[]) =>
 	slots
 		.map(({ state }) => state)
 		.find((state) => state instanceof TeamSlot)?.team;
+
+// The sandbox extension's keys, settings and agent sandboxes.
+export const sandbox_setup_of = (slots: readonly ExtensionSlot[]) =>
+	slots
+		.map(({ state }) => state)
+		.find((state) => state instanceof SandboxSetup);
 
 // Gives the agents extension its team, once the coordinator's
 // conversation exists. Not called in the offline demo.

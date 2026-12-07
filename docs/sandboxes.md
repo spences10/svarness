@@ -13,9 +13,10 @@ key stay in svarness; only the agent's tools and a copy of the
 repository go in. The contract and the providers are in
 [packages/sandbox](../packages/sandbox/src/types.ts).
 
-Starting an agent in a sandbox from `agent_spawn` is not wired yet
-(see [agents](agents.md)); this page covers the keys, settings and
-clean-up it will use.
+An agent is started in a sandbox with `agent_spawn` and a provider id
+as its `workspace`; how it goes in and how its changes come back are
+on [agents](agents.md#sandboxes). This page covers the providers,
+keys, settings and clean-up.
 
 ## Providers
 
@@ -91,22 +92,33 @@ Each sandbox's name starts with an id of the workspace's path (eight
 hex characters of its SHA-256), so the path itself is not sent
 ([setup/workspace.ts](../packages/sandbox/src/setup/workspace.ts)). At
 start, when a key is stored, svarness lists this workspace's sandboxes
-at each provider and, if there are any, opens a list to delete them:
-one at a time, or all; Esc keeps them. `/sandbox clean` opens the same
-list and reports providers it could not reach.
+at each provider and, if there are any, opens a list: one at a time,
+or all; Esc keeps them. `/sandbox clean` opens the same list and
+reports providers it could not reach. Sandboxes of this session's
+running agents are not listed.
 
-- Deleting a sandbox loses its files and any changes not brought back.
-  Bringing changes back first needs the branch base an agent started
-  from, which comes with the spawn wiring.
+Choosing one brings its changes back before deleting it
+(`recover_sandbox` in
+[agent-workspace.ts](../packages/sandbox/src/agent-workspace.ts)):
+
+- From the commit the agent started from
+  (`refs/svarness/sandboxes/<sandbox>`) and the sandbox's baseline,
+  its changes come back as `agents/<agent>`; then it is deleted.
+- A sandbox whose changes already came back
+  (`refs/svarness/returned/<sandbox>`) is deleted.
+- Otherwise it is kept and the reason shown: the branch already
+  exists, the provider failed, or there is no record of its start in
+  this repository (a sandbox from another checkout). Delete such a
+  sandbox at the provider if you do not need its changes.
 - A sandbox another svarness window in this workspace is using is
   listed too.
 
 ## Cost
 
 Providers bill for the time a sandbox runs. Each sandbox's open time
-is recorded when it stops or is deleted (`SandboxLimits` in
-[setup/managed.ts](../packages/sandbox/src/setup/managed.ts));
-`/usage` shows it once agents are started in sandboxes.
+is measured when it stops or is deleted (`SandboxLimits` in
+[setup/managed.ts](../packages/sandbox/src/setup/managed.ts)); nothing
+records or shows it yet, in `/usage` or elsewhere.
 
 ## What a sandbox protects against
 

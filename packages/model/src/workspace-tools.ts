@@ -359,15 +359,24 @@ function string_fields(
 
 export const change_tool_names = ['edit_file', 'write_file'];
 
+// In a sandbox (packages/sandbox/src/writer.ts) nothing is reviewed and
+// paths outside the workspace are refused.
+const sandbox_writes =
+	"happen in this agent's sandbox at a provider, not on the user's machine, and apply at once, without review, whatever the edit mode: the sandbox is the boundary. Paths outside the workspace are refused. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Your changes go back to the user as branch agents/<your name>, which they review when you finish";
+
 // What the model is told about writes outside the workspace must match the
 // guardrails policy's review_outside: reviewed in every mode, or following
 // the edit mode. The policy files are reviewed either way.
+const local_writes = (rules?: ReviewRules) =>
+	(rules?.outside_writes === false
+		? 'outside the workspace follow the edit mode, like any other'
+		: "outside the workspace always need the user's approval") +
+	". Writes to the guardrails policy files (guardrails.json) always need the user's approval: change them only when the user asks. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Never edit the policy files to get past a rule; tell the user what was blocked and ask";
+
 export function change_tools(rules?: ReviewRules): Tool[] {
-	const outside =
-		(rules?.outside_writes === false
-			? 'outside the workspace follow the edit mode, like any other'
-			: "outside the workspace always need the user's approval") +
-		". Writes to the guardrails policy files (guardrails.json) always need the user's approval: change them only when the user asks. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Never edit the policy files to get past a rule; tell the user what was blocked and ask";
+	const outside = rules?.sandbox
+		? sandbox_writes
+		: local_writes(rules);
 
 	return [
 		{
