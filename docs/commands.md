@@ -54,7 +54,14 @@ Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`,
 `run_command` (see `tools_help` in commands.ts). File access follows
 the guardrails page (secrets denylist, outside-workspace review);
 commands follow the shell page. `read` takes single-link UTF-8 text
-files up to 1 MiB; `list` returns at most 100 entries.
+files up to 1 MiB; `list` returns at most 100 entries. When `read` or
+`list` fails, the model gets a message naming the path as it wrote it
+and what to do next for: not found, a directory (read) or not a
+directory (list), a path the policy refuses (no reason given), a file
+over 1 MiB, and a malformed path. Any other error (binary data, hard
+links, special files, system faults) is hidden and the model gets a
+generic failure. Source:
+[packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
 ## /codemode
 

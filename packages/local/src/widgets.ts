@@ -91,7 +91,7 @@ const last_lines = (text: string, count: number) =>
 function read_error(error: unknown) {
 	const message = error instanceof Error ? error.message : '';
 
-	return message.startsWith('Path missing')
+	return message.startsWith('Not found:')
 		? 'missing'
 		: message || 'Cannot read this file.';
 }

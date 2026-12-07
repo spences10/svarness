@@ -1,6 +1,13 @@
+import { ToolFailure } from '@svarness/core';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
-import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+	mkdir,
+	mkdtemp,
+	rm,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { create_fake_provider } from './providers/fake';
@@ -35,7 +42,10 @@ for (const transfer of ['api', 'shell'] as const) {
 		});
 
 		test('read refuses denylisted, outside and missing paths', async () => {
-			await rejects(tools.read('.env', signal), /secrets denylist/);
+			await rejects(
+				tools.read('.env', signal),
+				/not readable by policy/,
+			);
 			await rejects(
 				tools.read('../x', signal),
 				/outside the sandbox/,
@@ -44,7 +54,60 @@ for (const transfer of ['api', 'shell'] as const) {
 				tools.read('outside', signal),
 				/outside the sandbox/,
 			);
-			await rejects(tools.read('nope', signal), /Path missing/);
+			await rejects(tools.read('nope', signal), /Not found: nope\./);
+		});
+
+		test('read and list tell the model what went wrong, naming no pattern', async () => {
+			await mkdir(join(sandbox.root, 'sub'), { recursive: true });
+
+			const failure = async (run: () => Promise<string>) => {
+				try {
+					await run();
+				} catch (error) {
+					return error instanceof Error
+						? error
+						: new Error(String(error));
+				}
+
+				throw new Error('Expected a failure.');
+			};
+
+			const cases = [
+				[
+					() => tools.read('nope', signal),
+					'Not found: nope. Paths are relative to the workspace root (. is the root). Use list on the parent folder to check the name.',
+				],
+				[
+					() => tools.list('nope', signal),
+					'Not found: nope. Paths are relative to the workspace root (. is the root). Use list on the parent folder to check the name.',
+				],
+				[
+					() => tools.read('sub', signal),
+					'sub is a directory, not a file. Use list to see its entries.',
+				],
+				[
+					() => tools.list('a.txt', signal),
+					'a.txt is not a directory. Use read if it is a file.',
+				],
+				[
+					() => tools.read('.env', signal),
+					'Cannot read .env: it is not readable by policy. Do not retry it or look for a way around; use another path or ask the user.',
+				],
+				[
+					() => tools.list('.git', signal),
+					'Cannot list .git: it is not readable by policy. Do not retry it or look for a way around; use another path or ask the user.',
+				],
+			] as const;
+
+			for (const [run, message] of cases) {
+				const error = await failure(run);
+				expect(error).toBeInstanceOf(ToolFailure);
+				expect(error.message).toBe(message);
+				expect(error.message).not.toMatch(/denylist|\*|~\//);
+				expect(error.message).not.toContain(sandbox.root);
+			}
+
+			await rm(join(sandbox.root, 'sub'), { recursive: true });
 		});
 
 		test('list hides denylisted names and symlinks', async () => {

@@ -15,6 +15,8 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ToolFailure } from '@svarness/core';
+import { guardrails_from } from './guardrails';
 import { create_workspace_tools, run_check } from './index';
 
 let root: string,
@@ -204,7 +206,7 @@ test('malformed paths and replaced workspace roots cannot redirect access', asyn
 	expect(await tools.list('../workspace', signal)).toBe('src/');
 	expect(await tools.list('src/../src', signal)).toBe('hello.txt');
 	await rejects(tools.read('missing', signal), {
-		message: /^Path missing/,
+		message: /^Not found: missing\./,
 	});
 	await rename(root, join(parent, 'original'));
 	await mkdir(root);
@@ -214,7 +216,7 @@ test('malformed paths and replaced workspace roots cannot redirect access', asyn
 test('direct read rejects large or binary files, listing marks omitted entries and honors cancellation', async () => {
 	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
 	await rejects(tools.read('large', signal), {
-		message: /1048576 bytes/,
+		message: /larger than the 1048576 byte read limit/,
 	});
 
 	for (const bytes of [[0, 4], [0xff]]) {
@@ -250,7 +252,7 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 	});
 	await rejects(
 		tools.codemode('await tools.read({path:".env"})', signal),
-		{ message: /secrets denylist/ },
+		{ message: /not readable by policy/ },
 	);
 	await rejects(tools.codemode('await tools.read(42)', signal), {
 		message: /tools\.read\(\{path:'README\.md'\}\)/,
@@ -318,7 +320,7 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 			'let a = []; let b = a; for (let i = 0; i < 40; i++) { b.push([]); b = b[0]; } return a',
 			/deeper than 32/,
 		],
-		['await tools.read({path:".env"})', /secrets denylist/],
+		['await tools.read({path:".env"})', /not readable by policy/],
 		['while(true){}', /timeout/],
 	] as const)
 		await rejects(tools.view_script(code, signal), {
@@ -402,4 +404,128 @@ test('writer refuses to remove denylisted names, symlinks and hard links', async
 	expect(await Bun.file(join(root, 'src/hello.txt')).text()).toBe(
 		'hello, 🌍!\n',
 	);
+});
+
+async function failure(run: Promise<unknown>) {
+	try {
+		await run;
+	} catch (error) {
+		// SAFETY: every failure these tests expect is an Error.
+		return error as Error;
+	}
+
+	throw new Error('Expected a failure.');
+}
+
+const not_found = (path: string) =>
+	`Not found: ${path}. Paths are relative to the workspace root (. is the root), absolute, or start with ~/. Use list on the parent folder to check the name.`;
+
+const unreadable = (verb: string, path: string) =>
+	`Cannot ${verb} ${path}: it is not readable by policy. Do not retry it or look for a way around; use another path or ask the user.`;
+
+test('read and list fail with ToolFailure messages written for the model', async () => {
+	await writeFile(join(root, 'file.txt'), 'x');
+	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
+	await writeFile(join(root, '.env'), 'S=1');
+	await mkdir(join(root, '.git'));
+
+	const cases = [
+		[() => tools.read('nope/a.txt', signal), not_found('nope/a.txt')],
+		[() => tools.list('nope', signal), not_found('nope')],
+		[
+			() => tools.read('file.txt/inner', signal),
+			not_found('file.txt/inner'),
+		],
+		[
+			() => tools.read('src', signal),
+			'src is a directory, not a file. Use list to see its entries.',
+		],
+		[
+			() => tools.list('file.txt', signal),
+			'file.txt is not a directory. Use read if it is a file.',
+		],
+		[
+			() => tools.read('large', signal),
+			"large is larger than the 1048576 byte read limit, and read has no offset or limit. Use run_command to see part of it, for example head -c 100000 or sed -n '1,200p'.",
+		],
+		[() => tools.read('.env', signal), unreadable('read', '.env')],
+		[() => tools.list('.git', signal), unreadable('list', '.git')],
+		[
+			() => tools.read('a:b', signal),
+			'Expected a path relative to the workspace, absolute, or starting with ~/.',
+		],
+	] as const;
+
+	for (const [run, message] of cases) {
+		const error = await failure(run());
+		expect(error).toBeInstanceOf(ToolFailure);
+		expect(error.message).toBe(message);
+	}
+});
+
+test('a denied path names neither the denylist nor its entry, and outside paths are echoed as given', async () => {
+	const home = join(parent, 'home');
+	await mkdir(join(home, 'docs'), { recursive: true });
+	await writeFile(join(root, 'hush-1.dat'), 'x');
+	await symlink('hush-1.dat', join(root, 'plain.txt'));
+
+	const custom = await create_workspace_tools(root, {
+		home,
+		guardrails: () =>
+			guardrails_from({
+				deny: ['hush-*.dat'],
+				allow: [],
+				review_outside: true,
+				hard_link_reads: [],
+			}),
+	});
+
+	const direct = await failure(custom.read('hush-1.dat', signal));
+	expect(direct).toBeInstanceOf(ToolFailure);
+	expect(direct.message).toBe(unreadable('read', 'hush-1.dat'));
+	expect(direct.message).not.toMatch(/\*|denylist|pattern/);
+
+	// Reached through a symlink, the message names the path given only.
+	const linked = await failure(custom.read('plain.txt', signal));
+	expect(linked.message).toBe(unreadable('read', 'plain.txt'));
+
+	for (const given of [
+		'~/docs/none.txt',
+		join(home, 'docs/none.txt'),
+	])
+		expect((await failure(custom.read(given, signal))).message).toBe(
+			not_found(given),
+		);
+
+	expect((await failure(custom.read('~/docs', signal))).message).toBe(
+		'~/docs is a directory, not a file. Use list to see its entries.',
+	);
+});
+
+test('read and list messages carry no stack and no host path the model did not give', async () => {
+	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
+
+	for (const run of [
+		() => tools.read('missing/deep.txt', signal),
+		() => tools.read('src', signal),
+		() => tools.list('src/hello.txt', signal),
+		() => tools.read('large', signal),
+	]) {
+		const { message } = await failure(run());
+		expect(message).not.toContain(parent);
+		expect(message).not.toContain(tmpdir());
+		expect(message).not.toMatch(/\n\s+at /);
+	}
+});
+
+test('other read errors are not ToolFailures, so the model never sees them', async () => {
+	await writeFile(join(root, 'binary'), Buffer.from([0, 4]));
+	await writeFile(join(root, 'twice'), 'x');
+	await link(join(root, 'twice'), join(root, 'twice2'));
+	execFileSync('mkfifo', [join(root, 'pipe')]);
+
+	for (const name of ['binary', 'twice', 'pipe'])
+		expect(
+			await failure(tools.read(name, signal)),
+		).not.toBeInstanceOf(ToolFailure);
 });
