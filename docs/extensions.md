@@ -49,10 +49,14 @@ The type is in
 ([packages/core/src/contracts.ts](../packages/core/src/contracts.ts)):
 a `name`, a `description`, a JSON Schema object for `parameters`, and
 `run(args, signal)`. `args` is what the model sent, unchecked, so
-`run` parses it. `run` resolves to `{ text, is_error?, shown? }`:
-`text` goes back to the model (cut at 32,000 characters), and `shown`
-is markdown the reply shows the user after the call. `signal` aborts
-when the turn is stopped. `state` is what `start` returned, and
+`run` parses it. `run` resolves to
+`{ text, images?, is_error?, shown? }`: `text` goes back to the model
+(cut at 32,000 characters), `images` (`{ data, mime }`, base64 data)
+go back after it as images, and `shown` is markdown the reply shows
+the user after the call. `signal` aborts when the turn is stopped. An
+image over 7 million base64 characters is left out with a note in
+`text`. A model that takes no images gets a placeholder in its place,
+as Pi does for any tool image. `state` is what `start` returned, and
 undefined in the offline demo, where an extension offers no tools.
 
 [apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts)

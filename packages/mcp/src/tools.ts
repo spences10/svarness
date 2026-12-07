@@ -1,5 +1,6 @@
 import type {
 	ExtraTool,
+	ExtraToolImage,
 	ExtraToolResult,
 	JsonObject,
 } from '@svarness/core';
@@ -13,16 +14,25 @@ import {
 import * as v from 'valibot';
 import { json_object } from './config';
 
-// What the model reads for a result: text blocks joined, and a short
-// placeholder for an image, which the harness does not pass on yet.
+// What the model reads for a result: the text blocks joined. An image
+// is sent as an image (`call_images`), not as text.
 export function call_text(result: CallToolResult): string {
-	const parts = toLlmContent(result).map((block) =>
-		block.type === 'text'
-			? block.text
-			: `[image ${block.mimeType}: not shown]`,
-	);
+	const blocks = toLlmContent(result);
 
-	return parts.join('\n') || '(the tool returned nothing)';
+	const text = blocks
+		.flatMap((block) => (block.type === 'text' ? [block.text] : []))
+		.join('\n');
+
+	return text || blocks.length ? text : '(the tool returned nothing)';
+}
+
+// The images of a result, in pi-ai's `ImageContent` shape.
+function call_images(result: CallToolResult): ExtraToolImage[] {
+	return toLlmContent(result).flatMap((block) =>
+		block.type === 'image'
+			? [{ data: block.data, mime: block.mimeType }]
+			: [],
+	);
 }
 
 // The schema the model is given: an object with properties, as providers
@@ -55,9 +65,14 @@ export function mcp_tool(
 					signal,
 				});
 
-				return result.isError === true
-					? { text: call_text(result), is_error: true }
-					: { text: call_text(result) };
+				const images = call_images(result);
+				const out: ExtraToolResult = { text: call_text(result) };
+
+				if (images.length) out.images = images;
+
+				if (result.isError === true) out.is_error = true;
+
+				return out;
 			} catch (error) {
 				return {
 					text: `MCP ${server} ${tool.name} failed: ${error instanceof Error ? error.message : String(error)}`,

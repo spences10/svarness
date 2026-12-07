@@ -1,4 +1,5 @@
 import type {
+	ImageContent,
 	Tool,
 	ToolCall,
 	ToolResultMessage,
@@ -69,12 +70,18 @@ export function tool_result(
 	call: ToolCall,
 	text: string,
 	is_error: boolean,
+	images: readonly ImageContent[] = [],
 ): ToolResultMessage {
 	return {
 		role: 'toolResult',
 		toolCallId: call.id,
 		toolName: call.name,
-		content: [{ type: 'text', text }],
+		content: [
+			...(text || !images.length
+				? [{ type: 'text' as const, text }]
+				: []),
+			...images,
+		],
 		isError: is_error,
 		timestamp: Date.now(),
 	};

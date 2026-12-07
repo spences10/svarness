@@ -251,7 +251,8 @@ test('session: connected servers offer wrapped tools', async () => {
 
 	expect(calls).toEqual([['sum', { a: 1 }]]);
 	expect(result.is_error).toBeUndefined();
-	expect(result.text).toBe('one\ntwo\n[image image/png: not shown]');
+	expect(result.text).toBe('one\ntwo');
+	expect(result.images).toEqual([{ data: 'x', mime: 'image/png' }]);
 	await s.stop();
 });
 

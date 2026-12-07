@@ -59,6 +59,7 @@ export {
 
 export type {
 	ExtraTool,
+	ExtraToolImage,
 	ExtraToolResult,
 	JsonObject,
 	JsonValue,

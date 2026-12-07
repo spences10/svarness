@@ -26,9 +26,19 @@ export type JsonValue =
 
 export type JsonObject = { readonly [key: string]: JsonValue };
 
+// An image a tool sends back: base64 data and its type (`mime`, as an
+// attachment names it).
+export type ExtraToolImage = {
+	data: string;
+	mime: string;
+};
+
 export type ExtraToolResult = {
 	// What the model sees.
 	text: string;
+	// Images the model sees after the text. A model that takes no images
+	// gets a note that one was left out.
+	images?: readonly ExtraToolImage[];
 	is_error?: boolean;
 	// Markdown the reply shows the user for this call. Absent: nothing.
 	shown?: string;

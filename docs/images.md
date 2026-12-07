@@ -18,6 +18,9 @@ spaces, `file://` URL.
   it.
 - On Enter the images go to the model with the message. A model that
   does not take images fails with "This model does not accept images".
+- An extension tool, such as an MCP server's, may send images back to
+  the model. They are not shown in the transcript, and a model that
+  takes no images gets a placeholder instead of failing.
 - The model's own file tools follow the guardrails page.
 - Rewinding to a message puts its images back as chips (images kept
   without data are left out): `restore_attachments` in

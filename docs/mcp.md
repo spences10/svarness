@@ -1,7 +1,6 @@
 ---
 title: MCP servers (mcp__ tools)
-description:
-  Connect to MCP servers from the terminal app; their tools are
+description: Connect to MCP servers from the terminal app; their tools are
   offered to the model as mcp__server__tool.
 ---
 
@@ -32,19 +31,19 @@ stays. A project entry that names another server, or sets `command`,
 
 ```json
 {
-	"mcpServers": {
-		"files": {
-			"command": "npx",
-			"args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
-			"env": { "LOG": "${LOG_LEVEL}" },
-			"cwd": "."
-		},
-		"docs": {
-			"url": "https://example.com/mcp",
-			"headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
-		},
-		"off": { "command": "srv", "enabled": false }
-	}
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "env": { "LOG": "${LOG_LEVEL}" },
+      "cwd": "."
+    },
+    "docs": {
+      "url": "https://example.com/mcp",
+      "headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
+    },
+    "off": { "command": "srv", "enabled": false }
+  }
 }
 ```
 
@@ -69,9 +68,9 @@ Servers connect in the background when the session starts, so their
 tools appear once connected. Each tool is named
 `mcp__<server>__<tool>` (at most 64 characters, made by
 `createMcpToolName`) and takes the arguments of its MCP input schema.
-Text results go back to the model as text; an image becomes a
-placeholder line. A tool error from the server is returned as an error
-result.
+Text results go back to the model as text; an image goes back as an
+image (`ExtraToolResult.images`). A tool error from the server is
+returned as an error result.
 
 ## Resources
 
@@ -100,7 +99,7 @@ that were skipped.
 ## Not supported yet
 
 OAuth sign-in (an entry with `oauth` is skipped), exposing tools
-through codemode or tool_search, image results and prompts.
+through codemode or tool_search, and prompts.
 
 ## Code
 

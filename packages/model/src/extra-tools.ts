@@ -6,6 +6,10 @@ import { tool_result } from './workspace-tools';
 // The most an extension tool may send back to the model.
 const result_limit = 32_000;
 
+// The most base64 data one image may have, about the 5 MB an attached
+// image may be.
+const image_limit = 7_000_000;
+
 // The tools as the model is offered them, leaving out any whose name another
 // tool already has.
 export const extra_tool_definitions = (
@@ -41,13 +45,30 @@ export async function run_extra(
 	on_tool(call.name);
 
 	try {
-		const { text, is_error } = await tool.run(
+		const { text, is_error, images } = await tool.run(
 			call.arguments,
 			signal,
 			call.id,
 		);
 
-		return tool_result(call, text.slice(0, result_limit), !!is_error);
+		const sent = (images ?? []).filter(
+			(image) => image.data.length <= image_limit,
+		);
+
+		const left_out = (images?.length ?? 0) - sent.length;
+
+		return tool_result(
+			call,
+			left_out > 0
+				? `${text.slice(0, result_limit)}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
+				: text.slice(0, result_limit),
+			!!is_error,
+			sent.map(({ data, mime }) => ({
+				type: 'image',
+				data,
+				mimeType: mime,
+			})),
+		);
 	} catch (error) {
 		return tool_result(
 			call,
