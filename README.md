@@ -52,7 +52,7 @@ bun run start                # same flags, e.g. bun run start --demo
 
 Each line links to the page that describes it.
 
-- Slash commands, workspace tools and read-only codemode:
+- Slash commands, workspace tools and codemode:
   [commands](docs/commands.md).
 - `@` mentions of workspace files and folders:
   [mentions](docs/mentions.md).
@@ -82,8 +82,8 @@ Each line links to the page that describes it.
   settings and clean-up: [sandboxes](docs/sandboxes.md).
 - Language-server diagnostics, hover, definitions, references and
   symbols for the model: [lsp](docs/lsp.md).
-- Tools from MCP servers you configure, in the terminal:
-  [mcp](docs/mcp.md).
+- Tools from MCP servers you configure, declared to the model or
+  called from codemode, in the terminal: [mcp](docs/mcp.md).
 - Project trust, asked once per folder, before a project file may
   start MCP servers: [trust](docs/trust.md).
 - Voice input through a speech provider you choose:

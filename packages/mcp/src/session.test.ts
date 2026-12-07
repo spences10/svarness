@@ -330,7 +330,13 @@ test('session: connected servers offer wrapped tools', async () => {
 	const [tool] = s.tools();
 
 	expect(s.status()).toEqual([
-		{ name: 'files', source: 'user', state: 'connected', tools: 1 },
+		{
+			name: 'files',
+			source: 'user',
+			state: 'connected',
+			tools: 1,
+			exposure: 'direct',
+		},
 	]);
 	expect(tool!.name).toBe('mcp__files__sum');
 	expect(tool!.description).toContain('Adds');
@@ -406,7 +412,13 @@ test('session: disabled servers are listed and not connected', async () => {
 
 	await s.start();
 	expect(s.status()).toEqual([
-		{ name: 'off', source: 'user', state: 'disabled', tools: 0 },
+		{
+			name: 'off',
+			source: 'user',
+			state: 'disabled',
+			tools: 0,
+			exposure: 'direct',
+		},
 	]);
 	expect(s.tools()).toEqual([]);
 });
@@ -437,6 +449,81 @@ test('session: a restart after trust connects the project servers', async () => 
 		'mcp__p__sum',
 	]);
 	await s.stop();
+});
+
+test('session: exposure decides how each tool is reached, also after a reconnect', async () => {
+	const tool = (name: string) => ({ name, inputSchema: {} });
+
+	const s = session({
+		gh: () =>
+			fake_server(
+				[tool('search_code'), tool('get_issue'), tool('delete_repo')],
+				() => ({ content: [] }),
+			),
+	});
+
+	write(files.user, {
+		mcpServers: {
+			gh: {
+				command: 'unused',
+				description: 'GitHub issues and code.\nMore.',
+				exposure: 'codemode',
+				toolExposure: { search_code: 'direct', 'delete_*': 'hidden' },
+			},
+		},
+	});
+	await s.start();
+
+	const reach = () =>
+		s
+			.tools()
+			.map(({ name, codemode, group }) => [name, codemode, group]);
+
+	const expected = [
+		['mcp__gh__search_code', 'also', undefined],
+		[
+			'mcp__gh__get_issue',
+			'only',
+			{ name: 'mcp__gh', summary: 'GitHub issues and code.' },
+		],
+	];
+
+	expect(reach()).toEqual(expected);
+	expect(s.status()[0]).toMatchObject({
+		tools: 2,
+		exposure: 'codemode',
+	});
+	await s.reconnect('gh');
+	expect(reach()).toEqual(expected);
+	await s.stop();
+});
+
+test('load: a trusted project entry may set exposure on a user server; an untrusted one may not', () => {
+	write(files.user, {
+		mcpServers: {
+			a: { command: 'x', toolExposure: { t: 'hidden' } },
+		},
+	});
+	write(files.project, {
+		mcpServers: { a: { exposure: 'codemode' } },
+	});
+
+	const trusted = load_mcp(files, dir, {}, true);
+
+	expect(trusted.problems).toEqual([]);
+	expect(trusted.servers[0]).toMatchObject({
+		kind: 'stdio',
+		command: 'x',
+		exposures: {
+			exposure: 'codemode',
+			tool_exposure: { t: 'hidden' },
+		},
+	});
+
+	const untrusted = load_mcp(files, dir, {}, false);
+
+	expect(untrusted.servers[0]?.exposures.exposure).toBe('direct');
+	expect(untrusted.untrusted).toEqual(['a']);
 });
 
 test('call_text: structured content and empty results', () => {

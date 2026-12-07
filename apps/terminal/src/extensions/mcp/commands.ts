@@ -15,7 +15,7 @@ const detail_of = (s: ServerStatus) => {
 };
 
 const server_line = (s: ServerStatus) =>
-	`- ${s.name} (${s.source}): ${s.state === 'sign-in' ? 'needs sign-in' : s.state}${detail_of(s)}`;
+	`- ${s.name} (${s.source}, ${s.exposure}): ${s.state === 'sign-in' ? 'needs sign-in' : s.state}${detail_of(s)}`;
 
 // What /mcp shows: each server with its state, then the skipped entries.
 function mcp_report(session: McpSession | undefined) {

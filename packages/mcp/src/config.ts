@@ -8,6 +8,7 @@ import {
 } from '@earendil-works/pi-mcp';
 import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
 import * as v from 'valibot';
+import { exposure_fields, type Exposures } from './exposure';
 
 // Where the two config files are. The project one wins by server name.
 export type McpFiles = { user: string; project: string };
@@ -20,6 +21,10 @@ type Common = {
 	enabled: boolean;
 	// Per-request timeout in milliseconds, when the entry sets one.
 	timeout_ms: number | undefined;
+	// What the server offers, in a sentence, when the entry says.
+	description: string | undefined;
+	// How the model reaches its tools.
+	exposures: Exposures;
 };
 
 export type McpServer = Common &
@@ -223,13 +228,19 @@ function server_of(
 
 	if (checked.kind === 'invalid')
 		return { ok: false, error: checked.error };
-	const { timeout } = checked.config;
+	const { timeout, description } = checked.config;
+	const exposures = v.safeParse(exposure_fields, checked.config);
+
+	if (!exposures.success)
+		return { ok: false, error: issue_text(exposures.issues[0]) };
 
 	const common: Common = {
 		name,
 		source,
 		enabled: checked.config.enabled !== false,
 		timeout_ms: timeout === undefined ? undefined : timeout * 1000,
+		description,
+		exposures: exposures.output,
 	};
 
 	return checked.kind === 'stdio'
@@ -278,10 +289,23 @@ function read_entries(path: string): Made<Record<string, JsonValue>> {
 
 // What a project entry may set on a user server. Nothing here changes what
 // runs or where it connects.
-const override_schema = v.strictObject({
+const override_fields = {
 	enabled: v.optional(v.boolean()),
 	timeout: v.optional(v.pipe(v.number(), v.gtValue(0))),
+};
+
+const override_schema = v.strictObject(override_fields);
+
+// What a project entry may also set on a user server once the folder is
+// trusted.
+const trusted_override_schema = v.strictObject({
+	...override_fields,
+	exposure: v.optional(v.unknown()),
+	toolExposure: v.optional(v.unknown()),
 });
+
+const issue_text = (issue: v.BaseIssue<unknown>) =>
+	`${v.getDotPath(issue) ?? 'entry'}: ${issue.message}`;
 
 const project_trust =
 	'this folder is not trusted to add servers (/trust, docs/trust.md)';
@@ -290,9 +314,14 @@ const project_trust =
 function override_of(
 	user: McpServer | undefined,
 	raw: JsonValue,
+	trusted: boolean,
 ): Made<McpServer> {
 	if (!user) return { ok: false, error: project_trust };
-	const parsed = v.safeParse(override_schema, raw);
+
+	const parsed = v.safeParse(
+		trusted ? trusted_override_schema : override_schema,
+		raw,
+	);
 
 	if (!parsed.success)
 		return {
@@ -300,6 +329,9 @@ function override_of(
 			error: `a project entry may only set enabled and timeout; ${project_trust}`,
 		};
 	const { enabled, timeout } = parsed.output;
+	const exposures = trusted_exposures(user, raw);
+
+	if (!exposures.ok) return exposures;
 
 	return {
 		ok: true,
@@ -308,6 +340,33 @@ function override_of(
 			enabled: enabled ?? user.enabled,
 			timeout_ms:
 				timeout === undefined ? user.timeout_ms : timeout * 1000,
+			exposures: exposures.value,
+		},
+	};
+}
+
+// The user server's exposures with a trusted project entry's on top.
+function trusted_exposures(
+	user: McpServer,
+	raw: JsonValue,
+): Made<Exposures> {
+	const parsed = v.safeParse(exposure_fields, raw);
+
+	if (!parsed.success)
+		return { ok: false, error: issue_text(parsed.issues[0]) };
+
+	const has = (key: string) =>
+		!!raw && typeof raw === 'object' && key in raw;
+
+	return {
+		ok: true,
+		value: {
+			exposure: has('exposure')
+				? parsed.output.exposure
+				: user.exposures.exposure,
+			tool_exposure: has('toolExposure')
+				? parsed.output.tool_exposure
+				: user.exposures.tool_exposure,
 		},
 	};
 }
@@ -340,10 +399,10 @@ export function load_mcp(
 
 			const override =
 				source === 'project' &&
-				(!trusted || (!!user && v.is(override_schema, raw)));
+				(!trusted || (!!user && v.is(trusted_override_schema, raw)));
 
 			const made = override
-				? override_of(user, raw)
+				? override_of(user, raw, trusted)
 				: server_of(name, raw, source, cwd, env);
 
 			if (made.ok) servers.set(name, made.value);

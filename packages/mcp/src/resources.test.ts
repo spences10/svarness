@@ -165,6 +165,46 @@ test('resources: tools are offered only when a server has resources', async () =
 	await t.stop();
 });
 
+test('resources: the tools take the widest exposure of the servers with resources', async () => {
+	const exposures = async (entries: Record<string, string>) => {
+		const s = session(
+			Object.fromEntries(
+				Object.keys(entries).map((name) => [name, docs_server]),
+			),
+		);
+
+		writeFileSync(
+			join(dir, 'user.json'),
+			JSON.stringify({
+				mcpServers: Object.fromEntries(
+					Object.entries(entries).map(([name, exposure]) => [
+						name,
+						{ command: 'unused', exposure },
+					]),
+				),
+			}),
+		);
+		await s.start();
+
+		const reach = s
+			.tools()
+			.filter((t) => t.name.includes('resource'))
+			.map((t) => t.codemode);
+
+		await s.stop();
+
+		return reach;
+	};
+
+	expect(await exposures({ a: 'codemode', b: 'direct' })).toEqual(
+		Array(3).fill('also'),
+	);
+	expect(await exposures({ a: 'codemode', b: 'hidden' })).toEqual(
+		Array(3).fill('only'),
+	);
+	expect(await exposures({ a: 'hidden' })).toEqual([]);
+});
+
 test('resources: list one page with server and cursor, skipping apps', async () => {
 	const s = session({ docs: docs_server });
 
