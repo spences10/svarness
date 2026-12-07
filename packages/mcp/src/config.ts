@@ -41,6 +41,8 @@ export type LoadedMcp = {
 	servers: McpServer[];
 	// One line per file or entry that was skipped, with the reason.
 	problems: string[];
+	// Project entries skipped because the folder is not trusted.
+	untrusted: string[];
 };
 
 type Made<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -228,7 +230,7 @@ const override_schema = v.strictObject({
 });
 
 const project_trust =
-	'project servers need project trust (#202); add it to the user file';
+	'this folder is not trusted to add servers (/trust, docs/trust.md)';
 
 // A project entry applied to the user's server of that name.
 function override_of(
@@ -256,17 +258,20 @@ function override_of(
 	};
 }
 
-// Reads the user and project files. The user file defines the servers; a
-// project entry may only set `enabled` and `timeout` on one of them. Bad
+// Reads the user and project files. The user file defines the servers. A
+// project entry may set `enabled` and `timeout` on one of them; once the
+// folder is trusted it may also add a server or replace one by name. Bad
 // entries and files are listed in `problems` and skipped, and a skipped
 // project entry leaves the user's server as it was.
 export function load_mcp(
 	files: McpFiles,
 	cwd: string,
 	env: ConfigEnv = process.env,
+	trusted = false,
 ): LoadedMcp {
 	const servers = new Map<string, McpServer>();
 	const problems: string[] = [];
+	const untrusted: string[] = [];
 
 	for (const source of ['user', 'project'] as const) {
 		const entries = read_entries(files[source]);
@@ -277,16 +282,24 @@ export function load_mcp(
 		}
 
 		for (const [name, raw] of Object.entries(entries.value)) {
-			const made =
-				source === 'user'
-					? server_of(name, raw, source, cwd, env)
-					: override_of(servers.get(name), raw);
+			const user = servers.get(name);
+
+			const override =
+				source === 'project' &&
+				(!trusted || (!!user && v.is(override_schema, raw)));
+
+			const made = override
+				? override_of(user, raw)
+				: server_of(name, raw, source, cwd, env);
 
 			if (made.ok) servers.set(name, made.value);
-			else
+			else {
 				problems.push(`${files[source]}: "${name}": ${made.error}`);
+
+				if (override && !trusted) untrusted.push(name);
+			}
 		}
 	}
 
-	return { servers: [...servers.values()], problems };
+	return { servers: [...servers.values()], problems, untrusted };
 }

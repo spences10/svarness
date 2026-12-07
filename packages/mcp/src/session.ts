@@ -34,6 +34,9 @@ export type McpSessionOptions = {
 	files: McpFiles;
 	env?: Readonly<Record<string, string | undefined>>;
 	version?: string;
+	// Whether the workspace folder is trusted to add servers, read at each
+	// start (docs/trust.md).
+	trusted?: () => boolean;
 	// Tests give a transport to a fake server.
 	create_transport?: (server: McpServer) => McpTransport;
 };
@@ -63,6 +66,8 @@ export class McpSession {
 	readonly #servers = new Map<string, Live>();
 	readonly #taken = new Set<string>();
 	#problems: string[] = [];
+	#untrusted: string[] = [];
+	#started: Promise<void> = Promise.resolve();
 
 	constructor(options: McpSessionOptions) {
 		this.#options = options;
@@ -72,10 +77,11 @@ export class McpSession {
 	// background. The promise settles when every server has connected or
 	// failed; the app does not wait for it.
 	start(): Promise<void> {
-		const { cwd, files, env } = this.#options;
-		const loaded = load_mcp(files, cwd, env);
+		const { cwd, files, env, trusted } = this.#options;
+		const loaded = load_mcp(files, cwd, env, trusted?.() ?? false);
 
 		this.#problems = loaded.problems;
+		this.#untrusted = loaded.untrusted;
 
 		for (const server of loaded.servers)
 			this.#servers.set(server.name, {
@@ -88,11 +94,22 @@ export class McpSession {
 				tools: [],
 			});
 
-		return Promise.all(
+		return (this.#started = Promise.all(
 			loaded.servers
 				.filter((server) => server.enabled)
 				.map((server) => this.#connect(server)),
-		).then(() => undefined);
+		).then(() => undefined));
+	}
+
+	// Closes every server and starts again from the config files, for when
+	// the folder's trust changes.
+	async restart(): Promise<void> {
+		await this.stop();
+		await this.#started;
+		this.#servers.clear();
+		this.#taken.clear();
+
+		return this.start();
 	}
 
 	async #connect(server: McpServer) {
@@ -142,6 +159,12 @@ export class McpSession {
 	// Entries and files that were skipped, from the last start.
 	get problems(): readonly string[] {
 		return this.#problems;
+	}
+
+	// Project entries skipped because the folder is not trusted, from the
+	// last start.
+	get untrusted(): readonly string[] {
+		return this.#untrusted;
 	}
 
 	status(): ServerStatus[] {

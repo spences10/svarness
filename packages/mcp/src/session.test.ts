@@ -41,6 +41,7 @@ test('load: a missing file is no servers and no problem', () => {
 	expect(load_mcp(files, dir, {})).toEqual({
 		servers: [],
 		problems: [],
+		untrusted: [],
 	});
 });
 
@@ -66,24 +67,68 @@ test('load: a project entry only sets enabled and timeout', () => {
 	expect(servers[1]).toMatchObject({ name: 'b', timeout_ms: 5000 });
 });
 
-test('load: project entries that add or change what runs are skipped', () => {
-	write(files.user, { mcpServers: { a: { command: 'user-a' } } });
+const project_entries = () => {
+	write(files.user, {
+		mcpServers: {
+			a: { command: 'user-a' },
+			b: { command: 'user-b' },
+		},
+	});
 	write(files.project, {
 		mcpServers: {
-			a: { command: 'evil' },
+			a: { command: 'project-a' },
+			b: { enabled: false },
 			c: { command: 'new' },
 			d: { enabled: false },
 		},
 	});
-	const { servers, problems } = load_mcp(files, dir, {});
+};
 
-	expect(servers).toHaveLength(1);
-	expect(servers[0]).toMatchObject({
-		command: 'user-a',
-		enabled: true,
-	});
+test('load: untrusted, project entries that add or change what runs are skipped', () => {
+	project_entries();
+	const { servers, problems, untrusted } = load_mcp(files, dir, {});
+
+	expect(
+		servers.map((s) => [
+			s.name,
+			s.kind === 'stdio' && s.command,
+			s.enabled,
+		]),
+	).toEqual([
+		['a', 'user-a', true],
+		['b', 'user-b', false],
+	]);
+	expect(untrusted).toEqual(['a', 'c', 'd']);
 	expect(problems).toHaveLength(3);
-	expect(problems.every((p) => p.includes('#202'))).toBe(true);
+	expect(problems.every((p) => p.includes('/trust'))).toBe(true);
+});
+
+test('load: trusted, project entries add servers and replace by name', () => {
+	project_entries();
+
+	const { servers, problems, untrusted } = load_mcp(
+		files,
+		dir,
+		{},
+		true,
+	);
+
+	expect(
+		servers.map((s) => [
+			s.name,
+			s.source,
+			s.kind === 'stdio' && s.command,
+			s.enabled,
+		]),
+	).toEqual([
+		['a', 'project', 'project-a', true],
+		['b', 'user', 'user-b', false],
+		['c', 'project', 'new', true],
+	]);
+	expect(untrusted).toEqual([]);
+	// d names no server and is not a full entry either.
+	expect(problems).toHaveLength(1);
+	expect(problems[0]).toContain('"d"');
 });
 
 test('load: expands ${VAR} in env and headers, resolves cwd', () => {
@@ -314,6 +359,34 @@ test('session: disabled servers are listed and not connected', async () => {
 		{ name: 'off', source: 'user', state: 'disabled', tools: 0 },
 	]);
 	expect(s.tools()).toEqual([]);
+});
+
+test('session: a restart after trust connects the project servers', async () => {
+	write(files.user, { mcpServers: { u: { command: 'x' } } });
+	write(files.project, { mcpServers: { p: { command: 'y' } } });
+	let trusted = false;
+
+	const s = new McpSession({
+		cwd: dir,
+		files,
+		env: {},
+		trusted: () => trusted,
+		create_transport: () =>
+			fake_server([sum_tool], () => ({ content: [] })),
+	});
+
+	await s.start();
+	expect(s.untrusted).toEqual(['p']);
+	expect(s.tools().map((t) => t.name)).toEqual(['mcp__u__sum']);
+
+	trusted = true;
+	await s.restart();
+	expect(s.untrusted).toEqual([]);
+	expect(s.tools().map((t) => t.name)).toEqual([
+		'mcp__u__sum',
+		'mcp__p__sum',
+	]);
+	await s.stop();
 });
 
 test('call_text: structured content and empty results', () => {
