@@ -91,6 +91,9 @@ export type MountedExtension = {
 	key?(key: ExtensionKey): boolean;
 	// The composer's title while the extension is busy; empty otherwise.
 	title?(): string;
+	// True while it waits for the user, e.g. a question to answer. The tab
+	// title shows it. Reactive.
+	waiting?(): boolean;
 	dispose?(): void;
 };
 

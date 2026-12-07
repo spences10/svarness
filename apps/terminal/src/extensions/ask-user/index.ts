@@ -1,4 +1,5 @@
 import { ask_user_tool, Questions } from '@svarness/ask-user';
+import { createSubscriber } from 'svelte/reactivity';
 import {
 	extension_panel,
 	type Extension,
@@ -31,8 +32,17 @@ export const ask_user: Extension<Questions> = {
 				: undefined;
 		});
 
+		const changes = createSubscriber((update) =>
+			questions?.listen(update),
+		);
+
 		return {
 			title: () => (shown?.waiting() ? waiting_title : ''),
+			waiting: () => {
+				changes();
+
+				return !!questions?.pending;
+			},
 			dispose: () => stop?.(),
 		};
 	},

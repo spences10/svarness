@@ -302,6 +302,11 @@ export const effect_exempt: readonly {
 		reason: 'saves each completed turn, outside any component',
 	},
 	{
+		path: 'apps/terminal/src/tab-title.svelte.ts',
+		reason:
+			'writes the terminal tab title, which Svelte does not track',
+	},
+	{
 		path: 'apps/terminal/src/usage-source.svelte.ts',
 		reason:
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',

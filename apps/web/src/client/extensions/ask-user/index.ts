@@ -12,6 +12,7 @@ export const ask_user: ClientExtension = {
 
 		return {
 			start: () => void asking.start(),
+			waiting: () => !!asking.ask,
 			form: () =>
 				asking.ask &&
 				// A new question is a new form, not the last one's state.

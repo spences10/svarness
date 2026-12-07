@@ -15,7 +15,8 @@ import {
 	type LoadedPolicy,
 } from '@svarness/local';
 import type { SettingsStore } from '@svarness/settings';
-import { themes } from '@svarness/view';
+import { spinner_speeds, spinners, themes } from '@svarness/view';
+import { basename } from 'node:path';
 import { parse_argv } from './args';
 
 export type Field =
@@ -31,7 +32,10 @@ export type Field =
 				| 'project_context'
 				| 'suggest'
 				| 'mask_secrets'
-				| 'auto_name';
+				| 'auto_name'
+				| 'tab_title'
+				| 'title_spinner'
+				| 'spinner_speed';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -183,6 +187,33 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'tab_title',
+		label: 'Tab title',
+		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a review or question waits for you, and ○ when idle.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
+		key: 'title_spinner',
+		label: 'Title spinner',
+		hint: 'The tab title spinner while the model works.',
+		kind: 'choice',
+		options: spinners.map((s) => ({
+			value: s.value,
+			label: s.label,
+		})),
+	},
+	{
+		key: 'spinner_speed',
+		label: 'Spinner speed',
+		hint: 'Time per spinner frame in the tab title.',
+		kind: 'choice',
+		options: spinner_speeds,
+	},
+	{
 		key: 'provider',
 		label: 'Provider',
 		hint: 'Where requests go. /login adds a key or sign-in; environment keys also work.',
@@ -280,6 +311,9 @@ export class Settings {
 	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
 	auto_name = $state('on');
+	tab_title = $state('on');
+	title_spinner = $state<string>(spinners[0].value);
+	spinner_speed = $state('1000');
 	mask_secrets = $state('on');
 	shell_review = $state('mode');
 	shell_allow = $state('');
@@ -357,6 +391,11 @@ export class Settings {
 				continue;
 			this.#assign(field.key, saved);
 		}
+	}
+
+	// The workspace folder's name, for the tab title.
+	get project() {
+		return basename(this.#workspace);
 	}
 
 	#key(key: Field['key']) {

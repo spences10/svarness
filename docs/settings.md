@@ -22,6 +22,9 @@ immediately. Fields:
 | Project context        | On, Off                                             | On                    | Send this workspace's AGENTS.md and skills to the model; see skills                            |
 | Next-prompt suggestion | On, Off                                             | Off                   | One extra request per turn for a prompt Tab takes                                              |
 | Name sessions          | On, Off                                             | On                    | One extra request per session to name it from its first exchange; a `/name` name is kept       |
+| Tab title              | On, Off                                             | On                    | Terminal and browser tab title: state, session name, project (see below)                       |
+| Title spinner          | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation                  | ◔ ◑ ◕                 | The tab title's glyph while working                                                            |
+| Spinner speed          | 250ms, 500ms, 1s                                    | 1s                    | Time per spinner frame                                                                         |
 | Provider               | any pi-ai provider                                  | first set up          | Blank uses the first with credentials (see providers)                                          |
 | Model                  | that provider's model                               | choose one            | Tool-capable models only; `SVARNESS_MODEL` wins                                                |
 | Thinking               | Off, Minimal, Low, Medium, High, Extra high, Max    | Off                   | Only levels the model accepts (see thinking)                                                   |
@@ -35,6 +38,16 @@ are set in the guardrails policy files, not here (see guardrails).
 Values saved by an earlier Secrets denylist or Outside writes field
 are moved into the user policy file at startup
 ([apps/terminal/src/policy-settings.ts](../apps/terminal/src/policy-settings.ts)).
+
+The tab title is `<glyph> <session name> - <project>`. The glyph is
+the spinner while the model or a command runs, `◉` while a review, an
+`ask_user` question or the tool round limit waits for you, and `○`
+when idle
+([packages/view/src/tab-title.ts](../packages/view/src/tab-title.ts)).
+The terminal sets it with OSC 0
+([apps/terminal/src/tab-title.svelte.ts](../apps/terminal/src/tab-title.svelte.ts))
+and clears it on exit or when turned off; the browser twin sets the
+page title.
 
 Sign-in and credentials: see providers. Themes are defined in
 [packages/view](../packages/view/src/index.ts); `/theme` or F6 picks

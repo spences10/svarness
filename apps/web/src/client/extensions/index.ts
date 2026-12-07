@@ -1,10 +1,10 @@
+import { ask_user } from './ask-user';
 import type {
 	ClientExtension,
 	ClientForm,
 	ComposerHost,
 	MountedClientExtension,
 } from './extension';
-import { ask_user } from './ask-user';
 import { talk } from './talk';
 
 // Every extension with a part in the page. Adding one is a folder here
@@ -40,6 +40,11 @@ export class MountedClientExtensions {
 		}
 
 		return '';
+	}
+
+	// True while an extension waits for the user.
+	get waiting() {
+		return this.#parts.some((part) => part.waiting?.());
 	}
 
 	get forms(): ClientForm[] {

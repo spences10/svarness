@@ -24,7 +24,24 @@ import { wire_queued, wire_widget } from './wire-map';
 export type WireSettings = {
 	readonly theme: string;
 	readonly check: string;
+	readonly tab_title: string;
+	readonly title_spinner: string;
+	readonly spinner_speed: string;
+	// The workspace folder's name, for the tab title.
+	readonly project: string;
 };
+
+// What the page's tab title needs; null while the setting is off.
+const wire_tab_title = (
+	settings: WireSettings,
+): WireScalars['tab_title'] =>
+	settings.tab_title === 'on'
+		? {
+				spinner: settings.title_spinner,
+				speed_ms: Number(settings.spinner_speed),
+				project: settings.project,
+			}
+		: null;
 
 export type WireState = ReturnType<
 	ReturnType<typeof create_state_reader>['read_state']
@@ -117,6 +134,7 @@ export function create_state_reader(
 			round_limit: chat.round_limit ?? null,
 			suggestion: chat.suggestion,
 			session_name: names?.session_name?.() ?? '',
+			tab_title: wire_tab_title(settings),
 			meter: context_meter(chat.messages) ?? null,
 		};
 
