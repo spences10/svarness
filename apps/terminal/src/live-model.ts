@@ -1,14 +1,21 @@
 import {
+	Conversation,
 	masked_in,
-	type Conversation,
+	type ConversationOptions,
 	type WorkspaceTools,
 } from '@svarness/core';
-import { create_secret_mask, policy_files } from '@svarness/local';
-import type { ModelAccess } from '@svarness/model';
+import {
+	create_secret_mask,
+	create_worktree_opener,
+	policy_files,
+} from '@svarness/local';
+import type { ModelAccess, Selection } from '@svarness/model';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
 import { policy_note } from './guardrails-text';
-import { start_extensions } from './extensions';
+import { bind_team, start_extensions } from './extensions';
+import { command_options } from './local-ports';
+import { team_models } from './team-models';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
@@ -42,21 +49,31 @@ export function open_live_model(
 		known: () => known_secrets(live, access),
 	});
 
-	const model = live.create_live_model(
-		{
-			read: tools.read,
-			list: tools.list,
-			codemode: tools.codemode,
-			mask,
-		},
+	// A model with this session's tools and context, for the given choice.
+	const open = (
+		selection: () => Selection,
+		suggesting: () => boolean,
+	) =>
+		live.create_live_model(
+			{
+				read: tools.read,
+				list: tools.list,
+				codemode: tools.codemode,
+				mask,
+			},
+			selection,
+			Promise.resolve(access),
+			capabilities_summary() + ' ' + policy_note(policy_files(cwd)),
+			agent.context,
+			suggesting,
+		);
+
+	const model = open(
 		() => ({
 			provider: settings.provider,
 			model: settings.model,
 			thinking: settings.thinking,
 		}),
-		Promise.resolve(access),
-		capabilities_summary() + ' ' + policy_note(policy_files(cwd)),
-		agent.context,
 		// Read at each ask, so turning it off stops the next request.
 		() => settings.suggest === 'on',
 	);
@@ -67,7 +84,20 @@ export function open_live_model(
 		cwd,
 	});
 
-	return { model, agent, extensions };
+	return {
+		model,
+		agent,
+		extensions,
+		// What the agents of this session's team are built with.
+		team: {
+			...team_models(open, settings, access),
+			limit: () => Number(settings.agent_limit),
+			open_workspace: create_worktree_opener(
+				cwd,
+				command_options(settings),
+			),
+		},
+	};
 }
 
 // Adds to the session's own services what only a live session has: its
@@ -90,4 +120,30 @@ export function bind_live_services(
 
 		return masked ? { ...summary, masked } : summary;
 	};
+}
+
+// The coordinator's conversation. In a live session the agent tools get
+// a team whose agents are built from the same options, each with its
+// own model, and whose results and questions wake this conversation.
+export function open_conversation(
+	opened: ReturnType<typeof open_live_model> | undefined,
+	options: ConversationOptions,
+) {
+	const chat = new Conversation(options);
+
+	if (opened)
+		bind_team(
+			opened.extensions,
+			{
+				parent: options,
+				mode: () => chat.mode,
+				coordinator: chat,
+				model_for: opened.team.model_for,
+				limit: opened.team.limit,
+				open_workspace: opened.team.open_workspace,
+			},
+			opened.team.describe,
+		);
+
+	return chat;
 }

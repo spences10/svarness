@@ -18,13 +18,19 @@ export function local_ports(
 	cwd: string,
 	settings: Pick<Settings, 'guardrails' | 'policy' | 'shell_lists'>,
 ): LocalPorts {
-	return create_command_ports(cwd, {
-		guardrails: () => settings.guardrails,
-		policy: () => settings.policy(),
-		allowlist: () => settings.shell_lists.allow,
-		hidden_env: () => settings.shell_lists.hidden,
-	});
+	return create_command_ports(cwd, command_options(settings));
 }
+
+// The guardrails, rules and shell lists commands follow, read at each
+// call; also what an agent's worktree is opened with.
+export const command_options = (
+	settings: Pick<Settings, 'guardrails' | 'policy' | 'shell_lists'>,
+) => ({
+	guardrails: () => settings.guardrails,
+	policy: () => settings.policy(),
+	allowlist: () => settings.shell_lists.allow,
+	hidden_env: () => settings.shell_lists.hidden,
+});
 
 // The live sources a widget can watch in this workspace.
 export const local_sources = (

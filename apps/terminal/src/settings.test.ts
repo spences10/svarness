@@ -88,7 +88,7 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 
 	const ui = await testRender(App, {
 		width: 84,
-		height: 24,
+		height: 26,
 		kittyKeyboard: true,
 		props: { conversation: chat, mode: 'Fixture', settings },
 	});

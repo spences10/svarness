@@ -8,6 +8,8 @@ export * from './dictation';
 
 export * from './directive';
 
+export * from './observability';
+
 export * from './queue';
 
 export * from './review';

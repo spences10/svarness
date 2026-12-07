@@ -114,11 +114,49 @@ function snapshot_messages(chat: Conversation): ChatMessage[] {
 	}));
 }
 
+// Saves a conversation-only fork of session `id` before turn `turn_index`
+// and returns its new id and that turn's text and images as a draft.
+function fork_session(
+	chat: Conversation,
+	history: SessionStores['history'],
+	workspace: string,
+	id: string,
+	turn_index: number,
+	flush: () => void,
+) {
+	chat.require_idle('changing sessions');
+	const turn = chat.turns[turn_index];
+
+	if (!turn) throw new Error(`No turn ${turn_index} to branch from.`);
+	flush();
+	const next = randomUUID();
+
+	history.branch(
+		workspace,
+		id,
+		turn_index,
+		next,
+		snapshot_messages(chat).slice(0, turn.at_message),
+	);
+
+	return {
+		id: next,
+		draft: turn.user_text,
+		images: $state.snapshot(turn.user_images),
+	};
+}
+
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
 	chat: Conversation,
-	{ history, telemetry, context, auto_name }: SessionStores,
+	{
+		history,
+		telemetry,
+		context,
+		observability,
+		auto_name,
+	}: SessionStores,
 	workspace: string,
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
@@ -265,26 +303,18 @@ export function bind_session_services(
 			return stored;
 		},
 		branch_session(turn_index) {
-			chat.require_idle('changing sessions');
-			const turn = chat.turns[turn_index];
-
-			if (!turn)
-				throw new Error(`No turn ${turn_index} to branch from.`);
-			flush();
-			const next = randomUUID();
-			history.branch(
+			const { id: next, ...draft } = fork_session(
+				chat,
+				history,
 				workspace,
 				id,
 				turn_index,
-				next,
-				snapshot_messages(chat).slice(0, turn.at_message),
+				flush,
 			);
+
 			switch_to(next, history.load(workspace, next) ?? []);
 
-			return {
-				draft: turn.user_text,
-				images: $state.snapshot(turn.user_images),
-			};
+			return draft;
 		},
 		list_files: (dir) => tools.list_files(dir, controller.signal),
 		run_code: (code) => tools.codemode(code, controller.signal),
@@ -292,6 +322,7 @@ export function bind_session_services(
 		open_url: (url) => desktop.open_url(url),
 		copy_text: (text) => desktop.copy_text(text),
 		web: () => twin.open(),
+		observability,
 		usage(scope) {
 			flush();
 

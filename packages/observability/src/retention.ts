@@ -17,6 +17,11 @@ export function pruner(
 ) {
 	const drop_old = db.prepare('DELETE FROM events WHERE ts < ?');
 
+	// Eval labels age out with their events; the count limit does not apply.
+	const drop_labels = db.prepare(
+		'DELETE FROM eval_runs WHERE started_at < ?',
+	);
+
 	const drop_excess = db.prepare(`DELETE FROM events WHERE id <= (
 		SELECT id FROM events ORDER BY id DESC LIMIT 1 OFFSET ?)`);
 
@@ -25,6 +30,7 @@ export function pruner(
 
 		db.transaction(() => {
 			drop_old.run(now() - days * day_ms);
+			drop_labels.run(now() - days * day_ms);
 			drop_excess.run(events);
 		})();
 

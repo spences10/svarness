@@ -80,6 +80,7 @@
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
         "@svarness/talk": "workspace:*",
+        "@svarness/team": "workspace:*",
         "@svarness/telemetry": "workspace:*",
         "@svarness/test-support": "workspace:*",
         "@svarness/ui": "workspace:*",
@@ -139,6 +140,8 @@
         "@svarness/core": "workspace:*",
         "@svarness/local": "workspace:*",
         "@svarness/model": "workspace:*",
+        "@svarness/observability": "workspace:*",
+        "@svarness/sqlite": "workspace:*",
         "valibot": "^1.6.0",
       },
       "devDependencies": {
@@ -197,6 +200,17 @@
         "@svarness/sqlite": "workspace:*",
       },
     },
+    "packages/sandbox": {
+      "name": "@svarness/sandbox",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "@svarness/local": "workspace:*",
+        "valibot": "^1.6.0",
+      },
+      "devDependencies": {
+        "svelte": "5.60.2",
+      },
+    },
     "packages/settings": {
       "name": "@svarness/settings",
       "dependencies": {
@@ -218,6 +232,7 @@
       "dependencies": {
         "@svarness/core": "workspace:*",
         "svelte": "5.60.2",
+        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "@svarness/test-support": "workspace:*",
@@ -625,6 +640,8 @@
     "@svarness/observability": ["@svarness/observability@workspace:packages/observability"],
 
     "@svarness/reels": ["@svarness/reels@workspace:apps/reels"],
+
+    "@svarness/sandbox": ["@svarness/sandbox@workspace:packages/sandbox"],
 
     "@svarness/settings": ["@svarness/settings@workspace:packages/settings"],
 

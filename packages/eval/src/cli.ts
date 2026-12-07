@@ -1,5 +1,8 @@
+import { default_auth_path } from '@svarness/model';
+import { open_observability } from '@svarness/observability';
+import { open_database } from '@svarness/sqlite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
 import { load_cases } from './cases';
@@ -12,6 +15,7 @@ import {
 	summary_table,
 	type Results,
 } from './results';
+import { eval_redactor } from './observe';
 import { default_run_options, run_all } from './run';
 
 const help_text = `Usage:
@@ -27,6 +31,8 @@ Options for run:
   --rounds      tool rounds per turn (default ${default_run_options.rounds})
   --timeout     seconds per turn and per check (default ${default_run_options.timeout_ms / 1000})
   --thinking    thinking level for every model
+  --suite       suite label on the run's events (default: the cases directory's name)
+  --db          database file for the run's events (default: svarness's state.db)
   --keep        keep each run's temp directory
 
 Real runs call your model providers and bill your account.`;
@@ -56,6 +62,8 @@ async function run_eval(args: string[]) {
 			rounds: { type: 'string' },
 			timeout: { type: 'string' },
 			thinking: { type: 'string' },
+			suite: { type: 'string' },
+			db: { type: 'string' },
 			keep: { type: 'boolean', default: false },
 		},
 	});
@@ -78,8 +86,23 @@ async function run_eval(args: string[]) {
 		`${cases.length * attempts * models.length} runs against real models; this bills your providers.`,
 	);
 
+	// The same file the terminal writes, unless --db names another. The
+	// events are redacted as the terminal's are.
+	using db = open_database(values.db && from_start(values.db));
+
+	const store = open_observability(db, {
+		redact: eval_redactor(default_auth_path()),
+		on_error: (message) =>
+			console.error(`Observability write failed: ${message}`),
+	});
+
 	const options = {
 		...default_run_options,
+		observation: {
+			store,
+			eval_run_id: crypto.randomUUID(),
+			suite: values.suite ?? basename(from_start(values.cases)),
+		},
 		...(values.rounds && { rounds: Number(values.rounds) }),
 		...(values.timeout && {
 			timeout_ms: Number(values.timeout) * 1000,
@@ -115,6 +138,9 @@ async function run_eval(args: string[]) {
 	await writeFile(out, JSON.stringify(results, null, '\t') + '\n');
 	console.log(summary_table(summarize_runs(runs)));
 	console.log(`Results: ${out}`);
+	console.log(
+		`Events: ${db.filename} (run ${options.observation.eval_run_id})`,
+	);
 }
 
 async function compare_command(args: string[]) {

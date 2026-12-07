@@ -10,9 +10,21 @@ export {
 	agent_tools,
 	type AgentChoices,
 	type AgentTool,
-	type OpenModel,
+	type ModelFor,
 	type WorkspacePorts,
 } from './agent-options';
+
+export type { CoordinatorPort } from './coordinator-inbox';
+
+export {
+	coordinator,
+	delivered_text,
+	everyone,
+	Mailbox,
+	preview_chars,
+	type Mail,
+	type MailKind,
+} from './mailbox.svelte';
 
 export {
 	default_agent_limit,
@@ -21,5 +33,12 @@ export {
 	type AgentSpec,
 	type OpenedWorkspace,
 	type OpenWorkspace,
+	type Post,
 	type TeamOptions,
 } from './team.svelte';
+
+export {
+	agent_own_tools,
+	coordinator_tool_names,
+	coordinator_tools,
+} from './tools';

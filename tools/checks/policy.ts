@@ -73,6 +73,11 @@ export const package_policy = {
 	'@svarness/local': {
 		packages: ['@svarness/core', '@svarness/test-support'],
 	},
+	// An agent's tools in a provider's sandbox: the provider contract,
+	// the ports a Conversation takes, and the repository in and out.
+	'@svarness/sandbox': {
+		packages: ['@svarness/core', '@svarness/local'],
+	},
 	// The model loop: providers, login and widget tools.
 	'@svarness/model': {
 		packages: [
@@ -90,6 +95,8 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/local',
 			'@svarness/model',
+			'@svarness/observability',
+			'@svarness/sqlite',
 		],
 	},
 
@@ -157,6 +164,7 @@ export const package_policy = {
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',
+			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/ui',
@@ -268,6 +276,11 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'eventType',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
+	// Daytona's REST API (packages/sandbox/src/providers/daytona/)
+	'autoStopInterval',
+	'networkBlockAll',
+	'domainAllowList',
+	'toolboxProxyUrl',
 	// The Language Server Protocol's message keys, read in
 	// packages/lsp/src/fake-server.ts
 	'textDocument',
