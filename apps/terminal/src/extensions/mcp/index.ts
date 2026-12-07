@@ -1,15 +1,12 @@
-import { dirname, join } from 'node:path';
 import { mcp_auth_path, McpSession } from '@svarness/mcp';
+import { dirname, join } from 'node:path';
 import { open_url } from '../../system';
 import { extension_panel, type Extension } from '../extension';
 import { mcp_command } from './commands';
 import LoginPanel from './login-panel.svelte';
+import { McpSlot } from './servers.svelte';
 
-// The MCP servers of a live session, and how sign-in opens the browser.
-export type McpSlot = {
-	session: McpSession;
-	open_url: (url: string) => Promise<boolean>;
-};
+export { McpServers, McpSlot } from './servers.svelte';
 
 // MCP servers from ~/.config/svarness/mcp.json and .svarness/mcp.json,
 // connected in the background; their tools go to the model.
@@ -51,7 +48,7 @@ export const mcp: Extension<McpSlot> = {
 		if (session.untrusted.length > 0)
 			live.trust?.ask('.svarness/mcp.json adds MCP servers.');
 
-		return { session, open_url };
+		return new McpSlot(session, open_url);
 	},
 	tools: (slot) => slot?.session.tools() ?? [],
 	mount: (_host, slot) => ({
@@ -60,7 +57,11 @@ export const mcp: Extension<McpSlot> = {
 			const [panel, server] = id.split(':');
 
 			return slot && panel === 'login' && server
-				? extension_panel(LoginPanel, { ...slot, server })
+				? extension_panel(LoginPanel, {
+						session: slot.session,
+						open_url: slot.open_url,
+						server,
+					})
 				: undefined;
 		},
 		dispose: () => void slot?.session.stop(),

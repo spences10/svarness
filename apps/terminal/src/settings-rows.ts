@@ -1,0 +1,79 @@
+// The rows of the settings panel (settings-panel.svelte): which show in
+// each of its panels and under a filter, and the key hint for one.
+import { mcp_row, server_row, type McpServerRow } from './mcp-fields';
+import { sandbox_fields, sandbox_row } from './sandbox-fields';
+import { fields, type Field, type Settings } from './settings.svelte';
+
+export type SettingsRow =
+	| Field
+	| typeof sandbox_row
+	| typeof mcp_row
+	| McpServerRow;
+
+export type SettingsSection = 'sandbox' | 'mcp' | undefined;
+
+// The sandbox fields and the MCP servers sit behind one row each, in a
+// panel of their own.
+const general: readonly SettingsRow[] = [
+	...fields.filter((f) => !sandbox_fields.includes(f)),
+	mcp_row,
+	sandbox_row,
+];
+
+// The rows of a panel that match `search` (lowercase; empty for all). A
+// search in the general panel also finds the sandbox fields, so they can
+// be changed without opening Sandbox. Model fields need the catalogue;
+// thinking only shows for models that reason.
+export function settings_rows(
+	settings: Settings,
+	section: SettingsSection,
+	search: string,
+): SettingsRow[] {
+	const rows = (() => {
+		if (section === 'mcp')
+			return (settings.mcp?.list ?? []).map(server_row);
+
+		if (section) return sandbox_fields;
+
+		return search ? [...general, ...sandbox_fields] : general;
+	})();
+
+	return rows.filter((f) => {
+		if (search && !f.label.toLowerCase().includes(search))
+			return false;
+
+		if (f.kind === 'group' || f.kind === 'server') return true;
+
+		return f.kind === 'pick'
+			? !!settings.catalog
+			: f.key !== 'thinking' || settings.choices(f).length > 0;
+	});
+}
+
+// The keys line under the panel for the selected row.
+export function settings_key_hint(
+	row: SettingsRow | undefined,
+	state: {
+		editing: boolean;
+		filter: string;
+		section: SettingsSection;
+	},
+) {
+	if (state.editing) return 'Enter save · Esc cancel';
+
+	if (state.filter)
+		return '↑↓ move · Enter choose · Esc clear filter';
+
+	if (row?.kind === 'group')
+		return '↑↓ move · Enter open · Esc close';
+	const leave = state.section ? 'Esc back to settings' : 'Esc close';
+
+	if (!row) return leave;
+
+	if (row.kind === 'server')
+		return `↑↓ move · Enter or ←→ on/off · ${leave}`;
+
+	return row.kind === 'text'
+		? `↑↓ move · Enter edit · ${leave}`
+		: `↑↓ move · ←→ change · ${leave}`;
+}

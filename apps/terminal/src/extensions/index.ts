@@ -1,8 +1,10 @@
 import type { ChangeReporter, ExtraTool } from '@svarness/core';
-import { untrack } from 'svelte';
 import { with_ended } from '@svarness/view';
-import type { AppServices } from '../services';
 import type { WebExtension } from '@svarness/web';
+import { untrack } from 'svelte';
+import type { AppServices } from '../services';
+import { agents, TeamSlot } from './agents';
+import { ask_user } from './ask-user';
 import type {
 	Extension,
 	ExtensionCommand,
@@ -13,10 +15,8 @@ import type {
 	LiveContext,
 	MountedExtension,
 } from './extension';
-import { agents, TeamSlot } from './agents';
-import { ask_user } from './ask-user';
 import { lsp } from './lsp';
-import { mcp } from './mcp';
+import { mcp, McpSlot } from './mcp';
 import { sandbox } from './sandbox';
 import { SandboxSetup } from './sandbox/setup';
 import { talk } from './talk';
@@ -80,6 +80,12 @@ export const sandbox_setup_of = (slots: readonly ExtensionSlot[]) =>
 	slots
 		.map(({ state }) => state)
 		.find((state) => state instanceof SandboxSetup);
+
+// The MCP servers the settings panel (F2) lists and turns on and off.
+export const mcp_servers_of = (slots: readonly ExtensionSlot[]) =>
+	slots
+		.map(({ state }) => state)
+		.find((state) => state instanceof McpSlot)?.servers;
 
 // Gives the agents extension its team, once the coordinator's
 // conversation exists. Not called in the offline demo.

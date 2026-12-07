@@ -120,5 +120,8 @@ are not checked.
 
 ## Not covered yet
 
-Extensions have no settings in F2, and there is no way to load an
-extension from outside the repository (#99).
+Extensions have no settings of their own in F2; the Sandbox and MCP
+servers panels are built into the settings panel
+([apps/terminal/src/settings-panel.svelte](../apps/terminal/src/settings-panel.svelte)).
+There is no way to load an extension from outside the repository
+(#99).
