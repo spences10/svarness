@@ -599,9 +599,6 @@ textarea {
 	margin: 0.5rem 0 0;
 	color: var(--muted);
 }
-.extension-button {
-	flex-shrink: 0;
-}
 
 .queue {
 	list-style: none;

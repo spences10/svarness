@@ -29,8 +29,9 @@ test('a single choice is radios with descriptions, a typed answer and a hint for
 	expect(page).toContain('<small>Conversation state</small>');
 	expect(page).toContain('Or type your own answer');
 	expect(page).toContain('Esc dismisses');
-	// Nothing is chosen yet, so there is nothing to send.
-	expect(page).toMatch(/<button type="submit" disabled/);
+	// Keys answer, as in the terminal; nothing is chosen yet, so it says so.
+	expect(page).not.toContain('<button');
+	expect(page).toContain('Enter answers once you choose or type one');
 });
 
 test('several choices are checkboxes, and typed answers can be turned off', () => {
@@ -39,4 +40,5 @@ test('several choices are checkboxes, and typed answers can be turned off', () =
 	expect(page.match(/type="checkbox"/g)).toHaveLength(2);
 	expect(page).not.toContain('type="radio"');
 	expect(page).not.toContain('Or type your own answer');
+	expect(page).toContain('Space ticks · Enter answers');
 });

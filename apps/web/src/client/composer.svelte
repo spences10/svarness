@@ -141,9 +141,11 @@
 	const placeholder = $derived.by(() => {
 		if (suggestion) return '';
 
-		return busy
+		const keys = busy
 			? `Enter queues for ${after_reply_text} · Ctrl+Enter steers this turn`
 			: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image';
+
+		return [keys, ...extensions.hints].join(' · ');
 	});
 </script>
 
@@ -232,13 +234,5 @@
 					}
 				}}></textarea>
 		</div>
-		{#each extensions.buttons as button (button.label)}
-			<button
-				type="button"
-				class="extension-button"
-				title={button.title}
-				onclick={button.press}>{button.label}</button
-			>
-		{/each}
 	</form>
 </div>

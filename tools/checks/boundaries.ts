@@ -13,6 +13,11 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
+import {
+	button_lines,
+	in_composer_scope,
+	no_button_message,
+} from './buttons.ts';
 import { extension_import_issue } from './extensions.ts';
 import { file_name_issues } from './filenames.ts';
 import { all_files, source_files } from './files.ts';
@@ -21,6 +26,7 @@ import { naming_issues } from './naming.ts';
 import {
 	external_owners,
 	package_policy,
+	composer_button_exempt,
 	effect_exempt,
 	vendored_paths,
 	type PackagePolicy,
@@ -394,6 +400,15 @@ function inspect_file(
 	) {
 		for (const line of effect_lines(file, text))
 			report(line, no_effect_message);
+	}
+
+	if (
+		in_composer_scope(name) &&
+		!test_support.test(name) &&
+		!composer_button_exempt.some((entry) => entry.path === name)
+	) {
+		for (const line of button_lines(text))
+			report(line, no_button_message);
 	}
 
 	check_imports(context, file, imports, report);

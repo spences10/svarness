@@ -13,14 +13,6 @@ export type ComposerHost = {
 	report: (message: string) => void;
 };
 
-// A button beside the composer.
-export type ComposerButton = {
-	label: string;
-	// The tooltip: what pressing it does.
-	title: string;
-	press: () => void;
-};
-
 // A form the composer shows above its field, with the extension's own props.
 // Made with client_form, which checks the props against the component.
 export type ClientForm = {
@@ -48,8 +40,10 @@ export type MountedClientExtension = {
 	title?(): string;
 	// Its form, when it has something to ask now.
 	form?(): ClientForm | undefined;
-	// Its button, when it offers one now.
-	button?(): ComposerButton | undefined;
+	// The key that uses it, named in the composer's placeholder while it can
+	// be used, e.g. "hold Space to dictate". Never a button: the page is the
+	// terminal's twin, and keys do the work (.agents/skills/ui-check).
+	hint?(): string;
 	dispose?(): void;
 };
 

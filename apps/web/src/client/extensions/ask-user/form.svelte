@@ -29,20 +29,29 @@
 		if (can_answer) answer(picked, text);
 	}
 
-	// Focuses the first choice, so the keyboard works at once, and lets Esc
-	// dismiss from anywhere in the form.
+	// Focuses the first choice, so the keyboard works at once. From anywhere
+	// in the form, Enter answers and Esc dismisses, as in the terminal's
+	// panel; there is no Answer button (.agents/skills/ui-check).
 	function keyboard(form: HTMLFormElement) {
 		form.querySelector('input')?.focus();
 
-		const escape = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			dismiss();
+		const keys = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				dismiss();
+			} else if (
+				event.key === 'Enter' &&
+				!event.shiftKey &&
+				!event.isComposing
+			) {
+				event.preventDefault();
+				form.requestSubmit();
+			}
 		};
 
-		form.addEventListener('keydown', escape);
+		form.addEventListener('keydown', keys);
 
-		return () => form.removeEventListener('keydown', escape);
+		return () => form.removeEventListener('keydown', keys);
 	}
 </script>
 
@@ -86,7 +95,9 @@
 		{/if}
 	</fieldset>
 	<p class="ask-user-foot">
-		<button type="submit" disabled={!can_answer}>Answer</button>
-		<span>Esc dismisses; the model carries on without an answer</span>
+		{ask.multiple ? 'Space ticks · ' : ''}Enter answers{can_answer
+			? ''
+			: ' once you choose or type one'} · Esc dismisses; the model carries
+		on without an answer
 	</p>
 </form>
