@@ -67,6 +67,7 @@
         "svelte": "5.60.2",
       },
       "devDependencies": {
+        "@svarness/ask-user": "workspace:*",
         "@svarness/context": "workspace:*",
         "@svarness/core": "workspace:*",
         "@svarness/directives": "workspace:*",
@@ -89,6 +90,7 @@
     "apps/web": {
       "name": "@svarness/web",
       "dependencies": {
+        "@svarness/ask-user": "workspace:*",
         "@svarness/core": "workspace:*",
         "@svarness/directives": "workspace:*",
         "@svarness/markdown": "workspace:*",
@@ -100,6 +102,13 @@
       },
       "devDependencies": {
         "svelte-check": "^4.7.9",
+      },
+    },
+    "packages/ask-user": {
+      "name": "@svarness/ask-user",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "valibot": "^1.6.0",
       },
     },
     "packages/context": {
@@ -553,6 +562,8 @@
     "@stablelib/wipe": ["@stablelib/wipe@1.0.1", "", {}, "sha512-WfqfX/eXGiAd3RJe4VU2snh/ZPwtSjLG4ynQ/vYzvghTh7dHFcI1wl+nrkWG6lGhukOxOsUHfv8dUXr58D0ayg=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
+
+    "@svarness/ask-user": ["@svarness/ask-user@workspace:packages/ask-user"],
 
     "@svarness/context": ["@svarness/context@workspace:packages/context"],
 

@@ -16,7 +16,11 @@ import { render } from 'opentui-svelte';
 import App from './app.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
-import { offline_extensions, web_extensions } from './extensions';
+import {
+	extension_tools,
+	offline_extensions,
+	web_extensions,
+} from './extensions';
 import { bind_live_services, open_live_model } from './live-model';
 import { local_ports } from './local-ports';
 import { history_recall } from './recall';
@@ -120,7 +124,6 @@ async function main() {
 			live && open_live_model(live, cwd, tools, settings, access!);
 
 		const model = demo?.model ?? opened!.model;
-
 		const slots = opened ? opened.extensions : offline_extensions();
 
 		let sidecar: (() => ContextStore) | undefined;
@@ -149,6 +152,7 @@ async function main() {
 			recall: history_recall(stores.history, workspace, () =>
 				current?.(),
 			),
+			extra_tools: () => extension_tools(slots),
 		});
 
 		try {

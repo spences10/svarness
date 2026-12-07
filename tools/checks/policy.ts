@@ -80,6 +80,12 @@ export const package_policy = {
 		],
 	},
 
+	// The ask_user tool: the question the model waits on and its socket.
+	'@svarness/ask-user': {
+		packages: ['@svarness/core'],
+		runtime_agnostic: true,
+	},
+
 	// Voice input: speech-provider adapters, their keys and the recorder.
 	'@svarness/talk': {
 		packages: ['@svarness/model'],
@@ -89,6 +95,7 @@ export const package_policy = {
 	// The browser twin of the terminal, started by the terminal.
 	'@svarness/web': {
 		packages: [
+			'@svarness/ask-user',
 			'@svarness/core',
 			'@svarness/directives',
 			'@svarness/markdown',
@@ -113,6 +120,7 @@ export const package_policy = {
 	// The published terminal app.
 	svarness: {
 		packages: [
+			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',

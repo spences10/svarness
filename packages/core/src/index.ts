@@ -56,6 +56,13 @@ export {
 	type ContextMeter,
 } from './context-meter';
 
+export type {
+	ExtraTool,
+	ExtraToolResult,
+	JsonObject,
+	JsonValue,
+} from './extra-tools';
+
 export { command_marker, command_note } from './command-run';
 
 export { skill_marker, view_marker, widget_marker } from './markers';

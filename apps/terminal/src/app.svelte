@@ -30,7 +30,6 @@
 		commands_now,
 		history_options,
 		opens_panel,
-		provider_options,
 		run_command,
 		takes_args,
 		type Choice,
@@ -46,10 +45,12 @@
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
+	import { PanelQueue } from './extensions/panel-queue.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
 	import { insert_mention, mention_at } from './mentions';
 	import { header_label, model_options } from './model-choices';
+	import { settings_pick } from './settings-pick';
 	import NoticeBox from './notice-box.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
@@ -163,6 +164,11 @@
 	// opened is up, and goes on when it closes.
 	let hold = false;
 
+	const queued = new PanelQueue(
+		() => panel,
+		(next) => (panel = next),
+	);
+
 	untrack(() => {
 		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
 		chat.queue_paused = () => hold && !!panel;
@@ -222,6 +228,7 @@
 			composer: () => input,
 			theme: () => theme,
 			report: (message) => (command_error = message),
+			open_panel: (opened) => queued.open(opened),
 		},
 	);
 
@@ -408,31 +415,13 @@
 		settings_focus = key;
 
 		try {
-			if (key === 'provider')
-				open_pick({
-					kind: 'provider',
-					title: 'Provider',
-					options: await provider_options(models),
-					back: true,
-				});
-			else {
-				const options = await model_options(
-					models,
-					settings.provider || undefined,
-				);
+			const next = await settings_pick(
+				models,
+				settings.provider || undefined,
+				key,
+			);
 
-				if (options.length)
-					open_pick({
-						kind: 'model',
-						title: 'Model',
-						options,
-						back: true,
-					});
-				else
-					report(
-						'No provider is set up. Choose a provider first, or /login.',
-					);
-			}
+			open_pick(next);
 		} catch (error) {
 			report(error);
 		}
@@ -810,7 +799,11 @@
 	</box>
 	{#if panel}
 		<box
-			{@attach () => () => ((hold = false), chat.resume_queue())}
+			{@attach () => () => {
+				hold = false;
+				chat.resume_queue();
+				queued.next();
+			}}
 			position="absolute"
 			top={0}
 			left={0}

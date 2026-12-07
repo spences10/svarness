@@ -15,6 +15,19 @@ export type Decision =
 	| { approve: true; after?: string }
 	| { approve: false };
 
+// Resolves with the user's decision, handed out through `hold`; a stopped
+// turn declines.
+export const await_decision = (
+	signal: AbortSignal,
+	hold: (decide: (decision: Decision) => void) => void,
+) =>
+	new Promise<Decision>((resolve) => {
+		hold(resolve);
+		signal.addEventListener('abort', () =>
+			resolve({ approve: false }),
+		);
+	});
+
 // How often live output reaches the reply.
 const flush_ms = 100;
 

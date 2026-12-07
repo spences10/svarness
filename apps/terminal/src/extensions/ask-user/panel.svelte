@@ -1,0 +1,133 @@
+<script lang="ts">
+	import type { Answer, Ask, Questions } from '@svarness/ask-user';
+	import type { Theme } from '@svarness/view';
+	import { onKeyPress } from 'opentui-svelte';
+	import { untrack } from 'svelte';
+	import CommandPicker from '../../command-picker.svelte';
+	import type { Choice } from '../../commands';
+	import type { PanelProps } from '../extension';
+
+	let {
+		questions,
+		ask,
+		theme,
+		onclose,
+	}: { questions: Questions; ask: Ask } & PanelProps = $props();
+
+	// A panel is made for one question; the app makes another for the next.
+	const { question, options } = untrack(() => ask);
+
+	const other: Choice = {
+		id: 'other',
+		label: 'Other…',
+		description: 'type your own answer',
+	};
+
+	const listed: Choice[] = options.map((option, i) => ({
+		id: String(i),
+		label: option.label,
+		description: option.description ?? '',
+	}));
+
+	let filter = $state('');
+	let ticked = $state.raw<ReadonlySet<string>>(new Set());
+	let typing = $state(false);
+
+	let shown = $derived([
+		...listed.filter((o) =>
+			`${o.label} ${o.description}`
+				.toLowerCase()
+				.includes(filter.toLowerCase()),
+		),
+		...(ask.free_text ? [other] : []),
+	]);
+
+	let checked = $derived<ReadonlyMap<string, boolean>>(
+		new Map(listed.map((o) => [o.id, ticked.has(o.id)])),
+	);
+
+	const labels = (ids: ReadonlySet<string>) =>
+		listed.flatMap((o) => (ids.has(o.id) ? [o.label] : []));
+
+	// Gives the answer; closes the panel if the other screen answered first.
+	function finish(answer: Answer) {
+		if (!questions.answer(ask.id, answer)) onclose();
+	}
+
+	function toggle(option: Choice) {
+		const next = new Set(ticked);
+
+		if (!next.delete(option.id)) next.add(option.id);
+		ticked = next;
+	}
+
+	function choose(option: Choice) {
+		if (option === other) typing = true;
+		else if (!ask.multiple)
+			finish({ kind: 'answered', picked: [option.label] });
+		else
+			finish({
+				kind: 'answered',
+				picked: ticked.size ? labels(ticked) : [option.label],
+			});
+	}
+
+	function typed(text: string) {
+		const words = text.trim();
+
+		if (words)
+			finish({
+				kind: 'answered',
+				picked: ask.multiple ? labels(ticked) : [],
+				text: words,
+			});
+		else typing = false;
+	}
+
+	onKeyPress((key) => {
+		if (!typing || key.name !== 'escape') return;
+		typing = false;
+		key.preventDefault();
+	});
+
+	const title = ` ${question.length > 72 ? question.slice(0, 71) + '…' : question} `;
+</script>
+
+{#if typing}
+	<box
+		{title}
+		titleColor={theme.accent}
+		border
+		borderColor={theme.border}
+		backgroundColor={theme.surface}
+		paddingX={1}
+		flexShrink={0}
+	>
+		<input
+			focused
+			placeholder="Your answer…"
+			textColor={theme.text}
+			focusedTextColor={theme.text}
+			focusedBackgroundColor={theme.surface}
+			onSubmit={typed}
+		/>
+		<text
+			fg={theme.muted}
+			content="Enter answer · Esc back to the list"
+		></text>
+	</box>
+{:else}
+	<CommandPicker
+		{title}
+		options={shown}
+		{theme}
+		checked={ask.multiple ? checked : undefined}
+		ontoggle={ask.multiple ? toggle : undefined}
+		onfilter={(text) => (filter = text)}
+		placeholder={ask.multiple
+			? 'Type to filter · Space ticks, Enter answers'
+			: 'Type to filter…'}
+		onchoose={choose}
+		onclose={() => finish({ kind: 'dismissed' })}
+	/>
+{/if}

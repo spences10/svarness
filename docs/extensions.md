@@ -16,8 +16,9 @@ An extension is a folder under `apps/terminal/src/extensions/` with an
 [apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts).
 Adding an extension means adding its folder and one line to that list.
 
-/talk is the first extension:
-[apps/terminal/src/extensions/talk/](../apps/terminal/src/extensions/talk/index.ts).
+/talk and ask_user are extensions:
+[apps/terminal/src/extensions/talk/](../apps/terminal/src/extensions/talk/index.ts),
+[apps/terminal/src/extensions/ask-user/](../apps/terminal/src/extensions/ask-user/index.ts).
 
 ## What an extension declares
 
@@ -28,6 +29,7 @@ The type is in
 | ---------- | ------------------------------------------------------------------------- |
 | `commands` | Slash commands. They show in the picker, `/help` and the system prompt.   |
 | `start`    | Runs once in a live session, given `auth_path`. Not called in the demo.   |
+| `tools`    | Tools the model may call, read at the start of each turn.                 |
 | `web`      | Its part in the browser twin, or `{ terminal_only: reason }`. Required.   |
 | `mount`    | Runs once while the app starts. Returns the parts below.                  |
 | `run`      | Handles the extension's commands: a message, a panel to open, or nothing. |
@@ -35,6 +37,28 @@ The type is in
 | `key`      | Sees keys while the composer has them; returns true when it used one.     |
 | `title`    | The composer's title while the extension is busy.                         |
 | `dispose`  | Runs when the app closes.                                                 |
+
+## Tools for the model
+
+`tools(state)` returns `ExtraTool`s
+([packages/core/src/contracts.ts](../packages/core/src/contracts.ts)):
+a `name`, a `description`, a JSON Schema object for `parameters`, and
+`run(args, signal)`. `args` is what the model sent, unchecked, so
+`run` parses it. `run` resolves to `{ text, is_error?, shown? }`:
+`text` goes back to the model (cut at 32,000 characters), and `shown`
+is markdown the reply shows the user after the call. `signal` aborts
+when the turn is stopped. `state` is what `start` returned, and
+undefined in the offline demo, where an extension offers no tools.
+
+[apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts)
+collects them (startup fails if two extensions share a tool name),
+[apps/terminal/src/main.ts](../apps/terminal/src/main.ts) passes them
+to the conversation, and
+[packages/model/src/extra-tools.ts](../packages/model/src/extra-tools.ts)
+offers them with the built-in tools. A tool that needs the user opens
+a panel with the host's `open_panel(panel)`. If another panel is open
+the new one waits until it closes; `waiting()` says whether it still
+does, and `close()` takes it away again.
 
 ## In the browser twin
 
@@ -45,7 +69,8 @@ the same token as the rest of the page; a socket also needs the page's
 Origin. The page's half is a folder under
 [apps/web/src/client/extensions/](../apps/web/src/client/extensions/index.ts)
 with the same id, listed there, which the composer mounts: keys, a
-title above the composer, and a button beside it.
+title above the composer, a button beside it, and a form above it
+(`client_form`).
 
 ## Boundaries
 

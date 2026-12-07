@@ -14,6 +14,8 @@
 		onclose,
 		oncomplete,
 		onfilter,
+		checked,
+		ontoggle,
 		placeholder = 'Type to filter…',
 		empty = 'No matches',
 	}: {
@@ -25,6 +27,11 @@
 		onclose: () => void;
 		oncomplete?: (option: Choice) => void;
 		onfilter?: (filter: string) => void;
+		// Whether each checkable choice (by id) is checked, shown as [x] and
+		// [ ]; others have no box. Space toggles one through `ontoggle` while
+		// the filter is empty.
+		checked?: ReadonlyMap<string, boolean>;
+		ontoggle?: (option: Choice) => void;
 		placeholder?: string;
 		empty?: string;
 	} = $props();
@@ -75,6 +82,14 @@
 			.size > 1,
 	);
 
+	function box(option: Choice) {
+		const on = checked?.get(option.id);
+
+		if (on === undefined) return '';
+
+		return on ? '[x] ' : '[ ] ';
+	}
+
 	onKeyPress((key) => {
 		if (key.defaultPrevented || key.ctrl || key.meta || key.shift)
 			return;
@@ -90,6 +105,8 @@
 
 			if (option && oncomplete) oncomplete(option);
 			else if (option && query === undefined) filter = option.label;
+		} else if (key.name === 'space' && ontoggle && !filter) {
+			if (matches[index]) ontoggle(matches[index]);
 		} else if (key.name === 'return' || key.name === 'kpenter') {
 			if (matches[index]) onchoose(matches[index]);
 		} else return;
@@ -133,6 +150,7 @@
 			}}
 			>{(start + i === index ? '› ' : '  ') +
 				(grouped ? '  ' : '') +
+				box(option) +
 				option.label}{option.marker
 				? ' ' + option.marker
 				: ''}{option.description
@@ -150,7 +168,10 @@
 			if (e.button === MouseButton.LEFT) onclose();
 		}}
 	>
-		↑/↓ browse · {can_complete ? 'Tab complete · ' : ''}Enter choose ·
-		Esc close{footer_legend ? ' · ' + footer_legend : ''}
+		↑/↓ browse · {ontoggle ? 'Space toggle · ' : ''}{can_complete
+			? 'Tab complete · '
+			: ''}Enter choose · Esc close{footer_legend
+			? ' · ' + footer_legend
+			: ''}
 	</text>
 </box>

@@ -54,6 +54,7 @@
 		"svelte": "5.60.2"
 	},
 	"devDependencies": {
+		"@svarness/ask-user": "workspace:*",
 		"@svarness/context": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",

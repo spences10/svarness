@@ -1,14 +1,19 @@
 import type {
 	ClientExtension,
+	ClientForm,
 	ComposerButton,
 	ComposerHost,
 	MountedClientExtension,
 } from './extension';
+import { ask_user } from './ask-user';
 import { talk } from './talk';
 
 // Every extension with a part in the page. Adding one is a folder here
 // and a line in this list; the composer reads only this file.
-export const client_extensions: readonly ClientExtension[] = [talk];
+export const client_extensions: readonly ClientExtension[] = [
+	ask_user,
+	talk,
+];
 
 // The extensions inside one composer.
 export class MountedClientExtensions {
@@ -36,6 +41,10 @@ export class MountedClientExtensions {
 		}
 
 		return '';
+	}
+
+	get forms(): ClientForm[] {
+		return this.#parts.flatMap((part) => part.form?.() ?? []);
 	}
 
 	get buttons(): ComposerButton[] {

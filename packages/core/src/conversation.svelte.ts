@@ -1,5 +1,9 @@
 import { revert_change, run_change } from './change-run';
-import { run_command, type Decision } from './command-run';
+import {
+	await_decision,
+	run_command,
+	type Decision,
+} from './command-run';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -20,12 +24,14 @@ import type {
 	WidgetSourceInfo,
 	WorkspaceWriter,
 } from './contracts';
+import { reply_tools, type ExtraTool } from './extra-tools';
 import { check_marker, skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
 import { record_telemetry } from './reply-telemetry';
 import { round_limit } from './round-limit';
 import { end_thinking } from './thinking-time';
 import { SideRequests } from './side-requests';
+import { steering_message } from './steering';
 import { Suggestion } from './suggest.svelte';
 import { anchored, transcript_text } from './transcript';
 import { build_turns } from './turns';
@@ -60,6 +66,8 @@ export type ConversationOptions = {
 	rules?: () => ReviewRules;
 	// Runs shell commands. Absent: the model cannot run commands.
 	shell?: CommandRunner;
+	// Tools extensions give the model. Read at the start of each turn.
+	extra_tools?: () => readonly ExtraTool[];
 	// Tool rounds before a turn pauses to ask. Read at the start of each turn.
 	rounds?: () => number;
 };
@@ -132,6 +140,7 @@ export class Conversation {
 	#views?: ViewRunner;
 	#recall?: RecallPort;
 	#shell?: CommandRunner;
+	#extra: () => readonly ExtraTool[];
 	#next_widget = 1;
 	// The reply record of each widget a reply started.
 	#records = new Map<number, WidgetRecord>();
@@ -159,6 +168,7 @@ export class Conversation {
 		this.#views = options.views;
 		this.#recall = options.recall;
 		this.#shell = options.shell;
+		this.#extra = options.extra_tools ?? (() => []);
 		this.#rounds = options.rounds ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
@@ -297,6 +307,8 @@ export class Conversation {
 		live: () => boolean,
 		signal: AbortSignal,
 	) {
+		const running = () => this.#reply;
+
 		return {
 			on_change: this.#writer
 				? (request: ChangeRequest) =>
@@ -317,14 +329,10 @@ export class Conversation {
 				? widget_port(this, live)
 				: undefined,
 			views: this.#views
-				? view_port(
-						this.#views,
-						at,
-						(reply) => live() && reply === this.#reply,
-						signal,
-					)
+				? view_port(this.#views, at, [live, running], signal)
 				: undefined,
 			recall: this.#recall,
+			extra_tools: reply_tools(this.#extra(), at, live),
 		};
 	}
 
@@ -346,12 +354,10 @@ export class Conversation {
 
 	// Resolves when the user approves or declines; a stopped turn declines.
 	async #wait(signal: AbortSignal) {
-		const decision = await new Promise<Decision>((resolve) => {
-			this.#decide = resolve;
-			signal.addEventListener('abort', () =>
-				resolve({ approve: false }),
-			);
-		});
+		const decision = await await_decision(
+			signal,
+			(decide) => (this.#decide = decide),
+		);
 
 		this.#decide = undefined;
 
@@ -395,13 +401,7 @@ export class Conversation {
 		const taken = this.queue.take_steering();
 
 		if (!taken.length) return undefined;
-		const images = taken.flatMap((t) => t.images);
-
-		const user: ChatMessage = {
-			role: 'user',
-			text: taken.map((t) => t.text).join('\n\n'),
-			...(images.length && { images }),
-		};
+		const user = steering_message(taken);
 
 		end_thinking(reply);
 		this.messages.push(user, {

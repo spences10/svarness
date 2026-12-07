@@ -1,3 +1,4 @@
+import type { ExtraTool } from '@svarness/core';
 import type { Theme } from '@svarness/view';
 import type { WebExtension } from '@svarness/web';
 import type { TextareaRenderable } from 'opentui-svelte/core';
@@ -32,6 +33,14 @@ export type ExtensionHost = {
 	theme: () => Theme;
 	// Shows an error under the composer.
 	report: (message: string) => void;
+	// Opens a panel without a command. If another panel is open it waits
+	// until that closes, so the user does not lose their place. `close`
+	// takes it away again, for when the reason it opened has passed.
+	open_panel: (panel: ExtensionPanel) => {
+		close(): void;
+		// True while it waits for another panel to close.
+		waiting(): boolean;
+	};
 };
 
 // The key event extensions see, from opentui's onKeyPress and onKeyRelease.
@@ -96,6 +105,9 @@ export type Extension<State = unknown> = {
 		host: ExtensionHost,
 		state: State | undefined,
 	): MountedExtension;
+	// Tools the model may call, read at the start of each turn. `state` is
+	// undefined in the offline demo, where an extension offers none.
+	tools?(state: State | undefined): readonly ExtraTool[];
 	// Its part in the browser twin, or why it has none. Required, so an
 	// extension that only works in the terminal says why.
 	web:

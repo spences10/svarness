@@ -6,6 +6,7 @@ import {
 	command_tool_name,
 	run_command_call,
 } from './command-tool';
+import { extra_tool_definitions, run_extra } from './extra-tools';
 import { docs_tool_name, docs_tools, run_docs } from './docs-tool';
 import {
 	counting,
@@ -35,7 +36,8 @@ import {
 	workspace_tools,
 } from './workspace-tools';
 
-export function offered_tools(
+// The built-in tools this reply offers.
+function own_tools(
 	input: ReplyInput,
 	tools?: WorkspaceTools,
 	docs_dir?: string,
@@ -62,6 +64,19 @@ export function offered_tools(
 	];
 }
 
+export function offered_tools(
+	input: ReplyInput,
+	tools?: WorkspaceTools,
+	docs_dir?: string,
+): Tool[] {
+	const own = own_tools(input, tools, docs_dir);
+
+	return [
+		...own,
+		...extra_tool_definitions(input.extra_tools ?? [], own),
+	];
+}
+
 function dispatch(
 	call: ToolCall,
 	input: ReplyInput,
@@ -77,6 +92,7 @@ function dispatch(
 		views,
 		recall,
 		signal,
+		extra_tools,
 	} = input;
 
 	if (docs_dir && call.name === docs_tool_name)
@@ -99,6 +115,13 @@ function dispatch(
 
 	if (context && context_tools.some((t) => t.name === call.name))
 		return run_context(call, context, on_tool);
+
+	const extra =
+		!own_tools(input, tools, docs_dir).some(
+			(t) => t.name === call.name,
+		) && extra_tools?.find((t) => t.name === call.name);
+
+	if (extra) return run_extra(call, extra, signal, on_tool);
 
 	if (tools) return run_tool(tools, call, signal, on_tool, context);
 
