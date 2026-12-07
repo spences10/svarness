@@ -1,6 +1,8 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
 import { built_in_tool_names } from '@svarness/model';
+import type { AgentNav } from './agent-nav.svelte';
 import { context_text, skills_text } from './agent-commands';
+import { agents_command } from './agents-command';
 import {
 	extension_commands,
 	type MountedExtensions,
@@ -29,11 +31,10 @@ import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
 import { usage_text } from './usage-text';
-import { parse_watch } from './watch-completion';
 import {
 	pin_command,
 	unwatch_command,
-	widget_label,
+	watch_command,
 	widgets_command,
 } from './widget-commands';
 
@@ -217,6 +218,13 @@ export const core_commands: readonly CoreCommand[] = [
 		web: { action: 'unwatch' },
 	},
 	{
+		id: 'agents',
+		label: '/agents',
+		description:
+			'List the agents, or open one by name (↓ in the composer)',
+		web: { action: 'agent_view' },
+	},
+	{
 		id: 'web',
 		label: '/web',
 		description: 'Open this session in your browser',
@@ -261,9 +269,16 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	['codemode', 'check', 'watch', 'pin', 'unwatch', 'name'].includes(
-		id,
-	) || extension_commands.some((c) => c.id === id && c.takes_args);
+	[
+		'codemode',
+		'check',
+		'watch',
+		'pin',
+		'unwatch',
+		'name',
+		'agents',
+	].includes(id) ||
+	extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>
@@ -341,8 +356,11 @@ export async function run_command(
 	settings: Settings,
 	services?: AppServices,
 	models?: ModelServices,
-	extensions?: MountedExtensions,
+	// What the app mounts beside the core: extensions, and the agents panel.
+	parts: { extensions?: MountedExtensions; agents?: AgentNav } = {},
 ): Promise<Result> {
+	const { extensions, agents } = parts;
+
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
@@ -407,19 +425,8 @@ export async function run_command(
 				context_text(services, settings.project_context === 'on'),
 			);
 
-		case 'watch': {
-			const { source, args: values } = parse_watch(
-				args,
-				chat.sources,
-			);
-
-			const widget = chat.watch(source, values);
-
-			return {
-				kind: 'message',
-				text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
-			};
-		}
+		case 'watch':
+			return watch_command(args, chat);
 
 		case 'widgets':
 			return widgets_command(chat);
@@ -428,6 +435,11 @@ export async function run_command(
 
 		case 'unwatch':
 			return unwatch_command(args, chat);
+
+		case 'agents':
+			if (!agents) throw new Error('Agents are unavailable.');
+
+			return agents_command(args, agents);
 
 		case 'web':
 			return web_command(services);

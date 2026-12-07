@@ -3,6 +3,7 @@ import {
 	no_live_widget_text,
 	no_live_widgets_text,
 } from '@svarness/view';
+import { parse_watch } from './watch-completion';
 
 // Where a widget shows: pinned, or inside a reply.
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
@@ -71,4 +72,15 @@ export function unwatch_command(args: string, chat: Conversation) {
 	if (!chat.unwatch(id)) throw new Error(no_live_widget_text(id));
 
 	return { kind: 'message' as const, text: `Stopped widget ${id}.` };
+}
+
+// /watch: pins a live widget from a source and its arguments.
+export function watch_command(args: string, chat: Conversation) {
+	const { source, args: values } = parse_watch(args, chat.sources);
+	const widget = chat.watch(source, values);
+
+	return {
+		kind: 'message' as const,
+		text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
+	};
 }

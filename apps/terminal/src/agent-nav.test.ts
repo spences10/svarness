@@ -1,0 +1,204 @@
+import { Conversation } from '@svarness/core';
+import type { AgentSource, AgentsPort } from '@svarness/view';
+import { expect, test } from 'bun:test';
+import { AgentNav, type NavKey } from './agent-nav.svelte';
+import { agent_completion, agents_command } from './agents-command';
+import { agent_line, window_start } from './agents-line';
+
+const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
+	name,
+	ctrl: false,
+	meta: false,
+	...extra,
+});
+
+type FakeAgent = AgentSource & {
+	status: string;
+	tool?: string;
+	finished: boolean;
+	conversation: Conversation;
+};
+
+function fake(...names: string[]) {
+	const sent: string[] = [];
+	const stopped: string[] = [];
+	let users = 0;
+
+	const agents = names.map((name): FakeAgent => ({
+		name,
+		status: 'running',
+		finished: false,
+		conversation: new Conversation({
+			model: { reply: async () => {} },
+			writer: {
+				resolve: async (path) => ({ path, review: false }),
+				snapshot: async () => null,
+				write: async () => 'applied',
+				remove: async () => 'applied',
+			},
+		}),
+	}));
+
+	const port: AgentsPort = {
+		listed: agents,
+		agent: (name) => agents.find((a) => a.name === name),
+		send: (name, text) => void sent.push(`${name}: ${text}`),
+		stop: (name) => void stopped.push(name),
+		user_sent: () => void users++,
+	};
+
+	return {
+		port,
+		agents,
+		sent,
+		stopped,
+		users: () => users,
+	};
+}
+
+test('Down on an empty composer selects, Enter opens, Esc returns', () => {
+	const team = fake('a', 'b');
+	let changes = 0;
+
+	const nav = new AgentNav(
+		() => team.port,
+		() => changes++,
+	);
+
+	// Typing is not taken.
+	expect(nav.key(key('down'), 'hello')).toBe(false);
+	expect(nav.selected).toBeUndefined();
+
+	expect(nav.key(key('down'), '')).toBe(true);
+	expect(nav.selected).toBe(0);
+	expect(nav.key(key('down'), '')).toBe(true);
+	expect(nav.selected).toBe(1);
+	expect(nav.key(key('up'), '')).toBe(true);
+	expect(nav.key(key('down'), '')).toBe(true);
+
+	expect(nav.key(key('return'), '')).toBe(true);
+	expect(nav.viewed?.name).toBe('b');
+	expect(nav.selected).toBeUndefined();
+	expect(nav.conversation).toBe(team.agents[1]!.conversation);
+	expect(changes).toBe(1);
+	expect(nav.title).toBe('To agent b · running');
+
+	expect(nav.key(key('escape'), '')).toBe(true);
+	expect(nav.viewed).toBeUndefined();
+	expect(changes).toBe(2);
+	// Not in a view and not selecting: Esc is the app's.
+	expect(nav.key(key('escape'), '')).toBe(false);
+});
+
+test('x stops the selected agent; other keys give the composer the keys back', () => {
+	const team = fake('a', 'b');
+	const nav = new AgentNav(() => team.port);
+	nav.key(key('down'), '');
+	nav.key(key('down'), '');
+
+	expect(nav.key(key('x'), '')).toBe(true);
+	expect(team.stopped).toEqual(['b']);
+
+	expect(nav.key(key('q'), '')).toBe(false);
+	expect(nav.selected).toBeUndefined();
+
+	// Up on the first row leaves the panel.
+	nav.key(key('down'), '');
+	expect(nav.key(key('up'), '')).toBe(true);
+	expect(nav.selected).toBeUndefined();
+});
+
+test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the agent", () => {
+	const team = fake('a');
+	const nav = new AgentNav(() => team.port);
+	nav.open('a');
+
+	// A draft keeps Esc for the picker, and undo is never the agent's.
+	expect(nav.key(key('escape'), '/ag')).toBe(false);
+	expect(nav.key(key('z', { ctrl: true }), '')).toBe(true);
+	expect(nav.viewed?.name).toBe('a');
+
+	let cleared = false;
+	expect(
+		nav.send('look again', () => (cleared = true)),
+	).toBeUndefined();
+	expect(team.sent).toEqual(['a: look again']);
+	expect(cleared).toBe(true);
+
+	team.agents[0]!.finished = true;
+	team.agents[0]!.status = 'done';
+	expect(nav.send('more', () => {})).toBe(
+		'Agent a is done; it cannot be messaged.',
+	);
+	expect(team.sent).toHaveLength(1);
+
+	expect(() => nav.open('nobody')).toThrow('no agent named nobody');
+});
+
+test('the selection stays on a row when the list shrinks', () => {
+	const team = fake('a', 'b', 'c');
+	const nav = new AgentNav(() => team.port);
+	nav.key(key('down'), '');
+	nav.key(key('down'), '');
+	nav.key(key('down'), '');
+	expect(nav.selected).toBe(2);
+
+	team.agents.pop();
+	expect(nav.selected).toBe(1);
+});
+
+test('the key line names the panel keys while it has them', () => {
+	const team = fake('a');
+	const nav = new AgentNav(() => team.port);
+
+	expect(nav.keys('rest')).toBe('↓ agents · rest');
+	nav.key(key('down'), '');
+	expect(nav.keys('rest')).toContain('Enter open');
+	nav.open('a');
+	expect(nav.keys('rest')).toContain('Esc coordinator');
+	expect(new AgentNav(() => undefined).keys('rest')).toBe('rest');
+});
+
+test('/agents lists, opens by name and completes names', () => {
+	const team = fake('fixer', 'docs');
+	team.agents[0]!.tool = 'read';
+	const nav = new AgentNav(() => team.port);
+
+	expect(agents_command('', nav).text).toBe(
+		'fixer · running · read\ndocs · running',
+	);
+	expect(agents_command(' docs ', nav).text).toBe(
+		'Opened agent docs.',
+	);
+	expect(nav.viewed?.name).toBe('docs');
+	expect(() => agents_command('a b', nav)).toThrow('Usage');
+	expect(() => agents_command('x', nav)).toThrow('no agent named x');
+
+	const { options } = agent_completion('/agents f', nav.rows)!;
+	expect(options.map((o) => o.id)).toEqual(['fixer']);
+	expect(agent_completion('/agents fixer', nav.rows)).toBeUndefined();
+	expect(agent_completion('/watch f', nav.rows)).toBeUndefined();
+});
+
+test('a panel row fits its width and the window follows the selection', () => {
+	const row = {
+		name: 'fixer',
+		status: 'running',
+		detail: 'read',
+		branch: 'agents/fixer',
+		finished: false,
+	};
+
+	expect(agent_line(row, 80, false, false)).toBe(
+		'  fixer · running · read · ⎇ agents/fixer',
+	);
+	expect(agent_line(row, 80, true, false).startsWith('›')).toBe(true);
+	expect(agent_line(row, 80, false, true).startsWith('●')).toBe(true);
+	expect(Bun.stringWidth(agent_line(row, 20, false, false))).toBe(20);
+
+	expect(window_start(10, undefined)).toBe(0);
+	expect(window_start(10, 3)).toBe(0);
+	expect(window_start(10, 6)).toBe(3);
+	expect(window_start(10, 9)).toBe(6);
+	expect(window_start(2, 1)).toBe(0);
+});

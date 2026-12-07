@@ -27,8 +27,9 @@ export const agents: Extension<TeamSlot> = {
 	tools: (slot) =>
 		slot?.team ? coordinator_tools(slot.team, slot.models) : [],
 	mount: (_host, slot) => ({ dispose: () => slot?.team?.dispose() }),
+	// The page lists the team and opens an agent's conversation; its
+	// half is client/extensions/agents (keys) and client/agents-panel.svelte.
 	web: {
-		terminal_only:
-			'it has no screen of its own: tool calls, their results and the messages agents send are text in the reply, which both screens show',
+		part: (slot) => ({ id: 'agents', agents: () => slot?.team }),
 	},
 };

@@ -79,3 +79,63 @@ time
   1,500 characters with the id for `agent_read`.
 
 The mailbox is kept in memory for the session; it is not saved yet.
+
+## The agents panel
+
+Under the composer, in the terminal and the browser twin, one row per
+agent: name, status, the workspace tool it is running or else its
+latest `status` post, and its branch when it has one. The rows come
+from `Team.listed`
+([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
+through `agent_row`
+([packages/view/src/agents.ts](../packages/view/src/agents.ts)); the
+words are in
+[packages/view/src/wording/agents.ts](../packages/view/src/wording/agents.ts).
+
+- Rows of agents that are done, failed or stopped stay until the
+  user's next message to the coordinator (`Team.user_sent`); queued,
+  running and idle agents stay.
+- The terminal shows four rows at once and follows the selection
+  ([apps/terminal/src/agents-panel.svelte](../apps/terminal/src/agents-panel.svelte));
+  the page lists them all, scrolling after nine rem
+  ([apps/web/src/client/agents-panel.svelte](../apps/web/src/client/agents-panel.svelte)).
+
+### Keys
+
+| Key                  | Does                                                             |
+| -------------------- | ---------------------------------------------------------------- |
+| Down, empty composer | Selects the first row                                            |
+| Up / Down            | Moves the selection; Up on the first row leaves the panel        |
+| Enter                | Opens the selected agent's conversation                          |
+| `x`                  | Stops the selected agent                                         |
+| Esc                  | Leaves the panel; in an agent's view, returns to the coordinator |
+| Any other key        | Leaves the panel and is typed                                    |
+
+A click on a row opens it (terminal and page). `/agents` lists the
+team; `/agents <name>` opens one, and Tab completes names
+([apps/terminal/src/agents-command.ts](../apps/terminal/src/agents-command.ts)).
+The page's keys are in
+[apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
+
+### An agent's view
+
+The transcript shows that agent's conversation with the same reply
+rendering, and a line over it says whose it is. The composer's title
+reads `To agent <name>`. In the view:
+
+- Enter sends to the agent with `Team.send`: while it runs the text
+  joins its turn at the next tool call, when it is idle it starts a
+  turn. A finished agent refuses with the reason. Text only: images
+  are not sent.
+- The coordinator's queue, review panel, pins, undo (Ctrl+Z) and round
+  limit are not shown or reachable from the view. In the page they are
+  left out of the state while an agent is open
+  ([apps/web/src/state.svelte.ts](../apps/web/src/state.svelte.ts)).
+- Select the agent's row (Down) and press `x` to stop it.
+- Esc returns to the coordinator's conversation. The coordinator keeps
+  running while an agent's view is open.
+
+The page keeps its own choice of agent: the terminal's view and the
+page's are independent. Its actions are `agent_view`, `agent_stop` and
+`send` with an `agent` name
+([apps/web/src/wire.ts](../apps/web/src/wire.ts)).

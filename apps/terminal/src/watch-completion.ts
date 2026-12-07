@@ -27,6 +27,8 @@ export type WatchCompletion = {
 	// The text being completed, replaced by the chosen option's id.
 	query: string;
 	options: Choice[];
+	// The picker's title; /watch when absent.
+	title?: string;
 };
 
 // Source names after `/watch `, then `key=` arguments the source takes and the

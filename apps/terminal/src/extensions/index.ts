@@ -58,6 +58,15 @@ export function bind_team(
 		if (state instanceof TeamSlot) state.bind(...args);
 }
 
+// The team of a live session, once the coordinator's conversation exists.
+// Undefined in the offline demo, and before then.
+export function team_of(slots: readonly ExtensionSlot[]) {
+	for (const { state } of slots)
+		if (state instanceof TeamSlot) return state.team;
+
+	return undefined;
+}
+
 // The browser twin's parts of the extensions that have one.
 export const web_extensions = (
 	slots: readonly ExtensionSlot[],
