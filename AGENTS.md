@@ -11,8 +11,25 @@ them as descriptions, not rules (`docs-not-rules`).
 
 `bun run check` runs lint, format, type checks and the deterministic
 checks in `tools/checks` (file and symbol naming, nested ternaries,
-`$effect` use, size limits, package boundaries). `bun run test` runs
-every package's tests. Run both after your last edit.
+`$effect` use, size limits, package boundaries) and the drift checks:
+
+- every `<button>` in `apps/web/src/client` names its key with
+  `aria-keyshortcuts`, and the composer and extension page halves have
+  none (`buttons.ts`);
+- no text of 12 or more characters written in both `apps/terminal` and
+  `apps/web` (`shared-text.ts`);
+- no name declared in two packages, or exported from two files
+  (`declarations.ts`);
+- every default matches `tools/checks/defaults-snapshot.json`
+  (`apps/terminal/snapshot-defaults.ts`); after changing one, run
+  `bun run check:defaults:update` and commit the snapshot.
+
+Existing drift is recorded in `tools/checks/drift-baseline.json`,
+which may only shrink (`bun run check:drift:lower`); deliberate
+exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
+`bun run test` runs every package's tests, including the ones that
+check `docs/settings.md` and `/tools` against the code. Run both after
+your last edit.
 
 ## Repository skills
 

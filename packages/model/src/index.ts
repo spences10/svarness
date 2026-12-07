@@ -113,6 +113,8 @@ export {
 
 export { ConfigurationError } from './protocol';
 
+export { built_in_tool_names } from './tool-dispatch';
+
 export { mask, redact } from './secrets';
 
 export type {

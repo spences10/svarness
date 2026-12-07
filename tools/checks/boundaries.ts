@@ -4,7 +4,6 @@ import {
 	readdirSync,
 	statSync,
 } from 'node:fs';
-import { isBuiltin } from 'node:module';
 import {
 	dirname,
 	isAbsolute,
@@ -18,13 +17,22 @@ import {
 	in_composer_scope,
 	no_button_message,
 } from './buttons.ts';
+import {
+	collect_drift,
+	drift_findings,
+	type DriftSources,
+} from './drift.ts';
 import { extension_import_issue } from './extensions.ts';
+import {
+	external_violation,
+	is_runtime_builtin,
+	package_of,
+} from './externals.ts';
 import { file_name_issues } from './filenames.ts';
 import { all_files, source_files } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
-	external_owners,
 	package_policy,
 	composer_button_exempt,
 	effect_exempt,
@@ -51,15 +59,6 @@ import {
 /** Tests, and the preload that compiles rune modules for them. */
 const test_support =
 	/(\.(test|spec)\.[jt]sx?|(^|\/)svelte-preload\.ts)$/;
-
-/** Node built-ins and Bun's own modules. */
-function is_runtime_builtin(specifier: string) {
-	return (
-		isBuiltin(specifier) ||
-		specifier === 'bun' ||
-		specifier.startsWith('bun:')
-	);
-}
 
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
@@ -91,34 +90,6 @@ export type BoundaryIssue = {
 	line: number;
 	message: string;
 };
-
-/** The npm package a bare import specifier refers to. */
-function package_of(specifier: string) {
-	const parts = specifier.split('/');
-
-	return specifier.startsWith('@')
-		? parts.slice(0, 2).join('/')
-		: parts[0]!;
-}
-
-/** Why `importer` may not use third-party `name`, or undefined. */
-function external_violation(importer: string, name: string) {
-	for (const rule of external_owners) {
-		const matches =
-			rule.package instanceof RegExp
-				? rule.package.test(name)
-				: rule.package === name;
-
-		if (!matches) continue;
-
-		// The first matching rule decides, so specific rules come first.
-		return rule.owners.includes(importer)
-			? undefined
-			: `${name} belongs to ${rule.owners.join(', ')}: ${rule.reason}.`;
-	}
-
-	return undefined;
-}
 
 function load_package(path: string): Package {
 	return {
@@ -358,6 +329,7 @@ type Inspected = {
 	issues: BoundaryIssue[];
 	too_long: Oversized[];
 	owned: string[];
+	drift: DriftSources;
 };
 
 /** Every check that reads one source file. */
@@ -411,6 +383,12 @@ function inspect_file(
 			report(line, no_button_message);
 	}
 
+	if (!test_support.test(name))
+		collect_drift(
+			{ file: name, owner: context.found.manifest.name, text },
+			into.drift,
+		);
+
 	check_imports(context, file, imports, report);
 }
 
@@ -428,6 +406,7 @@ export function inspect_boundaries(
 		issues: [],
 		too_long: [],
 		owned: [],
+		drift: { buttons: [], texts: [], declared: [] },
 	};
 
 	let source_count = 0;
@@ -486,5 +465,10 @@ export function inspect_boundaries(
 		),
 	);
 
-	return { issues, source_count, too_long };
+	return {
+		issues,
+		source_count,
+		too_long,
+		drift: drift_findings(inspected.drift),
+	};
 }

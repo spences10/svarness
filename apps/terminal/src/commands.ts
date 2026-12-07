@@ -1,4 +1,5 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
+import { built_in_tool_names } from '@svarness/model';
 import { context_text, skills_text } from './agent-commands';
 import {
 	extension_commands,
@@ -252,6 +253,7 @@ export const commands_now = (idle: boolean): readonly Choice[] =>
 			);
 
 export const tools_help = [
+	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',

@@ -10,6 +10,17 @@ A rule, limit or piece of text should live in one place and be
 imported or generated everywhere else. This finds the places where it
 is not. Report first; fix what the user picks.
 
+## What the checks already catch
+
+`bun run check` fails on exact copies: the same text in both apps
+(`tools/checks/shared-text.ts`), the same name declared in two
+packages or exported from two files (`tools/checks/declarations.ts`),
+browser-twin buttons without a key (`tools/checks/buttons.ts`) and
+changed defaults (`tools/checks/defaults-snapshot.json`). Their known
+debt is in `tools/checks/drift-baseline.json`. An audit looks past
+them: copies under different names, wording that already differs, and
+the entries in that baseline and in `tools/checks/drift-policy.ts`.
+
 ## What to look for
 
 - **Comments admitting a copy:** "keep in step", "same as", "mirrors",
@@ -28,8 +39,10 @@ is not. Report first; fix what the user picks.
   defaults or lists that the code has changed. A list copied into a
   doc (denylist, allowlist, env patterns) instead of pointing to its
   file.
-- **One name defined in several places:** read each, then merge (same
-  rule) or rename (different things).
+- **One thing defined under several names:** `inside` and `within`,
+  `Json` and `JsonValue`. Read each, then merge (same rule) or rename
+  (different things). Same-name copies are caught by the declarations
+  check.
 - **Bare limits:** numbers in components, tools or routes that should
   name a shared constant.
 - **Two ways to do one thing:** two helpers, components or code paths
@@ -37,10 +50,12 @@ is not. Report first; fix what the user picks.
   calculations).
 - **Pass-throughs:** a package re-exporting what its callers can
   import directly.
-- **Checks being worked around:** growing entries in
-  `tools/checks/size-baseline.json`, `effect_exempt` and the anti-slop
-  overrides in `vite.config.ts`. Each entry is a debt to name, not a
-  fix.
+- **Checks being worked around:** entries in
+  `tools/checks/size-baseline.json`,
+  `tools/checks/drift-baseline.json`, `effect_exempt`,
+  `tools/checks/drift-policy.ts` and the anti-slop overrides in
+  `vite.config.ts`. Each entry is a debt to name, not a fix; an
+  exemption whose reason no longer holds is a copy.
 
 Search the whole tree yourself; a list from a previous audit is not
 the current state.

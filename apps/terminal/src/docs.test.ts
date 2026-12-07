@@ -1,7 +1,13 @@
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { capabilities_summary, commands } from './commands';
+import {
+	capabilities_summary,
+	commands,
+	tools_help,
+} from './commands';
+import { fields, Settings } from './settings.svelte';
+import { built_in_tool_names } from '@svarness/model';
 
 const docs = join(import.meta.dir, '../../../docs');
 
@@ -50,4 +56,42 @@ test('the capabilities summary lists every command and stays short', () => {
 
 	for (const c of commands) expect(summary).toContain(c.label);
 	expect(summary.length).toBeLessThan(900);
+});
+
+test('docs/settings.md lists every setting with its default', () => {
+	const page = readFileSync(join(docs, 'settings.md'), 'utf8');
+	const settings = new Settings();
+
+	// Each row's Setting and Default cells, as the panel shows them.
+	const rows = page
+		.split('\n')
+		.filter((line) => line.startsWith('| '))
+		.map((line) => line.split('|').map((cell) => cell.trim()));
+
+	const header = rows[0] ?? [];
+	const column = header.indexOf('Default');
+
+	expect(column).toBeGreaterThan(0);
+
+	const documented = new Map(
+		rows.map((cells) => [cells[1], cells[column]]),
+	);
+
+	expect(
+		Object.fromEntries(
+			fields.map((field) => [
+				field.label,
+				documented.get(field.label),
+			]),
+		),
+	).toEqual(
+		Object.fromEntries(
+			fields.map((field) => [field.label, settings.shown(field)]),
+		),
+	);
+});
+
+test('/tools names every tool the model can be offered', () => {
+	for (const name of built_in_tool_names)
+		expect(tools_help).toContain(name);
 });
