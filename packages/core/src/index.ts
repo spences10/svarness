@@ -80,6 +80,13 @@ export {
 export { max_output_chars, max_script_chars } from './limits';
 
 export {
+	marker_count,
+	mask_marker,
+	masked_in,
+	type SecretMask,
+} from './masking';
+
+export {
 	is_usage_scope,
 	usage_scopes,
 	usage_unavailable,

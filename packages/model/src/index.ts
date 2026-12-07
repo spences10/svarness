@@ -136,7 +136,11 @@ export {
 	type Selection,
 } from './access';
 
-export { AuthFileError, default_auth_path } from './auth-file';
+export {
+	AuthFileError,
+	default_auth_path,
+	stored_secrets,
+} from './auth-file';
 
 export {
 	agent_info,

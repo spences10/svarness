@@ -1,4 +1,5 @@
 // Ports and messages shared by the conversation and its adapters.
+import type { SecretMask } from './masking';
 
 export type CheckResult = {
 	command: string;
@@ -56,6 +57,8 @@ export type ToolRecord = {
 	ended_at: number;
 	is_error: boolean;
 	result_bytes: number;
+	// Secrets masked in the result the model read. Absent: none.
+	masked?: number;
 };
 
 export type Telemetry = {
@@ -169,9 +172,12 @@ export type ChangeRequest =
 	| { path: string; old_text: string; new_text: string };
 
 export type WorkspaceTools = {
-	read(path: string, signal: AbortSignal): Promise<string>;
-	list(path: string, signal: AbortSignal): Promise<string>;
-	codemode(code: string, signal: AbortSignal): Promise<string>;
+	read: (path: string, signal: AbortSignal) => Promise<string>;
+	list: (path: string, signal: AbortSignal) => Promise<string>;
+	codemode: (code: string, signal: AbortSignal) => Promise<string>;
+	// The mask for every tool result the model reads; undefined while
+	// masking is off. Absent: nothing is masked.
+	mask?: () => SecretMask | undefined;
 };
 
 export type WorkspaceWriter = {

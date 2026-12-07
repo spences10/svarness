@@ -122,6 +122,12 @@
 						<dt>Time</dt>
 						<dd>{seconds(t.duration_ms)}</dd>
 					</div>
+					{#if usage.masked}
+						<div>
+							<dt>Secrets masked</dt>
+							<dd>{usage.masked}</dd>
+						</div>
+					{/if}
 				</dl>
 				<h3>Top tools by time</h3>
 				<ToolBars tools={usage.tools} />

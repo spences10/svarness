@@ -992,6 +992,7 @@ test('a finished reply shows one usage line, and /usage prints session and works
 				return {
 					totals: totals(scope === 'session' ? 1 : 5),
 					tools: [{ name: 'read', calls: 3, errors: 1, avg_ms: 12 }],
+					...(scope === 'session' && { masked: 2 }),
 				};
 			},
 		}),
@@ -1010,7 +1011,10 @@ test('a finished reply shows one usage line, and /usage prints session and works
 		await keys.typeText('/usage');
 		keys.pressEnter();
 		await ui.waitForFrame(
-			(s) => s.includes('This workspace') && s.includes('Top tools'),
+			(s) =>
+				s.includes('This workspace') &&
+				s.includes('Top tools') &&
+				s.includes('2 secrets masked'),
 		);
 		expect(scopes).toEqual(['session', 'workspace']);
 	} finally {

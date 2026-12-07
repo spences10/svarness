@@ -1,5 +1,11 @@
-import type { Conversation, WorkspaceTools } from '@svarness/core';
+import {
+	masked_in,
+	type Conversation,
+	type WorkspaceTools,
+} from '@svarness/core';
+import { create_secret_mask } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
+import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
 import { start_extensions } from './extensions';
 import type { AppServices } from './services';
@@ -19,8 +25,23 @@ export function open_live_model(
 		() => settings.project_context === 'on',
 	);
 
+	// Tool output is masked while the setting is on, including the keys
+	// stored for models and talk, read afresh at each tool result.
+	const mask = create_secret_mask({
+		enabled: () => settings.mask_secrets === 'on',
+		known: () => [
+			...live.stored_secrets(access.auth_path),
+			...talk_keys(access.auth_path),
+		],
+	});
+
 	const model = live.create_live_model(
-		tools,
+		{
+			read: tools.read,
+			list: tools.list,
+			codemode: tools.codemode,
+			mask,
+		},
 		() => ({
 			provider: settings.provider,
 			model: settings.model,
@@ -42,7 +63,8 @@ export function open_live_model(
 }
 
 // Adds to the session's own services what only a live session has: its
-// context files and skills, and the size of what the last request sent.
+// context files and skills, the size of what the last request sent, and
+// how many secrets were masked in tool output this session.
 // The browser twin reads the same object, so it sees them too.
 export function bind_live_services(
 	services: AppServices,
@@ -52,4 +74,12 @@ export function bind_live_services(
 	services.agent_info = opened.agent.info;
 	services.context_breakdown = () =>
 		opened.model.breakdown?.(chat.messages);
+	const usage = services.usage.bind(services);
+
+	services.usage = (scope) => {
+		const summary = usage(scope);
+		const masked = scope === 'session' ? masked_in(chat.messages) : 0;
+
+		return masked ? { ...summary, masked } : summary;
+	};
 }

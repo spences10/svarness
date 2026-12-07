@@ -1,8 +1,8 @@
 ---
 title: Guardrails (file access policy)
 description:
-  What the model may read and write, the secrets denylist and
-  outside-workspace writes.
+  What the model may read and write, the secrets denylist,
+  outside-workspace writes and masking secrets in tool output.
 ---
 
 # Guardrails
@@ -24,7 +24,7 @@ Applied by
 These rules cover the file tools only. Shell commands (`run_command`)
 are not constrained by them: a command can read a denylisted file or
 write anywhere. Commands follow the edit mode, or Shell review; see
-shell.
+shell. Masking (below) covers the output of every tool.
 
 Checks:
 
@@ -52,3 +52,39 @@ names let through, such as `.env.example`.
 Change it in F2: Secrets denylist takes comma-separated entries, for
 example `*.sqlite, notes/private`; `!name` removes a default
 (`!.git`). Changes apply on the next tool call.
+
+## Masking secrets in tool output
+
+While Mask secrets (F2) is on, the default, likely secrets in every
+tool result are replaced before the model reads it, for example
+`[REDACTED:GitHub Token]`. A field name, quotes, an authorization
+scheme and a URL's scheme and host stay. Detection:
+[packages/local/src/redact/](../packages/local/src/redact/index.ts),
+ported from `pi-redact` in my-pi.
+
+- Provider token formats (GitHub, GitLab, Slack, npm, AWS, Stripe,
+  OpenAI and Anthropic, Google, JWT and others; the list is
+  `secret_patterns` in `patterns.ts`).
+- Credential fields in JSON, env and config files and `key=value` log
+  lines whose name ends in password, secret, token, API key, access
+  key or private key. Code that names a value (`token = lexemes[i]`,
+  `${VAR}`, `$(cmd)`) is left alone.
+- `Authorization` headers, URLs with a password, private-key blocks.
+- The keys stored in `auth.json` and `talk.json`, raw and as JSON,
+  percent, base64 and base64url encodings. Read at each tool result.
+
+Applied in
+[packages/model/src/tool-dispatch.ts](../packages/model/src/tool-dispatch.ts)
+(`run_call`): file, list, codemode and shell output is masked before
+it is cut to size or stored in the context sidecar, then the whole
+result again, which covers every other tool. Commands and their output
+shown on your screen are not masked.
+
+A `write_file`, or an `edit_file` adding markers its old text did not
+have, is refused while masking is on: it would replace real values
+with markers.
+
+The count is in `/usage` and on `#/usage` in the browser twin, for
+this session since it was opened (see usage). Unlabelled random
+strings and unknown password formats are not masked: this is a safety
+net, not a sandbox.

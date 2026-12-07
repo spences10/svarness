@@ -26,7 +26,8 @@ export type Field =
 				| 'tool_rounds'
 				| 'context_sidecar'
 				| 'project_context'
-				| 'suggest';
+				| 'suggest'
+				| 'mask_secrets';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -184,6 +185,16 @@ export const fields: readonly Field[] = [
 		placeholder: 'defaults only',
 	},
 	{
+		key: 'mask_secrets',
+		label: 'Mask secrets',
+		hint: 'Replace likely secrets (API keys, tokens, passwords, private keys, your stored keys) in tool output with [REDACTED:…] before the model reads it. A safety net, not a sandbox.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
 		key: 'outside_writes',
 		label: 'Outside writes',
 		hint: 'Writes outside the workspace: always reviewed (prompt-injection protection), or follow the edit mode.',
@@ -248,6 +259,7 @@ export class Settings {
 	// Off until its requests are recorded in usage: each one is billed.
 	suggest = $state('off');
 	deny = $state('');
+	mask_secrets = $state('on');
 	outside_writes = $state('review');
 	shell_review = $state('mode');
 	shell_allow = $state('');

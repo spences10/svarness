@@ -34,4 +34,7 @@ export type ToolUsage = {
 export type UsageSummary = {
 	totals: UsageTotals;
 	tools: ToolUsage[];
+	// Secrets masked in tool output, counted from the conversation on
+	// screen. Session scope only; absent when none.
+	masked?: number;
 };
