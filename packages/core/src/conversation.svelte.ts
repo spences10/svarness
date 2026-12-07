@@ -1,9 +1,5 @@
 import { revert_change, run_change } from './change-run';
-import {
-	review_reason,
-	run_command,
-	type Decision,
-} from './command-run';
+import { run_command, type Decision } from './command-run';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -321,16 +317,13 @@ export class Conversation {
 		request: CommandRequest,
 		signal: AbortSignal,
 	) {
-		const runner = this.#shell!;
-
 		return run_command({
-			runner,
+			runner: this.#shell!,
 			reply,
 			request,
 			signal,
-			reason: review_reason(this.mode, this.#rules(), () =>
-				runner.allowlisted(request.command),
-			),
+			mode: this.mode,
+			rules: this.#rules(),
 			wait: () => this.#wait(signal),
 		});
 	}

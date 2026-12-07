@@ -275,9 +275,10 @@ export type SteerMessage = {
 export type ReviewRules = {
 	// Writes outside the workspace are reviewed in every edit mode.
 	outside_writes: boolean;
-	// Shell commands are reviewed in every edit mode, except plain
-	// commands on the user's allowlist.
-	commands?: boolean;
+	// Shell commands reviewed in auto mode too. always: every command
+	// except plain ones on the user's allowlist. destructive: commands
+	// that may destroy work Git cannot restore. Absent: the edit mode.
+	commands?: 'always' | 'destructive';
 };
 
 export type CommandStatus =
@@ -329,6 +330,9 @@ export type CommandRunner = {
 	// True if the command may skip the Always review rule: a plain
 	// command on the user's allowlist.
 	allowlisted(command: string): boolean;
+	// Why the command may destroy work Git cannot restore, naming the
+	// rule that matched; nothing when none does. Absent: never.
+	destructive?(command: string): Promise<string | undefined>;
 	run(
 		command: string,
 		options: {

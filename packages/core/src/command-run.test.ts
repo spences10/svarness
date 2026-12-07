@@ -15,6 +15,10 @@ function fake_runner(allow: string[] = []) {
 	const runner: CommandRunner = {
 		cwd: '/work',
 		allowlisted: (command) => allow.includes(command),
+		destructive: async (command) =>
+			command.startsWith('rm ')
+				? 'rm deletes untracked files Git cannot restore'
+				: undefined,
 		async run(command, { on_output, signal }) {
 			ran.push(command);
 
@@ -157,7 +161,7 @@ test('approve all runs the command and switches to auto', async () => {
 
 test('Always review asks even in auto mode, except allowlisted commands', async () => {
 	const { chat, ran } = chat_for(['git status', 'git push'], {
-		rules: { outside_writes: true, commands: true },
+		rules: { outside_writes: true, commands: 'always' },
 		allow: ['git status'],
 	});
 
@@ -176,7 +180,7 @@ test('Always review asks even in auto mode, except allowlisted commands', async 
 test('the allowlist does not skip review in ask mode', async () => {
 	const { chat, ran } = chat_for(['git status'], {
 		mode: 'ask',
-		rules: { outside_writes: true, commands: true },
+		rules: { outside_writes: true, commands: 'always' },
 		allow: ['git status'],
 	});
 
@@ -186,6 +190,30 @@ test('the allowlist does not skip review in ask mode', async () => {
 	chat.approve();
 	await sent;
 	expect(ran).toEqual(['git status']);
+});
+
+test('Review destructive asks in auto mode only for flagged commands, naming the rule', async () => {
+	const { chat, ran } = chat_for(['ls', 'rm -rf build'], {
+		rules: { outside_writes: true, commands: 'destructive' },
+	});
+
+	const sent = chat.send('clean up');
+	await ticks();
+	expect(ran).toEqual(['ls']);
+	expect(chat.pending_command?.command).toBe('rm -rf build');
+	expect(chat.pending_command?.reason).toBe(
+		'Shell review is Review destructive: rm deletes untracked files Git cannot restore',
+	);
+	chat.decline();
+	await sent;
+	expect(ran).toEqual(['ls']);
+});
+
+test('without Review destructive, flagged commands run at once in auto mode', async () => {
+	const { chat, ran } = chat_for(['rm -rf build']);
+
+	await chat.send('clean up');
+	expect(ran).toEqual(['rm -rf build']);
 });
 
 test('stopping the turn declines a pending command and stops a running one', async () => {
