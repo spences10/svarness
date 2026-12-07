@@ -318,18 +318,15 @@ function override_of(
 ): Made<McpServer> {
 	if (!user) return { ok: false, error: project_trust };
 
-	const parsed = v.safeParse(
-		trusted ? trusted_override_schema : override_schema,
-		raw,
-	);
+	const parsed = v.safeParse(trusted_override_schema, raw);
 
-	if (!parsed.success)
+	if (!parsed.success || (!trusted && !v.is(override_schema, raw)))
 		return {
 			ok: false,
 			error: `a project entry may only set enabled and timeout; ${project_trust}`,
 		};
 	const { enabled, timeout } = parsed.output;
-	const exposures = trusted_exposures(user, raw);
+	const exposures = exposures_over(user, parsed.output);
 
 	if (!exposures.ok) return exposures;
 
@@ -345,28 +342,28 @@ function override_of(
 	};
 }
 
-// The user server's exposures with a trusted project entry's on top.
-function trusted_exposures(
+// The user server's exposures with those a trusted project entry sets on
+// top.
+function exposures_over(
 	user: McpServer,
-	raw: JsonValue,
+	entry: v.InferOutput<typeof trusted_override_schema>,
 ): Made<Exposures> {
-	const parsed = v.safeParse(exposure_fields, raw);
+	const parsed = v.safeParse(exposure_fields, entry);
 
 	if (!parsed.success)
 		return { ok: false, error: issue_text(parsed.issues[0]) };
 
-	const has = (key: string) =>
-		!!raw && typeof raw === 'object' && key in raw;
-
 	return {
 		ok: true,
 		value: {
-			exposure: has('exposure')
-				? parsed.output.exposure
-				: user.exposures.exposure,
-			tool_exposure: has('toolExposure')
-				? parsed.output.tool_exposure
-				: user.exposures.tool_exposure,
+			exposure:
+				entry.exposure === undefined
+					? user.exposures.exposure
+					: parsed.output.exposure,
+			tool_exposure:
+				entry.toolExposure === undefined
+					? user.exposures.tool_exposure
+					: parsed.output.tool_exposure,
 		},
 	};
 }

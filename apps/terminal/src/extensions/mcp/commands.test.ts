@@ -48,7 +48,7 @@ const text = async (args: string, s?: McpSession) => {
 test('/mcp lists the servers and the actions', async () => {
 	const report = await text('', await session());
 
-	expect(report).toContain('- local (user): disabled');
+	expect(report).toContain('- local (user, direct): disabled');
 	expect(report).toContain(
 		'/mcp reconnect|enable|disable|login|logout',
 	);
