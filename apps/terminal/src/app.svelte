@@ -40,7 +40,7 @@
 	import {
 		MountedExtensions,
 		offline_extensions,
-		team_of,
+		agents_port,
 		type ExtensionPanel,
 		type ExtensionSlot,
 	} from './extensions';
@@ -177,7 +177,7 @@
 
 	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
-		() => team_of(untrack(() => extensions)),
+		() => agents_port(() => extensions, services),
 		() => log?.scrollTo(Infinity),
 	);
 

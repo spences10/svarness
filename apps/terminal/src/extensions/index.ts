@@ -1,4 +1,7 @@
 import type { ChangeReporter, ExtraTool } from '@svarness/core';
+import { untrack } from 'svelte';
+import { with_ended } from '@svarness/view';
+import type { AppServices } from '../services';
 import type { WebExtension } from '@svarness/web';
 import type {
 	Extension,
@@ -56,6 +59,19 @@ export const team_of = (slots: readonly ExtensionSlot[]) =>
 	slots
 		.map(({ state }) => state)
 		.find((state) => state instanceof TeamSlot)?.team;
+
+// The agents the panel lists: the team's, and after them the agents a
+// resumed session left, ended and read-only.
+export const agents_port = (
+	slots: () => readonly ExtensionSlot[],
+	services?: Pick<AppServices, 'ended_agents'>,
+) => {
+	const team = team_of(untrack(slots));
+
+	return services?.ended_agents
+		? with_ended(team, () => services.ended_agents?.() ?? [])
+		: team;
+};
 
 // The sandbox extension's keys, settings and agent sandboxes.
 export const sandbox_setup_of = (slots: readonly ExtensionSlot[]) =>

@@ -35,6 +35,7 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte';
+import { track_ended_agents } from './ended-agents.svelte';
 import { gated_context, Settings } from './settings.svelte';
 import { open_session_stores } from './open-stores';
 import { create_usage_source } from './usage-source.svelte';
@@ -177,7 +178,6 @@ async function main() {
 		const opened =
 			live && open_live_model(live, cwd, tools, settings, access!);
 
-		const model = demo?.model ?? opened!.model;
 		const slots = opened ? opened.extensions : offline_extensions();
 
 		let sidecar: (() => ContextStore) | undefined;
@@ -189,7 +189,7 @@ async function main() {
 		const conversation: Conversation = open_conversation(
 			opened,
 			{
-				model,
+				model: demo?.model ?? opened!.model,
 				writer: tools.writer,
 				...local_ports(cwd, settings),
 				mode:
@@ -223,6 +223,7 @@ async function main() {
 			current = () => session.services.current_session();
 
 			if (opened) bind_live_services(session, opened, conversation);
+			track_ended_agents(session.services, stores.history, workspace);
 			sources.push(
 				create_usage_source(conversation, session.services),
 			);

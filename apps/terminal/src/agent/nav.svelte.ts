@@ -1,13 +1,17 @@
 import type { Conversation } from '@svarness/core';
 import {
+	agent_ended_text,
+	agent_ended_view_hint_text,
 	agent_finished_text,
 	agent_view_hint_text,
 	agent_panel_hint_text,
 	agent_rows,
+	agent_select_ended_hint_text,
 	agent_select_hint_text,
 	agent_unknown_text,
 	clamp_selection,
 	messaging_agent_text,
+	messaging_ended_agent_text,
 	step_selection,
 	type AgentsPort,
 } from '@svarness/view';
@@ -70,16 +74,29 @@ export class AgentNav {
 	get title() {
 		const agent = this.viewed;
 
-		return agent
-			? messaging_agent_text(agent.name, agent.status)
-			: '';
+		if (!agent) return '';
+
+		return agent.ended
+			? messaging_ended_agent_text(agent.name)
+			: messaging_agent_text(agent.name, agent.status);
 	}
 
 	/** The key line: the panel's keys while it has them, else `rest` after its hint. */
 	keys(rest: string) {
-		if (this.selected !== undefined) return agent_select_hint_text;
+		const chosen =
+			this.selected === undefined
+				? undefined
+				: this.rows[this.selected];
 
-		if (this.viewed) return agent_view_hint_text;
+		if (chosen)
+			return chosen.ended
+				? agent_select_ended_hint_text
+				: agent_select_hint_text;
+
+		if (this.viewed)
+			return this.viewed.ended
+				? agent_ended_view_hint_text
+				: agent_view_hint_text;
 
 		return this.rows.length
 			? `${agent_panel_hint_text} · ${rest}`
@@ -116,6 +133,8 @@ export class AgentNav {
 		try {
 			if (!agent)
 				throw new Error(agent_unknown_text(this.#viewing ?? ''));
+
+			if (agent.ended) throw new Error(agent_ended_text(agent.name));
 
 			if (agent.finished)
 				throw new Error(
@@ -173,8 +192,10 @@ export class AgentNav {
 				key.name,
 			);
 		else if (key.name === 'return' && row) this.open(row.name);
-		else if (key.name === 'x' && plain && row) this.stop(row.name);
-		else if (key.name === 'escape') this.#selected = undefined;
+		else if (key.name === 'x' && plain && row) {
+			// An ended agent has nothing to stop; the key does nothing.
+			if (!row.ended) this.stop(row.name);
+		} else if (key.name === 'escape') this.#selected = undefined;
 		else {
 			// Anything else is typing: the composer takes the keys back.
 			this.#selected = undefined;

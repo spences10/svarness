@@ -1,5 +1,6 @@
 import type { ModelAccess } from '@svarness/model';
 import type { TitleSource } from '@svarness/history';
+import type { EndedAgent } from '@svarness/view';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
 // leave it: callers see provider ids, names and where a credential is from.
@@ -56,6 +57,8 @@ export type AppServices = {
 		images: ImageAttachment[];
 	};
 	resume_session(id: string): void;
+	// The resumed session's agents, ended and read-only. Absent in the demo.
+	ended_agents?(): readonly EndedAgent[];
 	new_session(): void;
 	list_files(
 		directory: string,

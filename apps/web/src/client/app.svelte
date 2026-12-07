@@ -6,6 +6,7 @@
 		tab_state,
 		tab_title,
 		review_open_agent_text,
+		messaging_ended_agent_text,
 		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
@@ -58,10 +59,11 @@
 	});
 
 	// A finished agent's row may be gone from the panel; its view stays.
-	const viewing_status = $derived(
-		session.agents.find((a) => a.name === session.viewing)?.status ??
-			'finished',
+	const viewing_row = $derived(
+		session.agents.find((a) => a.name === session.viewing),
 	);
+
+	const viewing_status = $derived(viewing_row?.status ?? 'finished');
 
 	const branch_keys = new Map<string, 'merge' | 'keep' | 'discard'>([
 		['y', 'merge'],
@@ -252,7 +254,11 @@
 			<main class="column">
 				{#if session.viewing}
 					<p class="viewing-agent" role="status">
-						{viewing_agent_text(session.viewing, viewing_status)}
+						{viewing_agent_text(
+							session.viewing,
+							viewing_status,
+							viewing_row?.ended,
+						)}
 					</p>
 				{/if}
 				<Transcript messages={session.messages} {busy} />
@@ -305,6 +311,9 @@
 					{status}
 					waiting={!!session.round_limit && !session.viewing}
 					suggestion={session.suggestion}
+					read_only={viewing_row?.ended
+						? messaging_ended_agent_text(viewing_row.name)
+						: ''}
 					session_name={session.session_name}
 					onkey={(action) =>
 						action === 'undo' && session.viewing

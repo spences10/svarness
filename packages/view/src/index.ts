@@ -8,9 +8,12 @@ export {
 	agent_rows,
 	agents_list_text,
 	clamp_selection,
+	ended_agent,
 	step_selection,
+	with_ended,
 	type AgentRow,
 	type AgentSource,
+	type EndedAgent,
 	type AgentsPort,
 } from './agents';
 

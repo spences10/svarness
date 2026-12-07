@@ -7,6 +7,7 @@ import { EventStreams } from './events.svelte';
 import { find_image, find_template } from './conversation-assets';
 import { build_client, stylesheet } from './build';
 import {
+	agents_of,
 	extension_route,
 	extension_sockets,
 	type SocketData,
@@ -99,15 +100,8 @@ export function start_web({
 	// The agent whose conversation the page shows; the coordinator's when absent.
 	let viewing = $state<string>();
 
-	const team = () => {
-		for (const extension of extensions) {
-			const agents = extension.agents?.();
-
-			if (agents) return agents;
-		}
-
-		return undefined;
-	};
+	const team = () =>
+		agents_of(extensions, () => services.ended_agents?.() ?? []);
 
 	const agents_view = create_agents_view(team, () => viewing);
 

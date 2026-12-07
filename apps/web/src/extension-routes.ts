@@ -1,6 +1,10 @@
 // Extensions' parts in the browser twin, under /ext/<id>/. The terminal
 // passes them to start_web; the page's own halves are in client/extensions.
-import type { AgentsPort } from '@svarness/view';
+import {
+	with_ended,
+	type AgentsPort,
+	type EndedAgent,
+} from '@svarness/view';
 import type { Server, ServerWebSocket } from 'bun';
 import type { Routed } from './routes';
 
@@ -26,6 +30,17 @@ export type WebExtension = {
 	// undefined while there is none.
 	agents?(): AgentsPort | undefined;
 };
+
+// The first extension's team, and after its agents the ones a resumed
+// session left, ended and read-only.
+export function agents_of(
+	extensions: readonly WebExtension[],
+	ended?: () => readonly EndedAgent[],
+): AgentsPort | undefined {
+	const team = extensions.map((e) => e.agents?.()).find(Boolean);
+
+	return ended ? with_ended(team, ended) : team;
+}
 
 export type Json =
 	| string
