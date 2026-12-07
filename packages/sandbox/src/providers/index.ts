@@ -24,6 +24,14 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		needs: 'Nothing; commands run on this machine, not isolated.',
 		load: async () => (await import('./fake')).create_fake_provider,
 	},
+	{
+		id: 'daytona',
+		label: 'Daytona',
+		needs:
+			'A Daytona API key; usage is billed by Daytona per second.',
+		load: async () =>
+			(await import('./daytona')).create_daytona_provider,
+	},
 ];
 
 /** The provider with this id, or undefined. */
