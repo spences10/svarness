@@ -12,6 +12,7 @@ import {
 	sandbox_keys_path,
 	sandbox_name,
 	sandbox_plan,
+	sandbox_probes_path,
 	sandbox_providers,
 	sandbox_text,
 	SandboxLimits,
@@ -19,12 +20,14 @@ import {
 	workspace_id,
 	type LeftOver,
 	type LeftSandbox,
+	type ProbeRun,
 	type SandboxPlan,
 	type SandboxPortsOptions,
 	type SandboxSettings,
 } from '@svarness/sandbox';
 import type { SandboxPlaces } from '@svarness/team';
 import { dirname, join } from 'node:path';
+import { Probes } from './probes.svelte';
 
 /** What deleting left-over sandboxes did. */
 export type Removed = {
@@ -51,12 +54,21 @@ export class SandboxSetup {
 		auth_path: string;
 		cwd: string;
 		sandbox?: () => SandboxSettings;
+		// Tests probe without a provider.
+		probe?: ProbeRun['probe'];
 	}) {
 		this.path = sandbox_keys_path(live.auth_path);
 		this.folder = join(dirname(live.auth_path), 'sandboxes');
 		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
 		this.#cwd = live.cwd;
 		this.#settings = live.sandbox;
+		this.probes = new Probes({
+			path: sandbox_probes_path(live.auth_path),
+			folder: this.folder,
+			keys: () => this.keys(),
+			settings: () => this.#settings?.(),
+			probe: live.probe,
+		});
 
 		const prefix = `${workspace_id(live.cwd)}-`;
 
@@ -71,6 +83,10 @@ export class SandboxSetup {
 			);
 		});
 	}
+
+	// Probes of the listed images: results beside the keys, run in the
+	// background (probes.svelte.ts).
+	readonly probes: Probes;
 
 	// Every sandbox agents open this session shares it.
 	readonly limits: SandboxLimits;
@@ -102,11 +118,22 @@ export class SandboxSetup {
 	// Providers that take a key, for /sandbox key.
 	keyed_entries = () => sandbox_providers.filter((e) => e.key);
 
+	// The sandbox settings (F2); undefined without them (tests).
+	settings = () => this.#settings?.();
+
 	// Undefined without settings (tests).
 	plan(): SandboxPlan | undefined {
 		const settings = this.#settings?.();
 
-		return settings && sandbox_plan(this.keys(), settings);
+		return (
+			settings &&
+			sandbox_plan(
+				this.keys(),
+				settings,
+				sandbox_providers,
+				this.probes.results,
+			)
+		);
 	}
 
 	// What the team offers: ready providers, what the model is told about
@@ -151,7 +178,15 @@ export class SandboxSetup {
 						this.#cwd,
 						built.provider,
 						name,
-						options,
+						{
+							...options,
+							image: found.options.image
+								? {
+										name: found.options.image,
+										contents: found.image_contents,
+									}
+								: undefined,
+						},
 					);
 
 					// Held until the changes are back and it is deleted; a sandbox
@@ -179,11 +214,14 @@ export class SandboxSetup {
 
 		if (wrong) throw new Error(wrong);
 		save_sandbox_key(this.path, id, key);
+		this.probes.soon();
 
 		return entry.label;
 	}
 
-	forget = (id: string) => forget_sandbox_key(this.path, id);
+	forget(id: string) {
+		return forget_sandbox_key(this.path, id);
+	}
 
 	// Another svarness window's running agent is using it.
 	#in_other_window = (name: string) =>

@@ -196,3 +196,136 @@ test('Name sessions is on by default and saves when turned off', () => {
 	expect(store.data.get('auto_name')).toBe('off');
 	expect(new Settings(store, '/a').auto_name).toBe('off');
 });
+
+for (const width of [66, 100]) {
+	test(`F2 shows one Sandbox row that opens its own panel, at width ${width}`, async () => {
+		const settings = new Settings(memory(), '/w');
+
+		const chat = new Conversation({
+			model: { async reply() {} },
+			checker: async () => ({ command: '', exitCode: 0, output: '' }),
+		});
+
+		const ui = await testRender(App, {
+			width,
+			height: 30,
+			kittyKeyboard: true,
+			props: { conversation: chat, mode: 'Fixture', settings },
+		});
+
+		const keys = ui.mockInput;
+
+		try {
+			keys.pressKey('F2');
+			await ui.waitForFrame((s) => s.includes('› Theme'));
+			// The sandbox rows are not in the general list.
+			expect(ui.captureCharFrame()).not.toContain(
+				'Sandbox providers',
+			);
+			// Up from the first row wraps to the last, the Sandbox row.
+			keys.pressArrow('up');
+			await ui.waitForFrame((s) => s.includes('› Sandbox'));
+			keys.pressEnter();
+			await ui.waitForFrame((s) => s.includes('Settings · Sandbox'));
+
+			const frame = ui.captureCharFrame();
+
+			expect(frame).toContain('› Sandbox providers');
+			expect(frame).toContain('Esc back to settings');
+			expect(frame).not.toContain('Theme');
+			keys.pressArrow('down');
+			keys.pressArrow('down');
+			keys.pressArrow('down');
+			keys.pressArrow('down');
+			keys.pressArrow('down');
+			keys.pressArrow('down');
+			keys.pressArrow('down');
+			keys.pressArrow('right');
+			await ui.waitForFrame((s) => s.includes('Daily'));
+			expect(settings.sandbox_probe).toBe('daily');
+			keys.pressEscape();
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('› Sandbox') &&
+					!s.includes('Settings · Sandbox'),
+			);
+			keys.pressEscape();
+			await ui.waitForFrame((s) => !s.includes('Settings'));
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	});
+}
+
+test('the Sandbox panel shows each image with what its probe found', async () => {
+	const settings = new Settings(memory(), '/w');
+	const soon: string[] = [];
+
+	settings.set(
+		'sandbox_images',
+		'docker-cloud=node:22, docker-cloud=bare',
+	);
+	settings.sandbox = {
+		probes: {
+			running: false,
+			soon: () => void soon.push('probe'),
+			results: {
+				'docker-cloud': {
+					'node:22': {
+						at: 1,
+						key_id: '',
+						contents: 'Debian. Tools: git, tar.',
+						missing: [],
+						error: null,
+					},
+					bare: {
+						at: 1,
+						key_id: '',
+						contents: 'Alpine.',
+						missing: ['git'],
+						error: null,
+					},
+				},
+			},
+		},
+	};
+
+	const chat = new Conversation({
+		model: { async reply() {} },
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+	});
+
+	const ui = await testRender(App, {
+		width: 70,
+		height: 30,
+		kittyKeyboard: true,
+		props: { conversation: chat, mode: 'Fixture', settings },
+	});
+
+	const keys = ui.mockInput;
+
+	try {
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› Theme'));
+		keys.pressArrow('up');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Settings · Sandbox'));
+
+		const frame = ui.captureCharFrame();
+
+		expect(frame).toContain(
+			'docker-cloud node:22 · passed · Debian. Tools: git, tar.',
+		);
+		expect(frame).toContain('docker-cloud bare · not used · no git');
+		keys.pressArrow('down');
+		keys.pressArrow('down');
+		keys.pressArrow('down');
+		keys.pressArrow('right');
+		await ui.waitForFrame((s) => s.includes('Sandbox size'));
+		expect(soon).toEqual(['probe']);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});

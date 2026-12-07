@@ -1,5 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
-import { parse_sandbox_settings } from '@svarness/sandbox';
+import {
+	parse_sandbox_settings,
+	type ProviderEntry,
+} from '@svarness/sandbox';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +19,18 @@ const stored = {
 	sites: '',
 	limit: 'off',
 	life: 'provider',
+	probe: 'change',
 };
+
+// Probes without a provider: an image named bare lacks git.
+const probe = async (
+	_entry: ProviderEntry,
+	{ image }: { image: string },
+) => ({
+	contents: 'Debian. Tools: git, tar.',
+	missing: image === 'bare' ? ['git'] : [],
+	error: null,
+});
 
 function setup(text: Partial<typeof stored> = {}) {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-cmd-'));
@@ -26,6 +40,7 @@ function setup(text: Partial<typeof stored> = {}) {
 		auth_path: join(dir, 'auth.json'),
 		cwd: '/work',
 		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
+		probe,
 	});
 }
 
@@ -122,5 +137,52 @@ test('clean-up with no keys asks no provider', async () => {
 	expect(() => sandbox_command('nope', setup())).toThrow('Usage:');
 	expect(() => sandbox_command('', undefined)).toThrow(
 		'offline demo',
+	);
+});
+
+async function idle(s: SandboxSetup) {
+	while (s.probes.running) await Bun.sleep(5);
+}
+
+test('/sandbox probe needs listed images, and saving a key probes them in the background', async () => {
+	expect(() => sandbox_command('probe', setup())).toThrow(
+		'No images to probe',
+	);
+
+	const s = setup({ images: 'docker-cloud=bare, docker-cloud=good' });
+
+	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
+	await idle(s);
+
+	const status = text(sandbox_command('', s));
+
+	expect(status).toContain(
+		'docker-cloud bare · not used · no git, which the hand-in runs',
+	);
+	expect(status).toContain(
+		'docker-cloud good · passed · Debian. Tools: git, tar.',
+	);
+	expect(status).toContain(
+		"Docker Cloud Sandboxes (docker-cloud) · ready · network: open (the provider's default access) · image good: Debian. Tools: git, tar.",
+	);
+	expect(status).not.toContain('SECRET');
+	expect(s.plan()?.ready[0].options.image).toBe('good');
+});
+
+test('/sandbox probe probes again what On change would leave', async () => {
+	const s = setup({ images: 'docker-cloud=good' });
+
+	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
+	await idle(s);
+
+	const before = s.probes.results['docker-cloud'].good.at;
+
+	await Bun.sleep(5);
+	expect(text(sandbox_command('probe', s))).toContain(
+		'in the background',
+	);
+	await idle(s);
+	expect(s.probes.results['docker-cloud'].good.at).toBeGreaterThan(
+		before,
 	);
 });

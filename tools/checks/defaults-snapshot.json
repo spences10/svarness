@@ -28,6 +28,7 @@
 		"sandbox_sites": "",
 		"sandbox_limit": "off",
 		"sandbox_life": "provider",
+		"sandbox_probe": "change",
 		"guardrails.review_outside": "true"
 	},
 	"lists": {

@@ -3,10 +3,16 @@
 	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from './dimensions';
 	import {
+		sandbox_fields,
+		sandbox_row,
+		sandbox_settings,
+	} from './sandbox-fields';
+	import {
 		fields,
 		type Field,
 		type Settings,
 	} from './settings.svelte';
+	import { image_report } from '@svarness/sandbox';
 	import type { Theme } from '@svarness/view';
 
 	let {
@@ -28,13 +34,29 @@
 		initial?: Field['key'];
 	} = $props();
 
+	type Row = Field | typeof sandbox_row;
+
+	// The sandbox fields sit behind one Sandbox row, in a panel of their own.
+	const general: readonly Row[] = [
+		...fields.filter((f) => !sandbox_fields.includes(f)),
+		sandbox_row,
+	];
+
+	let section = $state<'sandbox' | undefined>(
+		sandbox_fields.some((f) => f.key === initial)
+			? 'sandbox'
+			: undefined,
+	);
+
 	// Model fields need the catalogue; thinking only for models that reason.
 	let shown = $derived(
-		fields.filter((f) =>
-			f.kind === 'pick'
+		(section ? sandbox_fields : general).filter((f) => {
+			if (f.kind === 'group') return true;
+
+			return f.kind === 'pick'
 				? !!settings.catalog
-				: f.key !== 'thinking' || settings.choices(f).length > 0,
-		),
+				: f.key !== 'thinking' || settings.choices(f).length > 0;
+		}),
 	);
 
 	const start = () =>
@@ -43,8 +65,26 @@
 			shown.findIndex((f) => f.key === initial),
 		);
 
+	// What the probes found per listed image, for the Sandbox panel.
+	let images = $derived(
+		section && settings.sandbox
+			? [
+					...(settings.sandbox.probes.running
+						? ['Probing now…']
+						: []),
+					...image_report(
+						sandbox_settings(settings).images,
+						settings.sandbox.probes.results,
+					),
+				]
+			: [],
+	);
+
 	const dimensions = use_dimensions();
 	let selected = $state(start());
+
+	// Where the Sandbox row was, to return to it.
+	let outer = 0;
 	let editing = $state(false);
 	let error = $state('');
 	let field = $derived(shown[Math.min(selected, shown.length - 1)]);
@@ -56,11 +96,20 @@
 	const hint_room = 56;
 
 	const hint_lines = Math.max(
-		...fields.map((f) => Math.ceil(f.hint.length / hint_room)),
+		...[...fields, sandbox_row].map((f) =>
+			Math.ceil(f.hint.length / hint_room),
+		),
+	);
+
+	let image_rows = $derived(
+		images.reduce(
+			(sum, line) => sum + Math.ceil(line.length / hint_room),
+			0,
+		),
 	);
 
 	let count = $derived(
-		Math.max(3, dimensions.height - (hint_lines + 7)),
+		Math.max(3, dimensions.height - (hint_lines + 7 + image_rows)),
 	);
 
 	// The window follows the selection so the title and hints stay on screen.
@@ -88,12 +137,28 @@
 		return active ? theme.text : theme.muted;
 	}
 
-	function hint(field: Field) {
+	function hint(field: Row) {
 		if (editing) return 'Enter save · Esc cancel';
 
+		if (field.kind === 'group')
+			return '↑↓ move · Enter open · Esc close';
+		const leave = section ? 'Esc back to settings' : 'Esc close';
+
 		return field.kind === 'text'
-			? '↑↓ move · Enter edit · Esc close'
-			: '↑↓ move · ←→ change · Esc close';
+			? `↑↓ move · Enter edit · ${leave}`
+			: `↑↓ move · ←→ change · ${leave}`;
+	}
+
+	function enter_sandbox() {
+		outer = selected;
+		section = 'sandbox';
+		selected = 0;
+	}
+
+	function leave_sandbox() {
+		section = undefined;
+		selected = outer;
+		error = '';
 	}
 
 	function save(key: Field['key'], value: string) {
@@ -101,6 +166,8 @@
 			settings.set(key, value);
 			error = '';
 			onchange?.(key);
+
+			if (section) settings.sandbox?.probes.soon();
 
 			return true;
 		} catch (e) {
@@ -129,7 +196,8 @@
 	function activate(index: number) {
 		selected = index;
 
-		if (field.kind === 'text') editing = true;
+		if (field.kind === 'group') enter_sandbox();
+		else if (field.kind === 'text') editing = true;
 		else if (field.kind === 'pick') onpick?.(field.key);
 		else cycle(1);
 	}
@@ -139,8 +207,10 @@
 			if (key.name !== 'escape') return;
 			editing = false;
 			error = '';
-		} else if (key.name === 'escape') onclose();
-		else if (key.name === 'up' || (key.name === 'tab' && key.shift))
+		} else if (key.name === 'escape') {
+			if (section) leave_sandbox();
+			else onclose();
+		} else if (key.name === 'up' || (key.name === 'tab' && key.shift))
 			selected = (selected - 1 + shown.length) % shown.length;
 		else if (key.name === 'down' || key.name === 'tab')
 			selected = (selected + 1) % shown.length;
@@ -154,7 +224,7 @@
 </script>
 
 <box
-	title=" Settings "
+	title={section ? ' Settings · Sandbox ' : ' Settings '}
 	titleColor={theme.accent}
 	border
 	borderStyle="rounded"
@@ -203,6 +273,10 @@
 						if (save(f.key, value.trim())) editing = false;
 					}}
 				/>
+			{:else if f.kind === 'group'}
+				<box width={2} flexShrink={0}></box>
+				<text fg={active ? theme.text : theme.muted} content="›"
+				></text>
 			{:else if f.kind === 'choice'}
 				<box width={2} flexShrink={0}
 					><text fg={theme.accent} content={active ? '‹' : ''}
@@ -221,6 +295,9 @@
 		</box>
 	{/each}
 	<text marginTop={1} fg={theme.muted} content={field.hint}></text>
+	{#each images as line (line)}
+		<text fg={theme.muted} content={line}></text>
+	{/each}
 	{#if error}<text fg={theme.danger} content={error}></text>{/if}
 	<text marginTop={1} fg={theme.muted}>{hint(field)}</text>
 </box>
