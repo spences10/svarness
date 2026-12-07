@@ -126,3 +126,45 @@ test('a failing schema leaves nothing recorded', () => {
 	).toEqual([[0]]);
 	apply_schema(db, 'a', 1, 'CREATE TABLE a (x)');
 });
+
+test('a write waits for another process holding the write lock', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-sqlite-'));
+	const path = join(dir, 'state.db');
+
+	try {
+		using db = open_database(path);
+		expect(db.query('PRAGMA busy_timeout').values()).toEqual([
+			[5000],
+		]);
+		expect(db.query('PRAGMA synchronous').values()).toEqual([[1]]);
+		db.run('CREATE TABLE t (x)');
+
+		// bun:sqlite blocks the thread while it waits, so the lock holder
+		// runs in another process.
+		const holder = Bun.spawn(
+			[
+				process.execPath,
+				'-e',
+				`const { Database } = require('bun:sqlite');
+const db = new Database(process.argv[1]);
+db.run('BEGIN IMMEDIATE');
+console.log('locked');
+setTimeout(() => { db.run('COMMIT'); }, 300);`,
+				path,
+			],
+			{ stdout: 'pipe' },
+		);
+
+		await holder.stdout.getReader().read();
+
+		const started = performance.now();
+		expect(() => db.run('INSERT INTO t VALUES (1)')).not.toThrow();
+		expect(performance.now() - started).toBeGreaterThan(100);
+		expect(db.query('SELECT count(*) FROM t').values()).toEqual([
+			[1],
+		]);
+		await holder.exited;
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
