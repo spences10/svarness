@@ -5,12 +5,13 @@
 		AuthPrompt,
 		AuthType,
 	} from '@svarness/model';
-	import { mask, redact } from '@svarness/model/secrets';
+	import { redact } from '@svarness/model/secrets';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './command-picker.svelte';
 	import { provider_options, type Choice } from './commands';
+	import { SecretEntry } from './secret-entry.svelte';
 	import type { ModelServices } from './services';
 
 	let {
@@ -38,7 +39,7 @@
 	let provider = $state('');
 	let pending = $state.raw<Pending>();
 	let lines = $state.raw<string[]>([]);
-	let value = $state('');
+	const entry = new SecretEntry();
 
 	// Everything typed into a secret prompt, to scrub from error messages.
 	const secrets = new Set<string>();
@@ -87,7 +88,7 @@
 		signal: controller.signal,
 		prompt(prompt) {
 			return new Promise((resolve, reject) => {
-				value = '';
+				entry.value = '';
 				pending = { prompt, resolve, reject };
 				prompt.signal?.addEventListener('abort', () => {
 					if (pending?.prompt === prompt) pending = undefined;
@@ -140,7 +141,7 @@
 
 		if (current.prompt.type === 'secret' && text) secrets.add(text);
 		pending = undefined;
-		value = '';
+		entry.value = '';
 		current.resolve(text);
 	}
 
@@ -161,25 +162,15 @@
 		if (key.name === 'escape') cancel();
 		else if (!secret) return;
 		else if (key.name === 'return' || key.name === 'kpenter')
-			answer(value.trim());
-		else if (key.name === 'backspace') value = value.slice(0, -1);
-		else if (
-			!key.ctrl &&
-			!key.meta &&
-			key.sequence.length === 1 &&
-			key.sequence >= ' '
-		)
-			value += key.sequence;
-		else return;
+			answer(entry.value.trim());
+		else if (!entry.key(key)) return;
 		key.preventDefault();
 	});
 
 	onPaste((event) => {
 		if (!secret) return;
 		event.preventDefault();
-		value += new TextDecoder()
-			.decode(event.bytes)
-			.replace(/\s+/g, '');
+		entry.paste(event.bytes);
 	});
 </script>
 
@@ -240,10 +231,10 @@
 			></text>
 			{#if secret}
 				<text
-					fg={value ? theme.text : theme.muted}
+					fg={entry.value ? theme.text : theme.muted}
 					content={'› ' +
-						(value
-							? mask(value)
+						(entry.value
+							? entry.shown
 							: (pending.prompt.placeholder ?? 'paste or type'))}
 				></text>
 			{:else}
