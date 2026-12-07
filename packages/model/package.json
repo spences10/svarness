@@ -4,7 +4,8 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./secrets": "./src/secrets.ts"
+		"./secrets": "./src/secrets.ts",
+		"./auth-file": "./src/auth-file.ts"
 	},
 	"scripts": {
 		"test": "bun test"

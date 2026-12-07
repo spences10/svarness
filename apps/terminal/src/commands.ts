@@ -1,22 +1,24 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
-import type { AppServices, ModelServices } from './services';
-import type { Settings } from './settings.svelte';
 import { context_text, skills_text } from './agent-commands';
 import {
 	login_command,
 	logout_command,
 	model_command,
 } from './provider-commands';
+import type { AppServices, ModelServices } from './services';
 import {
 	history_command,
 	name_command,
 	new_session_command,
+	web_command,
 } from './session-commands';
 import {
 	check_command,
 	mode_command,
 	suggest_command,
 } from './setting-commands';
+import type { Settings } from './settings.svelte';
+import { talk_command } from './talk-commands';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 
@@ -144,6 +146,12 @@ export const commands: readonly Choice[] = [
 		id: 'codemode',
 		label: '/codemode',
 		description: 'Run read-only workspace JavaScript',
+	},
+	{
+		id: 'talk',
+		label: '/talk',
+		description:
+			'Dictate (hold Space) · setup, on, off, forget, status',
 	},
 	{
 		id: 'model',
@@ -290,6 +298,8 @@ type Result =
 				| 'settings'
 				| 'rewind'
 				| 'login'
+				| 'talk_setup'
+				| 'dictate'
 				| 'done';
 	  }
 	| { kind: 'message'; text: string }
@@ -321,6 +331,8 @@ export async function run_command(
 			return login_command(models);
 		case 'logout':
 			return logout_command(args, models);
+		case 'talk':
+			return talk_command(args, services?.talk);
 
 		case 'mode':
 			return mode_command(chat);
@@ -428,21 +440,8 @@ export async function run_command(
 			return { kind: 'message', text: `Stopped widget ${id}.` };
 		}
 
-		case 'web': {
-			if (!services)
-				throw new Error('The browser twin is unavailable.');
-			const url = await services.web();
-			const opened = await services.open_url(url);
-
-			return {
-				kind: 'message',
-				text:
-					(opened
-						? `Opened the browser twin · ${url}`
-						: `Browser twin · ${url}\nNo browser opener found: click or select the link to copy it.`) +
-					'\nThe link carries a private token and stops working when you exit.',
-			};
-		}
+		case 'web':
+			return web_command(services);
 
 		case 'codemode':
 			if (!args) throw new Error('Usage: /codemode <JavaScript>');

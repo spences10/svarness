@@ -3,7 +3,11 @@
 	import { describe_command } from '@svarness/local';
 	import { set_directive_data } from '@svarness/ui';
 	import { themes, type Theme } from '@svarness/view';
-	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import {
+		getRenderer,
+		onKeyPress,
+		onKeyRelease,
+	} from 'opentui-svelte';
 	import type {
 		ScrollBoxRenderable,
 		TextareaRenderable,
@@ -26,12 +30,12 @@
 		commands_now,
 		history_options,
 		provider_options,
-		revert_text,
 		run_command,
 		takes_args,
 		type Choice,
 	} from './commands';
-	import { composer_hint, steer_key } from './composer';
+	import { composer_hint, set_draft, steer_key } from './composer';
+	import { Dictation } from './dictation.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
@@ -44,15 +48,15 @@
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
 	import ReviewPanel, { review_hint } from './review-panel.svelte';
-	import RewindPanel, {
-		type RewindAction,
-	} from './rewind-panel.svelte';
+	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte';
 	import { SelectionCopy } from './selection-copy.svelte';
 	import type { AppServices, ModelServices } from './services';
+	import { rewind_to, type RewindAction } from './session-commands';
 	import SettingsPanel from './settings-panel.svelte';
 	import { Settings } from './settings.svelte';
 	import { key_hint, status_text, tab_key } from './status';
+	import TalkPanel from './talk-panel.svelte';
 	import ThemeSelector from './theme-selector.svelte';
 	import Transcript from './transcript.svelte';
 	import {
@@ -120,6 +124,7 @@
 		| 'settings'
 		| 'rewind'
 		| 'login'
+		| 'talk_setup'
 		| 'pick'
 	>();
 
@@ -158,6 +163,7 @@
 	});
 
 	onDestroy(() => {
+		dictation.cancel();
 		chat.run_queued_command = chat.queue_paused = undefined;
 		selection.dispose();
 	});
@@ -204,7 +210,16 @@
 			: undefined,
 	);
 
-	let status = $derived(status_text(chat, busy, !!review));
+	const dictation = new Dictation(
+		() => services?.talk,
+		() => input,
+		() => theme,
+		(message) => (command_error = message),
+	);
+
+	let status = $derived(
+		dictation.title || status_text(chat, busy, !!review),
+	);
 
 	const dimensions = provide_dimensions();
 	const pinned = $derived(chat.pinned);
@@ -242,22 +257,10 @@
 		if (direction === 'up' && !text && chat.queue.items.length)
 			return edit_queued();
 
-		if (direction === 'up' && text.slice(0, caret).includes('\n'))
-			return false;
-
-		if (direction === 'down' && text.slice(caret).includes('\n'))
-			return false;
-
-		const next =
-			direction === 'up'
-				? prompts.previous(text)
-				: prompts.next(text);
+		const next = prompts.recall(direction, text, caret);
 
 		if (next === undefined) return false;
-		input.replaceText(next);
-		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
-			next.length,
-		);
+		set_draft(input, next);
 
 		return true;
 	}
@@ -287,10 +290,7 @@
 	function fill(text: string, images: readonly ImageAttachment[]) {
 		attachments = restore_attachments(images);
 		next_image = images.length + 1;
-		input.replaceText(text);
-		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
-			text.length,
-		);
+		set_draft(input, text);
 	}
 
 	function dismiss_picker() {
@@ -306,22 +306,14 @@
 
 	function complete_watch(option: Choice) {
 		if (!watching) return;
-		input.replaceText(
-			apply_completion(draft, watching.query, option),
-		);
-		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
-			input.plainText.length,
-		);
+		set_draft(input, apply_completion(draft, watching.query, option));
 		input.focus();
 	}
 
 	function choose_file(option: Choice) {
 		if (!mention) return;
 		const next = insert_mention(draft, mention, option.id);
-		input.replaceText(next.text);
-		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
-			next.caret,
-		);
+		set_draft(input, next.text, next.caret);
 
 		if (!option.id.endsWith('/')) dismissed = next.text;
 		input.focus();
@@ -364,9 +356,11 @@
 				result.kind === 'help' ||
 				result.kind === 'settings' ||
 				result.kind === 'rewind' ||
-				result.kind === 'login'
+				result.kind === 'login' ||
+				result.kind === 'talk_setup'
 			)
 				panel = result.kind;
+			else if (result.kind === 'dictate') dictation.toggle();
 			else if (result.kind === 'pick')
 				open_pick({
 					kind: result.pick,
@@ -497,27 +491,16 @@
 		panel = undefined;
 		command_error = notice = '';
 		busy = action === 'branch' ? 'Branching' : 'Rewinding';
-		const place = `turn ${turn_index + 1}`;
 
 		try {
-			let restored: { draft: string; images: ImageAttachment[] };
+			const restored = await rewind_to(
+				chat,
+				services,
+				turn_index,
+				action,
+			);
 
-			if (action === 'branch') {
-				if (!services)
-					throw new Error('Session storage unavailable.');
-				restored = services.branch_session(turn_index);
-				notice = `Branched from ${place} · the original session is unchanged.`;
-			} else {
-				const result = await chat.rewind(turn_index, {
-					files: action === 'files',
-				});
-
-				restored = result;
-				notice =
-					action === 'files'
-						? `Rewound to ${place} · ${revert_text(result.summary)}`
-						: `Rewound to ${place} · files left as they are.`;
-			}
+			notice = restored.notice;
 
 			if (input.isDestroyed) return;
 			fill(restored.draft, restored.images);
@@ -529,6 +512,14 @@
 
 			if (!input.isDestroyed) input.focus();
 		}
+	}
+
+	// A panel that reports what it did, or why it failed.
+	function panel_closed(message?: string, failed?: boolean) {
+		panel = undefined;
+
+		if (failed) command_error = message ?? '';
+		else if (message) notice = message;
 	}
 
 	let last_escape = 0;
@@ -561,10 +552,7 @@
 		const removed = remove_chip_before(input.plainText, caret);
 
 		if (!removed) return false;
-		input.replaceText(removed.text);
-		input.cursorOffset = input.editBuffer.stringIndexToCellOffset(
-			removed.caret,
-		);
+		set_draft(input, removed.text, removed.caret);
 
 		return true;
 	}
@@ -614,7 +602,8 @@
 	onKeyPress((key) => {
 		if (panel) return;
 
-		if (key.name === 'f6') panel = 'theme';
+		if (!review && dictation.key(key)) key.preventDefault();
+		else if (key.name === 'f6') panel = 'theme';
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
 		else if (review || picking || listing) return;
@@ -833,11 +822,13 @@
 					{models}
 					{theme}
 					open_url={services?.open_url}
-					onclose={(message, failed) => {
-						panel = undefined;
-						if (failed) command_error = message ?? '';
-						else if (message) notice = message;
-					}}
+					onclose={panel_closed}
+				/>
+			{:else if panel === 'talk_setup' && services?.talk}
+				<TalkPanel
+					talk={services.talk}
+					{theme}
+					onclose={panel_closed}
 				/>
 			{:else if panel === 'pick' && pick}
 				<CommandPicker

@@ -20,12 +20,12 @@ import App from './app.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
 import { bind_live_services, open_live_model } from './live-model';
+import { local_ports } from './local-ports';
+import { set_link_root } from './markdown-text';
 import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte';
-import { set_link_root } from './markdown-text';
-import { local_ports } from './local-ports';
 import { gated_context, Settings } from './settings.svelte';
 import { create_usage_source } from './usage-source.svelte';
 import { route_warnings } from './warnings';
@@ -40,7 +40,8 @@ function purge_old_context(stores: SessionStores, workspace: string) {
 }
 
 // The kitty keyboard protocol reports Ctrl+Enter apart from Enter.
-const kitty_keyboard = { useKittyKeyboard: {} };
+// It also reports key repeat and release, which hold-to-talk needs.
+const kitty_keyboard = { useKittyKeyboard: { events: true } };
 
 function auth_notice(error: string | undefined) {
 	return error

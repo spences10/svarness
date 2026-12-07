@@ -1,4 +1,6 @@
+import type { Conversation, ImageAttachment } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
+import { revert_text } from './commands';
 import { history_options } from './history-options';
 import type { AppServices } from './services';
 
@@ -51,5 +53,60 @@ export function name_command(args: string, services?: AppServices) {
 		text: current
 			? `Session name · ${current.title} (${name_source[current.source]})`
 			: 'This session has no name yet. /name <text> names it.',
+	};
+}
+
+// What the rewind panel offers at a turn.
+export type RewindAction = 'files' | 'conversation' | 'branch';
+
+// Rewind or branch at a turn: that turn's message and images, to edit and
+// send again, and what happened to the files.
+export async function rewind_to(
+	chat: Conversation,
+	services: AppServices | undefined,
+	turn_index: number,
+	action: RewindAction,
+): Promise<{
+	draft: string;
+	images: ImageAttachment[];
+	notice: string;
+}> {
+	const place = `turn ${turn_index + 1}`;
+
+	if (action === 'branch') {
+		if (!services) throw new Error('Session storage unavailable.');
+
+		return {
+			...services.branch_session(turn_index),
+			notice: `Branched from ${place} · the original session is unchanged.`,
+		};
+	}
+
+	const result = await chat.rewind(turn_index, {
+		files: action === 'files',
+	});
+
+	return {
+		...result,
+		notice:
+			action === 'files'
+				? `Rewound to ${place} · ${revert_text(result.summary)}`
+				: `Rewound to ${place} · files left as they are.`,
+	};
+}
+
+// /web: opens this session in the browser twin.
+export async function web_command(services?: AppServices) {
+	if (!services) throw new Error('The browser twin is unavailable.');
+	const url = await services.web();
+	const opened = await services.open_url(url);
+
+	return {
+		kind: 'message' as const,
+		text:
+			(opened
+				? `Opened the browser twin · ${url}`
+				: `Browser twin · ${url}\nNo browser opener found: click or select the link to copy it.`) +
+			'\nThe link carries a private token and stops working when you exit.',
 	};
 }

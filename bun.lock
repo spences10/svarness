@@ -76,6 +76,7 @@
         "@svarness/model": "workspace:*",
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
+        "@svarness/talk": "workspace:*",
         "@svarness/telemetry": "workspace:*",
         "@svarness/test-support": "workspace:*",
         "@svarness/ui": "workspace:*",
@@ -164,6 +165,13 @@
     },
     "packages/sqlite": {
       "name": "@svarness/sqlite",
+    },
+    "packages/talk": {
+      "name": "@svarness/talk",
+      "dependencies": {
+        "@svarness/model": "workspace:*",
+        "valibot": "^1.6.0",
+      },
     },
     "packages/telemetry": {
       "name": "@svarness/telemetry",
@@ -565,6 +573,8 @@
     "@svarness/site": ["@svarness/site@workspace:apps/site"],
 
     "@svarness/sqlite": ["@svarness/sqlite@workspace:packages/sqlite"],
+
+    "@svarness/talk": ["@svarness/talk@workspace:packages/talk"],
 
     "@svarness/telemetry": ["@svarness/telemetry@workspace:packages/telemetry"],
 

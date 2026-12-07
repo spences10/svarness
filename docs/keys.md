@@ -20,6 +20,7 @@ Handler: `onKeyPress` in
 | Up / Down in the composer    | Recall earlier prompts (this session, then the workspace)        |
 | Up (empty composer, queue)   | Take the newest queued item back to edit                         |
 | Backspace after `[Image #n]` | Remove that image attachment                                     |
+| Hold Space (Talk on)         | Dictate at the caret; release to stop, Esc cancels (see talk)    |
 | Enter at the round limit     | Continue the turn for as many tool rounds again (empty composer) |
 | Esc while replying           | Stop the turn; declines a pending edit or command; queue sends   |
 | Ctrl+Z (empty composer)      | `/undo`                                                          |

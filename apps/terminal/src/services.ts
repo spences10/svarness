@@ -1,5 +1,6 @@
 import type { ModelAccess } from '@svarness/model';
 import type { TitleSource } from '@svarness/history';
+import type { Talk } from '@svarness/talk';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
 // leave it: callers see provider ids, names and where a credential is from.
@@ -68,4 +69,6 @@ export type AppServices = {
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;
 	usage(scope: UsageScope): UsageSummary;
+	// Voice input and its speech providers. Absent in the offline demo.
+	talk?: Talk;
 };

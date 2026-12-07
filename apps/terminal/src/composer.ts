@@ -23,3 +23,19 @@ export function steer_key(key: {
 		(key.name === 'return' || key.name === 'kpenter')
 	);
 }
+
+// Replaces the composer's text and puts the caret at `caret` (default: the
+// end). Cells, not characters: the text may hold wide characters.
+export function set_draft(
+	input: {
+		replaceText(text: string): void;
+		cursorOffset: number;
+		editBuffer: { stringIndexToCellOffset(index: number): number };
+	},
+	text: string,
+	caret = text.length,
+) {
+	input.replaceText(text);
+	input.cursorOffset =
+		input.editBuffer.stringIndexToCellOffset(caret);
+}
