@@ -18,7 +18,7 @@ import {
 	type AgentRecording,
 } from './agent-sessions';
 import { bind_team, start_extensions, team_of } from './extensions';
-import { observe_model } from './observe';
+import { observe_model } from '@svarness/observability';
 import { command_options } from './local-ports';
 import { team_models } from './team-models';
 import type { AppServices } from './services';

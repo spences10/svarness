@@ -6,6 +6,7 @@
 		meter_text,
 		agent_usage_text,
 		money,
+		observability_title,
 		scope_label,
 		seconds,
 		side_usage_text,
@@ -48,6 +49,7 @@
 
 <main class="usage-page">
 	<h1>Usage</h1>
+	<p><a href="#/observability">{observability_title}</a></p>
 	{#if failed}<p class="danger">{usage_unavailable}</p>{/if}
 	{#if context}
 		<section class="card">

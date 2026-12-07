@@ -22,6 +22,7 @@ import type {
 	AgentInfo,
 	ContextBreakdown,
 	ImageAttachment,
+	ObservabilityReports,
 	UsageScope,
 	UsageSummary,
 } from '@svarness/core';
@@ -71,4 +72,7 @@ export type AppServices = {
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;
 	usage(scope: UsageScope): UsageSummary;
+	// Aggregates over the observability log, for the browser twin and the
+	// terminal's own views. Absent when it is not recorded.
+	observability?: ObservabilityReports;
 };

@@ -11,6 +11,8 @@
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
+	import { is_observability_hash } from './observability/report';
+	import ObservabilityPage from './observability/page.svelte';
 	import WidgetBox from './directives/widget-box.svelte';
 	import QueueList from './queue-list.svelte';
 	import Review from './review.svelte';
@@ -38,9 +40,13 @@
 
 	let hash = $state(location.hash);
 
-	const route = $derived(
-		hash.startsWith('#/usage') ? 'usage' : 'chat',
-	);
+	function route_of(at: string) {
+		if (is_observability_hash(at)) return 'observability';
+
+		return at.startsWith('#/usage') ? 'usage' : 'chat';
+	}
+
+	const route = $derived(route_of(hash));
 
 	const busy = $derived(session.phase !== 'idle');
 
@@ -169,10 +175,12 @@
 		error={session.error}
 		notice={session.notice}
 		connected={session.connected}
-		{route}
+		route={route === 'chat' ? 'chat' : 'usage'}
 		meter={session.meter}
 	/>
-	{#if route === 'usage'}
+	{#if route === 'observability'}
+		<ObservabilityPage {hash} />
+	{:else if route === 'usage'}
 		<UsagePage />
 	{:else}
 		<div class="body">

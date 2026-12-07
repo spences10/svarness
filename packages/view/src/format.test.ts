@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
 import {
 	ago,
+	duration_text,
 	meter_text,
+	percent_text,
 	reply_ms,
 	sparkline_points,
 	usage_line,
@@ -56,4 +58,12 @@ test('the context meter reads used, window and percent', () => {
 	expect(
 		meter_text({ used: 850, window: 8000, percent: 11, warn: false }),
 	).toBe('850 / 8.0k · 11%');
+});
+
+test('a share reads as a percent and a duration as ms or seconds', () => {
+	expect(percent_text(0)).toBe('0%');
+	expect(percent_text(0.052)).toBe('5.2%');
+	expect(percent_text(0.5)).toBe('50%');
+	expect(duration_text(120.4)).toBe('120ms');
+	expect(duration_text(1500)).toBe('1.5s');
 });
