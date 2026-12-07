@@ -28,7 +28,7 @@ export function command_tool(rules?: ReviewRules): Tool {
 
 	return {
 		name: command_tool_name,
-		description: `Run a shell command with bash -c in the workspace root: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. Background jobs are stopped when the command ends. Secret-looking environment variables are removed. The secrets denylist for read and list does not apply to commands; do not print secrets. A coding rule in the guardrails policy can block a command before it runs; the result names the rule and its reason, so do it another way. ${review}`,
+		description: `Run a shell command with bash -c in the workspace root: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. Background jobs are stopped when the command ends. Secret-looking environment variables are removed. The secrets denylist for read and list does not apply to commands; do not print secrets. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Never edit the policy files to get past a rule; tell the user what was blocked and ask. A command that names a policy file always needs the user's approval. ${review}`,
 		parameters,
 		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 	};

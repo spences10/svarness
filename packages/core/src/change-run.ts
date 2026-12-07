@@ -10,6 +10,7 @@ import type {
 	WorkspaceWriter,
 } from './contracts';
 import { change_marker } from './markers';
+import { rule_advice } from './command-run';
 
 // The file text after the request, or why it cannot apply.
 function new_text(
@@ -76,7 +77,7 @@ function refused(
 	});
 	reply.text += change_marker(reply.changes.length - 1);
 
-	return `Blocked, nothing was written to ${path}. ${error} Do it another way that follows the rule; do not try to get around it.`;
+	return `Blocked by a rule: nothing was written to ${path}. ${error} ${rule_advice}`;
 }
 
 export async function run_change({

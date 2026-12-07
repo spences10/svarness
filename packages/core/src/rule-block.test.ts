@@ -49,7 +49,10 @@ test('a command a rule blocks is not reviewed or run, and the model gets the rea
 
 	expect(ran).toEqual([]);
 	expect(result.is_error).toBe(true);
-	expect(result.text).toContain('nothing ran');
+	expect(result.text).toContain('`npm install` did not run');
+	expect(result.text).toContain(
+		"The rule is the user's: do not edit the guardrails policy files",
+	);
 	expect(result.text).toContain(rule);
 	expect(reply.commands?.[0]).toMatchObject({
 		command: 'npm install',
@@ -106,6 +109,7 @@ test('a change a rule blocks is shown as blocked, never reviewed or written, and
 		},
 	]);
 	expect(result).toContain('nothing was written to a.svelte');
+	expect(result).toContain('ask how they want to go on');
 	expect(result).toContain(rule);
 	expect(reply.changes?.[0]).toMatchObject({
 		status: 'blocked',

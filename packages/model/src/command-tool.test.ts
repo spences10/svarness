@@ -101,7 +101,7 @@ test('run_command is offered only with a command port, and says how review works
 
 	expect(tool.description).toContain('follow the edit mode');
 	expect(tool.description).toContain(
-		'A coding rule in the guardrails policy can block a command',
+		'Never edit the policy files to get past a rule',
 	);
 	expect(follow.requests[0].systemPrompt).toContain('run_command');
 

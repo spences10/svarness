@@ -1217,16 +1217,16 @@ test('change tool descriptions follow review_outside and say a rule can block a 
 
 	for (const text of await described({ outside_writes: false })) {
 		expect(text).toContain('follow the edit mode, like any other');
-		// The user's policy file can loosen the policy: always reviewed.
-		expect(text).toContain(
-			"except the user's guardrails policy file, which always needs their approval",
-		);
+		expect(text).not.toContain('outside the workspace always');
 	}
 
 	for (const text of await described())
-		expect(text).toContain(
-			'A coding rule in the guardrails policy can block a change',
-		);
+		for (const part of [
+			"Writes to the guardrails policy files (guardrails.json) always need the user's approval",
+			"A coding rule in the user's guardrails policy can block a change",
+			'Never edit the policy files to get past a rule',
+		])
+			expect(text).toContain(part);
 });
 
 test('a steering message joins the turn after the tool results, before the next request', async () => {

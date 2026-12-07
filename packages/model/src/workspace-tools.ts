@@ -356,13 +356,13 @@ export const change_tool_names = ['edit_file', 'write_file'];
 
 // What the model is told about writes outside the workspace must match the
 // guardrails policy's review_outside: reviewed in every mode, or following
-// the edit mode. The user's policy file is reviewed either way.
+// the edit mode. The policy files are reviewed either way.
 export function change_tools(rules?: ReviewRules): Tool[] {
 	const outside =
 		(rules?.outside_writes === false
-			? "outside the workspace follow the edit mode, like any other, except the user's guardrails policy file, which always needs their approval"
+			? 'outside the workspace follow the edit mode, like any other'
 			: "outside the workspace always need the user's approval") +
-		'. A coding rule in the guardrails policy can block a change; the result names the rule and its reason';
+		". Writes to the guardrails policy files (guardrails.json) always need the user's approval: change them only when the user asks. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Never edit the policy files to get past a rule; tell the user what was blocked and ask";
 
 	return [
 		{

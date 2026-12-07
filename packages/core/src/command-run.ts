@@ -219,6 +219,10 @@ export async function run_command({
 	}
 }
 
+// What the model is told after a coding rule blocks a call.
+export const rule_advice =
+	"The rule is the user's: do not edit the guardrails policy files to get around it. Tell the user what was blocked and ask how they want to go on.";
+
 // A command a coding rule stops: shown as blocked, never run.
 function refuse(
 	reply: ChatMessage,
@@ -238,7 +242,7 @@ function refuse(
 	record(reply, reply.commands.at(-1)!);
 
 	return {
-		text: `Blocked, nothing ran. ${error} Do it another way that follows the rule; do not try to get around it.`,
+		text: `Blocked by a rule: \`${command}\` did not run. ${error} ${rule_advice}`,
 		is_error: true,
 	};
 }

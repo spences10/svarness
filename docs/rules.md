@@ -7,11 +7,14 @@ description:
 
 # Coding rules
 
-A coding rule stops a command or file change the model makes and
-returns the rule's reason to the model, which can then do it another
-way. Nothing waits for you: a blocked call is not a review. It shows
-in the transcript as "Blocked by a rule", with the rule and its file,
-in the terminal and the browser twin.
+A coding rule stops a command or file change the model makes. The
+model is told what was blocked, the rule, its file and its reason,
+that the rule is yours, and not to edit the policy files to get around
+it: it tells you what was blocked and asks how to go on
+([packages/core/src/command-run.ts](../packages/core/src/command-run.ts),
+`rule_advice`). Nothing waits for you: a blocked call is not a review.
+It shows in the transcript as "Blocked by a rule", with the rule and
+its file, in the terminal and the browser twin.
 
 Rules live in `rules` in the guardrails policy files (see guardrails):
 `$XDG_CONFIG_HOME/svarness/guardrails.json` (`~/.config/...` when
