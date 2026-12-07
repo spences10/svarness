@@ -10,13 +10,13 @@ import type {
 } from '@svarness/core';
 import type { Database } from 'bun:sqlite';
 import * as v from 'valibot';
-import type { Where } from './rows';
 
 // The most events one trace reads, newest kept.
 export const max_trace_events = 5000;
 
 type Row = {
 	id: number;
+	workspace: string;
 	turn_id: string;
 	turn_ordinal: number;
 	ts: number;
@@ -36,7 +36,7 @@ type Row = {
 	cost_usd: number | null;
 };
 
-const columns = `id, turn_id, turn_ordinal, ts, type, provider, model, call_id,
+const columns = `id, workspace, turn_id, turn_ordinal, ts, type, provider, model, call_id,
 	tool_name, is_error, error_text, exit_code, duration_ms, input_tokens,
 	output_tokens, cache_read_tokens, cache_write_tokens, cost_usd`;
 
@@ -147,20 +147,20 @@ function run_of(turn_id: string, rows: readonly Row[]): TraceRun {
 }
 
 // A session's trace. Prompts are in turn order, runs of one prompt in the
-// order they started. `where.workspace` scopes it: another workspace's
-// session of the same id is not read.
+// order they started. Session IDs are UUIDs, so the id alone finds it,
+// whichever workspace recorded it.
 export function session_trace(
 	db: Database,
-	{ workspace, session_id }: Where,
+	session_id: string,
 	limit = max_trace_events,
 ): SessionTrace {
 	// Newest first so the cap drops the oldest, then back into order.
 	const newest = db
-		.query<Row, [string, string, number]>(
-			`SELECT ${columns} FROM events WHERE workspace = ? AND session_id = ?
+		.query<Row, [string, number]>(
+			`SELECT ${columns} FROM events WHERE session_id = ?
 			ORDER BY id DESC LIMIT ?`,
 		)
-		.all(workspace, session_id, limit + 1);
+		.all(session_id, limit + 1);
 
 	const capped = newest.length > limit;
 	const rows = newest.slice(0, limit).reverse();
@@ -192,6 +192,7 @@ export function session_trace(
 
 	return {
 		session_id,
+		workspace: rows.at(-1)?.workspace ?? null,
 		started_at: runs.length
 			? Math.min(...runs.map((r) => r.started_at))
 			: null,
@@ -238,15 +239,15 @@ function stored_of(json: string) {
 // none with it. A tool call's end row is found through its start row.
 export function span_detail(
 	db: Database,
-	{ workspace, session_id }: Where,
+	session_id: string,
 	id: number,
 ): TraceSpanDetail | undefined {
 	const row = db
-		.query<DetailRow, [number, string, string]>(
+		.query<DetailRow, [number, string]>(
 			`SELECT ${columns}, payload_json, truncated FROM events
-			WHERE id = ? AND workspace = ? AND session_id = ?`,
+			WHERE id = ? AND session_id = ?`,
 		)
-		.get(id, workspace, session_id);
+		.get(id, session_id);
 
 	if (!row) return undefined;
 
@@ -284,16 +285,16 @@ export function span_detail(
 // turn still running shows what it has done.
 export function trace_reader(db: Database, flush: () => void) {
 	return {
-		trace(where: Where) {
+		trace(session_id: string) {
 			flush();
 
-			return session_trace(db, where);
+			return session_trace(db, session_id);
 		},
 		// One span of that trace, with its arguments and output.
-		span(where: Where, id: number) {
+		span(session_id: string, id: number) {
 			flush();
 
-			return span_detail(db, where, id);
+			return span_detail(db, session_id, id);
 		},
 	};
 }

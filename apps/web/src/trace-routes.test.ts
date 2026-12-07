@@ -38,6 +38,7 @@ const span = {
 
 const trace = (session_id: string): SessionTrace => ({
 	session_id,
+	workspace: '/w',
 	started_at: 100,
 	ended_at: 250,
 	failures: 1,

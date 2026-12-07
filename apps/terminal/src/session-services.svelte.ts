@@ -343,7 +343,7 @@ export function bind_session_services(
 		...tool_services(tools, desktop, controller.signal),
 		web: () => twin.open(),
 		web_url: () => twin.url(),
-		...observability_services(observability, workspace, () => id),
+		...observability_services(observability, () => id),
 		usage: (scope) =>
 			session_usage(
 				{ history, telemetry },

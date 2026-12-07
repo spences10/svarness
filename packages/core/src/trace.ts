@@ -54,6 +54,8 @@ export type TracePrompt = {
 
 export type SessionTrace = {
 	session_id: string;
+	// The workspace that recorded it; null when nothing is recorded.
+	workspace: string | null;
 	started_at: number | null;
 	ended_at: number | null;
 	prompts: readonly TracePrompt[];

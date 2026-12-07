@@ -207,10 +207,7 @@ test('a failure names the span it has in the session trace', () => {
 	const [failure] = store.tools(everything).failures;
 
 	const span = store
-		.trace({
-			workspace: failure.workspace,
-			session_id: failure.session_id,
-		})
+		.trace(failure.session_id)
 		.prompts.flatMap((p) => p.runs.flatMap((r) => r.spans))
 		.find((s) => s.id === failure.span_id);
 

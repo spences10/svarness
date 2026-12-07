@@ -30,6 +30,7 @@ const span = (id: number, failed = false): TraceSpan => ({
 
 const trace = (...prompts: TraceSpan[][]): SessionTrace => ({
 	session_id: 's',
+	workspace: '/w',
 	started_at: 0,
 	ended_at: 0,
 	failures: 0,

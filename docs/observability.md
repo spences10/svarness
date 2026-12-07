@@ -142,7 +142,7 @@ with the age limit above.
 ## Session trace in the browser twin
 
 `#/session` in the browser twin shows the current session's trace;
-`#/session/<session id>` another session of the workspace; adding
+`#/session/<session id>` another session, from any workspace; adding
 `?span=<span id>` selects a span, so the address can be shared or
 reloaded. Header link: Trace. The sessions table links each session to
 its trace, and each failure on the tools page to its span.

@@ -20,7 +20,7 @@ export const max_session_id = 200;
 
 // What the trace routes read from the terminal's services.
 export type TraceServices = {
-	// The trace of a session of this workspace; no `session` is the current
+	// The trace of a session of any workspace; no `session` is the current
 	// one. Absent: the log is not recorded (the offline demo).
 	trace?(session: string | undefined): SessionTrace;
 	trace_span?(

@@ -90,7 +90,7 @@ test('reads a session as prompts with their spans in time order', () => {
 
 	record_run(store, clock, 1, [[5000, request(4800, 5000)]]);
 
-	const trace = session_trace(db, where);
+	const trace = session_trace(db, where.session_id);
 
 	expect(trace.session_id).toBe('s1');
 	expect(trace.prompts.map((p) => p.ordinal)).toEqual([0, 1]);
@@ -142,7 +142,7 @@ test('marks failed tool calls and requests, with error text and exit code', () =
 		[600, tool('c2', 'read', 500, 600)],
 	]);
 
-	const trace = session_trace(db, where);
+	const trace = session_trace(db, where.session_id);
 	const [shell, failed_request, ok] = trace.prompts[0].runs[0].spans;
 
 	expect(shell.failed).toBe(true);
@@ -170,7 +170,7 @@ test('a steering message shows as two runs, the second under the next ordinal', 
 	store.record(where, 1, request(260, 400));
 	store.end_turn();
 
-	const trace = session_trace(db, where);
+	const trace = session_trace(db, where.session_id);
 
 	expect(trace.prompts.map((p) => p.ordinal)).toEqual([0, 1]);
 
@@ -188,7 +188,7 @@ test('a rewound turn run again is a second run of the same prompt', () => {
 	record_run(store, clock, 0, [[100, request(0, 100)]]);
 	record_run(store, clock, 0, [[900, request(800, 900)]]);
 
-	const trace = session_trace(db, where);
+	const trace = session_trace(db, where.session_id);
 
 	expect(trace.prompts).toHaveLength(1);
 	expect(trace.prompts[0].runs.map((r) => r.started_at)).toEqual([
@@ -201,8 +201,10 @@ test('a tool call with no end row is an open span that keeps its id when it ends
 
 	clock.at = 100;
 	store.record(where, 0, start('c1', 'run_command'));
+
 	// What the page reads mid-turn.
-	const running = store.trace(where).prompts[0].runs[0].spans[0];
+	const running = store.trace(where.session_id).prompts[0].runs[0]
+		.spans[0];
 
 	expect(running.ended_at).toBeNull();
 	expect(running.duration_ms).toBeNull();
@@ -210,26 +212,42 @@ test('a tool call with no end row is an open span that keeps its id when it ends
 
 	clock.at = 300;
 	store.record(where, 0, tool('c1', 'run_command', 100, 300));
-	const done = session_trace(db, where).prompts[0].runs[0].spans;
+
+	const done = session_trace(db, where.session_id).prompts[0].runs[0]
+		.spans;
 
 	expect(done).toHaveLength(1);
 	expect(done[0].id).toBe(running.id);
 	expect(done[0].ended_at).toBe(300);
 });
 
-test('a session of another workspace or id is not read', () => {
+test('a session opens from any workspace, and an unknown id is empty', () => {
 	const { db, store, clock } = open();
+	const elsewhere = { workspace: '/other', session_id: 's2' };
 
-	record_run(store, clock, 0, [[100, request(0, 100)]]);
+	clock.at = 100;
+	store.record(elsewhere, 0, request(0, 100));
+	store.record(elsewhere, 0, tool('c1', 'read', 100, 150));
+	store.end_turn();
 
-	expect(
-		session_trace(db, { workspace: '/other', session_id: 's1' })
-			.prompts,
-	).toEqual([]);
+	const trace = store.trace('s2');
 
-	const none = session_trace(db, { ...where, session_id: 'nope' });
+	expect(trace.workspace).toBe('/other');
+	expect(trace.prompts[0].runs[0].spans.map((s) => s.kind)).toEqual([
+		'request',
+		'tool',
+	]);
+
+	const [first] = trace.prompts[0].runs[0].spans;
+
+	expect(store.span('s2', first.id)?.name).toBe('gpt');
+	// A span id of another session is not found through this one.
+	expect(store.span('s1', first.id)).toBeUndefined();
+
+	const none = session_trace(db, 'nope');
 
 	expect(none.prompts).toEqual([]);
+	expect(none.workspace).toBeNull();
 	expect(none.started_at).toBeNull();
 	expect(none.last_event).toBe(0);
 });
@@ -243,7 +261,7 @@ test('keeps the newest events when the trace is capped', () => {
 		[300, request(200, 300)],
 	]);
 
-	const trace = session_trace(db, where, 2);
+	const trace = session_trace(db, where.session_id, 2);
 
 	expect(trace.capped).toBe(true);
 
@@ -270,10 +288,10 @@ test('span_detail returns the arguments, output and record of a span', () => {
 		],
 	]);
 
-	const [req, shell] = session_trace(db, where).prompts[0].runs[0]
-		.spans;
+	const [req, shell] = session_trace(db, where.session_id).prompts[0]
+		.runs[0].spans;
 
-	const call = span_detail(db, where, shell.id);
+	const call = span_detail(db, where.session_id, shell.id);
 
 	expect(call?.name).toBe('run_command');
 	expect(call?.failed).toBe(true);
@@ -285,7 +303,7 @@ test('span_detail returns the arguments, output and record of a span', () => {
 	expect(call?.turn_ordinal).toBe(0);
 	expect(call?.truncated).toBe(false);
 
-	const model = span_detail(db, where, req.id);
+	const model = span_detail(db, where.session_id, req.id);
 
 	expect(model?.stop_reason).toBe('stop');
 	expect(model?.input_tokens).toBe(100);
@@ -297,18 +315,20 @@ test('span_detail finds nothing for another session, a missing id or a corrupt p
 	const { db, store, clock } = open();
 
 	record_run(store, clock, 0, [[100, request(0, 100)]]);
-	const [span] = session_trace(db, where).prompts[0].runs[0].spans;
 
-	expect(
-		span_detail(db, { ...where, session_id: 'other' }, span.id),
-	).toBeUndefined();
+	const [span] = session_trace(db, where.session_id).prompts[0]
+		.runs[0].spans;
 
-	expect(span_detail(db, where, 9999)).toBeUndefined();
+	expect(span_detail(db, 'other', span.id)).toBeUndefined();
+
+	expect(span_detail(db, where.session_id, 9999)).toBeUndefined();
 
 	db.run('UPDATE events SET payload_json = ? WHERE id = ?', [
 		'not json',
 		span.id,
 	]);
 
-	expect(span_detail(db, where, span.id)?.stop_reason).toBeNull();
+	expect(
+		span_detail(db, where.session_id, span.id)?.stop_reason,
+	).toBeNull();
 });
