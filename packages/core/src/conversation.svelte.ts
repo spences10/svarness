@@ -25,7 +25,7 @@ import type {
 	WorkspaceWriter,
 } from './contracts';
 import { reply_tools, type ExtraTool } from './extra-tools';
-import { check_marker, skill_marker, widget_marker } from './markers';
+import { skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
 import { record_telemetry } from './reply-telemetry';
 import { round_limit } from './round-limit';
@@ -37,6 +37,11 @@ import { anchored, transcript_text } from './transcript';
 import { build_turns } from './turns';
 import { view_port } from './view-run';
 import { widget_port } from './widget-port';
+import {
+	applied_paths,
+	run_turn_checks,
+	type ChangeReporter,
+} from './turn-checks';
 import { Widget } from './widget.svelte';
 
 export { max_views } from './view-run';
@@ -68,6 +73,9 @@ export type ConversationOptions = {
 	shell?: CommandRunner;
 	// Tools extensions give the model. Read at the start of each turn.
 	extra_tools?: () => readonly ExtraTool[];
+	// After a turn that applied changes, markdown to add to the reply about
+	// the changed files, as their paths.
+	report?: ChangeReporter;
 	// Tool rounds before a turn pauses to ask. Read at the start of each turn.
 	rounds?: () => number;
 };
@@ -125,6 +133,7 @@ export class Conversation {
 	#writer?: WorkspaceWriter;
 	#checker?: Checker;
 	#check: () => readonly string[] | undefined;
+	#report?: ChangeReporter;
 	#context: () => ContextStore | undefined;
 	#rules: () => ReviewRules | undefined;
 	#turn?: AbortController;
@@ -162,6 +171,7 @@ export class Conversation {
 		this.#checker = options.checker;
 		this.mode = options.mode ?? 'auto';
 		this.#check = options.check ?? (() => undefined);
+		this.#report = options.report;
 		this.#context = options.context ?? (() => undefined);
 		this.#rules = options.rules ?? (() => undefined);
 		this.#sources = options.sources ?? [];
@@ -252,43 +262,19 @@ export class Conversation {
 		if (!live()) return;
 		this.activity = undefined;
 
-		const applied = replies.some((r) =>
-			r.changes?.some((c) => c.status === 'applied'),
+		await run_turn_checks(
+			{
+				check: this.#check,
+				checker: this.#checker,
+				report: this.#report,
+			},
+			applied_paths(replies),
+			reply,
+			signal,
+			live,
+			() => (this.phase = 'checking'),
 		);
-
-		if (applied && !signal.aborted)
-			await this.#run_check(reply, signal, live);
 		this.#settle(turn);
-	}
-
-	// The check the user set, after a turn that applied changes.
-	async #run_check(
-		reply: ChatMessage,
-		signal: AbortSignal,
-		live: () => boolean,
-	) {
-		const check = this.#check();
-
-		if (!check?.length || !this.#checker) return;
-		this.phase = 'checking';
-
-		try {
-			const result = await this.#checker(check, signal);
-
-			if (live()) {
-				reply.check = result;
-				reply.text += check_marker;
-			}
-		} catch (error) {
-			if (live() && !signal.aborted) {
-				reply.check = {
-					command: check.join(' '),
-					exitCode: null,
-					output: error_text(error),
-				};
-				reply.text += check_marker;
-			}
-		}
 	}
 
 	// Sends what is queued, if idle and not paused.

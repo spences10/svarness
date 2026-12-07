@@ -1,4 +1,4 @@
-import type { ExtraTool } from '@svarness/core';
+import type { ChangeReporter, ExtraTool } from '@svarness/core';
 import type { Theme } from '@svarness/view';
 import type { WebExtension } from '@svarness/web';
 import type { TextareaRenderable } from 'opentui-svelte/core';
@@ -25,6 +25,8 @@ export type ExtensionResult =
 export type LiveContext = {
 	// Where provider credentials are stored; an extension's own keys sit beside them.
 	auth_path: string;
+	// The workspace folder.
+	cwd: string;
 };
 
 // What the app lends a mounted extension.
@@ -108,6 +110,11 @@ export type Extension<State = unknown> = {
 	// Tools the model may call, read at the start of each turn. `state` is
 	// undefined in the offline demo, where an extension offers none.
 	tools?(state: State | undefined): readonly ExtraTool[];
+	// After a turn that applied file changes: markdown for the reply about the
+	// changed files (paths), or undefined for nothing to say. Runs after the
+	// check command. `state` is undefined in the offline demo, where it is
+	// not called.
+	report?(state: State): ChangeReporter;
 	// Its part in the browser twin, or why it has none. Required, so an
 	// extension that only works in the terminal says why.
 	web:

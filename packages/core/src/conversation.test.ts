@@ -405,6 +405,67 @@ test('reads the context getter at the start of each turn and passes it to the mo
 	]);
 });
 
+test('the report of the changed files follows the check, once, after a turn that applied changes', async () => {
+	const { writer } = memory_writer({ a: 'old' });
+	const seen: (readonly string[])[] = [];
+
+	const chat = new Conversation({
+		model: {
+			async reply({ messages, on_change }) {
+				if (messages.at(-1)!.text === 'edit') {
+					await on_change!({ path: 'a', contents: 'new' });
+					await on_change!({ path: 'a', contents: 'newer' });
+					await on_change!({ path: 'b', contents: 'b' });
+				}
+			},
+		},
+		writer,
+		checker: async (argv) => ({
+			command: argv.join(' '),
+			exitCode: 0,
+			output: '',
+		}),
+		check: () => ['bun', 'test'],
+		report: async (files) => (
+			seen.push(files),
+			'Diagnostics: 1 clean.'
+		),
+	});
+
+	await chat.send('talk');
+	expect(seen).toEqual([]);
+	await chat.send('edit');
+	expect(seen).toEqual([['a', 'b']]);
+	expect(chat.messages.at(-1)!.text).toEndWith(
+		'::check\n\nDiagnostics: 1 clean.\n\n',
+	);
+	expect(transcript_text(chat.messages.at(-1)!)).toContain(
+		'Diagnostics: 1 clean.',
+	);
+});
+
+test('the report runs without a check command, and a failing report is shown, not thrown', async () => {
+	const { writer } = memory_writer({});
+
+	const chat = new Conversation({
+		model: {
+			async reply({ on_change }) {
+				await on_change!({ path: 'a', contents: 'x' });
+			},
+		},
+		writer,
+		report: async () => {
+			throw new Error('server died');
+		},
+	});
+
+	await chat.send('go');
+	expect(chat.phase).toBe('idle');
+	expect(chat.messages.at(-1)!.text).toContain(
+		'Reporting on the changed files failed: server died',
+	);
+});
+
 test('edits and the check are marked in the text where they happened', async () => {
 	const { writer } = memory_writer({ a: 'old' });
 

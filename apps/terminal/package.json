@@ -60,6 +60,7 @@
 		"@svarness/directives": "workspace:*",
 		"@svarness/history": "workspace:*",
 		"@svarness/local": "workspace:*",
+		"@svarness/lsp": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"@svarness/settings": "workspace:*",

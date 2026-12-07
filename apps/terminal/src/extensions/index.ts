@@ -1,4 +1,4 @@
-import type { ExtraTool } from '@svarness/core';
+import type { ChangeReporter, ExtraTool } from '@svarness/core';
 import type { WebExtension } from '@svarness/web';
 import type {
 	Extension,
@@ -11,11 +11,12 @@ import type {
 	MountedExtension,
 } from './extension';
 import { ask_user } from './ask-user';
+import { lsp } from './lsp';
 import { talk } from './talk';
 
 // Every extension the terminal app has. Adding one is a folder under
 // extensions/ and a line here; the app and commands.ts read only this file.
-export const extensions: readonly Extension[] = [ask_user, talk];
+export const extensions: readonly Extension[] = [ask_user, lsp, talk];
 
 // Every command the extensions add, for the picker, /help and the system prompt.
 export const extension_commands: readonly ExtensionCommand[] =
@@ -53,6 +54,29 @@ export const web_extensions = (
 export const extension_tools = (
 	slots: readonly ExtensionSlot[],
 ): ExtraTool[] => slots.flatMap(slot_tools);
+
+// What the extensions report about the files a turn changed, in order.
+export const extension_report =
+	(slots: readonly ExtensionSlot[]): ChangeReporter =>
+	async (files, signal) => {
+		const texts: string[] = [];
+
+		for (const { extension, state } of slots) {
+			if (state === undefined || !extension.report) continue;
+			const text = await extension.report(state)(files, signal);
+
+			if (text) texts.push(text);
+		}
+
+		return texts.join('\n\n') || undefined;
+	};
+
+// What the conversation takes from the extensions: their tools for each
+// turn, and the report after a turn that changed files.
+export const extension_ports = (slots: readonly ExtensionSlot[]) => ({
+	extra_tools: () => extension_tools(slots),
+	report: extension_report(slots),
+});
 
 const slot_tools = ({ extension, state }: ExtensionSlot) =>
 	extension.tools?.(state) ?? [];

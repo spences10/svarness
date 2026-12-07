@@ -16,27 +16,29 @@ An extension is a folder under `apps/terminal/src/extensions/` with an
 [apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts).
 Adding an extension means adding its folder and one line to that list.
 
-/talk and ask_user are extensions:
+/talk, ask_user and the language-server tools are extensions:
 [apps/terminal/src/extensions/talk/](../apps/terminal/src/extensions/talk/index.ts),
-[apps/terminal/src/extensions/ask-user/](../apps/terminal/src/extensions/ask-user/index.ts).
+[apps/terminal/src/extensions/ask-user/](../apps/terminal/src/extensions/ask-user/index.ts),
+[apps/terminal/src/extensions/lsp/](../apps/terminal/src/extensions/lsp/index.ts).
 
 ## What an extension declares
 
 The type is in
 [apps/terminal/src/extensions/extension.ts](../apps/terminal/src/extensions/extension.ts).
 
-| Part       | What it does                                                              |
-| ---------- | ------------------------------------------------------------------------- |
-| `commands` | Slash commands. They show in the picker, `/help` and the system prompt.   |
-| `start`    | Runs once in a live session, given `auth_path`. Not called in the demo.   |
-| `tools`    | Tools the model may call, read at the start of each turn.                 |
-| `web`      | Its part in the browser twin, or `{ terminal_only: reason }`. Required.   |
-| `mount`    | Runs once while the app starts. Returns the parts below.                  |
-| `run`      | Handles the extension's commands: a message, a panel to open, or nothing. |
-| `panel`    | Makes a panel by id, with `extension_panel(component, props)`.            |
-| `key`      | Sees keys while the composer has them; returns true when it used one.     |
-| `title`    | The composer's title while the extension is busy.                         |
-| `dispose`  | Runs when the app closes.                                                 |
+| Part       | What it does                                                                      |
+| ---------- | --------------------------------------------------------------------------------- |
+| `commands` | Slash commands. They show in the picker, `/help` and the system prompt.           |
+| `start`    | Runs once in a live session, given `auth_path` and `cwd`. Not called in the demo. |
+| `tools`    | Tools the model may call, read at the start of each turn.                         |
+| `report`   | After a turn that applied changes: markdown for the reply about them.             |
+| `web`      | Its part in the browser twin, or `{ terminal_only: reason }`. Required.           |
+| `mount`    | Runs once while the app starts. Returns the parts below.                          |
+| `run`      | Handles the extension's commands: a message, a panel to open, or nothing.         |
+| `panel`    | Makes a panel by id, with `extension_panel(component, props)`.                    |
+| `key`      | Sees keys while the composer has them; returns true when it used one.             |
+| `title`    | The composer's title while the extension is busy.                                 |
+| `dispose`  | Runs when the app closes.                                                         |
 
 ## Tools for the model
 
@@ -59,6 +61,17 @@ offers them with the built-in tools. A tool that needs the user opens
 a panel with the host's `open_panel(panel)`. If another panel is open
 the new one waits until it closes; `waiting()` says whether it still
 does, and `close()` takes it away again.
+
+## After a turn that changed files
+
+`report(state)` returns a function that gets the paths of the files a
+turn changed and an abort signal, and resolves to markdown or
+undefined.
+[packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts)
+runs it after the check command, and adds the text to the reply, which
+shows on both screens and goes to the model with the reply. A throw is
+shown as a line in the reply. `state` is what `start` returned;
+`LiveContext` also gives `cwd`, the workspace folder.
 
 ## In the browser twin
 

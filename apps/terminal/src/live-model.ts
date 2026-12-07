@@ -57,6 +57,7 @@ export function open_live_model(
 	// Extensions start with the session; their keys sit beside the model's.
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
+		cwd,
 	});
 
 	return { model, agent, extensions };
