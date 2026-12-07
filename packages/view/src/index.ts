@@ -98,3 +98,5 @@ export {
 } from './tab-title';
 
 export * from './wording';
+
+export * from './hash';
