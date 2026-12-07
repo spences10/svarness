@@ -31,6 +31,12 @@ export type OpenModel = (choice: {
 	thinking?: string;
 }) => ChatModel;
 
+/** The ports an agent's own checkout replaces; the rest stay the parent's. */
+export type WorkspacePorts = Pick<
+	ConversationOptions,
+	'writer' | 'shell' | 'checker' | 'views'
+>;
+
 /**
  * The options of an agent's conversation: the parent's ports, narrowed
  * to the chosen tools. `parent_mode` is read at each change and command,
@@ -42,7 +48,15 @@ export function agent_options(
 	parent_mode: () => Mode,
 	choices: AgentChoices,
 	open_model?: OpenModel,
+	workspace?: WorkspacePorts,
 ): ConversationOptions {
+	// The checkout moves the ports the parent has; it gives none it lacks.
+	const base = { ...parent };
+
+	for (const key of ['writer', 'shell', 'checker', 'views'] as const)
+		if (parent[key] && workspace?.[key])
+			Object.assign(base, { [key]: workspace[key] });
+
 	const unknown = (choices.tools ?? []).filter(
 		(tool) => !agent_tools.includes(tool),
 	);
@@ -60,7 +74,7 @@ export function agent_options(
 		);
 
 	return {
-		...parent,
+		...base,
 		model: chosen
 			? open_model!({
 					model: choices.model,
@@ -69,10 +83,10 @@ export function agent_options(
 			: parent.model,
 		mode: parent_mode(),
 		mode_source: parent_mode,
-		writer: keep.has('write') ? parent.writer : undefined,
-		checker: keep.has('write') ? parent.checker : undefined,
-		shell: keep.has('shell') ? parent.shell : undefined,
-		views: keep.has('views') ? parent.views : undefined,
+		writer: keep.has('write') ? base.writer : undefined,
+		checker: keep.has('write') ? base.checker : undefined,
+		shell: keep.has('shell') ? base.shell : undefined,
+		views: keep.has('views') ? base.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,
 		extra_tools: keep.has('extensions')
 			? parent.extra_tools
