@@ -28,7 +28,8 @@ the agents panel under the composer, open an agent's conversation (↓
 at an empty composer, Enter; click a row) and send to it or stop it
 (see agents). `#/usage` shows totals and a tool-time chart;
 `#/observability` shows overview, session and tool views of the
-observability log. As in the terminal, what the app is doing shows on
+observability log; `#/session` shows a session trace (see
+observability). As in the terminal, what the app is doing shows on
 the left of the composer's top border, the session name on its right,
 and the keys on a line under it; the header names the edit mode. The
 composer stays pinned at the bottom and the transcript follows new
