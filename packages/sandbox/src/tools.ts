@@ -8,17 +8,20 @@
 import type { SecretMask, WorkspaceTools } from '@svarness/core';
 import {
 	bounded_output,
+	coded,
 	default_guardrails,
+	for_model,
 	invalid_path_chars,
 	list_entries,
 	list_inspected,
 	read_bytes,
 	run_codemode,
 	run_view_script,
+	TooLarge,
 	type Guardrails,
 } from '@svarness/local';
 import { posix } from 'node:path';
-import { list_script, run_script } from './files';
+import { list_script, run_script, ScriptFailure } from './files';
 import { sandbox_paths, utf8_text, type SandboxPaths } from './paths';
 import type { Sandbox } from './types';
 import { create_sandbox_writer } from './writer';
@@ -78,6 +81,24 @@ async function list_folder(
 	return bounded_output(entries.join('\n') || '(no visible entries)');
 }
 
+// What a script's exit code means to read and list: the codes the local
+// tools report, so the model sees the same message (for_model).
+async function coded_failure<T>(run: () => Promise<T>) {
+	try {
+		return await run();
+	} catch (error) {
+		if (!(error instanceof ScriptFailure)) throw error;
+
+		if (error.exit_code === 3) throw coded('ENOENT');
+
+		if (error.exit_code === 7) throw coded('EISDIR');
+
+		if (error.exit_code === 6) throw new TooLarge(read_bytes);
+
+		throw error;
+	}
+}
+
 export function create_sandbox_tools(
 	sandbox: Sandbox,
 	options: SandboxToolsOptions = {},
@@ -86,19 +107,33 @@ export function create_sandbox_tools(
 	const paths = sandbox_paths(sandbox.root, policy);
 
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
-		async read(path, signal) {
-			const file = await sandbox.read_file(
-				paths.locate(path),
-				read_bytes,
-				signal,
-			);
+		read: (path, signal) =>
+			for_model('read', path, signal, () =>
+				coded_failure(async () => {
+					const file = await sandbox.read_file(
+						paths.locate(path),
+						read_bytes,
+						signal,
+					);
 
-			paths.allowed(file.path);
+					paths.allowed(file.path);
 
-			return utf8_text(file.content);
-		},
+					return utf8_text(file.content);
+				}),
+			),
 		list: (path, signal) =>
-			list_folder(sandbox, paths, policy, path, signal),
+			for_model('list', path, signal, () =>
+				coded_failure(() =>
+					list_folder(sandbox, paths, policy, path, signal).catch(
+						(error) => {
+							throw error instanceof ScriptFailure &&
+								error.exit_code === 5
+								? coded('ENOTDIR')
+								: error;
+						},
+					),
+				),
+			),
 	};
 
 	return {

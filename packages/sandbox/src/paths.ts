@@ -1,7 +1,9 @@
 // Paths the model names for the sandbox file tools: inside the sandbox's
 // root, not on the secrets denylist, as the local file tools check them
 // (packages/local/src/workspace-tools.ts).
+import { ToolFailure } from '@svarness/core';
 import {
+	Denied,
 	file_error,
 	has_control,
 	inside,
@@ -18,8 +20,7 @@ export function sandbox_paths(
 	policy: () => Guardrails,
 ) {
 	const allowed = (path: string) => {
-		if (policy().denied(path, root))
-			throw new Error('Path is on the secrets denylist.');
+		if (policy().denied(path, root)) throw new Denied();
 
 		return path;
 	};
@@ -28,12 +29,12 @@ export function sandbox_paths(
 	// or absolute inside it. Symlinks are resolved in the sandbox.
 	function locate(path: string) {
 		if (!path || path.length > 4096 || invalid_path_chars(path))
-			throw new Error(
+			throw new ToolFailure(
 				'Expected a path relative to the workspace, or absolute inside it.',
 			);
 		const absolute = posix.resolve(root, path);
 
-		if (!inside(absolute, root)) throw new Error(outside_error);
+		if (!inside(absolute, root)) throw new ToolFailure(outside_error);
 
 		return allowed(absolute);
 	}

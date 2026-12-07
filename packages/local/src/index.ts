@@ -73,6 +73,8 @@ export {
 	write_bytes,
 } from './file-checks';
 
+export { coded, Denied, for_model, TooLarge } from './read-failure';
+
 export {
 	open_worktree,
 	type Worktree,
