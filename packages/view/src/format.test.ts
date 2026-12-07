@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+	agent_usage_text,
 	ago,
 	duration_text,
 	meter_text,
@@ -66,4 +67,23 @@ test('a share reads as a percent and a duration as ms or seconds', () => {
 	expect(percent_text(0.5)).toBe('50%');
 	expect(duration_text(120.4)).toBe('120ms');
 	expect(duration_text(1500)).toBe('1.5s');
+});
+
+test('an agent line ends with its sandbox time when it had a sandbox', () => {
+	const agent = {
+		name: 'ada',
+		turns: 1,
+		requests: 4,
+		tools: 2,
+		input_tokens: 1200,
+		output_tokens: 85,
+		cache_read_tokens: 0,
+		cost_usd: 0,
+		duration_ms: 1000,
+	};
+
+	expect(agent_usage_text(agent)).not.toContain('sandbox');
+	expect(
+		agent_usage_text({ ...agent, sandbox_ms: 62_000 }),
+	).toEndWith(' · sandbox 62.0s');
 });

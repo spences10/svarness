@@ -1,18 +1,22 @@
 import {
 	build_providers,
+	claim_owner,
 	find_provider,
 	forget_sandbox_key,
 	keyed_providers,
 	left_over,
 	open_sandbox_workspace,
+	other_owner,
 	read_sandbox_keys,
 	recover_sandbox,
 	sandbox_keys_path,
+	sandbox_name,
 	sandbox_plan,
 	sandbox_providers,
 	sandbox_text,
 	SandboxLimits,
 	save_sandbox_key,
+	workspace_id,
 	type LeftOver,
 	type LeftSandbox,
 	type SandboxPlan,
@@ -37,6 +41,9 @@ export class SandboxSetup {
 	readonly path: string;
 	// Where a provider may keep state on this machine.
 	readonly folder: string;
+	// Who owns each open sandbox (owners.ts); beside `folder`, which a
+	// provider may list as its sandboxes.
+	readonly owners: string;
 	readonly #cwd: string;
 	readonly #settings?: () => SandboxSettings;
 
@@ -47,13 +54,44 @@ export class SandboxSetup {
 	}) {
 		this.path = sandbox_keys_path(live.auth_path);
 		this.folder = join(dirname(live.auth_path), 'sandboxes');
+		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
 		this.#cwd = live.cwd;
 		this.#settings = live.sandbox;
+
+		const prefix = `${workspace_id(live.cwd)}-`;
+
+		// on_time is the /usage hook (setup/managed.ts): the time of each
+		// sandbox closed this session, added up per agent.
+		this.limits = new SandboxLimits(Infinity, undefined, (time) => {
+			const agent = time.name.slice(prefix.length);
+
+			this.#closed.set(
+				agent,
+				(this.#closed.get(agent) ?? 0) + time.ms,
+			);
+		});
 	}
 
-	// Every sandbox agents open this session shares it. Its on_time is
-	// the /usage hook (setup/managed.ts); nothing records sandbox time yet.
-	readonly limits = new SandboxLimits(Infinity, undefined);
+	// Every sandbox agents open this session shares it.
+	readonly limits: SandboxLimits;
+	readonly #closed = new Map<string, number>();
+
+	// How long an agent's sandboxes were open this session, including one
+	// open now; undefined when it had none.
+	time_of(agent: string): number | undefined {
+		const prefix = `${workspace_id(this.#cwd)}-`;
+
+		const running = this.limits
+			.running()
+			.filter((open) => open.name === prefix + agent);
+
+		if (!this.#closed.has(agent) && !running.length) return;
+
+		return (
+			(this.#closed.get(agent) ?? 0) +
+			running.reduce((sum, open) => sum + open.ms, 0)
+		);
+	}
 
 	// Agents whose sandbox is open, so clean-up skips them. Set once the
 	// team exists (live-model.ts).
@@ -101,12 +139,31 @@ export class SandboxSetup {
 					this.limits,
 				);
 
-				return open_sandbox_workspace(
-					this.#cwd,
-					built.provider,
-					name,
-					options,
+				// Claimed before the provider is asked, so another window's
+				// clean-up never sees it unowned.
+				const release = claim_owner(
+					this.owners,
+					sandbox_name(this.#cwd, name),
 				);
+
+				try {
+					const opened = await open_sandbox_workspace(
+						this.#cwd,
+						built.provider,
+						name,
+						options,
+					);
+
+					// Held until the changes are back and it is deleted; a sandbox
+					// kept after a failed hand-back is clean-up's again.
+					return {
+						...opened,
+						close: () => opened.close().finally(release),
+					};
+				} catch (cause) {
+					release();
+					throw cause;
+				}
 			},
 		};
 	}
@@ -128,8 +185,12 @@ export class SandboxSetup {
 
 	forget = (id: string) => forget_sandbox_key(this.path, id);
 
+	// Another svarness window's running agent is using it.
+	#in_other_window = (name: string) =>
+		other_owner(this.owners, name) !== undefined;
+
 	// This workspace's sandboxes at every provider with a key, except
-	// those of this session's live agents.
+	// those of this session's live agents and other windows' (owners.ts).
 	async left_over(): Promise<LeftOver> {
 		const keys = this.keys();
 
@@ -140,6 +201,7 @@ export class SandboxSetup {
 			await keyed_providers(keys, this.folder),
 			this.#cwd,
 			this.live(),
+			this.#in_other_window,
 		);
 	}
 
@@ -151,6 +213,13 @@ export class SandboxSetup {
 
 		await Promise.all(
 			sandboxes.map(async (sandbox) => {
+				// It may have been opened since the list was made.
+				if (this.#in_other_window(sandbox.name))
+					return removed.kept.push({
+						sandbox,
+						error: 'an agent in another svarness window is using it',
+					});
+
 				const built = providers.find(
 					(p) => p.entry.id === sandbox.provider,
 				);

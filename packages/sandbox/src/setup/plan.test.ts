@@ -154,4 +154,14 @@ test('built providers share the limit; clean-up finds only this workspace', asyn
 		(await left_over(providers, '/work/a', new Set(['ada'])))
 			.sandboxes,
 	).toEqual([]);
+	expect(
+		(
+			await left_over(
+				providers,
+				'/work/a',
+				new Set(),
+				(name) => name === sandbox_name('/work/a', 'ada'),
+			)
+		).sandboxes,
+	).toEqual([]);
 });

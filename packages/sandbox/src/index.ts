@@ -83,6 +83,8 @@ export {
 	type SandboxTime,
 } from './setup/managed';
 
+export { claim_owner, other_owner } from './setup/owners';
+
 export { network_text, sandbox_text } from './setup/describe';
 
 export {

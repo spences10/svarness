@@ -42,6 +42,8 @@ export type AgentUsage = {
 	cache_read_tokens: number;
 	cost_usd: number;
 	duration_ms: number;
+	// How long its sandboxes were open this run; absent without one.
+	sandbox_ms?: number;
 };
 
 export type UsageSummary = {

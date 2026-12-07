@@ -151,8 +151,21 @@ export function bind_live_services(
 	services.usage = (scope) => {
 		const summary = usage(scope);
 		const masked = scope === 'session' ? masked_in(chat.messages) : 0;
+		const sandbox = sandbox_setup_of(opened.extensions);
 
-		return masked ? { ...summary, masked } : summary;
+		return {
+			...summary,
+			...(masked && { masked }),
+			...(summary.agents && {
+				agents: summary.agents.map((agent) => {
+					const sandbox_ms = sandbox?.time_of(agent.name);
+
+					return sandbox_ms === undefined
+						? agent
+						: { ...agent, sandbox_ms };
+				}),
+			}),
+		};
 	};
 }
 
