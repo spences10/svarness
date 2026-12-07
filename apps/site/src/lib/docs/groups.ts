@@ -18,6 +18,7 @@ export const doc_groups: readonly {
 			'mentions',
 			'images',
 			'talk',
+			'ask-user',
 			'thinking',
 			'queue',
 			'sessions',
