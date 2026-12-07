@@ -25,7 +25,6 @@ export function call_text(result: CallToolResult): string {
 	return parts.join('\n') || '(the tool returned nothing)';
 }
 
-// One MCP tool as a tool the model can call under `name`.
 // The schema the model is given: an object with properties, as providers
 // require. A schema that is not plain JSON becomes an empty one.
 function parameters_of(tool: Tool): JsonObject {

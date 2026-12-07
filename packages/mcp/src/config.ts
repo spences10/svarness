@@ -220,9 +220,46 @@ function read_entries(path: string): Made<Record<string, JsonValue>> {
 			};
 }
 
-// Reads the user and project files. A project entry replaces the user
-// entry of the same name; bad entries and files are listed in `problems`
-// and skipped.
+// What a project entry may set on a user server. Nothing here changes what
+// runs or where it connects.
+const override_schema = v.strictObject({
+	enabled: v.optional(v.boolean()),
+	timeout: v.optional(v.pipe(v.number(), v.gtValue(0))),
+});
+
+const project_trust =
+	'project servers need project trust (#202); add it to the user file';
+
+// A project entry applied to the user's server of that name.
+function override_of(
+	user: McpServer | undefined,
+	raw: JsonValue,
+): Made<McpServer> {
+	if (!user) return { ok: false, error: project_trust };
+	const parsed = v.safeParse(override_schema, raw);
+
+	if (!parsed.success)
+		return {
+			ok: false,
+			error: `a project entry may only set enabled and timeout; ${project_trust}`,
+		};
+	const { enabled, timeout } = parsed.output;
+
+	return {
+		ok: true,
+		value: {
+			...user,
+			enabled: enabled ?? user.enabled,
+			timeout_ms:
+				timeout === undefined ? user.timeout_ms : timeout * 1000,
+		},
+	};
+}
+
+// Reads the user and project files. The user file defines the servers; a
+// project entry may only set `enabled` and `timeout` on one of them. Bad
+// entries and files are listed in `problems` and skipped, and a skipped
+// project entry leaves the user's server as it was.
 export function load_mcp(
 	files: McpFiles,
 	cwd: string,
@@ -240,14 +277,14 @@ export function load_mcp(
 		}
 
 		for (const [name, raw] of Object.entries(entries.value)) {
-			const made = server_of(name, raw, source, cwd, env);
+			const made =
+				source === 'user'
+					? server_of(name, raw, source, cwd, env)
+					: override_of(servers.get(name), raw);
 
 			if (made.ok) servers.set(name, made.value);
-			else {
-				// A bad project entry does not leave the user's entry of that name running.
-				servers.delete(name);
+			else
 				problems.push(`${files[source]}: "${name}": ${made.error}`);
-			}
 		}
 	}
 

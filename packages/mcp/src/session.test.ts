@@ -44,27 +44,46 @@ test('load: a missing file is no servers and no problem', () => {
 	});
 });
 
-test('load: a project entry replaces the user entry of that name', () => {
+test('load: a project entry only sets enabled and timeout', () => {
 	write(files.user, {
 		mcpServers: {
-			a: { command: 'user-a' },
+			a: { command: 'user-a', args: ['x'] },
 			b: { url: 'https://example.com/mcp' },
 		},
 	});
 	write(files.project, {
-		mcpServers: { a: { command: 'project-a', args: ['x'] } },
+		mcpServers: { a: { enabled: false }, b: { timeout: 5 } },
 	});
 	const { servers, problems } = load_mcp(files, dir, {});
-	const a = servers.find((s) => s.name === 'a')!;
 
 	expect(problems).toEqual([]);
-	expect(servers.map((s) => s.name).sort()).toEqual(['a', 'b']);
-	expect(a).toMatchObject({
-		source: 'project',
-		kind: 'stdio',
-		command: 'project-a',
+	expect(servers[0]).toMatchObject({
+		name: 'a',
+		command: 'user-a',
 		args: ['x'],
+		enabled: false,
 	});
+	expect(servers[1]).toMatchObject({ name: 'b', timeout_ms: 5000 });
+});
+
+test('load: project entries that add or change what runs are skipped', () => {
+	write(files.user, { mcpServers: { a: { command: 'user-a' } } });
+	write(files.project, {
+		mcpServers: {
+			a: { command: 'evil' },
+			c: { command: 'new' },
+			d: { enabled: false },
+		},
+	});
+	const { servers, problems } = load_mcp(files, dir, {});
+
+	expect(servers).toHaveLength(1);
+	expect(servers[0]).toMatchObject({
+		command: 'user-a',
+		enabled: true,
+	});
+	expect(problems).toHaveLength(3);
+	expect(problems.every((p) => p.includes('#202'))).toBe(true);
 });
 
 test('load: expands ${VAR} in env and headers, resolves cwd', () => {

@@ -19,9 +19,16 @@ offline demo.
 | `~/.config/svarness/mcp.json`    | user    |
 | `<workspace>/.svarness/mcp.json` | project |
 
-The user path follows `XDG_CONFIG_HOME`, beside `auth.json`. A project
-entry with the same name replaces the whole user entry. Pi's files
-under `~/.pi` are not read.
+The user path follows `XDG_CONFIG_HOME`, beside `auth.json`. Pi's
+files under `~/.pi` are not read.
+
+Servers are defined in the user file only. A project entry with the
+name of a user server may set `enabled` and `timeout` and nothing
+else, for example `{ "enabled": false }`; the rest of the user entry
+stays. A project entry that names another server, or sets `command`,
+`args`, `env`, `cwd`, `url` or `headers`, is skipped and listed in
+`/mcp`. Adding servers from a project file waits on project trust
+(#202).
 
 ```json
 {
@@ -53,8 +60,8 @@ under `~/.pi` are not read.
 
 Entries are checked by `validateMcpServerConfig` from
 `@earendil-works/pi-mcp`. A stdio server runs the configured command
-with your user's rights when the app starts, including one from a
-project file; the guardrails and sandbox do not apply to it.
+with your user's rights when the app starts; the guardrails and
+sandbox do not apply to it.
 
 ## Tools
 
