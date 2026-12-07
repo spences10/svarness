@@ -150,3 +150,11 @@ export function usage_line(telemetry: Telemetry) {
 		.filter(Boolean)
 		.join(' · ');
 }
+
+// 0.052 -> 5.2%, 0.5 -> 50%: a share between 0 and 1.
+export const percent_text = (share: number) =>
+	`${(share * 100).toFixed(share > 0 && share < 0.1 ? 1 : 0)}%`;
+
+// 120ms, 1.5s: how long a tool call or request took.
+export const duration_text = (ms: number) =>
+	ms < 1000 ? `${Math.round(ms)}ms` : seconds(ms);
