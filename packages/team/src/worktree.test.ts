@@ -1,0 +1,220 @@
+import { rejects } from 'node:assert/strict';
+import { expect, test } from 'bun:test';
+import type {
+	ChatModel,
+	ConversationOptions,
+	WorkspaceWriter,
+} from '@svarness/core';
+import { until } from '@svarness/test-support';
+import { agent_options, Team } from './index';
+
+// A model whose replies the test finishes by hand.
+function held() {
+	const turns: { end: () => void }[] = [];
+
+	const model: ChatModel = {
+		reply(input) {
+			const done = Promise.withResolvers<void>();
+
+			input.signal.addEventListener('abort', () =>
+				done.reject(new Error('aborted')),
+			);
+			turns.push({ end: () => done.resolve() });
+
+			return done.promise;
+		},
+	};
+
+	return { model, turns };
+}
+
+function writer_of(): WorkspaceWriter {
+	return {
+		async resolve(path) {
+			return { path, review: false };
+		},
+		async snapshot() {
+			return null;
+		},
+		async write() {
+			return 'applied';
+		},
+		async remove() {
+			return 'applied';
+		},
+	};
+}
+
+// An agent's own checkout whose close the test watches.
+function checkout(branch = 'agents/a') {
+	const writer = writer_of();
+	const closed: string[] = [];
+
+	const opened = {
+		ports: { writer },
+		branch,
+		notes: ['not carried over'],
+		async close() {
+			closed.push(branch);
+
+			return {
+				branch,
+				kept: true,
+				commits: 1,
+				diffstat: ' a.txt | 1 +',
+			};
+		},
+	};
+
+	return { opened, closed, writer };
+}
+
+function make(parent_ports: Partial<ConversationOptions> = {}) {
+	const parent_model = held();
+	const own = checkout();
+	const asked: string[] = [];
+
+	const team = new Team({
+		parent: {
+			model: parent_model.model,
+			writer: writer_of(),
+			...parent_ports,
+		},
+		mode: () => 'auto',
+		open_workspace: async (name) => {
+			asked.push(name);
+
+			return own.opened;
+		},
+	});
+
+	return { team, parent_model, asked, ...own };
+}
+
+const spec = { name: 'a', task: 't', workspace: 'worktree' } as const;
+
+test('an agent in a worktree uses the ports of its checkout', async () => {
+	const { team, asked } = make();
+	const agent = await team.open(spec);
+
+	expect(asked).toEqual(['a']);
+	expect(agent.branch).toBe('agents/a');
+	expect(agent.notes).toEqual(['not carried over']);
+	team.stop_all();
+	team.dispose();
+});
+
+test('the checkout replaces the writer, and only for what the parent has', () => {
+	const own = checkout();
+	const parent = { model: held().model, writer: writer_of() };
+
+	const options = agent_options(
+		parent,
+		() => 'auto',
+		{},
+		undefined,
+		own.opened.ports,
+	);
+
+	expect(options.writer).toBe(own.writer);
+
+	const read_only = agent_options(
+		{ model: parent.model },
+		() => 'auto',
+		{},
+		undefined,
+		own.opened.ports,
+	);
+
+	expect(read_only.writer).toBeUndefined();
+});
+
+test('a worktree is closed once its stopped agent has ended its turn', async () => {
+	const { team, closed, parent_model } = make();
+	const agent = await team.open(spec);
+
+	await until(() => parent_model.turns.length === 1);
+	team.stop('a');
+	await agent.closed;
+	expect(agent.status).toBe('stopped');
+	expect(closed).toEqual(['agents/a']);
+	expect(agent.result).toMatchObject({ kept: true, commits: 1 });
+	team.dispose();
+	await agent.closed;
+	expect(closed).toEqual(['agents/a']);
+});
+
+test('a worktree is closed when its agent finishes, not while idle', async () => {
+	const { team, closed, parent_model } = make();
+	const agent = await team.open(spec);
+
+	await until(() => parent_model.turns.length === 1);
+	parent_model.turns[0]!.end();
+	await until(() => agent.status === 'idle');
+	expect(closed).toEqual([]);
+	team.finish('a');
+	await agent.closed;
+	expect(closed).toEqual(['agents/a']);
+	expect(agent.result?.diffstat).toContain('a.txt');
+	team.dispose();
+});
+
+test('a worktree that cannot be opened is refused with its reason', async () => {
+	const team = new Team({
+		parent: { model: held().model },
+		mode: () => 'auto',
+		open_workspace: async () => {
+			throw new Error('A worktree needs a git repository.');
+		},
+	});
+
+	await rejects(team.open(spec), { message: /git repository/ });
+	expect(team.agents).toEqual([]);
+});
+
+test('a team without worktrees refuses them, and spawn stays in the parent checkout', async () => {
+	const team = new Team({
+		parent: { model: held().model },
+		mode: () => 'auto',
+	});
+
+	await rejects(team.open(spec), {
+		message: /cannot give an agent a worktree/,
+	});
+	expect(() => team.spawn(spec)).toThrow('open()');
+	expect(
+		(await team.open({ name: 'b', task: 't' })).branch,
+	).toBeUndefined();
+	team.stop_all();
+	team.dispose();
+});
+
+test('a name already used is refused before a worktree is made', async () => {
+	const { team, asked } = make();
+
+	team.spawn({ name: 'a', task: 't' });
+	await rejects(team.open(spec), { message: /already an agent/ });
+	expect(asked).toEqual([]);
+	team.stop_all();
+	team.dispose();
+});
+
+test('an agent in its own checkout has no extension tools, the parent has', () => {
+	const tool = {
+		name: 'x',
+		description: '',
+		parameters: {},
+		run: async () => ({ text: '' }),
+	};
+
+	const parent = { model: held().model, extra_tools: () => [tool] };
+
+	expect(
+		agent_options(parent, () => 'auto', {}).extra_tools!(),
+	).toHaveLength(1);
+	expect(
+		agent_options(parent, () => 'auto', {}, undefined, {
+			writer: writer_of(),
+		}).extra_tools!(),
+	).toEqual([]);
+});

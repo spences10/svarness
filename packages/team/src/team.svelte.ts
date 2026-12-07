@@ -3,12 +3,31 @@ import {
 	agent_options,
 	type AgentChoices,
 	type OpenModel,
+	type WorkspacePorts,
 } from './agent-options';
-import { Agent } from './agent.svelte';
+import { Agent, type AgentWorkspace } from './agent.svelte';
 
 export const default_agent_limit = 4;
 
+/** Where an agent works: the parent's checkout, or one of its own. */
+export type AgentPlace = 'here' | 'worktree';
+
+/** An agent's own checkout, as the app opens it. */
+export type OpenedWorkspace = AgentWorkspace & {
+	/** The ports rooted in the checkout, with the parent's guardrails. */
+	ports: WorkspacePorts;
+	/** What the coordinator should know, such as changes left behind. */
+	notes?: readonly string[];
+};
+
+/** Opens a checkout for the named agent; rejects with the reason it cannot. */
+export type OpenWorkspace = (
+	name: string,
+) => Promise<OpenedWorkspace>;
+
 export type TeamOptions = {
+	/** Opens the checkout of an agent that asks for a worktree. */
+	open_workspace?: OpenWorkspace;
 	/** The parent's ports, as its own conversation was built from. */
 	parent: ConversationOptions;
 	/** The parent's edit mode now; agents follow it and cannot loosen it. */
@@ -24,6 +43,8 @@ export type AgentSpec = AgentChoices & {
 	name: string;
 	/** The first message the agent is sent. */
 	task: string;
+	/** Default `here`, the parent's checkout. */
+	workspace?: AgentPlace;
 };
 
 /** The agents of one coordinator, and how many run at once. */
@@ -52,19 +73,51 @@ export class Team {
 		return this.agents.find((agent) => agent.name === name);
 	}
 
-	/** Adds an agent; it starts at once, or queues past the limit. */
+	/** Adds an agent in the parent's checkout; it starts at once, or queues past the limit. */
 	spawn(spec: AgentSpec): Agent {
+		if (spec.workspace === 'worktree')
+			throw new Error('An agent in a worktree is added with open().');
+
+		return this.#add(spec);
+	}
+
+	/** As spawn, and the agent can ask for a worktree of its own. */
+	async open(spec: AgentSpec): Promise<Agent> {
+		if (spec.workspace !== 'worktree') return this.#add(spec);
+		const { open_workspace } = this.#options;
+
+		if (!open_workspace)
+			throw new Error('This team cannot give an agent a worktree.');
+		// The refusals of spawn come before a branch is made.
+		this.#check(spec);
+		const workspace = await open_workspace(spec.name.trim());
+
+		try {
+			return this.#add(spec, workspace);
+		} catch (error) {
+			await workspace.close().catch(() => {});
+			throw error;
+		}
+	}
+
+	#check(spec: AgentSpec) {
 		const name = spec.name.trim();
-		const task = spec.task.trim();
 
 		if (this.#disposed) throw new Error('The team is shut down.');
 
 		if (!name) throw new Error('An agent needs a name.');
 
-		if (!task) throw new Error(`Agent ${name} needs a task.`);
+		if (!spec.task.trim())
+			throw new Error(`Agent ${name} needs a task.`);
 
 		if (this.agent(name))
 			throw new Error(`There is already an agent named ${name}.`);
+	}
+
+	#add(spec: AgentSpec, workspace?: OpenedWorkspace): Agent {
+		this.#check(spec);
+		const name = spec.name.trim();
+		const task = spec.task.trim();
 
 		const agent = new Agent(
 			{ ...spec, name, task },
@@ -73,7 +126,10 @@ export class Team {
 				this.#options.mode,
 				spec,
 				this.#options.open_model,
+				workspace?.ports,
 			),
+			workspace,
+			workspace?.notes,
 		);
 
 		this.agents = [...this.agents, agent];
