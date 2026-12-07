@@ -25,8 +25,13 @@ export type AgentChoices = {
 	tools?: readonly AgentTool[];
 };
 
-/** Builds a model for the chosen model and thinking level. */
-export type OpenModel = (choice: {
+/**
+ * The model of one agent, from its name and the model and thinking level
+ * chosen for it (unset: the parent's). Called for every agent, so the app
+ * can give each its own model object.
+ */
+export type ModelFor = (agent: {
+	name: string;
 	model?: string;
 	thinking?: string;
 }) => ChatModel;
@@ -40,8 +45,8 @@ export type OpenModel = (choice: {
 export function agent_options(
 	parent: ConversationOptions,
 	parent_mode: () => Mode,
-	choices: AgentChoices,
-	open_model?: OpenModel,
+	choices: AgentChoices & { name: string },
+	model_for?: ModelFor,
 ): ConversationOptions {
 	const unknown = (choices.tools ?? []).filter(
 		(tool) => !agent_tools.includes(tool),
@@ -54,15 +59,16 @@ export function agent_options(
 	const chosen =
 		choices.model !== undefined || choices.thinking !== undefined;
 
-	if (chosen && !open_model)
+	if (chosen && !model_for)
 		throw new Error(
 			'This team cannot choose a model or thinking level.',
 		);
 
 	return {
 		...parent,
-		model: chosen
-			? open_model!({
+		model: model_for
+			? model_for({
+					name: choices.name,
 					model: choices.model,
 					thinking: choices.thinking,
 				})
