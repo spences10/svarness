@@ -75,8 +75,13 @@ export const package_policy = {
 	},
 	// An agent's tools in a provider's sandbox: the provider contract,
 	// the ports a Conversation takes, and the repository in and out.
+	// Its keys file follows @svarness/model's credential-file rules.
 	'@svarness/sandbox': {
-		packages: ['@svarness/core', '@svarness/local'],
+		packages: [
+			'@svarness/core',
+			'@svarness/local',
+			'@svarness/model',
+		],
 	},
 	// The model loop: providers, login and widget tools.
 	'@svarness/model': {
@@ -161,6 +166,7 @@ export const package_policy = {
 			'@svarness/markdown',
 			'@svarness/model',
 			'@svarness/observability',
+			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',
