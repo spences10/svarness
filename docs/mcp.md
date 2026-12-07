@@ -73,6 +73,24 @@ Text results go back to the model as text; an image becomes a
 placeholder line. A tool error from the server is returned as an error
 result.
 
+## Resources
+
+When a connected server offers resources, three tools are added for
+all such servers. Each takes the server name:
+
+- `list_mcp_resources` lists resources as JSON. With `server` it lists
+  one page and `cursor` continues from `nextCursor`; without `server`
+  it lists every resource of every server.
+- `list_mcp_resource_templates` lists the URI templates of resources a
+  server does not list directly, the same way.
+- `read_mcp_resource` reads a resource by `server` and `uri`. Text
+  goes back as text; an image or other binary content becomes a
+  placeholder line.
+
+Resources for MCP Apps (`ui://` URIs or `text/html;profile=mcp-app`)
+are left out. Listing and reading are retried once after an HTTP 408,
+429 or 5xx; tool calls are not.
+
 ## /mcp
 
 Lists each server with its source, state (`connecting`, `connected`,
@@ -82,7 +100,7 @@ that were skipped.
 ## Not supported yet
 
 OAuth sign-in (an entry with `oauth` is skipped), exposing tools
-through codemode or tool_search, image results, resources and prompts.
+through codemode or tool_search, image results and prompts.
 
 ## Code
 

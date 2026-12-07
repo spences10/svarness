@@ -13,3 +13,5 @@ export {
 } from './session';
 
 export { mcp_tool, call_text } from './tools';
+
+export { resource_tools } from './resources';
