@@ -23,12 +23,15 @@ import {
 	mode_command,
 	suggest_command,
 } from './setting-commands';
+import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 import { pin_command, unwatch_command } from './widget-commands';
 
 export { history_options } from './history-options';
+
+export { choose_model, provider_options } from './model-choices';
 
 export type Choice = {
 	id: string;
@@ -44,138 +47,184 @@ export type Choice = {
 	search?: string;
 };
 
-export const commands: readonly Choice[] = [
-	{ id: 'help', label: '/help', description: 'Browse commands' },
+// How the browser twin does a core command: a web action
+// (apps/web/src/wire.ts), a page route, or a reason it does not.
+export type TwinWay =
+	| { action: Action['action'] }
+	| { route: string }
+	| { terminal_only: string };
+
+// A command of the app itself. Extension commands are covered by their
+// extension's `web` part instead.
+export type CoreCommand = Choice & { web: TwinWay };
+
+const only = (terminal_only: string): TwinWay => ({ terminal_only });
+
+export const core_commands: readonly CoreCommand[] = [
+	{
+		id: 'help',
+		label: '/help',
+		description: 'Browse commands',
+		web: only('picks commands from the composer'),
+	},
 	{
 		id: 'settings',
 		label: '/settings',
 		description: 'Theme, edit mode, check, provider, model… (F2)',
+		web: only('settings live in the terminal'),
 	},
 	{
 		id: 'theme',
 		label: '/theme',
 		description: 'Choose a color theme',
+		web: only('the page follows the terminal theme'),
 	},
 	{
 		id: 'mode',
 		label: '/mode',
 		description: 'Toggle auto-apply / ask before each edit (⇧Tab)',
+		web: { action: 'toggle_mode' },
 	},
 	{
 		id: 'check',
 		label: '/check',
 		description: 'Set the check run after edits; empty clears',
+		web: only('the page shows the check, not sets it'),
 	},
 	{
 		id: 'suggest',
 		label: '/suggest',
 		description:
 			'Next-prompt suggestion: on, off, or empty to show it',
+		web: only('no setting in the page'),
 	},
 	{
 		id: 'tools',
 		label: '/tools',
 		description: 'Show workspace tools and limits',
+		web: only('the page has no tools list'),
 	},
 	{
 		id: 'history',
 		label: '/history',
 		description: 'Resume a workspace session',
 		changes: true,
+		web: only('the page cannot switch sessions'),
 	},
 	{
 		id: 'resume',
 		label: '/resume',
 		description: 'Same as /history',
 		changes: true,
+		web: only('the page cannot switch sessions'),
 	},
 	{
 		id: 'new',
 		label: '/new',
 		description: 'Start a fresh workspace session',
 		changes: true,
+		web: only('the page cannot switch sessions'),
 	},
 	{
 		id: 'name',
 		label: '/name',
 		description: 'Name this session; empty shows the current name',
 		changes: true,
+		web: only('the page shows the name, not sets it'),
 	},
 	{
 		id: 'undo',
 		label: '/undo',
 		description: "Revert the last turn's file changes (^Z)",
 		changes: true,
+		web: { action: 'undo' },
 	},
 	{
 		id: 'rewind',
 		label: '/rewind',
 		description: 'Go back to an earlier turn, or branch (Esc Esc)',
 		changes: true,
+		web: only('the page has no rewind'),
 	},
 	{
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
+		web: { route: '/api/usage' },
 	},
 	{
 		id: 'skills',
 		label: '/skills',
 		description: 'List agent skills and which were loaded',
+		web: only('the page has no skills list'),
 	},
 	{
 		id: 'context',
 		label: '/context',
 		description:
 			'Show what fills the context, and its AGENTS.md files',
+		web: { route: '/api/context' },
 	},
 	{
 		id: 'watch',
 		label: '/watch',
 		description: 'Pin a live widget; Tab lists the sources',
+		web: only('the page has no way to pin a source'),
 	},
 	{
 		id: 'widgets',
 		label: '/widgets',
 		description: 'List live widgets',
+		web: only('the page shows widgets, not a list'),
 	},
 	{
 		id: 'pin',
 		label: '/pin',
 		description: 'Move a live widget from a reply to the pinned area',
+		web: { action: 'pin' },
 	},
 	{
 		id: 'unwatch',
 		label: '/unwatch',
 		description: 'Stop and unpin a widget by id (^X: the newest pin)',
+		web: { action: 'unwatch' },
 	},
 	{
 		id: 'web',
 		label: '/web',
 		description: 'Open this session in your browser',
+		web: only('it starts the page'),
 	},
 	{
 		id: 'codemode',
 		label: '/codemode',
 		description: 'Run read-only workspace JavaScript',
+		web: only('the page has no code runner'),
 	},
 	{
 		id: 'model',
 		label: '/model',
 		description: 'Choose the provider and model',
+		web: only('the page cannot choose a model'),
 	},
 	{
 		id: 'login',
 		label: '/login',
 		description: 'Add an API key or sign in to a provider',
 		changes: true,
+		web: only('credentials stay in the terminal'),
 	},
 	{
 		id: 'logout',
 		label: '/logout',
 		description: 'Remove stored provider credentials',
 		changes: true,
+		web: only('credentials stay in the terminal'),
 	},
+];
+
+export const commands: readonly Choice[] = [
+	...core_commands,
 	...extension_commands,
 ];
 
@@ -250,52 +299,6 @@ export function revert_text({
 	]
 		.filter(Boolean)
 		.join(' · ');
-}
-
-// Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.
-export async function provider_options(
-	models: ModelServices,
-): Promise<Choice[]> {
-	const ready = new Map(
-		(await models.configured()).map((c) => [c.provider, c]),
-	);
-
-	const option = (
-		p: ReturnType<ModelServices['providers']>[number],
-	) => {
-		const found = ready.get(p.id);
-
-		return {
-			id: p.id,
-			label: p.name,
-			description: [
-				p.methods.map((m) => m.label).join(' or ') ||
-					'environment only',
-				found &&
-					(found.source === 'stored'
-						? 'ready · stored'
-						: `ready · ${found.source}`),
-			]
-				.filter(Boolean)
-				.join(' · '),
-		};
-	};
-
-	const all = models.providers();
-
-	return [
-		...all.filter((p) => ready.has(p.id)),
-		...all.filter((p) => !ready.has(p.id)),
-	].map(option);
-}
-
-// Sets provider and model from a `provider/model` choice id.
-export function choose_model(settings: Settings, id: string) {
-	const at = id.indexOf('/');
-	settings.set('provider', id.slice(0, at));
-	settings.set('model', id.slice(at + 1));
-
-	return `Model · ${id}`;
 }
 
 const app_panels = [
