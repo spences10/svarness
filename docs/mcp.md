@@ -223,13 +223,18 @@ entries that were skipped.
 | Command                   | Does                                                     |
 | ------------------------- | -------------------------------------------------------- |
 | `/mcp reconnect <server>` | Closes the connection and connects again.                |
-| `/mcp enable <server>`    | Connects a disabled server, for this session.            |
-| `/mcp disable <server>`   | Closes it and takes its tools away, for this session.    |
+| `/mcp enable <server>`    | Connects a disabled server and saves it as on.           |
+| `/mcp disable <server>`   | Closes it, takes its tools away and saves it as off.     |
 | `/mcp login <server>`     | Opens the sign-in panel, then connects.                  |
 | `/mcp logout <server>`    | Removes the stored tokens; an enabled server reconnects. |
 
-Enable and disable do not change the config files; set `enabled` in
-`mcp.json` to keep the choice.
+Enable and disable save the choice, as Pi's `/mcp` does: `enabled` is
+set in the `mcp.json` that decides the server (the project file when
+it has an entry for it, otherwise the user file). On is the default,
+so a full entry loses the key; an override keeps it. Other content is
+kept and the file keeps its indentation. The MCP servers row in
+settings (F2) does the same: it lists each server with its state and
+tool count, and Enter or Left / Right turns it on or off.
 
 ## Not supported yet
 

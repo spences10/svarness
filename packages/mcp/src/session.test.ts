@@ -1,14 +1,15 @@
+import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
+import type { JsonObject, JsonValue } from '@svarness/core';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import {
 	mkdirSync,
 	mkdtempSync,
+	readFileSync,
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { JsonObject, JsonValue } from '@svarness/core';
 import * as v from 'valibot';
 import {
 	expand_env,
@@ -17,6 +18,7 @@ import {
 	type McpFiles,
 	type McpServer,
 } from './config';
+import { save_mcp_enabled } from './save';
 import { McpSession } from './session';
 import { call_text } from './tools';
 
@@ -568,4 +570,71 @@ test('session: a tool is reviewed unless the server marks it read-only', async (
 	);
 	expect(reviews.mcp__x__wipe).toContain('does not mark wipe');
 	await s.stop();
+});
+
+test('session: set_enabled turns a server off and on, saved in its mcp.json', async () => {
+	const s = session({
+		files: () => fake_server([sum_tool], () => ({ content: [] })),
+	});
+
+	let changes = 0;
+
+	s.listen(() => changes++);
+	await s.start();
+	expect(changes).toBeGreaterThan(0);
+
+	await s.set_enabled('files', false);
+	expect(s.status()[0]!.state).toBe('disabled');
+	expect(s.tools()).toEqual([]);
+	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
+		mcpServers: { files: { command: 'unused', enabled: false } },
+	});
+	// A new session reads it from the file.
+	expect(load_mcp(files, dir, {}).servers[0]!.enabled).toBe(false);
+
+	await s.set_enabled('files', true);
+	expect(s.status()[0]!.state).toBe('connected');
+	await s.stop();
+});
+
+test('save: a project entry for the server is the one that changes', () => {
+	write(files.user, {
+		mcpServers: { docs: { url: 'https://x.test' } },
+	});
+	write(files.project, {
+		other: 1,
+		mcpServers: { docs: { enabled: false } },
+	});
+
+	expect(save_mcp_enabled(files, 'docs', true)).toBe(files.project);
+	expect(JSON.parse(readFileSync(files.project, 'utf8'))).toEqual({
+		other: 1,
+		mcpServers: { docs: { enabled: true } },
+	});
+	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
+		mcpServers: { docs: { url: 'https://x.test' } },
+	});
+	expect(() => save_mcp_enabled(files, 'nope', true)).toThrow(
+		'No mcp.json has a server named nope.',
+	);
+});
+
+test('save: keeps the indentation; turning a full entry back on drops enabled', () => {
+	writeFileSync(
+		files.user,
+		JSON.stringify(
+			{ mcpServers: { docs: { command: 'srv' } } },
+			null,
+			'\t',
+		),
+	);
+
+	save_mcp_enabled(files, 'docs', false);
+	expect(readFileSync(files.user, 'utf8')).toBe(
+		'{\n\t"mcpServers": {\n\t\t"docs": {\n\t\t\t"command": "srv",\n\t\t\t"enabled": false\n\t\t}\n\t}\n}\n',
+	);
+	save_mcp_enabled(files, 'docs', true);
+	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
+		mcpServers: { docs: { command: 'srv' } },
+	});
 });

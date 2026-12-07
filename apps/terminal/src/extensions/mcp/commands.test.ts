@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { McpSession } from '@svarness/mcp';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -55,11 +55,11 @@ test('/mcp lists the servers and the actions', async () => {
 	expect(await text('')).toBe('MCP servers are not available here.');
 });
 
-test('/mcp disable says it lasts for this session', async () => {
+test('/mcp disable says where it saved the choice', async () => {
 	const s = await session();
 
 	expect(await text('disable remote', s)).toBe(
-		'remote (user): disabled · for this session; set "enabled" in mcp.json to keep it.',
+		`remote (user): disabled · saved in ${join(dir, 'mcp.json')}`,
 	);
 });
 

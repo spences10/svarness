@@ -60,12 +60,17 @@ export async function mcp_command(
 
 			return message(server_now(session, name));
 		case 'enable':
-		case 'disable':
-			await session.set_enabled(name, action === 'enable');
+		case 'disable': {
+			const path = await session.set_enabled(
+				name,
+				action === 'enable',
+			);
 
 			return message(
-				`${server_now(session, name)} · for this session; set "enabled" in mcp.json to keep it.`,
+				`${server_now(session, name)} · saved in ${path}`,
 			);
+		}
+
 		case 'login':
 			session.check_sign_in(name);
 
