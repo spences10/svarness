@@ -129,6 +129,52 @@ test('the checkout replaces the writer, and only for what the parent has', () =>
 	expect(read_only.writer).toBeUndefined();
 });
 
+test("a sandbox replaces every port, leaves none of the parent's, and turns review off", () => {
+	const own = checkout();
+
+	const tools = {
+		read: async () => '',
+		list: async () => '',
+		codemode: async () => '',
+	};
+
+	const asked: unknown[] = [];
+
+	const parent = {
+		model: held().model,
+		writer: writer_of(),
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+		rules: () => ({
+			outside_writes: true,
+			commands: 'always' as const,
+		}),
+	};
+
+	const options = agent_options(
+		parent,
+		() => 'ask',
+		{ name: 'a' },
+		(agent) => {
+			asked.push(agent.tools);
+
+			return parent.model;
+		},
+		{ ...own.opened.ports, tools, sandbox: true },
+	);
+
+	expect(options.writer).toBe(own.writer);
+	// The sandbox gave no checker: the parent's would run on this machine.
+	expect(options.checker).toBeUndefined();
+	expect(options.rules?.()).toEqual({
+		outside_writes: true,
+		commands: 'always',
+		sandbox: true,
+	});
+	expect(asked).toEqual([tools]);
+	expect(options.mode_source?.()).toBe('auto');
+	expect(options.extra_tools?.()).toEqual([]);
+});
+
 test('a worktree is closed once its stopped agent has ended its turn', async () => {
 	const { team, closed, parent_model } = make();
 	const agent = await team.open(spec);

@@ -117,6 +117,7 @@ test("in an agent's view the panel shows that agent's branch, and Esc goes back 
 		props: {
 			chat,
 			theme: themes[0],
+			// SAFETY: the panel reads only these four members of the nav.
 			agents: {
 				open() {},
 				back: () => void backs++,

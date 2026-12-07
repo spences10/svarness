@@ -12,6 +12,7 @@ export {
 	type AgentChoices,
 	type AgentTool,
 	type ModelFor,
+	type ReadTools,
 	type WorkspacePorts,
 } from './agent-options';
 
@@ -28,6 +29,7 @@ export {
 	coordinator,
 	delivered_text,
 	everyone,
+	notify_coordinator,
 	system,
 	Mailbox,
 	preview_chars,
@@ -43,6 +45,7 @@ export {
 	type OpenedWorkspace,
 	type OpenWorkspace,
 	type Post,
+	type SandboxPlaces,
 	type TeamOptions,
 } from './team.svelte';
 

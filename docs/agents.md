@@ -10,9 +10,10 @@ description:
 The model in a live session (the coordinator) can start agents with
 `agent_spawn`. Each agent is a second conversation in the same
 process, built from the session's tools, edit mode and guardrails
-([packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)).
-Agents run in the background and report through the team's mailbox.
-The tools come from the agents extension
+([packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts));
+an agent in a sandbox does not follow the edit mode (below). Agents
+run in the background and report through the team's mailbox. The tools
+come from the agents extension
 ([apps/terminal/src/extensions/agents/](../apps/terminal/src/extensions/agents/index.ts));
 the offline demo has none.
 
@@ -35,13 +36,21 @@ Defined in
   follow the Provider, Model and Thinking settings
   ([apps/terminal/src/team-models.ts](../apps/terminal/src/team-models.ts)).
   `SVARNESS_MODEL` overrides both, as it does for the coordinator.
-- `workspace` is `here` (default, this checkout) or `worktree`: a git
-  worktree of its own on branch `agents/<name>`, opened with this
-  checkout's guardrails and shell settings
-  ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
-  A worktree agent has no extension tools other than `post` and
-  `agent_read`. A sandbox is not a `workspace` choice yet; its keys
-  and settings are on [sandboxes](sandboxes.md).
+- `workspace` is where the agent works. The schema lists only the
+  places this session has:
+  - `here` (default): this checkout.
+  - `worktree`: a git worktree of its own on branch `agents/<name>`,
+    opened with this checkout's guardrails and shell settings
+    ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
+  - a sandbox provider id, e.g. `daytona`: its tools run in a sandbox
+    at that provider ([sandboxes](sandboxes.md)). Only providers that
+    are ready (a key, allowed in Sandbox providers, able to keep the
+    Sandbox network setting) are listed, and the parameter's
+    description lists them with their network. With none ready, no
+    provider is offered.
+- An agent in a worktree or sandbox reads, writes and runs commands
+  there, not in this checkout, and has no extension tools other than
+  `post` and `agent_read`.
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
 - `agent_wait` returns empty at once when none of the agents it waits
@@ -101,7 +110,41 @@ its actions are `merge`, `keep` and `discard`
   confirmation, in either edit mode ([edit-modes](edit-modes.md)).
 - After Merge, Keep or Discard the coordinator gets a `result` message
   from `system` saying which and what git reported. A refused merge
-  tells nobody.
+  tells nobody. An agent in a sandbox is the exception: its changes
+  and commands run at once in either edit mode and under every Shell
+  review setting (its conversation runs in auto mode with
+  `ReviewRules.sandbox`,
+  [packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)),
+  and its `run_command`, `edit_file` and `write_file` descriptions say
+  so. Coding rules still block what they match. Its work is reviewed
+  once, as the branch it comes back on.
+
+## Sandboxes
+
+`agent_spawn` with a provider id opens a sandbox named
+`<workspace id>-<agent>`
+([packages/sandbox/src/agent-workspace.ts](../packages/sandbox/src/agent-workspace.ts),
+opened by
+[apps/terminal/src/extensions/sandbox/setup.ts](../apps/terminal/src/extensions/sandbox/setup.ts)):
+
+1. It refuses before opening one when branch `agents/<name>` exists or
+   a sandbox of that name is left at the provider.
+2. The repository goes in as you have it, uncommitted changes
+   included, without the files the secrets denylist matches
+   ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). The local
+   commit it started from is kept as
+   `refs/svarness/sandboxes/<sandbox>`.
+3. The agent's read tools, writer, shell, check and views run in the
+   sandbox.
+4. When the agent is stopped (`agent_stop`) or the team shuts down,
+   its changes come back as one commit on `agents/<name>`
+   ([hand-back.ts](../packages/sandbox/src/hand-back.ts)); the sandbox
+   is deleted only after the branch exists. With no changes, no branch
+   is left. The agent's `result` names the branch, the commit count
+   and the diffstat.
+5. If the changes cannot come back, or svarness exits first, the
+   sandbox is kept; the agent records why (`workspace_error`), and
+   `/sandbox clean` tries again ([sandboxes](sandboxes.md#clean-up)).
 
 ## Delivery
 

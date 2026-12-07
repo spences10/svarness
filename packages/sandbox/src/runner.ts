@@ -3,8 +3,11 @@
 // review (no `always_review`, no `destructive`, every command counts as
 // allowlisted): commands cannot reach the user's machine, and the agent's
 // work is reviewed once, as a branch (hand-back.ts).
-import type { CommandRunner } from '@svarness/core';
-import { max_command_output } from '@svarness/local';
+import type { Checker, CommandRunner } from '@svarness/core';
+import {
+	describe_command,
+	max_command_output,
+} from '@svarness/local';
 import { quote } from './files';
 import type { Sandbox } from './types';
 
@@ -50,5 +53,32 @@ export function create_sandbox_runner(
 				omitted,
 			};
 		},
+	};
+}
+
+// The most check output kept, as on the user's machine
+// (packages/local/src/check.ts).
+const max_check_output = 32_768;
+
+/** The end-of-turn check, run in the sandbox's root. */
+export function create_sandbox_checker(sandbox: Sandbox): Checker {
+	return async (argv, signal) => {
+		if (!argv[0]) throw new Error('No check command supplied.');
+
+		const result = await sandbox.shell(
+			`${argv.map(quote).join(' ')} 2>&1 < /dev/null`,
+			{ signal },
+		);
+
+		const text = result.stdout + result.stderr;
+		const cut = text.length > max_check_output;
+
+		return {
+			command: describe_command(argv),
+			exitCode: result.exit_code,
+			output:
+				(cut ? '[earlier output omitted]\n' : '') +
+				text.slice(-max_check_output),
+		};
 	};
 }

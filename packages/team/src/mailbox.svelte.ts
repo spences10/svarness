@@ -29,6 +29,20 @@ export type Mail = {
 	time: number;
 };
 
+/**
+ * Tells the coordinator something svarness did or found out, as a `result`
+ * from the system: it wakes the coordinator like an agent's result, and
+ * its text names the sender as the system, not the user.
+ */
+export function notify_coordinator(
+	team: {
+		post(from: string, post: { kind: MailKind; text: string }): Mail;
+	},
+	text: string,
+) {
+	return team.post(system, { kind: 'result', text });
+}
+
 /** Characters of a message delivered; the rest waits for agent_read. */
 export const preview_chars = 1500;
 

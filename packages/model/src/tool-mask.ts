@@ -30,6 +30,21 @@ export function counting(mask: SecretMask) {
 	};
 }
 
+// A message written for the model can echo a path or a script's output, so
+// it is masked like a result.
+async function mask_failure(
+	text: (text: string) => string,
+	run: () => Promise<string>,
+) {
+	try {
+		return await run();
+	} catch (error) {
+		throw error instanceof ToolFailure
+			? new ToolFailure(text(error.message))
+			: error;
+	}
+}
+
 // Tool and command output masked where it is produced: before it is cut
 // to size or stored in the context sidecar.
 export function masked_sources(
@@ -42,19 +57,17 @@ export function masked_sources(
 	return {
 		tools: tools && {
 			read: async (path: string, signal: AbortSignal) =>
-				text(await tools.read(path, signal)),
+				mask_failure(text, async () =>
+					text(await tools.read(path, signal)),
+				),
 			list: async (path: string, signal: AbortSignal) =>
-				text(await tools.list(path, signal)),
-			codemode: async (code: string, signal: AbortSignal) => {
-				try {
-					return text(await tools.codemode(code, signal));
-				} catch (error) {
-					// A script can throw what it read, so the message is masked too.
-					throw error instanceof ToolFailure
-						? new ToolFailure(text(error.message))
-						: error;
-				}
-			},
+				mask_failure(text, async () =>
+					text(await tools.list(path, signal)),
+				),
+			codemode: async (code: string, signal: AbortSignal) =>
+				mask_failure(text, async () =>
+					text(await tools.codemode(code, signal)),
+				),
 		},
 		input: on_command
 			? {

@@ -24,6 +24,7 @@ case "$p" in "$r"|"$r"/*) ;; *) exit 4 ;; esac`;
 
 /** $3 the most bytes. Prints the real path of a file within them. */
 export const check_script = `${real_inside}
+[ -d "$p" ] && exit 7
 [ -f "$p" ] || exit 5
 s=$(wc -c < "$p") || exit 3
 [ "$s" -le "$3" ] || { echo "$s"; exit 6; }
@@ -91,6 +92,16 @@ rm -f -- "$t"`;
 
 export const outside_error = 'Path is outside the sandbox workspace.';
 
+/** A refused script; `exit_code` says which check failed. */
+export class ScriptFailure extends Error {
+	constructor(
+		message: string,
+		readonly exit_code: number,
+	) {
+		super(message);
+	}
+}
+
 /** Why a script refused, as the local file tools word it. */
 export function script_error(
 	result: ShellResult,
@@ -102,12 +113,14 @@ export function script_error(
 		[3, missing_error],
 		[4, outside_error],
 		[5, missing_error],
+		[7, 'Expected a file, not a directory.'],
 		...problems,
 	]);
 
-	return new Error(
+	return new ScriptFailure(
 		known.get(code) ??
 			`The sandbox could not run the file command (exit ${code}): ${result.stderr.trim() || result.stdout.trim()}`,
+		code,
 	);
 }
 

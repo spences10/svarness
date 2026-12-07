@@ -22,7 +22,7 @@ import {
 	delivered_text,
 	everyone,
 	Mailbox,
-	system,
+	notify_coordinator,
 	type Mail,
 	type MailKind,
 } from './mailbox.svelte';
@@ -30,8 +30,11 @@ import { agent_own_tools, coordinator_tool_names } from './tools';
 
 export const default_agent_limit = 4;
 
-/** Where an agent works: the parent's checkout, or one of its own. */
-export type AgentPlace = 'here' | 'worktree';
+/**
+ * Where an agent works: the parent's checkout, a worktree of its own, or
+ * a sandbox at the provider with this id.
+ */
+export type AgentPlace = 'here' | 'worktree' | (string & {});
 
 /** An agent's own checkout, as the app opens it. */
 export type OpenedWorkspace = AgentWorkspace & {
@@ -46,11 +49,23 @@ export type OpenWorkspace = (
 	name: string,
 ) => Promise<OpenedWorkspace>;
 
+/** The sandbox providers an agent can be started in. */
+export type SandboxPlaces = {
+	/** Provider ids ready now (a key, allowed by the settings). */
+	providers(): readonly string[];
+	/** What the model is told about them; empty when none is ready. */
+	text(): string;
+	/** Opens a sandbox at `provider` for the named agent, the repository in it. */
+	open(provider: string, name: string): Promise<OpenedWorkspace>;
+};
+
 export type TeamOptions = {
 	/** Opens the checkout of an agent that asks for a worktree. */
 	open_workspace?: OpenWorkspace;
 	/** Reviews the branch of an agent that finishes with one. Absent: the branch is just kept. */
 	branches?: BranchPort;
+	/** Opens the sandbox of an agent that asks for one. */
+	sandboxes?: SandboxPlaces;
 	/** The parent's ports, as its own conversation was built from. */
 	parent: ConversationOptions;
 	/** The parent's edit mode now; agents follow it and cannot loosen it. */
@@ -79,6 +94,12 @@ export type AgentSpec = AgentChoices & {
 	call?: string;
 };
 
+// The provider id of a sandbox place.
+const sandbox_of = (place: AgentPlace | undefined) =>
+	place === undefined || place === 'here' || place === 'worktree'
+		? undefined
+		: place;
+
 /** The agents of one coordinator, and how many run at once. */
 export class Team {
 	/** Every agent, in the order they were started, finished ones too. */
@@ -96,7 +117,7 @@ export class Team {
 		this.#branches = new BranchDesk(
 			options.branches,
 			(name) => this.#named(name),
-			(text) => void this.post(system, { kind: 'result', text }),
+			(text) => void notify_coordinator(this, text),
 			() => !this.#disposed,
 		);
 		const parent = options.coordinator;
@@ -148,28 +169,57 @@ export class Team {
 		return !!this.#options.open_workspace;
 	}
 
+	/** The sandbox providers an agent can be started in now. */
+	get sandbox_providers(): readonly string[] {
+		return this.#options.sandboxes?.providers() ?? [];
+	}
+
+	/** What the model is told about sandboxes; empty when none is ready. */
+	get sandbox_text() {
+		return this.#options.sandboxes?.text() ?? '';
+	}
+
+	/**
+	 * Agents whose sandbox is open: not yet closed, or closing. One whose
+	 * changes could not be brought back is not live: its sandbox is left
+	 * over for clean-up.
+	 */
+	live_sandboxes(): Set<string> {
+		return new Set(
+			this.agents
+				.filter(
+					(agent) =>
+						agent.sandbox &&
+						!agent.result &&
+						agent.workspace_error === undefined,
+				)
+				.map((agent) => agent.name),
+		);
+	}
+
 	agent(name: string) {
 		return this.agents.find((agent) => agent.name === name);
 	}
 
 	/** Adds an agent in the parent's checkout; it starts at once, or queues past the limit. */
 	spawn(spec: AgentSpec): Agent {
-		if (spec.workspace === 'worktree')
-			throw new Error('An agent in a worktree is added with open().');
+		if ((spec.workspace ?? 'here') !== 'here')
+			throw new Error(
+				'An agent in a worktree or sandbox is added with open().',
+			);
 
 		return this.#add(spec);
 	}
 
-	/** As spawn, and the agent can ask for a worktree of its own. */
+	/** As spawn, and the agent can ask for a worktree or sandbox of its own. */
 	async open(spec: AgentSpec): Promise<Agent> {
-		if (spec.workspace !== 'worktree') return this.#add(spec);
-		const { open_workspace } = this.#options;
+		const place = spec.workspace ?? 'here';
 
-		if (!open_workspace)
-			throw new Error('This team cannot give an agent a worktree.');
-		// The refusals of spawn come before a branch is made.
+		if (place === 'here') return this.#add(spec);
+		const opener = this.#opener(place);
+		// The refusals of spawn come before a branch or sandbox is made.
 		this.#check(spec);
-		const workspace = await open_workspace(spec.name.trim());
+		const workspace = await opener(spec.name.trim());
 
 		try {
 			return this.#add(spec, workspace);
@@ -177,6 +227,27 @@ export class Team {
 			await workspace.close().catch(() => {});
 			throw error;
 		}
+	}
+
+	// How to open `place` for an agent, or why it cannot be.
+	#opener(place: string): OpenWorkspace {
+		const { open_workspace, sandboxes } = this.#options;
+
+		if (place === 'worktree') {
+			if (!open_workspace)
+				throw new Error('This team cannot give an agent a worktree.');
+
+			return open_workspace;
+		}
+
+		const ready = this.sandbox_providers;
+
+		if (!sandboxes || !ready.includes(place))
+			throw new Error(
+				`No sandbox provider ${place} is ready. ${ready.length ? `Ready: ${ready.join(', ')}.` : 'None is ready: the user adds a key with /sandbox key.'}`,
+			);
+
+		return (name) => sandboxes.open(place, name);
 	}
 
 	#check(spec: AgentSpec) {
@@ -221,7 +292,7 @@ export class Team {
 		];
 
 		const agent = new Agent(
-			{ ...spec, name, task },
+			{ ...spec, name, task, sandbox: sandbox_of(spec.workspace) },
 			options,
 			workspace,
 			workspace?.notes,

@@ -609,6 +609,7 @@ test('merge with no branch waiting is refused', async () => {
 	const s = open(scripted('Idle'), { ask: true });
 
 	expect((await s.post({ action: 'merge' })).status).toBe(409);
+	// SAFETY: an unknown field is what the test sends to see it refused.
 	expect(
 		(await s.post({ action: 'merge', extra: 1 } as never)).status,
 	).toBe(400);

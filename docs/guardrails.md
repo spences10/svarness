@@ -22,7 +22,8 @@ Applied by
 3. Writes outside the workspace are always reviewed, even in auto
    mode, unless the policy sets `review_outside` to false.
 4. Denylisted paths are never read, listed or written. Listings hide
-   them.
+   them. A refused `read` or `list` tells the model the path is not
+   readable by policy, without the entry that matched or any reason.
 
 These rules cover the file tools only. Shell commands (`run_command`)
 are not constrained by them: a command can read a denylisted file or

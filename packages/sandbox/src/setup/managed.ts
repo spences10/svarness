@@ -30,9 +30,10 @@ export class SandboxLimits {
 	readonly #open = new Map<string, OpenSandbox>();
 
 	constructor(
-		readonly limit: number,
+		/** Set again from the settings before an open, so F2 applies. */
+		public limit: number,
 		/** Absent: no stop of svarness's own; the provider's applies. */
-		readonly longest_life_ms: number | undefined,
+		public longest_life_ms: number | undefined,
 		readonly on_time: (time: SandboxTime) => void = () => {},
 		readonly now: () => number = Date.now,
 	) {}

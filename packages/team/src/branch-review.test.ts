@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict';
 import { expect, test } from 'bun:test';
 import {
 	Conversation,
@@ -195,9 +196,9 @@ test('keeping and discarding are told too, and a branch is decided once', async 
 	expect(team.mailbox.messages.at(-1)?.text).toContain(
 		'discarded it. Deleted agents/a.',
 	);
-	await expect(team.decide('a', 'merge')).rejects.toThrow(
-		'No branch of a is ready',
-	);
+	await rejects(team.decide('a', 'merge'), {
+		message: /No branch of a is ready/,
+	});
 	team.dispose();
 });
 

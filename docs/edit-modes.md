@@ -25,8 +25,9 @@ A, E and Esc act on the one shown. A switches the session to auto,
 which every agent follows; reviews already waiting stay until decided.
 O opens the conversation of the agent the review waits for (see
 [agents](agents.md)); Esc there returns to the review. The browser
-twin shows the same panel and label ([web](web.md)). Agents are not
-reviewed per action in a sandbox (not built yet).
+twin shows the same panel and label ([web](web.md)). An agent in a
+sandbox is not reviewed per change or command, in either mode; its
+work comes back as a branch ([sandboxes](sandboxes.md)).
 
 A branch an agent leaves (`agents/<name>`, see [agents](agents.md)) is
 reviewed once, when the agent finishes, in the same panel and in the

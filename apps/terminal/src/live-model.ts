@@ -11,6 +11,7 @@ import {
 	policy_files,
 } from '@svarness/local';
 import type { ModelAccess, Selection } from '@svarness/model';
+import type { ReadTools } from '@svarness/team';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
@@ -19,7 +20,12 @@ import {
 	create_agent_sessions,
 	type AgentRecording,
 } from './agent-sessions';
-import { bind_team, start_extensions, team_of } from './extensions';
+import {
+	bind_team,
+	sandbox_setup_of,
+	start_extensions,
+	team_of,
+} from './extensions';
 import { observe_model } from '@svarness/observability';
 import { command_options } from './local-ports';
 import { sandbox_settings } from './sandbox-fields';
@@ -64,15 +70,18 @@ export function open_live_model(
 	});
 
 	// A model with this session's tools and context, for the given choice.
+	// An agent's own checkout or sandbox gives its read tools; the mask
+	// stays this session's.
 	const open = (
 		selection: () => Selection,
 		suggesting: () => boolean,
+		own: ReadTools = tools,
 	) =>
 		live.create_live_model(
 			{
-				read: tools.read,
-				list: tools.list,
-				codemode: tools.codemode,
+				read: own.read,
+				list: own.list,
+				codemode: own.codemode,
 				mask,
 			},
 			selection,
@@ -100,6 +109,7 @@ export function open_live_model(
 	});
 
 	const agent_sessions: AgentSessionsSlot = {};
+	const ports = command_options(settings);
 
 	return {
 		model,
@@ -111,11 +121,9 @@ export function open_live_model(
 		team: {
 			...team_models(open, settings, access),
 			limit: () => Number(settings.agent_limit),
-			open_workspace: create_worktree_opener(
-				cwd,
-				command_options(settings),
-			),
-			// Where the user reviews what a worktree agent leaves.
+			open_workspace: create_worktree_opener(cwd, ports),
+			sandboxes: sandbox_setup_of(extensions)?.places(ports),
+			// Where the user reviews what a worktree or sandbox agent leaves.
 			branches: create_branch_reviewer(cwd),
 		},
 	};
@@ -185,10 +193,18 @@ export function open_conversation(
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
 				branches: opened.team.branches,
+				sandboxes: opened.team.sandboxes,
 				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},
 			opened.team.describe,
 		);
+
+		// Clean-up skips the sandboxes of this session's agents.
+		const setup = sandbox_setup_of(opened.extensions);
+
+		if (setup)
+			setup.live = () =>
+				team_of(opened.extensions)?.live_sandboxes() ?? new Set();
 	}
 
 	return chat;

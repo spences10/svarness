@@ -44,7 +44,8 @@ const spawn_schema = v.object({
 	model: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	thinking: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	tools: v.optional(v.array(v.picklist(agent_tools))),
-	workspace: v.optional(v.picklist(['here', 'worktree'])),
+	// Checked against the places the team has now (Team.open).
+	workspace: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
 
 const send_schema = v.object({
@@ -150,10 +151,46 @@ const read_tool = (team: Team) =>
 		},
 	);
 
+const place_text = (agent: { branch?: string; sandbox?: string }) =>
+	agent.sandbox
+		? ` in a ${agent.sandbox} sandbox; its changes come back on branch ${agent.branch} when it is stopped`
+		: ` on branch ${agent.branch}`;
+
+// The places an agent can work, offered only when there is a choice.
+// Sandbox providers are listed only when ready (Team.sandbox_providers).
+function workspace_parameter(team: Team): JsonObject {
+	const sandboxes = team.sandbox_providers;
+
+	const places = [
+		'here',
+		...(team.worktrees ? ['worktree'] : []),
+		...sandboxes,
+	];
+
+	if (places.length < 2) return {};
+
+	const described = [
+		'here (default): this checkout; its changes and commands follow your edit mode.',
+		team.worktrees &&
+			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; they follow your edit mode, and its extension tools are left out.',
+		sandboxes.length &&
+			`A sandbox provider id: ${team.sandbox_text} Its extension tools are left out. Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
+		'When an agent in a worktree or sandbox finishes with commits, the user reviews its branch and merges it, keeps it or discards it, and you are told which.',
+	];
+
+	return {
+		workspace: {
+			type: 'string',
+			enum: places,
+			description: described.filter(Boolean).join(' '),
+		},
+	};
+}
+
 const spawn_tool = (team: Team, choices: string | undefined) =>
 	checked_tool(
 		'agent_spawn',
-		`Start an agent: a separate conversation that works on a task in the background, with this session's tools, edit mode and guardrails. Returns at once. Its final reply of each turn comes back to you as a result message, and it may post questions; you receive them as messages, or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
+		`Start an agent: a separate conversation that works on a task in the background, with this session's tools and guardrails, and its edit mode unless it runs in a sandbox. Returns at once. Its final reply of each turn comes back to you as a result message, and it may post questions; you receive them as messages, or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
 		{
 			properties: {
 				name: string('A short unique name, e.g. tests or docs.'),
@@ -170,14 +207,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 					description:
 						'Your tools it keeps beyond reading: write (file edits), shell, views, recall, extensions. Default: all.',
 				},
-				...(team.worktrees && {
-					workspace: {
-						type: 'string',
-						enum: ['here', 'worktree'],
-						description:
-							'here (default): this checkout. worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; its extension tools are left out. When it finishes with commits, the user reviews the branch and merges it, keeps it or discards it, and you are told which.',
-					},
-				}),
+				...workspace_parameter(team),
 			},
 			required: ['name', 'task'],
 		},
@@ -188,7 +218,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 					'This session cannot choose a model for an agent.',
 				);
 			const agent = await team.open({ ...spec, call });
-			const where = agent.branch ? ` on branch ${agent.branch}` : '';
+			const where = agent.branch ? place_text(agent) : '';
 
 			return [
 				`Agent ${agent.name} is ${agent.status}${where}.`,

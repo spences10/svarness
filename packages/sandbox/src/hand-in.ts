@@ -29,6 +29,9 @@ import { tar_archive, type TarEntry } from './tar';
 import { write_sandbox_file } from './transfer';
 import type { Sandbox } from './types';
 
+/** The baseline in the sandbox, so clean-up can hand a left-over one back. */
+export const baseline_ref = 'refs/svarness/baseline';
+
 export type Skipped = {
 	path: string;
 	reason: 'denylist' | 'hard link' | 'not a file';
@@ -279,6 +282,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 			'rm -f .git/svarness-hand-in.tar',
 			`${sandbox_git} add -A -f`,
 			`${sandbox_git} commit -q --no-verify --allow-empty -m 'svarness baseline'`,
+			`git update-ref ${baseline_ref} HEAD`,
 			'git rev-parse HEAD',
 		].join(' && '),
 		signal,

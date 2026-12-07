@@ -1410,7 +1410,9 @@ test('the guided tour runs end to end, step by step', async () => {
 			frame = await frame_with(ui, '[Enter Apply]');
 			keys.pressEnter();
 			frame = await settled('Next: step 12, Shell commands');
-			expect(frame).toContain('Path is on the secrets denylist.');
+			expect(frame).toContain(
+				'Cannot read .env: it is not readable by policy.',
+			);
 
 			// This conversation has no shell, so the step says so.
 			await ask('next');

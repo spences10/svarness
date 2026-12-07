@@ -41,6 +41,7 @@ async function review_reason(
 	runner: CommandRunner,
 	command: string,
 ) {
+	if (rules?.sandbox) return undefined;
 	const always = runner.always_review?.(command);
 
 	if (always) return always;
