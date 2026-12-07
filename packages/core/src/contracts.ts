@@ -341,6 +341,8 @@ export type RecallHit = {
 	role: 'user' | 'assistant';
 	// A window of the message around the match; matched words sit in « ».
 	excerpt: string;
+	// The agent's name when the session is an agent's.
+	agent?: string;
 };
 
 // What the model may do with earlier sessions of this workspace.

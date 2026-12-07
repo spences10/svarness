@@ -10,9 +10,11 @@
 // they needed none.
 import type { Migration } from '@svarness/sqlite';
 import session_pins from './migrations/004-session-pins.sql' with { type: 'text' };
+import session_agents from './migrations/006-session-agents.sql' with { type: 'text' };
 import session_title_source from './migrations/005-session-title-source.sql' with { type: 'text' };
 
 export const migrations: Migration[] = [
 	{ version: 4, sql: session_pins },
 	{ version: 5, sql: session_title_source },
+	{ version: 6, sql: session_agents },
 ];

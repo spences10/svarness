@@ -39,6 +39,12 @@ test('a hit reads as title, date, turn, who wrote it and the excerpt', () => {
 	);
 });
 
+test('a hit in an agent session names the agent', () => {
+	expect(recall_line({ ...hit, agent: 'reviewer' })).toBe(
+		'Fix the build (agent reviewer) · 2026-11-03 · turn 2 · assistant: use «join» instead of concatenation',
+	);
+});
+
 test('runs the search and lists its hits, or says there were none', () => {
 	const seen: [string, number][] = [];
 

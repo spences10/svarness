@@ -17,11 +17,14 @@ import {
 } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
+import { open_agents } from './agents';
 import { migrations } from './migrations';
 import { open_pins } from './pins';
 import { open_search, type SessionSummary } from './search';
 import schema from './schema.sql' with { type: 'text' };
 import { open_titles, title_of, type Title } from './titles';
+
+export type { AgentSummary } from './agents';
 
 export type { MessageHit } from './search';
 
@@ -257,7 +260,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 5, schema, migrations);
+	apply_schema(db, 'history', 6, schema, migrations);
 
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
@@ -268,22 +271,6 @@ export function open_history(db: Database) {
 		{ pins_json: string | null },
 		[string, string]
 	>('SELECT pins_json FROM sessions WHERE workspace = ? AND id = ?');
-
-	const recent = db.prepare<
-		SessionSummary,
-		[string]
-	>(`SELECT id, title, updated, parent_id, parent_turn
-		FROM sessions WHERE workspace = ? ORDER BY updated DESC, rowid DESC LIMIT 100`);
-
-	const user_prompts = db.prepare<
-		{ text: string },
-		[string, string, number]
-	>(`SELECT m.text FROM messages m
-		JOIN turns t ON t.id = m.turn_id
-		JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
-		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
-		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
-		LIMIT ?`);
 
 	const exists = db.prepare(
 		'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
@@ -409,8 +396,17 @@ export function open_history(db: Database) {
 		},
 	);
 
+	const agents = open_agents(db, save);
+
 	return {
 		save,
+		// An agent's transcript as a session linked to its coordinator's; not
+		// in `list`.
+		save_agent: agents.save,
+		// The agents of a session, oldest first.
+		agents: agents.list,
+		// Deletes a session with its agents. True when it existed.
+		remove: agents.remove,
 		// Names a session, and every later save keeps the name.
 		set_title: titles.set,
 		// The name and where it came from, or undefined until it is saved.
@@ -450,7 +446,7 @@ export function open_history(db: Database) {
 		list(workspace: string, query = ''): SessionSummary[] {
 			const needle = query.trim();
 
-			if (!needle) return recent.all(workspace);
+			if (!needle) return finder.recent(workspace);
 
 			return finder.sessions(workspace, needle);
 		},
@@ -463,10 +459,7 @@ export function open_history(db: Database) {
 			except_session: string,
 			limit = 200,
 		): string[] {
-			return user_prompts
-				.all(workspace, except_session, limit)
-				.map((row) => row.text)
-				.reverse();
+			return finder.user_prompts(workspace, except_session, limit);
 		},
 		load(workspace: string, id: string): ChatMessage[] | undefined {
 			const found = rows.all(workspace, id);
