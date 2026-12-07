@@ -83,6 +83,16 @@ export const package_policy = {
 		],
 	},
 
+	// Evals for harness changes: runs the real loop headless against
+	// fixture repos. A dev tool; the published app does not include it.
+	'@svarness/eval': {
+		packages: [
+			'@svarness/core',
+			'@svarness/local',
+			'@svarness/model',
+		],
+	},
+
 	// The ask_user tool: the question the model waits on and its socket.
 	'@svarness/ask-user': {
 		packages: ['@svarness/core'],
