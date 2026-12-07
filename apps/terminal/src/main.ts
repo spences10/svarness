@@ -1,10 +1,5 @@
+import { Conversation, type ContextStore } from '@svarness/core';
 import {
-	Conversation,
-	type ContextStore,
-	type WidgetSource,
-} from '@svarness/core';
-import {
-	create_local_sources,
 	create_workspace_tools,
 	describe_command,
 	policy_files,
@@ -12,6 +7,7 @@ import {
 	rule_writer,
 	user_policy_path,
 } from '@svarness/local';
+import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
@@ -26,7 +22,8 @@ import {
 	web_extensions,
 } from './extensions';
 import { bind_live_services, open_live_model } from './live-model';
-import { local_ports } from './local-ports';
+import { local_ports, local_sources } from './local-ports';
+import { log_redactor, observe_model, prune_events } from './observe';
 import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
 import { set_link_root } from './markdown-text';
@@ -41,6 +38,8 @@ import { route_warnings } from './warnings';
 
 // Retention is best effort.
 function purge_old_context(stores: SessionStores, workspace: string) {
+	prune_events(stores);
+
 	try {
 		stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
 	} catch {
@@ -74,7 +73,8 @@ function auth_notice(
 function open_state(
 	db: ReturnType<typeof open_database>,
 	workspace: string,
-	access: ConstructorParameters<typeof Settings>[2],
+	access: ModelAccess | undefined,
+	live: typeof import('@svarness/model') | undefined,
 ) {
 	try {
 		const store = open_settings(db);
@@ -84,7 +84,10 @@ function open_state(
 		const stores = open_session_stores(
 			db,
 			() => settings.auto_name === 'on',
+			log_redactor(live, access),
 		);
+
+		purge_old_context(stores, workspace);
 
 		return { settings, stores };
 	} catch (error) {
@@ -118,6 +121,15 @@ function open_tools(
 	);
 }
 
+// Resolves when the renderer has closed, however it was closed.
+async function until_closed(
+	renderer: Awaited<ReturnType<typeof render>>['renderer'],
+) {
+	if (!renderer.isDestroyed)
+		await new Promise<void>((end) => renderer.once('destroy', end));
+	await renderer.closed;
+}
+
 async function main() {
 	const launch = parse_launch(
 		process.argv.slice(2),
@@ -143,12 +155,16 @@ async function main() {
 		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
 		set_link_root(cwd);
-		const { settings, stores } = open_state(db, workspace, access);
+
+		const { settings, stores } = open_state(
+			db,
+			workspace,
+			access,
+			live,
+		);
 
 		const tools =
 			demo?.tools ?? (await open_tools(cwd, settings, db));
-
-		purge_old_context(stores, workspace);
 
 		const check = launch.kind === 'live' ? launch.check : demo!.check;
 
@@ -164,15 +180,14 @@ async function main() {
 		let current: (() => string) | undefined;
 
 		// The usage source needs the session services, which need the conversation.
-		const sources: WidgetSource[] = create_local_sources({
-			cwd,
-			read: tools.read,
-			denied: tools.denied,
-			check: () => settings.check_argv,
-		});
+		const sources = local_sources(cwd, tools, settings);
 
-		const conversation = new Conversation({
-			model,
+		const conversation: Conversation = new Conversation({
+			model: observe_model(model, stores, {
+				workspace,
+				session: () => current?.(),
+				messages: () => conversation.messages,
+			}),
 			writer: tools.writer,
 			...local_ports(cwd, settings),
 			mode:
@@ -230,11 +245,7 @@ async function main() {
 					},
 				});
 
-				if (!renderer.isDestroyed)
-					await new Promise<void>((end) =>
-						renderer.once('destroy', end),
-					);
-				await renderer.closed;
+				await until_closed(renderer);
 			} finally {
 				session.dispose();
 			}

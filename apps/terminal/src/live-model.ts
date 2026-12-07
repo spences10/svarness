@@ -12,6 +12,15 @@ import { start_extensions } from './extensions';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
+// The keys stored for models and talk, read afresh at each use.
+export const known_secrets = (
+	live: typeof import('@svarness/model'),
+	access: Pick<ModelAccess, 'auth_path'>,
+) => [
+	...live.stored_secrets(access.auth_path),
+	...talk_keys(access.auth_path),
+];
+
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
 export function open_live_model(
@@ -30,10 +39,7 @@ export function open_live_model(
 	// stored for models and talk, read afresh at each tool result.
 	const mask = create_secret_mask({
 		enabled: () => settings.mask_secrets === 'on',
-		known: () => [
-			...live.stored_secrets(access.auth_path),
-			...talk_keys(access.auth_path),
-		],
+		known: () => known_secrets(live, access),
 	});
 
 	const model = live.create_live_model(
