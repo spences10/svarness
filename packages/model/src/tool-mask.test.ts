@@ -6,6 +6,7 @@ import {
 	type ContextStore,
 	type ReplyInput,
 	type SecretMask,
+	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
 import { expect, test } from 'bun:test';
@@ -66,6 +67,24 @@ test('read, list and codemode output is masked and counted', async () => {
 		expect(text_of(result)).toContain(marker);
 		expect(masked).toBe(count);
 	}
+});
+
+test('a codemode failure message is masked before the model reads it', async () => {
+	const { result } = await run_call(
+		call('codemode', { code: 'throw 1' }),
+		input(),
+		() => {},
+		{
+			...tools(),
+			codemode: async () => {
+				throw new ToolFailure(`Codemode script: ${secret}`);
+			},
+		},
+	);
+
+	expect(result.isError).toBe(true);
+	expect(text_of(result)).not.toContain(secret);
+	expect(text_of(result)).toContain(marker);
 });
 
 test('shell output is masked before it is stored in the sidecar', async () => {

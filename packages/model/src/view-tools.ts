@@ -9,7 +9,7 @@ export const view_tools: Tool[] = [
 	{
 		name: 'create_view',
 		description:
-			'Show a small view in your reply: the script gathers data in the read-only codemode sandbox and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected.',
+			'Show a small view in your reply: the script gathers data in the read-only codemode sandbox (tools.read returns text, tools.list returns one string with an entry per line; no shell) and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected. Nothing is shown on a rejection, so fix it and call again.',
 		parameters: {
 			type: 'object',
 			properties: {
@@ -33,6 +33,55 @@ export const view_tools: Tool[] = [
 	},
 ];
 
+// What is wrong with the arguments, or undefined when they are usable.
+function argument_problem(call: ToolCall) {
+	const args = call.arguments;
+
+	if (call.argumentsError !== undefined || !args)
+		return 'the arguments were not valid JSON; send name, template and script as strings.';
+
+	const extra = Object.keys(args).filter(
+		(key) => !['name', 'template', 'script'].includes(key),
+	);
+
+	if (extra.length)
+		return `unknown argument ${extra.map((key) => `"${key}"`).join(', ')}; send only name, template and script.`;
+
+	const { name, template, script } = args;
+
+	for (const [key, value] of Object.entries({
+		name,
+		template,
+		script,
+	})) {
+		if (typeof value !== 'string')
+			return `${key} is required and must be a string.`;
+
+		if (value.includes('\0'))
+			return `${key} contains a NUL character.`;
+	}
+
+	if (
+		typeof name !== 'string' ||
+		typeof template !== 'string' ||
+		typeof script !== 'string'
+	)
+		return 'name, template and script must be strings.';
+
+	if (!name.trim()) return 'name is empty.';
+
+	if (name.length > name_limit)
+		return `name is ${name.length} characters; the limit is ${name_limit}.`;
+
+	if (Buffer.byteLength(template) > max_template_bytes)
+		return `template is ${Buffer.byteLength(template)} bytes; the limit is ${max_template_bytes}. Show less.`;
+
+	if (!script.trim()) return 'script is empty.';
+
+	if (script.length > max_script_chars)
+		return `script is ${script.length} characters; the limit is ${max_script_chars}.`;
+}
+
 export async function run_view(
 	call: ToolCall,
 	views: ViewPort,
@@ -40,24 +89,17 @@ export async function run_view(
 ) {
 	const args = call.arguments;
 	const { name, template, script } = args ?? {};
+	const problem = argument_problem(call);
 
 	if (
-		call.argumentsError !== undefined ||
-		!args ||
-		Object.keys(args).length !== 3 ||
+		problem ||
 		typeof name !== 'string' ||
-		!name.trim() ||
-		name.length > name_limit ||
 		typeof template !== 'string' ||
-		Buffer.byteLength(template) > max_template_bytes ||
-		typeof script !== 'string' ||
-		!script.trim() ||
-		script.length > max_script_chars ||
-		[name, template, script].some((value) => value.includes('\0'))
+		typeof script !== 'string'
 	)
 		return tool_result(
 			call,
-			'Invalid create_view arguments: expected bounded name, template and script strings.',
+			`Invalid create_view arguments: ${problem ?? 'name, template and script must be strings.'} Nothing was shown.`,
 			true,
 		);
 	on_tool?.(call.name);

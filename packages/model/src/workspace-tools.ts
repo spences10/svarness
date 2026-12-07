@@ -9,6 +9,7 @@ import {
 	type ChangeRequest,
 	type ContextStore,
 	type ReviewRules,
+	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
 
@@ -58,7 +59,7 @@ export const workspace_tools = [
 	),
 	define_tool(
 		'codemode',
-		"Run a read-only JavaScript async function body. Use await tools.read({path:'README.md'}) or await tools.list({path:'.'}). Use return or text(value) for output. No shell, network or file writes.",
+		"Run a read-only JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array. Use return or text(value) for output. At most 16 read/list calls and 2 seconds per run; no shell, network or file writes. A failed run returns the error message.",
 		'code',
 		max_script_chars,
 	),
@@ -131,10 +132,14 @@ export async function run_tool(
 			name === 'codemode' ? 'codemode' : `${name} ${input}`,
 			context,
 		);
-	} catch {
+	} catch (error) {
 		signal.throwIfAborted();
 
-		// Exceptions can contain source text, environment details and stacks. Return none of them.
+		// A ToolFailure is written for the model. Any other exception can contain
+		// source text, environment details and stacks: return none of them.
+		if (error instanceof ToolFailure && error.message)
+			return tool_result(call, error.message.slice(0, 500), true);
+
 		return tool_result(
 			call,
 			name === 'codemode'
