@@ -188,7 +188,7 @@
 		attachments.filter((a) => draft.includes(a.token)),
 	);
 
-	let review = $derived(chat.pending ?? chat.pending_command);
+	let review = $derived(chat.review);
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!busy && idle);
 	let listed = $derived(commands_now(idle));
@@ -733,7 +733,7 @@
 			messages={chat.messages}
 			hint={selection.copied ||
 				(review
-					? review_hint(chat)
+					? review_hint(review)
 					: key_hint(idle, pinned.length > 0, !!chat.suggestion))}
 		/>
 	</box>

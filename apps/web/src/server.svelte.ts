@@ -13,6 +13,7 @@ import {
 } from './extension-routes';
 import {
 	api_route,
+	review_route,
 	send_route,
 	unqueue_route,
 	type WebServices,
@@ -292,16 +293,12 @@ export function start_web({
 				return json({ ok: true, mode: chat.mode });
 			case 'approve':
 			case 'approve_all':
-			case 'decline':
-				if (!chat.pending && !chat.pending_command)
-					return text('Nothing is waiting for review.', 409);
+			case 'decline': {
+				const routed = review_route(chat, action);
 
-				if (action.action === 'approve') chat.approve(action.after);
-				else if (action.action === 'approve_all')
-					chat.approve_all(action.after);
-				else chat.decline();
+				return respond(routed.body, routed.status, routed.type);
+			}
 
-				return json({ ok: true });
 			case 'undo':
 				try {
 					return json({ ok: true, ...(await chat.undo()) });

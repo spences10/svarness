@@ -3,6 +3,7 @@ import {
 	is_usage_scope,
 	usage_scopes,
 	usage_unavailable,
+	reviews_of,
 	type Conversation,
 	type ImageAttachment,
 	type UsageScope,
@@ -165,5 +166,27 @@ export function unqueue_route(
 				data,
 			})),
 		}),
+	};
+}
+
+// POST /action approve, approve_all and decline: act on the oldest review,
+// the coordinator's own or an agent's, as the page shows it.
+export function review_route(
+	chat: Conversation,
+	action: Action,
+): Routed {
+	const review = reviews_of(chat)[0];
+
+	if (!review) return fail('Nothing is waiting for review.', 409);
+
+	if (action.action === 'approve') review.approve(action.after);
+	else if (action.action === 'approve_all')
+		review.approve_all(action.after);
+	else review.decline();
+
+	return {
+		status: 200,
+		type: 'application/json',
+		body: '{"ok":true}',
 	};
 }

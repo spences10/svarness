@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Conversation, FileChange } from '@svarness/core';
+	import type { FileChange, ReviewItem } from '@svarness/core';
 	import { onKeyPress } from 'opentui-svelte';
 	import {
 		MouseButton,
@@ -16,7 +16,7 @@
 		active = true,
 	}: {
 		change: FileChange;
-		chat: Pick<Conversation, 'approve' | 'approve_all' | 'decline'>;
+		chat: Pick<ReviewItem, 'approve' | 'approve_all' | 'decline'>;
 		theme: Theme;
 		active?: boolean;
 	} = $props();
