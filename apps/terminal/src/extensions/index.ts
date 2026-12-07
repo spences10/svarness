@@ -16,6 +16,7 @@ import type {
 import { agents, TeamSlot } from './agents';
 import { ask_user } from './ask-user';
 import { lsp } from './lsp';
+import { mcp } from './mcp';
 import { sandbox } from './sandbox';
 import { SandboxSetup } from './sandbox/setup';
 import { talk } from './talk';
@@ -26,6 +27,7 @@ export const extensions: readonly Extension[] = [
 	agents,
 	ask_user,
 	lsp,
+	mcp,
 	sandbox,
 	talk,
 ];
