@@ -10,7 +10,12 @@ import type { AppServices } from './services';
 export function usage_text(services: AppServices) {
 	return (['session', 'workspace'] as const)
 		.map((scope) => {
-			const { totals: t, tools, masked, side } = services.usage(scope);
+			const {
+				totals: t,
+				tools,
+				masked,
+				side,
+			} = services.usage(scope);
 
 			const top = tools
 				.map(

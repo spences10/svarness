@@ -2,8 +2,8 @@
 	"apps/terminal/src/app.svelte": 895,
 	"apps/terminal/src/commands.ts#run_command": 144,
 	"apps/terminal/src/demo.ts#create_demo": 195,
-	"apps/terminal/src/main.ts#main": 142,
-	"apps/terminal/src/session-services.svelte.ts#bind_session_services": 211,
+	"apps/terminal/src/main.ts#main": 141,
+	"apps/terminal/src/session-services.svelte.ts#bind_session_services": 210,
 	"apps/terminal/src/smoke.ts#smoke": 120,
 	"apps/web/src/server.svelte.ts": 505,
 	"apps/web/src/server.svelte.ts#start_web": 428,
@@ -16,7 +16,6 @@
 	"packages/model/src/protocol.ts#bind_model": 186,
 	"packages/model/src/protocol.ts#bind_model.reply": 113,
 	"packages/model/src/workspace-tools.ts#run_context": 107,
-	"packages/telemetry/src/index.ts#open_telemetry": 121,
 	"packages/views/src/validate.ts": 712,
 	"packages/views/src/validate.ts#check_expression": 106,
 	"packages/views/src/validate.ts#check_node": 154

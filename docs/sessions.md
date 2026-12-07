@@ -14,6 +14,16 @@ description:
   `/history`; the first message only suggests a title, so it changes
   when an earlier turn is rewritten. A name can be set before the
   first message.
+- After the first exchange of a new session settles, one request names
+  it (2-5 words, lowercase with hyphens, at most 50 characters) from
+  your first message and the last reply, each cut to 2000 characters.
+  Tool output and thinking are not sent. A name you set is never
+  replaced, a failed or empty answer leaves the title from the first
+  message, and the request gives up after 15 seconds. Resuming a
+  session does not name it. The Name sessions setting (F2) turns it
+  off. The request is listed in `/usage` under side requests (see
+  usage). [packages/model/src/name.ts](../packages/model/src/name.ts),
+  [apps/terminal/src/session-name.ts](../apps/terminal/src/session-name.ts).
 - `/history` lists the 100 most recently updated sessions in this
   workspace. Type a word from a question or an answer to search older
   ones. Choose one to resume. Opening or searching does not run the

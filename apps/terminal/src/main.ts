@@ -1,10 +1,8 @@
-import { open_context } from '@svarness/context';
 import {
 	Conversation,
 	type ContextStore,
 	type WidgetSource,
 } from '@svarness/core';
-import { open_history } from '@svarness/history';
 import {
 	create_local_sources,
 	create_workspace_tools,
@@ -12,7 +10,6 @@ import {
 } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
 import { realpath } from 'node:fs/promises';
 import { render } from 'opentui-svelte';
@@ -28,6 +25,7 @@ import {
 	type SessionStores,
 } from './session-services.svelte';
 import { gated_context, Settings } from './settings.svelte';
+import { open_session_stores } from './open-stores';
 import { create_usage_source } from './usage-source.svelte';
 import { route_warnings } from './warnings';
 
@@ -79,11 +77,10 @@ async function main() {
 
 		try {
 			settings = new Settings(open_settings(db), workspace, access);
-			stores = {
-				history: open_history(db),
-				telemetry: open_telemetry(db),
-				context: open_context(db),
-			};
+			stores = open_session_stores(
+				db,
+				() => settings.auto_name === 'on',
+			);
 		} catch (error) {
 			db.close();
 			throw error;

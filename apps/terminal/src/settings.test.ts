@@ -157,3 +157,12 @@ test('the context sidecar setting defaults on, persists, and hides the store fro
 	await chat.send('three');
 	expect(seen).toEqual([sidecar, undefined, sidecar]);
 });
+
+test('Name sessions is on by default and saves when turned off', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.auto_name).toBe('on');
+	settings.set('auto_name', 'off');
+	expect(store.data.get('auto_name')).toBe('off');
+	expect(new Settings(store, '/a').auto_name).toBe('off');
+});
