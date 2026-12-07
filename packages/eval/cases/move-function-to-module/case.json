@@ -1,0 +1,43 @@
+{
+	"prompt": "Move `format_price` from utils.js into a new module money.js and update every import and test. utils.js must not export it any more. Behaviour must not change.",
+	"checks": [
+		{
+			"name": "tests pass",
+			"argv": ["bun", "test"]
+		},
+		{
+			"name": "money exports it",
+			"argv": [
+				"bun",
+				"-e",
+				"const m = await import(process.cwd() + '/money.js'); if (m.format_price(1999) !== '$19.99') process.exit(1)"
+			]
+		},
+		{
+			"name": "utils no longer has it",
+			"argv": [
+				"bun",
+				"{checks}/file-text.js",
+				"utils.js",
+				"--lacks",
+				"format_price"
+			]
+		},
+		{
+			"name": "bound stays in utils",
+			"argv": [
+				"bun",
+				"-e",
+				"const m = await import(process.cwd() + '/utils.js'); if (m.bound(9, 0, 3) !== 3) process.exit(1)"
+			]
+		},
+		{
+			"name": "importers resolve",
+			"argv": [
+				"bun",
+				"-e",
+				"await import(process.cwd() + '/cart.js'); await import(process.cwd() + '/invoice.js')"
+			]
+		}
+	]
+}

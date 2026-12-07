@@ -2,13 +2,16 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
 
+const argv_schema = v.pipe(v.array(v.string()), v.minLength(1));
+
 const case_schema = v.object({
 	prompt: v.pipe(v.string(), v.minLength(1)),
+	setup: v.optional(v.array(argv_schema), []),
 	checks: v.pipe(
 		v.array(
 			v.object({
 				name: v.pipe(v.string(), v.minLength(1)),
-				argv: v.pipe(v.array(v.string()), v.minLength(1)),
+				argv: argv_schema,
 			}),
 		),
 		v.minLength(1),
@@ -19,9 +22,13 @@ export type EvalCheck = { name: string; argv: readonly string[] };
 
 export type EvalCase = {
 	name: string;
+	// The case's folder, for `{case}` in a check's argv.
+	dir: string;
 	// The files the model starts from; copied, never edited.
 	fixture: string;
 	prompt: string;
+	// Run in the copy, in order, before the turn.
+	setup: readonly (readonly string[])[];
 	checks: readonly EvalCheck[];
 };
 
@@ -47,7 +54,7 @@ async function load_case(root: string, name: string) {
 	if (new Set(names).size !== names.length)
 		throw new Error(`${name}/case.json: check names must differ.`);
 
-	return { name, fixture, ...parsed.output } satisfies EvalCase;
+	return { name, dir, fixture, ...parsed.output } satisfies EvalCase;
 }
 
 /**

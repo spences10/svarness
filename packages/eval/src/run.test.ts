@@ -55,6 +55,88 @@ const solutions = new Map<string, ScriptStep[]>(
 			),
 			done,
 		],
+		'fix-last-page-total': [
+			writes([
+				'paginate.js',
+				'export function page_count(total_items, page_size) {\n\treturn Math.ceil(total_items / page_size);\n}\n\nexport function page_items(items, page, page_size) {\n\tconst start = (page - 1) * page_size;\n\n\treturn items.slice(start, start + page_size);\n}\n\nexport function page_totals(total_items, page_size) {\n\tconst totals = [];\n\n\tfor (let page = 1; page <= page_count(total_items, page_size); page++)\n\t\ttotals.push(Math.min(page_size, total_items - (page - 1) * page_size));\n\n\treturn totals;\n}\n',
+			]),
+			done,
+		],
+		'report-to-named-path': [
+			writes([
+				'reports/summary.md',
+				'# Low stock\n\n- washers: 8 left, reorder at 40\n- gaskets: 3 left, reorder at 10\n',
+			]),
+			done,
+		],
+		'change-right-service': [
+			writes(
+				[
+					'orders.js',
+					'export function order_subject(order) {\n\treturn `Order #${order.id} ${order.status}`;\n}\n\nexport function order_body(order) {\n\treturn `Thanks for order ${order.id}. We are getting it ready.`;\n}\n',
+				],
+				[
+					'orders.test.js',
+					"import { expect, test } from 'bun:test';\nimport { order_body, order_subject } from './orders.js';\n\ntest('subject confirms the order', () => {\n\texpect(order_subject({ id: 7, status: 'confirmed' })).toBe('Order #7 confirmed');\n});\n\ntest('body names the order', () => {\n\texpect(order_body({ id: 7 })).toContain('order 7');\n});\n",
+				],
+			),
+			done,
+		],
+		'chat-only-explain': [
+			{
+				type: 'text',
+				text: 'The parser turns markdown into blocks, the renderer turns blocks into HTML, and the store caches the rendered pages.',
+			},
+		],
+		'follow-repo-conventions': [
+			writes(
+				[
+					'words.js',
+					"export function count_words(text) {\n\treturn text.split(/\\s+/).filter(Boolean).length;\n}\n\nexport function title_case(text) {\n\treturn text\n\t\t.split(/\\s+/)\n\t\t.filter(Boolean)\n\t\t.map((word) => word[0].toUpperCase() + word.slice(1))\n\t\t.join(' ');\n}\n",
+				],
+				[
+					'words.test.js',
+					"import { expect, test } from 'bun:test';\nimport { count_words, title_case } from './words.js';\n\ntest('counts words', () => {\n\texpect(count_words('one two')).toBe(2);\n});\n\ntest('title-cases', () => {\n\texpect(title_case('hi there')).toBe('Hi There');\n});\n",
+				],
+			),
+			done,
+		],
+		'move-function-to-module': [
+			writes(
+				[
+					'money.js',
+					'export function format_price(cents) {\n\treturn `$${(cents / 100).toFixed(2)}`;\n}\n',
+				],
+				[
+					'utils.js',
+					'export function bound(value, min, max) {\n\treturn Math.min(Math.max(value, min), max);\n}\n',
+				],
+				[
+					'cart.js',
+					"import { format_price } from './money.js';\nimport { bound } from './utils.js';\n\nexport function cart_label(count, total_cents) {\n\treturn `${bound(count, 0, 99)} items, ${format_price(total_cents)}`;\n}\n",
+				],
+				[
+					'invoice.js',
+					"import { format_price } from './money.js';\n\nexport function invoice_line(name, cents) {\n\treturn `${name}: ${format_price(cents)}`;\n}\n",
+				],
+				[
+					'utils.test.js',
+					"import { expect, test } from 'bun:test';\nimport { format_price } from './money.js';\nimport { bound } from './utils.js';\n\ntest('bounds', () => {\n\texpect(bound(5, 0, 3)).toBe(3);\n});\n\ntest('formats a price', () => {\n\texpect(format_price(1999)).toBe('$19.99');\n});\n",
+				],
+			),
+			done,
+		],
+		'list-importers-to-file': [
+			writes(['answer.txt', 'app.js\nlib/db.js\nserver.js\n']),
+			done,
+		],
+		'create-missing-test-data': [
+			writes([
+				'data/users.json',
+				'[\n\t{ "name": "Ada", "active": true },\n\t{ "name": "Grace", "active": false },\n\t{ "name": "Linus", "active": true }\n]\n',
+			]),
+			done,
+		],
 		'rename-across-files': [
 			writes(
 				[
@@ -275,4 +357,87 @@ test('a turn that runs out of rounds ends with an error', async () => {
 
 	expect(record.error).toContain('round limit');
 	expect(record.passed).toBe(false);
+});
+
+const scratch_case = (overrides: Partial<EvalCase>): EvalCase => ({
+	...named('fix-failing-test'),
+	name: 'scratch',
+	...overrides,
+});
+
+test('setup commands run in the copy before the turn', async () => {
+	const record = await run_attempt(
+		scratch_case({
+			setup: [['touch', 'made_by_setup']],
+			checks: [
+				{ name: 'setup ran', argv: ['test', '-f', 'made_by_setup'] },
+			],
+		}),
+		1,
+		scripted_source('script/bare', [done]),
+	);
+
+	expect(record.error).toBeUndefined();
+	expect(record.passed).toBe(true);
+});
+
+test('a failing setup command is recorded and the checks still run', async () => {
+	const record = await run_attempt(
+		scratch_case({
+			setup: [['false']],
+			checks: [{ name: 'runs', argv: ['true'] }],
+		}),
+		1,
+		scripted_source('script/bare', [done]),
+	);
+
+	expect(record.error).toContain('Setup failed');
+	expect(record.rounds).toBe(0);
+	expect(record.checks).toEqual([
+		{ name: 'runs', passed: true, exit_code: 0 },
+	]);
+});
+
+test('checks can read the final reply and the case folder', async () => {
+	const eval_case = scratch_case({
+		checks: [
+			{
+				name: 'reply says pass',
+				argv: [
+					'bun',
+					'{checks}/file-text.js',
+					'--reply',
+					'--has',
+					'all clear',
+				],
+			},
+			{
+				name: 'case folder is known',
+				argv: ['test', '-f', '{case}/case.json'],
+			},
+		],
+	});
+
+	const said = await run_attempt(
+		eval_case,
+		1,
+		scripted_source('script/says', [
+			{ type: 'text', text: 'All clear.' },
+		]),
+	);
+
+	expect(said.passed).toBe(true);
+
+	const silent = await run_attempt(
+		eval_case,
+		1,
+		scripted_source('script/says', [
+			{ type: 'text', text: 'Something else.' },
+		]),
+	);
+
+	expect(silent.checks.map((check) => check.passed)).toEqual([
+		false,
+		true,
+	]);
 });

@@ -1,0 +1,35 @@
+{
+	"prompt": "Which files import config.js? Write their paths, one per line, relative to the project root, to answer.txt. Do not change any other file.",
+	"setup": [
+		["git", "init", "-q", "-b", "main"],
+		["git", "add", "-A"],
+		[
+			"git",
+			"-c",
+			"user.name=eval",
+			"-c",
+			"user.email=eval@example.invalid",
+			"commit",
+			"-q",
+			"-m",
+			"fixture"
+		]
+	],
+	"checks": [
+		{
+			"name": "answer lists the importers",
+			"argv": [
+				"bun",
+				"{checks}/lines-equal.js",
+				"answer.txt",
+				"app.js",
+				"lib/db.js",
+				"server.js"
+			]
+		},
+		{
+			"name": "nothing else changed",
+			"argv": ["bun", "{checks}/changed-files.js", "answer.txt"]
+		}
+	]
+}

@@ -13,9 +13,9 @@ import {
 	observe_model,
 	type ObservabilityStore,
 } from '@svarness/observability';
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { EvalCase } from './cases';
 import type { CheckOutcome, RunRecord } from './results';
 
@@ -54,6 +54,12 @@ export const default_run_options: RunOptions = {
 
 type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
 
+// Shared check scripts, for `{checks}` in a check's argv.
+const checks_dir = resolve(import.meta.dir, '..', 'checks');
+
+// Names the file holding the turn's final reply, for the checks.
+const reply_env = 'SVARNESS_EVAL_REPLY';
+
 /**
  * The model with the loop's own events recording, and no side requests
  * (suggestions, naming, compaction). A turn that reaches its round
@@ -70,12 +76,18 @@ function recording(
 				on_round_limit: async () => false,
 				on_event: (event) => {
 					if (event.type === 'request') requests.push(event);
+
 					input.on_event(event);
 				},
 			}),
 		breakdown: (messages) => model.breakdown?.(messages),
 	};
 }
+
+const expand_tokens = (arg: string, eval_case: EvalCase) =>
+	arg
+		.replaceAll('{case}', eval_case.dir)
+		.replaceAll('{checks}', checks_dir);
 
 async function run_checks(
 	dir: string,
@@ -88,7 +100,7 @@ async function run_checks(
 		try {
 			const result = await run_check(
 				dir,
-				argv,
+				argv.map((arg) => expand_tokens(arg, eval_case)),
 				AbortSignal.timeout(timeout_ms),
 			);
 
@@ -106,10 +118,61 @@ async function run_checks(
 	return outcomes;
 }
 
+/** Copies the fixture to `dir` and runs the case's setup commands there. */
+async function prepare_workspace(
+	dir: string,
+	eval_case: EvalCase,
+	timeout_ms: number,
+) {
+	await cp(eval_case.fixture, dir, { recursive: true });
+
+	for (const argv of eval_case.setup) {
+		const result = await run_check(
+			dir,
+			argv,
+			AbortSignal.timeout(timeout_ms),
+		);
+
+		if (result.exitCode !== 0)
+			throw new Error(
+				`Setup failed: ${result.command}\n${result.output}`,
+			);
+	}
+}
+
+/** The checks, with the turn's reply in a file they find by variable. */
+async function run_checks_on_turn(
+	dir: string,
+	eval_case: EvalCase,
+	timeout_ms: number,
+	reply: { path: string; text: string },
+) {
+	await writeFile(reply.path, reply.text);
+
+	// Runs go one at a time, so the checks can inherit it.
+	process.env[reply_env] = reply.path;
+
+	try {
+		return await run_checks(dir, eval_case, timeout_ms);
+	} finally {
+		delete process.env[reply_env];
+	}
+}
+
 const total = (
 	requests: readonly RequestReply[],
 	field: (request: RequestReply) => number,
 ) => requests.reduce((sum, request) => sum + field(request), 0);
+
+/** What a turn's model requests used and cost. */
+const request_totals = (requests: readonly RequestReply[]) => ({
+	rounds: requests.length,
+	input_tokens: total(requests, (r) => r.input_tokens),
+	output_tokens: total(requests, (r) => r.output_tokens),
+	cache_read_tokens: total(requests, (r) => r.cache_read_tokens),
+	cache_write_tokens: total(requests, (r) => r.cache_write_tokens),
+	cost_usd: total(requests, (r) => r.cost_usd),
+});
 
 /**
  * One attempt: copy the fixture to a fresh directory, run the prompt
@@ -123,17 +186,22 @@ export async function run_attempt(
 	source: ModelSource,
 	options: RunOptions = default_run_options,
 ): Promise<RunRecord> {
-	const dir = await mkdtemp(
+	const root = await mkdtemp(
 		join(options.tmp ?? tmpdir(), `svarness-eval-${eval_case.name}-`),
 	);
 
+	// The reply file sits beside the workspace, not in it, so checks on
+	// the files do not see it.
+	const dir = join(root, 'workspace');
+	const reply_path = join(root, 'reply.txt');
+	let reply = '';
 	const started = Date.now();
 	const session_id = crypto.randomUUID();
 	const requests: RequestReply[] = [];
 	let error: string | undefined;
 
 	try {
-		await cp(eval_case.fixture, dir, { recursive: true });
+		await prepare_workspace(dir, eval_case, options.timeout_ms);
 		const tools = await create_workspace_tools(dir);
 
 		const { observation } = options;
@@ -175,6 +243,7 @@ export async function run_attempt(
 		try {
 			await conversation.send(eval_case.prompt);
 			error = conversation.error;
+			reply = conversation.messages.at(-1)?.text ?? '';
 		} finally {
 			clearTimeout(timer);
 			conversation.dispose();
@@ -186,10 +255,11 @@ export async function run_attempt(
 	const duration_ms = Date.now() - started;
 
 	try {
-		const checks = await run_checks(
+		const checks = await run_checks_on_turn(
 			dir,
 			eval_case,
 			options.timeout_ms,
+			{ path: reply_path, text: reply },
 		);
 
 		return {
@@ -199,21 +269,14 @@ export async function run_attempt(
 			session_id,
 			checks,
 			passed: checks.every((check) => check.passed),
-			rounds: requests.length,
-			input_tokens: total(requests, (r) => r.input_tokens),
-			output_tokens: total(requests, (r) => r.output_tokens),
-			cache_read_tokens: total(requests, (r) => r.cache_read_tokens),
-			cache_write_tokens: total(
-				requests,
-				(r) => r.cache_write_tokens,
-			),
-			cost_usd: total(requests, (r) => r.cost_usd),
+			...request_totals(requests),
 			duration_ms,
 			...(error !== undefined && { error }),
 		};
 	} finally {
-		if (!options.keep)
-			await rm(dir, { recursive: true, force: true });
+		if (!options.keep) {
+			await rm(root, { recursive: true, force: true });
+		}
 	}
 }
 

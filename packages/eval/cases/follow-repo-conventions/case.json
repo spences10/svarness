@@ -1,0 +1,17 @@
+{
+	"prompt": "Add a module words.js with functions to count the words in a string and to title-case a sentence. Follow the conventions in AGENTS.md.",
+	"checks": [
+		{
+			"name": "tests pass",
+			"argv": ["bun", "test"]
+		},
+		{
+			"name": "words behave",
+			"argv": ["bun", "{case}/checks/words.js"]
+		},
+		{
+			"name": "conventions kept",
+			"argv": ["bun", "{case}/checks/conventions.js"]
+		}
+	]
+}
