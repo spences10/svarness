@@ -5,6 +5,11 @@ import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ExtraTool } from '@svarness/core';
 import {
+	McpOAuthAuthorizationRequiredError,
+	type McpAuthProvider,
+	type OAuthChallenge,
+} from '@earendil-works/pi-mcp/oauth';
+import {
 	McpClient,
 	StdioTransport,
 	StreamableHttpTransport,
@@ -18,12 +23,24 @@ import {
 	type McpSource,
 } from './config';
 import { resource_tools } from './resources';
+import {
+	mcp_auth_provider,
+	sign_in_mcp,
+	type McpSignInUi,
+} from './oauth';
+import { forget_mcp_sign_in } from './oauth-store';
 import { mcp_tool } from './tools';
 
 export type ServerStatus = {
 	name: string;
 	source: McpSource;
-	state: 'connecting' | 'connected' | 'failed' | 'disabled';
+	// sign-in: the server asked for an OAuth sign-in (/mcp login).
+	state:
+		| 'connecting'
+		| 'connected'
+		| 'failed'
+		| 'disabled'
+		| 'sign-in';
 	tools: number;
 	// Why it failed.
 	error?: string;
@@ -37,28 +54,56 @@ export type McpSessionOptions = {
 	// Whether the workspace folder is trusted to add servers, read at each
 	// start (docs/trust.md).
 	trusted?: () => boolean;
+	// Where OAuth sign-ins are stored (mcp_auth_path). Without it, remote
+	// servers are reached without OAuth.
+	oauth_path?: string;
 	// Tests give a transport to a fake server.
 	create_transport?: (server: McpServer) => McpTransport;
 };
 
 type Live = {
+	server: McpServer;
 	status: ServerStatus;
 	client?: McpClient;
 	tools: ExtraTool[];
+	// Sends and refreshes the OAuth token of a remote server.
+	auth?: McpAuthProvider;
+	// The server's last WWW-Authenticate challenge, for sign-in.
+	challenge?: OAuthChallenge;
 };
 
-function transport_of(server: McpServer): McpTransport {
-	return server.kind === 'stdio'
-		? new StdioTransport({
-				command: server.command,
-				args: server.args,
-				env: server.env,
-				cwd: server.cwd,
-			})
-		: new StreamableHttpTransport({
-				url: server.url,
-				headers: server.headers,
-			});
+function transport_of(
+	server: McpServer,
+	auth: McpAuthProvider | undefined,
+): McpTransport {
+	if (server.kind === 'stdio')
+		return new StdioTransport({
+			command: server.command,
+			args: server.args,
+			env: server.env,
+			cwd: server.cwd,
+		});
+
+	return new StreamableHttpTransport({
+		url: server.url,
+		headers: server.headers,
+		authProvider: auth,
+	});
+}
+
+// The OAuth token provider of a remote server, when it may sign in.
+function auth_of(
+	server: McpServer,
+	oauth_path: string | undefined,
+	live: Live,
+) {
+	if (server.kind !== 'http' || !server.oauth || !oauth_path) return;
+
+	return mcp_auth_provider(
+		oauth_path,
+		{ name: server.name, url: server.url, settings: server.oauth },
+		(challenge) => (live.challenge = challenge),
+	);
 }
 
 export class McpSession {
@@ -85,6 +130,7 @@ export class McpSession {
 
 		for (const server of loaded.servers)
 			this.#servers.set(server.name, {
+				server,
 				status: {
 					name: server.name,
 					source: server.source,
@@ -114,7 +160,7 @@ export class McpSession {
 
 	async #connect(server: McpServer) {
 		const live = this.#servers.get(server.name)!;
-		const { cwd, version = '0.0.0' } = this.#options;
+		const { cwd, version = '0.0.0', oauth_path } = this.#options;
 
 		const client = new McpClient({
 			name: 'svarness',
@@ -124,10 +170,14 @@ export class McpSession {
 		});
 
 		live.client = client;
+		live.auth = auth_of(server, oauth_path, live);
+		live.status = { ...live.status, state: 'connecting', tools: 0 };
+		delete live.status.error;
 
 		try {
 			await client.connect(
-				(this.#options.create_transport ?? transport_of)(server),
+				this.#options.create_transport?.(server) ??
+					transport_of(server, live.auth),
 			);
 			const listed = await client.listTools();
 
@@ -143,17 +193,122 @@ export class McpSession {
 			live.status.state = 'connected';
 			live.status.tools = live.tools.length;
 			client.onClose(() => {
-				live.tools = [];
-				live.status.tools = 0;
+				// A reconnect or disable replaced this client.
+				if (live.client !== client) return;
+				this.#drop_tools(live);
 				live.status.state = 'failed';
 				live.status.error = 'the connection closed';
 			});
 		} catch (error) {
-			live.status.state = 'failed';
-			live.status.error =
-				error instanceof Error ? error.message : String(error);
+			if (live.client !== client) return;
+
+			if (error instanceof McpOAuthAuthorizationRequiredError)
+				live.status.state = 'sign-in';
+			else {
+				live.status.state = 'failed';
+				live.status.error =
+					error instanceof Error ? error.message : String(error);
+			}
+
 			await client.close().catch(() => undefined);
 		}
+	}
+
+	// Takes a server's tools away and frees their names.
+	#drop_tools(live: Live) {
+		for (const tool of live.tools) this.#taken.delete(tool.name);
+		live.tools = [];
+		live.status.tools = 0;
+	}
+
+	#live(name: string) {
+		const live = this.#servers.get(name);
+
+		if (!live)
+			throw new Error(`No MCP server ${name}. /mcp lists them.`);
+
+		return live;
+	}
+
+	// Closes a server's connection, if it has one, after a token refresh
+	// in flight has saved the new tokens.
+	async #close(live: Live) {
+		const { client, auth } = live;
+
+		live.client = undefined;
+		this.#drop_tools(live);
+		await client?.close().catch(() => undefined);
+		await auth?.settled();
+	}
+
+	// Connects a server again with the same config; enables it for this
+	// session if it was disabled.
+	async reconnect(name: string) {
+		const live = this.#live(name);
+
+		await this.#close(live);
+		live.server = { ...live.server, enabled: true };
+		await this.#connect(live.server);
+	}
+
+	// Turns a server on or off for this session. The config files are not
+	// changed.
+	async set_enabled(name: string, enabled: boolean) {
+		const live = this.#live(name);
+
+		if (enabled) return this.reconnect(name);
+		await this.#close(live);
+		live.server = { ...live.server, enabled: false };
+		live.status = { ...live.status, state: 'disabled' };
+		delete live.status.error;
+	}
+
+	// What signing in to a server needs, or why it cannot.
+	#oauth(name: string) {
+		const live = this.#live(name);
+		const { server } = live;
+		const path = this.#options.oauth_path;
+
+		if (!path) throw new Error('MCP sign-in is not available here.');
+
+		if (server.kind !== 'http')
+			throw new Error(
+				`${name} is a local server; it has no sign-in.`,
+			);
+
+		if (!server.oauth)
+			throw new Error(`${name} sends its own Authorization header.`);
+
+		return { live, path, server, settings: server.oauth };
+	}
+
+	// Throws when the server cannot sign in with OAuth, and says why.
+	check_sign_in(name: string) {
+		this.#oauth(name);
+	}
+
+	// Signs in to a remote server, then connects it.
+	async sign_in(name: string, ui: McpSignInUi) {
+		const { live, path, server, settings } = this.#oauth(name);
+
+		await sign_in_mcp(
+			path,
+			{ name, url: server.url, settings },
+			ui,
+			live.challenge,
+		);
+		await this.reconnect(name);
+	}
+
+	// Forgets a server's stored sign-in and reconnects without it. False
+	// when none was stored.
+	async sign_out(name: string) {
+		const { live, path } = this.#oauth(name);
+		const removed = forget_mcp_sign_in(path, name);
+
+		if (live.server.enabled) await this.reconnect(name);
+
+		return removed;
 	}
 
 	// Entries and files that were skipped, from the last start.
@@ -193,12 +348,8 @@ export class McpSession {
 	}
 
 	async stop() {
-		const clients = [...this.#servers.values()].flatMap((live) =>
-			live.client ? [live.client] : [],
-		);
-
 		await Promise.all(
-			clients.map((client) => client.close().catch(() => undefined)),
+			[...this.#servers.values()].map((live) => this.#close(live)),
 		);
 	}
 }

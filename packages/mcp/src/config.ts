@@ -6,6 +6,7 @@ import {
 	type McpHttpServerConfig,
 	type McpStdioServerConfig,
 } from '@earendil-works/pi-mcp';
+import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
 import * as v from 'valibot';
 
 // Where the two config files are. The project one wins by server name.
@@ -34,6 +35,9 @@ export type McpServer = Common &
 				kind: 'http';
 				url: string;
 				headers: Record<string, string>;
+				// How to sign in when the server asks; undefined when the
+				// headers set Authorization themselves.
+				oauth: McpOAuthSettings | undefined;
 		  }
 	);
 
@@ -133,6 +137,48 @@ function stdio_server(
 	};
 }
 
+const has_authorization = (headers: Record<string, string>) =>
+	Object.keys(headers).some(
+		(key) => key.toLowerCase() === 'authorization',
+	);
+
+// The `oauth` settings as pi-mcp takes them: `${VAR}` in clientSecret
+// expanded, the metadata URL parsed.
+function oauth_settings(
+	config: McpHttpServerConfig,
+	env: ConfigEnv,
+): Made<McpOAuthSettings> {
+	const {
+		clientSecret: client_secret,
+		authServerMetadataUrl: metadata_url,
+		...rest
+	} = config.oauth ?? {};
+
+	const settings: McpOAuthSettings = rest;
+
+	if (client_secret !== undefined) {
+		const secret = expand_env(client_secret, env);
+
+		if (!secret.ok)
+			return {
+				ok: false,
+				error: `oauth.clientSecret: ${secret.error}`,
+			};
+		settings.clientSecret = secret.value;
+	}
+
+	if (metadata_url !== undefined) {
+		if (!URL.canParse(metadata_url))
+			return {
+				ok: false,
+				error: 'oauth.authServerMetadataUrl is not a URL',
+			};
+		settings.authServerMetadataUrl = new URL(metadata_url);
+	}
+
+	return { ok: true, value: settings };
+}
+
 function http_server(
 	common: Common,
 	config: McpHttpServerConfig,
@@ -142,6 +188,16 @@ function http_server(
 
 	if (!expanded.ok)
 		return { ok: false, error: `headers ${expanded.error}` };
+	const headers = expanded.value;
+
+	if (has_authorization(headers) && config.oauth !== undefined)
+		return {
+			ok: false,
+			error: 'set either an Authorization header or oauth, not both',
+		};
+	const oauth = oauth_settings(config, env);
+
+	if (!oauth.ok) return oauth;
 
 	return {
 		ok: true,
@@ -149,7 +205,8 @@ function http_server(
 			...common,
 			kind: 'http',
 			url: config.url,
-			headers: expanded.value,
+			headers,
+			oauth: has_authorization(headers) ? undefined : oauth.value,
 		},
 	};
 }
@@ -166,9 +223,6 @@ function server_of(
 
 	if (checked.kind === 'invalid')
 		return { ok: false, error: checked.error };
-
-	if (checked.kind === 'http' && checked.config.oauth !== undefined)
-		return { ok: false, error: 'oauth is not supported yet' };
 	const { timeout } = checked.config;
 
 	const common: Common = {

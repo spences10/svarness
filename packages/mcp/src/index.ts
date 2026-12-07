@@ -15,3 +15,7 @@ export {
 export { mcp_tool, call_text } from './tools';
 
 export { resource_tools } from './resources';
+
+export type { McpSignInUi } from './oauth';
+
+export { mcp_auth_path, stored_mcp_tokens } from './oauth-store';
