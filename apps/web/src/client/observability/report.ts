@@ -5,10 +5,9 @@ import {
 	type ObservabilitySessions,
 	type ObservabilityTools,
 } from '@svarness/core';
+import type { ObservabilityViewId } from '@svarness/view';
 
 const view_ids = ['overview', 'sessions', 'tools'] as const;
-
-export type ObservabilityViewId = (typeof view_ids)[number];
 
 // What the URL holds: the view, the range, and the sessions filters.
 export type ObservabilityLocation = {
@@ -36,23 +35,6 @@ export function parse_hash(hash: string): ObservabilityLocation {
 		search: params.get('q') ?? '',
 		workspace: params.get('workspace') ?? '',
 	};
-}
-
-// The hash for a location; defaults are left out so links stay short.
-export function build_hash(where: ObservabilityLocation) {
-	const params = new URLSearchParams();
-
-	if (where.range !== '7d') params.set('range', where.range);
-
-	if (where.view === 'sessions') {
-		if (where.search) params.set('q', where.search);
-
-		if (where.workspace) params.set('workspace', where.workspace);
-	}
-
-	const query = params.toString();
-
-	return `${prefix}/${where.view}${query ? `?${query}` : ''}`;
 }
 
 export type ObservabilityData = {

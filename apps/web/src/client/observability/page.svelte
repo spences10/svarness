@@ -5,8 +5,9 @@
 		observability_title,
 		observability_unavailable,
 		observability_views,
+		observability_hash,
 	} from '@svarness/view';
-	import { build_hash, load_report, parse_hash } from './report';
+	import { load_report, parse_hash } from './report';
 	import Overview from './overview.svelte';
 	import Sessions from './sessions.svelte';
 	import Tools from './tools.svelte';
@@ -29,7 +30,7 @@
 	<nav class="tabs" aria-label="Observability views">
 		{#each observability_views as v (v.id)}
 			<a
-				href={build_hash({ ...where, view: v.id })}
+				href={observability_hash({ ...where, view: v.id })}
 				aria-current={where.view === v.id ? 'page' : undefined}
 				>{v.label}</a
 			>
@@ -37,7 +38,7 @@
 		<span class="spacer"></span>
 		{#each observability_ranges as r (r)}
 			<a
-				href={build_hash({ ...where, range: r })}
+				href={observability_hash({ ...where, range: r })}
 				aria-current={where.range === r ? 'true' : undefined}
 				title={observability_range_labels[r]}>{r}</a
 			>
@@ -60,7 +61,10 @@
 				search={where.search}
 				workspace={where.workspace}
 				onfilter={(filter) =>
-					(location.hash = build_hash({ ...where, ...filter }))}
+					(location.hash = observability_hash({
+						...where,
+						...filter,
+					}))}
 			/>
 		{:catch}
 			{@render failed()}

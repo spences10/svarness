@@ -8,16 +8,19 @@ import {
 import {
 	ago_short,
 	compact,
+	default_observability_range,
 	duration_text,
 	failures_title,
 	money,
 	no_failures_text,
 	observability_empty,
+	observability_hash,
 	observability_range_labels,
 	observability_title,
 	observability_unavailable,
 	percent_text,
 	tokens_text,
+	trace_hash,
 } from '@svarness/view';
 import type { Choice } from './commands';
 import type { AppServices } from './services';
@@ -28,7 +31,8 @@ export type ObservabilityServices = Pick<
 	'observability' | 'web_url'
 >;
 
-export const fallback_range: ObservabilityRangeName = '7d';
+const fallback_range: ObservabilityRangeName =
+	default_observability_range;
 
 const range_usage = `Usage: /observability [${observability_ranges.join('|')}]`;
 
@@ -45,17 +49,6 @@ export function parse_range(args: string): ObservabilityRangeName {
 
 	return name;
 }
-
-// The hash of a browser-twin page, as apps/web builds it: the default
-// range is left out.
-export const observability_hash = (
-	view: 'overview' | 'tools',
-	range: ObservabilityRangeName,
-) =>
-	`#/observability/${view}${range === fallback_range ? '' : `?range=${range}`}`;
-
-export const trace_hash = (session_id: string) =>
-	`#/session/${session_id}`;
 
 // Ranges after `/observability `, for Tab. Undefined when there is nothing
 // to complete.
@@ -131,12 +124,13 @@ function twin_lines(
 
 	return [
 		'Browser twin',
-		`  Overview  ${base}${observability_hash('overview', range)}`,
-		`  Tools     ${base}${observability_hash('tools', range)}`,
+		`  Overview  ${base}${observability_hash({ view: 'overview', range })}`,
+		`  Tools     ${base}${observability_hash({ view: 'tools', range })}`,
 		...session_ids
 			.slice(0, traces_shown)
 			.map(
-				(id) => `  Trace ${id.slice(0, 8)}  ${base}${trace_hash(id)}`,
+				(id) =>
+					`  Trace ${id.slice(0, 8)}  ${base}${trace_hash({ session: id })}`,
 			),
 	];
 }
