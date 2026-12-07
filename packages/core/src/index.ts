@@ -122,6 +122,24 @@ export {
 } from './masking';
 
 export {
+	is_observability_range,
+	observability_range,
+	observability_ranges,
+	type ObservabilityDay,
+	type ObservabilityFailure,
+	type ObservabilityOverview,
+	type ObservabilityRange,
+	type ObservabilityRangeName,
+	type ObservabilityReports,
+	type ObservabilitySession,
+	type ObservabilitySessions,
+	type ObservabilityTool,
+	type ObservabilityTools,
+	type ObservabilityTotals,
+	type SessionsFilter,
+} from './observability-report';
+
+export {
 	is_usage_scope,
 	usage_scopes,
 	usage_unavailable,

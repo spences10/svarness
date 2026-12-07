@@ -6,6 +6,7 @@ import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import { event_columns, type EventColumns } from './columns';
 import type { Redact } from './payload';
+import { observability_queries } from './queries';
 import { pruner } from './retention';
 import {
 	label_writer,
@@ -20,6 +21,8 @@ export type { EvalLabel } from './rows';
 export { observe_model, type ObservedScope } from './observe';
 
 export { max_error_chars, max_payload_chars } from './payload';
+
+export { percentile } from './queries';
 
 export type { Redact } from './payload';
 
@@ -99,6 +102,7 @@ export function open_observability(
 	}
 
 	return {
+		...observability_queries(db),
 		// Buffers the event; a finished tool call writes everything held.
 		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
 			const columns = columns_of(event);
