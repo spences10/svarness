@@ -55,8 +55,9 @@ with what you would do instead.
   twin way in `commands.ts`, and `apps/terminal/src/parity.test.ts`
   fails without it (`docs/extensions.md`).
 - **Follow it to the edges.** Find what lists or describes the thing
-  you changed and update it: `docs/*.md` (the docs-coverage test
-  checks commands only), the README, the demo tour
+  you changed and update it: `docs/*.md`
+  (`apps/terminal/src/docs.test.ts` checks commands, settings and
+  their defaults, and `/tools`), the README, the demo tour
   (`apps/terminal/src/demo/`), the system prompt's capability text,
   settings, tests and the changeset.
 

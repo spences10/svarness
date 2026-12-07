@@ -2,7 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as v from 'valibot';
 import { inspect_boundaries } from './boundaries.ts';
-import { lowered } from './size.ts';
+import {
+	drift_baseline_schema,
+	drift_checks,
+	type DriftBaseline,
+	drift_issues,
+	lowered_drift,
+} from './drift.ts';
+import { lowered, type SizeBaseline } from './size.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -10,28 +17,57 @@ const baseline_file = fileURLToPath(
 	new URL('./size-baseline.json', import.meta.url),
 );
 
+const drift_file = fileURLToPath(
+	new URL('./drift-baseline.json', import.meta.url),
+);
+
 const baseline = v.parse(
 	v.record(v.string(), v.number()),
 	JSON.parse(readFileSync(baseline_file, 'utf8')),
 );
 
-const { issues, source_count, too_long } = inspect_boundaries(
+const drift_baseline = v.parse(
+	drift_baseline_schema,
+	JSON.parse(readFileSync(drift_file, 'utf8')),
+);
+
+const { issues, source_count, too_long, drift } = inspect_boundaries(
 	root,
 	baseline,
 );
 
+const write_json = (
+	file: string,
+	value: SizeBaseline | DriftBaseline,
+) => {
+	writeFileSync(file, `${JSON.stringify(value, null, '\t')}\n`);
+};
+
+const entries = (counts: DriftBaseline) =>
+	drift_checks.reduce(
+		(total, check) => total + Object.keys(counts[check]).length,
+		0,
+	);
+
 if (process.argv.includes('--lower-sizes')) {
 	const next = lowered(too_long, baseline);
 
-	writeFileSync(
-		baseline_file,
-		`${JSON.stringify(next, null, '\t')}\n`,
-	);
+	write_json(baseline_file, next);
 
 	console.log(
 		`Size baseline: ${Object.keys(next).length} entries, was ${Object.keys(baseline).length}.`,
 	);
+} else if (process.argv.includes('--lower-drift')) {
+	const next = lowered_drift(drift, drift_baseline);
+
+	write_json(drift_file, next);
+
+	console.log(
+		`Drift baseline: ${entries(next)} entries, was ${entries(drift_baseline)}.`,
+	);
 } else {
+	issues.push(...drift_issues(drift, drift_baseline));
+
 	for (const issue of issues) {
 		console.error(`${issue.file}:${issue.line}: ${issue.message}`);
 	}

@@ -31,6 +31,7 @@
 		"check:sizes:lower": "bun tools/checks/run.ts --lower-sizes && vp fmt tools/checks/size-baseline.json",
 		"check:defaults": "bun --cwd apps/terminal snapshot-defaults.ts",
 		"check:defaults:update": "bun --cwd apps/terminal snapshot-defaults.ts --update && vp fmt tools/checks/defaults-snapshot.json",
+		"check:drift:lower": "bun tools/checks/run.ts --lower-drift && vp fmt tools/checks/drift-baseline.json",
 		"test:perf": "bun run --filter svarness test:perf",
 		"test:boundaries": "bun test tools/checks",
 		"changeset": "changeset",
