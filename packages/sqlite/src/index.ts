@@ -52,7 +52,14 @@ export function open_database(
 	try {
 		db.run('PRAGMA foreign_keys = ON');
 
-		if (file !== ':memory:') db.run('PRAGMA journal_mode = WAL');
+		if (file !== ':memory:') {
+			// Concurrent svarness sessions share one file: wait up to 5 s for
+			// another writer instead of failing with "database is locked".
+			// NORMAL is crash-safe in WAL mode and skips a sync per commit.
+			db.run('PRAGMA journal_mode = WAL');
+			db.run('PRAGMA busy_timeout = 5000');
+			db.run('PRAGMA synchronous = NORMAL');
+		}
 
 		return db;
 	} catch (error) {
