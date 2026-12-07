@@ -1,0 +1,136 @@
+// An offline provider for tests and the demo: each sandbox is a folder
+// under `base`, and its commands run on this machine with a bare
+// environment (no keys, no user Git config). Not isolation: nothing stops
+// a command leaving its folder.
+import { spawn } from 'node:child_process';
+import { mkdir, readdir, realpath, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { shell_read_file } from './files';
+import type {
+	Sandbox,
+	SandboxProvider,
+	ShellOptions,
+	ShellResult,
+} from './types';
+
+export type FakeProviderOptions = {
+	/**
+	 * `api`: the sandboxes have `upload` and `download`. `shell`: they do
+	 * not, so files move by shell commands, as on a shell-only provider.
+	 */
+	transfer?: 'api' | 'shell';
+};
+
+function run_fake(
+	root: string,
+	home: string,
+	command: string,
+	options: ShellOptions = {},
+): Promise<ShellResult> {
+	const { signal, timeout_ms, on_output } = options;
+
+	return new Promise((resolve, reject) => {
+		signal?.throwIfAborted();
+
+		const child = spawn('sh', ['-c', command], {
+			cwd: root,
+			env: {
+				PATH: process.env.PATH ?? '/usr/bin:/bin',
+				HOME: home,
+				LANG: 'C.UTF-8',
+				GIT_CONFIG_NOSYSTEM: '1',
+			},
+			stdio: ['ignore', 'pipe', 'pipe'],
+			detached: true,
+		});
+
+		let timed_out = false;
+
+		const stop = () => {
+			try {
+				if (child.pid) process.kill(-child.pid, 'SIGKILL');
+			} catch {
+				/* the group has already gone */
+			}
+		};
+
+		const timer =
+			timeout_ms === undefined
+				? undefined
+				: setTimeout(() => {
+						timed_out = true;
+						stop();
+					}, timeout_ms);
+
+		signal?.addEventListener('abort', stop, { once: true });
+		const stdout: Buffer[] = [];
+		const stderr: Buffer[] = [];
+
+		child.stdout.on('data', (chunk: Buffer) => {
+			stdout.push(chunk);
+			on_output?.(chunk.toString());
+		});
+		child.stderr.on('data', (chunk: Buffer) => {
+			stderr.push(chunk);
+			on_output?.(chunk.toString());
+		});
+		child.once('exit', stop);
+		child.once('error', reject);
+		child.once('close', (code) => {
+			clearTimeout(timer);
+			signal?.removeEventListener('abort', stop);
+			resolve({
+				stdout: Buffer.concat(stdout).toString(),
+				stderr: Buffer.concat(stderr).toString(),
+				exit_code: code,
+				timed_out,
+			});
+		});
+	});
+}
+
+export function create_fake_provider(
+	base: string,
+	options: FakeProviderOptions = {},
+): SandboxProvider {
+	const transfer = options.transfer ?? 'api';
+
+	async function open(name: string): Promise<Sandbox> {
+		const folder = join(base, name);
+
+		await mkdir(join(folder, 'work'), { recursive: true });
+		await mkdir(join(folder, 'home'), { recursive: true });
+		const root = await realpath(join(folder, 'work'));
+		const home = join(folder, 'home');
+
+		const sandbox: Sandbox = {
+			name,
+			root,
+			shell: (command, shell_options) =>
+				run_fake(root, home, command, shell_options),
+			read_file: (path, max_bytes, signal) =>
+				shell_read_file(sandbox, path, max_bytes, signal),
+			stop: async () => {},
+			destroy: () => rm(folder, { recursive: true, force: true }),
+		};
+
+		if (transfer === 'api') {
+			sandbox.upload = async (path, content) => {
+				await Bun.write(path, content);
+			};
+
+			sandbox.download = (path) => Bun.file(path).bytes();
+		}
+
+		return sandbox;
+	}
+
+	return {
+		id: 'fake',
+		open,
+		list: async () =>
+			(await readdir(base).catch(() => [])).map((name) => ({ name })),
+		remove: (name) =>
+			rm(join(base, name), { recursive: true, force: true }),
+	};
+}

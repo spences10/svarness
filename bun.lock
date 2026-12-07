@@ -177,6 +177,16 @@
         "valibot": "^1.6.0",
       },
     },
+    "packages/sandbox": {
+      "name": "@svarness/sandbox",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "@svarness/local": "workspace:*",
+      },
+      "devDependencies": {
+        "svelte": "5.60.2",
+      },
+    },
     "packages/settings": {
       "name": "@svarness/settings",
       "dependencies": {
@@ -591,6 +601,8 @@
     "@svarness/model": ["@svarness/model@workspace:packages/model"],
 
     "@svarness/reels": ["@svarness/reels@workspace:apps/reels"],
+
+    "@svarness/sandbox": ["@svarness/sandbox@workspace:packages/sandbox"],
 
     "@svarness/settings": ["@svarness/settings@workspace:packages/settings"],
 

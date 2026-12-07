@@ -1,0 +1,16 @@
+{
+	"name": "@svarness/sandbox",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@svarness/core": "workspace:*",
+		"@svarness/local": "workspace:*"
+	},
+	"devDependencies": {
+		"svelte": "5.60.2"
+	}
+}
