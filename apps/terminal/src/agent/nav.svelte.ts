@@ -54,6 +54,13 @@ export class AgentNav {
 		return name ? this.#team()?.agent(name) : undefined;
 	}
 
+	/** The kept branch of the agent being viewed, while the user has not decided it. */
+	get review() {
+		const name = this.#viewing;
+
+		return name ? this.#team()?.branch_review(name) : undefined;
+	}
+
 	/** The conversation to show, undefined for the coordinator's own. */
 	get conversation(): Conversation | undefined {
 		return this.viewed?.conversation;

@@ -45,6 +45,7 @@ function fake(...names: string[]) {
 		send: (name, text) => void sent.push(`${name}: ${text}`),
 		stop: (name) => void stopped.push(name),
 		user_sent: () => void users++,
+		branch_review: () => undefined,
 	};
 
 	return {

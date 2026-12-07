@@ -3,6 +3,7 @@ import {
 	type ChangeRequest,
 	type ChatModel,
 	type CommandRunner,
+	type ReviewItem,
 	type ViewRunner,
 	type WidgetSource,
 	type WorkspaceWriter,
@@ -549,6 +550,106 @@ test("an agent's review shows with its name, and the page's actions decide it", 
 	await stream.close();
 });
 
+test('a kept branch shows split into files, and merge, keep and discard decide it', async () => {
+	const s = open(scripted('Idle'), { ask: true });
+	const decided: string[] = [];
+
+	const branch = {
+		branch: 'agents/scout',
+		commits: 2,
+		diffstat: ' a.txt | 2 +-',
+		diff: 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+new\n',
+		loading: false,
+		busy: false,
+		merge: () => void decided.push('merge'),
+		keep: () => void decided.push('keep'),
+		discard: () => void decided.push('discard'),
+	};
+
+	s.conversation.review_sources = () => [
+		{
+			agent: 'scout',
+			branch,
+			asked_at: 1,
+			approve() {},
+			approve_all() {},
+			decline() {},
+		},
+	];
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+
+	expect(state.pending).toBeNull();
+	expect(state.pending_branch).toMatchObject({
+		agent: 'scout',
+		branch: 'agents/scout',
+		commits: 2,
+		error: null,
+	});
+	expect(state.pending_branch?.files).toEqual([
+		{
+			path: 'a.txt',
+			note: '',
+			lines: ['@@ -1 +1 @@', '- old', '+ new'],
+		},
+	]);
+
+	for (const action of ['merge', 'keep', 'discard'] as const)
+		expect((await s.post({ action })).status).toBe(200);
+	expect(decided).toEqual(['merge', 'keep', 'discard']);
+
+	branch.busy = true;
+	expect((await s.post({ action: 'merge' })).status).toBe(409);
+	expect(decided).toHaveLength(3);
+	await stream.close();
+});
+
+test('merge with no branch waiting is refused', async () => {
+	const s = open(scripted('Idle'), { ask: true });
+
+	expect((await s.post({ action: 'merge' })).status).toBe(409);
+	expect(
+		(await s.post({ action: 'merge', extra: 1 } as never)).status,
+	).toBe(400);
+});
+
+test("an open agent's own branch is the review the page shows, and the actions decide it", async () => {
+	const agents = team_of('fixer');
+	const s = open(scripted('coordinator'), { agents });
+	const decided: string[] = [];
+
+	agents.reviews.set('fixer', {
+		agent: 'fixer',
+		branch: {
+			branch: 'agents/fixer',
+			commits: 1,
+			diffstat: '',
+			diff: '',
+			loading: false,
+			busy: false,
+			merge: () => void decided.push('merge'),
+			keep: () => void decided.push('keep'),
+			discard: () => void decided.push('discard'),
+		},
+		asked_at: 1,
+		approve() {},
+		approve_all() {},
+		decline() {},
+	});
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+
+	expect(state.pending_branch).toBeNull();
+	await s.post({ action: 'agent_view', name: 'fixer' });
+	await until(stream, state, (x) => x.viewing === 'fixer');
+	expect(state.pending_branch).toMatchObject({ agent: 'fixer' });
+	await s.post({ action: 'discard' });
+	expect(decided).toEqual(['discard']);
+	await stream.close();
+});
+
 test('a command waits for review on the page, runs on approve and is sent with its output', async () => {
 	const ran: string[] = [];
 
@@ -1042,6 +1143,7 @@ function team_of(...names: string[]): AgentsPort & {
 	sent: string[];
 	stopped: string[];
 	users: number;
+	reviews: Map<string, ReviewItem>;
 } {
 	const agents = names.map((name) => ({
 		name,
@@ -1062,6 +1164,8 @@ function team_of(...names: string[]): AgentsPort & {
 		sent,
 		stopped,
 		users: 0,
+		reviews: new Map<string, ReviewItem>(),
+		branch_review: (name: string) => port.reviews.get(name),
 		listed: agents,
 		agent: (name: string) => agents.find((a) => a.name === name),
 		send(name: string, text: string) {

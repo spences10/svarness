@@ -5,6 +5,7 @@ import {
 	type WorkspaceTools,
 } from '@svarness/core';
 import {
+	create_branch_reviewer,
 	create_secret_mask,
 	create_worktree_opener,
 	policy_files,
@@ -114,6 +115,8 @@ export function open_live_model(
 				cwd,
 				command_options(settings),
 			),
+			// Where the user reviews what a worktree agent leaves.
+			branches: create_branch_reviewer(cwd),
 		},
 	};
 }
@@ -181,6 +184,7 @@ export function open_conversation(
 				model_for: agents.model_for(opened.team.model_for),
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
+				branches: opened.team.branches,
 				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},
 			opened.team.describe,

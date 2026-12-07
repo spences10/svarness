@@ -11,6 +11,7 @@
 	import { onMount } from 'svelte';
 	import AgentsPanel from './agents-panel.svelte';
 	import { is_image_file, rejected_message } from './attach';
+	import BranchReview from './branch-review.svelte';
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
@@ -57,6 +58,12 @@
 			'finished',
 	);
 
+	const branch_keys = new Map<string, 'merge' | 'keep' | 'discard'>([
+		['y', 'merge'],
+		['k', 'keep'],
+		['d', 'discard'],
+	]);
+
 	// O opens the agent a waiting review belongs to, outside a text field.
 	function review_key(event: KeyboardEvent) {
 		const agent = session.review_agent;
@@ -65,9 +72,20 @@
 			event.target instanceof HTMLElement &&
 			!!event.target.closest('textarea, input');
 
-		if (event.key !== 'o' || !agent || typing) return;
+		if (typing || event.ctrlKey || event.metaKey || event.altKey)
+			return;
+		const branch = session.pending_branch;
+		const choice = branch_keys.get(event.key);
 
-		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		// Y, K and D decide a kept branch, as in the terminal.
+		if (branch && choice && !branch.loading && !branch.busy) {
+			event.preventDefault();
+			void session.act({ action: choice });
+
+			return;
+		}
+
+		if (event.key !== 'o' || !agent) return;
 		event.preventDefault();
 		void session.act({ action: 'agent_view', name: agent });
 		composer?.focus();
@@ -236,6 +254,12 @@
 						onapprove_all={(after) =>
 							session.act({ action: 'approve_all', after })}
 						ondecline={() => session.act({ action: 'decline' })}
+					/>
+				{:else if session.pending_branch}
+					<BranchReview
+						branch={session.pending_branch}
+						label={session.review_label}
+						onact={(action) => session.act({ action })}
 					/>
 				{:else if session.pending_command}
 					<CommandReview

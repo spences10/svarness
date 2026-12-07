@@ -181,7 +181,7 @@
 		() => log?.scrollTo(Infinity),
 	);
 
-	let review = $derived(agents.viewed ? undefined : chat.review);
+	let review = $derived(agents.viewed ? agents.review : chat.review);
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!busy && idle);
 	let listed = $derived(commands_now(idle));
@@ -724,7 +724,7 @@
 			messages={chat.messages}
 			hint={selection.copied ||
 				(review
-					? review_hint(review)
+					? review_hint(review, !!agents.viewed)
 					: agents.keys(
 							key_hint(idle, pinned.length > 0, !!chat.suggestion),
 						))}

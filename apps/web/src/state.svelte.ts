@@ -5,13 +5,20 @@ import {
 	context_meter,
 	reviews_of,
 	type Conversation,
+	type ReviewItem,
 } from '@svarness/core';
-import { reply_ms } from '@svarness/view';
+import {
+	agent_rows,
+	branch_diff_files,
+	reply_ms,
+	type AgentsPort,
+} from '@svarness/view';
 import { view_hash } from './views';
 import { create_wire_caches } from './wire-caches';
 import type {
 	WebTheme,
 	WireAgent,
+	WireBranch,
 	WireMessage,
 	WireScalars,
 } from './wire';
@@ -48,8 +55,57 @@ export type WireState = ReturnType<
 // conversation the page shows now, if any.
 export type AgentsView = {
 	rows(): WireAgent[];
-	viewed(): { name: string; conversation: Conversation } | undefined;
+	viewed():
+		| {
+				name: string;
+				conversation: Conversation;
+				// Its kept branch, while the user has not decided it.
+				review?: ReviewItem;
+		  }
+		| undefined;
 };
+
+/** The team as the page reads it, and the agent it has open now. */
+export function create_agents_view(
+	team: () => AgentsPort | undefined,
+	viewing: () => string | undefined,
+): AgentsView {
+	return {
+		rows: () => agent_rows(team()?.listed ?? []),
+		viewed() {
+			const name = viewing();
+			const agent = name ? team()?.agent(name) : undefined;
+
+			return (
+				agent && {
+					name: agent.name,
+					conversation: agent.conversation,
+					review: team()?.branch_review(agent.name),
+				}
+			);
+		},
+	};
+}
+
+// The branch review the page shows: the open agent's, else the oldest review.
+function wire_branch(
+	review: ReviewItem | undefined,
+): WireBranch | null {
+	const { branch, agent } = review ?? {};
+
+	if (!branch || !agent) return null;
+
+	return {
+		agent,
+		branch: branch.branch,
+		commits: branch.commits,
+		diffstat: branch.diffstat,
+		files: branch_diff_files(branch.diff),
+		loading: branch.loading,
+		busy: branch.busy,
+		error: branch.error ?? null,
+	};
+}
 
 export function create_state_reader(
 	coordinator: Conversation,
@@ -106,6 +162,7 @@ export function create_state_reader(
 						}
 					: null,
 			pending_command: (!viewed && first?.run) || null,
+			pending_branch: wire_branch(viewed ? viewed.review : first),
 			review_agent: (!viewed && first?.agent) || null,
 			review_more: viewed ? 0 : behind.length,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),

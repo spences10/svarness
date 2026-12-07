@@ -31,7 +31,12 @@ test('the review panel names the agent a command waits for, and how many wait be
 			props: {
 				chat,
 				theme: themes[0],
-				agents: { open: (name: string) => void opened.push(name) },
+				agents: {
+					open: (name: string) => void opened.push(name),
+					back() {},
+					viewed: undefined,
+					review: undefined,
+				},
 			},
 		});
 
