@@ -4,7 +4,7 @@
 		max_images,
 	} from '@svarness/core/image-limits';
 	import { after_reply_text } from '@svarness/view';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type { UploadImage } from '../wire';
 	import {
 		finalize,
@@ -13,6 +13,10 @@
 		reject_reason,
 		type Held,
 	} from './attach';
+	import {
+		client_extensions,
+		MountedClientExtensions,
+	} from './extensions';
 
 	let {
 		busy,
@@ -37,6 +41,25 @@
 	let next = 1;
 	let box: HTMLTextAreaElement | undefined;
 
+	async function set_draft(next: string, caret: number) {
+		text = next;
+		await tick();
+		box?.setSelectionRange(caret, caret);
+	}
+
+	const extensions = new MountedClientExtensions(client_extensions, {
+		text: () => text,
+		caret: () => box?.selectionStart ?? text.length,
+		set: (next, caret) => void set_draft(next, caret),
+		report: (message) => onerror(message),
+	});
+
+	onMount(() => {
+		extensions.start();
+
+		return () => extensions.dispose();
+	});
+
 	// While a turn runs the terminal queues it.
 	async function send(steer = false) {
 		const value = text.trim();
@@ -54,11 +77,8 @@
 	// Tab takes the ghost text, with the caret after it so the user can carry
 	// on typing. `text` is bound, so the field holds the new value only after
 	// the next tick, and setting the caret before then would be clamped to 0.
-	async function take_suggestion(taken: string) {
-		text = taken;
-		await tick();
-		box?.setSelectionRange(taken.length, taken.length);
-	}
+	const take_suggestion = (taken: string) =>
+		set_draft(taken, taken.length);
 
 	// Attaches the image files among `files`; says why for the others.
 	export async function add_files(files: readonly File[]) {
@@ -140,6 +160,9 @@
 			{/each}
 		</ul>
 	{/if}
+	{#if extensions.title}
+		<p class="extension-title" role="status">{extensions.title}</p>
+	{/if}
 	<form
 		class="composer"
 		onsubmit={(event) => {
@@ -167,7 +190,16 @@
 					event.preventDefault();
 					void add_files(files);
 				}}
+				onkeyup={(event) => {
+					if (extensions.key(event)) event.preventDefault();
+				}}
 				onkeydown={(event) => {
+					if (extensions.key(event)) {
+						event.preventDefault();
+
+						return;
+					}
+
 					if (
 						event.key === 'Enter' &&
 						!event.shiftKey &&
@@ -191,5 +223,13 @@
 					}
 				}}></textarea>
 		</div>
+		{#each extensions.buttons as button (button.label)}
+			<button
+				type="button"
+				class="extension-button"
+				title={button.title}
+				onclick={button.press}>{button.label}</button
+			>
+		{/each}
 	</form>
 </div>

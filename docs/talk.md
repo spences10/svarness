@@ -31,6 +31,23 @@ Dictate into the composer instead of typing. Off until `/talk setup`.
 | `/talk forget` | Turn Talk off and remove every stored key                |
 | `/talk status` | State, provider, where audio goes, where the key is from |
 
+## In the browser twin
+
+The `/web` page dictates too, with the provider, key and on/off the
+terminal set up:
+
+- Hold Space in the composer, or press **Dictate**; Enter or **Stop**
+  ends it, Esc cancels. The line above the composer shows Listening
+  and a volume bar.
+- The browser asks for the microphone the first time. The page streams
+  the audio to the terminal over a socket on the same local port, and
+  the terminal sends it to the provider, so the key never reaches the
+  page
+  ([apps/terminal/src/extensions/talk/web.ts](../apps/terminal/src/extensions/talk/web.ts),
+  [apps/web/src/client/extensions/talk/](../apps/web/src/client/extensions/talk/index.ts)).
+- Setup stays in the terminal: when Talk is off or not set up, the
+  button's tooltip and a press say which `/talk` command to run.
+
 ## Providers
 
 Each provider is an adapter for one wire protocol, in
