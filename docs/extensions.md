@@ -16,11 +16,12 @@ An extension is a folder under `apps/terminal/src/extensions/` with an
 [apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts).
 Adding an extension means adding its folder and one line to that list.
 
-/talk, ask_user, the language-server tools and the agent tools are
-extensions:
+/talk, ask_user, the language-server tools, the MCP servers and the
+agent tools are extensions:
 [apps/terminal/src/extensions/talk/](../apps/terminal/src/extensions/talk/index.ts),
 [apps/terminal/src/extensions/ask-user/](../apps/terminal/src/extensions/ask-user/index.ts),
 [apps/terminal/src/extensions/lsp/](../apps/terminal/src/extensions/lsp/index.ts),
+[apps/terminal/src/extensions/mcp/](../apps/terminal/src/extensions/mcp/index.ts),
 [apps/terminal/src/extensions/agents/](../apps/terminal/src/extensions/agents/index.ts).
 
 ## What an extension declares

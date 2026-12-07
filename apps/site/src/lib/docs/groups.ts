@@ -37,6 +37,7 @@ export const doc_groups: readonly {
 			'rules',
 			'check',
 			'lsp',
+			'mcp',
 		],
 	},
 	{

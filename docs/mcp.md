@@ -1,0 +1,85 @@
+---
+title: MCP servers (mcp__ tools)
+description:
+  Connect to MCP servers from the terminal app; their tools are
+  offered to the model as mcp__server__tool.
+---
+
+# MCP servers
+
+The terminal app connects to the MCP servers in two config files and
+offers their tools to the model. It is terminal only: the browser twin
+has no screen for it. Tools are offered in a live session, not in the
+offline demo.
+
+## Config files
+
+| File                             | Scope   |
+| -------------------------------- | ------- |
+| `~/.config/svarness/mcp.json`    | user    |
+| `<workspace>/.svarness/mcp.json` | project |
+
+The user path follows `XDG_CONFIG_HOME`, beside `auth.json`. A project
+entry with the same name replaces the whole user entry. Pi's files
+under `~/.pi` are not read.
+
+```json
+{
+	"mcpServers": {
+		"files": {
+			"command": "npx",
+			"args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+			"env": { "LOG": "${LOG_LEVEL}" },
+			"cwd": "."
+		},
+		"docs": {
+			"url": "https://example.com/mcp",
+			"headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
+		},
+		"off": { "command": "srv", "enabled": false }
+	}
+}
+```
+
+- stdio server: `command`, `args`, `env`, `cwd` (relative to the
+  workspace; default the workspace).
+- Streamable HTTP server: `url`, `headers` (static).
+- `enabled: false` lists the server in `/mcp` and does not connect it.
+- `timeout` is the per-request timeout in seconds.
+- `${VAR}` in `env` and `headers` values is replaced from the
+  environment. A name that is not set makes the entry invalid.
+- An invalid file or entry is skipped, listed in `/mcp`, and does not
+  stop the other servers.
+
+Entries are checked by `validateMcpServerConfig` from
+`@earendil-works/pi-mcp`. A stdio server runs the configured command
+with your user's rights when the app starts, including one from a
+project file; the guardrails and sandbox do not apply to it.
+
+## Tools
+
+Servers connect in the background when the session starts, so their
+tools appear once connected. Each tool is named
+`mcp__<server>__<tool>` (at most 64 characters, made by
+`createMcpToolName`) and takes the arguments of its MCP input schema.
+Text results go back to the model as text; an image becomes a
+placeholder line. A tool error from the server is returned as an error
+result.
+
+## /mcp
+
+Lists each server with its source, state (`connecting`, `connected`,
+`failed` with the error, `disabled`) and tool count, then the entries
+that were skipped.
+
+## Not supported yet
+
+OAuth sign-in (an entry with `oauth` is skipped), exposing tools
+through codemode or tool_search, image results, resources and prompts.
+
+## Code
+
+- Config, connections and tools:
+  [packages/mcp/src](../packages/mcp/src/index.ts).
+- The extension:
+  [apps/terminal/src/extensions/mcp](../apps/terminal/src/extensions/mcp/index.ts).

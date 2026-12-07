@@ -82,6 +82,8 @@ Each line links to the page that describes it.
   settings and clean-up: [sandboxes](docs/sandboxes.md).
 - Language-server diagnostics, hover, definitions, references and
   symbols for the model: [lsp](docs/lsp.md).
+- Tools from MCP servers you configure, in the terminal:
+  [mcp](docs/mcp.md).
 - Voice input through a speech provider you choose:
   [talk](docs/talk.md).
 - Queued and steering messages while a reply runs:
