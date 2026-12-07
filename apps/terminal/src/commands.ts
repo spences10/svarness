@@ -27,6 +27,7 @@ import {
 } from './setting-commands';
 import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
+import { guardrails_text } from './guardrails-text';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 import {
@@ -112,6 +113,13 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/tools',
 		description: 'Show workspace tools and limits',
 		web: only('the page has no tools list'),
+	},
+	{
+		id: 'guardrails',
+		label: '/guardrails',
+		description:
+			'Show the guardrails policy and where each entry is from',
+		web: only('the page has no guardrails view'),
 	},
 	{
 		id: 'history',
@@ -276,8 +284,8 @@ export const tools_help = [
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',
 	"Example: /codemode return await tools.list({path:'.'})",
-	'edit_file / write_file / run_command · Change files or run shell commands. The edit mode (⇧Tab), Outside writes and Shell review settings (F2) decide which are reviewed first.',
-	'Names on the secrets denylist (F2) are not read, listed or written by the file tools. See docs/guardrails.md.',
+	'edit_file / write_file / run_command · Change files or run shell commands. The edit mode (⇧Tab), the guardrails policy (/guardrails) and Shell review (F2) decide which are reviewed first.',
+	'Names on the secrets denylist (/guardrails) are not read, listed or written by the file tools. See docs/guardrails.md.',
 	'While Mask secrets (F2) is on, likely secrets in tool output reach the model as [REDACTED:…] markers. See docs/guardrails.md.',
 ].join('\n');
 
@@ -316,6 +324,9 @@ type Result =
 	| { kind: 'message'; text: string }
 	| { kind: 'history'; options: Choice[] }
 	| { kind: 'pick'; pick: 'model' | 'logout'; options: Choice[] };
+
+const message = (text: string) =>
+	({ kind: 'message', text }) as const;
 
 // A result that opens one of the app's own panels.
 export const opens_panel = (
@@ -363,6 +374,8 @@ export async function run_command(
 
 		case 'tools':
 			return { kind: 'message', text: tools_help };
+		case 'guardrails':
+			return message(guardrails_text(settings.policy()));
 		case 'history':
 		case 'resume':
 			return history_command(services);
@@ -385,18 +398,13 @@ export async function run_command(
 
 			return { kind: 'message', text: usage_text(services) };
 		case 'skills':
-			return {
-				kind: 'message',
-				text: skills_text(services?.agent_info?.(), chat.messages),
-			};
+			return message(
+				skills_text(services?.agent_info?.(), chat.messages),
+			);
 		case 'context':
-			return {
-				kind: 'message',
-				text: context_text(
-					services,
-					settings.project_context === 'on',
-				),
-			};
+			return message(
+				context_text(services, settings.project_context === 'on'),
+			);
 
 		case 'watch': {
 			const { source, args: values } = parse_watch(
@@ -428,10 +436,9 @@ export async function run_command(
 
 			if (!services) throw new Error('Workspace tools unavailable.');
 
-			return {
-				kind: 'message',
-				text: 'Codemode result · ' + (await services.run_code(args)),
-			};
+			return message(
+				'Codemode result · ' + (await services.run_code(args)),
+			);
 		default:
 			throw new Error(
 				`Unknown command /${name}. Type /help to browse.`,

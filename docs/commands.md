@@ -14,41 +14,42 @@ picker (`/history`, `/resume`, `/new`, `/name`, `/undo`, `/rewind`,
 `/compact`, `/login`, `/logout`) are queued and run when the turn
 ends; the rest run at once (see queue).
 
-| Command     | Does                                                 | Page               |
-| ----------- | ---------------------------------------------------- | ------------------ |
-| `/help`     | Browse commands                                      | this page          |
-| `/settings` | Open settings (F2)                                   | settings           |
-| `/theme`    | Choose a color theme (F6)                            | settings           |
-| `/mode`     | Toggle auto-apply / ask before each edit (Shift+Tab) | edit-modes         |
-| `/check`    | Set the check run after edits; empty clears          | check              |
-| `/suggest`  | Next-prompt suggestion: on, off, or empty to show it | settings           |
-| `/tools`    | Show workspace tools and limits                      | this page          |
-| `/history`  | Resume a saved session in this workspace             | sessions           |
-| `/resume`   | Same as `/history`                                   | sessions           |
-| `/new`      | Start a fresh workspace session                      | sessions           |
-| `/name`     | Name this session; empty shows the current name      | sessions           |
-| `/undo`     | Revert the last turn's file changes (Ctrl+Z)         | undo-rewind-branch |
-| `/rewind`   | Go back to an earlier turn, or branch (Esc Esc)      | undo-rewind-branch |
-| `/compact`  | Summarise older turns to free context; text is focus | compaction         |
-| `/usage`    | Show model and tool usage                            | usage              |
-| `/skills`   | List agent skills and which were loaded              | skills             |
-| `/context`  | Show what fills the context, and its AGENTS.md files | skills             |
-| `/watch`    | Pin a live widget; Tab lists the sources             | widgets            |
-| `/widgets`  | List live widgets                                    | widgets            |
-| `/unwatch`  | Stop and unpin a widget by id (^X: the newest pin)   | widgets            |
-| `/pin`      | Move a live widget from a reply to the pinned area   | widgets            |
-| `/web`      | Open this session in your browser                    | web                |
-| `/model`    | Choose the provider and model                        | providers          |
-| `/login`    | Add an API key or sign in to a provider              | providers          |
-| `/logout`   | Remove stored provider credentials                   | providers          |
-| `/talk`     | Dictate into the composer; setup, on, off, forget    | talk               |
-| `/codemode` | Run read-only workspace JavaScript, without a model  | this page          |
+| Command       | Does                                                    | Page               |
+| ------------- | ------------------------------------------------------- | ------------------ |
+| `/help`       | Browse commands                                         | this page          |
+| `/settings`   | Open settings (F2)                                      | settings           |
+| `/theme`      | Choose a color theme (F6)                               | settings           |
+| `/mode`       | Toggle auto-apply / ask before each edit (Shift+Tab)    | edit-modes         |
+| `/check`      | Set the check run after edits; empty clears             | check              |
+| `/suggest`    | Next-prompt suggestion: on, off, or empty to show it    | settings           |
+| `/tools`      | Show workspace tools and limits                         | this page          |
+| `/guardrails` | Show the guardrails policy and where each entry is from | guardrails         |
+| `/history`    | Resume a saved session in this workspace                | sessions           |
+| `/resume`     | Same as `/history`                                      | sessions           |
+| `/new`        | Start a fresh workspace session                         | sessions           |
+| `/name`       | Name this session; empty shows the current name         | sessions           |
+| `/undo`       | Revert the last turn's file changes (Ctrl+Z)            | undo-rewind-branch |
+| `/rewind`     | Go back to an earlier turn, or branch (Esc Esc)         | undo-rewind-branch |
+| `/compact`    | Summarise older turns to free context; text is focus    | compaction         |
+| `/usage`      | Show model and tool usage                               | usage              |
+| `/skills`     | List agent skills and which were loaded                 | skills             |
+| `/context`    | Show what fills the context, and its AGENTS.md files    | skills             |
+| `/watch`      | Pin a live widget; Tab lists the sources                | widgets            |
+| `/widgets`    | List live widgets                                       | widgets            |
+| `/unwatch`    | Stop and unpin a widget by id (^X: the newest pin)      | widgets            |
+| `/pin`        | Move a live widget from a reply to the pinned area      | widgets            |
+| `/web`        | Open this session in your browser                       | web                |
+| `/model`      | Choose the provider and model                           | providers          |
+| `/login`      | Add an API key or sign in to a provider                 | providers          |
+| `/logout`     | Remove stored provider credentials                      | providers          |
+| `/talk`       | Dictate into the composer; setup, on, off, forget       | talk               |
+| `/codemode`   | Run read-only workspace JavaScript, without a model     | this page          |
 
 ## /tools
 
 Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`,
 `run_command` (see `tools_help` in commands.ts). File access follows
-the guardrails page (secrets denylist, Outside writes setting);
+the guardrails page (secrets denylist, outside-workspace review);
 commands follow the shell page. `read` takes single-link UTF-8 text
 files up to 1 MiB; `list` returns at most 100 entries.
 

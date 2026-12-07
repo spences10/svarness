@@ -16,7 +16,6 @@ import {
 	create_guardrails,
 	create_workspace_tools,
 	default_guardrails,
-	denylist,
 	parse_denylist,
 } from './index';
 
@@ -51,7 +50,7 @@ afterEach(async () => {
 });
 
 const denied = (path: string, root = '/w') =>
-	default_guardrails.denied(path, root);
+	default_guardrails().denied(path, root);
 
 test('the default denylist matches exact names, explicit variants, extensions, nested and anchored entries, ignoring case', () => {
 	for (const path of [
@@ -133,13 +132,13 @@ test('the whole real path is matched, the folders above the workspace included',
 		true,
 	);
 	expect(
-		default_guardrails.denied(
+		default_guardrails().denied(
 			'/home/u/.config/gh/a',
 			'/home/u/.config',
 		),
 	).toBe(true);
 	expect(
-		default_guardrails.denied('/proc/1/environ', '/proc/1'),
+		default_guardrails().denied('/proc/1/environ', '/proc/1'),
 	).toBe(true);
 });
 
@@ -172,9 +171,6 @@ test('the denylist setting adds entries and ! removes defaults', () => {
 		'notes/private',
 		'!.git',
 	]);
-	const list = denylist(['*.csv', '!.git', '!not-there']);
-	expect(list).toContain('*.csv');
-	expect(list).not.toContain('.git');
 
 	const policy = create_guardrails({
 		deny: ['*.csv', 'notes/private', '!.git'],

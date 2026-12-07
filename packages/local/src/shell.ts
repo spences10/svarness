@@ -8,7 +8,8 @@ import {
 	default_shell_allowlist,
 } from './command-policy';
 import { destructive_reason } from './destructive/rules';
-import { default_guardrails, type Guardrails } from './guardrails';
+import type { Guardrails } from './guardrails';
+import { default_guardrails } from './policy';
 
 // Output kept for the model; the start is dropped first.
 export const max_command_output = 1_048_576;
@@ -208,7 +209,7 @@ export function create_command_runner(
 	options: CommandRunnerOptions,
 ): CommandRunner {
 	const { cwd } = options;
-	const policy = options.guardrails ?? (() => default_guardrails);
+	const policy = options.guardrails ?? default_guardrails;
 
 	const allowlist =
 		options.allowlist ?? (() => default_shell_allowlist);

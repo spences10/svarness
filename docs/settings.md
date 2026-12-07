@@ -25,12 +25,16 @@ immediately. Fields:
 | Provider               | any pi-ai provider                                  | first set up          | Blank uses the first with credentials (see providers)                                          |
 | Model                  | that provider's model                               | choose one            | Tool-capable models only; `SVARNESS_MODEL` wins                                                |
 | Thinking               | Off, Minimal, Low, Medium, High, Extra high, Max    | Off                   | Only levels the model accepts (see thinking)                                                   |
-| Secrets denylist       | entries, comma separated                            | defaults only         | Added to the default denylist; `!name` removes one (see guardrails)                            |
 | Mask secrets           | On, Off                                             | On                    | Masks likely secrets in tool output for the model (see guardrails)                             |
-| Outside writes         | Always review, Follow edit mode                     | Always review         | See guardrails                                                                                 |
 | Shell review           | Follow edit mode, Always review, Review destructive | Follow edit mode      | See shell                                                                                      |
 | Shell allowlist        | first words, comma separated                        | defaults only         | Unreviewed with Always review; `!entry` removes a default (shell)                              |
 | Hidden env vars        | name globs, comma separated                         | defaults only         | Removed before a command runs; `!entry` removes a default (shell)                              |
+
+The secrets denylist and the review of writes outside the workspace
+are set in the guardrails policy files, not here (see guardrails).
+Values saved by an earlier Secrets denylist or Outside writes field
+are moved into the user policy file at startup
+([apps/terminal/src/policy-settings.ts](../apps/terminal/src/policy-settings.ts)).
 
 Sign-in and credentials: see providers. Themes are defined in
 [packages/view](../packages/view/src/index.ts); `/theme` or F6 picks

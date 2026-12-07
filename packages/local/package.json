@@ -8,7 +8,8 @@
 	},
 	"dependencies": {
 		"@earendil-works/pi-codemode": "1.8.0",
-		"@svarness/core": "workspace:*"
+		"@svarness/core": "workspace:*",
+		"valibot": "^1.6.0"
 	},
 	"devDependencies": {
 		"@svarness/test-support": "workspace:*",

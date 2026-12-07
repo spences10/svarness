@@ -59,11 +59,10 @@ test('shell settings default to following the edit mode and feed the review rule
 	expect(settings.shell_lists.hidden).toContain('*TOKEN*');
 
 	settings.set('shell_review', 'always');
-	settings.set('outside_writes', 'mode');
 	settings.set('shell_allow', 'bun test, !ls');
 	settings.set('shell_env', '*_DSN');
 	expect(settings.rules).toEqual({
-		outside_writes: false,
+		outside_writes: true,
 		commands: 'always',
 	});
 	expect(settings.shell_lists.allow).toContain('bun test');

@@ -9,14 +9,32 @@ export {
 } from './widgets';
 
 export {
-	create_guardrails,
-	default_allowlist,
-	default_denylist,
-	default_guardrails,
-	denylist,
+	guardrails_from,
 	parse_denylist,
 	type Guardrails,
+	type GuardrailsLists,
 } from './guardrails';
+
+export {
+	create_guardrails,
+	default_guardrails,
+	default_policy_path,
+	load_policy,
+	merge_layers,
+	policy_files,
+	policy_guardrails,
+	policy_source,
+	project_policy_path,
+	read_layer,
+	shipped_policy,
+	user_policy_path,
+	type LoadedPolicy,
+	type Policy,
+	type PolicyFiles,
+	type PolicyLayer,
+	type PolicySource,
+	type Sourced,
+} from './policy';
 
 export {
 	create_secret_mask,

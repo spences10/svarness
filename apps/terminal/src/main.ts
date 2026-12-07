@@ -7,6 +7,9 @@ import {
 	create_local_sources,
 	create_workspace_tools,
 	describe_command,
+	policy_files,
+	policy_source,
+	user_policy_path,
 } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
@@ -23,6 +26,7 @@ import {
 } from './extensions';
 import { bind_live_services, open_live_model } from './live-model';
 import { local_ports } from './local-ports';
+import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
 import { set_link_root } from './markdown-text';
 import {
@@ -47,10 +51,22 @@ function purge_old_context(stores: SessionStores, workspace: string) {
 // It also reports key repeat and release, which hold-to-talk needs.
 const kitty_keyboard = { useKittyKeyboard: { events: true } };
 
-function auth_notice(error: string | undefined) {
-	return error
-		? `${error} Environment API keys still work.`
-		: undefined;
+// What to say at startup: a credential file or policy file problem.
+function auth_notice(
+	error: string | undefined,
+	settings: Pick<Settings, 'policy'>,
+) {
+	const policy = settings.policy().error;
+
+	return (
+		[
+			error && `${error} Environment API keys still work.`,
+			policy &&
+				`Guardrails policy not loaded, so the model's tools are off: ${policy} /guardrails shows it.`,
+		]
+			.filter(Boolean)
+			.join(' ') || undefined
+	);
 }
 
 // The settings and stores of this workspace; closes the database if opening fails.
@@ -60,11 +76,9 @@ function open_state(
 	access: ConstructorParameters<typeof Settings>[2],
 ) {
 	try {
-		const settings = new Settings(
-			open_settings(db),
-			workspace,
-			access,
-		);
+		const store = open_settings(db);
+		move_policy_settings(store, user_policy_path());
+		const settings = new Settings(store, workspace, access);
 
 		const stores = open_session_stores(
 			db,
@@ -76,6 +90,24 @@ function open_state(
 		db.close();
 		throw error;
 	}
+}
+
+// The model's file tools, following the guardrails policy files for
+// `cwd`; closes the database if they cannot open. The offline demo has
+// its own tools and keeps the shipped policy.
+function open_tools(
+	cwd: string,
+	settings: Settings,
+	db: ReturnType<typeof open_database>,
+) {
+	settings.policy = policy_source(policy_files(cwd));
+
+	return create_workspace_tools(cwd, {
+		guardrails: () => settings.guardrails,
+	}).catch((error) => {
+		db.close();
+		throw error;
+	});
 }
 
 async function main() {
@@ -106,13 +138,7 @@ async function main() {
 		const { settings, stores } = open_state(db, workspace, access);
 
 		const tools =
-			demo?.tools ??
-			(await create_workspace_tools(cwd, {
-				guardrails: () => settings.guardrails,
-			}).catch((error) => {
-				db.close();
-				throw error;
-			}));
+			demo?.tools ?? (await open_tools(cwd, settings, db));
 
 		purge_old_context(stores, workspace);
 
@@ -186,7 +212,7 @@ async function main() {
 						mode: demo ? 'Offline demo' : 'Live',
 						models: access,
 						extensions: slots,
-						startup_notice: auth_notice(access?.auth_error),
+						startup_notice: auth_notice(access?.auth_error, settings),
 						welcome: demo?.welcome,
 						earlier_prompts: () =>
 							stores.history.prompts(

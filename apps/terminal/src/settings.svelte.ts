@@ -6,11 +6,13 @@ import {
 	type ReviewRules,
 } from '@svarness/core';
 import {
-	create_guardrails,
 	default_hidden_env,
 	default_shell_allowlist,
 	merge_list,
 	parse_denylist,
+	policy_guardrails,
+	shipped_policy,
+	type LoadedPolicy,
 } from '@svarness/local';
 import type { SettingsStore } from '@svarness/settings';
 import { themes } from '@svarness/view';
@@ -21,7 +23,6 @@ export type Field =
 			key:
 				| 'theme'
 				| 'edit_mode'
-				| 'outside_writes'
 				| 'shell_review'
 				| 'diff_lines'
 				| 'tool_rounds'
@@ -45,7 +46,7 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'deny' | 'shell_allow' | 'shell_env';
+			key: 'check' | 'shell_allow' | 'shell_env';
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -203,13 +204,6 @@ export const fields: readonly Field[] = [
 		options: thinking_levels,
 	},
 	{
-		key: 'deny',
-		label: 'Secrets denylist',
-		hint: 'Extra globs the model may never read, list or write, comma-separated (*.sqlite, notes/private). Exact names: secrets does not cover secrets.ts. !entry removes a default (!.git).',
-		kind: 'text',
-		placeholder: 'defaults only',
-	},
-	{
 		key: 'mask_secrets',
 		label: 'Mask secrets',
 		hint: 'Replace likely secrets (API keys, tokens, passwords, private keys, your stored keys) in tool output with [REDACTED:…] before the model reads it. A safety net, not a sandbox.',
@@ -217,16 +211,6 @@ export const fields: readonly Field[] = [
 		options: [
 			{ value: 'on', label: 'On' },
 			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
-		key: 'outside_writes',
-		label: 'Outside writes',
-		hint: 'Writes outside the workspace: always reviewed (prompt-injection protection), or follow the edit mode.',
-		kind: 'choice',
-		options: [
-			{ value: 'review', label: 'Always review' },
-			{ value: 'mode', label: 'Follow edit mode' },
 		],
 	},
 	{
@@ -296,9 +280,7 @@ export class Settings {
 	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
 	auto_name = $state('on');
-	deny = $state('');
 	mask_secrets = $state('on');
-	outside_writes = $state('review');
 	shell_review = $state('mode');
 	shell_allow = $state('');
 	shell_env = $state('');
@@ -313,18 +295,26 @@ export class Settings {
 			parse_denylist(this.shell_env),
 		),
 	});
-	// The guardrails policy for this denylist, rebuilt when it changes.
-	guardrails = $derived(
-		create_guardrails({
-			deny: parse_denylist(this.deny),
-			review_outside: this.outside_writes !== 'mode',
-		}),
-	);
+	// The guardrails policy files, read again when they change. main.ts
+	// points this at the user's and the workspace's files.
+	policy: () => LoadedPolicy = shipped_policy;
+	// The policy's guardrails; throws while a policy file is not valid.
+	get guardrails() {
+		return policy_guardrails(this.policy());
+	}
 	// What the model is told about reviews beyond the edit mode.
-	rules: ReviewRules = $derived({
-		outside_writes: this.outside_writes !== 'mode',
-		commands: shell_rule(this.shell_review),
-	});
+	get rules(): ReviewRules {
+		const loaded = this.policy();
+
+		return {
+			// While the policy is not valid no write runs; say reviews apply.
+			outside_writes:
+				loaded.error === undefined
+					? loaded.policy.review_outside.value
+					: true,
+			commands: shell_rule(this.shell_review),
+		};
+	}
 	// Conversation options read at each turn, so they follow these settings.
 	turn_options = {
 		check: () => this.check_argv,

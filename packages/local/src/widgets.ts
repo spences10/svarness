@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { basename, dirname, posix } from 'node:path';
 import { describe_command, run_check } from './check';
-import { default_guardrails } from './guardrails';
+import { default_guardrails } from './policy';
 
 export type LocalSourceOptions = {
 	// The workspace root.
@@ -98,7 +98,7 @@ function read_error(error: unknown) {
 
 // Default for callers without the workspace tools' policy.
 function default_denied(path: string) {
-	return default_guardrails.denied(
+	return default_guardrails().denied(
 		posix.join('/workspace', path),
 		'/workspace',
 	);

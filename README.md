@@ -63,8 +63,8 @@ Each line links to the page that describes it.
   [edit modes](docs/edit-modes.md).
 - Shell commands the model can run, with review:
   [shell](docs/shell.md).
-- A secrets denylist and outside-workspace write rules:
-  [guardrails](docs/guardrails.md).
+- A secrets denylist and outside-workspace write rules, set in policy
+  files: [guardrails](docs/guardrails.md).
 - A command run after every turn that changed files:
   [check](docs/check.md).
 - Undo, rewind and branch:
