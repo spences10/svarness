@@ -20,7 +20,7 @@ Dictate into the composer instead of typing. Off until `/talk setup`.
   the draft waits for Enter.
 - While recording, the cursor becomes a volume bar: low and muted when
   quiet, taller and brighter as you speak
-  ([apps/terminal/src/talk-meter.ts](../apps/terminal/src/talk-meter.ts)).
+  ([apps/terminal/src/features/talk/meter.ts](../apps/terminal/src/features/talk/meter.ts)).
 - Audio is not written to disk.
 
 | Command        | Does                                                     |
@@ -71,5 +71,5 @@ It runs under coreutils' `stdbuf -o0` when that is installed, so audio
 arrives every ~10 ms instead of every 128 ms.
 
 Source: [packages/talk/src/talk.ts](../packages/talk/src/talk.ts),
-[apps/terminal/src/dictation.svelte.ts](../apps/terminal/src/dictation.svelte.ts),
-[apps/terminal/src/talk-commands.ts](../apps/terminal/src/talk-commands.ts).
+[apps/terminal/src/features/talk/dictation.svelte.ts](../apps/terminal/src/features/talk/dictation.svelte.ts),
+[apps/terminal/src/features/talk/commands.ts](../apps/terminal/src/features/talk/commands.ts).

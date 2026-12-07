@@ -8,16 +8,9 @@ import {
 import type { Theme } from '@svarness/view';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
-import { set_draft } from './composer';
-import { start_meter } from './talk-meter';
-
-type Key = {
-	name: string;
-	ctrl: boolean;
-	meta: boolean;
-	repeated?: boolean;
-	eventType?: string;
-};
+import { set_draft } from '../../composer';
+import type { FeatureKey as Key } from '../feature';
+import { start_meter } from './meter';
 
 function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {
 	if (release) return 'release';

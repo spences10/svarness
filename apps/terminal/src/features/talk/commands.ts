@@ -1,4 +1,5 @@
 import type { Talk, TalkStatus } from '@svarness/talk';
+import type { FeatureResult } from '../feature';
 
 export const talk_usage =
 	'/talk starts dictation · /talk setup · /talk on · /talk off · /talk forget · /talk status';
@@ -34,12 +35,13 @@ export function talk_status_text(s: TalkStatus, error?: string) {
 		.join('\n');
 }
 
-export type TalkResult =
-	| { kind: 'talk_setup' }
-	| { kind: 'dictate' }
-	| { kind: 'message'; text: string };
-
-export function talk_command(args: string, talk?: Talk): TalkResult {
+// `dictate` starts recording, or stops what is recording. It runs once the
+// command has left the composer, so the words go into an empty draft.
+export function talk_command(
+	args: string,
+	talk: Talk | undefined,
+	dictate: () => void,
+): FeatureResult {
 	if (!talk)
 		throw new Error('Talk is unavailable in the offline demo.');
 
@@ -52,15 +54,16 @@ export function talk_command(args: string, talk?: Talk): TalkResult {
 		case '': {
 			const status = talk.status();
 
-			return status.ready
-				? { kind: 'dictate' }
-				: message(talk_status_text(status, talk.error));
+			if (!status.ready)
+				return message(talk_status_text(status, talk.error));
+
+			return { kind: 'done', after: dictate };
 		}
 
 		case 'setup':
 			if (talk.error) throw new Error(talk.error);
 
-			return { kind: 'talk_setup' };
+			return { kind: 'panel', panel: 'setup' };
 		case 'on': {
 			const status = talk.enable(true);
 
