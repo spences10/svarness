@@ -22,11 +22,17 @@ test('the review panel names the agent a command waits for, and how many wait be
 		item('scout', 'bun test', 1),
 	];
 
+	const opened: string[] = [];
+
 	for (const width of [50, 100]) {
 		const ui = await testRender(ReviewPanel, {
 			width,
 			height: 10,
-			props: { chat, theme: themes[0] },
+			props: {
+				chat,
+				theme: themes[0],
+				agents: { open: (name: string) => void opened.push(name) },
+			},
 		});
 
 		try {
@@ -37,6 +43,9 @@ test('the review panel names the agent a command waits for, and how many wait be
 			expect(frame).toContain('Agent scout · 1 more waiting');
 			expect(frame).toContain('Enter Run');
 			expect(frame).not.toContain('Agent mapper');
+
+			await ui.mockInput.typeText('o');
+			expect(opened.at(-1)).toBe('scout');
 		} finally {
 			await ui.dispose();
 		}

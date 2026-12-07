@@ -328,7 +328,7 @@ export const effect_exempt: readonly {
 			'loads the view bundle, and posts data and theme to its frame',
 	},
 	{
-		path: 'apps/web/src/server.svelte.ts',
+		path: 'apps/web/src/events.svelte.ts',
 		reason:
 			'watches the conversation outside any component and schedules a push to the browser',
 	},

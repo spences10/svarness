@@ -1,9 +1,9 @@
 import type { Conversation } from '@svarness/core';
-import { parse_watch } from './watch-completion';
 import {
 	no_live_widget_text,
 	no_live_widgets_text,
 } from '@svarness/view';
+import { parse_watch } from './watch-completion';
 
 // Where a widget shows: pinned, or inside a reply.
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {

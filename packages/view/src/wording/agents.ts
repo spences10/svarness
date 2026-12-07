@@ -1,0 +1,40 @@
+// The agents panel and an agent's view, as both screens word them. The
+// keys they name work in both.
+
+export const agents_title_text = 'Agents';
+
+export const no_agents_text =
+	'No agents yet. The model starts them with agent_spawn.';
+
+// The panel's key line while it has the keys.
+export const agent_select_hint_text =
+	'↑↓ choose · Enter open · x stop · Esc back to the composer';
+
+// Named in the key line while agents are listed.
+export const agent_panel_hint_text = '↓ agents';
+
+// The key line while an agent's conversation shows.
+export const agent_view_hint_text =
+	'Enter sends to the agent · ↓ agents · Esc coordinator · ^C quit';
+
+// Added to the review keys while the review waits for an agent.
+export const review_open_agent_text = 'O open agent';
+
+// The marker over the transcript while an agent's conversation shows.
+export const viewing_agent_text = (name: string, status: string) =>
+	`Agent ${name} · ${status} · Esc returns to the coordinator`;
+
+// The composer's title while the composer sends to an agent.
+export const messaging_agent_text = (name: string, status: string) =>
+	`To agent ${name} · ${status}`;
+
+export const agent_unknown_text = (name: string) =>
+	`There is no agent named ${name}.`;
+
+export const agent_finished_text = (name: string, status: string) =>
+	`Agent ${name} is ${status}; it cannot be messaged.`;
+
+export const agent_opened_text = (name: string) =>
+	`Opened agent ${name}.`;
+
+export const agents_usage_text = 'Usage: /agents [name]';

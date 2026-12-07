@@ -5,17 +5,13 @@ import {
 	context_meter,
 	reviews_of,
 	type Conversation,
-	type FileChange,
-	type ImageAttachment,
 } from '@svarness/core';
 import { reply_ms } from '@svarness/view';
-import { diff_lines } from '@svarness/view/diff';
-import { createHash } from 'node:crypto';
-import { remember } from './remember';
 import { view_hash } from './views';
+import { create_wire_caches } from './wire-caches';
 import type {
 	WebTheme,
-	WireChange,
+	WireAgent,
 	WireMessage,
 	WireScalars,
 } from './wire';
@@ -48,51 +44,26 @@ export type WireState = ReturnType<
 	ReturnType<typeof create_state_reader>['read_state']
 >;
 
+// What the reader needs of the team: the panel's rows, and the agent whose
+// conversation the page shows now, if any.
+export type AgentsView = {
+	rows(): WireAgent[];
+	viewed(): { name: string; conversation: Conversation } | undefined;
+};
+
 export function create_state_reader(
-	chat: Conversation,
+	coordinator: Conversation,
 	settings: WireSettings,
 	themes: readonly WebTheme[],
 	names?: { session_name?(): string },
+	team?: AgentsView,
 ) {
-	const diffs = new Map<string, string[]>();
-	const hashes = new Map<string, string>();
-
-	const diff_of = (change: FileChange) =>
-		remember(
-			diffs,
-			String(
-				Bun.hash(
-					`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
-				),
-			),
-			() => diff_lines(change.before ?? '', change.after),
-		);
-
-	// SHA-256 of an image's data, remembered per data string so a streaming
-	// reply does not rehash every image on each update.
-	const image_hash = (image: ImageAttachment) => {
-		const data = image.data;
-
-		if (image.omitted || !data) return undefined;
-
-		return remember(hashes, data, () =>
-			createHash('sha256').update(data).digest('hex'),
-		);
-	};
-
-	const wire_change = (change: FileChange): WireChange => ({
-		path: change.path,
-		status: change.status,
-		error: change.error,
-		outside: change.outside,
-		reason: change.reason,
-		omitted: change.omitted,
-		created: change.before === null,
-		diff: change.omitted ? [] : diff_of(change),
-	});
+	const { image_hash, wire_change } = create_wire_caches();
 
 	function read_state() {
-		const [first, ...behind] = reviews_of(chat);
+		const viewed = team?.viewed();
+		const chat = viewed?.conversation ?? coordinator;
+		const [first, ...behind] = reviews_of(coordinator);
 
 		const messages: WireMessage[] = $state
 			.snapshot(chat.messages)
@@ -124,23 +95,31 @@ export function create_state_reader(
 			activity: chat.activity ?? null,
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
-			mode: chat.mode,
-			pending: first?.change
-				? { ...wire_change(first.change), after: first.change.after }
-				: null,
-			pending_command: first?.run ?? null,
-			review_agent: first?.agent ?? null,
-			review_more: behind.length,
-			widgets: chat.widgets.map(wire_widget),
+			mode: coordinator.mode,
+			// Reviews, the queue and pins belong to the coordinator; its
+			// actions would act on the wrong conversation from an agent's view.
+			pending:
+				!viewed && first?.change
+					? {
+							...wire_change(first.change),
+							after: first.change.after,
+						}
+					: null,
+			pending_command: (!viewed && first?.run) || null,
+			review_agent: (!viewed && first?.agent) || null,
+			review_more: viewed ? 0 : behind.length,
+			widgets: viewed ? [] : chat.widgets.map(wire_widget),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
 			check: settings.check,
-			queue: chat.queue.items.map(wire_queued),
+			queue: viewed ? [] : chat.queue.items.map(wire_queued),
 			round_limit: chat.round_limit ?? null,
-			suggestion: chat.suggestion,
+			suggestion: viewed ? '' : chat.suggestion,
 			session_name: names?.session_name?.() ?? '',
 			tab_title: wire_tab_title(settings),
 			meter: context_meter(chat.messages) ?? null,
+			agents: team?.rows() ?? [],
+			viewing: viewed?.name ?? null,
 		};
 
 		return { messages, scalars };

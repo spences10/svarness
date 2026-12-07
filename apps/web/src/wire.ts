@@ -23,9 +23,11 @@ export type {
 	UsageSummary,
 } from '@svarness/core';
 
-import type { ThemeData } from '@svarness/view';
+import type { AgentRow, ThemeData } from '@svarness/view';
 
 export type WebTheme = ThemeData;
+
+export type WireAgent = AgentRow;
 
 // A file change as the page sees it: the diff is computed by the server.
 export type WireChange = {
@@ -132,6 +134,11 @@ export type WireScalars = {
 	// How full the context was at the last request. Null: no request yet, or
 	// the model's window is unknown.
 	meter: ContextMeter | null;
+	// The agents the panel lists; empty without a team.
+	agents: WireAgent[];
+	// The agent whose conversation the messages and the rest of the state
+	// are; null for the coordinator's own.
+	viewing: string | null;
 };
 
 export type Snapshot = WireScalars & { messages: WireMessage[] };
@@ -160,7 +167,13 @@ export type Action =
 			steer?: boolean;
 			// An edited queued item: the id of the item it goes back in front of.
 			before?: number;
+			// An agent to send to instead of the coordinator: steers it
+			// while it runs, starts a turn when it is idle. Text only.
+			agent?: string;
 	  }
+	// Shows an agent's conversation; no name returns to the coordinator's.
+	| { action: 'agent_view'; name?: string }
+	| { action: 'agent_stop'; name: string }
 	| { action: 'approve' | 'approve_all'; after?: string }
 	// unqueue: takes a queued item out, returning it to edit.
 	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
@@ -176,6 +189,8 @@ export type Action =
 // Every action name, listed once per Action so a new action must be added here.
 const action_flags: Record<Action['action'], true> = {
 	send: true,
+	agent_view: true,
+	agent_stop: true,
 	approve: true,
 	approve_all: true,
 	unwatch: true,
@@ -208,64 +223,100 @@ const no_args = new Set([
 	'undo',
 ]);
 
+type ParsedAction =
+	| { ok: true; action: Action }
+	| { ok: false; error: string };
+
+// The first field of the body that is not in `allowed`.
+const extra = (record: Record<string, unknown>, allowed: string[]) =>
+	Object.keys(record).find((k) => !allowed.includes(k));
+
+// A send: text, and optionally images, a place in the queue or an agent.
+function parse_send(record: Record<string, unknown>): ParsedAction {
+	const bad = extra(record, [
+		'action',
+		'text',
+		'images',
+		'steer',
+		'before',
+		'agent',
+	]);
+
+	if (bad) return { ok: false, error: `Unknown field "${bad}".` };
+	const { text, images, steer, before, agent } = record;
+
+	if (
+		agent !== undefined &&
+		(typeof agent !== 'string' || !agent_name(agent))
+	)
+		return { ok: false, error: 'agent must be a name.' };
+
+	if (typeof text !== 'string' || !text.trim())
+		return { ok: false, error: 'text must be a non-empty string.' };
+
+	if (text.length > max_text)
+		return { ok: false, error: 'text is too long.' };
+
+	if (steer !== undefined && typeof steer !== 'boolean')
+		return { ok: false, error: 'steer must be a boolean.' };
+
+	if (before !== undefined && !positive_id(before))
+		return {
+			ok: false,
+			error: 'before must be a positive integer.',
+		};
+	const uploads = parse_images(images);
+
+	if (typeof uploads === 'string')
+		return { ok: false, error: uploads };
+
+	return {
+		ok: true,
+		action: {
+			action: 'send',
+			text,
+			...(uploads && { images: uploads }),
+			...(steer && { steer }),
+			...(typeof before === 'number' && { before }),
+			...(typeof agent === 'string' && { agent }),
+		},
+	};
+}
+
+// Opening an agent's conversation, or stopping the agent.
+function parse_agent_action(
+	name: 'agent_view' | 'agent_stop',
+	record: Record<string, unknown>,
+): ParsedAction {
+	const bad = extra(record, ['action', 'name']);
+
+	if (bad) return { ok: false, error: `Unknown field "${bad}".` };
+	const { name: agent } = record;
+
+	if (agent === undefined && name === 'agent_view')
+		return { ok: true, action: { action: name } };
+
+	if (typeof agent !== 'string' || !agent_name(agent))
+		return { ok: false, error: 'name must be a name.' };
+
+	return { ok: true, action: { action: name, name: agent } };
+}
+
 // Strict: unknown actions, unknown or mistyped fields and oversized text are
 // all rejected, never coerced.
-export function parse_action(
-	body: unknown,
-): { ok: true; action: Action } | { ok: false; error: string } {
+export function parse_action(body: unknown): ParsedAction {
 	if (!body || typeof body !== 'object' || Array.isArray(body))
 		return { ok: false, error: 'Body must be a JSON object.' };
 	const record = body as Record<string, unknown>;
 	const name = record.action;
 
-	const extra = (allowed: string[]) =>
-		Object.keys(record).find((k) => !allowed.includes(k));
+	if (name === 'send') return parse_send(record);
 
-	if (name === 'send') {
-		const bad = extra([
-			'action',
-			'text',
-			'images',
-			'steer',
-			'before',
-		]);
-
-		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
-		const { text, images, steer, before } = record;
-
-		if (typeof text !== 'string' || !text.trim())
-			return { ok: false, error: 'text must be a non-empty string.' };
-
-		if (text.length > max_text)
-			return { ok: false, error: 'text is too long.' };
-
-		if (steer !== undefined && typeof steer !== 'boolean')
-			return { ok: false, error: 'steer must be a boolean.' };
-
-		if (before !== undefined && !positive_id(before))
-			return {
-				ok: false,
-				error: 'before must be a positive integer.',
-			};
-		const uploads = parse_images(images);
-
-		if (typeof uploads === 'string')
-			return { ok: false, error: uploads };
-
-		return {
-			ok: true,
-			action: {
-				action: 'send',
-				text,
-				...(uploads && { images: uploads }),
-				...(steer && { steer }),
-				...(typeof before === 'number' && { before }),
-			},
-		};
-	}
+	if (name === 'agent_view' || name === 'agent_stop')
+		return parse_agent_action(name, record);
 
 	if (name === 'unwatch' || name === 'pin' || name === 'unqueue') {
-		const bad = extra(['action', 'id']);
+		const bad = extra(record, ['action', 'id']);
 
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 		const { id } = record;
@@ -277,7 +328,7 @@ export function parse_action(
 	}
 
 	if (name === 'approve' || name === 'approve_all') {
-		const bad = extra(['action', 'after']);
+		const bad = extra(record, ['action', 'after']);
 
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 		const { after } = record;
@@ -292,7 +343,7 @@ export function parse_action(
 	}
 
 	if (typeof name === 'string' && no_args.has(name)) {
-		const bad = extra(['action']);
+		const bad = extra(record, ['action']);
 
 		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 
@@ -304,6 +355,9 @@ export function parse_action(
 
 	return { ok: false, error: 'Unknown action.' };
 }
+
+const agent_name = (name: string) =>
+	!!name.trim() && name.length <= max_name;
 
 const positive_id = (id: unknown) =>
 	typeof id === 'number' && Number.isSafeInteger(id) && id >= 1;

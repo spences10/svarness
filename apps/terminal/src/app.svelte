@@ -9,6 +9,11 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
+	import type { AppProps } from './app-props';
+	import AgentMarker from './agent/marker.svelte';
+	import { AgentNav } from './agent/nav.svelte';
+	import { agent_completion } from './agent/slash';
+	import AgentsPanel from './agent/panel.svelte';
 	import {
 		attach_images,
 		chip_line,
@@ -23,7 +28,6 @@
 	import {
 		command_of,
 		commands_now,
-		history_options,
 		opens_panel,
 		run_command,
 		takes_args,
@@ -32,15 +36,18 @@
 	import { composer_hint, set_draft, steer_key } from './composer';
 	import ComposerName from './composer-name.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions';
+	import { provide_directive_data } from './directive-data';
 	import {
 		MountedExtensions,
 		offline_extensions,
+		team_of,
 		type ExtensionPanel,
 		type ExtensionSlot,
 	} from './extensions';
 	import { PanelQueue } from './extensions/panel-queue.svelte';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
+	import { HistoryFlow } from './history-flow.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
@@ -82,42 +89,16 @@
 		models,
 		startup_notice = '',
 		extensions = offline_extensions(),
-	}: {
-		conversation: Conversation;
-		mode: string;
-		services?: AppServices;
-		// Providers, models and sign-ins; absent in the offline demo.
-		models?: ModelServices;
-		// Shown once at start, e.g. why the credential file is not used.
-		startup_notice?: string;
-		settings?: Settings;
-		// Prompts from earlier sessions in this workspace, oldest first.
-		earlier_prompts?: () => readonly string[];
-		// Shown as a reply while the conversation is empty. Never saved.
-		welcome?: string;
-		// Where relative image paths in the draft are resolved from.
-		cwd?: string;
-		// The clock for the double-Esc window; tests inject their own.
-		now?: () => number;
-		// Extensions and what a live session started for them.
-		extensions?: readonly ExtensionSlot[];
-	} = $props();
+	}: AppProps = $props();
 
 	const prompts = new PromptHistory(() =>
 		session_prompts(chat.messages, earlier_prompts),
 	);
 
-	// Data the components in a reply may read; they never touch services or stores.
-	set_directive_data({
-		usage(scope) {
-			if (!services) throw new Error('Usage history unavailable.');
-
-			return services.usage(scope);
-		},
-		// Changes when a turn starts or finishes, so usage totals are re-read.
-		revision: () =>
-			chat.phase === 'idle' ? chat.messages.length : undefined,
-	});
+	provide_directive_data(
+		() => chat,
+		() => services,
+	);
 
 	let theme = $derived<Theme>(
 		themes.find((t) => t.name === settings.theme) ?? themes[0],
@@ -144,9 +125,15 @@
 		logout: (id) => void command('/logout ' + id, ''),
 	});
 
+	const history = new HistoryFlow({
+		services: () => services,
+		close: () => (panel = undefined),
+		report: (message) => (command_error = message),
+		notice: (text) => (notice = text),
+	});
+
 	let header = $derived(header_label(models, settings, mode));
 
-	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
 	let notice = $state(untrack(() => startup_notice));
 
@@ -188,7 +175,13 @@
 		attachments.filter((a) => draft.includes(a.token)),
 	);
 
-	let review = $derived(chat.review);
+	// The agents the panel lists, and whose conversation the log shows.
+	const agents = new AgentNav(
+		() => team_of(untrack(() => extensions)),
+		() => log?.scrollTo(Infinity),
+	);
+
+	let review = $derived(agents.viewed ? undefined : chat.review);
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!busy && idle);
 	let listed = $derived(commands_now(idle));
@@ -197,9 +190,12 @@
 		!busy && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
 	);
 
+	let shown = $derived(agents.conversation ?? chat);
+
 	let watching = $derived(
 		!busy && !panel && draft !== dismissed
-			? completion_at(draft, chat.sources)
+			? (completion_at(draft, chat.sources) ??
+					agent_completion(draft, agents.rows))
 			: undefined,
 	);
 
@@ -228,7 +224,9 @@
 	);
 
 	let status = $derived(
-		mounted.title || status_text(chat, busy, !!review),
+		mounted.title ||
+			agents.title ||
+			status_text(chat, busy, !!review),
 	);
 
 	sync_tab_title(() => ({ chat, settings, services, mounted, busy }));
@@ -357,7 +355,7 @@
 				settings,
 				services,
 				models,
-				mounted,
+				{ extensions: mounted, agents },
 			);
 
 			if (input.isDestroyed) return;
@@ -375,7 +373,7 @@
 					back: false,
 				});
 			else if (result.kind === 'history') {
-				sessions = result.options;
+				history.sessions = result.options;
 				panel = 'history';
 			} else if (result.kind === 'message') {
 				notice = result.text;
@@ -395,26 +393,6 @@
 
 		if (takes_args(option.id)) complete_command(option);
 		else void command(option.label, original);
-	}
-
-	function search_history(query: string) {
-		try {
-			sessions = history_options(services, query);
-		} catch (error) {
-			report(error);
-			panel = undefined;
-		}
-	}
-
-	function resume(option: Choice) {
-		try {
-			services?.resume_session(option.id);
-			notice = 'Resumed · ' + option.label;
-		} catch (error) {
-			report(error);
-		}
-
-		panel = undefined;
 	}
 
 	// Put the turn's message back in the composer to edit and send again.
@@ -495,10 +473,20 @@
 		const original = input.plainText;
 		const text = original.trim();
 
-		if (!text) return void chat.continue_turn();
+		if (!text)
+			return agents.viewed ? undefined : void chat.continue_turn();
 		prompts.reset();
 
 		if (text.startsWith('/')) return command(text, original);
+
+		// In an agent's view the composer sends to that agent.
+		if (agents.viewed) {
+			command_error = agents.send(text, () => input.clear()) ?? '';
+
+			return;
+		}
+
+		agents.user_sent();
 
 		const typed = find_image_paths(text, cwd).length
 			? await attach_images(text, cwd, next_image, chips)
@@ -534,6 +522,7 @@
 		if (panel) return;
 
 		if (!review && mounted.key(key)) key.preventDefault();
+		else if (!review && agents.key(key, draft)) key.preventDefault();
 		else if (key.name === 'f6') panel = 'theme';
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
@@ -597,6 +586,7 @@
 				: undefined}
 			label={header}
 		/>
+		<AgentMarker {agents} {theme} />
 		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
 			<scrollbox
 				flexGrow={1}
@@ -611,7 +601,7 @@
 				}}
 			>
 				<Transcript
-					{chat}
+					chat={shown}
 					{theme}
 					{welcome}
 					{thinking_open}
@@ -619,10 +609,10 @@
 					max_lines={Number(settings.diff_lines) || Infinity}
 				/>
 				<NoticeBox {notice} {theme} />
-				{#if chat.error}<text
+				{#if shown.error}<text
 						marginTop={1}
 						fg={theme.danger}
-						content={'Request failed · ' + chat.error}
+						content={'Request failed · ' + shown.error}
 					></text>{/if}
 			</scrollbox>
 			{#if pins_beside && pinned.length}
@@ -638,7 +628,7 @@
 				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
 				flexShrink={0}
 			>
-				<ReviewPanel {chat} {theme} active={!panel} />
+				<ReviewPanel {chat} {theme} active={!panel} {agents} />
 			</box>
 		{/if}
 		<box
@@ -727,6 +717,7 @@
 						input = el.renderable;
 					}}></textarea>
 			</box>
+			<AgentsPanel {agents} {theme} width={dimensions.width} />
 		</box>
 		<Footer
 			{theme}
@@ -734,7 +725,9 @@
 			hint={selection.copied ||
 				(review
 					? review_hint(review)
-					: key_hint(idle, pinned.length > 0, !!chat.suggestion))}
+					: agents.keys(
+							key_hint(idle, pinned.length > 0, !!chat.suggestion),
+						))}
 		/>
 	</box>
 	{#if panel}
@@ -811,13 +804,17 @@
 			{:else}
 				<CommandPicker
 					title={panel === 'help' ? 'Commands' : 'Workspace history'}
-					options={panel === 'help' ? listed : sessions}
-					onfilter={panel === 'history' ? search_history : undefined}
+					options={panel === 'help' ? listed : history.sessions}
+					onfilter={panel === 'history'
+						? (q) => history.search(q)
+						: undefined}
 					placeholder={panel === 'history'
 						? 'Search titles and messages…'
 						: undefined}
 					{theme}
-					onchoose={panel === 'help' ? choose : resume}
+					onchoose={panel === 'help'
+						? choose
+						: (o) => history.resume(o)}
 					onclose={() => panel_closed()}
 				/>
 			{/if}

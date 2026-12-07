@@ -356,6 +356,24 @@ test('finish marks an agent done and starts a queued one', async () => {
 	team.dispose();
 });
 
+test('finished agents leave the panel at the next user message', async () => {
+	const { team, parent_model } = make();
+	const idle = team.spawn({ name: 'idle', task: 'a' });
+	const stopped = team.spawn({ name: 'stopped', task: 'b' });
+
+	await until(() => parent_model.turns.length === 2);
+	parent_model.turns[0]!.end();
+	await until(() => idle.status === 'idle');
+	team.stop('stopped');
+	await until(() => stopped.status === 'stopped');
+	expect(team.listed.map((a) => a.name)).toEqual(['idle', 'stopped']);
+
+	team.user_sent();
+	expect(team.listed.map((a) => a.name)).toEqual(['idle']);
+	expect(stopped.dismissed).toBe(true);
+	team.dispose();
+});
+
 test('on_turn_end is called with the agent when each of its turns ends', async () => {
 	const model = held();
 	const ended: string[] = [];

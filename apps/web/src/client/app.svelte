@@ -5,8 +5,11 @@
 		status_words,
 		tab_state,
 		tab_title,
+		review_open_agent_text,
+		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
+	import AgentsPanel from './agents-panel.svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
@@ -14,6 +17,7 @@
 	import { is_observability_hash } from './observability/report';
 	import ObservabilityPage from './observability/page.svelte';
 	import WidgetBox from './directives/widget-box.svelte';
+	import { agent_nav } from './extensions';
 	import QueueList from './queue-list.svelte';
 	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
@@ -37,6 +41,37 @@
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
 	});
+
+	// The agents panel's keys act through the same actions the rows do.
+	agent_nav.bind({
+		rows: () => session.agents,
+		viewing: () => session.viewing,
+		open: (name) => void session.act({ action: 'agent_view', name }),
+		stop: (name) => void session.act({ action: 'agent_stop', name }),
+		back: () => void session.act({ action: 'agent_view' }),
+	});
+
+	// A finished agent's row may be gone from the panel; its view stays.
+	const viewing_status = $derived(
+		session.agents.find((a) => a.name === session.viewing)?.status ??
+			'finished',
+	);
+
+	// O opens the agent a waiting review belongs to, outside a text field.
+	function review_key(event: KeyboardEvent) {
+		const agent = session.review_agent;
+
+		const typing =
+			event.target instanceof HTMLElement &&
+			!!event.target.closest('textarea, input');
+
+		if (event.key !== 'o' || !agent || typing) return;
+
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		event.preventDefault();
+		void session.act({ action: 'agent_view', name: agent });
+		composer?.focus();
+	}
 
 	let hash = $state(location.hash);
 
@@ -158,6 +193,7 @@
 </svelte:head>
 
 <svelte:window
+	onkeydown={review_key}
 	onhashchange={() => (hash = location.hash)}
 	ondragenter={drag_enter}
 	ondragover={drag_over}
@@ -185,6 +221,11 @@
 	{:else}
 		<div class="body">
 			<main class="column">
+				{#if session.viewing}
+					<p class="viewing-agent" role="status">
+						{viewing_agent_text(session.viewing, viewing_status)}
+					</p>
+				{/if}
 				<Transcript messages={session.messages} {busy} />
 				{#if session.pending}
 					<Review
@@ -203,6 +244,16 @@
 						onact={(action) => session.act({ action })}
 					/>
 				{/if}
+				{#if session.review_agent}
+					<button
+						type="button"
+						class="open-agent"
+						aria-keyshortcuts="o"
+						onclick={() =>
+							review_key(new KeyboardEvent('keydown', { key: 'o' }))}
+						>{review_open_agent_text} {session.review_agent}</button
+					>
+				{/if}
 				<QueueList
 					items={session.queue}
 					onedit={async (id) => {
@@ -215,12 +266,15 @@
 				/>
 				<Composer
 					bind:this={composer}
-					{busy}
+					busy={busy && !session.viewing}
 					{status}
-					waiting={!!session.round_limit}
+					waiting={!!session.round_limit && !session.viewing}
 					suggestion={session.suggestion}
 					session_name={session.session_name}
-					onkey={(action) => session.act({ action })}
+					onkey={(action) =>
+						action === 'undo' && session.viewing
+							? undefined
+							: session.act({ action })}
 					onsend={(text, images, steer) =>
 						session
 							.act({
@@ -229,9 +283,17 @@
 								...(images.length && { images }),
 								...(steer && { steer }),
 								...(before && { before }),
+								...(session.viewing && { agent: session.viewing }),
 							})
 							.finally(() => (before = undefined))}
 					onerror={(message) => session.flash(message)}
+				/>
+				<AgentsPanel
+					rows={session.agents}
+					selected={agent_nav.selected}
+					viewing={session.viewing}
+					onopen={(name) =>
+						void session.act({ action: 'agent_view', name })}
 				/>
 			</main>
 			{#if pinned.length}
