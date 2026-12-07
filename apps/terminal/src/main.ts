@@ -1,8 +1,4 @@
-import {
-	Conversation,
-	type ContextStore,
-	type WidgetSource,
-} from '@svarness/core';
+import { type ContextStore, type WidgetSource } from '@svarness/core';
 import {
 	create_local_sources,
 	create_workspace_tools,
@@ -25,7 +21,11 @@ import {
 	offline_extensions,
 	web_extensions,
 } from './extensions';
-import { bind_live_services, open_live_model } from './live-model';
+import {
+	bind_live_services,
+	open_live_model,
+	open_conversation,
+} from './live-model';
 import { local_ports } from './local-ports';
 import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
@@ -171,7 +171,7 @@ async function main() {
 			check: () => settings.check_argv,
 		});
 
-		const conversation = new Conversation({
+		const conversation = open_conversation(opened, settings, {
 			model,
 			writer: tools.writer,
 			...local_ports(cwd, settings),
