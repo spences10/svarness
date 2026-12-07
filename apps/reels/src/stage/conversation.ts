@@ -24,6 +24,8 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	session_name: '',
 	tab_title: null,
 	meter: null,
+	agents: [],
+	viewing: null,
 });
 
 export function create_conversation(theme: ThemeData) {

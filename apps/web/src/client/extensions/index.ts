@@ -1,3 +1,4 @@
+import { agent_keys } from './agents';
 import { ask_user } from './ask-user';
 import type {
 	ClientExtension,
@@ -10,9 +11,12 @@ import { talk } from './talk';
 // Every extension with a part in the page. Adding one is a folder here
 // and a line in this list; the composer reads only this file.
 export const client_extensions: readonly ClientExtension[] = [
+	agent_keys,
 	ask_user,
 	talk,
 ];
+
+export { agent_nav, type AgentActions } from './agents';
 
 // The extensions inside one composer.
 export class MountedClientExtensions {

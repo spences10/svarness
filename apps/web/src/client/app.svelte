@@ -5,13 +5,16 @@
 		status_words,
 		tab_state,
 		tab_title,
+		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
+	import AgentsPanel from './agents-panel.svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
 	import WidgetBox from './directives/widget-box.svelte';
+	import { agent_nav } from './extensions';
 	import QueueList from './queue-list.svelte';
 	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
@@ -35,6 +38,21 @@
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
 	});
+
+	// The agents panel's keys act through the same actions the rows do.
+	agent_nav.bind({
+		rows: () => session.agents,
+		viewing: () => session.viewing,
+		open: (name) => void session.act({ action: 'agent_view', name }),
+		stop: (name) => void session.act({ action: 'agent_stop', name }),
+		back: () => void session.act({ action: 'agent_view' }),
+	});
+
+	// A finished agent's row may be gone from the panel; its view stays.
+	const viewing_status = $derived(
+		session.agents.find((a) => a.name === session.viewing)?.status ??
+			'finished',
+	);
 
 	let hash = $state(location.hash);
 
@@ -177,6 +195,11 @@
 	{:else}
 		<div class="body">
 			<main class="column">
+				{#if session.viewing}
+					<p class="viewing-agent" role="status">
+						{viewing_agent_text(session.viewing, viewing_status)}
+					</p>
+				{/if}
 				<Transcript messages={session.messages} {busy} />
 				{#if session.pending}
 					<Review
@@ -205,12 +228,15 @@
 				/>
 				<Composer
 					bind:this={composer}
-					{busy}
+					busy={busy && !session.viewing}
 					{status}
-					waiting={!!session.round_limit}
+					waiting={!!session.round_limit && !session.viewing}
 					suggestion={session.suggestion}
 					session_name={session.session_name}
-					onkey={(action) => session.act({ action })}
+					onkey={(action) =>
+						action === 'undo' && session.viewing
+							? undefined
+							: session.act({ action })}
 					onsend={(text, images, steer) =>
 						session
 							.act({
@@ -219,9 +245,17 @@
 								...(images.length && { images }),
 								...(steer && { steer }),
 								...(before && { before }),
+								...(session.viewing && { agent: session.viewing }),
 							})
 							.finally(() => (before = undefined))}
 					onerror={(message) => session.flash(message)}
+				/>
+				<AgentsPanel
+					rows={session.agents}
+					selected={agent_nav.selected}
+					viewing={session.viewing}
+					onopen={(name) =>
+						void session.act({ action: 'agent_view', name })}
 				/>
 			</main>
 			{#if pinned.length}

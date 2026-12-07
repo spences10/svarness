@@ -9,6 +9,7 @@ import {
 } from '@svarness/core';
 import { afterEach, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
+import type { AgentsPort } from '@svarness/view';
 import { start_web, type WebTheme } from './server.svelte';
 import { TestSettings } from './test-settings.svelte';
 import { view_hash } from './views';
@@ -99,6 +100,7 @@ function open(
 		build_view?: (template: string) => Promise<string>;
 		shell?: CommandRunner;
 		rounds?: () => number;
+		agents?: AgentsPort;
 	} = {},
 ) {
 	const { files, writer } = memory_writer(options.files);
@@ -129,6 +131,9 @@ function open(
 		settings,
 		themes,
 		build_view: options.build_view,
+		extensions: options.agents && [
+			{ id: 'agents', agents: () => options.agents },
+		],
 	});
 
 	running.push(web, { stop: () => conversation.dispose() });
@@ -986,4 +991,131 @@ test('a turn at its tool round limit shows the prompt, and continue goes on', as
 	);
 	expect(answers).toEqual([true]);
 	await stream.close();
+});
+
+// A team of one agent whose conversation the test drives.
+function team_of(...names: string[]): AgentsPort & {
+	sent: string[];
+	stopped: string[];
+	users: number;
+} {
+	const agents = names.map((name) => ({
+		name,
+		status: 'running',
+		tool: 'read',
+		branch: `agents/${name}`,
+		finished: false,
+		conversation: new Conversation({
+			model: scripted(`from ${name}`),
+			writer: memory_writer().writer,
+		}),
+	}));
+
+	const sent: string[] = [];
+	const stopped: string[] = [];
+
+	const port = {
+		sent,
+		stopped,
+		users: 0,
+		listed: agents,
+		agent: (name: string) => agents.find((a) => a.name === name),
+		send(name: string, text: string) {
+			if (!port.agent(name)) throw new Error('no such agent');
+			sent.push(`${name}: ${text}`);
+		},
+		stop: (name: string) => void stopped.push(name),
+		user_sent: () => void port.users++,
+	};
+
+	return port;
+}
+
+test('the page lists agents and shows the one it opens', async () => {
+	const agents = team_of('fixer', 'docs');
+	const s = open(scripted('coordinator'), { agents });
+	await agents.listed[0]!.conversation.send('task');
+	await s.conversation.send('hello');
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+
+	expect(state.agents).toEqual([
+		{
+			name: 'fixer',
+			status: 'running',
+			detail: 'read',
+			branch: 'agents/fixer',
+			finished: false,
+		},
+		{
+			name: 'docs',
+			status: 'running',
+			detail: 'read',
+			branch: 'agents/docs',
+			finished: false,
+		},
+	]);
+	expect(state.viewing).toBeNull();
+	expect(state.messages[0]!.text).toBe('hello');
+
+	expect(
+		(await s.post({ action: 'agent_view', name: 'fixer' })).status,
+	).toBe(200);
+	await until(stream, state, (x) => x.viewing === 'fixer');
+	expect(state.messages[0]!.text).toBe('task');
+	expect(state.queue).toEqual([]);
+
+	expect(
+		(await s.post({ action: 'agent_view', name: 'nobody' })).status,
+	).toBe(404);
+	expect((await s.post({ action: 'agent_view' })).status).toBe(200);
+	await until(stream, state, (x) => x.viewing === null);
+	expect(state.messages[0]!.text).toBe('hello');
+	await stream.close();
+});
+
+test('a send with an agent goes to the agent, a plain one to the coordinator', async () => {
+	const agents = team_of('fixer');
+	const s = open(scripted('ok'), { agents });
+
+	const sent = await s.post({
+		action: 'send',
+		text: 'look again',
+		agent: 'fixer',
+	});
+
+	expect(sent.status).toBe(202);
+	expect(agents.sent).toEqual(['fixer: look again']);
+	expect(agents.users).toBe(0);
+	expect(s.conversation.messages).toEqual([]);
+
+	expect(
+		(await s.post({ action: 'send', text: 'hi', agent: 'nobody' }))
+			.status,
+	).toBe(404);
+
+	expect(
+		(
+			await s.post({
+				action: 'send',
+				text: 'hi',
+				agent: 'fixer',
+				images: [{ name: 'a.png', mime: 'image/png', data: 'AA==' }],
+			})
+		).status,
+	).toBe(400);
+
+	await s.post({ action: 'send', text: 'to the coordinator' });
+	expect(agents.users).toBe(1);
+	expect(agents.sent).toHaveLength(1);
+
+	expect(
+		(await s.post({ action: 'agent_stop', name: 'fixer' })).status,
+	).toBe(200);
+	expect(agents.stopped).toEqual(['fixer']);
+	expect(
+		(await s.post({ action: 'agent_stop', name: 'x' })).status,
+	).toBe(404);
+	expect((await s.post({ action: 'agent_stop' })).status).toBe(400);
 });

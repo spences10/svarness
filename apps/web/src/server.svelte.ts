@@ -4,6 +4,7 @@
 import type { Conversation } from '@svarness/core';
 import { untrack } from 'svelte';
 import { create_access } from './access';
+import { EventStreams } from './events.svelte';
 import { build_client, stylesheet } from './build';
 import {
 	extension_route,
@@ -18,7 +19,12 @@ import {
 	type WebServices,
 } from './routes';
 import { shell_html } from './shell';
-import { create_state_reader, type WireState } from './state.svelte';
+import {
+	agent_rows,
+	agent_unknown_text,
+	no_live_widget_text,
+} from '@svarness/view';
+import { create_state_reader, type AgentsView } from './state.svelte';
 import {
 	build_view,
 	frame_document,
@@ -27,8 +33,12 @@ import {
 	view_hash_pattern,
 	ViewBundles,
 } from './views';
-import { max_body, parse_action, type WebTheme } from './wire';
-import { no_live_widget_text } from '@svarness/view';
+import {
+	max_body,
+	parse_action,
+	type Action,
+	type WebTheme,
+} from './wire';
 
 export type { UsageSummary, WebTheme } from './wire';
 
@@ -44,9 +54,6 @@ export type WebOptions = {
 	// Tests only: replaces the view bundler.
 	build_view?: (template: string) => Promise<string>;
 };
-
-const throttle_ms = 50;
-const keepalive_ms = 15_000;
 
 const base_headers = {
 	'cache-control': 'no-store',
@@ -84,159 +91,89 @@ export function start_web({
 	build_view: builder = build_view,
 }: WebOptions): { url: string; stop(): void } {
 	const access = create_access();
+	let stopped = false;
+
+	// The agent whose conversation the page shows; the coordinator's when absent.
+	let viewing = $state<string>();
+
+	const team = () => {
+		for (const extension of extensions) {
+			const agents = extension.agents?.();
+
+			if (agents) return agents;
+		}
+
+		return undefined;
+	};
+
+	const agents_view: AgentsView = {
+		rows: () => agent_rows(team()?.listed ?? []),
+		viewed() {
+			const agent = viewing ? team()?.agent(viewing) : undefined;
+
+			return (
+				agent && {
+					name: agent.name,
+					conversation: agent.conversation,
+				}
+			);
+		},
+	};
 
 	const { read_state, image_hash } = create_state_reader(
 		chat,
 		settings,
 		themes,
 		services,
+		agents_view,
 	);
 
-	// ---- SSE clients ----
-	const encoder = new TextEncoder();
-
-	type Client = {
-		controller: ReadableStreamDefaultController<Uint8Array>;
-		sent: string[];
-		scalars: string;
-	};
-
-	const clients = new Set<Client>();
-	let stop_watching: (() => void) | undefined;
-	let keepalive: ReturnType<typeof setInterval> | undefined;
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	let last_flush = 0;
-	let latest: WireState | undefined;
-	let stopped = false;
-
-	function emit(client: Client, event: string, data: string) {
-		try {
-			client.controller.enqueue(
-				encoder.encode(`event: ${event}\ndata: ${data}\n\n`),
-			);
-		} catch {
-			drop(client);
-		}
-	}
-
-	function flush(state: WireState) {
-		const serial = state.messages.map((m) => JSON.stringify(m));
-		const scalars = JSON.stringify(state.scalars);
-
-		for (const client of clients) {
-			if (serial.length < client.sent.length)
-				emit(
-					client,
-					'snapshot',
-					`{"messages":[${serial.join(',')}],${scalars.slice(1)}`,
-				);
-			else {
-				const changed: string[] = [];
-				serial.forEach((message, index) => {
-					if (client.sent[index] !== message)
-						changed.push(`{"index":${index},"message":${message}}`);
-				});
-
-				if (!changed.length && client.scalars === scalars) continue;
-				emit(
-					client,
-					'update',
-					`{"count":${serial.length},"changes":[${changed.join(',')}],"state":${scalars}}`,
-				);
-			}
-
-			client.sent = serial;
-			client.scalars = scalars;
-		}
-	}
-
-	// At most one send per throttle_ms; the newest state wins.
-	function schedule(state: WireState) {
-		latest = state;
-
-		if (timer || stopped) return;
-		const wait = Math.max(0, last_flush + throttle_ms - Date.now());
-		timer = setTimeout(() => {
-			timer = undefined;
-			last_flush = Date.now();
-
-			if (latest) flush(latest);
-		}, wait);
-	}
-
-	function start_watching() {
-		stop_watching = $effect.root(() => {
-			$effect(() => {
-				const state = read_state();
-				untrack(() => schedule(state));
-			});
-		});
-		keepalive = setInterval(() => {
-			for (const client of clients) {
-				try {
-					client.controller.enqueue(encoder.encode(': ping\n\n'));
-				} catch {
-					drop(client);
-				}
-			}
-		}, keepalive_ms);
-		keepalive.unref?.();
-	}
-
-	function stop_idle() {
-		stop_watching?.();
-		stop_watching = undefined;
-		clearInterval(keepalive);
-		keepalive = undefined;
-		clearTimeout(timer);
-		timer = undefined;
-		latest = undefined;
-	}
-
-	function drop(client: Client) {
-		if (!clients.delete(client)) return;
-
-		try {
-			client.controller.close();
-		} catch {
-			/* already closed */
-		}
-
-		if (!clients.size) stop_idle();
-	}
-
-	function events(req: Request) {
-		let client: Client;
-
-		const stream = new ReadableStream<Uint8Array>({
-			start(controller) {
-				const state = untrack(read_state);
-				const serial = state.messages.map((m) => JSON.stringify(m));
-				const scalars = JSON.stringify(state.scalars);
-				client = { controller, sent: serial, scalars };
-				clients.add(client);
-				emit(
-					client,
-					'snapshot',
-					`{"messages":[${serial.join(',')}],${scalars.slice(1)}`,
-				);
-
-				if (!stop_watching) start_watching();
-			},
-			cancel() {
-				drop(client);
-			},
-		});
-
-		req.signal.addEventListener('abort', () => drop(client));
-
-		return respond(stream, 200, 'text/event-stream', {
-			connection: 'keep-alive',
-			'x-accel-buffering': 'no',
-		});
-	}
+	const sse = new EventStreams(read_state);
 
 	// ---- actions ----
+	// Opening an agent, stopping it, and sending to it.
+	function act_agent(
+		action: Extract<
+			Action,
+			{ action: 'agent_view' | 'agent_stop' | 'send' }
+		>,
+	) {
+		const name =
+			action.action === 'send' ? action.agent : action.name;
+
+		if (action.action === 'agent_view' && !name) {
+			viewing = undefined;
+
+			return json({ ok: true });
+		}
+
+		if (!name || !team()?.agent(name))
+			return text(agent_unknown_text(name ?? ''), 404);
+
+		if (action.action === 'agent_view') {
+			viewing = name;
+
+			return json({ ok: true });
+		}
+
+		if (action.action === 'send' && action.images?.length)
+			return text('Agents take text only.', 400);
+
+		try {
+			if (action.action === 'send') team()?.send(name, action.text);
+			else team()?.stop(name);
+		} catch (error) {
+			return text(
+				error instanceof Error ? error.message : 'Not accepted.',
+				409,
+			);
+		}
+
+		return action.action === 'send'
+			? json({ ok: true, queued: false }, 202)
+			: json({ ok: true });
+	}
+
 	async function act(req: Request) {
 		const type = (req.headers.get('content-type') ?? '')
 			.split(';')[0]
@@ -263,6 +200,15 @@ export function start_web({
 
 		if (!parsed.ok) return text(parsed.error, 400);
 		const { action } = parsed;
+
+		if (
+			action.action === 'agent_view' ||
+			action.action === 'agent_stop' ||
+			(action.action === 'send' && action.agent)
+		)
+			return act_agent(action);
+
+		if (action.action === 'send') team()?.user_sent();
 
 		switch (action.action) {
 			case 'stop':
@@ -454,7 +400,10 @@ export function start_web({
 				case '/events':
 					srv.timeout(req, 0);
 
-					return events(req);
+					return respond(sse.open(req), 200, 'text/event-stream', {
+						connection: 'keep-alive',
+						'x-accel-buffering': 'no',
+					});
 				case '/api/context':
 				case '/api/usage':
 				case '/file': {
@@ -491,9 +440,7 @@ export function start_web({
 		stop() {
 			if (stopped) return;
 			stopped = true;
-
-			for (const client of clients) drop(client);
-			stop_idle();
+			sse.stop();
 			void server.stop(true);
 		},
 	};
