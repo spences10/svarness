@@ -20,22 +20,15 @@ import {
 import { daytona_exec, type Toolbox } from './exec';
 
 /**
- * Who the sandbox may reach: Daytona's default, nothing, or only these
- * domains (Daytona's `domainAllowList` format, e.g. `*.npmjs.org`).
+ * `key` is the API key; `image` a prepared snapshot's name (absent:
+ * Daytona's default); `network` absent is `open`, and `allow` takes
+ * Daytona's `domainAllowList` format. `size` is not sent, so the
+ * snapshot's resources apply; `longest_life_ms` is kept by `managed`
+ * (setup/managed.ts), as Daytona has only an idle stop.
  */
-export type DaytonaNetwork =
-	| 'open'
-	| 'none'
-	| { allow: readonly string[] };
-
 export type DaytonaProviderOptions = ProviderOptions & {
-	api_key?: string;
 	/** Absent: https://app.daytona.io/api. */
 	api_url?: string;
-	/** A prepared snapshot's name. Absent: Daytona's default. */
-	snapshot?: string;
-	/** Absent: `open`. */
-	network?: DaytonaNetwork;
 	/** Minutes idle before Daytona stops a sandbox; 0 turns it off. Absent: 15. */
 	auto_stop_minutes?: number;
 	/** For tests. */
@@ -83,7 +76,7 @@ function create_body(
 	options: DaytonaProviderOptions,
 ): CreateBody {
 	const {
-		snapshot,
+		image: snapshot,
 		network = 'open',
 		auto_stop_minutes = 15,
 	} = options;
@@ -323,11 +316,13 @@ export function create_daytona_provider(
 	let client: DaytonaApi | undefined;
 
 	const api = () => {
-		if (!options.api_key)
-			throw new Error('Daytona needs an API key from its dashboard.');
+		if (!options.key)
+			throw new Error(
+				'Daytona needs an API key from its dashboard: /sandbox key daytona.',
+			);
 
 		client ??= daytona_api({
-			api_key: options.api_key,
+			api_key: options.key,
 			api_url: options.api_url,
 			fetch: options.fetch,
 		});
