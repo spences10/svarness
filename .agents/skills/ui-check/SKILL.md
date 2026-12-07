@@ -39,9 +39,9 @@ A UI change is not done until it has been seen running. Tests and
   clash with existing ones (`apps/terminal/src/app.svelte` key
   handler, the OpenTUI textarea bindings).
 - The terminal and the browser twin show the same feature
-  (`docs/web.md`). Text both show comes from a shared package:
-  `bun run check` fails on the same text written in both apps
-  (`tools/checks/shared-text.ts`), but not on wording that already
-  differs.
+  (`docs/web.md`). Text both show comes from
+  `packages/view/src/wording/`: `bun run check` fails on the same text
+  written in both apps (`tools/checks/shared-text.ts`), but not on
+  wording that already differs.
 - The demo tour (`apps/terminal/src/demo.ts`) and `docs/` mention the
   new behaviour.
