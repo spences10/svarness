@@ -8,13 +8,19 @@ description:
 
 Dictate into the composer instead of typing. Off until `/talk setup`.
 
-- Hold Space on an empty composer for 300 ms to record; release to
-  stop. Terminals that do not report key releases (no kitty keyboard
-  protocol) record until the next Space press.
-- `/talk` starts recording; Space or Enter stops it. Esc cancels.
-- Text that may still change is replaced in place; confirmed text
-  stays. Nothing is sent: the draft waits for Enter. Edits you make to
-  the text being dictated are kept.
+- Hold Space for 300 ms to record; release to stop. A quick tap is
+  still a space. Terminals with the kitty keyboard protocol report the
+  release; in others, recording stops 180 ms after the key stops
+  repeating.
+- `/talk` starts recording without holding; Space or Enter stops it.
+  Esc cancels either way.
+- Words go in at the caret, spaced from the text around them. Text
+  that may still change is replaced in place; confirmed text stays.
+  Edits you make to the text being dictated are kept. Nothing is sent:
+  the draft waits for Enter.
+- While recording, the cursor becomes a volume bar: low and muted when
+  quiet, taller and brighter as you speak
+  ([apps/terminal/src/talk-meter.ts](../apps/terminal/src/talk-meter.ts)).
 - Audio is not written to disk.
 
 | Command        | Does                                                     |

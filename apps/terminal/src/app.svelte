@@ -213,6 +213,7 @@
 	const dictation = new Dictation(
 		() => services?.talk,
 		() => input,
+		() => theme,
 		(message) => (command_error = message),
 	);
 
@@ -597,11 +598,6 @@
 			input.insertText(typed.text);
 		}
 	}
-
-	onKeyRelease((key) => {
-		if (!panel && !review && dictation.key(key, true))
-			key.preventDefault();
-	});
 
 	onKeyPress((key) => {
 		if (panel) return;

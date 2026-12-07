@@ -151,7 +151,7 @@ export const commands: readonly Choice[] = [
 		id: 'talk',
 		label: '/talk',
 		description:
-			'Dictate (hold Space on an empty composer) · setup, on, off, forget, status',
+			'Dictate (hold Space) · setup, on, off, forget, status',
 	},
 	{
 		id: 'model',

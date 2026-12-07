@@ -87,7 +87,7 @@
 			});
 
 			onclose(
-				`Talk is on · ${status.provider.name} (${status.model}) · audio goes to ${where}. Hold Space on an empty composer to dictate.`,
+				`Talk is on · ${status.provider.name} (${status.model}) · audio goes to ${where}. Hold Space to dictate.`,
 			);
 		} catch (error) {
 			onclose(

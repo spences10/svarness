@@ -3,8 +3,7 @@ import type { Talk, TalkStatus } from '@svarness/talk';
 export const talk_usage =
 	'/talk starts dictation · /talk setup · /talk on · /talk off · /talk forget · /talk status';
 
-const hold_hint =
-	'Hold Space on an empty composer to dictate; release to stop. Where the terminal does not report releases, the next Space stops.';
+const hold_hint = 'Hold Space to dictate; release to stop.';
 
 // What /talk status says: state, provider, where audio goes and where the
 // key comes from. Never the key.
