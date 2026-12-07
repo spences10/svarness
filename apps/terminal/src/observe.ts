@@ -38,8 +38,8 @@ export type ObservedScope = {
 };
 
 // The model with every reply's events also going to the log. The turn
-// ordinal is the one telemetry is keyed by: the user messages up to this
-// one, minus one. The turn ends when the reply does.
+// ordinal is the one telemetry is keyed by: the user messages so far,
+// minus one, read at each event. The turn ends when the reply does.
 export function observe_model(
 	model: ChatModel,
 	{ observability }: Pick<SessionStores, 'observability'>,
@@ -52,16 +52,19 @@ export function observe_model(
 		async reply(input) {
 			const where = { workspace, session_id: session() ?? '' };
 
-			const turn_ordinal = Math.max(
-				0,
-				messages().filter((m) => m.role === 'user').length - 1,
-			);
+			// Read per event: a steering message adds a user message mid-reply,
+			// and telemetry files what follows it under the next ordinal.
+			const turn_ordinal = () =>
+				Math.max(
+					0,
+					messages().filter((m) => m.role === 'user').length - 1,
+				);
 
 			try {
 				await model.reply({
 					...input,
 					on_event(event) {
-						observability.record(where, turn_ordinal, event);
+						observability.record(where, turn_ordinal(), event);
 						input.on_event(event);
 					},
 				});

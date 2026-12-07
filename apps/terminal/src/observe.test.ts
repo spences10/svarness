@@ -1,4 +1,8 @@
-import { Conversation, type ChatModel } from '@svarness/core';
+import {
+	Conversation,
+	type ChatModel,
+	type ReplyEvent,
+} from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
@@ -106,4 +110,78 @@ test('turn ordinals follow the user messages', async () => {
 			.all()
 			.map((r) => r.turn_ordinal),
 	).toEqual([0, 1]);
+});
+
+test('events after a steering message land under the ordinal telemetry uses', async () => {
+	const db = new Database(':memory:');
+
+	const observability = open_observability(db, {
+		redact: (text) => text,
+	});
+
+	const end = (call_id: string): ReplyEvent => ({
+		type: 'tool_end',
+		call_id,
+		name: 'read',
+		started_at: 1000,
+		ended_at: 1100,
+		is_error: false,
+		result_bytes: 1,
+	});
+
+	const steered: ChatModel = {
+		async reply({ on_event, steer }) {
+			// Let the steering message be queued first.
+			await Bun.sleep(1);
+			on_event(end('before'));
+			steer?.();
+			on_event(end('after'));
+		},
+	};
+
+	const chat: Conversation = new Conversation({
+		model: observe_model(
+			steered,
+			{ observability },
+			{
+				workspace: '/w',
+				session: () => 's',
+				messages: () => chat.messages,
+			},
+		),
+	});
+
+	const sending = chat.send('first');
+	chat.enqueue('and this', undefined, 'steer');
+	await sending;
+
+	const events = db
+		.query<{ call_id: string; turn_ordinal: number }, []>(
+			'SELECT call_id, turn_ordinal FROM tool_spans ORDER BY sequence',
+		)
+		.all();
+
+	// Telemetry's rule: the user messages up to the reply holding the call,
+	// minus one.
+	const filed = (call_id: string) => {
+		const index = chat.messages.findIndex((m) =>
+			m.telemetry?.tools.some((t) => t.call_id === call_id),
+		);
+
+		return (
+			chat.messages
+				.slice(0, index + 1)
+				.filter((m) => m.role === 'user').length - 1
+		);
+	};
+
+	expect(events.map((e) => e.turn_ordinal)).toEqual([0, 1]);
+
+	expect(events.map((e) => e.turn_ordinal)).toEqual([
+		filed('before'),
+		filed('after'),
+	]);
+	expect(
+		db.query('SELECT turn_id FROM turn_spans').all(),
+	).toHaveLength(2);
 });
