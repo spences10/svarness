@@ -133,6 +133,18 @@
     "packages/directives": {
       "name": "@svarness/directives",
     },
+    "packages/eval": {
+      "name": "@svarness/eval",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "@svarness/local": "workspace:*",
+        "@svarness/model": "workspace:*",
+        "valibot": "^1.6.0",
+      },
+      "devDependencies": {
+        "svelte": "5.60.2",
+      },
+    },
     "packages/history": {
       "name": "@svarness/history",
       "dependencies": {
@@ -587,6 +599,8 @@
     "@svarness/core": ["@svarness/core@workspace:packages/core"],
 
     "@svarness/directives": ["@svarness/directives@workspace:packages/directives"],
+
+    "@svarness/eval": ["@svarness/eval@workspace:packages/eval"],
 
     "@svarness/history": ["@svarness/history@workspace:packages/history"],
 
