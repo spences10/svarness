@@ -13,6 +13,7 @@ import type {
 import { agents, TeamSlot } from './agents';
 import { ask_user } from './ask-user';
 import { lsp } from './lsp';
+import { sandbox } from './sandbox';
 import { talk } from './talk';
 
 // Every extension the terminal app has. Adding one is a folder under
@@ -21,6 +22,7 @@ export const extensions: readonly Extension[] = [
 	agents,
 	ask_user,
 	lsp,
+	sandbox,
 	talk,
 ];
 

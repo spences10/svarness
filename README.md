@@ -78,6 +78,8 @@ Each line links to the page that describes it.
 - Agents the model starts in the background, reporting through a team
   mailbox, listed in a panel under the composer and opened to watch
   live, in the terminal and the browser: [agents](docs/agents.md).
+- Sandbox providers (Docker Cloud, Daytona) for agents, with keys,
+  settings and clean-up: [sandboxes](docs/sandboxes.md).
 - Language-server diagnostics, hover, definitions, references and
   symbols for the model: [lsp](docs/lsp.md).
 - Voice input through a speech provider you choose:

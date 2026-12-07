@@ -45,6 +45,7 @@ ends; the rest run at once (see queue).
 | `/login`         | Add an API key or sign in to a provider                  | providers          |
 | `/logout`        | Remove stored provider credentials                       | providers          |
 | `/talk`          | Dictate into the composer; setup, on, off, forget        | talk               |
+| `/sandbox`       | Sandbox providers for agents: key, forget, clean, status | sandboxes          |
 | `/codemode`      | Run read-only workspace JavaScript, without a model      | this page          |
 
 ## /tools

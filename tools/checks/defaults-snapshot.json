@@ -21,6 +21,13 @@
 		"shell_review": "mode",
 		"shell_allow": "",
 		"shell_env": "",
+		"sandbox_providers": "",
+		"sandbox_images": "",
+		"sandbox_size": "default",
+		"sandbox_network": "open",
+		"sandbox_sites": "",
+		"sandbox_limit": "off",
+		"sandbox_life": "provider",
 		"guardrails.review_outside": "true"
 	},
 	"lists": {

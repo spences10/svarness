@@ -40,7 +40,8 @@ Defined in
   checkout's guardrails and shell settings
   ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
   A worktree agent has no extension tools other than `post` and
-  `agent_read`.
+  `agent_read`. A sandbox is not a `workspace` choice yet; its keys
+  and settings are on [sandboxes](sandboxes.md).
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
 - `agent_wait` returns empty at once when none of the agents it waits

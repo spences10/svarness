@@ -1,19 +1,50 @@
-// Every sandbox provider. Adding one is a folder under providers/ and a
-// line here. Each loads its module only when it is used, so a provider's
-// SDK is not loaded for anyone who does not pick it.
-import type { SandboxProvider } from '../types';
+// Every sandbox provider. Adding one is a folder under providers/ and an
+// entry here. Each loads its module only when it is used, so a provider's
+// code is not loaded for anyone who does not pick it.
+import type { SandboxNetwork, SandboxProvider } from '../types';
 
-// What svarness gives every provider. Keys and settings come with #138.
+/** CPUs, with 2 GiB of memory each; `default` is the provider's own. */
+export type SandboxSize = 'default' | '1' | '2' | '4' | '8';
+
+/** What svarness gives every provider, from its key and the settings. */
 export type ProviderOptions = {
 	/** A folder on this machine the provider may keep state in. */
 	folder: string;
+	/** The provider's key. Never logged, shown or sent into a sandbox. */
+	key?: string;
+	/** The image or snapshot a sandbox starts from. Absent: the provider's. */
+	image?: string;
+	/** Only for an entry with `sizes`. */
+	size?: SandboxSize;
+	/** Only kinds the entry lists in `networks`. */
+	network?: SandboxNetwork;
+	/** For a provider that can stop a sandbox at an age by itself. */
+	longest_life_ms?: number;
 };
+
+/** The network kinds of `SandboxNetwork`; `allow` is a list of sites. */
+export type NetworkKind = 'open' | 'none' | 'allow';
 
 export type ProviderEntry = {
 	readonly id: string;
 	readonly label: string;
 	/** What the user needs before it works. */
 	readonly needs: string;
+	/**
+	 * The key `/sandbox key` asks for, and a check of its shape that
+	 * returns what is wrong. Absent: it needs none, and is only used when
+	 * the Sandbox providers setting names it.
+	 */
+	readonly key?: {
+		readonly format: string;
+		check?(key: string): string | undefined;
+	};
+	/** What the provider calls the image setting, e.g. `snapshot`. */
+	readonly image: string;
+	/** The network settings it can keep. */
+	readonly networks: readonly NetworkKind[];
+	/** Whether it takes the Sandbox size setting. */
+	readonly sizes: boolean;
 	load(): Promise<(options: ProviderOptions) => SandboxProvider>;
 };
 
@@ -22,6 +53,9 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		id: 'fake',
 		label: 'Offline (tests and demo)',
 		needs: 'Nothing; commands run on this machine, not isolated.',
+		image: 'image',
+		networks: ['open'],
+		sizes: false,
 		load: async () => (await import('./fake')).create_fake_provider,
 	},
 	{
@@ -29,6 +63,17 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		label: 'Docker Cloud Sandboxes',
 		needs:
 			'A Docker Agentic Platform subscription and a key: <Docker ID>:<access token> with Cloud Sandboxes access.',
+		key: {
+			format:
+				'<Docker ID>:<access token>, the token made with Cloud Sandboxes access',
+			check: (key) =>
+				/^[^:]+:.+$/.test(key)
+					? undefined
+					: 'A Docker Cloud key is <Docker ID>:<access token>.',
+		},
+		image: 'image',
+		networks: ['open'],
+		sizes: true,
 		load: async () =>
 			(await import('./docker-cloud')).create_docker_cloud_provider,
 	},
@@ -37,6 +82,10 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		label: 'Daytona',
 		needs:
 			'A Daytona API key; usage is billed by Daytona per second.',
+		key: { format: 'API key from app.daytona.io' },
+		image: 'snapshot',
+		networks: ['open', 'none', 'allow'],
+		sizes: false,
 		load: async () =>
 			(await import('./daytona')).create_daytona_provider,
 	},

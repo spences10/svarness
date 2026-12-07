@@ -3,6 +3,15 @@
 // MIT). Only an agent's tools and its repository move into the sandbox;
 // the model loop and every key stay in svarness.
 
+/**
+ * Who a sandbox may reach: the provider's default, nothing, or only
+ * these domains (e.g. `*.npmjs.org`).
+ */
+export type SandboxNetwork =
+	| 'open'
+	| 'none'
+	| { allow: readonly string[] };
+
 /** How a shell command ended. */
 export type ShellResult = {
 	stdout: string;

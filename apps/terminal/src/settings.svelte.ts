@@ -14,10 +14,16 @@ import {
 	shipped_policy,
 	type LoadedPolicy,
 } from '@svarness/local';
+import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
 import { spinner_speeds, spinners, themes } from '@svarness/view';
 import { basename } from 'node:path';
 import { parse_argv } from './args';
+import {
+	sandbox_fields,
+	type SandboxChoice,
+	type SandboxText,
+} from './sandbox-fields';
 
 export type Field =
 	| {
@@ -36,7 +42,8 @@ export type Field =
 				| 'auto_name'
 				| 'tab_title'
 				| 'title_spinner'
-				| 'spinner_speed';
+				| 'spinner_speed'
+				| SandboxChoice;
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -51,7 +58,7 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'shell_allow' | 'shell_env';
+			key: 'check' | 'shell_allow' | 'shell_env' | SandboxText;
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -280,6 +287,7 @@ export const fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
+	...sandbox_fields,
 ];
 
 // When to compact by itself; Pi's default fills in what a choice leaves out.
@@ -330,6 +338,13 @@ export class Settings {
 	shell_review = $state('mode');
 	shell_allow = $state('');
 	shell_env = $state('');
+	sandbox_providers = $state('');
+	sandbox_images = $state('');
+	sandbox_size = $state('default');
+	sandbox_network = $state('open');
+	sandbox_sites = $state('');
+	sandbox_limit = $state('off');
+	sandbox_life = $state('provider');
 	// The lists commands are checked against, defaults included.
 	shell_lists = $derived({
 		allow: merge_list(
@@ -421,6 +436,8 @@ export class Settings {
 
 	set(key: Field['key'], value: string) {
 		if (key === 'check') parse_argv(value); // throws on unfinished quotes
+
+		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
 
 		// Model ids belong to one provider.
 		if (key === 'provider' && value !== this.provider)

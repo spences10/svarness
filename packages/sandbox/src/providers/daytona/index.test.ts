@@ -208,7 +208,7 @@ function provider_for(
 ) {
 	return create_daytona_provider({
 		folder: home,
-		api_key,
+		key: api_key,
 		api_url,
 		fetch: daytona.fetch,
 		poll_ms: 1,
@@ -220,7 +220,7 @@ test('open creates a labelled sandbox with auto-stop on and runs commands in its
 	const daytona = fake_daytona();
 
 	const provider = provider_for(daytona, {
-		snapshot: 'svarness-node',
+		image: 'svarness-node',
 		network: { allow: ['*.npmjs.org', 'github.com'] },
 	});
 
@@ -335,7 +335,7 @@ test('list follows pages and remove deletes by name', async () => {
 
 test('without a key every call says so and nothing is sent', async () => {
 	const daytona = fake_daytona();
-	const provider = provider_for(daytona, { api_key: undefined });
+	const provider = provider_for(daytona, { key: undefined });
 
 	for (const call of [
 		provider.open('ada'),
@@ -353,7 +353,7 @@ test('errors never carry the key', async () => {
 	const echoing: DaytonaFetch = async () =>
 		Response.json({ message: `bad key ${api_key}` }, { status: 400 });
 
-	const refused = provider_for(daytona, { api_key: 'wrong' });
+	const refused = provider_for(daytona, { key: 'wrong' });
 
 	expect(await failure(refused.list())).toContain(
 		'the API key was refused',
