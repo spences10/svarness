@@ -1,4 +1,5 @@
 import type {
+	AgentUsage,
 	Compaction,
 	ContextMeter,
 	SideUsage,
@@ -114,6 +115,12 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 				(s.cost_usd ? ` ${money(s.cost_usd)}` : ''),
 		)
 		.join(', ');
+
+// "reviewer · 4 requests · 1.2k in / 85 out · $0.0012": one agent of the
+// session, whose usage is already in the totals.
+export const agent_usage_text = (agent: AgentUsage) =>
+	`${agent.name} · ${agent.requests} requests · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +
+	(agent.cost_usd ? ` · ${money(agent.cost_usd)}` : '');
 
 // "1.2k in / 85 out".
 export const tokens_text = (input: number, output: number) =>
