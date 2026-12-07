@@ -40,6 +40,45 @@ function new_text(
 	};
 }
 
+// The new text, or why there is nothing to write.
+function change_text(
+	request: ChangeRequest,
+	before: string | null,
+	path: string,
+) {
+	const after = new_text(request, before, path);
+
+	if (after.error === undefined && after.text === before)
+		return { error: `No change: ${path} already has that content.` };
+
+	return after;
+}
+
+// What the model is told when a coding rule stops the change, which is
+// recorded as blocked and not written; undefined when no rule does.
+function refused(
+	writer: WorkspaceWriter,
+	reply: ChatMessage,
+	path: string,
+	before: string | null,
+	after: string,
+) {
+	const error = writer.blocked?.({ path, before, after });
+
+	if (!error) return undefined;
+	reply.changes ??= [];
+	reply.changes.push({
+		path,
+		before,
+		after,
+		status: 'blocked',
+		error,
+	});
+	reply.text += change_marker(reply.changes.length - 1);
+
+	return `Blocked, nothing was written to ${path}. ${error} Do it another way that follows the rule; do not try to get around it.`;
+}
+
 export async function run_change({
 	writer,
 	reply,
@@ -67,13 +106,14 @@ export async function run_change({
 		return `Cannot change ${path}: ${error instanceof Error ? error.message : String(error)}`;
 	}
 
-	const after = new_text(request, before, path);
+	const after = change_text(request, before, path);
 
 	if (after.error !== undefined) return after.error;
-
-	if (after.text === before)
-		return `No change: ${path} already has that content.`;
 	signal.throwIfAborted();
+
+	const blocked = refused(writer, reply, path, before, after.text);
+
+	if (blocked) return blocked;
 
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.changes ??= [];

@@ -20,6 +20,7 @@ export type ChangeStatus =
 	| 'applying'
 	| 'applied'
 	| 'declined'
+	| 'blocked'
 	| 'stale'
 	| 'failed'
 	| 'reverted';
@@ -208,6 +209,10 @@ export type WorkspaceWriter = {
 		after: string,
 		signal: AbortSignal,
 	): Promise<'applied' | 'stale'>;
+	// Why a coding rule stops this change; nothing when none does.
+	blocked?(
+		change: Pick<FileChange, 'path' | 'before' | 'after'>,
+	): string | undefined;
 	// Deletes the file only if its contents still equal `expected`.
 	remove(
 		path: string,
@@ -307,6 +312,7 @@ export type CommandStatus =
 	| 'running'
 	| 'done'
 	| 'declined'
+	| 'blocked'
 	| 'failed'
 	| 'timed_out'
 	| 'stopped';
@@ -351,6 +357,8 @@ export type CommandRunner = {
 	// True if the command may skip the Always review rule: a plain
 	// command on the user's allowlist.
 	allowlisted(command: string): boolean;
+	// Why a coding rule stops the command; nothing when none does.
+	blocked?(command: string): string | undefined;
 	// Why the command may destroy work Git cannot restore, naming the
 	// rule that matched; nothing when none does. Absent: never.
 	destructive?(command: string): Promise<string | undefined>;

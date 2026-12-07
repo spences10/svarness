@@ -122,6 +122,8 @@ A command skips review only if all of these hold:
 
 ## Limits
 
+- A coding rule with target `command` stops a matching command before
+  review; the model gets the rule's reason (see rules).
 - File guardrails do not constrain shell commands. A command can read
   any file your user can, including denylisted ones, and write
   anywhere. Hiding variables stops `env` from printing keys; it does

@@ -121,6 +121,29 @@ test('/guardrails names each file and where every entry came from', () => {
 	expect(text).toContain('  user: *.csv');
 	expect(text).toContain('Never denied:\n  default: .env.example');
 
+	expect(text).toContain(
+		'Coding rules (0):\n  none; see docs/rules.md',
+	);
+
+	mkdirSync(join(dir, 'w/.svarness'), { recursive: true });
+	writeFileSync(
+		files().project,
+		JSON.stringify({
+			rules: [
+				{
+					name: 'no-effect',
+					target: 'content',
+					files: '\\.svelte$',
+					pattern: '\\$effect',
+					reason: 'Use $derived.',
+				},
+			],
+		}),
+	);
+	expect(guardrails_text(policy_source(files())())).toContain(
+		'Coding rules (1):\n  no-effect · project · content /\\$effect/ in /\\.svelte$/ · Use $derived.',
+	);
+
 	writeFileSync(files().user, '[');
 	expect(guardrails_text(policy_source(files())())).toMatch(
 		/Not loaded, so the model's tools are off: .*guardrails\.json:1/,

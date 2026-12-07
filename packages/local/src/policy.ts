@@ -9,6 +9,9 @@
 //   it adds denylist entries, removes allow and hard_link_reads entries
 //   (`!entry`), and can set review_outside to true.
 //
+// Coding rules (`rules`, see rules.ts) from every file add up: a file
+// adds rules and never removes one.
+//
 // A file that is not valid stops the tools that need the policy, with an
 // error naming the file and line. A missing user or project file is fine.
 import {
@@ -26,6 +29,7 @@ import {
 	type GuardrailsLists,
 } from './guardrails';
 import { JsonError, parse_json } from './policy-json';
+import { rule_targets, type SourcedRule } from './rules';
 
 export type PolicySource = 'default' | 'user' | 'project';
 
@@ -39,6 +43,7 @@ export type Policy = {
 	allow: Sourced<string>[];
 	review_outside: Sourced<boolean>;
 	hard_link_reads: Sourced<string>[];
+	rules: SourcedRule[];
 };
 
 export type LoadedPolicy =
@@ -86,11 +91,38 @@ const entry = v.pipe(
 
 const entries = v.optional(v.array(entry));
 
+// A JavaScript regular expression; checked by compiling it.
+const regex = v.pipe(
+	v.string(),
+	v.minLength(1, 'A pattern cannot be empty.'),
+	v.check((source) => {
+		try {
+			new RegExp(source);
+
+			return true;
+		} catch {
+			return false;
+		}
+	}, 'Not a valid JavaScript regular expression.'),
+);
+
+const text = (message: string) =>
+	v.pipe(v.string(), v.trim(), v.minLength(1, message));
+
+const rule_schema = v.strictObject({
+	name: text('A rule needs a name.'),
+	target: v.picklist(rule_targets),
+	pattern: regex,
+	files: v.optional(regex),
+	reason: text('A rule needs a reason.'),
+});
+
 export const policy_schema = v.strictObject({
 	deny: entries,
 	allow: entries,
 	review_outside: v.optional(v.boolean()),
 	hard_link_reads: entries,
+	rules: v.optional(v.array(rule_schema)),
 });
 
 export type PolicyLayer = v.InferInput<typeof policy_schema>;
@@ -205,6 +237,7 @@ export function merge_layers(
 		allow: [],
 		review_outside: { value: true, source: 'default' },
 		hard_link_reads: [],
+		rules: [],
 	};
 
 	for (const [source, layer] of layers) {
@@ -212,6 +245,9 @@ export function merge_layers(
 		apply(policy.deny, layer.deny, source);
 		apply(policy.allow, layer.allow, source);
 		apply(policy.hard_link_reads, layer.hard_link_reads, source);
+
+		for (const rule of layer.rules ?? [])
+			policy.rules.push({ ...rule, source });
 
 		if (layer.review_outside !== undefined)
 			policy.review_outside = { value: layer.review_outside, source };

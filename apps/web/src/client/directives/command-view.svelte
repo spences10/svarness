@@ -36,7 +36,7 @@
 				>
 				<pre class="output">{run.output}</pre>
 			</details>
-		{:else if run.status !== 'declined'}
+		{:else if run.status !== 'declined' && run.status !== 'blocked'}
 			<p class="muted">(no output)</p>
 		{/if}
 	</section>

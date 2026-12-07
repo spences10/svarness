@@ -80,6 +80,8 @@ Every field is optional:
   edit mode. Default true.
 - `hard_link_reads`: folder names where a file with several hard links
   may be read.
+- `rules`: coding rules that stop a command or file change and give
+  the model a reason; see rules.
 
 In the user file an entry adds to the default list and `!entry`
 removes one (`"!.git"` lets the model read `.git`); `review_outside`

@@ -9,6 +9,7 @@ import {
 	describe_command,
 	policy_files,
 	policy_source,
+	rule_writer,
 	user_policy_path,
 } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
@@ -104,10 +105,17 @@ function open_tools(
 
 	return create_workspace_tools(cwd, {
 		guardrails: () => settings.guardrails,
-	}).catch((error) => {
-		db.close();
-		throw error;
-	});
+	}).then(
+		// Coding rules are checked before each change.
+		(tools) => ({
+			...tools,
+			writer: rule_writer(tools.writer, () => settings.policy()),
+		}),
+		(error) => {
+			db.close();
+			throw error;
+		},
+	);
 }
 
 async function main() {

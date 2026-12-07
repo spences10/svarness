@@ -135,5 +135,6 @@
 	],
 	"allow": [".env.example", ".env.sample", ".env.template"],
 	"review_outside": true,
-	"hard_link_reads": ["node_modules"]
+	"hard_link_reads": ["node_modules"],
+	"rules": []
 }

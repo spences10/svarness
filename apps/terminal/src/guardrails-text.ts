@@ -2,8 +2,10 @@
 // came from (docs/guardrails.md).
 import type {
 	LoadedPolicy,
+	PolicyFiles,
 	PolicySource,
 	Sourced,
+	SourcedRule,
 } from '@svarness/local';
 import { homedir } from 'node:os';
 
@@ -29,6 +31,10 @@ function by_source(list: readonly Sourced<string>[]) {
 
 	return parts.join('\n  ') || 'none';
 }
+
+// "  no-npm · user · command /^npm\b/ · Use bun, not npm."
+const rule_line = (rule: SourcedRule) =>
+	`  ${rule.name} · ${rule.source} · ${rule.target} /${rule.pattern}/${rule.files ? ` in /${rule.files}/` : ''} · ${rule.reason}`;
 
 export function guardrails_text(loaded: LoadedPolicy) {
 	const files = sources.map((source) => {
@@ -60,7 +66,16 @@ export function guardrails_text(loaded: LoadedPolicy) {
 		`Denylist, never read, listed or written (${policy.deny.length}):\n  ${by_source(policy.deny)}`,
 		`Never denied:\n  ${by_source(policy.allow)}`,
 		`Hard-linked files readable in:\n  ${by_source(policy.hard_link_reads)}`,
+		`Coding rules (${policy.rules.length}):`,
+		...(policy.rules.length
+			? policy.rules.map(rule_line)
+			: ['  none; see docs/rules.md']),
 		'',
-		'Edit the user or project file; changes apply on the next tool call. See docs/guardrails.md.',
+		'Edit the user or project file; changes apply on the next tool call. See docs/guardrails.md and docs/rules.md.',
 	].join('\n');
 }
+
+// For the system prompt: where the policy lives, so the model can add a
+// rule when the user asks for one.
+export const policy_note = (files: PolicyFiles) =>
+	`The guardrails policy (secrets denylist, review of writes outside the workspace, and coding rules that stop a command or file change and give you a reason) is in ${short(files.user)} for every project and ${files.project} for this one; /guardrails shows it. When the user asks for a rule ("stop using npm here"), add it to the project file, or to the user file if they want it everywhere, in the format of the rules docs page, then tell them what you added.`;

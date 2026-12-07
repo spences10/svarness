@@ -25,6 +25,9 @@ function verb_of(change: FileChange) {
 
 	if (change.status === 'declined') return 'Declined change to';
 
+	if (change.status === 'blocked')
+		return 'A rule blocked a change to';
+
 	return change.status === 'reverted'
 		? 'Reverted change to'
 		: 'Failed to change';

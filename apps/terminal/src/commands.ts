@@ -286,6 +286,7 @@ export const tools_help = [
 	"Example: /codemode return await tools.list({path:'.'})",
 	'edit_file / write_file / run_command · Change files or run shell commands. The edit mode (⇧Tab), the guardrails policy (/guardrails) and Shell review (F2) decide which are reviewed first.',
 	'Names on the secrets denylist (/guardrails) are not read, listed or written by the file tools. See docs/guardrails.md.',
+	'Coding rules (/guardrails) stop a matching command or change before it runs and tell the model why. See docs/rules.md.',
 	'While Mask secrets (F2) is on, likely secrets in tool output reach the model as [REDACTED:…] markers. See docs/guardrails.md.',
 ].join('\n');
 

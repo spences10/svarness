@@ -17,6 +17,8 @@ export function command_label(run: CommandRun) {
 			return 'Running';
 		case 'declined':
 			return 'Declined';
+		case 'blocked':
+			return 'Blocked by a rule';
 		case 'timed_out':
 			return 'Timed out';
 		case 'stopped':
@@ -34,7 +36,7 @@ export function command_tone(run: CommandRun): CommandTone {
 	if (run.status === 'pending' || run.status === 'running')
 		return 'warning';
 
-	if (run.status === 'declined' || run.status === 'stopped')
+	if (['declined', 'stopped', 'blocked'].includes(run.status))
 		return 'muted';
 
 	return 'danger';
@@ -50,6 +52,7 @@ export const change_labels: Record<ChangeStatus, string> = {
 	applying: 'Writing',
 	applied: 'Edited',
 	declined: 'Declined',
+	blocked: 'Blocked by a rule',
 	stale: 'Changed on disk, not written',
 	failed: 'Failed',
 	reverted: 'Reverted',

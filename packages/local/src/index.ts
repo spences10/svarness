@@ -37,6 +37,16 @@ export {
 } from './policy';
 
 export {
+	change_rule,
+	command_block,
+	command_rule,
+	rule_targets,
+	rule_writer,
+	type CodingRule,
+	type SourcedRule,
+} from './rules';
+
+export {
 	create_secret_mask,
 	redact_text,
 	type SecretMaskOptions,

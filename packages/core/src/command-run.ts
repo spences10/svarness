@@ -59,6 +59,8 @@ export function command_note(run: CommandRun) {
 	switch (run.status) {
 		case 'declined':
 			return `Declined command ${name}.`;
+		case 'blocked':
+			return `Command ${name} was blocked by a rule.`;
 		case 'timed_out':
 			return `Command ${name} timed out.`;
 		case 'stopped':
@@ -132,6 +134,11 @@ export async function run_command({
 	rules,
 	wait,
 }: CommandFlow): Promise<{ text: string; is_error: boolean }> {
+	const blocked = runner.blocked?.(request.command);
+
+	if (blocked)
+		return refuse(reply, request.command, runner.cwd, blocked);
+
 	const reason = await review_reason(
 		mode,
 		rules,
@@ -206,6 +213,30 @@ export async function run_command({
 		record(reply, run);
 		signal.throwIfAborted();
 	}
+}
+
+// A command a coding rule stops: shown as blocked, never run.
+function refuse(
+	reply: ChatMessage,
+	command: string,
+	cwd: string,
+	error: string,
+) {
+	reply.commands ??= [];
+	reply.commands.push({
+		command,
+		cwd,
+		status: 'blocked',
+		error,
+		output: '',
+	});
+	reply.text += command_marker(reply.commands.length - 1);
+	record(reply, reply.commands.at(-1)!);
+
+	return {
+		text: `Blocked, nothing ran. ${error} Do it another way that follows the rule; do not try to get around it.`,
+		is_error: true,
+	};
 }
 
 // Telemetry keeps the command and how it ended, never its output.
