@@ -1,13 +1,14 @@
 // Every default a user can change, as plain values: each setting's
-// starting value, and the default lists the denylist, shell allowlist
-// and hidden-env settings add to. `bun run check` compares them with
+// starting value, the shipped guardrails policy (guardrails.default.json
+// in packages/local) and the default lists the shell allowlist and
+// hidden-env settings add to. `bun run check` compares them with
 // tools/checks/defaults-snapshot.json, so a changed default is a line in
 // the pull request's diff (snapshot-defaults.ts).
 import {
-	default_allowlist,
-	default_denylist,
 	default_hidden_env,
+	default_policy_path,
 	default_shell_allowlist,
+	read_layer,
 } from '@svarness/local';
 import { fields, Settings } from './settings.svelte';
 
@@ -18,14 +19,20 @@ export type Defaults = {
 
 export function current_defaults(): Defaults {
 	const settings = new Settings();
+	const policy = read_layer(default_policy_path, 'default') ?? {};
 
 	return {
-		settings: Object.fromEntries(
-			fields.map((field) => [field.key, settings.get(field.key)]),
-		),
+		settings: {
+			...Object.fromEntries(
+				fields.map((field) => [field.key, settings.get(field.key)]),
+			),
+			'guardrails.review_outside': String(policy.review_outside),
+		},
 		lists: {
-			denylist: default_denylist,
-			never_denied: default_allowlist,
+			denylist: policy.deny ?? [],
+			never_denied: policy.allow ?? [],
+			hard_link_reads: policy.hard_link_reads ?? [],
+			rules: (policy.rules ?? []).map((rule) => rule.name),
 			shell_allowlist: default_shell_allowlist,
 			hidden_env: default_hidden_env,
 		},

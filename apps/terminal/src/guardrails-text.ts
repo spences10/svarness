@@ -9,7 +9,7 @@ import type {
 } from '@svarness/local';
 import { homedir } from 'node:os';
 
-const sources: readonly PolicySource[] = [
+const policy_sources: readonly PolicySource[] = [
 	'default',
 	'user',
 	'project',
@@ -19,9 +19,9 @@ const sources: readonly PolicySource[] = [
 const short = (path: string, home = homedir()) =>
 	path.startsWith(home + '/') ? '~' + path.slice(home.length) : path;
 
-// "default: a, b · user: c", empty sources left out.
+// "default: a, b · user: c", empty policy_sources left out.
 function by_source(list: readonly Sourced<string>[]) {
-	const parts = sources.flatMap((source) => {
+	const parts = policy_sources.flatMap((source) => {
 		const values = list.flatMap((e) =>
 			e.source === source ? [e.value] : [],
 		);
@@ -37,7 +37,7 @@ const rule_line = (rule: SourcedRule) =>
 	`  ${rule.name} · ${rule.source} · ${rule.target} /${rule.pattern}/${rule.files ? ` in /${rule.files}/` : ''} · ${rule.reason}`;
 
 export function guardrails_text(loaded: LoadedPolicy) {
-	const files = sources.map((source) => {
+	const files = policy_sources.map((source) => {
 		const found =
 			loaded.error === undefined && !loaded.found.includes(source)
 				? ' (not found)'

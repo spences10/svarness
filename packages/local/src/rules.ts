@@ -25,9 +25,9 @@ export type CodingRule = {
 
 export type SourcedRule = CodingRule & { source: PolicySource };
 
-type Change = Pick<FileChange, 'path' | 'before' | 'after'>;
+type RuleChange = Pick<FileChange, 'path' | 'before' | 'after'>;
 
-const count = (pattern: string, text: string | null) =>
+const match_count = (pattern: string, text: string | null) =>
 	text === null
 		? 0
 		: (text.match(new RegExp(pattern, 'g'))?.length ?? 0);
@@ -48,7 +48,7 @@ export function command_rule(
 // path, or a content rule whose pattern matches more often after the
 // write than before it. Text already in the file does not block an
 // unrelated change, and removing a match is allowed.
-function blocks_change(rule: CodingRule, change: Change) {
+function blocks_change(rule: CodingRule, change: RuleChange) {
 	if (rule.target === 'path')
 		return new RegExp(rule.pattern).test(change.path);
 
@@ -58,15 +58,15 @@ function blocks_change(rule: CodingRule, change: Change) {
 		return false;
 
 	return (
-		count(rule.pattern, change.after) >
-		count(rule.pattern, change.before)
+		match_count(rule.pattern, change.after) >
+		match_count(rule.pattern, change.before)
 	);
 }
 
 // The first rule that blocks a write.
 export const change_rule = (
 	rules: readonly SourcedRule[],
-	change: Change,
+	change: RuleChange,
 ) => rules.find((rule) => blocks_change(rule, change));
 
 // Why the call may not run: a rule that matches, naming it and its

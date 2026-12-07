@@ -83,13 +83,13 @@ export const policy_files = (
 	project: project_policy_path(root),
 });
 
-const entry = v.pipe(
+const policy_entry = v.pipe(
 	v.string(),
 	v.trim(),
 	v.minLength(1, 'An entry cannot be empty.'),
 );
 
-const entries = v.optional(v.array(entry));
+const policy_entries = v.optional(v.array(policy_entry));
 
 // A JavaScript regular expression; checked by compiling it.
 const regex = v.pipe(
@@ -106,22 +106,22 @@ const regex = v.pipe(
 	}, 'Not a valid JavaScript regular expression.'),
 );
 
-const text = (message: string) =>
+const required_text = (message: string) =>
 	v.pipe(v.string(), v.trim(), v.minLength(1, message));
 
 const rule_schema = v.strictObject({
-	name: text('A rule needs a name.'),
+	name: required_text('A rule needs a name.'),
 	target: v.picklist(rule_targets),
 	pattern: regex,
 	files: v.optional(regex),
-	reason: text('A rule needs a reason.'),
+	reason: required_text('A rule needs a reason.'),
 });
 
 export const policy_schema = v.strictObject({
-	deny: entries,
-	allow: entries,
+	deny: policy_entries,
+	allow: policy_entries,
 	review_outside: v.optional(v.boolean()),
-	hard_link_reads: entries,
+	hard_link_reads: policy_entries,
 	rules: v.optional(v.array(rule_schema)),
 });
 

@@ -1,6 +1,7 @@
 // A JSON parser that remembers where each value starts, so an error in a
 // policy file can name its line. Plain JSON: no comments, no trailing
 // commas.
+import type { JsonValue } from '@svarness/core';
 
 export class JsonError extends Error {
 	constructor(
@@ -12,14 +13,6 @@ export class JsonError extends Error {
 }
 
 export type Path = readonly unknown[];
-
-export type Json =
-	| string
-	| number
-	| boolean
-	| null
-	| Json[]
-	| { [key: string]: Json };
 
 const line_at = (text: string, offset: number) =>
 	text.slice(0, offset).split('\n').length;
@@ -73,12 +66,12 @@ export function parse_json(text: string) {
 		}
 	};
 
-	function value(path: Path): Json {
+	function value(path: Path): JsonValue {
 		space();
 		starts.set(JSON.stringify(path), at);
 
 		if (text[at] === '{') {
-			const object: { [key: string]: Json } = {};
+			const object: { [key: string]: JsonValue } = {};
 
 			items('}', () => {
 				space();
@@ -100,7 +93,7 @@ export function parse_json(text: string) {
 		}
 
 		if (text[at] === '[') {
-			const array: Json[] = [];
+			const array: JsonValue[] = [];
 			items(']', (index) => array.push(value([...path, index])));
 
 			return array;
