@@ -133,8 +133,8 @@ into the panel instead. Esc cancels.
 
 Tokens are stored in `mcp-auth.json` beside `auth.json`, one entry per
 server name and URL, so a trusted project server that reuses a user
-server's name keeps its own sign-in. The file follows the same rules (directory 0700, file 0600,
-owned by you, not a symlink;
+server's name keeps its own sign-in. The file follows the same rules
+(directory 0700, file 0600, owned by you, not a symlink;
 [packages/mcp/src/oauth-store.ts](../packages/mcp/src/oauth-store.ts)).
 They are refreshed when they expire; a refresh takes the lock file
 `mcp-auth.json.lock` so two svarness processes do not refresh at once.

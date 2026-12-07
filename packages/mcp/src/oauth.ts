@@ -18,7 +18,7 @@ import { mcp_oauth_store } from './oauth-store';
 const client_name = 'svarness';
 
 export type McpOAuthTarget = {
-	// The server's name, the key of its stored sign-in.
+	// The server's name; with the URL, the key of its stored sign-in.
 	name: string;
 	url: string;
 	settings: McpOAuthSettings;
@@ -43,7 +43,7 @@ export function mcp_auth_provider(
 ): McpAuthProvider {
 	return createMcpAuthProvider({
 		serverUrl: target.url,
-		store: mcp_oauth_store(path, target.name),
+		store: mcp_oauth_store(path, target.name, target.url),
 		settings: () => target.settings,
 		clientName: client_name,
 		onChallenge: on_challenge,
@@ -58,7 +58,7 @@ export async function sign_in_mcp(
 	ui: McpSignInUi,
 	challenge?: OAuthChallenge,
 ) {
-	const store = mcp_oauth_store(path, target.name);
+	const store = mcp_oauth_store(path, target.name, target.url);
 
 	const loopback = await listenForLoopbackSignIn({
 		serverUrl: target.url,

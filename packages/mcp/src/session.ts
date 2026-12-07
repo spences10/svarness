@@ -303,8 +303,8 @@ export class McpSession {
 	// Forgets a server's stored sign-in and reconnects without it. False
 	// when none was stored.
 	async sign_out(name: string) {
-		const { live, path } = this.#oauth(name);
-		const removed = forget_mcp_sign_in(path, name);
+		const { live, path, server } = this.#oauth(name);
+		const removed = forget_mcp_sign_in(path, name, server.url);
 
 		if (live.server.enabled) await this.reconnect(name);
 

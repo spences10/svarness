@@ -1,7 +1,8 @@
 // MCP sign-ins, in mcp-auth.json beside the model credentials (auth.json),
 // as sandboxes.json is. Same rules: directory 0700, file 0600, owned by
-// this user and not a symlink. One entry per server name; pi-mcp ignores
-// an entry saved for another URL, so tokens never go to another server.
+// this user and not a symlink. One entry per server name and URL, so a
+// project server that reuses a user server's name keeps its own sign-in;
+// pi-mcp also ignores an entry saved for another URL.
 import { secure_auth_file } from '@svarness/model/auth-file';
 import {
 	McpRefreshLockBusyError,
@@ -36,6 +37,9 @@ const sign_ins_schema = v.object({
 });
 
 type Entries = Record<string, McpOAuthState>;
+
+// The key of one sign-in. Server names have no spaces.
+const key_of = (server: string, url: string) => `${server} ${url}`;
 
 // An unreadable file holds no sign-ins; the next save replaces it.
 function read_sign_ins(path: string): Entries {
@@ -131,24 +135,33 @@ async function with_lock<T>(path: string, fn: () => Promise<T>) {
 export function mcp_oauth_store(
 	path: string,
 	server: string,
+	url: string,
 ): McpOAuthServerStore {
+	const key = key_of(server, url);
+
 	return {
-		load: () => stored_sign_ins(path)[server],
+		load: () => stored_sign_ins(path)[key],
 		save: (state) =>
 			write_sign_ins(path, {
 				...stored_sign_ins(path),
-				[server]: state,
+				[key]: state,
 			}),
 		withRefreshLock: (fn) => with_lock(path, fn),
 	};
 }
 
-// Removes the stored sign-in of `server`. False when there was none.
-export function forget_mcp_sign_in(path: string, server: string) {
+// Removes the stored sign-in of `server` at `url`. False when there was
+// none.
+export function forget_mcp_sign_in(
+	path: string,
+	server: string,
+	url: string,
+) {
 	const all = { ...stored_sign_ins(path) };
+	const key = key_of(server, url);
 
-	if (!(server in all)) return false;
-	delete all[server];
+	if (!(key in all)) return false;
+	delete all[key];
 	write_sign_ins(path, all);
 
 	return true;

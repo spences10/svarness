@@ -50,17 +50,21 @@ afterEach(async () => {
 
 const auth_path = () => join(dir, 'auth.json');
 
-function session() {
+function session(project = join(dir, 'none.json'), trusted = false) {
 	return new McpSession({
 		cwd: dir,
-		files: {
-			user: join(dir, 'mcp.json'),
-			project: join(dir, 'none.json'),
-		},
+		files: { user: join(dir, 'mcp.json'), project },
 		env: {},
+		trusted: () => trusted,
 		oauth_path: mcp_auth_path(auth_path()),
 	});
 }
+
+// Signs in through the loopback redirect, as a browser on this machine.
+const browser = {
+	open: (url: string) => void fetch(url),
+	paste: () => new Promise<undefined>(() => undefined),
+};
 
 const state_of = (s: McpSession, name: string) =>
 	s.status().find((x) => x.name === name)?.state;
@@ -198,9 +202,9 @@ test('enable, disable and reconnect change this session only', async () => {
 });
 
 test('forget_mcp_sign_in on a missing file is false', () => {
-	expect(forget_mcp_sign_in(join(dir, 'missing.json'), 'x')).toBe(
-		false,
-	);
+	expect(
+		forget_mcp_sign_in(join(dir, 'missing.json'), 'x', 'https://x'),
+	).toBe(false);
 });
 
 test('a refresh lock left by a dead process is taken over', async () => {
@@ -211,9 +215,52 @@ test('a refresh lock left by a dead process is taken over', async () => {
 	utimesSync(`${path}.lock`, old, old);
 
 	expect(
-		await mcp_oauth_store(path, 'remote').withRefreshLock(
+		await mcp_oauth_store(path, 'remote', server.url).withRefreshLock(
 			async () => 'ran',
 		),
 	).toBe('ran');
 	expect(existsSync(`${path}.lock`)).toBe(false);
+});
+
+test('a trusted project server with a user server name keeps its own sign-in', async () => {
+	const other = start_fake_oauth_server();
+	const project = join(dir, 'project.json');
+
+	writeFileSync(
+		project,
+		JSON.stringify({ mcpServers: { remote: { url: other.url } } }),
+	);
+
+	const user = session();
+
+	await user.start();
+	await user.sign_in('remote', browser);
+	await user.stop();
+
+	const trusted = session(project, true);
+
+	await trusted.start();
+	expect(state_of(trusted, 'remote')).toBe('sign-in');
+	await trusted.sign_in('remote', browser);
+	expect(state_of(trusted, 'remote')).toBe('connected');
+	await trusted.stop();
+
+	// The user's server still connects with its own tokens.
+	const again = session();
+
+	await again.start();
+	expect(state_of(again, 'remote')).toBe('connected');
+	await again.stop();
+	expect(stored_mcp_tokens(auth_path())).toHaveLength(4);
+	await other.stop();
+});
+
+test('restart keeps a sign-in and connects with it', async () => {
+	const s = session();
+
+	await s.start();
+	await s.sign_in('remote', browser);
+	await s.restart();
+	expect(state_of(s, 'remote')).toBe('connected');
+	await s.stop();
 });
