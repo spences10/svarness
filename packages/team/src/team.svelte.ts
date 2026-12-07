@@ -11,6 +11,7 @@ import {
 	type WorkspacePorts,
 } from './agent-options';
 import { Agent, type AgentWorkspace } from './agent.svelte';
+import { hand_back_text } from './hand-back-notice';
 import { BranchDesk } from './branch-desk.svelte';
 import type { BranchChoice, BranchPort } from './branch-review';
 import {
@@ -301,7 +302,10 @@ export class Team {
 		this.agents = [...this.agents, agent];
 
 		if (workspace)
-			void agent.closed.then(() => this.#branches.arrived(agent));
+			void agent.closed.then(() => {
+				this.#hand_back_notice(agent);
+				void this.#branches.arrived(agent);
+			});
 		this.#start();
 
 		return agent;
@@ -457,6 +461,18 @@ export class Team {
 		}
 
 		this.#inbox.recheck();
+	}
+
+	#hand_back_notice(agent: Agent) {
+		if (this.#disposed) return;
+
+		const text = hand_back_text(
+			agent,
+			this.mailbox.messages,
+			!!this.#options.branches,
+		);
+
+		if (text) notify_coordinator(this, text);
 	}
 
 	// A turn's final reply goes to the coordinator as the agent's result.
