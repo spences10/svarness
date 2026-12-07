@@ -1,3 +1,4 @@
+import type { ExtraTool } from '@svarness/core';
 import type { WebExtension } from '@svarness/web';
 import type {
 	Extension,
@@ -32,10 +33,12 @@ export const start_extensions = (
 	live: LiveContext,
 	list: readonly Extension[] = extensions,
 ): ExtensionSlot[] =>
-	list.map((extension) => ({
-		extension,
-		state: extension.start?.(live),
-	}));
+	check_tool_names(
+		list.map((extension) => ({
+			extension,
+			state: extension.start?.(live),
+		})),
+	);
 
 // The browser twin's parts of the extensions that have one.
 export const web_extensions = (
@@ -45,11 +48,39 @@ export const web_extensions = (
 		'part' in extension.web ? [extension.web.part(state)] : [],
 	);
 
+// The tools the extensions offer the model, for each turn.
+export const extension_tools = (
+	slots: readonly ExtensionSlot[],
+): ExtraTool[] => slots.flatMap(slot_tools);
+
+const slot_tools = ({ extension, state }: ExtensionSlot) =>
+	extension.tools?.(state) ?? [];
+
+// Fails at startup when two extensions offer a tool of one name.
+function check_tool_names(slots: ExtensionSlot[]) {
+	const owners = new Map<string, string>();
+
+	for (const slot of slots)
+		for (const { name } of slot_tools(slot)) {
+			const other = owners.get(name);
+
+			if (other !== undefined)
+				throw new Error(
+					`Extensions "${other}" and "${slot.extension.id}" both offer a tool named ${name}.`,
+				);
+			owners.set(name, slot.extension.id);
+		}
+
+	return slots;
+}
+
 // The extensions of the offline demo and tests: nothing started.
 export const offline_extensions = (
 	list: readonly Extension[] = extensions,
 ): ExtensionSlot[] =>
-	list.map((extension) => ({ extension, state: undefined }));
+	check_tool_names(
+		list.map((extension) => ({ extension, state: undefined })),
+	);
 
 // Runs a command and makes the panel it asks for, from the same extension.
 async function opened(
