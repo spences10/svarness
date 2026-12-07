@@ -314,6 +314,21 @@ export const effect_exempt: readonly {
 ];
 
 /**
+ * Buttons kept in the browser composer or an extension's page half
+ * (tools/checks/buttons.ts), each with why no key does the same.
+ */
+export const composer_button_exempt: readonly {
+	readonly path: string;
+	readonly reason: string;
+}[] = [
+	{
+		path: 'apps/web/src/client/composer.svelte',
+		reason:
+			"the × on an attached image's thumbnail; deleting its [Image #n] from the draft also removes it, so this one is under review",
+	},
+];
+
+/**
  * Folders where files sharing a first word stay together, with the
  * reason, because moving them would change a public name.
  */
