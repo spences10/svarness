@@ -17,7 +17,8 @@ checks in `tools/checks` (file and symbol naming, nested ternaries,
   `aria-keyshortcuts`, and the composer and extension page halves have
   none (`buttons.ts`);
 - no text of 12 or more characters written in both `apps/terminal` and
-  `apps/web` (`shared-text.ts`);
+  `apps/web` (`shared-text.ts`); words both apps show go in
+  `packages/view/src/wording/`;
 - no name declared in two packages, or exported from two files
   (`declarations.ts`);
 - every default matches `tools/checks/defaults-snapshot.json`

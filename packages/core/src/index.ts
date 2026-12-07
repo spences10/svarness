@@ -31,6 +31,7 @@ export type {
 	SteerMessage,
 	Telemetry,
 	Thinking,
+	ToolDetail,
 	ToolRecord,
 	ViewPort,
 	ViewRecord,

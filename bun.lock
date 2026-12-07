@@ -76,6 +76,7 @@
         "@svarness/lsp": "workspace:*",
         "@svarness/markdown": "workspace:*",
         "@svarness/model": "workspace:*",
+        "@svarness/observability": "workspace:*",
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
         "@svarness/talk": "workspace:*",
@@ -175,6 +176,13 @@
         "@svarness/markdown": "workspace:*",
         "@svarness/views": "workspace:*",
         "valibot": "^1.6.0",
+      },
+    },
+    "packages/observability": {
+      "name": "@svarness/observability",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "@svarness/sqlite": "workspace:*",
       },
     },
     "packages/settings": {
@@ -599,6 +607,8 @@
     "@svarness/markdown": ["@svarness/markdown@workspace:packages/markdown"],
 
     "@svarness/model": ["@svarness/model@workspace:packages/model"],
+
+    "@svarness/observability": ["@svarness/observability@workspace:packages/observability"],
 
     "@svarness/reels": ["@svarness/reels@workspace:apps/reels"],
 

@@ -8,6 +8,7 @@ import {
 } from '@svarness/core';
 import type { open_history } from '@svarness/history';
 import type { create_workspace_tools } from '@svarness/local';
+import type { open_observability } from '@svarness/observability';
 import type { open_telemetry } from '@svarness/telemetry';
 import type { WebOptions } from '@svarness/web';
 import { randomUUID } from 'node:crypto';
@@ -21,6 +22,8 @@ export type SessionStores = {
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;
+	// What tool calls and requests did. Absent: not recorded.
+	observability?: ReturnType<typeof open_observability>;
 	// Whether to name a session from its first exchange; absent: never.
 	auto_name?: () => boolean;
 };

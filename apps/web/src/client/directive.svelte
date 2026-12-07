@@ -8,7 +8,11 @@
 	import Progress from '@svarness/ui/progress.svelte';
 	import Tree from '@svarness/ui/tree.svelte';
 	import Usage from '@svarness/ui/usage.svelte';
-	import { css_theme } from '@svarness/view';
+	import {
+		css_theme,
+		unknown_directive_text,
+		wrong_directive_kind_text,
+	} from '@svarness/view';
 	import ChangeView from './directives/change-view.svelte';
 	import CheckView from './directives/check-view.svelte';
 	import CommandView from './directives/command-view.svelte';
@@ -31,14 +35,14 @@
 
 	const checked = $derived.by(() => {
 		if (!spec)
-			return { ok: false, error: 'unknown directive' } as const;
+			return { ok: false, error: unknown_directive_text } as const;
 
 		if (spec.kind !== (container ? 'container' : 'leaf')) {
 			const marker = spec.kind === 'leaf' ? '::' : ':::';
 
 			return {
 				ok: false,
-				error: `is a ${spec.kind} directive; write it as ${marker}${name}`,
+				error: wrong_directive_kind_text(spec.kind, marker, name),
 			} as const;
 		}
 

@@ -63,6 +63,9 @@ export const package_policy = {
 	'@svarness/telemetry': {
 		packages: ['@svarness/core', '@svarness/sqlite'],
 	},
+	'@svarness/observability': {
+		packages: ['@svarness/core', '@svarness/sqlite'],
+	},
 	'@svarness/context': {
 		packages: ['@svarness/core', '@svarness/sqlite'],
 	},
@@ -140,6 +143,7 @@ export const package_policy = {
 			'@svarness/lsp',
 			'@svarness/markdown',
 			'@svarness/model',
+			'@svarness/observability',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',

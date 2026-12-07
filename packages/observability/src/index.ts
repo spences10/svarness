@@ -1,0 +1,116 @@
+// Inlined as text, so the schema ships inside a bundle.
+import schema from './schema.sql' with { type: 'text' };
+import type { ReplyEvent } from '@svarness/core';
+import { apply_schema } from '@svarness/sqlite';
+import type { Database } from 'bun:sqlite';
+import { event_columns, type EventColumns } from './columns';
+import type { Redact } from './payload';
+import { pruner } from './retention';
+import { row_writer, type LoggedEvent, type Where } from './rows';
+
+export { max_error_chars, max_payload_chars } from './payload';
+
+export type { Redact } from './payload';
+
+export type ObservabilityStore = ReturnType<
+	typeof open_observability
+>;
+
+// Events older than this are pruned at startup.
+export const retention_days = 14;
+
+// Only the newest events up to this many are kept.
+export const retention_events = 100_000;
+
+// Events held back before a write, when no tool call ends first.
+const flush_at = 100;
+
+export type ObservabilityOptions = {
+	// Masks secrets in every stored string. Required: nothing is stored
+	// unmasked.
+	redact: Redact;
+	// Called when a write fails. The events of that write are dropped; the
+	// reply goes on.
+	on_error?: (message: string) => void;
+	days?: number;
+	events?: number;
+	now?: () => number;
+};
+
+export function open_observability(
+	db: Database,
+	{
+		redact,
+		on_error,
+		days = retention_days,
+		events = retention_events,
+		now = Date.now,
+	}: ObservabilityOptions,
+) {
+	apply_schema(db, 'observability', 1, schema);
+	const write = row_writer(db);
+	const prune = pruner(db, days, events, now);
+	let buffer: LoggedEvent[] = [];
+	// The run of the turn being recorded.
+	let turn: { key: string; id: string; sequence: number } | undefined;
+
+	// A log that cannot be written must not stop a reply.
+	function flush() {
+		const rows = buffer;
+		buffer = [];
+
+		if (!rows.length) return;
+
+		try {
+			write(rows);
+		} catch (error) {
+			on_error?.(
+				error instanceof Error ? error.message : String(error),
+			);
+		}
+	}
+
+	function columns_of(event: ReplyEvent): EventColumns | undefined {
+		try {
+			return event_columns(event, redact, now());
+		} catch (error) {
+			on_error?.(
+				error instanceof Error ? error.message : String(error),
+			);
+
+			return undefined;
+		}
+	}
+
+	return {
+		// Buffers the event; a finished tool call writes everything held.
+		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
+			const columns = columns_of(event);
+
+			if (!columns) return;
+			const key = `${where.workspace}\0${where.session_id}\0${turn_ordinal}`;
+
+			if (turn?.key !== key)
+				turn = { key, id: crypto.randomUUID(), sequence: 0 };
+			buffer.push({
+				...where,
+				...columns,
+				turn_id: turn.id,
+				turn_ordinal,
+				sequence: turn.sequence++,
+			});
+
+			if (columns.type === 'tool_end' || buffer.length >= flush_at)
+				flush();
+		},
+		flush,
+		// The turn is over: write what is held, and start a new run next time.
+		// The same ordinal after a rewind is a different run.
+		end_turn() {
+			flush();
+			turn = undefined;
+		},
+		// Drops events past the age or count limit. Returns how many.
+		prune,
+	};
+}

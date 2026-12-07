@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { review_because_text } from '@svarness/view';
 	import type { CommandRun, Conversation } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
@@ -54,7 +55,7 @@
 	<span fg={theme.muted}>in {run.cwd}</span></text
 >
 {#if run.reason}<text fg={theme.muted} flexShrink={0}
-		>Review because: {run.reason}</text
+		>{`${review_because_text} ${run.reason}`}</text
 	>{/if}
 <scrollbox backgroundColor={theme.surface} flexGrow={1} minHeight={1}>
 	<text fg={theme.text} content={'$ ' + run.command}></text>

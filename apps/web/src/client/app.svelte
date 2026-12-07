@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { set_directive_data, ticker } from '@svarness/ui';
-	import { status_words, tab_state, tab_title } from '@svarness/view';
+	import {
+		pinned_widgets_text,
+		status_words,
+		tab_state,
+		tab_title,
+	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import CommandReview from './command-review.svelte';
@@ -220,7 +225,7 @@
 				/>
 			</main>
 			{#if pinned.length}
-				<aside class="widgets" aria-label="Pinned widgets">
+				<aside class="widgets" aria-label={pinned_widgets_text}>
 					{#each pinned as widget (widget.id)}
 						<WidgetBox
 							{widget}
