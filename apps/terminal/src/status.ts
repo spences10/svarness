@@ -1,10 +1,9 @@
 import type { Conversation } from '@svarness/core';
-import { format_elapsed } from '@svarness/view';
+import { status_words } from '@svarness/view';
 import { now } from './clock.svelte';
 
 // The words in the composer's title: what the app is doing right now.
-// `clock` is read only while a turn runs, to show how long it has gone;
-// the prompts that wait for an answer leave the time out.
+// `clock` is read only while a turn runs, to show how long it has gone.
 export function status_text(
 	chat: Pick<
 		Conversation,
@@ -14,30 +13,17 @@ export function status_text(
 	reviewing: boolean,
 	clock: () => number = now,
 ) {
-	if (busy) return busy;
-
-	if (reviewing) return 'Review required';
-
-	if (chat.round_limit)
-		return `Continue for another ${chat.round_limit} rounds? Enter continues · Esc stops`;
-
-	const time =
-		chat.run_started_at !== undefined
-			? format_elapsed(Math.max(0, clock() - chat.run_started_at))
-			: '';
-
-	if (chat.activity)
-		return 'Using ' + chat.activity + (time && ` · ${time}`);
-
-	const stop = time ? ` ${time} · Esc to stop` : ' Esc to stop';
-
-	if (chat.phase === 'reverting') return 'Reverting files…' + stop;
-
-	if (chat.phase === 'replying') return 'Replying…' + stop;
-
-	if (chat.phase === 'checking') return 'Running check…' + stop;
-
-	return 'Ready';
+	return status_words({
+		phase: chat.phase,
+		activity: chat.activity,
+		round_limit: chat.round_limit,
+		elapsed_ms:
+			chat.run_started_at === undefined
+				? undefined
+				: clock() - chat.run_started_at,
+		reviewing,
+		busy,
+	});
 }
 
 // Cuts a label to fit the columns left for it, ending in an ellipsis.

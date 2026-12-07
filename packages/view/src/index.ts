@@ -84,3 +84,5 @@ export {
 	type DiffKind,
 	type DiffRow,
 } from './code-lines';
+
+export { mode_label, status_words, type StatusInput } from './status';
