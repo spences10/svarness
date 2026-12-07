@@ -23,6 +23,11 @@ them, so this works after resuming a session.
   turn. The original is untouched and no files change. `/history`
   shows it as `↳ title (from turn N)` under its parent.
 
+After a compaction, `/undo` still works and the next request lists the
+reverted files beside the summary. Rewinding or branching at or before
+the turn that carries a compaction drops it, and the notice says so
+(see compaction).
+
 Reverting is compare-and-swap, newest change first: a file is restored
 only if it still holds what the change wrote. A file you edited since
 is skipped and reported, for example

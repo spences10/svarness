@@ -27,7 +27,7 @@ Handler: `onKeyPress` in
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                        |
 | Enter / A / E / Esc          | In review: apply / apply all from now / edit contents / decline  |
 | Enter / A / Esc              | In command review: run / run and switch to auto / decline        |
-| Ctrl+T                       | Open or close every thinking block                               |
+| Ctrl+T                       | Open or close every thinking block and compaction summary        |
 | Ctrl+O                       | Open or close the output of the newest command                   |
 | Ctrl+P                       | Pin the newest live widget still in its reply                    |
 | Ctrl+X                       | Unpin the newest pinned widget                                   |

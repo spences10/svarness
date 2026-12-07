@@ -17,9 +17,9 @@ Recorded as numbers only, in the local database:
   guardrails). `/usage` and `#/usage` show the total for this session
   from the conversation in memory; it starts at 0 after resuming.
 - Per side request (made beside the conversation: the next-prompt
-  suggestion, a session's automatic name): kind, provider, model,
-  tokens, cost, start and end time, stop reason. A side request
-  belongs to a session, not a turn, so a rewind keeps it.
+  suggestion, a session's automatic name, a compaction summary): kind,
+  provider, model, tokens, cost, start and end time, stop reason. A
+  side request belongs to a session, not a turn, so a rewind keeps it.
 - Not recorded: prompts, replies, tool arguments, tool output,
   provider error text.
 
