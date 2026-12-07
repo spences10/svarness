@@ -27,6 +27,7 @@ export type Field =
 				| 'shell_review'
 				| 'diff_lines'
 				| 'tool_rounds'
+				| 'agent_limit'
 				| 'compaction'
 				| 'context_sidecar'
 				| 'project_context'
@@ -133,6 +134,16 @@ export const fields: readonly Field[] = [
 			})),
 			{ value: 'off', label: 'Off' },
 		],
+	},
+	{
+		key: 'agent_limit',
+		label: 'Agents at once',
+		hint: 'How many agents started with agent_spawn run at the same time; the rest wait in a queue. Each running agent makes its own model requests.',
+		kind: 'choice',
+		options: ['1', '2', '4', '8'].map((n) => ({
+			value: n,
+			label: n === '1' ? '1 agent' : n + ' agents',
+		})),
 	},
 	{
 		key: 'compaction',
@@ -302,6 +313,7 @@ export class Settings {
 	check = $state('');
 	diff_lines = $state('12');
 	tool_rounds = $state('100');
+	agent_limit = $state('4');
 	compaction = $state('pi');
 	provider = $state('');
 	model = $state('');

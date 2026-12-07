@@ -9,6 +9,10 @@ import {
 	create_workspace_tools,
 	run_check,
 } from '@svarness/local';
+import {
+	observe_model,
+	type ObservabilityStore,
+} from '@svarness/observability';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +26,17 @@ export type ModelSource = {
 	create(tools: WorkspaceTools): ChatModel;
 };
 
+/** Where an eval run's events go, and what labels them. */
+export type EvalObservation = {
+	store: ObservabilityStore;
+	// One per `run_all`; every attempt of the run carries it.
+	eval_run_id: string;
+	suite: string;
+};
+
 export type RunOptions = {
+	// Record each attempt's events and label its session.
+	observation?: EvalObservation;
 	// Tool rounds a turn may make before it is ended.
 	rounds: number;
 	// Wall-clock limit for the turn, and for each check.
@@ -114,6 +128,7 @@ export async function run_attempt(
 	);
 
 	const started = Date.now();
+	const session_id = crypto.randomUUID();
 	const requests: RequestReply[] = [];
 	let error: string | undefined;
 
@@ -121,8 +136,31 @@ export async function run_attempt(
 		await cp(eval_case.fixture, dir, { recursive: true });
 		const tools = await create_workspace_tools(dir);
 
-		const conversation = new Conversation({
-			model: recording(source.create(tools), requests),
+		const { observation } = options;
+
+		observation?.store.label_eval_run({
+			session_id,
+			eval_run_id: observation.eval_run_id,
+			suite: observation.suite,
+			case_name: eval_case.name,
+			attempt,
+			model: source.name,
+		});
+
+		const conversation: Conversation = new Conversation({
+			model: recording(
+				observe_model(
+					source.create(tools),
+					{ observability: observation?.store },
+					{
+						// Stable across attempts; the temp directory is not.
+						workspace: eval_case.fixture,
+						session: () => session_id,
+						messages: () => conversation.messages,
+					},
+				),
+				requests,
+			),
 			writer: tools.writer,
 			shell: create_command_runner({ cwd: dir }),
 			mode: 'auto',
@@ -158,6 +196,7 @@ export async function run_attempt(
 			case: eval_case.name,
 			attempt,
 			model: source.name,
+			session_id,
 			checks,
 			passed: checks.every((check) => check.passed),
 			rounds: requests.length,

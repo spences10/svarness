@@ -65,8 +65,11 @@ function make(
 		parent,
 		mode: () => mode,
 		limit: limit === undefined ? undefined : () => limit,
-		open_model: ({ model, thinking }) =>
-			held(`${model}/${thinking}`).model,
+		// The parent's own model unless one is chosen, so tests can drive it.
+		model_for: ({ model, thinking }) =>
+			model || thinking
+				? held(`${model}/${thinking}`).model
+				: parent_model.model,
 	});
 
 	return {
@@ -253,7 +256,7 @@ test('an agent gets the parent tools it is given, never more', () => {
 		},
 	});
 
-	const all = team.spawn({ name: 'all', task: 'x' });
+	const all = team.spawn({ name: 'every', task: 'x' });
 	const read_only = team.spawn({ name: 'ro', task: 'x', tools: [] });
 
 	const shell_only = team.spawn({

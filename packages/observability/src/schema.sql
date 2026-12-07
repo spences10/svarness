@@ -67,3 +67,19 @@ SELECT
     coalesce(sum(cost_usd), 0) AS cost_usd
 FROM events
 GROUP BY workspace, session_id, turn_id;
+
+-- Labels for a session that is an eval attempt (packages/eval). Events keep
+-- their own columns; a session with a row here joins to its events by
+-- session_id. Kept in step with migrations/002-eval-runs.sql.
+CREATE TABLE eval_runs (
+    session_id TEXT PRIMARY KEY,
+    eval_run_id TEXT NOT NULL,
+    suite TEXT NOT NULL,
+    case_name TEXT NOT NULL,
+    attempt INTEGER NOT NULL CHECK (attempt >= 1),
+    -- The model under test, as given to the runner (provider/model).
+    model TEXT NOT NULL,
+    started_at INTEGER NOT NULL
+);
+
+CREATE INDEX eval_runs_run ON eval_runs (eval_run_id, case_name, attempt);

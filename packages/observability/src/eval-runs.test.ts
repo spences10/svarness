@@ -1,0 +1,103 @@
+import { Database } from 'bun:sqlite';
+import { expect, test } from 'bun:test';
+import { open_observability } from './index';
+
+const redact = (text: string) => text;
+const label = { suite: 's', case_name: 'c', attempt: 1, model: 'm' };
+
+test('a version 1 database upgrades with its events kept, and can label eval runs', () => {
+	const db = new Database(':memory:');
+
+	// The tables as version 1 shipped them: no eval_runs.
+	db.run(
+		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
+	);
+
+	db.run(
+		`CREATE TABLE events (
+			id INTEGER PRIMARY KEY, workspace TEXT NOT NULL, session_id TEXT NOT NULL,
+			turn_id TEXT NOT NULL, turn_ordinal INTEGER NOT NULL, sequence INTEGER NOT NULL,
+			ts INTEGER NOT NULL, type TEXT NOT NULL, provider TEXT, model TEXT,
+			payload_json TEXT NOT NULL, truncated INTEGER NOT NULL DEFAULT 0, call_id TEXT,
+			tool_name TEXT, is_error INTEGER, error_text TEXT, exit_code INTEGER,
+			duration_ms INTEGER, input_tokens INTEGER, output_tokens INTEGER,
+			cache_read_tokens INTEGER, cache_write_tokens INTEGER, cost_usd REAL,
+			UNIQUE (turn_id, sequence))`,
+	);
+
+	db.run(
+		"INSERT INTO events (workspace, session_id, turn_id, turn_ordinal, sequence, ts, type, payload_json) VALUES ('/w', 'old', 't', 0, 0, 1, 'request', '{}')",
+	);
+	db.run("INSERT INTO schema_versions VALUES ('observability', 1)");
+
+	const store = open_observability(db, { redact });
+
+	expect(db.query('SELECT session_id FROM events').values()).toEqual([
+		['old'],
+	]);
+
+	store.label_eval_run({
+		...label,
+		session_id: 's9',
+		eval_run_id: 'r1',
+	});
+
+	expect(
+		db.query('SELECT eval_run_id, case_name FROM eval_runs').values(),
+	).toEqual([['r1', 'c']]);
+
+	expect(
+		db
+			.query(
+				"SELECT version FROM schema_versions WHERE module = 'observability'",
+			)
+			.values(),
+	).toEqual([[2]]);
+});
+
+test('a new database and an upgraded one have the same eval_runs columns', () => {
+	const fresh = new Database(':memory:');
+	open_observability(fresh, { redact });
+
+	const columns = fresh
+		.query('SELECT name FROM pragma_table_info(?)')
+		.values('eval_runs');
+
+	expect(columns.flat()).toEqual([
+		'session_id',
+		'eval_run_id',
+		'suite',
+		'case_name',
+		'attempt',
+		'model',
+		'started_at',
+	]);
+});
+
+test('eval labels are pruned with the age limit', () => {
+	let time = 1_000_000_000_000;
+	const db = new Database(':memory:');
+
+	const store = open_observability(db, {
+		redact,
+		now: () => time,
+		days: 1,
+	});
+
+	store.label_eval_run({
+		...label,
+		session_id: 'a',
+		eval_run_id: 'r',
+	});
+	time += 2 * 24 * 60 * 60 * 1000;
+	store.label_eval_run({
+		...label,
+		session_id: 'b',
+		eval_run_id: 'r',
+	});
+	store.prune();
+
+	expect(
+		db.query('SELECT session_id FROM eval_runs').values(),
+	).toEqual([['b']]);
+});

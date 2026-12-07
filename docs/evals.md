@@ -118,7 +118,39 @@ on one model only is a per-model setting or is dropped. With 3
 attempts over 3 cases a single flip is one run in nine: repeat both
 sides or add attempts before trusting a small difference.
 
-## Not yet
+## Trace a run
 
-Runs are not labelled in observability events; the results file is the
-record for now.
+Each attempt's tool calls and model requests are written to the
+observability log (`packages/observability`, `docs/observability.md`),
+redacted the same way as a live session's: likely secrets, and the
+keys in the credential file (`packages/eval/src/observe.ts`). The
+terminal's recording wrapper, `observe_model`, is shared from that
+package.
+
+- Default: svarness's `state.db`, so the events sit beside your own
+  sessions and any view over the log shows eval runs. `--db file`
+  writes to that file instead, for a run you want to keep apart; the
+  file is created with the same schema.
+- Labels go in the `eval_runs` table, one row per attempt keyed by
+  `session_id`: `eval_run_id` (one per `run` command), `suite`,
+  `case_name`, `attempt` and `model`. A table, not event columns,
+  because the labels belong to the session and repeating them on every
+  event row would change the table every session writes. Join it to
+  `events` on `session_id`. Rows are pruned with the events' age
+  limit.
+- `--suite name` sets the suite label; the default is the name of the
+  cases directory.
+- Each attempt has its own `session_id` (a UUID), stored in the run's
+  record in the results file. Results files from before this have no
+  `session_id`; `compare` reads them as before.
+- The run's workspace in the log is the case's fixture directory, not
+  the temp directory.
+
+```sh
+sqlite3 ~/.local/state/svarness/state.db \
+  "SELECT l.case_name, l.attempt, e.tool_name, e.error_text
+   FROM events e JOIN eval_runs l USING (session_id)
+   WHERE l.eval_run_id = '<id>' AND e.is_error = 1"
+```
+
+The run id is printed at the end of `run`.

@@ -10,6 +10,9 @@ const run_record = v.object({
 	case: v.string(),
 	attempt: v.number(),
 	model: v.string(),
+	// The observability session of this attempt's trace. Absent in
+	// results written before eval runs were recorded.
+	session_id: v.optional(v.string()),
 	checks: v.array(check_result),
 	// Every check passed.
 	passed: v.boolean(),

@@ -32,6 +32,14 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		load: async () =>
 			(await import('./docker-cloud')).create_docker_cloud_provider,
 	},
+	{
+		id: 'daytona',
+		label: 'Daytona',
+		needs:
+			'A Daytona API key; usage is billed by Daytona per second.',
+		load: async () =>
+			(await import('./daytona')).create_daytona_provider,
+	},
 ];
 
 /** The provider with this id, or undefined. */

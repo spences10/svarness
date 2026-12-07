@@ -80,6 +80,7 @@
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
         "@svarness/talk": "workspace:*",
+        "@svarness/team": "workspace:*",
         "@svarness/telemetry": "workspace:*",
         "@svarness/test-support": "workspace:*",
         "@svarness/ui": "workspace:*",
@@ -139,6 +140,8 @@
         "@svarness/core": "workspace:*",
         "@svarness/local": "workspace:*",
         "@svarness/model": "workspace:*",
+        "@svarness/observability": "workspace:*",
+        "@svarness/sqlite": "workspace:*",
         "valibot": "^1.6.0",
       },
       "devDependencies": {
@@ -202,6 +205,7 @@
       "dependencies": {
         "@svarness/core": "workspace:*",
         "@svarness/local": "workspace:*",
+        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "svelte": "5.60.2",
@@ -228,6 +232,7 @@
       "dependencies": {
         "@svarness/core": "workspace:*",
         "svelte": "5.60.2",
+        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "@svarness/test-support": "workspace:*",

@@ -51,6 +51,8 @@ export class Agent {
 	readonly notes: readonly string[];
 	/** Why it failed. */
 	error = $state<string>();
+	/** What it last posted as its status (`post`), for the agents panel. */
+	latest_status = $state<string>();
 	/** What its branch holds once its checkout is closed. */
 	result = $state<WorkspaceResult>();
 	/** Why closing its checkout failed. */
@@ -79,6 +81,8 @@ export class Agent {
 		this.model = spec.model;
 		this.thinking = spec.thinking;
 		this.conversation = new Conversation(options);
+		// The agent sends what waits in its queue itself, under the team's limit.
+		this.conversation.queue_paused = () => true;
 		this.#next = spec.task;
 		this.#workspace = workspace;
 		this.branch = workspace?.branch;
@@ -115,12 +119,37 @@ export class Agent {
 		return finished.has(this.#state);
 	}
 
-	/** Queues another message for an idle agent. */
-	queue(text: string) {
-		if (this.#state !== 'idle')
-			throw new Error(`Agent ${this.name} is ${this.status}.`);
-		this.#next = text;
-		this.#state = 'queued';
+	/** The text of its latest reply. */
+	get reply() {
+		return (
+			this.conversation.messages.findLast(
+				(m) => m.role === 'assistant',
+			)?.text ?? ''
+		);
+	}
+
+	/**
+	 * Gives it a message. Running, it joins the turn at the next tool round
+	 * (or starts the next turn); idle, it queues a turn; queued, it joins the
+	 * message waiting to be sent. False when it has finished.
+	 */
+	deliver(text: string) {
+		if (this.finished) return false;
+
+		if (this.#state === 'running') {
+			const { queue, phase } = this.conversation;
+
+			// queue.add, not enqueue: a message must not continue a turn
+			// paused at its tool round limit.
+			queue.add(text, [], phase === 'replying' ? 'steer' : 'message');
+		} else if (this.#state === 'queued')
+			this.#next = `${this.#next}\n\n${text}`;
+		else {
+			this.#next = text;
+			this.#state = 'queued';
+		}
+
+		return true;
 	}
 
 	/** Runs the queued message to the end of the turn. Never rejects. */
@@ -148,10 +177,16 @@ export class Agent {
 		// stop() and dispose() have already settled the state.
 		if (this.#state !== 'running') return;
 
+		// Messages the turn did not take start the next one.
+		const waiting = this.conversation.queue.items.splice(0);
+
 		if (this.#stop_requested) this.#state = 'stopped';
 		else if (this.conversation.error) {
 			this.error = this.conversation.error;
 			this.#state = 'failed';
+		} else if (waiting.length) {
+			this.#next = waiting.map((item) => item.text).join('\n\n');
+			this.#state = 'queued';
 		} else this.#state = 'idle';
 	}
 

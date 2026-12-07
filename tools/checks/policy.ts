@@ -95,6 +95,8 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/local',
 			'@svarness/model',
+			'@svarness/observability',
+			'@svarness/sqlite',
 		],
 	},
 
@@ -162,6 +164,7 @@ export const package_policy = {
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',
+			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/ui',
@@ -273,6 +276,11 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'eventType',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
+	// Daytona's REST API (packages/sandbox/src/providers/daytona/)
+	'autoStopInterval',
+	'networkBlockAll',
+	'domainAllowList',
+	'toolboxProxyUrl',
 	// The Language Server Protocol's message keys, read in
 	// packages/lsp/src/fake-server.ts
 	'textDocument',

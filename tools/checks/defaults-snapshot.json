@@ -5,6 +5,7 @@
 		"check": "",
 		"diff_lines": "12",
 		"tool_rounds": "100",
+		"agent_limit": "4",
 		"compaction": "pi",
 		"context_sidecar": "on",
 		"project_context": "on",

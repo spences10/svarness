@@ -50,3 +50,31 @@ export function row_writer(db: Database) {
 			);
 	});
 }
+
+// What an eval attempt's session is labelled with.
+export type EvalLabel = {
+	session_id: string;
+	eval_run_id: string;
+	suite: string;
+	case_name: string;
+	attempt: number;
+	model: string;
+};
+
+// Writes the label of a session, replacing an earlier one.
+export function label_writer(db: Database, now: () => number) {
+	const insert = db.prepare(`INSERT OR REPLACE INTO eval_runs
+		(session_id, eval_run_id, suite, case_name, attempt, model, started_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`);
+
+	return (l: EvalLabel) =>
+		insert.run(
+			l.session_id,
+			l.eval_run_id,
+			l.suite,
+			l.case_name,
+			l.attempt,
+			l.model,
+			now(),
+		);
+}

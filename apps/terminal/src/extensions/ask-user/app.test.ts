@@ -18,7 +18,7 @@ async function screen(questions: Questions) {
 	return retry_frame_waits(
 		await testRender(App, {
 			width: 90,
-			height: 24,
+			height: 26,
 			kittyKeyboard: true,
 			props: {
 				conversation: new Conversation({ model: quiet }),
