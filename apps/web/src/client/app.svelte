@@ -189,6 +189,7 @@
 				{#if session.pending}
 					<Review
 						pending={session.pending}
+						label={session.review_label}
 						onapprove={(after) =>
 							session.act({ action: 'approve', after })}
 						onapprove_all={(after) =>
@@ -198,6 +199,7 @@
 				{:else if session.pending_command}
 					<CommandReview
 						run={session.pending_command}
+						label={session.review_label}
 						onact={(action) => session.act({ action })}
 					/>
 				{/if}

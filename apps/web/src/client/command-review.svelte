@@ -4,9 +4,12 @@
 
 	let {
 		run,
+		label = '',
 		onact,
 	}: {
 		run: CommandRun;
+		// The agent it waits for and how many more wait behind it.
+		label?: string;
 		onact: (action: 'approve' | 'approve_all' | 'decline') => void;
 	} = $props();
 </script>
@@ -16,6 +19,7 @@
 		<strong>Run command</strong>
 		<span class="muted">in {run.cwd}</span>
 	</header>
+	{#if label}<p class="muted">{label}</p>{/if}
 	{#if run.reason}<p class="muted">
 			{review_because_text}
 			{run.reason}

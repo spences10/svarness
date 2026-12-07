@@ -20,22 +20,24 @@ composer), attach images (drop or paste), undo the last turn (Ctrl+Z
 on an empty composer), see pinned widgets in a column beside the
 conversation, open the thinking block, review a pending change (Apply,
 Apply all, Edit, Decline) or command (Run, Run all, Decline), and open
-a command's output, answer a list the model offers (see ask-user), and
-dictate (hold Space; see talk). `#/usage` shows totals and a tool-time
-chart; `#/observability` shows overview, session and tool views of the
-observability log. As in the terminal, what the app is doing shows on
-the left of the composer's top border, the session name on its right,
-and the keys on a line under it; the header names the edit mode. The
-composer stays pinned at the bottom and the transcript follows new
-output; scroll up to stop following, then use "Jump to bottom" (or
-Ctrl+End) to resume. The terminal's scroll keys work wherever focus
-is: Page Up/Down scroll the transcript, Ctrl+Home goes to the top. It
-follows the terminal theme. When a turn settles with nothing queued,
-both composers offer the prompt the model expects next as dim text
-over an empty composer; Tab takes it into the composer and Enter still
-sends. See commands. Relative links in replies open a read-only text
-view of that workspace file (`/file?path=`), read through the same
-tool and denylist the model uses.
+a command's output (an agent's change or command shows in the same
+panel, labelled with its name; see edit-modes), answer a list the
+model offers (see ask-user), and dictate (hold Space; see talk).
+`#/usage` shows totals and a tool-time chart; `#/observability` shows
+overview, session and tool views of the observability log. As in the
+terminal, what the app is doing shows on the left of the composer's
+top border, the session name on its right, and the keys on a line
+under it; the header names the edit mode. The composer stays pinned at
+the bottom and the transcript follows new output; scroll up to stop
+following, then use "Jump to bottom" (or Ctrl+End) to resume. The
+terminal's scroll keys work wherever focus is: Page Up/Down scroll the
+transcript, Ctrl+Home goes to the top. It follows the terminal theme.
+When a turn settles with nothing queued, both composers offer the
+prompt the model expects next as dim text over an empty composer; Tab
+takes it into the composer and Enter still sends. See commands.
+Relative links in replies open a read-only text view of that workspace
+file (`/file?path=`), read through the same tool and denylist the
+model uses.
 
 Security:
 

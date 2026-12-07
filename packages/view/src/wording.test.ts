@@ -12,6 +12,7 @@ import {
 	command_ran_label,
 	command_status_labels,
 	next_tool_step_text,
+	review_label,
 	this_session_text,
 	this_workspace_text,
 } from './wording';
@@ -74,5 +75,16 @@ describe('wording is what the logic shows', () => {
 		expect(thinking_label(false, 4000)).toBe('Thought for 4s');
 		expect(scope_label('session')).toBe(this_session_text);
 		expect(scope_label('workspace')).toBe(this_workspace_text);
+	});
+});
+
+describe('review label', () => {
+	test('names the agent and the reviews behind it', () => {
+		expect(review_label(undefined, 0)).toBe('');
+		expect(review_label(undefined, 2)).toBe('2 more waiting');
+		expect(review_label('scout', 0)).toBe('Agent scout');
+		expect(review_label('scout', 1)).toBe(
+			'Agent scout · 1 more waiting',
+		);
 	});
 });

@@ -33,6 +33,7 @@ import { reply_tools, type ExtraTool } from './extra-tools';
 import { skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
 import { record_telemetry } from './reply-telemetry';
+import { reviews_of, type ReviewItem } from './review-item';
 import { round_limit } from './round-limit';
 import { end_thinking } from './thinking-time';
 import { SideRequests } from './side-requests';
@@ -61,14 +62,6 @@ import {
 } from './turn-checks';
 import { Widget } from './widget.svelte';
 
-export type { ConversationOptions } from './conversation-options';
-
-export { max_views } from './view-run';
-
-export { transcript_text } from './transcript';
-
-export type { RevertSummary } from './change-run';
-
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 
@@ -93,6 +86,13 @@ export class Conversation {
 			.at(-1)
 			?.changes?.find((c) => c.status === 'pending'),
 	);
+	// Where other conversations' changes and commands waiting for review
+	// come from (a team's agents); set by whoever owns them.
+	review_sources?: () => ReviewItem[];
+	// The oldest change or command waiting for the user, here or in an agent.
+	get review() {
+		return reviews_of(this)[0];
+	}
 	// When the running turn was sent; undefined while idle. It spans retries,
 	// tool rounds and steering, and ends where the turn settles.
 	run_started_at = $state<number>();

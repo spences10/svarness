@@ -86,12 +86,20 @@ export {
 	type SummarizeInput,
 } from './compaction';
 
+export { Conversation } from './conversation.svelte';
+
+export type { ConversationOptions } from './conversation-options';
+
+export { transcript_text } from './transcript';
+
+export type { RevertSummary } from './change-run';
+
 export {
-	Conversation,
-	transcript_text,
-	type ConversationOptions,
-	type RevertSummary,
-} from './conversation.svelte';
+	review_item,
+	reviews_of,
+	type ReviewItem,
+	type ReviewOptions,
+} from './review-item';
 
 export { build_turns, type Turn } from './turns';
 

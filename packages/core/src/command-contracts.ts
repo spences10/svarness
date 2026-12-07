@@ -20,6 +20,8 @@ export type CommandRun = {
 	status: CommandStatus;
 	// Why it waits for review. Absent when it ran without one.
 	reason?: string;
+	// When it began waiting for review (ms since the epoch).
+	asked_at?: number;
 	// Absent until it ends; null when a signal ended it.
 	exit_code?: number | null;
 	// The last 16 KB of stdout and stderr, as they arrived.

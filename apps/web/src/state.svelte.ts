@@ -3,6 +3,7 @@
 // image on every update.
 import {
 	context_meter,
+	reviews_of,
 	type Conversation,
 	type FileChange,
 	type ImageAttachment,
@@ -91,6 +92,8 @@ export function create_state_reader(
 	});
 
 	function read_state() {
+		const [first, ...behind] = reviews_of(chat);
+
 		const messages: WireMessage[] = $state
 			.snapshot(chat.messages)
 			.map((m) => ({
@@ -122,10 +125,12 @@ export function create_state_reader(
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
 			mode: chat.mode,
-			pending: chat.pending
-				? { ...wire_change(chat.pending), after: chat.pending.after }
+			pending: first?.change
+				? { ...wire_change(first.change), after: first.change.after }
 				: null,
-			pending_command: chat.pending_command ?? null,
+			pending_command: first?.run ?? null,
+			review_agent: first?.agent ?? null,
+			review_more: behind.length,
 			widgets: chat.widgets.map(wire_widget),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
