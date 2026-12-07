@@ -1,5 +1,11 @@
 import type { ConversationOptions } from '@svarness/core';
-import { create_command_runner, run_check } from '@svarness/local';
+import type { WidgetSource } from '@svarness/core';
+import {
+	create_command_runner,
+	create_local_sources,
+	run_check,
+	type LocalSourceOptions,
+} from '@svarness/local';
 import type { Settings } from './settings.svelte';
 
 export type LocalPorts = Required<
@@ -23,3 +29,16 @@ export function local_ports(
 		}),
 	};
 }
+
+// The live sources a widget can watch in this workspace.
+export const local_sources = (
+	cwd: string,
+	tools: Pick<LocalSourceOptions, 'read' | 'denied'>,
+	settings: Pick<Settings, 'check_argv'>,
+): WidgetSource[] =>
+	create_local_sources({
+		cwd,
+		read: tools.read,
+		denied: tools.denied,
+		check: () => settings.check_argv,
+	});

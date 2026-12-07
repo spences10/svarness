@@ -751,7 +751,7 @@ test('cancellation during a tool prevents remaining tools and another provider r
 	expect(reads).toBe(0);
 });
 
-test('emits request and tool records with usage and sizes, never contents', async () => {
+test('emits request and tool records with usage and sizes, contents only in the tool detail', async () => {
 	const records: Extract<
 		ReplyEvent,
 		{ type: 'request' | 'tool_end' }
@@ -814,7 +814,14 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 		result_bytes: '# Widget\nAn offline fixture.'.length,
 	});
 	expect(records[2]).toMatchObject({ call_id: 't2', is_error: true });
-	const json = JSON.stringify(records);
+
+	// The record itself holds sizes; what the call was given and returned is
+	// only in `detail`, which the conversation does not save.
+	const json = JSON.stringify(
+		records.map((r) =>
+			r.type === 'tool_end' ? { ...r, detail: undefined } : r,
+		),
+	);
 
 	for (const secret of [
 		'README.md',
@@ -824,6 +831,16 @@ test('emits request and tool records with usage and sizes, never contents', asyn
 		'private disk error',
 	])
 		expect(json).not.toContain(secret);
+
+	expect(records[1]).toMatchObject({
+		detail: {
+			arguments: '{"path":"README.md"}',
+			output: '# Widget\nAn offline fixture.',
+		},
+	});
+	expect(records[2]).toMatchObject({
+		detail: { arguments: '{"path":"missing"}' },
+	});
 
 	for (const r of records)
 		expect(r.ended_at).toBeGreaterThanOrEqual(r.started_at);

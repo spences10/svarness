@@ -20,8 +20,9 @@ Recorded as numbers only, in the local database:
   suggestion, a session's automatic name, a compaction summary): kind,
   provider, model, tokens, cost, start and end time, stop reason. A
   side request belongs to a session, not a turn, so a rewind keeps it.
-- Not recorded: prompts, replies, tool arguments, tool output,
-  provider error text.
+- Not recorded here: prompts, replies, tool arguments, tool output,
+  provider error text. Tool arguments and results are in the separate
+  [observability log](observability.md).
 
 Side requests are not part of a reply: its usage line and the context
 meter count the reply's own requests only. The tokens and cost in
@@ -75,8 +76,8 @@ bytes), then scaled so the parts add up to the real input count of the
 last request. The line above the list shows the estimate before
 scaling, so you can see how far off it was. Only what the request
 carried is counted: earlier replies come back as text, not their
-thinking or tool results. Tool arguments are not recorded, so a tool
-result is named by its tool, not by what it read.
+thinking or tool results. Telemetry does not record tool arguments, so
+a tool result is named by its tool, not by what it read.
 
 The breakdown needs a live model; the offline demo shows the meter
 only.

@@ -1,0 +1,33 @@
+import type { Database } from 'bun:sqlite';
+
+const day_ms = 24 * 60 * 60 * 1000;
+
+const event_count = (db: Database) =>
+	db
+		.query<{ n: number }, []>('SELECT count(*) AS n FROM events')
+		.get()!.n;
+
+// Deletes events older than `days`, then all but the newest `events`.
+// Returns how many rows went.
+export function pruner(
+	db: Database,
+	days: number,
+	events: number,
+	now: () => number,
+) {
+	const drop_old = db.prepare('DELETE FROM events WHERE ts < ?');
+
+	const drop_excess = db.prepare(`DELETE FROM events WHERE id <= (
+		SELECT id FROM events ORDER BY id DESC LIMIT 1 OFFSET ?)`);
+
+	return (): number => {
+		const before = event_count(db);
+
+		db.transaction(() => {
+			drop_old.run(now() - days * day_ms);
+			drop_excess.run(events);
+		})();
+
+		return before - event_count(db);
+	};
+}
