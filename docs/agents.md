@@ -21,13 +21,13 @@ the offline demo has none.
 Defined in
 [packages/team/src/tools.ts](../packages/team/src/tools.ts).
 
-| Tool          | Arguments                                         | What it does                                                                             |
-| ------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`   | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
-| `agent_send`  | `to`, `message`                                   | A running agent gets the message after its current tool call; an idle one starts a turn. |
-| `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600) | Returns the next results and questions from those agents, or empty at the timeout.       |
-| `agent_stop`  | `name`                                            | Ends the agent's turn, or takes it out of the queue.                                     |
-| `agent_read`  | `id`                                              | The full text of a mailbox message.                                                      |
+| Tool          | Arguments                                                     | What it does                                                                             |
+| ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
+| `agent_send`  | `to`, `message`                                               | A running agent gets the message after its current tool call; an idle one starts a turn. |
+| `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns the next results and questions from those agents, or empty at the timeout.       |
+| `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
+| `agent_read`  | `id`                                                          | The full text of a mailbox message.                                                      |
 
 - `model` is `provider/model`, or a model id of the current provider,
   of a provider you are signed in to (`/login` or an environment key).
@@ -35,6 +35,12 @@ Defined in
   follow the Provider, Model and Thinking settings
   ([apps/terminal/src/team-models.ts](../apps/terminal/src/team-models.ts)).
   `SVARNESS_MODEL` overrides both, as it does for the coordinator.
+- `workspace` is `here` (default, this checkout) or `worktree`: a git
+  worktree of its own on branch `agents/<name>`, opened with this
+  checkout's guardrails and shell settings
+  ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
+  A worktree agent has no extension tools other than `post` and
+  `agent_read`.
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
 - `agent_wait` returns empty at once when none of the agents it waits
