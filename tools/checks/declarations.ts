@@ -33,6 +33,12 @@ function declared_names(statement: ts.Statement): ts.Node[] {
 const sveltekit_route = /(^|\/)\+[^/]*$/;
 
 /**
+ * Eval case fixtures: files a model edits during an eval, not project
+ * code. Their names are chosen for the task and collide as the repo grows.
+ */
+const eval_fixture = /^packages\/eval\/cases\/[^/]+\/fixture\//;
+
+/**
  * The names a module declares at its top level: functions, classes,
  * types, interfaces, enums and variables, exported or not. Re-exports
  * declare nothing. In a component only `<script module>` is a module;
@@ -42,7 +48,12 @@ export function top_level_names(
 	file: string,
 	source: string,
 ): Declared[] {
-	if (file.endsWith('.d.ts') || sveltekit_route.test(file)) return [];
+	if (
+		file.endsWith('.d.ts') ||
+		sveltekit_route.test(file) ||
+		eval_fixture.test(file)
+	)
+		return [];
 
 	const modules = script_regions(file, source).filter(
 		(region) => !region.instance,

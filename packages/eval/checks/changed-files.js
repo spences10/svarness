@@ -4,7 +4,7 @@
 // Usage: bun changed-files.js [allowed path...]
 import { execFileSync } from 'node:child_process';
 
-const allowed = process.argv.slice(2);
+const allowed_paths = process.argv.slice(2);
 
 const status = execFileSync(
 	'git',
@@ -19,7 +19,7 @@ const changed = status
 
 const stray = changed.filter(
 	(path) =>
-		!allowed.some((ok) =>
+		!allowed_paths.some((ok) =>
 			ok.endsWith('/') ? path.startsWith(ok) : path === ok,
 		),
 );
