@@ -323,3 +323,38 @@ test('call_text: structured content and empty results', () => {
 		'(the tool returned nothing)',
 	);
 });
+
+test('session: a tool is reviewed unless the server marks it read-only', async () => {
+	const s = session({
+		x: () =>
+			fake_server(
+				[
+					sum_tool,
+					{
+						name: 'peek',
+						inputSchema: { properties: {} },
+						annotations: { readOnlyHint: true },
+					},
+					{
+						name: 'wipe',
+						inputSchema: { properties: {} },
+						annotations: { readOnlyHint: false },
+					},
+				],
+				() => ({ content: [] }),
+			),
+	});
+
+	await s.start();
+
+	const reviews = Object.fromEntries(
+		s.tools().map((tool) => [tool.name, tool.review?.({})]),
+	);
+
+	expect(reviews.mcp__x__peek).toBeUndefined();
+	expect(reviews.mcp__x__sum).toBe(
+		'MCP server x does not mark sum read-only',
+	);
+	expect(reviews.mcp__x__wipe).toContain('does not mark wipe');
+	await s.stop();
+});
