@@ -58,6 +58,17 @@ Defined in
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 `agent_stop`, so they cannot start agents of their own.
 
+## Review
+
+An agent's file changes and shell commands follow the session's edit
+mode, which the agent cannot loosen ([edit-modes](edit-modes.md)). In
+ask mode they wait in the session's review panel, named by the agent
+([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts)
+sets the conversation's `review_sources`;
+[packages/core/src/review-item.ts](../packages/core/src/review-item.ts)
+orders them by `asked_at`). The agent's status is `waiting for review`
+while one waits, and the agent resumes when it is decided.
+
 ## Delivery
 
 Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and

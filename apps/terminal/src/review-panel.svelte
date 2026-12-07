@@ -1,15 +1,16 @@
 <script lang="ts" module>
-	import type { Conversation } from '@svarness/core';
+	import type { ReviewItem } from '@svarness/core';
 
 	// The key hint under the review panel.
-	export const review_hint = (chat: Pick<Conversation, 'pending'>) =>
-		chat.pending
+	export const review_hint = (review: Pick<ReviewItem, 'change'>) =>
+		review.change
 			? 'Enter apply · A apply all · E edit · Esc decline'
 			: 'Enter run · A run all · Esc decline';
 </script>
 
 <script lang="ts">
-	import type { Theme } from '@svarness/view';
+	import { reviews_of, type Conversation } from '@svarness/core';
+	import { review_label, type Theme } from '@svarness/view';
 	import CommandReview from './command-review.svelte';
 	import Review from './review.svelte';
 
@@ -18,22 +19,28 @@
 		theme,
 		active = true,
 	}: {
-		chat: Pick<
-			Conversation,
-			| 'pending'
-			| 'pending_command'
-			| 'approve'
-			| 'approve_all'
-			| 'decline'
-		>;
+		chat: Conversation;
 		theme: Theme;
 		active?: boolean;
 	} = $props();
+
+	let reviews = $derived(reviews_of(chat));
+	let review = $derived(reviews[0]);
+
+	let label = $derived(
+		review ? review_label(review.agent, reviews.length - 1) : '',
+	);
 </script>
 
 <!-- A file change or a command waits for the user; never both at once. -->
-{#if chat.pending}
-	<Review change={chat.pending} {chat} {theme} {active} />
-{:else if chat.pending_command}
-	<CommandReview run={chat.pending_command} {chat} {theme} {active} />
+{#if label}
+	<text fg={theme.accent} flexShrink={0} content={label}></text>
 {/if}
+<!-- A new review starts afresh, with no edit carried over. -->
+{#key review?.change ?? review?.run}
+	{#if review?.change}
+		<Review change={review.change} chat={review} {theme} {active} />
+	{:else if review?.run}
+		<CommandReview run={review.run} chat={review} {theme} {active} />
+	{/if}
+{/key}

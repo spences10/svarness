@@ -307,9 +307,7 @@ export function bind_session_services(
 				history.load_pins(workspace, selected),
 			);
 		},
-		new_session() {
-			switch_to(randomUUID(), []);
-		},
+		new_session: () => switch_to(randomUUID(), []),
 		current_session: () => id,
 		session_name: () => name,
 		session_title: () => history.title(workspace, id),
@@ -343,6 +341,7 @@ export function bind_session_services(
 		},
 		...tool_services(tools, desktop, controller.signal),
 		web: () => twin.open(),
+		web_url: () => twin.url(),
 		observability,
 		usage: (scope) =>
 			session_usage(

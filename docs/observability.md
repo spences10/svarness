@@ -53,7 +53,8 @@ sqlite3 ~/.local/state/svarness/state.db \
 ## Views
 
 The browser twin shows aggregates over the log at `#/observability`
-(linked from `#/usage`). The terminal's own views are not built yet.
+(linked from `#/usage`). The terminal shows the overview and tools
+with `/observability`.
 
 - `#/observability/overview`: cost, turns, tool calls, tool error
   rate, tokens and model request latency (p50, p95); cost and turns
@@ -65,6 +66,26 @@ The browser twin shows aggregates over the log at `#/observability`
   per tool, and the 50 most recent failures with their error text,
   session, turn and call ID. The IDs are what a link to the span will
   use.
+
+### In the terminal
+
+`/observability [24h|7d|30d|all]` (default `7d`; Tab completes the
+range) prints, from the same queries as the browser pages:
+
+- the overview: turns, requests, tool calls, failures and error rate,
+  cost, tokens, and model request latency (p50, p95);
+- the tools table: calls, errors, p50, p95 and max per tool;
+- the five most recent failures with the start of their error text and
+  the session ID's first 8 characters;
+- the browser-twin links for the same range
+  (`#/observability/overview`, `#/observability/tools`) and
+  `#/session/<session id>` for the sessions of those failures, with
+  the twin's private URL. Before the twin has been started with `/web`
+  it says so instead of printing links.
+
+Code:
+[observability-command.ts](../apps/terminal/src/observability-command.ts).
+It says the log is unavailable when it is not recorded.
 
 `range` (`24h`, `7d` default, `30d`, `all`) applies to every view; the
 view, range and filters are in the URL, for example

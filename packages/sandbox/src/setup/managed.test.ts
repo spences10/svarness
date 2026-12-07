@@ -97,3 +97,14 @@ test('a sandbox is stopped at its longest life', async () => {
 	expect(rec.stopped).toEqual(['w-ada']);
 	expect(limits.running()).toEqual([]);
 });
+
+test('without a longest life only the provider stops it', async () => {
+	const limits = new SandboxLimits(Infinity, undefined);
+	const rec = recording();
+
+	await managed(rec.provider, limits).open('w-ada');
+	await Bun.sleep(30);
+
+	expect(rec.stopped).toEqual([]);
+	expect(limits.running()).toHaveLength(1);
+});

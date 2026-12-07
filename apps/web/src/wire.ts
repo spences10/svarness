@@ -105,6 +105,10 @@ export type WireScalars = {
 	pending: WirePending | null;
 	// A shell command waiting for review.
 	pending_command: CommandRun | null;
+	// The agent the shown review waits for; null for the coordinator's own.
+	review_agent: string | null;
+	// How many more reviews wait behind the one shown.
+	review_more: number;
 	widgets: WidgetRecord[];
 	theme: WebTheme;
 	check: string;

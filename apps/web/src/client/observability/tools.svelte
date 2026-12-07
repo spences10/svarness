@@ -3,6 +3,7 @@
 	import {
 		ago,
 		duration_text,
+		failures_title,
 		no_failures_text,
 		observability_empty,
 	} from '@svarness/view';
@@ -48,7 +49,7 @@
 		</div>
 	</section>
 	<section class="card">
-		<h2>Recent failures</h2>
+		<h2>{failures_title}</h2>
 		{#if data.failures.length}
 			<ul class="failures">
 				{#each data.failures as f (f.turn_id + f.call_id)}

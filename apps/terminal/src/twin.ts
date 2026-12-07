@@ -10,6 +10,7 @@ export function create_twin(
 	web?: Pick<WebOptions, 'settings' | 'themes' | 'extensions'>,
 ) {
 	let twin: Promise<{ url: string; stop(): void }> | undefined;
+	let running: string | undefined;
 
 	return {
 		async open(): Promise<string> {
@@ -19,12 +20,16 @@ export function create_twin(
 			);
 
 			try {
-				return (await twin).url;
+				running = (await twin).url;
+
+				return running;
 			} catch (error) {
 				twin = undefined;
 				throw error;
 			}
 		},
+		// The URL once the twin has started; undefined before and after.
+		url: () => running,
 		// A start still in flight stops as soon as it lands.
 		stop() {
 			void twin?.then(
@@ -32,6 +37,7 @@ export function create_twin(
 				() => {},
 			);
 			twin = undefined;
+			running = undefined;
 		},
 	};
 }
