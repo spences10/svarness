@@ -8,6 +8,13 @@ export type ExtraTool = {
 	description: string;
 	// JSON Schema of the arguments: an object type.
 	parameters: JsonObject;
+	// Codemode scripts can call it as tools.<name>: 'also' besides the
+	// model's own call, 'only' in place of it, so it is not declared to the
+	// model. Absent: only the model's own call.
+	codemode?: 'also' | 'only';
+	// For a tool the model is not declared: the group the system prompt
+	// names it under, such as an MCP server, with one line about it.
+	group?: { name: string; summary: string };
 	// Runs one call. `args` is what the model sent, unchecked: the tool
 	// parses it. `signal` aborts when the turn is stopped. `call_id` is the
 	// id of the model's call, when the caller has one.

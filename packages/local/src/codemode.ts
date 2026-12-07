@@ -1,14 +1,25 @@
-import { CodemodeSandbox } from '@earendil-works/pi-codemode';
+import {
+	CodemodeSandbox,
+	renderToolSample,
+	type CodemodeJsonSchema,
+	type CodemodeTool,
+} from '@earendil-works/pi-codemode';
 import {
 	max_output_chars,
 	max_script_chars,
 	max_view_data_bytes,
 	ToolFailure,
+	type ExtraTool,
+	type JsonObject,
 	type WorkspaceTools,
 } from '@svarness/core';
 
-const max_workspace_calls = 16;
+const max_tool_calls = 16;
 const max_workers = 2;
+
+// How long a script may run. Time it waits on an extension tool, such as
+// an MCP call, does not count.
+const max_script_ms = 2_000;
 
 let executions = 0,
 	workers = 0;
@@ -43,12 +54,139 @@ function tool_path(args: unknown, optional: boolean) {
 	return args.path;
 }
 
+// The script's deadline: calls `expired` once the script has run for
+// max_script_ms, not counting the time it waits on extension tools.
+function script_clock(expired: () => void) {
+	let left = max_script_ms,
+		since = Date.now(),
+		waiting = 0,
+		timer = setTimeout(expired, left);
+
+	return {
+		wait: async <T>(run: () => Promise<T>): Promise<T> => {
+			if (waiting++ === 0) {
+				clearTimeout(timer);
+				left -= Date.now() - since;
+			}
+
+			try {
+				return await run();
+			} finally {
+				if (--waiting === 0) {
+					since = Date.now();
+					timer = setTimeout(expired, Math.max(0, left));
+				}
+			}
+		},
+		stop: () => clearTimeout(timer),
+	};
+}
+
+const is_object = (value: unknown): value is JsonObject =>
+	!!value && typeof value === 'object' && !Array.isArray(value);
+
+// An extension tool as a script calls it: one object of arguments; resolves
+// to the result text and rejects with it when the tool fails. `count`
+// counts the call against the limit, `wait` stops the clock meanwhile.
+function script_tool(
+	tool: ExtraTool,
+	count: () => void,
+	wait: <T>(run: () => Promise<T>) => Promise<T>,
+): CodemodeTool {
+	return {
+		name: tool.name,
+		description: tool.description,
+		// SAFETY: an extension declares a JSON Schema object.
+		inputSchema: tool.parameters as CodemodeJsonSchema,
+		outputSchema: { type: 'string' },
+		async execute(args, context) {
+			count();
+
+			if (args !== undefined && !is_object(args))
+				throw new ToolFailure(
+					`Pass one object of arguments to tools.${tool.name}.`,
+				);
+
+			const result = await wait(() =>
+				tool.run(args ?? {}, context.signal),
+			);
+
+			if (result.is_error) throw new ToolFailure(result.text);
+
+			return result.text;
+		},
+	};
+}
+
+// describeTool(name) in a script: the tool's description and declaration.
+const describe_global = (
+	tools: readonly CodemodeTool[],
+): CodemodeTool => ({
+	name: 'describeTool',
+	execute: (name) => {
+		const tool = tools.find((t) => t.name === name);
+
+		return tool && renderToolSample(tool);
+	},
+});
+
+// The tools one script calls, and the clock that is its deadline. Past
+// the call limit or the deadline, `quota` aborts with the reason.
+function sandbox_tools(
+	files: Pick<WorkspaceTools, 'read' | 'list'>,
+	extra: readonly ExtraTool[],
+	quota: AbortController,
+) {
+	let calls = 0;
+
+	const clock = script_clock(() =>
+		quota.abort(
+			new ToolFailure(
+				`Codemode timeout: the script ran for more than ${max_script_ms} ms.`,
+			),
+		),
+	);
+
+	const count = () => {
+		if (++calls <= max_tool_calls) return;
+		quota.abort(
+			new ToolFailure(
+				`Codemode exceeded ${max_tool_calls} tool calls. Read fewer files in one call, or use run_command for bulk work.`,
+			),
+		);
+		quota.signal.throwIfAborted();
+	};
+
+	const tools = [
+		...(['read', 'list'] as const).map((name): CodemodeTool => ({
+			name,
+			execute: (args, context) => {
+				count();
+
+				return files[name](
+					tool_path(args, name === 'list'),
+					context.signal,
+				);
+			},
+		})),
+		...extra.flatMap((tool) =>
+			tool.name === 'read' || tool.name === 'list'
+				? []
+				: [script_tool(tool, count, clock.wait)],
+		),
+	];
+
+	return { tools, clock };
+}
+
 // Runs `code` in the sandbox and resolves to its printed output and return
-// value. Throws on a sandbox error, a limit or an abort.
+// value. Throws on a sandbox error, a limit or an abort. `extra` are the
+// extension tools the script may call besides read and list.
 async function execute(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,
 	signal: AbortSignal,
+	extra: readonly ExtraTool[] = [],
 ): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
 
@@ -61,12 +199,12 @@ async function execute(
 	if (executions >= max_workers || workers >= max_workers)
 		throw new ToolFailure(busy);
 	const quota = new AbortController();
-
-	let calls = 0,
-		exited: Promise<void> | undefined;
+	let exited: Promise<void> | undefined;
+	const { tools, clock } = sandbox_tools(files, extra, quota);
 
 	const sandbox = new CodemodeSandbox({
-		timeoutMs: 2_000,
+		// The clock above is the deadline.
+		timeoutMs: Infinity,
 		memoryLimitBytes: 16 * 1024 * 1024,
 		// A terminated Bun worker may outlive its result. Count it until its actual exit.
 		onWorkerStarted(done) {
@@ -80,24 +218,8 @@ async function execute(
 				workers--;
 			};
 		},
-		tools: (['read', 'list'] as const).map((name) => ({
-			name,
-			execute(args, context) {
-				if (++calls > max_workspace_calls) {
-					quota.abort(
-						new ToolFailure(
-							`Codemode exceeded ${max_workspace_calls} workspace calls. Read fewer files in one call, or use run_command for bulk work.`,
-						),
-					);
-					quota.signal.throwIfAborted();
-				}
-
-				return files[name](
-					tool_path(args, name === 'list'),
-					context.signal,
-				);
-			},
-		})),
+		tools,
+		globals: extra.length > 0 ? [describe_global(tools)] : [],
 	});
 
 	executions++;
@@ -124,6 +246,8 @@ async function execute(
 			value: result.value,
 		};
 	} finally {
+		clock.stop();
+
 		try {
 			await sandbox.close();
 
@@ -153,8 +277,9 @@ export async function run_codemode(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,
 	signal: AbortSignal,
+	tools?: readonly ExtraTool[],
 ) {
-	const { output, value } = await execute(files, code, signal);
+	const { output, value } = await execute(files, code, signal, tools);
 
 	if (value !== undefined)
 		output.push(

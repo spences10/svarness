@@ -154,8 +154,7 @@ export function create_sandbox_tools(
 		...files,
 		...(options.mask && { mask: options.mask }),
 		writer: create_sandbox_writer(sandbox, paths),
-		codemode: (code: string, signal: AbortSignal) =>
-			run_codemode(files, code, signal),
+		codemode: run_codemode.bind(undefined, files),
 		// Same limits as codemode; resolves to the script's JSON value.
 		view_script: (code: string, signal: AbortSignal) =>
 			run_view_script(files, code, signal),

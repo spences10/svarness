@@ -5,6 +5,7 @@ import type {
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
 import {
+	type ExtraTool,
 	marker_count,
 	type ReplyInput,
 	type SecretMask,
@@ -45,6 +46,19 @@ async function mask_failure(
 	}
 }
 
+// The tool with its result text masked.
+const masked_tool = (
+	tool: ExtraTool,
+	text: (text: string) => string,
+): ExtraTool => ({
+	...tool,
+	run: async (args, signal, call_id) => {
+		const result = await tool.run(args, signal, call_id);
+
+		return { ...result, text: text(result.text) };
+	},
+});
+
 // Tool and command output masked where it is produced: before it is cut
 // to size or stored in the context sidecar.
 export function masked_sources(
@@ -64,9 +78,21 @@ export function masked_sources(
 				mask_failure(text, async () =>
 					text(await tools.list(path, signal)),
 				),
-			codemode: async (code: string, signal: AbortSignal) =>
+			// What an extension tool returns is masked before the script sees
+			// it, as it would be before the model saw it.
+			codemode: async (
+				code: string,
+				signal: AbortSignal,
+				extra?: readonly ExtraTool[],
+			) =>
 				mask_failure(text, async () =>
-					text(await tools.codemode(code, signal)),
+					text(
+						await tools.codemode(
+							code,
+							signal,
+							extra?.map((tool) => masked_tool(tool, text)),
+						),
+					),
 				),
 		},
 		input: on_command

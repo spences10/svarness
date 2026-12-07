@@ -286,7 +286,7 @@ test('sandbox bounds source, output, VM memory, call count and computation time'
 			'for(let i=0;i<17;i++) await tools.list({})',
 			signal,
 		),
-		{ message: /16 workspace calls\. Read fewer files/ },
+		{ message: /16 tool calls\. Read fewer files/ },
 	);
 	await rejects(tools.codemode('while(true){}', signal), {
 		message: /timeout/,

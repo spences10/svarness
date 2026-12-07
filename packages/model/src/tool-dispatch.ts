@@ -6,7 +6,12 @@ import {
 	command_tool_name,
 	run_command_call,
 } from './command-tool';
-import { extra_tool_definitions, run_extra } from './extra-tools';
+import {
+	declared,
+	extra_tool_definitions,
+	run_extra,
+	scriptable,
+} from './extra-tools';
 import { docs_tool_name, docs_tools, run_docs } from './docs-tool';
 import {
 	counting,
@@ -145,11 +150,20 @@ function dispatch(
 	const extra =
 		!own_tools(input, tools, docs_dir).some(
 			(t) => t.name === call.name,
-		) && extra_tools?.find((t) => t.name === call.name);
+		) &&
+		declared(extra_tools ?? []).find((t) => t.name === call.name);
 
 	if (extra) return run_extra(call, extra, signal, on_tool);
 
-	if (tools) return run_tool(tools, call, signal, on_tool, context);
+	if (tools)
+		return run_tool(
+			tools,
+			call,
+			signal,
+			on_tool,
+			context,
+			scriptable(extra_tools ?? []),
+		);
 
 	return tool_result(call, 'No workspace tools available.', true);
 }

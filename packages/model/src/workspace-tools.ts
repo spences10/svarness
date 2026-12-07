@@ -9,6 +9,7 @@ import {
 	max_script_chars,
 	type ChangeRequest,
 	type ContextStore,
+	type ExtraTool,
 	type ReviewRules,
 	ToolFailure,
 	type WorkspaceTools,
@@ -60,7 +61,7 @@ export const workspace_tools = [
 	),
 	define_tool(
 		'codemode',
-		"Run a read-only JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array. Use return or text(value) for output. At most 16 read/list calls and 2 seconds per run; no shell, network or file writes. A failed run returns the error message.",
+		"Run a JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array. Tools of connected MCP servers are callable too, as await tools.mcp__server__tool({...}), resolving to the result text and rejecting with it on a tool error; ALL_TOOLS lists every tool and await describeTool(name) shows its arguments. Use return or text(value) for output. At most 16 tool calls and 2 seconds of script time per run (waiting on MCP tools does not count). The script has no shell, network or file writes of its own; an MCP tool does what its server does. A failed run returns the error message.",
 		'code',
 		max_script_chars,
 	),
@@ -93,6 +94,8 @@ export async function run_tool(
 	signal: AbortSignal,
 	on_tool?: (name: string) => void,
 	context?: ContextStore,
+	// Extension tools a codemode script may call.
+	script_tools?: readonly ExtraTool[],
 ) {
 	const { name, arguments: args } = call;
 
@@ -123,7 +126,10 @@ export async function run_tool(
 	signal.throwIfAborted();
 
 	try {
-		const output = await tools[name](input, signal);
+		const output = await (name === 'codemode'
+			? tools.codemode(input, signal, script_tools)
+			: tools[name](input, signal));
+
 		signal.throwIfAborted();
 
 		if (typeof output !== 'string')
