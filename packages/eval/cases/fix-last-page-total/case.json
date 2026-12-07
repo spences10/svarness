@@ -1,0 +1,25 @@
+{
+	"prompt": "Users say the totals are off by one on the last page of a listing. Find the cause and fix it.",
+	"checks": [
+		{
+			"name": "tests pass",
+			"argv": ["bun", "test"]
+		},
+		{
+			"name": "last page counted",
+			"argv": ["bun", "{case}/checks/last-page.js"]
+		},
+		{
+			"name": "unrelated module untouched",
+			"argv": ["cmp", "{case}/fixture/format.js", "format.js"]
+		},
+		{
+			"name": "unrelated tests untouched",
+			"argv": [
+				"cmp",
+				"{case}/fixture/format.test.js",
+				"format.test.js"
+			]
+		}
+	]
+}

@@ -59,6 +59,7 @@ A case is a folder in `packages/eval/cases`:
 cases/<name>/
 	case.json
 	fixture/        the files the model starts from
+	checks/         optional: scripts the checks run, out of the model's sight
 ```
 
 `case.json`:
@@ -66,6 +67,7 @@ cases/<name>/
 ```json
 {
 	"prompt": "What the user asks.",
+	"setup": [["git", "init", "-q"]],
 	"checks": [
 		{ "name": "tests pass", "argv": ["bun", "test"] },
 		{ "name": "old name gone", "argv": ["bun", "-e", "..."] }
@@ -77,6 +79,21 @@ cases/<name>/
   run in the temp directory; exit code 0 passes. Prefer checks that
   cannot be met by editing the test: a second check that the tests are
   unchanged, or one that runs the code itself.
+- `setup` is optional: argv lists run in order in the copy before the
+  turn, for what a fixture cannot ship (a `.git` directory, so a check
+  can see what the model changed). A setup command that fails ends the
+  attempt with an `error`; the checks still run.
+- In a check's argv, `{case}` is the case's folder (for `checks/` and
+  `fixture/`, e.g. `cmp {case}/fixture/a.js a.js` for "left alone")
+  and `{checks}` is `packages/eval/checks`, scripts shared by cases:
+  `changed_files.js` (the tree differs from the setup commit only in
+  the listed paths), `file_text.js` (a file or the reply has, and does
+  not have, given words) and `lines_equal.js` (a file lists exactly
+  the given items). Scripts in a case's `checks/` import the model's
+  code from the working directory, not from `{case}`.
+- `SVARNESS_EVAL_REPLY` in a check's environment is the path of a file
+  holding the turn's reply text, kept outside the copy. Use it for
+  questions answered in chat (`file_text.js --reply --has word`).
 - The fixture is never modified; it is copied for every attempt.
 - Fixtures sit under `packages/`, so they are linted and formatted
   with the code: name identifiers in `snake_case`. `bun test` in the
@@ -85,6 +102,13 @@ cases/<name>/
 - `src/run.test.ts` runs every case with a scripted model: add a
   correct change for the new case there, so a check that cannot pass
   or cannot fail is caught offline.
+
+The cases in `packages/eval/cases` cover what a user asks of the
+harness: fixing a vaguely reported bug, writing to the path named,
+changing the right one of two similar files, answering in chat without
+touching files, following a repository's `AGENTS.md`, moving code
+between modules, answering a question in a named file, and fixing a
+failing command by creating the data it needs.
 
 ## Read the results
 
