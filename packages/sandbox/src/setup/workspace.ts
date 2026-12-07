@@ -28,14 +28,14 @@ export type LeftOver = {
 };
 
 /**
- * This workspace's sandboxes whose agent is not in `live`. A sandbox of
- * another svarness window in this workspace is listed too: nothing here
- * can see that window's agents.
+ * This workspace's sandboxes whose agent is not in `live` and that
+ * `elsewhere` does not say another svarness window is using (owners.ts).
  */
 export async function left_over(
 	providers: readonly BuiltProvider[],
 	cwd: string,
 	live: ReadonlySet<string> = new Set(),
+	elsewhere: (name: string) => boolean = () => false,
 ): Promise<LeftOver> {
 	const prefix = `${workspace_id(cwd)}-`;
 	const found: LeftOver = { sandboxes: [], failed: [] };
@@ -46,7 +46,11 @@ export async function left_over(
 				for (const { name } of await provider.list()) {
 					const agent = name.slice(prefix.length);
 
-					if (name.startsWith(prefix) && !live.has(agent))
+					if (
+						name.startsWith(prefix) &&
+						!live.has(agent) &&
+						!elsewhere(name)
+					)
 						found.sandboxes.push({
 							provider: entry.id,
 							label: entry.label,
