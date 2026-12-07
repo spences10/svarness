@@ -1,5 +1,41 @@
 import { expect, test } from 'bun:test';
-import { ago, meter_text, sparkline_points } from './format';
+import {
+	ago,
+	meter_text,
+	reply_ms,
+	sparkline_points,
+	usage_line,
+} from './format';
+
+test('a reply took from its first start to its last end, as /usage sums it', () => {
+	const request = (started_at: number, ended_at: number) => ({
+		started_at,
+		ended_at,
+		input_tokens: 0,
+		output_tokens: 0,
+		cache_read_tokens: 0,
+		cache_write_tokens: 0,
+		cost_usd: 0,
+	});
+
+	const tool = (started_at: number, ended_at: number) => ({
+		call_id: 'c',
+		name: 'read',
+		started_at,
+		ended_at,
+		is_error: false,
+		result_bytes: 0,
+	});
+
+	const telemetry = {
+		requests: [request(1_000, 2_000), request(4_000, 5_500)],
+		tools: [tool(2_000, 4_000)],
+	};
+
+	expect(reply_ms(telemetry)).toBe(4_500);
+	expect(usage_line(telemetry)).toEndWith('4.5s');
+	expect(reply_ms({ requests: [], tools: [] })).toBe(0);
+});
 
 test('small helpers', () => {
 	expect(ago(0, 3000)).toBe('3s ago');

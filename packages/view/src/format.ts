@@ -100,16 +100,23 @@ export function usage_totals_text(t: ShownTotals) {
 export const tokens_text = (input: number, output: number) =>
 	`${compact(input)} in / ${compact(output)} out`;
 
-// One muted line per finished reply: model, requests, tokens, cost, time.
-export function usage_line({ requests, tools }: Telemetry) {
+// How long a reply took: first request or tool start to last end. The same
+// span telemetry sums for /usage (the turns view in schema.sql).
+export function reply_ms({ requests, tools }: Telemetry) {
 	const spans = [...requests, ...tools];
+
+	return spans.length
+		? Math.max(...spans.map((s) => s.ended_at)) -
+				Math.min(...spans.map((s) => s.started_at))
+		: 0;
+}
+
+// One muted line per finished reply: model, requests, tokens, cost, time.
+export function usage_line(telemetry: Telemetry) {
+	const { requests } = telemetry;
 	const model = requests.findLast((r) => r.model)?.model;
 	const cost = requests.reduce((sum, r) => sum + r.cost_usd, 0);
-
-	const elapsed = spans.length
-		? Math.max(...spans.map((s) => s.ended_at)) -
-			Math.min(...spans.map((s) => s.started_at))
-		: 0;
+	const elapsed = reply_ms(telemetry);
 
 	const sum = (key: 'input_tokens' | 'output_tokens') =>
 		requests.reduce((total, r) => total + r[key], 0);

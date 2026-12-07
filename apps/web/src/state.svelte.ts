@@ -7,6 +7,7 @@ import {
 	type FileChange,
 	type ImageAttachment,
 } from '@svarness/core';
+import { reply_ms } from '@svarness/view';
 import { diff_lines } from '@svarness/view/diff';
 import { createHash } from 'node:crypto';
 import { remember } from './remember';
@@ -80,6 +81,7 @@ export function create_state_reader(
 				commands: m.commands,
 				check: m.check,
 				thinking: m.thinking,
+				took_ms: m.telemetry && reply_ms(m.telemetry),
 				widgets: m.widgets,
 				views: m.views?.map((v) => ({
 					name: v.name,
@@ -92,6 +94,7 @@ export function create_state_reader(
 		const scalars: WireScalars = {
 			phase: chat.phase,
 			activity: chat.activity ?? null,
+			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
 			mode: chat.mode,
 			pending: chat.pending

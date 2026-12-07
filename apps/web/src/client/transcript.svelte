@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { chip_label } from '@svarness/core/image-limits';
+	import { seconds } from '@svarness/view';
 	import type { WireMessage } from '../wire';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
@@ -106,6 +107,11 @@
 							{message}
 							streaming={busy && i === messages.length - 1}
 						/>
+						{#if message.took_ms && !(busy && i === messages.length - 1)}
+							<p class="took muted">
+								Took {seconds(message.took_ms)}
+							</p>
+						{/if}
 					</article>
 				{/if}
 			{:else}
