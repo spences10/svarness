@@ -25,6 +25,8 @@
 	import { Session } from './store.svelte';
 	import { apply_theme } from './theme';
 	import Transcript from './transcript.svelte';
+	import { parse_trace_route } from './trace/model';
+	import TracePage from './trace/page.svelte';
 	import UsagePage from './usage-page.svelte';
 
 	const session = new Session();
@@ -34,6 +36,9 @@
 		usage: (scope) => session.usage(scope),
 		context: () => session.context(),
 		revision: () => session.revision,
+		trace: (id) => session.trace(id),
+		trace_span: (id, span) => session.trace_span(id, span),
+		pulse: () => session.messages,
 		theme: () => session.theme,
 		pin: (id) => void session.act({ action: 'pin', id }),
 	});
@@ -93,10 +98,14 @@
 
 	let hash = $state(location.hash);
 
+	const trace_route = $derived(parse_trace_route(hash));
+
 	function route_of(at: string) {
 		if (is_observability_hash(at)) return 'observability';
 
-		return at.startsWith('#/usage') ? 'usage' : 'chat';
+		if (at.startsWith('#/usage')) return 'usage';
+
+		return trace_route ? 'trace' : 'chat';
 	}
 
 	const route = $derived(route_of(hash));
@@ -229,13 +238,15 @@
 		error={session.error}
 		notice={session.notice}
 		connected={session.connected}
-		route={route === 'chat' ? 'chat' : 'usage'}
+		{route}
 		meter={session.meter}
 	/>
 	{#if route === 'observability'}
 		<ObservabilityPage {hash} />
 	{:else if route === 'usage'}
 		<UsagePage />
+	{:else if trace_route}
+		<TracePage route={trace_route} />
 	{:else}
 		<div class="body">
 			<main class="column">
