@@ -7,22 +7,7 @@
 		"apps/web/src/client/review.svelte": 5,
 		"apps/web/src/client/transcript.svelte": 1
 	},
-	"shared_text": {
-		"Check failed": 4,
-		"Check passed": 5,
-		"diff not saved": 2,
-		"directive; write it as": 2,
-		"Invalid view template:": 3,
-		"No live widget": 2,
-		"not available": 2,
-		"Pinned widgets": 3,
-		"Review because:": 2,
-		"Skill loaded": 2,
-		"This session": 3,
-		"This workspace": 3,
-		"Transcribing…": 2,
-		"unknown directive": 2
-	},
+	"shared_text": {},
 	"declarations": {
 		"aliases": 2,
 		"args_schema": 2,

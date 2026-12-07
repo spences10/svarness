@@ -1,4 +1,17 @@
 import { format_elapsed } from './thinking';
+import {
+	ask_before_text,
+	auto_apply_text,
+	checking_text,
+	compacting_text,
+	esc_to_stop_text,
+	ready_text,
+	replying_text,
+	review_required_text,
+	reverting_text,
+	round_limit_text,
+	using_text,
+} from './wording';
 
 // What the app is doing right now, as both screens show it on the
 // composer's top border. The keys it names (Esc, Enter) work in both.
@@ -31,32 +44,32 @@ export function status_words({
 }: StatusInput) {
 	if (busy) return busy;
 
-	if (reviewing) return 'Review required';
+	if (reviewing) return review_required_text;
 
-	if (round_limit)
-		return `Continue for another ${round_limit} rounds? Enter continues · Esc stops`;
+	if (round_limit) return round_limit_text(round_limit);
 
 	const time =
 		elapsed_ms === undefined
 			? ''
 			: format_elapsed(Math.max(0, elapsed_ms));
 
-	if (activity) return 'Using ' + activity + (time && ` · ${time}`);
+	if (activity) return using_text + activity + (time && ` · ${time}`);
 
-	const stop = time ? ` ${time} · Esc to stop` : ' Esc to stop';
+	const stop = time
+		? ` ${time} · ${esc_to_stop_text}`
+		: ` ${esc_to_stop_text}`;
 
-	if (phase === 'reverting') return 'Reverting files…' + stop;
+	if (phase === 'reverting') return reverting_text + stop;
 
-	if (phase === 'replying') return 'Replying…' + stop;
+	if (phase === 'replying') return replying_text + stop;
 
-	if (phase === 'checking') return 'Running check…' + stop;
+	if (phase === 'checking') return checking_text + stop;
 
-	if (phase === 'compacting')
-		return 'Compacting the conversation…' + stop;
+	if (phase === 'compacting') return compacting_text + stop;
 
-	return 'Ready';
+	return ready_text;
 }
 
 // The edit mode as both headers name it.
 export const mode_label = (auto: boolean) =>
-	auto ? 'Auto-apply edits' : 'Ask before edits';
+	auto ? auto_apply_text : ask_before_text;

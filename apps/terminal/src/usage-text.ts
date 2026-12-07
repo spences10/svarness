@@ -1,5 +1,6 @@
 import {
 	money,
+	scope_label,
 	seconds,
 	side_usage_text,
 	tokens_text,
@@ -25,7 +26,7 @@ export function usage_text(services: AppServices) {
 				.join(', ');
 
 			return (
-				`${scope === 'session' ? 'This session' : 'This workspace'} · ` +
+				`${scope_label(scope)} · ` +
 				`${t.turns} turns · ${t.requests} requests · ${t.tools} tool calls` +
 				(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
 				` · ${tokens_text(t.input_tokens, t.output_tokens)}` +

@@ -18,6 +18,7 @@ import App from './app.svelte';
 import { create_demo, tour_view } from './demo';
 import { Settings } from './settings.svelte';
 import { view_cache } from './views';
+import { pinned_widgets_text } from '@svarness/view';
 
 async function until(
 	ready: () => boolean,
@@ -39,7 +40,7 @@ async function pins_and_thinking(
 	shows: (...texts: string[]) => Promise<void>,
 ) {
 	await ask('3');
-	await shows('Pinned widgets');
+	await shows(pinned_widgets_text);
 
 	if (chat.pinned.length !== 2)
 		throw new Error('The tour did not pin two widgets');

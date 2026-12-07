@@ -13,7 +13,7 @@ export const twin_apps = [
 ] as const;
 
 export const shared_text_message = (text: string, other: string) =>
-	`"${text}" is also written in ${other}. Text both apps show comes from one shared package (usually @svarness/view) so the two cannot drift; if the match is a coincidence, list it in shared_text_exempt with the reason.`;
+	`"${text}" is also written in ${other}. Text both apps show lives in packages/view/src/wording/ (re-exported by @svarness/view) so the two cannot drift; if the match is a coincidence, list it in shared_text_exempt with the reason.`;
 
 export type TextPiece = { text: string; line: number };
 

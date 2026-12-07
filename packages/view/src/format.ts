@@ -7,6 +7,8 @@ import type {
 	UsageTotals,
 } from '@svarness/core';
 
+import { this_session_text, this_workspace_text } from './wording';
+
 // 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {
 	const seconds = Math.max(0, Math.floor((at - from) / 1000));
@@ -75,7 +77,7 @@ export function sparkline_points(
 
 // "This session" / "This workspace" for a usage scope.
 export const scope_label = (scope: UsageScope) =>
-	scope === 'session' ? 'This session' : 'This workspace';
+	scope === 'session' ? this_session_text : this_workspace_text;
 
 // The totals a usage line shows.
 export type ShownTotals = Pick<

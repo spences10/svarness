@@ -45,6 +45,8 @@ export const doc_groups: readonly {
 			'web',
 			'skills',
 			'usage',
+			'observability',
+			'evals',
 			'context-sidecar',
 		],
 	},

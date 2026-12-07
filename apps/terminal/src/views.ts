@@ -23,6 +23,7 @@ import 'svelte/internal/disclose-version';
 import 'svelte/internal/flags/custom-renderer';
 import * as svelte_client from 'svelte/internal/client';
 import { VERSION } from 'svelte/compiler';
+import { invalid_view_template_text } from '@svarness/view';
 
 export type ViewComponent = Component<{ data: unknown }>;
 
@@ -61,7 +62,7 @@ export function load_view(template: string): Promise<ViewComponent> {
 
 	if (!checked.ok)
 		return Promise.reject(
-			new Error(`Invalid view template: ${checked.errors[0]}`),
+			new Error(invalid_view_template_text(checked.errors[0])),
 		);
 	let source: string;
 

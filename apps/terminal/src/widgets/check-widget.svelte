@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		check_failed_text,
+		check_passed_text,
+	} from '@svarness/view';
 	import type { WidgetValue } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 
@@ -21,7 +25,7 @@
 
 {#if data}
 	<text fg={passed ? theme.success : theme.danger}
-		><b>{passed ? 'Check passed' : 'Check failed'}</b>
+		><b>{passed ? check_passed_text : check_failed_text}</b>
 		<span fg={theme.muted}
 			>{data.command} · exit {data.exit_code ?? 'none'}</span
 		></text

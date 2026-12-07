@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { get_app } from './context';
 	import {
+		type UsageSummary,
 		compact,
+		meter_text,
 		money,
+		scope_label,
 		seconds,
+		side_usage_text,
 		usage_scopes,
 		usage_unavailable,
-		meter_text,
-		side_usage_text,
-		type UsageSummary,
 	} from '@svarness/view';
 	import type { ContextBreakdown } from '@svarness/core';
 	import ToolBars from './tool-bars.svelte';
@@ -82,7 +83,7 @@
 		{@const usage = data[scope]}
 		<section class="card">
 			<h2>
-				{scope === 'session' ? 'This session' : 'This workspace'}
+				{scope_label(scope)}
 			</h2>
 			{#if usage}
 				{@const t = usage.totals}
