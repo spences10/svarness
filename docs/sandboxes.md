@@ -102,11 +102,16 @@ the image in use has (below)
 
 The hand-in runs `git` and `tar` inside the sandbox
 ([hand-in.ts](../packages/sandbox/src/hand-in.ts)), so an image
-without either cannot be used. A probe opens a throwaway sandbox from
-the image (network None where the provider can keep it, else its
-default), runs one read-only `sh` script that lists the system,
-languages with versions, package managers, tools and Python modules,
-and deletes the sandbox
+without either cannot be used. An agent runs this repository's
+`bun test` only where the image also has bun. No official image has
+all three: `node:22-alpine` has no `git` and no bun, `node:22` has no
+bun, `oven/bun:1` has no `git`. `imbios/bun-node:1.3.14-20-debian` has
+`git` 2.39.5, `tar`, bun 1.3.14 and node 20 on Debian 12
+(<https://hub.docker.com/r/imbios/bun-node>); it is a third-party
+image. A probe opens a throwaway sandbox from the image (network None
+where the provider can keep it, else its default), runs one read-only
+`sh` script that lists the system, languages with versions, package
+managers, tools and Python modules, and deletes the sandbox
 ([probe/run.ts](../packages/sandbox/src/probe/run.ts),
 [probe/script.ts](../packages/sandbox/src/probe/script.ts)). The
 provider bills the sandbox for the seconds it runs.
