@@ -63,6 +63,9 @@ export const package_policy = {
 	'@svarness/telemetry': {
 		packages: ['@svarness/core', '@svarness/sqlite'],
 	},
+	'@svarness/observability': {
+		packages: ['@svarness/core', '@svarness/sqlite'],
+	},
 	'@svarness/context': {
 		packages: ['@svarness/core', '@svarness/sqlite'],
 	},
@@ -85,9 +88,25 @@ export const package_policy = {
 		],
 	},
 
+	// Evals for harness changes: runs the real loop headless against
+	// fixture repos. A dev tool; the published app does not include it.
+	'@svarness/eval': {
+		packages: [
+			'@svarness/core',
+			'@svarness/local',
+			'@svarness/model',
+		],
+	},
+
 	// The ask_user tool: the question the model waits on and its socket.
 	'@svarness/ask-user': {
 		packages: ['@svarness/core'],
+		runtime_agnostic: true,
+	},
+
+	// Agents: each one a conversation built from the parent's ports.
+	'@svarness/team': {
+		packages: ['@svarness/core', '@svarness/test-support'],
 		runtime_agnostic: true,
 	},
 
@@ -139,6 +158,7 @@ export const package_policy = {
 			'@svarness/lsp',
 			'@svarness/markdown',
 			'@svarness/model',
+			'@svarness/observability',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',

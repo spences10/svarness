@@ -12,7 +12,8 @@ export function record_telemetry(
 		const { type: _, ...record } = event;
 		reply.telemetry.requests.push(record);
 	} else {
-		const { type: _, ...record } = event;
+		// The detail goes to the observability log only.
+		const { type: _, detail: __, ...record } = event;
 		reply.telemetry.tools.push(record);
 	}
 }

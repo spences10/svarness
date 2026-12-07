@@ -1,0 +1,83 @@
+import type {
+	ChatModel,
+	ConversationOptions,
+	Mode,
+} from '@svarness/core';
+
+/** What an agent can be given of the parent's ports. */
+export const agent_tools = [
+	'write',
+	'shell',
+	'views',
+	'recall',
+	'extensions',
+] as const;
+
+export type AgentTool = (typeof agent_tools)[number];
+
+/** What the coordinator chooses for one agent. Unset: the parent's. */
+export type AgentChoices = {
+	/** A model the user has signed in to, by the id the app knows it by. */
+	model?: string;
+	/** A thinking level, by name (docs/thinking.md). */
+	thinking?: string;
+	/** The parent's tools the agent keeps. It cannot gain any. */
+	tools?: readonly AgentTool[];
+};
+
+/** Builds a model for the chosen model and thinking level. */
+export type OpenModel = (choice: {
+	model?: string;
+	thinking?: string;
+}) => ChatModel;
+
+/**
+ * The options of an agent's conversation: the parent's ports, narrowed
+ * to the chosen tools. `parent_mode` is read at each change and command,
+ * so the agent cannot loosen the edit mode, and its writer, shell and
+ * rules are the parent's own, so neither can it loosen the guardrails.
+ */
+export function agent_options(
+	parent: ConversationOptions,
+	parent_mode: () => Mode,
+	choices: AgentChoices,
+	open_model?: OpenModel,
+): ConversationOptions {
+	const unknown = (choices.tools ?? []).filter(
+		(tool) => !agent_tools.includes(tool),
+	);
+
+	if (unknown.length)
+		throw new Error(`Unknown agent tools: ${unknown.join(', ')}.`);
+	const keep = new Set<AgentTool>(choices.tools ?? agent_tools);
+
+	const chosen =
+		choices.model !== undefined || choices.thinking !== undefined;
+
+	if (chosen && !open_model)
+		throw new Error(
+			'This team cannot choose a model or thinking level.',
+		);
+
+	return {
+		...parent,
+		model: chosen
+			? open_model!({
+					model: choices.model,
+					thinking: choices.thinking,
+				})
+			: parent.model,
+		mode: parent_mode(),
+		mode_source: parent_mode,
+		writer: keep.has('write') ? parent.writer : undefined,
+		checker: keep.has('write') ? parent.checker : undefined,
+		shell: keep.has('shell') ? parent.shell : undefined,
+		views: keep.has('views') ? parent.views : undefined,
+		recall: keep.has('recall') ? parent.recall : undefined,
+		extra_tools: keep.has('extensions')
+			? parent.extra_tools
+			: () => [],
+		// Widgets belong to the user's screen, not to an agent.
+		sources: [],
+	};
+}

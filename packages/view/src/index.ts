@@ -61,14 +61,12 @@ export {
 	type UsageTotals,
 } from '@svarness/core';
 
-export { after_reply_text, queue_when } from './queue';
+export { queue_when } from './queue';
 
 export {
 	format_elapsed,
 	latest_line,
-	no_reasoning_text,
 	thinking_label,
-	waiting_text,
 } from './thinking';
 
 export {
@@ -91,9 +89,9 @@ export { mode_label, status_words, type StatusInput } from './status';
 
 export {
 	spinner_frames,
-	spinner_speeds,
-	spinners,
 	tab_state,
 	tab_title,
 	type TabState,
 } from './tab-title';
+
+export * from './wording';

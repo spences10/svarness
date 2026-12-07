@@ -1,30 +1,11 @@
 // The terminal tab's and the browser tab's title: a state glyph, the
 // session name and the project, e.g. "◑ Fix the login - svarness".
 
+import { spinners, still_glyphs, title_separator } from './wording';
+
 // working: the model or a command is running; waiting: a review, a
 // question or the round limit needs the user; idle: nothing to do.
 export type TabState = 'working' | 'waiting' | 'idle';
-
-// The Title spinner setting's choices. One frame never animates.
-export const spinners = [
-	{ value: 'quarters', label: '◔ ◑ ◕', frames: ['◔', '◑', '◕'] },
-	{
-		value: 'braille',
-		label: '⠋ ⠙ ⠹',
-		frames: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
-	},
-	{ value: 'line', label: '/ - \\', frames: ['|', '/', '-', '\\'] },
-	{ value: 'still', label: 'No animation', frames: ['●'] },
-] as const;
-
-// The Spinner speed setting's choices: milliseconds per frame.
-export const spinner_speeds = [
-	{ value: '250', label: '250ms' },
-	{ value: '500', label: '500ms' },
-	{ value: '1000', label: '1s' },
-] as const;
-
-const still_glyphs = { idle: '○', waiting: '◉' } as const;
 
 // Waiting wins over working: a review pauses the running turn.
 export function tab_state(
@@ -67,7 +48,7 @@ export function tab_title({
 
 	const label = [printable(name), printable(project)]
 		.filter(Boolean)
-		.join(' - ');
+		.join(title_separator);
 
 	return `${glyph} ${label}`;
 }

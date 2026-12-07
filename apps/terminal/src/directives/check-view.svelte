@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		check_failed_text,
+		check_passed_text,
+	} from '@svarness/view';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import type { Theme } from '@svarness/view';
 	import { reply_parts } from './context';
@@ -24,7 +28,7 @@
 		backgroundColor={theme.surface}
 	>
 		<text fg={passed ? theme.success : theme.danger}
-			><b>{passed ? 'Check passed' : 'Check failed'}</b>
+			><b>{passed ? check_passed_text : check_failed_text}</b>
 			<span fg={theme.muted}
 				>{check.command} · exit {check.exitCode ?? 'none'}</span
 			></text

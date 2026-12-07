@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { theme_vars } from '@svarness/view';
+	import {
+		theme_vars,
+		view_not_available_text,
+	} from '@svarness/view';
 	import { frame_height } from '../../frame/protocol';
 	import { get_app, reply_parts } from '../context';
 
@@ -41,7 +44,8 @@
 				if (live) status = { hash: current, error };
 			})
 			.catch(() => {
-				if (live) status = { hash: current, error: 'not available' };
+				if (live)
+					status = { hash: current, error: view_not_available_text };
 			});
 
 		return () => {
@@ -90,7 +94,7 @@
 		<p class="muted warn">
 			⚠ view "{view.name}": {view.error ??
 				status?.error ??
-				'not available'}
+				view_not_available_text}
 		</p>
 	{:else if ready}
 		<div class="view-frame">
