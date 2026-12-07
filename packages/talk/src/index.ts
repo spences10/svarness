@@ -23,3 +23,5 @@ export {
 export { HoldSpace, type SpaceEvent } from './hold-space';
 
 export { LiveTranscript } from './live-transcript';
+
+export { level_bars, mic_level } from './level';

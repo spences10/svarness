@@ -3,19 +3,21 @@ import { HoldSpace, type SpaceEvent } from './hold-space';
 
 function setup(starts = true) {
 	const calls: string[] = [];
+	// A manual clock for the end-of-run timer.
+	let due: (() => void) | undefined;
 
-	const hold = new HoldSpace({
-		start: () => (calls.push('start'), starts),
-		stop: () => calls.push('stop'),
-	});
+	const hold = new HoldSpace(
+		{
+			start: (typed) => (calls.push(`start ${typed}`), starts),
+			stop: () => calls.push('stop'),
+		},
+		(fn) => ((due = fn), () => (due = undefined)),
+	);
 
-	const space = (
-		kind: SpaceEvent['kind'],
-		at: number,
-		empty = true,
-	) => hold.space({ kind, at }, empty);
+	const space = (kind: SpaceEvent['kind'], at: number) =>
+		hold.space({ kind, at });
 
-	return { hold, calls, space };
+	return { hold, calls, space, fire: () => due?.() };
 }
 
 describe('with repeat and release events', () => {
@@ -27,7 +29,8 @@ describe('with repeat and release events', () => {
 		expect(space('repeat', 320)).toBe(true);
 		expect(space('repeat', 360)).toBe(true);
 		expect(space('release', 400)).toBe(true);
-		expect(calls).toEqual(['start', 'stop']);
+		// The press and the first repeat were typed.
+		expect(calls).toEqual(['start 2', 'stop']);
 	});
 
 	test('a tap is a space', () => {
@@ -35,14 +38,6 @@ describe('with repeat and release events', () => {
 
 		expect(space('press', 0)).toBe(false);
 		expect(space('release', 80)).toBe(false);
-		expect(calls).toEqual([]);
-	});
-
-	test('a hold on a draft with text is a space', () => {
-		const { calls, space } = setup();
-
-		space('press', 0, false);
-		space('repeat', 500, false);
 		expect(calls).toEqual([]);
 	});
 
@@ -65,17 +60,16 @@ describe('with repeat and release events', () => {
 });
 
 describe('with presses only', () => {
-	test('a run of presses starts, and the next press stops', () => {
-		const { calls, space } = setup();
+	test('a run of presses starts, and stops when the run ends', () => {
+		const { calls, space, fire } = setup();
 
 		space('press', 0);
 		space('press', 500);
 		expect(space('press', 530)).toBe(true);
-		// Still held: repeats are consumed and do not stop.
 		expect(space('press', 560)).toBe(true);
-		expect(calls).toEqual(['start']);
-		expect(space('press', 2000)).toBe(true);
-		expect(calls).toEqual(['start', 'stop']);
+		expect(calls).toEqual(['start 2']);
+		fire();
+		expect(calls).toEqual(['start 2', 'stop']);
 	});
 
 	test('a double tap is two spaces', () => {

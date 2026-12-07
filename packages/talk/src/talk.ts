@@ -7,6 +7,7 @@ import {
 	type SpeechSession,
 } from './provider';
 import { speech_providers } from './providers';
+import { mic_level } from './level';
 import { pw_record, type Recorder } from './recorder';
 import {
 	read_talk_file,
@@ -172,12 +173,18 @@ export class Talk {
 		);
 	}
 
-	// Records from this machine's microphone into a session.
-	record(on: SpeechHandlers): Dictation {
+	// Records from this machine's microphone into a session. `level` gets
+	// each chunk's loudness, 0 to 7, for a meter.
+	record(
+		on: SpeechHandlers & { level?(level: number): void },
+	): Dictation {
 		const session = this.listen(on);
 
 		const recording = this.#recorder({
-			data: (pcm) => session.send(pcm),
+			data(pcm) {
+				on.level?.(mic_level(pcm));
+				session.send(pcm);
+			},
 			error(message) {
 				session.cancel();
 				on.error(message);

@@ -1,18 +1,21 @@
 import { expect, test } from 'bun:test';
 import { LiveTranscript } from './live-transcript';
 
-function draft(initial = '') {
+function draft(initial = '', caret = initial.length) {
 	let text = initial;
+	let at = caret;
 
-	const live = new LiveTranscript(
-		() => text,
-		(next) => (text = next),
-	);
+	const live = new LiveTranscript({
+		text: () => text,
+		caret: () => at,
+		set: (next, c) => ((text = next), (at = c)),
+	});
 
 	return {
 		live,
 		get: () => text,
-		type: (next: string) => (text = next),
+		caret: () => at,
+		type: (next: string) => ((text = next), (at = next.length)),
 	};
 }
 
@@ -27,6 +30,18 @@ test('interim text is replaced in place, final text stays', () => {
 	expect(d.get()).toBe('hello there');
 	d.live.update('next', false);
 	expect(d.get()).toBe('hello there next');
+});
+
+test('words go in at the caret, spaced from the text around them', () => {
+	const d = draft('fix the bug', 'fix the'.length);
+
+	d.live.update('nasty', false);
+	expect(d.get()).toBe('fix the nasty bug');
+	d.live.update('nasty little', true);
+	expect(d.get()).toBe('fix the nasty little bug');
+	expect(d.caret()).toBe('fix the nasty little'.length);
+	d.live.update('parser', true);
+	expect(d.get()).toBe('fix the nasty little parser bug');
 });
 
 test('an edit to the preview wins', () => {
