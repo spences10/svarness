@@ -6,6 +6,7 @@
 		failures_title,
 		no_failures_text,
 		observability_empty,
+		trace_hash,
 	} from '@svarness/view';
 
 	let { data }: { data: ObservabilityTools } = $props();
@@ -55,7 +56,13 @@
 				{#each data.failures as f (f.turn_id + f.call_id)}
 					<li>
 						<div>
-							<strong class="danger">{f.tool_name}</strong>
+							<a
+								class="danger"
+								href={trace_hash({
+									session: f.session_id,
+									span: f.span_id,
+								})}><strong>{f.tool_name}</strong></a
+							>
 							<span class="muted"
 								>{ago(f.ts, now)} · session {f.session_id.slice(0, 8)} ·
 								turn {f.turn_id.slice(0, 8)} · call {f.call_id}</span

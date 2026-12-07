@@ -5,6 +5,7 @@
 		compact,
 		money,
 		no_sessions_text,
+		trace_hash,
 	} from '@svarness/view';
 
 	let { sessions }: { sessions: readonly ObservabilitySession[] } =
@@ -30,7 +31,11 @@
 			<tbody>
 				{#each sessions as s (s.workspace + s.session_id)}
 					<tr>
-						<td title={s.session_id}>{s.session_id.slice(0, 8)}</td>
+						<td title={s.session_id}
+							><a href={trace_hash({ session: s.session_id })}
+								>{s.session_id.slice(0, 8)}</a
+							></td
+						>
 						<td class="path" title={s.workspace}>{s.workspace}</td>
 						<td class="num">{s.turns}</td>
 						<td class="num" class:danger={s.tool_errors > 0}

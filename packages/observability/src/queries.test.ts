@@ -202,6 +202,22 @@ test('failures carry the error text and what links to the span', () => {
 	expect(failures[0].turn_id).toMatch(/^[0-9a-f-]{36}$/);
 });
 
+test('a failure names the span it has in the session trace', () => {
+	const store = seeded();
+	const [failure] = store.tools(everything).failures;
+
+	const span = store
+		.trace({
+			workspace: failure.workspace,
+			session_id: failure.session_id,
+		})
+		.prompts.flatMap((p) => p.runs.flatMap((r) => r.spans))
+		.find((s) => s.id === failure.span_id);
+
+	expect(span?.failed).toBe(true);
+	expect(span?.name).toBe('run_command');
+});
+
 test('sessions: counts per session, search and workspace filter', () => {
 	const store = seeded();
 	const { sessions, workspaces } = store.sessions(everything);

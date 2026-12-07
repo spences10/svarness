@@ -144,7 +144,8 @@ with the age limit above.
 `#/session` in the browser twin shows the current session's trace;
 `#/session/<session id>` another session of the workspace; adding
 `?span=<span id>` selects a span, so the address can be shared or
-reloaded. Header link: Trace.
+reloaded. Header link: Trace. The sessions table links each session to
+its trace, and each failure on the tools page to its span.
 
 - Each prompt (a turn ordinal) is a block of runs. A run is one
   `turn_id`: a row for the turn, then its model requests and tool
