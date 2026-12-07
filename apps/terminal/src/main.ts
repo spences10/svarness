@@ -1,4 +1,4 @@
-import { Conversation, type ContextStore } from '@svarness/core';
+import type { Conversation, ContextStore } from '@svarness/core';
 import {
 	create_workspace_tools,
 	describe_command,
@@ -21,7 +21,11 @@ import {
 	offline_extensions,
 	web_extensions,
 } from './extensions';
-import { bind_live_services, open_live_model } from './live-model';
+import {
+	bind_live_services,
+	open_conversation,
+	open_live_model,
+} from './live-model';
 import { local_ports, local_sources } from './local-ports';
 import { log_redactor, observe_model, prune_events } from './observe';
 import { move_policy_settings } from './policy-settings';
@@ -182,7 +186,7 @@ async function main() {
 		// The usage source needs the session services, which need the conversation.
 		const sources = local_sources(cwd, tools, settings);
 
-		const conversation: Conversation = new Conversation({
+		const conversation: Conversation = open_conversation(opened, {
 			model: observe_model(model, stores, {
 				workspace,
 				session: () => current?.(),

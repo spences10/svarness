@@ -162,6 +162,7 @@ export const package_policy = {
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',
+			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/ui',

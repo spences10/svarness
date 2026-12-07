@@ -8,7 +8,8 @@
 	},
 	"dependencies": {
 		"@svarness/core": "workspace:*",
-		"svelte": "5.60.2"
+		"svelte": "5.60.2",
+		"valibot": "^1.6.0"
 	},
 	"devDependencies": {
 		"@svarness/test-support": "workspace:*"

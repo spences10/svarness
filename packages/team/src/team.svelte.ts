@@ -2,10 +2,23 @@ import type { ConversationOptions, Mode } from '@svarness/core';
 import {
 	agent_options,
 	type AgentChoices,
-	type OpenModel,
+	type ModelFor,
 	type WorkspacePorts,
 } from './agent-options';
 import { Agent, type AgentWorkspace } from './agent.svelte';
+import {
+	CoordinatorInbox,
+	type CoordinatorPort,
+} from './coordinator-inbox';
+import {
+	coordinator,
+	delivered_text,
+	everyone,
+	Mailbox,
+	type Mail,
+	type MailKind,
+} from './mailbox.svelte';
+import { agent_own_tools, coordinator_tool_names } from './tools';
 
 export const default_agent_limit = 4;
 
@@ -32,11 +45,16 @@ export type TeamOptions = {
 	parent: ConversationOptions;
 	/** The parent's edit mode now; agents follow it and cannot loosen it. */
 	mode: () => Mode;
-	/** Builds the model of an agent given its own model or level. */
-	open_model?: OpenModel;
+	/** The model of each agent. Absent: the parent's, and none can be chosen. */
+	model_for?: ModelFor;
 	/** Agents that run at once, read when one starts. Default 4. */
 	limit?: () => number;
+	/** The coordinator's conversation, which results and questions wake. */
+	coordinator?: CoordinatorPort;
 };
+
+/** What an agent posts; `to` defaults to the coordinator. */
+export type Post = { kind: MailKind; text: string; to?: string };
 
 export type AgentSpec = AgentChoices & {
 	/** Unique in the team. */
@@ -51,11 +69,14 @@ export type AgentSpec = AgentChoices & {
 export class Team {
 	/** Every agent, in the order they were started, finished ones too. */
 	agents = $state.raw<Agent[]>([]);
+	readonly mailbox = new Mailbox();
 	#options: TeamOptions;
+	#inbox: CoordinatorInbox;
 	#disposed = false;
 
 	constructor(options: TeamOptions) {
 		this.#options = options;
+		this.#inbox = new CoordinatorInbox(options.coordinator);
 	}
 
 	/** Agents running now, which count against the limit. */
@@ -67,6 +88,11 @@ export class Team {
 		const limit = Math.floor(this.#options.limit?.() ?? NaN);
 
 		return limit >= 1 ? limit : default_agent_limit;
+	}
+
+	/** Whether an agent can have a worktree of its own. */
+	get worktrees() {
+		return !!this.#options.open_workspace;
 	}
 
 	agent(name: string) {
@@ -110,6 +136,9 @@ export class Team {
 		if (!spec.task.trim())
 			throw new Error(`Agent ${name} needs a task.`);
 
+		if (name === coordinator || name === everyone)
+			throw new Error(`${name} is not a name an agent can have.`);
+
 		if (this.agent(name))
 			throw new Error(`There is already an agent named ${name}.`);
 	}
@@ -119,15 +148,28 @@ export class Team {
 		const name = spec.name.trim();
 		const task = spec.task.trim();
 
+		const options = agent_options(
+			this.#options.parent,
+			this.#options.mode,
+			{ ...spec, name },
+			this.#options.model_for,
+			workspace?.ports,
+		);
+
+		const inherited = options.extra_tools ?? (() => []);
+		const own = agent_own_tools(this, name);
+
+		// An agent posts to the mailbox, and cannot start agents of its own.
+		options.extra_tools = () => [
+			...inherited().filter(
+				(tool) => !coordinator_tool_names.has(tool.name),
+			),
+			...own,
+		];
+
 		const agent = new Agent(
 			{ ...spec, name, task },
-			agent_options(
-				this.#options.parent,
-				this.#options.mode,
-				spec,
-				this.#options.open_model,
-				workspace?.ports,
-			),
+			options,
 			workspace,
 			workspace?.notes,
 		);
@@ -138,13 +180,85 @@ export class Team {
 		return agent;
 	}
 
-	/** Sends an idle agent another message; it queues past the limit. */
+	/**
+	 * Sends an agent a message: a running one at its next tool round, an
+	 * idle one as a new turn, which queues past the limit.
+	 */
 	send(name: string, text: string) {
 		const agent = this.#named(name);
 
 		if (!text.trim()) throw new Error('Nothing to send.');
-		agent.queue(text.trim());
+
+		if (!agent.deliver(text.trim()))
+			throw new Error(`Agent ${name} is ${agent.status}.`);
 		this.#start();
+	}
+
+	/**
+	 * Posts to the mailbox. A status only updates the sender's latest
+	 * status; a question or result wakes each recipient once.
+	 */
+	post(from: string, { kind, text, to = coordinator }: Post): Mail {
+		const body = text.trim();
+		const recipient = to.trim() || coordinator;
+
+		if (!body) throw new Error('Nothing to post.');
+
+		if (recipient === from) throw new Error('That is the sender.');
+
+		if (recipient !== coordinator && recipient !== everyone)
+			this.#named(recipient);
+
+		const mail = this.mailbox.post({
+			from,
+			to: recipient,
+			kind,
+			text: body,
+		});
+
+		const sender = this.agent(from);
+
+		if (kind === 'status') {
+			if (sender) sender.latest_status = body;
+
+			return mail;
+		}
+
+		const recipients =
+			recipient === everyone
+				? [coordinator, ...this.agents.map((agent) => agent.name)]
+				: [recipient];
+
+		for (const name of recipients)
+			if (name === coordinator) this.#inbox.deliver(mail);
+			else if (name !== from)
+				this.agent(name)?.deliver(delivered_text(mail));
+		this.#start();
+
+		return mail;
+	}
+
+	/**
+	 * The next results and questions for the coordinator from `names` (all
+	 * agents when absent). Empty at the timeout, when `signal` aborts, or
+	 * when none of them is running or queued.
+	 */
+	wait(
+		names: readonly string[] | undefined,
+		ms: number,
+		signal: AbortSignal,
+	): Promise<Mail[]> {
+		for (const name of names ?? []) this.#named(name);
+		const from = names?.length ? new Set(names) : undefined;
+
+		const idle = () =>
+			!this.agents.some(
+				(agent) =>
+					(!from || from.has(agent.name)) &&
+					(agent.active || agent.status === 'queued'),
+			);
+
+		return this.#inbox.wait(from, idle, ms, signal);
 	}
 
 	/** Ends an agent's turn, or takes a queued one out of the queue. */
@@ -169,6 +283,7 @@ export class Team {
 		this.#disposed = true;
 
 		for (const agent of this.agents) agent.dispose();
+		this.#inbox.dispose();
 	}
 
 	#named(name: string) {
@@ -185,11 +300,30 @@ export class Team {
 		let room = this.limit - this.running;
 
 		for (const agent of this.agents) {
-			if (room <= 0) return;
+			if (room <= 0) break;
 
 			if (agent.status !== 'queued') continue;
 			room -= 1;
-			void agent.run().then(() => this.#start());
+			void agent.run().then(() => this.#ran(agent));
 		}
+
+		this.#inbox.recheck();
+	}
+
+	// A turn's final reply goes to the coordinator as the agent's result.
+	#ran(agent: Agent) {
+		if (this.#disposed) return;
+
+		if (agent.status === 'failed')
+			this.post(agent.name, {
+				kind: 'result',
+				text: `Failed: ${agent.error}`,
+			});
+		else if (agent.status === 'idle' || agent.status === 'queued')
+			this.post(agent.name, {
+				kind: 'result',
+				text: agent.reply.trim() || '(The reply has no text.)',
+			});
+		this.#start();
 	}
 }

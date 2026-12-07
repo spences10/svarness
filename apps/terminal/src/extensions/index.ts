@@ -10,13 +10,19 @@ import type {
 	LiveContext,
 	MountedExtension,
 } from './extension';
+import { agents, TeamSlot } from './agents';
 import { ask_user } from './ask-user';
 import { lsp } from './lsp';
 import { talk } from './talk';
 
 // Every extension the terminal app has. Adding one is a folder under
 // extensions/ and a line here; the app and commands.ts read only this file.
-export const extensions: readonly Extension[] = [ask_user, lsp, talk];
+export const extensions: readonly Extension[] = [
+	agents,
+	ask_user,
+	lsp,
+	talk,
+];
 
 // Every command the extensions add, for the picker, /help and the system prompt.
 export const extension_commands: readonly ExtensionCommand[] =
@@ -41,6 +47,16 @@ export const start_extensions = (
 			state: extension.start?.(live),
 		})),
 	);
+
+// Gives the agents extension its team, once the coordinator's
+// conversation exists. Not called in the offline demo.
+export function bind_team(
+	slots: readonly ExtensionSlot[],
+	...args: Parameters<TeamSlot['bind']>
+) {
+	for (const { state } of slots)
+		if (state instanceof TeamSlot) state.bind(...args);
+}
 
 // The browser twin's parts of the extensions that have one.
 export const web_extensions = (

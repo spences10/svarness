@@ -1,0 +1,81 @@
+---
+title: Agents and the team mailbox
+description:
+  The model starts agents that work in the background, and hears back
+  from them through the team's mailbox.
+---
+
+# Agents
+
+The model in a live session (the coordinator) can start agents with
+`agent_spawn`. Each agent is a second conversation in the same
+process, built from the session's tools, edit mode and guardrails
+([packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)).
+Agents run in the background and report through the team's mailbox.
+The tools come from the agents extension
+([apps/terminal/src/extensions/agents/](../apps/terminal/src/extensions/agents/index.ts));
+the offline demo has none.
+
+## Tools for the coordinator
+
+Defined in
+[packages/team/src/tools.ts](../packages/team/src/tools.ts).
+
+| Tool          | Arguments                                                     | What it does                                                                             |
+| ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
+| `agent_send`  | `to`, `message`                                               | A running agent gets the message after its current tool call; an idle one starts a turn. |
+| `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns the next results and questions from those agents, or empty at the timeout.       |
+| `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
+| `agent_read`  | `id`                                                          | The full text of a mailbox message.                                                      |
+
+- `model` is `provider/model`, or a model id of the current provider,
+  of a provider you are signed in to (`/login` or an environment key).
+  `thinking` is a level from [thinking](thinking.md). Unset, they
+  follow the Provider, Model and Thinking settings
+  ([apps/terminal/src/team-models.ts](../apps/terminal/src/team-models.ts)).
+  `SVARNESS_MODEL` overrides both, as it does for the coordinator.
+- `workspace` is `here` (default, this checkout) or `worktree`: a git
+  worktree of its own on branch `agents/<name>`, opened with this
+  checkout's guardrails and shell settings
+  ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
+  A worktree agent has no extension tools other than `post` and
+  `agent_read`.
+- `tools` lists what the agent keeps beyond reading: `write`, `shell`,
+  `views`, `recall`, `extensions`. Default: all of them.
+- `agent_wait` returns empty at once when none of the agents it waits
+  on is running or queued, and when the turn is stopped.
+
+## Tools for agents
+
+- `post({ kind, text, to? })`: `kind` is `status` or `question`; `to`
+  is `coordinator` (default), another agent's name, or `all`.
+- `agent_read({ id })`, as above.
+- An agent's final reply of each turn is posted to the coordinator as
+  a `result`; a failed turn posts `Failed:` and the reason.
+
+Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
+`agent_stop`, so they cannot start agents of their own.
+
+## Delivery
+
+Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and
+time
+([packages/team/src/mailbox.svelte.ts](../packages/team/src/mailbox.svelte.ts)).
+
+- `status` wakes nobody. It sets the agent's latest status, which
+  `agent_wait` lists beside each agent.
+- `result` and `question` wake the recipient, once each
+  ([packages/team/src/coordinator-inbox.ts](../packages/team/src/coordinator-inbox.ts)):
+  - to an `agent_wait` call waiting on the sender, as its result;
+  - otherwise into the recipient's queue: while it replies, as
+    steering that joins the turn after the current tool calls (see
+    [queue](queue.md)); when idle, as a message that starts a turn. A
+    message does not continue a turn paused at its tool round limit.
+  - `agent_wait` takes back a message still waiting in the
+    coordinator's queue.
+- What is delivered names the sender, says it is not from the user and
+  carries no more authority than the user's request, and is cut at
+  1,500 characters with the id for `agent_read`.
+
+The mailbox is kept in memory for the session; it is not saved yet.

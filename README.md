@@ -75,6 +75,8 @@ Each line links to the page that describes it.
 - Model-written views: [views](docs/views.md).
 - The model offers a list to choose from, answered in the terminal or
   the browser: [ask_user](docs/ask-user.md).
+- Agents the model starts in the background, reporting through a team
+  mailbox: [agents](docs/agents.md).
 - Language-server diagnostics, hover, definitions, references and
   symbols for the model: [lsp](docs/lsp.md).
 - Voice input through a speech provider you choose:

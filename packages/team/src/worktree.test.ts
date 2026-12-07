@@ -6,7 +6,7 @@ import type {
 	WorkspaceWriter,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { agent_options, Team } from './index';
+import { agent_options, coordinator_tools, Team } from './index';
 
 // A model whose replies the test finishes by hand.
 function held() {
@@ -111,7 +111,7 @@ test('the checkout replaces the writer, and only for what the parent has', () =>
 	const options = agent_options(
 		parent,
 		() => 'auto',
-		{},
+		{ name: 'a' },
 		undefined,
 		own.opened.ports,
 	);
@@ -121,7 +121,7 @@ test('the checkout replaces the writer, and only for what the parent has', () =>
 	const read_only = agent_options(
 		{ model: parent.model },
 		() => 'auto',
-		{},
+		{ name: 'a' },
 		undefined,
 		own.opened.ports,
 	);
@@ -210,11 +210,34 @@ test('an agent in its own checkout has no extension tools, the parent has', () =
 	const parent = { model: held().model, extra_tools: () => [tool] };
 
 	expect(
-		agent_options(parent, () => 'auto', {}).extra_tools!(),
+		agent_options(parent, () => 'auto', { name: 'a' }).extra_tools!(),
 	).toHaveLength(1);
 	expect(
-		agent_options(parent, () => 'auto', {}, undefined, {
+		agent_options(parent, () => 'auto', { name: 'a' }, undefined, {
 			writer: writer_of(),
 		}).extra_tools!(),
 	).toEqual([]);
+});
+
+test('agent_spawn offers a worktree only when the team can open one', async () => {
+	const { team, asked } = make();
+	const [spawn] = coordinator_tools(team);
+
+	const plain = coordinator_tools(
+		new Team({ parent: { model: held().model }, mode: () => 'auto' }),
+	)[0]!;
+
+	expect(spawn!.parameters).toHaveProperty('properties.workspace');
+	expect(plain.parameters).not.toHaveProperty('properties.workspace');
+
+	const result = await spawn!.run(
+		{ name: 'a', task: 't', workspace: 'worktree' },
+		new AbortController().signal,
+	);
+
+	expect(asked).toEqual(['a']);
+	expect(result.text).toContain('on branch agents/a');
+	expect(result.text).toContain('not carried over');
+	team.stop_all();
+	team.dispose();
 });

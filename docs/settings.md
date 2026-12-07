@@ -17,6 +17,7 @@ immediately. Fields:
 | Check command          | argv, e.g. `bun test`                               | none                  | Per workspace; same as `/check`                                                                |
 | Inline diff            | 6, 12, 24 lines, Full                               | 12 lines              | Diff lines per edit in the transcript                                                          |
 | Tool rounds per turn   | 25, 50, 100, 250, 500 rounds, Off                   | 100 rounds            | Tool rounds before a turn pauses to ask; see queue. Off never pauses                           |
+| Agents at once         | 1, 2, 4, 8 agents                                   | 4 agents              | Agents started with `agent_spawn` that run at once; the rest queue (see agents)                |
 | Compact automatically  | 16k left (Pi default), 32k left, 64k left, Off      | 16k left (Pi default) | Compact once fewer tokens of the window are left; one extra request each time (see compaction) |
 | Context sidecar        | On, Off                                             | On                    | Store oversized tool output for search                                                         |
 | Project context        | On, Off                                             | On                    | Send this workspace's AGENTS.md and skills to the model; see skills                            |
