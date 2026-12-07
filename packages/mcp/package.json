@@ -1,0 +1,16 @@
+{
+	"name": "@svarness/mcp",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@earendil-works/pi-mcp": "1.8.0",
+		"@svarness/core": "workspace:*",
+		"valibot": "^1.6.0"
+	}
+}

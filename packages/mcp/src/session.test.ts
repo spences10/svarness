@@ -1,0 +1,306 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import {
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
+import type { JsonObject, JsonValue } from '@svarness/core';
+import * as v from 'valibot';
+import {
+	expand_env,
+	json_object,
+	load_mcp,
+	type McpFiles,
+	type McpServer,
+} from './config';
+import { McpSession } from './session';
+import { call_text } from './tools';
+
+let dir: string;
+let files: McpFiles;
+
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), 'mcp-'));
+	mkdirSync(join(dir, 'project', '.svarness'), { recursive: true });
+	files = {
+		user: join(dir, 'user.json'),
+		project: join(dir, 'project', '.svarness', 'mcp.json'),
+	};
+});
+
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const write = (path: string, value: JsonValue) =>
+	writeFileSync(path, JSON.stringify(value));
+
+test('load: a missing file is no servers and no problem', () => {
+	expect(load_mcp(files, dir, {})).toEqual({
+		servers: [],
+		problems: [],
+	});
+});
+
+test('load: a project entry replaces the user entry of that name', () => {
+	write(files.user, {
+		mcpServers: {
+			a: { command: 'user-a' },
+			b: { url: 'https://example.com/mcp' },
+		},
+	});
+	write(files.project, {
+		mcpServers: { a: { command: 'project-a', args: ['x'] } },
+	});
+	const { servers, problems } = load_mcp(files, dir, {});
+	const a = servers.find((s) => s.name === 'a')!;
+
+	expect(problems).toEqual([]);
+	expect(servers.map((s) => s.name).sort()).toEqual(['a', 'b']);
+	expect(a).toMatchObject({
+		source: 'project',
+		kind: 'stdio',
+		command: 'project-a',
+		args: ['x'],
+	});
+});
+
+test('load: expands ${VAR} in env and headers, resolves cwd', () => {
+	write(files.user, {
+		mcpServers: {
+			local: {
+				command: 'srv',
+				env: { TOKEN: 'Bearer ${T}' },
+				cwd: 'sub',
+			},
+			remote: {
+				url: 'https://example.com/mcp',
+				headers: { Authorization: 'Bearer ${T}' },
+			},
+		},
+	});
+	const { servers } = load_mcp(files, '/work', { T: 'secret' });
+
+	expect(servers[0]).toMatchObject({
+		env: { TOKEN: 'Bearer secret' },
+		cwd: '/work/sub',
+	});
+	expect(servers[1]).toMatchObject({
+		headers: { Authorization: 'Bearer secret' },
+	});
+	expect(expand_env('${NOPE}', {})).toEqual({
+		ok: false,
+		error: '${NOPE} is not set',
+	});
+});
+
+test('load: bad entries and files are reported and skipped', () => {
+	write(files.user, {
+		mcpServers: {
+			good: { command: 'ok' },
+			nothing: {},
+			unset: { command: 'x', env: { K: '${MISSING}' } },
+			auth: { url: 'https://example.com/mcp', oauth: {} },
+			off: { command: 'y', enabled: false },
+		},
+	});
+	writeFileSync(files.project, '{ not json');
+	const { servers, problems } = load_mcp(files, dir, {});
+
+	expect(servers.map((s) => [s.name, s.enabled])).toEqual([
+		['good', true],
+		['off', false],
+	]);
+	expect(problems).toHaveLength(4);
+	expect(problems.join('\n')).toContain('${MISSING} is not set');
+	expect(problems.join('\n')).toContain('oauth is not supported yet');
+	expect(problems.join('\n')).toContain(files.project);
+});
+
+test('load: a file without mcpServers is a problem', () => {
+	write(files.user, { servers: {} });
+
+	expect(load_mcp(files, dir, {}).problems).toHaveLength(1);
+});
+
+const sum_tool: JsonObject = {
+	name: 'sum',
+	description: 'Adds',
+	inputSchema: { properties: { a: { type: 'number' } } },
+};
+
+// The answer a fake server gives to one request.
+type Answer = (method: string, params: JsonObject) => JsonObject;
+
+// A server on the other end of an in-memory transport.
+function fake_server(
+	tools: JsonObject[],
+	call: (params: JsonObject) => JsonObject,
+) {
+	const pair = createInMemoryTransportPair();
+
+	const answer: Answer = (method, params) => {
+		if (method === 'initialize')
+			return {
+				protocolVersion: params.protocolVersion ?? null,
+				capabilities: { tools: {} },
+				serverInfo: { name: 'fake', version: '1' },
+			};
+
+		if (method === 'tools/list') return { tools };
+
+		if (method === 'tools/call') return call(params);
+
+		return {};
+	};
+
+	void pair.server.start();
+	pair.server.onMessage((message) => {
+		if (!('method' in message) || !('id' in message)) return;
+		const params = v.parse(json_object, message.params ?? {});
+
+		void pair.server.send({
+			jsonrpc: '2.0',
+			id: message.id,
+			result: answer(message.method, params),
+		});
+	});
+
+	return pair.client;
+}
+
+function session(
+	transports: Record<string, () => ReturnType<typeof fake_server>>,
+) {
+	write(files.user, {
+		mcpServers: Object.fromEntries(
+			Object.keys(transports).map((name) => [
+				name,
+				{ command: 'unused' },
+			]),
+		),
+	});
+
+	return new McpSession({
+		cwd: dir,
+		files,
+		env: {},
+		create_transport: (server: McpServer) =>
+			transports[server.name]!(),
+	});
+}
+
+test('session: connected servers offer wrapped tools', async () => {
+	const calls: JsonValue[] = [];
+
+	const s = session({
+		files: () =>
+			fake_server([sum_tool], (params) => {
+				calls.push([params.name, params.arguments]);
+
+				const reply: JsonObject = {
+					content: [
+						{ type: 'text', text: 'one' },
+						{ type: 'text', text: 'two' },
+						{ type: 'image', data: 'x', mimeType: 'image/png' },
+					],
+				};
+
+				return reply;
+			}),
+	});
+
+	await s.start();
+	const [tool] = s.tools();
+
+	expect(s.status()).toEqual([
+		{ name: 'files', source: 'user', state: 'connected', tools: 1 },
+	]);
+	expect(tool!.name).toBe('mcp__files__sum');
+	expect(tool!.description).toContain('Adds');
+	expect(tool!.parameters).toEqual({
+		type: 'object',
+		properties: { a: { type: 'number' } },
+	});
+
+	const result = await tool!.run(
+		{ a: 1 },
+		new AbortController().signal,
+	);
+
+	expect(calls).toEqual([['sum', { a: 1 }]]);
+	expect(result.is_error).toBeUndefined();
+	expect(result.text).toBe('one\ntwo\n[image image/png: not shown]');
+	await s.stop();
+});
+
+test('session: isError sets is_error; a schema without properties gets them', async () => {
+	const s = session({
+		x: () =>
+			fake_server([{ name: 't', inputSchema: {} }], () => ({
+				content: [{ type: 'text', text: 'boom' }],
+				isError: true,
+			})),
+	});
+
+	await s.start();
+	const [tool] = s.tools();
+	const result = await tool!.run({}, new AbortController().signal);
+
+	expect(tool!.parameters).toEqual({
+		type: 'object',
+		properties: {},
+	});
+	expect(result).toEqual({ text: 'boom', is_error: true });
+	await s.stop();
+});
+
+test('session: one failing server does not stop the others', async () => {
+	const s = session({
+		bad: () => {
+			throw new Error('spawn failed');
+		},
+		good: () => fake_server([sum_tool], () => ({ content: [] })),
+	});
+
+	await s.start();
+
+	expect(s.status().map((x) => [x.name, x.state, x.error])).toEqual([
+		['bad', 'failed', 'spawn failed'],
+		['good', 'connected', undefined],
+	]);
+	expect(s.tools().map((t) => t.name)).toEqual(['mcp__good__sum']);
+	await s.stop();
+});
+
+test('session: disabled servers are listed and not connected', async () => {
+	write(files.user, {
+		mcpServers: { off: { command: 'x', enabled: false } },
+	});
+
+	const s = new McpSession({
+		cwd: dir,
+		files,
+		env: {},
+		create_transport: () => {
+			throw new Error('must not connect');
+		},
+	});
+
+	await s.start();
+	expect(s.status()).toEqual([
+		{ name: 'off', source: 'user', state: 'disabled', tools: 0 },
+	]);
+	expect(s.tools()).toEqual([]);
+});
+
+test('call_text: structured content and empty results', () => {
+	expect(
+		call_text({ content: [], structuredContent: { n: 1 } }),
+	).toContain('"n"');
+	expect(call_text({ content: [] })).toBe(
+		'(the tool returned nothing)',
+	);
+});

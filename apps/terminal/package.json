@@ -62,6 +62,7 @@
 		"@svarness/local": "workspace:*",
 		"@svarness/lsp": "workspace:*",
 		"@svarness/markdown": "workspace:*",
+		"@svarness/mcp": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"@svarness/observability": "workspace:*",
 		"@svarness/sandbox": "workspace:*",
