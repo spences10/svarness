@@ -4,7 +4,7 @@
 
 export type AskOption = { label: string; description?: string };
 
-// A question as the model wrote it.
+// A question as the model wrote it, or as the app asks one (project trust).
 export type AskSpec = {
 	question: string;
 	options: AskOption[];
@@ -12,6 +12,9 @@ export type AskSpec = {
 	multiple: boolean;
 	// The user may type an answer instead of, or as well as, picking.
 	free_text: boolean;
+	// What dismissing it means, for the page's hint. The model's questions
+	// leave it out: the model carries on without an answer.
+	dismissed?: string;
 };
 
 // A question waiting for an answer. `id` tells a late answer from the

@@ -15,6 +15,7 @@ const ask_schema = v.object({
 	options: v.array(option_schema),
 	multiple: v.boolean(),
 	free_text: v.boolean(),
+	dismissed: v.optional(v.string()),
 });
 
 // Terminal to page, as JSON text frames: the question now waiting, or
