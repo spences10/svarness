@@ -30,6 +30,21 @@ test('live chat starts in auto mode without a check; --ask and -- CHECK are opti
 	expect(() => parse_launch(['--'], '/project')).toThrow('Usage');
 });
 
+test('--approve and --no-approve decide project trust for the run', () => {
+	expect(parse_launch(['--approve'], '/p')).toMatchObject({
+		approve: true,
+	});
+	expect(parse_launch(['--no-approve'], '/p')).toMatchObject({
+		approve: false,
+	});
+	expect(parse_launch([], '/p')).toMatchObject({
+		approve: undefined,
+	});
+	expect(() =>
+		parse_launch(['--approve', '--no-approve'], '/p'),
+	).toThrow('Usage');
+});
+
 test('/check arguments stay literal without shell expansion', () => {
 	expect(parse_argv(`bun test "a b.test.ts" '$HOME' ''`)).toEqual([
 		'bun',

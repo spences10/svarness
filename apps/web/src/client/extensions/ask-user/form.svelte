@@ -57,7 +57,7 @@
 
 <form
 	class="ask-user"
-	aria-label="Question from the model"
+	aria-label={ask.dismissed ? 'Question' : 'Question from the model'}
 	{@attach keyboard}
 	onsubmit={submit}
 >
@@ -97,7 +97,7 @@
 	<p class="ask-user-foot">
 		{ask.multiple ? 'Space ticks · ' : ''}Enter answers{can_answer
 			? ''
-			: ' once you choose or type one'} · Esc dismisses; the model carries
-		on without an answer
+			: ' once you choose or type one'} · Esc dismisses; {ask.dismissed ??
+			'the model carries on without an answer'}
 	</p>
 </form>

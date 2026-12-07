@@ -42,3 +42,14 @@ test('several choices are checkboxes, and typed answers can be turned off', () =
 	expect(page).not.toContain('Or type your own answer');
 	expect(page).toContain('Space ticks · Enter answers');
 });
+
+test("the app's own question says what dismissing it means", () => {
+	expect(html(ask)).toContain(
+		'Esc dismisses; the model carries on without an answer',
+	);
+
+	const page = html({ ...ask, dismissed: 'asked again next start' });
+
+	expect(page).toContain('Esc dismisses; asked again next start');
+	expect(page).toContain('aria-label="Question"');
+});

@@ -9,6 +9,7 @@
 		"compaction": "pi",
 		"context_sidecar": "on",
 		"project_context": "on",
+		"project_trust": "ask",
 		"suggest": "off",
 		"auto_name": "on",
 		"tab_title": "on",

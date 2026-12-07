@@ -30,6 +30,7 @@ import {
 import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
+import { trust_command } from './trust';
 import { observability_text } from './observability-command';
 import { usage_text } from './usage-text';
 import {
@@ -201,6 +202,13 @@ export const core_commands: readonly CoreCommand[] = [
 		web: { route: '/api/context' },
 	},
 	{
+		id: 'trust',
+		label: '/trust',
+		description:
+			'Decide whether this folder may start its own MCP servers',
+		web: only('the page answers the question it asks, not starts it'),
+	},
+	{
 		id: 'watch',
 		label: '/watch',
 		description: 'Pin a live widget; Tab lists the sources',
@@ -357,13 +365,19 @@ export const opens_panel = (
 ): result is { kind: (typeof app_panels)[number] } =>
 	app_panels.some((kind) => kind === result.kind);
 
+// The services a command needs, or an error naming what is missing.
+function needed(services: AppServices | undefined, what: string) {
+	if (!services) throw new Error(`${what} unavailable.`);
+
+	return services;
+}
+
 // /codemode: the result of read-only workspace JavaScript.
 async function codemode_text(args: string, services?: AppServices) {
 	if (!args) throw new Error('Usage: /codemode <JavaScript>');
+	const tools = needed(services, 'Workspace tools');
 
-	if (!services) throw new Error('Workspace tools unavailable.');
-
-	return 'Codemode result · ' + (await services.run_code(args));
+	return 'Codemode result · ' + (await tools.run_code(args));
 }
 
 export async function run_command(
@@ -427,13 +441,11 @@ export async function run_command(
 				? { kind: 'rewind' }
 				: { kind: 'message', text: 'Nothing to rewind to yet.' };
 		case 'usage':
-			if (!services) throw new Error('Usage history unavailable.');
-
-			return { kind: 'message', text: usage_text(services) };
+			return message(usage_text(needed(services, 'Usage history')));
 		case 'observability':
-			if (!services) throw new Error('Observability unavailable.');
-
-			return message(observability_text(services, args));
+			return message(
+				observability_text(needed(services, 'Observability'), args),
+			);
 		case 'skills':
 			return message(
 				skills_text(services?.agent_info?.(), chat.messages),
@@ -442,6 +454,8 @@ export async function run_command(
 			return message(
 				context_text(services, settings.project_context === 'on'),
 			);
+		case 'trust':
+			return message(trust_command(services?.trust));
 
 		case 'watch':
 			return watch_command(args, chat);

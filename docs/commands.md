@@ -35,6 +35,7 @@ ends; the rest run at once (see queue).
 | `/observability` | Show the tool and request log: 24h, 7d, 30d, all                | observability      |
 | `/skills`        | List agent skills and which were loaded                         | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files            | skills             |
+| `/trust`         | Decide whether this folder may start its own MCP servers        | trust              |
 | `/watch`         | Pin a live widget; Tab lists the sources                        | widgets            |
 | `/widgets`       | List live widgets                                               | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)              | widgets            |

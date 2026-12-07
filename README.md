@@ -84,6 +84,8 @@ Each line links to the page that describes it.
   symbols for the model: [lsp](docs/lsp.md).
 - Tools from MCP servers you configure, in the terminal:
   [mcp](docs/mcp.md).
+- Project trust, asked once per folder, before a project file may
+  start MCP servers: [trust](docs/trust.md).
 - Voice input through a speech provider you choose:
   [talk](docs/talk.md).
 - Queued and steering messages while a reply runs:

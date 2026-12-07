@@ -43,9 +43,23 @@ export const mcp: Extension<McpSession> = {
 				user: join(dirname(live.auth_path), 'mcp.json'),
 				project: join(live.cwd, '.svarness', 'mcp.json'),
 			},
+			// Project servers wait for project trust (docs/trust.md).
+			trusted: () => live.trust?.trusted() === true,
 		});
 
 		void session.start();
+
+		// A changed decision reloads the servers when it changes which load.
+		live.trust?.listen(() => {
+			if (
+				session.untrusted.length > 0 ||
+				session.status().some((s) => s.source === 'project')
+			)
+				void session.restart();
+		});
+
+		if (session.untrusted.length > 0)
+			live.trust?.ask('.svarness/mcp.json adds MCP servers.');
 
 		return session;
 	},

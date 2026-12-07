@@ -1,6 +1,7 @@
 import type { ModelAccess } from '@svarness/model';
 import type { TitleSource } from '@svarness/history';
 import type { EndedAgent } from '@svarness/view';
+import type { ProjectTrust } from './trust';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
 // leave it: callers see provider ids, names and where a credential is from.
@@ -66,6 +67,8 @@ export type AppServices = {
 	run_code(code: string): Promise<string>;
 	// The context files and skills the model gets. Absent in the offline demo.
 	agent_info?(): AgentInfo;
+	// The workspace's project trust, for /trust. Absent in the offline demo.
+	trust?: ProjectTrust;
 	// What filled the last request's context, scaled to its real size. Absent
 	// in the offline demo, and before the first request.
 	context_breakdown?(): ContextBreakdown | undefined;

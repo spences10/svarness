@@ -130,3 +130,9 @@ export type {
 	AuthPrompt,
 	AuthType,
 } from '@earendil-works/pi-ai';
+
+export {
+	open_trust_store,
+	type SavedTrust,
+	type TrustStore,
+} from './trust';

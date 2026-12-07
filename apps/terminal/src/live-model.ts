@@ -12,6 +12,8 @@ import {
 } from '@svarness/local';
 import type { ModelAccess, Selection } from '@svarness/model';
 import type { ReadTools } from '@svarness/team';
+import { Questions } from '@svarness/ask-user';
+import { ProjectTrust } from './trust';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
@@ -56,6 +58,9 @@ export function open_live_model(
 	tools: WorkspaceTools,
 	settings: Settings,
 	access: ModelAccess,
+	// Command-line choices: --approve or --no-approve trusts the folder,
+	// or not, for this run.
+	flags?: { approve?: boolean },
 ) {
 	const agent = live.create_agent_source(
 		cwd,
@@ -101,11 +106,25 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
+	// The app's questions (project trust) and the model's (ask_user) share
+	// one channel, so only one waits at a time on both screens.
+	const questions = new Questions();
+
+	const trust = new ProjectTrust({
+		cwd,
+		store: live.open_trust_store(access.auth_path),
+		questions,
+		override: flags?.approve,
+		setting: () => settings.project_trust,
+	});
+
 	// Extensions start with the session; their keys sit beside the model's.
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
 		sandbox: () => sandbox_settings(settings),
+		questions,
+		trust,
 	});
 
 	// The Sandbox panel (F2) shows its image probes.
@@ -118,6 +137,7 @@ export function open_live_model(
 		model,
 		agent,
 		extensions,
+		trust,
 		// Set by open_conversation: what saves the agents as sessions.
 		agent_sessions,
 		// What the agents of this session's team are built with.
@@ -147,6 +167,7 @@ export function bind_live_services(
 	// An agent waits for its coordinator's session to be saved.
 	on_saved(() => opened.agent_sessions.saves?.saved_coordinator());
 	services.agent_info = opened.agent.info;
+	services.trust = opened.trust;
 	services.context_breakdown = () =>
 		opened.model.breakdown?.(chat.messages);
 	const usage = services.usage.bind(services);

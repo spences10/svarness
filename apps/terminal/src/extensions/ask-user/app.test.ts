@@ -66,6 +66,21 @@ test('a question opens a picker, and Enter on a choice answers it', async () => 
 	ui.renderer.destroy();
 });
 
+test('a question asked before the app mounts opens at once', async () => {
+	const questions = new Questions();
+	const answer = put(questions, { free_text: false });
+	const ui = await screen(questions);
+
+	await ui.waitForFrame((f) => f.includes('Which package?'));
+	ui.mockInput.pressEnter();
+
+	expect(await answer).toEqual({
+		kind: 'answered',
+		picked: ['core'],
+	});
+	ui.renderer.destroy();
+});
+
 test('multi-select: Space ticks, the cursor stays, and Enter answers the ticked', async () => {
 	const questions = new Questions();
 	const ui = await screen(questions);

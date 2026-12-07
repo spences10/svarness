@@ -2,7 +2,7 @@
 	"apps/terminal/src/app.svelte": 823,
 	"apps/terminal/src/commands.ts#run_command": 102,
 	"apps/terminal/src/demo.ts#create_demo": 195,
-	"apps/terminal/src/main.ts#main": 127,
+	"apps/terminal/src/main.ts#main": 126,
 	"apps/terminal/src/session-services.svelte.ts#bind_session_services": 199,
 	"apps/terminal/src/smoke.ts#smoke": 120,
 	"apps/web/src/server.svelte.ts#start_web": 338,

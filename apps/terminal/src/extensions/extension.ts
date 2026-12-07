@@ -1,3 +1,4 @@
+import type { Questions } from '@svarness/ask-user';
 import type { ChangeReporter, ExtraTool } from '@svarness/core';
 import type { SandboxSettings } from '@svarness/sandbox';
 import type { Theme } from '@svarness/view';
@@ -5,6 +6,7 @@ import type { WebExtension } from '@svarness/web';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
 import type { Choice } from '../commands';
+import type { ProjectTrust } from '../trust';
 
 // A slash command an extension adds. The picker, /help, the system prompt
 // and the docs test read these, so an extension's commands show up without
@@ -30,6 +32,12 @@ export type LiveContext = {
 	cwd: string;
 	// The sandbox settings (F2), read at each use. Absent in tests.
 	sandbox?: () => SandboxSettings;
+	// The one question waiting for the user, shown on both screens by the
+	// ask-user extension. Absent in tests.
+	questions?: Questions;
+	// Whether the workspace may load project files that start programs
+	// (docs/trust.md). Absent in tests: not trusted.
+	trust?: ProjectTrust;
 };
 
 // What the app lends a mounted extension.
