@@ -63,6 +63,8 @@ export type {
 	JsonValue,
 } from './extra-tools';
 
+export type { ChangeReporter } from './turn-checks';
+
 export { command_marker, command_note } from './command-run';
 
 export { skill_marker, view_marker, widget_marker } from './markers';
