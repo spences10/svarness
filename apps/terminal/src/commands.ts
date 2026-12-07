@@ -13,6 +13,7 @@ import {
 } from './provider-commands';
 import type { AppServices, ModelServices } from './services';
 import {
+	compact_command,
 	history_command,
 	name_command,
 	new_session_command,
@@ -28,7 +29,14 @@ import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
-import { pin_command, unwatch_command } from './widget-commands';
+import {
+	pin_command,
+	unwatch_command,
+	widget_label,
+	widgets_command,
+} from './widget-commands';
+
+export { widget_label } from './widget-commands';
 
 export { history_options } from './history-options';
 
@@ -148,6 +156,16 @@ export const core_commands: readonly CoreCommand[] = [
 		web: only('the page has no rewind'),
 	},
 	{
+		id: 'compact',
+		label: '/compact',
+		description:
+			'Summarise older turns to free context; text after it is the focus',
+		changes: true,
+		web: only(
+			'the page shows compactions; automatic ones run for both',
+		),
+	},
+	{
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
@@ -263,25 +281,6 @@ export const tools_help = [
 	'While Mask secrets (F2) is on, likely secrets in tool output reach the model as [REDACTED:…] markers. See docs/guardrails.md.',
 ].join('\n');
 
-// Where a widget shows: pinned, or inside a reply.
-const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
-	if (w.pinned) return ' · pinned';
-
-	return w.in_reply ? ' · in a reply' : '';
-};
-
-export const widget_label = (w: {
-	source: string;
-	args: Readonly<Record<string, string>>;
-}) =>
-	[
-		w.source,
-		...Object.entries(w.args).map(
-			([k, v]) =>
-				`${k}=${/^[\w./:@-]+$/.test(v) ? v : JSON.stringify(v)}`,
-		),
-	].join(' ');
-
 // "Reverted 2 changes · 1 skipped: greet.ts changed since"
 export function revert_text({
 	reverted,
@@ -374,6 +373,8 @@ export async function run_command(
 
 		case 'undo':
 			return undo_command(chat);
+		case 'compact':
+			return compact_command(args, chat);
 
 		case 'rewind':
 			return chat.turns.length
@@ -412,17 +413,7 @@ export async function run_command(
 		}
 
 		case 'widgets':
-			return {
-				kind: 'message',
-				text: chat.widgets.length
-					? chat.widgets
-							.map(
-								(w) =>
-									`${w.id} · ${widget_label(w)} · ${w.value.status}${widget_place(w)}`,
-							)
-							.join('\n')
-					: 'No live widgets. /watch <source> starts one.',
-			};
+			return widgets_command(chat);
 		case 'pin':
 			return pin_command(args, chat);
 

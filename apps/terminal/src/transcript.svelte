@@ -2,6 +2,7 @@
 	import { chip_label, type Conversation } from '@svarness/core';
 	import { usage_line, type Theme } from '@svarness/view';
 	import { track_messages } from './command-fold.svelte';
+	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
 
@@ -29,6 +30,14 @@
 {#each chat.messages as message, i (i)}
 	{@const streaming =
 		chat.phase === 'replying' && i === chat.messages.length - 1}
+	{#if message.compaction}
+		<CompactionCard
+			compaction={message.compaction}
+			open={thinking_open}
+			{theme}
+			{width}
+		/>
+	{/if}
 	{#if message.role === 'user'}
 		<box
 			marginTop={1}

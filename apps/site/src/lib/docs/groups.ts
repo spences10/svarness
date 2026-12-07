@@ -23,6 +23,7 @@ export const doc_groups: readonly {
 			'queue',
 			'sessions',
 			'undo-rewind-branch',
+			'compaction',
 		],
 	},
 	{

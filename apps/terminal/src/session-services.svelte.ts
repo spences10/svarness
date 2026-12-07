@@ -107,6 +107,7 @@ function snapshot_messages(chat: Conversation): ChatMessage[] {
 		telemetry: $state.snapshot(message.telemetry),
 		images: $state.snapshot(message.images),
 		thinking: $state.snapshot(message.thinking),
+		compaction: $state.snapshot(message.compaction),
 	}));
 }
 

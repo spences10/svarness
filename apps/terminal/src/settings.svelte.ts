@@ -1,5 +1,6 @@
 import {
 	unlimited_rounds,
+	type CompactionSettings,
 	type ContextStore,
 	type Mode,
 	type ReviewRules,
@@ -24,6 +25,7 @@ export type Field =
 				| 'shell_review'
 				| 'diff_lines'
 				| 'tool_rounds'
+				| 'compaction'
 				| 'context_sidecar'
 				| 'project_context'
 				| 'suggest'
@@ -124,6 +126,18 @@ export const fields: readonly Field[] = [
 				value: n,
 				label: n + ' rounds',
 			})),
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
+		key: 'compaction',
+		label: 'Compact automatically',
+		hint: "After a turn, once fewer than this many tokens of the model's window are left, the model summarises the older turns and the latest ~20k tokens stay as they are. One extra request each time, billed for the turns it reads (see /usage). /compact does it now.",
+		kind: 'choice',
+		options: [
+			{ value: 'pi', label: '16k left (Pi default)' },
+			{ value: '32768', label: '32k left' },
+			{ value: '65536', label: '64k left' },
 			{ value: 'off', label: 'Off' },
 		],
 	},
@@ -242,6 +256,17 @@ export const fields: readonly Field[] = [
 	},
 ];
 
+// When to compact by itself; Pi's default fills in what a choice leaves out.
+export function compaction_settings(
+	choice: string,
+): CompactionSettings {
+	if (choice === 'off') return { enabled: false };
+
+	return choice === 'pi'
+		? { enabled: true }
+		: { enabled: true, reserve_tokens: Number(choice) };
+}
+
 // The tool rounds a saved choice stands for; Off is unlimited.
 export function round_count(choice: string): number {
 	if (choice === 'off') return unlimited_rounds;
@@ -262,6 +287,7 @@ export class Settings {
 	check = $state('');
 	diff_lines = $state('12');
 	tool_rounds = $state('100');
+	compaction = $state('pi');
 	provider = $state('');
 	model = $state('');
 	thinking = $state('off');
@@ -304,6 +330,7 @@ export class Settings {
 		check: () => this.check_argv,
 		rules: () => this.rules,
 		rounds: () => round_count(this.tool_rounds),
+		compaction: () => compaction_settings(this.compaction),
 	};
 	check_argv = $derived.by(() => {
 		try {

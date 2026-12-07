@@ -737,6 +737,41 @@ test('the transcript scrolls inside a wrapper and shows no jump pill while follo
 	expect(out).not.toContain('Jump to bottom');
 });
 
+test('a compaction shows as a collapsed card above the kept turn, holding the summary', () => {
+	const out = html(Transcript, {
+		messages: [
+			{ role: 'user', text: 'first' },
+			{ role: 'assistant', text: 'one' },
+			{
+				role: 'user',
+				text: 'second',
+				compaction: {
+					summary: '## Goal\nSpeed up the query.',
+					turns: 1,
+					tokens_before: 84_000,
+					tokens_after: 9000,
+					created_at: 1,
+					files: [],
+					skills: [],
+					widgets: [],
+				},
+			},
+		],
+		busy: false,
+	});
+
+	expect(out).toContain(
+		'<details class="compaction"><summary>Compacted 1 turn · 84k → 9.0k tokens</summary>',
+	);
+	expect(out).toContain('Speed up the query.');
+	expect(out.indexOf('class="compaction"')).toBeGreaterThan(
+		out.indexOf('one'),
+	);
+	expect(out.indexOf('class="compaction"')).toBeLessThan(
+		out.indexOf('second'),
+	);
+});
+
 test('a finished reply shows how long it took; the streaming one does not', () => {
 	const messages: WireMessage[] = [
 		{ role: 'user', text: 'hi' },

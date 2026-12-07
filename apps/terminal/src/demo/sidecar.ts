@@ -42,6 +42,8 @@ export const sidecar: Step = async (ctx) => {
 			'',
 			'Try: `/settings` (F2) has a Context sidecar switch. With it off, oversized output is an error.',
 			'',
+			'When the whole conversation outgrows the window, a live model summarises the older turns (Compact automatically in F2, or `/compact`). The offline demo has no model to write a summary.',
+			'',
 			next(),
 		].join('\n'),
 	);

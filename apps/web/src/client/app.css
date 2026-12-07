@@ -242,7 +242,20 @@ svg text {
 	border-left: 2px solid var(--border);
 }
 
-/* markdown */
+/* compaction: the turns above reach the model as this summary */
+.compaction {
+	margin: 1rem 0;
+	padding: 0.25rem 0.75rem;
+	border-left: 2px solid var(--border);
+	color: var(--muted);
+}
+.compaction summary {
+	cursor: pointer;
+}
+.compaction-text {
+	margin: 0.5rem 0 0;
+}
+
 .md > * + * {
 	margin-top: 0.75rem;
 }
