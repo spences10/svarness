@@ -6,7 +6,7 @@ import {
 	type Talk,
 } from '@svarness/talk';
 import type { Theme } from '@svarness/view';
-import { onKeyRelease } from 'opentui-svelte';
+import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import { set_draft } from './composer';
 import { start_meter } from './talk-meter';
@@ -37,6 +37,7 @@ export class Dictation {
 	#recording?: Recording;
 	#live?: LiveTranscript;
 	#meter?: ReturnType<typeof start_meter>;
+	readonly #renderer = getRenderer();
 
 	#hold = new HoldSpace({
 		start: (typed) => this.#start(typed),
@@ -140,7 +141,7 @@ export class Dictation {
 		}
 
 		this.#live = live;
-		this.#meter = start_meter(input, this.theme());
+		this.#meter = start_meter(this.#renderer, input, this.theme());
 		this.state = 'listening';
 
 		return true;

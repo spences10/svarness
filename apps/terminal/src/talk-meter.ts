@@ -2,6 +2,8 @@ import { level_bars } from '@svarness/talk';
 import type { Theme } from '@svarness/view';
 import {
 	parseColor,
+	type CliRenderer,
+	type OptimizedBuffer,
 	type TextareaRenderable,
 } from 'opentui-svelte/core';
 
@@ -10,8 +12,13 @@ import {
 const frame_ms = 30;
 
 // While recording, the composer's cursor becomes a volume bar: low and
-// muted when quiet, taller and brighter as you speak.
-export function start_meter(input: TextareaRenderable, theme: Theme) {
+// muted when quiet, taller and brighter as you speak. It is painted over
+// the finished frame: opentui never calls a textarea's renderAfter.
+export function start_meter(
+	renderer: CliRenderer,
+	input: TextareaRenderable,
+	theme: Theme,
+) {
 	let peak: number | undefined;
 	let shown = 0;
 	const cursor = input.showCursor;
@@ -22,8 +29,8 @@ export function start_meter(input: TextareaRenderable, theme: Theme) {
 		return parseColor(level >= 2 ? theme.accent : theme.muted);
 	};
 
-	input.showCursor = false;
-	input.renderAfter = (buffer) => {
+	const paint = (buffer: OptimizedBuffer) => {
+		if (input.isDestroyed || !input.visible) return;
 		const at = input.visualCursor;
 
 		buffer.drawText(
@@ -34,6 +41,10 @@ export function start_meter(input: TextareaRenderable, theme: Theme) {
 		);
 	};
 
+	input.showCursor = false;
+	renderer.addPostProcessFn(paint);
+	renderer.requestRender();
+
 	const timer = setInterval(() => {
 		const level = peak;
 		peak = undefined;
@@ -41,7 +52,7 @@ export function start_meter(input: TextareaRenderable, theme: Theme) {
 		if (level === undefined || level === shown) return;
 		shown = level;
 
-		if (!input.isDestroyed) input.requestRender();
+		renderer.requestRender();
 	}, frame_ms);
 
 	return {
@@ -50,11 +61,10 @@ export function start_meter(input: TextareaRenderable, theme: Theme) {
 		},
 		stop() {
 			clearInterval(timer);
+			renderer.removePostProcessFn(paint);
 
-			if (input.isDestroyed) return;
-			input.renderAfter = undefined;
-			input.showCursor = cursor;
-			input.requestRender();
+			if (!input.isDestroyed) input.showCursor = cursor;
+			renderer.requestRender();
 		},
 	};
 }
