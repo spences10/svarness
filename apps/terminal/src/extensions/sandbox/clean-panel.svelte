@@ -24,6 +24,7 @@
 	);
 
 	let deleted = $state(0);
+	let branches = $state.raw<string[]>([]);
 	let busy = $state(false);
 
 	const failed_text = (f: LeftOver['failed']) =>
@@ -47,20 +48,34 @@
 		);
 	});
 
-	const done = () =>
-		onclose(
-			deleted
-				? `Deleted ${deleted} sandbox${deleted === 1 ? '' : 'es'}.`
-				: undefined,
-		);
+	const deleted_text = () =>
+		deleted
+			? `Deleted ${deleted} sandbox${deleted === 1 ? '' : 'es'}${branches.length ? `; changes on ${branches.join(', ')}` : ''}.`
+			: undefined;
+
+	const done = () => onclose(deleted_text());
 
 	async function remove(chosen: readonly LeftSandbox[]) {
 		if (busy) return;
 		busy = true;
 
 		try {
-			await setup.remove(chosen);
-			deleted += chosen.length;
+			const removed = await setup.remove(chosen);
+			deleted += removed.deleted;
+			branches = [...branches, ...removed.branches];
+
+			if (removed.kept.length)
+				return onclose(
+					[
+						deleted_text(),
+						...removed.kept.map(
+							(k) => `Kept ${k.sandbox.name}: ${k.error}`,
+						),
+					]
+						.filter(Boolean)
+						.join(' · '),
+					true,
+				);
 			left = left?.filter((s) => !chosen.includes(s));
 			busy = false;
 
@@ -78,13 +93,13 @@
 			? [
 					{
 						id: '*',
-						label: `Delete all ${left.length}`,
+						label: `Bring back and delete all ${left.length}`,
 						description:
-							'Their files and changes not brought back are lost; another svarness window here may use them',
+							'Changes come back as branches agents/<name> first; a sandbox whose changes cannot come back is kept. Another svarness window here may use them',
 					},
 					...left.map((s) => ({
 						id: `${s.provider}/${s.name}`,
-						label: `Delete ${s.agent}`,
+						label: `Bring back and delete ${s.agent}`,
 						description: `${s.label} · ${s.name}`,
 					})),
 				]
@@ -104,7 +119,7 @@
 
 <CommandPicker
 	title={busy
-		? 'Sandboxes · deleting…'
+		? 'Sandboxes · bringing changes back…'
 		: 'Sandboxes svarness left in this workspace · Esc keeps them'}
 	{options}
 	empty={left ? 'No matches' : 'Looking…'}

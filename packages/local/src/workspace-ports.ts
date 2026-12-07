@@ -1,4 +1,7 @@
-import type { ConversationOptions } from '@svarness/core';
+import type {
+	ConversationOptions,
+	WorkspaceTools,
+} from '@svarness/core';
 import { realpath } from 'node:fs/promises';
 import { run_check } from './check';
 import type { Guardrails } from './guardrails';
@@ -21,11 +24,14 @@ export type WorkspacePortsOptions = {
 
 export type CheckoutPorts = Required<
 	Pick<ConversationOptions, 'writer' | 'shell' | 'checker' | 'views'>
->;
+> & {
+	/** Read, list and codemode in the checkout, for the model. */
+	tools: Pick<WorkspaceTools, 'read' | 'list' | 'codemode'>;
+};
 
 /**
  * The ports of a conversation working in `cwd`, built as the app builds
- * them for the user's own checkout: the guarded file tools and writer
+ * them for the user's own checkout: the guarded read tools and writer
  * (with coding rules), the shell with its allowlist, destructive-command
  * review and hidden environment, the check, and the view runner.
  */
@@ -43,6 +49,11 @@ export async function create_workspace_ports(
 		writer: rule_writer(tools.writer, options.policy),
 		...create_command_ports(root, options),
 		views: { run: tools.view_script },
+		tools: {
+			read: tools.read,
+			list: tools.list,
+			codemode: tools.codemode,
+		},
 	};
 }
 
