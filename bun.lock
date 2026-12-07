@@ -55,7 +55,7 @@
     },
     "apps/terminal": {
       "name": "svarness",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "bin": {
         "svarness": "./dist/cli.js",
       },

@@ -1,5 +1,86 @@
 # svarness
 
+## 0.4.0
+
+### Minor Changes
+
+- ee98e77: The model can offer a list to choose from (`ask_user`),
+  answered in the terminal or the browser twin; Esc dismisses it.
+- e6ba98e: Name a session from its first exchange with one short model
+  request; turn it off with Name sessions in F2.
+- 3f2377d: Coding rules in the guardrails files stop a matching
+  command or edit and tell the model why.
+- 7fb76c5: Older turns are summarised when the context fills up, or
+  with `/compact`, shown as a card in both screens.
+- 9357750: Show the session's name at the right of the composer's top
+  border, in the terminal and the browser twin.
+- 3ef9f89: Show how full the model's context is in the footer, and
+  what fills it in /context.
+- 26bd574: The guardrails policy lives in files: a shipped default,
+  your own and the project's; /guardrails shows it.
+- edf931b: The model gets language-server diagnostics, hover,
+  definitions, references and symbols, and changed files are checked
+  at turn end.
+- 99d3591: Mask likely secrets and your stored keys in tool output
+  before the model reads it; Mask secrets in F2.
+- 4bbc003: Offer the prompt you are most likely to send next as ghost
+  text in the composer. It is asked once when a turn settles with
+  nothing queued, shown in the composer's placeholder in the terminal
+  and over the textarea in the browser twin, and taken with Tab. Tab
+  fills the composer and never sends, so Enter still sends as usual.
+  It is off by default, because each suggestion is an extra billed
+  request; `/suggest on` or F2 turns it on, and `/suggest` alone shows
+  which way it is set.
+- dc5ea9e: New Shell review level, Review destructive: auto mode
+  reviews only commands that may destroy work Git cannot restore.
+- aa3ac18: `/name` names a session, and a name is kept by every later
+  save instead of being re-derived from the first message.
+- e67fbae: The model can search earlier sessions in the workspace, and
+  `/resume` opens the session list like `/history`.
+- 7dfdf87: Count next-prompt suggestion requests in /usage, listed as
+  side requests, apart from each reply's own usage.
+- 11c4b5a: The terminal tab and the browser tab show the session name
+  and project, with a spinner while working, `◉` while something waits
+  for you, and `○` when idle. Tab title, Title spinner and Spinner
+  speed are in settings (F2).
+- da08205: Dictate into the composer with /talk or by holding Space,
+  through Deepgram or any OpenAI-compatible speech endpoint.
+- e5ba4da: The browser twin dictates too: hold Space, using the
+  terminal's /talk provider and key.
+- 82efc3e: Show a running turn's elapsed time in the composer title
+  and status line, and how long each reply took.
+
+### Patch Changes
+
+- 7bbf205: Collapse command output to one line in the terminal; click
+  it or press Ctrl+O to expand.
+- beeb30b: Leave one empty row between the transcript and the composer
+  in the terminal.
+- 2814033: The published package.json no longer lists the bundled
+  @svarness/* workspace packages.
+- 24899f9: Picker lists no longer shift sideways when the selection
+  moves.
+- bb9213a: Add an Off choice to Tool rounds per turn, so unattended
+  sessions never pause at the round limit.
+- e3e8c01: Steer a running reply with Ctrl+Enter instead of Alt+Enter;
+  Enter still queues. Alt+Enter keeps working in the terminal.
+- 1481900: Put the caret after the text Tab takes from the next-prompt
+  suggestion. It was landing at the start of the composer, so typing
+  carried on before the suggestion instead of after it. Both the
+  terminal and the browser twin now place it past the text.
+- 5c0d317: `/tools` now opens with every built-in tool the model can
+  call.
+- ab34bc6: The browser twin's composer matches the terminal: status on
+  the left of its border, the session name on the right, keys
+  underneath; Esc, Shift+Tab and Ctrl+Z work there too.
+- 71d1432: On long replies the browser twin's transcript scrolls by
+  itself, keeping the input in view with room around it.
+- e8e4ae2: The browser twin follows streaming output again, and Page
+  Up/Down, Ctrl+Home and Ctrl+End scroll the transcript as in the
+  terminal.
+- 0020e9a: The browser twin uses the full window width, with pinned
+  widgets in a column beside the conversation, as in the terminal.
+
 ## 0.3.0
 
 ### Minor Changes
