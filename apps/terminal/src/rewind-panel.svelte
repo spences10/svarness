@@ -1,11 +1,10 @@
 <script lang="ts">
 	import type { Turn } from '@svarness/core';
-	import { onKeyPress } from 'opentui-svelte';
-	import { use_dimensions } from './dimensions';
-	import { MouseButton } from 'opentui-svelte/core';
 	import type { Theme } from '@svarness/view';
-
-	export type RewindAction = 'files' | 'conversation' | 'branch';
+	import { onKeyPress } from 'opentui-svelte';
+	import { MouseButton } from 'opentui-svelte/core';
+	import { use_dimensions } from './dimensions';
+	import type { RewindAction } from './session-commands';
 
 	let {
 		turns,

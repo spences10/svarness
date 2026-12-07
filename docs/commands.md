@@ -39,6 +39,7 @@ picker (`/history`, `/new`, `/name`, `/undo`, `/rewind`, `/login`,
 | `/model`    | Choose the provider and model                        | providers          |
 | `/login`    | Add an API key or sign in to a provider              | providers          |
 | `/logout`   | Remove stored provider credentials                   | providers          |
+| `/talk`     | Dictate into the composer; setup, on, off, forget    | talk               |
 | `/codemode` | Run read-only workspace JavaScript, without a model  | this page          |
 
 ## /tools

@@ -71,6 +71,8 @@ Each line links to the page that describes it.
   [undo-rewind-branch](docs/undo-rewind-branch.md).
 - Live widgets in a reply or pinned: [widgets](docs/widgets.md).
 - Model-written views: [views](docs/views.md).
+- Voice input through a speech provider you choose:
+  [talk](docs/talk.md).
 - Queued and steering messages while a reply runs:
   [queue](docs/queue.md).
 - Thinking blocks and levels: [thinking](docs/thinking.md).

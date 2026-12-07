@@ -25,6 +25,23 @@ export class PromptHistory {
 		return this.#index >= 0;
 	}
 
+	// ↑ on the first line or ↓ on the last line of the composer: the prompt
+	// to show, or undefined when the key should move the caret instead.
+	recall(
+		direction: 'up' | 'down',
+		text: string,
+		caret: number,
+	): string | undefined {
+		if (direction === 'up')
+			return text.slice(0, caret).includes('\n')
+				? undefined
+				: this.previous(text);
+
+		return text.slice(caret).includes('\n')
+			? undefined
+			: this.next(text);
+	}
+
 	// The text to show for ↑, or undefined at the oldest entry.
 	previous(current: string): string | undefined {
 		const list = this.#list();

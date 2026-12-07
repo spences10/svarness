@@ -1,5 +1,6 @@
 import type { Conversation, WorkspaceTools } from '@svarness/core';
 import type { ModelAccess } from '@svarness/model';
+import { Talk } from '@svarness/talk';
 import { capabilities_summary } from './commands';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
@@ -32,11 +33,12 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	return { model, agent };
+	return { model, agent, auth_path: access.auth_path };
 }
 
 // Adds to the session's own services what only a live session has: its
-// context files and skills, and the size of what the last request sent. The
+// context files and skills, the size of what the last request sent, and
+// voice input, whose keys sit beside the model credentials. The
 // browser twin reads the same object, so it sees them too.
 export function bind_live_services(
 	services: AppServices,
@@ -46,4 +48,5 @@ export function bind_live_services(
 	services.agent_info = opened.agent.info;
 	services.context_breakdown = () =>
 		opened.model.breakdown?.(chat.messages);
+	services.talk = new Talk({ auth_path: opened.auth_path });
 }

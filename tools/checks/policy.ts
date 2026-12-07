@@ -121,6 +121,7 @@ export const package_policy = {
 			'@svarness/model',
 			'@svarness/settings',
 			'@svarness/sqlite',
+			'@svarness/talk',
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/ui',
@@ -226,6 +227,10 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'cursorOffset',
 	'editBuffer',
 	'stringIndexToCellOffset',
+	'replaceText',
+	'isDestroyed',
+	// opentui's key event (apps/terminal/src/dictation.svelte.ts)
+	'eventType',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
 	// The EventSource the reels stage stands in for
