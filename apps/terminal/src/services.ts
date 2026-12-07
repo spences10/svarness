@@ -23,6 +23,8 @@ import type {
 	ContextBreakdown,
 	ImageAttachment,
 	ObservabilityReports,
+	SessionTrace,
+	TraceSpanDetail,
 	UsageScope,
 	UsageSummary,
 } from '@svarness/core';
@@ -77,4 +79,12 @@ export type AppServices = {
 	// Aggregates over the observability log, for the browser twin and the
 	// terminal's own views. Absent when it is not recorded.
 	observability?: ObservabilityReports;
+	// The observability log's trace of a session of any workspace (the
+	// current one without an id), and one of its spans. Absent when the log
+	// is not recorded.
+	trace?(session: string | undefined): SessionTrace;
+	trace_span?(
+		session: string | undefined,
+		id: number,
+	): TraceSpanDetail | undefined;
 };

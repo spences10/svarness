@@ -22,6 +22,8 @@ export * from './tab-title';
 
 export * from './thinking';
 
+export * from './trace';
+
 export * from './usage';
 
 export * from './widget';

@@ -2,6 +2,8 @@ import type {
 	CheckResult,
 	CommandRun,
 	ContextBreakdown,
+	SessionTrace,
+	TraceSpanDetail,
 	WidgetRecord,
 } from '@svarness/core';
 import { getContext, setContext } from 'svelte';
@@ -23,6 +25,15 @@ export type AppData = {
 	context?(): Promise<ContextBreakdown | null>;
 	// Something that changes when a turn finishes; usage re-reads then.
 	revision(): unknown;
+	// A session's trace and one of its spans; the current session without an id.
+	trace?(session: string | undefined): Promise<SessionTrace>;
+	trace_span?(
+		session: string | undefined,
+		id: number,
+	): Promise<TraceSpanDetail>;
+	// Something that changes with every update the terminal pushes, so the
+	// trace follows a running turn without polling.
+	pulse?(): unknown;
 	// The terminal's theme, for view frames, which cannot read the page's CSS.
 	theme?(): WebTheme;
 	// Moves a live widget from its reply to the pinned area.

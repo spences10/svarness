@@ -17,7 +17,7 @@
 		error: string | null;
 		notice: string;
 		connected: boolean;
-		route: 'chat' | 'usage';
+		route: 'chat' | 'usage' | 'trace' | 'observability';
 		// How full the context was at the last request.
 		meter?: ContextMeter | null;
 	} = $props();
@@ -39,7 +39,7 @@
 		>{/if}
 	{#if notice}<span class="warning" role="status">{notice}</span>{/if}
 	{#if error}<span class="danger" role="alert">{error}</span>{/if}
-	{#if route === 'usage'}<a href="#/">Chat</a>{:else}<a href="#/usage"
-			>Usage</a
-		>{/if}
+	{#if route !== 'chat'}<a href="#/">Chat</a>{/if}
+	{#if route !== 'usage'}<a href="#/usage">Usage</a>{/if}
+	{#if route !== 'trace'}<a href="#/session">Trace</a>{/if}
 </header>

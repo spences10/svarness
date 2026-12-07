@@ -4,6 +4,8 @@ import type {
 	ContextBreakdown,
 	ContextMeter,
 	Mode,
+	SessionTrace,
+	TraceSpanDetail,
 	WidgetRecord,
 } from '@svarness/core';
 import type {
@@ -91,7 +93,9 @@ export class Session {
 
 			// A closed stream is not retried: the token no longer matches.
 			if (source.readyState === EventSource.CLOSED)
-				this.flash('Session ended. Run /web again in the terminal.');
+				this.flash(
+					'Session ended. TraceRun /web again in the terminal.',
+				);
 		};
 
 		source.addEventListener('snapshot', (event) =>
@@ -214,6 +218,33 @@ export class Session {
 		const response = await fetch('/api/context');
 
 		if (!response.ok) throw new Error('context unavailable');
+
+		return response.json();
+	}
+
+	// A session's trace; the current session without an id.
+	async trace(session: string | undefined): Promise<SessionTrace> {
+		const query = session
+			? `?session=${encodeURIComponent(session)}`
+			: '';
+
+		const response = await fetch(`/api/trace${query}`);
+
+		if (!response.ok) throw new Error('trace unavailable');
+
+		return response.json();
+	}
+
+	async trace_span(
+		session: string | undefined,
+		id: number,
+	): Promise<TraceSpanDetail> {
+		const params = new URLSearchParams({ id: String(id) });
+
+		if (session) params.set('session', session);
+		const response = await fetch(`/api/trace/span?${params}`);
+
+		if (!response.ok) throw new Error('span unavailable');
 
 		return response.json();
 	}

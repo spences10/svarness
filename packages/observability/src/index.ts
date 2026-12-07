@@ -15,6 +15,7 @@ import {
 	type LoggedEvent,
 	type Where,
 } from './rows';
+import { trace_reader } from './trace';
 
 export type { EvalLabel } from './rows';
 
@@ -141,6 +142,7 @@ export function open_observability(
 			flush();
 			turn = undefined;
 		},
+		...trace_reader(db, flush),
 		// Drops events past the age or count limit. Returns how many.
 		prune,
 	};

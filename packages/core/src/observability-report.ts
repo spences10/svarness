@@ -95,6 +95,8 @@ export type ObservabilityFailure = {
 	session_id: string;
 	turn_id: string;
 	call_id: string;
+	// The span's id in the session trace (TraceSpan.id).
+	span_id: number;
 	tool_name: string;
 	error_text: string;
 	exit_code: number | null;
