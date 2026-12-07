@@ -15,6 +15,7 @@ import {
 	type LoggedEvent,
 	type Where,
 } from './rows';
+import { session_trace, span_detail } from './trace';
 
 export type { EvalLabel } from './rows';
 
@@ -140,6 +141,19 @@ export function open_observability(
 		end_turn() {
 			flush();
 			turn = undefined;
+		},
+		// A session's trace. Held events are written first, so a turn still
+		// running shows what it has done.
+		trace(where: Where) {
+			flush();
+
+			return session_trace(db, where);
+		},
+		// One span of that trace, with its arguments and output.
+		span(where: Where, id: number) {
+			flush();
+
+			return span_detail(db, where, id);
 		},
 		// Drops events past the age or count limit. Returns how many.
 		prune,

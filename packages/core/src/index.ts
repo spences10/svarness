@@ -181,3 +181,12 @@ export {
 	max_images,
 	renumber_chips,
 } from './image-limits';
+
+export type {
+	TracePrompt,
+	TraceRun,
+	SessionTrace,
+	TraceSpan,
+	TraceSpanDetail,
+	TraceSpanKind,
+} from './trace';
