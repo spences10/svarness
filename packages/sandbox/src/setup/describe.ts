@@ -26,6 +26,6 @@ export function sandbox_text(
 
 	return [
 		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
-		"An agent in a sandbox runs its tools there without review of each action; its changes come back on branch agents/<name>, which the user reviews when it finishes. Model keys and the repository's denylisted files never enter the sandbox.",
+		"An agent in a sandbox runs its tools there without review of each action, in either edit mode; its changes come back on branch agents/<name>, which the user reviews when it finishes. Model keys and the repository's denylisted files never enter the sandbox.",
 	].join(' ');
 }
