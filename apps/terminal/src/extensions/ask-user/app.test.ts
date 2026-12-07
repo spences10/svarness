@@ -199,3 +199,22 @@ test('answered elsewhere while it waits, it never opens', async () => {
 	);
 	ui.renderer.destroy();
 });
+
+test('a waiting question marks the extension as waiting for the user', async () => {
+	const questions = new Questions();
+
+	// SAFETY: mount only opens panels through the host.
+	const host = {
+		open_panel: () => ({ close() {}, waiting: () => false }),
+	} as never;
+
+	const part = ask_user.mount(host, questions);
+
+	expect(part.waiting?.()).toBe(false);
+	const answer = put(questions);
+	expect(part.waiting?.()).toBe(true);
+	questions.answer(questions.pending?.id ?? 0, { kind: 'dismissed' });
+	await answer;
+	expect(part.waiting?.()).toBe(false);
+	part.dispose?.();
+});

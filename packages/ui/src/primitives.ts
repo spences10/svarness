@@ -11,6 +11,8 @@ export * from './data';
 
 export { set_view_theme, view_theme } from './views';
 
+export { ticker } from './ticker';
+
 // The drawing contract. Shared components are written only against these
 // primitives; each app supplies its own implementations (OpenTUI elements in
 // the terminal, DOM elements with inline styles on the web).

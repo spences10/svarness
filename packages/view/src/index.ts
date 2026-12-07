@@ -88,3 +88,12 @@ export {
 } from './code-lines';
 
 export { mode_label, status_words, type StatusInput } from './status';
+
+export {
+	spinner_frames,
+	spinner_speeds,
+	spinners,
+	tab_state,
+	tab_title,
+	type TabState,
+} from './tab-title';

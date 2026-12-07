@@ -3,11 +3,7 @@
 	import { describe_command } from '@svarness/local';
 	import { set_directive_data } from '@svarness/ui';
 	import { themes, type Theme } from '@svarness/view';
-	import {
-		getRenderer,
-		onKeyPress,
-		onKeyRelease,
-	} from 'opentui-svelte';
+	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type {
 		ScrollBoxRenderable,
 		TextareaRenderable,
@@ -35,6 +31,7 @@
 		type Choice,
 	} from './commands';
 	import { composer_hint, set_draft, steer_key } from './composer';
+	import ComposerName from './composer-name.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions';
 	import {
 		MountedExtensions,
@@ -42,15 +39,14 @@
 		type ExtensionPanel,
 		type ExtensionSlot,
 	} from './extensions';
+	import { PanelQueue } from './extensions/panel-queue.svelte';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
-	import { PanelQueue } from './extensions/panel-queue.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
 	import { insert_mention, mention_at } from './mentions';
 	import { header_label, model_options } from './model-choices';
-	import { settings_pick } from './settings-pick';
 	import NoticeBox from './notice-box.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
@@ -61,9 +57,10 @@
 	import type { AppServices, ModelServices } from './services';
 	import { rewind_to, type RewindAction } from './session-commands';
 	import SettingsPanel from './settings-panel.svelte';
+	import { settings_pick } from './settings-pick';
 	import { Settings } from './settings.svelte';
-	import ComposerName from './composer-name.svelte';
 	import { key_hint, status_text, tab_key } from './status';
+	import { sync_tab_title } from './tab-title.svelte';
 	import ThemeSelector from './theme-selector.svelte';
 	import Transcript from './transcript.svelte';
 	import {
@@ -235,6 +232,8 @@
 	let status = $derived(
 		mounted.title || status_text(chat, busy, !!review),
 	);
+
+	sync_tab_title(chat, settings, services, mounted, () => busy);
 
 	const dimensions = provide_dimensions();
 	const pinned = $derived(chat.pinned);

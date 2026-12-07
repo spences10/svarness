@@ -22,6 +22,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	round_limit: null,
 	suggestion: '',
 	session_name: '',
+	tab_title: null,
 	meter: null,
 });
 

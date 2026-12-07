@@ -169,6 +169,11 @@ export class MountedExtensions {
 		return '';
 	}
 
+	// True while an extension waits for the user.
+	get waiting() {
+		return this.#parts.some(({ part }) => part.waiting?.());
+	}
+
 	dispose() {
 		for (const { part } of this.#parts) part.dispose?.();
 	}

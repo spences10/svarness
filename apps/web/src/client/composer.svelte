@@ -169,6 +169,9 @@
 		box?.focus();
 	}
 
+	// True while an extension waits for the user, e.g. a question.
+	export const waiting_for_user = () => extensions.waiting;
+
 	// Puts a queued message and its images back to edit.
 	export function edit(
 		draft: string,

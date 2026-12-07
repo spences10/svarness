@@ -36,8 +36,7 @@ export type { WebExtension } from './extension-routes';
 export type WebOptions = {
 	conversation: Conversation;
 	services: WebServices;
-	// Only the fields the page follows.
-	settings: { readonly theme: string; readonly check: string };
+	settings: Parameters<typeof create_state_reader>[1];
 	themes: readonly WebTheme[];
 	// Extensions' parts in the page, under /ext/<id>/.
 	extensions?: readonly WebExtension[];

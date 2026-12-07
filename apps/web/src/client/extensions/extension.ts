@@ -38,6 +38,9 @@ export type MountedClientExtension = {
 	key?(event: KeyboardEvent): boolean;
 	// What the composer shows while the extension is busy; empty otherwise.
 	title?(): string;
+	// True while it waits for the user, e.g. a question to answer. The tab
+	// title shows it.
+	waiting?(): boolean;
 	// Its form, when it has something to ask now.
 	form?(): ClientForm | undefined;
 	// The key that uses it, named in the composer's placeholder while it can

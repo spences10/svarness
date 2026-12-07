@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { set_directive_data } from '@svarness/ui';
-	import { status_words } from '@svarness/view';
+	import { ticker } from '@svarness/ui';
+	import { status_words, tab_state, tab_title } from '@svarness/view';
 	import { onMount } from 'svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import CommandReview from './command-review.svelte';
@@ -51,6 +52,31 @@
 					: session.now - session.run_started_at,
 			reviewing: !!(session.pending || session.pending_command),
 		}),
+	);
+
+	const tab = $derived(
+		tab_state(
+			busy,
+			!!(session.pending || session.pending_command) ||
+				!!session.round_limit ||
+				!!composer?.waiting_for_user(),
+		),
+	);
+
+	const tick = $derived(ticker(session.tab_title?.speed_ms ?? 1000));
+
+	// The browser tab's title, as the terminal sets its tab's.
+	const title = $derived(
+		session.tab_title
+			? tab_title({
+					state: tab,
+					// Read only while working, so the interval stops when idle.
+					tick: tab === 'working' ? tick() : 0,
+					spinner: session.tab_title.spinner,
+					name: session.session_name,
+					project: session.tab_title.project,
+				})
+			: 'svarness',
 	);
 
 	// The queued item being edited goes back in front of this one.
@@ -116,6 +142,10 @@
 		return () => session.close();
 	});
 </script>
+
+<svelte:head>
+	<title>{title}</title>
+</svelte:head>
 
 <svelte:window
 	onhashchange={() => (hash = location.hash)}
