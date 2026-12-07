@@ -2,11 +2,13 @@ import {
 	chmodSync,
 	lstatSync,
 	mkdirSync,
+	readFileSync,
 	writeFileSync,
 	type Stats,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import * as v from 'valibot';
 
 export class AuthFileError extends Error {}
 
@@ -74,4 +76,42 @@ export function secure_auth_file(path: string) {
 	if (!file.isFile())
 		throw new AuthFileError(`Refusing to use ${path}: not a file.`);
 	fix_mode(path, file, 0o600);
+}
+
+// What masking needs from pi's auth.json: provider -> { key } for an API
+// key, { access, refresh } for a sign-in. Other fields are ignored.
+const secret_fields = v.fallback(
+	v.object({
+		key: v.optional(v.string()),
+		access: v.optional(v.string()),
+		refresh: v.optional(v.string()),
+	}),
+	{},
+);
+
+const credentials_schema = v.pipe(
+	v.string(),
+	v.parseJson(),
+	v.record(v.string(), secret_fields),
+);
+
+// The keys and tokens stored in the credential file, so tool output can
+// be masked. A missing or unreadable file holds none.
+export function stored_secrets(path: string): string[] {
+	let json: string;
+
+	try {
+		json = readFileSync(path, 'utf8');
+	} catch {
+		return [];
+	}
+
+	const parsed = v.safeParse(credentials_schema, json);
+
+	if (!parsed.success) return [];
+
+	return Object.values(parsed.output).flatMap(
+		({ key, access, refresh }) =>
+			[key, access, refresh].filter((value) => value !== undefined),
+	);
 }

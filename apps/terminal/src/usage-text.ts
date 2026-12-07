@@ -5,7 +5,7 @@ import type { AppServices } from './services';
 export function usage_text(services: AppServices) {
 	return (['session', 'workspace'] as const)
 		.map((scope) => {
-			const { totals: t, tools } = services.usage(scope);
+			const { totals: t, tools, masked } = services.usage(scope);
 
 			const top = tools
 				.map(
@@ -21,6 +21,9 @@ export function usage_text(services: AppServices) {
 				` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
 				(t.cost_usd ? ` · ${money(t.cost_usd)}` : '') +
 				` · ${seconds(t.duration_ms)}` +
+				(masked
+					? ` · ${masked} ${masked === 1 ? 'secret' : 'secrets'} masked`
+					: '') +
 				(top ? `\n  Top tools · ${top}` : '')
 			);
 		})

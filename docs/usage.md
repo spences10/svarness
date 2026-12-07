@@ -13,6 +13,9 @@ Recorded as numbers only, in the local database:
   request stores a generic error.
 - Per tool call: tool name, start and end time, error flag, result
   size in bytes.
+- Not stored: how many secrets were masked in each tool result (see
+  guardrails). `/usage` and `#/usage` show the total for this session
+  from the conversation in memory; it starts at 0 after resuming.
 - Not recorded: prompts, replies, tool arguments, tool output,
   provider error text.
 

@@ -31,3 +31,5 @@ export {
 	type TalkSocketEvent,
 	type TalkWebState,
 } from './socket';
+
+export { talk_keys } from './store';

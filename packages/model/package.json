@@ -16,6 +16,7 @@
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
-		"@svarness/views": "workspace:*"
+		"@svarness/views": "workspace:*",
+		"valibot": "^1.6.0"
 	}
 }

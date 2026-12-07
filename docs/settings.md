@@ -24,6 +24,7 @@ immediately. Fields:
 | Model                  | that provider's model                               | Tool-capable models only; `SVARNESS_MODEL` wins                                   |
 | Thinking               | Off, Minimal, Low, Medium, High, Extra high, Max    | Only levels the model accepts (see thinking)                                      |
 | Secrets denylist       | entries, comma separated                            | Added to the default denylist; `!name` removes one (see guardrails)               |
+| Mask secrets           | On, Off                                             | Masks likely secrets in tool output for the model; default On (see guardrails)    |
 | Outside writes         | Always review, Follow edit mode                     | Default Always review (see guardrails)                                            |
 | Shell review           | Follow edit mode, Always review, Review destructive | Default Follow edit mode (see shell)                                              |
 | Shell allowlist        | first words, comma separated                        | Unreviewed with Always review; `!entry` removes a default (shell)                 |
