@@ -74,7 +74,9 @@
 		<text fg={color}
 			><b>{command_label(run)}</b>
 			<span fg={theme.text}
-				>$ {open ? run.command : fit_command(run, width)}</span
+				>{run.tool ? '' : '$ '}{open
+					? run.command
+					: fit_command(run, width)}</span
 			>
 			<span fg={theme.muted}>{command_detail(run)}</span></text
 		>

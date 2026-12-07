@@ -27,6 +27,7 @@ export {
 	change_label,
 	command_detail,
 	command_label,
+	command_line,
 	command_tone,
 	is_created,
 	output_tail,

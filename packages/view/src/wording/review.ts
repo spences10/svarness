@@ -2,6 +2,9 @@
 
 export const review_because_text = 'Review because:';
 
+// The heading of a review for an extension tool's call.
+export const review_tool_title = 'Call tool';
+
 export const outside_project_note =
 	'outside the project, always reviewed';
 

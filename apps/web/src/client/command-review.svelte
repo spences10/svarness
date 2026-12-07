@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { review_because_text } from '@svarness/view';
+	import {
+		command_line,
+		review_because_text,
+		review_tool_title,
+	} from '@svarness/view';
 	import type { CommandRun } from '@svarness/core';
 
 	let {
@@ -14,17 +18,20 @@
 	} = $props();
 </script>
 
-<section class="card review tone-warning" aria-label="Review command">
+<section
+	class="card review tone-warning"
+	aria-label={run.tool ? review_tool_title : 'Review command'}
+>
 	<header>
-		<strong>Run command</strong>
-		<span class="muted">in {run.cwd}</span>
+		<strong>{run.tool ? review_tool_title : 'Run command'}</strong>
+		{#if !run.tool}<span class="muted">in {run.cwd}</span>{/if}
 	</header>
 	{#if label}<p class="muted">{label}</p>{/if}
 	{#if run.reason}<p class="muted">
 			{review_because_text}
 			{run.reason}
 		</p>{/if}
-	<pre class="output">$ {run.command}</pre>
+	<pre class="output">{command_line(run)}</pre>
 	<footer>
 		<button
 			type="button"

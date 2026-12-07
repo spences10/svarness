@@ -15,14 +15,18 @@ export type CommandStatus =
 // One shell command the model ran (or asked to run) during a reply.
 export type CommandRun = {
 	command: string;
-	// The folder it runs in.
+	// The folder it runs in; empty for a tool call.
 	cwd: string;
+	// The extension tool being called, when this is a tool call and not a
+	// shell command: `command` is then its name and arguments.
+	tool?: string;
 	status: CommandStatus;
 	// Why it waits for review. Absent when it ran without one.
 	reason?: string;
 	// When it began waiting for review (ms since the epoch).
 	asked_at?: number;
-	// Absent until it ends; null when a signal ended it.
+	// Absent until it ends; null when a signal ended it. A tool call has 0
+	// when it worked and 1 when it reported an error.
 	exit_code?: number | null;
 	// The last 16 KB of stdout and stderr, as they arrived.
 	output: string;

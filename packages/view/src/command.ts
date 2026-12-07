@@ -50,11 +50,21 @@ export const change_label = (
 		? created_label
 		: change_labels[status];
 
-// "exit 0 · 1.2s", or less while it is still going.
+// The command as a line: after a prompt, or a tool call's name and
+// arguments as they are.
+export const command_line = (run: CommandRun) =>
+	run.tool ? run.command : `$ ${run.command}`;
+
+// "exit 0 · 1.2s", or less while it is still going. A tool call has no
+// exit code to show.
 export function command_detail(run: CommandRun) {
 	const parts: string[] = [];
 
-	if (run.exit_code !== undefined && run.exit_code !== null)
+	if (
+		!run.tool &&
+		run.exit_code !== undefined &&
+		run.exit_code !== null
+	)
 		parts.push(`exit ${run.exit_code}`);
 
 	if (run.started_at !== undefined && run.ended_at !== undefined)
