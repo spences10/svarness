@@ -3,7 +3,12 @@ import { format_elapsed } from './thinking';
 // What the app is doing right now, as both screens show it on the
 // composer's top border. The keys it names (Esc, Enter) work in both.
 export type StatusInput = {
-	phase: 'idle' | 'replying' | 'checking' | 'reverting' | 'compacting';
+	phase:
+		| 'idle'
+		| 'replying'
+		| 'checking'
+		| 'reverting'
+		| 'compacting';
 	// The tool being used, if any.
 	activity?: string | null;
 	// Set while the turn waits at its tool round limit.
