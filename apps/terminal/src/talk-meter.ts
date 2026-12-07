@@ -8,7 +8,7 @@ import {
 } from 'opentui-svelte/core';
 
 // How often the meter redraws, keeping the loudest chunk in between so
-// short syllables still show.
+// short syllables still show. pw-record delivers a chunk every ~10 ms.
 const frame_ms = 30;
 
 // While recording, the composer's cursor becomes a volume bar: low and
@@ -45,13 +45,14 @@ export function start_meter(
 	renderer.addPostProcessFn(paint);
 	renderer.requestRender();
 
+	// Rises to a peak at once, then falls one step a frame, like a peak
+	// meter, so it moves with the voice without flickering.
 	const timer = setInterval(() => {
-		const level = peak;
+		const level = Math.max(peak ?? 0, shown - 1);
 		peak = undefined;
 
-		if (level === undefined || level === shown) return;
+		if (level === shown) return;
 		shown = level;
-
 		renderer.requestRender();
 	}, frame_ms);
 
