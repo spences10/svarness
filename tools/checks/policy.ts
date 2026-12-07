@@ -123,8 +123,9 @@ export const package_policy = {
 	},
 
 	// MCP client: config files, connections, and the tools built on them.
+	// Its sign-ins file follows @svarness/model's credential-file rules.
 	'@svarness/mcp': {
-		packages: ['@svarness/core'],
+		packages: ['@svarness/core', '@svarness/model'],
 	},
 
 	// Voice input: speech-provider adapters, their keys and the recorder.

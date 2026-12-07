@@ -166,7 +166,11 @@ test('load: bad entries and files are reported and skipped', () => {
 			good: { command: 'ok' },
 			nothing: {},
 			unset: { command: 'x', env: { K: '${MISSING}' } },
-			auth: { url: 'https://example.com/mcp', oauth: {} },
+			both: {
+				url: 'https://example.com/mcp',
+				headers: { authorization: 'Bearer x' },
+				oauth: {},
+			},
 			off: { command: 'y', enabled: false },
 		},
 	});
@@ -179,8 +183,54 @@ test('load: bad entries and files are reported and skipped', () => {
 	]);
 	expect(problems).toHaveLength(4);
 	expect(problems.join('\n')).toContain('${MISSING} is not set');
-	expect(problems.join('\n')).toContain('oauth is not supported yet');
+	expect(problems.join('\n')).toContain(
+		'set either an Authorization header or oauth',
+	);
 	expect(problems.join('\n')).toContain(files.project);
+});
+
+test('load: oauth settings are passed on; an Authorization header turns OAuth off', () => {
+	write(files.user, {
+		mcpServers: {
+			signed: {
+				url: 'https://example.com/mcp',
+				oauth: {
+					clientId: 'id',
+					clientSecret: '${SECRET}',
+					callbackPort: 8123,
+					scope: 'read',
+					clientRegistration: 'dcr',
+					authServerMetadataUrl: 'https://auth.example.com/meta',
+				},
+			},
+			plain: { url: 'https://example.com/mcp' },
+			keyed: {
+				url: 'https://example.com/mcp',
+				headers: { Authorization: 'Bearer k' },
+			},
+			bad: {
+				url: 'https://example.com/mcp',
+				oauth: { clientSecret: '${NOPE}' },
+			},
+		},
+	});
+	const { servers, problems } = load_mcp(files, dir, { SECRET: 's' });
+
+	expect(servers.map((s) => s.kind === 'http' && s.oauth)).toEqual([
+		{
+			clientId: 'id',
+			clientSecret: 's',
+			callbackPort: 8123,
+			scope: 'read',
+			clientRegistration: 'dcr',
+			authServerMetadataUrl: new URL('https://auth.example.com/meta'),
+		},
+		{},
+		undefined,
+	]);
+	expect(problems.join('\n')).toContain(
+		'oauth.clientSecret: ${NOPE} is not set',
+	);
 });
 
 test('load: a file without mcpServers is a problem', () => {

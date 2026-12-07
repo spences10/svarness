@@ -127,8 +127,8 @@ ported from `pi-redact` in my-pi.
   `${VAR}`, `$(cmd)`) is left alone.
 - `Authorization` headers, URLs with a password, private-key blocks.
 - The keys stored in `auth.json`, `talk.json` and `sandboxes.json`,
-  raw and as JSON, percent, base64 and base64url encodings. Read at
-  each tool result.
+  and the MCP tokens in `mcp-auth.json`, raw and as JSON, percent,
+  base64 and base64url encodings. Read at each tool result.
 
 Applied in
 [packages/model/src/tool-dispatch.ts](../packages/model/src/tool-dispatch.ts)

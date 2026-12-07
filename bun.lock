@@ -188,6 +188,7 @@
       "dependencies": {
         "@earendil-works/pi-mcp": "1.8.0",
         "@svarness/core": "workspace:*",
+        "@svarness/model": "workspace:*",
         "valibot": "^1.6.0",
       },
     },

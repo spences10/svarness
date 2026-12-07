@@ -45,6 +45,10 @@ later; the servers reload when the answer changes which load.
 			"url": "https://example.com/mcp",
 			"headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
 		},
+		"tracker": {
+			"url": "https://tracker.example.com/mcp",
+			"oauth": { "scope": "read" }
+		},
 		"off": { "command": "srv", "enabled": false }
 	}
 }
@@ -52,11 +56,13 @@ later; the servers reload when the answer changes which load.
 
 - stdio server: `command`, `args`, `env`, `cwd` (relative to the
   workspace; default the workspace).
-- Streamable HTTP server: `url`, `headers` (static).
+- Streamable HTTP server: `url`, `headers` (static), `oauth` (see
+  [Sign-in](#sign-in)).
 - `enabled: false` lists the server in `/mcp` and does not connect it.
 - `timeout` is the per-request timeout in seconds.
-- `${VAR}` in `env` and `headers` values is replaced from the
-  environment. A name that is not set makes the entry invalid.
+- `${VAR}` in `env` and `headers` values and in `oauth.clientSecret`
+  is replaced from the environment. A name that is not set makes the
+  entry invalid.
 - An invalid file or entry is skipped, listed in `/mcp`, and does not
   stop the other servers.
 
@@ -113,20 +119,67 @@ function of the tool in
 
 The resource tools only read and are not reviewed.
 
+## Sign-in
+
+A remote server that answers 401 is shown as `needs sign-in` in
+`/mcp`, and its tools are not offered until you sign in with
+`/mcp login <server>`. Sign-in uses the OAuth client of
+`@earendil-works/pi-mcp/oauth`: it finds the authorization server from
+the MCP server, registers a client when none is configured, opens the
+sign-in page in your browser and waits for the redirect on a loopback
+address (`http://127.0.0.1:<port>/callback`). When the browser runs on
+another machine, as over SSH, paste the address the browser ended on
+into the panel instead. Esc cancels.
+
+Tokens are stored in `mcp-auth.json` beside `auth.json`, one entry per
+server name and URL, so a trusted project server that reuses a user
+server's name keeps its own sign-in. The file follows the same rules
+(directory 0700, file 0600, owned by you, not a symlink;
+[packages/mcp/src/oauth-store.ts](../packages/mcp/src/oauth-store.ts)).
+They are refreshed when they expire; a refresh takes the lock file
+`mcp-auth.json.lock` so two svarness processes do not refresh at once.
+Tool output is masked for them ([guardrails](guardrails.md)).
+
+A server whose `headers` set `Authorization` does not use OAuth; an
+entry with both `Authorization` and `oauth` is invalid. The `oauth`
+fields are optional and passed to pi-mcp as they are:
+
+| Field                   | Use                                                       |
+| ----------------------- | --------------------------------------------------------- |
+| `clientId`              | A client registered ahead; otherwise one is registered.   |
+| `clientSecret`          | Its secret. `${VAR}` is replaced from the environment.    |
+| `callbackPort`          | Fixed loopback port, for a client registered with it.     |
+| `callbackUrl`           | Loopback redirect URI registered for `clientId`.          |
+| `scope`                 | Scopes to ask for, space-separated.                       |
+| `clientName`            | `client_name` for registration (default `svarness`).      |
+| `clientRegistration`    | `auto` or `dcr`. `cimd` is refused: svarness has no CIMD. |
+| `authServerMetadataUrl` | Authorization server metadata to use instead of discovery |
+
 ## /mcp
 
-Lists each server with its source, state (`connecting`, `connected`,
-`failed` with the error, `disabled`) and tool count, then the entries
-that were skipped.
+`/mcp` lists each server with its source, state (`connecting`,
+`connected`, `failed` with the error, `disabled`, `needs sign-in`) and
+tool count, then the entries that were skipped.
+
+| Command                   | Does                                                     |
+| ------------------------- | -------------------------------------------------------- |
+| `/mcp reconnect <server>` | Closes the connection and connects again.                |
+| `/mcp enable <server>`    | Connects a disabled server, for this session.            |
+| `/mcp disable <server>`   | Closes it and takes its tools away, for this session.    |
+| `/mcp login <server>`     | Opens the sign-in panel, then connects.                  |
+| `/mcp logout <server>`    | Removes the stored tokens; an enabled server reconnects. |
+
+Enable and disable do not change the config files; set `enabled` in
+`mcp.json` to keep the choice.
 
 ## Not supported yet
 
-OAuth sign-in (an entry with `oauth` is skipped), exposing tools
-through codemode or tool_search, and prompts.
+Exposing tools through codemode or tool_search, and prompts. Signing
+out does not revoke the tokens at the authorization server.
 
 ## Code
 
-- Config, connections and tools:
+- Config, connections, sign-in and tools:
   [packages/mcp/src](../packages/mcp/src/index.ts).
 - The extension:
   [apps/terminal/src/extensions/mcp](../apps/terminal/src/extensions/mcp/index.ts).

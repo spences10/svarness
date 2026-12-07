@@ -3,7 +3,8 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./testing": "./src/fake-oauth-server.ts"
 	},
 	"scripts": {
 		"test": "bun test"
@@ -11,6 +12,7 @@
 	"dependencies": {
 		"@earendil-works/pi-mcp": "1.8.0",
 		"@svarness/core": "workspace:*",
+		"@svarness/model": "workspace:*",
 		"valibot": "^1.6.0"
 	}
 }

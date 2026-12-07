@@ -14,6 +14,7 @@ import type { ModelAccess, Selection } from '@svarness/model';
 import type { ReadTools } from '@svarness/team';
 import { Questions } from '@svarness/ask-user';
 import { ProjectTrust } from './trust';
+import { stored_mcp_tokens } from '@svarness/mcp';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
@@ -35,7 +36,8 @@ import { team_models } from './team-models';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
-// The keys stored for models, talk and sandboxes, read afresh at each use.
+// The keys stored for models, talk, sandboxes and MCP sign-ins, read
+// afresh at each use.
 export const known_secrets = (
 	live: typeof import('@svarness/model'),
 	access: Pick<ModelAccess, 'auth_path'>,
@@ -43,6 +45,7 @@ export const known_secrets = (
 	...live.stored_secrets(access.auth_path),
 	...talk_keys(access.auth_path),
 	...stored_sandbox_keys(access.auth_path),
+	...stored_mcp_tokens(access.auth_path),
 ];
 
 // Where open_conversation puts what saves the agents as sessions.
