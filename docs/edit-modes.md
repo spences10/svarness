@@ -28,6 +28,13 @@ O opens the conversation of the agent the review waits for (see
 twin shows the same panel and label ([web](web.md)). Agents are not
 reviewed per action in a sandbox (not built yet).
 
+A branch an agent leaves (`agents/<name>`, see [agents](agents.md)) is
+reviewed once, when the agent finishes, in the same panel and in the
+agent's view: its diff against the commit it started from. The user
+pressing Merge is the request, so it merges without a further
+confirmation, whatever the edit mode. Merge, Keep or Discard are
+chosen with Enter, K and D.
+
 Switch with Shift+Tab, `/mode`, `--ask` at launch, or the Edit mode
 setting (default for new launches; Shift+Tab is session-only).
 
