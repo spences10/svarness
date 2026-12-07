@@ -77,3 +77,10 @@ At startup, events older than 14 days are deleted, then all but the
 newest 100,000 (`retention_days` and `retention_events` in
 [index.ts](../packages/observability/src/index.ts)). These are
 constants, not settings.
+
+## Eval runs
+
+Eval attempts (`packages/eval`) write the same events. The `eval_runs`
+table labels their sessions with the eval run ID, suite, case, attempt
+and model; see [evals](evals.md#trace-a-run). Its rows are deleted
+with the age limit above.

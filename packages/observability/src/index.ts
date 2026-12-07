@@ -1,12 +1,23 @@
 // Inlined as text, so the schema ships inside a bundle.
 import schema from './schema.sql' with { type: 'text' };
+import eval_runs from './migrations/002-eval-runs.sql' with { type: 'text' };
 import type { ReplyEvent } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import { event_columns, type EventColumns } from './columns';
 import type { Redact } from './payload';
 import { pruner } from './retention';
-import { row_writer, type LoggedEvent, type Where } from './rows';
+import {
+	label_writer,
+	row_writer,
+	type EvalLabel,
+	type LoggedEvent,
+	type Where,
+} from './rows';
+
+export type { EvalLabel } from './rows';
+
+export { observe_model, type ObservedScope } from './observe';
 
 export { max_error_chars, max_payload_chars } from './payload';
 
@@ -47,7 +58,12 @@ export function open_observability(
 		now = Date.now,
 	}: ObservabilityOptions,
 ) {
-	apply_schema(db, 'observability', 1, schema);
+	apply_schema(db, 'observability', 2, schema, [
+		{ version: 2, sql: eval_runs },
+	]);
+
+	const write_label = label_writer(db, now);
+
 	const write = row_writer(db);
 	const prune = pruner(db, days, events, now);
 	let buffer: LoggedEvent[] = [];
@@ -104,6 +120,17 @@ export function open_observability(
 				flush();
 		},
 		flush,
+		// Names the session as one attempt of an eval run. Labels are not
+		// secret: the runner writes them from its own arguments.
+		label_eval_run(eval_label: EvalLabel) {
+			try {
+				write_label(eval_label);
+			} catch (error) {
+				on_error?.(
+					error instanceof Error ? error.message : String(error),
+				);
+			}
+		},
 		// The turn is over: write what is held, and start a new run next time.
 		// The same ordinal after a rewind is a different run.
 		end_turn() {
