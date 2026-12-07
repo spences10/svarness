@@ -1,0 +1,17 @@
+{
+	"name": "@svarness/talk",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./hold-space": "./src/hold-space.ts",
+		"./live-transcript": "./src/live-transcript.ts"
+	},
+	"scripts": {
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@svarness/model": "workspace:*",
+		"valibot": "^1.6.0"
+	}
+}

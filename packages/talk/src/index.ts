@@ -1,0 +1,25 @@
+export {
+	destination,
+	is_local,
+	sample_rate,
+	type SpeechConfig,
+	type SpeechHandlers,
+	type SpeechProvider,
+	type SpeechSession,
+	type Transcript,
+} from './provider';
+
+export { speech_providers } from './providers';
+
+export type { Recorder, Recording } from './recorder';
+
+export {
+	Talk,
+	type Dictation,
+	type SetupChoice,
+	type TalkStatus,
+} from './talk';
+
+export { HoldSpace, type SpaceEvent } from './hold-space';
+
+export { LiveTranscript } from './live-transcript';

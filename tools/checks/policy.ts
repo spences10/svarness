@@ -80,6 +80,11 @@ export const package_policy = {
 		],
 	},
 
+	// Voice input: speech-provider adapters, their keys and the recorder.
+	'@svarness/talk': {
+		packages: ['@svarness/model'],
+	},
+
 	// Apps stay thin: they wire packages together.
 	// The browser twin of the terminal, started by the terminal.
 	'@svarness/web': {
