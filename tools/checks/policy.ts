@@ -90,6 +90,8 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/local',
 			'@svarness/model',
+			'@svarness/observability',
+			'@svarness/sqlite',
 		],
 	},
 

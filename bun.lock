@@ -139,6 +139,8 @@
         "@svarness/core": "workspace:*",
         "@svarness/local": "workspace:*",
         "@svarness/model": "workspace:*",
+        "@svarness/observability": "workspace:*",
+        "@svarness/sqlite": "workspace:*",
         "valibot": "^1.6.0",
       },
       "devDependencies": {
