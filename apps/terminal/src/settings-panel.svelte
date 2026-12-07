@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
+	import { use_dimensions } from './dimensions';
 	import {
 		fields,
 		type Field,
@@ -42,10 +43,38 @@
 			shown.findIndex((f) => f.key === initial),
 		);
 
+	const dimensions = use_dimensions();
 	let selected = $state(start());
 	let editing = $state(false);
 	let error = $state('');
 	let field = $derived(shown[Math.min(selected, shown.length - 1)]);
+
+	// Rows left for fields: the terminal less the border, padding, the
+	// longest field hint (wrapped to the panel width), the key hint, their
+	// gaps and one line for an error. Reserved for the longest hint so the
+	// window does not jump as the selection moves.
+	const hint_room = 56;
+
+	const hint_lines = Math.max(
+		...fields.map((f) => Math.ceil(f.hint.length / hint_room)),
+	);
+
+	let count = $derived(
+		Math.max(3, dimensions.height - (hint_lines + 7)),
+	);
+
+	// The window follows the selection so the title and hints stay on screen.
+	let first = $derived(
+		Math.max(
+			0,
+			Math.min(
+				Math.min(selected, shown.length - 1) - count + 1,
+				shown.length - count,
+			),
+		),
+	);
+
+	let visible = $derived(shown.slice(first, first + count));
 
 	const label_width =
 		Math.max(...fields.map((f) => f.label.length)) + 2;
@@ -136,7 +165,8 @@
 	width={64}
 	flexShrink={0}
 >
-	{#each shown as f, i (f.key)}
+	{#each visible as f, n (f.key)}
+		{@const i = first + n}
 		{@const active = i === selected}
 		<box
 			flexDirection="row"
