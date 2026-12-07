@@ -213,7 +213,12 @@ export type ChangeRequest =
 export type WorkspaceTools = {
 	read: (path: string, signal: AbortSignal) => Promise<string>;
 	list: (path: string, signal: AbortSignal) => Promise<string>;
-	codemode: (code: string, signal: AbortSignal) => Promise<string>;
+	// `tools`: extension tools the script may call besides read and list.
+	codemode: (
+		code: string,
+		signal: AbortSignal,
+		tools?: readonly ExtraTool[],
+	) => Promise<string>;
 	// The mask for every tool result the model reads; undefined while
 	// masking is off. Absent: nothing is masked.
 	mask?: () => SecretMask | undefined;

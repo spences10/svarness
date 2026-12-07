@@ -427,8 +427,7 @@ export async function create_workspace_tools(
 		// For callers that show workspace names (git status): true if the
 		// policy hides this workspace-relative or absolute path.
 		denied: (path: string) => denied(resolve(root, path)),
-		codemode: (code: string, signal: AbortSignal) =>
-			run_codemode(files, code, signal),
+		codemode: run_codemode.bind(undefined, files),
 		// Same sandbox and limits; resolves to the script's JSON return value.
 		view_script: (code: string, signal: AbortSignal) =>
 			run_view_script(files, code, signal),

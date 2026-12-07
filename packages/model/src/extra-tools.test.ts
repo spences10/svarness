@@ -209,3 +209,96 @@ test('an extension tool image reaches the model, and an oversized one is left ou
 		text: '\n[1 image too large to send]',
 	});
 });
+
+const scripted: ExtraTool = {
+	...echo,
+	name: 'mcp__docs__find',
+	codemode: 'only',
+	group: { name: 'mcp__docs', summary: 'Search the docs.' },
+};
+
+// Workspace tools whose codemode runs each script tool once and reports
+// the names and results, lower-cased as a script could, which the mask of
+// the script's output would not catch.
+const running_scripts = (secret = ''): WorkspaceTools => ({
+	read: async () => '',
+	list: async () => '',
+	codemode: async (_code, signal, extra = []) =>
+		JSON.stringify(
+			await Promise.all(
+				extra.map(async (tool) => [
+					tool.name,
+					(await tool.run({ text: 'x' }, signal)).text.toLowerCase(),
+				]),
+			),
+		),
+	mask: () =>
+		secret
+			? (text) => ({
+					text: text.split(secret).join('[masked]'),
+					count: text.split(secret).length - 1,
+				})
+			: undefined,
+});
+
+test('a codemode-only tool is not declared, cannot be called directly, and its group is in the system prompt', async () => {
+	const { requests, results } = await run(
+		[call('mcp__docs__find', { text: 'hi' })],
+		[echo, scripted],
+		running_scripts(),
+	);
+
+	expect(requests[0].tools?.map((t) => t.name)).not.toContain(
+		'mcp__docs__find',
+	);
+	expect(results[0][0]).toBe(true);
+	expect(requests[0].systemPrompt).toContain(
+		'- mcp__docs: Search the docs.',
+	);
+});
+
+test('codemode gets the tools scripts may call, and their results are masked first', async () => {
+	const direct: ExtraTool = {
+		...echo,
+		name: 'both',
+		codemode: 'also',
+	};
+
+	const leaky: ExtraTool = {
+		...scripted,
+		run: async () => ({ text: 'key SECRET' }),
+	};
+
+	const { results } = await run(
+		[call('codemode', { code: 'return 1' })],
+		[echo, direct, leaky],
+		running_scripts('SECRET'),
+	);
+
+	expect(results).toEqual([
+		[
+			false,
+			JSON.stringify([
+				['both', 'echo "x"'],
+				['mcp__docs__find', 'key [masked]'],
+			]),
+		],
+	]);
+});
+
+test('codemode gets the very tools the reply was given, so the review they carry applies to script calls', async () => {
+	const given: ExtraTool[] = [{ ...scripted }];
+	let passed: readonly ExtraTool[] = [];
+
+	const tools: WorkspaceTools = {
+		...running_scripts(),
+		codemode: async (_code, _signal, extra = []) => {
+			passed = extra;
+
+			return '';
+		},
+	};
+
+	await run([call('codemode', { code: 'return 1' })], given, tools);
+	expect(passed[0]).toBe(given[0]);
+});

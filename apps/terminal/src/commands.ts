@@ -312,7 +312,7 @@ export const tools_help = [
 	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
-	'codemode · Run bounded JavaScript with read/list. No shell, network or writes.',
+	'codemode · Run bounded JavaScript with read/list. No shell, network or writes of its own; it can call the tools of connected MCP servers (docs/mcp.md).',
 	"Example: /codemode return await tools.list({path:'.'})",
 	'edit_file / write_file / run_command · Change files or run shell commands. The edit mode (⇧Tab), the guardrails policy (/guardrails) and Shell review (F2) decide which are reviewed first.',
 	'Names on the secrets denylist (/guardrails) are not read, listed or written by the file tools. See docs/guardrails.md.',

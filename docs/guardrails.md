@@ -134,8 +134,9 @@ Applied in
 [packages/model/src/tool-dispatch.ts](../packages/model/src/tool-dispatch.ts)
 (`run_call`): file, list, codemode and shell output is masked before
 it is cut to size or stored in the context sidecar, then the whole
-result again, which covers every other tool. Commands and their output
-shown on your screen are not masked.
+result again, which covers every other tool. Results of MCP tools a
+codemode script calls are masked before the script sees them. Commands
+and their output shown on your screen are not masked.
 
 A `write_file`, or an `edit_file` adding markers its old text did not
 have, is refused while masking is on: it would replace real values

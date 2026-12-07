@@ -14,6 +14,8 @@ import {
 	StdioTransport,
 	StreamableHttpTransport,
 	createMcpToolName,
+	mcpNamespace,
+	mcpServerSummary,
 	type McpTransport,
 } from '@earendil-works/pi-mcp';
 import {
@@ -22,6 +24,12 @@ import {
 	type McpServer,
 	type McpSource,
 } from './config';
+import {
+	exposed,
+	tool_exposure,
+	widest,
+	type McpExposure,
+} from './exposure';
 import { resource_tools } from './resources';
 import {
 	mcp_auth_provider,
@@ -41,7 +49,10 @@ export type ServerStatus = {
 		| 'failed'
 		| 'disabled'
 		| 'sign-in';
+	// Tools the model can reach: all but the hidden ones.
 	tools: number;
+	// The server's exposure; `toolExposure` may differ per tool.
+	exposure: McpExposure;
 	// Why it failed.
 	error?: string;
 };
@@ -136,6 +147,7 @@ export class McpSession {
 					source: server.source,
 					state: server.enabled ? 'connecting' : 'disabled',
 					tools: 0,
+					exposure: server.exposures.exposure,
 				},
 				tools: [],
 			});
@@ -181,14 +193,33 @@ export class McpSession {
 			);
 			const listed = await client.listTools();
 
-			live.tools = listed.map((tool) => {
+			const group = {
+				name: mcpNamespace(server.name),
+				summary: mcpServerSummary(
+					server.description,
+					client.instructions,
+				),
+			};
+
+			live.tools = listed.flatMap((tool) => {
+				const exposure = tool_exposure(server.exposures, tool.name);
+
+				// A hidden tool takes no name, so none is left taken.
+				if (exposure === 'hidden') return [];
+
 				const name = createMcpToolName(server.name, tool.name, (n) =>
 					this.#taken.has(n),
 				);
 
 				this.#taken.add(name);
 
-				return mcp_tool(client, tool, name, server.name);
+				return (
+					exposed(
+						mcp_tool(client, tool, name, server.name),
+						exposure,
+						group,
+					) ?? []
+				);
 			});
 			live.status.state = 'connected';
 			live.status.tools = live.tools.length;
@@ -328,21 +359,34 @@ export class McpSession {
 		}));
 	}
 
-	// The tools of the servers that are connected now, and the resource
-	// tools when one of them offers resources.
+	// The tools of the servers that are connected now but the hidden ones,
+	// and the resource tools when one of them offers resources. Each says
+	// whether the model is declared it or calls it from codemode.
 	tools(): ExtraTool[] {
 		const live = [...this.#servers.values()].filter(
 			(entry) => entry.status.state === 'connected',
 		);
 
+		// A hidden server's resources are hidden too.
+		const resourced = live.flatMap(({ client, server }) =>
+			client?.serverCapabilities?.resources &&
+			server.exposures.exposure !== 'hidden'
+				? [
+						{
+							name: server.name,
+							client,
+							exposure: server.exposures.exposure,
+						},
+					]
+				: [],
+		);
+
+		const exposure = widest(resourced.map((entry) => entry.exposure));
+
 		return [
 			...live.flatMap((entry) => entry.tools),
-			...resource_tools(
-				live.flatMap((entry) =>
-					entry.client
-						? [{ name: entry.status.name, client: entry.client }]
-						: [],
-				),
+			...resource_tools(resourced).flatMap(
+				(tool) => exposed(tool, exposure) ?? [],
 			),
 		];
 	}

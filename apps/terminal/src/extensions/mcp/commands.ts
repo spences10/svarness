@@ -14,13 +14,18 @@ const detail_of = (s: ServerStatus) => {
 	return s.state === 'failed' ? `, ${s.error}` : '';
 };
 
-const server_line = (s: ServerStatus) =>
-	`- ${s.name} (${s.source}): ${s.state === 'sign-in' ? 'needs sign-in' : s.state}${detail_of(s)}`;
+// `label` follows the name: the source, and in the list the exposure.
+const server_line = (s: ServerStatus, label: string = s.source) =>
+	`- ${s.name} (${label}): ${s.state === 'sign-in' ? 'needs sign-in' : s.state}${detail_of(s)}`;
 
 // What /mcp shows: each server with its state, then the skipped entries.
 function mcp_report(session: McpSession | undefined) {
 	if (!session) return 'MCP servers are not available here.';
-	const lines = session.status().map(server_line);
+
+	const lines = session
+		.status()
+		.map((s) => server_line(s, `${s.source}, ${s.exposure}`));
+
 	const problems = session.problems.map((p) => `- skipped ${p}`);
 
 	return lines.length + problems.length === 0

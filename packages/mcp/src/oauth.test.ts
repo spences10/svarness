@@ -79,6 +79,7 @@ test('a server that asks for sign-in shows it instead of failing', async () => {
 		source: 'user',
 		state: 'sign-in',
 		tools: 0,
+		exposure: 'direct',
 	});
 	await s.stop();
 });

@@ -24,7 +24,9 @@ files under `~/.pi` are not read.
 
 A project entry with the name of a user server that sets only
 `enabled` and `timeout`, for example `{ "enabled": false }`, changes
-those on the user's server; the rest of the user entry stays.
+those on the user's server; the rest of the user entry stays. Once the
+folder is trusted such an entry may also set `exposure` and
+`toolExposure`.
 
 Any other project entry adds a server, or replaces the user's server
 of that name, and needs project trust (see trust). Until the folder is
@@ -49,6 +51,15 @@ later; the servers reload when the answer changes which load.
 			"url": "https://tracker.example.com/mcp",
 			"oauth": { "scope": "read" }
 		},
+		"github": {
+			"url": "https://api.githubcopilot.com/mcp/",
+			"description": "GitHub issues, pull requests and code.",
+			"exposure": "codemode",
+			"toolExposure": {
+				"search_code": "direct",
+				"delete_*": "hidden"
+			}
+		},
 		"off": { "command": "srv", "enabled": false }
 	}
 }
@@ -60,6 +71,10 @@ later; the servers reload when the answer changes which load.
   [Sign-in](#sign-in)).
 - `enabled: false` lists the server in `/mcp` and does not connect it.
 - `timeout` is the per-request timeout in seconds.
+- `description`: what the server offers, in a sentence. It is the
+  server's line in the system prompt (see [Exposure](#exposure)).
+- `exposure` and `toolExposure`: how the model reaches the tools (see
+  [Exposure](#exposure)).
 - `${VAR}` in `env` and `headers` values and in `oauth.clientSecret`
   is replaced from the environment. A name that is not set makes the
   entry invalid.
@@ -81,6 +96,45 @@ Text results go back to the model as text; an image goes back as an
 image (`ExtraToolResult.images`). A tool error from the server is
 returned as an error result.
 
+## Exposure
+
+A server's `exposure` decides how the model reaches its tools;
+`toolExposure` sets it for single tools. Its keys are tool names as
+the server lists them, or patterns where `*` matches any characters.
+An exact name wins over patterns; among patterns the first match wins.
+Same values and rules as Pi's `mcp.json`.
+
+| Exposure   | The model                                                                   |
+| ---------- | --------------------------------------------------------------------------- |
+| `direct`   | is declared the tool and can call it, also from codemode. Default.          |
+| `codemode` | is not declared the tool; codemode scripts call it as `tools.<name>(args)`. |
+| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.   |
+| `hidden`   | cannot reach the tool.                                                      |
+
+`codemode-deferred` is read as `codemode`. A server with `codemode` or
+`deferred` tools is listed in the system prompt by its namespace
+(`mcp__<server>`) and one line: the first line of `description`, else
+of the instructions the server sent when it connected. The line
+appears once the server is connected, so the system prompt changes
+then.
+
+The default is `direct`; Pi's is `codemode`
+([packages/mcp/src/exposure.ts](../packages/mcp/src/exposure.ts)).
+
+## Codemode
+
+The model's `codemode` tool can call every tool with `direct`,
+`codemode` or `deferred` exposure as
+`await tools.mcp__<server>__<tool>({...})`. The call resolves to the
+result text, with one `[image <type>: not passed to scripts]` line per
+image, and secrets masked before the script sees it while Mask secrets
+is on. A tool error rejects with that text. `ALL_TOOLS` lists every
+tool the script can call and `await describeTool(name)` returns a
+tool's description and TypeScript declaration. The call limit and
+deadline are in [commands](commands.md#codemode); time spent waiting
+on a tool does not count toward the deadline. Code:
+[packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
+
 ## Resources
 
 When a connected server offers resources, three tools are added for
@@ -96,8 +150,11 @@ all such servers. Each takes the server name:
   placeholder line.
 
 Resources for MCP Apps (`ui://` URIs or `text/html;profile=mcp-app`)
-are left out. Listing and reading are retried once after an HTTP 408,
-429 or 5xx; tool calls are not.
+are left out. A server with `hidden` exposure offers no resources. The
+three tools are declared when one of the servers with resources has
+`direct` exposure, and are reached from codemode only otherwise.
+Listing and reading are retried once after an HTTP 408, 429 or 5xx;
+tool calls are not.
 
 ## Review
 
@@ -106,7 +163,8 @@ review in the review panel, like a shell command: Enter runs it, A
 runs it and switches to auto, Esc declines. The panel shows the tool
 name, the arguments and why it is reviewed. Auto mode runs calls at
 once. Agents follow the session's mode, as they do for commands
-([agents](agents.md)).
+([agents](agents.md)). A call a codemode script makes is reviewed the
+same way; a declined call rejects in the script.
 
 A tool whose server sets the `readOnlyHint` annotation to `true` runs
 without review in ask mode, as the file read tools do. The hint is the
@@ -157,9 +215,10 @@ fields are optional and passed to pi-mcp as they are:
 
 ## /mcp
 
-`/mcp` lists each server with its source, state (`connecting`,
-`connected`, `failed` with the error, `disabled`, `needs sign-in`) and
-tool count, then the entries that were skipped.
+`/mcp` lists each server with its source, exposure, state
+(`connecting`, `connected`, `failed` with the error, `disabled`,
+`needs sign-in`) and the number of tools that are not hidden, then the
+entries that were skipped.
 
 | Command                   | Does                                                     |
 | ------------------------- | -------------------------------------------------------- |
@@ -174,8 +233,10 @@ Enable and disable do not change the config files; set `enabled` in
 
 ## Not supported yet
 
-Exposing tools through codemode or tool_search, and prompts. Signing
-out does not revoke the tokens at the authorization server.
+`tool_search` (so `deferred` tools are only reached from codemode),
+`searchTools()` and `describeNamespace()` in scripts, the full
+`CallToolResult` in scripts, and prompts. Signing out does not revoke
+the tokens at the authorization server.
 
 ## Code
 
