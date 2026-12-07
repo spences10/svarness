@@ -25,6 +25,14 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		load: async () => (await import('./fake')).create_fake_provider,
 	},
 	{
+		id: 'docker-cloud',
+		label: 'Docker Cloud Sandboxes',
+		needs:
+			'A Docker Agentic Platform subscription and a key: <Docker ID>:<access token> with Cloud Sandboxes access.',
+		load: async () =>
+			(await import('./docker-cloud')).create_docker_cloud_provider,
+	},
+	{
 		id: 'daytona',
 		label: 'Daytona',
 		needs:
