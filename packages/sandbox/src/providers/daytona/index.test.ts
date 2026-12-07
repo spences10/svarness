@@ -371,3 +371,44 @@ test('errors never carry the key', async () => {
 	expect(message).toContain('(400)');
 	expect(message).not.toContain(api_key);
 });
+
+test('a command Daytona ends at its timeout is timed out, not failed', async () => {
+	const daytona = fake_daytona();
+
+	// Daytona answers 408 at its own timeout, before svarness's reply
+	// deadline, so the reply is read as the timeout it is.
+	// `open` runs its work-folder command first; the second execute is
+	// the command under test.
+	let executes = 0;
+
+	const timed_out_fetch: DaytonaFetch = (url, init) =>
+		String(url).endsWith('/process/execute') && ++executes > 1
+			? Promise.resolve(
+					Response.json(
+						{ message: 'command execution timeout' },
+						{ status: 408 },
+					),
+				)
+			: daytona.fetch(url, init);
+
+	const provider = create_daytona_provider({
+		folder: home,
+		key: api_key,
+		api_url,
+		fetch: timed_out_fetch,
+		poll_ms: 1,
+	});
+
+	const sandbox = await provider.open('ada');
+
+	const result = await sandbox.shell('sleep 10', {
+		timeout_ms: 1000,
+	});
+
+	expect(result).toEqual({
+		stdout: '',
+		stderr: '',
+		exit_code: null,
+		timed_out: true,
+	});
+});

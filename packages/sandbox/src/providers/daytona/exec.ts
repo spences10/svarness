@@ -3,7 +3,11 @@
 // exit code, stdout and stderr itself. Ported from werker's daytona.ts
 // (MIT).
 import type { ShellOptions, ShellResult } from '../../types';
-import { daytona_execute_schema, type DaytonaApi } from './api';
+import {
+	DaytonaError,
+	daytona_execute_schema,
+	type DaytonaApi,
+} from './api';
 
 /** The most output of each stream one command returns. */
 const max_output_bytes = 16 * 1024 * 1024;
@@ -117,7 +121,16 @@ export async function daytona_exec(
 			body: execute_body(command, cwd, timeout_ms),
 		})
 		.catch((cause: unknown) => {
-			if (deadline?.aborted && !signal?.aborted) return null;
+			if (signal?.aborted) throw cause;
+
+			// Daytona ends the command at its own timeout and answers
+			// 408, which arrives before svarness's reply deadline.
+			if (
+				deadline?.aborted ||
+				(cause instanceof DaytonaError && cause.status === 408)
+			)
+				return null;
+
 			throw cause;
 		});
 
