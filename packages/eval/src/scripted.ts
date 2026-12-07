@@ -57,7 +57,7 @@ export function write_call(
 
 /**
  * A model that makes the given replies in order, one per request, with
- * the real loop and tools around it. Each attempt starts the script
+ * the real loop and tools around it. Text replies stream like a real model's. Each attempt starts the script
  * again. A `throw` step makes that request fail.
  */
 export function scripted_source(
@@ -69,10 +69,14 @@ export function scripted_source(
 		create: (tools) => {
 			let next = 0;
 
-			return bind_model(
-				async () => scripted_reply(steps[next++]),
-				tools,
-			);
+			return bind_model(async (_context, _signal, on_text) => {
+				const reply = scripted_reply(steps[next++]);
+
+				for (const block of reply.content)
+					if (block.type === 'text') on_text?.(block.text);
+
+				return reply;
+			}, tools);
 		},
 	};
 }
