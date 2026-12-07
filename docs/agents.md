@@ -48,6 +48,12 @@ Defined in
     Sandbox network setting) are listed, and the parameter's
     description lists them with their network. With none ready, no
     provider is offered.
+- The spawn result always says where the agent works:
+  `on this machine, in this checkout`,
+  `in a worktree, on branch agents/<name>`, or
+  `in a <provider> sandbox`, with the reason to pick one and where its
+  changes come back. Silence would let a sandbox that was not opened
+  read as one.
 - An agent in a worktree or sandbox reads, writes and runs commands
   there, not in this checkout, and has no extension tools other than
   `post` and `agent_read`.

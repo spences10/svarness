@@ -151,10 +151,20 @@ const read_tool = (team: Team) =>
 		},
 	);
 
-const place_text = (agent: { branch?: string; sandbox?: string }) =>
-	agent.sandbox
-		? ` in a ${agent.sandbox} sandbox; its changes come back on branch ${agent.branch} when it is stopped`
-		: ` on branch ${agent.branch}`;
+/**
+ * Where an agent works, as the coordinator is told when it starts. Always
+ * said: an agent on this machine is the default, so a result that stays
+ * quiet about the place cannot be told apart from one in a sandbox.
+ */
+const place_text = (agent: { branch?: string; sandbox?: string }) => {
+	if (agent.sandbox)
+		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it, and its changes come back on branch ${agent.branch} when it is stopped`;
+
+	if (agent.branch)
+		return ` in a worktree, on branch ${agent.branch}`;
+
+	return ' on this machine, in this checkout';
+};
 
 // The places an agent can work, offered only when there is a choice.
 // Sandbox providers are listed only when ready (Team.sandbox_providers).
@@ -218,10 +228,9 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 					'This session cannot choose a model for an agent.',
 				);
 			const agent = await team.open({ ...spec, call });
-			const where = agent.branch ? place_text(agent) : '';
 
 			return [
-				`Agent ${agent.name} is ${agent.status}${where}.`,
+				`Agent ${agent.name} is ${agent.status}${place_text(agent)}.`,
 				...agent.notes,
 			].join('\n');
 		},

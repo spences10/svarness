@@ -14,9 +14,10 @@ repository go in. The contract and the providers are in
 [packages/sandbox](../packages/sandbox/src/types.ts).
 
 An agent is started in a sandbox with `agent_spawn` and a provider id
-as its `workspace`; how it goes in and how its changes come back are
-on [agents](agents.md#sandboxes). This page covers the providers,
-keys, settings and clean-up.
+as its `workspace`; the result says where the agent works, so one that
+stayed on this machine is visible. How it goes in and how its changes
+come back are on [agents](agents.md#sandboxes). This page covers the
+providers, keys, settings and clean-up.
 
 ## Providers
 
