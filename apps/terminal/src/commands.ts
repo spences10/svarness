@@ -28,12 +28,12 @@ import {
 import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
+import { observability_text } from './observability-command';
 import { usage_text } from './usage-text';
-import { parse_watch } from './watch-completion';
 import {
 	pin_command,
 	unwatch_command,
-	widget_label,
+	watch_command,
 	widgets_command,
 } from './widget-commands';
 
@@ -178,6 +178,12 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/usage',
 		description: 'Show model and tool usage',
 		web: { route: '/api/usage' },
+	},
+	{
+		id: 'observability',
+		label: '/observability',
+		description: 'Show the tool and request log: 24h, 7d, 30d, all',
+		web: { route: '/api/observability/overview' },
 	},
 	{
 		id: 'skills',
@@ -398,6 +404,10 @@ export async function run_command(
 			if (!services) throw new Error('Usage history unavailable.');
 
 			return { kind: 'message', text: usage_text(services) };
+		case 'observability':
+			if (!services) throw new Error('Observability unavailable.');
+
+			return message(observability_text(services, args));
 		case 'skills':
 			return message(
 				skills_text(services?.agent_info?.(), chat.messages),
@@ -407,19 +417,8 @@ export async function run_command(
 				context_text(services, settings.project_context === 'on'),
 			);
 
-		case 'watch': {
-			const { source, args: values } = parse_watch(
-				args,
-				chat.sources,
-			);
-
-			const widget = chat.watch(source, values);
-
-			return {
-				kind: 'message',
-				text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
-			};
-		}
+		case 'watch':
+			return watch_command(args, chat);
 
 		case 'widgets':
 			return widgets_command(chat);

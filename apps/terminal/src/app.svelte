@@ -64,7 +64,7 @@
 	import Transcript from './transcript.svelte';
 	import {
 		apply_completion,
-		watch_completion,
+		completion_at,
 	} from './watch-completion';
 	import PinnedColumn from './widgets/pinned-column.svelte';
 	import PinnedStrip from './widgets/pinned-strip.svelte';
@@ -199,7 +199,7 @@
 
 	let watching = $derived(
 		!busy && !panel && draft !== dismissed
-			? watch_completion(draft, chat.sources)
+			? completion_at(draft, chat.sources)
 			: undefined,
 	);
 
@@ -658,7 +658,7 @@
 				/>
 			{:else if watching}
 				<CommandPicker
-					title="/watch"
+					title={watching.title ?? '/watch'}
 					options={watching.options}
 					query={watching.query}
 					{theme}

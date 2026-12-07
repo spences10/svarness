@@ -1,4 +1,5 @@
 import type { Conversation } from '@svarness/core';
+import { parse_watch } from './watch-completion';
 import {
 	no_live_widget_text,
 	no_live_widgets_text,
@@ -57,6 +58,17 @@ export function pin_command(args: string, chat: Conversation) {
 	if (!chat.pin(id)) throw new Error(no_live_widget_text(id));
 
 	return { kind: 'message' as const, text: `Pinned widget ${id}.` };
+}
+
+// /watch <source> [args]: pins a live widget.
+export function watch_command(args: string, chat: Conversation) {
+	const { source, args: values } = parse_watch(args, chat.sources);
+	const widget = chat.watch(source, values);
+
+	return {
+		kind: 'message' as const,
+		text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
+	};
 }
 
 // /unwatch [id]: no id stops the newest pinned widget, like the ^X key.

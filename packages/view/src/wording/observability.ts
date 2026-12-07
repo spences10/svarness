@@ -22,6 +22,8 @@ export const observability_unavailable =
 export const observability_empty =
 	'Nothing was recorded in this range.';
 
+export const failures_title = 'Recent failures';
+
 export const no_failures_text = 'No failed tool calls in this range.';
 
 export const no_sessions_text = 'No sessions match.';
