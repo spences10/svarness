@@ -12,7 +12,7 @@ import {
 } from '@svarness/talk/socket';
 import type { ComposerHost } from '../extension';
 import { capture, type Capture } from './mic';
-import { transcribing_text } from '@svarness/view';
+import { listening_text, transcribing_text } from '@svarness/view';
 
 function space_kind(event: KeyboardEvent): SpaceEvent['kind'] {
 	if (event.type === 'keyup') return 'release';
@@ -58,8 +58,9 @@ export class Dictation {
 	get title() {
 		if (this.state === 'transcribing') return transcribing_text;
 
+		// The terminal's meter is its cursor; the page shows it here.
 		return this.state
-			? `Listening ${level_bars[this.level]} · Enter stops · Esc cancels`
+			? `${level_bars[this.level]} ${listening_text}`
 			: '';
 	}
 
