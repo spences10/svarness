@@ -1,6 +1,7 @@
 ---
 title: MCP servers (mcp__ tools)
-description: Connect to MCP servers from the terminal app; their tools are
+description:
+  Connect to MCP servers from the terminal app; their tools are
   offered to the model as mcp__server__tool.
 ---
 
@@ -31,19 +32,19 @@ stays. A project entry that names another server, or sets `command`,
 
 ```json
 {
-  "mcpServers": {
-    "files": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
-      "env": { "LOG": "${LOG_LEVEL}" },
-      "cwd": "."
-    },
-    "docs": {
-      "url": "https://example.com/mcp",
-      "headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
-    },
-    "off": { "command": "srv", "enabled": false }
-  }
+	"mcpServers": {
+		"files": {
+			"command": "npx",
+			"args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+			"env": { "LOG": "${LOG_LEVEL}" },
+			"cwd": "."
+		},
+		"docs": {
+			"url": "https://example.com/mcp",
+			"headers": { "Authorization": "Bearer ${DOCS_TOKEN}" }
+		},
+		"off": { "command": "srv", "enabled": false }
+	}
 }
 ```
 
