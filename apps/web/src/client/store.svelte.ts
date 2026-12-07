@@ -15,6 +15,7 @@ import type {
 	UsageScope,
 	UsageSummary,
 	WebTheme,
+	WireAgent,
 	WireMessage,
 	WirePending,
 	WireQueued,
@@ -58,6 +59,9 @@ export class Session {
 	session_name = $state('');
 	tab_title = $state.raw<WireScalars['tab_title']>(null);
 	meter = $state.raw<ContextMeter | null>(null);
+	agents = $state.raw<WireAgent[]>([]);
+	// The agent whose conversation shows; null for the coordinator's.
+	viewing = $state<string | null>(null);
 	connected = $state(false);
 	notice = $state('');
 	now = $state(Date.now());
@@ -123,6 +127,8 @@ export class Session {
 		this.session_name = state.session_name ?? '';
 		this.tab_title = state.tab_title ?? null;
 		this.meter = state.meter ?? null;
+		this.agents = state.agents ?? [];
+		this.viewing = state.viewing ?? null;
 	}
 
 	apply_snapshot(snapshot: Snapshot) {

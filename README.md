@@ -76,7 +76,8 @@ Each line links to the page that describes it.
 - The model offers a list to choose from, answered in the terminal or
   the browser: [ask_user](docs/ask-user.md).
 - Agents the model starts in the background, reporting through a team
-  mailbox: [agents](docs/agents.md).
+  mailbox, listed in a panel under the composer and opened to watch
+  live, in the terminal and the browser: [agents](docs/agents.md).
 - Sandbox providers (Docker Cloud, Daytona) for agents, with keys,
   settings and clean-up: [sandboxes](docs/sandboxes.md).
 - Language-server diagnostics, hover, definitions, references and

@@ -590,6 +590,89 @@ textarea {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+/* The agents panel under the composer: one row per agent. */
+.agents {
+	flex: none;
+	margin: 0;
+}
+.agents h2 {
+	margin: 0 0 0.2rem;
+	font-size: 0.8rem;
+	font-weight: normal;
+	color: var(--muted);
+}
+.agents ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: 9rem;
+	overflow-y: auto;
+}
+.agents li {
+	border-left: 3px solid var(--border);
+}
+.agents li.viewing {
+	border-left-color: var(--accent);
+}
+.agents li.selected {
+	background: var(--surface);
+	border-left-color: var(--accent);
+}
+.agents li.finished {
+	color: var(--muted);
+}
+.agents li button {
+	all: unset;
+	box-sizing: border-box;
+	width: 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.75rem;
+	padding: 0.15rem 0.4rem;
+	cursor: pointer;
+	color: inherit;
+}
+.agents li button:focus-visible {
+	outline: 1px solid var(--accent);
+}
+.agents .name {
+	font-weight: 600;
+	color: var(--text);
+}
+.agents li.finished .name {
+	color: inherit;
+}
+.agents .state {
+	color: var(--accent);
+}
+.agents li.finished .state {
+	color: var(--muted);
+}
+.agents .detail {
+	flex: 1 1 8rem;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.agents .branch {
+	color: var(--muted);
+	font-size: 0.85em;
+}
+/* Opens the agent a waiting review belongs to. */
+.open-agent {
+	align-self: flex-start;
+}
+/* Over the transcript while an agent's conversation shows. */
+.viewing-agent {
+	flex: none;
+	margin: 0;
+	padding: 0.25rem 0.75rem;
+	border-left: 3px solid var(--accent);
+	background: var(--surface);
+	color: var(--text);
+}
 /* ask_user's question above the composer. */
 .ask-user {
 	margin: 0 0 0.5rem;

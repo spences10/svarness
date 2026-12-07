@@ -61,6 +61,8 @@ export class Agent {
 	latest_status = $state<string>();
 	/** What its branch holds once its checkout is closed. */
 	result = $state<WorkspaceResult>();
+	/** The user has sent a message since it finished: its panel row goes. */
+	dismissed = $state(false);
 	/** Why closing its checkout failed. */
 	workspace_error = $state<string>();
 	#state = $state<AgentState>('queued');

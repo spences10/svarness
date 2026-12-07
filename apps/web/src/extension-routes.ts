@@ -1,5 +1,6 @@
 // Extensions' parts in the browser twin, under /ext/<id>/. The terminal
 // passes them to start_web; the page's own halves are in client/extensions.
+import type { AgentsPort } from '@svarness/view';
 import type { Server, ServerWebSocket } from 'bun';
 import type { Routed } from './routes';
 
@@ -21,6 +22,9 @@ export type WebExtension = {
 	state?(): Json;
 	// GET /ext/<id>/socket opens a WebSocket handled by this.
 	socket?(peer: ExtensionPeer): ExtensionSocket;
+	// The team whose agents the page lists and opens. Read at each use;
+	// undefined while there is none.
+	agents?(): AgentsPort | undefined;
 };
 
 export type Json =

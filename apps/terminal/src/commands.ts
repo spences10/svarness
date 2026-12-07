@@ -1,6 +1,8 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
 import { built_in_tool_names } from '@svarness/model';
-import { context_text, skills_text } from './agent-commands';
+import type { AgentNav } from './agent/nav.svelte';
+import { context_text, skills_text } from './agent/commands';
+import { agents_command } from './agent/slash';
 import {
 	extension_commands,
 	type MountedExtensions,
@@ -223,6 +225,13 @@ export const core_commands: readonly CoreCommand[] = [
 		web: { action: 'unwatch' },
 	},
 	{
+		id: 'agents',
+		label: '/agents',
+		description:
+			'List the agents, or open one by name (↓ in the composer)',
+		web: { action: 'agent_view' },
+	},
+	{
 		id: 'web',
 		label: '/web',
 		description: 'Open this session in your browser',
@@ -267,9 +276,16 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	['codemode', 'check', 'watch', 'pin', 'unwatch', 'name'].includes(
-		id,
-	) || extension_commands.some((c) => c.id === id && c.takes_args);
+	[
+		'codemode',
+		'check',
+		'watch',
+		'pin',
+		'unwatch',
+		'name',
+		'agents',
+	].includes(id) ||
+	extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>
@@ -341,19 +357,29 @@ export const opens_panel = (
 ): result is { kind: (typeof app_panels)[number] } =>
 	app_panels.some((kind) => kind === result.kind);
 
+// /codemode: the result of read-only workspace JavaScript.
+async function codemode_text(args: string, services?: AppServices) {
+	if (!args) throw new Error('Usage: /codemode <JavaScript>');
+
+	if (!services) throw new Error('Workspace tools unavailable.');
+
+	return 'Codemode result · ' + (await services.run_code(args));
+}
+
 export async function run_command(
 	text: string,
 	chat: Conversation,
 	settings: Settings,
 	services?: AppServices,
 	models?: ModelServices,
-	extensions?: MountedExtensions,
+	// What the app mounts beside the core: extensions, and the agents panel.
+	parts: { extensions?: MountedExtensions; agents?: AgentNav } = {},
 ): Promise<Result> {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
 
-	const own = extensions?.run(name, args);
+	const own = parts.extensions?.run(name, args);
 
 	if (own) return own;
 
@@ -428,17 +454,14 @@ export async function run_command(
 		case 'unwatch':
 			return unwatch_command(args, chat);
 
+		case 'agents':
+			return agents_command(args, parts.agents);
+
 		case 'web':
 			return web_command(services);
 
 		case 'codemode':
-			if (!args) throw new Error('Usage: /codemode <JavaScript>');
-
-			if (!services) throw new Error('Workspace tools unavailable.');
-
-			return message(
-				'Codemode result · ' + (await services.run_code(args)),
-			);
+			return message(await codemode_text(args, services));
 		default:
 			throw new Error(
 				`Unknown command /${name}. Type /help to browse.`,

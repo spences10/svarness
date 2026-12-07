@@ -133,6 +133,17 @@ export class Team {
 		return limit >= 1 ? limit : default_agent_limit;
 	}
 
+	/** The agents the panel shows: all but finished ones the user has moved past. */
+	get listed() {
+		return this.agents.filter((agent) => !agent.dismissed);
+	}
+
+	/** The user sent a message: finished agents leave the panel. */
+	user_sent() {
+		for (const agent of this.agents)
+			if (agent.finished) agent.dismissed = true;
+	}
+
 	/** Whether an agent can have a worktree of its own. */
 	get worktrees() {
 		return !!this.#options.open_workspace;

@@ -39,6 +39,7 @@ ends; the rest run at once (see queue).
 | `/widgets`       | List live widgets                                        | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)       | widgets            |
 | `/pin`           | Move a live widget from a reply to the pinned area       | widgets            |
+| `/agents`        | List the agents, or open one by name (↓ in the composer) | agents             |
 | `/web`           | Open this session in your browser                        | web                |
 | `/model`         | Choose the provider and model                            | providers          |
 | `/login`         | Add an API key or sign in to a provider                  | providers          |

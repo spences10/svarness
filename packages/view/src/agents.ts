@@ -1,0 +1,106 @@
+import type { Conversation } from '@svarness/core';
+import { no_agents_text } from './wording';
+
+// What both screens read of an agent: the team's Agent has these.
+export type AgentSource = {
+	readonly name: string;
+	readonly status: string;
+	/** The workspace tool it is running, if any. */
+	readonly tool?: string;
+	/** What it last posted as its status. */
+	readonly latest_status?: string;
+	/** The branch of its own checkout, if it has one. */
+	readonly branch?: string;
+	readonly finished: boolean;
+};
+
+/** What both apps need of a team: the team's `Team` has these. */
+export type AgentsPort = {
+	/** The agents the panel shows, in the order they started. */
+	readonly listed: readonly (AgentSource & {
+		readonly conversation: Conversation;
+	})[];
+	agent(
+		name: string,
+	):
+		| (AgentSource & { readonly conversation: Conversation })
+		| undefined;
+	/** A running agent gets it as steering; an idle one starts a turn. */
+	send(name: string, text: string): void;
+	stop(name: string): void;
+	/** The user sent a message: finished agents leave the panel. */
+	user_sent(): void;
+};
+
+/** One line of the panel. */
+export type AgentRow = {
+	name: string;
+	status: string;
+	/** The current tool, else the latest status post; empty when neither. */
+	detail: string;
+	branch?: string;
+	finished: boolean;
+};
+
+export const agent_row = (agent: AgentSource): AgentRow => ({
+	name: agent.name,
+	status: agent.status,
+	detail: agent.tool || agent.latest_status || '',
+	...(agent.branch && { branch: agent.branch }),
+	finished: agent.finished,
+});
+
+export const agent_rows = (
+	agents: readonly AgentSource[],
+): AgentRow[] => agents.map(agent_row);
+
+/**
+ * The row ↑ or ↓ selects. From no selection ↓ takes the first row; ↑ on
+ * the first row leaves the panel (undefined); ↓ stops at the last.
+ */
+export function step_selection(
+	count: number,
+	selected: number | undefined,
+	key: 'up' | 'down',
+): number | undefined {
+	if (!count) return undefined;
+
+	if (selected === undefined) return key === 'down' ? 0 : undefined;
+
+	const next = selected + (key === 'down' ? 1 : -1);
+
+	return next < 0 ? undefined : Math.min(next, count - 1);
+}
+
+/** A selection kept inside the rows left, after the list shrank. */
+export const clamp_selection = (
+	count: number,
+	selected: number | undefined,
+) =>
+	selected === undefined || !count
+		? undefined
+		: Math.min(selected, count - 1);
+
+/** One row as text: the /agents list and a screen reader's label. */
+export const agent_row_text = (row: AgentRow) =>
+	[
+		row.name,
+		row.status,
+		row.detail,
+		row.branch && `branch ${row.branch}`,
+	]
+		.filter(Boolean)
+		.join(' · ');
+
+/** The team as /agents lists it. */
+export const agents_list_text = (rows: readonly AgentRow[]) =>
+	rows.length ? rows.map(agent_row_text).join('\n') : no_agents_text;
+
+/** Agent names that start with what the user typed after /agents. */
+export const agent_completions = (
+	rows: readonly AgentRow[],
+	query: string,
+) =>
+	rows.filter((row) =>
+		row.name.toLowerCase().startsWith(query.trim().toLowerCase()),
+	);
