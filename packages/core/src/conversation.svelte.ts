@@ -1,4 +1,8 @@
-import { revert_change, run_change } from './change-run';
+import {
+	revert_all,
+	run_change,
+	type RevertSummary,
+} from './change-run';
 import {
 	await_decision,
 	run_command,
@@ -33,10 +37,22 @@ import { end_thinking } from './thinking-time';
 import { SideRequests } from './side-requests';
 import { steering_message } from './steering';
 import { Suggestion } from './suggest.svelte';
-import { anchored, transcript_text } from './transcript';
+import {
+	type CompactionSettings,
+	model_message,
+	once_per_request,
+	plan_compaction,
+	sent_messages,
+	write_compaction,
+} from './compaction';
+import { anchored } from './transcript';
 import { build_turns } from './turns';
 import { view_port } from './view-run';
-import { widget_port } from './widget-port';
+import {
+	checked_source,
+	restart_pins,
+	widget_port,
+} from './widget-port';
 import {
 	applied_paths,
 	run_turn_checks,
@@ -47,6 +63,8 @@ import { Widget } from './widget.svelte';
 export { max_views } from './view-run';
 
 export { transcript_text } from './transcript';
+
+export type { RevertSummary } from './change-run';
 
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
@@ -78,20 +96,15 @@ export type ConversationOptions = {
 	report?: ChangeReporter;
 	// Tool rounds before a turn pauses to ask. Read at the start of each turn.
 	rounds?: () => number;
-};
-
-export type RevertSummary = {
-	reverted: number;
-	// Paths whose file changed since; left as they are.
-	stale: string[];
-	failed: string[];
+	// When to compact by itself. Read after each turn. Absent: never.
+	compaction?: () => CompactionSettings;
 };
 
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
-	phase = $state<'idle' | 'replying' | 'checking' | 'reverting'>(
-		'idle',
-	);
+	phase = $state<
+		'idle' | 'replying' | 'checking' | 'reverting' | 'compacting'
+	>('idle');
 	// Name of the workspace tool currently running, if any.
 	activity = $state<string>();
 	error = $state<string>();
@@ -144,6 +157,8 @@ export class Conversation {
 	// Requests beside the conversation, which usage listens to.
 	readonly side: SideRequests;
 	#rounds: () => number | undefined;
+	#compaction: () => CompactionSettings | undefined;
+	#compaction_due = once_per_request();
 	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
@@ -180,6 +195,7 @@ export class Conversation {
 		this.#shell = options.shell;
 		this.#extra = options.extra_tools ?? (() => []);
 		this.#rounds = options.rounds ?? (() => undefined);
+		this.#compaction = options.compaction ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
 		this.can_run = !!options.shell;
@@ -212,11 +228,9 @@ export class Conversation {
 
 		try {
 			await this.#model.reply({
-				messages: [...history, user].map((message) => ({
-					role: message.role,
-					text: transcript_text(message),
-					...(message.images?.length && { images: message.images }),
-				})),
+				messages: sent_messages([...history, user]).map(
+					model_message,
+				),
 				signal,
 				context,
 				on_event: (event) => {
@@ -275,6 +289,41 @@ export class Conversation {
 			() => (this.phase = 'checking'),
 		);
 		this.#settle(turn);
+	}
+
+	// Replaces the turns before the recent ones with a summary the model
+	// writes (compaction.ts). Forced by /compact; otherwise only when the
+	// context is nearly full. Undefined when there was nothing to compact.
+	async compact(focus?: string, force = true) {
+		this.require_idle('compacting');
+		const messages: ChatMessage[] = $state.snapshot(this.messages);
+
+		const plan = plan_compaction(messages, this.#model, {
+			settings: this.#compaction(),
+			force,
+		});
+
+		if (!plan) return undefined;
+		const turn = (this.#turn = new AbortController());
+		this.phase = 'compacting';
+
+		try {
+			const compaction = await write_compaction({
+				messages,
+				plan,
+				side: this.side,
+				focus,
+				pinned: this.pinned,
+				signal: turn.signal,
+			});
+
+			if (this.#turn === turn && !this.#disposed)
+				this.messages[plan.at].compaction = compaction;
+
+			return compaction;
+		} finally {
+			this.#settle(turn);
+		}
 	}
 
 	// Sends what is queued, if idle and not paused.
@@ -443,6 +492,15 @@ export class Conversation {
 					this.queue_paused?.()
 				)
 					return;
+
+				if (this.#compaction_due(this.messages, this.#compaction())) {
+					await this.compact(undefined, false).catch((error) => {
+						if (!this.#disposed)
+							this.error = `Compaction failed: ${error_text(error)}`;
+					});
+					continue;
+				}
+
 				const item = this.queue.shift();
 
 				if (!item) {
@@ -506,34 +564,7 @@ export class Conversation {
 	watch(source: string, args: Record<string, string> = {}): Widget {
 		if (this.#disposed)
 			throw new Error('The conversation has ended.');
-		const found = this.#sources.find((s) => s.name === source);
-
-		if (!found)
-			throw new Error(
-				`Unknown source "${source}". Available: ${this.#sources.map((s) => s.name).join(', ') || 'none'}.`,
-			);
-
-		for (const key of Object.keys(args))
-			if (!Object.hasOwn(found.args, key))
-				throw new Error(
-					`Unknown argument "${key}" for ${source}. Arguments: ${Object.keys(found.args).join(', ') || 'none'}.`,
-				);
-
-		for (const [key, spec] of Object.entries(found.args)) {
-			const value = args[key];
-
-			if (
-				value === undefined
-					? spec.required
-					: typeof value !== 'string'
-			)
-				throw new Error(
-					`${source} needs ${key}: ${spec.description}`,
-				);
-
-			if (typeof value === 'string' && value.length > 4096)
-				throw new Error(`${key} is too long.`);
-		}
+		const found = checked_source(this.#sources, source, args);
 
 		const reply = this.phase === 'replying' ? this.#reply : undefined;
 		const id = this.#next_widget++;
@@ -679,15 +710,11 @@ export class Conversation {
 			? await this.#revert_from(turn.at_message)
 			: { reverted: 0, stale: [], failed: [] };
 
-		if (this.#disposed)
-			return {
-				draft: turn.user_text,
-				images,
-				summary,
-			};
-		this.error = undefined;
-		this.messages.splice(turn.at_message);
-		this.#prune();
+		if (!this.#disposed) {
+			this.error = undefined;
+			this.messages.splice(turn.at_message);
+			this.#prune();
+		}
 
 		return {
 			draft: turn.user_text,
@@ -707,41 +734,24 @@ export class Conversation {
 	// Newest change first, across turns, so each file passes back through the
 	// states it was in. A file that changed since is skipped, not overwritten.
 	async #revert_from(at_message: number): Promise<RevertSummary> {
-		const summary: RevertSummary = {
-			reverted: 0,
-			stale: [],
-			failed: [],
-		};
-
 		const applied = this.messages
 			.slice(at_message)
 			.flatMap((m) => m.changes ?? [])
-			.filter((c) => c.status === 'applied')
-			.reverse();
+			.filter((c) => c.status === 'applied');
 
-		if (!applied.length) return summary;
-		const writer = this.#writer;
+		if (!applied.length)
+			return { reverted: 0, stale: [], failed: [] };
 
-		if (!writer) throw new Error('This session cannot write files.');
+		if (!this.#writer)
+			throw new Error('This session cannot write files.');
 		const turn = (this.#turn = new AbortController());
 		this.phase = 'reverting';
 
 		try {
-			for (const change of applied) {
-				const outcome = await revert_change(
-					writer,
-					change,
-					turn.signal,
-				);
-
-				if (outcome === 'reverted') summary.reverted++;
-				else summary[outcome].push(change.path);
-			}
+			return await revert_all(this.#writer, applied, turn.signal);
 		} finally {
 			this.#settle(turn);
 		}
-
-		return summary;
 	}
 
 	restore(
@@ -759,24 +769,7 @@ export class Conversation {
 
 		this.#next_widget = Math.max(0, ...used) + 1;
 
-		// Pinned widgets start again; one whose source is gone is dropped.
-		for (const pin of pins) {
-			try {
-				const widget = this.watch(pin.source, pin.args);
-				widget.pinned = true;
-
-				const record = this.messages
-					.flatMap((m) => m.widgets ?? [])
-					.find((w) => w.id === pin.reply_id);
-
-				if (record) {
-					record.pinned = true;
-					this.#records.set(widget.id, record);
-				}
-			} catch {
-				/* the source is gone */
-			}
-		}
+		restart_pins(this, pins, this.#records);
 	}
 
 	dispose() {

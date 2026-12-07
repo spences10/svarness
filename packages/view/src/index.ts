@@ -18,6 +18,7 @@ export {
 	ago_short,
 	bar_widths,
 	compact,
+	compaction_label,
 	meter_text,
 	money,
 	reply_ms,

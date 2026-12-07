@@ -6,7 +6,8 @@
 //   import add_thing from './migrations/004-add-thing.sql' with { type: 'text' };
 //   { version: 4, sql: add_thing },
 //
-// Images on user messages live in messages.parts_json, so they needed none.
+// Images and compactions on user messages live in messages.parts_json, so
+// they needed none.
 import type { Migration } from '@svarness/sqlite';
 import session_pins from './migrations/004-session-pins.sql' with { type: 'text' };
 import session_title_source from './migrations/005-session-title-source.sql' with { type: 'text' };

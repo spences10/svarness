@@ -110,7 +110,7 @@ export default defineConfig({
 					'apps/web/src/frame/protocol.ts',
 					'apps/web/src/server.test.ts',
 					'apps/web/src/wire.ts',
-					'packages/core/src/conversation.svelte.ts',
+					'packages/core/src/widget-port.ts',
 					'packages/directives/src/specs.ts',
 					'packages/directives/src/validate.ts',
 					'packages/history/src/index.ts',

@@ -1,5 +1,6 @@
 // The edit_file / write_file flow: resolve the path, record the change in
-// the reply, wait for review when one is due, then write it.
+// the reply, wait for review when one is due, then write it. Undo lives
+// here too.
 import type { Decision } from './command-run';
 import type {
 	ChangeRequest,
@@ -165,4 +166,34 @@ export async function revert_change(
 	} catch {
 		return 'failed';
 	}
+}
+
+export type RevertSummary = {
+	reverted: number;
+	// Paths whose file changed since; left as they are.
+	stale: string[];
+	failed: string[];
+};
+
+// Puts the changes back, newest first, so each file passes back through the
+// states it was in.
+export async function revert_all(
+	writer: WorkspaceWriter,
+	changes: readonly FileChange[],
+	signal: AbortSignal,
+): Promise<RevertSummary> {
+	const summary: RevertSummary = {
+		reverted: 0,
+		stale: [],
+		failed: [],
+	};
+
+	for (const change of [...changes].reverse()) {
+		const outcome = await revert_change(writer, change, signal);
+
+		if (outcome === 'reverted') summary.reverted++;
+		else summary[outcome].push(change.path);
+	}
+
+	return summary;
 }

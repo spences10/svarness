@@ -61,7 +61,7 @@ const empty_usage: AssistantMessage['usage'] = {
 	},
 };
 
-type ContextFor = (
+export type ContextFor = (
 	model: Pick<AssistantMessage, 'api' | 'provider'> & { id: string },
 ) => Context;
 
@@ -105,7 +105,8 @@ export function user_content(
 	];
 }
 
-function replay(
+// Earlier messages as Pi messages: their text and images, nothing else.
+export function replay(
 	messages: readonly ChatMessage[],
 	{ api, provider, id }: Parameters<ContextFor>[0],
 ): Message[] {
