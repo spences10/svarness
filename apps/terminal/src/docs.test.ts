@@ -5,8 +5,11 @@ import { capabilities_summary, commands } from './commands';
 
 const docs = join(import.meta.dir, '../../../docs');
 
+// Pages for contributors, which the site leaves out.
+const contributor_pages = ['releases.md', 'features.md'];
+
 const pages = readdirSync(docs)
-	.filter((f) => f.endsWith('.md') && f !== 'releases.md')
+	.filter((f) => f.endsWith('.md') && !contributor_pages.includes(f))
 	.map((f) => [f, readFileSync(join(docs, f), 'utf8')] as const);
 
 test('every slash command has an entry in docs/commands.md', () => {
