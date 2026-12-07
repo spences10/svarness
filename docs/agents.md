@@ -141,10 +141,12 @@ opened by
    ([hand-back.ts](../packages/sandbox/src/hand-back.ts)); the sandbox
    is deleted only after the branch exists. With no changes, no branch
    is left. The agent's `result` names the branch, the commit count
-   and the diffstat.
+   and the diffstat, and the coordinator gets a message from the
+   system with the branch and diffstat (or that nothing changed).
 5. If the changes cannot come back, or svarness exits first, the
    sandbox is kept; the agent records why (`workspace_error`), and
    `/sandbox clean` tries again ([sandboxes](sandboxes.md#clean-up)).
+   The coordinator is told the same, by a message from the system.
 
 ## Delivery
 

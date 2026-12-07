@@ -287,3 +287,59 @@ test('agent_spawn offers a worktree only when the team can open one', async () =
 	team.stop_all();
 	team.dispose();
 });
+
+const system_texts = (team: Team) =>
+	team.mailbox.messages
+		.filter((mail) => mail.from === 'system')
+		.map((mail) => mail.text);
+
+test('the coordinator is told the branch and diffstat when an agent closes', async () => {
+	const { team, parent_model } = make();
+	const agent = await team.open(spec);
+
+	await until(() => parent_model.turns.length === 1);
+	team.stop('a');
+	await agent.closed;
+	expect(system_texts(team)).toEqual([
+		"Agent a's changes are on branch agents/a (1 commit):\n a.txt | 1 +",
+	]);
+	team.dispose();
+});
+
+test('the coordinator is told when an agent left no changes', async () => {
+	const { team, parent_model, opened } = make();
+
+	opened.close = async () => ({
+		branch: 'agents/a',
+		kept: false,
+		commits: 0,
+		diffstat: '',
+	});
+	const agent = await team.open(spec);
+
+	await until(() => parent_model.turns.length === 1);
+	team.stop('a');
+	await agent.closed;
+	expect(system_texts(team)).toEqual([
+		'Agent a left no changes; branch agents/a was deleted.',
+	]);
+	team.dispose();
+});
+
+test('a failed hand-back tells the coordinator the sandbox was kept', async () => {
+	const { team, parent_model, opened } = make();
+
+	opened.close = async () => {
+		throw new Error('Sandbox s is kept. /sandbox clean tries again.');
+	};
+
+	const agent = await team.open(spec);
+
+	await until(() => parent_model.turns.length === 1);
+	team.stop('a');
+	await agent.closed;
+	expect(system_texts(team)).toEqual([
+		"Agent a's changes did not come back. Sandbox s is kept. /sandbox clean tries again.",
+	]);
+	team.dispose();
+});
