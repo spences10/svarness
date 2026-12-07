@@ -39,6 +39,7 @@ const stored = {
 	sites: '',
 	limit: 'off',
 	life: 'provider',
+	probe: 'change',
 };
 
 const setup = new SandboxSetup({

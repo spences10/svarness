@@ -24,7 +24,10 @@ export const docker_cloud_sizes = {
 export type DockerCloudSize = keyof typeof docker_cloud_sizes;
 
 export type CreateSettings = {
-	/** Absent: Docker's default image. */
+	/**
+	 * The image a sandbox starts from. Docker Cloud has no default, so
+	 * `create_body` refuses to make one without it.
+	 */
 	image: string | undefined;
 	size: DockerCloudSize;
 	/** Docker stops the sandbox this long after it starts. */
@@ -104,11 +107,16 @@ function create_body(
 	name: string,
 	settings: CreateSettings,
 ): DockerJson {
+	if (!settings.image)
+		throw new Error(
+			'Docker Cloud needs an image: Sandbox images (F2).',
+		);
+
 	const size = docker_cloud_sizes[settings.size];
 
 	return {
 		displayName: display_name(name),
-		...(settings.image && { imageRef: settings.image }),
+		imageRef: settings.image,
 		resources: { cpus: size.cpus, memoryMib: size.memory_mib },
 		labels: {
 			[docker_scope_label]: scope,

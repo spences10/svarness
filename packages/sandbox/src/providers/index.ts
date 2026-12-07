@@ -12,7 +12,11 @@ export type ProviderOptions = {
 	folder: string;
 	/** The provider's key. Never logged, shown or sent into a sandbox. */
 	key?: string;
-	/** The image or snapshot a sandbox starts from. Absent: the provider's. */
+	/**
+	 * The image or snapshot a sandbox starts from. A provider with
+	 * `image_required` is only built with one, from Sandbox images
+	 * (F2); a provider with a default of its own may go without.
+	 */
 	image?: string;
 	/** Only for an entry with `sizes`. */
 	size?: SandboxSize;
@@ -41,6 +45,12 @@ export type ProviderEntry = {
 	};
 	/** What the provider calls the image setting, e.g. `snapshot`. */
 	readonly image: string;
+	/**
+	 * Whether it can open a sandbox with no image of its own: true when
+	 * the provider has no default, so Sandbox images (F2) must name one
+	 * before it is offered.
+	 */
+	readonly image_required: boolean;
 	/** The network settings it can keep. */
 	readonly networks: readonly NetworkKind[];
 	/** Whether it takes the Sandbox size setting. */
@@ -54,6 +64,7 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		label: 'Offline (tests and demo)',
 		needs: 'Nothing; commands run on this machine, not isolated.',
 		image: 'image',
+		image_required: false,
 		networks: ['open'],
 		sizes: false,
 		load: async () => (await import('./fake')).create_fake_provider,
@@ -72,6 +83,7 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 					: 'A Docker Cloud key is <Docker ID>:<access token>.',
 		},
 		image: 'image',
+		image_required: true,
 		networks: ['open'],
 		sizes: true,
 		load: async () =>
@@ -84,6 +96,7 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 			'A Daytona API key; usage is billed by Daytona per second.',
 		key: { format: 'API key from app.daytona.io' },
 		image: 'snapshot',
+		image_required: false,
 		networks: ['open', 'none', 'allow'],
 		sizes: false,
 		load: async () =>

@@ -1,14 +1,25 @@
 import {
 	parse_sandbox_settings,
+	type ProbeResults,
 	type SandboxSettings,
 } from '@svarness/sandbox';
 import type { Field, Settings } from './settings.svelte';
+
+// What the Sandbox panel needs of the probes (extensions/sandbox/probes.svelte.ts).
+export type SandboxProbeView = {
+	probes: {
+		running: boolean;
+		results: ProbeResults;
+		soon(): void;
+	};
+};
 
 export type SandboxChoice =
 	| 'sandbox_size'
 	| 'sandbox_network'
 	| 'sandbox_limit'
-	| 'sandbox_life';
+	| 'sandbox_life'
+	| 'sandbox_probe';
 
 export type SandboxText =
 	| 'sandbox_providers'
@@ -28,9 +39,9 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_images',
 		label: 'Sandbox images',
-		hint: 'The image or snapshot a sandbox starts from, per provider, comma-separated (daytona=my-snapshot). Empty: the provider’s default.',
+		hint: 'The images or snapshots a sandbox starts from, as provider=name, comma-separated; name a provider again for another (docker-cloud=node:22, docker-cloud=node:20). The first that passed its probe is used. The probe checks for git and tar, which the hand-in needs. Docker Cloud has no default image, so it is not offered until one is listed.',
 		kind: 'text',
-		placeholder: 'provider defaults',
+		placeholder: 'none: Docker Cloud not offered',
 	},
 	{
 		key: 'sandbox_size',
@@ -88,7 +99,27 @@ export const sandbox_fields: readonly Field[] = [
 			{ value: '24', label: '24 hours' },
 		],
 	},
+	{
+		key: 'sandbox_probe',
+		label: 'Sandbox probe',
+		hint: 'When to open a throwaway sandbox from each listed image to see what it has (billed by the provider, a few seconds each). On change: when an image is first listed or its provider’s key changes. /sandbox probe runs one now. Off: images are used unprobed.',
+		kind: 'choice',
+		options: [
+			{ value: 'off', label: 'Off' },
+			{ value: 'change', label: 'On change' },
+			{ value: 'daily', label: 'Daily' },
+			{ value: 'weekly', label: 'Weekly' },
+		],
+	},
 ];
+
+// The row F2 shows for them; Enter opens the Sandbox panel, Esc comes back.
+export const sandbox_row = {
+	key: 'sandbox',
+	label: 'Sandbox',
+	hint: 'Providers, images, size, network, sites, limits and the image probe.',
+	kind: 'group',
+} as const;
 
 // What building the sandbox providers takes from the settings.
 export const sandbox_settings = (
@@ -102,4 +133,5 @@ export const sandbox_settings = (
 		sites: settings.sandbox_sites,
 		limit: settings.sandbox_limit,
 		life: settings.sandbox_life,
+		probe: settings.sandbox_probe,
 	});

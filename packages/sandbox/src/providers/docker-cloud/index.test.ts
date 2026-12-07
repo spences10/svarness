@@ -258,6 +258,7 @@ const provider_for = (
 		longest_life_ms?: number;
 	} = {
 		key,
+		image: 'node:22-alpine',
 	},
 ) =>
 	create_docker_cloud_provider({
@@ -278,6 +279,7 @@ test('open creates a labelled sandbox that stops after 24 hours', async () => {
 	expect(created?.body).toEqual({
 		cmd: [],
 		displayName: 'svarness-alice',
+		imageRef: 'node:22-alpine',
 		resources: { cpus: 1, memoryMib: 2048 },
 		labels: {
 			'svarness.scope': 'svarness',
@@ -307,6 +309,22 @@ test('image and longest life are options', async () => {
 	expect(created?.body.features).toEqual({
 		timeouts: { timeout: '3600s', onTimeout: 'stop' },
 	});
+});
+
+test('a create with no image is refused, and makes nothing', async () => {
+	const docker = fake_docker();
+
+	const refused = await provider_for(docker, { key })
+		.open('bob')
+		.then(
+			() => '',
+			(cause: Error) => cause.message,
+		);
+
+	expect(refused).toBe(
+		'Docker Cloud needs an image: Sandbox images (F2).',
+	);
+	expect(docker.stored.size).toBe(0);
 });
 
 test('signs in once and renews a token about to expire', async () => {

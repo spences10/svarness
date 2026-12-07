@@ -13,16 +13,34 @@ export function network_text(network: SandboxNetwork | undefined) {
 	return `only ${network.allow.join(', ')}`;
 }
 
+/**
+ * What the image a provider starts from has, from its probe, so the
+ * model does not assume a tool the image lacks. Empty when the
+ * provider's own default image is used.
+ */
+export function image_text(
+	ready: Pick<ReadyProvider, 'options' | 'image_contents'>,
+) {
+	const { image } = ready.options;
+
+	if (!image) return '';
+
+	return ready.image_contents
+		? `image ${image}: ${ready.image_contents}`
+		: `image ${image}, not probed: what it has is unknown, so check before assuming a tool`;
+}
+
 /** Empty when no provider is ready, so nothing is said. */
 export function sandbox_text(
 	ready: readonly ReadyProvider[],
 ): string {
 	if (!ready.length) return '';
 
-	const providers = ready.map(
-		({ entry, options }) =>
-			`${entry.id} (${entry.label}; network: ${network_text(options.network)})`,
-	);
+	const providers = ready.map((one) => {
+		const image = image_text(one);
+
+		return `${one.entry.id} (${one.entry.label}; network: ${network_text(one.options.network)}${image ? `; ${image}` : ''})`;
+	});
 
 	return [
 		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
