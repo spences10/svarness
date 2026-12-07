@@ -21,7 +21,6 @@
 	import { output_key } from './command-fold.svelte';
 	import CommandPicker from './command-picker.svelte';
 	import {
-		choose_model,
 		command_of,
 		commands_now,
 		history_options,
@@ -46,8 +45,9 @@
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
 	import { insert_mention, mention_at } from './mentions';
-	import { header_label, model_options } from './model-choices';
+	import { header_label } from './model-choices';
 	import NoticeBox from './notice-box.svelte';
+	import { PickFlow } from './pick-panel/pick-flow.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
 	import ReviewPanel, { review_hint } from './review-panel.svelte';
@@ -57,7 +57,6 @@
 	import type { AppServices, ModelServices } from './services';
 	import { rewind_to, type RewindAction } from './session-commands';
 	import SettingsPanel from './settings-panel.svelte';
-	import { settings_pick } from './settings-pick';
 	import { Settings } from './settings.svelte';
 	import { key_hint, status_text, tab_key } from './status';
 	import { sync_tab_title } from './tab-title.svelte';
@@ -136,15 +135,14 @@
 		| ExtensionPanel
 	>();
 
-	// A list to pick from; back returns to the settings panel.
-	let pick = $state.raw<{
-		kind: 'model' | 'provider' | 'logout';
-		title: string;
-		options: Choice[];
-		back: boolean;
-	}>();
-
-	let settings_focus = $state<'provider' | 'model'>();
+	const pick = new PickFlow({
+		settings: () => settings,
+		models: () => models,
+		show: (next) => (panel = next),
+		report: (message) => (command_error = message),
+		notice: (text) => (notice = text),
+		logout: (id) => void command('/logout ' + id, ''),
+	});
 
 	let header = $derived(header_label(models, settings, mode));
 
@@ -370,7 +368,7 @@
 			else if (result.kind === 'open') panel = result.panel;
 			else if (result.kind === 'done') result.after?.();
 			else if (result.kind === 'pick')
-				open_pick({
+				pick.open({
 					kind: result.pick,
 					title: result.pick === 'model' ? 'Model' : 'Log out of',
 					options: result.options,
@@ -397,63 +395,6 @@
 
 		if (takes_args(option.id)) complete_command(option);
 		else void command(option.label, original);
-	}
-
-	function open_pick(next: NonNullable<typeof pick>) {
-		pick = next;
-		panel = 'pick';
-	}
-
-	function close_pick() {
-		panel = pick?.back ? 'settings' : undefined;
-		pick = undefined;
-	}
-
-	async function pick_from_settings(key: 'provider' | 'model') {
-		if (!models) return;
-		settings_focus = key;
-
-		try {
-			const next = await settings_pick(
-				models,
-				settings.provider || undefined,
-				key,
-			);
-
-			open_pick(next);
-		} catch (error) {
-			report(error);
-		}
-	}
-
-	async function chose(option: Choice) {
-		const current = pick;
-
-		if (!current || !models) return;
-
-		try {
-			if (current.kind === 'model') {
-				const text = choose_model(settings, option.id);
-				close_pick();
-
-				if (!current.back) notice = text;
-			} else if (current.kind === 'provider') {
-				settings.set('provider', option.id);
-				settings_focus = 'model';
-				open_pick({
-					kind: 'model',
-					title: `Model · ${option.label}`,
-					options: await model_options(models, option.id),
-					back: true,
-				});
-			} else {
-				close_pick();
-				void command('/logout ' + option.id, '');
-			}
-		} catch (error) {
-			report(error);
-			close_pick();
-		}
 	}
 
 	function search_history(query: string) {
@@ -825,26 +766,26 @@
 					{theme}
 					onclose={panel_closed}
 				/>
-			{:else if panel === 'pick' && pick}
+			{:else if panel === 'pick' && pick.list}
 				<CommandPicker
-					title={pick.title}
-					options={pick.options}
+					title={pick.list.title}
+					options={pick.list.options}
 					{theme}
-					onchoose={chose}
-					onclose={close_pick}
+					onchoose={(option) => pick.choose(option)}
+					onclose={() => pick.close()}
 				/>
 			{:else if panel === 'settings'}
 				<SettingsPanel
 					{settings}
 					{theme}
-					initial={settings_focus}
-					onpick={pick_from_settings}
+					initial={pick.settings_focus}
+					onpick={(key) => pick.from_settings(key)}
 					onchange={(key) => {
 						if (key === 'edit_mode') chat.mode = settings.edit_mode;
 					}}
 					onclose={() => {
 						panel = undefined;
-						settings_focus = undefined;
+						pick.settings_focus = undefined;
 					}}
 				/>
 			{:else if panel === 'rewind'}
