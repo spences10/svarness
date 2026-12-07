@@ -1,7 +1,7 @@
 import type { Api, Context, Model } from '@earendil-works/pi-ai';
 import type { ChatModel, SideRecorder } from '@svarness/core';
 import type { ModelAccess } from './access';
-import { summarize } from './compaction';
+import { summarize_turns } from './compaction';
 import {
 	clean_name,
 	max_name_tokens,
@@ -89,7 +89,7 @@ export function side_methods(
 
 			input.signal.throwIfAborted();
 
-			return summarize(models, chosen, input);
+			return summarize_turns(models, chosen, input);
 		},
 		// One short prompt the user is likely to send next. A suggestion is
 		// a nicety, so any failure leaves the composer exactly as it was.

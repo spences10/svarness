@@ -131,7 +131,7 @@ const summary_request = (
 
 // A summary from the chosen model, with no thinking, recorded however it
 // ended. Provider errors may hold prompt data, so they are not passed on.
-export async function summarize(
+export async function summarize_turns(
 	models: Pick<ModelAccess, 'stream'>,
 	chosen: Model<Api>,
 	{ messages, previous, focus, signal, record }: SummarizeInput,
