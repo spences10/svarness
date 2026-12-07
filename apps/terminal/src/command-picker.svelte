@@ -142,8 +142,11 @@
 			<text height={1} fg={theme.muted} content={option.group ?? ''}
 			></text>
 		{/if}
+		<!-- pre: the two-column marker and group indent are spaces, which
+		     <text> would otherwise collapse to one, shifting the row. -->
 		<text
 			height={1}
+			whiteSpace="pre"
 			fg={start + i === index ? theme.accent : theme.text}
 			onMouseDown={(e) => {
 				if (e.button === MouseButton.LEFT) onchoose(option);
@@ -155,8 +158,8 @@
 				? ' ' + option.marker
 				: ''}{option.description
 				? ' · ' + option.description
-				: ''}{#if option.hint}<span fg={theme.muted}>
-					{option.hint}</span
+				: ''}{#if option.hint}<span fg={theme.muted}
+					>{' ' + option.hint}</span
 				>{/if}</text
 		>
 	{:else}
