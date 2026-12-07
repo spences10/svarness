@@ -1,3 +1,4 @@
+import type { WebExtension } from '@svarness/web';
 import type {
 	Extension,
 	ExtensionCommand,
@@ -35,6 +36,14 @@ export const start_extensions = (
 		extension,
 		state: extension.start?.(live),
 	}));
+
+// The browser twin's parts of the extensions that have one.
+export const web_extensions = (
+	slots: readonly ExtensionSlot[],
+): WebExtension[] =>
+	slots.flatMap(({ extension, state }) =>
+		'part' in extension.web ? [extension.web.part(state)] : [],
+	);
 
 // The extensions of the offline demo and tests: nothing started.
 export const offline_extensions = (

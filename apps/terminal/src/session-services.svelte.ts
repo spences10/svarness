@@ -9,7 +9,7 @@ import {
 import type { open_history } from '@svarness/history';
 import type { create_workspace_tools } from '@svarness/local';
 import type { open_telemetry } from '@svarness/telemetry';
-import type { WebTheme } from '@svarness/web';
+import type { WebOptions } from '@svarness/web';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import type { AppServices } from './services';
@@ -99,10 +99,7 @@ export function bind_session_services(
 		'list_files' | 'codemode' | 'read'
 	>,
 	// What the browser twin follows. Absent: /web is unavailable.
-	web?: {
-		settings: { readonly theme: string; readonly check: string };
-		themes: readonly WebTheme[];
-	},
+	web?: Pick<WebOptions, 'settings' | 'themes' | 'extensions'>,
 	// Opens URLs and copies text on the desktop; tests pass stubs.
 	desktop: {
 		open_url(url: string): Promise<boolean>;
@@ -261,8 +258,7 @@ export function bind_session_services(
 				const server = start_web({
 					conversation: chat,
 					services,
-					settings: web.settings,
-					themes: web.themes,
+					...web,
 				});
 
 				twin_stop = () => server.stop();

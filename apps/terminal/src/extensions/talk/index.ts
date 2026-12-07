@@ -3,8 +3,10 @@ import { extension_panel, type Extension } from '../extension';
 import { talk_command } from './commands';
 import { Dictation } from './dictation.svelte';
 import TalkPanel from './panel.svelte';
+import { talk_web } from './web';
 
-// Voice input: /talk, hold Space to dictate, and the setup panel.
+// Voice input: /talk, hold Space to dictate, and the setup panel in the
+// terminal; hold Space in the browser twin too.
 export const talk: Extension<Talk> = {
 	id: 'talk',
 	commands: [
@@ -37,4 +39,5 @@ export const talk: Extension<Talk> = {
 			dispose: () => dictation.cancel(),
 		};
 	},
+	web: { part: talk_web },
 };

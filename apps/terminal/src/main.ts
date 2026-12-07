@@ -19,6 +19,7 @@ import { render } from 'opentui-svelte';
 import App from './app.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
+import { offline_extensions, web_extensions } from './extensions';
 import { bind_live_services, open_live_model } from './live-model';
 import { local_ports } from './local-ports';
 import { set_link_root } from './markdown-text';
@@ -57,11 +58,8 @@ async function main() {
 
 	if (launch.kind === 'help') return console.log(usage);
 
-	if (launch.kind === 'smoke') {
-		await (await import('./smoke')).smoke();
-
-		return;
-	}
+	if (launch.kind === 'smoke')
+		return (await import('./smoke')).smoke();
 
 	const demo =
 		launch.kind === 'demo' ? await create_demo() : undefined;
@@ -111,6 +109,8 @@ async function main() {
 
 		const model = demo?.model ?? opened!.model;
 
+		const slots = opened ? opened.extensions : offline_extensions();
+
 		let sidecar: (() => ContextStore) | undefined;
 
 		// The usage source needs the session services, which need the conversation.
@@ -143,7 +143,7 @@ async function main() {
 				stores,
 				workspace,
 				tools,
-				{ settings, themes },
+				{ settings, themes, extensions: web_extensions(slots) },
 			);
 
 			sidecar = session.context;
@@ -164,7 +164,7 @@ async function main() {
 						cwd,
 						mode: demo ? 'Offline demo' : 'Live',
 						models: access,
-						extensions: opened ? opened.extensions : undefined,
+						extensions: slots,
 						startup_notice: auth_notice(access?.auth_error),
 						welcome: demo?.welcome,
 						earlier_prompts: () =>
