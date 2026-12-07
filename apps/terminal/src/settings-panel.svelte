@@ -50,16 +50,6 @@
 	const label_width =
 		Math.max(...fields.map((f) => f.label.length)) + 2;
 
-	function display(f: Field) {
-		if (f.kind === 'pick')
-			return settings.describe(f.key) || f.placeholder;
-		const value = settings.get(f.key);
-
-		if (f.kind === 'text') return value || f.placeholder;
-
-		return f.options.find((o) => o.value === value)?.label ?? value;
-	}
-
 	function choice_color(f: Field, active: boolean) {
 		if (f.key === 'edit_mode')
 			return settings.edit_mode === 'auto'
@@ -188,14 +178,14 @@
 					><text fg={theme.accent} content={active ? '‹' : ''}
 					></text></box
 				>
-				<text fg={choice_color(f, active)} content={display(f)}
+				<text fg={choice_color(f, active)} content={settings.shown(f)}
 				></text>
 				{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
 			{:else}
 				<box width={2} flexShrink={0}></box>
 				<text
 					fg={settings.get(f.key) ? theme.text : theme.muted}
-					content={display(f)}
+					content={settings.shown(f)}
 				></text>
 			{/if}
 		</box>

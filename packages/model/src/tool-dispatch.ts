@@ -36,32 +36,58 @@ import {
 	workspace_tools,
 } from './workspace-tools';
 
+type ToolGroup = {
+	// Whether a reply offers the group.
+	on: (
+		input: ReplyInput,
+		tools?: WorkspaceTools,
+		docs_dir?: string,
+	) => boolean;
+	tools: (input: Pick<ReplyInput, 'rules' | 'widgets'>) => Tool[];
+};
+
+// Every built-in tool, by what a reply needs to offer it.
+const tool_groups: readonly ToolGroup[] = [
+	{ on: (_, tools) => Boolean(tools), tools: () => workspace_tools },
+	{
+		on: (input) => Boolean(input.on_change),
+		tools: ({ rules }) => change_tools(rules),
+	},
+	{
+		on: (input) => Boolean(input.on_command),
+		tools: ({ rules }) => [command_tool(rules)],
+	},
+	{
+		on: (input) => Boolean(input.context),
+		tools: () => context_tools,
+	},
+	{
+		on: (input) => Boolean(input.widgets),
+		tools: ({ widgets }) => widget_tools(widgets?.sources ?? []),
+	},
+	{ on: (input) => Boolean(input.views), tools: () => view_tools },
+	{ on: (input) => Boolean(input.recall), tools: () => recall_tools },
+	{
+		on: (_, _tools, docs_dir) => Boolean(docs_dir),
+		tools: () => docs_tools,
+	},
+];
+
+// The name of every built-in tool a reply can offer; extensions add more.
+export const built_in_tool_names: readonly string[] =
+	tool_groups.flatMap((group) =>
+		group.tools({}).map((tool) => tool.name),
+	);
+
 // The built-in tools this reply offers.
 function own_tools(
 	input: ReplyInput,
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ): Tool[] {
-	const {
-		on_change,
-		on_command,
-		context,
-		widgets,
-		views,
-		recall,
-		rules,
-	} = input;
-
-	return [
-		...(tools ? workspace_tools : []),
-		...(on_change ? change_tools(rules) : []),
-		...(on_command ? [command_tool(rules)] : []),
-		...(context ? context_tools : []),
-		...(widgets ? widget_tools(widgets.sources) : []),
-		...(views ? view_tools : []),
-		...(recall ? recall_tools : []),
-		...(docs_dir ? docs_tools : []),
-	];
+	return tool_groups.flatMap((group) =>
+		group.on(input, tools, docs_dir) ? group.tools(input) : [],
+	);
 }
 
 export function offered_tools(

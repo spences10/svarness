@@ -377,6 +377,19 @@ export class Settings {
 		return field.options.filter((o) => levels.includes(o.value));
 	}
 
+	// A field's value as the panel and docs/settings.md show it.
+	shown(field: Field): string {
+		if (field.kind === 'pick')
+			return this.describe(field.key) || field.placeholder;
+		const value = this.get(field.key);
+
+		if (field.kind === 'text') return value || field.placeholder;
+
+		return (
+			field.options.find((o) => o.value === value)?.label ?? value
+		);
+	}
+
 	// Shown for a pick field.
 	describe(key: 'provider' | 'model'): string {
 		if (key === 'model') return this.model;
