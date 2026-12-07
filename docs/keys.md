@@ -43,4 +43,6 @@ foot, recent iTerm2); Alt+Enter also steers, for terminals without it.
 
 In the browser twin, Enter sends (queues during a reply), Ctrl+Enter
 steers and Shift+Enter adds a line; Tab on an empty composer takes the
-suggested next prompt (see web and queue).
+suggested next prompt. Esc stops a reply, Shift+Tab switches the edit
+mode, Ctrl+Z on an empty composer undoes the last turn, and Enter on
+an empty composer continues past the round limit (see web and queue).

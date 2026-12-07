@@ -20,12 +20,20 @@
 
 	let {
 		busy,
+		status,
+		waiting = false,
 		suggestion,
 		session_name,
 		onsend,
 		onerror,
+		onkey,
 	}: {
 		busy: boolean;
+		// What the app is doing, on the left of the top border as in the
+		// terminal (status_words); "Ready" shows nothing.
+		status: string;
+		// The turn waits at its round limit: Enter on an empty draft continues.
+		waiting?: boolean;
 		// Ghost text the user can take with Tab. Empty when there is none.
 		suggestion: string;
 		// The session's name; empty before it has one.
@@ -37,6 +45,10 @@
 			steer: boolean,
 		) => Promise<boolean>;
 		onerror: (message: string) => void;
+		// The terminal's keys for the turn and the session, sent as actions.
+		onkey: (
+			key: 'stop' | 'continue' | 'toggle_mode' | 'undo',
+		) => void;
 	} = $props();
 
 	let text = $state('');
@@ -56,6 +68,46 @@
 		set: (next, caret) => void set_draft(next, caret),
 		report: (message) => onerror(message),
 	});
+
+	// What the border's title shows: a busy extension first (Listening…),
+	// then the app's status.
+	const title = $derived(
+		extensions.title || (status === 'Ready' ? '' : status),
+	);
+
+	// The keys under the composer, as the terminal's key line names them.
+	const key_line = $derived(
+		[
+			!busy && suggestion && 'Tab take suggestion',
+			...(busy
+				? ['Enter queue', '^Enter steer', 'Esc stop']
+				: ['⇧Tab mode', '^Z undo']),
+		]
+			.filter(Boolean)
+			.join(' · '),
+	);
+
+	// Esc, Shift+Tab, Ctrl+Z and Enter on an empty draft act on the turn
+	// and session, as in the terminal. True when the key was used.
+	function turn_key(event: KeyboardEvent): boolean {
+		const empty = !text.trim();
+
+		if (event.key === 'Escape' && (busy || waiting)) onkey('stop');
+		else if (event.key === 'Tab' && event.shiftKey)
+			onkey('toggle_mode');
+		else if (event.key === 'z' && event.ctrlKey && empty && !busy)
+			onkey('undo');
+		else if (
+			event.key === 'Enter' &&
+			!event.shiftKey &&
+			empty &&
+			waiting
+		)
+			onkey('continue');
+		else return false;
+
+		return true;
+	}
 
 	onMount(() => {
 		extensions.start();
@@ -168,12 +220,6 @@
 	{#each extensions.forms as form (form.key)}
 		<form.component {...form.props} />
 	{/each}
-	{#if extensions.title}
-		<p class="extension-title" role="status">{extensions.title}</p>
-	{/if}
-	{#if session_name}
-		<p class="session-name" title={session_name}>{session_name}</p>
-	{/if}
 	<form
 		class="composer"
 		onsubmit={(event) => {
@@ -182,6 +228,14 @@
 		}}
 	>
 		<div class="field">
+			{#if title}
+				<span class="frame-title" role="status">{title}</span>
+			{/if}
+			{#if session_name}
+				<span class="frame-name" title={session_name}
+					>{session_name}</span
+				>
+			{/if}
 			{#if !text && suggestion}
 				<div class="ghost" aria-hidden="true">
 					{suggestion}<span class="ghost-key"
@@ -205,7 +259,7 @@
 					if (extensions.key(event)) event.preventDefault();
 				}}
 				onkeydown={(event) => {
-					if (extensions.key(event)) {
+					if (extensions.key(event) || turn_key(event)) {
 						event.preventDefault();
 
 						return;
@@ -235,4 +289,5 @@
 				}}></textarea>
 		</div>
 	</form>
+	<p class="key-line">{key_line}</p>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { set_directive_data } from '@svarness/ui';
+	import { status_words } from '@svarness/view';
 	import { onMount } from 'svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import CommandReview from './command-review.svelte';
@@ -37,6 +38,20 @@
 	);
 
 	const busy = $derived(session.phase !== 'idle');
+
+	// What the app is doing, in the terminal's words (status_words).
+	const status = $derived(
+		status_words({
+			phase: session.phase,
+			activity: session.activity,
+			round_limit: session.round_limit,
+			elapsed_ms:
+				session.run_started_at === null
+					? undefined
+					: session.now - session.run_started_at,
+			reviewing: !!(session.pending || session.pending_command),
+		}),
+	);
 
 	// The queued item being edited goes back in front of this one.
 	let before: number | undefined;
@@ -117,20 +132,11 @@
 <div class="app">
 	<StatusLine
 		mode={session.mode}
-		phase={session.phase}
-		activity={session.activity}
-		run_started_at={session.run_started_at}
-		now={session.now}
 		error={session.error}
 		notice={session.notice}
 		connected={session.connected}
 		{route}
 		meter={session.meter}
-		ontoggle={() => session.act({ action: 'toggle_mode' })}
-		round_limit={session.round_limit}
-		oncontinue={() => session.act({ action: 'continue' })}
-		onstop={() => session.act({ action: 'stop' })}
-		onundo={() => session.act({ action: 'undo' })}
 	/>
 	{#if route === 'usage'}
 		<UsagePage />
@@ -166,8 +172,11 @@
 				<Composer
 					bind:this={composer}
 					{busy}
+					{status}
+					waiting={!!session.round_limit}
 					suggestion={session.suggestion}
 					session_name={session.session_name}
+					onkey={(action) => session.act({ action })}
 					onsend={(text, images, steer) =>
 						session
 							.act({
