@@ -406,6 +406,7 @@ test('commands that change the conversation are flagged and marked while a turn 
 
 	expect(flagged).toEqual([
 		'history',
+		'resume',
 		'new',
 		'name',
 		'undo',

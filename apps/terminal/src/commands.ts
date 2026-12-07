@@ -26,6 +26,7 @@ import {
 import type { Settings } from './settings.svelte';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
+import { pin_command, unwatch_command } from './widget-commands';
 
 export { history_options } from './history-options';
 
@@ -80,6 +81,12 @@ export const commands: readonly Choice[] = [
 		id: 'history',
 		label: '/history',
 		description: 'Resume a workspace session',
+		changes: true,
+	},
+	{
+		id: 'resume',
+		label: '/resume',
+		description: 'Same as /history',
 		changes: true,
 	},
 	{
@@ -353,6 +360,7 @@ export async function run_command(
 		case 'tools':
 			return { kind: 'message', text: tools_help };
 		case 'history':
+		case 'resume':
 			return history_command(services);
 		case 'new':
 			return new_session_command(services);
@@ -410,33 +418,11 @@ export async function run_command(
 							.join('\n')
 					: 'No live widgets. /watch <source> starts one.',
 			};
-		case 'pin': {
-			const id = Number(args.trim());
+		case 'pin':
+			return pin_command(args, chat);
 
-			if (!Number.isInteger(id) || id < 1)
-				throw new Error('Usage: /pin <id>. /widgets lists them.');
-
-			if (!chat.pin(id)) throw new Error(`No live widget ${id}.`);
-
-			return { kind: 'message', text: `Pinned widget ${id}.` };
-		}
-
-		case 'unwatch': {
-			// No id: the newest pinned widget, like the ^X key.
-			const newest = chat.pinned.at(-1);
-
-			const id =
-				args.trim() === '' && newest
-					? newest.id
-					: Number(args.trim());
-
-			if (!Number.isInteger(id) || id < 1)
-				throw new Error('Usage: /unwatch <id>. /widgets lists them.');
-
-			if (!chat.unwatch(id)) throw new Error(`No live widget ${id}.`);
-
-			return { kind: 'message', text: `Stopped widget ${id}.` };
-		}
+		case 'unwatch':
+			return unwatch_command(args, chat);
 
 		case 'web':
 			return web_command(services);

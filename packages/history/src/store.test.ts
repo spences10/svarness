@@ -599,3 +599,70 @@ test('a command keeps its status and the last 16 KB of output', () => {
 	expect(kept).toEqual({ ...run, output: run.output.slice(-16_384) });
 	expect(kept.output.endsWith('END')).toBe(true);
 });
+
+test('search_messages finds excerpts with session, turn and role, in this workspace only, without the current session', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	history.save('/w', 'old', [
+		{ role: 'user', text: 'first question' },
+		{ role: 'assistant', text: 'ok' },
+		{ role: 'user', text: 'why does the build fail on windows?' },
+		{
+			role: 'assistant',
+			text: 'The windows build failed because the path separator was hard-coded; use join().',
+		},
+	]);
+
+	history.save('/w', 'current', [
+		{ role: 'user', text: 'windows build again' },
+	]);
+	history.save('/other', 'x', [
+		{ role: 'user', text: 'windows build elsewhere' },
+	]);
+
+	const hits = history.search_messages(
+		'/w',
+		'current',
+		'windows build',
+		10,
+	);
+
+	expect(hits.map((h) => [h.session_id, h.turn, h.role])).toEqual(
+		expect.arrayContaining([
+			['old', 1, 'user'],
+			['old', 1, 'assistant'],
+		]),
+	);
+	expect(hits.every((h) => h.session_id === 'old')).toBe(true);
+	expect(hits[0].title).toBe('first question');
+	expect(hits.map((h) => h.excerpt).join(' ')).toContain('«windows»');
+	expect(history.search_messages('/w', 'old', 'windows', 10)).toEqual(
+		[expect.objectContaining({ session_id: 'current' })],
+	);
+});
+
+test('search_messages caps hits per session and ignores queries without words', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	history.save(
+		'/w',
+		'long',
+		Array.from({ length: 6 }, (_, i): ChatMessage => ({
+			role: i % 2 ? 'assistant' : 'user',
+			text: `cache note ${i}`,
+		})),
+	);
+
+	history.save('/w', 'short', [{ role: 'user', text: 'cache' }]);
+
+	const hits = history.search_messages('/w', 'none', 'cache', 10);
+
+	expect(hits.filter((h) => h.session_id === 'long')).toHaveLength(2);
+	expect(hits.some((h) => h.session_id === 'short')).toBe(true);
+	expect(
+		history.search_messages('/w', 'none', 'cache', 1),
+	).toHaveLength(1);
+	expect(history.search_messages('/w', 'none', '"*', 10)).toEqual([]);
+});

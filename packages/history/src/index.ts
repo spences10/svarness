@@ -18,18 +18,13 @@ import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import { migrations } from './migrations';
 import { open_pins } from './pins';
+import { open_search, type SessionSummary } from './search';
 import schema from './schema.sql' with { type: 'text' };
 import { open_titles, title_of, type Title } from './titles';
 
-export type { TitleSource } from './titles';
+export type { MessageHit } from './search';
 
-type SessionSummary = {
-	id: string;
-	title: string;
-	updated: number;
-	parent_id: string | null;
-	parent_turn: number | null;
-};
+export type { TitleSource } from './titles';
 
 type StoredMessage = ChatMessage & {
 	parts_json: string | null;
@@ -256,6 +251,7 @@ export function open_history(db: Database) {
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
 	const pins = open_pins(db);
+	const finder = open_search(db);
 
 	const read_pins = db.prepare<
 		{ pins_json: string | null },
@@ -277,19 +273,6 @@ export function open_history(db: Database) {
 		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
 		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
 		LIMIT ?`);
-
-	const search = db.prepare<
-		SessionSummary,
-		[string, string, string, string]
-	>(`
-		SELECT id, title, updated, parent_id, parent_turn FROM sessions WHERE workspace = ? AND (
-			instr(lower(title), lower(?)) > 0 OR id IN (
-				SELECT t.session_id FROM message_fts
-				JOIN messages m ON m.id = message_fts.rowid
-				JOIN turns t ON t.id = m.turn_id
-				WHERE t.workspace = ? AND message_fts MATCH ?
-			)
-		) ORDER BY updated DESC, rowid DESC LIMIT 100`);
 
 	const exists = db.prepare(
 		'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
@@ -457,13 +440,12 @@ export function open_history(db: Database) {
 			const needle = query.trim();
 
 			if (!needle) return recent.all(workspace);
-			const words = needle.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
-			const expression =
-				words.map((w) => `"${w}"*`).join(' AND ') || '""';
-
-			return search.all(workspace, needle, workspace, expression);
+			return finder.sessions(workspace, needle);
 		},
+		// Messages in other sessions of the workspace that match the words,
+		// each with an excerpt, best match first.
+		search_messages: finder.search_messages,
 		// User prompts from other sessions in the workspace, oldest first.
 		prompts(
 			workspace: string,

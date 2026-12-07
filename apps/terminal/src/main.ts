@@ -19,6 +19,7 @@ import { create_demo } from './demo';
 import { offline_extensions, web_extensions } from './extensions';
 import { bind_live_services, open_live_model } from './live-model';
 import { local_ports } from './local-ports';
+import { history_recall } from './recall';
 import { set_link_root } from './markdown-text';
 import {
 	bind_session_services,
@@ -48,6 +49,31 @@ function auth_notice(error: string | undefined) {
 		: undefined;
 }
 
+// The settings and stores of this workspace; closes the database if opening fails.
+function open_state(
+	db: ReturnType<typeof open_database>,
+	workspace: string,
+	access: ConstructorParameters<typeof Settings>[2],
+) {
+	try {
+		const settings = new Settings(
+			open_settings(db),
+			workspace,
+			access,
+		);
+
+		const stores = open_session_stores(
+			db,
+			() => settings.auto_name === 'on',
+		);
+
+		return { settings, stores };
+	} catch (error) {
+		db.close();
+		throw error;
+	}
+}
+
 async function main() {
 	const launch = parse_launch(
 		process.argv.slice(2),
@@ -73,18 +99,7 @@ async function main() {
 		const db = open_database();
 		const workspace = demo ? 'offline-demo' : cwd;
 		set_link_root(cwd);
-		let settings: Settings, stores: SessionStores;
-
-		try {
-			settings = new Settings(open_settings(db), workspace, access);
-			stores = open_session_stores(
-				db,
-				() => settings.auto_name === 'on',
-			);
-		} catch (error) {
-			db.close();
-			throw error;
-		}
+		const { settings, stores } = open_state(db, workspace, access);
 
 		const tools =
 			demo?.tools ??
@@ -109,6 +124,7 @@ async function main() {
 		const slots = opened ? opened.extensions : offline_extensions();
 
 		let sidecar: (() => ContextStore) | undefined;
+		let current: (() => string) | undefined;
 
 		// The usage source needs the session services, which need the conversation.
 		const sources: WidgetSource[] = create_local_sources({
@@ -130,6 +146,9 @@ async function main() {
 			context: gated_context(settings, () => sidecar?.()),
 			sources,
 			views: { run: tools.view_script },
+			recall: history_recall(stores.history, workspace, () =>
+				current?.(),
+			),
 		});
 
 		try {
@@ -144,6 +163,7 @@ async function main() {
 			);
 
 			sidecar = session.context;
+			current = () => session.services.current_session();
 
 			if (opened)
 				bind_live_services(session.services, opened, conversation);
