@@ -12,6 +12,7 @@ const text = {
 	sites: '',
 	limit: 'off',
 	life: 'provider',
+	probe: 'change',
 };
 
 test('the stored text becomes the settings providers are built with', () => {
@@ -21,6 +22,7 @@ test('the stored text becomes the settings providers are built with', () => {
 		size: 'default',
 		network: 'open',
 		limit: Infinity,
+		probe: 'change',
 		longest_life_ms: undefined,
 	});
 
@@ -34,13 +36,15 @@ test('the stored text becomes the settings providers are built with', () => {
 			sites: '*.npmjs.org, github.com',
 			limit: '8',
 			life: '24',
+			probe: 'weekly',
 		}),
 	).toEqual({
 		providers: ['daytona', 'docker-cloud'],
-		images: { daytona: 'node-22' },
+		images: { daytona: ['node-22'] },
 		size: '4',
 		network: { allow: ['*.npmjs.org', 'github.com'] },
 		limit: 8,
+		probe: 'weekly',
 		longest_life_ms: 24 * 60 * 60 * 1000,
 	});
 });
@@ -56,15 +60,23 @@ test('no network and unknown values', () => {
 	expect(parsed.network).toBe('none');
 	expect(parsed.size).toBe('default');
 	expect(parsed.images).toEqual({});
+	expect(
+		parse_sandbox_settings({ ...text, probe: 'hourly' }).probe,
+	).toBe('change');
 });
 
 test('images are provider=name, and anything else is refused', () => {
 	expect(
 		parse_sandbox_images('daytona=snap, docker-cloud = node:22'),
 	).toEqual({
-		daytona: 'snap',
-		'docker-cloud': 'node:22',
+		daytona: ['snap'],
+		'docker-cloud': ['node:22'],
 	});
+	expect(
+		parse_sandbox_images(
+			'docker-cloud=node:22, docker-cloud=node:20',
+		),
+	).toEqual({ 'docker-cloud': ['node:22', 'node:20'] });
 	expect(() => parse_sandbox_images('snap')).toThrow(
 		'"snap" is not provider=image',
 	);

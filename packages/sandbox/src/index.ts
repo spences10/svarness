@@ -70,6 +70,7 @@ export {
 export {
 	build_providers,
 	keyed_providers,
+	provider_allowed,
 	sandbox_plan,
 	type BuiltProvider,
 	type ReadyProvider,
@@ -85,10 +86,39 @@ export {
 
 export { claim_owner, other_owner } from './setup/owners';
 
-export { network_text, sandbox_text } from './setup/describe';
+export {
+	network_text,
+	image_text,
+	sandbox_text,
+} from './setup/describe';
+
+export {
+	image_status,
+	key_id_of,
+	probe_due,
+	probe_schedules,
+	read_probe_results,
+	sandbox_probes_path,
+	type ImageStatus,
+	type ProbeResult,
+	type ProbeResults,
+	type ProbeSchedule,
+} from './probe/results';
+
+export {
+	probe_image,
+	run_probes,
+	type Probed,
+	type ProbeRun,
+} from './probe/run';
+
+export { image_report } from './probe/report';
+
+export { required_tools } from './probe/script';
 
 export {
 	left_over,
+	probe_sandbox_prefix,
 	sandbox_name,
 	workspace_id,
 	type LeftOver,

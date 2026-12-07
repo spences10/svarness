@@ -95,11 +95,13 @@
 						id: '*',
 						label: `Bring back and delete all ${left.length}`,
 						description:
-							'Changes come back as branches agents/<name> first; a sandbox whose changes cannot come back is kept. Another svarness window here may use them',
+							'Changes come back as branches agents/<name> first; a sandbox whose changes cannot come back is kept. Image probe sandboxes hold no work and are just deleted. Another svarness window here may use them',
 					},
 					...left.map((s) => ({
 						id: `${s.provider}/${s.name}`,
-						label: `Bring back and delete ${s.agent}`,
+						label: s.probe
+							? 'Delete an image probe’s sandbox'
+							: `Bring back and delete ${s.agent}`,
 						description: `${s.label} · ${s.name}`,
 					})),
 				]

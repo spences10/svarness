@@ -13,7 +13,7 @@ export const sandbox: Extension<SandboxSetup> = {
 			id: 'sandbox',
 			label: '/sandbox',
 			description:
-				'Sandbox providers for agents · key, forget, clean, status',
+				'Sandbox providers for agents · key, forget, clean, probe, status',
 			takes_args: true,
 		},
 	],
@@ -21,6 +21,9 @@ export const sandbox: Extension<SandboxSetup> = {
 	start: (live) => new SandboxSetup(live),
 	mount(host, setup) {
 		let closed = false;
+
+		// Images due a probe are probed in the background.
+		setup?.probes.soon();
 
 		// Asks providers only when a key is stored (left_over).
 		setup?.left_over().then(
@@ -54,6 +57,6 @@ export const sandbox: Extension<SandboxSetup> = {
 	},
 	web: {
 		terminal_only:
-			'keys are entered and sandboxes deleted in the terminal; the browser twin never sees a key',
+			'keys are entered, sandboxes deleted and images probed in the terminal, which holds the keys; the browser twin never sees one',
 	},
 };

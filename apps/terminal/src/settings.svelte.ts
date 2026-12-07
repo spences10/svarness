@@ -22,6 +22,7 @@ import { parse_argv } from './args';
 import {
 	sandbox_fields,
 	type SandboxChoice,
+	type SandboxProbeView,
 	type SandboxText,
 } from './sandbox-fields';
 
@@ -345,6 +346,10 @@ export class Settings {
 	sandbox_sites = $state('');
 	sandbox_limit = $state('off');
 	sandbox_life = $state('provider');
+	sandbox_probe = $state('change');
+	// What the Sandbox panel shows of the image probes; set once a live
+	// session has its sandbox setup (live-model.ts). Absent in the demo.
+	sandbox?: SandboxProbeView;
 	// The lists commands are checked against, defaults included.
 	shell_lists = $derived({
 		allow: merge_list(

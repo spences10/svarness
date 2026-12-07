@@ -205,3 +205,36 @@ test('no sandbox opens when the branch exists or an earlier one is left', async 
 	);
 	expect(existsSync(sandbox_folder('eve'))).toBe(false);
 });
+
+test('the agent is told what its image has, or that it was not probed', async () => {
+	const probed = await open_sandbox_workspace(
+		repo,
+		provider,
+		'imgone',
+		{
+			...options,
+			image: {
+				name: 'node:22',
+				contents: 'Debian. Tools: git, tar.',
+			},
+		},
+	);
+
+	expect(probed.notes.at(-1)).toBe(
+		"The sandbox's image node:22 has: Debian. Tools: git, tar. Anything not listed there may be missing.",
+	);
+	await probed.close();
+
+	const unknown = await open_sandbox_workspace(
+		repo,
+		provider,
+		'imgtwo',
+		{
+			...options,
+			image: { name: 'node:20' },
+		},
+	);
+
+	expect(unknown.notes.at(-1)).toContain('node:20 was not probed');
+	await unknown.close();
+});

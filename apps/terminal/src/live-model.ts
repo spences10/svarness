@@ -108,6 +108,9 @@ export function open_live_model(
 		sandbox: () => sandbox_settings(settings),
 	});
 
+	// The Sandbox panel (F2) shows its image probes.
+	settings.sandbox = sandbox_setup_of(extensions);
+
 	const agent_sessions: AgentSessionsSlot = {};
 	const ports = command_options(settings);
 

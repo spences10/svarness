@@ -1,9 +1,14 @@
-import { network_text, sandbox_providers } from '@svarness/sandbox';
+import {
+	image_report,
+	image_text,
+	network_text,
+	sandbox_providers,
+} from '@svarness/sandbox';
 import type { ExtensionResult } from '../extension';
 import type { SandboxSetup } from './setup';
 
 export const sandbox_usage =
-	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean';
+	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean · /sandbox probe';
 
 // What /sandbox says: each provider, whether agents may use it and why
 // not, and where keys are stored. Never a key.
@@ -22,17 +27,30 @@ export function sandbox_status_text(setup: SandboxSetup) {
 
 		let state: string;
 
-		if (ready)
-			state = `ready · network: ${network_text(ready.options.network)}`;
-		else if (skipped) state = skipped.reason;
+		if (ready) {
+			const image = image_text(ready);
+
+			state = `ready · network: ${network_text(ready.options.network)}${image ? ` · ${image}` : ''}`;
+		} else if (skipped) state = skipped.reason;
 		else state = keys[entry.id] ? 'key stored' : 'no key';
 
 		return [`${entry.label} (${entry.id}) · ${state}`];
 	});
 
+	const images = image_report(
+		setup.settings()?.images ?? {},
+		setup.probes.results,
+	);
+
 	return [
 		'Sandboxes · agents may run in these providers',
 		...lines,
+		...(images.length
+			? [
+					`Images${setup.probes.running ? ' (probing now)' : ''}:`,
+					...images.map((line) => `  ${line}`),
+				]
+			: []),
 		`Keys are stored in ${setup.path}. Settings: F2, Sandbox rows.`,
 		sandbox_usage,
 	].join('\n');
@@ -42,6 +60,20 @@ const message = (text: string): ExtensionResult => ({
 	kind: 'message',
 	text,
 });
+
+// Starts probing every listed image in the background; /sandbox and
+// F2 Sandbox show the results as they come.
+function probe_now(setup: SandboxSetup) {
+	const settings = setup.settings();
+
+	if (!Object.keys(settings?.images ?? {}).length)
+		throw new Error(
+			'No images to probe: list them in Sandbox images (F2, Sandbox).',
+		);
+	setup.probes.run(true).catch(() => undefined);
+
+	return 'Probing the listed images in the background. /sandbox shows what each has.';
+}
 
 export function sandbox_command(
 	args: string,
@@ -76,6 +108,8 @@ export function sandbox_command(
 			);
 		case 'clean':
 			return { kind: 'panel', panel: 'clean' };
+		case 'probe':
+			return message(probe_now(setup));
 		default:
 			throw new Error(`Usage: ${sandbox_usage}`);
 	}

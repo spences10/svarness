@@ -39,12 +39,13 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
 
 ## Keys: /sandbox
 
-| Command                      | Does                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `/sandbox`                   | Each provider: ready with its network, or why not; where keys are kept |
-| `/sandbox key [provider]`    | Enter a provider's key; without a provider, pick one                   |
-| `/sandbox forget <provider>` | Remove its stored key                                                  |
-| `/sandbox clean`             | List this workspace's sandboxes and delete them (below)                |
+| Command                      | Does                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/sandbox`                   | Each provider: ready with its network and image, or why not; each image's probe; where keys are kept |
+| `/sandbox key [provider]`    | Enter a provider's key; without a provider, pick one                                                 |
+| `/sandbox forget <provider>` | Remove its stored key                                                                                |
+| `/sandbox clean`             | List this workspace's sandboxes and delete them (below)                                              |
+| `/sandbox probe`             | Probe every listed image now, in the background (image probe)                                        |
 
 - Keys are stored in `sandboxes.json` beside `auth.json`, with the
   same rules: folder 0700, file 0600, owned by you, not a symlink
@@ -55,25 +56,27 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
   conversation or an error message.
 - While Mask secrets (F2) is on, stored sandbox keys in tool output
   are masked (see [guardrails](guardrails.md)).
-- The browser twin has no `/sandbox`: keys are entered and sandboxes
-  deleted in the terminal.
+- The browser twin has no `/sandbox` and no settings panel: keys are
+  entered, sandboxes deleted and images probed in the terminal.
 
 ## Settings
 
-Set in [settings](settings.md) (F2), the Sandbox rows; read by
+Set in [settings](settings.md) (F2): the Sandbox row opens a panel of
+these, titled Settings · Sandbox, and Esc goes back to F2. Read by
 [packages/sandbox/src/setup/](../packages/sandbox/src/setup/plan.ts).
 
 - **Sandbox providers**: ids agents may use, comma-separated. Empty:
   every provider with a stored key. The offline `fake` provider is
   used only when named.
-- **Sandbox images**: `provider=name` pairs, e.g.
-  `daytona=my-snapshot, docker-cloud=node:22`. Docker Cloud has no
-  default image of its own, so it is not offered until one is named;
-  Daytona uses its own default snapshot when none is named. The image
-  needs `git` and `tar`, because the hand-in commits inside the
-  sandbox ([hand-in.ts](../packages/sandbox/src/hand-in.ts)):
-  `node:22` has both, `node:22-alpine` and `oven/bun:1` have no `git`.
-  Neither of the working images has `bun`.
+- **Sandbox images**: `provider=name` entries, comma separated, for
+  example `daytona=my-snapshot, docker-cloud=node:22`. Name a provider
+  again to list another image for it
+  (`docker-cloud=node:22, docker-cloud=node:20`). Empty: Docker Cloud
+  has no default image, so it is not offered; Daytona uses its own
+  default snapshot. Which image a sandbox starts from is chosen by the
+  probe (below).
+- **Sandbox probe**: when to probe the listed images: Off, On change
+  (the default), Daily, Weekly.
 - **Sandbox size**: CPUs and memory, for providers with a size.
 - **Sandbox network**: Open is the provider's default access; None and
   Allowed sites (with **Sandbox sites**) only where the provider can
@@ -89,9 +92,56 @@ Set in [settings](settings.md) (F2), the Sandbox rows; read by
   idle minutes. Its files stay until it is deleted.
 
 What the model is told lists only providers that are ready (a key,
-allowed, able to keep the network setting, with an image where the
-provider has no default of its own) and each one's network
+allowed, able to keep the network setting, with a usable image where
+the provider has no default of its own), each one's network, and what
+the image in use has (below)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
+
+## Image probe
+
+The hand-in runs `git` and `tar` inside the sandbox
+([hand-in.ts](../packages/sandbox/src/hand-in.ts)), so an image
+without either cannot be used. A probe opens a throwaway sandbox from
+the image (network None where the provider can keep it, else its
+default), runs one read-only `sh` script that lists the system,
+languages with versions, package managers, tools and Python modules,
+and deletes the sandbox
+([probe/run.ts](../packages/sandbox/src/probe/run.ts),
+[probe/script.ts](../packages/sandbox/src/probe/script.ts)). The
+provider bills the sandbox for the seconds it runs.
+
+- Results are kept in `sandbox-probes.json` beside `sandboxes.json`,
+  by provider and image, with the time, the contents line, the
+  required tools missing and any error
+  ([probe/results.ts](../packages/sandbox/src/probe/results.ts)). The
+  provider's key is recorded only as a short hash, to see it changed.
+- Which image is used
+  ([setup/plan.ts](../packages/sandbox/src/setup/plan.ts)): the first
+  listed image that passed; if none has, the first one not probed yet;
+  never one that failed. A provider whose listed images all failed is
+  skipped, with each image's reason in `/sandbox`. An image that is
+  not probed yet is used, so Sandbox probe Off never blocks a spawn;
+  the model and the agent are told it was not probed.
+- When it runs: at start and when Sandbox images, Sandbox providers,
+  Sandbox probe or a provider's key change, in the background, for the
+  images that are due. On change: an image never probed, or its
+  provider's key changed since. Daily and Weekly also when the last
+  probe is that old. Off: only `/sandbox probe`.
+- Only providers the settings allow, with their key stored, are
+  probed.
+- A probe's sandbox is given a life of the probe's time plus two
+  minutes, so it stops even if deleting it fails. When the delete
+  fails, the result carries a note saying so, shown beside the image.
+  `/sandbox clean` also lists sandboxes named `svarness-probe-*` at
+  each provider with a key, whichever workspace made them, and deletes
+  them without bringing anything back, as they hold no work. It skips
+  them while this session is probing; another window's running probe
+  would be deleted too.
+- The model is told what the image in use has, and the agent's
+  workspace notes say so too, so neither assumes a tool the image
+  lacks.
+- Results show per image in the Sandbox panel (F2) and in `/sandbox`:
+  passed with its contents line, or why it is not used.
 
 ## Clean-up
 
