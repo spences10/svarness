@@ -3,12 +3,17 @@
 // calls the same methods the terminal does. Keep this free of DOM imports.
 import type { Conversation } from '@svarness/core';
 import { validate_template } from '@svarness/views';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { untrack } from 'svelte';
+import { create_access } from './access';
 import { build_client, stylesheet } from './build';
 import {
+	extension_route,
+	extension_sockets,
+	type SocketData,
+	type WebExtension,
+} from './extension-routes';
+import {
 	api_route,
-	cookie_value,
 	send_route,
 	unqueue_route,
 	type WebServices,
@@ -26,19 +31,22 @@ import { max_body, parse_action, type WebTheme } from './wire';
 
 export type { UsageSummary, WebTheme } from './wire';
 
+export type { WebExtension } from './extension-routes';
+
 export type WebOptions = {
 	conversation: Conversation;
 	services: WebServices;
 	// Only the fields the page follows.
 	settings: { readonly theme: string; readonly check: string };
 	themes: readonly WebTheme[];
+	// Extensions' parts in the page, under /ext/<id>/.
+	extensions?: readonly WebExtension[];
 	// Tests only: replaces the view bundler.
 	build_view?: (template: string) => Promise<string>;
 };
 
 const throttle_ms = 50;
 const keepalive_ms = 15_000;
-const cookie_name = 'svarness_web';
 
 const base_headers = {
 	'cache-control': 'no-store',
@@ -72,14 +80,10 @@ export function start_web({
 	services,
 	settings,
 	themes,
+	extensions = [],
 	build_view: builder = build_view,
 }: WebOptions): { url: string; stop(): void } {
-	const token = randomBytes(32).toString('hex');
-
-	const same = (given: string | null | undefined) =>
-		!!given &&
-		given.length === token.length &&
-		timingSafeEqual(Buffer.from(given), Buffer.from(token));
+	const access = create_access();
 
 	const { read_state, image_hash } = create_state_reader(
 		chat,
@@ -412,29 +416,16 @@ export function start_web({
 	}
 
 	// ---- server ----
-	const server = Bun.serve({
+	const server = Bun.serve<SocketData>({
 		hostname: '127.0.0.1',
 		port: 0,
+		websocket: extension_sockets,
 		async fetch(req, srv) {
-			// DNS rebinding: a page on another name resolving to 127.0.0.1
-			// still sends its own Host.
-			const host = req.headers.get('host')?.toLowerCase();
+			const checked = access.check(req, server.port);
 
-			if (
-				host !== `127.0.0.1:${server.port}` &&
-				host !== `localhost:${server.port}`
-			)
-				return text('Forbidden host.', 403);
-			const url = new URL(req.url);
-			const query = url.searchParams.get('token');
-			const from_query = req.method === 'GET' && same(query);
-
-			if (
-				!from_query &&
-				!same(cookie_value(req.headers.get('cookie'), cookie_name)) &&
-				!same(req.headers.get('x-svarness-token'))
-			)
-				return text('Unauthorized.', 401);
+			if ('refused' in checked)
+				return text(checked.refused, checked.status);
+			const { url, host, from_query } = checked;
 
 			if (req.method === 'POST') {
 				if (url.pathname !== '/action')
@@ -458,7 +449,7 @@ export function start_web({
 						'text/html; charset=utf-8',
 						{
 							...(from_query && {
-								'set-cookie': `${cookie_name}=${token}; HttpOnly; SameSite=Strict; Path=/`,
+								'set-cookie': access.cookie,
 							}),
 						},
 					);
@@ -481,6 +472,14 @@ export function start_web({
 				}
 
 				default:
+					{
+						const ext = extension_route(extensions, req, url, srv);
+
+						if (ext === 'upgraded') return undefined;
+
+						if (ext) return respond(ext.body, ext.status, ext.type);
+					}
+
 					if (url.pathname.startsWith('/images/'))
 						return image_asset(url.pathname);
 
@@ -493,7 +492,7 @@ export function start_web({
 	});
 
 	return {
-		url: `http://127.0.0.1:${server.port}/?token=${token}`,
+		url: `http://127.0.0.1:${server.port}/?token=${access.token}`,
 		stop() {
 			if (stopped) return;
 			stopped = true;

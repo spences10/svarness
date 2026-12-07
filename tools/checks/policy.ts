@@ -92,6 +92,7 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/directives',
 			'@svarness/markdown',
+			'@svarness/talk',
 			'@svarness/ui',
 			'@svarness/view',
 			'@svarness/views',

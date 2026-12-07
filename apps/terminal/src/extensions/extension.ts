@@ -1,4 +1,5 @@
 import type { Theme } from '@svarness/view';
+import type { WebExtension } from '@svarness/web';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
 import type { Choice } from '../commands';
@@ -95,4 +96,9 @@ export type Extension<State = unknown> = {
 		host: ExtensionHost,
 		state: State | undefined,
 	): MountedExtension;
+	// Its part in the browser twin, or why it has none. Required, so an
+	// extension that only works in the terminal says why.
+	web:
+		| { part(state: State | undefined): WebExtension }
+		| { terminal_only: string };
 };

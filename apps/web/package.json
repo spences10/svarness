@@ -16,6 +16,7 @@
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
+		"@svarness/talk": "workspace:*",
 		"@svarness/ui": "workspace:*",
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",

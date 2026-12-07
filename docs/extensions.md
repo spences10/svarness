@@ -28,6 +28,7 @@ The type is in
 | ---------- | ------------------------------------------------------------------------- |
 | `commands` | Slash commands. They show in the picker, `/help` and the system prompt.   |
 | `start`    | Runs once in a live session, given `auth_path`. Not called in the demo.   |
+| `web`      | Its part in the browser twin, or `{ terminal_only: reason }`. Required.   |
 | `mount`    | Runs once while the app starts. Returns the parts below.                  |
 | `run`      | Handles the extension's commands: a message, a panel to open, or nothing. |
 | `panel`    | Makes a panel by id, with `extension_panel(component, props)`.            |
@@ -35,14 +36,26 @@ The type is in
 | `title`    | The composer's title while the extension is busy.                         |
 | `dispose`  | Runs when the app closes.                                                 |
 
+## In the browser twin
+
+An extension's `web.part` returns a `WebExtension`
+([apps/web/src/extension-routes.ts](../apps/web/src/extension-routes.ts)):
+`GET /ext/<id>/state` and a WebSocket at `/ext/<id>/socket`, behind
+the same token as the rest of the page; a socket also needs the page's
+Origin. The page's half is a folder under
+[apps/web/src/client/extensions/](../apps/web/src/client/extensions/index.ts)
+with the same id, listed there, which the composer mounts: keys, a
+title above the composer, and a button beside it.
+
 ## Boundaries
 
-Files outside an extension folder reach it only through
-`extensions/index.ts`, and extensions do not import each other.
-`bun run check` reports any other import
-([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
+Files outside an extension folder reach it only through its
+`extensions/index.ts`, and extensions do not import each other. This
+holds for both `apps/terminal/src/extensions/` and
+`apps/web/src/client/extensions/`. `bun run check` reports any other
+import ([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
 
 ## Not covered yet
 
-Extensions have no settings or browser-twin parts, and there is no way
-to load an extension from outside the repository.
+Extensions have no settings in F2, and there is no way to load an
+extension from outside the repository (#99).
