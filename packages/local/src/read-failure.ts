@@ -39,6 +39,7 @@ function model_failure(
 	error: Error,
 	given: string,
 	verb: 'read' | 'list',
+	forms: string,
 ) {
 	if (error instanceof ToolFailure) return error;
 	const path = shown(given);
@@ -55,7 +56,7 @@ function model_failure(
 
 	if (code === 'ENOENT' || (code === 'ENOTDIR' && verb === 'read'))
 		return new ToolFailure(
-			`Not found: ${path}. Paths are relative to the workspace root (. is the root), absolute, or start with ~/. Use list on the parent folder to check the name.`,
+			`Not found: ${path}. Paths are ${forms}. Use list on the parent folder to check the name.`,
 		);
 
 	if (code === 'EISDIR')
@@ -81,12 +82,17 @@ function model_failure(
 	return error;
 }
 
+// How the model may write a path, for the not-found message.
+export const local_path_forms =
+	'relative to the workspace root (. is the root), absolute, or start with ~/';
+
 // Run a read or list of `given`; its failures reach the model as messages.
 export async function for_model<T>(
 	verb: 'read' | 'list',
 	given: string,
 	signal: AbortSignal,
 	run: () => Promise<T>,
+	forms = local_path_forms,
 ) {
 	try {
 		return await run();
@@ -94,6 +100,6 @@ export async function for_model<T>(
 		signal.throwIfAborted();
 
 		if (!(error instanceof Error)) throw error;
-		throw model_failure(error, given, verb);
+		throw model_failure(error, given, verb, forms);
 	}
 }

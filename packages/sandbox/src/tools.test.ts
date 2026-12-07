@@ -75,11 +75,11 @@ for (const transfer of ['api', 'shell'] as const) {
 			const cases = [
 				[
 					() => tools.read('nope', signal),
-					'Not found: nope. Paths are relative to the workspace root (. is the root), absolute, or start with ~/. Use list on the parent folder to check the name.',
+					'Not found: nope. Paths are relative to the workspace root (. is the root). Use list on the parent folder to check the name.',
 				],
 				[
 					() => tools.list('nope', signal),
-					'Not found: nope. Paths are relative to the workspace root (. is the root), absolute, or start with ~/. Use list on the parent folder to check the name.',
+					'Not found: nope. Paths are relative to the workspace root (. is the root). Use list on the parent folder to check the name.',
 				],
 				[
 					() => tools.read('sub', signal),
@@ -103,7 +103,7 @@ for (const transfer of ['api', 'shell'] as const) {
 				const error = await failure(run);
 				expect(error).toBeInstanceOf(ToolFailure);
 				expect(error.message).toBe(message);
-				expect(error.message).not.toMatch(/denylist|\*/);
+				expect(error.message).not.toMatch(/denylist|\*|~\//);
 				expect(error.message).not.toContain(sandbox.root);
 			}
 

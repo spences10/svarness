@@ -81,6 +81,10 @@ async function list_folder(
 	return bounded_output(entries.join('\n') || '(no visible entries)');
 }
 
+// A sandbox takes paths inside its root only.
+const sandbox_path_forms =
+	'relative to the workspace root (. is the root)';
+
 // What a script's exit code means to read and list: the codes the local
 // tools report, so the model sees the same message (for_model).
 async function coded_failure<T>(run: () => Promise<T>) {
@@ -108,31 +112,41 @@ export function create_sandbox_tools(
 
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
 		read: (path, signal) =>
-			for_model('read', path, signal, () =>
-				coded_failure(async () => {
-					const file = await sandbox.read_file(
-						paths.locate(path),
-						read_bytes,
-						signal,
-					);
+			for_model(
+				'read',
+				path,
+				signal,
+				() =>
+					coded_failure(async () => {
+						const file = await sandbox.read_file(
+							paths.locate(path),
+							read_bytes,
+							signal,
+						);
 
-					paths.allowed(file.path);
+						paths.allowed(file.path);
 
-					return utf8_text(file.content);
-				}),
+						return utf8_text(file.content);
+					}),
+				sandbox_path_forms,
 			),
 		list: (path, signal) =>
-			for_model('list', path, signal, () =>
-				coded_failure(() =>
-					list_folder(sandbox, paths, policy, path, signal).catch(
-						(error) => {
-							throw error instanceof ScriptFailure &&
-								error.exit_code === 5
-								? coded('ENOTDIR')
-								: error;
-						},
+			for_model(
+				'list',
+				path,
+				signal,
+				() =>
+					coded_failure(() =>
+						list_folder(sandbox, paths, policy, path, signal).catch(
+							(error) => {
+								throw error instanceof ScriptFailure &&
+									error.exit_code === 5
+									? coded('ENOTDIR')
+									: error;
+							},
+						),
 					),
-				),
+				sandbox_path_forms,
 			),
 	};
 
