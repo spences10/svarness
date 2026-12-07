@@ -23,6 +23,11 @@ export type {
 	ReplyInput,
 	RequestRecord,
 	ReviewRules,
+	NameInput,
+	SideKind,
+	SideRecorder,
+	SideRequest,
+	SuggestInput,
 	SteerMessage,
 	Telemetry,
 	Thinking,
@@ -64,6 +69,8 @@ export { build_turns, type Turn } from './turns';
 
 export { unlimited_rounds } from './round-limit';
 
+export type { SideRequests } from './side-requests';
+
 export {
 	MessageQueue,
 	type QueuedItem,
@@ -92,6 +99,7 @@ export {
 	usage_unavailable,
 	type ToolUsage,
 	type UsageScope,
+	type SideUsage,
 	type UsageSummary,
 	type UsageTotals,
 } from './usage';

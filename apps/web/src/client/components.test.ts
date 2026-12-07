@@ -654,6 +654,26 @@ test('the composer has no Attach or Send button; Enter sends', () => {
 	expect(out).toContain('Enter sends, Shift+Enter adds a line');
 });
 
+test('the composer shows the session name above its right edge, and nothing before there is one', () => {
+	const props = {
+		busy: false,
+		suggestion: '',
+		onsend: () => Promise.resolve(true),
+		onerror: () => {},
+	};
+
+	const named = html(Composer, {
+		...props,
+		session_name: 'modular-app-features',
+	});
+
+	expect(named).toContain('class="session-name"');
+	expect(named).toContain('>modular-app-features</p>');
+	expect(
+		html(Composer, { ...props, session_name: '' }),
+	).not.toContain('session-name');
+});
+
 test('while a turn runs the composer names Ctrl+Enter with no Steer button, and queued items show with Edit and ×', () => {
 	const busy = html(Composer, {
 		busy: true,

@@ -7,6 +7,7 @@
 		usage_scopes,
 		usage_unavailable,
 		meter_text,
+		side_usage_text,
 		type UsageSummary,
 	} from '@svarness/view';
 	import type { ContextBreakdown } from '@svarness/core';
@@ -129,6 +130,13 @@
 						</div>
 					{/if}
 				</dl>
+				{#if usage.side}
+					<h3>Side requests</h3>
+					<p class="muted">
+						{side_usage_text(usage.side)}. Included in the tokens and
+						cost above.
+					</p>
+				{/if}
 				<h3>Top tools by time</h3>
 				<ToolBars tools={usage.tools} />
 			{:else}

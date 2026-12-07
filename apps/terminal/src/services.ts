@@ -39,6 +39,9 @@ export type AppServices = {
 	current_session(): string;
 	// The current session's name and where it came from; absent until the
 	// session is saved or named.
+	// The current session's title, or '' before it has one. Reactive: it
+	// follows /name, automatic naming and a change of session.
+	session_name?(): string;
 	session_title(): { title: string; source: TitleSource } | undefined;
 	// Names the current session, so later saves keep the name. Returns the name
 	// as stored, which is trimmed and capped.

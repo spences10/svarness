@@ -61,3 +61,14 @@ export function model_label(
 		models.model(provider, model)?.name ?? `${provider}/${model}`
 	);
 }
+
+// The header: the chosen model, or the edit mode before one is chosen.
+export function header_label(
+	models: ModelServices | undefined,
+	settings: { provider: string; model: string },
+	mode: string,
+): string {
+	return models && settings.model
+		? model_label(models, settings.provider, settings.model)
+		: mode;
+}

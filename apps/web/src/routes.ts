@@ -22,6 +22,8 @@ const fail = (message: string, status: number): Routed => ({
 // What the page may ask the terminal's services for.
 export type WebServices = {
 	usage(scope: UsageScope): UsageSummary;
+	// The current session's title, or ''. Reactive in the terminal.
+	session_name?(): string;
 	// A workspace file's text, through the same read tool (and denylist) the model uses.
 	read_file(path: string): Promise<string>;
 	// What filled the last request's context. Absent in the offline demo.

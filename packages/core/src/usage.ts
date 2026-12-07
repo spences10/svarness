@@ -32,9 +32,24 @@ export type ToolUsage = {
 };
 
 export type UsageSummary = {
+	// Tokens and cost include side requests; turns, requests and duration
+	// count the conversation's own.
 	totals: UsageTotals;
 	tools: ToolUsage[];
 	// Secrets masked in tool output, counted from the conversation on
 	// screen. Session scope only; absent when none.
 	masked?: number;
+	// Side requests by kind; absent when there were none.
+	side?: SideUsage[];
+};
+
+// What requests made beside the conversation (a suggestion, a session name)
+// added, by kind. Their tokens and cost are already in the totals.
+export type SideUsage = {
+	kind: string;
+	requests: number;
+	input_tokens: number;
+	output_tokens: number;
+	cache_read_tokens: number;
+	cost_usd: number;
 };

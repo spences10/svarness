@@ -27,7 +27,8 @@ export type Field =
 				| 'context_sidecar'
 				| 'project_context'
 				| 'suggest'
-				| 'mask_secrets';
+				| 'mask_secrets'
+				| 'auto_name';
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -157,6 +158,16 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'auto_name',
+		label: 'Name sessions',
+		hint: 'After the first exchange settles, ask the model once for a short name for the session. A name you set with /name is kept. One extra request per session.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
 		key: 'provider',
 		label: 'Provider',
 		hint: 'Where requests go. /login adds a key or sign-in; environment keys also work.',
@@ -256,8 +267,9 @@ export class Settings {
 	thinking = $state('off');
 	context_sidecar = $state('on');
 	project_context = $state('on');
-	// Off until its requests are recorded in usage: each one is billed.
+	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
+	auto_name = $state('on');
 	deny = $state('');
 	mask_secrets = $state('on');
 	outside_writes = $state('review');

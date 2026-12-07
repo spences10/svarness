@@ -1,0 +1,18 @@
+import type { ChatMessage, ReplyEvent } from './contracts';
+
+// Adds a finished request or tool call to the reply it happened in.
+export function record_telemetry(
+	reply: ChatMessage,
+	event: Extract<ReplyEvent, { type: 'request' | 'tool_end' }>,
+) {
+	// Assign then read back: `??=` would return the raw object, not the proxy.
+	reply.telemetry ??= { requests: [], tools: [] };
+
+	if (event.type === 'request') {
+		const { type: _, ...record } = event;
+		reply.telemetry.requests.push(record);
+	} else {
+		const { type: _, ...record } = event;
+		reply.telemetry.tools.push(record);
+	}
+}

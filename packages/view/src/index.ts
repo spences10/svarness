@@ -23,6 +23,7 @@ export {
 	reply_ms,
 	scope_label,
 	seconds,
+	side_usage_text,
 	sparkline_points,
 	tokens_text,
 	usage_line,

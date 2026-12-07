@@ -3,13 +3,15 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent, RequestRecord } from '@svarness/core';
+
+type RequestEvent = { type: 'request' } & RequestRecord;
 
 // The record of a request that failed or was stopped.
 export const failed_request = (
 	started_at: number,
 	stopped: boolean,
-): ReplyEvent => ({
+): RequestEvent => ({
 	type: 'request',
 	started_at,
 	ended_at: Date.now(),
@@ -25,7 +27,7 @@ export const failed_request = (
 export const finished_request = (
 	reply: AssistantMessage & { context_window?: number },
 	started_at: number,
-): ReplyEvent => ({
+): RequestEvent => ({
 	type: 'request',
 	provider: reply.provider,
 	model: reply.model,

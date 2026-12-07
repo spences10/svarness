@@ -505,6 +505,15 @@ textarea {
 	margin-top: 0.4rem;
 }
 
+.session-name {
+	margin: 0 0 0.15rem;
+	text-align: right;
+	color: var(--muted);
+	font-size: 0.8rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
 .composer {
 	display: flex;
 	gap: 0.5rem;

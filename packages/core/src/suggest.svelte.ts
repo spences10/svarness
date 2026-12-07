@@ -1,6 +1,7 @@
 import type {
 	ChatMessage,
 	ChatModel,
+	SideRecorder,
 	SuggestInput,
 } from './contracts';
 
@@ -16,10 +17,16 @@ export class Suggestion {
 	// The message count the last ask was for, so one exchange is only ever
 	// asked about once.
 	#asked_at = -1;
+	#record?: SideRecorder;
 
-	constructor(model: ChatModel, still: () => boolean) {
+	constructor(
+		model: ChatModel,
+		still: () => boolean,
+		record?: SideRecorder,
+	) {
 		this.#ask = model.suggest?.bind(model);
 		this.#still = still;
+		this.#record = record;
 	}
 
 	// Asks about `messages`, when the caller says the session is waiting.
@@ -38,6 +45,7 @@ export class Suggestion {
 			const text = await ask({
 				messages,
 				signal: controller.signal,
+				record: this.#record,
 			});
 
 			if (this.#controller !== controller || !this.#still()) return;
