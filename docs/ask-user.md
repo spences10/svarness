@@ -34,8 +34,8 @@ history, a picker) is open, the question waits until it closes.
   the highlighted one if none is ticked). `Other…` opens a line to
   type your own words; Esc there goes back to the list.
 - Browser twin: a form above the composer with radio buttons or
-  checkboxes, an optional text field and an Answer button. Esc
-  dismisses.
+  checkboxes and an optional text field. Space ticks a checkbox, Enter
+  answers, Esc dismisses.
 
 The reply shows the question and the answer as a quote. The model gets
 the chosen labels and any typed text.
