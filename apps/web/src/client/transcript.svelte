@@ -25,16 +25,25 @@
 		return () => observer.disconnect();
 	}
 
+	// Jumps the user asks for glide, unless the system asks for reduced
+	// motion. Following new output stays instant, so a smooth scroll never
+	// races the text as it streams.
+	const motion = (): ScrollBehavior =>
+		matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 'auto'
+			: 'smooth';
+
 	function jump_to_bottom() {
 		stuck = true;
-
-		if (scroller) scroller.scrollTop = scroller.scrollHeight;
+		scroller?.scrollTo({
+			top: scroller.scrollHeight,
+			behavior: motion(),
+		});
 	}
 
 	function jump_to_top() {
 		stuck = false;
-
-		if (scroller) scroller.scrollTop = 0;
+		scroller?.scrollTo({ top: 0, behavior: motion() });
 	}
 
 	/**
@@ -51,9 +60,10 @@
 
 		const page = scroller.clientHeight * 0.9;
 
-		if (event.key === 'PageUp') scroller.scrollBy({ top: -page });
+		if (event.key === 'PageUp')
+			scroller.scrollBy({ top: -page, behavior: motion() });
 		else if (event.key === 'PageDown')
-			scroller.scrollBy({ top: page });
+			scroller.scrollBy({ top: page, behavior: motion() });
 		else if (event.key === 'Home' && event.ctrlKey) jump_to_top();
 		else if (event.key === 'End' && (event.ctrlKey || !in_field))
 			jump_to_bottom();
