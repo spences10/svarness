@@ -17,6 +17,7 @@ import {
 	type McpServer,
 	type McpSource,
 } from './config';
+import { resource_tools } from './resources';
 import { mcp_tool } from './tools';
 
 export type ServerStatus = {
@@ -149,9 +150,23 @@ export class McpSession {
 		}));
 	}
 
-	// The tools of the servers that are connected now.
+	// The tools of the servers that are connected now, and the resource
+	// tools when one of them offers resources.
 	tools(): ExtraTool[] {
-		return [...this.#servers.values()].flatMap((live) => live.tools);
+		const live = [...this.#servers.values()].filter(
+			(entry) => entry.status.state === 'connected',
+		);
+
+		return [
+			...live.flatMap((entry) => entry.tools),
+			...resource_tools(
+				live.flatMap((entry) =>
+					entry.client
+						? [{ name: entry.status.name, client: entry.client }]
+						: [],
+				),
+			),
+		];
 	}
 
 	async stop() {
