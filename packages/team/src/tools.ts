@@ -84,6 +84,7 @@ function checked_tool<S extends v.GenericSchema<unknown, object>>(
 	run: (
 		args: v.InferOutput<S>,
 		signal: AbortSignal,
+		call_id?: string,
 	) => Promise<string> | string,
 ): ExtraTool {
 	return {
@@ -94,7 +95,7 @@ function checked_tool<S extends v.GenericSchema<unknown, object>>(
 			additionalProperties: false,
 			...parameters,
 		},
-		async run(args, signal) {
+		async run(args, signal, call_id) {
 			const parsed = v.safeParse(schema, args);
 
 			if (!parsed.success)
@@ -103,7 +104,7 @@ function checked_tool<S extends v.GenericSchema<unknown, object>>(
 				);
 
 			try {
-				return { text: await run(parsed.output, signal) };
+				return { text: await run(parsed.output, signal, call_id) };
 			} catch (thrown) {
 				return tool_error(
 					thrown instanceof Error ? thrown.message : String(thrown),
@@ -181,12 +182,12 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			required: ['name', 'task'],
 		},
 		spawn_schema,
-		async (spec) => {
+		async (spec, _signal, call) => {
 			if (!choices && (spec.model || spec.thinking))
 				throw new Error(
 					'This session cannot choose a model for an agent.',
 				);
-			const agent = await team.open(spec);
+			const agent = await team.open({ ...spec, call });
 			const where = agent.branch ? ` on branch ${agent.branch}` : '';
 
 			return [

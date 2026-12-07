@@ -30,11 +30,14 @@ export { chart_rows, tree_entries } from './directive-data';
 export {
 	ago,
 	ago_short,
+	agent_usage_text,
 	bar_widths,
 	compact,
 	compaction_label,
+	duration_text,
 	meter_text,
 	money,
+	percent_text,
 	reply_ms,
 	scope_label,
 	seconds,
@@ -108,3 +111,5 @@ export {
 } from './tab-title';
 
 export * from './wording';
+
+export * from './hash';

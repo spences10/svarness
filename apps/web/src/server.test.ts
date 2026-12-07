@@ -505,6 +505,50 @@ test('decline refuses the change', async () => {
 	await stream.close();
 });
 
+test("an agent's review shows with its name, and the page's actions decide it", async () => {
+	const s = open(scripted('Idle'), { ask: true });
+	const decided: string[] = [];
+
+	const run = {
+		command: 'bun test',
+		cwd: '/work',
+		status: 'pending' as const,
+		output: '',
+	};
+
+	s.conversation.review_sources = () => [
+		{
+			agent: 'scout',
+			run,
+			asked_at: 1,
+			approve: () => decided.push('approve'),
+			approve_all: () => decided.push('approve_all'),
+			decline: () => decided.push('decline'),
+		},
+		{
+			agent: 'mapper',
+			run,
+			asked_at: 2,
+			approve: () => {},
+			approve_all: () => {},
+			decline: () => {},
+		},
+	];
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+
+	expect(state.pending_command).toMatchObject({
+		command: 'bun test',
+	});
+	expect(state.review_agent).toBe('scout');
+	expect(state.review_more).toBe(1);
+	expect((await s.post({ action: 'approve_all' })).status).toBe(200);
+	expect((await s.post({ action: 'decline' })).status).toBe(200);
+	expect(decided).toEqual(['approve_all', 'decline']);
+	await stream.close();
+});
+
 test('a command waits for review on the page, runs on approve and is sent with its output', async () => {
 	const ran: string[] = [];
 

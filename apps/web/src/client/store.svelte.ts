@@ -1,3 +1,4 @@
+import { review_label } from '@svarness/view';
 import type {
 	CommandRun,
 	ContextBreakdown,
@@ -47,6 +48,8 @@ export class Session {
 	mode = $state<Mode>('auto');
 	pending = $state.raw<WirePending | null>(null);
 	pending_command = $state.raw<CommandRun | null>(null);
+	review_agent = $state<string | null>(null);
+	review_more = $state(0);
 	widgets = $state.raw<WidgetRecord[]>([]);
 	theme = $state.raw<WebTheme>(empty_theme);
 	check = $state('');
@@ -64,6 +67,14 @@ export class Session {
 	now = $state(Date.now());
 	// Counts turns that finished, so usage views re-read.
 	revision = $state(0);
+
+	// The agent the shown review waits for, and how many wait behind it.
+	get review_label() {
+		return review_label(
+			this.review_agent ?? undefined,
+			this.review_more,
+		);
+	}
 
 	#source?: EventSource;
 	#clock?: ReturnType<typeof setInterval>;
@@ -105,6 +116,8 @@ export class Session {
 		this.mode = state.mode;
 		this.pending = state.pending;
 		this.pending_command = state.pending_command;
+		this.review_agent = state.review_agent ?? null;
+		this.review_more = state.review_more ?? 0;
 		this.widgets = state.widgets;
 		this.theme = state.theme;
 		this.check = state.check;

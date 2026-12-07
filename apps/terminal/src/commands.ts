@@ -1,8 +1,8 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
 import { built_in_tool_names } from '@svarness/model';
-import type { AgentNav } from './agent-nav.svelte';
-import { context_text, skills_text } from './agent-commands';
-import { agents_command } from './agents-command';
+import type { AgentNav } from './agent/nav.svelte';
+import { context_text, skills_text } from './agent/commands';
+import { agents_command } from './agent/slash';
 import {
 	extension_commands,
 	type MountedExtensions,
@@ -30,6 +30,7 @@ import {
 import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
+import { observability_text } from './observability-command';
 import { usage_text } from './usage-text';
 import {
 	pin_command,
@@ -179,6 +180,12 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/usage',
 		description: 'Show model and tool usage',
 		web: { route: '/api/usage' },
+	},
+	{
+		id: 'observability',
+		label: '/observability',
+		description: 'Show the tool and request log: 24h, 7d, 30d, all',
+		web: { route: '/api/observability/overview' },
 	},
 	{
 		id: 'skills',
@@ -350,6 +357,15 @@ export const opens_panel = (
 ): result is { kind: (typeof app_panels)[number] } =>
 	app_panels.some((kind) => kind === result.kind);
 
+// /codemode: the result of read-only workspace JavaScript.
+async function codemode_text(args: string, services?: AppServices) {
+	if (!args) throw new Error('Usage: /codemode <JavaScript>');
+
+	if (!services) throw new Error('Workspace tools unavailable.');
+
+	return 'Codemode result · ' + (await services.run_code(args));
+}
+
 export async function run_command(
 	text: string,
 	chat: Conversation,
@@ -359,13 +375,11 @@ export async function run_command(
 	// What the app mounts beside the core: extensions, and the agents panel.
 	parts: { extensions?: MountedExtensions; agents?: AgentNav } = {},
 ): Promise<Result> {
-	const { extensions, agents } = parts;
-
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
 
-	const own = extensions?.run(name, args);
+	const own = parts.extensions?.run(name, args);
 
 	if (own) return own;
 
@@ -416,6 +430,10 @@ export async function run_command(
 			if (!services) throw new Error('Usage history unavailable.');
 
 			return { kind: 'message', text: usage_text(services) };
+		case 'observability':
+			if (!services) throw new Error('Observability unavailable.');
+
+			return message(observability_text(services, args));
 		case 'skills':
 			return message(
 				skills_text(services?.agent_info?.(), chat.messages),
@@ -437,21 +455,13 @@ export async function run_command(
 			return unwatch_command(args, chat);
 
 		case 'agents':
-			if (!agents) throw new Error('Agents are unavailable.');
-
-			return agents_command(args, agents);
+			return agents_command(args, parts.agents);
 
 		case 'web':
 			return web_command(services);
 
 		case 'codemode':
-			if (!args) throw new Error('Usage: /codemode <JavaScript>');
-
-			if (!services) throw new Error('Workspace tools unavailable.');
-
-			return message(
-				'Codemode result · ' + (await services.run_code(args)),
-			);
+			return message(await codemode_text(args, services));
 		default:
 			throw new Error(
 				`Unknown command /${name}. Type /help to browse.`,

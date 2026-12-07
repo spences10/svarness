@@ -48,6 +48,12 @@ export const start_extensions = (
 		})),
 	);
 
+// The team of the agents extension, once it is bound.
+export const team_of = (slots: readonly ExtensionSlot[]) =>
+	slots
+		.map(({ state }) => state)
+		.find((state) => state instanceof TeamSlot)?.team;
+
 // Gives the agents extension its team, once the coordinator's
 // conversation exists. Not called in the offline demo.
 export function bind_team(
@@ -56,15 +62,6 @@ export function bind_team(
 ) {
 	for (const { state } of slots)
 		if (state instanceof TeamSlot) state.bind(...args);
-}
-
-// The team of a live session, once the coordinator's conversation exists.
-// Undefined in the offline demo, and before then.
-export function team_of(slots: readonly ExtensionSlot[]) {
-	for (const { state } of slots)
-		if (state instanceof TeamSlot) return state.team;
-
-	return undefined;
 }
 
 // The browser twin's parts of the extensions that have one.

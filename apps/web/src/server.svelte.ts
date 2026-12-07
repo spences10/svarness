@@ -2,9 +2,9 @@
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
 import type { Conversation } from '@svarness/core';
-import { untrack } from 'svelte';
 import { create_access } from './access';
 import { EventStreams } from './events.svelte';
+import { find_image, find_template } from './conversation-assets';
 import { build_client, stylesheet } from './build';
 import {
 	extension_route,
@@ -14,6 +14,7 @@ import {
 } from './extension-routes';
 import {
 	api_route,
+	review_route,
 	send_route,
 	unqueue_route,
 	type WebServices,
@@ -29,7 +30,6 @@ import {
 	build_view,
 	frame_document,
 	template_error,
-	view_hash,
 	view_hash_pattern,
 	ViewBundles,
 } from './views';
@@ -238,16 +238,12 @@ export function start_web({
 				return json({ ok: true, mode: chat.mode });
 			case 'approve':
 			case 'approve_all':
-			case 'decline':
-				if (!chat.pending && !chat.pending_command)
-					return text('Nothing is waiting for review.', 409);
+			case 'decline': {
+				const routed = review_route(chat, action);
 
-				if (action.action === 'approve') chat.approve(action.after);
-				else if (action.action === 'approve_all')
-					chat.approve_all(action.after);
-				else chat.decline();
+				return respond(routed.body, routed.status, routed.type);
+			}
 
-				return json({ ok: true });
 			case 'undo':
 				try {
 					return json({ ok: true, ...(await chat.undo()) });
@@ -286,21 +282,13 @@ export function start_web({
 	// is validated again before it is compiled.
 	const bundles = new ViewBundles(builder);
 
-	function find_template(hash: string) {
-		for (const message of untrack(() => chat.messages))
-			for (const view of message.views ?? [])
-				if (!view.error && view_hash(view.template) === hash)
-					return view.template;
-
-		return undefined;
-	}
-
 	async function view_asset(path: string) {
 		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(path);
 
 		if (!match || !view_hash_pattern.test(match[1]))
 			return text('Not found.', 404);
-		const template = find_template(match[1]);
+
+		const template = find_template(() => chat.messages, match[1]);
 
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
@@ -341,17 +329,21 @@ export function start_web({
 
 		if (!match) return text('Not found.', 404);
 
-		for (const message of untrack(() => chat.messages))
-			for (const image of message.images ?? [])
-				if (image_hash(image) === match[1])
-					return respond(
-						Buffer.from(image.data, 'base64'),
-						200,
-						image.mime,
-						{
-							'cache-control': 'private, max-age=31536000, immutable',
-						},
-					);
+		const image = find_image(
+			() => chat.messages,
+			image_hash,
+			match[1],
+		);
+
+		if (image)
+			return respond(
+				Buffer.from(image.data, 'base64'),
+				200,
+				image.mime,
+				{
+					'cache-control': 'private, max-age=31536000, immutable',
+				},
+			);
 
 		return text('No such image in this conversation.', 404);
 	}
@@ -404,6 +396,9 @@ export function start_web({
 						connection: 'keep-alive',
 						'x-accel-buffering': 'no',
 					});
+				case '/api/observability/overview':
+				case '/api/observability/sessions':
+				case '/api/observability/tools':
 				case '/api/context':
 				case '/api/usage':
 				case '/file': {

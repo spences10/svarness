@@ -11,7 +11,8 @@ The numbers behind `/usage` are in [usage](usage.md) and say that a
 tool failed. This log says what it was given and what it returned. It
 is a table, `events`, in the same `state.db` as sessions and telemetry
 ([packages/observability/src/schema.sql](../packages/observability/src/schema.sql)).
-Nothing in the app reads it yet; query it with `sqlite3`.
+The browser twin reads it (see Views below); query it directly with
+`sqlite3`.
 
 ## What is recorded
 
@@ -48,6 +49,59 @@ Views:
 sqlite3 ~/.local/state/svarness/state.db \
   "SELECT tool_name, error_text, payload_json FROM tool_spans WHERE is_error = 1 ORDER BY ended_at DESC LIMIT 5"
 ```
+
+## Views
+
+The browser twin shows aggregates over the log at `#/observability`
+(linked from `#/usage`). The terminal shows the overview and tools
+with `/observability`.
+
+- `#/observability/overview`: cost, turns, tool calls, tool error
+  rate, tokens and model request latency (p50, p95); cost and turns
+  per day; tools by total time; recent sessions.
+- `#/observability/sessions`: each session with turns, tool errors,
+  tokens and cost. `q` searches the session id and workspace path;
+  `workspace` filters to one.
+- `#/observability/tools`: calls, errors, p50, p95, max and total time
+  per tool, and the 50 most recent failures with their error text,
+  session, turn and call ID. The IDs are what a link to the span will
+  use.
+
+### In the terminal
+
+`/observability [24h|7d|30d|all]` (default `7d`; Tab completes the
+range) prints, from the same queries as the browser pages:
+
+- the overview: turns, requests, tool calls, failures and error rate,
+  cost, tokens, and model request latency (p50, p95);
+- the tools table: calls, errors, p50, p95 and max per tool;
+- the five most recent failures with the start of their error text and
+  the session ID's first 8 characters;
+- the browser-twin links for the same range
+  (`#/observability/overview`, `#/observability/tools`) and
+  `#/session/<session id>` for the sessions of those failures, with
+  the twin's private URL. Before the twin has been started with `/web`
+  it says so instead of printing links.
+
+Code:
+[observability-command.ts](../apps/terminal/src/observability-command.ts).
+It says the log is unavailable when it is not recorded.
+
+`range` (`24h`, `7d` default, `30d`, `all`) applies to every view; the
+view, range and filters are in the URL, for example
+`#/observability/sessions?range=30d&q=abc`. Days are cut at the
+terminal's local time. Percentiles are nearest-rank over the finished
+tool calls (or requests) in the range.
+
+The page reads `GET /api/observability/overview|sessions|tools` with
+the same token as every other route
+([observability-route.ts](../apps/web/src/observability-route.ts)); it
+answers 503 when the log is not recorded. The queries are in
+[queries.ts](../packages/observability/src/queries.ts), returned by
+`open_observability` beside `record`, and typed in
+[observability-report.ts](../packages/core/src/observability-report.ts).
+Events still held in memory (see Writes) are not counted until they
+are written.
 
 ## Redaction and size
 

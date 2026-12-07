@@ -1,0 +1,389 @@
+// Daytona sandboxes over Daytona's REST API, called with `fetch` (no
+// SDK). Ported from werker's daytona.ts (MIT), without its gateway
+// grants, Git secrets and previews. Daytona's auto-stop stays on, so a
+// sandbox svarness forgets (a crash) stops billing for compute.
+import { shell_read_file } from '../../files';
+import type { Sandbox, SandboxProvider } from '../../types';
+import type { ProviderOptions } from '../index';
+import {
+	DaytonaError,
+	daytona_api,
+	daytona_ignored_schema,
+	is_daytona_missing,
+	daytona_page_schema,
+	daytona_proxy_schema,
+	daytona_sandbox_schema,
+	type DaytonaApi,
+	type DaytonaFetch,
+	type DaytonaRemote,
+} from './api';
+import { daytona_exec, type Toolbox } from './exec';
+
+/**
+ * Who the sandbox may reach: Daytona's default, nothing, or only these
+ * domains (Daytona's `domainAllowList` format, e.g. `*.npmjs.org`).
+ */
+export type DaytonaNetwork =
+	| 'open'
+	| 'none'
+	| { allow: readonly string[] };
+
+export type DaytonaProviderOptions = ProviderOptions & {
+	api_key?: string;
+	/** Absent: https://app.daytona.io/api. */
+	api_url?: string;
+	/** A prepared snapshot's name. Absent: Daytona's default. */
+	snapshot?: string;
+	/** Absent: `open`. */
+	network?: DaytonaNetwork;
+	/** Minutes idle before Daytona stops a sandbox; 0 turns it off. Absent: 15. */
+	auto_stop_minutes?: number;
+	/** For tests. */
+	fetch?: DaytonaFetch;
+	/** How often to ask whether a sandbox has started. For tests. */
+	poll_ms?: number;
+};
+
+/** Marks svarness's sandboxes, so they can be listed and removed. */
+const daytona_scope_label = 'svarness.scope';
+
+/** The sandbox's svarness name. */
+const daytona_name_label = 'svarness.name';
+const scope = 'svarness';
+
+/** Daytona's name for the sandbox svarness calls `name`. */
+const remote_name = (name: string) => `svarness-${name}`;
+
+/** A first create can pull an image, which takes minutes. */
+const start_timeout_ms = 10 * 60 * 1000;
+const delete_attempts = 3;
+
+const sleep = (ms: number) =>
+	new Promise((done) => setTimeout(done, ms));
+
+const sandbox_path = (id: string, action = '') =>
+	`/sandbox/${encodeURIComponent(id)}${action}`;
+
+/** Daytona still returns a sandbox while it deletes it, and for a while after. */
+const is_gone = (remote: DaytonaRemote) =>
+	remote.state === 'destroyed' || remote.state === 'destroying';
+
+/** What svarness sends to `POST /sandbox`. */
+type CreateBody = {
+	name: string;
+	labels: Record<string, string>;
+	autoStopInterval: number;
+	snapshot?: string;
+	networkBlockAll?: boolean;
+	domainAllowList?: string;
+};
+
+function create_body(
+	name: string,
+	options: DaytonaProviderOptions,
+): CreateBody {
+	const {
+		snapshot,
+		network = 'open',
+		auto_stop_minutes = 15,
+	} = options;
+
+	const body: CreateBody = {
+		name: remote_name(name),
+		labels: {
+			[daytona_scope_label]: scope,
+			[daytona_name_label]: name,
+		},
+		autoStopInterval: auto_stop_minutes,
+	};
+
+	if (snapshot) body.snapshot = snapshot;
+
+	// Open is Daytona's default: its account tier decides what is reached.
+	if (
+		network === 'none' ||
+		(network !== 'open' && !network.allow.length)
+	)
+		body.networkBlockAll = true;
+	else if (network !== 'open')
+		body.domainAllowList = network.allow.join(',');
+
+	return body;
+}
+
+async function find(api: DaytonaApi, name: string) {
+	try {
+		const found = await api.request(
+			'GET',
+			sandbox_path(remote_name(name)),
+			daytona_sandbox_schema,
+		);
+
+		return is_gone(found) ? null : found;
+	} catch (cause) {
+		if (is_daytona_missing(cause)) return null;
+		throw cause;
+	}
+}
+
+/** Starts the sandbox if it is stopped and waits until it is `started`. */
+async function until_started(
+	api: DaytonaApi,
+	remote: DaytonaRemote,
+	poll_ms: number,
+	signal?: AbortSignal,
+) {
+	const deadline = Date.now() + start_timeout_ms;
+	let current = remote;
+
+	for (;;) {
+		signal?.throwIfAborted();
+
+		if (current.state === 'started') return current;
+
+		if (current.state === 'error' || current.state === 'build_failed')
+			throw new Error(
+				`Daytona sandbox ${current.name} failed to start: ${current.errorReason ?? current.state}`,
+			);
+
+		if (current.state === 'stopped' || current.state === 'archived')
+			await api.request(
+				'POST',
+				sandbox_path(current.id, '/start'),
+				daytona_ignored_schema,
+				{ signal },
+			);
+
+		if (Date.now() > deadline)
+			throw new Error(
+				`Daytona sandbox ${current.name} did not start within ${start_timeout_ms / 60_000} minutes.`,
+			);
+
+		await sleep(poll_ms);
+		current = await api.request(
+			'GET',
+			sandbox_path(current.id),
+			daytona_sandbox_schema,
+			{ signal },
+		);
+	}
+}
+
+/** Deletes a sandbox; one already gone counts as deleted. */
+async function remove_remote(api: DaytonaApi, name: string) {
+	let last: unknown;
+
+	for (let attempt = 1; attempt <= delete_attempts; attempt++) {
+		try {
+			const found = await find(api, name);
+
+			if (found)
+				await api.request(
+					'DELETE',
+					sandbox_path(found.id),
+					daytona_ignored_schema,
+				);
+
+			return;
+		} catch (cause) {
+			if (is_daytona_missing(cause)) return;
+			last = cause;
+
+			// Daytona refuses a delete mid-transition (starting, stopping).
+			if (attempt < delete_attempts) await sleep(attempt * 1000);
+		}
+	}
+
+	throw last;
+}
+
+/** svarness's sandboxes, following Daytona's pages. */
+async function list_names(api: DaytonaApi) {
+	const names: { name: string }[] = [];
+	let cursor: string | undefined;
+
+	do {
+		const labels = JSON.stringify({ [daytona_scope_label]: scope });
+		const query = { labels, cursor };
+
+		const page = await api.request(
+			'GET',
+			'/sandbox',
+			daytona_page_schema,
+			{
+				query,
+			},
+		);
+
+		const items = Array.isArray(page) ? page : page.items;
+
+		for (const remote of items) {
+			const name = remote.labels?.[daytona_name_label];
+
+			if (name && !is_gone(remote)) names.push({ name });
+		}
+
+		cursor = Array.isArray(page)
+			? undefined
+			: (page.nextCursor ?? undefined);
+	} while (cursor);
+
+	return names;
+}
+
+/** The base URL of a sandbox's toolbox API. */
+async function toolbox_url(api: DaytonaApi, remote: DaytonaRemote) {
+	const proxy =
+		remote.toolboxProxyUrl ??
+		(
+			await api.request(
+				'GET',
+				sandbox_path(remote.id, '/toolbox-proxy-url'),
+				daytona_proxy_schema,
+			)
+		).url;
+
+	return `${proxy.replace(/\/$/, '')}/${encodeURIComponent(remote.id)}`;
+}
+
+/** The repository's folder: the sandbox user's own, as its real path. */
+async function work_folder(
+	toolbox: Toolbox,
+	name: string,
+	signal?: AbortSignal,
+) {
+	const made = await daytona_exec(
+		toolbox,
+		undefined,
+		'mkdir -p "$HOME/work" && cd "$HOME/work" && pwd -P',
+		{ signal, timeout_ms: 60_000 },
+	);
+
+	const root = made.stdout.trim();
+
+	if (made.exit_code !== 0 || !root.startsWith('/'))
+		throw new Error(
+			`Daytona sandbox ${name} has no work folder: ${made.stderr.trim()}`,
+		);
+
+	return root;
+}
+
+function as_sandbox(
+	toolbox: Toolbox,
+	remote: DaytonaRemote,
+	name: string,
+	root: string,
+): Sandbox {
+	const { api, base } = toolbox;
+
+	const sandbox: Sandbox = {
+		name,
+		root,
+		shell: (command, options) =>
+			daytona_exec(toolbox, root, command, options),
+		read_file: (path, max_bytes, signal) =>
+			shell_read_file(sandbox, path, max_bytes, signal),
+		upload: async (path, content, signal) => {
+			await api.request(
+				'POST',
+				'/files/upload-v2',
+				daytona_ignored_schema,
+				{
+					base,
+					query: { path },
+					bytes: content,
+					signal,
+				},
+			);
+		},
+		download: (path, signal) =>
+			api.bytes('GET', '/files/download', {
+				base,
+				query: { path },
+				signal,
+			}),
+		stop: async () => {
+			await api.request(
+				'POST',
+				sandbox_path(remote.id, '/stop'),
+				daytona_ignored_schema,
+			);
+		},
+		destroy: () => remove_remote(api, name),
+	};
+
+	return sandbox;
+}
+
+export function create_daytona_provider(
+	options: DaytonaProviderOptions,
+): SandboxProvider {
+	const { poll_ms = 1000 } = options;
+	let client: DaytonaApi | undefined;
+
+	const api = () => {
+		if (!options.api_key)
+			throw new Error('Daytona needs an API key from its dashboard.');
+
+		client ??= daytona_api({
+			api_key: options.api_key,
+			api_url: options.api_url,
+			fetch: options.fetch,
+		});
+
+		return client;
+	};
+
+	async function create(name: string, signal?: AbortSignal) {
+		try {
+			return await api().request(
+				'POST',
+				'/sandbox',
+				daytona_sandbox_schema,
+				{
+					signal,
+					body: create_body(name, options),
+				},
+			);
+		} catch (cause) {
+			// Another open of the same name created it first.
+			const existing =
+				cause instanceof DaytonaError && cause.status === 409
+					? await find(api(), name)
+					: null;
+
+			if (!existing) throw cause;
+
+			return existing;
+		}
+	}
+
+	return {
+		id: 'daytona',
+		async open(name, signal) {
+			const found = await find(api(), name);
+
+			const remote = await until_started(
+				api(),
+				found ?? (await create(name, signal)),
+				poll_ms,
+				signal,
+			);
+
+			const toolbox = {
+				api: api(),
+				base: await toolbox_url(api(), remote),
+			};
+
+			return as_sandbox(
+				toolbox,
+				remote,
+				name,
+				await work_folder(toolbox, name, signal),
+			);
+		},
+		list: async () => list_names(api()),
+		remove: async (name) => remove_remote(api(), name),
+	};
+}

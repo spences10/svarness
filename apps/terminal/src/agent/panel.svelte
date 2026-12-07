@@ -5,12 +5,8 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { AgentNav } from './agent-nav.svelte';
-	import {
-		agent_line,
-		panel_rows,
-		window_start,
-	} from './agents-line';
+	import type { AgentNav } from './nav.svelte';
+	import { agent_line, panel_rows, window_start } from './line';
 
 	let {
 		agents,

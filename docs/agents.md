@@ -57,6 +57,17 @@ Defined in
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 `agent_stop`, so they cannot start agents of their own.
 
+## Review
+
+An agent's file changes and shell commands follow the session's edit
+mode, which the agent cannot loosen ([edit-modes](edit-modes.md)). In
+ask mode they wait in the session's review panel, named by the agent
+([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts)
+sets the conversation's `review_sources`;
+[packages/core/src/review-item.ts](../packages/core/src/review-item.ts)
+orders them by `asked_at`). The agent's status is `waiting for review`
+while one waits, and the agent resumes when it is decided.
+
 ## Delivery
 
 Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and
@@ -96,7 +107,7 @@ words are in
   user's next message to the coordinator (`Team.user_sent`); queued,
   running and idle agents stay.
 - The terminal shows four rows at once and follows the selection
-  ([apps/terminal/src/agents-panel.svelte](../apps/terminal/src/agents-panel.svelte));
+  ([apps/terminal/src/agent/panel.svelte](../apps/terminal/src/agent/panel.svelte));
   the page lists them all, scrolling after nine rem
   ([apps/web/src/client/agents-panel.svelte](../apps/web/src/client/agents-panel.svelte)).
 
@@ -113,7 +124,7 @@ words are in
 
 A click on a row opens it (terminal and page). `/agents` lists the
 team; `/agents <name>` opens one, and Tab completes names
-([apps/terminal/src/agents-command.ts](../apps/terminal/src/agents-command.ts)).
+([apps/terminal/src/agent/slash.ts](../apps/terminal/src/agent/slash.ts)).
 The page's keys are in
 [apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
 
@@ -139,3 +150,16 @@ The page keeps its own choice of agent: the terminal's view and the
 page's are independent. Its actions are `agent_view`, `agent_stop` and
 `send` with an `agent` name
 ([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
+
+## Sessions and usage
+
+- Each agent has a session id of its own. When an agent's turn ends,
+  its transcript and telemetry are saved as an agent session linked to
+  the coordinator's session (see [sessions](sessions.md)). The
+  coordinator's session is saved when its own turn ends, so an agent
+  that finishes first waits and is saved just after.
+- An agent's requests and tool calls are recorded in the
+  [observability log](observability.md) under the agent's session, not
+  the coordinator's.
+- The coordinator's `/usage` and `#/usage` include its agents (see
+  [usage](usage.md)).

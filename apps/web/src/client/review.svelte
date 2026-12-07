@@ -5,11 +5,14 @@
 
 	let {
 		pending,
+		label = '',
 		onapprove,
 		onapprove_all,
 		ondecline,
 	}: {
 		pending: WirePending;
+		// The agent it waits for and how many more wait behind it.
+		label?: string;
 		onapprove: (after?: string) => void;
 		onapprove_all: (after?: string) => void;
 		ondecline: () => void;
@@ -40,6 +43,7 @@
 			)}</span
 		>
 	</header>
+	{#if label}<p class="muted">{label}</p>{/if}
 	{#if editing}
 		<textarea
 			class="edit"

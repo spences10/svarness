@@ -5,11 +5,13 @@ import {
 	agents_usage_text,
 	type AgentRow,
 } from '@svarness/view';
-import type { AgentNav } from './agent-nav.svelte';
-import type { Choice } from './commands';
+import type { AgentNav } from './nav.svelte';
+import type { Choice } from '../commands';
 
 // /agents: lists the team; with a name, opens that agent's conversation.
-export function agents_command(args: string, nav: AgentNav) {
+export function agents_command(args: string, nav?: AgentNav) {
+	if (!nav) throw new Error('Agents are unavailable.');
+
 	const name = args.trim();
 
 	if (/\s/.test(name)) throw new Error(agents_usage_text);

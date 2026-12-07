@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { review_because_text } from '@svarness/view';
-	import type { CommandRun, Conversation } from '@svarness/core';
+	import type { CommandRun, ReviewItem } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
@@ -12,7 +12,7 @@
 		active = true,
 	}: {
 		run: CommandRun;
-		chat: Pick<Conversation, 'approve' | 'approve_all' | 'decline'>;
+		chat: Pick<ReviewItem, 'approve' | 'approve_all' | 'decline'>;
 		theme: Theme;
 		active?: boolean;
 	} = $props();

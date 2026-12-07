@@ -1,5 +1,6 @@
 import type { WidgetSourceInfo } from '@svarness/core';
 import type { Choice } from './commands';
+import { range_completion } from './observability-command';
 
 // Short names that do not start the source name.
 const aliases = new Map([['status', 'git_status']]);
@@ -27,7 +28,7 @@ export type WatchCompletion = {
 	// The text being completed, replaced by the chosen option's id.
 	query: string;
 	options: Choice[];
-	// The picker's title; /watch when absent.
+	// The picker's heading; `/watch` when absent.
 	title?: string;
 };
 
@@ -88,6 +89,13 @@ export function apply_completion(
 
 	return head + option.id + (option.id.endsWith('=') ? '' : ' ');
 }
+
+// What Tab completes after a command: the sources after `/watch `, the
+// ranges after `/observability `.
+export const completion_at = (
+	draft: string,
+	sources: readonly WidgetSourceInfo[],
+) => watch_completion(draft, sources) ?? range_completion(draft);
 
 // A source may be a short name: `git` is `git_status`.
 // `file greet.ts`, `file path="my file.ts"`, `usage scope=workspace`. A value

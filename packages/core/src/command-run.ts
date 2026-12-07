@@ -156,7 +156,7 @@ export async function run_command({
 		command: request.command,
 		cwd: runner.cwd,
 		status: reason ? 'pending' : 'running',
-		...(reason && { reason }),
+		...(reason && { reason, asked_at: Date.now() }),
 		output: '',
 	});
 	const run = reply.commands.at(-1)!;

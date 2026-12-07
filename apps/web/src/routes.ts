@@ -3,10 +3,16 @@ import {
 	is_usage_scope,
 	usage_scopes,
 	usage_unavailable,
+	reviews_of,
 	type Conversation,
 	type ImageAttachment,
+	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
+import {
+	is_observability_path,
+	observability_route,
+} from './observability-route';
 import type { Action, ContextBreakdown, UsageSummary } from './wire';
 
 export type Routed = { status: number; type: string; body: string };
@@ -28,6 +34,8 @@ export type WebServices = {
 	read_file(path: string): Promise<string>;
 	// What filled the last request's context. Absent in the offline demo.
 	context_breakdown?(): ContextBreakdown | undefined;
+	// Aggregates over the observability log. Absent when it is not recorded.
+	observability?: ObservabilityReports;
 };
 
 // GET /api/context: the breakdown, or null before the first request.
@@ -93,6 +101,9 @@ export async function api_route(
 
 	if (url.pathname === '/file')
 		return file_route(services, get('path'));
+
+	if (is_observability_path(url.pathname))
+		return observability_route(services.observability, url);
 
 	if (url.pathname === '/api/context') return context_route(services);
 
@@ -165,5 +176,27 @@ export function unqueue_route(
 				data,
 			})),
 		}),
+	};
+}
+
+// POST /action approve, approve_all and decline: act on the oldest review,
+// the coordinator's own or an agent's, as the page shows it.
+export function review_route(
+	chat: Conversation,
+	action: Action,
+): Routed {
+	const review = reviews_of(chat)[0];
+
+	if (!review) return fail('Nothing is waiting for review.', 409);
+
+	if (action.action === 'approve') review.approve(action.after);
+	else if (action.action === 'approve_all')
+		review.approve_all(action.after);
+	else review.decline();
+
+	return {
+		status: 200,
+		type: 'application/json',
+		body: '{"ok":true}',
 	};
 }

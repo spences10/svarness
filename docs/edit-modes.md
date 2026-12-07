@@ -17,6 +17,15 @@ created). Each write shows inline as a diff.
   and switches to auto, E edits the contents first (Ctrl+Enter when
   done), Esc declines. The model is told the outcome and carries on.
 
+Agents ([agents](agents.md)) follow the session's mode. In ask mode
+their changes and commands wait in the same review panel, one at a
+time in the order they arrived with the coordinator's own, under a
+label naming the agent ("Agent scout") and how many more wait. Enter,
+A, E and Esc act on the one shown. A switches the session to auto,
+which every agent follows; reviews already waiting stay until decided.
+The browser twin shows the same panel and label ([web](web.md)).
+Agents are not reviewed per action in a sandbox (not built yet).
+
 Switch with Shift+Tab, `/mode`, `--ask` at launch, or the Edit mode
 setting (default for new launches; Shift+Tab is session-only).
 
@@ -36,4 +45,8 @@ Safety:
   full).
 
 Source:
-[packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).
+[packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts),
+[packages/core/src/review-item.ts](../packages/core/src/review-item.ts)
+(the queue of reviews),
+[packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts)
+(agents' reviews).

@@ -22,6 +22,7 @@ import type {
 	AgentInfo,
 	ContextBreakdown,
 	ImageAttachment,
+	ObservabilityReports,
 	UsageScope,
 	UsageSummary,
 } from '@svarness/core';
@@ -67,8 +68,13 @@ export type AppServices = {
 	read_file(path: string): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
 	web(): Promise<string>;
+	// The browser twin's private URL while it is running; absent before /web.
+	web_url?(): string | undefined;
 	// Desktop helpers; false when no opener/clipboard tool is available.
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;
 	usage(scope: UsageScope): UsageSummary;
+	// Aggregates over the observability log, for the browser twin and the
+	// terminal's own views. Absent when it is not recorded.
+	observability?: ObservabilityReports;
 };

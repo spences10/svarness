@@ -44,6 +44,8 @@ export class Agent {
 	readonly model?: string;
 	/** The thinking level chosen for it; undefined is the parent's. */
 	readonly thinking?: string;
+	/** The id of the tool call that started it. */
+	readonly call?: string;
 	readonly conversation: Conversation;
 	/** The branch of its own checkout; undefined when it works in the parent's. */
 	readonly branch?: string;
@@ -73,6 +75,7 @@ export class Agent {
 			task: string;
 			model?: string;
 			thinking?: string;
+			call?: string;
 		},
 		options: ConversationOptions,
 		workspace?: AgentWorkspace,
@@ -82,6 +85,7 @@ export class Agent {
 		this.task = spec.task;
 		this.model = spec.model;
 		this.thinking = spec.thinking;
+		this.call = spec.call;
 		this.conversation = new Conversation(options);
 		// The agent sends what waits in its queue itself, under the team's limit.
 		this.conversation.queue_paused = () => true;

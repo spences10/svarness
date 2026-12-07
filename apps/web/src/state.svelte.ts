@@ -1,7 +1,11 @@
 // The conversation as the page sees it. The caches live as long as the
 // reader does, so a streaming reply does not recompute a diff or rehash an
 // image on every update.
-import { context_meter, type Conversation } from '@svarness/core';
+import {
+	context_meter,
+	reviews_of,
+	type Conversation,
+} from '@svarness/core';
 import { reply_ms } from '@svarness/view';
 import { view_hash } from './views';
 import { create_wire_caches } from './wire-caches';
@@ -59,6 +63,7 @@ export function create_state_reader(
 	function read_state() {
 		const viewed = team?.viewed();
 		const chat = viewed?.conversation ?? coordinator;
+		const [first, ...behind] = reviews_of(coordinator);
 
 		const messages: WireMessage[] = $state
 			.snapshot(chat.messages)
@@ -94,13 +99,15 @@ export function create_state_reader(
 			// Reviews, the queue and pins belong to the coordinator; its
 			// actions would act on the wrong conversation from an agent's view.
 			pending:
-				!viewed && chat.pending
+				!viewed && first?.change
 					? {
-							...wire_change(chat.pending),
-							after: chat.pending.after,
+							...wire_change(first.change),
+							after: first.change.after,
 						}
 					: null,
-			pending_command: (!viewed && chat.pending_command) || null,
+			pending_command: (!viewed && first?.run) || null,
+			review_agent: (!viewed && first?.agent) || null,
+			review_more: viewed ? 0 : behind.length,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],

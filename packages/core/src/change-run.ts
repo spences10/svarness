@@ -80,6 +80,26 @@ function refused(
 	return `Blocked by a rule: nothing was written to ${path}. ${error} ${rule_advice}`;
 }
 
+// A change as recorded in the reply: pending when it is to be reviewed.
+function proposal(
+	path: string,
+	before: string | null,
+	after: string,
+	reviewed: boolean,
+	reason?: string,
+): FileChange {
+	return {
+		path,
+		before,
+		after,
+		status: reviewed ? 'pending' : 'applying',
+		// resolve() returns absolute paths only outside the workspace.
+		...(path.startsWith('/') && { outside: true }),
+		...(reason && { reason }),
+		...(reviewed && { asked_at: Date.now() }),
+	};
+}
+
 export async function run_change({
 	writer,
 	reply,
@@ -118,16 +138,16 @@ export async function run_change({
 
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.changes ??= [];
-	reply.changes.push({
-		path,
-		before,
-		after: after.text,
-		// The policy can require review (writes outside the workspace) even in auto mode.
-		status: review || mode === 'ask' ? 'pending' : 'applying',
-		// resolve() returns absolute paths only outside the workspace.
-		...(path.startsWith('/') && { outside: true }),
-		...(reason && { reason }),
-	});
+	// The policy can require review (writes outside the workspace) even in auto mode.
+	reply.changes.push(
+		proposal(
+			path,
+			before,
+			after.text,
+			review || mode === 'ask',
+			reason,
+		),
+	);
 	const change: FileChange = reply.changes.at(-1)!;
 	reply.text += change_marker(reply.changes.length - 1);
 	let amended = false;

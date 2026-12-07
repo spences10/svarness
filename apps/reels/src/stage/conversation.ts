@@ -15,6 +15,8 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	mode: 'auto',
 	pending: null,
 	pending_command: null,
+	review_agent: null,
+	review_more: 0,
 	widgets: [],
 	theme,
 	check: '',

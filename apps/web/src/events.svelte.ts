@@ -6,7 +6,7 @@ import type { WireState } from './state.svelte';
 const throttle_ms = 50;
 const keepalive_ms = 15_000;
 
-type Client = {
+type EventClient = {
 	controller: ReadableStreamDefaultController<Uint8Array>;
 	// The messages and scalars the client has, as JSON.
 	sent: string[];
@@ -26,7 +26,7 @@ const snapshot_data = (messages: string[], scalars: string) =>
 // What a client needs to catch up: a snapshot when messages were
 // dropped, else the changed messages. Undefined when it is up to date.
 function frame_for(
-	client: Client,
+	client: EventClient,
 	messages: string[],
 	scalars: string,
 ): { event: string; data: string } | undefined {
@@ -54,7 +54,7 @@ function frame_for(
 // The clients of /events, and the watch that pushes the state to them.
 export class EventStreams {
 	readonly #read_state: () => WireState;
-	readonly #clients = new Set<Client>();
+	readonly #clients = new Set<EventClient>();
 	#stop_watching?: () => void;
 	#keepalive?: ReturnType<typeof setInterval>;
 	#timer?: ReturnType<typeof setTimeout>;
@@ -68,7 +68,7 @@ export class EventStreams {
 
 	// The stream for one page; it ends when the request is aborted.
 	open(req: Request) {
-		let client: Client;
+		let client: EventClient;
 
 		const stream = new ReadableStream<Uint8Array>({
 			start: (controller) => {
@@ -102,7 +102,7 @@ export class EventStreams {
 		this.#stop_idle();
 	}
 
-	#emit(client: Client, event: string, data: string) {
+	#emit(client: EventClient, event: string, data: string) {
 		try {
 			client.controller.enqueue(
 				text_encoder.encode(`event: ${event}\ndata: ${data}\n\n`),
@@ -176,7 +176,7 @@ export class EventStreams {
 		this.#latest = undefined;
 	}
 
-	#drop(client: Client) {
+	#drop(client: EventClient) {
 		if (!this.#clients.delete(client)) return;
 
 		try {
