@@ -20,8 +20,8 @@ function space_kind(event: KeyboardEvent): SpaceEvent['kind'] {
 }
 
 // Voice input into the page's composer, as in the terminal: hold Space to
-// record and release to stop, or the Dictate button. Audio streams to the
-// terminal, which holds the key and talks to the speech provider.
+// record and release to stop; Enter stops too, Esc cancels. Audio streams
+// to the terminal, which holds the key and talks to the speech provider.
 export class Dictation {
 	state = $state<'' | 'listening' | 'transcribing'>('');
 	level = $state(0);
@@ -93,20 +93,16 @@ export class Dictation {
 		}
 
 		if (event.key === 'Escape') this.cancel();
-		else if (event.key === 'Enter') this.toggle();
+		else if (event.key === 'Enter') this.stop();
 		else return false;
 
 		return true;
 	}
 
-	// The button: start, or finish what is recording. Says why when talk
-	// is not ready.
-	toggle() {
-		if (this.#socket) {
-			this.#hold.reset();
-			this.#finish();
-		} else if (this.#start(0)) this.#hold.started();
-		else if (this.web) this.host.report(this.web.note);
+	// Enter while recording: finish, and the words land in the draft.
+	stop() {
+		this.#hold.reset();
+		this.#finish();
 	}
 
 	cancel() {

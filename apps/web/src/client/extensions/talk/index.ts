@@ -1,7 +1,7 @@
 import type { ClientExtension } from '../extension';
 import { Dictation } from './dictation.svelte';
 
-// Talk in the page: hold Space or press Dictate. Its server half is the
+// Talk in the page: hold Space, as in the terminal. Its server half is the
 // terminal's talk extension (apps/terminal/src/extensions/talk/web.ts).
 export const talk: ClientExtension = {
 	id: 'talk',
@@ -12,12 +12,8 @@ export const talk: ClientExtension = {
 			start: () => void dictation.refresh(),
 			key: (event) => dictation.key(event),
 			title: () => dictation.title,
-			button: () =>
-				dictation.web && {
-					label: dictation.state ? 'Stop' : 'Dictate',
-					title: dictation.web.note,
-					press: () => dictation.toggle(),
-				},
+			hint: () =>
+				dictation.web?.ready ? 'hold Space to dictate' : '',
 			dispose: () => dictation.cancel(),
 		};
 	},

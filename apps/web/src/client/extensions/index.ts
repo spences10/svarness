@@ -1,7 +1,6 @@
 import type {
 	ClientExtension,
 	ClientForm,
-	ComposerButton,
 	ComposerHost,
 	MountedClientExtension,
 } from './extension';
@@ -47,8 +46,9 @@ export class MountedClientExtensions {
 		return this.#parts.flatMap((part) => part.form?.() ?? []);
 	}
 
-	get buttons(): ComposerButton[] {
-		return this.#parts.flatMap((part) => part.button?.() ?? []);
+	// The keys the extensions can be used with now, for the placeholder.
+	get hints(): string[] {
+		return this.#parts.flatMap((part) => part.hint?.() || []);
 	}
 
 	dispose() {

@@ -36,17 +36,17 @@ Dictate into the composer instead of typing. Off until `/talk setup`.
 The `/web` page dictates too, with the provider, key and on/off the
 terminal set up:
 
-- Hold Space in the composer, or press **Dictate**; Enter or **Stop**
-  ends it, Esc cancels. The line above the composer shows Listening
-  and a volume bar.
+- Hold Space in the composer; release or Enter ends it, Esc cancels.
+  While Talk is ready the placeholder says "hold Space to dictate".
+  The line above the composer shows Listening and a volume bar.
 - The browser asks for the microphone the first time. The page streams
   the audio to the terminal over a socket on the same local port, and
   the terminal sends it to the provider, so the key never reaches the
   page
   ([apps/terminal/src/extensions/talk/web.ts](../apps/terminal/src/extensions/talk/web.ts),
   [apps/web/src/client/extensions/talk/](../apps/web/src/client/extensions/talk/index.ts)).
-- Setup stays in the terminal: when Talk is off or not set up, the
-  button's tooltip and a press say which `/talk` command to run.
+- Setup stays in the terminal (`/talk setup`, `/talk on`). While Talk
+  is off or not set up, Space just types.
 
 ## Providers
 
