@@ -1,4 +1,8 @@
-import type { ConversationOptions, Mode } from '@svarness/core';
+import {
+	review_item,
+	type ConversationOptions,
+	type Mode,
+} from '@svarness/core';
 import {
 	agent_options,
 	type AgentChoices,
@@ -77,6 +81,20 @@ export class Team {
 	constructor(options: TeamOptions) {
 		this.#options = options;
 		this.#inbox = new CoordinatorInbox(options.coordinator);
+		const parent = options.coordinator;
+
+		// An agent's change or command waits in the parent's review panel;
+		// approving all switches the parent's mode, which the team follows.
+		if (parent)
+			parent.review_sources = () =>
+				this.agents.flatMap((agent) => {
+					const item = review_item(agent.conversation, {
+						agent: agent.name,
+						auto: () => (parent.mode = 'auto'),
+					});
+
+					return item ? [item] : [];
+				});
 	}
 
 	/** Agents running now, which count against the limit. */
@@ -281,6 +299,9 @@ export class Team {
 	/** Stops every agent and frees their conversations. */
 	dispose() {
 		this.#disposed = true;
+
+		if (this.#options.coordinator)
+			this.#options.coordinator.review_sources = undefined;
 
 		for (const agent of this.agents) agent.dispose();
 		this.#inbox.dispose();

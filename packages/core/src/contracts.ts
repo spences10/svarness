@@ -51,6 +51,9 @@ export type FileChange = {
 	outside?: boolean;
 	// Why it was reviewed in every edit mode, when not only `outside`.
 	reason?: string;
+	// When it began waiting for review (ms since the epoch), to put reviews
+	// in the order they arrived.
+	asked_at?: number;
 	// A restored change whose before/after were too large to keep: before and
 	// after are empty and only the path and status are known.
 	omitted?: boolean;
