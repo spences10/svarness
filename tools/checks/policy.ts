@@ -73,6 +73,11 @@ export const package_policy = {
 	'@svarness/local': {
 		packages: ['@svarness/core', '@svarness/test-support'],
 	},
+	// An agent's tools in a provider's sandbox: the provider contract,
+	// the ports a Conversation takes, and the repository in and out.
+	'@svarness/sandbox': {
+		packages: ['@svarness/core', '@svarness/local'],
+	},
 	// The model loop: providers, login and widget tools.
 	'@svarness/model': {
 		packages: [
