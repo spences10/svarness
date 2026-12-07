@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { compile } from 'svelte/compiler';
 import { build_frame_runtime } from './build';
 import { frame_modules, frame_start } from './frame/modules';
+import { invalid_view_template_text } from '@svarness/view';
 
 const max_bundles = 32;
 
@@ -53,13 +54,21 @@ export function view_script(source: string): string {
 	return `(() => {\n${body}\nglobalThis[Symbol.for(${JSON.stringify(frame_start)})](${name});\n})();\n`;
 }
 
+// Why a template is not valid, or undefined when it is.
+export function template_error(template: string) {
+	const checked = validate_template(template);
+
+	return checked.ok
+		? undefined
+		: invalid_view_template_text(checked.errors[0]);
+}
+
 // One script with the svelte runtime, @svarness/ui and the page's primitives in
 // it and no imports. Throws if the template is not valid.
 export async function build_view(template: string): Promise<string> {
-	const checked = validate_template(template);
+	const invalid = template_error(template);
 
-	if (!checked.ok)
-		throw new Error(`Invalid view template: ${checked.errors[0]}`);
+	if (invalid) throw new Error(invalid);
 	const script = view_script(component_source(template));
 
 	return `${await runtime()}\n${script}`;

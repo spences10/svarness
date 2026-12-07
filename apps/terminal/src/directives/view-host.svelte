@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { view_not_available_text } from '@svarness/view';
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { set_view_theme } from '@svarness/ui';
@@ -43,7 +44,7 @@
 
 {#if view}
 	{#if view.error || !loading}
-		{@render warning(view.error ?? 'not available')}
+		{@render warning(view.error ?? view_not_available_text)}
 	{:else}
 		{#await loading then View}
 			<svelte:boundary>

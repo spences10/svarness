@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { review_because_text } from '@svarness/view';
 	import type { CommandRun } from '@svarness/core';
 
 	let {
@@ -16,7 +17,8 @@
 		<span class="muted">in {run.cwd}</span>
 	</header>
 	{#if run.reason}<p class="muted">
-			Review because: {run.reason}
+			{review_because_text}
+			{run.reason}
 		</p>{/if}
 	<pre class="output">$ {run.command}</pre>
 	<footer>

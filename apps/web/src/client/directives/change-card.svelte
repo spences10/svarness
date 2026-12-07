@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { change_label } from '@svarness/view';
+	import { change_label, diff_not_saved_text } from '@svarness/view';
 	import type { WireChange } from '../../wire';
 	import DiffView from './diff-view.svelte';
 
@@ -43,7 +43,7 @@
 	</header>
 	{#if change.error}<p class="danger">{change.error}</p>{/if}
 	{#if change.omitted}
-		<p class="muted">diff not saved</p>
+		<p class="muted">{diff_not_saved_text}</p>
 	{:else if change.status !== 'declined' && change.status !== 'reverted'}
 		<DiffView lines={change.diff} path={change.path} />
 	{/if}

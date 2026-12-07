@@ -11,6 +11,7 @@ import type { TextareaRenderable } from 'opentui-svelte/core';
 import { set_draft } from '../../composer';
 import type { ExtensionKey as Key } from '../extension';
 import { start_meter } from './meter';
+import { transcribing_text } from '@svarness/view';
 
 function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {
 	if (release) return 'release';
@@ -52,7 +53,7 @@ export class Dictation {
 
 	// The composer's title while dictating.
 	get title() {
-		if (this.state === 'transcribing') return 'Transcribing…';
+		if (this.state === 'transcribing') return transcribing_text;
 
 		return this.state ? 'Listening · Esc cancels' : '';
 	}
