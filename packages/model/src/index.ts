@@ -113,7 +113,12 @@ export {
 	type AgentContext,
 } from './agent-context';
 
-export { ConfigurationError } from './protocol';
+export {
+	bind_model,
+	ConfigurationError,
+	type ModelReply,
+	type Request,
+} from './protocol';
 
 export { built_in_tool_names } from './tool-dispatch';
 
