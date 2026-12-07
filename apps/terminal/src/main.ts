@@ -17,7 +17,7 @@ import App from './app.svelte';
 import { parse_launch, usage } from './args';
 import { create_demo } from './demo';
 import {
-	extension_tools,
+	extension_ports,
 	offline_extensions,
 	web_extensions,
 } from './extensions';
@@ -152,7 +152,7 @@ async function main() {
 			recall: history_recall(stores.history, workspace, () =>
 				current?.(),
 			),
-			extra_tools: () => extension_tools(slots),
+			...extension_ports(slots),
 		});
 
 		try {
