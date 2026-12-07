@@ -11,7 +11,10 @@ import type {
 	WorkspaceWriter,
 } from '@svarness/core';
 import { default_guardrails, shipped_policy } from '@svarness/local';
-import { parse_sandbox_settings } from '@svarness/sandbox';
+import {
+	claim_owner,
+	parse_sandbox_settings,
+} from '@svarness/sandbox';
 import { coordinator_tools, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
@@ -153,9 +156,34 @@ test('an agent spawned in a sandbox works there without review and comes back on
 	// A live agent's sandbox is not left over.
 	expect((await setup.left_over()).sandboxes).toEqual([]);
 
+	// Time is counted from the open, and shown per agent.
+	expect(setup.time_of('ada')).toBeGreaterThanOrEqual(0);
+	expect(setup.time_of('nobody')).toBeUndefined();
+
+	// Another window's clean-up, as another process: the claim names a
+	// running process that is not it.
+	const other = new SandboxSetup({
+		auth_path: join(base, 'config', 'auth.json'),
+		cwd: repo,
+	});
+
+	const name = readdirSync(sandboxes)[0];
+
+	claim_owner(setup.owners, name, process.ppid);
+	expect(
+		(
+			await other.remove([
+				{ provider: 'fake', label: 'Fake', name, agent: 'ada' },
+			])
+		).kept[0].error,
+	).toContain('another svarness window');
+	expect(readdirSync(sandboxes)).toHaveLength(1);
+
 	team.stop('ada');
 	await agent.closed;
 
+	expect(setup.time_of('ada')).toBeGreaterThanOrEqual(0);
+	expect(readdirSync(setup.owners)).toEqual([]);
 	expect(agent.workspace_error).toBeUndefined();
 	expect(agent.result).toMatchObject({
 		branch: 'agents/ada',

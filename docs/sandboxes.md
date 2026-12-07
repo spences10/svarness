@@ -95,7 +95,15 @@ start, when a key is stored, svarness lists this workspace's sandboxes
 at each provider and, if there are any, opens a list: one at a time,
 or all; Esc keeps them. `/sandbox clean` opens the same list and
 reports providers it could not reach. Sandboxes of this session's
-running agents are not listed.
+running agents are not listed, nor are those a running agent of
+another svarness window is using: opening one writes a file named
+after the sandbox with the process id into `sandbox-owners/` beside
+the sandboxes folder
+([setup/owners.ts](../packages/sandbox/src/setup/owners.ts)), removed
+once its changes are back or the hand-back fails. Clean-up skips a
+sandbox whose file names another running process, again just before it
+hands one back. A file left by a process that ended names nothing
+alive, so that sandbox is listed.
 
 Choosing one brings its changes back before deleting it
 (`recover_sandbox` in
@@ -110,15 +118,16 @@ Choosing one brings its changes back before deleting it
   exists, the provider failed, or there is no record of its start in
   this repository (a sandbox from another checkout). Delete such a
   sandbox at the provider if you do not need its changes.
-- A sandbox another svarness window in this workspace is using is
-  listed too.
 
 ## Cost
 
 Providers bill for the time a sandbox runs. Each sandbox's open time
 is measured when it stops or is deleted (`SandboxLimits` in
-[setup/managed.ts](../packages/sandbox/src/setup/managed.ts)); nothing
-records or shows it yet, in `/usage` or elsewhere.
+[setup/managed.ts](../packages/sandbox/src/setup/managed.ts)).
+svarness adds it up per agent for the session it runs in, counting a
+sandbox still open up to now, and `/usage` and `#/usage` end the
+agent's line with it. It is kept in memory: a restart starts again,
+and it is not stored with the session's usage.
 
 ## What a sandbox protects against
 

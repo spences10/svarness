@@ -32,11 +32,12 @@ the totals lists them by kind.
 An agent (see [agents](agents.md)) is a session of its own, so its
 turns, requests, tool calls, tokens and cost are stored under its
 session. The session's `/usage` and `#/usage` add its agents to the
-totals and list one line per agent; the workspace's totals already
-count each agent once, and list none. The usage line after a reply
-does not say how much of it was agents: they run beside the
-coordinator's turns, so there is no cheap way to attribute their
-requests to one reply.
+totals and list one line per agent, ending with the time its sandbox
+was open when it ran in one ([sandboxes](sandboxes.md#cost)); the
+workspace's totals already count each agent once, and list none. The
+usage line after a reply does not say how much of it was agents: they
+run beside the coordinator's turns, so there is no cheap way to
+attribute their requests to one reply.
 
 See it:
 
