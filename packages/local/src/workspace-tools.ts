@@ -27,42 +27,20 @@ import {
 	run_view_script,
 } from './codemode';
 import { inside, review_of, type Guardrails } from './guardrails';
+import {
+	file_error,
+	has_control,
+	invalid_path_chars,
+	list_entries,
+	list_inspected,
+	missing_error,
+	read_bytes,
+	write_bytes,
+} from './file-checks';
 import { default_guardrails } from './policy';
-
-const read_bytes = 1_048_576;
-
-// Files the assistant may edit can be larger than what it may read in one call.
-const write_bytes = 262_144;
-const list_entries = 100;
-const list_inspected = 1_000;
 
 const dir_flags =
 	constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
-
-function has_control(text: string, allow_text_whitespace = false) {
-	for (let i = 0; i < text.length; i++) {
-		const code = text.charCodeAt(i);
-
-		if (code >= 32 && code !== 127) continue;
-
-		// Text files can contain tabs, LF, form feed, and CR; paths cannot.
-		if (
-			allow_text_whitespace &&
-			(code === 9 || code === 10 || code === 12 || code === 13)
-		)
-			continue;
-
-		return true;
-	}
-
-	return false;
-}
-
-function invalid_path_chars(path: string) {
-	return (
-		path.includes(':') || path.includes('\\') || has_control(path)
-	);
-}
 
 // Node has no openat API. Walk from pinned directory descriptors so that replacing an
 // intermediate directory with a symlink between checks cannot redirect the next open.
@@ -191,11 +169,6 @@ async function list_directory(
 
 	return { entries, omitted };
 }
-
-const missing_error =
-	'Path missing, inaccessible, or not a real file/directory.';
-
-const file_error = 'Expected a file path.';
 
 // Node filesystem errors include absolute host paths; do not return those to the VM/model.
 function fs_error(error: unknown) {

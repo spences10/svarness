@@ -1,6 +1,10 @@
 export { describe_command, run_check } from './check';
 
-export { run_view_script } from './codemode';
+export {
+	bounded_output,
+	run_codemode,
+	run_view_script,
+} from './codemode';
 
 export {
 	create_local_sources,
@@ -10,6 +14,7 @@ export {
 
 export {
 	guardrails_from,
+	inside,
 	parse_denylist,
 	type Guardrails,
 	type GuardrailsLists,
@@ -56,6 +61,17 @@ export {
 	create_workspace_tools,
 	type WorkspaceToolsOptions,
 } from './workspace-tools';
+
+export {
+	file_error,
+	has_control,
+	invalid_path_chars,
+	list_entries,
+	list_inspected,
+	missing_error,
+	read_bytes,
+	write_bytes,
+} from './file-checks';
 
 export {
 	allowlisted,
