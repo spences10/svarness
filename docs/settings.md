@@ -23,6 +23,7 @@ with each image's probe result; Esc goes back. Fields:
 | Compact automatically  | 16k left (Pi default), 32k left, 64k left, Off      | 16k left (Pi default)          | Compact once fewer tokens of the window are left; one extra request each time (see compaction) |
 | Context sidecar        | On, Off                                             | On                             | Store oversized tool output for search                                                         |
 | Project context        | On, Off                                             | On                             | Send this workspace's AGENTS.md and skills to the model; see skills                            |
+| Project trust          | Ask, Always, Never                                  | Ask                            | Whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust      |
 | Next-prompt suggestion | On, Off                                             | Off                            | One extra request per turn for a prompt Tab takes                                              |
 | Name sessions          | On, Off                                             | On                             | One extra request per session to name it from its first exchange; a `/name` name is kept       |
 | Tab title              | On, Off                                             | On                             | Terminal and browser tab title: state, session name, project (see below)                       |

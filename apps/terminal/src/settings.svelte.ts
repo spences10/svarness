@@ -1,10 +1,4 @@
-import {
-	unlimited_rounds,
-	type CompactionSettings,
-	type ContextStore,
-	type Mode,
-	type ReviewRules,
-} from '@svarness/core';
+import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
 import {
 	default_hidden_env,
 	default_shell_allowlist,
@@ -25,6 +19,11 @@ import {
 	type SandboxProbeView,
 	type SandboxText,
 } from './sandbox-fields';
+import {
+	compaction_settings,
+	round_count,
+	shell_rule,
+} from './turn-settings';
 
 export type Field =
 	| {
@@ -38,6 +37,7 @@ export type Field =
 				| 'compaction'
 				| 'context_sidecar'
 				| 'project_context'
+				| 'project_trust'
 				| 'suggest'
 				| 'mask_secrets'
 				| 'auto_name'
@@ -186,6 +186,17 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'project_trust',
+		label: 'Project trust',
+		hint: "Whether a folder's own files that start programs load (.svarness/mcp.json servers): ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
+		kind: 'choice',
+		options: [
+			{ value: 'ask', label: 'Ask' },
+			{ value: 'always', label: 'Always' },
+			{ value: 'never', label: 'Never' },
+		],
+	},
+	{
 		key: 'suggest',
 		label: 'Next-prompt suggestion',
 		hint: 'After each turn settles, ask the model once for a short prompt you might send next, shown as ghost text Tab takes. One extra request per turn.',
@@ -291,30 +302,6 @@ export const fields: readonly Field[] = [
 	...sandbox_fields,
 ];
 
-// When to compact by itself; Pi's default fills in what a choice leaves out.
-export function compaction_settings(
-	choice: string,
-): CompactionSettings {
-	if (choice === 'off') return { enabled: false };
-
-	return choice === 'pi'
-		? { enabled: true }
-		: { enabled: true, reserve_tokens: Number(choice) };
-}
-
-// The tool rounds a saved choice stands for; Off is unlimited.
-export function round_count(choice: string): number {
-	if (choice === 'off') return unlimited_rounds;
-
-	return Number(choice) || 100;
-}
-
-// The Shell review choice as a review rule; Follow edit mode is none.
-const shell_rule = (choice: string) =>
-	choice === 'always' || choice === 'destructive'
-		? choice
-		: undefined;
-
 // Preferences, saved as they change. The check command is per workspace.
 export class Settings {
 	theme = $state(themes[0].name);
@@ -329,6 +316,8 @@ export class Settings {
 	thinking = $state('off');
 	context_sidecar = $state('on');
 	project_context = $state('on');
+	// Read at startup and by /trust; a saved decision for the folder wins.
+	project_trust = $state('ask');
 	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
 	auto_name = $state('on');

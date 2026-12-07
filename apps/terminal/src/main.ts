@@ -149,10 +149,11 @@ async function main() {
 	const demo =
 		launch.kind === 'demo' ? await create_demo() : undefined;
 
+	// The command-line choices of a live session.
+	const flags = launch.kind === 'live' ? launch : undefined;
+
 	try {
-		const cwd = await realpath(
-			launch.kind === 'live' ? launch.cwd : demo!.cwd,
-		);
+		const cwd = await realpath(flags?.cwd ?? demo!.cwd);
 
 		// Checks and fixes the credential file's permissions on every start.
 		const live = demo ? undefined : await import('@svarness/model');
@@ -171,12 +172,13 @@ async function main() {
 		const tools =
 			demo?.tools ?? (await open_tools(cwd, settings, db));
 
-		const check = launch.kind === 'live' ? launch.check : demo!.check;
+		const check = flags ? flags.check : demo!.check;
 
 		if (check) settings.set('check', describe_command(check));
 
 		const opened =
-			live && open_live_model(live, cwd, tools, settings, access!);
+			live &&
+			open_live_model(live, cwd, tools, settings, access!, flags);
 
 		const slots = opened ? opened.extensions : offline_extensions();
 
@@ -192,10 +194,7 @@ async function main() {
 				model: demo?.model ?? opened!.model,
 				writer: tools.writer,
 				...local_ports(cwd, settings),
-				mode:
-					launch.kind === 'live' && launch.ask
-						? 'ask'
-						: settings.edit_mode,
+				mode: flags?.ask ? 'ask' : settings.edit_mode,
 				...settings.turn_options,
 				context: gated_context(settings, () => sidecar?.()),
 				sources,

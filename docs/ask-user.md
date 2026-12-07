@@ -40,6 +40,10 @@ history, a picker) is open, the question waits until it closes.
 The reply shows the question and the answer as a quote. The model gets
 the chosen labels and any typed text.
 
+The project trust question (see trust) uses the same panel and form,
+so only one question waits at a time. While it waits, a question from
+the model fails and the model is told why.
+
 ## Code
 
 - The tool, the pending question and the socket protocol:

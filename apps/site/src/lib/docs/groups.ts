@@ -38,6 +38,7 @@ export const doc_groups: readonly {
 			'check',
 			'lsp',
 			'mcp',
+			'trust',
 		],
 	},
 	{

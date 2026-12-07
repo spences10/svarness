@@ -22,13 +22,15 @@ offline demo.
 The user path follows `XDG_CONFIG_HOME`, beside `auth.json`. Pi's
 files under `~/.pi` are not read.
 
-Servers are defined in the user file only. A project entry with the
-name of a user server may set `enabled` and `timeout` and nothing
-else, for example `{ "enabled": false }`; the rest of the user entry
-stays. A project entry that names another server, or sets `command`,
-`args`, `env`, `cwd`, `url` or `headers`, is skipped and listed in
-`/mcp`. Adding servers from a project file waits on project trust
-(#202).
+A project entry with the name of a user server that sets only
+`enabled` and `timeout`, for example `{ "enabled": false }`, changes
+those on the user's server; the rest of the user entry stays.
+
+Any other project entry adds a server, or replaces the user's server
+of that name, and needs project trust (see trust). Until the folder is
+trusted such entries are skipped and listed in `/mcp`, and when
+nothing has decided yet svarness asks once at start. `/trust` decides
+later; the servers reload when the answer changes which load.
 
 ```json
 {
