@@ -38,7 +38,16 @@ export function context_meter(
 	const window = request?.context_window;
 
 	if (!request || !window || window <= 0) return undefined;
-	const used = request_context(request);
+
+	// A compaction since that request: its estimate until the next one.
+	const compacted = messages.findLast(
+		(m) => m.compaction,
+	)?.compaction;
+
+	const used =
+		compacted && compacted.created_at >= request.ended_at
+			? compacted.tokens_after
+			: request_context(request);
 
 	return {
 		used,
@@ -47,3 +56,20 @@ export function context_meter(
 		warn: (used / window) * 100 >= warn_percent,
 	};
 }
+
+// One part of what fills the context, as an estimate scaled to the last
+// request's real input count.
+export type ContextPart = {
+	label: string;
+	tokens: number;
+};
+
+export type ContextBreakdown = {
+	// The last request's input tokens: input, cache read and cache write.
+	used: number;
+	window?: number;
+	// What the estimates added up to before they were scaled to `used`.
+	estimated: number;
+	// Largest first.
+	parts: ContextPart[];
+};

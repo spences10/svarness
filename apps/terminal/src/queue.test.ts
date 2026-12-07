@@ -411,6 +411,7 @@ test('commands that change the conversation are flagged and marked while a turn 
 		'name',
 		'undo',
 		'rewind',
+		'compact',
 		'login',
 		'logout',
 	]);

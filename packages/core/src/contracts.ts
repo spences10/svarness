@@ -1,4 +1,11 @@
 // Ports and messages shared by the conversation and its adapters.
+import type {
+	Compaction,
+	CompactionPlan,
+	CompactionPlanInput,
+	SummarizeInput,
+} from './compaction';
+import type { ContextBreakdown } from './context-meter';
 import type { ExtraTool } from './extra-tools';
 import type { SecretMask } from './masking';
 
@@ -166,6 +173,9 @@ export type ChatMessage = {
 	thinking?: Thinking;
 	// Assistant messages only. Never part of transcript_text().
 	telemetry?: Telemetry;
+	// User messages only: the turns before this one reach the model as this
+	// summary. The messages themselves stay, for display and history.
+	compaction?: Compaction;
 };
 
 export type ChangeRequest =
@@ -438,7 +448,7 @@ export type SuggestInput = {
 };
 
 // A request made beside the conversation, and what it was for.
-export type SideKind = 'suggestion' | 'naming';
+export type SideKind = 'suggestion' | 'naming' | 'compaction';
 
 export type SideRequest = RequestRecord & { kind: SideKind };
 
@@ -452,23 +462,6 @@ export type NameInput = {
 	record?: SideRecorder;
 };
 
-// One part of what fills the context, as an estimate scaled to the last
-// request's real input count.
-export type ContextPart = {
-	label: string;
-	tokens: number;
-};
-
-export type ContextBreakdown = {
-	// The last request's input tokens: input, cache read and cache write.
-	used: number;
-	window?: number;
-	// What the estimates added up to before they were scaled to `used`.
-	estimated: number;
-	// Largest first.
-	parts: ContextPart[];
-};
-
 export type ChatModel = {
 	reply(input: ReplyInput): Promise<void>;
 	// Absent: the app offers no suggestion at all.
@@ -480,6 +473,16 @@ export type ChatModel = {
 	breakdown?(
 		messages: readonly ChatMessage[],
 	): ContextBreakdown | undefined;
+	// Where to compact, or undefined when it is not due or nothing older
+	// than the kept turns is left to summarise. Absent: never compacts.
+	plan_compaction?(
+		input: CompactionPlanInput,
+	): CompactionPlan | undefined;
+	// A summary of the messages and its estimated size. Throws when the
+	// request fails.
+	summarize?(
+		input: SummarizeInput,
+	): Promise<{ summary: string; tokens: number }>;
 };
 
 export type Checker = (

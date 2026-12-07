@@ -326,6 +326,43 @@ test('a user message keeps small images, and a large one keeps only its details'
 	expect(history.load('w', 's')![0].images).toEqual(user.images);
 });
 
+test('a compaction stays on its user message, so a resume sends the same summary', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+
+	const compaction = {
+		summary: '## Goal\nFix the query.',
+		turns: 1,
+		tokens_before: 900,
+		tokens_after: 120,
+		created_at: 5,
+		files: ['db.ts'],
+		skills: ['sql'],
+		widgets: ['#1 clock'],
+	};
+
+	const messages: ChatMessage[] = [
+		{ role: 'user', text: 'one' },
+		{ role: 'assistant', text: 'done' },
+		{ role: 'user', text: 'two' },
+		{ role: 'assistant', text: 'ok' },
+	];
+
+	history.save('w', 's', messages);
+	// Compacting later rewrites the message it sits on.
+	history.save('w', 's', [
+		...messages.slice(0, 2),
+		{ ...messages[2], compaction },
+		messages[3],
+	]);
+
+	const loaded = history.load('w', 's')!;
+
+	expect(loaded).toHaveLength(4);
+	expect(loaded[2].compaction).toEqual(compaction);
+	expect(loaded[0].compaction).toBeUndefined();
+});
+
 test('an assistant message keeps its thinking text and time', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);

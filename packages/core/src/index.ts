@@ -12,8 +12,6 @@ export type {
 	CommandRun,
 	CommandRunner,
 	CommandStatus,
-	ContextBreakdown,
-	ContextPart,
 	ContextStore,
 	FileChange,
 	ImageAttachment,
@@ -53,7 +51,9 @@ export {
 	last_request,
 	request_context,
 	warn_percent,
+	type ContextBreakdown,
 	type ContextMeter,
+	type ContextPart,
 } from './context-meter';
 
 export type {
@@ -67,7 +67,23 @@ export type { ChangeReporter } from './turn-checks';
 
 export { command_marker, command_note } from './command-run';
 
-export { skill_marker, view_marker, widget_marker } from './markers';
+export {
+	loaded_skills,
+	skill_marker,
+	view_marker,
+	widget_marker,
+} from './markers';
+
+export {
+	last_compaction,
+	sent_messages,
+	summary_text,
+	type Compaction,
+	type CompactionPlan,
+	type CompactionPlanInput,
+	type CompactionSettings,
+	type SummarizeInput,
+} from './compaction';
 
 export {
 	Conversation,

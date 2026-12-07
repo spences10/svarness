@@ -6,6 +6,7 @@ import type {
 	SideRecorder,
 	SideRequest,
 } from './contracts';
+import type { SummarizeInput } from './compaction';
 
 // A name that takes longer than this is not worth waiting for.
 export const name_timeout_ms = 15_000;
@@ -52,6 +53,20 @@ export class SideRequests {
 				AbortSignal.timeout(name_timeout_ms),
 			]),
 			record: this.recorder('naming'),
+		});
+	}
+
+	// A summary of the messages for a compaction, recorded as one. Throws
+	// when the model cannot summarise or the request fails.
+	async summarize(
+		input: Omit<SummarizeInput, 'record'>,
+	): Promise<{ summary: string; tokens: number }> {
+		if (!this.#model.summarize)
+			throw new Error('This model cannot compact the conversation.');
+
+		return this.#model.summarize({
+			...input,
+			record: this.recorder('compaction'),
 		});
 	}
 

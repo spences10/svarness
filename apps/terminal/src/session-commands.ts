@@ -1,5 +1,6 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
+import { compaction_label } from '@svarness/view';
 import { revert_text } from './commands';
 import { history_options } from './history-options';
 import type { AppServices } from './services';
@@ -25,6 +26,30 @@ export async function undo_command(chat: Conversation) {
 				: 'Nothing to undo.',
 	};
 }
+
+// /compact: the turns before the recent ones become a summary the model
+// writes; text after the command is what the summary should focus on.
+export async function compact_command(
+	args: string,
+	chat: Conversation,
+) {
+	const compaction = await chat.compact(args.trim() || undefined);
+
+	return {
+		kind: 'message' as const,
+		text: compaction
+			? `${compaction_label(compaction)} · click the card to read the summary`
+			: 'Nothing to compact: the recent turns are always kept, and nothing older is left.',
+	};
+}
+
+// What a rewind or branch at a turn says when it drops a compaction.
+const compaction_note = (chat: Conversation, turn_index: number) =>
+	chat.messages
+		.slice(chat.turns[turn_index]?.at_message ?? Infinity)
+		.some((m) => m.compaction)
+		? ' · compaction undone, so the turns it summarised are sent in full again'
+		: '';
 
 // /history: the sessions in this workspace to resume.
 export function history_command(services?: AppServices) {
@@ -87,13 +112,14 @@ export async function rewind_to(
 	notice: string;
 }> {
 	const place = `turn ${turn_index + 1}`;
+	const dropped = compaction_note(chat, turn_index);
 
 	if (action === 'branch') {
 		if (!services) throw new Error('Session storage unavailable.');
 
 		return {
 			...services.branch_session(turn_index),
-			notice: `Branched from ${place} · the original session is unchanged.`,
+			notice: `Branched from ${place} · the original session is unchanged${dropped}.`,
 		};
 	}
 
@@ -105,8 +131,8 @@ export async function rewind_to(
 		...result,
 		notice:
 			action === 'files'
-				? `Rewound to ${place} · ${revert_text(result.summary)}`
-				: `Rewound to ${place} · files left as they are.`,
+				? `Rewound to ${place} · ${revert_text(result.summary)}${dropped}`
+				: `Rewound to ${place} · files left as they are${dropped}.`,
 	};
 }
 

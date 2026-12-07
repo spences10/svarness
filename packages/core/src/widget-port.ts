@@ -1,4 +1,9 @@
-import type { WidgetPort } from './contracts';
+import type {
+	PinnedWidget,
+	WidgetPort,
+	WidgetRecord,
+	WidgetSource,
+} from './contracts';
 import type { Conversation } from './conversation.svelte';
 import { args_text } from './transcript';
 import type { Widget } from './widget.svelte';
@@ -58,4 +63,65 @@ export function widget_port(
 			return `Stopped widget ${id} (${label(widget)}).`;
 		},
 	};
+}
+
+// The source a widget may start from, after checking its arguments. Throws
+// on an unknown source, an unknown or missing argument, or one too long.
+export function checked_source(
+	sources: readonly WidgetSource[],
+	source: string,
+	args: Record<string, string>,
+): WidgetSource {
+	const found = sources.find((s) => s.name === source);
+
+	if (!found)
+		throw new Error(
+			`Unknown source "${source}". Available: ${sources.map((s) => s.name).join(', ') || 'none'}.`,
+		);
+
+	for (const key of Object.keys(args))
+		if (!Object.hasOwn(found.args, key))
+			throw new Error(
+				`Unknown argument "${key}" for ${source}. Arguments: ${Object.keys(found.args).join(', ') || 'none'}.`,
+			);
+
+	for (const [key, spec] of Object.entries(found.args)) {
+		const value = args[key];
+
+		if (
+			value === undefined ? spec.required : typeof value !== 'string'
+		)
+			throw new Error(`${source} needs ${key}: ${spec.description}`);
+
+		if (typeof value === 'string' && value.length > 4096)
+			throw new Error(`${key} is too long.`);
+	}
+
+	return found;
+}
+
+// Starts a restored session's pinned widgets again, each with the reply
+// record it was pinned from; one whose source is gone is dropped.
+export function restart_pins(
+	chat: Pick<Conversation, 'watch' | 'messages'>,
+	pins: readonly PinnedWidget[],
+	records: Map<number, WidgetRecord>,
+) {
+	for (const pin of pins) {
+		try {
+			const widget = chat.watch(pin.source, pin.args);
+			widget.pinned = true;
+
+			const record = chat.messages
+				.flatMap((m) => m.widgets ?? [])
+				.find((w) => w.id === pin.reply_id);
+
+			if (record) {
+				record.pinned = true;
+				records.set(widget.id, record);
+			}
+		} catch {
+			/* the source is gone */
+		}
+	}
 }

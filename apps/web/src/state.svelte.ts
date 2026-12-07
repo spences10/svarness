@@ -87,6 +87,7 @@ export function create_state_reader(
 				check: m.check,
 				thinking: m.thinking,
 				took_ms: m.telemetry && reply_ms(m.telemetry),
+				compaction: m.compaction,
 				widgets: m.widgets,
 				views: m.views?.map((v) => ({
 					name: v.name,

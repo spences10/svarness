@@ -158,8 +158,15 @@ export function anchored(message: ChatMessage): ChatMessage {
 		commands,
 	} = message;
 
-	if (role === 'user' && images?.length)
-		return { role, text, images };
+	if (role === 'user')
+		return {
+			role,
+			text,
+			...(images?.length && { images }),
+			...(message.compaction && {
+				compaction: { ...message.compaction },
+			}),
+		};
 
 	if (
 		role !== 'assistant' ||

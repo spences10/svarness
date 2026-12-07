@@ -11,16 +11,16 @@ truth; the page calls the same methods. Use the link on the same
 machine. It stops working when you exit.
 
 From the page you can: read the transcript (Markdown, code,
-directives, diffs, checks, widgets, views), send messages (Enter
-sends, Shift+Enter adds a line; there is no Send button; during a
-reply Enter queues and Ctrl+Enter steers, see queue), edit or remove
-queued messages, stop a reply (Esc), switch auto/ask (Shift+Tab),
-continue past the round limit (Enter on an empty composer), attach
-images (drop or paste), undo the last turn (Ctrl+Z on an empty
-composer), see pinned widgets in a column beside the conversation,
-open the thinking block, review a pending change (Apply, Apply all,
-Edit, Decline) or command (Run, Run all, Decline), and open a
-command's output, answer a list the model offers (see ask-user), and
+directives, diffs, checks, widgets, views, compaction cards), send
+messages (Enter sends, Shift+Enter adds a line; there is no Send
+button; during a reply Enter queues and Ctrl+Enter steers, see queue),
+edit or remove queued messages, stop a reply (Esc), switch auto/ask
+(Shift+Tab), continue past the round limit (Enter on an empty
+composer), attach images (drop or paste), undo the last turn (Ctrl+Z
+on an empty composer), see pinned widgets in a column beside the
+conversation, open the thinking block, review a pending change (Apply,
+Apply all, Edit, Decline) or command (Run, Run all, Decline), and open
+a command's output, answer a list the model offers (see ask-user), and
 dictate (hold Space; see talk). `#/usage` shows totals and a tool-time
 chart. As in the terminal, what the app is doing shows on the left of
 the composer's top border, the session name on its right, and the keys

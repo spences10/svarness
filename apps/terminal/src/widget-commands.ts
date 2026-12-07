@@ -1,5 +1,39 @@
 import type { Conversation } from '@svarness/core';
 
+// Where a widget shows: pinned, or inside a reply.
+const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
+	if (w.pinned) return ' · pinned';
+
+	return w.in_reply ? ' · in a reply' : '';
+};
+
+export const widget_label = (w: {
+	source: string;
+	args: Readonly<Record<string, string>>;
+}) =>
+	[
+		w.source,
+		...Object.entries(w.args).map(
+			([k, v]) =>
+				`${k}=${/^[\w./:@-]+$/.test(v) ? v : JSON.stringify(v)}`,
+		),
+	].join(' ');
+
+// /widgets: the live widgets and where each shows.
+export function widgets_command(chat: Conversation) {
+	return {
+		kind: 'message' as const,
+		text: chat.widgets.length
+			? chat.widgets
+					.map(
+						(w) =>
+							`${w.id} · ${widget_label(w)} · ${w.value.status}${widget_place(w)}`,
+					)
+					.join('\n')
+			: 'No live widgets. /watch <source> starts one.',
+	};
+}
+
 // The widget id a command was given, as a positive whole number.
 function widget_id(args: string, usage: string) {
 	const id = Number(args.trim());

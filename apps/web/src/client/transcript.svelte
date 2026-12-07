@@ -2,6 +2,7 @@
 	import { chip_label } from '@svarness/core/image-limits';
 	import { seconds } from '@svarness/view';
 	import type { WireMessage } from '../wire';
+	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
 
@@ -90,6 +91,9 @@
 	>
 		<div class="log" {@attach follow}>
 			{#each messages as message, i (i)}
+				{#if message.compaction}
+					<CompactionCard compaction={message.compaction} />
+				{/if}
 				{#if message.role === 'user'}
 					<div class="bubble user">
 						<p>{message.text}</p>

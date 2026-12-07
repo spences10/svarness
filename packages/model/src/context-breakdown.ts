@@ -3,7 +3,9 @@
 import type { Tool } from '@earendil-works/pi-ai';
 import { estimateTokens } from '@earendil-works/pi-coding-agent';
 import {
+	last_compaction,
 	last_request,
+	summary_text,
 	request_context,
 	type ChatMessage,
 	type ContextBreakdown,
@@ -168,9 +170,16 @@ export function build_breakdown(
 	if (!request) return undefined;
 	const used = request_context(request);
 
+	// After a compaction only the summary and the turns from the cut are sent.
+	const cut = last_compaction(messages);
+
 	const raw = [
 		...static_parts(snapshot),
-		...conversation_parts(messages),
+		...conversation_parts(cut < 0 ? messages : messages.slice(cut)),
+		{
+			label: 'Compaction summary',
+			tokens: cut < 0 ? 0 : text_tokens(summary_text(messages, cut)),
+		},
 	].filter((p) => p.tokens > 0);
 
 	return {

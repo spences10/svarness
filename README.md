@@ -69,6 +69,8 @@ Each line links to the page that describes it.
   [check](docs/check.md).
 - Undo, rewind and branch:
   [undo-rewind-branch](docs/undo-rewind-branch.md).
+- Older turns summarised when the context fills up, or with
+  `/compact`: [compaction](docs/compaction.md).
 - Live widgets in a reply or pinned: [widgets](docs/widgets.md).
 - Model-written views: [views](docs/views.md).
 - The model offers a list to choose from, answered in the terminal or

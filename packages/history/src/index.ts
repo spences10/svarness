@@ -7,6 +7,7 @@ import {
 	type ChatMessage,
 	type CheckResult,
 	type CommandRun,
+	type Compaction,
 	type FileChange,
 	type ImageAttachment,
 	type Thinking,
@@ -62,6 +63,8 @@ type Parts = {
 	images?: ImageAttachment[];
 	thinking?: Thinking;
 	commands?: CommandRun[];
+	// User messages: the summary the turns before it are sent as.
+	compaction?: Compaction;
 };
 
 // An image larger than this keeps only its name, type and size.
@@ -124,9 +127,15 @@ function parts_of({
 	images,
 	thinking,
 	commands,
+	compaction,
 }: ChatMessage) {
-	if (role === 'user' && images?.length)
-		return JSON.stringify({ images: images.map(stored_image) });
+	if (role === 'user')
+		return images?.length || compaction
+			? JSON.stringify({
+					...(images?.length && { images: images.map(stored_image) }),
+					...(compaction && { compaction }),
+				})
+			: null;
 
 	if (
 		role !== 'assistant' ||
@@ -241,6 +250,8 @@ function restored_message(row: StoredMessage): ChatMessage {
 	if (parts.thinking) message.thinking = parts.thinking;
 
 	if (parts.commands) message.commands = parts.commands;
+
+	if (parts.compaction) message.compaction = parts.compaction;
 
 	return message;
 }

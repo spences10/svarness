@@ -11,8 +11,8 @@ Enter runs. Registry and handlers:
 
 While a reply runs, the commands marked "after the reply" in the
 picker (`/history`, `/resume`, `/new`, `/name`, `/undo`, `/rewind`,
-`/login`, `/logout`) are queued and run when the turn ends; the rest
-run at once (see queue).
+`/compact`, `/login`, `/logout`) are queued and run when the turn
+ends; the rest run at once (see queue).
 
 | Command     | Does                                                 | Page               |
 | ----------- | ---------------------------------------------------- | ------------------ |
@@ -29,6 +29,7 @@ run at once (see queue).
 | `/name`     | Name this session; empty shows the current name      | sessions           |
 | `/undo`     | Revert the last turn's file changes (Ctrl+Z)         | undo-rewind-branch |
 | `/rewind`   | Go back to an earlier turn, or branch (Esc Esc)      | undo-rewind-branch |
+| `/compact`  | Summarise older turns to free context; text is focus | compaction         |
 | `/usage`    | Show model and tool usage                            | usage              |
 | `/skills`   | List agent skills and which were loaded              | skills             |
 | `/context`  | Show what fills the context, and its AGENTS.md files | skills             |

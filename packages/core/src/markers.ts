@@ -1,3 +1,5 @@
+import type { ChatMessage } from './contracts';
+
 // Where a reply shows its edits, commands and check. The conversation appends
 // one at the moment the change, command or check result is recorded; the model
 // never writes them. A marker only counts when the message has that change (or
@@ -17,3 +19,16 @@ export const skill_marker = (name: string) =>
 
 export const view_marker = (index: number) =>
 	`\n\n::view(index=${index})\n\n`;
+
+// Skills the model loaded, from the markers in its replies, in order.
+export function loaded_skills(messages: readonly ChatMessage[]) {
+	const names = messages.flatMap((m) =>
+		m.role === 'assistant'
+			? [...m.text.matchAll(/^::skill\(name="([^"]+)"\)$/gm)].map(
+					(match) => match[1],
+				)
+			: [],
+	);
+
+	return [...new Set(names)];
+}

@@ -1,22 +1,10 @@
-import type {
-	AgentInfo,
-	ChatMessage,
-	ContextBreakdown,
+import {
+	loaded_skills,
+	type AgentInfo,
+	type ChatMessage,
+	type ContextBreakdown,
 } from '@svarness/core';
 import { compact } from '@svarness/view';
-
-// Skills the model loaded in this session, from the markers in its replies.
-export function loaded_skills(messages: readonly ChatMessage[]) {
-	const names = messages.flatMap((m) =>
-		m.role === 'assistant'
-			? [...m.text.matchAll(/^::skill\(name="([^"]+)"\)$/gm)].map(
-					(match) => match[1],
-				)
-			: [],
-	);
-
-	return [...new Set(names)];
-}
 
 const none =
 	'Project context and skills are unavailable in this mode.';

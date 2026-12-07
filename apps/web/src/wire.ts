@@ -4,6 +4,7 @@ import type {
 	ChangeStatus,
 	CheckResult,
 	CommandRun,
+	Compaction,
 	ContextMeter,
 	Mode,
 	QueueKind,
@@ -71,9 +72,16 @@ export type WireMessage = {
 	thinking?: WireThinking;
 	// How long the reply took, from its telemetry; absent before a request.
 	took_ms?: number;
+	// User messages: the turns before it reach the model as this summary.
+	compaction?: Compaction;
 };
 
-export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';
+export type Phase =
+	| 'idle'
+	| 'replying'
+	| 'checking'
+	| 'reverting'
+	| 'compacting';
 
 // A message or command waiting for the turn to end (or, steering, for its
 // next tool step). Images are counted, not sent.

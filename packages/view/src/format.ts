@@ -1,4 +1,5 @@
 import type {
+	Compaction,
 	ContextMeter,
 	SideUsage,
 	Telemetry,
@@ -29,6 +30,10 @@ export const compact = (n: number) =>
 // 42k / 200k · 21%: the context meter.
 export const meter_text = (m: ContextMeter) =>
 	`${compact(m.used)} / ${compact(m.window)} · ${m.percent}%`;
+
+// Compacted 12 turns · 84k → 9k tokens: the header of a compaction card.
+export const compaction_label = (c: Compaction) =>
+	`Compacted ${c.turns} ${c.turns === 1 ? 'turn' : 'turns'} · ${compact(c.tokens_before)} → ${compact(c.tokens_after)} tokens`;
 
 export const money = (usd: number) =>
 	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;

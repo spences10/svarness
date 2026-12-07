@@ -1,0 +1,65 @@
+import {
+	Conversation,
+	type ChatMessage,
+	type ChatModel,
+} from '@svarness/core';
+import { expect, test } from 'bun:test';
+import { compact_command, rewind_to } from './session-commands';
+
+const turn = (n: number): ChatMessage[] => [
+	{ role: 'user', text: `question ${n}` },
+	{ role: 'assistant', text: `answer ${n}` },
+];
+
+// Compacts everything before the last turn, forced or not.
+const model: ChatModel = {
+	async reply() {},
+	plan_compaction: ({ messages }) => {
+		const at = messages.findLastIndex((m) => m.role === 'user');
+
+		const from = Math.max(
+			0,
+			messages.findLastIndex((m) => m.compaction),
+		);
+
+		return at > from
+			? { from, at, tokens_before: 4000, tokens_removed: 3000 }
+			: undefined;
+	},
+	summarize: async () => ({ summary: 'Earlier work.', tokens: 10 }),
+};
+
+test('/compact says what it did, and that there is nothing when there is nothing', async () => {
+	const chat = new Conversation({ model });
+	chat.restore([...turn(1), ...turn(2), ...turn(3)]);
+
+	expect((await compact_command('', chat)).text).toBe(
+		'Compacted 2 turns · 4.0k → 1.0k tokens · click the card to read the summary',
+	);
+	expect((await compact_command('', chat)).text).toStartWith(
+		'Nothing to compact',
+	);
+});
+
+test('rewinding at or before a compaction says it is undone; after it, says nothing', async () => {
+	const chat = new Conversation({ model });
+	chat.restore([...turn(1), ...turn(2), ...turn(3)]);
+	await chat.compact();
+	chat.restore([
+		...JSON.parse(JSON.stringify(chat.messages)),
+		...turn(4),
+	]);
+
+	const after = await rewind_to(chat, undefined, 3, 'conversation');
+
+	expect(after.notice).toBe(
+		'Rewound to turn 4 · files left as they are.',
+	);
+
+	const at = await rewind_to(chat, undefined, 1, 'conversation');
+
+	expect(at.notice).toBe(
+		'Rewound to turn 2 · files left as they are · compaction undone, so the turns it summarised are sent in full again.',
+	);
+	expect(chat.messages.some((m) => m.compaction)).toBe(false);
+});

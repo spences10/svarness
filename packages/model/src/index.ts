@@ -5,6 +5,7 @@ import {
 	type Selection,
 } from './access';
 import type { AgentContext } from './agent-context';
+import { compaction_plan } from './compaction';
 import { bind_model, consume_stream } from './protocol';
 import { request_reasoning_summary } from './reasoning-summary';
 import { side_methods } from './side-request';
@@ -80,6 +81,7 @@ function create_live_model(
 	return {
 		reply: (input) => model.reply(input),
 		breakdown: (messages) => model.breakdown?.(messages),
+		plan_compaction: compaction_plan,
 		...side_methods(resolve, suggesting),
 	};
 }
