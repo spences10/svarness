@@ -15,6 +15,12 @@ export {
 } from './agents';
 
 export {
+	branch_diff_files,
+	branch_diff_lines,
+	type BranchFileDiff,
+} from './branch-diff';
+
+export {
 	change_label,
 	command_detail,
 	command_label,

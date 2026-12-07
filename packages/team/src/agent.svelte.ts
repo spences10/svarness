@@ -25,6 +25,8 @@ export type WorkspaceResult = {
 	commits: number;
 	/** `git diff --stat` of those commits; empty when there are none. */
 	diffstat: string;
+	/** The commit the branch started from; absent: the merge base with the checkout. */
+	base?: string;
 };
 
 /** An agent's own checkout: a branch it works on, and how to close it. */
@@ -32,6 +34,23 @@ export type AgentWorkspace = {
 	branch: string;
 	/** Removes the checkout; commits what is left in it first. */
 	close(): Promise<WorkspaceResult>;
+};
+
+/** Where the user's review of a kept branch stands. */
+export type BranchState = {
+	phase:
+		| 'loading'
+		| 'ready'
+		| 'busy'
+		| 'merged'
+		| 'kept'
+		| 'discarded';
+	/** `git diff` against the commit the branch started from. */
+	diff: string;
+	/** Why the diff is missing, or why the last merge or discard did not happen. */
+	error?: string;
+	/** When the branch arrived, to order it among the other reviews. */
+	asked_at: number;
 };
 
 const finished = new Set<AgentState>(['done', 'failed', 'stopped']);
@@ -57,6 +76,8 @@ export class Agent {
 	latest_status = $state<string>();
 	/** What its branch holds once its checkout is closed. */
 	result = $state<WorkspaceResult>();
+	/** The user's review of its kept branch; absent while it has none to review. */
+	branch_state = $state<BranchState>();
 	/** The user has sent a message since it finished: its panel row goes. */
 	dismissed = $state(false);
 	/** Why closing its checkout failed. */

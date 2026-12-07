@@ -175,7 +175,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 						type: 'string',
 						enum: ['here', 'worktree'],
 						description:
-							'here (default): this checkout. worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; its extension tools are left out.',
+							'here (default): this checkout. worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; its extension tools are left out. When it finishes with commits, the user reviews the branch and merges it, keeps it or discards it, and you are told which.',
 					},
 				}),
 			},

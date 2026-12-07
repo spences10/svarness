@@ -97,6 +97,7 @@ export type { RevertSummary } from './change-run';
 export {
 	review_item,
 	reviews_of,
+	type BranchReview,
 	type ReviewItem,
 	type ReviewOptions,
 } from './review-item';

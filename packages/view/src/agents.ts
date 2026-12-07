@@ -1,4 +1,4 @@
-import type { Conversation } from '@svarness/core';
+import type { Conversation, ReviewItem } from '@svarness/core';
 import { no_agents_text } from './wording';
 
 // What both screens read of an agent: the team's Agent has these.
@@ -20,6 +20,8 @@ export type AgentsPort = {
 	readonly listed: readonly (AgentSource & {
 		readonly conversation: Conversation;
 	})[];
+	/** The review of the branch an agent left, while the user has not decided. */
+	branch_review(name: string): ReviewItem | undefined;
 	agent(
 		name: string,
 	):

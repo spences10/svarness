@@ -4,6 +4,9 @@
 /** The coordinator's name as a sender or recipient. */
 export const coordinator = 'coordinator';
 
+/** The sender of what svarness reports, such as the user's choice about a branch. */
+export const system = 'system';
+
 /** A recipient that is everyone in the team but the sender. */
 export const everyone = 'all';
 
@@ -16,7 +19,7 @@ export type MailKind = 'status' | 'question' | 'result';
 export type Mail = {
 	/** `m1`, `m2`, … in the order posted. */
 	id: string;
-	/** An agent's name, or the coordinator. */
+	/** An agent's name, the coordinator, or the system. */
 	from: string;
 	/** An agent's name, the coordinator, or `all`. */
 	to: string;
@@ -51,10 +54,13 @@ export class Mailbox {
 	}
 }
 
-const sender = (mail: Mail) =>
-	mail.from === coordinator
-		? 'the coordinator'
-		: `agent ${JSON.stringify(mail.from)}`;
+function sender(mail: Mail) {
+	if (mail.from === coordinator) return 'the coordinator';
+
+	if (mail.from === system) return 'the system';
+
+	return `agent ${JSON.stringify(mail.from)}`;
+}
 
 /**
  * A message as its recipient's model receives it: who sent it, that it is
