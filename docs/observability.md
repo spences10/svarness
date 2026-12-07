@@ -138,3 +138,40 @@ Eval attempts (`packages/eval`) write the same events. The `eval_runs`
 table labels their sessions with the eval run ID, suite, case, attempt
 and model; see [evals](evals.md#trace-a-run). Its rows are deleted
 with the age limit above.
+
+## Session trace in the browser twin
+
+`#/session` in the browser twin shows the current session's trace;
+`#/session/<session id>` another session, from any workspace; adding
+`?span=<span id>` selects a span, so the address can be shared or
+reloaded. Header link: Trace. The sessions table links each session to
+its trace, and each failure on the tools page to its span.
+
+- Each prompt (a turn ordinal) is a block of runs. A run is one
+  `turn_id`: a row for the turn, then its model requests and tool
+  calls as bars on one time axis, in start order. A turn rewound and
+  sent again is a second run of the same prompt. A steering message
+  sent during a reply starts the next ordinal, so the reply's events
+  before and after it are two prompts.
+- A failed span is red with a `✗`. `f` (or the checkbox) shows failed
+  spans only; `n` selects the next failed span, wrapping.
+- Selecting a span shows its start, time, exit code, model, stop
+  reason, tokens, cost, error text, arguments and output, read from
+  `payload_json`. The reply text is not in the log (see above), so a
+  request shows its record, not its text. `Esc` clears the selection.
+- A tool call with a `tool_start` and no `tool_end` is drawn open: it
+  is running, or never finished.
+- Live: the page re-reads the trace when the terminal pushes a change
+  over `/events` (at most every 0.4 s), so spans appear as tool calls
+  end. `p` pauses and resumes; paused, the page reads nothing.
+- Nesting: a span has `child_sessions`, always empty now. Events carry
+  no link between sessions, so agents started by a spawn call will
+  nest once that link exists.
+
+Routes, both behind the token like `/api/usage`:
+`GET /api/trace?session=` and `GET /api/trace/span?session=&id=`
+(without `session`, the current one). The trace has no payloads; a
+span fetch returns one. A trace reads at most 5,000 events, newest
+kept. Sources: [trace.ts](../packages/observability/src/trace.ts),
+[trace-routes.ts](../apps/web/src/trace-routes.ts),
+[trace-page.svelte](../apps/web/src/client/trace/page.svelte).

@@ -15,6 +15,7 @@ import {
 	is_observability_path,
 	observability_route,
 } from './observability-route';
+import { trace_route, type TraceServices } from './trace-routes';
 import type { Action, ContextBreakdown, UsageSummary } from './wire';
 
 export type Routed = { status: number; type: string; body: string };
@@ -28,7 +29,7 @@ const fail = (message: string, status: number): Routed => ({
 });
 
 // What the page may ask the terminal's services for.
-export type WebServices = {
+export type WebServices = TraceServices & {
 	usage(scope: UsageScope): UsageSummary;
 	// The current session's title, or ''. Reactive in the terminal.
 	session_name?(): string;
@@ -96,7 +97,19 @@ export async function file_route(
 	}
 }
 
-// GET /api/context, /api/usage and /file: what the page reads from the services.
+// The paths api_route answers.
+export const api_paths: readonly string[] = [
+	'/api/observability/overview',
+	'/api/observability/sessions',
+	'/api/observability/tools',
+	'/api/trace',
+	'/api/trace/span',
+	'/api/context',
+	'/api/usage',
+	'/file',
+];
+
+// GET /api_paths: what the page reads from the services.
 export async function api_route(
 	services: WebServices,
 	url: URL,
@@ -111,7 +124,13 @@ export async function api_route(
 
 	if (url.pathname === '/api/context') return context_route(services);
 
-	return usage_route(services, get('scope'));
+	if (url.pathname.startsWith('/api/trace'))
+		return trace_route(services, url);
+
+	if (url.pathname === '/api/usage')
+		return usage_route(services, get('scope'));
+
+	return fail('Not found.', 404);
 }
 
 export function cookie_value(header: string | null, name: string) {

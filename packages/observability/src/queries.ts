@@ -102,7 +102,12 @@ function failures(db: Database, range: ObservabilityRange) {
 	return db
 		.query<ObservabilityFailure, Params>(
 			`SELECT ended_at AS ts, workspace, session_id, turn_id, call_id,
-				tool_name, coalesce(error_text, '') AS error_text, exit_code
+				tool_name, coalesce(error_text, '') AS error_text, exit_code,
+				coalesce(
+					(SELECT s.id FROM events s WHERE s.turn_id = tool_spans.turn_id
+						AND s.call_id = tool_spans.call_id AND s.type = 'tool_start'),
+					id
+				) AS span_id
 			FROM tool_spans
 			WHERE is_error = 1 AND ${in_range('ended_at')}
 			ORDER BY ended_at DESC, id DESC LIMIT ${failure_count}`,
