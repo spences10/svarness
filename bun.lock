@@ -75,6 +75,7 @@
         "@svarness/local": "workspace:*",
         "@svarness/lsp": "workspace:*",
         "@svarness/markdown": "workspace:*",
+        "@svarness/mcp": "workspace:*",
         "@svarness/model": "workspace:*",
         "@svarness/observability": "workspace:*",
         "@svarness/sandbox": "workspace:*",
@@ -180,6 +181,14 @@
       "dependencies": {
         "@mdsvex/parse": "1.2.0",
         "svelte": "5.60.2",
+      },
+    },
+    "packages/mcp": {
+      "name": "@svarness/mcp",
+      "dependencies": {
+        "@earendil-works/pi-mcp": "1.8.0",
+        "@svarness/core": "workspace:*",
+        "valibot": "^1.6.0",
       },
     },
     "packages/model": {
@@ -637,6 +646,8 @@
     "@svarness/lsp": ["@svarness/lsp@workspace:packages/lsp"],
 
     "@svarness/markdown": ["@svarness/markdown@workspace:packages/markdown"],
+
+    "@svarness/mcp": ["@svarness/mcp@workspace:packages/mcp"],
 
     "@svarness/model": ["@svarness/model@workspace:packages/model"],
 

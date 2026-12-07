@@ -122,6 +122,11 @@ export const package_policy = {
 		packages: ['@svarness/core'],
 	},
 
+	// MCP client: config files, connections, and the tools built on them.
+	'@svarness/mcp': {
+		packages: ['@svarness/core'],
+	},
+
 	// Voice input: speech-provider adapters, their keys and the recorder.
 	'@svarness/talk': {
 		packages: ['@svarness/model'],
@@ -164,6 +169,7 @@ export const package_policy = {
 			'@svarness/local',
 			'@svarness/lsp',
 			'@svarness/markdown',
+			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
 			'@svarness/sandbox',
