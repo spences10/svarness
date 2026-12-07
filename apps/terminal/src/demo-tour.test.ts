@@ -238,7 +238,7 @@ test(
 			);
 
 			const frame = await ui.waitForFrame((s) =>
-				s.includes('Path is on the secrets denylist.'),
+				s.includes('Cannot read .env: it is not readable by policy.'),
 			);
 
 			// The listing in the reply leaves .env out.

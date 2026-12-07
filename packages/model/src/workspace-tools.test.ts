@@ -61,3 +61,50 @@ test('the codemode description says what list returns and the call limit', () =>
 	expect(tool?.description).toContain('one string');
 	expect(tool?.description).toContain('16');
 });
+
+const file_call = (name: string, path: string): ToolCall => ({
+	type: 'toolCall',
+	id: 'f1',
+	name,
+	arguments: { path },
+});
+
+const failing = (error: Error): WorkspaceTools => ({
+	read: async () => {
+		throw error;
+	},
+	list: async () => {
+		throw error;
+	},
+	codemode: async () => '',
+});
+
+test('a read or list ToolFailure reaches the model', async () => {
+	for (const name of ['read', 'list']) {
+		const result = await run_tool(
+			failing(new ToolFailure('Not found: a.txt. Use list.')),
+			file_call(name, 'a.txt'),
+			signal,
+		);
+
+		expect(result.isError).toBe(true);
+		expect(text_of(result)).toBe('Not found: a.txt. Use list.');
+	}
+});
+
+test('any other read or list exception stays hidden from the model', async () => {
+	for (const name of ['read', 'list']) {
+		const result = await run_tool(
+			failing(
+				new Error('EACCES /home/user/.ssh/id_rsa, stack trace'),
+			),
+			file_call(name, 'a.txt'),
+			signal,
+		);
+
+		expect(result.isError).toBe(true);
+		expect(text_of(result)).toBe(
+			`${name} failed. Check the path, the secrets denylist and tool limits.`,
+		);
+	}
+});

@@ -148,7 +148,7 @@ test('a workspace launched inside a denied folder exposes nothing', async () => 
 
 	for (const path of ['id_rsa', 'config', join(ssh, 'id_rsa')])
 		await rejects(inside.read(path, signal), {
-			message: /secrets denylist/,
+			message: /not readable by policy/,
 		});
 	await rejects(inside.list('.', signal));
 	await rejects(inside.writer.resolve('new.txt', signal));
@@ -258,7 +258,7 @@ test('rule 1: the denylist holds against traversal, case, symlinks and hard link
 			"return await tools.read({path:'keys/id_rsa'})",
 			signal,
 		),
-		{ message: /secrets denylist/ },
+		{ message: /not readable by policy/ },
 	);
 });
 
@@ -275,7 +275,7 @@ test('rule 1: a configured denylist applies on the next call', async () => {
 	);
 	deny = ['*.csv'];
 	await rejects(configured.read('~/Downloads/some.csv', signal), {
-		message: /secrets denylist/,
+		message: /not readable by policy/,
 	});
 	expect(await configured.list('~/Downloads', signal)).toBe(
 		'(no visible entries)',
@@ -510,7 +510,7 @@ test('rule 5: hard-linked files read inside node_modules only, never written, de
 	);
 	// The denylist still applies inside node_modules.
 	await rejects(tools.read('node_modules/pkg/server.pem', signal), {
-		message: /secrets denylist/,
+		message: /not readable by policy/,
 	});
 
 	// Elsewhere a hard link is refused, inside or outside the workspace.
@@ -587,7 +587,7 @@ test('ordinary source with secret-like names stays readable; real secrets stay d
 		'~/.aws/credentials',
 	])
 		await rejects(project.read(path, signal), {
-			message: /secrets denylist/,
+			message: /not readable by policy/,
 		});
 	await rejects(project.list('secrets', signal));
 	expect((await project.list('.', signal)).split('\n')).toEqual([

@@ -1,4 +1,8 @@
-import type { WorkspaceTools, WorkspaceWriter } from '@svarness/core';
+import {
+	ToolFailure,
+	type WorkspaceTools,
+	type WorkspaceWriter,
+} from '@svarness/core';
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import {
@@ -33,11 +37,17 @@ import {
 	invalid_path_chars,
 	list_entries,
 	list_inspected,
-	missing_error,
 	read_bytes,
 	write_bytes,
 } from './file-checks';
 import { default_guardrails } from './policy';
+import {
+	coded,
+	Denied,
+	for_model,
+	fs_error,
+	TooLarge,
+} from './read-failure';
 
 const dir_flags =
 	constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
@@ -62,7 +72,11 @@ async function read_file(
 	const path = `${descriptor(dir)}/${name}`;
 
 	// Reject devices, sockets and FIFOs without opening them. Recheck the opened file as well.
-	if (!(await lstat(path)).isFile())
+	const kind = await lstat(path);
+
+	if (kind.isDirectory()) throw coded('EISDIR');
+
+	if (!kind.isFile())
 		throw new Error(
 			'Expected a regular file, not a symlink or special file.',
 		);
@@ -84,12 +98,7 @@ async function read_file(
 				'Cannot read a file with multiple or removed links.',
 			);
 
-		const too_large = () =>
-			new Error(
-				`Size limit is ${limit} bytes; select a smaller file.`,
-			);
-
-		if (info.size > limit) throw too_large();
+		if (info.size > limit) throw new TooLarge(limit);
 		const buffer = Buffer.alloc(limit + 1);
 		let count = 0;
 
@@ -109,7 +118,7 @@ async function read_file(
 
 		signal.throwIfAborted();
 
-		if (count > limit) throw too_large();
+		if (count > limit) throw new TooLarge(limit);
 
 		try {
 			const value = new TextDecoder('utf-8', {
@@ -170,11 +179,21 @@ async function list_directory(
 	return { entries, omitted };
 }
 
-// Node filesystem errors include absolute host paths; do not return those to the VM/model.
-function fs_error(error: unknown) {
-	return error instanceof Error && 'code' in error
-		? new Error(missing_error)
-		: error;
+// The text of a file that may exist: null when it does not.
+async function file_text(
+	dir: FileHandle,
+	name: string,
+	signal: AbortSignal,
+) {
+	try {
+		await lstat(`${descriptor(dir)}/${name}`);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+			return null;
+		throw error;
+	}
+
+	return read_file(dir, name, signal, write_bytes);
 }
 
 export type WorkspaceToolsOptions = {
@@ -198,8 +217,7 @@ export async function create_workspace_tools(
 	const denied = (path: string) => policy().denied(path, root);
 
 	const allowed = (path: string) => {
-		if (denied(path))
-			throw new Error('Path is on the secrets denylist.');
+		if (denied(path)) throw new Denied();
 
 		return path;
 	};
@@ -213,7 +231,7 @@ export async function create_workspace_tools(
 			path.length > 4096 ||
 			invalid_path_chars(path)
 		)
-			throw new Error(
+			throw new ToolFailure(
 				'Expected a path relative to the workspace, absolute, or starting with ~/.',
 			);
 
@@ -322,20 +340,26 @@ export async function create_workspace_tools(
 	}
 
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
-		async read(path, signal) {
-			const named = locate(path);
-			const file = await real(named);
+		read: (path, signal) =>
+			for_model('read', path, signal, async () => {
+				const named = locate(path);
+				const file = await real(named);
 
-			const links =
-				policy().read_hard_link(named) &&
-				policy().read_hard_link(file);
+				const links =
+					policy().read_hard_link(named) &&
+					policy().read_hard_link(file);
 
-			return access(dirname(file), signal, (dir) =>
-				read_file(dir, basename(file), signal, read_bytes, links),
-			);
-		},
+				return access(dirname(file), signal, (dir) =>
+					read_file(dir, basename(file), signal, read_bytes, links),
+				);
+			}),
 		async list(path, signal) {
-			const { entries, omitted } = await list_files(path, signal);
+			const { entries, omitted } = await for_model(
+				'list',
+				path,
+				signal,
+				() => list_files(path, signal),
+			);
 
 			if (omitted) entries.push('[listing truncated]');
 
@@ -363,22 +387,6 @@ export async function create_workspace_tools(
 		if (file === root || file === '/') throw new Error(file_error);
 
 		return { dir: dirname(file), name: basename(file) };
-	}
-
-	async function current(
-		dir: FileHandle,
-		name: string,
-		signal: AbortSignal,
-	) {
-		try {
-			await lstat(`${descriptor(dir)}/${name}`);
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-				return null;
-			throw error;
-		}
-
-		return read_file(dir, name, signal, write_bytes);
 	}
 
 	// Never passed into the read-only codemode VM.
@@ -430,7 +438,7 @@ export async function create_workspace_tools(
 			return access(
 				dir,
 				signal,
-				(handle) => current(handle, name, signal),
+				(handle) => file_text(handle, name, signal),
 				() => null,
 			);
 		},
@@ -444,7 +452,7 @@ export async function create_workspace_tools(
 				dir,
 				signal,
 				async (dir) => {
-					if ((await current(dir, name, signal)) !== before)
+					if ((await file_text(dir, name, signal)) !== before)
 						return 'stale' as const;
 					const target = `${descriptor(dir)}/${name}`;
 
@@ -484,7 +492,7 @@ export async function create_workspace_tools(
 						}
 
 						// Recheck immediately before replacing.
-						if ((await current(dir, name, signal)) !== before)
+						if ((await file_text(dir, name, signal)) !== before)
 							return 'stale' as const;
 						await rename(staged, target);
 						published = true;
@@ -504,12 +512,12 @@ export async function create_workspace_tools(
 				dir,
 				signal,
 				async (dir) => {
-					if ((await current(dir, name, signal)) !== expected)
+					if ((await file_text(dir, name, signal)) !== expected)
 						return 'stale' as const;
 					signal.throwIfAborted();
 
 					// Recheck immediately before unlinking.
-					if ((await current(dir, name, signal)) !== expected)
+					if ((await file_text(dir, name, signal)) !== expected)
 						return 'stale' as const;
 					await unlink(`${descriptor(dir)}/${name}`);
 

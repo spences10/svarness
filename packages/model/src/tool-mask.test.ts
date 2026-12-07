@@ -187,3 +187,20 @@ test('a write that would put markers in place of values is refused', async () =>
 
 	expect(off.result.isError).toBe(false);
 });
+
+test('a read failure that echoes a secret path is masked', async () => {
+	const { result } = await run_call(
+		call('read', { path: secret }),
+		input(),
+		() => {},
+		{
+			...tools(),
+			read: async (path) => {
+				throw new ToolFailure(`Not found: ${path}.`);
+			},
+		},
+	);
+
+	expect(result.isError).toBe(true);
+	expect(text_of(result)).toBe(`Not found: ${marker}.`);
+});
