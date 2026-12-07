@@ -70,9 +70,10 @@ Targets:
   unrelated edit, and removing one is allowed.
 
 Rules from every file add up: the user file and the project file can
-only add rules, never remove one. A rule that is not valid (an unknown
-field, a pattern that does not compile) stops the model's tools with
-the file and line, like any other policy error.
+only add rules, never remove one (a project file is add-only). A rule
+that is not valid (an unknown field, a pattern that does not compile)
+stops the model's tools with the file and line, like any other policy
+error.
 
 Patterns are text matching, not parsing: a `content` rule can match a
 comment or a string, and a `command` rule sees the command line, not

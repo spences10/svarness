@@ -88,13 +88,11 @@ test('the user file adds entries, removes defaults with !entry and overrides rev
 	});
 });
 
-test('the project file tightens: it adds denylist entries, removes allow entries and turns review back on', () => {
+test('the project file only adds: denylist entries, and review turned back on', () => {
 	write(files.user, { review_outside: false });
 	write(files.project, {
 		deny: ['fixtures/private'],
-		allow: ['!.env.example'],
 		review_outside: true,
-		hard_link_reads: ['!node_modules'],
 	});
 	const loaded = load_policy(files);
 
@@ -102,19 +100,24 @@ test('the project file tightens: it adds denylist entries, removes allow entries
 	expect(loaded.found).toEqual(['default', 'user', 'project']);
 	const g = loaded.guardrails;
 	expect(g.denied('/w/fixtures/private/a', '/w')).toBe(true);
-	expect(g.denied('/w/.env.example', '/w')).toBe(true);
+	expect(g.denied('/w/.env.example', '/w')).toBe(false);
 	expect(g.always_review('/elsewhere/a', '/w')).toBe(true);
-	expect(g.read_hard_link('/w/node_modules/a')).toBe(false);
 	expect(loaded.policy.review_outside.source).toBe('project');
 });
 
 test.each([
-	[{ deny: ['!.env'] }, 3, /cannot remove a denylist entry/],
-	[{ allow: ['secrets.txt'] }, 3, /allow entries must start with !/],
-	[{ hard_link_reads: ['src'] }, 3, /hard_link_reads entries/],
+	[{ deny: ['a', '!.env'] }, 4, /!entry is not allowed/],
+	[{ allow: ['secrets.txt'] }, 3, /allow is not allowed/],
+	// Removing an allow entry would tighten, but the file only adds.
+	[{ allow: ['!.env.example'] }, 3, /allow is not allowed/],
+	[
+		{ hard_link_reads: ['!node_modules'] },
+		3,
+		/hard_link_reads is not/,
+	],
 	[{ review_outside: false }, 2, /review_outside can only be true/],
 ])(
-	'a project file that loosens is refused with its line: %p',
+	'a project file that does more than add is invalid, with its line: %p',
 	(layer, line, message) => {
 		write(files.project, layer);
 		const loaded = load_policy(files);

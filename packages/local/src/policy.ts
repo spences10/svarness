@@ -5,9 +5,9 @@
 // - user: $XDG_CONFIG_HOME/svarness/guardrails.json (~/.config when unset).
 //   Adds entries; `!entry` removes one; review_outside replaces the
 //   default.
-// - project: .svarness/guardrails.json in the workspace. Can only tighten:
-//   it adds denylist entries, removes allow and hard_link_reads entries
-//   (`!entry`), and can set review_outside to true.
+// - project: .svarness/guardrails.json in the workspace. Add-only: it
+//   adds denylist entries and rules, and can set review_outside to true.
+//   No `!entry`, no allow or hard_link_reads entries.
 //
 // Coding rules (`rules`, see rules.ts) from every file add up: a file
 // adds rules and never removes one.
@@ -129,35 +129,30 @@ export type PolicyLayer = v.InferInput<typeof policy_schema>;
 
 type Problem = { message: string; path: readonly unknown[] };
 
-// What a project file may not do: anything that loosens the policy.
+// What a project file may not do: it only adds, so nothing in it can
+// loosen the policy.
 function loosening(layer: PolicyLayer): Problem | undefined {
-	const at = (key: string, i: number) => [key, i] as const;
-
 	const removal =
 		layer.deny?.findIndex((e) => e.startsWith('!')) ?? -1;
 
 	if (removal >= 0)
 		return {
 			message:
-				'A project policy can only tighten: it cannot remove a denylist entry.',
-			path: at('deny', removal),
+				'A project policy can only add: !entry is not allowed in it.',
+			path: ['deny', removal],
 		};
 
-	for (const key of ['allow', 'hard_link_reads'] as const) {
-		const added =
-			layer[key]?.findIndex((e) => !e.startsWith('!')) ?? -1;
-
-		if (added >= 0)
+	for (const key of ['allow', 'hard_link_reads'] as const)
+		if (layer[key]?.length)
 			return {
-				message: `A project policy can only tighten: ${key} entries must start with ! to remove one.`,
-				path: at(key, added),
+				message: `A project policy can only add denylist entries and rules: ${key} is not allowed in it.`,
+				path: [key, 0],
 			};
-	}
 
 	if (layer.review_outside === false)
 		return {
 			message:
-				'A project policy can only tighten: review_outside can only be true.',
+				'A project policy can only add: review_outside can only be true.',
 			path: ['review_outside'],
 		};
 }

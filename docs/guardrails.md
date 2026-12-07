@@ -85,11 +85,11 @@ Every field is optional:
 
 In the user file an entry adds to the default list and `!entry`
 removes one (`"!.git"` lets the model read `.git`); `review_outside`
-replaces the default. The project file can only tighten: it adds
-`deny` entries, removes `allow` and `hard_link_reads` entries (only
-`!entry` there), and can set `review_outside` to true. A project file
-that loosens is not valid, so a cloned repository cannot widen what
-the model reads.
+replaces the default. The project file only adds: `deny` entries and
+`rules`, and `review_outside` set to true. It has no `!entry`, `allow`
+or `hard_link_reads`; any of those makes it not valid, with the file
+and line, so loosening cannot be written there and a cloned repository
+cannot widen what the model reads.
 
 The files are read again when one changes, so an edit applies on the
 next tool call. A file that is not valid JSON or does not match the
