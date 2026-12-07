@@ -25,6 +25,10 @@ export type Guardrails = {
 	// True if a write to the real path `path` needs the user's review
 	// whatever the edit mode.
 	always_review(path: string, root: string): boolean;
+	// True if `path` is a guardrails policy file, user or project: the
+	// model changes those only when the user asks, so every write to one
+	// is reviewed (always_review is true for it).
+	policy_file(path: string): boolean;
 	// True if a file with more than one hard link may be read at `path`.
 	// Called with the lexical and the real path; both must pass.
 	read_hard_link(path: string): boolean;
@@ -127,6 +131,7 @@ export function guardrails_from(lists: GuardrailsLists): Guardrails {
 		always_review(path, root) {
 			return lists.review_outside && !inside(path, root);
 		},
+		policy_file: () => false,
 		read_hard_link(path) {
 			const parts = path.split('/');
 
@@ -136,3 +141,20 @@ export function guardrails_from(lists: GuardrailsLists): Guardrails {
 		},
 	};
 }
+
+// Shown in the review panel for a write to a policy file.
+export const policy_review_reason =
+	'Policy files change only when you ask';
+
+// What the writer reports for a write to `path`: whether it is reviewed
+// in every edit mode, and why when it is a policy file.
+export const review_of = (
+	guardrails: Guardrails,
+	path: string,
+	root: string,
+) => ({
+	review: guardrails.always_review(path, root),
+	...(guardrails.policy_file(path) && {
+		reason: policy_review_reason,
+	}),
+});

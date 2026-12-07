@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import {
 	allowlisted,
 	default_shell_allowlist,
+	policy_command,
 } from './command-policy';
 import { destructive_reason } from './destructive/rules';
 import type { Guardrails } from './guardrails';
@@ -225,6 +226,7 @@ export function create_command_runner(
 		allowlisted: (command) =>
 			allowlisted(command, allowlist(), cwd, policy()),
 		...(options.policy && { blocked: command_block(options.policy) }),
+		always_review: policy_command,
 		destructive: (command) => destructive_reason(command, cwd),
 		run: (command, { timeout_ms, signal, on_output }) =>
 			run_shell(cwd, command, {

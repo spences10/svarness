@@ -32,6 +32,8 @@ export type WireChange = {
 	path: string;
 	status: ChangeStatus;
 	error?: string;
+	outside?: boolean;
+	reason?: string;
 	omitted?: boolean;
 	created: boolean;
 	diff: string[];

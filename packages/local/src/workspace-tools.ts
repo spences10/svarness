@@ -26,7 +26,7 @@ import {
 	run_codemode,
 	run_view_script,
 } from './codemode';
-import { inside, type Guardrails } from './guardrails';
+import { inside, review_of, type Guardrails } from './guardrails';
 import { default_guardrails } from './policy';
 
 const read_bytes = 1_048_576;
@@ -448,7 +448,7 @@ export async function create_workspace_tools(
 
 			return {
 				path: inside(file, root) ? relative(root, file) : file,
-				review: policy().always_review(file, root),
+				...review_of(policy(), file, root),
 			};
 		},
 		async snapshot(path, signal) {

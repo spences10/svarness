@@ -86,3 +86,15 @@ export function output_tail(output: string, count: number) {
 
 	return { lines: shown, hidden: lines.length - shown.length };
 }
+
+// Why a change waiting for review is reviewed whatever the edit mode, for
+// the review heading: " (reason)", or empty.
+export function review_note(
+	change: Pick<FileChange, 'outside' | 'reason'>,
+) {
+	if (change.reason) return ` (${change.reason})`;
+
+	return change.outside
+		? ' (outside the project, always reviewed)'
+		: '';
+}

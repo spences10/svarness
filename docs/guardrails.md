@@ -98,9 +98,15 @@ line, for example
 `~/.config/svarness/guardrails.json:4: Invalid type`, and the terminal
 shows it at startup. Nothing falls back to the defaults.
 
-A write to the user file is always reviewed, whatever the edit mode
-and `review_outside`, because that file can loosen the policy. The
-project file follows the normal rules: it can only tighten.
+The policy is yours. svarness creates or changes the user and project
+files only when you ask, and every model write to either one waits in
+the review panel, whatever the edit mode and `review_outside`, marked
+"Policy files change only when you ask". The review is where you
+confirm the exact change. A shell command that names `guardrails.json`
+or the `.svarness` folder is reviewed the same way
+([packages/local/src/command-policy.ts](../packages/local/src/command-policy.ts));
+that is text matching, so a command that builds the path or runs a
+script that writes the file is not seen.
 
 ## Masking secrets in tool output
 

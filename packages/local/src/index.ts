@@ -60,6 +60,7 @@ export {
 export {
 	allowlisted,
 	default_shell_allowlist,
+	policy_command,
 } from './command-policy';
 
 export {

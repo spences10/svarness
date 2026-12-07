@@ -8,6 +8,7 @@ export {
 	command_tone,
 	is_created,
 	output_tail,
+	review_note,
 	type CommandTone,
 } from './command';
 

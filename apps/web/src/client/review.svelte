@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { review_note } from '@svarness/view';
 	import type { WirePending } from '../wire';
 	import DiffView from './directives/diff-view.svelte';
 
@@ -33,7 +34,11 @@
 	<header>
 		<strong>Review</strong>
 		<span>{pending.path}</span>
-		<span class="muted">{pending.created ? 'new file' : 'edit'}</span>
+		<span class="muted"
+			>{pending.created ? 'new file' : 'edit'}{review_note(
+				pending,
+			)}</span
+		>
 	</header>
 	{#if editing}
 		<textarea

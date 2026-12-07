@@ -79,11 +79,13 @@ block.
 
 ## Adding a rule by asking
 
-Ask, for example "stop using npm here". The model adds the rule to the
-project file (or the user file, if you want it everywhere) with
-`edit_file` or `write_file`. Those writes follow the guardrails: a
-change to the project file follows the edit mode; a change to the user
-file is always reviewed, because that file can also loosen the policy.
+The rules are yours: svarness creates or changes the policy files only
+when you ask, for example "stop using npm here". The model adds the
+rule to the project file (or the user file, if you want it everywhere)
+with `edit_file` or `write_file`. Every write to either file waits in
+the review panel in every edit mode, auto included, so the review is
+where you confirm the exact change. A shell command that names a
+policy file is reviewed the same way (see guardrails).
 
 Source: matching in
 [packages/local/src/rules.ts](../packages/local/src/rules.ts), the

@@ -115,3 +115,42 @@ test('a change a rule blocks is shown as blocked, never reviewed or written, and
 		'A rule blocked a change to `a.svelte`.',
 	);
 });
+
+test('a command the runner always reviews waits for review in auto mode, with its reason', async () => {
+	const runner: CommandRunner = {
+		cwd: '/w',
+		allowlisted: () => true,
+		always_review: (command) =>
+			command.includes('guardrails.json')
+				? 'Policy files change only when you ask'
+				: undefined,
+		run: async () => ({
+			exit_code: 0,
+			timed_out: false,
+			output: '',
+			omitted: 0,
+		}),
+	};
+
+	const reply: ChatMessage = { role: 'assistant', text: '' };
+	let asked = 0;
+
+	const result = await run_command({
+		runner,
+		reply,
+		request: { command: 'rm guardrails.json', timeout_seconds: 5 },
+		signal,
+		mode: 'auto',
+		wait: async () => {
+			asked++;
+			expect(reply.commands?.[0].reason).toBe(
+				'Policy files change only when you ask',
+			);
+
+			return { approve: false };
+		},
+	});
+
+	expect(asked).toBe(1);
+	expect(result.text).toContain('declined');
+});

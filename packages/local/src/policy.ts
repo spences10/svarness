@@ -273,8 +273,9 @@ function real_file(file: string) {
 	}
 }
 
-// The policy from `files`, with writes to the user file always reviewed:
-// that file can loosen the policy, so the model never changes it unseen.
+// The policy from `files`, with every write to the user or project file
+// reviewed: the policy is the user's, so the model never changes it
+// unseen, whatever the edit mode.
 export function load_policy(files: PolicyFiles): LoadedPolicy {
 	try {
 		const layers = (['default', 'user', 'project'] as const).map(
@@ -284,7 +285,12 @@ export function load_policy(files: PolicyFiles): LoadedPolicy {
 
 		const policy = merge_layers(layers);
 		const base = guardrails_from(values(policy));
-		const user = files.user && real_file(files.user);
+
+		const own = [files.user, files.project].flatMap((file) =>
+			file ? [real_file(file)] : [],
+		);
+
+		const policy_file = (path: string) => own.includes(path);
 
 		return {
 			files,
@@ -294,8 +300,9 @@ export function load_policy(files: PolicyFiles): LoadedPolicy {
 			policy,
 			guardrails: {
 				...base,
+				policy_file,
 				always_review: (path, root) =>
-					path === user || base.always_review(path, root),
+					policy_file(path) || base.always_review(path, root),
 			},
 		};
 	} catch (error) {

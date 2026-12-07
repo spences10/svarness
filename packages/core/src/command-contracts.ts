@@ -52,6 +52,9 @@ export type CommandRunner = {
 	// True if the command may skip the Always review rule: a plain
 	// command on the user's allowlist.
 	allowlisted(command: string): boolean;
+	// Why the command is reviewed in every edit mode, such as naming a
+	// guardrails policy file; nothing when it follows the edit mode.
+	always_review?(command: string): string | undefined;
 	// Why a coding rule stops the command; nothing when none does.
 	blocked?(command: string): string | undefined;
 	// Why the command may destroy work Git cannot restore, naming the

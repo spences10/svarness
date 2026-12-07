@@ -96,11 +96,11 @@ export async function run_change({
 }): Promise<string> {
 	let path = request.path;
 	let before: string | null, review: boolean;
+	let reason: string | undefined;
 
 	try {
-		// From here on `path` is the writer's resolved path, so the review
-		// decision and the write are about the same file.
-		({ path, review } = await writer.resolve(path, signal));
+		// From here on `path` is the resolved path: review and write agree.
+		({ path, review, reason } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
 		return `Cannot change ${path}: ${error instanceof Error ? error.message : String(error)}`;
@@ -125,6 +125,7 @@ export async function run_change({
 		status: review || mode === 'ask' ? 'pending' : 'applying',
 		// resolve() returns absolute paths only outside the workspace.
 		...(path.startsWith('/') && { outside: true }),
+		...(reason && { reason }),
 	});
 	const change: FileChange = reply.changes.at(-1)!;
 	reply.text += change_marker(reply.changes.length - 1);

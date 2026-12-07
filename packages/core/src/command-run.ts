@@ -41,6 +41,10 @@ async function review_reason(
 	runner: CommandRunner,
 	command: string,
 ) {
+	const always = runner.always_review?.(command);
+
+	if (always) return always;
+
 	if (mode === 'ask') return 'Edit mode is Ask first';
 
 	if (rules?.commands === 'always' && !runner.allowlisted(command))
