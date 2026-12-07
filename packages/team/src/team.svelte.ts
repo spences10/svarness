@@ -51,6 +51,8 @@ export type TeamOptions = {
 	limit?: () => number;
 	/** The coordinator's conversation, which results and questions wake. */
 	coordinator?: CoordinatorPort;
+	/** Called when an agent's turn has ended, however it ended. */
+	on_turn_end?: (agent: Agent) => void;
 };
 
 /** What an agent posts; `to` defaults to the coordinator. */
@@ -63,6 +65,8 @@ export type AgentSpec = AgentChoices & {
 	task: string;
 	/** Default `here`, the parent's checkout. */
 	workspace?: AgentPlace;
+	/** The id of the tool call that started it, for the trace. */
+	call?: string;
 };
 
 /** The agents of one coordinator, and how many run at once. */
@@ -312,6 +316,12 @@ export class Team {
 
 	// A turn's final reply goes to the coordinator as the agent's result.
 	#ran(agent: Agent) {
+		try {
+			this.#options.on_turn_end?.(agent);
+		} catch {
+			// Saving an agent must not stop the team.
+		}
+
 		if (this.#disposed) return;
 
 		if (agent.status === 'failed')

@@ -355,3 +355,22 @@ test('finish marks an agent done and starts a queued one', async () => {
 	expect(a.status).toBe('done');
 	team.dispose();
 });
+
+test('on_turn_end is called with the agent when each of its turns ends', async () => {
+	const model = held();
+	const ended: string[] = [];
+
+	const team = new Team({
+		parent: { model: model.model },
+		mode: () => 'auto',
+		on_turn_end: (agent) =>
+			ended.push(`${agent.name}:${agent.status}`),
+	});
+
+	team.spawn({ name: 'a', task: 'one' });
+	await until(() => model.turns.length === 1);
+	model.turns[0]!.end();
+	await until(() => ended.length === 1);
+	expect(ended).toEqual(['a:idle']);
+	team.dispose();
+});

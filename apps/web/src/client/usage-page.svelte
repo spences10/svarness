@@ -4,6 +4,7 @@
 		type UsageSummary,
 		compact,
 		meter_text,
+		agent_usage_text,
 		money,
 		observability_title,
 		scope_label,
@@ -139,6 +140,15 @@
 						{side_usage_text(usage.side)}. Included in the tokens and
 						cost above.
 					</p>
+				{/if}
+				{#if usage.agents}
+					<h3>Agents</h3>
+					<ul class="muted">
+						{#each usage.agents as agent (agent.name)}
+							<li>{agent_usage_text(agent)}</li>
+						{/each}
+					</ul>
+					<p class="muted">Included in the totals above.</p>
 				{/if}
 				<h3>Top tools by time</h3>
 				<ToolBars tools={usage.tools} />

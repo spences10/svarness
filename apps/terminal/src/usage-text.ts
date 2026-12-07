@@ -1,4 +1,5 @@
 import {
+	agent_usage_text,
 	money,
 	scope_label,
 	seconds,
@@ -16,6 +17,7 @@ export function usage_text(services: AppServices) {
 				tools,
 				masked,
 				side,
+				agents,
 			} = services.usage(scope);
 
 			const top = tools
@@ -36,6 +38,11 @@ export function usage_text(services: AppServices) {
 					? ` · ${masked} ${masked === 1 ? 'secret' : 'secrets'} masked`
 					: '') +
 				(side ? `\n  Side requests · ${side_usage_text(side)}` : '') +
+				(agents
+					? agents
+							.map((a) => `\n  Agent · ${agent_usage_text(a)}`)
+							.join('')
+					: '') +
 				(top ? `\n  Top tools · ${top}` : '')
 			);
 		})

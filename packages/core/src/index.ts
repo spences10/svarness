@@ -145,6 +145,7 @@ export {
 	is_usage_scope,
 	usage_scopes,
 	usage_unavailable,
+	type AgentUsage,
 	type ToolUsage,
 	type UsageScope,
 	type SideUsage,

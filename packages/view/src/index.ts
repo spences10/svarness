@@ -17,6 +17,7 @@ export { chart_rows, tree_entries } from './directive-data';
 export {
 	ago,
 	ago_short,
+	agent_usage_text,
 	bar_widths,
 	compact,
 	compaction_label,
