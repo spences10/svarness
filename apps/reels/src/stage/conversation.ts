@@ -21,6 +21,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	queue: [],
 	round_limit: null,
 	suggestion: '',
+	session_name: '',
 	meter: null,
 });
 

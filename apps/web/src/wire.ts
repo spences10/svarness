@@ -105,6 +105,9 @@ export type WireScalars = {
 	// The prompt the user is most likely to send next, offered as ghost text
 	// in the composer. Empty when there is none.
 	suggestion: string;
+	// The session's name, shown at the top right of the composer. Empty
+	// before the session has a title.
+	session_name: string;
 	// How full the context was at the last request. Null: no request yet, or
 	// the model's window is unknown.
 	meter: ContextMeter | null;

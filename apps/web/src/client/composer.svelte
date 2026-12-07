@@ -21,12 +21,15 @@
 	let {
 		busy,
 		suggestion,
+		session_name,
 		onsend,
 		onerror,
 	}: {
 		busy: boolean;
 		// Ghost text the user can take with Tab. Empty when there is none.
 		suggestion: string;
+		// The session's name; empty before it has one.
+		session_name: string;
 		// steer: add to the running turn at its next tool step.
 		onsend: (
 			text: string,
@@ -162,6 +165,9 @@
 	{/if}
 	{#if extensions.title}
 		<p class="extension-title" role="status">{extensions.title}</p>
+	{/if}
+	{#if session_name}
+		<p class="session-name" title={session_name}>{session_name}</p>
 	{/if}
 	<form
 		class="composer"

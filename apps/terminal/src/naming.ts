@@ -100,6 +100,7 @@ export function bind_side_requests({
 	workspace,
 	current,
 	enabled,
+	on_named,
 }: {
 	chat: Pick<Conversation, 'side'>;
 	telemetry: ReturnType<typeof open_telemetry>;
@@ -107,13 +108,17 @@ export function bind_side_requests({
 	workspace: string;
 	current: () => string;
 	enabled: () => boolean;
+	// Called after an automatic name is stored.
+	on_named: () => void;
 }) {
 	const namer = create_namer({
 		side: chat.side,
 		current,
 		title: () => history.title(workspace, current()),
-		write: (id, name) =>
-			history.set_title(workspace, id, name, 'auto'),
+		write(id, name) {
+			history.set_title(workspace, id, name, 'auto');
+			on_named();
+		},
 		enabled,
 	});
 

@@ -15,6 +15,7 @@ import { untrack } from 'svelte';
 import type { AppServices } from './services';
 import { bind_side_requests } from './naming';
 import { copy_text, open_url } from './system';
+import { create_twin } from './twin';
 
 export type SessionStores = {
 	history: ReturnType<typeof open_history>;
@@ -133,6 +134,12 @@ export function bind_session_services(
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
 
+	// What the composer shows; follows every change of the title.
+	let name = $state('');
+
+	const show_name = () =>
+		(name = history.title(workspace, id)?.title ?? '');
+
 	const { namer, stop_recording } = bind_side_requests({
 		chat,
 		telemetry,
@@ -140,6 +147,7 @@ export function bind_session_services(
 		workspace,
 		current: () => id,
 		enabled: () => auto_name?.() ?? false,
+		on_named: show_name,
 	});
 
 	const flush = () => {
@@ -186,6 +194,7 @@ export function bind_session_services(
 			// on the next completed turn, switch or exit.
 			try {
 				flush();
+				show_name();
 				namer.consider(chat.messages);
 			} catch {
 				/* surfaced if the explicit flush also fails */
@@ -203,16 +212,13 @@ export function bind_session_services(
 		namer.cancel();
 		chat.restore(messages, pins);
 		id = next;
+		show_name();
 
 		if (messages.length) namer.skip(next);
 		saved_messages = snapshot_messages(chat);
 		saved = JSON.stringify(saved_messages);
 		saved_pins = JSON.stringify(chat.pins());
 	}
-
-	// The browser twin starts on first use and stops with the session.
-	let twin: Promise<{ url: string; stop(): void }> | undefined;
-	let twin_stop: (() => void) | undefined;
 
 	const services: AppServices = {
 		list_sessions(query) {
@@ -238,11 +244,22 @@ export function bind_session_services(
 			switch_to(randomUUID(), []);
 		},
 		current_session: () => id,
+		session_name: () => name,
 		session_title: () => history.title(workspace, id),
 		// The name is written now, so the save on the next turn reads it back
 		// and keeps it instead of deriving a title again.
-		rename_session: (title) =>
-			history.set_title(workspace, id, title, 'manual'),
+		rename_session(title) {
+			const stored = history.set_title(
+				workspace,
+				id,
+				title,
+				'manual',
+			);
+
+			show_name();
+
+			return stored;
+		},
 		branch_session(turn_index) {
 			chat.require_idle('changing sessions');
 			const turn = chat.turns[turn_index];
@@ -270,27 +287,7 @@ export function bind_session_services(
 		read_file: (path) => tools.read(path, controller.signal),
 		open_url: (url) => desktop.open_url(url),
 		copy_text: (text) => desktop.copy_text(text),
-		async web() {
-			if (!web) throw new Error('The browser twin is unavailable.');
-			twin ??= import('@svarness/web').then(({ start_web }) => {
-				const server = start_web({
-					conversation: chat,
-					services,
-					...web,
-				});
-
-				twin_stop = () => server.stop();
-
-				return server;
-			});
-
-			try {
-				return (await twin).url;
-			} catch (error) {
-				twin = undefined;
-				throw error;
-			}
-		},
+		web: () => twin.open(),
 		usage(scope) {
 			flush();
 
@@ -301,6 +298,8 @@ export function bind_session_services(
 		},
 	};
 
+	const twin = create_twin(chat, services, web);
+
 	return {
 		services,
 		// The sidecar for the current session; it changes on /new and resume.
@@ -310,13 +309,7 @@ export function bind_session_services(
 			stop_recording();
 			namer.cancel();
 			controller.abort();
-			twin_stop?.();
-			twin_stop = undefined;
-			// A start still in flight stops as soon as it lands.
-			void twin?.then(
-				(server) => server.stop(),
-				() => {},
-			);
+			twin.stop();
 			flush();
 		},
 	};

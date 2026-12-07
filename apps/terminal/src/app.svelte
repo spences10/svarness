@@ -49,7 +49,7 @@
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
 	import { insert_mention, mention_at } from './mentions';
-	import { model_label, model_options } from './model-choices';
+	import { header_label, model_options } from './model-choices';
 	import NoticeBox from './notice-box.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
@@ -61,6 +61,7 @@
 	import { rewind_to, type RewindAction } from './session-commands';
 	import SettingsPanel from './settings-panel.svelte';
 	import { Settings } from './settings.svelte';
+	import ComposerName from './composer-name.svelte';
 	import { key_hint, status_text, tab_key } from './status';
 	import ThemeSelector from './theme-selector.svelte';
 	import Transcript from './transcript.svelte';
@@ -147,11 +148,7 @@
 
 	let settings_focus = $state<'provider' | 'model'>();
 
-	let header = $derived(
-		models && settings.model
-			? model_label(models, settings.provider, settings.model)
-			: mode,
-	);
+	let header = $derived(header_label(models, settings, mode));
 
 	let sessions = $state.raw<Choice[]>([]);
 	let busy = $state('');
@@ -776,6 +773,7 @@
 				height={dimensions.height >= 18 ? 4 : 3}
 				paddingX={1}
 			>
+				<ComposerName {services} {status} {theme} />
 				<textarea
 					focused={!panel && !review}
 					onContentChange={sync_input}

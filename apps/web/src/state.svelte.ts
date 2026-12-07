@@ -26,10 +26,15 @@ export type WireSettings = {
 	readonly check: string;
 };
 
+export type WireState = ReturnType<
+	ReturnType<typeof create_state_reader>['read_state']
+>;
+
 export function create_state_reader(
 	chat: Conversation,
 	settings: WireSettings,
 	themes: readonly WebTheme[],
+	names?: { session_name?(): string },
 ) {
 	const diffs = new Map<string, string[]>();
 	const hashes = new Map<string, string>();
@@ -108,6 +113,7 @@ export function create_state_reader(
 			queue: chat.queue.items.map(wire_queued),
 			round_limit: chat.round_limit ?? null,
 			suggestion: chat.suggestion,
+			session_name: names?.session_name?.() ?? '',
 			meter: context_meter(chat.messages) ?? null,
 		};
 

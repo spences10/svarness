@@ -251,3 +251,26 @@ test('a resumed session is not named', async () => {
 		s.close();
 	}
 });
+
+test('the composer name follows the title: none, auto, manual, another session', async () => {
+	const s = open(answering({ name: async () => 'slow-query' }));
+	const names = () => s.session.services.session_name?.();
+
+	try {
+		expect(names()).toBe('');
+		await s.chat.send('why is it slow');
+		await Bun.sleep(30);
+		expect(names()).toBe('slow-query');
+
+		s.session.services.rename_session('mine');
+		expect(names()).toBe('mine');
+
+		const [saved] = s.session.services.list_sessions();
+		s.session.services.new_session();
+		expect(names()).toBe('');
+		s.session.services.resume_session(saved.id);
+		expect(names()).toBe('mine');
+	} finally {
+		s.close();
+	}
+});

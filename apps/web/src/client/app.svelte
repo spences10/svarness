@@ -167,6 +167,7 @@
 					bind:this={composer}
 					{busy}
 					suggestion={session.suggestion}
+					session_name={session.session_name}
 					onsend={(text, images, steer) =>
 						session
 							.act({

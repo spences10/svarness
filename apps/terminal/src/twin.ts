@@ -1,0 +1,37 @@
+import type { Conversation } from '@svarness/core';
+import type { WebOptions } from '@svarness/web';
+import type { AppServices } from './services';
+
+// The browser twin: started on first use, stopped with the session.
+export function create_twin(
+	chat: Conversation,
+	services: AppServices,
+	// What the twin follows. Absent: /web is unavailable.
+	web?: Pick<WebOptions, 'settings' | 'themes' | 'extensions'>,
+) {
+	let twin: Promise<{ url: string; stop(): void }> | undefined;
+
+	return {
+		async open(): Promise<string> {
+			if (!web) throw new Error('The browser twin is unavailable.');
+			twin ??= import('@svarness/web').then(({ start_web }) =>
+				start_web({ conversation: chat, services, ...web }),
+			);
+
+			try {
+				return (await twin).url;
+			} catch (error) {
+				twin = undefined;
+				throw error;
+			}
+		},
+		// A start still in flight stops as soon as it lands.
+		stop() {
+			void twin?.then(
+				(server) => server.stop(),
+				() => {},
+			);
+			twin = undefined;
+		},
+	};
+}

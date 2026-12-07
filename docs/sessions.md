@@ -14,6 +14,14 @@ description:
   `/history`; the first message only suggests a title, so it changes
   when an earlier turn is rewritten. A name can be set before the
   first message.
+- The name shows muted at the right of the composer's top border, in
+  the terminal and at the top right of the composer in the browser
+  twin. It is cut with an ellipsis when the status on the left needs
+  the room, hidden when there is none, and absent before the session
+  has a title. `/name` changes it; it also follows automatic naming
+  and `/history`.
+  [apps/terminal/src/composer-name.svelte](../apps/terminal/src/composer-name.svelte),
+  [apps/web/src/client/composer.svelte](../apps/web/src/client/composer.svelte).
 - After the first exchange of a new session settles, one request names
   it (2-5 words, lowercase with hyphens, at most 50 characters) from
   your first message and the last reply, each cut to 2000 characters.

@@ -51,6 +51,7 @@ export class Session {
 	queue = $state.raw<WireQueued[]>([]);
 	round_limit = $state<number | null>(null);
 	suggestion = $state('');
+	session_name = $state('');
 	meter = $state.raw<ContextMeter | null>(null);
 	connected = $state(false);
 	notice = $state('');
@@ -104,6 +105,7 @@ export class Session {
 		this.queue = state.queue ?? [];
 		this.round_limit = state.round_limit ?? null;
 		this.suggestion = state.suggestion ?? '';
+		this.session_name = state.session_name ?? '';
 		this.meter = state.meter ?? null;
 	}
 

@@ -19,7 +19,7 @@ import {
 	type WebServices,
 } from './routes';
 import { shell_html } from './shell';
-import { create_state_reader } from './state.svelte';
+import { create_state_reader, type WireState } from './state.svelte';
 import {
 	build_view,
 	frame_document,
@@ -89,9 +89,8 @@ export function start_web({
 		chat,
 		settings,
 		themes,
+		services,
 	);
-
-	type State = ReturnType<typeof read_state>;
 
 	// ---- SSE clients ----
 	const encoder = new TextEncoder();
@@ -107,7 +106,7 @@ export function start_web({
 	let keepalive: ReturnType<typeof setInterval> | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let last_flush = 0;
-	let latest: State | undefined;
+	let latest: WireState | undefined;
 	let stopped = false;
 
 	function emit(client: Client, event: string, data: string) {
@@ -120,7 +119,7 @@ export function start_web({
 		}
 	}
 
-	function flush(state: State) {
+	function flush(state: WireState) {
 		const serial = state.messages.map((m) => JSON.stringify(m));
 		const scalars = JSON.stringify(state.scalars);
 
@@ -152,7 +151,7 @@ export function start_web({
 	}
 
 	// At most one send per throttle_ms; the newest state wins.
-	function schedule(state: State) {
+	function schedule(state: WireState) {
 		latest = state;
 
 		if (timer || stopped) return;

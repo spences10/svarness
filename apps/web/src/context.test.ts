@@ -79,3 +79,19 @@ test('the page gets the meter with each state, and none before a request', () =>
 	});
 	chat.dispose();
 });
+
+test('the page gets the session name with each state, empty before there is one', () => {
+	const chat = new Conversation({ model: { async reply() {} } });
+	let name = '';
+
+	const reader = create_state_reader(chat, new TestSettings(), [], {
+		session_name: () => name,
+	});
+
+	expect(reader.read_state().scalars.session_name).toBe('');
+	name = 'modular-app-features';
+	expect(reader.read_state().scalars.session_name).toBe(
+		'modular-app-features',
+	);
+	chat.dispose();
+});
