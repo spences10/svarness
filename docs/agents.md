@@ -184,6 +184,12 @@ words are in
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,
   running and idle agents stay.
+- Resuming a coordinator session adds its saved agents after the live
+  ones, with the status `ended` (see [sessions](sessions.md)). They
+  stay when the user sends a message. A live agent of the same name
+  hides the ended one. `with_ended` builds this port from the team and
+  the ended agents
+  ([packages/view/src/agents.ts](../packages/view/src/agents.ts)).
 - The terminal shows four rows at once and follows the selection
   ([apps/terminal/src/agent/panel.svelte](../apps/terminal/src/agent/panel.svelte));
   the page lists them all, scrolling after nine rem
@@ -229,6 +235,13 @@ reads `To agent <name>`. In the view:
 - Select the agent's row (Down) and press `x` to stop it.
 - Esc returns to the coordinator's conversation. The coordinator keeps
   running while an agent's view is open.
+
+An ended agent's view is read-only. The transcript is its saved one,
+with the same reply rendering; the line over it adds `read-only`, and
+the composer's title (the page's placeholder) says it ended and cannot
+be messaged. Enter in the composer refuses with that reason, and `x`
+on its row does nothing; the panel's key line leaves `x stop` out. No
+turn runs, so there is no live state to show.
 
 The page keeps its own choice of agent: the terminal's view and the
 page's are independent. Its actions are `agent_view`, `agent_stop` and

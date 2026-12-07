@@ -1,5 +1,6 @@
 import {
 	agent_panel_hint_text,
+	agent_select_ended_hint_text,
 	agent_select_hint_text,
 	clamp_selection,
 	step_selection,
@@ -42,8 +43,10 @@ export class PanelKeys {
 	get hint() {
 		if (!this.#actions?.rows().length) return '';
 
-		return this.selected === undefined
-			? agent_panel_hint_text
+		if (this.selected === undefined) return agent_panel_hint_text;
+
+		return this.#actions.rows()[this.selected]?.ended
+			? agent_select_ended_hint_text
 			: agent_select_hint_text;
 	}
 
@@ -81,9 +84,10 @@ export class PanelKeys {
 		else if (event.key === 'Enter' && row) {
 			this.#selected = undefined;
 			actions.open(row.name);
-		} else if (event.key === 'x' && plain && !event.shiftKey && row)
-			actions.stop(row.name);
-		else if (event.key === 'Escape') this.#selected = undefined;
+		} else if (event.key === 'x' && plain && !event.shiftKey && row) {
+			// An ended agent has nothing to stop; the key does nothing.
+			if (!row.ended) actions.stop(row.name);
+		} else if (event.key === 'Escape') this.#selected = undefined;
 		else {
 			// Anything but a modifier is typing: the composer takes the keys back.
 			if (!modifiers.has(event.key)) this.#selected = undefined;

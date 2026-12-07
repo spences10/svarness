@@ -1,5 +1,9 @@
 import type { Conversation, ReviewItem } from '@svarness/core';
-import { no_agents_text } from './wording';
+import {
+	agent_ended_text,
+	agent_ended_status_text,
+	no_agents_text,
+} from './wording';
 
 // What both screens read of an agent: the team's Agent has these.
 export type AgentSource = {
@@ -12,6 +16,8 @@ export type AgentSource = {
 	/** The branch of its own checkout, if it has one. */
 	readonly branch?: string;
 	readonly finished: boolean;
+	/** Its session has ended: only its saved transcript is left, read-only. */
+	readonly ended?: boolean;
 };
 
 /** What both apps need of a team: the team's `Team` has these. */
@@ -42,6 +48,8 @@ export type AgentRow = {
 	detail: string;
 	branch?: string;
 	finished: boolean;
+	/** Read-only: it belongs to a session that has ended. */
+	ended?: boolean;
 };
 
 export const agent_row = (agent: AgentSource): AgentRow => ({
@@ -50,6 +58,7 @@ export const agent_row = (agent: AgentSource): AgentRow => ({
 	detail: agent.tool || agent.latest_status || '',
 	...(agent.branch && { branch: agent.branch }),
 	finished: agent.finished,
+	...(agent.ended && { ended: true }),
 });
 
 export const agent_rows = (
@@ -106,3 +115,59 @@ export const agent_completions = (
 	rows.filter((row) =>
 		row.name.toLowerCase().startsWith(query.trim().toLowerCase()),
 	);
+
+/** An agent of a coordinator session that has ended, rebuilt from its saved transcript. */
+export type EndedAgent = AgentSource & {
+	readonly conversation: Conversation;
+	readonly ended: true;
+};
+
+/** The ended agent for a saved transcript; its status is `ended`. */
+export const ended_agent = (
+	name: string,
+	conversation: Conversation,
+): EndedAgent => ({
+	name,
+	status: agent_ended_status_text,
+	finished: true,
+	ended: true,
+	conversation,
+});
+
+/**
+ * The team's port with a resumed session's ended agents after the live
+ * ones. A live agent of the same name hides an ended one. Ended agents
+ * take no message and no stop, and stay when the user sends a message.
+ */
+export function with_ended(
+	team: AgentsPort | undefined,
+	ended: () => readonly EndedAgent[],
+): AgentsPort {
+	const hidden = (agent: EndedAgent) => !!team?.agent(agent.name);
+	const shown = () => ended().filter((agent) => !hidden(agent));
+
+	const find = (name: string) =>
+		team?.agent(name) ?? shown().find((agent) => agent.name === name);
+
+	const refuse = (name: string) => {
+		if (!team?.agent(name) && find(name))
+			throw new Error(agent_ended_text(name));
+	};
+
+	return {
+		get listed() {
+			return [...(team?.listed ?? []), ...shown()];
+		},
+		agent: find,
+		branch_review: (name) => team?.branch_review(name),
+		send(name, text) {
+			refuse(name);
+			team?.send(name, text);
+		},
+		stop(name) {
+			refuse(name);
+			team?.stop(name);
+		},
+		user_sent: () => team?.user_sent(),
+	};
+}

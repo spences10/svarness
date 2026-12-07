@@ -10,6 +10,7 @@ import {
 	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
+import type { EndedAgent } from '@svarness/view';
 import {
 	is_observability_path,
 	observability_route,
@@ -37,6 +38,8 @@ export type WebServices = {
 	context_breakdown?(): ContextBreakdown | undefined;
 	// Aggregates over the observability log. Absent when it is not recorded.
 	observability?: ObservabilityReports;
+	// The resumed session's agents, ended and read-only. Absent in the demo.
+	ended_agents?(): readonly EndedAgent[];
 };
 
 // GET /api/context: the breakdown, or null before the first request.

@@ -76,3 +76,21 @@ test('Esc in an agent view goes back; a key release is ignored', () => {
 	expect(calls).toEqual(['back']);
 	expect(keys.hint).toBe('↓ agents');
 });
+
+test('x does nothing on an ended agent, and the hint leaves out stop', () => {
+	const keys = new PanelKeys();
+	const calls: string[] = [];
+
+	keys.bind({
+		rows: () => [{ ...row('a'), status: 'ended', ended: true }],
+		viewing: () => null,
+		open: (name) => void calls.push('open ' + name),
+		stop: (name) => void calls.push('stop ' + name),
+		back: () => void calls.push('back'),
+	});
+	keys.key(press('ArrowDown'), '');
+
+	expect(keys.hint).not.toContain('x stop');
+	expect(keys.key(press('x'), '')).toBe(true);
+	expect(calls).toEqual([]);
+});

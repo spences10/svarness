@@ -7,7 +7,7 @@ import {
 } from '@svarness/core';
 import { create_local_sources, run_check } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
-import { themes } from '@svarness/view';
+import { ended_agent, themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import { until } from '@svarness/test-support';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -73,6 +73,7 @@ type MountOptions = {
 	services?: AppServices;
 	settings?: Settings;
 	height?: number;
+	width?: number;
 	welcome?: string;
 	cwd?: string;
 	now?: () => number;
@@ -84,13 +85,14 @@ async function mount(
 		services: app_services,
 		settings = new Settings(),
 		height = 24,
+		width = 84,
 		welcome,
 		cwd,
 		now,
 	}: MountOptions = {},
 ) {
 	const ui = await testRender(App, {
-		width: 84,
+		width,
 		height,
 		kittyKeyboard: true,
 		props: {
@@ -1784,3 +1786,55 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 		chat.dispose();
 	}
 });
+
+for (const width of [40, 120]) {
+	test(`an ended agent of a resumed session opens read-only at ${width} columns`, async () => {
+		const chat = new Conversation({ model: answer });
+		const saved = new Conversation({ model: answer });
+
+		saved.restore([
+			{ role: 'user', text: 'check the zebra module' },
+			{ role: 'assistant', text: 'zebra looks fine' },
+		]);
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				ended_agents: () => [ended_agent('reviewer', saved)],
+			}),
+		});
+
+		try {
+			const listed = await ui.waitForFrame((s) =>
+				s.includes('reviewer · ended'),
+			);
+
+			expect(listed).toContain('↓ agents');
+
+			ui.mockInput.pressArrow('down');
+
+			const chosen = await ui.waitForFrame((s) =>
+				s.includes('› reviewer'),
+			);
+
+			expect(chosen).not.toContain('x stop');
+			ui.mockInput.pressEnter();
+
+			const viewing = await ui.waitForFrame((s) =>
+				s.includes('zebra looks fine'),
+			);
+
+			expect(viewing).toContain('read-only');
+			expect(viewing).toContain('Agent reviewer ended');
+
+			await ui.mockInput.typeText('hello');
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((s) => s.includes('cannot be messaged'));
+			expect(chat.messages).toEqual([]);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+			saved.dispose();
+		}
+	});
+}
