@@ -1,38 +1,27 @@
 import { dirname, join } from 'node:path';
-import { McpSession, type ServerStatus } from '@svarness/mcp';
-import type { Extension } from '../extension';
+import { mcp_auth_path, McpSession } from '@svarness/mcp';
+import { open_url } from '../../system';
+import { extension_panel, type Extension } from '../extension';
+import { mcp_command } from './commands';
+import LoginPanel from './login-panel.svelte';
 
-// What follows the state in a server's line.
-const detail_of = (s: ServerStatus) => {
-	if (s.state === 'connected')
-		return `, ${s.tools} ${s.tools === 1 ? 'tool' : 'tools'}`;
-
-	return s.state === 'failed' ? `, ${s.error}` : '';
+// The MCP servers of a live session, and how sign-in opens the browser.
+export type McpSlot = {
+	session: McpSession;
+	open_url: (url: string) => Promise<boolean>;
 };
-
-const server_line = (s: ServerStatus) =>
-	`- ${s.name} (${s.source}): ${s.state}${detail_of(s)}`;
-
-// What /mcp shows: each server with its state, then the skipped entries.
-export function mcp_report(session: McpSession | undefined) {
-	if (!session) return 'MCP servers are not available here.';
-	const lines = session.status().map(server_line);
-	const problems = session.problems.map((p) => `- skipped ${p}`);
-
-	return lines.length + problems.length === 0
-		? 'No MCP servers configured. See docs/mcp.md.'
-		: ['MCP servers', ...lines, ...problems].join('\n');
-}
 
 // MCP servers from ~/.config/svarness/mcp.json and .svarness/mcp.json,
 // connected in the background; their tools go to the model.
-export const mcp: Extension<McpSession> = {
+export const mcp: Extension<McpSlot> = {
 	id: 'mcp',
 	commands: [
 		{
 			id: 'mcp',
 			label: '/mcp',
-			description: 'List MCP servers, their state and tools',
+			description:
+				'MCP servers · list, reconnect, enable, disable, login, logout',
+			takes_args: true,
 		},
 	],
 	start(live) {
@@ -45,6 +34,7 @@ export const mcp: Extension<McpSession> = {
 			},
 			// Project servers wait for project trust (docs/trust.md).
 			trusted: () => live.trust?.trusted() === true,
+			oauth_path: mcp_auth_path(live.auth_path),
 		});
 
 		void session.start();
@@ -61,15 +51,22 @@ export const mcp: Extension<McpSession> = {
 		if (session.untrusted.length > 0)
 			live.trust?.ask('.svarness/mcp.json adds MCP servers.');
 
-		return session;
+		return { session, open_url };
 	},
-	tools: (session) => session?.tools() ?? [],
-	mount: (_host, session) => ({
-		run: () => ({ kind: 'message', text: mcp_report(session) }),
-		dispose: () => void session?.stop(),
+	tools: (slot) => slot?.session.tools() ?? [],
+	mount: (_host, slot) => ({
+		run: (_command, args) => mcp_command(args, slot?.session),
+		panel(id) {
+			const [panel, server] = id.split(':');
+
+			return slot && panel === 'login' && server
+				? extension_panel(LoginPanel, { ...slot, server })
+				: undefined;
+		},
+		dispose: () => void slot?.session.stop(),
 	}),
 	web: {
 		terminal_only:
-			'it has no screen of its own: /mcp prints text and tool results are text in the reply, which both screens show',
+			'/mcp prints text and tool results are text in the reply, which both screens show; sign-in waits for the browser redirect on this machine, so it runs in the terminal',
 	},
 };
