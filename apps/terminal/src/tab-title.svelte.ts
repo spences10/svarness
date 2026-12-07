@@ -26,18 +26,21 @@ export function app_tab_state(
 	);
 }
 
-// Keeps the terminal tab's title on the session (docs/settings.md, Tab
-// title). Call while the app component starts.
-export function sync_tab_title(
-	chat: Chat,
+// What the title reads from the app, read again on every change.
+type App = {
+	chat: Chat;
 	settings: Pick<
 		Settings,
 		'tab_title' | 'title_spinner' | 'spinner_speed' | 'project'
-	>,
-	services: Pick<AppServices, 'session_name'> | undefined,
-	extensions: Pick<MountedExtensions, 'waiting'>,
-	busy: () => string,
-) {
+	>;
+	services?: Pick<AppServices, 'session_name'>;
+	mounted: Pick<MountedExtensions, 'waiting'>;
+	busy: string;
+};
+
+// Keeps the terminal tab's title on the session (docs/settings.md, Tab
+// title). Call while the app component starts.
+export function sync_tab_title(app: () => App) {
 	const renderer = getRenderer();
 
 	// OpenTUI refuses control writes outside a live session: test
@@ -50,8 +53,8 @@ export function sync_tab_title(
 		}
 	};
 
-	const tick = $derived(ticker(Number(settings.spinner_speed)));
-	const on = $derived(settings.tab_title === 'on');
+	const tick = $derived(ticker(Number(app().settings.spinner_speed)));
+	const on = $derived(app().settings.tab_title === 'on');
 
 	// The terminal is outside Svelte, so these are effects. Turning the
 	// setting off, or quitting, clears the title for the shell to set again.
@@ -61,7 +64,8 @@ export function sync_tab_title(
 
 	$effect(() => {
 		if (!on) return;
-		const state = app_tab_state(chat, extensions, busy());
+		const { chat, settings, services, mounted, busy } = app();
+		const state = app_tab_state(chat, mounted, busy);
 
 		set(
 			tab_title({

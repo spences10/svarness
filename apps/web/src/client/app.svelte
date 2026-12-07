@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { set_directive_data } from '@svarness/ui';
-	import { ticker } from '@svarness/ui';
+	import { set_directive_data, ticker } from '@svarness/ui';
 	import { status_words, tab_state, tab_title } from '@svarness/view';
 	import { onMount } from 'svelte';
 	import { is_image_file, rejected_message } from './attach';
@@ -54,6 +53,17 @@
 		}),
 	);
 
+	// The queued item being edited goes back in front of this one.
+	let before: number | undefined;
+
+	// A widget shows inside its reply until it is pinned here.
+	const pinned = $derived(session.widgets.filter((w) => w.pinned));
+
+	// Files dragged over the page: the browser must never navigate to them.
+	let composer = $state<Composer>();
+	let depth = 0;
+	let dropping = $state(false);
+
 	const tab = $derived(
 		tab_state(
 			busy,
@@ -78,17 +88,6 @@
 				})
 			: 'svarness',
 	);
-
-	// The queued item being edited goes back in front of this one.
-	let before: number | undefined;
-
-	// A widget shows inside its reply until it is pinned here.
-	const pinned = $derived(session.widgets.filter((w) => w.pinned));
-
-	// Files dragged over the page: the browser must never navigate to them.
-	let composer = $state<Composer>();
-	let depth = 0;
-	let dropping = $state(false);
 
 	const has_files = (event: DragEvent) =>
 		event.dataTransfer?.types.includes('Files') ?? false;

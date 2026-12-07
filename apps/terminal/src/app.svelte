@@ -233,7 +233,7 @@
 		mounted.title || status_text(chat, busy, !!review),
 	);
 
-	sync_tab_title(chat, settings, services, mounted, () => busy);
+	sync_tab_title(() => ({ chat, settings, services, mounted, busy }));
 
 	const dimensions = provide_dimensions();
 	const pinned = $derived(chat.pinned);
