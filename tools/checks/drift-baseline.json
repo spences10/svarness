@@ -5,13 +5,11 @@
 		"apps/web/src/client/directives/widget-box.svelte": 2,
 		"apps/web/src/client/queue-list.svelte": 2,
 		"apps/web/src/client/review.svelte": 5,
-		"apps/web/src/client/status-line.svelte": 4,
 		"apps/web/src/client/transcript.svelte": 1
 	},
 	"shared_text": {
 		"Check failed": 4,
 		"Check passed": 5,
-		"Continue for another": 2,
 		"diff not saved": 2,
 		"directive; write it as": 2,
 		"Invalid view template:": 3,
@@ -19,7 +17,6 @@
 		"not available": 2,
 		"Pinned widgets": 3,
 		"Review because:": 2,
-		"Running check…": 2,
 		"Skill loaded": 2,
 		"This session": 3,
 		"This workspace": 3,
