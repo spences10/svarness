@@ -71,14 +71,20 @@ export async function create_view(
 	return `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
 }
 
-// The model's way to build views in a reply. `current` is true while the
-// reply it is given can still take a view.
+// The model's way to build views in a reply. A view is taken while `live`
+// is true and `running` is still that reply.
 export function view_port(
 	runner: ViewRunner,
 	at: () => ChatMessage,
-	current: (reply: ChatMessage) => boolean,
+	[live, running]: readonly [
+		() => boolean,
+		() => ChatMessage | undefined,
+	],
 	signal: AbortSignal,
 ): ViewPort {
+	const current = (reply: ChatMessage) =>
+		live() && reply === running();
+
 	return {
 		create: (name, template, script) => {
 			const reply = at();

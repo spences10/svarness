@@ -1,4 +1,5 @@
 // Ports and messages shared by the conversation and its adapters.
+import type { ExtraTool } from './extra-tools';
 import type { SecretMask } from './masking';
 
 export type CheckResult = {
@@ -259,6 +260,8 @@ export type ReplyInput = {
 	views?: ViewPort;
 	// Present: the model can search earlier sessions of this workspace.
 	recall?: RecallPort;
+	// Tools extensions add. Absent: none.
+	extra_tools?: readonly ExtraTool[];
 	// The reviews that apply whatever the edit mode, so tool descriptions
 	// match the settings. Absent: the defaults.
 	rules?: ReviewRules;
