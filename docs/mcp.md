@@ -69,9 +69,9 @@ Servers connect in the background when the session starts, so their
 tools appear once connected. Each tool is named
 `mcp__<server>__<tool>` (at most 64 characters, made by
 `createMcpToolName`) and takes the arguments of its MCP input schema.
-Text results go back to the model as text; an image becomes a
-placeholder line. A tool error from the server is returned as an error
-result.
+Text results go back to the model as text; an image goes back as an
+image (`ExtraToolResult.images`). A tool error from the server is
+returned as an error result.
 
 ## Resources
 
@@ -100,7 +100,7 @@ that were skipped.
 ## Not supported yet
 
 OAuth sign-in (an entry with `oauth` is skipped), exposing tools
-through codemode or tool_search, image results and prompts.
+through codemode or tool_search, and prompts.
 
 ## Code
 

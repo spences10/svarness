@@ -168,3 +168,44 @@ test('a secret in an extension tool result comes back masked', async () => {
 
 	expect(results).toEqual([[false, `token ${marker}`]]);
 });
+
+test('an extension tool image reaches the model, and an oversized one is left out', async () => {
+	const shot: ExtraTool = {
+		...echo,
+		name: 'shot',
+		async run(args) {
+			return {
+				text: args.text === 'only' ? '' : 'a picture',
+				images: [
+					{ data: 'abc', mime: 'image/png' },
+					{ data: 'x'.repeat(7_000_001), mime: 'image/png' },
+				],
+			};
+		},
+	};
+
+	const { requests } = await run(
+		[call('shot', { text: 'hi' })],
+		[shot],
+	);
+
+	const [result] = (requests[1]?.messages ?? []).filter(
+		(m) => m.role === 'toolResult',
+	);
+
+	expect(result?.content).toEqual([
+		{ type: 'text', text: 'a picture\n[1 image too large to send]' },
+		{ type: 'image', data: 'abc', mimeType: 'image/png' },
+	]);
+
+	const only = await run([call('shot', { text: 'only' })], [shot]);
+
+	const [bare] = (only.requests[1]?.messages ?? []).filter(
+		(m) => m.role === 'toolResult',
+	);
+
+	expect(bare?.content[0]).toEqual({
+		type: 'text',
+		text: '\n[1 image too large to send]',
+	});
+});
