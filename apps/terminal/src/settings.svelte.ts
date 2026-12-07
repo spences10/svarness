@@ -343,8 +343,8 @@ export class Settings {
 	sandbox_size = $state('default');
 	sandbox_network = $state('open');
 	sandbox_sites = $state('');
-	sandbox_limit = $state('2');
-	sandbox_life = $state('4');
+	sandbox_limit = $state('off');
+	sandbox_life = $state('provider');
 	// The lists commands are checked against, defaults included.
 	shell_lists = $derived({
 		allow: merge_list(

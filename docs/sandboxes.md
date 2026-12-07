@@ -30,7 +30,7 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
 
 - Docker Cloud needs a Docker Agentic Platform subscription and an
   access token made with Cloud Sandboxes access. Docker stops a
-  sandbox at Sandbox longest life by itself
+  sandbox at Sandbox longest life, or 24 hours, by itself
   ([providers/docker-cloud/](../packages/sandbox/src/providers/docker-cloud/index.ts)).
 - Daytona bills per second. svarness sends no size, so the snapshot's
   resources apply, and leaves Daytona's 15-minute idle stop on
@@ -72,11 +72,14 @@ Set in [settings](settings.md) (F2), the Sandbox rows; read by
   Allowed sites (with **Sandbox sites**) only where the provider can
   keep them. A provider that cannot keep the setting is not offered.
 - **Sandboxes at once**: the most open at the same time, across
-  providers; one more fails to open with a message saying so.
+  providers; one more fails to open with a message saying so. No cap
+  (the default) leaves it to Agents at once.
 - **Sandbox longest life**: a sandbox is stopped this long after it
   opens, by svarness for every provider
-  ([setup/managed.ts](../packages/sandbox/src/setup/managed.ts)). Its
-  files stay until it is deleted.
+  ([setup/managed.ts](../packages/sandbox/src/setup/managed.ts)), and
+  Docker Cloud is told it too. Provider default (the default): Docker
+  Cloud stops a sandbox 24 hours after it starts, Daytona after 15
+  idle minutes. Its files stay until it is deleted.
 
 What the model is told lists only providers that are ready (a key,
 allowed, able to keep the network setting) and each one's network

@@ -16,6 +16,8 @@ export type SandboxTime = {
 type OpenSandbox = {
 	provider: string;
 	started: number;
+	/** False while only claimed. */
+	opened: boolean;
 	timer?: ReturnType<typeof setTimeout>;
 };
 
@@ -29,7 +31,8 @@ export class SandboxLimits {
 
 	constructor(
 		readonly limit: number,
-		readonly longest_life_ms: number,
+		/** Absent: no stop of svarness's own; the provider's applies. */
+		readonly longest_life_ms: number | undefined,
 		readonly on_time: (time: SandboxTime) => void = () => {},
 		readonly now: () => number = Date.now,
 	) {}
@@ -57,23 +60,30 @@ export class SandboxLimits {
 			throw new Error(
 				`Sandboxes at once (F2) allows ${this.limit}, and that many are open. Wait for an agent to finish or stop one.`,
 			);
-		this.#open.set(name, { provider, started: this.now() });
+		this.#open.set(name, {
+			provider,
+			started: this.now(),
+			opened: false,
+		});
 	}
 
 	/** A claim whose open failed: nothing ran, so no time is recorded. */
 	release(name: string) {
 		const open = this.#open.get(name);
 
-		if (open && !open.timer) this.#open.delete(name);
+		if (open && !open.opened) this.#open.delete(name);
 	}
 
 	/** Starts the clock and the longest-life stop. */
 	opened(name: string, stop: () => void) {
 		const open = this.#open.get(name);
 
-		if (!open || open.timer) return;
+		if (!open || open.opened) return;
 
 		open.started = this.now();
+		open.opened = true;
+
+		if (this.longest_life_ms === undefined) return;
 		open.timer = setTimeout(stop, this.longest_life_ms);
 		// A pending stop does not keep svarness running.
 		open.timer.unref();

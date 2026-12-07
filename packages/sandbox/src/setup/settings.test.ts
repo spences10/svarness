@@ -10,8 +10,8 @@ const text = {
 	size: 'default',
 	network: 'open',
 	sites: '',
-	limit: '2',
-	life: '4',
+	limit: 'off',
+	life: 'provider',
 };
 
 test('the stored text becomes the settings providers are built with', () => {
@@ -20,8 +20,8 @@ test('the stored text becomes the settings providers are built with', () => {
 		images: {},
 		size: 'default',
 		network: 'open',
-		limit: 2,
-		longest_life_ms: 4 * 60 * 60 * 1000,
+		limit: Infinity,
+		longest_life_ms: undefined,
 	});
 
 	expect(

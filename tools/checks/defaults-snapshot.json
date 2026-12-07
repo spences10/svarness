@@ -26,8 +26,8 @@
 		"sandbox_size": "default",
 		"sandbox_network": "open",
 		"sandbox_sites": "",
-		"sandbox_limit": "2",
-		"sandbox_life": "4",
+		"sandbox_limit": "off",
+		"sandbox_life": "provider",
 		"guardrails.review_outside": "true"
 	},
 	"lists": {

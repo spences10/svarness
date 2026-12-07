@@ -66,19 +66,23 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_limit',
 		label: 'Sandboxes at once',
-		hint: 'Most sandboxes open at the same time, across providers. Each one is billed by its provider while it runs.',
+		hint: 'Most sandboxes open at the same time, across providers. No cap: Agents at once bounds them. Each one is billed by its provider while it runs.',
 		kind: 'choice',
-		options: ['1', '2', '4', '8'].map((n) => ({
-			value: n,
-			label: n === '1' ? '1 sandbox' : n + ' sandboxes',
-		})),
+		options: [
+			{ value: 'off', label: 'No cap' },
+			...['1', '2', '4', '8'].map((n) => ({
+				value: n,
+				label: n === '1' ? '1 sandbox' : n + ' sandboxes',
+			})),
+		],
 	},
 	{
 		key: 'sandbox_life',
 		label: 'Sandbox longest life',
-		hint: 'A sandbox is stopped this long after it opens, whatever its agent is doing. Its files stay until it is deleted.',
+		hint: 'A sandbox is stopped this long after it opens, whatever its agent is doing. Provider default: Docker Cloud stops it after 24 hours, Daytona after 15 idle minutes. Its files stay until it is deleted.',
 		kind: 'choice',
 		options: [
+			{ value: 'provider', label: 'Provider default' },
 			{ value: '1', label: '1 hour' },
 			{ value: '4', label: '4 hours' },
 			{ value: '24', label: '24 hours' },

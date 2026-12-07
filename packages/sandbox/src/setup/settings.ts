@@ -12,10 +12,10 @@ export type SandboxSettings = {
 	images: Readonly<SandboxImages>;
 	size: SandboxSize;
 	network: SandboxNetwork;
-	/** Most sandboxes open at once, across providers. */
+	/** Most sandboxes open at once, across providers. Infinity: no cap of its own. */
 	limit: number;
-	/** A sandbox is stopped this long after it opens. */
-	longest_life_ms: number;
+	/** A sandbox is stopped this long after it opens. Absent: the provider's own stop. */
+	longest_life_ms?: number;
 };
 
 /** The settings as stored: what the panel's fields hold. */
@@ -25,8 +25,9 @@ export type SandboxSettingsText = {
 	size: string;
 	network: string;
 	sites: string;
+	/** A count, or `off`. */
 	limit: string;
-	/** Hours. */
+	/** Hours, or `provider`. */
 	life: string;
 };
 
@@ -87,7 +88,7 @@ export function parse_sandbox_settings(
 		images,
 		size: sizes.find((s) => s === text.size) ?? 'default',
 		network: parse_network(text.network, text.sites),
-		limit: Number(text.limit) || 2,
-		longest_life_ms: (Number(text.life) || 4) * hour_ms,
+		limit: Number(text.limit) || Infinity,
+		longest_life_ms: Number(text.life) * hour_ms || undefined,
 	};
 }

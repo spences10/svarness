@@ -14,8 +14,8 @@ const stored = {
 	size: 'default',
 	network: 'open',
 	sites: '',
-	limit: '2',
-	life: '4',
+	limit: 'off',
+	life: 'provider',
 };
 
 function setup(text: Partial<typeof stored> = {}) {
