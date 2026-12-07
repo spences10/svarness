@@ -27,6 +27,7 @@ Handler: `onKeyPress` in
 | Esc Esc (empty composer)      | `/rewind` (within 800 ms)                                        |
 | Enter / A / E / Esc           | In review: apply / apply all from now / edit contents / decline  |
 | Enter / A / Esc               | In command review: run / run and switch to auto / decline        |
+| O (review of an agent)        | Open that agent's conversation; Esc returns to the review        |
 | Down (empty composer, agents) | Select the first row of the agents panel                         |
 | Up / Down in the panel        | Move the selection; Up on the first row returns to the composer  |
 | Enter in the panel            | Open the selected agent's conversation                           |

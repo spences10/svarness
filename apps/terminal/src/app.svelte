@@ -175,19 +175,19 @@
 		attachments.filter((a) => draft.includes(a.token)),
 	);
 
-	let review = $derived(chat.review);
+	// The agents the panel lists, and whose conversation the log shows.
+	const agents = new AgentNav(
+		() => team_of(untrack(() => extensions)),
+		() => log?.scrollTo(Infinity),
+	);
+
+	let review = $derived(agents.viewed ? undefined : chat.review);
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!busy && idle);
 	let listed = $derived(commands_now(idle));
 
 	let picking = $derived(
 		!busy && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
-	);
-
-	// The agents the panel lists, and whose conversation the log shows.
-	const agents = new AgentNav(
-		() => team_of(untrack(() => extensions)),
-		() => log?.scrollTo(Infinity),
 	);
 
 	let shown = $derived(agents.conversation ?? chat);
@@ -628,7 +628,7 @@
 				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
 				flexShrink={0}
 			>
-				<ReviewPanel {chat} {theme} active={!panel} />
+				<ReviewPanel {chat} {theme} active={!panel} {agents} />
 			</box>
 		{/if}
 		<box

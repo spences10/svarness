@@ -5,6 +5,7 @@
 		status_words,
 		tab_state,
 		tab_title,
+		review_open_agent_text,
 		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
@@ -55,6 +56,22 @@
 		session.agents.find((a) => a.name === session.viewing)?.status ??
 			'finished',
 	);
+
+	// O opens the agent a waiting review belongs to, outside a text field.
+	function review_key(event: KeyboardEvent) {
+		const agent = session.review_agent;
+
+		const typing =
+			event.target instanceof HTMLElement &&
+			!!event.target.closest('textarea, input');
+
+		if (event.key !== 'o' || !agent || typing) return;
+
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		event.preventDefault();
+		void session.act({ action: 'agent_view', name: agent });
+		composer?.focus();
+	}
 
 	let hash = $state(location.hash);
 
@@ -176,6 +193,7 @@
 </svelte:head>
 
 <svelte:window
+	onkeydown={review_key}
 	onhashchange={() => (hash = location.hash)}
 	ondragenter={drag_enter}
 	ondragover={drag_over}
@@ -225,6 +243,16 @@
 						label={session.review_label}
 						onact={(action) => session.act({ action })}
 					/>
+				{/if}
+				{#if session.review_agent}
+					<button
+						type="button"
+						class="open-agent"
+						aria-keyshortcuts="o"
+						onclick={() =>
+							review_key(new KeyboardEvent('keydown', { key: 'o' }))}
+						>{review_open_agent_text} {session.review_agent}</button
+					>
 				{/if}
 				<QueueList
 					items={session.queue}

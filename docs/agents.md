@@ -121,12 +121,18 @@ words are in
 | `x`                  | Stops the selected agent                                         |
 | Esc                  | Leaves the panel; in an agent's view, returns to the coordinator |
 | Any other key        | Leaves the panel and is typed                                    |
+| `o` in a review      | Opens the agent the review waits for (terminal and page)         |
 
 A click on a row opens it (terminal and page). `/agents` lists the
 team; `/agents <name>` opens one, and Tab completes names
 ([apps/terminal/src/agent/slash.ts](../apps/terminal/src/agent/slash.ts)).
 The page's keys are in
 [apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
+
+A review that waits for an agent names it above the change or command
+(see [edit-modes](edit-modes.md)); `o` opens that agent's view, which
+hides the review panel so the composer can send to the agent. Esc
+returns to the coordinator and the review is shown again.
 
 ### An agent's view
 

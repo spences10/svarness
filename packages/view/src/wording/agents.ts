@@ -17,6 +17,9 @@ export const agent_panel_hint_text = '↓ agents';
 export const agent_view_hint_text =
 	'Enter sends to the agent · ↓ agents · Esc coordinator · ^C quit';
 
+// Added to the review keys while the review waits for an agent.
+export const review_open_agent_text = 'O open agent';
+
 // The marker over the transcript while an agent's conversation shows.
 export const viewing_agent_text = (name: string, status: string) =>
 	`Agent ${name} · ${status} · Esc returns to the coordinator`;

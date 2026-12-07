@@ -169,6 +169,8 @@
 		box?.focus();
 	}
 
+	export const focus = () => box?.focus();
+
 	// True while an extension waits for the user, e.g. a question.
 	export const waiting_for_user = () => extensions.waiting;
 

@@ -23,8 +23,10 @@ time in the order they arrived with the coordinator's own, under a
 label naming the agent ("Agent scout") and how many more wait. Enter,
 A, E and Esc act on the one shown. A switches the session to auto,
 which every agent follows; reviews already waiting stay until decided.
-The browser twin shows the same panel and label ([web](web.md)).
-Agents are not reviewed per action in a sandbox (not built yet).
+O opens the conversation of the agent the review waits for (see
+[agents](agents.md)); Esc there returns to the review. The browser
+twin shows the same panel and label ([web](web.md)). Agents are not
+reviewed per action in a sandbox (not built yet).
 
 Switch with Shift+Tab, `/mode`, `--ask` at launch, or the Edit mode
 setting (default for new launches; Shift+Tab is session-only).
