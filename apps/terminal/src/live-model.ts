@@ -10,6 +10,7 @@ import {
 	policy_files,
 } from '@svarness/local';
 import type { ModelAccess, Selection } from '@svarness/model';
+import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
 import { policy_note } from './guardrails-text';
@@ -20,17 +21,19 @@ import {
 import { bind_team, start_extensions, team_of } from './extensions';
 import { observe_model } from '@svarness/observability';
 import { command_options } from './local-ports';
+import { sandbox_settings } from './sandbox-fields';
 import { team_models } from './team-models';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
-// The keys stored for models and talk, read afresh at each use.
+// The keys stored for models, talk and sandboxes, read afresh at each use.
 export const known_secrets = (
 	live: typeof import('@svarness/model'),
 	access: Pick<ModelAccess, 'auth_path'>,
 ) => [
 	...live.stored_secrets(access.auth_path),
 	...talk_keys(access.auth_path),
+	...stored_sandbox_keys(access.auth_path),
 ];
 
 // Where open_conversation puts what saves the agents as sessions.
@@ -92,6 +95,7 @@ export function open_live_model(
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
+		sandbox: () => sandbox_settings(settings),
 	});
 
 	const agent_sessions: AgentSessionsSlot = {};

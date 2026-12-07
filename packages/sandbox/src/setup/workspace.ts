@@ -1,0 +1,68 @@
+// Which of svarness's sandboxes belong to this workspace. Providers
+// label each sandbox with its svarness name (`svarness.name`), and the
+// name starts with an id of the workspace's path, so clean-up finds
+// this workspace's sandboxes without sending the path to the provider.
+import { createHash } from 'node:crypto';
+import type { BuiltProvider } from './plan';
+
+/** Eight hex characters of the path's SHA-256. */
+export const workspace_id = (cwd: string) =>
+	createHash('sha256').update(cwd).digest('hex').slice(0, 8);
+
+/** The sandbox name for an agent in this workspace. */
+export const sandbox_name = (cwd: string, agent: string) =>
+	`${workspace_id(cwd)}-${agent}`;
+
+/** One of this workspace's sandboxes at a provider. */
+export type LeftSandbox = {
+	provider: string;
+	label: string;
+	name: string;
+	agent: string;
+};
+
+export type LeftOver = {
+	sandboxes: LeftSandbox[];
+	/** Providers that could not be asked, with their error. */
+	failed: { label: string; error: string }[];
+};
+
+/**
+ * This workspace's sandboxes whose agent is not in `live`. A sandbox of
+ * another svarness window in this workspace is listed too: nothing here
+ * can see that window's agents.
+ */
+export async function left_over(
+	providers: readonly BuiltProvider[],
+	cwd: string,
+	live: ReadonlySet<string> = new Set(),
+): Promise<LeftOver> {
+	const prefix = `${workspace_id(cwd)}-`;
+	const found: LeftOver = { sandboxes: [], failed: [] };
+
+	await Promise.all(
+		providers.map(async ({ entry, provider }) => {
+			try {
+				for (const { name } of await provider.list()) {
+					const agent = name.slice(prefix.length);
+
+					if (name.startsWith(prefix) && !live.has(agent))
+						found.sandboxes.push({
+							provider: entry.id,
+							label: entry.label,
+							name,
+							agent,
+						});
+				}
+			} catch (cause) {
+				found.failed.push({
+					label: entry.label,
+					error:
+						cause instanceof Error ? cause.message : String(cause),
+				});
+			}
+		}),
+	);
+
+	return found;
+}

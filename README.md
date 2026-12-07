@@ -77,6 +77,8 @@ Each line links to the page that describes it.
   the browser: [ask_user](docs/ask-user.md).
 - Agents the model starts in the background, reporting through a team
   mailbox: [agents](docs/agents.md).
+- Sandbox providers (Docker Cloud, Daytona) for agents, with keys,
+  settings and clean-up: [sandboxes](docs/sandboxes.md).
 - Language-server diagnostics, hover, definitions, references and
   symbols for the model: [lsp](docs/lsp.md).
 - Voice input through a speech provider you choose:

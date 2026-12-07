@@ -4,7 +4,7 @@
 // Sandboxes access. Ported from werker's docker-cloud adapter (MIT).
 import { check_script, run_script } from '../../files';
 import type { Sandbox, SandboxProvider } from '../../types';
-import type { ProviderOptions } from '../index';
+import type { ProviderOptions, SandboxSize } from '../index';
 import {
 	docker_cloud_api,
 	type DockerCloudApi,
@@ -27,18 +27,23 @@ export const default_longest_life_ms = 24 * 60 * 60 * 1000;
 /** Where the repository goes in each sandbox. */
 const sandbox_root = '/work';
 
+/** The Sandbox size setting's CPU counts as Docker's sizes. */
+const docker_sizes = {
+	default: 'micro',
+	'1': 'micro',
+	'2': 'small',
+	'4': 'medium',
+	'8': 'large',
+} as const satisfies Record<SandboxSize, DockerCloudSize>;
+
+/**
+ * `key` is `<Docker ID>:<access token>`: every call fails without it,
+ * with a message saying so, and it is never logged nor put in an error.
+ * `image` absent: Docker's default. `size` default: 1 CPU, 2 GiB.
+ * Docker stops a sandbox `longest_life_ms` after it starts (default
+ * 24 h). `network` is not sent: Docker's default access applies.
+ */
 export type DockerCloudProviderOptions = ProviderOptions & {
-	/**
-	 * `<Docker ID>:<access token>`. Every call fails without it, with a
-	 * message saying so. Never logged nor put in an error.
-	 */
-	key?: string;
-	/** The image a sandbox starts from. Absent: Docker's default. */
-	image?: string;
-	/** Default `micro`: 1 CPU, 2 GiB. */
-	size?: DockerCloudSize;
-	/** Docker stops a sandbox this long after it starts. Default 24 h. */
-	longest_life_ms?: number;
 	/** Tests pass their own. Default: `fetch`. */
 	fetch?: Fetch;
 	/** How often to check a sandbox on its way to running. */
@@ -144,7 +149,7 @@ export function create_docker_cloud_provider(
 
 	const settings = {
 		image: options.image,
-		size: options.size ?? 'micro',
+		size: docker_sizes[options.size ?? 'default'],
 		longest_life_seconds: Math.ceil(
 			(options.longest_life_ms ?? default_longest_life_ms) / 1000,
 		),

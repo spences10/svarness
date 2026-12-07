@@ -77,6 +77,7 @@
         "@svarness/markdown": "workspace:*",
         "@svarness/model": "workspace:*",
         "@svarness/observability": "workspace:*",
+        "@svarness/sandbox": "workspace:*",
         "@svarness/settings": "workspace:*",
         "@svarness/sqlite": "workspace:*",
         "@svarness/talk": "workspace:*",
@@ -205,6 +206,7 @@
       "dependencies": {
         "@svarness/core": "workspace:*",
         "@svarness/local": "workspace:*",
+        "@svarness/model": "workspace:*",
         "valibot": "^1.6.0",
       },
       "devDependencies": {
