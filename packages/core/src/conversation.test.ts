@@ -903,3 +903,23 @@ test('a queued continuation is its own run, and stop() clears the time', async (
 	expect(chat.phase).toBe('idle');
 	expect(chat.run_started_at).toBeUndefined();
 });
+
+test('a mode source decides the mode at each change, whatever the conversation sets', async () => {
+	const { writer, writes } = memory_writer();
+	const model = scripted('', { path: 'a.txt', contents: 'x' });
+
+	const chat = new Conversation({
+		model,
+		writer,
+		mode: 'auto',
+		mode_source: () => 'ask',
+	});
+
+	const sent = chat.send('go');
+
+	await tick();
+	expect(chat.pending).toBeDefined();
+	chat.approve_all();
+	await sent;
+	expect(writes.length).toBe(1);
+});

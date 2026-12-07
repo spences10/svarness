@@ -4,3 +4,4 @@ apps/terminal/README.md
 apps/terminal/LICENSE
 apps/terminal/package.json.packing
 .claude/worktrees/
+eval-results/
