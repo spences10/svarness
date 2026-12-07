@@ -13,6 +13,7 @@ import type { SettingsStore } from '@svarness/settings';
 import { spinner_speeds, spinners, themes } from '@svarness/view';
 import { basename } from 'node:path';
 import { parse_argv } from './args';
+import type { McpServersView } from './mcp-fields';
 import {
 	sandbox_fields,
 	type SandboxChoice,
@@ -339,6 +340,9 @@ export class Settings {
 	// What the Sandbox panel shows of the image probes; set once a live
 	// session has its sandbox setup (live-model.ts). Absent in the demo.
 	sandbox?: SandboxProbeView;
+	// The MCP servers the MCP panel lists and turns on and off; set by a
+	// live session (live-model.ts). Absent in the demo.
+	mcp?: McpServersView;
 	// The lists commands are checked against, defaults included.
 	shell_lists = $derived({
 		allow: merge_list(

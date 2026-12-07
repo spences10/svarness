@@ -2,6 +2,7 @@
 // loopback: discovery, client registration, the browser redirect (or a
 // pasted address), the code exchange, and the stored tokens.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import {
 	existsSync,
 	mkdtempSync,
@@ -11,20 +12,19 @@ import {
 	utimesSync,
 	writeFileSync,
 } from 'node:fs';
-import { rejects } from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
 	start_fake_oauth_server,
 	type FakeOAuthServer,
 } from './fake-oauth-server';
-import { McpSession } from './session';
 import {
 	forget_mcp_sign_in,
 	mcp_auth_path,
 	mcp_oauth_store,
 	stored_mcp_tokens,
 } from './oauth-store';
+import { McpSession } from './session';
 
 let dir: string;
 let server: FakeOAuthServer;
@@ -181,7 +181,7 @@ test('local servers and unknown names cannot sign in', async () => {
 	await s.stop();
 });
 
-test('enable, disable and reconnect change this session only', async () => {
+test('enable, disable and reconnect keep the sign-in', async () => {
 	const s = session();
 
 	await s.start();

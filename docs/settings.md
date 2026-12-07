@@ -6,10 +6,16 @@ description: The settings panel, its fields and the theme selector.
 # Settings
 
 F2 or `/settings` opens the panel: Up / Down to move, Left / Right to
-change a choice, Enter to edit text, Esc to close. Changes save
-immediately. The Sandbox row opens a panel of the sandbox fields
-(Sandbox providers to Sandbox probe below), titled Settings · Sandbox,
-with each image's probe result; Esc goes back. Fields:
+change a choice, Enter to edit text, Esc to close. Typing filters the
+rows by label, sandbox fields included (Space then types a space; Esc
+clears the filter first). Changes save immediately. The Sandbox row
+opens a panel of the sandbox fields (Sandbox providers to Sandbox
+probe below), titled Settings · Sandbox, with each image's probe
+result; Esc goes back. The MCP servers row opens Settings · MCP
+servers: each server with its state and tool count; Enter or Left /
+Right turns it on or off and saves `enabled` in the `mcp.json` that
+defines it (see mcp). Terminal only: the browser twin has no settings
+panel. Fields:
 [apps/terminal/src/settings.svelte.ts](../apps/terminal/src/settings.svelte.ts).
 
 | Setting                | Values                                              | Default                        | Notes                                                                                          |

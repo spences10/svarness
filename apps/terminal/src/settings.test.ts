@@ -331,3 +331,105 @@ test('the Sandbox panel shows each image with what its probe found', async () =>
 		chat.dispose();
 	}
 });
+
+test('the MCP servers panel lists each server and turns it on and off', async () => {
+	const settings = new Settings(memory(), '/w');
+	const toggled: string[] = [];
+
+	settings.mcp = {
+		get list() {
+			return [
+				{
+					name: 'docs',
+					source: 'user' as const,
+					state: 'connected' as const,
+					tools: 3,
+					exposure: 'direct' as const,
+				},
+			];
+		},
+		error: '',
+		async toggle(name) {
+			toggled.push(name);
+		},
+	};
+
+	const chat = new Conversation({
+		model: { async reply() {} },
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+	});
+
+	const ui = await testRender(App, {
+		width: 70,
+		height: 30,
+		kittyKeyboard: true,
+		props: { conversation: chat, mode: 'Fixture', settings },
+	});
+
+	const keys = ui.mockInput;
+
+	try {
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› Theme'));
+		// Up wraps to Sandbox, the last row; MCP servers is above it.
+		keys.pressArrow('up');
+		keys.pressArrow('up');
+		await ui.waitForFrame((s) => s.includes('› MCP servers'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('Settings · MCP servers'),
+		);
+		expect(ui.captureCharFrame()).toContain('On · 3 tools');
+		keys.pressArrow('right');
+		await ui.waitForFrame(() => toggled.length > 0);
+		expect(toggled).toEqual(['docs']);
+		keys.pressEscape();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('› MCP servers') &&
+				!s.includes('Settings · MCP servers'),
+		);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('typing in settings filters the rows, sandbox fields included', async () => {
+	const settings = new Settings(memory(), '/w');
+
+	const chat = new Conversation({
+		model: { async reply() {} },
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+	});
+
+	const ui = await testRender(App, {
+		width: 70,
+		height: 30,
+		kittyKeyboard: true,
+		props: { conversation: chat, mode: 'Fixture', settings },
+	});
+
+	const keys = ui.mockInput;
+
+	try {
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› Theme'));
+		await keys.typeText('network');
+		await ui.waitForFrame((s) => s.includes('› Sandbox network'));
+		expect(ui.captureCharFrame()).not.toContain('Theme');
+		keys.pressArrow('right');
+		await ui.waitForFrame(() => settings.sandbox_network === 'none');
+		// Esc clears the filter, then closes.
+		keys.pressEscape();
+		await ui.waitForFrame((s) => s.includes('› Theme'));
+		await keys.typeText('zzz');
+		await ui.waitForFrame((s) => s.includes('No matches'));
+		keys.pressEscape();
+		keys.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('Settings'));
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});

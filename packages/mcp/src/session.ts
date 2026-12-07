@@ -1,14 +1,6 @@
 // The MCP servers of one session: connected in the background when it
 // starts, kept until it ends. A server that fails is reported and does not
 // stop the others.
-import { basename } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import type { ExtraTool } from '@svarness/core';
-import {
-	McpOAuthAuthorizationRequiredError,
-	type McpAuthProvider,
-	type OAuthChallenge,
-} from '@earendil-works/pi-mcp/oauth';
 import {
 	McpClient,
 	StdioTransport,
@@ -18,6 +10,14 @@ import {
 	mcpServerSummary,
 	type McpTransport,
 } from '@earendil-works/pi-mcp';
+import {
+	McpOAuthAuthorizationRequiredError,
+	type McpAuthProvider,
+	type OAuthChallenge,
+} from '@earendil-works/pi-mcp/oauth';
+import type { ExtraTool } from '@svarness/core';
+import { basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
 	load_mcp,
 	type McpFiles,
@@ -30,13 +30,14 @@ import {
 	widest,
 	type McpExposure,
 } from './exposure';
-import { resource_tools } from './resources';
 import {
 	mcp_auth_provider,
 	sign_in_mcp,
 	type McpSignInUi,
 } from './oauth';
 import { forget_mcp_sign_in } from './oauth-store';
+import { resource_tools } from './resources';
+import { save_mcp_enabled } from './save';
 import { mcp_tool } from './tools';
 
 export type ServerStatus = {
@@ -124,6 +125,7 @@ export class McpSession {
 	#problems: string[] = [];
 	#untrusted: string[] = [];
 	#started: Promise<void> = Promise.resolve();
+	readonly #listeners = new Set<() => void>();
 
 	constructor(options: McpSessionOptions) {
 		this.#options = options;
@@ -151,6 +153,7 @@ export class McpSession {
 				},
 				tools: [],
 			});
+		this.#changed();
 
 		return (this.#started = Promise.all(
 			loaded.servers
@@ -185,6 +188,7 @@ export class McpSession {
 		live.auth = auth_of(server, oauth_path, live);
 		live.status = { ...live.status, state: 'connecting', tools: 0 };
 		delete live.status.error;
+		this.#changed();
 
 		try {
 			await client.connect(
@@ -229,6 +233,7 @@ export class McpSession {
 				this.#drop_tools(live);
 				live.status.state = 'failed';
 				live.status.error = 'the connection closed';
+				this.#changed();
 			});
 		} catch (error) {
 			if (live.client !== client) return;
@@ -242,7 +247,20 @@ export class McpSession {
 			}
 
 			await client.close().catch(() => undefined);
+		} finally {
+			if (live.client === client) this.#changed();
 		}
+	}
+
+	// Calls `fn` when a server's state or tools change. Returns how to stop.
+	listen(fn: () => void): () => void {
+		this.#listeners.add(fn);
+
+		return () => void this.#listeners.delete(fn);
+	}
+
+	#changed() {
+		for (const fn of this.#listeners) fn();
 	}
 
 	// Takes a server's tools away and frees their names.
@@ -282,16 +300,23 @@ export class McpSession {
 		await this.#connect(live.server);
 	}
 
-	// Turns a server on or off for this session. The config files are not
-	// changed.
+	// Turns a server on or off and keeps it so, as Pi's /mcp does:
+	// `enabled` is saved in the mcp.json that decides it
+	// (save_mcp_enabled). Resolves to that file's path.
 	async set_enabled(name: string, enabled: boolean) {
 		const live = this.#live(name);
+		const path = save_mcp_enabled(this.#options.files, name, enabled);
 
-		if (enabled) return this.reconnect(name);
-		await this.#close(live);
-		live.server = { ...live.server, enabled: false };
-		live.status = { ...live.status, state: 'disabled' };
-		delete live.status.error;
+		if (enabled) await this.reconnect(name);
+		else {
+			await this.#close(live);
+			live.server = { ...live.server, enabled: false };
+			live.status = { ...live.status, state: 'disabled' };
+			delete live.status.error;
+			this.#changed();
+		}
+
+		return path;
 	}
 
 	// What signing in to a server needs, or why it cannot.

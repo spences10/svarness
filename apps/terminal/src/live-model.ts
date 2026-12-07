@@ -25,6 +25,7 @@ import {
 } from './agent-sessions';
 import {
 	bind_team,
+	mcp_servers_of,
 	sandbox_setup_of,
 	start_extensions,
 	team_of,
@@ -132,6 +133,7 @@ export function open_live_model(
 
 	// The Sandbox panel (F2) shows its image probes.
 	settings.sandbox = sandbox_setup_of(extensions);
+	settings.mcp = mcp_servers_of(extensions);
 
 	const agent_sessions: AgentSessionsSlot = {};
 	const ports = command_options(settings);
