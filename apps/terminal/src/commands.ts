@@ -1,6 +1,11 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
 import { context_text, skills_text } from './agent-commands';
 import {
+	extension_commands,
+	type MountedExtensions,
+	type RunResult,
+} from './extensions';
+import {
 	login_command,
 	logout_command,
 	model_command,
@@ -10,6 +15,7 @@ import {
 	history_command,
 	name_command,
 	new_session_command,
+	undo_command,
 	web_command,
 } from './session-commands';
 import {
@@ -18,7 +24,6 @@ import {
 	suggest_command,
 } from './setting-commands';
 import type { Settings } from './settings.svelte';
-import { talk_command } from './talk-commands';
 import { usage_text } from './usage-text';
 import { parse_watch } from './watch-completion';
 
@@ -148,12 +153,6 @@ export const commands: readonly Choice[] = [
 		description: 'Run read-only workspace JavaScript',
 	},
 	{
-		id: 'talk',
-		label: '/talk',
-		description:
-			'Dictate (hold Space) · setup, on, off, forget, status',
-	},
-	{
 		id: 'model',
 		label: '/model',
 		description: 'Choose the provider and model',
@@ -170,6 +169,7 @@ export const commands: readonly Choice[] = [
 		description: 'Remove stored provider credentials',
 		changes: true,
 	},
+	...extension_commands,
 ];
 
 // The command a slash text names, if any.
@@ -180,7 +180,7 @@ export const command_of = (text: string) =>
 export const takes_args = (id: string) =>
 	['codemode', 'check', 'watch', 'pin', 'unwatch', 'name'].includes(
 		id,
-	);
+	) || extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>
@@ -290,21 +290,26 @@ export function choose_model(settings: Settings, id: string) {
 	return `Model · ${id}`;
 }
 
+const app_panels = [
+	'help',
+	'theme',
+	'settings',
+	'rewind',
+	'login',
+] as const;
+
 type Result =
-	| {
-			kind:
-				| 'help'
-				| 'theme'
-				| 'settings'
-				| 'rewind'
-				| 'login'
-				| 'talk_setup'
-				| 'dictate'
-				| 'done';
-	  }
+	| { kind: (typeof app_panels)[number] }
+	| RunResult
 	| { kind: 'message'; text: string }
 	| { kind: 'history'; options: Choice[] }
 	| { kind: 'pick'; pick: 'model' | 'logout'; options: Choice[] };
+
+// A result that opens one of the app's own panels.
+export const opens_panel = (
+	result: Result,
+): result is { kind: (typeof app_panels)[number] } =>
+	app_panels.some((kind) => kind === result.kind);
 
 export async function run_command(
 	text: string,
@@ -312,10 +317,15 @@ export async function run_command(
 	settings: Settings,
 	services?: AppServices,
 	models?: ModelServices,
+	extensions?: MountedExtensions,
 ): Promise<Result> {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
+
+	const own = extensions?.run(name, args);
+
+	if (own) return own;
 
 	switch (name) {
 		case '':
@@ -331,8 +341,6 @@ export async function run_command(
 			return login_command(models);
 		case 'logout':
 			return logout_command(args, models);
-		case 'talk':
-			return talk_command(args, services?.talk);
 
 		case 'mode':
 			return mode_command(chat);
@@ -350,19 +358,8 @@ export async function run_command(
 		case 'name':
 			return name_command(args, services);
 
-		case 'undo': {
-			const summary = await chat.undo();
-
-			return {
-				kind: 'message',
-				text:
-					summary.reverted ||
-					summary.stale.length ||
-					summary.failed.length
-						? revert_text(summary)
-						: 'Nothing to undo.',
-			};
-		}
+		case 'undo':
+			return undo_command(chat);
 
 		case 'rewind':
 			return chat.turns.length

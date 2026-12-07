@@ -1,7 +1,7 @@
 import type { Conversation, WorkspaceTools } from '@svarness/core';
 import type { ModelAccess } from '@svarness/model';
-import { Talk } from '@svarness/talk';
 import { capabilities_summary } from './commands';
+import { start_extensions } from './extensions';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
@@ -33,13 +33,17 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	return { model, agent, auth_path: access.auth_path };
+	// Extensions start with the session; their keys sit beside the model's.
+	const extensions = start_extensions({
+		auth_path: access.auth_path,
+	});
+
+	return { model, agent, extensions };
 }
 
 // Adds to the session's own services what only a live session has: its
-// context files and skills, the size of what the last request sent, and
-// voice input, whose keys sit beside the model credentials. The
-// browser twin reads the same object, so it sees them too.
+// context files and skills, and the size of what the last request sent.
+// The browser twin reads the same object, so it sees them too.
 export function bind_live_services(
 	services: AppServices,
 	opened: ReturnType<typeof open_live_model>,
@@ -48,5 +52,4 @@ export function bind_live_services(
 	services.agent_info = opened.agent.info;
 	services.context_breakdown = () =>
 		opened.model.breakdown?.(chat.messages);
-	services.talk = new Talk({ auth_path: opened.auth_path });
 }

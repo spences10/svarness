@@ -9,8 +9,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import App from './app.svelte';
-import { retry_frame_waits } from './test-frames';
+import App from '../../app.svelte';
+import { retry_frame_waits } from '../../test-frames';
+import { talk as talk_extension } from '.';
 
 const quiet: ChatModel = { async reply() {} };
 let dir: string;
@@ -64,8 +65,7 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 			props: {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
-				// SAFETY: only services.talk is read by this test's path.
-				services: { talk } as never,
+				extensions: [{ extension: talk_extension, state: talk }],
 			},
 		}),
 	);
@@ -84,5 +84,43 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 
 	expect(done).not.toContain('Listening');
 	expect(done).not.toMatch(/[▁▂▃▄▅▆▇█]/);
+	ui.renderer.destroy();
+});
+
+test('/talk setup opens the extension panel, and Esc closes it', async () => {
+	dir = mkdtempSync(join(tmpdir(), 'svarness-talk-app-'));
+
+	const talk = new Talk({
+		auth_path: join(dir, 'auth.json'),
+		providers: [echo],
+		recorder: loud,
+	});
+
+	const ui = retry_frame_waits(
+		await testRender(App, {
+			width: 84,
+			height: 24,
+			kittyKeyboard: true,
+			props: {
+				conversation: new Conversation({ model: quiet }),
+				mode: 'Offline fixture',
+				extensions: [{ extension: talk_extension, state: talk }],
+			},
+		}),
+	);
+
+	await ui.mockInput.typeText('/talk setup');
+	ui.mockInput.pressEnter();
+	await ui.waitForFrame((f) =>
+		f.includes('choose a speech provider'),
+	);
+
+	ui.mockInput.pressEscape();
+
+	const closed = await ui.waitForFrame((f) =>
+		f.includes('Talk setup cancelled.'),
+	);
+
+	expect(closed).not.toContain('choose a speech provider');
 	ui.renderer.destroy();
 });

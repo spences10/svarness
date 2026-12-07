@@ -55,11 +55,7 @@ async function main() {
 		process.env.INIT_CWD || process.cwd(),
 	);
 
-	if (launch.kind === 'help') {
-		console.log(usage);
-
-		return;
-	}
+	if (launch.kind === 'help') return console.log(usage);
 
 	if (launch.kind === 'smoke') {
 		await (await import('./smoke')).smoke();
@@ -168,6 +164,7 @@ async function main() {
 						cwd,
 						mode: demo ? 'Offline demo' : 'Live',
 						models: access,
+						extensions: opened ? opened.extensions : undefined,
 						startup_notice: auth_notice(access?.auth_error),
 						welcome: demo?.welcome,
 						earlier_prompts: () =>

@@ -104,13 +104,14 @@ await import('./main.js');
 );
 
 // dist/docs/: the user docs the model reads with its svarness_docs tool. The
-// tool resolves them next to main.js. releases.md is for contributors.
+// tool resolves them next to main.js. These pages are for contributors.
+const contributor_pages = ['releases.md', 'extensions.md'];
 const docs = join(dist, 'docs');
 
 await mkdir(docs, { recursive: true });
 
 for (const file of await readdir(join(here, '../..', 'docs')))
-	if (file.endsWith('.md') && file !== 'releases.md')
+	if (file.endsWith('.md') && !contributor_pages.includes(file))
 		await copyFile(
 			join(here, '../..', 'docs', file),
 			join(docs, file),

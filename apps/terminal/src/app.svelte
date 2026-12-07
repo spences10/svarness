@@ -29,14 +29,20 @@
 		command_of,
 		commands_now,
 		history_options,
+		opens_panel,
 		provider_options,
 		run_command,
 		takes_args,
 		type Choice,
 	} from './commands';
 	import { composer_hint, set_draft, steer_key } from './composer';
-	import { Dictation } from './dictation.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions';
+	import {
+		MountedExtensions,
+		offline_extensions,
+		type ExtensionPanel,
+		type ExtensionSlot,
+	} from './extensions';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
@@ -56,7 +62,6 @@
 	import SettingsPanel from './settings-panel.svelte';
 	import { Settings } from './settings.svelte';
 	import { key_hint, status_text, tab_key } from './status';
-	import TalkPanel from './talk-panel.svelte';
 	import ThemeSelector from './theme-selector.svelte';
 	import Transcript from './transcript.svelte';
 	import {
@@ -78,6 +83,7 @@
 		now = Date.now,
 		models,
 		startup_notice = '',
+		extensions = offline_extensions(),
 	}: {
 		conversation: Conversation;
 		mode: string;
@@ -95,6 +101,8 @@
 		cwd?: string;
 		// The clock for the double-Esc window; tests inject their own.
 		now?: () => number;
+		// Extensions and what a live session started for them.
+		extensions?: readonly ExtensionSlot[];
 	} = $props();
 
 	const prompts = new PromptHistory(() =>
@@ -117,15 +125,16 @@
 		themes.find((t) => t.name === settings.theme) ?? themes[0],
 	);
 
-	let panel = $state<
+	let panel = $state.raw<
 		| 'theme'
 		| 'history'
 		| 'help'
 		| 'settings'
 		| 'rewind'
 		| 'login'
-		| 'talk_setup'
 		| 'pick'
+		// A panel an extension opened.
+		| ExtensionPanel
 	>();
 
 	// A list to pick from; back returns to the settings panel.
@@ -163,7 +172,7 @@
 	});
 
 	onDestroy(() => {
-		dictation.cancel();
+		mounted.dispose();
 		chat.run_queued_command = chat.queue_paused = undefined;
 		selection.dispose();
 	});
@@ -210,15 +219,17 @@
 			: undefined,
 	);
 
-	const dictation = new Dictation(
-		() => services?.talk,
-		() => input,
-		() => theme,
-		(message) => (command_error = message),
+	const mounted = new MountedExtensions(
+		untrack(() => extensions),
+		{
+			composer: () => input,
+			theme: () => theme,
+			report: (message) => (command_error = message),
+		},
 	);
 
 	let status = $derived(
-		dictation.title || status_text(chat, busy, !!review),
+		mounted.title || status_text(chat, busy, !!review),
 	);
 
 	const dimensions = provide_dimensions();
@@ -345,22 +356,16 @@
 				settings,
 				services,
 				models,
+				mounted,
 			);
 
 			if (input.isDestroyed) return;
 
 			if (input.plainText === original) input.clear();
 
-			if (
-				result.kind === 'theme' ||
-				result.kind === 'help' ||
-				result.kind === 'settings' ||
-				result.kind === 'rewind' ||
-				result.kind === 'login' ||
-				result.kind === 'talk_setup'
-			)
-				panel = result.kind;
-			else if (result.kind === 'dictate') dictation.toggle();
+			if (opens_panel(result)) panel = result.kind;
+			else if (result.kind === 'open') panel = result.panel;
+			else if (result.kind === 'done') result.after?.();
 			else if (result.kind === 'pick')
 				open_pick({
 					kind: result.pick,
@@ -602,7 +607,7 @@
 	onKeyPress((key) => {
 		if (panel) return;
 
-		if (!review && dictation.key(key)) key.preventDefault();
+		if (!review && mounted.key(key)) key.preventDefault();
 		else if (key.name === 'f6') panel = 'theme';
 		else if (key.name === 'f2') panel = 'settings';
 		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
@@ -824,9 +829,9 @@
 					open_url={services?.open_url}
 					onclose={panel_closed}
 				/>
-			{:else if panel === 'talk_setup' && services?.talk}
-				<TalkPanel
-					talk={services.talk}
+			{:else if typeof panel === 'object'}
+				<panel.component
+					{...panel.props}
 					{theme}
 					onclose={panel_closed}
 				/>
@@ -857,9 +862,7 @@
 					turns={chat.turns}
 					{theme}
 					onchoose={rewind}
-					onclose={() => {
-						panel = undefined;
-					}}
+					onclose={() => panel_closed()}
 				/>
 			{:else if panel === 'theme'}
 				<ThemeSelector
@@ -872,9 +875,7 @@
 						}
 						panel = undefined;
 					}}
-					onclose={() => {
-						panel = undefined;
-					}}
+					onclose={() => panel_closed()}
 				/>
 			{:else}
 				<CommandPicker
@@ -886,9 +887,7 @@
 						: undefined}
 					{theme}
 					onchoose={panel === 'help' ? choose : resume}
-					onclose={() => {
-						panel = undefined;
-					}}
+					onclose={() => panel_closed()}
 				/>
 			{/if}
 		</box>

@@ -119,7 +119,9 @@ Workspace packages live in [`packages/`](packages) and the apps in
 boundaries are enforced by `bun run check`; see
 [AGENTS.md](AGENTS.md). The published package is built by
 [build.ts](apps/terminal/build.ts); see
-[docs/releases.md](docs/releases.md) for publishing.
+[docs/releases.md](docs/releases.md) for publishing. Terminal
+extensions such as /talk each live in a folder; see
+[docs/extensions.md](docs/extensions.md).
 
 ```sh
 bun run format                    # apply Vite+ formatting and lint fixes

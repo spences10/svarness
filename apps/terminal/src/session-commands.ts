@@ -11,6 +11,21 @@ const name_source: Record<TitleSource, string> = {
 	manual: 'named by you',
 };
 
+// /undo: reverts the last turn's file changes.
+export async function undo_command(chat: Conversation) {
+	const summary = await chat.undo();
+
+	return {
+		kind: 'message' as const,
+		text:
+			summary.reverted ||
+			summary.stale.length ||
+			summary.failed.length
+				? revert_text(summary)
+				: 'Nothing to undo.',
+	};
+}
+
 // /history: the sessions in this workspace to resume.
 export function history_command(services?: AppServices) {
 	const options = history_options(services);

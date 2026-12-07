@@ -229,7 +229,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'stringIndexToCellOffset',
 	'replaceText',
 	'isDestroyed',
-	// opentui's key event (apps/terminal/src/dictation.svelte.ts)
+	// opentui's key event (apps/terminal/src/extensions/talk/dictation.svelte.ts)
 	'eventType',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
