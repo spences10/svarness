@@ -86,6 +86,11 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 
+	// Language-server client, and the tools and report built on it.
+	'@svarness/lsp': {
+		packages: ['@svarness/core'],
+	},
+
 	// Voice input: speech-provider adapters, their keys and the recorder.
 	'@svarness/talk': {
 		packages: ['@svarness/model'],
@@ -126,6 +131,7 @@ export const package_policy = {
 			'@svarness/directives',
 			'@svarness/history',
 			'@svarness/local',
+			'@svarness/lsp',
 			'@svarness/markdown',
 			'@svarness/model',
 			'@svarness/settings',
@@ -242,6 +248,10 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'eventType',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
+	// The Language Server Protocol's message keys, read in
+	// packages/lsp/src/fake-server.ts
+	'textDocument',
+	'contentChanges',
 	// The EventSource the reels stage stands in for
 	// (apps/reels/src/stage/fake-server.ts)
 	'CONNECTING',

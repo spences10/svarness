@@ -73,6 +73,7 @@
         "@svarness/directives": "workspace:*",
         "@svarness/history": "workspace:*",
         "@svarness/local": "workspace:*",
+        "@svarness/lsp": "workspace:*",
         "@svarness/markdown": "workspace:*",
         "@svarness/model": "workspace:*",
         "@svarness/settings": "workspace:*",
@@ -147,6 +148,13 @@
       "devDependencies": {
         "@svarness/test-support": "workspace:*",
         "svelte": "5.60.2",
+      },
+    },
+    "packages/lsp": {
+      "name": "@svarness/lsp",
+      "dependencies": {
+        "@svarness/core": "workspace:*",
+        "valibot": "^1.6.0",
       },
     },
     "packages/markdown": {
@@ -574,6 +582,8 @@
     "@svarness/history": ["@svarness/history@workspace:packages/history"],
 
     "@svarness/local": ["@svarness/local@workspace:packages/local"],
+
+    "@svarness/lsp": ["@svarness/lsp@workspace:packages/lsp"],
 
     "@svarness/markdown": ["@svarness/markdown@workspace:packages/markdown"],
 
