@@ -18,9 +18,13 @@ export const max_timeout_seconds = 600;
 
 // What the model is told must match the Shell review setting.
 export function command_tool(rules?: ReviewRules): Tool {
-	const review = rules?.commands
-		? 'The user reviews every command before it runs, except plain commands on their allowlist.'
-		: 'Commands follow the edit mode: auto runs them at once, ask shows the user each command to approve first.';
+	const review = {
+		always:
+			'The user reviews every command before it runs, except plain commands on their allowlist.',
+		destructive:
+			'Commands follow the edit mode (auto runs them at once, ask shows the user each command to approve first), except that the user also reviews in auto mode commands that may destroy work Git cannot restore: deleting or overwriting untracked, ignored or uncommitted files, git clean, hard resets, force pushes, branch and stash deletion, and database, cloud and disk deletes.',
+		mode: 'Commands follow the edit mode: auto runs them at once, ask shows the user each command to approve first.',
+	}[rules?.commands ?? 'mode'];
 
 	return {
 		name: command_tool_name,

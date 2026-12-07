@@ -22,17 +22,21 @@ export const command_marker = (index: number) =>
 	`\n\n::command(index=${index})\n\n`;
 
 // Why a command waits for review, or nothing when it runs at once.
-export function review_reason(
+async function review_reason(
 	mode: Mode,
 	rules: ReviewRules | undefined,
-	allowlisted: () => boolean,
+	runner: CommandRunner,
+	command: string,
 ) {
 	if (mode === 'ask') return 'Edit mode is Ask first';
 
-	if (rules?.commands && !allowlisted())
+	if (rules?.commands === 'always' && !runner.allowlisted(command))
 		return 'Shell review is Always review';
 
-	return undefined;
+	if (rules?.commands !== 'destructive') return undefined;
+	const rule = await runner.destructive?.(command);
+
+	return rule && `Shell review is Review destructive: ${rule}`;
 }
 
 // One line for transcripts: what happened, never the output.
@@ -100,8 +104,9 @@ export type CommandFlow = {
 	reply: ChatMessage;
 	request: CommandRequest;
 	signal: AbortSignal;
-	// Set when the command waits for review.
-	reason?: string;
+	// Decide whether the command waits for review.
+	mode: Mode;
+	rules?: ReviewRules;
 	wait: () => Promise<Decision>;
 };
 
@@ -110,9 +115,17 @@ export async function run_command({
 	reply,
 	request,
 	signal,
-	reason,
+	mode,
+	rules,
 	wait,
 }: CommandFlow): Promise<{ text: string; is_error: boolean }> {
+	const reason = await review_reason(
+		mode,
+		rules,
+		runner,
+		request.command,
+	);
+
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.commands ??= [];
 	reply.commands.push({

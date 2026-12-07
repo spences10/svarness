@@ -53,7 +53,7 @@ test('shell settings default to following the edit mode and feed the review rule
 
 	expect(settings.rules).toEqual({
 		outside_writes: true,
-		commands: false,
+		commands: undefined,
 	});
 	expect(settings.shell_lists.allow).toContain('git status');
 	expect(settings.shell_lists.hidden).toContain('*TOKEN*');
@@ -64,12 +64,18 @@ test('shell settings default to following the edit mode and feed the review rule
 	settings.set('shell_env', '*_DSN');
 	expect(settings.rules).toEqual({
 		outside_writes: false,
-		commands: true,
+		commands: 'always',
 	});
 	expect(settings.shell_lists.allow).toContain('bun test');
 	expect(settings.shell_lists.allow).not.toContain('ls');
 	expect(settings.shell_lists.hidden).toContain('*_DSN');
 	expect(store.data.get('shell_review')).toBe('always');
+
+	settings.set('shell_review', 'destructive');
+	expect(settings.rules.commands).toBe('destructive');
+	expect(new Settings(store, '/a').rules.commands).toBe(
+		'destructive',
+	);
 });
 
 test('F2 opens settings; arrows change choices and Enter edits text fields', async () => {

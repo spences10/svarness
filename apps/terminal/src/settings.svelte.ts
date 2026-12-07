@@ -196,10 +196,11 @@ export const fields: readonly Field[] = [
 	{
 		key: 'shell_review',
 		label: 'Shell review',
-		hint: 'Commands the model runs: follow the edit mode (auto runs, ask reviews), or always review except plain allowlisted commands.',
+		hint: 'Commands the model runs: follow the edit mode (auto runs, ask reviews); also review in auto mode commands that may destroy work Git cannot restore; or always review except plain allowlisted commands.',
 		kind: 'choice',
 		options: [
 			{ value: 'mode', label: 'Follow edit mode' },
+			{ value: 'destructive', label: 'Review destructive' },
 			{ value: 'always', label: 'Always review' },
 		],
 	},
@@ -225,6 +226,12 @@ export function round_count(choice: string): number {
 
 	return Number(choice) || 100;
 }
+
+// The Shell review choice as a review rule; Follow edit mode is none.
+const shell_rule = (choice: string) =>
+	choice === 'always' || choice === 'destructive'
+		? choice
+		: undefined;
 
 // Preferences, saved as they change. The check command is per workspace.
 export class Settings {
@@ -266,7 +273,7 @@ export class Settings {
 	// What the model is told about reviews beyond the edit mode.
 	rules: ReviewRules = $derived({
 		outside_writes: this.outside_writes !== 'mode',
-		commands: this.shell_review === 'always',
+		commands: shell_rule(this.shell_review),
 	});
 	// Conversation options read at each turn, so they follow these settings.
 	turn_options = {

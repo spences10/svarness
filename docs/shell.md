@@ -19,15 +19,50 @@ Review flow:
 | Shell review (F2)          | Auto mode                    | Ask mode |
 | -------------------------- | ---------------------------- | -------- |
 | Follow edit mode (default) | runs at once                 | reviewed |
+| Review destructive         | reviewed if destructive      | reviewed |
 | Always review              | reviewed, except allowlisted | reviewed |
 
 - The review panel shows the exact command, the folder it runs in and
-  why it is reviewed. Enter runs it, A runs it and switches the edit
-  mode to auto, Esc declines. The browser twin offers Run, Run all and
-  Decline.
+  why it is reviewed; with Review destructive, the rule that matched.
+  Enter runs it, A runs it and switches the edit mode to auto, Esc
+  declines. The browser twin offers Run, Run all and Decline.
 - A in Always review mode switches the edit mode only; later commands
   are still reviewed.
 - The model is told which rule is on (tool description).
+
+## Review destructive
+
+A command is destructive when it may destroy work Git cannot restore.
+Rules:
+[packages/local/src/destructive/rules.ts](../packages/local/src/destructive/rules.ts).
+
+- The command line is split into the commands it runs: pipelines, `;`,
+  `&&`, `$(...)`, backticks, and wrappers such as `sudo`, `env`,
+  `xargs`, `sh -c`, `eval` and `find -exec`. Heredoc bodies are
+  skipped
+  ([shell-words.ts](../packages/local/src/destructive/shell-words.ts)).
+- Deletes and overwrites (`rm`, `rmdir`, `shred`, `unlink`, `git rm`,
+  `sed -i`, `>` redirects) are reviewed unless every path is a clean
+  tracked file, does not exist, or is an absolute path in the system
+  temp folder outside the repository. Untracked, ignored or changed
+  files, the repository root or `.git`, paths outside the repository,
+  and paths the shell expands (globs, variables) are reviewed.
+- `git reset --hard`, `git checkout .` and `git restore .` are
+  reviewed when tracked files have uncommitted changes.
+- Always reviewed: `git clean -f`, force pushes (`--force`, `-f`,
+  `+ref`), remote ref deletion, `git stash drop` and `clear`,
+  `git branch -D`, `git rm -f`, `find -delete`, `rsync --delete`,
+  `truncate -s 0`, `dd of=`, disk tools, destructive Prisma and SQL
+  CLI commands, `dropdb`, Redis flushes, `docker system prune`,
+  `terraform destroy`, `aws s3 rm --recursive` and `kubectl delete`.
+- Git is asked with `git rev-parse`, then `git status` and
+  `git ls-files` on the named paths, each call limited to 2 s and 4
+  MiB of output
+  ([git-state.ts](../packages/local/src/destructive/git-state.ts)). A
+  failed call, or more than 64 paths, counts as unknown and is
+  reviewed.
+- It reads intent, not what will run: aliases, functions, scripts and
+  command names built at run time are not seen.
 
 ## Allowlist (Always review only)
 
@@ -92,4 +127,5 @@ A command skips review only if all of these hold:
   anywhere. Hiding variables stops `env` from printing keys; it does
   not stop a command from reading a credential file.
 - Commands run as you, with your network access. Use ask mode or
-  Always review when you want to see each one first.
+  Always review when you want to see each one first; Review
+  destructive catches only the commands its rules name.

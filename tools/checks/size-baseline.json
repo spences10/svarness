@@ -7,7 +7,7 @@
 	"apps/terminal/src/smoke.ts#smoke": 120,
 	"apps/web/src/server.svelte.ts": 505,
 	"apps/web/src/server.svelte.ts#start_web": 428,
-	"packages/core/src/conversation.svelte.ts": 824,
+	"packages/core/src/conversation.svelte.ts": 817,
 	"packages/history/src/index.ts#open_history": 235,
 	"packages/local/src/codemode.ts#execute": 103,
 	"packages/local/src/workspace-tools.ts": 566,

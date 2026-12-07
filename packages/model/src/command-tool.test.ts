@@ -104,13 +104,24 @@ test('run_command is offered only with a command port, and says how review works
 
 	const strict = await run([], {
 		on_command,
-		rules: { outside_writes: true, commands: true },
+		rules: { outside_writes: true, commands: 'always' },
 	});
 
 	expect(
 		strict.requests[0].tools!.find((t) => t.name === 'run_command')!
 			.description,
 	).toContain('reviews every command');
+
+	const destructive = await run([], {
+		on_command,
+		rules: { outside_writes: true, commands: 'destructive' },
+	});
+
+	expect(
+		destructive.requests[0].tools!.find(
+			(t) => t.name === 'run_command',
+		)!.description,
+	).toContain('may destroy work Git cannot restore');
 });
 
 test('a valid call reaches the port with the default timeout and returns its result', async () => {

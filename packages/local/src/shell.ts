@@ -7,6 +7,7 @@ import {
 	allowlisted,
 	default_shell_allowlist,
 } from './command-policy';
+import { destructive_reason } from './destructive/rules';
 import { default_guardrails, type Guardrails } from './guardrails';
 
 // Output kept for the model; the start is dropped first.
@@ -218,6 +219,7 @@ export function create_command_runner(
 		cwd,
 		allowlisted: (command) =>
 			allowlisted(command, allowlist(), cwd, policy()),
+		destructive: (command) => destructive_reason(command, cwd),
 		run: (command, { timeout_ms, signal, on_output }) =>
 			run_shell(cwd, command, {
 				timeout_ms,
