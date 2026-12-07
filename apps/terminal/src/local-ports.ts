@@ -1,15 +1,10 @@
 import type { ConversationOptions } from '@svarness/core';
-<<<<<<< HEAD
-import { create_command_ports } from '@svarness/local';
-=======
 import type { WidgetSource } from '@svarness/core';
 import {
-	create_command_runner,
+	create_command_ports,
 	create_local_sources,
-	run_check,
 	type LocalSourceOptions,
 } from '@svarness/local';
->>>>>>> origin/main
 import type { Settings } from './settings.svelte';
 
 export type LocalPorts = Required<
