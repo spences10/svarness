@@ -257,6 +257,8 @@ export type ReplyInput = {
 	widgets?: WidgetPort;
 	// Present: the model can build views.
 	views?: ViewPort;
+	// Present: the model can search earlier sessions of this workspace.
+	recall?: RecallPort;
 	// The reviews that apply whatever the edit mode, so tool descriptions
 	// match the settings. Absent: the defaults.
 	rules?: ReviewRules;
@@ -356,6 +358,25 @@ export type CommandRecord = {
 	exit_code: number | null;
 	started_at: number;
 	ended_at: number;
+};
+
+// A message from an earlier session that matched a search.
+export type RecallHit = {
+	session_id: string;
+	title: string;
+	updated: number;
+	// The 0-based turn the message belongs to.
+	turn: number;
+	role: 'user' | 'assistant';
+	// A window of the message around the match; matched words sit in « ».
+	excerpt: string;
+};
+
+// What the model may do with earlier sessions of this workspace.
+export type RecallPort = {
+	// Messages that match the words, best first, never from the session
+	// in use.
+	search(query: string, limit: number): readonly RecallHit[];
 };
 
 // What the model may do with views during a reply.

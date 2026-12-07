@@ -4,6 +4,7 @@ import { views_prompt } from '@svarness/views';
 import type { ReplyInput } from '@svarness/core';
 import { agent_prompt, type AgentContext } from './agent-context';
 import { docs_tool_name } from './docs-tool';
+import { recall_tool_name } from './recall-tool';
 
 // Which tools this reply offers, so the system prompt names only those.
 export type PromptParts = {
@@ -13,6 +14,7 @@ export type PromptParts = {
 	context: boolean;
 	widgets: boolean;
 	views: boolean;
+	recall: boolean;
 	capabilities?: string;
 	docs: boolean;
 	// Project instructions and the skill list, already written out.
@@ -54,6 +56,12 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'Views',
 			text: parts.views ? views_prompt + ' ' : '',
+		},
+		{
+			name: 'Earlier sessions',
+			text: parts.recall
+				? `Before working out a decision, fix or explanation again, call ${recall_tool_name} to look for it in the user's earlier sessions in this workspace. `
+				: '',
 		},
 		{
 			name: 'Capabilities',
@@ -103,6 +111,7 @@ export function reply_parts(
 		context: !!input.context,
 		widgets: !!input.widgets,
 		views: !!input.views,
+		recall: !!input.recall,
 		agent: loaded && agent_prompt(loaded, app.tools),
 	};
 }

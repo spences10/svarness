@@ -30,6 +30,7 @@ const snapshot: PromptSnapshot = {
 		context: false,
 		widgets: false,
 		views: false,
+		recall: false,
 		docs: false,
 	},
 	tools: workspace_tools.slice(0, 1),

@@ -10,9 +10,9 @@ Enter runs. Registry and handlers:
 [apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
 
 While a reply runs, the commands marked "after the reply" in the
-picker (`/history`, `/new`, `/name`, `/undo`, `/rewind`, `/login`,
-`/logout`) are queued and run when the turn ends; the rest run at once
-(see queue).
+picker (`/history`, `/resume`, `/new`, `/name`, `/undo`, `/rewind`,
+`/login`, `/logout`) are queued and run when the turn ends; the rest
+run at once (see queue).
 
 | Command     | Does                                                 | Page               |
 | ----------- | ---------------------------------------------------- | ------------------ |
@@ -24,6 +24,7 @@ picker (`/history`, `/new`, `/name`, `/undo`, `/rewind`, `/login`,
 | `/suggest`  | Next-prompt suggestion: on, off, or empty to show it | settings           |
 | `/tools`    | Show workspace tools and limits                      | this page          |
 | `/history`  | Resume a saved session in this workspace             | sessions           |
+| `/resume`   | Same as `/history`                                   | sessions           |
 | `/new`      | Start a fresh workspace session                      | sessions           |
 | `/name`     | Name this session; empty shows the current name      | sessions           |
 | `/undo`     | Revert the last turn's file changes (Ctrl+Z)         | undo-rewind-branch |

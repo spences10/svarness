@@ -13,6 +13,11 @@ import {
 	masked_result,
 	masked_sources,
 } from './tool-mask';
+import {
+	recall_tool_name,
+	recall_tools,
+	run_recall,
+} from './recall-tool';
 import { run_view, view_tools } from './view-tools';
 import {
 	run_widget,
@@ -35,8 +40,15 @@ export function offered_tools(
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ): Tool[] {
-	const { on_change, on_command, context, widgets, views, rules } =
-		input;
+	const {
+		on_change,
+		on_command,
+		context,
+		widgets,
+		views,
+		recall,
+		rules,
+	} = input;
 
 	return [
 		...(tools ? workspace_tools : []),
@@ -45,6 +57,7 @@ export function offered_tools(
 		...(context ? context_tools : []),
 		...(widgets ? widget_tools(widgets.sources) : []),
 		...(views ? view_tools : []),
+		...(recall ? recall_tools : []),
 		...(docs_dir ? docs_tools : []),
 	];
 }
@@ -56,11 +69,21 @@ function dispatch(
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ) {
-	const { on_change, on_command, context, widgets, views, signal } =
-		input;
+	const {
+		on_change,
+		on_command,
+		context,
+		widgets,
+		views,
+		recall,
+		signal,
+	} = input;
 
 	if (docs_dir && call.name === docs_tool_name)
 		return run_docs(call, docs_dir, on_tool);
+
+	if (recall && call.name === recall_tool_name)
+		return run_recall(call, recall, on_tool);
 
 	if (views && call.name === 'create_view')
 		return run_view(call, views, on_tool);

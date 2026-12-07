@@ -20,6 +20,8 @@ export type {
 	Mode,
 	PinnedWidget,
 	ReplyEvent,
+	RecallHit,
+	RecallPort,
 	ReplyInput,
 	RequestRecord,
 	ReviewRules,

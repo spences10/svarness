@@ -2,7 +2,7 @@ import {
 	max_view_data_bytes,
 	validate_template,
 } from '@svarness/views';
-import type { ChatMessage, ViewRunner } from './contracts';
+import type { ChatMessage, ViewPort, ViewRunner } from './contracts';
 import { view_marker } from './markers';
 
 // Views one reply may hold.
@@ -69,4 +69,27 @@ export async function create_view(
 	const preview = json.length > 300 ? json.slice(0, 300) + '…' : json;
 
 	return `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
+}
+
+// The model's way to build views in a reply. `current` is true while the
+// reply it is given can still take a view.
+export function view_port(
+	runner: ViewRunner,
+	at: () => ChatMessage,
+	current: (reply: ChatMessage) => boolean,
+	signal: AbortSignal,
+): ViewPort {
+	return {
+		create: (name, template, script) => {
+			const reply = at();
+
+			return create_view(
+				runner,
+				reply,
+				() => current(reply),
+				signal,
+				{ name, template, script },
+			);
+		},
+	};
 }

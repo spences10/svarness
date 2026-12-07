@@ -11,9 +11,9 @@ import type {
 	ImageAttachment,
 	Mode,
 	PinnedWidget,
+	RecallPort,
 	ReplyEvent,
 	ReviewRules,
-	ViewPort,
 	ViewRunner,
 	WidgetRecord,
 	WidgetSource,
@@ -29,7 +29,7 @@ import { SideRequests } from './side-requests';
 import { Suggestion } from './suggest.svelte';
 import { anchored, transcript_text } from './transcript';
 import { build_turns } from './turns';
-import { create_view } from './view-run';
+import { view_port } from './view-run';
 import { widget_port } from './widget-port';
 import { Widget } from './widget.svelte';
 
@@ -54,6 +54,8 @@ export type ConversationOptions = {
 	sources?: WidgetSource[];
 	// Runs view scripts. Absent: the model cannot build views.
 	views?: ViewRunner;
+	// Searches earlier sessions. Absent: the model cannot.
+	recall?: RecallPort;
 	// Read at the start of each turn, so it can follow a setting.
 	rules?: () => ReviewRules;
 	// Runs shell commands. Absent: the model cannot run commands.
@@ -128,6 +130,7 @@ export class Conversation {
 	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
+	#recall?: RecallPort;
 	#shell?: CommandRunner;
 	#next_widget = 1;
 	// The reply record of each widget a reply started.
@@ -154,6 +157,7 @@ export class Conversation {
 		this.#rules = options.rules ?? (() => undefined);
 		this.#sources = options.sources ?? [];
 		this.#views = options.views;
+		this.#recall = options.recall;
 		this.#shell = options.shell;
 		this.#rounds = options.rounds ?? (() => undefined);
 		this.can_write = !!options.writer;
@@ -313,8 +317,14 @@ export class Conversation {
 				? widget_port(this, live)
 				: undefined,
 			views: this.#views
-				? this.#view_port(at, live, signal)
+				? view_port(
+						this.#views,
+						at,
+						(reply) => live() && reply === this.#reply,
+						signal,
+					)
 				: undefined,
+			recall: this.#recall,
 		};
 	}
 
@@ -623,26 +633,6 @@ export class Conversation {
 		for (const widget of this.widgets)
 			if (widget.in_reply && !kept.has(widget.id))
 				this.unwatch(widget.id);
-	}
-
-	#view_port(
-		at: () => ChatMessage,
-		live: () => boolean,
-		signal: AbortSignal,
-	): ViewPort {
-		return {
-			create: (name, template, script) => {
-				const reply = at();
-
-				return create_view(
-					this.#views!,
-					reply,
-					() => live() && reply === this.#reply,
-					signal,
-					{ name, template, script },
-				);
-			},
-		};
 	}
 
 	approve(after?: string) {
