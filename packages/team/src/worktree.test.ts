@@ -198,3 +198,23 @@ test('a name already used is refused before a worktree is made', async () => {
 	team.stop_all();
 	team.dispose();
 });
+
+test('an agent in its own checkout has no extension tools, the parent has', () => {
+	const tool = {
+		name: 'x',
+		description: '',
+		parameters: {},
+		run: async () => ({ text: '' }),
+	};
+
+	const parent = { model: held().model, extra_tools: () => [tool] };
+
+	expect(
+		agent_options(parent, () => 'auto', {}).extra_tools!(),
+	).toHaveLength(1);
+	expect(
+		agent_options(parent, () => 'auto', {}, undefined, {
+			writer: writer_of(),
+		}).extra_tools!(),
+	).toEqual([]);
+});

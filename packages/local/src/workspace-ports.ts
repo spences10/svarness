@@ -41,6 +41,20 @@ export async function create_workspace_ports(
 
 	return {
 		writer: rule_writer(tools.writer, options.policy),
+		...create_command_ports(root, options),
+		views: { run: tools.view_script },
+	};
+}
+
+/**
+ * The check and the shell for `root`: what the app also builds for the
+ * user's own checkout, so the two cannot differ.
+ */
+export function create_command_ports(
+	root: string,
+	options: Omit<WorkspacePortsOptions, 'worktrees'>,
+): Pick<CheckoutPorts, 'checker' | 'shell'> {
+	return {
 		checker: (argv, signal) => run_check(root, argv, signal),
 		shell: create_command_runner({
 			cwd: root,
@@ -49,7 +63,6 @@ export async function create_workspace_ports(
 			allowlist: options.allowlist,
 			hidden_env: options.hidden_env,
 		}),
-		views: { run: tools.view_script },
 	};
 }
 

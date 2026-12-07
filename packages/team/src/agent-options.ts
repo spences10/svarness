@@ -88,9 +88,12 @@ export function agent_options(
 		shell: keep.has('shell') ? base.shell : undefined,
 		views: keep.has('views') ? base.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,
-		extra_tools: keep.has('extensions')
-			? parent.extra_tools
-			: () => [],
+		// Extension tools such as LSP read the parent's checkout, and there
+		// is no way yet to root them in another, so a worktree agent has none.
+		extra_tools:
+			keep.has('extensions') && !workspace
+				? parent.extra_tools
+				: () => [],
 		// Widgets belong to the user's screen, not to an agent.
 		sources: [],
 	};

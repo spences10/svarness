@@ -64,6 +64,7 @@ export {
 } from './worktree';
 
 export {
+	create_command_ports,
 	create_workspace_ports,
 	create_worktree_opener,
 	type CheckoutPorts,
