@@ -34,7 +34,7 @@ immediately. Fields:
 | Shell allowlist        | first words, comma separated                        | defaults only         | Unreviewed with Always review; `!entry` removes a default (shell)                              |
 | Hidden env vars        | name globs, comma separated                         | defaults only         | Removed before a command runs; `!entry` removes a default (shell)                              |
 | Sandbox providers      | provider ids, comma separated                       | all with a key        | Providers agents may run in (see sandboxes)                                                    |
-| Sandbox images         | `provider=name`, comma separated                    | provider defaults     | Image or snapshot per provider (see sandboxes)                                                 |
+| Sandbox images         | `provider=name`, comma separated                    | docker-cloud=node:22  | Image or snapshot per provider; Docker Cloud needs one, with git and tar (see sandboxes)       |
 | Sandbox size           | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default      | Providers with a size; Daytona uses its snapshot's                                             |
 | Sandbox network        | Open, None, Allowed sites                           | Open                  | A provider that cannot keep it is not offered (see sandboxes)                                  |
 | Sandbox sites          | domains, comma separated                            | none                  | With Allowed sites                                                                             |

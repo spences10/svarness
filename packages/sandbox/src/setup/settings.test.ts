@@ -60,12 +60,10 @@ test('no network and unknown values', () => {
 
 test('images are provider=name, and anything else is refused', () => {
 	expect(
-		parse_sandbox_images(
-			'daytona=snap, docker-cloud = docker/sandbox:node',
-		),
+		parse_sandbox_images('daytona=snap, docker-cloud = node:22'),
 	).toEqual({
 		daytona: 'snap',
-		'docker-cloud': 'docker/sandbox:node',
+		'docker-cloud': 'node:22',
 	});
 	expect(() => parse_sandbox_images('snap')).toThrow(
 		'"snap" is not provider=image',

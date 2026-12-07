@@ -41,7 +41,7 @@ const split_list = (text: string) =>
 		.filter(Boolean);
 
 /**
- * `daytona=my-snapshot, docker-cloud=docker/sandbox:node` as a record.
+ * `daytona=my-snapshot, docker-cloud=node:22` as a record.
  * Throws on an entry without a provider id.
  */
 export function parse_sandbox_images(text: string): SandboxImages {

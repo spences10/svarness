@@ -67,7 +67,13 @@ Set in [settings](settings.md) (F2), the Sandbox rows; read by
   every provider with a stored key. The offline `fake` provider is
   used only when named.
 - **Sandbox images**: `provider=name` pairs, e.g.
-  `daytona=my-snapshot, docker-cloud=my-image:tag`.
+  `daytona=my-snapshot, docker-cloud=node:22`. Docker Cloud has no
+  default image of its own, so it is not offered until one is named;
+  Daytona uses its own default snapshot when none is named. The image
+  needs `git` and `tar`, because the hand-in commits inside the
+  sandbox ([hand-in.ts](../packages/sandbox/src/hand-in.ts)):
+  `node:22` has both, `node:22-alpine` and `oven/bun:1` have no `git`.
+  Neither of the working images has `bun`.
 - **Sandbox size**: CPUs and memory, for providers with a size.
 - **Sandbox network**: Open is the provider's default access; None and
   Allowed sites (with **Sandbox sites**) only where the provider can
@@ -83,7 +89,8 @@ Set in [settings](settings.md) (F2), the Sandbox rows; read by
   idle minutes. Its files stay until it is deleted.
 
 What the model is told lists only providers that are ready (a key,
-allowed, able to keep the network setting) and each one's network
+allowed, able to keep the network setting, with an image where the
+provider has no default of its own) and each one's network
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
 ## Clean-up

@@ -28,9 +28,9 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_images',
 		label: 'Sandbox images',
-		hint: 'The image or snapshot a sandbox starts from, per provider, comma-separated (daytona=my-snapshot). Empty: the provider’s default.',
+		hint: 'The image or snapshot a sandbox starts from, per provider, comma-separated (daytona=my-snapshot). It needs git and tar, which the hand-in runs inside it: node:22 has both, node:22-alpine has no git. Docker Cloud has no default of its own, so it is not offered until one is named here.',
 		kind: 'text',
-		placeholder: 'provider defaults',
+		placeholder: 'docker-cloud=node:22',
 	},
 	{
 		key: 'sandbox_size',
