@@ -552,6 +552,53 @@ textarea {
 	color: var(--accent);
 	font-variant-numeric: tabular-nums;
 }
+/* ask_user's question above the composer. */
+.ask-user {
+	margin: 0 0 0.5rem;
+	padding: 0.5rem 0.75rem;
+	background: var(--surface);
+	border: 1px solid var(--accent);
+	border-radius: 4px;
+}
+.ask-user fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.ask-user legend {
+	padding: 0;
+	margin-bottom: 0.4rem;
+	color: var(--accent);
+	font-weight: 600;
+}
+.ask-user label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.2rem 0.5rem;
+	padding: 0.15rem 0;
+}
+.ask-user small {
+	color: var(--muted);
+}
+.ask-user-text {
+	width: 100%;
+	margin-top: 0.4rem;
+	font: inherit;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	padding: 0.3rem 0.5rem;
+}
+.ask-user-foot {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin: 0.5rem 0 0;
+	color: var(--muted);
+}
 .extension-button {
 	flex-shrink: 0;
 }

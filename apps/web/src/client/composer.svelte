@@ -163,6 +163,9 @@
 			{/each}
 		</ul>
 	{/if}
+	{#each extensions.forms as form (form.key)}
+		<form.component {...form.props} />
+	{/each}
 	{#if extensions.title}
 		<p class="extension-title" role="status">{extensions.title}</p>
 	{/if}

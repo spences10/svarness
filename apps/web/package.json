@@ -13,6 +13,7 @@
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
+		"@svarness/ask-user": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
