@@ -20,6 +20,7 @@ export {
 	compact,
 	meter_text,
 	money,
+	reply_ms,
 	scope_label,
 	seconds,
 	sparkline_points,

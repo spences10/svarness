@@ -1,10 +1,18 @@
 import type { Conversation } from '@svarness/core';
+import { format_elapsed } from '@svarness/view';
+import { now } from './clock.svelte';
 
 // The words in the composer's title: what the app is doing right now.
+// `clock` is read only while a turn runs, to show how long it has gone;
+// the prompts that wait for an answer leave the time out.
 export function status_text(
-	chat: Pick<Conversation, 'activity' | 'phase' | 'round_limit'>,
+	chat: Pick<
+		Conversation,
+		'activity' | 'phase' | 'round_limit' | 'run_started_at'
+	>,
 	busy: string,
 	reviewing: boolean,
+	clock: () => number = now,
 ) {
 	if (busy) return busy;
 
@@ -13,14 +21,21 @@ export function status_text(
 	if (chat.round_limit)
 		return `Continue for another ${chat.round_limit} rounds? Enter continues · Esc stops`;
 
-	if (chat.activity) return 'Using ' + chat.activity;
+	const time =
+		chat.run_started_at !== undefined
+			? format_elapsed(Math.max(0, clock() - chat.run_started_at))
+			: '';
 
-	if (chat.phase === 'reverting')
-		return 'Reverting files… Esc to stop';
+	if (chat.activity)
+		return 'Using ' + chat.activity + (time && ` · ${time}`);
 
-	if (chat.phase === 'replying') return 'Replying… Esc to stop';
+	const stop = time ? ` ${time} · Esc to stop` : ' Esc to stop';
 
-	if (chat.phase === 'checking') return 'Running check… Esc to stop';
+	if (chat.phase === 'reverting') return 'Reverting files…' + stop;
+
+	if (chat.phase === 'replying') return 'Replying…' + stop;
+
+	if (chat.phase === 'checking') return 'Running check…' + stop;
 
 	return 'Ready';
 }

@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type { ContextMeter, Mode } from '@svarness/core';
-	import { meter_text } from '@svarness/view';
+	import { format_elapsed, meter_text } from '@svarness/view';
 	import type { Phase } from '../wire';
 
 	let {
 		mode,
 		phase,
 		activity,
+		run_started_at = null,
+		now = Date.now(),
 		error,
 		notice,
 		connected,
@@ -21,6 +23,9 @@
 		mode: Mode;
 		phase: Phase;
 		activity: string | null;
+		// When the running turn was sent, and the page's clock (ticks each second).
+		run_started_at?: number | null;
+		now?: number;
 		error: string | null;
 		notice: string;
 		connected: boolean;
@@ -43,7 +48,10 @@
 			replying: activity ? `Working · ${activity}` : 'Replying…',
 			checking: 'Running check…',
 			reverting: 'Undoing…',
-		}[phase],
+		}[phase] +
+			(run_started_at === null
+				? ''
+				: ` · ${format_elapsed(Math.max(0, now - run_started_at))}`),
 	);
 </script>
 

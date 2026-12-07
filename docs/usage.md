@@ -19,7 +19,13 @@ Recorded as numbers only, in the local database:
 See it:
 
 - `/usage`: totals and most-used tools for this session and workspace.
-- A one-line summary after each finished reply.
+- A one-line summary after each finished reply, ending in how long it
+  took (first request or tool start to last end, the span /usage
+  sums).
+- While a turn runs, its elapsed time since you sent it: in the
+  composer title (status line in the browser twin). It spans retries,
+  tool rounds and steering; the next queued message starts its own.
+  The browser twin shows "Took 2.3s" under each finished reply.
 - `::usage(scope=session|workspace)` in a reply, or
   `/watch usage scope=workspace` as a live widget.
 - `#/usage` in the browser twin.

@@ -13,6 +13,7 @@ import Composer from './composer.svelte';
 import QueueList from './queue-list.svelte';
 import CommandReview from './command-review.svelte';
 import Review from './review.svelte';
+import StatusLine from './status-line.svelte';
 import Transcript from './transcript.svelte';
 import Thinking from './thinking.svelte';
 import DetailsHost from './test/details-host.svelte';
@@ -697,4 +698,47 @@ test('the transcript scrolls inside a wrapper and shows no jump pill while follo
 	expect(out).toContain('class="transcript-wrap"');
 	expect(out).toContain('class="transcript"');
 	expect(out).not.toContain('Jump to bottom');
+});
+
+test('a finished reply shows how long it took; the streaming one does not', () => {
+	const messages: WireMessage[] = [
+		{ role: 'user', text: 'hi' },
+		{ role: 'assistant', text: 'one', took_ms: 2300 },
+		{ role: 'assistant', text: 'two', took_ms: 500 },
+	];
+
+	const done = html(Transcript, { messages, busy: false });
+	expect(done).toContain('Took 2.3s');
+	expect(done).toContain('Took 0.5s');
+
+	const running = html(Transcript, { messages, busy: true });
+	expect(running).toContain('Took 2.3s');
+	expect(running).not.toContain('Took 0.5s');
+});
+
+test('the status line shows the running turn time, and none when idle', () => {
+	const props = {
+		mode: 'auto',
+		activity: null,
+		error: null,
+		notice: '',
+		connected: true,
+		route: 'chat',
+		ontoggle() {},
+		onstop() {},
+		onundo() {},
+	};
+
+	const running = html(StatusLine, {
+		...props,
+		phase: 'replying',
+		run_started_at: 1_000,
+		now: 76_000,
+	});
+
+	expect(running).toContain('Replying… · 1m 15s');
+
+	expect(
+		html(StatusLine, { ...props, phase: 'idle', now: 76_000 }),
+	).not.toContain(' · 1m');
 });

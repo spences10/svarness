@@ -778,3 +778,67 @@ test('each turn passes the current review rules to the model', async () => {
 		false,
 	]);
 });
+
+test('run_started_at spans the whole turn, through steering and a retried request, and settling clears it', async () => {
+	const seen: (number | undefined)[] = [];
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+
+	const chat = new Conversation({
+		model: {
+			async reply(input) {
+				seen.push(chat.run_started_at);
+				await gate;
+				seen.push(chat.run_started_at);
+				input.steer?.();
+				// A retry is the model layer asking again inside one reply().
+				await tick();
+				seen.push(chat.run_started_at);
+				input.on_event({ type: 'text', delta: 'done' });
+			},
+		},
+	});
+
+	expect(chat.run_started_at).toBeUndefined();
+	const before = Date.now();
+	const turn = chat.send('go');
+	await tick();
+	chat.enqueue('and then', undefined, 'steer');
+	release();
+	await turn;
+
+	expect(seen[0]).toBeGreaterThanOrEqual(before);
+	expect(seen).toEqual([seen[0], seen[0], seen[0]]);
+	expect(chat.run_started_at).toBeUndefined();
+});
+
+test('a queued continuation is its own run, and stop() clears the time', async () => {
+	const seen: (number | undefined)[] = [];
+
+	const chat = new Conversation({
+		model: {
+			async reply(input) {
+				seen.push(chat.run_started_at);
+
+				if (seen.length === 1) return;
+				await new Promise<void>((resolve) =>
+					input.signal.addEventListener('abort', () => resolve()),
+				);
+				input.signal.throwIfAborted();
+			},
+		},
+	});
+
+	const first = chat.send('one');
+	await tick();
+	chat.enqueue('two');
+	await first;
+	await tick();
+	expect(seen).toHaveLength(2);
+	expect(seen[1]).toBeGreaterThanOrEqual(seen[0]!);
+	expect(chat.run_started_at).toBeDefined();
+	chat.stop();
+	await tick();
+	expect(chat.phase).toBe('idle');
+	expect(chat.run_started_at).toBeUndefined();
+});

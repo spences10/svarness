@@ -27,6 +27,7 @@ import type {
 import { check_marker, skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
 import { round_limit } from './round-limit';
+import { end_thinking } from './thinking-time';
 import { Suggestion } from './suggest.svelte';
 import { anchored, transcript_text } from './transcript';
 import { build_turns } from './turns';
@@ -91,6 +92,9 @@ export class Conversation {
 			.at(-1)
 			?.changes?.find((c) => c.status === 'pending'),
 	);
+	// When the running turn was sent; undefined while idle. It spans retries,
+	// tool rounds and steering, and ends where the turn settles.
+	run_started_at = $state<number>();
 	// One entry per user message, with what its replies changed and kept.
 	turns = $derived(build_turns(this.messages));
 	// Set while the turn waits at its tool round limit: the rounds that
@@ -178,6 +182,7 @@ export class Conversation {
 		const { signal } = turn;
 		const live = () => this.#turn === turn && !this.#disposed;
 		this.phase = 'replying';
+		this.run_started_at = Date.now();
 
 		try {
 			await this.#model.reply({
@@ -346,7 +351,7 @@ export class Conversation {
 
 	#on_event(reply: ChatMessage, event: ReplyEvent) {
 		if (event.type === 'text') {
-			this.#end_thinking(reply);
+			end_thinking(reply);
 			reply.text += event.delta;
 		} else if (event.type === 'thinking') {
 			if (reply.thinking) reply.thinking.text += event.delta;
@@ -368,21 +373,14 @@ export class Conversation {
 		}
 	}
 
-	// The model has started answering (or the turn ended): thinking time stops.
-	#end_thinking(reply: ChatMessage) {
-		const { thinking } = reply;
-
-		if (thinking && thinking.ms === undefined)
-			thinking.ms = Math.max(0, Date.now() - thinking.started_at);
-	}
-
 	#settle(turn: AbortController) {
 		if (this.#turn !== turn) return;
 
-		if (this.#reply) this.#end_thinking(this.#reply);
+		if (this.#reply) end_thinking(this.#reply);
 		this.#turn = undefined;
 		this.#reply = undefined;
 		this.activity = undefined;
+		this.run_started_at = undefined;
 		this.queue.settle();
 		this.phase = 'idle';
 		void this.#drain();
@@ -407,7 +405,7 @@ export class Conversation {
 			...(images.length && { images }),
 		};
 
-		this.#end_thinking(reply);
+		end_thinking(reply);
 		this.messages.push(user, {
 			role: 'assistant',
 			text: '',

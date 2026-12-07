@@ -69,6 +69,8 @@ export type WireMessage = {
 	// /images/<hash>; a restored image with no data has no hash.
 	images?: { name: string; bytes: number; hash?: string }[];
 	thinking?: WireThinking;
+	// How long the reply took, from its telemetry; absent before a request.
+	took_ms?: number;
 };
 
 export type Phase = 'idle' | 'replying' | 'checking' | 'reverting';
@@ -86,6 +88,8 @@ export type WireQueued = {
 export type WireScalars = {
 	phase: Phase;
 	activity: string | null;
+	// When the running turn was sent; null while idle.
+	run_started_at: number | null;
 	error: string | null;
 	mode: Mode;
 	pending: WirePending | null;

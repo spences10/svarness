@@ -119,6 +119,8 @@
 		mode={session.mode}
 		phase={session.phase}
 		activity={session.activity}
+		run_started_at={session.run_started_at}
+		now={session.now}
 		error={session.error}
 		notice={session.notice}
 		connected={session.connected}
