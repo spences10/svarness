@@ -33,9 +33,10 @@ description:
   usage). [packages/model/src/name.ts](../packages/model/src/name.ts),
   [apps/terminal/src/session-name.ts](../apps/terminal/src/session-name.ts).
 - `/history` lists the 100 most recently updated sessions in this
-  workspace. Type a word from a question or an answer to search older
-  ones. Choose one to resume. Opening or searching does not run the
-  model or restore a pending review.
+  workspace, leaving out agent sessions (below). Type a word from a
+  question or an answer to search older ones. Choose one to resume.
+  Opening or searching does not run the model or restore a pending
+  review.
 - `/resume` opens the same list as `/history`. It is a terminal
   command; the browser twin has no slash commands.
 - The model can search earlier sessions with the `search_sessions`
@@ -44,10 +45,17 @@ description:
   Every word must match as a word prefix in one message of another
   session in this workspace; the session you are in is left out. It
   returns up to 8 excerpts, at most 2 per session, each with the
-  session title, date, turn and who wrote it
+  session title, date, turn and who wrote it. Agent sessions are
+  searched too; their hits read `title (agent name)`
   ([packages/history/src/search.ts](../packages/history/src/search.ts)).
   The result shows in the reply like other tool results, in the
   terminal and in the browser twin.
+- An agent can be saved as a session of its own, linked to its
+  coordinator's session in the same workspace by `agent_of` and
+  `agent_name` (not `parent_id`, which means a branch). `agents` lists
+  a session's agents, and deleting a session with `remove` deletes its
+  agents too. Nothing calls these yet.
+  [packages/history/src/index.ts](../packages/history/src/index.ts).
 - Widgets in replies stop on new session, rewind past them, or quit; a
   resumed session shows them as `● ended`. Pinned widgets are saved
   and restart, pinned, on resume.

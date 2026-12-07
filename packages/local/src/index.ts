@@ -74,6 +74,21 @@ export {
 } from './file-checks';
 
 export {
+	open_worktree,
+	type Worktree,
+	type WorktreeResult,
+} from './worktree';
+
+export {
+	create_command_ports,
+	create_workspace_ports,
+	create_worktree_opener,
+	type CheckoutPorts,
+	type WorkspacePortsOptions,
+	type WorktreeWorkspace,
+} from './workspace-ports';
+
+export {
 	allowlisted,
 	default_shell_allowlist,
 	policy_command,

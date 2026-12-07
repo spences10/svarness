@@ -1,10 +1,19 @@
 import type { ChatMessage, PinnedWidget } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
+import type { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { max_image_bytes, open_history } from './index';
+
+// Takes a current database back to the shape it had before migration 006.
+function drop_agents(db: Database) {
+	db.run('DROP TRIGGER sessions_agents_delete');
+	db.run('DROP INDEX sessions_agents');
+	db.run('ALTER TABLE sessions DROP COLUMN agent_of');
+	db.run('ALTER TABLE sessions DROP COLUMN agent_name');
+}
 
 test('only displayed transcript fields survive reopening the database file', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-history-'));
@@ -499,6 +508,7 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 	open_history(fresh);
 	using old = open_database(':memory:');
 	open_history(old);
+	drop_agents(old);
 	old.run('ALTER TABLE sessions DROP COLUMN pins_json');
 	old.run('ALTER TABLE sessions DROP COLUMN title_source');
 	old.run(
@@ -588,6 +598,7 @@ test('a version 4 database upgrades to a title source and keeps its titles', () 
 	open_history(fresh);
 	using old = open_database(':memory:');
 	open_history(old);
+	drop_agents(old);
 	old.run('ALTER TABLE sessions DROP COLUMN title_source');
 	old.run(
 		"UPDATE schema_versions SET version = 4 WHERE module = 'history'",
@@ -702,4 +713,183 @@ test('search_messages caps hits per session and ignores queries without words', 
 		history.search_messages('/w', 'none', 'cache', 1),
 	).toHaveLength(1);
 	expect(history.search_messages('/w', 'none', '"*', 10)).toEqual([]);
+});
+
+const schema_of = (db: Database) =>
+	db
+		.query(
+			"SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
+		)
+		.all();
+
+test('a version 5 database upgrades to agent sessions, keeps its sessions and matches a fresh one', () => {
+	using fresh = open_database(':memory:');
+	open_history(fresh);
+	using old = open_database(':memory:');
+	open_history(old);
+	drop_agents(old);
+	old.run(
+		"UPDATE schema_versions SET version = 5 WHERE module = 'history'",
+	);
+	old.run(
+		"INSERT INTO sessions (workspace, id, title, updated) VALUES ('w', 'c', 'Coordinator', 1)",
+	);
+	const history = open_history(old);
+
+	expect(history.list('w').map((s) => s.id)).toEqual(['c']);
+	expect(history.agents('w', 'c')).toEqual([]);
+	history.save_agent('w', 'c', 'a1', 'reviewer', [
+		{ role: 'user', text: 'review it' },
+	]);
+	expect(history.agents('w', 'c').map((a) => a.name)).toEqual([
+		'reviewer',
+	]);
+
+	const columns = (db: typeof fresh) =>
+		db
+			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
+			.all('sessions');
+
+	expect(columns(old)).toEqual(columns(fresh));
+	expect(
+		schema_of(old).map((r) => (r as { name: string }).name),
+	).toEqual(
+		schema_of(fresh).map((r) => (r as { name: string }).name),
+	);
+});
+
+function coordinator_with_agents() {
+	const db = open_database(':memory:');
+	const history = open_history(db);
+	history.save('w', 'c', [
+		{ role: 'user', text: 'plan the migration' },
+		{ role: 'assistant', text: 'ok' },
+	]);
+	history.save_agent('w', 'c', 'a1', 'reviewer', [
+		{ role: 'user', text: 'check the zebra module' },
+		{ role: 'assistant', text: 'zebra looks fine' },
+	]);
+	history.save_agent('w', 'c', 'a2', 'tester', [
+		{ role: 'user', text: 'run the tests' },
+	]);
+
+	return { db, history };
+}
+
+test('agents are listed under their coordinator, not in the recent sessions or title search', () => {
+	const { db, history } = coordinator_with_agents();
+	using _ = db;
+
+	expect(history.list('w').map((s) => s.id)).toEqual(['c']);
+	expect(history.list('w', 'zebra')).toEqual([]);
+	expect(history.list('w', 'check the zebra')).toEqual([]);
+	expect(history.agents('w', 'c')).toEqual([
+		expect.objectContaining({
+			id: 'a1',
+			name: 'reviewer',
+			title: 'check the zebra module',
+		}),
+		expect.objectContaining({ id: 'a2', name: 'tester' }),
+	]);
+	expect(history.agents('other', 'c')).toEqual([]);
+	expect(history.load('w', 'a1')).toEqual([
+		{ role: 'user', text: 'check the zebra module' },
+		{ role: 'assistant', text: 'zebra looks fine' },
+	]);
+	expect(history.prompts('w', 'none')).toEqual([
+		'plan the migration',
+	]);
+});
+
+test('saving an agent again replaces its transcript and keeps its link', () => {
+	const { db, history } = coordinator_with_agents();
+	using _ = db;
+	history.save_agent('w', 'c', 'a2', 'tester', [
+		{ role: 'user', text: 'run the tests' },
+		{ role: 'assistant', text: 'all pass' },
+	]);
+	expect(history.agents('w', 'c')).toHaveLength(2);
+	expect(history.load('w', 'a2')).toHaveLength(2);
+	// A plain save of the agent session keeps it an agent.
+	history.save('w', 'a2', [
+		{ role: 'user', text: 'run the tests' },
+		{ role: 'assistant', text: 'all pass' },
+		{ role: 'user', text: 'again' },
+	]);
+	expect(history.agents('w', 'c')).toHaveLength(2);
+	expect(history.list('w').map((s) => s.id)).toEqual(['c']);
+});
+
+test('an agent needs a saved coordinator that is not itself an agent, and an id that is not another session', () => {
+	const { db, history } = coordinator_with_agents();
+	using _ = db;
+	const m = [{ role: 'user', text: 'x' }] as const;
+
+	expect(() => history.save_agent('w', 'nope', 'b', 'n', m)).toThrow(
+		'Coordinator session not found.',
+	);
+	expect(() => history.save_agent('other', 'c', 'b', 'n', m)).toThrow(
+		'Coordinator session not found.',
+	);
+	expect(() => history.save_agent('w', 'a1', 'b', 'n', m)).toThrow(
+		'An agent cannot have agents.',
+	);
+	expect(() => history.save_agent('w', 'c', 'c', 'n', m)).toThrow(
+		'its own coordinator',
+	);
+	expect(() => history.save_agent('w', 'c', 'b', ' ', m)).toThrow(
+		'needs a name',
+	);
+	history.save('w', 'plain', [{ role: 'user', text: 'plain' }]);
+	expect(() => history.save_agent('w', 'c', 'plain', 'n', m)).toThrow(
+		'not an agent of this session',
+	);
+	history.save('w', 'c2', [{ role: 'user', text: 'second' }]);
+	expect(() => history.save_agent('w', 'c2', 'a1', 'n', m)).toThrow(
+		'not an agent of this session',
+	);
+	expect(history.agents('w', 'c')).toHaveLength(2);
+});
+
+test('search_messages includes agent sessions and labels hits with the agent name', () => {
+	const { db, history } = coordinator_with_agents();
+	using _ = db;
+	const hits = history.search_messages('w', 'current', 'zebra', 10);
+
+	expect(hits.map((h) => [h.session_id, h.agent])).toEqual([
+		['a1', 'reviewer'],
+		['a1', 'reviewer'],
+	]);
+	expect(
+		history.search_messages('w', 'current', 'plan', 10)[0],
+	).not.toHaveProperty('agent');
+});
+
+test('deleting a coordinator deletes its agents, their messages and search entries', () => {
+	const { db, history } = coordinator_with_agents();
+	using _ = db;
+	history.save('w', 'c2', [{ role: 'user', text: 'zebra other' }]);
+	history.save_agent('w', 'c2', 'b1', 'reviewer', [
+		{ role: 'user', text: 'zebra again' },
+	]);
+
+	expect(history.remove('w', 'c')).toBe(true);
+	expect(history.remove('w', 'c')).toBe(false);
+	expect(history.load('w', 'c')).toBeUndefined();
+	expect(history.load('w', 'a1')).toBeUndefined();
+	expect(history.load('w', 'a2')).toBeUndefined();
+	expect(history.agents('w', 'c')).toEqual([]);
+	expect(history.agents('w', 'c2')).toHaveLength(1);
+	expect(
+		history
+			.search_messages('w', 'none', 'zebra', 10)
+			.map((h) => h.session_id)
+			.sort(),
+	).toEqual(['b1', 'c2']);
+	expect(db.query('SELECT count(*) FROM turns').values()).toEqual([
+		[2],
+	]);
+	// Deleting one agent leaves its coordinator.
+	expect(history.remove('w', 'b1')).toBe(true);
+	expect(history.load('w', 'c2')).toHaveLength(1);
 });

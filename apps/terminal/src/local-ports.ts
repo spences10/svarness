@@ -1,9 +1,8 @@
 import type { ConversationOptions } from '@svarness/core';
 import type { WidgetSource } from '@svarness/core';
 import {
-	create_command_runner,
+	create_command_ports,
 	create_local_sources,
-	run_check,
 	type LocalSourceOptions,
 } from '@svarness/local';
 import type { Settings } from './settings.svelte';
@@ -14,20 +13,17 @@ export type LocalPorts = Required<
 
 // What the conversation runs on this machine: the check and the model's
 // shell commands, both in the workspace and following the settings.
+// Built by the same function as an agent's worktree ports.
 export function local_ports(
 	cwd: string,
 	settings: Pick<Settings, 'guardrails' | 'policy' | 'shell_lists'>,
 ): LocalPorts {
-	return {
-		checker: (argv, signal) => run_check(cwd, argv, signal),
-		shell: create_command_runner({
-			cwd,
-			guardrails: () => settings.guardrails,
-			policy: () => settings.policy(),
-			allowlist: () => settings.shell_lists.allow,
-			hidden_env: () => settings.shell_lists.hidden,
-		}),
-	};
+	return create_command_ports(cwd, {
+		guardrails: () => settings.guardrails,
+		policy: () => settings.policy(),
+		allowlist: () => settings.shell_lists.allow,
+		hidden_env: () => settings.shell_lists.hidden,
+	});
 }
 
 // The live sources a widget can watch in this workspace.
