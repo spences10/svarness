@@ -10,11 +10,12 @@ import type {
 	LiveContext,
 	MountedExtension,
 } from './extension';
+import { ask_user } from './ask-user';
 import { talk } from './talk';
 
 // Every extension the terminal app has. Adding one is a folder under
 // extensions/ and a line here; the app and commands.ts read only this file.
-export const extensions: readonly Extension[] = [talk];
+export const extensions: readonly Extension[] = [ask_user, talk];
 
 // Every command the extensions add, for the picker, /help and the system prompt.
 export const extension_commands: readonly ExtensionCommand[] =

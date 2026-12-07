@@ -77,3 +77,14 @@ test('a tools part is given what the extension started with', () => {
 	extension_tools(offline_extensions([extension]));
 	expect(seen).toEqual([7, undefined, undefined]);
 });
+
+test('ask_user is offered in a live session and not in the offline demo', () => {
+	const names = (list: ReturnType<typeof slots>) =>
+		extension_tools(list).map((t) => t.name);
+
+	expect(names(start_extensions({ auth_path: '' }))).toContain(
+		'ask_user',
+	);
+	expect(names(offline_extensions())).not.toContain('ask_user');
+	expect(extensions.map((e) => e.id)).toContain('ask-user');
+});
