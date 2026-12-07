@@ -67,6 +67,8 @@ where the key comes from and never shows it.
 The terminal records with PipeWire's `pw-record` (mono, 16-bit, 16
 kHz), so it needs Linux with PipeWire
 ([packages/talk/src/recorder.ts](../packages/talk/src/recorder.ts)).
+It runs under coreutils' `stdbuf -o0` when that is installed, so audio
+arrives every ~10 ms instead of every 128 ms.
 
 Source: [packages/talk/src/talk.ts](../packages/talk/src/talk.ts),
 [apps/terminal/src/dictation.svelte.ts](../apps/terminal/src/dictation.svelte.ts),
