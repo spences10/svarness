@@ -16,6 +16,7 @@ import type {
 	UsageSummary,
 	WebTheme,
 	WireAgent,
+	WireBranch,
 	WireMessage,
 	WirePending,
 	WireQueued,
@@ -48,6 +49,7 @@ export class Session {
 	mode = $state<Mode>('auto');
 	pending = $state.raw<WirePending | null>(null);
 	pending_command = $state.raw<CommandRun | null>(null);
+	pending_branch = $state.raw<WireBranch | null>(null);
 	review_agent = $state<string | null>(null);
 	review_more = $state(0);
 	widgets = $state.raw<WidgetRecord[]>([]);
@@ -116,6 +118,7 @@ export class Session {
 		this.mode = state.mode;
 		this.pending = state.pending;
 		this.pending_command = state.pending_command;
+		this.pending_branch = state.pending_branch ?? null;
 		this.review_agent = state.review_agent ?? null;
 		this.review_more = state.review_more ?? 0;
 		this.widgets = state.widgets;

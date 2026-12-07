@@ -76,6 +76,15 @@ export {
 export { coded, Denied, for_model, TooLarge } from './read-failure';
 
 export {
+	branch_diff,
+	create_branch_reviewer,
+	discard_branch,
+	merge_branch,
+	type BranchDone,
+	type ReviewedBranch,
+} from './branch-review';
+
+export {
 	open_worktree,
 	type Worktree,
 	type WorktreeResult,

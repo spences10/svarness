@@ -125,6 +125,7 @@ test('closing with no changes removes the folder and the branch', async () => {
 		kept: false,
 		commits: 0,
 		diffstat: '',
+		base: git(repo, 'rev-parse', 'HEAD').trim(),
 	});
 	expect(existsSync(tree.root)).toBe(false);
 	expect(branches()).toEqual(['main']);

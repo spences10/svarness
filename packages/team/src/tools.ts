@@ -175,6 +175,7 @@ function workspace_parameter(team: Team): JsonObject {
 			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; they follow your edit mode, and its extension tools are left out.',
 		sandboxes.length &&
 			`A sandbox provider id: ${team.sandbox_text} Its extension tools are left out. Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
+		'When an agent in a worktree or sandbox finishes with commits, the user reviews its branch and merges it, keeps it or discards it, and you are told which.',
 	];
 
 	return {

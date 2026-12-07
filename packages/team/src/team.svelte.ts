@@ -2,6 +2,7 @@ import {
 	review_item,
 	type ConversationOptions,
 	type Mode,
+	type ReviewItem,
 } from '@svarness/core';
 import {
 	agent_options,
@@ -10,6 +11,8 @@ import {
 	type WorkspacePorts,
 } from './agent-options';
 import { Agent, type AgentWorkspace } from './agent.svelte';
+import { BranchDesk } from './branch-desk.svelte';
+import type { BranchChoice, BranchPort } from './branch-review';
 import {
 	CoordinatorInbox,
 	type CoordinatorPort,
@@ -19,6 +22,7 @@ import {
 	delivered_text,
 	everyone,
 	Mailbox,
+	notify_coordinator,
 	type Mail,
 	type MailKind,
 } from './mailbox.svelte';
@@ -58,6 +62,8 @@ export type SandboxPlaces = {
 export type TeamOptions = {
 	/** Opens the checkout of an agent that asks for a worktree. */
 	open_workspace?: OpenWorkspace;
+	/** Reviews the branch of an agent that finishes with one. Absent: the branch is just kept. */
+	branches?: BranchPort;
 	/** Opens the sandbox of an agent that asks for one. */
 	sandboxes?: SandboxPlaces;
 	/** The parent's ports, as its own conversation was built from. */
@@ -101,15 +107,24 @@ export class Team {
 	readonly mailbox = new Mailbox();
 	#options: TeamOptions;
 	#inbox: CoordinatorInbox;
+	#branches: BranchDesk;
 	#disposed = false;
 
 	constructor(options: TeamOptions) {
 		this.#options = options;
 		this.#inbox = new CoordinatorInbox(options.coordinator);
+
+		this.#branches = new BranchDesk(
+			options.branches,
+			(name) => this.#named(name),
+			(text) => void notify_coordinator(this, text),
+			() => !this.#disposed,
+		);
 		const parent = options.coordinator;
 
 		// An agent's change or command waits in the parent's review panel;
 		// approving all switches the parent's mode, which the team follows.
+		// So does the branch of an agent that has finished.
 		if (parent)
 			parent.review_sources = () =>
 				this.agents.flatMap((agent) => {
@@ -118,7 +133,12 @@ export class Team {
 						auto: () => (parent.mode = 'auto'),
 					});
 
-					return item ? [item] : [];
+					const branch = this.branch_review(agent.name);
+
+					return [
+						...(item ? [item] : []),
+						...(branch ? [branch] : []),
+					];
 				});
 	}
 
@@ -279,9 +299,31 @@ export class Team {
 		);
 
 		this.agents = [...this.agents, agent];
+
+		if (workspace)
+			void agent.closed.then(() => this.#branches.arrived(agent));
 		this.#start();
 
 		return agent;
+	}
+
+	/**
+	 * The review of an agent's kept branch while the user has not decided,
+	 * as the review panel shows it; undefined once decided or without one.
+	 */
+	branch_review(name: string): ReviewItem | undefined {
+		const agent = this.agent(name);
+
+		return agent && this.#branches.item(agent);
+	}
+
+	/**
+	 * The user's choice about an agent's branch: merge it, keep it, or
+	 * delete it. A refused merge leaves the review open with the reason.
+	 * Otherwise the coordinator is told by a message from the system.
+	 */
+	decide(name: string, choice: BranchChoice) {
+		return this.#branches.decide(name, choice);
 	}
 
 	/**

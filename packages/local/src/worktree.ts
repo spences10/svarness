@@ -23,11 +23,13 @@ export type WorktreeResult = {
 	commits: number;
 	/** `git diff --stat` of those commits. */
 	diffstat: string;
+	/** The commit it started from, which its diff is taken against. */
+	base: string;
 };
 
-type Git = (...args: string[]) => Promise<string>;
+export type Git = (...args: string[]) => Promise<string>;
 
-function git_in(cwd: string): Git {
+export function git_in(cwd: string): Git {
 	return (...args) =>
 		new Promise((resolve, reject) => {
 			execFile(
@@ -151,7 +153,7 @@ async function close_worktree(
 
 	if (!commits) await here('branch', '-D', branch);
 
-	return { branch, kept: commits > 0, commits, diffstat };
+	return { branch, kept: commits > 0, commits, diffstat, base: head };
 }
 
 /**

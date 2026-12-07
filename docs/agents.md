@@ -78,13 +78,46 @@ sets the conversation's `review_sources`;
 orders them by `asked_at`). The agent's status is `waiting for review`
 while one waits, and the agent resumes when it is decided.
 
-An agent in a sandbox is the exception: its changes and commands run
-at once in either edit mode and under every Shell review setting (its
-conversation runs in auto mode with `ReviewRules.sandbox`,
-[packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)),
-and its `run_command`, `edit_file` and `write_file` descriptions say
-so. Coding rules still block what they match. Its work is reviewed
-once, as the branch it comes back on.
+## Reviewing a branch
+
+When an agent in a worktree finishes with commits, its branch
+`agents/<name>` waits for the user in the review panel, labelled with
+the agent, and in that agent's view
+([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)).
+It shows the diff against the commit the branch started from
+(`WorkspaceResult.base`; without it, the merge base with the
+checkout).
+
+| Key       | Does                                                               |
+| --------- | ------------------------------------------------------------------ |
+| Enter / Y | Merge into the checkout's current branch                           |
+| K         | Keep the branch as it is                                           |
+| D         | Delete the branch (the message names its commit, to bring it back) |
+| Esc       | Keeps it; in an agent's view returns to the coordinator, undecided |
+
+The page has Merge, Keep and Discard buttons and the keys Y, K and D;
+its actions are `merge`, `keep` and `discard`
+([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
+
+- Merge uses git
+  ([packages/local/src/branch-review.ts](../packages/local/src/branch-review.ts)),
+  fast-forwarding or making a merge commit as git decides. It refuses,
+  with the reason and the branch unchanged, when the checkout has
+  staged changes, uncommitted or untracked changes to a file the
+  branch changes, or is mid-merge. A conflict is aborted, leaving the
+  checkout as it was, and the review stays open with the files named.
+- The user asked for the merge by pressing Merge, so there is no extra
+  confirmation, in either edit mode ([edit-modes](edit-modes.md)).
+- After Merge, Keep or Discard the coordinator gets a `result` message
+  from `system` saying which and what git reported. A refused merge
+  tells nobody. An agent in a sandbox is the exception: its changes
+  and commands run at once in either edit mode and under every Shell
+  review setting (its conversation runs in auto mode with
+  `ReviewRules.sandbox`,
+  [packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)),
+  and its `run_command`, `edit_file` and `write_file` descriptions say
+  so. Coding rules still block what they match. Its work is reviewed
+  once, as the branch it comes back on.
 
 ## Sandboxes
 

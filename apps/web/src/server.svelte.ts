@@ -21,11 +21,13 @@ import {
 } from './routes';
 import { shell_html } from './shell';
 import {
-	agent_rows,
 	agent_unknown_text,
 	no_live_widget_text,
 } from '@svarness/view';
-import { create_state_reader, type AgentsView } from './state.svelte';
+import {
+	create_agents_view,
+	create_state_reader,
+} from './state.svelte';
 import {
 	build_view,
 	frame_document,
@@ -106,19 +108,7 @@ export function start_web({
 		return undefined;
 	};
 
-	const agents_view: AgentsView = {
-		rows: () => agent_rows(team()?.listed ?? []),
-		viewed() {
-			const agent = viewing ? team()?.agent(viewing) : undefined;
-
-			return (
-				agent && {
-					name: agent.name,
-					conversation: agent.conversation,
-				}
-			);
-		},
-	};
+	const agents_view = create_agents_view(team, () => viewing);
 
 	const { read_state, image_hash } = create_state_reader(
 		chat,
@@ -236,10 +226,17 @@ export function start_web({
 				chat.toggle_mode();
 
 				return json({ ok: true, mode: chat.mode });
+			case 'merge':
+			case 'keep':
+			case 'discard':
 			case 'approve':
 			case 'approve_all':
 			case 'decline': {
-				const routed = review_route(chat, action);
+				const routed = review_route(
+					chat,
+					action,
+					team()?.branch_review(viewing ?? ''),
+				);
 
 				return respond(routed.body, routed.status, routed.type);
 			}

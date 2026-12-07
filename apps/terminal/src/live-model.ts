@@ -5,6 +5,7 @@ import {
 	type WorkspaceTools,
 } from '@svarness/core';
 import {
+	create_branch_reviewer,
 	create_secret_mask,
 	create_worktree_opener,
 	policy_files,
@@ -122,6 +123,8 @@ export function open_live_model(
 			limit: () => Number(settings.agent_limit),
 			open_workspace: create_worktree_opener(cwd, ports),
 			sandboxes: sandbox_setup_of(extensions)?.places(ports),
+			// Where the user reviews what a worktree or sandbox agent leaves.
+			branches: create_branch_reviewer(cwd),
 		},
 	};
 }
@@ -189,6 +192,7 @@ export function open_conversation(
 				model_for: agents.model_for(opened.team.model_for),
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
+				branches: opened.team.branches,
 				sandboxes: opened.team.sandboxes,
 				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},

@@ -2,6 +2,7 @@ export {
 	Agent,
 	type AgentStatus,
 	type AgentWorkspace,
+	type BranchState,
 	type WorkspaceResult,
 } from './agent.svelte';
 
@@ -15,12 +16,21 @@ export {
 	type WorkspacePorts,
 } from './agent-options';
 
+export {
+	branch_outcome_text,
+	type BranchChoice,
+	type BranchOutcome,
+	type BranchPort,
+} from './branch-review';
+
 export type { CoordinatorPort } from './coordinator-inbox';
 
 export {
 	coordinator,
 	delivered_text,
 	everyone,
+	notify_coordinator,
+	system,
 	Mailbox,
 	preview_chars,
 	type Mail,

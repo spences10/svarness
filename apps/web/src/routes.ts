@@ -4,6 +4,7 @@ import {
 	usage_scopes,
 	usage_unavailable,
 	reviews_of,
+	type ReviewItem,
 	type Conversation,
 	type ImageAttachment,
 	type ObservabilityReports,
@@ -179,13 +180,45 @@ export function unqueue_route(
 	};
 }
 
+// POST /action merge, keep and discard: decide the kept branch the page
+// shows. A refused merge answers ok; the reason is on the branch in the
+// state, which the page streams.
+function branch_route(
+	review: ReviewItem | undefined,
+	choice: 'merge' | 'keep' | 'discard',
+): Routed {
+	const { branch } = review ?? {};
+
+	if (!branch) return fail('No branch is waiting for review.', 409);
+
+	if (branch.loading || branch.busy)
+		return fail('The branch is not ready to be decided.', 409);
+	branch[choice]();
+
+	return {
+		status: 200,
+		type: 'application/json',
+		body: '{"ok":true}',
+	};
+}
+
 // POST /action approve, approve_all and decline: act on the oldest review,
-// the coordinator's own or an agent's, as the page shows it.
+// the coordinator's own or an agent's, as the page shows it. merge, keep
+// and discard decide a kept branch: the open agent's (`viewed`), else the
+// oldest review.
 export function review_route(
 	chat: Conversation,
 	action: Action,
+	viewed?: ReviewItem,
 ): Routed {
-	const review = reviews_of(chat)[0];
+	const review = viewed || reviews_of(chat)[0];
+
+	if (
+		action.action === 'merge' ||
+		action.action === 'keep' ||
+		action.action === 'discard'
+	)
+		return branch_route(review, action.action);
 
 	if (!review) return fail('Nothing is waiting for review.', 409);
 

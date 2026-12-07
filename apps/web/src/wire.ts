@@ -23,7 +23,11 @@ export type {
 	UsageSummary,
 } from '@svarness/core';
 
-import type { AgentRow, ThemeData } from '@svarness/view';
+import type {
+	AgentRow,
+	BranchFileDiff,
+	ThemeData,
+} from '@svarness/view';
 
 export type WebTheme = ThemeData;
 
@@ -44,6 +48,20 @@ export type WireChange = {
 export type WirePending = WireChange & {
 	// The proposed text, for the Edit box.
 	after: string;
+};
+
+// The branch an agent left, waiting to be merged, kept or discarded; the
+// diff is split into files by the server.
+export type WireBranch = {
+	agent: string;
+	branch: string;
+	commits: number;
+	diffstat: string;
+	files: BranchFileDiff[];
+	loading: boolean;
+	busy: boolean;
+	// Why the diff is missing, or why the last merge or discard did not happen.
+	error: string | null;
 };
 
 // A model-written view. The page fetches its bundle by hash, the template's
@@ -107,6 +125,9 @@ export type WireScalars = {
 	pending: WirePending | null;
 	// A shell command waiting for review.
 	pending_command: CommandRun | null;
+	// A kept branch waiting for the user: the oldest review when it is one,
+	// or the open agent's own.
+	pending_branch: WireBranch | null;
 	// The agent the shown review waits for; null for the coordinator's own.
 	review_agent: string | null;
 	// How many more reviews wait behind the one shown.
@@ -174,6 +195,8 @@ export type Action =
 	// Shows an agent's conversation; no name returns to the coordinator's.
 	| { action: 'agent_view'; name?: string }
 	| { action: 'agent_stop'; name: string }
+	// Of a kept branch: merge it into the checkout, keep it, or delete it.
+	| { action: 'merge' | 'keep' | 'discard' }
 	| { action: 'approve' | 'approve_all'; after?: string }
 	// unqueue: takes a queued item out, returning it to edit.
 	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
@@ -191,6 +214,9 @@ const action_flags: Record<Action['action'], true> = {
 	send: true,
 	agent_view: true,
 	agent_stop: true,
+	merge: true,
+	keep: true,
+	discard: true,
 	approve: true,
 	approve_all: true,
 	unwatch: true,
@@ -216,6 +242,9 @@ export const max_body =
 	max_text * 6;
 
 const no_args = new Set([
+	'merge',
+	'keep',
+	'discard',
 	'stop',
 	'continue',
 	'decline',

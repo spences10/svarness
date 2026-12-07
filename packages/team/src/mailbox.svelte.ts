@@ -4,6 +4,9 @@
 /** The coordinator's name as a sender or recipient. */
 export const coordinator = 'coordinator';
 
+/** The sender of what svarness reports, such as the user's choice about a branch. */
+export const system = 'system';
+
 /** A recipient that is everyone in the team but the sender. */
 export const everyone = 'all';
 
@@ -16,7 +19,7 @@ export type MailKind = 'status' | 'question' | 'result';
 export type Mail = {
 	/** `m1`, `m2`, … in the order posted. */
 	id: string;
-	/** An agent's name, or the coordinator. */
+	/** An agent's name, the coordinator, or the system. */
 	from: string;
 	/** An agent's name, the coordinator, or `all`. */
 	to: string;
@@ -25,6 +28,20 @@ export type Mail = {
 	/** When it was posted, in ms since the epoch. */
 	time: number;
 };
+
+/**
+ * Tells the coordinator something svarness did or found out, as a `result`
+ * from the system: it wakes the coordinator like an agent's result, and
+ * its text names the sender as the system, not the user.
+ */
+export function notify_coordinator(
+	team: {
+		post(from: string, post: { kind: MailKind; text: string }): Mail;
+	},
+	text: string,
+) {
+	return team.post(system, { kind: 'result', text });
+}
 
 /** Characters of a message delivered; the rest waits for agent_read. */
 export const preview_chars = 1500;
@@ -51,10 +68,13 @@ export class Mailbox {
 	}
 }
 
-const sender = (mail: Mail) =>
-	mail.from === coordinator
-		? 'the coordinator'
-		: `agent ${JSON.stringify(mail.from)}`;
+function sender(mail: Mail) {
+	if (mail.from === coordinator) return 'the coordinator';
+
+	if (mail.from === system) return 'the system';
+
+	return `agent ${JSON.stringify(mail.from)}`;
+}
 
 /**
  * A message as its recipient's model receives it: who sent it, that it is
