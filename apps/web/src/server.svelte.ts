@@ -371,6 +371,12 @@ export function start_web({
 			if (req.method !== 'GET')
 				return text('Method not allowed.', 405);
 
+			if (url.pathname.startsWith('/api/') || url.pathname === '/file') {
+				const { status, type, body } = await api_route(services, url);
+
+				return respond(body, status, type);
+			}
+
 			switch (url.pathname) {
 				case '/':
 					return respond(
@@ -393,20 +399,6 @@ export function start_web({
 						connection: 'keep-alive',
 						'x-accel-buffering': 'no',
 					});
-				case '/api/observability/overview':
-				case '/api/observability/sessions':
-				case '/api/observability/tools':
-				case '/api/context':
-				case '/api/usage':
-				case '/file': {
-					const { status, type, body } = await api_route(
-						services,
-						url,
-					);
-
-					return respond(body, status, type);
-				}
-
 				default:
 					{
 						const ext = extension_route(extensions, req, url, srv);

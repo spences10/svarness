@@ -17,6 +17,7 @@ import type { AppServices } from './services';
 import { session_usage } from './agent-usage';
 import { bind_side_requests } from './naming';
 import { copy_text, open_url } from './system';
+import { trace_services } from './session-trace';
 import { create_twin } from './twin';
 
 export type SessionStores = {
@@ -343,6 +344,7 @@ export function bind_session_services(
 		web: () => twin.open(),
 		web_url: () => twin.url(),
 		observability,
+		...trace_services(observability, workspace, () => id),
 		usage: (scope) =>
 			session_usage(
 				{ history, telemetry },
