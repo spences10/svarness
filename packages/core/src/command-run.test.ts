@@ -192,6 +192,21 @@ test('the allowlist does not skip review in ask mode', async () => {
 	expect(ran).toEqual(['git status']);
 });
 
+test('in a sandbox no command waits, whatever the mode and Shell review', async () => {
+	const { chat, ran } = chat_for(['git status', 'rm -rf build'], {
+		mode: 'ask',
+		rules: {
+			outside_writes: true,
+			commands: 'always',
+			sandbox: true,
+		},
+	});
+
+	await chat.send('status then delete');
+	expect(ran).toEqual(['git status', 'rm -rf build']);
+	expect(chat.pending_command).toBeUndefined();
+});
+
 test('Review destructive asks in auto mode only for flagged commands, naming the rule', async () => {
 	const { chat, ran } = chat_for(['ls', 'rm -rf build'], {
 		rules: { outside_writes: true, commands: 'destructive' },

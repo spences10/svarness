@@ -332,6 +332,11 @@ export type ReviewRules = {
 	// except plain ones on the user's allowlist. destructive: commands
 	// that may destroy work Git cannot restore. Absent: the edit mode.
 	commands?: 'always' | 'destructive';
+	// The tools run in a sandbox, not on the user's machine: no command
+	// waits for review, whatever the mode, and the tool descriptions say
+	// nothing does. The team runs such an agent in auto mode, so changes
+	// do not wait either; its work is reviewed once, as a branch.
+	sandbox?: boolean;
 };
 
 // A message from an earlier session that matched a search.
