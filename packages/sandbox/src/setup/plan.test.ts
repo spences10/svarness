@@ -3,6 +3,7 @@ import { rejects } from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ProbeResult } from '../probe/results';
 import { find_provider, type ProviderEntry } from '../providers';
 import { sandbox_text } from './describe';
 import { SandboxLimits } from './managed';
@@ -42,10 +43,11 @@ const needs_image: ProviderEntry = {
 
 const settings: SandboxSettings = {
 	providers: 'keyed',
-	images: { keyed: 'snap' },
+	images: { keyed: ['snap'] },
 	size: '2',
 	network: 'open',
 	limit: 2,
+	probe: 'change',
 	longest_life_ms: 60_000,
 };
 
@@ -99,7 +101,7 @@ test('a provider that cannot keep the network setting is not offered', () => {
 		'cannot keep the Sandbox network setting (allow)',
 	);
 	expect(sandbox_text(plan.ready)).toContain(
-		'keyed (Keyed; network: only github.com)',
+		'keyed (Keyed; network: only github.com; image snap',
 	);
 });
 
@@ -118,7 +120,10 @@ test('a provider with no image of its own is not offered without one', () => {
 		keys,
 		{
 			...settings,
-			images: { ...settings.images, 'needs-image': 'node:22-alpine' },
+			images: {
+				...settings.images,
+				'needs-image': ['node:22-alpine'],
+			},
 		},
 		entries,
 	);
@@ -151,8 +156,90 @@ test('the model is told nothing when no provider is ready', () => {
 			sandbox_plan({ keyed: 'k1' }, settings, [keyed]).ready,
 		),
 	).toStartWith(
-		"Sandbox providers an agent can run in: keyed (Keyed; network: open (the provider's default access)).",
+		"Sandbox providers an agent can run in: keyed (Keyed; network: open (the provider's default access); image snap, not probed: what it has is unknown, so check before assuming a tool).",
 	);
+});
+
+const result = (over: Partial<ProbeResult> = {}): ProbeResult => ({
+	at: 1,
+	key_id: '',
+	contents: 'Debian. Languages: node 22.1.',
+	missing: [],
+	error: null,
+	...over,
+});
+
+const listed = (...images: string[]) => ({
+	...settings,
+	images: { 'needs-image': images },
+});
+
+test('the first listed image that passed is used, and the model is told what it has', () => {
+	const plan = sandbox_plan(
+		{ 'needs-image': 'k' },
+		listed('a', 'b', 'c'),
+		[needs_image],
+		{
+			'needs-image': {
+				a: result({ missing: ['git'] }),
+				b: result(),
+				c: result({ contents: 'Alpine.' }),
+			},
+		},
+	);
+
+	expect(plan.ready[0].options.image).toBe('b');
+	expect(plan.ready[0].image_contents).toBe(
+		'Debian. Languages: node 22.1.',
+	);
+	expect(sandbox_text(plan.ready)).toContain(
+		'image b: Debian. Languages: node 22.1.',
+	);
+});
+
+test('an image not probed yet is used, after one that passed', () => {
+	const entries = [needs_image];
+	const keys = { 'needs-image': 'k' };
+
+	expect(
+		sandbox_plan(keys, listed('a', 'b'), entries, {
+			'needs-image': { b: result() },
+		}).ready[0].options.image,
+	).toBe('b');
+	expect(
+		sandbox_plan(keys, listed('a', 'b'), entries, {
+			'needs-image': { a: result({ error: 'x' }) },
+		}).ready[0].options.image,
+	).toBe('b');
+
+	const plan = sandbox_plan(keys, listed('a'), entries);
+
+	expect(plan.ready[0].options.image).toBe('a');
+	expect(plan.ready[0].image_contents).toBeUndefined();
+});
+
+test('a provider whose listed images all failed is skipped, with each reason', () => {
+	const plan = sandbox_plan(
+		{ 'needs-image': 'k', keyed: 'k' },
+		{
+			...settings,
+			images: { 'needs-image': ['a', 'b'], keyed: ['c'] },
+		},
+		[needs_image, keyed],
+		{
+			'needs-image': {
+				a: result({ missing: ['git', 'tar'] }),
+				b: result({ error: 'no such image' }),
+			},
+			keyed: { c: result({ missing: ['tar'] }) },
+		},
+	);
+
+	expect(plan.ready).toEqual([]);
+	expect(plan.skipped.map((s) => s.reason)).toEqual([
+		'no usable image in Sandbox images (F2): a: no git or tar, which the hand-in runs; b: probe failed: no such image',
+		'no usable image in Sandbox images (F2): c: no tar, which the hand-in runs',
+	]);
 });
 
 test('built providers share the limit; clean-up finds only this workspace', async () => {

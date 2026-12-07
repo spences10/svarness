@@ -167,7 +167,10 @@ export async function open_sandbox_workspace(
 	cwd: string,
 	provider: SandboxProvider,
 	agent: string,
-	options: SandboxPortsOptions,
+	options: SandboxPortsOptions & {
+		/** The image the sandbox starts from, with what its probe found. */
+		image?: { name: string; contents?: string };
+	},
 ): Promise<SandboxWorkspace> {
 	const top = await repository(cwd);
 	const branch = `agents/${agent}`;
@@ -206,6 +209,13 @@ export async function open_sandbox_workspace(
 				`${handed.skipped.length} of the repository's files stayed on this machine (secrets denylist, hard links, not regular files); the agent cannot see them.`,
 			]
 		: [];
+
+	if (options.image)
+		notes.push(
+			options.image.contents
+				? `The sandbox's image ${options.image.name} has: ${options.image.contents} Anything not listed there may be missing.`
+				: `The sandbox's image ${options.image.name} was not probed, so what it has is unknown: check for a tool before using it.`,
+		);
 
 	let closing: Promise<SandboxResult> | undefined;
 

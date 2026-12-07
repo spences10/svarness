@@ -1,6 +1,11 @@
 // Which providers the coordinator may use, from the stored keys and the
 // settings, and each one built from the providers list.
 import {
+	image_status,
+	type ProbeResult,
+	type ProbeResults,
+} from '../probe/results';
+import {
 	sandbox_providers,
 	type NetworkKind,
 	type ProviderEntry,
@@ -15,6 +20,8 @@ import type { SandboxSettings } from './settings';
 export type ReadyProvider = {
 	entry: ProviderEntry;
 	options: Omit<ProviderOptions, 'folder'>;
+	/** What the probe found in `options.image`; absent: not probed. */
+	image_contents?: string;
 };
 
 /** A provider left out, and why, for `/sandbox`. */
@@ -31,10 +38,56 @@ export type SandboxPlan = {
 const network_kind = (network: SandboxNetwork): NetworkKind =>
 	network === 'open' || network === 'none' ? network : 'allow';
 
-function allowed(entry: ProviderEntry, settings: SandboxSettings) {
+export function provider_allowed(
+	entry: ProviderEntry,
+	settings: SandboxSettings,
+) {
 	return settings.providers === 'keyed'
 		? entry.key !== undefined
 		: settings.providers.includes(entry.id);
+}
+
+type ImageChoice = {
+	image?: string;
+	contents?: string;
+	/** Set when the listed images cannot be used. */
+	reason?: string;
+};
+
+/**
+ * The image a provider starts from: the first listed one that passed
+ * its probe, else the first not probed yet, never one that failed.
+ * Nothing listed leaves the provider's own default.
+ */
+function choose_image(
+	listed: readonly string[],
+	results: Readonly<Record<string, ProbeResult>>,
+): ImageChoice {
+	const statuses = listed.map((image) => ({
+		image,
+		status: image_status(results[image]),
+	}));
+
+	for (const { image, status } of statuses)
+		if (status.state === 'passed')
+			return { image, contents: status.contents };
+
+	const unprobed = statuses.find(
+		(s) => s.status.state === 'unprobed',
+	);
+
+	if (unprobed) return { image: unprobed.image };
+
+	if (!statuses.length) return {};
+
+	return {
+		reason: `no usable image in Sandbox images (F2): ${statuses
+			.map(
+				({ image, status }) =>
+					`${image}: ${status.state === 'failed' ? status.reason : ''}`,
+			)
+			.join('; ')}`,
+	};
 }
 
 /**
@@ -46,20 +99,24 @@ export function sandbox_plan(
 	keys: SandboxKeys,
 	settings: SandboxSettings,
 	entries: readonly ProviderEntry[] = sandbox_providers,
+	results: ProbeResults = {},
 ): SandboxPlan {
 	const plan: SandboxPlan = { ready: [], skipped: [] };
 	const kind = network_kind(settings.network);
 
 	for (const entry of entries) {
 		const key = keys[entry.id];
+		const listed = settings.images[entry.id] ?? [];
+		const chosen = choose_image(listed, results[entry.id] ?? {});
 		let reason: string | undefined;
 
-		if (!allowed(entry, settings)) {
+		if (!provider_allowed(entry, settings)) {
 			if (key) reason = 'not in Sandbox providers (F2)';
 		} else if (entry.key && !key)
 			reason = `no key: /sandbox key ${entry.id}`;
-		else if (entry.image_required && !settings.images[entry.id])
+		else if (entry.image_required && !listed.length)
 			reason = `no ${entry.image}: Sandbox images (F2)`;
+		else if (chosen.reason) reason = chosen.reason;
 		else if (!entry.networks.includes(kind))
 			reason = `cannot keep the Sandbox network setting (${kind})`;
 		else
@@ -67,11 +124,12 @@ export function sandbox_plan(
 				entry,
 				options: {
 					key,
-					image: settings.images[entry.id],
+					image: chosen.image,
 					size: entry.sizes ? settings.size : undefined,
 					network: settings.network,
 					longest_life_ms: settings.longest_life_ms,
 				},
+				image_contents: chosen.contents,
 			});
 
 		if (reason) plan.skipped.push({ entry, reason });
