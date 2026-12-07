@@ -80,6 +80,24 @@ holds for both `apps/terminal/src/extensions/` and
 `apps/web/src/client/extensions/`. `bun run check` reports any other
 import ([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
 
+## Parity with the browser twin
+
+[apps/terminal/src/parity.test.ts](../apps/terminal/src/parity.test.ts)
+fails when:
+
+- an extension with a `web.part` has no page half with the same id
+  (the `id:` in its `index.ts`) in `apps/web/src/client/extensions/`,
+  or a page half has no terminal extension;
+- a core command in `core_commands`
+  ([apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts))
+  has no `web` field. It is a web action name from
+  [apps/web/src/wire.ts](../apps/web/src/wire.ts) (`action_names`), a
+  page route (`{ route }`), or `{ terminal_only: reason }`.
+
+The test lives in the terminal app because the apps cannot import each
+other and the terminal app is the one that can load both lists. Keys
+are not checked.
+
 ## Not covered yet
 
 Extensions have no settings in F2, and there is no way to load an

@@ -1,5 +1,6 @@
 import type { Choice } from './commands';
 import type { ModelServices } from './services';
+import type { Settings } from './settings.svelte';
 
 // Marks a model that can reason; the picker explains it once in its footer.
 export const thinking_marker = '◆';
@@ -71,4 +72,50 @@ export function header_label(
 	return models && settings.model
 		? model_label(models, settings.provider, settings.model)
 		: mode;
+}
+
+// Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.
+export async function provider_options(
+	models: ModelServices,
+): Promise<Choice[]> {
+	const ready = new Map(
+		(await models.configured()).map((c) => [c.provider, c]),
+	);
+
+	const option = (
+		p: ReturnType<ModelServices['providers']>[number],
+	) => {
+		const found = ready.get(p.id);
+
+		return {
+			id: p.id,
+			label: p.name,
+			description: [
+				p.methods.map((m) => m.label).join(' or ') ||
+					'environment only',
+				found &&
+					(found.source === 'stored'
+						? 'ready · stored'
+						: `ready · ${found.source}`),
+			]
+				.filter(Boolean)
+				.join(' · '),
+		};
+	};
+
+	const all = models.providers();
+
+	return [
+		...all.filter((p) => ready.has(p.id)),
+		...all.filter((p) => !ready.has(p.id)),
+	].map(option);
+}
+
+// Sets provider and model from a `provider/model` choice id.
+export function choose_model(settings: Settings, id: string) {
+	const at = id.indexOf('/');
+	settings.set('provider', id.slice(0, at));
+	settings.set('model', id.slice(at + 1));
+
+	return `Model · ${id}`;
 }

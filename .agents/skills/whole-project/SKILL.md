@@ -51,7 +51,9 @@ with what you would do instead.
   that or name it in the plan as staying.
 - **Both screens.** A feature in the terminal has its browser-twin
   counterpart, and the other way round
-  (`.agents/skills/ui-check/SKILL.md`).
+  (`.agents/skills/ui-check/SKILL.md`). A core command declares its
+  twin way in `commands.ts`, and `apps/terminal/src/parity.test.ts`
+  fails without it (`docs/extensions.md`).
 - **Follow it to the edges.** Find what lists or describes the thing
   you changed and update it: `docs/*.md` (the docs-coverage test
   checks commands only), the README, the demo tour

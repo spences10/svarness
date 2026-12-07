@@ -152,6 +152,23 @@ export type Action =
 				| 'undo';
 	  };
 
+// Every action name, listed once per Action so a new action must be added here.
+const action_flags: Record<Action['action'], true> = {
+	send: true,
+	approve: true,
+	approve_all: true,
+	unwatch: true,
+	pin: true,
+	unqueue: true,
+	stop: true,
+	continue: true,
+	decline: true,
+	toggle_mode: true,
+	undo: true,
+};
+
+export const action_names = Object.keys(action_flags);
+
 export const max_text = 100_000;
 export const max_after = 1_000_000;
 export const max_name = 255;
