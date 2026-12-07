@@ -317,7 +317,7 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 
-					const result = await run_call(
+					const { result, masked } = await run_call(
 						call,
 						input,
 						on_tool,
@@ -325,7 +325,7 @@ export function bind_model(
 						docs_dir,
 					);
 
-					on_event(finished_tool(call, started_at, result));
+					on_event(finished_tool(call, started_at, result, masked));
 
 					// Reading a listed SKILL.md is how a skill loads; show it.
 					const skill =

@@ -386,7 +386,9 @@ export function change_tools(rules?: ReviewRules): Tool[] {
 	];
 }
 
-function change_request(call: ToolCall): ChangeRequest | undefined {
+export function change_request(
+	call: ToolCall,
+): ChangeRequest | undefined {
 	const args = call.arguments;
 
 	if (call.argumentsError !== undefined || !args) return;

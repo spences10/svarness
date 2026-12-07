@@ -47,6 +47,8 @@ export const finished_tool = (
 	call: ToolCall,
 	started_at: number,
 	result: ToolResultMessage,
+	// Secrets masked in the result.
+	masked = 0,
 ): ReplyEvent => ({
 	type: 'tool_end',
 	call_id: call.id,
@@ -61,4 +63,5 @@ export const finished_tool = (
 				: sum,
 		0,
 	),
+	...(masked > 0 && { masked }),
 });

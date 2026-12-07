@@ -1,0 +1,99 @@
+// Masking secrets in every tool result the model reads. The mask comes
+// from the workspace tools (@svarness/local); this applies it.
+import type {
+	ToolCall,
+	ToolResultMessage,
+} from '@earendil-works/pi-ai';
+import {
+	marker_count,
+	type ReplyInput,
+	type SecretMask,
+	type WorkspaceTools,
+} from '@svarness/core';
+import { change_request, change_tool_names } from './workspace-tools';
+
+// The mask, adding up how many values it replaced.
+export function counting(mask: SecretMask) {
+	let count = 0;
+
+	return {
+		text: (text: string) => {
+			const out = mask(text);
+			count += out.count;
+
+			return out.text;
+		},
+		get count() {
+			return count;
+		},
+	};
+}
+
+// Tool and command output masked where it is produced: before it is cut
+// to size or stored in the context sidecar.
+export function masked_sources(
+	text: (text: string) => string,
+	input: ReplyInput,
+	tools?: WorkspaceTools,
+) {
+	const on_command = input.on_command;
+
+	return {
+		tools: tools && {
+			read: async (path: string, signal: AbortSignal) =>
+				text(await tools.read(path, signal)),
+			list: async (path: string, signal: AbortSignal) =>
+				text(await tools.list(path, signal)),
+			codemode: async (code: string, signal: AbortSignal) =>
+				text(await tools.codemode(code, signal)),
+		},
+		input: on_command
+			? {
+					...input,
+					on_command: async (
+						request: Parameters<typeof on_command>[0],
+					) => {
+						const outcome = await on_command(request);
+
+						return { ...outcome, text: text(outcome.text) };
+					},
+				}
+			: input,
+	};
+}
+
+// The result with every text block masked.
+export function masked_result(
+	result: ToolResultMessage,
+	text: (text: string) => string,
+): ToolResultMessage {
+	return {
+		...result,
+		content: result.content.map((block) =>
+			block.type === 'text'
+				? { ...block, text: text(block.text) }
+				: block,
+		),
+	};
+}
+
+// Why a write is refused: it would put markers from masked output into a
+// file in place of the real values. An edit may keep markers its old text
+// already had.
+export function marker_write(call: ToolCall): string | undefined {
+	const request = change_tool_names.includes(call.name)
+		? change_request(call)
+		: undefined;
+
+	if (!request) return undefined;
+
+	const added =
+		'contents' in request
+			? marker_count(request.contents)
+			: marker_count(request.new_text) -
+				marker_count(request.old_text);
+
+	return added > 0
+		? 'Not written: the new text has [REDACTED:…] markers from masked tool output, which would replace the real values in the file. Edit around the masked values instead. Turning off Mask secrets in settings allows writing markers.'
+		: undefined;
+}

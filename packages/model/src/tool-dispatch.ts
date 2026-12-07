@@ -7,6 +7,12 @@ import {
 	run_command_call,
 } from './command-tool';
 import { docs_tool_name, docs_tools, run_docs } from './docs-tool';
+import {
+	counting,
+	marker_write,
+	masked_result,
+	masked_sources,
+} from './tool-mask';
 import { run_view, view_tools } from './view-tools';
 import {
 	run_widget,
@@ -43,7 +49,7 @@ export function offered_tools(
 	];
 }
 
-export function run_call(
+function dispatch(
 	call: ToolCall,
 	input: ReplyInput,
 	on_tool: (name: string) => void,
@@ -74,4 +80,42 @@ export function run_call(
 	if (tools) return run_tool(tools, call, signal, on_tool, context);
 
 	return tool_result(call, 'No workspace tools available.', true);
+}
+
+// Runs a call. Every tool result the model reads passes here, so this is
+// where the workspace tools' mask applies; `masked` is how many secrets
+// it replaced.
+export async function run_call(
+	call: ToolCall,
+	input: ReplyInput,
+	on_tool: (name: string) => void,
+	tools?: WorkspaceTools,
+	docs_dir?: string,
+) {
+	const mask = tools?.mask?.();
+
+	if (!mask)
+		return {
+			result: await dispatch(call, input, on_tool, tools, docs_dir),
+			masked: 0,
+		};
+	const refused = marker_write(call);
+
+	if (refused)
+		return { result: tool_result(call, refused, true), masked: 0 };
+	const counter = counting(mask);
+	const sources = masked_sources(counter.text, input, tools);
+
+	const result = await dispatch(
+		call,
+		sources.input,
+		on_tool,
+		sources.tools,
+		docs_dir,
+	);
+
+	return {
+		result: masked_result(result, counter.text),
+		masked: counter.count,
+	};
 }

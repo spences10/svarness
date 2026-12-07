@@ -19,6 +19,12 @@ export {
 } from './guardrails';
 
 export {
+	create_secret_mask,
+	redact_text,
+	type SecretMaskOptions,
+} from './redact';
+
+export {
 	create_workspace_tools,
 	type WorkspaceToolsOptions,
 } from './workspace-tools';
