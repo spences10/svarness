@@ -1,5 +1,6 @@
 import type {
 	ContextMeter,
+	SideUsage,
 	Telemetry,
 	UsageScope,
 	UsageTotals,
@@ -95,6 +96,17 @@ export function usage_totals_text(t: ShownTotals) {
 		` · ${seconds(t.duration_ms)}`
 	);
 }
+
+// "suggestion x3 $0.0012, naming x1": side requests by kind, whose tokens
+// and cost are already in the totals.
+export const side_usage_text = (side: readonly SideUsage[]) =>
+	side
+		.map(
+			(s) =>
+				`${s.kind} x${s.requests}` +
+				(s.cost_usd ? ` ${money(s.cost_usd)}` : ''),
+		)
+		.join(', ');
 
 // "1.2k in / 85 out".
 export const tokens_text = (input: number, output: number) =>

@@ -7,13 +7,7 @@ import {
 import type { AgentContext } from './agent-context';
 import { bind_model, consume_stream } from './protocol';
 import { request_reasoning_summary } from './reasoning-summary';
-import {
-	clean_suggestion,
-	max_suggestion_tokens,
-	suggestion_context,
-	suggestion_prompt,
-	suggestion_request,
-} from './suggest';
+import { side_methods } from './side-request';
 
 // SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
 export function env_selection(
@@ -86,39 +80,7 @@ function create_live_model(
 	return {
 		reply: (input) => model.reply(input),
 		breakdown: (messages) => model.breakdown?.(messages),
-		// One short prompt the user is likely to send next. A suggestion is
-		// a nicety, so any failure leaves the composer exactly as it was.
-		async suggest({ messages, signal }) {
-			if (suggesting && !suggesting()) return undefined;
-			const context = suggestion_context(messages);
-
-			if (!context) return undefined;
-			const { models, chosen } = await resolve();
-
-			signal.throwIfAborted();
-			let text = '';
-
-			const events = models.stream(
-				chosen,
-				{
-					systemPrompt: suggestion_prompt,
-					messages: [
-						{
-							role: 'user',
-							content: suggestion_request(context),
-							timestamp: Date.now(),
-						},
-					],
-				},
-				{ signal, maxTokens: max_suggestion_tokens },
-			);
-
-			await consume_stream(events, signal, (delta) => {
-				text += delta;
-			});
-
-			return clean_suggestion(text);
-		},
+		...side_methods(resolve, suggesting),
 	};
 }
 

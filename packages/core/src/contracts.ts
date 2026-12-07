@@ -409,6 +409,23 @@ export type AgentInfo = {
 export type SuggestInput = {
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
+	// Told about the request once it has finished, whether it did or not.
+	record?: SideRecorder;
+};
+
+// A request made beside the conversation, and what it was for.
+export type SideKind = 'suggestion' | 'naming';
+
+export type SideRequest = RequestRecord & { kind: SideKind };
+
+export type SideRecorder = (record: RequestRecord) => void;
+
+// One name for the session, from its first exchange. Resolves undefined when
+// the model's answer is not a usable name.
+export type NameInput = {
+	messages: readonly ChatMessage[];
+	signal: AbortSignal;
+	record?: SideRecorder;
 };
 
 // One part of what fills the context, as an estimate scaled to the last
@@ -432,6 +449,8 @@ export type ChatModel = {
 	reply(input: ReplyInput): Promise<void>;
 	// Absent: the app offers no suggestion at all.
 	suggest?(input: SuggestInput): Promise<string | undefined>;
+	// Absent: sessions are not named automatically.
+	name?(input: NameInput): Promise<string | undefined>;
 	// What filled the context of the last request. Absent for a model that
 	// cannot say, or before its first request.
 	breakdown?(

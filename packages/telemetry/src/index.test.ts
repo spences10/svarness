@@ -177,6 +177,7 @@ test('a version 1 database upgrades to keep commands and matches a fresh one', (
 	// Version 1: the current schema without the command table.
 	open_telemetry(old);
 	old.run('DROP TABLE command_runs');
+	old.run('DROP TABLE side_requests');
 	old.run(
 		"UPDATE schema_versions SET version = 1 WHERE module = 'telemetry'",
 	);

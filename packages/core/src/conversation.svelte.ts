@@ -22,8 +22,10 @@ import type {
 } from './contracts';
 import { check_marker, skill_marker, widget_marker } from './markers';
 import { MessageQueue, type QueueKind } from './queue.svelte';
+import { record_telemetry } from './reply-telemetry';
 import { round_limit } from './round-limit';
 import { end_thinking } from './thinking-time';
+import { SideRequests } from './side-requests';
 import { Suggestion } from './suggest.svelte';
 import { anchored, transcript_text } from './transcript';
 import { build_turns } from './turns';
@@ -120,6 +122,8 @@ export class Conversation {
 	#disposed = false;
 	#draining = false;
 	#suggestion: Suggestion;
+	// Requests beside the conversation, which usage listens to.
+	readonly side: SideRequests;
 	#rounds: () => number | undefined;
 	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
@@ -133,12 +137,14 @@ export class Conversation {
 
 	constructor(options: ConversationOptions) {
 		this.#model = options.model;
+		this.side = new SideRequests(options.model);
 		this.#suggestion = new Suggestion(
 			options.model,
 			() =>
 				!this.#disposed &&
 				this.phase === 'idle' &&
 				!this.queue.items.length,
+			this.side.recorder('suggestion'),
 		);
 		this.#writer = options.writer;
 		this.#checker = options.checker;
@@ -352,18 +358,7 @@ export class Conversation {
 			this.activity = event.name;
 		else if (event.type === 'skill')
 			reply.text += skill_marker(event.name);
-		else {
-			// Assign then read back: `??=` would return the raw object, not the proxy.
-			reply.telemetry ??= { requests: [], tools: [] };
-
-			if (event.type === 'request') {
-				const { type: _, ...record } = event;
-				reply.telemetry.requests.push(record);
-			} else {
-				const { type: _, ...record } = event;
-				reply.telemetry.tools.push(record);
-			}
-		}
+		else record_telemetry(reply, event);
 	}
 
 	#settle(turn: AbortController) {

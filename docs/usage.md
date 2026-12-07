@@ -16,12 +16,22 @@ Recorded as numbers only, in the local database:
 - Not stored: how many secrets were masked in each tool result (see
   guardrails). `/usage` and `#/usage` show the total for this session
   from the conversation in memory; it starts at 0 after resuming.
+- Per side request (made beside the conversation: the next-prompt
+  suggestion, a session's automatic name): kind, provider, model,
+  tokens, cost, start and end time, stop reason. A side request
+  belongs to a session, not a turn, so a rewind keeps it.
 - Not recorded: prompts, replies, tool arguments, tool output,
   provider error text.
 
+Side requests are not part of a reply: its usage line and the context
+meter count the reply's own requests only. The tokens and cost in
+`/usage` include them, so they are what was spent, and a line below
+the totals lists them by kind.
+
 See it:
 
-- `/usage`: totals and most-used tools for this session and workspace.
+- `/usage`: totals, side requests by kind and most-used tools for this
+  session and workspace.
 - A one-line summary after each finished reply, ending in how long it
   took (first request or tool start to last end, the span /usage
   sums).

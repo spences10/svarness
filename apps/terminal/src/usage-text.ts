@@ -1,11 +1,16 @@
-import { tokens_text, money, seconds } from '@svarness/view';
+import {
+	money,
+	seconds,
+	side_usage_text,
+	tokens_text,
+} from '@svarness/view';
 import type { AppServices } from './services';
 
 // The /usage message: this session and this workspace.
 export function usage_text(services: AppServices) {
 	return (['session', 'workspace'] as const)
 		.map((scope) => {
-			const { totals: t, tools, masked } = services.usage(scope);
+			const { totals: t, tools, masked, side } = services.usage(scope);
 
 			const top = tools
 				.map(
@@ -24,6 +29,7 @@ export function usage_text(services: AppServices) {
 				(masked
 					? ` · ${masked} ${masked === 1 ? 'secret' : 'secrets'} masked`
 					: '') +
+				(side ? `\n  Side requests · ${side_usage_text(side)}` : '') +
 				(top ? `\n  Top tools · ${top}` : '')
 			);
 		})

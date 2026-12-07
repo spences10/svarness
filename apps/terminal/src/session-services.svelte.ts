@@ -13,12 +13,15 @@ import type { WebOptions } from '@svarness/web';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import type { AppServices } from './services';
+import { bind_side_requests } from './naming';
 import { copy_text, open_url } from './system';
 
 export type SessionStores = {
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;
+	// Whether to name a session from its first exchange; absent: never.
+	auto_name?: () => boolean;
 };
 
 // Telemetry is keyed by this, not by a history row: the 0-based turn a
@@ -88,11 +91,29 @@ function save_telemetry(
 		telemetry.record(workspace, id, turn, merged);
 }
 
+// What is saved of the conversation, as plain data.
+function snapshot_messages(chat: Conversation): ChatMessage[] {
+	return chat.messages.map((message) => ({
+		role: message.role,
+		text: transcript_text(message),
+		changes: $state.snapshot(message.changes),
+		check: $state.snapshot(message.check),
+		// A widget's value changes on its own; saving waits for a turn to
+		// end, a session switch or exit, not every update.
+		widgets: untrack(() => $state.snapshot(message.widgets)),
+		views: $state.snapshot(message.views),
+		commands: $state.snapshot(message.commands),
+		telemetry: $state.snapshot(message.telemetry),
+		images: $state.snapshot(message.images),
+		thinking: $state.snapshot(message.thinking),
+	}));
+}
+
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
 	chat: Conversation,
-	{ history, telemetry, context }: SessionStores,
+	{ history, telemetry, context, auto_name }: SessionStores,
 	workspace: string,
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
@@ -112,25 +133,18 @@ export function bind_session_services(
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
 
-	const transcript = (): ChatMessage[] =>
-		chat.messages.map((message) => ({
-			role: message.role,
-			text: transcript_text(message),
-			changes: $state.snapshot(message.changes),
-			check: $state.snapshot(message.check),
-			// A widget's value changes on its own; saving waits for a turn to
-			// end, a session switch or exit, not every update.
-			widgets: untrack(() => $state.snapshot(message.widgets)),
-			views: $state.snapshot(message.views),
-			commands: $state.snapshot(message.commands),
-			telemetry: $state.snapshot(message.telemetry),
-			images: $state.snapshot(message.images),
-			thinking: $state.snapshot(message.thinking),
-		}));
+	const { namer, stop_recording } = bind_side_requests({
+		chat,
+		telemetry,
+		history,
+		workspace,
+		current: () => id,
+		enabled: () => auto_name?.() ?? false,
+	});
 
 	const flush = () => {
 		if (chat.phase !== 'idle') return;
-		const messages = transcript();
+		const messages = snapshot_messages(chat);
 
 		if (!messages.length) return;
 		const key = JSON.stringify(messages);
@@ -164,7 +178,7 @@ export function bind_session_services(
 	const stop_saving = $effect.root(() => {
 		$effect(() => {
 			if (chat.phase !== 'idle') return;
-			transcript();
+			snapshot_messages(chat);
 			// A pin or unpin is saved too.
 			chat.pins();
 
@@ -172,6 +186,7 @@ export function bind_session_services(
 			// on the next completed turn, switch or exit.
 			try {
 				flush();
+				namer.consider(chat.messages);
 			} catch {
 				/* surfaced if the explicit flush also fails */
 			}
@@ -185,9 +200,12 @@ export function bind_session_services(
 	) {
 		chat.require_idle('changing sessions');
 		flush();
+		namer.cancel();
 		chat.restore(messages, pins);
 		id = next;
-		saved_messages = transcript();
+
+		if (messages.length) namer.skip(next);
+		saved_messages = snapshot_messages(chat);
 		saved = JSON.stringify(saved_messages);
 		saved_pins = JSON.stringify(chat.pins());
 	}
@@ -238,7 +256,7 @@ export function bind_session_services(
 				id,
 				turn_index,
 				next,
-				transcript().slice(0, turn.at_message),
+				snapshot_messages(chat).slice(0, turn.at_message),
 			);
 			switch_to(next, history.load(workspace, next) ?? []);
 
@@ -289,6 +307,8 @@ export function bind_session_services(
 		context: () => context.store(workspace, id),
 		dispose() {
 			stop_saving();
+			stop_recording();
+			namer.cancel();
 			controller.abort();
 			twin_stop?.();
 			twin_stop = undefined;
