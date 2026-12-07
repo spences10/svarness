@@ -14,6 +14,7 @@ import {
 	AuthFileError,
 	default_auth_path,
 	secure_auth_file,
+	stored_secrets,
 } from './auth-file';
 
 const roots: string[] = [];
@@ -86,4 +87,31 @@ test('refuses a file owned by another user', () => {
 	} finally {
 		process.getuid = getuid;
 	}
+});
+
+test('stored_secrets lists stored keys and tokens, never other fields', () => {
+	const path = join(root(), 'auth.json');
+
+	writeFileSync(
+		path,
+		JSON.stringify({
+			openai: { type: 'api_key', key: 'stored-api-key-1' },
+			anthropic: {
+				type: 'oauth',
+				access: 'stored-access-1',
+				refresh: 'stored-refresh-1',
+				expires: 1,
+			},
+			broken: 'not an object',
+		}),
+	);
+
+	expect(stored_secrets(path)).toEqual([
+		'stored-api-key-1',
+		'stored-access-1',
+		'stored-refresh-1',
+	]);
+	expect(stored_secrets(join(root(), 'missing.json'))).toEqual([]);
+	writeFileSync(path, '{ not json');
+	expect(stored_secrets(path)).toEqual([]);
 });
