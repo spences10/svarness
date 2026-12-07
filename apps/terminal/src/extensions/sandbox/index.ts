@@ -1,0 +1,59 @@
+import { extension_panel, type Extension } from '../extension';
+import CleanPanel from './clean-panel.svelte';
+import { sandbox_command } from './commands';
+import KeyPanel from './key-panel.svelte';
+import { SandboxSetup } from './setup';
+
+// Sandbox providers' keys, what agents may use, and clean-up of the
+// sandboxes svarness left in this workspace, which it offers at start.
+export const sandbox: Extension<SandboxSetup> = {
+	id: 'sandbox',
+	commands: [
+		{
+			id: 'sandbox',
+			label: '/sandbox',
+			description:
+				'Sandbox providers for agents · key, forget, clean, status',
+			takes_args: true,
+		},
+	],
+	// Its keys sit beside the model credentials.
+	start: (live) => new SandboxSetup(live),
+	mount(host, setup) {
+		let closed = false;
+
+		// Asks providers only when a key is stored (left_over).
+		setup?.left_over().then(
+			(found) => {
+				if (!closed && found.sandboxes.length)
+					host.open_panel(
+						extension_panel(CleanPanel, { setup, found }),
+					);
+			},
+			// A provider that cannot be reached now is not worth an error
+			// at start; /sandbox clean reports it.
+			() => undefined,
+		);
+
+		return {
+			run: (_command, args) => sandbox_command(args, setup),
+			panel(id) {
+				if (!setup) return undefined;
+
+				if (id === 'clean')
+					return extension_panel(CleanPanel, { setup });
+
+				const [panel, provider] = id.split(':');
+
+				return panel === 'key'
+					? extension_panel(KeyPanel, { setup, provider })
+					: undefined;
+			},
+			dispose: () => void (closed = true),
+		};
+	},
+	web: {
+		terminal_only:
+			'keys are entered and sandboxes deleted in the terminal; the browser twin never sees a key',
+	},
+};

@@ -33,6 +33,13 @@ immediately. Fields:
 | Shell review           | Follow edit mode, Always review, Review destructive | Follow edit mode      | See shell                                                                                      |
 | Shell allowlist        | first words, comma separated                        | defaults only         | Unreviewed with Always review; `!entry` removes a default (shell)                              |
 | Hidden env vars        | name globs, comma separated                         | defaults only         | Removed before a command runs; `!entry` removes a default (shell)                              |
+| Sandbox providers      | provider ids, comma separated                       | all with a key        | Providers agents may run in (see sandboxes)                                                    |
+| Sandbox images         | `provider=name`, comma separated                    | provider defaults     | Image or snapshot per provider (see sandboxes)                                                 |
+| Sandbox size           | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default      | Providers with a size; Daytona uses its snapshot's                                             |
+| Sandbox network        | Open, None, Allowed sites                           | Open                  | A provider that cannot keep it is not offered (see sandboxes)                                  |
+| Sandbox sites          | domains, comma separated                            | none                  | With Allowed sites                                                                             |
+| Sandboxes at once      | 1, 2, 4, 8 sandboxes                                | 2 sandboxes           | Across providers; each is billed while it runs                                                 |
+| Sandbox longest life   | 1 hour, 4 hours, 24 hours                           | 4 hours               | Stopped this long after it opens; files stay until deleted                                     |
 
 The secrets denylist and the review of writes outside the workspace
 are set in the guardrails policy files, not here (see guardrails).
@@ -50,7 +57,7 @@ The terminal sets it with OSC 0
 and clears it on exit or when turned off; the browser twin sets the
 page title.
 
-Sign-in and credentials: see providers. Themes are defined in
-[packages/view](../packages/view/src/index.ts); `/theme` or F6 picks
-one, Esc cancels. The choice is saved. The next-prompt suggestion is
-also `/suggest on` and `/suggest off`.
+Sign-in and credentials: see providers; sandbox keys: see sandboxes.
+Themes are defined in [packages/view](../packages/view/src/index.ts);
+`/theme` or F6 picks one, Esc cancels. The choice is saved. The
+next-prompt suggestion is also `/suggest on` and `/suggest off`.

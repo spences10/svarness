@@ -1,4 +1,5 @@
 import type { ChangeReporter, ExtraTool } from '@svarness/core';
+import type { SandboxSettings } from '@svarness/sandbox';
 import type { Theme } from '@svarness/view';
 import type { WebExtension } from '@svarness/web';
 import type { TextareaRenderable } from 'opentui-svelte/core';
@@ -27,6 +28,8 @@ export type LiveContext = {
 	auth_path: string;
 	// The workspace folder.
 	cwd: string;
+	// The sandbox settings (F2), read at each use. Absent in tests.
+	sandbox?: () => SandboxSettings;
 };
 
 // What the app lends a mounted extension.

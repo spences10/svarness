@@ -125,8 +125,9 @@ ported from `pi-redact` in my-pi.
   key or private key. Code that names a value (`token = lexemes[i]`,
   `${VAR}`, `$(cmd)`) is left alone.
 - `Authorization` headers, URLs with a password, private-key blocks.
-- The keys stored in `auth.json` and `talk.json`, raw and as JSON,
-  percent, base64 and base64url encodings. Read at each tool result.
+- The keys stored in `auth.json`, `talk.json` and `sandboxes.json`,
+  raw and as JSON, percent, base64 and base64url encodings. Read at
+  each tool result.
 
 Applied in
 [packages/model/src/tool-dispatch.ts](../packages/model/src/tool-dispatch.ts)

@@ -1,0 +1,114 @@
+<script lang="ts">
+	import type { LeftOver, LeftSandbox } from '@svarness/sandbox';
+	import type { Theme } from '@svarness/view';
+	import { onMount, untrack } from 'svelte';
+	import CommandPicker from '../../command-picker.svelte';
+	import type { Choice } from '../../commands';
+	import type { SandboxSetup } from './setup';
+
+	let {
+		setup,
+		found,
+		theme,
+		onclose,
+	}: {
+		setup: SandboxSetup;
+		// What startup already listed. Absent: the panel lists them.
+		found?: LeftOver;
+		theme: Theme;
+		onclose: (message?: string, error?: boolean) => void;
+	} = $props();
+
+	let left = $state.raw<LeftSandbox[] | undefined>(
+		untrack(() => found?.sandboxes),
+	);
+
+	let deleted = $state(0);
+	let busy = $state(false);
+
+	const failed_text = (f: LeftOver['failed']) =>
+		f.map((x) => `${x.label}: ${x.error}`).join(' · ');
+
+	onMount(() => {
+		if (left) return;
+
+		setup.left_over().then(
+			(result) => {
+				const failed = failed_text(result.failed);
+
+				if (!result.sandboxes.length)
+					return onclose(
+						failed || 'No sandboxes left from this workspace.',
+						!!failed,
+					);
+				left = result.sandboxes;
+			},
+			(error) => onclose(String(error), true),
+		);
+	});
+
+	const done = () =>
+		onclose(
+			deleted
+				? `Deleted ${deleted} sandbox${deleted === 1 ? '' : 'es'}.`
+				: undefined,
+		);
+
+	async function remove(chosen: readonly LeftSandbox[]) {
+		if (busy) return;
+		busy = true;
+
+		try {
+			await setup.remove(chosen);
+			deleted += chosen.length;
+			left = left?.filter((s) => !chosen.includes(s));
+			busy = false;
+
+			if (!left?.length) done();
+		} catch (error) {
+			onclose(
+				`Deleting failed · ${error instanceof Error ? error.message : String(error)}`,
+				true,
+			);
+		}
+	}
+
+	let options = $derived<Choice[]>(
+		left
+			? [
+					{
+						id: '*',
+						label: `Delete all ${left.length}`,
+						description:
+							'Their files and changes not brought back are lost; another svarness window here may use them',
+					},
+					...left.map((s) => ({
+						id: `${s.provider}/${s.name}`,
+						label: `Delete ${s.agent}`,
+						description: `${s.label} · ${s.name}`,
+					})),
+				]
+			: [],
+	);
+
+	function choose(option: Choice) {
+		if (!left) return;
+
+		void remove(
+			option.id === '*'
+				? left
+				: left.filter((s) => `${s.provider}/${s.name}` === option.id),
+		);
+	}
+</script>
+
+<CommandPicker
+	title={busy
+		? 'Sandboxes · deleting…'
+		: 'Sandboxes svarness left in this workspace · Esc keeps them'}
+	{options}
+	empty={left ? 'No matches' : 'Looking…'}
+	{theme}
+	onchoose={choose}
+	onclose={done}
+/>
