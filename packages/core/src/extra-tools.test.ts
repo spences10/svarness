@@ -154,6 +154,30 @@ test('ask mode reviews a call the tool asks to have reviewed', async () => {
 	chat.dispose();
 });
 
+test('ask mode reviews a call a codemode script makes to a tool the model is not declared', async () => {
+	const { tool, calls } = reviewed();
+	const results: Result[] = [];
+
+	const chat = new Conversation({
+		model: pushing(results),
+		extra_tools: () => [{ ...tool, codemode: 'only' }],
+		mode: 'ask',
+	});
+
+	const sent = chat.send('go');
+	await ticks();
+	expect(chat.pending_command?.tool).toBe('push');
+	expect(calls).toEqual([]);
+	chat.decline();
+	await ticks();
+	chat.decline();
+	await sent;
+
+	expect(calls).toEqual([]);
+	expect(results.every((r) => r.is_error)).toBe(true);
+	chat.dispose();
+});
+
 test('approve all runs the call and switches to auto', async () => {
 	const { tool, calls } = reviewed();
 

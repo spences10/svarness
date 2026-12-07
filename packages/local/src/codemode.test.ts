@@ -58,6 +58,25 @@ test('a tool error rejects in the script with its text', async () => {
 	);
 });
 
+test('an image in a result reaches the script as a placeholder line', async () => {
+	const shot: ExtraTool = {
+		...echo,
+		run: async () => ({
+			text: 'a chart',
+			images: [{ data: 'abc', mime: 'image/png' }],
+		}),
+	};
+
+	expect(
+		await run_codemode(
+			files,
+			'return await tools.mcp__srv__echo({})',
+			signal,
+			[shot],
+		),
+	).toBe('a chart\n[image image/png: not passed to scripts]');
+});
+
 test('without extension tools a script has only read and list', async () => {
 	expect(
 		await run_codemode(

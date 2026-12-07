@@ -86,8 +86,9 @@ const is_object = (value: unknown): value is JsonObject =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
 
 // An extension tool as a script calls it: one object of arguments; resolves
-// to the result text and rejects with it when the tool fails. `count`
-// counts the call against the limit, `wait` stops the clock meanwhile.
+// to the result text, with a placeholder line per image, and rejects with
+// it when the tool fails. `count` counts the call against the limit,
+// `wait` stops the clock meanwhile.
 function script_tool(
 	tool: ExtraTool,
 	count: () => void,
@@ -111,9 +112,18 @@ function script_tool(
 				tool.run(args ?? {}, context.signal),
 			);
 
-			if (result.is_error) throw new ToolFailure(result.text);
+			const text = [
+				result.text,
+				...(result.images ?? []).map(
+					(image) => `[image ${image.mime}: not passed to scripts]`,
+				),
+			]
+				.filter(Boolean)
+				.join('\n');
 
-			return result.text;
+			if (result.is_error) throw new ToolFailure(text);
+
+			return text;
 		},
 	};
 }

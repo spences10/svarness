@@ -285,3 +285,20 @@ test('codemode gets the tools scripts may call, and their results are masked fir
 		],
 	]);
 });
+
+test('codemode gets the very tools the reply was given, so the review they carry applies to script calls', async () => {
+	const given: ExtraTool[] = [{ ...scripted }];
+	let passed: readonly ExtraTool[] = [];
+
+	const tools: WorkspaceTools = {
+		...running_scripts(),
+		codemode: async (_code, _signal, extra = []) => {
+			passed = extra;
+
+			return '';
+		},
+	};
+
+	await run([call('codemode', { code: 'return 1' })], given, tools);
+	expect(passed[0]).toBe(given[0]);
+});
