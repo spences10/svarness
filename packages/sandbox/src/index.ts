@@ -41,6 +41,8 @@ export {
 } from './hand-back';
 
 export {
-	create_fake_provider,
-	type FakeProviderOptions,
-} from './fake-provider';
+	find_provider,
+	sandbox_providers,
+	type ProviderEntry,
+	type ProviderOptions,
+} from './providers';

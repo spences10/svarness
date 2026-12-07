@@ -3,7 +3,7 @@ import { rejects } from 'node:assert/strict';
 import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_fake_provider } from './fake-provider';
+import { create_fake_provider } from './providers/fake';
 import { create_sandbox_runner } from './runner';
 import { create_sandbox_tools } from './tools';
 
@@ -14,7 +14,8 @@ afterAll(() => rm(base, { recursive: true, force: true }));
 
 for (const transfer of ['api', 'shell'] as const) {
 	describe(`sandbox tools (${transfer} transfer)`, async () => {
-		const provider = create_fake_provider(join(base, transfer), {
+		const provider = create_fake_provider({
+			folder: join(base, transfer),
 			transfer,
 		});
 

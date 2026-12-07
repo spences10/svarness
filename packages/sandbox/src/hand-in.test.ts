@@ -19,7 +19,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_fake_provider } from './fake-provider';
+import { create_fake_provider } from './providers/fake';
 import { run_git } from './git';
 import { hand_back, return_changes } from './hand-back';
 import { hand_in, type HandIn } from './hand-in';
@@ -121,9 +121,9 @@ describe('hand-in', () => {
 
 	beforeAll(async () => {
 		before = await user_state();
-		sandbox = await create_fake_provider(
-			join(base, 'sandboxes'),
-		).open('alpha');
+		sandbox = await create_fake_provider({
+			folder: join(base, 'sandboxes'),
+		}).open('alpha');
 		handed = await hand_in({ repo, sandbox, name: 'alpha', signal });
 	});
 
@@ -304,7 +304,8 @@ describe('hand-in', () => {
 });
 
 test('no changes: the branch is the base', async () => {
-	const sandbox = await create_fake_provider(join(base, 'shell'), {
+	const sandbox = await create_fake_provider({
+		folder: join(base, 'shell'),
 		transfer: 'shell',
 	}).open('gamma');
 

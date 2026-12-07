@@ -1,19 +1,20 @@
 // An offline provider for tests and the demo: each sandbox is a folder
-// under `base`, and its commands run on this machine with a bare
+// under `folder`, and its commands run on this machine with a bare
 // environment (no keys, no user Git config). Not isolation: nothing stops
 // a command leaving its folder.
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { shell_read_file } from './files';
+import { shell_read_file } from '../../files';
 import type {
 	Sandbox,
 	SandboxProvider,
 	ShellOptions,
 	ShellResult,
-} from './types';
+} from '../../types';
+import type { ProviderOptions } from '../index';
 
-export type FakeProviderOptions = {
+export type FakeProviderOptions = ProviderOptions & {
 	/**
 	 * `api`: the sandboxes have `upload` and `download`. `shell`: they do
 	 * not, so files move by shell commands, as on a shell-only provider.
@@ -90,10 +91,9 @@ function run_fake(
 }
 
 export function create_fake_provider(
-	base: string,
-	options: FakeProviderOptions = {},
+	options: FakeProviderOptions,
 ): SandboxProvider {
-	const transfer = options.transfer ?? 'api';
+	const { folder: base, transfer = 'api' } = options;
 
 	async function open(name: string): Promise<Sandbox> {
 		const folder = join(base, name);
