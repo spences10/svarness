@@ -38,8 +38,9 @@ function allowed(entry: ProviderEntry, settings: SandboxSettings) {
 }
 
 /**
- * Providers with a key (or needing none) that the settings allow and
- * whose network setting they can keep. Never offers one it cannot open.
+ * Providers with a key (or needing none) that the settings allow, with
+ * an image where they have no default of their own, and whose network
+ * setting they can keep. Never offers one it cannot open.
  */
 export function sandbox_plan(
 	keys: SandboxKeys,
@@ -57,6 +58,8 @@ export function sandbox_plan(
 			if (key) reason = 'not in Sandbox providers (F2)';
 		} else if (entry.key && !key)
 			reason = `no key: /sandbox key ${entry.id}`;
+		else if (entry.image_required && !settings.images[entry.id])
+			reason = `no ${entry.image}: Sandbox images (F2)`;
 		else if (!entry.networks.includes(kind))
 			reason = `cannot keep the Sandbox network setting (${kind})`;
 		else

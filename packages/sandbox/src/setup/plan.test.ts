@@ -32,6 +32,14 @@ const open_only: ProviderEntry = {
 	networks: ['open'],
 };
 
+// As if it had no image of its own, like Docker Cloud.
+const needs_image: ProviderEntry = {
+	...keyed,
+	id: 'needs-image',
+	label: 'Needs an image',
+	image_required: true,
+};
+
 const settings: SandboxSettings = {
 	providers: 'keyed',
 	images: { keyed: 'snap' },
@@ -93,6 +101,34 @@ test('a provider that cannot keep the network setting is not offered', () => {
 	expect(sandbox_text(plan.ready)).toContain(
 		'keyed (Keyed; network: only github.com)',
 	);
+});
+
+test('a provider with no image of its own is not offered without one', () => {
+	const entries = [keyed, needs_image];
+	const keys = { keyed: 'k1', 'needs-image': 'k2' };
+
+	const without = sandbox_plan(keys, settings, entries);
+
+	expect(without.ready.map((r) => r.entry.id)).toEqual(['keyed']);
+	expect(without.skipped.map((s) => [s.entry.id, s.reason])).toEqual([
+		['needs-image', 'no image: Sandbox images (F2)'],
+	]);
+
+	const named = sandbox_plan(
+		keys,
+		{
+			...settings,
+			images: { ...settings.images, 'needs-image': 'node:22-alpine' },
+		},
+		entries,
+	);
+
+	expect(
+		named.ready.map((r) => [r.entry.id, r.options.image]),
+	).toEqual([
+		['keyed', 'snap'],
+		['needs-image', 'node:22-alpine'],
+	]);
 });
 
 test('a named list limits providers, and one needing no key must be named', () => {

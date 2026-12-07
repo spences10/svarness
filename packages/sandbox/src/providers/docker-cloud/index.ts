@@ -39,9 +39,12 @@ const docker_sizes = {
 /**
  * `key` is `<Docker ID>:<access token>`: every call fails without it,
  * with a message saying so, and it is never logged nor put in an error.
- * `image` absent: Docker's default. `size` default: 1 CPU, 2 GiB.
- * Docker stops a sandbox `longest_life_ms` after it starts (default
- * 24 h). `network` is not sent: Docker's default access applies.
+ * `image` is required: Docker Cloud has no default image, so Sandbox
+ * images (F2) must name one. It needs `git` and `tar`, which the hand-in
+ * runs inside the sandbox: `node:22` has both, `node:22-alpine` has no
+ * `git`. `size` default: 1 CPU, 2 GiB. Docker stops
+ * a sandbox `longest_life_ms` after it starts (default 24 h).
+ * `network` is not sent: Docker's default access applies.
  */
 export type DockerCloudProviderOptions = ProviderOptions & {
 	/** Tests pass their own. Default: `fetch`. */

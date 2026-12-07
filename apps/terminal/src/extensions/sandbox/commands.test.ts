@@ -92,6 +92,24 @@ test('a network the provider cannot keep is shown as the reason', () => {
 	);
 });
 
+test('a provider with no default image is shown as needing one', () => {
+	const s = setup();
+
+	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
+
+	expect(text(sandbox_command('', s))).toContain(
+		'Docker Cloud Sandboxes (docker-cloud) · no image: Sandbox images (F2)',
+	);
+
+	const named = setup({ images: 'docker-cloud=node:22-alpine' });
+
+	named.save('docker-cloud', 'someone:dckr_pat_SECRET');
+
+	expect(text(sandbox_command('', named))).toContain(
+		'Docker Cloud Sandboxes (docker-cloud) · ready',
+	);
+});
+
 test('clean-up with no keys asks no provider', async () => {
 	expect(await setup().left_over()).toEqual({
 		sandboxes: [],
