@@ -1,4 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import {
+	existsSync,
+	readFileSync,
+	readdirSync,
+	statSync,
+} from 'node:fs';
 import { isBuiltin } from 'node:module';
 import {
 	dirname,
@@ -8,6 +13,7 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
+import { feature_import_issue } from './features.ts';
 import { file_name_issues } from './filenames.ts';
 import { all_files, source_files } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
@@ -280,12 +286,24 @@ function check_imports(
 
 	for (const { specifier, line } of imports) {
 		if (specifier.startsWith('.')) {
-			if (!within(found.path, resolve(dirname(file), specifier)))
+			const target = resolve(dirname(file), specifier);
+
+			if (!within(found.path, target))
 				report(
 					line,
 					'Cross-package source import; use a public package entrypoint.',
 				);
 
+			const feature = feature_import_issue(
+				relative(context.root, file),
+				relative(context.root, target),
+				(path) =>
+					statSync(resolve(context.root, path), {
+						throwIfNoEntry: false,
+					})?.isDirectory() ?? false,
+			);
+
+			if (feature) report(line, feature);
 			continue;
 		}
 
