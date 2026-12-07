@@ -27,7 +27,7 @@ import {
 	open_live_model,
 } from './live-model';
 import { local_ports, local_sources } from './local-ports';
-import { log_redactor, observe_model, prune_events } from './observe';
+import { log_redactor, prune_events } from './observe';
 import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
 import { set_link_root } from './markdown-text';
@@ -186,27 +186,27 @@ async function main() {
 		// The usage source needs the session services, which need the conversation.
 		const sources = local_sources(cwd, tools, settings);
 
-		const conversation: Conversation = open_conversation(opened, {
-			model: observe_model(model, stores, {
-				workspace,
-				session: () => current?.(),
-				messages: () => conversation.messages,
-			}),
-			writer: tools.writer,
-			...local_ports(cwd, settings),
-			mode:
-				launch.kind === 'live' && launch.ask
-					? 'ask'
-					: settings.edit_mode,
-			...settings.turn_options,
-			context: gated_context(settings, () => sidecar?.()),
-			sources,
-			views: { run: tools.view_script },
-			recall: history_recall(stores.history, workspace, () =>
-				current?.(),
-			),
-			...extension_ports(slots),
-		});
+		const conversation: Conversation = open_conversation(
+			opened,
+			{
+				model,
+				writer: tools.writer,
+				...local_ports(cwd, settings),
+				mode:
+					launch.kind === 'live' && launch.ask
+						? 'ask'
+						: settings.edit_mode,
+				...settings.turn_options,
+				context: gated_context(settings, () => sidecar?.()),
+				sources,
+				views: { run: tools.view_script },
+				recall: history_recall(stores.history, workspace, () =>
+					current?.(),
+				),
+				...extension_ports(slots),
+			},
+			{ stores, workspace, session: () => current?.() },
+		);
 
 		try {
 			demo?.bind(conversation);
@@ -222,8 +222,7 @@ async function main() {
 			sidecar = session.context;
 			current = () => session.services.current_session();
 
-			if (opened)
-				bind_live_services(session.services, opened, conversation);
+			if (opened) bind_live_services(session, opened, conversation);
 			sources.push(
 				create_usage_source(conversation, session.services),
 			);

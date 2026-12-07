@@ -11,6 +11,7 @@ import { max_image_bytes, open_history } from './index';
 function drop_agents(db: Database) {
 	db.run('DROP TRIGGER sessions_agents_delete');
 	db.run('DROP INDEX sessions_agents');
+	db.run('ALTER TABLE sessions DROP COLUMN agent_call');
 	db.run('ALTER TABLE sessions DROP COLUMN agent_of');
 	db.run('ALTER TABLE sessions DROP COLUMN agent_name');
 }

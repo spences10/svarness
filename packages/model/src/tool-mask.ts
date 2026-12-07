@@ -8,6 +8,7 @@ import {
 	marker_count,
 	type ReplyInput,
 	type SecretMask,
+	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
 import { change_request, change_tool_names } from './workspace-tools';
@@ -44,8 +45,16 @@ export function masked_sources(
 				text(await tools.read(path, signal)),
 			list: async (path: string, signal: AbortSignal) =>
 				text(await tools.list(path, signal)),
-			codemode: async (code: string, signal: AbortSignal) =>
-				text(await tools.codemode(code, signal)),
+			codemode: async (code: string, signal: AbortSignal) => {
+				try {
+					return text(await tools.codemode(code, signal));
+				} catch (error) {
+					// A script can throw what it read, so the message is masked too.
+					throw error instanceof ToolFailure
+						? new ToolFailure(text(error.message))
+						: error;
+				}
+			},
 		},
 		input: on_command
 			? {

@@ -6,8 +6,13 @@ import {
 	reviews_of,
 	type Conversation,
 	type ImageAttachment,
+	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
+import {
+	is_observability_path,
+	observability_route,
+} from './observability-route';
 import type { Action, ContextBreakdown, UsageSummary } from './wire';
 
 export type Routed = { status: number; type: string; body: string };
@@ -29,6 +34,8 @@ export type WebServices = {
 	read_file(path: string): Promise<string>;
 	// What filled the last request's context. Absent in the offline demo.
 	context_breakdown?(): ContextBreakdown | undefined;
+	// Aggregates over the observability log. Absent when it is not recorded.
+	observability?: ObservabilityReports;
 };
 
 // GET /api/context: the breakdown, or null before the first request.
@@ -94,6 +101,9 @@ export async function api_route(
 
 	if (url.pathname === '/file')
 		return file_route(services, get('path'));
+
+	if (is_observability_path(url.pathname))
+		return observability_route(services.observability, url);
 
 	if (url.pathname === '/api/context') return context_route(services);
 

@@ -253,7 +253,7 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 		{ message: /secrets denylist/ },
 	);
 	await rejects(tools.codemode('await tools.read(42)', signal), {
-		message: /Expected a workspace path/,
+		message: /tools\.read\(\{path:'README\.md'\}\)/,
 	});
 	await rejects(
 		tools.codemode('throw new Error("script failed")', signal),
@@ -284,7 +284,7 @@ test('sandbox bounds source, output, VM memory, call count and computation time'
 			'for(let i=0;i<17;i++) await tools.list({})',
 			signal,
 		),
-		{ message: /16 workspace calls/ },
+		{ message: /16 workspace calls\. Read fewer files/ },
 	);
 	await rejects(tools.codemode('while(true){}', signal), {
 		message: /timeout/,

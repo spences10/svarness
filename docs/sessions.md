@@ -54,7 +54,12 @@ description:
   coordinator's session in the same workspace by `agent_of` and
   `agent_name` (not `parent_id`, which means a branch). `agents` lists
   a session's agents, and deleting a session with `remove` deletes its
-  agents too. Nothing calls these yet.
+  agents too. A live session saves each agent when its turn ends
+  (again after each later turn), under a session id of its own; an
+  agent that ends before the coordinator's session is first saved is
+  saved right after it. The session also keeps the id of the
+  `agent_spawn` tool call that started it (`agent_call`). Opening an
+  agent from `/history` is not done yet.
   [packages/history/src/index.ts](../packages/history/src/index.ts).
 - Widgets in replies stop on new session, rewind past them, or quit; a
   resumed session shows them as `● ended`. Pinned widgets are saved

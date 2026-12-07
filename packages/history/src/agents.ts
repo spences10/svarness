@@ -8,6 +8,8 @@ export type AgentSummary = {
 	name: string;
 	title: string;
 	updated: number;
+	// The tool call that started it, when known.
+	call: string | null;
 };
 
 // Agent sessions: rows of `sessions` whose agent_of names the coordinator
@@ -24,7 +26,7 @@ export function open_agents(
 	const of_session = db.prepare<
 		AgentSummary,
 		[string, string]
-	>(`SELECT id, agent_name AS name, title, updated FROM sessions
+	>(`SELECT id, agent_name AS name, title, updated, agent_call AS call FROM sessions
 		WHERE workspace = ? AND agent_of = ? ORDER BY rowid`);
 
 	const link = db.prepare<
@@ -33,8 +35,8 @@ export function open_agents(
 	>('SELECT agent_of FROM sessions WHERE workspace = ? AND id = ?');
 
 	const add = db.prepare(
-		`INSERT INTO sessions (workspace, id, title, updated, agent_of, agent_name)
-		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(workspace, id) DO NOTHING`,
+		`INSERT INTO sessions (workspace, id, title, updated, agent_of, agent_name, agent_call)
+		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(workspace, id) DO NOTHING`,
 	);
 
 	const delete_session = db.prepare(
@@ -52,6 +54,7 @@ export function open_agents(
 				id: string,
 				name: string,
 				messages: readonly ChatMessage[],
+				call?: string,
 			) => {
 				const label = clean_title(name);
 
@@ -70,7 +73,15 @@ export function open_agents(
 
 				if (stored && stored.agent_of !== coordinator)
 					throw new Error('Session is not an agent of this session.');
-				add.run(workspace, id, label, Date.now(), coordinator, label);
+				add.run(
+					workspace,
+					id,
+					label,
+					Date.now(),
+					coordinator,
+					label,
+					call ?? null,
+				);
 				save(workspace, id, messages);
 			},
 		),

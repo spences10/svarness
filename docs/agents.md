@@ -90,3 +90,16 @@ time
   1,500 characters with the id for `agent_read`.
 
 The mailbox is kept in memory for the session; it is not saved yet.
+
+## Sessions and usage
+
+- Each agent has a session id of its own. When an agent's turn ends,
+  its transcript and telemetry are saved as an agent session linked to
+  the coordinator's session (see [sessions](sessions.md)). The
+  coordinator's session is saved when its own turn ends, so an agent
+  that finishes first waits and is saved just after.
+- An agent's requests and tool calls are recorded in the
+  [observability log](observability.md) under the agent's session, not
+  the coordinator's.
+- The coordinator's `/usage` and `#/usage` include its agents (see
+  [usage](usage.md)).

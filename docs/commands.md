@@ -58,7 +58,11 @@ files up to 1 MiB; `list` returns at most 100 entries.
 `/codemode return await tools.list({path:'.'})` runs JavaScript in a
 QuickJS VM with only `tools.read({path})` and `tools.list({path})`. No
 shell, writes, environment or network. Limits: 2 s deadline, 16 MiB
-heap, 16 nested file calls. Source:
+heap, 16 file calls. `tools.read` returns the file text and
+`tools.list` one string with an entry per line. When the model calls
+`codemode` and the run fails, the error message (limit, script error
+or bad `tools` call, secrets masked, at most 500 characters) is the
+tool result. Source:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Unknown commands

@@ -29,10 +29,19 @@ meter count the reply's own requests only. The tokens and cost in
 `/usage` include them, so they are what was spent, and a line below
 the totals lists them by kind.
 
+An agent (see [agents](agents.md)) is a session of its own, so its
+turns, requests, tool calls, tokens and cost are stored under its
+session. The session's `/usage` and `#/usage` add its agents to the
+totals and list one line per agent; the workspace's totals already
+count each agent once, and list none. The usage line after a reply
+does not say how much of it was agents: they run beside the
+coordinator's turns, so there is no cheap way to attribute their
+requests to one reply.
+
 See it:
 
-- `/usage`: totals, side requests by kind and most-used tools for this
-  session and workspace.
+- `/usage`: totals, side requests by kind, a line per agent and
+  most-used tools for this session and workspace.
 - A one-line summary after each finished reply, ending in how long it
   took (first request or tool start to last end, the span /usage
   sums).

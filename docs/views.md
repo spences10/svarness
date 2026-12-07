@@ -33,6 +33,8 @@ Template rules
 
 Safety:
 
+- A rejected call returns the reason (the field that is wrong,
+  template errors or the script's error) and shows nothing.
 - Script limits are codemode's (2 s, 16 MiB, 16 file calls,
   read-only). Return value is JSON up to 64 KiB. The script is not
   kept.

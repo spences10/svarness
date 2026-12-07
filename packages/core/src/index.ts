@@ -122,6 +122,8 @@ export {
 
 export { max_output_chars, max_script_chars } from './limits';
 
+export { ToolFailure } from './tool-failure';
+
 export {
 	marker_count,
 	mask_marker,
@@ -130,9 +132,28 @@ export {
 } from './masking';
 
 export {
+	is_observability_range,
+	observability_range,
+	observability_ranges,
+	type ObservabilityDay,
+	type ObservabilityFailure,
+	type ObservabilityOverview,
+	type ObservabilityRange,
+	type ObservabilityRangeName,
+	type ObservabilityReports,
+	type ObservabilitySession,
+	type ObservabilitySessions,
+	type ObservabilityTool,
+	type ObservabilityTools,
+	type ObservabilityTotals,
+	type SessionsFilter,
+} from './observability-report';
+
+export {
 	is_usage_scope,
 	usage_scopes,
 	usage_unavailable,
+	type AgentUsage,
 	type ToolUsage,
 	type UsageScope,
 	type SideUsage,

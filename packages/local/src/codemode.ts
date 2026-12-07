@@ -3,6 +3,7 @@ import {
 	max_output_chars,
 	max_script_chars,
 	max_view_data_bytes,
+	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
 
@@ -29,13 +30,15 @@ function tool_path(args: unknown, optional: boolean) {
 		Array.isArray(args) ||
 		Object.keys(args).some((key) => key !== 'path')
 	) {
-		throw new Error('Expected a workspace path in {path}.');
+		throw new ToolFailure(
+			"Pass one object with a path, as in tools.read({path:'README.md'}) or tools.list({path:'.'}).",
+		);
 	}
 
 	if (!('path' in args) && optional) return '.';
 
 	if (!('path' in args) || typeof args.path !== 'string')
-		throw new Error('Expected a string path.');
+		throw new ToolFailure('Expected path to be a string.');
 
 	return args.path;
 }
@@ -50,13 +53,13 @@ async function execute(
 	signal.throwIfAborted();
 
 	if (typeof code !== 'string' || code.length > max_script_chars)
-		throw new Error(
+		throw new ToolFailure(
 			`Expected JavaScript of at most ${max_script_chars} characters.`,
 		);
 	const busy = 'Codemode busy (two concurrent workers maximum).';
 
 	if (executions >= max_workers || workers >= max_workers)
-		throw new Error(busy);
+		throw new ToolFailure(busy);
 	const quota = new AbortController();
 
 	let calls = 0,
@@ -70,7 +73,7 @@ async function execute(
 			exited = done;
 		},
 		acquireWorker() {
-			if (workers >= max_workers) throw new Error(busy);
+			if (workers >= max_workers) throw new ToolFailure(busy);
 			workers++;
 
 			return () => {
@@ -82,8 +85,8 @@ async function execute(
 			execute(args, context) {
 				if (++calls > max_workspace_calls) {
 					quota.abort(
-						new Error(
-							`Codemode exceeded ${max_workspace_calls} workspace calls.`,
+						new ToolFailure(
+							`Codemode exceeded ${max_workspace_calls} workspace calls. Read fewer files in one call, or use run_command for bulk work.`,
 						),
 					);
 					quota.signal.throwIfAborted();
@@ -108,7 +111,7 @@ async function execute(
 		quota.signal.throwIfAborted();
 
 		if (!result.ok)
-			throw new Error(
+			throw new ToolFailure(
 				bounded_output(
 					`Codemode ${result.error.kind}: ${result.error.message}`,
 				),

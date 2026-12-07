@@ -88,7 +88,7 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 
 	const ui = await testRender(App, {
 		width: 84,
-		height: 26,
+		height: 24,
 		kittyKeyboard: true,
 		props: { conversation: chat, mode: 'Fixture', settings },
 	});
@@ -155,6 +155,37 @@ test('the context sidecar setting defaults on, persists, and hides the store fro
 	settings.set('context_sidecar', 'on');
 	await chat.send('three');
 	expect(seen).toEqual([sidecar, undefined, sidecar]);
+});
+
+test('at 24 rows the settings title and the selected last row stay on screen', async () => {
+	const settings = new Settings(memory(), '/w');
+
+	const chat = new Conversation({
+		model: { async reply() {} },
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+	});
+
+	const ui = await testRender(App, {
+		width: 84,
+		height: 24,
+		kittyKeyboard: true,
+		props: { conversation: chat, mode: 'Fixture', settings },
+	});
+
+	try {
+		ui.mockInput.pressKey('F2');
+		const first = await ui.waitForFrame((s) => s.includes('› Theme'));
+		expect(first).toContain('Settings');
+		ui.mockInput.pressArrow('up');
+		const last = await ui.waitForFrame((s) => !s.includes('› Theme'));
+		expect(last).toContain('Settings');
+		expect(last).toContain('Esc close');
+		expect(last).toContain('› ');
+		expect(last).not.toContain('Theme');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
 });
 
 test('Name sessions is on by default and saves when turned off', () => {

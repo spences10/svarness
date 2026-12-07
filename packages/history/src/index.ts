@@ -260,7 +260,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 6, schema, migrations);
+	apply_schema(db, 'history', 7, schema, migrations);
 
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
