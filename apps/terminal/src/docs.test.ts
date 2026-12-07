@@ -6,7 +6,7 @@ import { capabilities_summary, commands } from './commands';
 const docs = join(import.meta.dir, '../../../docs');
 
 // Pages for contributors, which the site leaves out.
-const contributor_pages = ['releases.md', 'features.md'];
+const contributor_pages = ['releases.md', 'extensions.md'];
 
 const pages = readdirSync(docs)
 	.filter((f) => f.endsWith('.md') && !contributor_pages.includes(f))

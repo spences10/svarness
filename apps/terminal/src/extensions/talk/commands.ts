@@ -1,5 +1,5 @@
 import type { Talk, TalkStatus } from '@svarness/talk';
-import type { FeatureResult } from '../feature';
+import type { ExtensionResult } from '../extension';
 
 export const talk_usage =
 	'/talk starts dictation · /talk setup · /talk on · /talk off · /talk forget · /talk status';
@@ -41,7 +41,7 @@ export function talk_command(
 	args: string,
 	talk: Talk | undefined,
 	dictate: () => void,
-): FeatureResult {
+): ExtensionResult {
 	if (!talk)
 		throw new Error('Talk is unavailable in the offline demo.');
 

@@ -38,11 +38,11 @@
 	import { composer_hint, set_draft, steer_key } from './composer';
 	import { composer_gap, provide_dimensions } from './dimensions';
 	import {
-		MountedFeatures,
-		offline_features,
-		type FeaturePanel,
-		type FeatureSlot,
-	} from './features';
+		MountedExtensions,
+		offline_extensions,
+		type ExtensionPanel,
+		type ExtensionSlot,
+	} from './extensions';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import JumpPill from './jump-pill.svelte';
@@ -83,7 +83,7 @@
 		now = Date.now,
 		models,
 		startup_notice = '',
-		features = offline_features(),
+		extensions = offline_extensions(),
 	}: {
 		conversation: Conversation;
 		mode: string;
@@ -101,8 +101,8 @@
 		cwd?: string;
 		// The clock for the double-Esc window; tests inject their own.
 		now?: () => number;
-		// Features and what a live session started for them.
-		features?: readonly FeatureSlot[];
+		// Extensions and what a live session started for them.
+		extensions?: readonly ExtensionSlot[];
 	} = $props();
 
 	const prompts = new PromptHistory(() =>
@@ -133,8 +133,8 @@
 		| 'rewind'
 		| 'login'
 		| 'pick'
-		// A panel a feature opened.
-		| FeaturePanel
+		// A panel an extension opened.
+		| ExtensionPanel
 	>();
 
 	// A list to pick from; back returns to the settings panel.
@@ -219,8 +219,8 @@
 			: undefined,
 	);
 
-	const mounted = new MountedFeatures(
-		untrack(() => features),
+	const mounted = new MountedExtensions(
+		untrack(() => extensions),
 		{
 			composer: () => input,
 			theme: () => theme,

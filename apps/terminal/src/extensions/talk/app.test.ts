@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test-frames';
-import { talk as talk_feature } from '.';
+import { talk as talk_extension } from '.';
 
 const quiet: ChatModel = { async reply() {} };
 let dir: string;
@@ -65,7 +65,7 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 			props: {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
-				features: [{ feature: talk_feature, state: talk }],
+				extensions: [{ extension: talk_extension, state: talk }],
 			},
 		}),
 	);
@@ -87,7 +87,7 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 	ui.renderer.destroy();
 });
 
-test('/talk setup opens the feature panel, and Esc closes it', async () => {
+test('/talk setup opens the extension panel, and Esc closes it', async () => {
 	dir = mkdtempSync(join(tmpdir(), 'svarness-talk-app-'));
 
 	const talk = new Talk({
@@ -104,7 +104,7 @@ test('/talk setup opens the feature panel, and Esc closes it', async () => {
 			props: {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
-				features: [{ feature: talk_feature, state: talk }],
+				extensions: [{ extension: talk_extension, state: talk }],
 			},
 		}),
 	);

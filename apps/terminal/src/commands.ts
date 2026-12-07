@@ -1,10 +1,10 @@
 import type { Conversation, RevertSummary } from '@svarness/core';
 import { context_text, skills_text } from './agent-commands';
 import {
-	feature_commands,
-	type MountedFeatures,
+	extension_commands,
+	type MountedExtensions,
 	type RunResult,
-} from './features';
+} from './extensions';
 import {
 	login_command,
 	logout_command,
@@ -169,7 +169,7 @@ export const commands: readonly Choice[] = [
 		description: 'Remove stored provider credentials',
 		changes: true,
 	},
-	...feature_commands,
+	...extension_commands,
 ];
 
 // The command a slash text names, if any.
@@ -180,7 +180,7 @@ export const command_of = (text: string) =>
 export const takes_args = (id: string) =>
 	['codemode', 'check', 'watch', 'pin', 'unwatch', 'name'].includes(
 		id,
-	) || feature_commands.some((c) => c.id === id && c.takes_args);
+	) || extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>
@@ -317,13 +317,13 @@ export async function run_command(
 	settings: Settings,
 	services?: AppServices,
 	models?: ModelServices,
-	features?: MountedFeatures,
+	extensions?: MountedExtensions,
 ): Promise<Result> {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
 
-	const own = features?.run(name, args);
+	const own = extensions?.run(name, args);
 
 	if (own) return own;
 

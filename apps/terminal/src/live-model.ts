@@ -1,7 +1,7 @@
 import type { Conversation, WorkspaceTools } from '@svarness/core';
 import type { ModelAccess } from '@svarness/model';
 import { capabilities_summary } from './commands';
-import { start_features } from './features';
+import { start_extensions } from './extensions';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
 
@@ -33,10 +33,12 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	// Features start with the session; their keys sit beside the model's.
-	const features = start_features({ auth_path: access.auth_path });
+	// Extensions start with the session; their keys sit beside the model's.
+	const extensions = start_extensions({
+		auth_path: access.auth_path,
+	});
 
-	return { model, agent, features };
+	return { model, agent, extensions };
 }
 
 // Adds to the session's own services what only a live session has: its

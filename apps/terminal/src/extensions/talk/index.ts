@@ -1,11 +1,11 @@
 import { Talk } from '@svarness/talk';
-import { feature_panel, type Feature } from '../feature';
+import { extension_panel, type Extension } from '../extension';
 import { talk_command } from './commands';
 import { Dictation } from './dictation.svelte';
 import TalkPanel from './panel.svelte';
 
 // Voice input: /talk, hold Space to dictate, and the setup panel.
-export const talk: Feature<Talk> = {
+export const talk: Extension<Talk> = {
 	id: 'talk',
 	commands: [
 		{
@@ -30,7 +30,7 @@ export const talk: Feature<Talk> = {
 				talk_command(args, talk, () => dictation.toggle()),
 			panel: (id) =>
 				id === 'setup' && talk
-					? feature_panel(TalkPanel, { talk })
+					? extension_panel(TalkPanel, { talk })
 					: undefined,
 			key: (key) => dictation.key(key),
 			title: () => dictation.title,

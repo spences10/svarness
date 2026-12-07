@@ -9,7 +9,7 @@ import type { Theme } from '@svarness/view';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import { set_draft } from '../../composer';
-import type { FeatureKey as Key } from '../feature';
+import type { ExtensionKey as Key } from '../extension';
 import { start_meter } from './meter';
 
 function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {

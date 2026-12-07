@@ -164,7 +164,7 @@ async function main() {
 						cwd,
 						mode: demo ? 'Offline demo' : 'Live',
 						models: access,
-						features: opened ? opened.features : undefined,
+						extensions: opened ? opened.extensions : undefined,
 						startup_notice: auth_notice(access?.auth_error),
 						welcome: demo?.welcome,
 						earlier_prompts: () =>

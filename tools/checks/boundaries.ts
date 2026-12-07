@@ -13,7 +13,7 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
-import { feature_import_issue } from './features.ts';
+import { extension_import_issue } from './extensions.ts';
 import { file_name_issues } from './filenames.ts';
 import { all_files, source_files } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
@@ -294,7 +294,7 @@ function check_imports(
 					'Cross-package source import; use a public package entrypoint.',
 				);
 
-			const feature = feature_import_issue(
+			const extension = extension_import_issue(
 				relative(context.root, file),
 				relative(context.root, target),
 				(path) =>
@@ -303,7 +303,7 @@ function check_imports(
 					})?.isDirectory() ?? false,
 			);
 
-			if (feature) report(line, feature);
+			if (extension) report(line, extension);
 			continue;
 		}
 
