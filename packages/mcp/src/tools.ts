@@ -57,8 +57,13 @@ export function mcp_tool(
 ): ExtraTool {
 	return {
 		name,
-		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server})`,
+		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}). In ask mode the user reviews each call first, unless the server marks the tool read-only.`,
 		parameters: parameters_of(tool),
+		// A tool the server marks read-only runs without review.
+		review: () =>
+			tool.annotations?.readOnlyHint === true
+				? undefined
+				: `MCP server ${server} does not mark ${tool.name} read-only`,
 		async run(args, signal): Promise<ExtraToolResult> {
 			try {
 				const result = await client.callTool(tool.name, args, {

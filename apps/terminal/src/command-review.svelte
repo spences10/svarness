@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { review_because_text } from '@svarness/view';
+	import {
+		command_line,
+		review_because_text,
+		review_tool_title,
+	} from '@svarness/view';
 	import type { CommandRun, ReviewItem } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
@@ -51,14 +55,14 @@
 {/snippet}
 
 <text fg={theme.warning} flexShrink={0}
-	><b>Run command</b>
-	<span fg={theme.muted}>in {run.cwd}</span></text
+	><b>{run.tool ? review_tool_title : 'Run command'}</b>
+	{#if !run.tool}<span fg={theme.muted}>in {run.cwd}</span>{/if}</text
 >
 {#if run.reason}<text fg={theme.muted} flexShrink={0}
 		>{`${review_because_text} ${run.reason}`}</text
 	>{/if}
 <scrollbox backgroundColor={theme.surface} flexGrow={1} minHeight={1}>
-	<text fg={theme.text} content={'$ ' + run.command}></text>
+	<text fg={theme.text} content={command_line(run)}></text>
 </scrollbox>
 <box flexDirection="row" flexWrap="wrap" gap={1} flexShrink={0}>
 	{@render action('[Enter Run]', theme.success, actions.run)}

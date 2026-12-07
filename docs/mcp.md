@@ -91,6 +91,26 @@ Resources for MCP Apps (`ui://` URIs or `text/html;profile=mcp-app`)
 are left out. Listing and reading are retried once after an HTTP 408,
 429 or 5xx; tool calls are not.
 
+## Review
+
+In ask mode ([edit-modes](edit-modes.md)) each MCP tool call waits for
+review in the review panel, like a shell command: Enter runs it, A
+runs it and switches to auto, Esc declines. The panel shows the tool
+name, the arguments and why it is reviewed. Auto mode runs calls at
+once. Agents follow the session's mode, as they do for commands
+([agents](agents.md)).
+
+A tool whose server sets the `readOnlyHint` annotation to `true` runs
+without review in ask mode, as the file read tools do. The hint is the
+server's own claim, which the server you configured can get wrong.
+Tools with the hint absent or `false` are reviewed. The
+`destructiveHint` annotation is not read. The rule is the `review`
+function of the tool in
+[packages/mcp/src/tools.ts](../packages/mcp/src/tools.ts); the flow is
+[packages/core/src/tool-review.ts](../packages/core/src/tool-review.ts).
+
+The resource tools only read and are not reviewed.
+
 ## /mcp
 
 Lists each server with its source, state (`connecting`, `connected`,

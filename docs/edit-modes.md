@@ -43,6 +43,13 @@ Shell commands (`run_command`) follow the same mode: auto runs them,
 ask reviews each (Enter runs, A runs and switches to auto, Esc
 declines). See shell.
 
+Extension tools that ask for it follow the mode too: in ask mode a
+call waits in the same panel, headed "Call tool" with its name and
+arguments, and Enter, A and Esc act as for a command. MCP tools ask
+unless the server marks them `readOnlyHint: true` ([mcp](mcp.md)). A
+call that is declined is not made and the model is told so. An agent
+in a sandbox is not reviewed.
+
 Safety:
 
 - Writes are compare-and-swap: if the file changed on disk since the

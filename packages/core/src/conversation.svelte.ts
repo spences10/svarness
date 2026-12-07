@@ -317,6 +317,8 @@ export class Conversation {
 		signal: AbortSignal,
 	) {
 		const running = () => this.#reply;
+		const wait = () => this.#wait(signal);
+		const mode = () => this.#mode_source?.() ?? this.mode;
 
 		return {
 			on_change: this.#writer
@@ -326,13 +328,21 @@ export class Conversation {
 							reply: at(),
 							request,
 							signal,
-							mode: this.#mode_source?.() ?? this.mode,
-							wait: () => this.#wait(signal),
+							mode: mode(),
+							wait,
 						})
 				: undefined,
 			on_command: this.#shell
 				? (request: CommandRequest) =>
-						this.#command(at(), request, signal)
+						run_command({
+							runner: this.#shell!,
+							reply: at(),
+							request,
+							signal,
+							mode: mode(),
+							rules: this.#rules(),
+							wait,
+						})
 				: undefined,
 			widgets: this.#sources.length
 				? widget_port(this, live)
@@ -341,24 +351,12 @@ export class Conversation {
 				? view_port(this.#views, at, [live, running], signal)
 				: undefined,
 			recall: this.#recall,
-			extra_tools: reply_tools(this.#extra(), at, live),
+			extra_tools: reply_tools(this.#extra(), at, live, {
+				rules: this.#rules(),
+				mode,
+				wait,
+			}),
 		};
-	}
-
-	#command(
-		reply: ChatMessage,
-		request: CommandRequest,
-		signal: AbortSignal,
-	) {
-		return run_command({
-			runner: this.#shell!,
-			reply,
-			request,
-			signal,
-			mode: this.#mode_source?.() ?? this.mode,
-			rules: this.#rules(),
-			wait: () => this.#wait(signal),
-		});
 	}
 
 	// Resolves when the user approves or declines; a stopped turn declines.

@@ -1,4 +1,6 @@
-import type { ChatMessage } from './contracts';
+import type { Decision } from './command-run';
+import { review_tool_call } from './tool-review';
+import type { ChatMessage, Mode, ReviewRules } from './contracts';
 
 // A tool an extension gives the model, beyond the built-in ones.
 export type ExtraTool = {
@@ -14,6 +16,10 @@ export type ExtraTool = {
 		signal: AbortSignal,
 		call_id?: string,
 	): Promise<ExtraToolResult>;
+	// Present: in ask mode a call waits for the user's review, as a shell
+	// command does. Returns why the call is reviewed, shown to the user, or
+	// nothing when this call is harmless and runs at once.
+	review?(args: JsonObject): string | undefined;
 };
 
 export type JsonValue =
@@ -44,17 +50,59 @@ export type ExtraToolResult = {
 	shown?: string;
 };
 
+// How a reply reviews the calls of tools that ask for it: the edit mode
+// now, and the user's decision once one is waiting. In a sandbox nothing
+// waits for review, whatever the mode.
+export type ToolReviewPort = {
+	rules?: ReviewRules;
+	mode: () => Mode;
+	wait: () => Promise<Decision>;
+};
+
 // An extension's tools as one reply offers them: what a call shows the user
-// is added to the reply's text, if the reply is still running.
+// is added to the reply's text, if the reply is still running, and a call
+// the tool asks to have reviewed waits for the user in ask mode.
 export function reply_tools(
 	tools: readonly ExtraTool[],
 	reply: () => ChatMessage,
 	live: () => boolean,
+	review?: ToolReviewPort,
 ): ExtraTool[] {
 	return tools.map((tool) => ({
 		...tool,
 		async run(args, signal, call_id) {
-			const result = await tool.run(args, signal, call_id);
+			const reason =
+				review && !review.rules?.sandbox && review.mode() === 'ask'
+					? tool.review?.(args)
+					: undefined;
+
+			const waiting = reason
+				? await review_tool_call({
+						reply: reply(),
+						name: tool.name,
+						args,
+						reason,
+						signal,
+						wait: review!.wait,
+					})
+				: undefined;
+
+			if (waiting?.declined) return waiting.declined;
+
+			let result: ExtraToolResult;
+
+			try {
+				result = await tool.run(args, signal, call_id);
+			} catch (error) {
+				waiting?.finish({
+					text:
+						error instanceof Error ? error.message : String(error),
+					is_error: true,
+				});
+				throw error;
+			}
+
+			waiting?.finish(result);
 			const shown = result.shown?.trim();
 
 			if (shown && live() && !signal.aborted)

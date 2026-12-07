@@ -384,6 +384,25 @@ test('a command shows as a card with collapsible output; a pending one is left t
 	expect(out).not.toContain('make');
 });
 
+test('the command review of a tool call names the tool and arguments, with no folder', () => {
+	const out = html(CommandReview, {
+		run: {
+			command: 'mcp__files__sum {"a":1}',
+			cwd: '',
+			tool: 'mcp__files__sum',
+			status: 'pending',
+			reason: 'MCP server files does not mark sum read-only',
+			output: '',
+		},
+		onact: () => {},
+	});
+
+	expect(out).toContain('Call tool');
+	expect(out).toContain('mcp__files__sum {"a":1}');
+	expect(out).not.toContain('$ ');
+	expect(out).not.toContain('Run command');
+});
+
 test('the command review shows the command, folder and reason, with Run, Run all and Decline', () => {
 	const acts: string[] = [];
 

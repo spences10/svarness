@@ -3,6 +3,7 @@
 	import type { MarkdownNode } from '@svarness/markdown';
 	import {
 		command_detail,
+		command_line,
 		command_label,
 		command_tone,
 	} from '@svarness/view';
@@ -25,7 +26,7 @@
 	<section class="card command tone-{command_tone(run)}">
 		<header>
 			<strong>{command_label(run)}</strong>
-			<code>$ {run.command}</code>
+			<code>{command_line(run)}</code>
 			<span class="muted">{command_detail(run)}</span>
 		</header>
 		{#if run.error}<p class="danger">{run.error}</p>{/if}
