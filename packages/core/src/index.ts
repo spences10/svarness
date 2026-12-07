@@ -114,6 +114,8 @@ export {
 
 export { max_output_chars, max_script_chars } from './limits';
 
+export { ToolFailure } from './tool-failure';
+
 export {
 	marker_count,
 	mask_marker,
