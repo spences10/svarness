@@ -48,6 +48,12 @@ export const start_extensions = (
 		})),
 	);
 
+// The team of the agents extension, once it is bound.
+export const team_of = (slots: readonly ExtensionSlot[]) =>
+	slots
+		.map(({ state }) => state)
+		.find((state) => state instanceof TeamSlot)?.team;
+
 // Gives the agents extension its team, once the coordinator's
 // conversation exists. Not called in the offline demo.
 export function bind_team(

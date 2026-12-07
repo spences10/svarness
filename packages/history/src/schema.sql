@@ -20,6 +20,9 @@ CREATE TABLE sessions (
     -- Deleting a coordinator deletes its agents (trigger below).
     agent_of TEXT,
     agent_name TEXT,
+    -- The id of the tool call that started the agent, for the trace.
+    -- Appended by migration 007.
+    agent_call TEXT,
     PRIMARY KEY (workspace, id)
 );
 

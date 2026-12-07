@@ -14,6 +14,7 @@ import type { WebOptions } from '@svarness/web';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import type { AppServices } from './services';
+import { session_usage } from './agent-usage';
 import { bind_side_requests } from './naming';
 import { copy_text, open_url } from './system';
 import { create_twin } from './twin';
@@ -64,7 +65,7 @@ function turn_telemetry(messages: readonly ChatMessage[]) {
 
 // Writes a save's telemetry: the turns a rewritten suffix invalidated are
 // forgotten, then every turn is recorded again.
-function save_telemetry(
+export function save_telemetry(
 	telemetry: ReturnType<typeof open_telemetry>,
 	workspace: string,
 	id: string,
@@ -96,7 +97,7 @@ function save_telemetry(
 }
 
 // What is saved of the conversation, as plain data.
-function snapshot_messages(chat: Conversation): ChatMessage[] {
+export function snapshot_messages(chat: Conversation): ChatMessage[] {
 	return chat.messages.map((message) => ({
 		role: message.role,
 		text: transcript_text(message),
@@ -112,6 +113,27 @@ function snapshot_messages(chat: Conversation): ChatMessage[] {
 		thinking: $state.snapshot(message.thinking),
 		compaction: $state.snapshot(message.compaction),
 	}));
+}
+
+// The services that run a tool or open something outside the app.
+function tool_services(
+	tools: Pick<
+		Awaited<ReturnType<typeof create_workspace_tools>>,
+		'list_files' | 'codemode' | 'read'
+	>,
+	desktop: Pick<AppServices, 'open_url' | 'copy_text'>,
+	signal: AbortSignal,
+): Pick<
+	AppServices,
+	'list_files' | 'run_code' | 'read_file' | 'open_url' | 'copy_text'
+> {
+	return {
+		list_files: (dir) => tools.list_files(dir, signal),
+		run_code: (code) => tools.codemode(code, signal),
+		read_file: (path) => tools.read(path, signal),
+		open_url: (url) => desktop.open_url(url),
+		copy_text: (text) => desktop.copy_text(text),
+	};
 }
 
 // Only completed conversation turns go to disk. Hydration is deliberately not
@@ -137,6 +159,8 @@ export function bind_session_services(
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
+	// Called after each save, such as to save agents that waited for it.
+	const saved_hooks: (() => void)[] = [];
 
 	// What the composer shows; follows every change of the title.
 	let name = $state('');
@@ -183,6 +207,7 @@ export function bind_session_services(
 		);
 		saved = key;
 		saved_messages = messages;
+		saved_hooks.forEach((hook) => hook());
 	};
 
 	// Save each completed turn. Reading phase first means streaming deltas
@@ -286,26 +311,22 @@ export function bind_session_services(
 				images: $state.snapshot(turn.user_images),
 			};
 		},
-		list_files: (dir) => tools.list_files(dir, controller.signal),
-		run_code: (code) => tools.codemode(code, controller.signal),
-		read_file: (path) => tools.read(path, controller.signal),
-		open_url: (url) => desktop.open_url(url),
-		copy_text: (text) => desktop.copy_text(text),
+		...tool_services(tools, desktop, controller.signal),
 		web: () => twin.open(),
-		usage(scope) {
-			flush();
-
-			return telemetry.usage(
+		usage: (scope) =>
+			session_usage(
+				{ history, telemetry },
 				workspace,
 				scope === 'session' ? id : undefined,
-			);
-		},
+				flush,
+			),
 	};
 
 	const twin = create_twin(chat, services, web);
 
 	return {
 		services,
+		on_saved: (hook: () => void) => void saved_hooks.push(hook),
 		// The sidecar for the current session; it changes on /new and resume.
 		context: () => context.store(workspace, id),
 		dispose() {

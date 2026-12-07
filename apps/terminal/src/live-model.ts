@@ -13,7 +13,12 @@ import type { ModelAccess, Selection } from '@svarness/model';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
 import { policy_note } from './guardrails-text';
-import { bind_team, start_extensions } from './extensions';
+import {
+	create_agent_sessions,
+	type AgentRecording,
+} from './agent-sessions';
+import { bind_team, start_extensions, team_of } from './extensions';
+import { observe_model } from './observe';
 import { command_options } from './local-ports';
 import { team_models } from './team-models';
 import type { AppServices } from './services';
@@ -27,6 +32,11 @@ export const known_secrets = (
 	...live.stored_secrets(access.auth_path),
 	...talk_keys(access.auth_path),
 ];
+
+// Where open_conversation puts what saves the agents as sessions.
+type AgentSessionsSlot = {
+	saves?: ReturnType<typeof create_agent_sessions>;
+};
 
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
@@ -84,10 +94,14 @@ export function open_live_model(
 		cwd,
 	});
 
+	const agent_sessions: AgentSessionsSlot = {};
+
 	return {
 		model,
 		agent,
 		extensions,
+		// Set by open_conversation: what saves the agents as sessions.
+		agent_sessions,
 		// What the agents of this session's team are built with.
 		team: {
 			...team_models(open, settings, access),
@@ -105,10 +119,15 @@ export function open_live_model(
 // how many secrets were masked in tool output this session.
 // The browser twin reads the same object, so it sees them too.
 export function bind_live_services(
-	services: AppServices,
+	{
+		services,
+		on_saved,
+	}: { services: AppServices; on_saved: (hook: () => void) => void },
 	opened: ReturnType<typeof open_live_model>,
 	chat: Pick<Conversation, 'messages'>,
 ) {
+	// An agent waits for its coordinator's session to be saved.
+	on_saved(() => opened.agent_sessions.saves?.saved_coordinator());
 	services.agent_info = opened.agent.info;
 	services.context_breakdown = () =>
 		opened.model.breakdown?.(chat.messages);
@@ -124,26 +143,45 @@ export function bind_live_services(
 
 // The coordinator's conversation. In a live session the agent tools get
 // a team whose agents are built from the same options, each with its
-// own model, and whose results and questions wake this conversation.
+// own model and its own session (docs/sessions.md), and whose results
+// and questions wake this conversation. Requests and tool calls of the
+// coordinator and of each agent go to the observability log.
 export function open_conversation(
 	opened: ReturnType<typeof open_live_model> | undefined,
 	options: ConversationOptions,
+	record: AgentRecording,
 ) {
-	const chat = new Conversation(options);
+	const parent = {
+		...options,
+		model: observe_model(options.model, record.stores, {
+			workspace: record.workspace,
+			session: record.session,
+			messages: () => chat.messages,
+		}),
+	};
 
-	if (opened)
+	const chat: Conversation = new Conversation(parent);
+
+	if (opened) {
+		const agents = create_agent_sessions(record, (name) =>
+			team_of(opened.extensions)?.agent(name),
+		);
+
+		opened.agent_sessions.saves = agents;
 		bind_team(
 			opened.extensions,
 			{
-				parent: options,
+				parent,
 				mode: () => chat.mode,
 				coordinator: chat,
-				model_for: opened.team.model_for,
+				model_for: agents.model_for(opened.team.model_for),
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
+				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},
 			opened.team.describe,
 		);
+	}
 
 	return chat;
 }

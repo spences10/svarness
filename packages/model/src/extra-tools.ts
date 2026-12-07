@@ -41,7 +41,11 @@ export async function run_extra(
 	on_tool(call.name);
 
 	try {
-		const { text, is_error } = await tool.run(call.arguments, signal);
+		const { text, is_error } = await tool.run(
+			call.arguments,
+			signal,
+			call.id,
+		);
 
 		return tool_result(call, text.slice(0, result_limit), !!is_error);
 	} catch (error) {

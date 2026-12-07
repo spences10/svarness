@@ -7,10 +7,12 @@ export type ExtraTool = {
 	// JSON Schema of the arguments: an object type.
 	parameters: JsonObject;
 	// Runs one call. `args` is what the model sent, unchecked: the tool
-	// parses it. `signal` aborts when the turn is stopped.
+	// parses it. `signal` aborts when the turn is stopped. `call_id` is the
+	// id of the model's call, when the caller has one.
 	run(
 		args: JsonObject,
 		signal: AbortSignal,
+		call_id?: string,
 	): Promise<ExtraToolResult>;
 };
 
@@ -41,8 +43,8 @@ export function reply_tools(
 ): ExtraTool[] {
 	return tools.map((tool) => ({
 		...tool,
-		async run(args, signal) {
-			const result = await tool.run(args, signal);
+		async run(args, signal, call_id) {
+			const result = await tool.run(args, signal, call_id);
 			const shown = result.shown?.trim();
 
 			if (shown && live() && !signal.aborted)
