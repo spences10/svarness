@@ -2,6 +2,19 @@
 export { bar, sparkline } from './bars';
 
 export {
+	agent_completions,
+	agent_row,
+	agent_row_text,
+	agent_rows,
+	agents_list_text,
+	clamp_selection,
+	step_selection,
+	type AgentRow,
+	type AgentSource,
+	type AgentsPort,
+} from './agents';
+
+export {
 	change_label,
 	command_detail,
 	command_label,
