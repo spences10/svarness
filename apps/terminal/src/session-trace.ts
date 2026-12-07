@@ -1,17 +1,18 @@
 import type { AppServices } from './services';
 import type { SessionStores } from './session-services.svelte';
 
-// The observability log's trace of a session of this workspace, for the
-// browser twin; the current session when none is named. Absent when the
-// log is not recorded.
-export function trace_services(
+// What the browser twin reads of the observability log: its aggregates, and
+// the trace of a session of this workspace (the current one when none is
+// named). Absent when the log is not recorded.
+export function observability_services(
 	observability: SessionStores['observability'],
 	workspace: string,
 	current: () => string,
-): Pick<AppServices, 'trace' | 'trace_span'> {
+): Pick<AppServices, 'observability' | 'trace' | 'trace_span'> {
 	if (!observability) return {};
 
 	return {
+		observability,
 		trace: (session) =>
 			observability.trace({
 				workspace,

@@ -6,7 +6,7 @@
 		span_output_cut_text,
 		span_unfinished_text,
 	} from '@svarness/view';
-	import { clock_text, duration_text } from './model';
+	import { clock_text, span_time_text } from './model';
 
 	// What one span stored: arguments, error text, exit code, tokens, cost
 	// and output.
@@ -33,7 +33,7 @@
 		</div>
 		<div>
 			<dt>Time</dt>
-			<dd>{duration_text(span.duration_ms)}</dd>
+			<dd>{span_time_text(span.duration_ms)}</dd>
 		</div>
 		{#if span.exit_code !== null}
 			<div>

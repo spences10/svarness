@@ -94,7 +94,19 @@ export async function file_route(
 	}
 }
 
-// GET /api/context, /api/usage and /file: what the page reads from the services.
+// The paths api_route answers.
+export const api_paths: readonly string[] = [
+	'/api/observability/overview',
+	'/api/observability/sessions',
+	'/api/observability/tools',
+	'/api/trace',
+	'/api/trace/span',
+	'/api/context',
+	'/api/usage',
+	'/file',
+];
+
+// GET /api_paths: what the page reads from the services.
 export async function api_route(
 	services: WebServices,
 	url: URL,

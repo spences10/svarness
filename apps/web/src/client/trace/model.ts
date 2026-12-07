@@ -1,7 +1,7 @@
 // What the trace page works out from a trace: its address, which spans
 // show, where each sits on the time axis, and which failure comes next.
 import type { TracePrompt, SessionTrace } from '@svarness/core';
-import { seconds } from '@svarness/view';
+import { duration_text } from '@svarness/view';
 
 // The page's address: #/session for the current session, #/session/<id>
 // for another, either with ?span=<span id> for the selected span.
@@ -35,14 +35,6 @@ export function parse_trace_route(
 		session: session || undefined,
 		span: raw && /^\d{1,15}$/.test(raw) ? Number(raw) : undefined,
 	};
-}
-
-export function trace_hash({ session, span }: TraceRoute) {
-	return (
-		prefix +
-		(session ? '/' + encodeURIComponent(session) : '') +
-		(span === undefined ? '' : `?span=${span}`)
-	);
 }
 
 export const spans_of = (prompts: readonly TracePrompt[]) =>
@@ -93,11 +85,8 @@ export function time_bar(
 	return { left, width: Math.min(width, 100 - left) };
 }
 
-export function duration_text(ms: number | null) {
-	if (ms === null) return 'running';
-
-	return ms < 1000 ? `${ms}ms` : seconds(ms);
-}
+export const span_time_text = (ms: number | null) =>
+	ms === null ? 'running' : duration_text(ms);
 
 // Local time of day, 14:03:09.
 export const clock_text = (at: number) =>

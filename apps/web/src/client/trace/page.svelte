@@ -3,12 +3,13 @@
 	import {
 		failures_only_text,
 		next_failure_text,
-		no_failures_text,
+		no_failed_spans_text,
 		pause_text,
 		resume_text,
 		span_not_found_text,
 		trace_capped_text,
 		trace_empty_text,
+		trace_hash,
 		trace_live_text,
 		trace_paused_text,
 		trace_title_text,
@@ -18,11 +19,7 @@
 	import { get_app } from '../context';
 	import TraceDetail from './detail.svelte';
 	import TraceTimeline from './timeline.svelte';
-	import {
-		failure_after,
-		trace_hash,
-		type TraceRoute,
-	} from './model';
+	import { failure_after, type TraceRoute } from './model';
 
 	let { route }: { route: TraceRoute } = $props();
 
@@ -175,7 +172,7 @@
 						{trace_capped_text}
 					</p>{/if}
 				{#if failures_only && !shown.length}
-					<p class="muted">{no_failures_text}</p>
+					<p class="muted">{no_failed_spans_text}</p>
 				{/if}
 				{#each shown as prompt (prompt.ordinal)}
 					<TraceTimeline

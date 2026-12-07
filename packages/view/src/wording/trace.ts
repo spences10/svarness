@@ -24,7 +24,7 @@ export const trace_paused_text = 'Paused: new events are not shown.';
 
 export const trace_live_text = 'Live';
 
-export const no_failures_text = 'No failed spans.';
+export const no_failed_spans_text = 'No failed spans.';
 
 export const span_not_found_text =
 	'This span is not in the log: it was pruned, or belongs to another session.';

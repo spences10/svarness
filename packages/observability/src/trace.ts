@@ -279,3 +279,21 @@ export function span_detail(
 		truncated: (end ?? row).truncated === 1,
 	};
 }
+
+// The store's trace methods. Held events are written first (`flush`), so a
+// turn still running shows what it has done.
+export function trace_reader(db: Database, flush: () => void) {
+	return {
+		trace(where: Where) {
+			flush();
+
+			return session_trace(db, where);
+		},
+		// One span of that trace, with its arguments and output.
+		span(where: Where, id: number) {
+			flush();
+
+			return span_detail(db, where, id);
+		},
+	};
+}

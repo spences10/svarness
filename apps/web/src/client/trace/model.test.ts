@@ -1,11 +1,11 @@
 import type { SessionTrace, TraceSpan } from '@svarness/core';
+import { trace_hash } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import {
-	duration_text,
+	span_time_text,
 	failure_after,
 	parse_trace_route,
 	time_bar,
-	trace_hash,
 } from './model';
 
 const span = (id: number, failed = false): TraceSpan => ({
@@ -117,7 +117,7 @@ test('bars sit on the axis, keep a visible width, and open spans run to the end'
 });
 
 test('durations read in ms under a second, then seconds', () => {
-	expect(duration_text(null)).toBe('running');
-	expect(duration_text(250)).toBe('250ms');
-	expect(duration_text(1500)).toBe('1.5s');
+	expect(span_time_text(null)).toBe('running');
+	expect(span_time_text(250)).toBe('250ms');
+	expect(span_time_text(1500)).toBe('1.5s');
 });

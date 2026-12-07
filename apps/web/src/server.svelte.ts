@@ -13,6 +13,7 @@ import {
 	type WebExtension,
 } from './extension-routes';
 import {
+	api_paths,
 	api_route,
 	review_route,
 	send_route,
@@ -371,7 +372,7 @@ export function start_web({
 			if (req.method !== 'GET')
 				return text('Method not allowed.', 405);
 
-			if (url.pathname.startsWith('/api/') || url.pathname === '/file') {
+			if (api_paths.includes(url.pathname)) {
 				const { status, type, body } = await api_route(services, url);
 
 				return respond(body, status, type);

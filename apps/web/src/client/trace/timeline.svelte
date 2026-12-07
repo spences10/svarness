@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { TracePrompt } from '@svarness/core';
-	import { compact, money, trace_rerun_text } from '@svarness/view';
 	import {
-		time_bar,
-		clock_text,
-		duration_text,
+		compact,
+		money,
 		trace_hash,
-	} from './model';
+		trace_rerun_text,
+	} from '@svarness/view';
+	import { time_bar, clock_text, span_time_text } from './model';
 
 	// One prompt: each run as a row for the turn, then its model requests
 	// and tool calls on the prompt's own time axis.
@@ -39,7 +39,7 @@
 	<h2>
 		Prompt {prompt.ordinal + 1}
 		<span class="muted"
-			>{clock_text(from)} · {duration_text(to - from)}</span
+			>{clock_text(from)} · {span_time_text(to - from)}</span
 		>
 	</h2>
 	{#each prompt.runs as run, index (run.turn_id)}
@@ -100,7 +100,7 @@
 									></span>
 								</span>
 								<span class="trace-time muted"
-									>{duration_text(span.duration_ms)}</span
+									>{span_time_text(span.duration_ms)}</span
 								>
 							</a>
 						</li>
