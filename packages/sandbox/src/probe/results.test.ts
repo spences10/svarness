@@ -23,6 +23,7 @@ const result = (over: Partial<ProbeResult> = {}): ProbeResult => ({
 	contents: 'Debian.',
 	missing: [],
 	error: null,
+	note: null,
 	...over,
 });
 

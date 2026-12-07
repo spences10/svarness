@@ -9,6 +9,9 @@ import type { BuiltProvider } from './plan';
 export const workspace_id = (cwd: string) =>
 	createHash('sha256').update(cwd).digest('hex').slice(0, 8);
 
+/** What a probe's throwaway sandbox is named from (probe/run.ts). */
+export const probe_sandbox_prefix = 'svarness-probe-';
+
 /** The sandbox name for an agent in this workspace. */
 export const sandbox_name = (cwd: string, agent: string) =>
 	`${workspace_id(cwd)}-${agent}`;
@@ -19,6 +22,8 @@ export type LeftSandbox = {
 	label: string;
 	name: string;
 	agent: string;
+	/** An image probe's sandbox: it holds no work, so it is only deleted. */
+	probe?: true;
 };
 
 export type LeftOver = {
@@ -29,13 +34,16 @@ export type LeftOver = {
 
 /**
  * This workspace's sandboxes whose agent is not in `live` and that
- * `elsewhere` does not say another svarness window is using (owners.ts).
+ * `elsewhere` does not say another svarness window is using (owners.ts),
+ * and every image probe's sandbox unless `probing` says this session
+ * is probing now.
  */
 export async function left_over(
 	providers: readonly BuiltProvider[],
 	cwd: string,
 	live: ReadonlySet<string> = new Set(),
 	elsewhere: (name: string) => boolean = () => false,
+	probing = false,
 ): Promise<LeftOver> {
 	const prefix = `${workspace_id(cwd)}-`;
 	const found: LeftOver = { sandboxes: [], failed: [] };
@@ -44,6 +52,20 @@ export async function left_over(
 		providers.map(async ({ entry, provider }) => {
 			try {
 				for (const { name } of await provider.list()) {
+					// A probe of this session in progress is not left over.
+					if (name.startsWith(probe_sandbox_prefix)) {
+						if (!probing)
+							found.sandboxes.push({
+								provider: entry.id,
+								label: entry.label,
+								name,
+								agent: '',
+								probe: true,
+							});
+
+						continue;
+					}
+
 					const agent = name.slice(prefix.length);
 
 					if (

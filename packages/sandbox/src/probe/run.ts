@@ -6,7 +6,9 @@
 import { randomUUID } from 'node:crypto';
 import { sandbox_providers, type ProviderEntry } from '../providers';
 import type { SandboxKeys } from '../setup/keys';
+import { managed, SandboxLimits } from '../setup/managed';
 import { provider_allowed } from '../setup/plan';
+import { probe_sandbox_prefix } from '../setup/workspace';
 import type { SandboxSettings } from '../setup/settings';
 import type {
 	Sandbox,
@@ -33,10 +35,17 @@ export const probe_timeout_ms = 5 * 60_000;
 /** What one probe found, before it is stamped with time and key. */
 export type Probed = Omit<ProbeResult, 'at' | 'key_id'>;
 
+/** What a probe has opened so far, to delete it whatever happens. */
+type Opened = { provider?: SandboxProvider; sandbox?: Sandbox };
+
+/** A probe sandbox is stopped this long after the probe's time is up. */
+const probe_life_margin_ms = 2 * 60_000;
+
 const failed = (error: string): Probed => ({
 	contents: null,
 	missing: [],
 	error,
+	note: null,
 });
 
 // A probe only reads what is installed: no network where the provider
@@ -53,17 +62,63 @@ export async function probe_image(
 	options: { folder: string; key?: string; image: string },
 	timeout_ms = probe_timeout_ms,
 ): Promise<Probed> {
-	const name = `svarness-probe-${randomUUID().slice(0, 8)}`;
-	let provider: SandboxProvider | undefined;
-	let sandbox: Sandbox | undefined;
+	const name = `${probe_sandbox_prefix}${randomUUID().slice(0, 8)}`;
 
+	const opened: Opened = {};
+
+	const probed = await probe_in(
+		entry,
+		options,
+		timeout_ms,
+		name,
+		opened,
+	);
+
+	try {
+		if (opened.sandbox) await opened.sandbox.destroy();
+		else await opened.provider?.remove(name);
+	} catch (cause) {
+		const said =
+			cause instanceof Error ? cause.message : String(cause);
+
+		return {
+			...probed,
+			note: `the probe sandbox ${name} at ${entry.id} could not be deleted (${said}); /sandbox clean deletes it`,
+		};
+	}
+
+	return probed;
+}
+
+async function probe_in(
+	entry: ProviderEntry,
+	options: { folder: string; key?: string; image: string },
+	timeout_ms: number,
+	name: string,
+	opened: Opened,
+): Promise<Probed> {
 	try {
 		const create = await entry.load();
 
-		provider = create({ ...options, network: probe_network(entry) });
-		sandbox = await provider.open(name);
+		// Stopped soon even if deleting it fails.
+		const life = timeout_ms + probe_life_margin_ms;
 
-		const result = await sandbox.shell(probe_script, { timeout_ms });
+		const provider = managed(
+			create({
+				...options,
+				network: probe_network(entry),
+				longest_life_ms: life,
+			}),
+			new SandboxLimits(Infinity, life),
+		);
+
+		opened.provider = provider;
+		opened.sandbox = await provider.open(name);
+
+		const result = await opened.sandbox.shell(probe_script, {
+			timeout_ms,
+		});
+
 		const found = read_probe(result.stdout);
 
 		if (!found) {
@@ -82,14 +137,12 @@ export async function probe_image(
 			contents: contents_line(found),
 			missing: [...missing_required(found)],
 			error: null,
+			note: null,
 		};
 	} catch (cause) {
 		return failed(
 			cause instanceof Error ? cause.message : String(cause),
 		);
-	} finally {
-		if (sandbox) await sandbox.destroy().catch(() => {});
-		else await provider?.remove(name).catch(() => {});
 	}
 }
 

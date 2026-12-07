@@ -2,7 +2,11 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { find_provider, type ProviderEntry } from '../providers';
+import {
+	find_provider,
+	type ProviderEntry,
+	type ProviderOptions,
+} from '../providers';
 import type { SandboxSettings } from '../setup/settings';
 import type { SandboxProvider } from '../types';
 import { read_probe_results } from './results';
@@ -24,7 +28,11 @@ afterEach(() => {
 const fake = find_provider('fake')!;
 
 // A provider whose sandbox prints `stdout`, and records what became of it.
-function stub(stdout: string, log: string[] = []): ProviderEntry {
+function stub(
+	stdout: string,
+	log: string[] = [],
+	options: { destroy_fails?: boolean; seen?: ProviderOptions[] } = {},
+): ProviderEntry {
 	const provider: SandboxProvider = {
 		id: 'stub',
 		open: async (name) => {
@@ -43,7 +51,11 @@ function stub(stdout: string, log: string[] = []): ProviderEntry {
 					throw new Error('unused');
 				},
 				stop: async () => {},
-				destroy: async () => void log.push('destroy'),
+				destroy: async () => {
+					log.push('destroy');
+
+					if (options.destroy_fails) throw new Error('provider down');
+				},
 			};
 		},
 		list: async () => [],
@@ -54,7 +66,11 @@ function stub(stdout: string, log: string[] = []): ProviderEntry {
 		...fake,
 		id: 'stub',
 		key: { format: 'a key' },
-		load: async () => () => provider,
+		load: async () => (created) => {
+			options.seen?.push(created);
+
+			return provider;
+		},
 	};
 }
 
@@ -136,6 +152,7 @@ test('due probes run once, and again for a new image, a changed key or when forc
 			contents: 'Debian.',
 			missing: o.image === 'bad' ? ['git'] : [],
 			error: null,
+			note: null,
 		};
 	};
 
@@ -166,7 +183,12 @@ test('a provider without its key, or not allowed, is not probed', async () => {
 		path: join(dir, 'p.json'),
 		folder: dir,
 		entries: [stub('')],
-		probe: async () => ({ contents: '', missing: [], error: null }),
+		probe: async () => ({
+			contents: '',
+			missing: [],
+			error: null,
+			note: null,
+		}),
 	};
 
 	expect(
@@ -190,4 +212,29 @@ test('a provider without its key, or not allowed, is not probed', async () => {
 			settings: { ...settings(['a']), probe: 'off' },
 		}),
 	).toBe(0);
+});
+
+test('a probe sandbox that cannot be deleted is noted in the result, not passed silently', async () => {
+	const found = await probe_image(
+		stub('cmd=git\ncmd=tar\nprobe=done', [], { destroy_fails: true }),
+		{ folder: folder(), image: 'x' },
+	);
+
+	expect(found.error).toBeNull();
+	expect(found.missing).toEqual([]);
+	expect(found.note).toMatch(
+		/^the probe sandbox svarness-probe-\w+ at stub could not be deleted \(provider down\); \/sandbox clean deletes it$/,
+	);
+});
+
+test('a probe sandbox is given a short life, so it stops even if the delete fails', async () => {
+	const seen: ProviderOptions[] = [];
+
+	await probe_image(
+		stub('probe=done', [], { seen }),
+		{ folder: folder(), image: 'x' },
+		1000,
+	);
+	expect(seen[0].longest_life_ms).toBe(1000 + 2 * 60_000);
+	expect(seen[0].network).toBe('open');
 });

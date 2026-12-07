@@ -278,6 +278,7 @@ test('the Sandbox panel shows each image with what its probe found', async () =>
 						contents: 'Debian. Tools: git, tar.',
 						missing: [],
 						error: null,
+						note: null,
 					},
 					bare: {
 						at: 1,
@@ -285,6 +286,7 @@ test('the Sandbox panel shows each image with what its probe found', async () =>
 						contents: 'Alpine.',
 						missing: ['git'],
 						error: null,
+						note: null,
 					},
 				},
 			},

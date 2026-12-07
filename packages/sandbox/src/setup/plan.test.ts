@@ -166,6 +166,7 @@ const result = (over: Partial<ProbeResult> = {}): ProbeResult => ({
 	contents: 'Debian. Languages: node 22.1.',
 	missing: [],
 	error: null,
+	note: null,
 	...over,
 });
 
@@ -287,4 +288,45 @@ test('built providers share the limit; clean-up finds only this workspace', asyn
 			)
 		).sandboxes,
 	).toEqual([]);
+});
+
+test("clean-up lists image probes' sandboxes, unless this session is probing", async () => {
+	const base = await folder();
+	const plan = sandbox_plan({ keyed: 'k1' }, settings, [keyed]);
+
+	const [built] = await build_providers(
+		plan.ready,
+		base,
+		new SandboxLimits(Infinity, 60_000),
+	);
+
+	await built.provider.open('svarness-probe-abc12345');
+	await built.provider.open(sandbox_name('/work/a', 'ada'));
+
+	const providers = await keyed_providers({ keyed: 'k1' }, base, [
+		keyed,
+	]);
+
+	const found = await left_over(providers, '/work/a');
+
+	expect(
+		found.sandboxes.map((s) => [s.name, s.agent, s.probe]),
+	).toEqual(
+		expect.arrayContaining([
+			['svarness-probe-abc12345', '', true],
+			[sandbox_name('/work/a', 'ada'), 'ada', undefined],
+		]),
+	);
+	expect(found.sandboxes).toHaveLength(2);
+	expect(
+		(
+			await left_over(
+				providers,
+				'/work/a',
+				new Set(),
+				() => false,
+				true,
+			)
+		).sandboxes.map((s) => s.agent),
+	).toEqual(['ada']);
 });

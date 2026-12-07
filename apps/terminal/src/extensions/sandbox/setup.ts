@@ -18,7 +18,9 @@ import {
 	SandboxLimits,
 	save_sandbox_key,
 	workspace_id,
+	type BuiltProvider,
 	type LeftOver,
+	type Recovered,
 	type LeftSandbox,
 	type ProbeRun,
 	type SandboxPlan,
@@ -240,7 +242,34 @@ export class SandboxSetup {
 			this.#cwd,
 			this.live(),
 			this.#in_other_window,
+			this.probes.running,
 		);
+	}
+
+	// A probe's sandbox holds no work: deleted without bringing back.
+	async #recover(
+		built: BuiltProvider | undefined,
+		sandbox: LeftSandbox,
+	): Promise<Recovered> {
+		if (!built)
+			return {
+				ok: false,
+				error: `no ${sandbox.label} key: /sandbox key ${sandbox.provider}`,
+			};
+
+		if (!sandbox.probe)
+			return recover_sandbox(this.#cwd, built.provider, sandbox);
+
+		try {
+			await built.provider.remove(sandbox.name);
+
+			return { ok: true };
+		} catch (cause) {
+			return {
+				ok: false,
+				error: cause instanceof Error ? cause.message : String(cause),
+			};
+		}
 	}
 
 	// Brings each one's changes back as a branch, then deletes it. One
@@ -262,12 +291,7 @@ export class SandboxSetup {
 					(p) => p.entry.id === sandbox.provider,
 				);
 
-				const recovered = built
-					? await recover_sandbox(this.#cwd, built.provider, sandbox)
-					: {
-							ok: false as const,
-							error: `no ${sandbox.label} key: /sandbox key ${sandbox.provider}`,
-						};
+				const recovered = await this.#recover(built, sandbox);
 
 				if (!recovered.ok)
 					return removed.kept.push({

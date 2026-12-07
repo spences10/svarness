@@ -30,6 +30,7 @@ const probe = async (
 	contents: 'Debian. Tools: git, tar.',
 	missing: image === 'bare' ? ['git'] : [],
 	error: null,
+	note: null,
 });
 
 function setup(text: Partial<typeof stored> = {}) {

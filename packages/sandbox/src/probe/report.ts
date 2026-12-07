@@ -24,7 +24,9 @@ export function image_report(
 		names.map((image) => {
 			const status = image_status(results[provider]?.[image]);
 
-			return `${provider} ${image} · ${said_of(status)}`;
+			const note = results[provider]?.[image]?.note;
+
+			return `${provider} ${image} · ${said_of(status)}${note ? ` · ${note}` : ''}`;
 		}),
 	);
 }

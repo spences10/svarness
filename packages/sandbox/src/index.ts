@@ -118,6 +118,7 @@ export { required_tools } from './probe/script';
 
 export {
 	left_over,
+	probe_sandbox_prefix,
 	sandbox_name,
 	workspace_id,
 	type LeftOver,

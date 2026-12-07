@@ -23,6 +23,8 @@ export type ProbeResult = {
 	missing: string[];
 	/** Why the probe did not run; null when it did. */
 	error: string | null;
+	/** Something to know about the probe that did not fail it. */
+	note: string | null;
 };
 
 /** Provider id, then image, to its latest probe. */
@@ -36,6 +38,7 @@ const probe_result_schema = v.object({
 	contents: v.fallback(v.nullable(v.string()), null),
 	missing: v.fallback(v.array(v.string()), []),
 	error: v.fallback(v.nullable(v.string()), null),
+	note: v.fallback(v.nullable(v.string()), null),
 });
 
 const probe_file_schema = v.object({

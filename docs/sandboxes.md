@@ -129,6 +129,14 @@ provider bills the sandbox for the seconds it runs.
   probe is that old. Off: only `/sandbox probe`.
 - Only providers the settings allow, with their key stored, are
   probed.
+- A probe's sandbox is given a life of the probe's time plus two
+  minutes, so it stops even if deleting it fails. When the delete
+  fails, the result carries a note saying so, shown beside the image.
+  `/sandbox clean` also lists sandboxes named `svarness-probe-*` at
+  each provider with a key, whichever workspace made them, and deletes
+  them without bringing anything back, as they hold no work. It skips
+  them while this session is probing; another window's running probe
+  would be deleted too.
 - The model is told what the image in use has, and the agent's
   workspace notes say so too, so neither assumes a tool the image
   lacks.

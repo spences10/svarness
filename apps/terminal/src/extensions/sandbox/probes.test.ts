@@ -40,7 +40,12 @@ test('a request made while probing goes round again with the settings then', asy
 			seen.push(image);
 			await gate;
 
-			return { contents: 'Debian.', missing: [], error: null };
+			return {
+				contents: 'Debian.',
+				missing: [],
+				error: null,
+				note: null,
+			};
 		},
 	});
 

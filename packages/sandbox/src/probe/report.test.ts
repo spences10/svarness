@@ -8,6 +8,7 @@ test('each listed image says passed with its contents, why it is not used, or no
 		contents: 'Debian. Tools: git, tar.',
 		missing: [],
 		error: null,
+		note: null,
 	};
 
 	expect(
