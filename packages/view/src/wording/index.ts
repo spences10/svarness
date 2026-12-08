@@ -6,6 +6,8 @@ export * from './check';
 
 export * from './command';
 
+export * from './composer';
+
 export * from './dictation';
 
 export * from './directive';
