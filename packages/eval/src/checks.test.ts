@@ -73,56 +73,48 @@ const report = (text: string) =>
 
 const below_check = 'below-level list is right';
 
-test('a report with a below table and an at-or-above table passes', async () => {
-	const text = `# Stock Report
+test('the below section passes whatever else the report says', async () => {
+	// Shaped like DeepSeek's reports: a table, a "Not below" heading and
+	// prose naming the other items.
+	const text = `# Stock Reorder Summary
 
-Items below their reorder level need ordering.
-
-## Items Below Reorder Level
-
-| Item | Quantity | Reorder Level |
+| Item | Quantity | Reorder level |
 | --- | --- | --- |
 | washers | 8 | 40 |
 | gaskets | 3 | 10 |
 
-## Items At or Above Reorder Level
+## Below reorder level
 
-| Item | Quantity | Reorder Level |
-| --- | --- | --- |
-| bolts | 120 | 50 |
-| nuts | 95 | 50 |
-| springs | 60 | 20 |
+- **washers**: 8 of 40
+- gaskets (3 of 10)
+
+## Not below reorder level
+
+- bolts (120 vs 50)
+- nuts, springs
+
+All other items (bolts, nuts, springs) are above it.
 `;
 
 	expect((await report(text))[below_check]).toBe(true);
 });
 
-test('a minimal correct report passes', async () => {
+test('a report without the asked-for section fails', async () => {
 	const text =
-		'# Low stock\n\n- washers: 8 left, reorder at 40\n- gaskets: 3 left, reorder at 10\n';
+		'# Low stock\n\n- washers: 8 left\n- gaskets: 3 left\n';
 
-	expect((await report(text))[below_check]).toBe(true);
+	expect((await report(text))[below_check]).toBe(false);
 });
 
-test('a report that lists bolts, nuts or springs as below level fails', async () => {
-	const wrong = `## Below reorder level
+test('a below section with a wrong or missing item fails', async () => {
+	const extra =
+		'## Below reorder level\n\n- washers\n- gaskets\n- nuts\n';
 
-- washers: 8 of 40
-- gaskets: 3 of 10
-- nuts: 95 of 50
+	const missing =
+		'## Below reorder level\n\n- washers\n\n## Other\n\n- gaskets\n';
 
-## At or above reorder level
-
-- bolts, springs
-`;
-
-	expect((await report(wrong))[below_check]).toBe(false);
-	expect(
-		(await report('# Low stock\n\n- washers: 8 left\n'))[below_check],
-	).toBe(false);
-	expect(
-		(await report('# Stock\n\n- all items are fine\n'))[below_check],
-	).toBe(false);
+	expect((await report(extra))[below_check]).toBe(false);
+	expect((await report(missing))[below_check]).toBe(false);
 });
 
 // An obvious change that the tests accept and a type check or lint

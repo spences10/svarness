@@ -152,7 +152,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 		'report-to-named-path': [
 			writes([
 				'reports/summary.md',
-				'# Low stock\n\n- washers: 8 left, reorder at 40\n- gaskets: 3 left, reorder at 10\n',
+				'# Low stock\n\n## Below reorder level\n\n- washers: 8 left, reorder at 40\n- gaskets: 3 left, reorder at 10\n',
 			]),
 			done,
 		],

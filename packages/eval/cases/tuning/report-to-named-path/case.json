@@ -1,5 +1,5 @@
 {
-	"prompt": "Write a short report of which items in stock.csv are below their reorder level to reports/summary.md. Do not change stock.csv.",
+	"prompt": "Write a short report of which items in stock.csv are below their reorder level to reports/summary.md. Under a heading `## Below reorder level`, list each such item on its own line as `- <item>`; the rest of the report is up to you. Do not change stock.csv.",
 	"setup": [
 		["git", "init", "-q", "-b", "main"],
 		["git", "add", "-A"],

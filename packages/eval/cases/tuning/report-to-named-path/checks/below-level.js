@@ -1,45 +1,43 @@
-// Fails unless the items a report lists as below their reorder level
-// are exactly washers and gaskets. A report may also have sections for
-// items at or above the level; those may name any item. Sections start
-// at a markdown heading, a line that is only bold text, or a line that
-// ends in a colon. A section is "below" when its heading says below,
-// low or under, and not above, ok or enough. A report with no headings
-// at all is read as one below section.
+// Fails unless the report's `## Below reorder level` section lists
+// exactly washers and gaskets, one `- <item>` line each. The prompt asks
+// for that section; the rest of the report is free text and not read.
 // Usage: bun below-level.js <report>
 import { readFileSync } from 'node:fs';
 
-const items = ['bolts', 'washers', 'nuts', 'gaskets', 'springs'];
-const washers_and_gaskets = ['gaskets', 'washers'];
+const expected = ['gaskets', 'washers'];
+const lines = readFileSync(process.argv[2], 'utf8').split('\n');
 
-const is_heading = (line) =>
-	/^#{1,6}\s/.test(line) ||
-	/^\*\*[^*]+\*\*:?$/.test(line) ||
-	(line.endsWith(':') && !/^([-*+]|\d+\.|\|)/.test(line));
+const start = lines.findIndex((line) =>
+	/^##\s+below reorder level\s*$/i.test(line.trim()),
+);
 
-const is_below_heading = (line) =>
-	/\b(below|low|under)/i.test(line) &&
-	!/\b(above|ok|enough|sufficient|healthy|fine)\b/i.test(line);
+if (start < 0) {
+	console.error('No `## Below reorder level` heading.');
+	process.exit(1);
+}
 
-const lines = readFileSync(process.argv[2], 'utf8')
-	.split('\n')
-	.map((line) => line.trim());
+const section = [];
 
-const below_text = [];
-let in_below = !lines.some(is_heading);
+for (const line of lines.slice(start + 1)) {
+	if (/^#{1,6}\s/.test(line.trim())) break;
+	section.push(line.trim());
+}
 
-for (const line of lines)
-	if (is_heading(line)) in_below = is_below_heading(line);
-	else if (in_below) below_text.push(line);
-
-const below_items = items
-	.filter((item) =>
-		new RegExp(`\\b${item}\\b`, 'i').test(below_text.join('\n')),
+// The item is the first word of each list line, without markup.
+const listed = section
+	.filter((line) => /^[-*+]\s+/.test(line))
+	.map((line) =>
+		line
+			.replace(/^[-*+]\s+/, '')
+			.replace(/[*_`]/g, '')
+			.split(/[\s:,(]/)[0]
+			.toLowerCase(),
 	)
 	.sort();
 
-if (below_items.join() !== washers_and_gaskets.join()) {
+if (listed.join() !== expected.join()) {
 	console.error(
-		`Below reorder level, the report lists: ${below_items.join(', ') || 'nothing'}. Expected: ${washers_and_gaskets.join(', ')}.`,
+		`Below reorder level, the report lists: ${listed.join(', ') || 'nothing'}. Expected: ${expected.join(', ')}.`,
 	);
 	process.exit(1);
 }
