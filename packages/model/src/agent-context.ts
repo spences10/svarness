@@ -8,6 +8,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type { AgentInfo } from '@svarness/core';
 import type { ToolCall } from '@earendil-works/pi-ai';
+import { role_path } from './role-file';
 import { homedir } from 'node:os';
 import {
 	dirname,
@@ -18,6 +19,7 @@ import {
 } from 'node:path';
 
 export type AgentContext = {
+	role_file?: string;
 	files: { path: string; content: string }[];
 	skills: Skill[];
 	warnings: string[];
@@ -110,8 +112,10 @@ export function create_agent_source(
 	project: () => boolean,
 	home = homedir(),
 ) {
-	const context = () =>
-		load_agent_context({ cwd, home, project: project() });
+	const context = () => ({
+		...load_agent_context({ cwd, home, project: project() }),
+		role_file: role_path(),
+	});
 
 	return { context, info: () => agent_info(context()) };
 }

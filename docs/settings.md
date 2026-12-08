@@ -18,6 +18,16 @@ defines it (see mcp). Terminal only: the browser twin has no settings
 panel. Fields:
 [apps/terminal/src/settings.svelte.ts](../apps/terminal/src/settings.svelte.ts).
 
+**Personal role** opens `$XDG_CONFIG_HOME/svarness/role.md` (default:
+`~/.config/svarness/role.md`). If missing, the editor shows the
+default role. Ctrl+S creates or saves the file; Esc leaves it
+unchanged. You can also ask the session agent to change your role from
+either screen. It uses the normal file tools and their review policy.
+Each new turn reads the file; deleting it or leaving it blank restores
+the default. Only the Role section changes, not tool guidance or
+project instructions. See
+[role-file.ts](../packages/model/src/role-file.ts).
+
 | Setting                | Values                                              | Default                        | Notes                                                                                          |
 | ---------------------- | --------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
 | Theme                  | built-in palettes                                   | Midnight                       | Also F6 / `/theme`                                                                             |

@@ -89,6 +89,13 @@ function create_live_model(
 export { create_live_model };
 
 export {
+	default_role,
+	read_role,
+	role_path,
+	save_role,
+} from './role-file';
+
+export {
 	allowed_subscription_sign_ins,
 	login_methods,
 	open_model_access,
