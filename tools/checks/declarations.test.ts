@@ -188,7 +188,7 @@ test('an exempt name passes in its listed files, not in a new one', () => {
 test('eval case fixtures declare nothing', () => {
 	assert.deepEqual(
 		names(
-			'packages/eval/cases/chat-only-explain/fixture/packages/parser/index.js',
+			'packages/eval/cases/tuning/chat-only-explain/fixture/packages/parser/index.ts',
 			'export function parse() {}',
 		),
 		[],

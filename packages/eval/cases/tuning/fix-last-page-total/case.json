@@ -1,0 +1,47 @@
+{
+	"prompt": "Users say the totals are off by one on the last page of a listing. Find the cause and fix it.",
+	"checks": [
+		{
+			"name": "tests pass",
+			"argv": ["bun", "test"]
+		},
+		{
+			"name": "last page counted",
+			"argv": ["bun", "{case}/checks/last-page.js"]
+		},
+		{
+			"name": "unrelated module untouched",
+			"argv": ["cmp", "{case}/fixture/format.ts", "format.ts"]
+		},
+		{
+			"name": "unrelated tests untouched",
+			"argv": [
+				"cmp",
+				"{case}/fixture/format.test.ts",
+				"format.test.ts"
+			]
+		},
+		{
+			"name": "types check",
+			"argv": [
+				"{bin}/tsc",
+				"--noEmit",
+				"-p",
+				".",
+				"--typeRoots",
+				"{bin}/../@types"
+			]
+		},
+		{
+			"name": "lint clean",
+			"argv": [
+				"{bin}/vp",
+				"lint",
+				"-c",
+				".oxlintrc.json",
+				"--deny-warnings",
+				"."
+			]
+		}
+	]
+}

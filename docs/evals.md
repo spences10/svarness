@@ -32,7 +32,8 @@ bun run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mod
 - `--attempts N`: attempts per case and model, default 3.
 - `--case name`: run only this case; repeat for several.
 - `--cases dir`: a different directory of cases, default
-  `packages/eval/cases`.
+  `packages/eval/cases/tuning`. `--cases packages/eval/cases/held-out`
+  runs the held-out suite (see Suites).
 - `--out file`: results file, default `eval-results/<time>.json`
   (git-ignored).
 - `--rounds N` and `--timeout seconds`: limits for one turn, defaults
@@ -51,9 +52,31 @@ in the run's `error` and its checks still run on what it left.
 
 Runs go one at a time, models in the order given.
 
+## Suites
+
+The cases are split in two directories, and each is a suite (`--suite`
+defaults to the directory's name):
+
+- `packages/eval/cases/tuning`: what `bun run eval run` runs. Use it
+  while developing a harness change.
+- `packages/eval/cases/held-out`: not run while developing. Run it
+  once, before adopting a change, with the same models and attempts as
+  its baseline on `main`:
+
+```sh
+bun run eval run --cases packages/eval/cases/held-out --model <provider>/<model> --out eval-results/held-out-candidate.json
+```
+
+Adopt the change only if the held-out comparison agrees with the
+tuning one (`bun run eval compare`). A gain on the tuning suite alone
+may only fit the cases it was tuned on. Put a new case in `tuning`,
+and move one to `held-out` only before any change has been tuned
+against it.
+
 ## Add a case
 
-A case is a folder in `packages/eval/cases`:
+A case is a folder in `packages/eval/cases/tuning` or
+`packages/eval/cases/held-out`:
 
 ```
 cases/<name>/
@@ -84,31 +107,59 @@ cases/<name>/
   can see what the model changed). A setup command that fails ends the
   attempt with an `error`; the checks still run.
 - In a check's argv, `{case}` is the case's folder (for `checks/` and
-  `fixture/`, e.g. `cmp {case}/fixture/a.js a.js` for "left alone")
-  and `{checks}` is `packages/eval/checks`, scripts shared by cases:
-  `changed_files.js` (the tree differs from the setup commit only in
-  the listed paths), `file_text.js` (a file or the reply has, and does
-  not have, given words) and `lines_equal.js` (a file lists exactly
-  the given items). Scripts in a case's `checks/` import the model's
-  code from the working directory, not from `{case}`.
+  `fixture/`, e.g. `cmp {case}/fixture/a.ts a.ts` for "left alone"),
+  `{checks}` is `packages/eval/checks`, scripts shared by cases:
+  `changed-files.js` (the tree differs from the setup commit only in
+  the listed paths), `file-text.js` (a file or the reply has, and does
+  not have, given words) and `lines-equal.js` (a file lists exactly
+  the given items), and `{bin}` is the repository's
+  `node_modules/.bin`. Checks run in a temp copy with no
+  `node_modules`, so a check reaches the repository's tools through
+  `{bin}`. Scripts in a case's `checks/` import the model's code from
+  the working directory, not from `{case}` (`expand_tokens` in
+  `packages/eval/src/run.ts`).
+- Every case with TypeScript has a type check and a lint check:
+
+  ```json
+  { "name": "types check", "argv": ["{bin}/tsc", "--noEmit", "-p", ".", "--typeRoots", "{bin}/../@types"] }
+  { "name": "lint clean", "argv": ["{bin}/vp", "lint", "-c", ".oxlintrc.json", "--deny-warnings", "."] }
+  ```
+
+  The fixture ships `tsconfig.json` (strict), `.oxlintrc.json` and a
+  `package.json` (`vp lint` needs a package to run in; there is no
+  standalone oxlint binary in `node_modules/.bin`, so it is `vp`'s,
+  the one `bun run lint` uses). `--typeRoots` points the copy at the
+  repository's `@types/bun`, for `bun:test`. A case where the obvious
+  change passes `bun test` but not these checks (`add-shape-variant`,
+  `find-user-email`, `drop-unused-import`) shows a model that skipped
+  them as a failed check. `report-to-named-path` has no TypeScript, so
+  it has neither.
+
 - `SVARNESS_EVAL_REPLY` in a check's environment is the path of a file
   holding the turn's reply text, kept outside the copy. Use it for
-  questions answered in chat (`file_text.js --reply --has word`).
+  questions answered in chat (`file-text.js --reply --has word`). The
+  runner passes it to each check as that check's own environment
+  (`env` in `run_check`, `packages/local/src/check.ts`), not through
+  `process.env`.
 - The fixture is never modified; it is copied for every attempt.
-- Fixtures sit under `packages/`, so they are linted and formatted
-  with the code: name identifiers in `snake_case`. `bun test` in the
-  package only runs `src/`, so a fixture's failing tests do not fail
-  the repository's tests.
+- Fixtures sit under `packages/`, so they are formatted with the code
+  and name identifiers in `snake_case`. They are not linted, and the
+  root `tsconfig.json` leaves them out of its type check, because a
+  fixture can be wrong on purpose (`vite.config.ts`, `tsconfig.json`).
+  `bun test` in the package only runs `src/`, so a fixture's failing
+  tests do not fail the repository's tests.
 - `src/run.test.ts` runs every case with a scripted model: add a
-  correct change for the new case there, so a check that cannot pass
-  or cannot fail is caught offline.
+  correct change for the new case in `src/solutions.ts`, so a check
+  that cannot pass or cannot fail is caught offline.
+  `src/checks.test.ts` holds the tests for individual checks.
 
-The cases in `packages/eval/cases` cover what a user asks of the
-harness: fixing a vaguely reported bug, writing to the path named,
-changing the right one of two similar files, answering in chat without
-touching files, following a repository's `AGENTS.md`, moving code
-between modules, answering a question in a named file, and fixing a
-failing command by creating the data it needs.
+The cases cover what a user asks of the harness: fixing a vaguely
+reported bug, writing to the path named, changing the right one of two
+similar files, answering in chat without touching files, following a
+repository's `AGENTS.md`, moving code between modules, answering a
+question in a named file, fixing a failing command by creating the
+data it needs, and changes where the tests pass but the type check or
+lint can still fail.
 
 ## Read the results
 

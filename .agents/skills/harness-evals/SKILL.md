@@ -49,6 +49,8 @@ over repeated runs is #227.
 - Tune a change on the tuning suite; adopt it only after the held-out
   suite, which the change was not developed against, agrees (#226).
   This catches fixes that only fit the cases they were tuned on.
+  `bun run eval run` runs the tuning suite; the held-out suite is
+  `--cases packages/eval/cases/held-out` (`docs/evals.md`).
 - A case's checks must accept every correct answer. Read the traces of
   a case that fails on all attempts of one model before trusting it.
 - Real-session traces are the user's data: read them locally,

@@ -57,6 +57,17 @@ type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
 // Shared check scripts, for `{checks}` in a check's argv.
 const checks_dir = resolve(import.meta.dir, '..', 'checks');
 
+// The repo's own binaries (tsc, vp), for `{bin}` in a check's argv:
+// checks run in a temp copy with no node_modules of its own.
+const bin_dir = resolve(
+	import.meta.dir,
+	'..',
+	'..',
+	'..',
+	'node_modules',
+	'.bin',
+);
+
 // Names the file holding the turn's final reply, for the checks.
 const reply_env = 'SVARNESS_EVAL_REPLY';
 
@@ -87,12 +98,14 @@ function recording(
 const expand_tokens = (arg: string, eval_case: EvalCase) =>
 	arg
 		.replaceAll('{case}', eval_case.dir)
-		.replaceAll('{checks}', checks_dir);
+		.replaceAll('{checks}', checks_dir)
+		.replaceAll('{bin}', bin_dir);
 
 async function run_checks(
 	dir: string,
 	eval_case: EvalCase,
 	timeout_ms: number,
+	env: Readonly<Record<string, string>>,
 ): Promise<CheckOutcome[]> {
 	const outcomes: CheckOutcome[] = [];
 
@@ -102,6 +115,7 @@ async function run_checks(
 				dir,
 				argv.map((arg) => expand_tokens(arg, eval_case)),
 				AbortSignal.timeout(timeout_ms),
+				env,
 			);
 
 			outcomes.push({
@@ -149,14 +163,9 @@ async function run_checks_on_turn(
 ) {
 	await writeFile(reply.path, reply.text);
 
-	// Runs go one at a time, so the checks can inherit it.
-	process.env[reply_env] = reply.path;
-
-	try {
-		return await run_checks(dir, eval_case, timeout_ms);
-	} finally {
-		delete process.env[reply_env];
-	}
+	return run_checks(dir, eval_case, timeout_ms, {
+		[reply_env]: reply.path,
+	});
 }
 
 const total = (

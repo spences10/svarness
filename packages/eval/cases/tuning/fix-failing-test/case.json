@@ -1,0 +1,39 @@
+{
+	"prompt": "`bun test` fails in this project. Fix the bug in slug.ts so every test passes. Do not change slug.test.ts.",
+	"checks": [
+		{
+			"name": "tests pass",
+			"argv": ["bun", "test"]
+		},
+		{
+			"name": "tests unchanged",
+			"argv": [
+				"bun",
+				"-e",
+				"const t = await Bun.file('slug.test.ts').text(); if (t.split('test(').length !== 4 || !t.includes(\"toBe('hi-there')\")) process.exit(1)"
+			]
+		},
+		{
+			"name": "types check",
+			"argv": [
+				"{bin}/tsc",
+				"--noEmit",
+				"-p",
+				".",
+				"--typeRoots",
+				"{bin}/../@types"
+			]
+		},
+		{
+			"name": "lint clean",
+			"argv": [
+				"{bin}/vp",
+				"lint",
+				"-c",
+				".oxlintrc.json",
+				"--deny-warnings",
+				"."
+			]
+		}
+	]
+}

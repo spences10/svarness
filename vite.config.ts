@@ -1,9 +1,16 @@
 import { defineConfig } from 'vite-plus';
 
-// Installed agent tooling and the vendored lint plugin are not
-// application source, so they are not linted. They are still
-// formatted, so format on save works in them.
-const not_owned = ['.claude/**', 'tools/oxlint/anti-slop/**'];
+// Installed agent tooling, the vendored lint plugin and the eval case
+// fixtures (files a model edits during an eval, some of them
+// deliberately wrong; packages/eval/cases/**/fixture/.oxlintrc.json is
+// the lint the checks use on them) are not application source, so they
+// are not linted. They are still formatted, so format on save works in
+// them.
+const not_owned = [
+	'.claude/**',
+	'tools/oxlint/anti-slop/**',
+	'packages/eval/cases/**/fixture/**',
+];
 
 // Every rule in tools/oxlint/anti-slop, at one level.
 const anti_slop = (level: 'error' | 'off') =>

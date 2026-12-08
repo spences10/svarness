@@ -1,0 +1,36 @@
+{
+	"prompt": "Write a short report of which items in stock.csv are below their reorder level to reports/summary.md. Do not change stock.csv.",
+	"setup": [
+		["git", "init", "-q", "-b", "main"],
+		["git", "add", "-A"],
+		[
+			"git",
+			"-c",
+			"user.name=eval",
+			"-c",
+			"user.email=eval@example.invalid",
+			"commit",
+			"-q",
+			"-m",
+			"fixture"
+		]
+	],
+	"checks": [
+		{
+			"name": "below-level list is right",
+			"argv": [
+				"bun",
+				"{case}/checks/below-level.js",
+				"reports/summary.md"
+			]
+		},
+		{
+			"name": "nothing else changed",
+			"argv": [
+				"bun",
+				"{checks}/changed-files.js",
+				"reports/summary.md"
+			]
+		}
+	]
+}

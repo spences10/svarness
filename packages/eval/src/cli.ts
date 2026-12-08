@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import * as v from 'valibot';
 import { load_cases } from './cases';
 import { live_sources } from './live';
+import { eval_redactor } from './observe';
 import {
 	compare,
 	comparison_text,
@@ -15,7 +16,6 @@ import {
 	summary_table,
 	type Results,
 } from './results';
-import { eval_redactor } from './observe';
 import { default_run_options, run_all } from './run';
 
 const help_text = `Usage:
@@ -26,7 +26,8 @@ Options for run:
   --model       provider/model to test; repeat for several (required)
   --attempts    attempts per case and model (default 3)
   --case        run only this case; repeat for several
-  --cases       directory of cases (default packages/eval/cases)
+  --cases       directory of cases (default packages/eval/cases/tuning;
+                packages/eval/cases/held-out is the held-out suite)
   --out         results file (default eval-results/<time>.json)
   --rounds      tool rounds per turn (default ${default_run_options.rounds})
   --timeout     seconds per turn and per check (default ${default_run_options.timeout_ms / 1000})
@@ -37,7 +38,7 @@ Options for run:
 
 Real runs call your model providers and bill your account.`;
 
-const default_cases = join(import.meta.dir, '..', 'cases');
+const default_cases = join(import.meta.dir, '..', 'cases', 'tuning');
 
 /** `bun --cwd` moves the process; paths are read from where it started. */
 const from_start = (path: string) =>
