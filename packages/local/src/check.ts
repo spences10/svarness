@@ -14,6 +14,8 @@ export function run_check(
 	cwd: string,
 	argv: readonly string[],
 	signal?: AbortSignal,
+	// Merged over the process environment for this command only.
+	env?: Readonly<Record<string, string>>,
 ): Promise<CheckResult> {
 	return new Promise((resolve, reject) => {
 		signal?.throwIfAborted();
@@ -23,6 +25,7 @@ export function run_check(
 
 		const child = spawn(argv[0], argv.slice(1), {
 			cwd,
+			...(env && { env: { ...process.env, ...env } }),
 			stdio: ['ignore', 'pipe', 'pipe'],
 			detached: group,
 		});
