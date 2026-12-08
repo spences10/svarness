@@ -47,6 +47,7 @@ skill before the work:
 | Build or change terminal or browser-twin UI          | `ui-check`       |
 | Add, review or exempt a Svelte `$effect`             | `svelte-effects` |
 | Read or write docs                                   | `docs-not-rules` |
+| Improve the harness from traces and evals            | `harness-evals`  |
 
 Skill metadata: `name` matches the folder; `description` is one line,
 starts with "Use when", and has `# prettier-ignore` above it. A skill
