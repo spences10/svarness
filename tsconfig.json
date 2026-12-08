@@ -10,5 +10,6 @@
 		"types": ["bun"]
 	},
 	"include": ["packages"],
+	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
 	"files": ["types/sql.d.ts"]
 }

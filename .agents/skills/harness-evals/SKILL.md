@@ -37,8 +37,10 @@ comments on epic #148.
    worse and one got better or cost fell. A gain on one model only is
    a per-model setting or is dropped.
 
-Step 2 and 3 are done by hand for now; automating them with a gate
-over repeated runs is #227.
+`bun run eval improve` runs steps 2 to 4 automatically, with svarness
+as the proposer (`docs/evals.md`, "Improve the harness
+automatically"). As the proposer, svarness gets this skill in its
+prompt.
 
 ## Judgment
 
@@ -49,6 +51,8 @@ over repeated runs is #227.
 - Tune a change on the tuning suite; adopt it only after the held-out
   suite, which the change was not developed against, agrees (#226).
   This catches fixes that only fit the cases they were tuned on.
+  `bun run eval run` runs the tuning suite; the held-out suite is
+  `--cases packages/eval/cases/held-out` (`docs/evals.md`).
 - A case's checks must accept every correct answer. Read the traces of
   a case that fails on all attempts of one model before trusting it.
 - Real-session traces are the user's data: read them locally,

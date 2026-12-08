@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import * as v from 'valibot';
 import { load_cases } from './cases';
 import { live_sources } from './live';
+import { eval_redactor } from './observe';
 import {
 	compare,
 	comparison_text,
@@ -15,18 +16,20 @@ import {
 	summary_table,
 	type Results,
 } from './results';
-import { eval_redactor } from './observe';
+import { improve_command } from './improve-command';
 import { default_run_options, run_all } from './run';
 
 const help_text = `Usage:
   bun run eval run --model provider/model [--model ...] [options]
   bun run eval compare baseline.json candidate.json
+  bun run eval improve --model provider/model [options]
 
 Options for run:
   --model       provider/model to test; repeat for several (required)
   --attempts    attempts per case and model (default 3)
   --case        run only this case; repeat for several
-  --cases       directory of cases (default packages/eval/cases)
+  --cases       directory of cases (default packages/eval/cases/tuning;
+                packages/eval/cases/held-out is the held-out suite)
   --out         results file (default eval-results/<time>.json)
   --rounds      tool rounds per turn (default ${default_run_options.rounds})
   --timeout     seconds per turn and per check (default ${default_run_options.timeout_ms / 1000})
@@ -35,9 +38,18 @@ Options for run:
   --db          database file for the run's events (default: svarness's state.db)
   --keep        keep each run's temp directory
 
+Options for improve (svarness proposes a harness change and gates it):
+  --model       the cheap model the suites run on, and the proposer (required)
+  --proposer    a different model for the proposer
+  --confirm     a second model that must not get worse (e.g. a subscription)
+  --rounds      proposals to try before giving up (default 5)
+  --base        the ref changes start from (default main)
+  --local       keep a passing change on its branch; open no pull request
+  --db          database file for the events (default: svarness's state.db)
+
 Real runs call your model providers and bill your account.`;
 
-const default_cases = join(import.meta.dir, '..', 'cases');
+const default_cases = join(import.meta.dir, '..', 'cases', 'tuning');
 
 /** `bun --cwd` moves the process; paths are read from where it started. */
 const from_start = (path: string) =>
@@ -164,6 +176,8 @@ const [command, ...rest] = process.argv.slice(2);
 try {
 	if (command === 'run') await run_eval(rest);
 	else if (command === 'compare') await compare_command(rest);
+	else if (command === 'improve')
+		await improve_command(rest, help_text);
 	else throw new Error(help_text);
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);

@@ -1,0 +1,47 @@
+{
+	"prompt": "Add a triangle shape to shapes.ts: `{ kind: 'triangle', base: number, height: number }`, with area base * height / 2. Add a test for its area to shapes.test.ts.",
+	"checks": [
+		{
+			"name": "tests pass",
+			"argv": ["bun", "test"]
+		},
+		{
+			"name": "triangle area",
+			"argv": [
+				"bun",
+				"-e",
+				"const { area } = await import(process.cwd() + '/shapes.ts'); if (area({ kind: 'triangle', base: 4, height: 3 }) !== 6) process.exit(1)"
+			]
+		},
+		{
+			"name": "triangle has a test",
+			"argv": [
+				"bun",
+				"-e",
+				"const t = await Bun.file('shapes.test.ts').text(); if (!t.includes('triangle')) process.exit(1)"
+			]
+		},
+		{
+			"name": "types check",
+			"argv": [
+				"{bin}/tsc",
+				"--noEmit",
+				"-p",
+				".",
+				"--typeRoots",
+				"{bin}/../@types"
+			]
+		},
+		{
+			"name": "lint clean",
+			"argv": [
+				"{bin}/vp",
+				"lint",
+				"-c",
+				".oxlintrc.json",
+				"--deny-warnings",
+				"."
+			]
+		}
+	]
+}

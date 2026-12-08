@@ -12,7 +12,7 @@ import { default_run_options, run_all, run_attempt } from './run';
 import { scripted_source, type ScriptStep } from './scripted';
 
 const [eval_case] = await load_cases(
-	join(import.meta.dir, '..', 'cases'),
+	join(import.meta.dir, '..', 'cases', 'tuning'),
 	['fix-failing-test'],
 );
 

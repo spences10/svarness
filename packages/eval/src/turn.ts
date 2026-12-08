@@ -1,0 +1,111 @@
+import {
+	Conversation,
+	type ChatModel,
+	type ReplyEvent,
+} from '@svarness/core';
+import {
+	create_command_runner,
+	create_workspace_tools,
+} from '@svarness/local';
+import {
+	observe_model,
+	type ObservabilityStore,
+} from '@svarness/observability';
+import type { ModelSource } from './run';
+
+export type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
+
+export type TurnOptions = {
+	// Tool rounds the turn may make before it is ended.
+	rounds: number;
+	// Wall-clock limit for the turn.
+	timeout_ms: number;
+	session_id: string;
+	// Where its events go; the workspace label they carry.
+	store?: ObservabilityStore;
+	workspace_label: string;
+};
+
+export type TurnResult = {
+	reply: string;
+	error?: string;
+	requests: RequestReply[];
+};
+
+/**
+ * The model with the loop's own events recording, and no side requests
+ * (suggestions, naming, compaction). A turn that reaches its round
+ * limit ends with an error instead of waiting for someone to continue.
+ */
+function recording(
+	model: ChatModel,
+	requests: RequestReply[],
+): ChatModel {
+	return {
+		reply: (input) =>
+			model.reply({
+				...input,
+				on_round_limit: async () => false,
+				on_event: (event) => {
+					if (event.type === 'request') requests.push(event);
+
+					input.on_event(event);
+				},
+			}),
+		breakdown: (messages) => model.breakdown?.(messages),
+	};
+}
+
+/**
+ * One svarness turn with no UI: the prompt through the conversation loop
+ * in auto edit mode, with the workspace tools and the shell in `dir`. A
+ * turn that fails is returned with its error, not thrown.
+ */
+export async function headless_turn(
+	dir: string,
+	prompt: string,
+	source: ModelSource,
+	options: TurnOptions,
+): Promise<TurnResult> {
+	const requests: RequestReply[] = [];
+	const tools = await create_workspace_tools(dir);
+
+	const conversation: Conversation = new Conversation({
+		model: recording(
+			observe_model(
+				source.create(tools),
+				{ observability: options.store },
+				{
+					workspace: options.workspace_label,
+					session: () => options.session_id,
+					messages: () => conversation.messages,
+				},
+			),
+			requests,
+		),
+		writer: tools.writer,
+		shell: create_command_runner({ cwd: dir }),
+		mode: 'auto',
+		rounds: () => options.rounds,
+	});
+
+	const timer = setTimeout(
+		() => conversation.stop(),
+		options.timeout_ms,
+	);
+
+	try {
+		await conversation.send(prompt);
+
+		return {
+			reply: conversation.messages.at(-1)?.text ?? '',
+			requests,
+			...(conversation.error !== undefined && {
+				error: conversation.error,
+			}),
+		};
+	} finally {
+		clearTimeout(timer);
+		conversation.dispose();
+	}
+}

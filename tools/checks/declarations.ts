@@ -36,7 +36,7 @@ const sveltekit_route = /(^|\/)\+[^/]*$/;
  * Eval case fixtures: files a model edits during an eval, not project
  * code. Their names are chosen for the task and collide as the repo grows.
  */
-const eval_fixture = /^packages\/eval\/cases\/[^/]+\/fixture\//;
+const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;
 
 /**
  * The names a module declares at its top level: functions, classes,
