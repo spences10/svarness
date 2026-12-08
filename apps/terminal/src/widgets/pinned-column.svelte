@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Widget } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
+	import { scroll_options } from '../scroll-bar';
 	import { pin_column_text_width, pin_column_width } from './pins';
 	import WidgetBox from './widget-box.svelte';
 
@@ -20,6 +21,7 @@
 	flexShrink={0}
 	marginLeft={1}
 	scrollX={false}
+	scrollbarOptions={scroll_options(theme, theme.background)}
 >
 	{#each widgets as widget (widget.id)}
 		<WidgetBox
