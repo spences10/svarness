@@ -1,0 +1,67 @@
+<script lang="ts">
+	import { onKeyPress } from 'opentui-svelte';
+	import type { TextareaRenderable } from 'opentui-svelte/core';
+	import { default_role, save_role } from '@svarness/model';
+	import type { Theme } from '@svarness/view';
+
+	let {
+		path,
+		contents,
+		theme,
+		onclose,
+	}: {
+		path: string;
+		contents?: string;
+		theme: Theme;
+		onclose: () => void;
+	} = $props();
+
+	let editor: TextareaRenderable;
+	let error = $state('');
+
+	onKeyPress((key) => {
+		if (key.name === 'escape') onclose();
+		else if (key.ctrl && key.name === 's') {
+			try {
+				save_role(path, editor.plainText, contents === undefined);
+				onclose();
+			} catch (e) {
+				error = e instanceof Error ? e.message : String(e);
+			}
+		} else return;
+		key.preventDefault();
+	});
+</script>
+
+<box
+	title=" Settings · Personal role "
+	border
+	borderStyle="rounded"
+	borderColor={theme.accent}
+	titleColor={theme.accent}
+	backgroundColor={theme.surface}
+	paddingX={1}
+	width="100%"
+>
+	<text fg={theme.muted} content={path}></text>
+	<textarea
+		focused
+		height={6}
+		initialValue={contents ?? default_role}
+		backgroundColor={theme.surface}
+		focusedBackgroundColor={theme.surface}
+		textColor={theme.text}
+		focusedTextColor={theme.text}
+		cursorColor={theme.accent}
+		keyBindings={[{ name: 'a', ctrl: true, action: 'select-all' }]}
+		{@attach (el) => {
+			editor = el.renderable;
+		}}></textarea>
+	{#if error}<text fg={theme.danger} content={error}></text>{/if}
+	<text
+		fg={theme.muted}
+		content={contents === undefined
+			? 'Create role.md? Ctrl+S create · Esc cancel'
+			: 'Ctrl+S save · Esc cancel'}
+	></text>
+</box>

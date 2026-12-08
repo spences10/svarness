@@ -4,7 +4,15 @@ import { mcp_row, server_row, type McpServerRow } from './mcp-fields';
 import { sandbox_fields, sandbox_row } from './sandbox-fields';
 import { fields, type Field, type Settings } from './settings.svelte';
 
+const role_row = {
+	kind: 'file',
+	key: 'role',
+	label: 'Personal role',
+	hint: 'Open your role.md. You can also ask the agent to change your role.',
+} as const;
+
 export type SettingsRow =
+	| typeof role_row
 	| Field
 	| typeof sandbox_row
 	| typeof mcp_row
@@ -16,6 +24,7 @@ export type SettingsSection = 'sandbox' | 'mcp' | undefined;
 // panel of their own.
 const general: readonly SettingsRow[] = [
 	...fields.filter((f) => !sandbox_fields.includes(f)),
+	role_row,
 	mcp_row,
 	sandbox_row,
 ];
@@ -42,7 +51,12 @@ export function settings_rows(
 		if (search && !f.label.toLowerCase().includes(search))
 			return false;
 
-		if (f.kind === 'group' || f.kind === 'server') return true;
+		if (
+			f.kind === 'group' ||
+			f.kind === 'server' ||
+			f.kind === 'file'
+		)
+			return true;
 
 		return f.kind === 'pick'
 			? !!settings.catalog
@@ -64,7 +78,7 @@ export function settings_key_hint(
 	if (state.filter)
 		return '↑↓ move · Enter choose · Esc clear filter';
 
-	if (row?.kind === 'group')
+	if (row?.kind === 'group' || row?.kind === 'file')
 		return '↑↓ move · Enter open · Esc close';
 	const leave = state.section ? 'Esc back to settings' : 'Esc close';
 

@@ -116,7 +116,8 @@ defined in
 
 - Keys: [docs/keys.md](docs/keys.md)
 - Commands: [docs/commands.md](docs/commands.md)
-- Settings (F2) and themes: [docs/settings.md](docs/settings.md)
+- Settings (F2), personal role and themes:
+  [docs/settings.md](docs/settings.md)
 - Guardrails: [docs/guardrails.md](docs/guardrails.md)
 - Shell: [docs/shell.md](docs/shell.md)
 - All pages: [docs/](docs/)

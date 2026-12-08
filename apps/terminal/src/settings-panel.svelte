@@ -1,4 +1,6 @@
 <script lang="ts">
+	import RoleEditor from './role-editor.svelte';
+	import { read_role, role_path } from '@svarness/model';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from './dimensions';
@@ -86,6 +88,7 @@
 
 	// Where the Sandbox row was, to return to it.
 	let outer = 0;
+	let role = $state<{ path: string; contents?: string }>();
 	let editing = $state(false);
 	let error = $state('');
 
@@ -212,7 +215,15 @@
 
 		if (!field) return;
 
-		if (field.kind === 'group') enter(field.key);
+		if (field.kind === 'file') {
+			try {
+				const path = role_path();
+				role = { path, contents: read_role(path) };
+				error = '';
+			} catch (e) {
+				error = e instanceof Error ? e.message : String(e);
+			}
+		} else if (field.kind === 'group') enter(field.key);
 		else if (field.kind === 'server') cycle(1);
 		else if (field.kind === 'text') editing = true;
 		else if (field.kind === 'pick') onpick?.(field.key);
@@ -220,6 +231,8 @@
 	}
 
 	onKeyPress((key) => {
+		if (role) return;
+
 		if (editing) {
 			if (key.name !== 'escape') return;
 			editing = false;
@@ -243,120 +256,128 @@
 	});
 </script>
 
-<box
-	title={{
-		sandbox: ' Settings · Sandbox ',
-		mcp: ' Settings · MCP servers ',
-		none: ' Settings ',
-	}[section ?? 'none']}
-	titleColor={theme.accent}
-	border
-	borderStyle="rounded"
-	borderColor={theme.accent}
-	backgroundColor={theme.surface}
-	paddingX={2}
-	paddingY={1}
-	width={64}
-	flexShrink={0}
->
-	<input
-		focused={!editing}
-		value={filter}
-		placeholder="Type to filter…"
-		onInput={(value) => {
-			filter = value;
-			selected = 0;
-		}}
-		textColor={theme.text}
-		focusedTextColor={theme.text}
+{#if role}
+	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
+{:else}
+	<box
+		title={{
+			sandbox: ' Settings · Sandbox ',
+			mcp: ' Settings · MCP servers ',
+			none: ' Settings ',
+		}[section ?? 'none']}
+		titleColor={theme.accent}
+		border
+		borderStyle="rounded"
+		borderColor={theme.accent}
 		backgroundColor={theme.surface}
-		focusedBackgroundColor={theme.surface}
-		placeholderColor={theme.muted}
-		cursorColor={theme.accent}
-	/>
-	{#each visible as f, n (f.key)}
-		{@const i = first + n}
-		{@const active = i === selected}
-		<box
-			flexDirection="row"
-			height={1}
-			backgroundColor={active ? theme.background : theme.surface}
-			onMouseDown={(e) => {
-				if (e.button === MouseButton.LEFT) activate(i);
-			}}
-		>
-			<box width={label_width + 2} flexShrink={0}>
-				<text
-					fg={active ? theme.accent : theme.muted}
-					content={(active ? '› ' : '  ') + f.label}
-				></text>
-			</box>
-			{#if active && editing && f.kind === 'text'}
-				<box width={2} flexShrink={0}
-					><text fg={theme.accent} content="›"></text></box
-				>
-				<input
-					flexGrow={1}
-					value={settings.get(f.key)}
-					{@attach (el) => {
-						el.renderable.focus();
-					}}
-					placeholder={f.placeholder}
-					textColor={theme.text}
-					focusedTextColor={theme.text}
-					backgroundColor={theme.background}
-					focusedBackgroundColor={theme.background}
-					placeholderColor={theme.muted}
-					cursorColor={theme.accent}
-					onSubmit={(value) => {
-						if (save(f.key, value.trim())) editing = false;
-					}}
-				/>
-			{:else if f.kind === 'server'}
-				<box width={2} flexShrink={0}
-					><text fg={theme.accent} content={active ? '‹' : ''}
-					></text></box
-				>
-				<text
-					fg={server_color(f, active)}
-					content={server_value(f.status)}
-				></text>
-				{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
-			{:else if f.kind === 'group'}
-				<box width={2} flexShrink={0}></box>
-				<text fg={active ? theme.text : theme.muted} content="›"
-				></text>
-			{:else if f.kind === 'choice'}
-				<box width={2} flexShrink={0}
-					><text fg={theme.accent} content={active ? '‹' : ''}
-					></text></box
-				>
-				<text fg={choice_color(f, active)} content={settings.shown(f)}
-				></text>
-				{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
-			{:else}
-				<box width={2} flexShrink={0}></box>
-				<text
-					fg={settings.get(f.key) ? theme.text : theme.muted}
-					content={settings.shown(f)}
-				></text>
-			{/if}
-		</box>
-	{/each}
-	<text
-		marginTop={1}
-		fg={theme.muted}
-		content={field?.hint ?? (search ? 'No matches' : no_servers)}
-	></text>
-	{#each images as line (line)}
-		<text fg={theme.muted} content={line}></text>
-	{/each}
-	{#if error}<text fg={theme.danger} content={error}></text>{/if}
-	{#if section === 'mcp' && settings.mcp?.error}<text
-			fg={theme.danger}
-			content={settings.mcp.error}
-		></text>{/if}
-	<text marginTop={1} fg={theme.muted}
-		>{settings_key_hint(field, { editing, filter, section })}</text
+		paddingX={2}
+		paddingY={1}
+		width={64}
+		flexShrink={0}
 	>
-</box>
+		<input
+			focused={!editing}
+			value={filter}
+			placeholder="Type to filter…"
+			onInput={(value) => {
+				filter = value;
+				selected = 0;
+			}}
+			textColor={theme.text}
+			focusedTextColor={theme.text}
+			backgroundColor={theme.surface}
+			focusedBackgroundColor={theme.surface}
+			placeholderColor={theme.muted}
+			cursorColor={theme.accent}
+		/>
+		{#each visible as f, n (f.key)}
+			{@const i = first + n}
+			{@const active = i === selected}
+			<box
+				flexDirection="row"
+				height={1}
+				backgroundColor={active ? theme.background : theme.surface}
+				onMouseDown={(e) => {
+					if (e.button === MouseButton.LEFT) activate(i);
+				}}
+			>
+				<box width={label_width + 2} flexShrink={0}>
+					<text
+						fg={active ? theme.accent : theme.muted}
+						content={(active ? '› ' : '  ') + f.label}
+					></text>
+				</box>
+				{#if active && editing && f.kind === 'text'}
+					<box width={2} flexShrink={0}
+						><text fg={theme.accent} content="›"></text></box
+					>
+					<input
+						flexGrow={1}
+						value={settings.get(f.key)}
+						{@attach (el) => {
+							el.renderable.focus();
+						}}
+						placeholder={f.placeholder}
+						textColor={theme.text}
+						focusedTextColor={theme.text}
+						backgroundColor={theme.background}
+						focusedBackgroundColor={theme.background}
+						placeholderColor={theme.muted}
+						cursorColor={theme.accent}
+						onSubmit={(value) => {
+							if (save(f.key, value.trim())) editing = false;
+						}}
+					/>
+				{:else if f.kind === 'server'}
+					<box width={2} flexShrink={0}
+						><text fg={theme.accent} content={active ? '‹' : ''}
+						></text></box
+					>
+					<text
+						fg={server_color(f, active)}
+						content={server_value(f.status)}
+					></text>
+					{#if active}<text fg={theme.accent} content=" ›"
+						></text>{/if}
+				{:else if f.kind === 'group' || f.kind === 'file'}
+					<box width={2} flexShrink={0}></box>
+					<text fg={active ? theme.text : theme.muted} content="›"
+					></text>
+				{:else if f.kind === 'choice'}
+					<box width={2} flexShrink={0}
+						><text fg={theme.accent} content={active ? '‹' : ''}
+						></text></box
+					>
+					<text
+						fg={choice_color(f, active)}
+						content={settings.shown(f)}
+					></text>
+					{#if active}<text fg={theme.accent} content=" ›"
+						></text>{/if}
+				{:else}
+					<box width={2} flexShrink={0}></box>
+					<text
+						fg={settings.get(f.key) ? theme.text : theme.muted}
+						content={settings.shown(f)}
+					></text>
+				{/if}
+			</box>
+		{/each}
+		<text
+			marginTop={1}
+			fg={theme.muted}
+			content={field?.hint ?? (search ? 'No matches' : no_servers)}
+		></text>
+		{#each images as line (line)}
+			<text fg={theme.muted} content={line}></text>
+		{/each}
+		{#if error}<text fg={theme.danger} content={error}></text>{/if}
+		{#if section === 'mcp' && settings.mcp?.error}<text
+				fg={theme.danger}
+				content={settings.mcp.error}
+			></text>{/if}
+		<text marginTop={1} fg={theme.muted}
+			>{settings_key_hint(field, { editing, filter, section })}</text
+		>
+	</box>
+{/if}

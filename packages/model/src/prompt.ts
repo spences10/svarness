@@ -3,11 +3,14 @@ import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
 import type { ExtraTool, ReplyInput } from '@svarness/core';
 import { agent_prompt, type AgentContext } from './agent-context';
+import { default_role, read_role } from './role-file';
 import { docs_tool_name } from './docs-tool';
 import { recall_tool_name } from './recall-tool';
 
 // Which tools this reply offers, so the system prompt names only those.
 export type PromptParts = {
+	role?: string;
+	role_file?: string;
 	tools: boolean;
 	change: boolean;
 	command: boolean;
@@ -35,7 +38,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 	const sections: PromptSection[] = [
 		{
 			name: 'Role',
-			text: "You are a coding assistant working in the user's project. ",
+			text: (parts.role?.trim() || default_role) + ' ',
 		},
 		{ name: 'Markdown (PFM)', text: pfm_prompt + ' ' },
 		{ name: 'Directives', text: directives_prompt + ' ' },
@@ -90,6 +93,13 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 				: 'You cannot change files.',
 		},
 		{
+			name: 'Role file',
+			text:
+				parts.role_file && parts.change
+					? ` When the user asks to change your personal role across projects, read and edit ${JSON.stringify(parts.role_file)}, or create it with write_file if missing. Changes apply on the next turn. `
+					: '',
+		},
+		{
 			name: 'Commands',
 			text: parts.command
 				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files. If a command is declined, do not retry it unprompted.'
@@ -138,6 +148,8 @@ export function reply_parts(
 ): PromptParts {
 	return {
 		...app,
+		role_file: loaded?.role_file,
+		role: loaded?.role_file && read_role(loaded.role_file),
 		change: !!input.on_change,
 		command: !!input.on_command,
 		context: !!input.context,

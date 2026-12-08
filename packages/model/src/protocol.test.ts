@@ -14,6 +14,10 @@ import type {
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { default_role, save_role } from './role-file';
 import { rejects } from 'node:assert/strict';
 import { create_live_model } from './index';
 import {
@@ -106,6 +110,54 @@ function input(overrides: Partial<ReplyInput> = {}): ReplyInput {
 function answering(text: string): AssistantMessage {
 	return { ...answer, content: [{ type: 'text', text }] };
 }
+
+test('each turn replaces only the role, falling back when missing or blank', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-role-'));
+	const path = join(dir, 'config', 'role.md');
+	const prompts: string[] = [];
+
+	const model = bind_model(
+		async (build) => {
+			prompts.push(build(model_info).systemPrompt!);
+
+			return answer;
+		},
+		fixture(),
+		undefined,
+		undefined,
+		() => ({
+			cwd: dir,
+			home: dir,
+			files: [
+				{ path: 'AGENTS.md', content: 'Project instructions here.' },
+			],
+			skills: [],
+			warnings: [],
+			role_file: path,
+		}),
+	);
+
+	const turn = () => model.reply(input());
+
+	try {
+		await turn();
+		save_role(path, 'Review changes.\nBe concise.', true);
+		await turn();
+		save_role(path, '  \n', false);
+		await turn();
+		expect(prompts[0]).toStartWith(default_role);
+		expect(prompts[1]).toContain('Project instructions here.');
+		expect(prompts[1]).toBe(
+			prompts[0]!.replace(
+				default_role,
+				'Review changes.\nBe concise.',
+			),
+		);
+		expect(prompts[2]).toBe(prompts[0]);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
 
 test('replays chat roles in order and delivers only text deltas before the answer completes', async () => {
 	const output: string[] = [];
