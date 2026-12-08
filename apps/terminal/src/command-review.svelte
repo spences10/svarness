@@ -7,6 +7,7 @@
 	import type { CommandRun, ReviewItem } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
+	import { scroll_options } from './scroll-bar';
 	import { MouseButton } from 'opentui-svelte/core';
 
 	let {
@@ -61,7 +62,12 @@
 {#if run.reason}<text fg={theme.muted} flexShrink={0}
 		>{`${review_because_text} ${run.reason}`}</text
 	>{/if}
-<scrollbox backgroundColor={theme.surface} flexGrow={1} minHeight={1}>
+<scrollbox
+	backgroundColor={theme.surface}
+	scrollbarOptions={scroll_options(theme)}
+	flexGrow={1}
+	minHeight={1}
+>
 	<text fg={theme.text} content={command_line(run)}></text>
 </scrollbox>
 <box flexDirection="row" flexWrap="wrap" gap={1} flexShrink={0}>

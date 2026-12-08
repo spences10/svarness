@@ -1,13 +1,18 @@
+import type { Theme } from '@svarness/view';
 import type { ScrollBoxRenderable } from 'opentui-svelte/core';
+import { scroll_options } from './scroll-bar';
 
-// Tells whether the log is scrolled away from its end, so the app can offer a jump.
+// Tells whether the log is scrolled away from its end, so the app can offer a
+// jump, and keeps its scroll bar in the theme.
 export class ScrollWatch {
 	behind = $state(false);
 	#box: ScrollBoxRenderable | undefined;
 
-	attach(box: ScrollBoxRenderable) {
+	attach(box: ScrollBoxRenderable, theme: Theme) {
 		this.#box = box;
 		const bar = box.verticalScrollBar;
+
+		box.scrollbarOptions = scroll_options(theme, theme.background);
 
 		const update = () => {
 			this.behind =

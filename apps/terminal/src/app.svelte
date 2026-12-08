@@ -598,7 +598,7 @@
 				stickyStart="bottom"
 				{@attach (el) => {
 					log = el.renderable;
-					scroll.attach(el.renderable);
+					scroll.attach(el.renderable, theme);
 				}}
 			>
 				<Transcript

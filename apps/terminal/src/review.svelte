@@ -8,6 +8,7 @@
 	} from 'opentui-svelte/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import { review_note, type Theme } from '@svarness/view';
+	import { scroll_options } from './scroll-bar';
 
 	let {
 		change,
@@ -111,6 +112,7 @@
 {:else}
 	<scrollbox
 		backgroundColor={theme.surface}
+		scrollbarOptions={scroll_options(theme)}
 		flexGrow={1}
 		minHeight={1}
 		flexBasis={0}
