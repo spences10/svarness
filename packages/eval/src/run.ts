@@ -1,23 +1,12 @@
-import {
-	Conversation,
-	type ChatModel,
-	type ReplyEvent,
-	type WorkspaceTools,
-} from '@svarness/core';
-import {
-	create_command_runner,
-	create_workspace_tools,
-	run_check,
-} from '@svarness/local';
-import {
-	observe_model,
-	type ObservabilityStore,
-} from '@svarness/observability';
+import type { ChatModel, WorkspaceTools } from '@svarness/core';
+import { run_check } from '@svarness/local';
+import type { ObservabilityStore } from '@svarness/observability';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { EvalCase } from './cases';
 import type { CheckOutcome, RunRecord } from './results';
+import { headless_turn, type RequestReply } from './turn';
 
 /** A model under test: its name in the results, and how to build it. */
 export type ModelSource = {
@@ -52,8 +41,6 @@ export const default_run_options: RunOptions = {
 	timeout_ms: 600_000,
 };
 
-type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
-
 // Shared check scripts, for `{checks}` in a check's argv.
 const checks_dir = resolve(import.meta.dir, '..', 'checks');
 
@@ -70,30 +57,6 @@ const bin_dir = resolve(
 
 // Names the file holding the turn's final reply, for the checks.
 const reply_env = 'SVARNESS_EVAL_REPLY';
-
-/**
- * The model with the loop's own events recording, and no side requests
- * (suggestions, naming, compaction). A turn that reaches its round
- * limit ends with an error instead of waiting for someone to continue.
- */
-function recording(
-	model: ChatModel,
-	requests: RequestReply[],
-): ChatModel {
-	return {
-		reply: (input) =>
-			model.reply({
-				...input,
-				on_round_limit: async () => false,
-				on_event: (event) => {
-					if (event.type === 'request') requests.push(event);
-
-					input.on_event(event);
-				},
-			}),
-		breakdown: (messages) => model.breakdown?.(messages),
-	};
-}
 
 const expand_tokens = (arg: string, eval_case: EvalCase) =>
 	arg
@@ -211,8 +174,6 @@ export async function run_attempt(
 
 	try {
 		await prepare_workspace(dir, eval_case, options.timeout_ms);
-		const tools = await create_workspace_tools(dir);
-
 		const { observation } = options;
 
 		observation?.store.label_eval_run({
@@ -224,39 +185,18 @@ export async function run_attempt(
 			model: source.name,
 		});
 
-		const conversation: Conversation = new Conversation({
-			model: recording(
-				observe_model(
-					source.create(tools),
-					{ observability: observation?.store },
-					{
-						// Stable across attempts; the temp directory is not.
-						workspace: eval_case.fixture,
-						session: () => session_id,
-						messages: () => conversation.messages,
-					},
-				),
-				requests,
-			),
-			writer: tools.writer,
-			shell: create_command_runner({ cwd: dir }),
-			mode: 'auto',
-			rounds: () => options.rounds,
+		const turn = await headless_turn(dir, eval_case.prompt, source, {
+			rounds: options.rounds,
+			timeout_ms: options.timeout_ms,
+			session_id,
+			...(observation && { store: observation.store }),
+			// Stable across attempts; the temp directory is not.
+			workspace_label: eval_case.fixture,
 		});
 
-		const timer = setTimeout(
-			() => conversation.stop(),
-			options.timeout_ms,
-		);
-
-		try {
-			await conversation.send(eval_case.prompt);
-			error = conversation.error;
-			reply = conversation.messages.at(-1)?.text ?? '';
-		} finally {
-			clearTimeout(timer);
-			conversation.dispose();
-		}
+		requests.push(...turn.requests);
+		error = turn.error;
+		reply = turn.reply;
 	} catch (thrown) {
 		error = thrown instanceof Error ? thrown.message : String(thrown);
 	}

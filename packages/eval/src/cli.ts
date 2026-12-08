@@ -16,11 +16,13 @@ import {
 	summary_table,
 	type Results,
 } from './results';
+import { improve_command } from './improve-command';
 import { default_run_options, run_all } from './run';
 
 const help_text = `Usage:
   bun run eval run --model provider/model [--model ...] [options]
   bun run eval compare baseline.json candidate.json
+  bun run eval improve --model provider/model [options]
 
 Options for run:
   --model       provider/model to test; repeat for several (required)
@@ -35,6 +37,15 @@ Options for run:
   --suite       suite label on the run's events (default: the cases directory's name)
   --db          database file for the run's events (default: svarness's state.db)
   --keep        keep each run's temp directory
+
+Options for improve (svarness proposes a harness change and gates it):
+  --model       the cheap model the suites run on, and the proposer (required)
+  --proposer    a different model for the proposer
+  --confirm     a second model that must not get worse (e.g. a subscription)
+  --rounds      proposals to try before giving up (default 5)
+  --base        the ref changes start from (default main)
+  --local       keep a passing change on its branch; open no pull request
+  --db          database file for the events (default: svarness's state.db)
 
 Real runs call your model providers and bill your account.`;
 
@@ -165,6 +176,8 @@ const [command, ...rest] = process.argv.slice(2);
 try {
 	if (command === 'run') await run_eval(rest);
 	else if (command === 'compare') await compare_command(rest);
+	else if (command === 'improve')
+		await improve_command(rest, help_text);
 	else throw new Error(help_text);
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);

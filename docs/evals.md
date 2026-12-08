@@ -193,6 +193,41 @@ on one model only is a per-model setting or is dropped. With 3
 attempts over 3 cases a single flip is one run in nine: repeat both
 sides or add attempts before trusting a small difference.
 
+## Improve the harness automatically
+
+```sh
+bun run eval improve --model fireworks/accounts/fireworks/models/deepseek-v4p1-flash \
+  --confirm openai-codex/gpt-6.2-astra
+```
+
+svarness proposes a harness change and a gate decides whether to keep
+it (`packages/eval/src/improve.ts`, `improve-live.ts`):
+
+1. Baseline: the tuning and held-out suites on `--model` (and the
+   tuning suite on `--confirm`) in a detached git worktree of `--base`
+   (default `main`).
+2. Evidence: each failed tuning run's last tool calls and errors, read
+   from its trace.
+3. Up to `--rounds` (default 5) rounds. Each round makes a worktree on
+   a new branch `improve/<run>-<n>` and runs one headless svarness
+   turn there as the proposer (`--model`, or `--proposer`), given the
+   evidence, the rejected changes so far, and
+   `.agents/skills/harness-evals/SKILL.md`.
+4. The gate, in the worktree, stopping at the first failed step: a
+   change was made; `bun run check`; `bun run test`; the tuning suite
+   on `--model` with more all-pass runs and no check passing fewer
+   times (`tuning_gate` in `gate.ts`); the held-out suite not worse;
+   the tuning suite on `--confirm` not worse.
+5. The first change that passes is committed on its branch and opened
+   as a pull request (`--local` keeps the branch and opens none). A
+   dropped round's worktree and branch are deleted.
+
+The summary goes to `eval-results/improve-<time>.md`: each round's
+pattern, gate steps, cost, and the proposer's own tool errors and turn
+errors (svarness problems found by dogfooding). Its sessions are in
+the observability log under suite `proposer`. Cost counts `--model`
+runs and the proposer; `--confirm` runs are not counted.
+
 ## Trace a run
 
 Each attempt's tool calls and model requests are written to the
