@@ -58,6 +58,7 @@ export const web: Step = async ({ say, head, next }) => {
 			'`/web` starts a page on `127.0.0.1` that mirrors this session. I do not start it for you.',
 			'',
 			'- The same conversation, live: send messages, stop a reply, toggle auto and ask mode, undo, review edits and commands.',
+			'- The composer grows with a long draft, up to a third of the window, and its top border counts the lines out of view.',
 			'- Pinned widgets sit in a panel at the top right, and the Thinking block opens with a click.',
 			'- Relative links in replies, like [greet.ts](greet.ts), open a read-only view of that workspace file.',
 			'- Views draw in sandboxed frames that cannot read the page or its token.',

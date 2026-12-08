@@ -549,6 +549,13 @@ textarea {
 }
 .composer .field textarea {
 	width: 100%;
+	/* Grows with the draft, up to a third of the window; past that the
+	   textarea scrolls and its count of hidden lines goes on the border. */
+	field-sizing: content;
+	min-height: calc(2lh + 0.8rem);
+	max-height: 33vh;
+	overflow-y: auto;
+	resize: none;
 }
 /* Ghost text over the textarea, aligned to its content box: the border is
    1px, so the inset matches it and the padding matches the textarea's. */

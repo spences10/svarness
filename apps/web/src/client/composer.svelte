@@ -3,7 +3,10 @@
 		chip_token,
 		max_images,
 	} from '@svarness/core/image-limits';
-	import { after_reply_text } from '@svarness/view';
+	import {
+		after_reply_text,
+		hidden_lines_text,
+	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
 	import type { UploadImage } from '../wire';
 	import {
@@ -59,10 +62,42 @@
 	let next = 1;
 	let box: HTMLTextAreaElement | undefined;
 
+	// The draft's lines the box cannot show: past its height cap the textarea
+	// scrolls itself, so only its own metrics know how many there are.
+	let hidden = $state({ count: 0, above: false });
+
 	async function set_draft(next: string, caret: number) {
 		text = next;
 		await tick();
 		box?.setSelectionRange(caret, caret);
+		measure();
+	}
+
+	function measure() {
+		if (!box) return;
+
+		const style = getComputedStyle(box);
+		const line = parseFloat(style.lineHeight);
+
+		const padding =
+			(parseFloat(style.paddingTop) || 0) +
+			(parseFloat(style.paddingBottom) || 0);
+
+		if (!line) return;
+
+		const rows = (height: number) =>
+			Math.max(0, Math.round((height - padding) / line));
+
+		const above = Math.max(0, Math.round(box.scrollTop / line));
+
+		const below = Math.max(
+			0,
+			rows(box.scrollHeight) - above - rows(box.clientHeight),
+		);
+
+		hidden = above
+			? { count: above, above: true }
+			: { count: below, above: false };
 	}
 
 	const extensions = new MountedClientExtensions(client_extensions, {
@@ -73,9 +108,16 @@
 	});
 
 	// What the border's title shows: a busy extension first (Listening…),
-	// then the app's status.
+	// then the app's status, then the draft's lines that are out of view.
 	const title = $derived(
-		extensions.title || (status === 'Ready' ? '' : status),
+		[
+			extensions.title || (status === 'Ready' ? '' : status),
+			hidden.count
+				? hidden_lines_text(hidden.count, hidden.above)
+				: '',
+		]
+			.filter(Boolean)
+			.join(' · '),
 	);
 
 	// The keys under the composer, as the terminal's key line names them.
@@ -115,7 +157,22 @@
 	onMount(() => {
 		extensions.start();
 
-		return () => extensions.dispose();
+		// The box grows with the draft as it is typed, and past its cap the
+		// textarea scrolls: both change how much of it is out of view.
+		box?.addEventListener('input', measure);
+		box?.addEventListener('scroll', measure);
+
+		const resized = new ResizeObserver(measure);
+
+		if (box) resized.observe(box);
+		measure();
+
+		return () => {
+			box?.removeEventListener('input', measure);
+			box?.removeEventListener('scroll', measure);
+			resized.disconnect();
+			extensions.dispose();
+		};
 	});
 
 	// While a turn runs the terminal queues it.
@@ -188,7 +245,7 @@
 			url: `data:${image.mime};base64,${image.data}`,
 		}));
 		next = images.length + 1;
-		text = draft;
+		void set_draft(draft, draft.length);
 		box?.focus();
 	}
 
