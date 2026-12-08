@@ -87,16 +87,16 @@ export function tab_key(
 }
 
 // The session name as it sits at the right of the composer's top border,
-// padded with a space each side. Cut with an ellipsis to the room the
-// status title leaves; empty when there is no name or too little room.
+// padded with a space each side. Cut with an ellipsis to the room the title
+// on the left leaves; empty when there is no name or too little room.
 export function name_label(
 	name: string,
-	status: string,
+	title: string,
 	width: number,
 ) {
-	// Corners, a rule column either side, and the status title with its
-	// padding when there is one.
-	const left = status === 'Ready' ? 0 : Bun.stringWidth(status) + 2;
+	// Corners, a rule column either side, and the title with its padding
+	// when there is one.
+	const left = title ? Bun.stringWidth(title) + 2 : 0;
 	const room = width - 4 - left - 1 - 2;
 
 	if (!name || room < 4) return '';

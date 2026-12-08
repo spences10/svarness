@@ -10,6 +10,52 @@ export function composer_hint(
 	return suggestion || 'Ask a question · @ file · / command…';
 }
 
+// The border rows above and below the composer's lines.
+export const composer_frame = 2;
+
+// The fewest lines the composer shows: two while the terminal is tall enough
+// for the session name on the border, one when it is not.
+export const composer_min_lines = (height: number) =>
+	height >= 18 ? 2 : 1;
+
+// The most the composer grows to: a third of the terminal, so the transcript
+// keeps the rest. The review panel takes 58% only while the composer is
+// hidden.
+export const composer_max_lines = (height: number) =>
+	Math.max(composer_min_lines(height), Math.floor(height / 3));
+
+// The lines the box shows for a draft of `rows` wrapped lines. The textarea
+// scrolls itself past them.
+export const composer_lines = (height: number, rows: number) =>
+	Math.min(
+		composer_max_lines(height),
+		Math.max(composer_min_lines(height), rows),
+	);
+
+// The box's height for that draft, borders included.
+export const composer_box_height = (height: number, rows: number) =>
+	composer_lines(height, rows) + composer_frame;
+
+// Numbers in the left gutter once the draft is longer than a few lines;
+// below that they say nothing.
+export const composer_numbers_from = 4;
+
+// The lines out of view: those above the window once the draft has
+// scrolled, otherwise those below it. `scroll` is the first visible line,
+// which the view never takes past the last page.
+export function hidden_lines(
+	total: number,
+	visible: number,
+	scroll: number,
+) {
+	const hidden = Math.max(0, total - visible);
+	const above = Math.min(Math.max(0, Math.trunc(scroll)), hidden);
+
+	return above
+		? { count: above, above: true }
+		: { count: hidden, above: false };
+}
+
 // Ctrl+Enter steers. Alt+Enter does too, unadvertised: a terminal without the
 // kitty keyboard protocol sends Ctrl+Enter as plain Enter, but still tells
 // Alt+Enter apart.

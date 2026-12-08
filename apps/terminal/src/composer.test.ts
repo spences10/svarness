@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { composer_hint } from './composer';
+import {
+	composer_box_height,
+	composer_frame,
+	composer_hint,
+	composer_lines,
+	composer_max_lines,
+	composer_min_lines,
+	composer_numbers_from,
+	hidden_lines,
+} from './composer';
 import { tab_key } from './status';
 
 // A stand-in for the composer's textarea: the things tab_key touches.
@@ -133,5 +142,61 @@ describe('tab_key', () => {
 		// Dismissing blanks the suggestion, so a late read would take ''.
 		expect(session.state.suggestion).toBe('');
 		expect(field.state.text).toBe('add an index');
+	});
+});
+
+describe('the composer box', () => {
+	test('holds two lines on a tall terminal and one on a short one', () => {
+		expect(composer_min_lines(24)).toBe(2);
+		expect(composer_min_lines(17)).toBe(1);
+
+		// The session name on the border needs the taller floor.
+		expect(composer_min_lines(18)).toBe(2);
+	});
+
+	test('grows to a third of the terminal, never past the height it has', () => {
+		expect(composer_max_lines(24)).toBe(8);
+
+		// A small terminal keeps its floor: the cap cannot go below it.
+		expect(composer_max_lines(4)).toBe(1);
+		expect(composer_max_lines(2)).toBe(1);
+
+		expect(composer_lines(24, 1)).toBe(2);
+		expect(composer_lines(24, 5)).toBe(5);
+		expect(composer_lines(24, 40)).toBe(8);
+		expect(composer_box_height(24, 40)).toBe(8 + composer_frame);
+	});
+
+	test('numbers the draft once it is longer than a few lines', () => {
+		expect(composer_numbers_from).toBe(4);
+	});
+
+	test('hides the lines above a scrolled window, or below an unscrolled one', () => {
+		expect(hidden_lines(6, 8, 0)).toEqual({
+			count: 0,
+			above: false,
+		});
+		expect(hidden_lines(12, 8, 0)).toEqual({
+			count: 4,
+			above: false,
+		});
+		expect(hidden_lines(12, 8, 4)).toEqual({
+			count: 4,
+			above: true,
+		});
+
+		// Scrolled into the middle: what is out of view above is what the
+		// border names, since the caret is the row in view that matters.
+		expect(hidden_lines(40, 8, 12)).toEqual({
+			count: 12,
+			above: true,
+		});
+
+		// A scroll read before the box grew past the last page is clamped to
+		// what the box really hides, not what the shorter one did.
+		expect(hidden_lines(20, 8, 18)).toEqual({
+			count: 12,
+			above: true,
+		});
 	});
 });
