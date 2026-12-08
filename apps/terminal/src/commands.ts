@@ -1,4 +1,4 @@
-import type { Conversation, RevertSummary } from '@svarness/core';
+import type { Conversation } from '@svarness/core';
 import { built_in_tool_names } from '@svarness/model';
 import type { AgentNav } from './agent/nav.svelte';
 import { context_text, skills_text } from './agent/commands';
@@ -19,6 +19,7 @@ import {
 	history_command,
 	name_command,
 	new_session_command,
+	rewind_command,
 	undo_command,
 	web_command,
 } from './session-commands';
@@ -32,6 +33,7 @@ import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
 import { trust_command } from './trust';
 import { observability_text } from './observability-command';
+import { reload_command } from './reload';
 import { usage_text } from './usage-text';
 import {
 	pin_command,
@@ -151,6 +153,14 @@ export const core_commands: readonly CoreCommand[] = [
 		description: 'Name this session; empty shows the current name',
 		changes: true,
 		web: only('the page shows the name, not sets it'),
+	},
+	{
+		id: 'reload',
+		label: '/reload',
+		description:
+			'Build the app again in place, reopening this session',
+		changes: true,
+		web: only('the page cannot restart the terminal'),
 	},
 	{
 		id: 'undo',
@@ -320,27 +330,6 @@ export const tools_help = [
 	'While Mask secrets (F2) is on, likely secrets in tool output reach the model as [REDACTED:…] markers. See docs/guardrails.md.',
 ].join('\n');
 
-// "Reverted 2 changes · 1 skipped: greet.ts changed since"
-export function revert_text({
-	reverted,
-	stale,
-	failed,
-}: RevertSummary) {
-	const plural = (n: number) => `${n} change${n === 1 ? '' : 's'}`;
-
-	return [
-		reverted || (!stale.length && !failed.length)
-			? `Reverted ${plural(reverted)}`
-			: 'Nothing reverted',
-		stale.length &&
-			`${stale.length} skipped: ${[...new Set(stale)].join(', ')} changed since`,
-		failed.length &&
-			`${failed.length} failed: ${[...new Set(failed)].join(', ')}`,
-	]
-		.filter(Boolean)
-		.join(' · ');
-}
-
 const app_panels = [
 	'help',
 	'theme',
@@ -430,6 +419,8 @@ export async function run_command(
 			return new_session_command(services);
 		case 'name':
 			return name_command(args, services);
+		case 'reload':
+			return reload_command(services);
 
 		case 'undo':
 			return undo_command(chat);
@@ -437,9 +428,7 @@ export async function run_command(
 			return compact_command(args, chat);
 
 		case 'rewind':
-			return chat.turns.length
-				? { kind: 'rewind' }
-				: { kind: 'message', text: 'Nothing to rewind to yet.' };
+			return rewind_command(chat);
 		case 'usage':
 			return message(usage_text(needed(services, 'Usage history')));
 		case 'observability':

@@ -1,7 +1,7 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
 import { compaction_label } from '@svarness/view';
-import { revert_text } from './commands';
+import { revert_text } from './revert-text';
 import { history_options } from './history-options';
 import type { AppServices } from './services';
 
@@ -98,6 +98,15 @@ export function name_command(args: string, services?: AppServices) {
 
 // What the rewind panel offers at a turn.
 export type RewindAction = 'files' | 'conversation' | 'branch';
+
+// /rewind: the panel of turns to go back to, or why there is nothing there.
+export function rewind_command(
+	chat: Pick<Conversation, 'turns'>,
+): { kind: 'rewind' } | { kind: 'message'; text: string } {
+	if (chat.turns.length) return { kind: 'rewind' };
+
+	return { kind: 'message', text: 'Nothing to rewind to yet.' };
+}
 
 // Rewind or branch at a turn: that turn's message and images, to edit and
 // send again, and what happened to the files.
