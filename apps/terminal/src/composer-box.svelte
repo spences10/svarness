@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { hidden_lines_text, type Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/view';
 	import type {
 		LineNumberRenderable,
 		PasteEvent,
@@ -9,9 +9,11 @@
 		composer_box_height,
 		composer_frame,
 		composer_numbers_from,
+		composer_title,
 		hidden_lines,
 	} from './composer';
 	import ComposerName from './composer-name.svelte';
+	import { use_dimensions } from './dimensions';
 	import type { AppServices } from './services';
 
 	// The message box. It grows with the draft up to a third of the terminal,
@@ -66,16 +68,12 @@
 		hidden_lines(rows, height - composer_frame, scroll),
 	);
 
-	// The status, and what the box cannot show of the draft.
+	const dimensions = use_dimensions();
+
+	// The status, and what the box cannot show of the draft, cut to what the
+	// border draws.
 	const title = $derived(
-		[
-			status === 'Ready' ? '' : status,
-			hidden.count
-				? hidden_lines_text(hidden.count, hidden.above)
-				: '',
-		]
-			.filter(Boolean)
-			.join(' · '),
+		composer_title(status, hidden, dimensions.width),
 	);
 
 	// Numbers in the gutter once the draft is longer than a few lines.

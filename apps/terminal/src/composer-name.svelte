@@ -12,8 +12,8 @@
 		theme,
 	}: {
 		services?: Pick<AppServices, 'session_name'>;
-		// The text on the left of the same border, which the name leaves room
-		// for: the status, and the lines the composer hides.
+		// The text on the left of the same border, cut to the room the border
+		// has: the status, and the lines the composer hides.
 		title: string;
 		theme: Theme;
 	} = $props();

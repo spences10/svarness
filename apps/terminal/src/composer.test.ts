@@ -7,8 +7,10 @@ import {
 	composer_max_lines,
 	composer_min_lines,
 	composer_numbers_from,
+	composer_title,
 	hidden_lines,
 } from './composer';
+import { composer_title_room } from './dimensions';
 import { tab_key } from './status';
 
 // A stand-in for the composer's textarea: the things tab_key touches.
@@ -198,5 +200,46 @@ describe('the composer box', () => {
 			count: 12,
 			above: true,
 		});
+	});
+});
+
+describe('the composer title', () => {
+	// The corners, the rules and the spaces a title is drawn in, at either
+	// padding the app uses.
+	test('fits inside what the border draws at either app padding', () => {
+		// Below 64 columns the app pads one column either side, so the border
+		// has two columns the room does not use.
+		expect(composer_title_room(44)).toBeLessThanOrEqual(44 - 2 - 6);
+
+		// At 64 and above it pads two, and the room is the whole border.
+		expect(composer_title_room(64)).toBe(64 - 4 - 6);
+		expect(composer_title_room(80)).toBe(80 - 4 - 6);
+	});
+
+	test('joins the status and the count, and shows nothing while idle', () => {
+		expect(
+			composer_title('Ready', { count: 0, above: false }, 80),
+		).toBe('');
+		expect(
+			composer_title(
+				'Replying… 4s · Esc to stop',
+				{ count: 12, above: true },
+				80,
+			),
+		).toBe('Replying… 4s · Esc to stop · ↑ 12 more lines');
+	});
+
+	test('gives up the count before the status when the border is narrow', () => {
+		const cut = composer_title(
+			'Replying… 4s · Esc to stop',
+			{ count: 12, above: true },
+			44,
+		);
+
+		// A title that does not fit is dropped whole, so it is cut here: from
+		// the end, which keeps the status — the part that names Esc.
+		expect(cut.startsWith('Replying… 4s · Esc to stop')).toBe(true);
+		expect(cut.endsWith('…')).toBe(true);
+		expect(Bun.stringWidth(cut)).toBeLessThanOrEqual(44 - 2 - 6);
 	});
 });

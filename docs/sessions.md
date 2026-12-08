@@ -18,10 +18,14 @@ description:
   the terminal and at the top right of the composer in the browser
   twin. It is cut with an ellipsis when the status and the count of
   the draft's hidden lines on the left need the room, hidden when
-  there is none, and absent before the session has a title. `/name`
-  changes it; it also follows automatic naming and `/history`.
+  there is none, and absent before the session has a title. A narrow
+  terminal cuts the status and the count from their end to fit the
+  border, giving up the count before the status and leaving the name
+  no room.
   [apps/terminal/src/composer-name.svelte](../apps/terminal/src/composer-name.svelte),
+  [apps/terminal/src/composer.ts](../apps/terminal/src/composer.ts),
   [apps/web/src/client/composer.svelte](../apps/web/src/client/composer.svelte).
+  `/name` changes it; it also follows automatic naming and `/history`.
 - After the first exchange of a new session settles, one request names
   it (2-5 words, lowercase with hyphens, at most 50 characters) from
   your first message and the last reply, each cut to 2000 characters.
