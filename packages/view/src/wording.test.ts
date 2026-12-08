@@ -11,6 +11,7 @@ import {
 	command_failed_label,
 	command_ran_label,
 	command_status_labels,
+	hidden_lines_text,
 	next_tool_step_text,
 	review_label,
 	this_session_text,
@@ -75,6 +76,12 @@ describe('wording is what the logic shows', () => {
 		expect(thinking_label(false, 4000)).toBe('Thought for 4s');
 		expect(scope_label('session')).toBe(this_session_text);
 		expect(scope_label('workspace')).toBe(this_workspace_text);
+	});
+
+	test('the composer says which way the hidden lines are', () => {
+		expect(hidden_lines_text(1, true)).toBe('↑ 1 more line');
+		expect(hidden_lines_text(12, true)).toBe('↑ 12 more lines');
+		expect(hidden_lines_text(3, false)).toBe('↓ 3 more lines');
 	});
 });
 

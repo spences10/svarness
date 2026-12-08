@@ -33,8 +33,8 @@
 		takes_args,
 		type Choice,
 	} from './commands';
+	import ComposerBox from './composer-box.svelte';
 	import { composer_hint, set_draft, steer_key } from './composer';
-	import ComposerName from './composer-name.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions';
 	import { provide_directive_data } from './directive-data';
 	import {
@@ -249,6 +249,7 @@
 	let log: ScrollBoxRenderable;
 	const scroll = new ScrollWatch();
 
+	// The draft changed or the caret moved: read it, and what the box hides.
 	function sync_input() {
 		if (!input) return;
 		draft = input.plainText;
@@ -683,40 +684,19 @@
 			{#each chips as chip (chip.token)}
 				<text fg={theme.accent} content={chip_line(chip)}></text>
 			{/each}
-			<box
-				border
-				borderStyle="rounded"
-				borderColor={ready ? theme.accent : theme.border}
-				title={status === 'Ready' ? undefined : ' ' + status + ' '}
-				titleColor={theme.text}
-				height={dimensions.height >= 18 ? 4 : 3}
-				paddingX={1}
-			>
-				<ComposerName {services} {status} {theme} />
-				<textarea
-					focused={!panel && !review}
-					onContentChange={sync_input}
-					onCursorChange={sync_input}
-					flexGrow={1}
-					textColor={theme.text}
-					focusedTextColor={theme.text}
-					placeholderColor={theme.muted}
-					cursorColor={theme.accent}
-					selectionBg={theme.accent}
-					selectionFg={theme.background}
-					placeholder={composer_hint(idle, chat.suggestion)}
-					keyBindings={[
-						{ name: 'return', action: 'submit' },
-						{ name: 'return', shift: true, action: 'newline' },
-						{ name: 'kpenter', action: 'submit' },
-						{ name: 'kpenter', shift: true, action: 'newline' },
-					]}
-					onSubmit={() => submit()}
-					onPaste={on_paste}
-					{@attach (el) => {
-						input = el.renderable;
-					}}></textarea>
-			</box>
+			<ComposerBox
+				{services}
+				{theme}
+				{status}
+				terminal_height={dimensions.height}
+				focused={!panel && !review}
+				active={ready}
+				placeholder={composer_hint(idle, chat.suggestion)}
+				onchange={sync_input}
+				onready={(el) => (input = el)}
+				onsubmit={() => submit()}
+				onpaste={on_paste}
+			/>
 			<AgentsPanel {agents} {theme} width={dimensions.width} />
 		</box>
 		<Footer

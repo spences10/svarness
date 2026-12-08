@@ -8,11 +8,13 @@
 	// inside the composer box, whose border row is one above its content.
 	let {
 		services,
-		status,
+		title,
 		theme,
 	}: {
 		services?: Pick<AppServices, 'session_name'>;
-		status: string;
+		// The text on the left of the same border, which the name leaves room
+		// for: the status, and the lines the composer hides.
+		title: string;
 		theme: Theme;
 	} = $props();
 
@@ -21,7 +23,7 @@
 	const label = $derived(
 		name_label(
 			services?.session_name?.() ?? '',
-			status,
+			title,
 			dimensions.width,
 		),
 	);
