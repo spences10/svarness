@@ -1,3 +1,7 @@
+import { hidden_lines_text, ready_text } from '@svarness/view';
+import { composer_title_room } from './dimensions';
+import { clip_label } from './status';
+
 // The composer's placeholder, or the suggested prompt in its place. A
 // textarea only shows a placeholder while it is empty, so the ghost text
 // needs no other condition.
@@ -54,6 +58,24 @@ export function hidden_lines(
 	return above
 		? { count: above, above: true }
 		: { count: hidden, above: false };
+}
+
+// The composer's top border: what the app is doing, then the lines out of
+// view. opentui drops a title that does not fit rather than clipping it, so it
+// is cut here, to the room the border has: from the end, which keeps the
+// status as long as it can and gives up the count first. A title cut to the
+// last column leaves no room for the session name on the right.
+export function composer_title(
+	status: string,
+	hidden: { count: number; above: boolean },
+	width: number,
+) {
+	const parts = [
+		status === ready_text ? '' : status,
+		hidden.count ? hidden_lines_text(hidden.count, hidden.above) : '',
+	].filter(Boolean);
+
+	return clip_label(parts.join(' · '), composer_title_room(width));
 }
 
 // Ctrl+Enter steers. Alt+Enter does too, unadvertised: a terminal without the

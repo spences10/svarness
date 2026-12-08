@@ -42,16 +42,16 @@ function services(name: string): AppServices {
 }
 
 // The app's composer, with `text` pasted into it. `pasted` is the frame the
-// text landed in; tests that move the caret read a later one.
+// text landed in; tests that move the caret read a later one. `reply` is the
+// model's answer, which a test can leave hanging to keep a turn running.
 async function composer_app(
 	width: number,
 	name = '',
 	text = '',
 	height = 24,
+	reply: () => Promise<void> = async () => {},
 ) {
-	const chat = new Conversation({
-		model: { async reply() {} },
-	});
+	const chat = new Conversation({ model: { reply } });
 
 	const ui = await testRender(App, {
 		width,
@@ -189,6 +189,67 @@ test('a long paste grows to a third of the terminal and counts the rest', async 
 		// numbered in the gutter.
 		expect(body[0]).toBe('13 line 13');
 		expect(body.at(-1)).toBe('20 line 20');
+	} finally {
+		close();
+	}
+});
+
+test('a narrow border keeps the status and gives up the count, and the name with it', async () => {
+	const { ui, close } = await composer_app(
+		44,
+		'modular-app-features',
+		'',
+		24,
+		// A turn that never answers, so the status names Esc while the draft
+		// sits in the box: the one time the status matters most.
+		() => new Promise<void>(() => {}),
+	);
+
+	try {
+		await ui.mockInput.typeText('question');
+		ui.mockInput.pressEnter();
+		await frame_with(ui, 'Replying…');
+		await ui.mockInput.pasteBracketedText(
+			Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join(
+				'\n',
+			),
+		);
+
+		const frame = await frame_with(ui, 'line 20');
+		const { top } = composer_box(frame);
+		const rule = frame.split('\n').find((line) => line.includes('╭'));
+
+		// The border drops a whole title that does not fit rather than
+		// clipping it, so the title is cut to what it draws: the frame still
+		// fits the terminal, and the status survives the cut.
+		expect(top).toContain('Replying…');
+		expect(top).toContain('Esc to stop');
+		expect(top).toContain('…');
+		expect(top).not.toContain('more lines');
+
+		// The status and the count take the whole rule, so the session name on
+		// the right has no room and is left out.
+		expect(top).not.toContain('modular');
+
+		expect(Bun.stringWidth(rule ?? '')).toBeLessThanOrEqual(44);
+	} finally {
+		close();
+	}
+});
+
+test('a wide border fits the status, the count and the session name', async () => {
+	const { ui, close } = await composer_app(
+		80,
+		'modular-app-features',
+		Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join('\n'),
+	);
+
+	try {
+		const { top } = composer_box(await frame_with(ui, 'line 20'));
+
+		expect(top).toContain('↑ 12 more lines');
+		expect(top).toContain('modular-app-features');
+		expect(top).not.toContain('…');
 	} finally {
 		close();
 	}
