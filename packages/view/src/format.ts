@@ -26,13 +26,20 @@ export function ago(from: number, at: number) {
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
 
-// 85, 1.2k, 42k, 4.0M, 112M.
+// 85, 1.2k, 42k, 4.0M, 112M, 1.5B.
 export function compact(n: number) {
 	if (n < 1000) return String(n);
-	const millions = n >= 1_000_000;
-	const scaled = n / (millions ? 1_000_000 : 1000);
 
-	return `${scaled.toFixed(scaled < 10 ? 1 : 0)}${millions ? 'M' : 'k'}`;
+	const steps = [
+		[1_000_000_000, 'B'],
+		[1_000_000, 'M'],
+		[1000, 'k'],
+	] as const;
+
+	const [size, suffix] = steps.find(([s]) => n >= s) ?? steps[2];
+	const scaled = n / size;
+
+	return `${scaled.toFixed(scaled < 10 ? 1 : 0)}${suffix}`;
 }
 
 // 42k / 200k · 21%: the context meter.

@@ -65,8 +65,20 @@ test('the context meter reads used, window and percent', () => {
 
 test('compact counts use millions in token summaries and context meters', () => {
 	expect(
-		[999, 1000, 10_000, 999_000, 1_000_000, 10_000_000].map(compact),
-	).toEqual(['999', '1.0k', '10k', '999k', '1.0M', '10M']);
+		[
+			999, 1000, 10_000, 999_000, 1_000_000, 10_000_000,
+			1_500_000_000, 112_000_000_000,
+		].map(compact),
+	).toEqual([
+		'999',
+		'1.0k',
+		'10k',
+		'999k',
+		'1.0M',
+		'10M',
+		'1.5B',
+		'112B',
+	]);
 	expect(tokens_text(4_042_000, 112_300_000)).toBe(
 		'4.0M in / 112M out',
 	);
