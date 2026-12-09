@@ -6,6 +6,7 @@
 	"scripts": {
 		"eval": "node packages/eval/src/cli.ts",
 		"start": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register apps/terminal/src/main.ts --workspace \"$PWD\"",
+		"splash:gallery": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register apps/terminal/splash-gallery.ts",
 		"test": "vp test run && pnpm --filter @svarness/site run test",
 		"format": "pnpm run sync && vp check --fix",
 		"lint": "pnpm run sync && vp check",
