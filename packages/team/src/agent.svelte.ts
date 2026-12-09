@@ -1,5 +1,6 @@
 import {
 	Conversation,
+	report_text,
 	type ConversationOptions,
 } from '@svarness/core';
 
@@ -154,13 +155,20 @@ export class Agent {
 		return finished.has(this.#state);
 	}
 
-	/** The text of its latest reply. */
-	get reply() {
-		return (
-			this.conversation.messages.findLast(
-				(m) => m.role === 'assistant',
-			)?.text ?? ''
+	/**
+	 * Its latest reply as a report: the written text, and apart from it the
+	 * commands it ran, whose markers mean nothing to anyone else.
+	 */
+	get report() {
+		const reply = this.conversation.messages.findLast(
+			(m) => m.role === 'assistant',
 		);
+
+		return {
+			text:
+				(reply && report_text(reply)) || '(The reply has no text.)',
+			commands: reply?.commands?.map((c) => ({ ...c })),
+		};
 	}
 
 	/**

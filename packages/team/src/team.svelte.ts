@@ -25,7 +25,6 @@ import {
 	Mailbox,
 	notify_coordinator,
 	type Mail,
-	type MailKind,
 } from './mailbox.svelte';
 import { agent_own_tools, coordinator_tool_names } from './tools';
 
@@ -84,7 +83,9 @@ export type TeamOptions = {
 };
 
 /** What an agent posts; `to` defaults to the coordinator. */
-export type Post = { kind: MailKind; text: string; to?: string };
+export type Post = Pick<Mail, 'kind' | 'text' | 'commands'> & {
+	to?: string;
+};
 
 export type AgentSpec = AgentChoices & {
 	/** Unique in the team. */
@@ -348,8 +349,8 @@ export class Team {
 	 * Posts to the mailbox. A status only updates the sender's latest
 	 * status; a question or result wakes each recipient once.
 	 */
-	post(from: string, { kind, text, to = coordinator }: Post): Mail {
-		const body = text.trim();
+	post(from: string, { to = coordinator, ...post }: Post): Mail {
+		const body = post.text.trim();
 		const recipient = to.trim() || coordinator;
 
 		if (!body) throw new Error('Nothing to post.');
@@ -362,13 +363,13 @@ export class Team {
 		const mail = this.mailbox.post({
 			from,
 			to: recipient,
-			kind,
+			...post,
 			text: body,
 		});
 
 		const sender = this.agent(from);
 
-		if (kind === 'status') {
+		if (post.kind === 'status') {
 			if (sender) sender.latest_status = body;
 
 			return mail;
@@ -491,10 +492,7 @@ export class Team {
 				text: `Failed: ${agent.error}`,
 			});
 		else if (agent.status === 'idle' || agent.status === 'queued')
-			this.post(agent.name, {
-				kind: 'result',
-				text: agent.reply.trim() || '(The reply has no text.)',
-			});
+			this.post(agent.name, { kind: 'result', ...agent.report });
 		this.#start();
 	}
 }

@@ -75,7 +75,12 @@ export type {
 
 export type { ChangeReporter } from './turn-checks';
 
-export { command_marker, command_note } from './command-run';
+export {
+	command_failed,
+	command_marker,
+	command_note,
+	commands_summary,
+} from './command-run';
 
 export {
 	loaded_skills,
@@ -99,7 +104,7 @@ export { Conversation } from './conversation.svelte';
 
 export type { ConversationOptions } from './conversation-options';
 
-export { anchored, transcript_text } from './transcript';
+export { anchored, report_text, transcript_text } from './transcript';
 
 export { run_change, type RevertSummary } from './change-run';
 

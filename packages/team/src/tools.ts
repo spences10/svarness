@@ -11,6 +11,7 @@ import { agent_tools } from './agent-options';
 import {
 	coordinator,
 	delivered_text,
+	with_commands,
 	everyone,
 	type Mail,
 } from './mailbox.svelte';
@@ -83,7 +84,10 @@ const roster = (team: Team, names?: readonly string[]) =>
 		.join('\n');
 
 const full_text = (mail: Mail) =>
-	`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}\n${mail.text}`;
+	with_commands(
+		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}\n${mail.text}`,
+		mail,
+	);
 
 const read_tool = (team: Team) =>
 	checked_tool(
@@ -222,7 +226,7 @@ const wait_tool = (team: Team) =>
 			const now = roster(team, names);
 
 			return mail.length
-				? `${mail.map(delivered_text).join('\n\n')}\n\nAgents:\n${now}`
+				? `${mail.map((m) => with_commands(delivered_text(m), m)).join('\n\n')}\n\nAgents:\n${now}`
 				: `No result or question${signal.aborted ? '' : ` within ${timeout_seconds} s`}.\n\nAgents:\n${now || 'none'}`;
 		},
 	);

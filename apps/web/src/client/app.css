@@ -218,6 +218,17 @@ svg text {
 .bubble .image-chip {
 	color: var(--muted);
 }
+.command-history {
+	margin-top: 0.4rem;
+}
+.command-history summary {
+	cursor: pointer;
+}
+.command-history ol {
+	margin: 0.4rem 0 0;
+	padding-left: 1.5rem;
+	overflow-wrap: anywhere;
+}
 .reply {
 	margin: 0.75rem 0;
 	overflow-wrap: anywhere;

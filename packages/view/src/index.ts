@@ -30,6 +30,7 @@ export {
 	command_detail,
 	command_label,
 	command_line,
+	command_outcome,
 	command_tone,
 	is_created,
 	output_tail,

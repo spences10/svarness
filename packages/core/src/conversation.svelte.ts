@@ -14,6 +14,7 @@ import type {
 	ChatModel,
 	Checker,
 	CommandRequest,
+	CommandRun,
 	CommandRunner,
 	ContextStore,
 	ImageAttachment,
@@ -37,7 +38,7 @@ import { reviews_of, type ReviewItem } from './review-item';
 import { round_limit } from './round-limit';
 import { end_thinking } from './thinking-time';
 import { SideRequests } from './side-requests';
-import { empty_reply, joined_message } from './steering';
+import { empty_reply, joined_message, new_user } from './steering';
 import { Suggestion } from './suggest.svelte';
 import {
 	type CompactionSettings,
@@ -176,15 +177,17 @@ export class Conversation {
 		this.can_run = !!options.shell;
 	}
 
-	async send(input: string, images?: readonly ImageAttachment[]) {
+	async send(
+		input: string,
+		images?: readonly ImageAttachment[],
+		commands?: readonly CommandRun[],
+	) {
 		const text = input.trim();
 
 		if (this.#disposed || this.phase !== 'idle' || !text) return;
 		this.dismiss_suggestion();
 		const history: ChatMessage[] = $state.snapshot(this.messages);
-		const user: ChatMessage = { role: 'user', text };
-
-		if (images?.length) user.images = images.map((i) => ({ ...i }));
+		const user = new_user(text, images, commands);
 		this.error = undefined;
 		this.messages.push(user, empty_reply());
 		let reply = this.messages.at(-1)!;
@@ -422,6 +425,7 @@ export class Conversation {
 		kind: QueueKind = 'message',
 		// Puts it back in front of this queued item, after an edit.
 		before?: number,
+		commands?: readonly CommandRun[],
 	) {
 		const steer = kind === 'steer' && this.phase === 'replying';
 
@@ -430,6 +434,7 @@ export class Conversation {
 			images,
 			kind === 'steer' && !steer ? 'message' : kind,
 			before,
+			commands,
 		);
 
 		if (this.phase === 'idle') void this.#drain();
@@ -486,8 +491,8 @@ export class Conversation {
 					}
 				} else {
 					const count = this.messages.length;
-					const { text, images } = joined_message(items);
-					await this.send(text, images);
+					const { text, images, commands } = joined_message(items);
+					await this.send(text, images, commands);
 
 					if (this.messages.length === count)
 						this.queue.put_back(items);
@@ -648,9 +653,7 @@ export class Conversation {
 		this.require_idle('undoing');
 		const turn = this.turns.findLast((t) => t.changes_applied);
 
-		return turn
-			? this.#revert_from(turn.at_message)
-			: { reverted: 0, stale: [], failed: [] };
+		return this.#revert_from(turn?.at_message);
 	}
 
 	// Drop turn `turn_index` and everything after it, optionally reverting
@@ -672,9 +675,9 @@ export class Conversation {
 			turn.user_images,
 		);
 
-		const summary = files
-			? await this.#revert_from(turn.at_message)
-			: { reverted: 0, stale: [], failed: [] };
+		const summary = await this.#revert_from(
+			files ? turn.at_message : undefined,
+		);
 
 		if (!this.#disposed) {
 			this.error = undefined;
@@ -682,11 +685,7 @@ export class Conversation {
 			this.#prune();
 		}
 
-		return {
-			draft: turn.user_text,
-			images,
-			summary,
-		};
+		return { draft: turn.user_text, images, summary };
 	}
 
 	// Throws unless no turn is running; `doing` finishes "Finish the current turn before ...".
@@ -699,9 +698,10 @@ export class Conversation {
 
 	// Newest change first, across turns, so each file passes back through the
 	// states it was in. A file that changed since is skipped, not overwritten.
-	async #revert_from(at_message: number): Promise<RevertSummary> {
+	// Nothing to revert from, when `at_message` is undefined.
+	async #revert_from(at_message?: number): Promise<RevertSummary> {
 		const applied = this.messages
-			.slice(at_message)
+			.slice(at_message ?? this.messages.length)
 			.flatMap((m) => m.changes ?? [])
 			.filter((c) => c.status === 'applied');
 
