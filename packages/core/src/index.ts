@@ -43,6 +43,7 @@ export type {
 	WidgetSourceInfo,
 	WidgetStatus,
 	WidgetValue,
+	ImagePolicy,
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';

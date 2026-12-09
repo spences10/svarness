@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { default_role, save_role } from './role-file';
 import { rejects } from 'node:assert/strict';
+import { blocked_note } from './images';
 import { create_live_model } from './index';
 import {
 	bind_model,
@@ -1204,6 +1205,38 @@ test('a model that takes no image input gives a clear error', async () => {
 		),
 		/does not accept images/,
 	);
+});
+
+test('blocked images are not sent, even to a model that takes none', async () => {
+	let request: Context | undefined;
+
+	const model = bind_model(
+		async (build) => {
+			request = build({
+				...model_info,
+				input: ['text'],
+			} as typeof model_info);
+
+			return answer;
+		},
+		{ ...fixture(), images: () => ({ block: true, resize: false }) },
+	);
+
+	await model.reply(
+		input({
+			messages: [
+				{
+					role: 'user',
+					text: 'look [Image #1]',
+					images: [
+						{ name: 'a.png', mime: 'image/png', data: 'A', bytes: 1 },
+					],
+				},
+			],
+		}),
+	);
+	expect(JSON.stringify(request?.messages)).not.toContain('"image"');
+	expect(JSON.stringify(request?.messages)).toContain(blocked_note);
 });
 
 test('thinking deltas go to on_thinking, not the reply text, and hops are separated by a blank line', async () => {

@@ -32,6 +32,7 @@ import {
 	team_of,
 } from './extensions';
 import { observe_model } from '@svarness/observability';
+import { image_policy } from './image-fields';
 import { command_options } from './local-ports';
 import { sandbox_settings } from './sandbox-fields';
 import { team_models } from './team-models';
@@ -103,10 +104,9 @@ export function open_live_model(
 	) =>
 		live.create_live_model(
 			{
-				read: own.read,
-				list: own.list,
-				codemode: own.codemode,
+				...own,
 				mask,
+				images: () => image_policy(settings),
 			},
 			selection,
 			Promise.resolve(access),

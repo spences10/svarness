@@ -6,6 +6,7 @@ import {
 } from './access';
 import type { AgentContext } from './agent-context';
 import { compaction_plan } from './compaction';
+import { with_resized_images, type ResizeCache } from './images';
 import { bind_model, consume_stream } from './protocol';
 import { request_reasoning_summary } from './reasoning-summary';
 import {
@@ -66,18 +67,29 @@ function create_live_model(
 		return { models, chosen: model, reasoning };
 	};
 
+	// Images shrunk so far, so each is resized once.
+	const resized_images: ResizeCache = new Map();
+
 	const model = bind_model(
 		async (context, signal, on_text, on_thinking) => {
 			const { models, chosen, reasoning } = await resolve();
 
 			signal.throwIfAborted();
 
-			const events = models.stream(chosen, context(chosen), {
-				signal,
-				toolChoice: 'auto',
-				reasoning,
-				onPayload: (payload) => request_reasoning_summary(payload),
-			});
+			const built = context(chosen);
+
+			const events = models.stream(
+				chosen,
+				tools?.images?.().resize
+					? await with_resized_images(built, resized_images)
+					: built,
+				{
+					signal,
+					toolChoice: 'auto',
+					reasoning,
+					onPayload: (payload) => request_reasoning_summary(payload),
+				},
+			);
 
 			const message = await consume_stream(
 				events,

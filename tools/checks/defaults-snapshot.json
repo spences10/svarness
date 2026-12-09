@@ -25,6 +25,8 @@
 		"model": "",
 		"thinking": "off",
 		"mask_secrets": "on",
+		"block_images": "off",
+		"resize_images": "off",
 		"shell_review": "mode",
 		"shell_allow": "",
 		"shell_env": "",

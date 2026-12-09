@@ -17,6 +17,7 @@ import {
 	compaction_fields,
 	type CompactionChoice,
 } from './compaction-fields';
+import { image_fields, type ImageSettingKey } from './image-fields';
 import type { McpServersView } from './mcp-fields';
 import { thinking_levels, type ModelCatalog } from './model-catalog';
 import {
@@ -59,7 +60,8 @@ export type Field =
 				| 'title_spinner'
 				| 'spinner_speed'
 				| RequestChoice
-				| SandboxChoice;
+				| SandboxChoice
+				| ImageSettingKey;
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -276,6 +278,7 @@ export const fields: readonly Field[] = [
 			{ value: 'off', label: 'Off' },
 		],
 	},
+	...image_fields,
 	{
 		key: 'shell_review',
 		label: 'Shell review',
@@ -333,6 +336,8 @@ export class Settings {
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');
 	mask_secrets = $state('on');
+	block_images = $state('off');
+	resize_images = $state('off');
 	shell_review = $state('mode');
 	shell_allow = $state('');
 	shell_env = $state('');
