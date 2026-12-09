@@ -7,11 +7,19 @@
 		span_unfinished_text,
 	} from '@svarness/view';
 	import HighlightedCode from '../highlighted-code.svelte';
-	import { clock_text, span_time_text } from './model';
+	import {
+		clock_text,
+		output_language,
+		span_time_text,
+	} from './model';
 
 	// What one span stored: arguments, error text, exit code, tokens, cost
 	// and output.
 	let { span }: { span: TraceSpanDetail } = $props();
+
+	const language = $derived(
+		output_language(span.name, span.arguments),
+	);
 
 	const tokens = $derived(
 		span.input_tokens === null
@@ -83,7 +91,10 @@
 	{/if}
 	{#if span.output !== null && span.output !== span.error_text}
 		<h3>Output</h3>
-		<pre class="trace-text">{span.output}</pre>
+		<pre class="trace-text"><HighlightedCode
+				code={span.output}
+				{language}
+			/></pre>
 	{/if}
 	{#if span.truncated}
 		<p class="muted">{span_output_cut_text}</p>
