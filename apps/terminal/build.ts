@@ -31,7 +31,7 @@ import {
 	stat,
 	writeFile,
 } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
 	compile_component,
 	compile_svelte_module,
@@ -39,6 +39,7 @@ import {
 } from 'opentui-svelte/compile';
 import { build, type Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
+import { sql_assets } from './sql-assets.ts';
 
 const here = import.meta.dirname;
 const dist = join(here, 'dist');
@@ -66,6 +67,8 @@ await rm(dist, { recursive: true, force: true });
 // The terminal's components compile for OpenTUI's custom renderer, as
 // `opentui-svelte/register` does when running from source. `.svelte.ts` rune
 // modules are compiled once Vite has stripped their types.
+const sql = sql_assets(join(here, '../..'));
+
 const svelte_options = await resolve_options({
 	configFile: join(here, 'svelte.config.js'),
 });
@@ -105,10 +108,11 @@ const svelte_terminal: Plugin[] = [
 	},
 ];
 
-// `.sql` files imported as text (`import sql from './x.sql'`), inlined as
-// strings. A package that instead reads them at run time with
-// `readFileSync(new URL('./x.sql', import.meta.url))` lists the files in
-// `copied_assets` below, which copies them next to main.js.
+// `.sql` files imported as text (`import sql from './x.sql'`) are inlined as
+// strings. Ones read at run time with
+// `readFileSync(new URL('./x.sql', import.meta.url))` are rewritten and copied
+// into dist/sql/ (sql-assets.ts); other files read next to main.js are listed
+// in `copied_assets` below.
 const sql_as_text: Plugin = {
 	name: 'sql-as-text',
 	enforce: 'pre',
@@ -137,7 +141,7 @@ const is_external = (id: string) =>
 await build({
 	configFile: false,
 	logLevel: 'warn',
-	plugins: [sql_as_text, ...svelte_terminal],
+	plugins: [sql_as_text, sql.plugin, ...svelte_terminal],
 	define: { SVARNESS_PREBUILT: 'true' },
 	ssr: {
 		noExternal: true,
@@ -176,6 +180,11 @@ await chmod(join(dist, 'cli.js'), 0o755);
 // policy (packages/local/src/policy.ts).
 for (const [source, name] of copied_assets)
 	await copyFile(source, join(dist, name));
+
+for (const [name, source] of sql.found) {
+	await mkdir(dirname(join(dist, name)), { recursive: true });
+	await copyFile(source, join(dist, name));
+}
 
 // dist/docs/: the user docs the model reads with its svarness_docs tool. The
 // tool resolves them next to main.js. These pages are for contributors.
