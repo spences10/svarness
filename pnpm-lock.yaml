@@ -273,6 +273,9 @@ catalogs:
     '@types/opentype.js':
       specifier: ^1.3.10
       version: 1.3.10
+    '@types/ws':
+      specifier: ^8.18.1
+      version: 8.18.2
     mdsvex:
       specifier: ^1.1.0
       version: 1.2.0
@@ -300,6 +303,9 @@ catalogs:
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
+    undici:
+      specifier: ^8.12.4
+      version: 8.12.4
     valibot:
       specifier: ^1.6.0
       version: 1.6.0
@@ -309,6 +315,9 @@ catalogs:
     vite-plus:
       specifier: 1.9.0
       version: 1.9.0
+    ws:
+      specifier: ^8.23.1
+      version: 8.23.1
   typescript6:
     typescript:
       specifier: ^6.0.3
@@ -562,7 +571,13 @@ importers:
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.1
     devDependencies:
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
       svelte-check:
         specifier: 'catalog:'
         version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
@@ -645,6 +660,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      undici:
+        specifier: 'catalog:'
+        version: 8.12.4
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -709,6 +727,9 @@ importers:
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
+      undici:
+        specifier: 'catalog:'
+        version: 8.12.4
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -736,6 +757,9 @@ importers:
       '@svarness/model':
         specifier: workspace:*
         version: link:../model
+      undici:
+        specifier: 'catalog:'
+        version: 8.12.4
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -1817,6 +1841,9 @@ packages:
 
   '@types/retry@0.12.0':
     resolution: {integrity: sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -4015,6 +4042,10 @@ snapshots:
   '@types/opentype.js@1.3.10': {}
 
   '@types/retry@0.12.0': {}
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 26.6.11
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
