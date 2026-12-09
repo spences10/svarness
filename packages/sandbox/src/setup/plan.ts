@@ -151,6 +151,7 @@ export async function build_providers(
 	ready: readonly ReadyProvider[],
 	folder: string,
 	limits: SandboxLimits,
+	session?: string,
 ): Promise<BuiltProvider[]> {
 	return Promise.all(
 		ready.map(async ({ entry, options }) => {
@@ -158,7 +159,10 @@ export async function build_providers(
 
 			return {
 				entry,
-				provider: managed(create({ folder, ...options }), limits),
+				provider: managed(
+					create({ folder, ...options, session }),
+					limits,
+				),
 			};
 		}),
 	);

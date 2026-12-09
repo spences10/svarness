@@ -325,6 +325,48 @@ test('built providers share the limit; clean-up finds only this workspace', asyn
 	).toEqual([]);
 });
 
+test('reload lists only inactive agent sandboxes labelled with its session', async () => {
+	const name = (agent: string) => sandbox_name('/work/a', agent);
+
+	const listed = [
+		{ name: name('own'), session: 'one' },
+		{ name: name('other'), session: 'two' },
+		{ name: name('legacy') },
+		{ name: name('live'), session: 'one' },
+		{ name: name('claimed'), session: 'one' },
+		{ name: 'svarness-probe-example' },
+		{ name: sandbox_name('/work/b', 'outside'), session: 'one' },
+	];
+
+	const create = await fake.load();
+
+	const provider = {
+		...create({ folder: await folder() }),
+		list: async () => listed,
+	};
+
+	const scan = async (session?: string) =>
+		(
+			await left_over(
+				[{ entry: keyed, provider }],
+				'/work/a',
+				new Set(['live']),
+				(n) => n === name('claimed'),
+				false,
+				session,
+			)
+		).sandboxes.map((s) => s.name);
+
+	expect(await scan('one')).toEqual([name('own')]);
+	expect(await scan('fresh')).toEqual([]);
+	expect(await scan()).toEqual([
+		name('own'),
+		name('other'),
+		name('legacy'),
+		'svarness-probe-example',
+	]);
+});
+
 test("clean-up lists image probes' sandboxes, unless this session is probing", async () => {
 	const base = await folder();
 	const plan = sandbox_plan({ keyed: 'k1' }, settings, [keyed]);

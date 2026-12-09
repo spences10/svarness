@@ -44,6 +44,7 @@ export async function left_over(
 	live: ReadonlySet<string> = new Set(),
 	elsewhere: (name: string) => boolean = () => false,
 	probing = false,
+	session?: string,
 ): Promise<LeftOver> {
 	const prefix = `${workspace_id(cwd)}-`;
 	const found: LeftOver = { sandboxes: [], failed: [] };
@@ -51,10 +52,14 @@ export async function left_over(
 	await Promise.all(
 		providers.map(async ({ entry, provider }) => {
 			try {
-				for (const { name } of await provider.list()) {
-					// A probe of this session in progress is not left over.
+				for (const {
+					name,
+					session: owner,
+				} of await provider.list()) {
+					if (session !== undefined && session !== owner) continue;
+
 					if (name.startsWith(probe_sandbox_prefix)) {
-						if (!probing)
+						if (!probing && session === undefined)
 							found.sandboxes.push({
 								provider: entry.id,
 								label: entry.label,

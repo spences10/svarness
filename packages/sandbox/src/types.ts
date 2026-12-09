@@ -81,7 +81,7 @@ export type SandboxProvider = {
 	/** Creates the sandbox `name`, or starts and returns it if it exists. */
 	open(name: string, signal?: AbortSignal): Promise<Sandbox>;
 	/** svarness's sandboxes at this provider, for clean-up. */
-	list(): Promise<{ name: string }[]>;
+	list(): Promise<{ name: string; session?: string }[]>;
 	/** Deletes a sandbox by name; nothing when it is already gone. */
 	remove(name: string): Promise<void>;
 };

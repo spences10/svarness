@@ -5,7 +5,7 @@ import KeyPanel from './key-panel.svelte';
 import { SandboxSetup } from './setup';
 
 // Sandbox providers' keys, what agents may use, and clean-up of the
-// sandboxes svarness left in this workspace, which it offers at start.
+// sandboxes left by this session at start or the workspace on request.
 export const sandbox: Extension<SandboxSetup> = {
 	id: 'sandbox',
 	commands: [
@@ -25,18 +25,24 @@ export const sandbox: Extension<SandboxSetup> = {
 		// Images due a probe are probed in the background.
 		setup?.probes.soon();
 
-		// Asks providers only when a key is stored (left_over).
-		setup?.left_over().then(
-			(found) => {
-				if (!closed && found.sandboxes.length)
-					host.open_panel(
-						extension_panel(CleanPanel, { setup, found }),
-					);
-			},
-			// A provider that cannot be reached now is not worth an error
-			// at start; /sandbox clean reports it.
-			() => undefined,
-		);
+		const session = setup?.session();
+
+		if (setup && session)
+			setup.left_over(session).then(
+				(found) => {
+					if (
+						!closed &&
+						setup.session() === session &&
+						found.sandboxes.length
+					)
+						host.open_panel(
+							extension_panel(CleanPanel, { setup, found }),
+						);
+				},
+				// A provider that cannot be reached now is not worth an error
+				// at start; /sandbox clean reports it.
+				() => undefined,
+			);
 
 		return {
 			run: (_command, args) => sandbox_command(args, setup),

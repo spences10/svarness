@@ -1,3 +1,4 @@
+import { Questions } from '@svarness/ask-user';
 import {
 	Conversation,
 	masked_in,
@@ -10,20 +11,17 @@ import {
 	create_worktree_opener,
 	policy_files,
 } from '@svarness/local';
-import type { ModelAccess, Selection } from '@svarness/model';
-import type { ReadTools } from '@svarness/team';
-import { Questions } from '@svarness/ask-user';
-import { ProjectTrust } from './trust';
 import { stored_mcp_tokens } from '@svarness/mcp';
+import type { ModelAccess, Selection } from '@svarness/model';
+import { observe_model } from '@svarness/observability';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
-import { capabilities_summary } from './commands';
-import { caching_of, selection_of } from './turn-settings';
-import { policy_note } from './guardrails-text';
+import type { ReadTools } from '@svarness/team';
 import {
 	create_agent_sessions,
 	type AgentRecording,
 } from './agent-sessions';
+import { capabilities_summary } from './commands';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -31,13 +29,15 @@ import {
 	start_extensions,
 	team_of,
 } from './extensions';
-import { observe_model } from '@svarness/observability';
+import { policy_note } from './guardrails-text';
 import { image_policy } from './image-fields';
 import { command_options } from './local-ports';
 import { sandbox_settings } from './sandbox-fields';
-import { team_models } from './team-models';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
+import { team_models } from './team-models';
+import { ProjectTrust } from './trust';
+import { caching_of, selection_of } from './turn-settings';
 
 // The keys stored for models, talk, sandboxes and MCP sign-ins, read
 // afresh at each use.
@@ -141,6 +141,7 @@ export function open_live_model(
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
+		session: () => agent_sessions.session?.(),
 		sandbox: () => sandbox_settings(settings),
 		questions,
 		trust,

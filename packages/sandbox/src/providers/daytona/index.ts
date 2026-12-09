@@ -5,14 +5,15 @@
 import { shell_read_file } from '../../files';
 import type { Sandbox, SandboxProvider } from '../../types';
 import type { ProviderOptions } from '../index';
+import { listed_session, session_label } from '../session-label';
 import {
 	DaytonaError,
 	daytona_api,
 	daytona_ignored_schema,
-	is_daytona_missing,
 	daytona_page_schema,
 	daytona_proxy_schema,
 	daytona_sandbox_schema,
+	is_daytona_missing,
 	type DaytonaApi,
 	type DaytonaFetch,
 	type DaytonaRemote,
@@ -86,6 +87,7 @@ function create_body(
 		labels: {
 			[daytona_scope_label]: scope,
 			[daytona_name_label]: name,
+			...session_label(options.session),
 		},
 		autoStopInterval: auto_stop_minutes,
 	};
@@ -192,7 +194,7 @@ async function remove_remote(api: DaytonaApi, name: string) {
 
 /** svarness's sandboxes, following Daytona's pages. */
 async function list_names(api: DaytonaApi) {
-	const names: { name: string }[] = [];
+	const names: { name: string; session?: string }[] = [];
 	let cursor: string | undefined;
 
 	do {
@@ -213,7 +215,8 @@ async function list_names(api: DaytonaApi) {
 		for (const remote of items) {
 			const name = remote.labels?.[daytona_name_label];
 
-			if (name && !is_gone(remote)) names.push({ name });
+			if (name && !is_gone(remote))
+				names.push(listed_session(name, remote.labels));
 		}
 
 		cursor = Array.isArray(page)

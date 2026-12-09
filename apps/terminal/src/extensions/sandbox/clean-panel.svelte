@@ -122,7 +122,7 @@
 <CommandPicker
 	title={busy
 		? 'Sandboxes · bringing changes back…'
-		: 'Sandboxes svarness left in this workspace · Esc keeps them'}
+		: `Sandboxes svarness left in this ${found ? 'session' : 'workspace'} · Esc keeps them`}
 	{options}
 	empty={left ? 'No matches' : 'Looking…'}
 	{theme}

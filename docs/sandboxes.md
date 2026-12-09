@@ -158,14 +158,15 @@ provider bills the sandbox for the seconds it runs.
 Each sandbox's name starts with an id of the workspace's path (eight
 hex characters of its SHA-256), so the path itself is not sent
 ([setup/workspace.ts](../packages/sandbox/src/setup/workspace.ts)). At
-start, when a key is stored, svarness lists this workspace's sandboxes
-at each provider and, if there are any, opens a list: one at a time,
-or all; Esc keeps them. `/sandbox clean` opens the same list and
-reports providers it could not reach. Sandboxes of this session's
-running agents are not listed, nor are those a running agent of
-another svarness window is using: opening one writes a file named
-after the sandbox with the process id into `sandbox-owners/` beside
-the sandboxes folder
+startup and on `/reload`, the recovery prompt shows only sandboxes in
+this workspace labelled with the current session ID at creation.
+`/sandbox clean` lists leftovers across workspace sessions, including
+sandboxes without a session label and the image probes described
+above. It also reports providers it could not reach. Esc keeps the
+sandboxes. Sandboxes of this session's running agents are not listed,
+nor are those a running agent of another svarness window is using:
+opening one writes a file named after the sandbox with the process id
+into `sandbox-owners/` beside the sandboxes folder
 ([setup/owners.ts](../packages/sandbox/src/setup/owners.ts)), removed
 once its changes are back or the hand-back fails. Clean-up skips a
 sandbox whose file names another running process, again just before it

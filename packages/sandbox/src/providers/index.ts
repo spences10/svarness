@@ -10,6 +10,8 @@ export type SandboxSize = 'default' | '1' | '2' | '4' | '8';
 export type ProviderOptions = {
 	/** A folder on this machine the provider may keep state in. */
 	folder: string;
+	/** The coordinator session to label newly created agent sandboxes with. */
+	session?: string;
 	/** The provider's key. Never logged, shown or sent into a sandbox. */
 	key?: string;
 	/**

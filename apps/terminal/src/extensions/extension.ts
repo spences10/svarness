@@ -28,6 +28,8 @@ export type ExtensionResult =
 export type LiveContext = {
 	// Where provider credentials are stored; an extension's own keys sit beside them.
 	auth_path: string;
+	// The current coordinator session, including after a switch.
+	session?: () => string | undefined;
 	// The workspace folder.
 	cwd: string;
 	// The sandbox settings (F2), read at each use. Absent in tests.
