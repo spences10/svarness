@@ -13,6 +13,10 @@ import type { SettingsStore } from '@svarness/settings';
 import { spinner_speeds, spinners, themes } from '@svarness/view';
 import { basename } from 'node:path';
 import { parse_argv } from './args';
+import {
+	compaction_fields,
+	type CompactionChoice,
+} from './compaction-fields';
 import type { McpServersView } from './mcp-fields';
 import {
 	sandbox_fields,
@@ -35,7 +39,7 @@ export type Field =
 				| 'diff_lines'
 				| 'tool_rounds'
 				| 'agent_limit'
-				| 'compaction'
+				| CompactionChoice
 				| 'context_sidecar'
 				| 'project_context'
 				| 'project_trust'
@@ -154,18 +158,7 @@ export const fields: readonly Field[] = [
 			label: n === '1' ? '1 agent' : n + ' agents',
 		})),
 	},
-	{
-		key: 'compaction',
-		label: 'Compact automatically',
-		hint: "After a turn, once fewer than this many tokens of the model's window are left, the model summarises the older turns and the latest ~20k tokens stay as they are. One extra request each time, billed for the turns it reads (see /usage). /compact does it now.",
-		kind: 'choice',
-		options: [
-			{ value: 'pi', label: '16k left (Pi default)' },
-			{ value: '32768', label: '32k left' },
-			{ value: '65536', label: '64k left' },
-			{ value: 'off', label: 'Off' },
-		],
-	},
+	...compaction_fields,
 	{
 		key: 'context_sidecar',
 		label: 'Context sidecar',
@@ -312,6 +305,7 @@ export class Settings {
 	tool_rounds = $state('100');
 	agent_limit = $state('4');
 	compaction = $state('pi');
+	compaction_keep = $state('pi');
 	provider = $state('');
 	model = $state('');
 	thinking = $state('off');
@@ -379,7 +373,8 @@ export class Settings {
 		check: () => this.check_argv,
 		rules: () => this.rules,
 		rounds: () => round_count(this.tool_rounds),
-		compaction: () => compaction_settings(this.compaction),
+		compaction: () =>
+			compaction_settings(this.compaction, this.compaction_keep),
 	};
 	check_argv = $derived.by(() => {
 		try {

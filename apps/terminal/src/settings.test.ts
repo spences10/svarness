@@ -47,6 +47,26 @@ test('tool rounds Off round-trips and means unlimited', () => {
 	expect(again.turn_options.rounds()).toBe(Infinity);
 });
 
+test('Keep when compacting round-trips and reaches the compaction settings', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.turn_options.compaction()).toEqual({
+		enabled: true,
+	});
+	settings.set('compaction_keep', '40000');
+	expect(store.data.get('compaction_keep')).toBe('40000');
+	expect(new Settings(store, '/a').turn_options.compaction()).toEqual(
+		{
+			enabled: true,
+			keep_recent_tokens: 40000,
+		},
+	);
+	settings.set('compaction', 'off');
+	expect(settings.turn_options.compaction()).toEqual({
+		enabled: false,
+	});
+});
+
 test('shell settings default to following the edit mode and feed the review rules', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');
