@@ -7,10 +7,12 @@
 	"dependencies": {
 		"@earendil-works/pi-codemode": "catalog:",
 		"@svarness/core": "workspace:*",
-		"valibot": "catalog:"
+		"valibot": "catalog:",
+		"which": "catalog:"
 	},
 	"devDependencies": {
 		"@svarness/test-support": "workspace:*",
+		"@types/which": "catalog:",
 		"svelte": "catalog:"
 	}
 }

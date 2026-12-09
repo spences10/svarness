@@ -273,6 +273,12 @@ catalogs:
     '@types/opentype.js':
       specifier: ^1.3.10
       version: 1.3.10
+    '@types/which':
+      specifier: ^3.0.4
+      version: 3.0.4
+    '@types/ws':
+      specifier: ^8.18.1
+      version: 8.18.2
     mdsvex:
       specifier: ^1.1.0
       version: 1.2.0
@@ -288,6 +294,9 @@ catalogs:
     schema-dts:
       specifier: 2.1.0
       version: 2.1.0
+    string-width:
+      specifier: 7.2.0
+      version: 7.2.0
     svead:
       specifier: 0.2.0
       version: 0.2.0
@@ -309,6 +318,12 @@ catalogs:
     vite-plus:
       specifier: 1.9.0
       version: 1.9.0
+    which:
+      specifier: ^7.0.0
+      version: 7.0.0
+    ws:
+      specifier: ^8.23.1
+      version: 8.23.1
   typescript6:
     typescript:
       specifier: ^6.0.3
@@ -453,9 +468,15 @@ importers:
       opentui-svelte:
         specifier: 'catalog:'
         version: 0.0.2(svelte@5.60.2)(typescript@6.0.3)(web-tree-sitter@0.25.10)
+      string-width:
+        specifier: 'catalog:'
+        version: 7.2.0
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
+      which:
+        specifier: 'catalog:'
+        version: 7.0.0
     devDependencies:
       '@svarness/ask-user':
         specifier: workspace:*
@@ -523,6 +544,9 @@ importers:
       '@svarness/web':
         specifier: workspace:*
         version: link:../web
+      '@types/which':
+        specifier: 'catalog:'
+        version: 3.0.4
       playwright:
         specifier: 'catalog:'
         version: 1.65.2
@@ -648,10 +672,16 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
+      which:
+        specifier: 'catalog:'
+        version: 7.0.0
     devDependencies:
       '@svarness/test-support':
         specifier: workspace:*
         version: link:../test-support
+      '@types/which':
+        specifier: 'catalog:'
+        version: 3.0.4
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
@@ -760,6 +790,19 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
+      which:
+        specifier: 'catalog:'
+        version: 7.0.0
+    devDependencies:
+      '@types/which':
+        specifier: 'catalog:'
+        version: 3.0.4
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.1
 
   packages/team:
     dependencies:
@@ -1818,6 +1861,12 @@ packages:
   '@types/retry@0.12.0':
     resolution: {integrity: sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA==}
 
+  '@types/which@3.0.4':
+    resolution: {integrity: sha512-liyfuo/106JdlgSchJzXEQCVArk0CvevqPote8F8HgWgJ3dRCcTHgJIsLDuee0kxk/mhbInzIZk3QWSZJ8R+2w==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
+
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
     engines: {node: '>=16.20.0'}
@@ -2392,6 +2441,10 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
+  isexe@4.0.0:
+    resolution: {integrity: sha512-FFUtZMpoZ8RqHS3XeXEmHWLA4thH+ZxCv2lOiPIn1Xc7CxrqhWzNSDzD+/chS/zbYezmiwWLdQC09JdQKmthOw==}
+    engines: {node: '>=20'}
+
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
@@ -2964,6 +3017,11 @@ packages:
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
+    hasBin: true
+
+  which@7.0.0:
+    resolution: {integrity: sha512-RancgH2dmbLdHl6LRhEqvklWMgl/Hdnun0Y90KhBOLkMefg8Qa7/Zel8Sm+8HEcP6DEjzsWzpkuBQEZok58isA==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
   why-is-node-running@3.2.1:
@@ -4016,6 +4074,12 @@ snapshots:
 
   '@types/retry@0.12.0': {}
 
+  '@types/which@3.0.4': {}
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 26.6.11
+
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
 
@@ -4514,6 +4578,8 @@ snapshots:
       '@types/estree': 1.0.11
 
   isexe@2.0.0: {}
+
+  isexe@4.0.0: {}
 
   jiti@2.7.0: {}
 
@@ -5230,6 +5296,10 @@ snapshots:
   which@2.0.2:
     dependencies:
       isexe: 2.0.0
+
+  which@7.0.0:
+    dependencies:
+      isexe: 4.0.0
 
   why-is-node-running@3.2.1: {}
 
