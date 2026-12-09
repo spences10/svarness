@@ -106,7 +106,7 @@ test('a failing tool call keeps its arguments and error text', () => {
 			is_error: true,
 			detail: {
 				arguments: JSON.stringify({
-					command: 'bun test',
+					command: 'pnpm test',
 					timeout_seconds: 30,
 				}),
 				output: 'Exit code 2.\n\nerror: expected 1 to be 2',
@@ -130,7 +130,7 @@ test('a failing tool call keeps its arguments and error text', () => {
 	const payload = payload_of(end);
 
 	expect(payload.arguments).toEqual({
-		command: 'bun test',
+		command: 'pnpm test',
 		timeout_seconds: 30,
 	});
 	expect(payload.output).toContain('expected 1 to be 2');

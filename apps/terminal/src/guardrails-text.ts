@@ -32,7 +32,7 @@ function by_source(list: readonly Sourced<string>[]) {
 	return parts.join('\n  ') || 'none';
 }
 
-// "  no-npm · user · command /^npm\b/ · Use bun, not npm."
+// "  no-npm · user · command /^npm\b/ · Use pnpm, not npm."
 const rule_line = (rule: SourcedRule) =>
 	`  ${rule.name} · ${rule.source} · ${rule.target} /${rule.pattern}/${rule.files ? ` in /${rule.files}/` : ''} · ${rule.reason}`;
 

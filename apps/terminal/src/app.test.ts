@@ -791,7 +791,7 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 				s.includes('Check after edits · pnpm test "a b.ts"') &&
 				s.includes('check pnpm test "a b.ts"'),
 		);
-		expect(settings.check_argv).toEqual(['bun', 'test', 'a b.ts']);
+		expect(settings.check_argv).toEqual(['pnpm', 'test', 'a b.ts']);
 		// Enter on the picker completes /check; Enter again runs it empty.
 		await keys.typeText('/check');
 		keys.pressEnter();

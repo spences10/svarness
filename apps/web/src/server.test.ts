@@ -327,7 +327,7 @@ test('events start with a snapshot, then deliver an update after a send', async 
 		mode: 'auto',
 		pending: null,
 		widgets: [],
-		check: 'bun test',
+		check: 'pnpm test',
 	});
 	expect(state.theme.name).toBe('Midnight');
 
@@ -517,7 +517,7 @@ test("an agent's review shows with its name, and the page's actions decide it", 
 	const decided: string[] = [];
 
 	const run = {
-		command: 'bun test',
+		command: 'pnpm test',
 		cwd: '/work',
 		status: 'pending' as const,
 		output: '',
@@ -546,7 +546,7 @@ test("an agent's review shows with its name, and the page's actions decide it", 
 	const state: Snapshot = JSON.parse((await stream.next()).data);
 
 	expect(state.pending_command).toMatchObject({
-		command: 'bun test',
+		command: 'pnpm test',
 	});
 	expect(state.review_agent).toBe('scout');
 	expect(state.review_more).toBe(1);
@@ -665,7 +665,7 @@ test('a command waits for review on the page, runs on approve and is sent with i
 			async reply(input) {
 				input.on_event({ type: 'text', delta: 'Testing.' });
 				await input.on_command!({
-					command: 'bun test',
+					command: 'pnpm test',
 					timeout_seconds: 5,
 				});
 			},
@@ -695,7 +695,7 @@ test('a command waits for review on the page, runs on approve and is sent with i
 	await s.post({ action: 'send', text: 'test' });
 	await until(stream, state, (x) => x.pending_command !== null);
 	expect(state.pending_command).toMatchObject({
-		command: 'bun test',
+		command: 'pnpm test',
 		cwd: '/work',
 		status: 'pending',
 		reason: 'Edit mode is Ask first',
@@ -703,7 +703,7 @@ test('a command waits for review on the page, runs on approve and is sent with i
 	expect(ran).toEqual([]);
 	expect((await s.post({ action: 'approve' })).status).toBe(200);
 	await until(stream, state, (x) => x.phase === 'idle');
-	expect(ran).toEqual(['bun test']);
+	expect(ran).toEqual(['pnpm test']);
 	expect(state.pending_command).toBeNull();
 	expect(state.messages.at(-1)!.commands![0]).toMatchObject({
 		status: 'done',
@@ -901,10 +901,10 @@ test('a valid view builds into one script with no imports', async () => {
 	expect(bundle).not.toMatch(/(^|[;}\s])import\s*[\s{*"'(]/);
 	expect(bundle).not.toMatch(/\bimport\.meta\b/);
 	expect(bundle).not.toMatch(/(^|[;}\s])export\s*[{*]/);
-	expect(bundle.trimStart()).toMatch(/^\(\(\)=>\{/);
+	expect(bundle.trimStart()).toMatch(/^\(function\(\)\{/);
 	// It speaks the frame protocol and reports its size.
-	expect(bundle).toContain('"render"');
-	expect(bundle).toContain('"size"');
+	expect(bundle).toMatch(/["'`]render["'`]/);
+	expect(bundle).toMatch(/["'`]size["'`]/);
 	expect(bundle).toContain('ResizeObserver');
 	// No network APIs from our code paths.
 	expect(bundle).not.toMatch(

@@ -10,7 +10,14 @@ function launch_peer(workspace: string) {
 
 	const child = spawn(
 		process.execPath,
-		['test/peer-host.ts', workspace],
+		[
+			'--experimental-ffi',
+			'--disable-warning=ExperimentalWarning',
+			'--import',
+			'opentui-svelte/register',
+			'test/peer-host.ts',
+			workspace,
+		],
 		{ cwd, stdio: ['pipe', 'pipe', 'inherit'] },
 	);
 

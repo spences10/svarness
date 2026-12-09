@@ -370,7 +370,7 @@ test("an agent's result carries its commands apart from the report, never as mar
 	await until(() => agents.turns.length === 1);
 	const { on_command } = agents.turns[0]!.input;
 
-	for (const command of ['bun run lint', 'bun run test'])
+	for (const command of ['pnpm run lint', 'pnpm run test'])
 		await on_command!({ command, timeout_seconds: 5 });
 	agents.turns[0]!.end('Findings: two bugs.');
 	await until(() => lead.turns.length === 1);
@@ -381,8 +381,8 @@ test("an agent's result carries its commands apart from the report, never as mar
 	expect(mail.text).toBe('Findings: two bugs.');
 	expect(mail.commands?.map((c) => [c.command, c.exit_code])).toEqual(
 		[
-			['bun run lint', 0],
-			['bun run test', 1],
+			['pnpm run lint', 0],
+			['pnpm run test', 1],
 		],
 	);
 	expect(shown.text).not.toContain('::command');
@@ -393,7 +393,7 @@ test("an agent's result carries its commands apart from the report, never as mar
 	const sent = transcript_text(shown);
 
 	expect(sent).toContain('2 commands run, 1 failed');
-	expect(sent).not.toContain('bun run lint');
+	expect(sent).not.toContain('pnpm run lint');
 	expect(sent).not.toContain('::command');
 
 	expect((await call('agent_read', { id: mail.id })).text).toContain(

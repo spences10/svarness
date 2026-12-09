@@ -124,7 +124,7 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 	using db = open_database(':memory:');
 	const history = open_history(db);
 	const big = 'x'.repeat(200 * 1024);
-	const check = { command: 'bun test', exitCode: 1, output: 'boom' };
+	const check = { command: 'pnpm test', exitCode: 1, output: 'boom' };
 
 	const changes = [
 		{
@@ -632,7 +632,7 @@ test('a command keeps its status and the last 16 KB of output', () => {
 	const history = open_history(db);
 
 	const run = {
-		command: 'bun test',
+		command: 'pnpm test',
 		cwd: '/work',
 		status: 'done',
 		exit_code: 1,

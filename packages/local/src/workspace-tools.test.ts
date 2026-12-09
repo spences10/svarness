@@ -240,14 +240,14 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 		text(await tools.list({}));
 		console.log(await tools.list({path:'src'}));
 		return {text:await tools.read({path:'src/hello.txt'}), tools:Object.keys(tools).sort(),
-			host:[typeof Bun,typeof process,typeof require,typeof fetch,typeof WebSocket]};`;
+			host:[typeof process,typeof require,typeof fetch,typeof WebSocket]};`;
 
 	const lines = (await tools.codemode(source, signal)).split('\n');
 	expect(lines.slice(0, 2)).toEqual(['src/', 'hello.txt']);
 	expect(JSON.parse(lines[2])).toEqual({
 		text: 'hello, 🌍!\n',
 		tools: ['list', 'read'],
-		host: Array(5).fill('undefined'),
+		host: Array(4).fill('undefined'),
 	});
 	await rejects(
 		tools.codemode('await tools.read({path:".env"})', signal),

@@ -240,7 +240,7 @@ test('does not scan dependencies or generated output', () => {
 test('allows test utilities in otherwise runtime-agnostic packages', () => {
 	const root = fixture({
 		'packages/directives/src/request.test.ts':
-			"import { test } from 'bun:test';",
+			"import { test } from 'node:test';",
 		'packages/markdown/src/request.test.ts':
 			"import assert from 'node:assert/strict';",
 	});

@@ -182,7 +182,7 @@ test('an agent records its requests and tool calls under its own session', async
 		s.stores.observability.flush();
 
 		const sessions = s.db
-			.query<{ session_id: string }, []>(
+			.prepare<{ session_id: string }, []>(
 				'SELECT DISTINCT session_id FROM tool_spans ORDER BY session_id',
 			)
 			.all()

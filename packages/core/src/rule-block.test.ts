@@ -9,7 +9,7 @@ import type {
 import { transcript_text } from './index.ts';
 
 const signal = new AbortController().signal;
-const rule = 'Rule "use-bun" in /c/guardrails.json: Use bun.';
+const rule = 'Rule "use-pnpm" in /c/guardrails.json: Use pnpm.';
 
 const never = () => {
 	throw new Error('No review: a blocked call does not wait.');

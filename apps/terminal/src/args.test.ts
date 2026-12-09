@@ -18,14 +18,22 @@ test('live chat starts in auto mode without a check; --ask and -- CHECK are opti
 	});
 	expect(
 		parse_launch(
-			['--workspace', 'repo', '--ask', '--', 'bun', 'test', 'a b.ts'],
+			[
+				'--workspace',
+				'repo',
+				'--ask',
+				'--',
+				'pnpm',
+				'test',
+				'a b.ts',
+			],
 			'/project',
 		),
 	).toEqual({
 		kind: 'live',
 		cwd: '/project/repo',
 		ask: true,
-		check: ['bun', 'test', 'a b.ts'],
+		check: ['pnpm', 'test', 'a b.ts'],
 	});
 	expect(() => parse_launch(['a.ts'], '/project')).toThrow('Usage');
 	expect(() => parse_launch(['--'], '/project')).toThrow('Usage');
@@ -47,15 +55,15 @@ test('--approve and --no-approve decide project trust for the run', () => {
 });
 
 test('/check arguments stay literal without shell expansion', () => {
-	expect(parse_argv(`bun test "a b.test.ts" '$HOME' ''`)).toEqual([
-		'bun',
+	expect(parse_argv(`pnpm test "a b.test.ts" '$HOME' ''`)).toEqual([
+		'pnpm',
 		'test',
 		'a b.test.ts',
 		'$HOME',
 		'',
 	]);
 	expect(parse_argv('  ')).toEqual([]);
-	expect(() => parse_argv('bun "check')).toThrow('Unfinished');
+	expect(() => parse_argv('pnpm "check')).toThrow('Unfinished');
 });
 
 test('demo recalls a turn, then edits a real file and runs its check', async () => {
@@ -119,7 +127,7 @@ test('demo lists the tour on help and tour, and the changelog is over the sideca
 	}
 });
 
-test('--demo and --help combine with the default --workspace from bun run start', () => {
+test('--demo and --help combine with the default --workspace from pnpm run start', () => {
 	expect(
 		parse_launch(['--workspace', '/repo', '--demo'], '/x'),
 	).toEqual({

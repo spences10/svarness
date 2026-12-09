@@ -285,7 +285,7 @@ test('the check runs only after turns that applied changes', async () => {
 		},
 		writer,
 		checker,
-		check: () => ['bun', 'test'],
+		check: () => ['pnpm', 'test'],
 	});
 
 	await chat.send('hello');
@@ -293,12 +293,12 @@ test('the check runs only after turns that applied changes', async () => {
 	await chat.send('edit');
 	expect(checker).toHaveBeenCalledTimes(1);
 	expect(chat.messages.at(-1)!.check).toEqual({
-		command: 'bun test',
+		command: 'pnpm test',
 		exitCode: 1,
 		output: 'fail',
 	});
 	expect(transcript_text(chat.messages.at(-1)!)).toContain(
-		'_Check `bun test`: exit code 1._',
+		'_Check `pnpm test`: exit code 1._',
 	);
 });
 
@@ -425,7 +425,7 @@ test('the report of the changed files follows the check, once, after a turn that
 			exitCode: 0,
 			output: '',
 		}),
-		check: () => ['bun', 'test'],
+		check: () => ['pnpm', 'test'],
 		report: async (files) => (
 			seen.push(files),
 			'Diagnostics: 1 clean.'
@@ -485,7 +485,7 @@ test('edits and the check are marked in the text where they happened', async () 
 			exitCode: 0,
 			output: '',
 		}),
-		check: () => ['bun', 'test'],
+		check: () => ['pnpm', 'test'],
 	});
 
 	await chat.send('go');
@@ -494,7 +494,7 @@ test('edits and the check are marked in the text where they happened', async () 
 		'Before.\n\n::change(index=0)\n\nBetween.\n\n::change(index=1)\n\nAfter.\n\n::check\n\n',
 	);
 	expect(transcript_text(reply)).toBe(
-		'Before.\n\n_Edited `a`._\n\nBetween.\n\n_Created `b`._\n\nAfter.\n\n_Check `bun test`: exit code 0._',
+		'Before.\n\n_Edited `a`._\n\nBetween.\n\n_Created `b`._\n\nAfter.\n\n_Check `pnpm test`: exit code 0._',
 	);
 });
 
@@ -540,11 +540,11 @@ test('restore puts markers back where the notes were, and at the end when a note
 		},
 	];
 
-	const check = { command: 'bun test', exitCode: 0, output: '' };
+	const check = { command: 'pnpm test', exitCode: 0, output: '' };
 	chat.restore([
 		{
 			role: 'assistant',
-			text: 'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `bun test`: exit code 0._',
+			text: 'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `pnpm test`: exit code 0._',
 			changes,
 			check,
 		},
@@ -555,7 +555,7 @@ test('restore puts markers back where the notes were, and at the end when a note
 	);
 	expect(message.changes).toEqual(changes);
 	expect(transcript_text(message)).toBe(
-		'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `bun test`: exit code 0._\n\n_Created `b`._',
+		'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `pnpm test`: exit code 0._\n\n_Created `b`._',
 	);
 });
 

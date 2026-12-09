@@ -30,11 +30,11 @@ test('settings load saved values, ignore unknown choices and keep check per work
 	const a = new Settings(store, '/a');
 	expect(a.theme).toBe(themes[0].name);
 	expect(a.edit_mode).toBe('ask');
-	expect(a.check_argv).toEqual(['bun', 'test']);
+	expect(a.check_argv).toEqual(['pnpm', 'test']);
 	expect(new Settings(store, '/b').check_argv).toBeUndefined();
 	a.set('check', '');
 	expect(store.data.has('check:/a')).toBe(false);
-	expect(() => a.set('check', 'bun "x')).toThrow('Unfinished');
+	expect(() => a.set('check', 'pnpm "x')).toThrow('Unfinished');
 	expect(a.check).toBe('');
 });
 

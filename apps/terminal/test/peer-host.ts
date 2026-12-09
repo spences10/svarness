@@ -1,5 +1,6 @@
 // Independent test process: stdin drives local user turns; only the Unix
 // channel carries letters between these conversations.
+import { createInterface } from 'node:readline';
 import { Conversation } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
 import * as v from 'valibot';
@@ -63,7 +64,9 @@ services.rename_session('same name');
 console.log(services.current_session());
 
 try {
-	for await (const line of console) {
+	for await (const line of createInterface({
+		input: process.stdin,
+	})) {
 		if (line === 'new') {
 			services.new_session();
 			console.log(services.current_session());

@@ -804,8 +804,8 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 				role: 'user',
 				text: 'Findings: two bugs.',
 				commands: [
-					{ ...run, command: 'bun run lint', exit_code: 0 },
-					{ ...run, command: 'bun run test', exit_code: 1 },
+					{ ...run, command: 'pnpm run lint', exit_code: 0 },
+					{ ...run, command: 'pnpm run test', exit_code: 1 },
 				],
 			},
 		],
@@ -816,7 +816,7 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 	expect(out).toContain(
 		'<details class="command-history"><summary class="muted">2 commands run, 1 failed</summary>',
 	);
-	expect(out).toContain('bun run lint');
+	expect(out).toContain('pnpm run lint');
 	expect(out).toContain('- exit 1');
 	expect(out).not.toContain('::command');
 	expect(out).not.toContain('<button');

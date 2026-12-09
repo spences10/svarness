@@ -7,7 +7,7 @@ import { Settings } from './settings.svelte.ts';
 import { readFile } from 'node:fs/promises';
 
 // A wall-clock comparison flakes when the machine is loaded, so it runs
-// only on request (`bun run test:perf`). The default suite checks the
+// only on request (`pnpm run test:perf`). The default suite checks the
 // work per chunk instead (packages/markdown/src/document.test.ts).
 const perf = process.env.SVARNESS_PERF === '1';
 

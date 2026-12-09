@@ -385,7 +385,7 @@ export async function create_demo() {
 	return {
 		cwd,
 		outside,
-		check: [process.execPath, '--test'],
+		check: ['node', '--test'],
 		model,
 		tools,
 		welcome: welcome,

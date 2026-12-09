@@ -32,7 +32,7 @@ if (process.argv.includes('--update')) {
 			[
 				'Defaults differ from tools/checks/defaults-snapshot.json:',
 				...changes,
-				'Run `bun run check:defaults:update` and commit the snapshot, so the change shows in the pull request.',
+				'Run `pnpm run check:defaults:update` and commit the snapshot, so the change shows in the pull request.',
 			].join('\n'),
 		);
 		process.exitCode = 1;

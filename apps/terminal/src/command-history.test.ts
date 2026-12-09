@@ -17,8 +17,8 @@ const report: ChatMessage[] = [
 		role: 'user',
 		text: '[Team message m1: a result from agent "a".]\nFindings: two bugs.',
 		commands: [
-			{ ...run, command: 'bun run lint', exit_code: 0 },
-			{ ...run, command: 'bun run test', exit_code: 1 },
+			{ ...run, command: 'pnpm run lint', exit_code: 0 },
+			{ ...run, command: 'pnpm run test', exit_code: 1 },
 		],
 	},
 	{ role: 'assistant', text: 'Thanks.' },
@@ -48,7 +48,7 @@ for (const width of [60, 110])
 			expect(frame).toContain('Findings: two bugs.');
 			expect(frame).toContain('2 commands run, 1 failed');
 			expect(frame).not.toContain('::command');
-			expect(frame).not.toContain('bun run lint');
+			expect(frame).not.toContain('pnpm run lint');
 
 			const lines = frame.split('\n');
 			const row = lines.findIndex((l) => l.includes('2 commands'));
@@ -56,11 +56,11 @@ for (const width of [60, 110])
 			await ui.mockMouse.click(lines[row].indexOf('2 commands'), row);
 
 			const open = await ui.waitForFrame((s) =>
-				s.includes('bun run lint'),
+				s.includes('pnpm run lint'),
 			);
 
-			expect(open).toContain('bun run lint - exit 0');
-			expect(open).toContain('bun run test - exit 1');
+			expect(open).toContain('pnpm run lint - exit 0');
+			expect(open).toContain('pnpm run test - exit 1');
 			expect(open).not.toContain('::command');
 		} finally {
 			await ui.dispose();

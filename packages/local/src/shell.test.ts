@@ -263,5 +263,5 @@ test('the allowlist is the user setting', () => {
 
 	expect(allowlisted('pnpm test src', list, root, policy)).toBe(true);
 	expect(allowlisted('ls', list, root, policy)).toBe(false);
-	expect(allowlisted('bun install', list, root, policy)).toBe(false);
+	expect(allowlisted('pnpm install', list, root, policy)).toBe(false);
 });

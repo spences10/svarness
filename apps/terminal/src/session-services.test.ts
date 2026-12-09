@@ -281,7 +281,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 			exitCode: 0,
 			output: '',
 		}),
-		check: () => ['bun', 'test'],
+		check: () => ['pnpm', 'test'],
 	});
 
 	const session = bind_session_services(
