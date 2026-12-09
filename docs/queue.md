@@ -16,6 +16,16 @@ The composer stays open while a reply runs.
   with a new reply after it. If the turn makes no further tool call,
   the message stays queued and goes out after the turn. While idle,
   Ctrl+Enter sends like Enter.
+- Two settings (F2) choose how waiting messages go out, as in Pi's
+  `steeringMode` and `followUpMode`. **Steering delivery**: All
+  together (default) joins every steering message waiting into one
+  user message at the tool step; One at a time sends the oldest at
+  each step and the rest at later steps. **Queue delivery**: One at a
+  time (default) sends one per turn; All together joins every message
+  waiting into one user message for a single turn, with all their
+  images. A queued command is never joined: it ends the group and runs
+  in its place. Pi's own default for both is one at a time; svarness's
+  steering default has always been all together, so it stays.
 - **Up** on an empty composer takes the newest queued item back into
   the composer to edit; clicking an item's text does the same for that
   item. Enter queues it again in its old place (first, if the items
@@ -73,7 +83,7 @@ Stop ends the turn.
 
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)
-(the queue),
+(the queue and its delivery modes),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts)
 (`enqueue`, sending after a turn, steering into a turn),
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts)

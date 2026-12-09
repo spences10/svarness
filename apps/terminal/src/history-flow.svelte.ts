@@ -1,19 +1,13 @@
+import { transcript_missing_text } from '@svarness/view';
 import type { Choice } from './commands';
 import { history_options } from './history-options';
 import type { AppServices } from './services';
 
-// What the flow needs from the app.
-export type HistoryHost = {
+type HistoryHost = {
 	services: () => AppServices | undefined;
-	// Closes the history panel.
-	close: () => void;
-	// Shows why a search or a resume failed.
-	report: (message: string) => void;
-	notice: (text: string) => void;
+	close: (message?: string, failed?: boolean) => void;
 };
 
-// The workspace history panel: its sessions, searching them and
-// resuming one.
 export class HistoryFlow {
 	sessions = $state.raw<Choice[]>([]);
 	readonly #host: HistoryHost;
@@ -26,23 +20,35 @@ export class HistoryFlow {
 		try {
 			this.sessions = history_options(this.#host.services(), query);
 		} catch (error) {
-			this.#host.report(
+			this.#host.close(
 				error instanceof Error ? error.message : String(error),
+				true,
 			);
-			this.#host.close();
 		}
 	}
 
-	resume(option: Choice) {
+	open(option: Choice) {
 		try {
-			this.#host.services()?.resume_session(option.id);
-			this.#host.notice('Resumed · ' + option.label);
+			const services = this.#host.services();
+
+			if (option.agent_of !== undefined) {
+				const saved = services?.agent_archive?.open(
+					option.agent_of,
+					option.id,
+				);
+
+				if (!saved) throw new Error(transcript_missing_text);
+
+				return saved;
+			}
+
+			services?.resume_session(option.id);
+			this.#host.close('Resumed · ' + option.label);
 		} catch (error) {
-			this.#host.report(
+			this.#host.close(
 				error instanceof Error ? error.message : String(error),
+				true,
 			);
 		}
-
-		this.#host.close();
 	}
 }

@@ -22,6 +22,7 @@ import type { parse_launch } from './args';
 import type { create_demo } from './demo';
 import { track_ended_agents } from './ended-agents.svelte';
 import {
+	connect_peers,
 	extension_ports,
 	offline_extensions,
 	web_extensions,
@@ -34,6 +35,7 @@ import {
 import { local_ports, local_sources } from './local-ports';
 import { log_redactor, prune_events } from './observe';
 import { open_session_stores } from './open-stores';
+import { bind_outside_review } from './outside-review.svelte';
 import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
 import { reopen_session } from './reload';
@@ -42,7 +44,8 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte';
-import { gated_context, Settings } from './settings.svelte';
+import { Settings } from './settings.svelte';
+import { gated_context } from './turn-settings';
 import { create_usage_source } from './usage-source.svelte';
 
 // What the app is drawn into; /reload draws into the same one again.
@@ -189,6 +192,21 @@ type Built = {
 	access: ModelAccess | undefined;
 };
 
+// Ended agents come from history; a running agent shows its live status.
+function track_agents(
+	services: Parameters<typeof track_ended_agents>[0],
+	stores: SessionStores,
+	workspace: string,
+	live: Built['live'],
+) {
+	track_ended_agents(
+		services,
+		stores.history,
+		workspace,
+		(id, name) => live?.agent_sessions.saves?.saved_status(id, name),
+	);
+}
+
 // The conversation and services of one app, and what its component shows.
 function start_app({
 	input,
@@ -225,6 +243,9 @@ function start_app({
 
 	input.demo?.bind(conversation);
 
+	const close_review =
+		live && bind_outside_review(settings, conversation, tools.writer);
+
 	const session = bind_session_services(
 		conversation,
 		stores,
@@ -238,7 +259,7 @@ function start_app({
 
 	if (live) bind_live_services(session, live, conversation);
 
-	track_ended_agents(session.services, stores.history, workspace);
+	track_agents(session.services, stores, workspace, live);
 	sources.push(create_usage_source(conversation, session.services));
 
 	// /reload opened the session it was in, and the app says so.
@@ -266,10 +287,18 @@ function start_app({
 			),
 	};
 
+	const disconnect = connect_peers(
+		slots,
+		workspace,
+		session.services,
+	);
+
 	return {
 		props,
 		session: () => session.services.current_session(),
 		close() {
+			close_review?.();
+			disconnect?.();
 			session.dispose();
 			conversation.dispose();
 		},

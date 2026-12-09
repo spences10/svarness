@@ -1,3 +1,10 @@
+export {
+	peer_text_limit,
+	type PeerChannel,
+	type PeerLetter,
+	type SessionPeer,
+} from './peer-mail';
+
 export type {
 	AgentInfo,
 	ChangeRequest,
@@ -43,6 +50,7 @@ export type {
 	WidgetSourceInfo,
 	WidgetStatus,
 	WidgetValue,
+	ImagePolicy,
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts';
@@ -67,7 +75,12 @@ export type {
 
 export type { ChangeReporter } from './turn-checks';
 
-export { command_marker, command_note } from './command-run';
+export {
+	command_failed,
+	command_marker,
+	command_note,
+	commands_summary,
+} from './command-run';
 
 export {
 	loaded_skills,
@@ -91,9 +104,9 @@ export { Conversation } from './conversation.svelte';
 
 export type { ConversationOptions } from './conversation-options';
 
-export { transcript_text } from './transcript';
+export { anchored, report_text, transcript_text } from './transcript';
 
-export type { RevertSummary } from './change-run';
+export { run_change, type RevertSummary } from './change-run';
 
 export {
 	review_item,
@@ -113,6 +126,8 @@ export {
 	MessageQueue,
 	type QueuedItem,
 	type QueueKind,
+	type QueueMode,
+	type QueueModes,
 	type TakenItem,
 } from './queue.svelte';
 

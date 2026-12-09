@@ -74,14 +74,14 @@ range) prints, from the same queries as the browser pages:
 
 - the overview: turns, requests, tool calls, failures and error rate,
   cost, tokens, and model request latency (p50, p95);
-- the tools table: calls, errors, p50, p95 and max per tool;
-- the five most recent failures with the start of their error text and
-  the session ID's first 8 characters;
-- the browser-twin links for the same range
-  (`#/observability/overview`, `#/observability/tools`) and
-  `#/session/<session id>` for the sessions of those failures, with
-  the twin's private URL. Before the twin has been started with `/web`
-  it says so instead of printing links.
+- links to Overview and Tools for the same range and to the traces for
+  up to three sessions with recent failures. When the twin is not
+  running, the report shows how to start it with `/web`;
+- calls, errors, p50, p95 and max for the five most-called tools. A
+  `+K more` line points to the full Tools page;
+- the five most recent failures, with the tool, age and an error
+  excerpt. The terminal opens the report at its heading; scroll down
+  or press Ctrl+End to reach the failures.
 
 Code:
 [observability-command.ts](../apps/terminal/src/observability-command.ts).
@@ -157,8 +157,9 @@ its trace, and each failure on the tools page to its span.
   spans only; `n` selects the next failed span, wrapping.
 - Selecting a span shows its start, time, exit code, model, stop
   reason, tokens, cost, error text, arguments and output, read from
-  `payload_json`. The reply text is not in the log (see above), so a
-  request shows its record, not its text. `Esc` clears the selection.
+  `payload_json`. Tool arguments use JSON syntax highlighting. The
+  reply text is not in the log (see above), so a request shows its
+  record, not its text. `Esc` clears the selection.
 - A tool call with a `tool_start` and no `tool_end` is drawn open: it
   is running, or never finished.
 - Live: the page re-reads the trace when the terminal pushes a change

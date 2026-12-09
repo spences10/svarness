@@ -93,8 +93,8 @@ test('a spawn says the agent works in a worktree, on its branch', async () => {
 
 test('a spawn says the agent works in a sandbox, why, and where its changes go', async () => {
 	const places: SandboxPlaces = {
-		providers: () => ['fake'],
-		text: () => 'Sandbox providers an agent can run in: fake.',
+		providers: () => ['daytona'],
+		text: () => 'Sandbox providers an agent can run in: daytona.',
 		open: async () => out_there(),
 	};
 
@@ -105,13 +105,13 @@ test('a spawn says the agent works in a sandbox, why, and where its changes go',
 	});
 
 	const result = await spawn_of(team).run(
-		{ name: 'a', task: 't', workspace: 'fake' },
+		{ name: 'a', task: 't', workspace: 'daytona' },
 		signal,
 	);
 
 	// The place, the reason to pick it, and where its work comes back.
 	expect(result.text).toContain(
-		'in a fake sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it, and its changes come back on branch agents/a when it is stopped.',
+		'in a daytona sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch agents/a when it is stopped.',
 	);
 	team.stop_all();
 	team.dispose();

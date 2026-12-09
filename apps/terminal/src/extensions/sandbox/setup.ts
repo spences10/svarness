@@ -20,9 +20,9 @@ import {
 	workspace_id,
 	type BuiltProvider,
 	type LeftOver,
-	type Recovered,
 	type LeftSandbox,
 	type ProbeRun,
+	type Recovered,
 	type SandboxPlan,
 	type SandboxPortsOptions,
 	type SandboxSettings,
@@ -50,12 +50,18 @@ export class SandboxSetup {
 	// provider may list as its sandboxes.
 	readonly owners: string;
 	readonly #cwd: string;
+	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
+	// Whether start offers to clean up the sandboxes left over.
+	readonly prompt_left_over: () => boolean;
 
 	constructor(live: {
 		auth_path: string;
 		cwd: string;
+		session?: () => string | undefined;
 		sandbox?: () => SandboxSettings;
+		// Open the clean-up panel at start (F2 Approvals). Absent: open it.
+		sandbox_prompt?: () => boolean;
 		// Tests probe without a provider.
 		probe?: ProbeRun['probe'];
 	}) {
@@ -63,7 +69,9 @@ export class SandboxSetup {
 		this.folder = join(dirname(live.auth_path), 'sandboxes');
 		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
 		this.#cwd = live.cwd;
+		this.session = live.session ?? (() => undefined);
 		this.#settings = live.sandbox;
+		this.prompt_left_over = live.sandbox_prompt ?? (() => true);
 		this.probes = new Probes({
 			path: sandbox_probes_path(live.auth_path),
 			folder: this.folder,
@@ -166,6 +174,7 @@ export class SandboxSetup {
 					[found],
 					this.folder,
 					this.limits,
+					this.session(),
 				);
 
 				// Claimed before the provider is asked, so another window's
@@ -231,7 +240,7 @@ export class SandboxSetup {
 
 	// This workspace's sandboxes at every provider with a key, except
 	// those of this session's live agents and other windows' (owners.ts).
-	async left_over(): Promise<LeftOver> {
+	async left_over(session?: string): Promise<LeftOver> {
 		const keys = this.keys();
 
 		if (!Object.keys(keys).length)
@@ -243,6 +252,7 @@ export class SandboxSetup {
 			this.live(),
 			this.#in_other_window,
 			this.probes.running,
+			session,
 		);
 	}
 

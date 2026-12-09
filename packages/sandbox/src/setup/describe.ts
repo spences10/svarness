@@ -1,6 +1,4 @@
-// What the model is told about sandboxes: only providers it can get
-// (sandbox_plan's ready list) and the network each has, so it does not
-// offer a sandbox that cannot open.
+// What the model sees when choosing an agent's workspace.
 import type { SandboxNetwork } from '../types';
 import type { ReadyProvider } from './plan';
 
@@ -42,8 +40,28 @@ export function sandbox_text(
 		return `${one.entry.id} (${one.entry.label}; network: ${network_text(one.options.network)}${image ? `; ${image}` : ''})`;
 	});
 
-	return [
+	const remote = ready.flatMap(({ entry }) =>
+		entry.id === 'fake' ? [] : [entry.id],
+	);
+
+	const guidance = [
 		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
-		"An agent in a sandbox runs its tools there without review of each action, in either edit mode; its changes come back on branch agents/<name>, which the user reviews when it finishes. Model keys and the repository's denylisted files never enter the sandbox.",
-	].join(' ');
+	];
+
+	if (remote.length)
+		guidance.push(
+			`Set workspace to ${remote.join(' or ')} for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.`,
+		);
+
+	if (remote.length < ready.length)
+		guidance.push(
+			'Use fake only for trusted tests or demos: its commands run on the host without filesystem isolation.',
+		);
+
+	guidance.push(
+		'Extension tools stay on the host. Leave push or deploy steps on the host.',
+		'The agent runs in auto mode even if the session is in ask mode. The user reviews changes on agents/<name> rather than approving each action.',
+	);
+
+	return guidance.join(' ');
 }

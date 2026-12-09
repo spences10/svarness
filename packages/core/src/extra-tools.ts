@@ -79,7 +79,10 @@ export function reply_tools(
 		...tool,
 		async run(args, signal, call_id) {
 			const reason =
-				review && !review.rules?.sandbox && review.mode() === 'ask'
+				review &&
+				!review.rules?.sandbox &&
+				!review.rules?.tools_unreviewed &&
+				review.mode() === 'ask'
 					? tool.review?.(args)
 					: undefined;
 

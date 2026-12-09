@@ -8,7 +8,9 @@ description: Mirror the session in a local web page.
 `/web` starts a local page that mirrors this session and prints its
 link (it also tries to open it). The terminal stays the source of
 truth; the page calls the same methods. Use the link on the same
-machine. It stops working when you exit.
+machine. It stops working when you exit. F2 or the Approvals link
+opens the same [approval settings](settings.md) as F2 → Approvals in
+the terminal.
 
 From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views, compaction cards), send
@@ -26,26 +28,29 @@ panel, labelled with its name; see edit-modes), answer a list the
 model offers (see ask-user) or the project trust question (see trust),
 dictate (hold Space; see talk), and see the agents panel under the
 composer, open an agent's conversation (↓ at an empty composer, Enter;
-click a row) and send to it or stop it (see agents). `#/usage` shows
-totals and a tool-time chart; `#/observability` shows overview,
-session and tool views of the observability log; `#/session` shows a
-session trace (see observability). As in the terminal, what the app is
-doing shows on the left of the composer's top border, the session name
-on its right, and the keys on a line under it; the header names the
-edit mode. The composer grows with the draft, up to a third of the
-window, and its top border counts the lines that are out of view; the
-terminal also numbers them in a gutter, which the twin leaves out
-because a plain textarea cannot line numbers up past a wrapped line.
-The composer stays pinned at the bottom and the transcript follows new
-output; scroll up to stop following, then use "Jump to bottom" (or
-Ctrl+End) to resume. The terminal's scroll keys work wherever focus
-is: Page Up/Down scroll the transcript, Ctrl+Home goes to the top. It
-follows the terminal theme. When a turn settles with nothing queued,
-both composers offer the prompt the model expects next as dim text
-over an empty composer; Tab takes it into the composer and Enter still
-sends. See commands. Relative links in replies open a read-only text
-view of that workspace file (`/file?path=`), read through the same
-tool and denylist the model uses.
+click a row) and send to it or stop it (see agents). History
+(`#/history`) lists saved agent transcripts under their coordinators,
+including hidden agents. Reading one does not switch the session.
+`#/usage` shows totals and a tool-time chart; `#/observability` shows
+overview, session and tool views of the observability log; `#/session`
+shows a session trace (see observability). As in the terminal, what
+the app is doing shows on the left of the composer's top border, the
+session name on its right, and the keys on a line under it; the header
+names the edit mode. The composer grows with the draft, up to a third
+of the window, and its top border counts the lines that are out of
+view; the terminal also numbers them in a gutter, which the twin
+leaves out because a plain textarea cannot line numbers up past a
+wrapped line. The composer stays pinned at the bottom and the
+transcript follows new output; scroll up to stop following, then use
+"Jump to bottom" (or Ctrl+End) to resume. The terminal's scroll keys
+work wherever focus is: Page Up/Down scroll the transcript, Ctrl+Home
+goes to the top. It follows the terminal theme. When a turn settles
+with nothing queued, both composers offer the prompt the model expects
+next as dim text over an empty composer; Tab takes it into the
+composer and Enter still sends. See commands. Relative links in
+replies open a read-only text view of that workspace file
+(`/file?path=`), read through the same tool and denylist the model
+uses.
 
 Security:
 

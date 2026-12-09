@@ -14,6 +14,7 @@ import type {
 	WorkspaceTools,
 } from '@svarness/core';
 import { skill_read, type AgentContext } from './agent-context';
+import { without_images } from './images';
 import { create_context_view } from './context-breakdown';
 import { bundled_docs_dir } from './docs-tool';
 import {
@@ -163,6 +164,38 @@ function check_calls(calls: readonly ToolCall[], ids: Set<string>) {
 	}
 }
 
+// The context, with images left out while they are blocked. A model that
+// lists its input types without images cannot take attachments; blocked
+// images count as none, since they are not sent.
+function image_checked(
+	context: ContextFor,
+	block: boolean,
+): ContextFor {
+	return (model) => {
+		const built = block
+			? without_images(context(model))
+			: context(model);
+
+		const input = (model as { input?: unknown }).input;
+
+		if (
+			Array.isArray(input) &&
+			!input.includes('image') &&
+			built.messages.some(
+				(m) =>
+					m.role === 'user' &&
+					Array.isArray(m.content) &&
+					m.content.some((c) => c.type === 'image'),
+			)
+		)
+			throw new ConfigurationError(
+				'This model does not accept images. Choose another model with /model or remove the image.',
+			);
+
+		return built;
+	};
+}
+
 export function bind_model(
 	transport: Request,
 	tools?: WorkspaceTools,
@@ -186,27 +219,7 @@ export function bind_model(
 	) => {
 		signal.throwIfAborted();
 
-		// A model that lists its input types without images cannot take attachments.
-		const checked: ContextFor = (model) => {
-			const built = context(model);
-			const input = (model as { input?: unknown }).input;
-
-			if (
-				Array.isArray(input) &&
-				!input.includes('image') &&
-				built.messages.some(
-					(m) =>
-						m.role === 'user' &&
-						Array.isArray(m.content) &&
-						m.content.some((c) => c.type === 'image'),
-				)
-			)
-				throw new ConfigurationError(
-					'This model does not accept images. Choose another model with /model or remove the image.',
-				);
-
-			return built;
-		};
+		const checked = image_checked(context, !!tools?.images?.().block);
 
 		try {
 			const reply = await transport(

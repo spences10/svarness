@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
+import { sandbox as sandbox_extension } from '.';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test-frames';
-import { sandbox as sandbox_extension } from '.';
 import { SandboxSetup } from './setup';
 
 const quiet: ChatModel = { async reply() {} };
@@ -28,6 +28,80 @@ async function screen(setup: SandboxSetup, width: number) {
 		}),
 	);
 }
+
+for (const width of [60, 120])
+	test(`reload scopes the recovery picker; /sandbox clean does not (${width} wide)`, async () => {
+		dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-app-'));
+
+		const setup = new SandboxSetup({
+			auth_path: join(dir, 'auth.json'),
+			cwd: dir,
+			session: () => 'one',
+		});
+
+		const scans: (string | undefined)[] = [];
+
+		setup.left_over = async (session) => {
+			scans.push(session);
+
+			const agent = session === 'one' ? 'mine' : 'theirs';
+
+			return {
+				sandboxes: [
+					{
+						provider: 'daytona',
+						label: 'Daytona',
+						name: agent,
+						agent,
+					},
+				],
+				failed: [],
+			};
+		};
+
+		const ui = await screen(setup, width);
+
+		try {
+			await ui.waitForFrame((f) => f.includes('delete mine'));
+			ui.mockInput.pressEscape();
+			await ui.waitForFrame((f) => !f.includes('delete mine'));
+			await ui.mockInput.typeText('/sandbox clean');
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((f) => f.includes('delete theirs'));
+			expect(scans).toEqual(['one', undefined]);
+		} finally {
+			ui.renderer.destroy();
+		}
+	});
+
+test('the Left-over sandbox prompt setting stops the panel at start', async () => {
+	dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-app-'));
+	let scans = 0;
+
+	const mounted = (prompt: boolean) => {
+		const setup = new SandboxSetup({
+			auth_path: join(dir, 'auth.json'),
+			cwd: dir,
+			session: () => 'one',
+			sandbox_prompt: () => prompt,
+		});
+
+		setup.left_over = async () => {
+			scans += 1;
+
+			return { sandboxes: [], failed: [] };
+		};
+
+		// SAFETY: mount only opens a panel through the host, which the
+		// empty left-over list never reaches.
+		sandbox_extension.mount({} as never, setup).dispose?.();
+	};
+
+	mounted(false);
+	expect(scans).toBe(0);
+	mounted(true);
+	expect(scans).toBe(1);
+});
 
 for (const width of [60, 120])
 	test(`/sandbox key takes a key as dots and stores it (${width} wide)`, async () => {

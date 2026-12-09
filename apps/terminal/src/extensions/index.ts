@@ -57,10 +57,19 @@ export const start_extensions = (
 	);
 
 // The team of the agents extension, once it is bound.
-export const team_of = (slots: readonly ExtensionSlot[]) =>
+const team_slot = (slots: readonly ExtensionSlot[]) =>
 	slots
 		.map(({ state }) => state)
-		.find((state) => state instanceof TeamSlot)?.team;
+		.find((state) => state instanceof TeamSlot);
+
+export const team_of = (slots: readonly ExtensionSlot[]) =>
+	team_slot(slots)?.team;
+
+export const connect_peers = (
+	slots: readonly ExtensionSlot[],
+	workspace: string,
+	services: AppServices,
+) => team_slot(slots)?.connect(workspace, services);
 
 // The agents the panel lists: the team's, and after them the agents a
 // resumed session left, ended and read-only.

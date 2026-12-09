@@ -1,19 +1,38 @@
-import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
+import type { Mode, ReviewRules } from '@svarness/core';
 import {
 	default_hidden_env,
 	default_shell_allowlist,
 	merge_list,
 	parse_denylist,
-	policy_guardrails,
-	shipped_policy,
-	type LoadedPolicy,
 } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
-import { spinner_speeds, spinners, themes } from '@svarness/view';
+import {
+	approval_field,
+	approval_fields,
+	spinner_speeds,
+	spinners,
+	themes,
+	type ApprovalKey,
+	type ApprovalValues,
+} from '@svarness/view';
 import { basename } from 'node:path';
 import { parse_argv } from './args';
+import {
+	compaction_fields,
+	type CompactionChoice,
+} from './compaction-fields';
+import { GuardrailSettings } from './guardrail-settings.svelte';
+import { image_fields, type ImageSettingKey } from './image-fields';
 import type { McpServersView } from './mcp-fields';
+import { thinking_levels, type ModelCatalog } from './model-catalog';
+import { queue_fields, type QueueChoice } from './queue-fields';
+import { SectionFolds } from './section-folds.svelte';
+import {
+	request_fields,
+	type RequestChoice,
+	type RequestText,
+} from './request-fields';
 import {
 	sandbox_fields,
 	type SandboxChoice,
@@ -21,31 +40,33 @@ import {
 	type SandboxText,
 } from './sandbox-fields';
 import {
-	compaction_settings,
-	round_count,
+	parse_proxy,
+	request_settings,
 	shell_rule,
+	turn_options_of,
 } from './turn-settings';
 
 export type Field =
 	| {
 			key:
 				| 'theme'
-				| 'edit_mode'
-				| 'shell_review'
+				| ApprovalKey
 				| 'diff_lines'
-				| 'tool_rounds'
+				| QueueChoice
 				| 'agent_limit'
-				| 'compaction'
+				| CompactionChoice
+				| 'prompt_cache'
 				| 'context_sidecar'
 				| 'project_context'
-				| 'project_trust'
 				| 'suggest'
 				| 'mask_secrets'
 				| 'auto_name'
 				| 'tab_title'
 				| 'title_spinner'
 				| 'spinner_speed'
-				| SandboxChoice;
+				| RequestChoice
+				| SandboxChoice
+				| ImageSettingKey;
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -60,7 +81,12 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'shell_allow' | 'shell_env' | SandboxText;
+			key:
+				| 'check'
+				| 'shell_allow'
+				| 'shell_env'
+				| RequestText
+				| SandboxText;
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -75,25 +101,6 @@ export type Field =
 			placeholder: string;
 	  };
 
-// What settings need from pi's catalogue. Never credentials.
-export type ModelCatalog = {
-	provider_name(id: string): string;
-	model(
-		provider: string,
-		id: string,
-	): { thinking: readonly string[] } | undefined;
-};
-
-export const thinking_levels = [
-	{ value: 'off', label: 'Off' },
-	{ value: 'minimal', label: 'Minimal' },
-	{ value: 'low', label: 'Low' },
-	{ value: 'medium', label: 'Medium' },
-	{ value: 'high', label: 'High' },
-	{ value: 'xhigh', label: 'Extra high' },
-	{ value: 'max', label: 'Max' },
-] as const;
-
 export const fields: readonly Field[] = [
 	{
 		key: 'theme',
@@ -102,16 +109,7 @@ export const fields: readonly Field[] = [
 		kind: 'choice',
 		options: themes.map((t) => ({ value: t.name, label: t.name })),
 	},
-	{
-		key: 'edit_mode',
-		label: 'Edit mode',
-		hint: 'Auto applies edits immediately; ask reviews each one. ⇧Tab switches for this session only.',
-		kind: 'choice',
-		options: [
-			{ value: 'auto', label: 'Auto-apply' },
-			{ value: 'ask', label: 'Ask first' },
-		],
-	},
+	...approval_fields,
 	{
 		key: 'check',
 		label: 'Check command',
@@ -132,19 +130,6 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
-		key: 'tool_rounds',
-		label: 'Tool rounds per turn',
-		hint: 'Tool rounds before a turn pauses to ask "Continue?". Enter continues for as many again; Esc stops. Off never pauses: a looping model keeps spending until you stop it (Esc).',
-		kind: 'choice',
-		options: [
-			...['25', '50', '100', '250', '500'].map((n) => ({
-				value: n,
-				label: n + ' rounds',
-			})),
-			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
 		key: 'agent_limit',
 		label: 'Agents at once',
 		hint: 'How many agents started with agent_spawn run at the same time; the rest wait in a queue. Each running agent makes its own model requests.',
@@ -154,18 +139,19 @@ export const fields: readonly Field[] = [
 			label: n === '1' ? '1 agent' : n + ' agents',
 		})),
 	},
+	...compaction_fields,
 	{
-		key: 'compaction',
-		label: 'Compact automatically',
-		hint: "After a turn, once fewer than this many tokens of the model's window are left, the model summarises the older turns and the latest ~20k tokens stay as they are. One extra request each time, billed for the turns it reads (see /usage). /compact does it now.",
+		key: 'prompt_cache',
+		label: 'Prompt cache',
+		hint: 'How long the provider keeps the start of each request (system prompt, tools, earlier turns) so the next request reads it at a lower price. Every request of a session sends the session id as the cache key. Off: nothing is cached. Providers that cache by themselves may ignore the length.',
 		kind: 'choice',
 		options: [
-			{ value: 'pi', label: '16k left (Pi default)' },
-			{ value: '32768', label: '32k left' },
-			{ value: '65536', label: '64k left' },
-			{ value: 'off', label: 'Off' },
+			{ value: 'short', label: '5 minutes (Pi default)' },
+			{ value: 'long', label: '1 hour' },
+			{ value: 'none', label: 'Off' },
 		],
 	},
+	...request_fields,
 	{
 		key: 'context_sidecar',
 		label: 'Context sidecar',
@@ -184,17 +170,6 @@ export const fields: readonly Field[] = [
 		options: [
 			{ value: 'on', label: 'On' },
 			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
-		key: 'project_trust',
-		label: 'Project trust',
-		hint: "Whether a folder's own files that start programs load (.svarness/mcp.json servers): ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
-		kind: 'choice',
-		options: [
-			{ value: 'ask', label: 'Ask' },
-			{ value: 'always', label: 'Always' },
-			{ value: 'never', label: 'Never' },
 		],
 	},
 	{
@@ -275,17 +250,7 @@ export const fields: readonly Field[] = [
 			{ value: 'off', label: 'Off' },
 		],
 	},
-	{
-		key: 'shell_review',
-		label: 'Shell review',
-		hint: 'Commands the model runs: follow the edit mode (auto runs, ask reviews); also review in auto mode commands that may destroy work Git cannot restore; or always review except plain allowlisted commands.',
-		kind: 'choice',
-		options: [
-			{ value: 'mode', label: 'Follow edit mode' },
-			{ value: 'destructive', label: 'Review destructive' },
-			{ value: 'always', label: 'Always review' },
-		],
-	},
+	...image_fields,
 	{
 		key: 'shell_allow',
 		label: 'Shell allowlist',
@@ -300,18 +265,27 @@ export const fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
+	...queue_fields,
 	...sandbox_fields,
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
-export class Settings {
+export class Settings extends GuardrailSettings {
 	theme = $state(themes[0].name);
 	edit_mode = $state<Mode>('auto');
 	check = $state('');
 	diff_lines = $state('12');
 	tool_rounds = $state('100');
+	steering_mode = $state('all');
+	follow_up_mode = $state('one-at-a-time');
 	agent_limit = $state('4');
 	compaction = $state('pi');
+	compaction_keep = $state('pi');
+	prompt_cache = $state('short');
+	request_timeout = $state('pi');
+	request_retries = $state('pi');
+	max_reply = $state('pi');
+	http_proxy = $state('');
 	provider = $state('');
 	model = $state('');
 	thinking = $state('off');
@@ -326,7 +300,40 @@ export class Settings {
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');
 	mask_secrets = $state('on');
+	block_images = $state('off');
+	resize_images = $state('off');
+	branch_prompt = $state('on');
+	tool_review = $state('mode');
+	ask_user = $state('on');
+	sandbox_prompt = $state('on');
 	shell_review = $state('mode');
+	approval_values(): ApprovalValues {
+		return {
+			edit_mode: this.edit_mode,
+			shell_review: this.shell_review,
+			review_outside: this.review_outside,
+			branch_prompt: this.branch_prompt,
+			tool_review: this.tool_review,
+			tool_rounds: this.tool_rounds,
+			project_trust: this.project_trust,
+			ask_user: this.ask_user,
+			sandbox_prompt: this.sandbox_prompt,
+			outside_lock: this.outside_lock,
+		};
+	}
+	async set_approval(key: ApprovalKey, value: string) {
+		if (!approval_field(key)?.options.some((o) => o.value === value))
+			throw new Error('Unknown approval option.');
+
+		if (key !== 'review_outside') return this.set(key, value);
+
+		if (this.outside_lock) throw new Error(this.outside_lock);
+
+		if (value !== this.review_outside)
+			await this.propose_outside!(value === 'on');
+	}
+	// The folded sections of the panel's first screen.
+	folds = new SectionFolds();
 	shell_allow = $state('');
 	shell_env = $state('');
 	sandbox_providers = $state('');
@@ -354,33 +361,17 @@ export class Settings {
 			parse_denylist(this.shell_env),
 		),
 	});
-	// The guardrails policy files, read again when they change. main.ts
-	// points this at the user's and the workspace's files.
-	policy: () => LoadedPolicy = shipped_policy;
-	// The policy's guardrails; throws while a policy file is not valid.
-	get guardrails() {
-		return policy_guardrails(this.policy());
-	}
 	// What the model is told about reviews beyond the edit mode.
 	get rules(): ReviewRules {
-		const loaded = this.policy();
-
 		return {
-			// While the policy is not valid no write runs; say reviews apply.
-			outside_writes:
-				loaded.error === undefined
-					? loaded.policy.review_outside.value
-					: true,
+			outside_writes: this.review_outside === 'on',
 			commands: shell_rule(this.shell_review),
+			...(this.tool_review === 'off' && { tools_unreviewed: true }),
 		};
 	}
 	// Conversation options read at each turn, so they follow these settings.
-	turn_options = {
-		check: () => this.check_argv,
-		rules: () => this.rules,
-		rounds: () => round_count(this.tool_rounds),
-		compaction: () => compaction_settings(this.compaction),
-	};
+	turn_options = turn_options_of(this);
+	requests = () => request_settings(this);
 	check_argv = $derived.by(() => {
 		try {
 			const argv = parse_argv(this.check);
@@ -400,11 +391,13 @@ export class Settings {
 		workspace = '',
 		catalog?: ModelCatalog,
 	) {
+		super();
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
 
 		for (const field of fields) {
+			if (field.key === 'review_outside') continue;
 			const saved = store?.getSetting(this.#key(field.key));
 
 			if (saved === undefined) continue;
@@ -428,6 +421,9 @@ export class Settings {
 	}
 
 	#assign(key: Field['key'], value: string) {
+		if (key === 'review_outside')
+			throw new Error('Use the reviewed user policy change.');
+
 		if (key === 'edit_mode') this.edit_mode = value as Mode;
 		else this[key] = value;
 	}
@@ -436,6 +432,8 @@ export class Settings {
 		if (key === 'check') parse_argv(value); // throws on unfinished quotes
 
 		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
+
+		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
 
 		// Model ids belong to one provider.
 		if (key === 'provider' && value !== this.provider)
@@ -482,12 +480,3 @@ export class Settings {
 			: '';
 	}
 }
-
-// The sidecar for the model, or nothing while the setting is off.
-export const gated_context =
-	(
-		settings: Pick<Settings, 'context_sidecar'>,
-		source: () => ContextStore | undefined,
-	) =>
-	() =>
-		settings.context_sidecar === 'on' ? source() : undefined;

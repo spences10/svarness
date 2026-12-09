@@ -130,9 +130,31 @@ test('an agent spawned in a sandbox works there without review and comes back on
 		'properties.workspace.enum',
 		['here', 'fake'],
 	);
-	expect(JSON.stringify(spawn.parameters)).toContain(
+
+	for (const fact of [
 		'Sandbox providers an agent can run in: fake',
-	);
+		'fake only for trusted tests or demos',
+		'commands run on the host without filesystem isolation',
+		'Extension tools stay on the host',
+		'Leave push or deploy steps on the host',
+		'auto mode even if the session is in ask mode',
+		'reviews changes on agents/<name>',
+	]) {
+		expect(spawn.parameters).toHaveProperty(
+			'properties.workspace.description',
+			expect.stringContaining(fact),
+		);
+	}
+
+	for (const claim of [
+		'for untrusted code',
+		'denylisted files stay out',
+	]) {
+		expect(spawn.parameters).not.toHaveProperty(
+			'properties.workspace.description',
+			expect.stringContaining(claim),
+		);
+	}
 
 	const started = await spawn.run(
 		{ name: 'ada', task: 'write a and b', workspace: 'fake' },
@@ -140,7 +162,7 @@ test('an agent spawned in a sandbox works there without review and comes back on
 	);
 
 	expect(started.text).toContain(
-		'in a fake sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it, and its changes come back on branch agents/ada when it is stopped',
+		'in a fake sandbox on this machine, without filesystem isolation. Changes come back on branch agents/ada when it is stopped',
 	);
 	const agent = team.agent('ada')!;
 

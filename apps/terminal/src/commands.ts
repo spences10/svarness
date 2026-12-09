@@ -32,7 +32,8 @@ import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
 import { trust_command } from './trust';
-import { observability_text } from './observability-command';
+import type { NoticeContent } from './notice';
+import { observability_notice } from './observability-command';
 import { reload_command } from './reload';
 import { usage_text } from './usage-text';
 import {
@@ -54,6 +55,8 @@ export type Choice = {
 	description: string;
 	// Changes the conversation or session, so it waits for the turn to end.
 	changes?: boolean;
+	// Present only for a saved agent transcript, never a resumable session.
+	agent_of?: string;
 	// Optional picker details, used by model_options.
 	group?: string;
 	hint?: string;
@@ -86,7 +89,7 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'settings',
 		label: '/settings',
 		description: 'Theme, edit mode, check, provider, model… (F2)',
-		web: only('settings live in the terminal'),
+		web: { action: 'set_approval' },
 	},
 	{
 		id: 'theme',
@@ -129,9 +132,10 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'history',
 		label: '/history',
-		description: 'Resume a workspace session',
+		description:
+			'Resume a workspace session or read an agent transcript',
 		changes: true,
-		web: only('the page cannot switch sessions'),
+		web: { route: '/api/history' },
 	},
 	{
 		id: 'resume',
@@ -341,11 +345,11 @@ const app_panels = [
 type Result =
 	| { kind: (typeof app_panels)[number] }
 	| RunResult
-	| { kind: 'message'; text: string }
+	| { kind: 'message'; text: NoticeContent }
 	| { kind: 'history'; options: Choice[] }
 	| { kind: 'pick'; pick: 'model' | 'logout'; options: Choice[] };
 
-const message = (text: string) =>
+const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;
 
 // A result that opens one of the app's own panels.
@@ -433,7 +437,7 @@ export async function run_command(
 			return message(usage_text(needed(services, 'Usage history')));
 		case 'observability':
 			return message(
-				observability_text(needed(services, 'Observability'), args),
+				observability_notice(needed(services, 'Observability'), args),
 			);
 		case 'skills':
 			return message(

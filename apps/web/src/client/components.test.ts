@@ -791,6 +791,37 @@ test('a compaction shows as a collapsed card above the kept turn, holding the su
 	);
 });
 
+test("a teammate's report shows its text and one collapsed row of its commands, with no markers", () => {
+	const run = {
+		cwd: '/work',
+		status: 'done' as const,
+		output: '',
+	};
+
+	const out = html(Transcript, {
+		messages: [
+			{
+				role: 'user',
+				text: 'Findings: two bugs.',
+				commands: [
+					{ ...run, command: 'bun run lint', exit_code: 0 },
+					{ ...run, command: 'bun run test', exit_code: 1 },
+				],
+			},
+		],
+		busy: false,
+	});
+
+	expect(out).toContain('Findings: two bugs.');
+	expect(out).toContain(
+		'<details class="command-history"><summary class="muted">2 commands run, 1 failed</summary>',
+	);
+	expect(out).toContain('bun run lint');
+	expect(out).toContain('- exit 1');
+	expect(out).not.toContain('::command');
+	expect(out).not.toContain('<button');
+});
+
 test('a finished reply shows how long it took; the streaming one does not', () => {
 	const messages: WireMessage[] = [
 		{ role: 'user', text: 'hi' },

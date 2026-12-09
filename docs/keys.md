@@ -27,18 +27,20 @@ Handler: `onKeyPress` in
 | Esc Esc (empty composer)      | `/rewind` (within 800 ms)                                                          |
 | Enter / A / E / Esc           | In review: apply / apply all from now / edit contents / decline                    |
 | Enter / A / Esc               | In command review: run / run and switch to auto / decline                          |
+| F2 (browser twin)             | Open Approvals; F2 or Esc returns to chat                                          |
 | Enter / K / D / Esc           | In branch review: merge / keep / discard / keep (Esc goes back in an agent's view) |
 | O (review of an agent)        | Open that agent's conversation; Esc returns to the review                          |
 | Down (empty composer, agents) | Select the first row of the agents panel                                           |
 | Up / Down in the panel        | Move the selection; Up on the first row returns to the composer                    |
 | Enter in the panel            | Open the selected agent's conversation                                             |
+| h on an ended row             | Hide it from the panel; keep its saved transcript in history                       |
 | x in the panel                | Stop the selected agent                                                            |
 | Esc in the panel              | Leave the panel; in an agent's view, return to the coordinator                     |
 | Ctrl+T                        | Open or close every thinking block and compaction summary                          |
 | Ctrl+O                        | Open or close the output of the newest command                                     |
 | Ctrl+P                        | Pin the newest live widget still in its reply                                      |
 | Ctrl+X                        | Unpin the newest pinned widget                                                     |
-| F2                            | Settings                                                                           |
+| F2                            | Settings; PgUp / PgDn jump between sections, Enter folds one                       |
 | F6                            | Theme selector                                                                     |
 | PgUp / PgDn                   | Scroll                                                                             |
 | Ctrl+End                      | Jump to the end of the log and follow new output                                   |

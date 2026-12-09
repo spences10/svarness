@@ -1,11 +1,11 @@
-import { rejects } from 'node:assert/strict';
-import { expect, test } from 'bun:test';
 import {
 	Conversation,
 	reviews_of,
 	type ChatModel,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
+import { expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import {
 	Team,
 	type BranchOutcome,
@@ -72,7 +72,10 @@ function port() {
 }
 
 // A team whose one worktree agent finished and left `result`.
-async function finished(branches: BranchPort | undefined) {
+async function finished(
+	branches: BranchPort | undefined,
+	branch_prompt?: () => boolean,
+) {
 	const parent = held();
 
 	const lead = held();
@@ -83,6 +86,7 @@ async function finished(branches: BranchPort | undefined) {
 		mode: () => 'auto',
 		coordinator,
 		branches,
+		branch_prompt,
 		open_workspace: async () => ({
 			ports: {},
 			branch: 'agents/a',
@@ -214,6 +218,25 @@ test('the review items act through the same decision', async () => {
 		() => team.agent('a')?.branch_state?.phase === 'merged',
 	);
 	expect(calls).toContain('merge agents/a');
+	team.dispose();
+});
+
+test('a silent branch stays available in its agent view, without merging or discarding', async () => {
+	const { branches, calls } = port();
+
+	const { team, coordinator, agent } = await finished(
+		branches,
+		() => false,
+	);
+
+	await until(
+		() => team.branch_review('a')?.branch?.loading === false,
+	);
+	expect(reviews_of(coordinator)).toEqual([]);
+	expect(agent.result).toEqual(result);
+	expect(team.branch_review('a')?.branch?.diff).toContain('a.txt');
+	expect(team.mailbox.messages.at(-1)?.text).toContain('agents/a');
+	expect(calls).toEqual(['diff agents/a abc']);
 	team.dispose();
 });
 

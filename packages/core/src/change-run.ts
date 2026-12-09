@@ -12,12 +12,19 @@ import type {
 import { change_marker } from './markers';
 import { rule_advice } from './command-run';
 
+// A settings control builds its proposal from the same snapshot the writer checks.
+type FileRequest =
+	| ChangeRequest
+	| { path: string; update(before: string | null): string };
+
 // The file text after the request, or why it cannot apply.
 function new_text(
-	request: ChangeRequest,
+	request: FileRequest,
 	before: string | null,
 	path: string,
 ): { text: string; error?: undefined } | { error: string } {
+	if ('update' in request) return { text: request.update(before) };
+
 	if ('contents' in request) return { text: request.contents };
 
 	if (before === null)
@@ -43,7 +50,7 @@ function new_text(
 
 // The new text, or why there is nothing to write.
 function change_text(
-	request: ChangeRequest,
+	request: FileRequest,
 	before: string | null,
 	path: string,
 ) {
@@ -110,7 +117,7 @@ export async function run_change({
 }: {
 	writer: WorkspaceWriter;
 	reply: ChatMessage;
-	request: ChangeRequest;
+	request: FileRequest;
 	signal: AbortSignal;
 	mode: Mode;
 	wait: () => Promise<Decision>;

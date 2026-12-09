@@ -1,33 +1,40 @@
 <script lang="ts">
 	import { set_directive_data, ticker } from '@svarness/ui';
 	import {
+		messaging_ended_agent_text,
 		pinned_widgets_text,
+		review_open_agent_text,
 		status_words,
 		tab_state,
 		tab_title,
-		review_open_agent_text,
-		messaging_ended_agent_text,
 		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import AgentsPanel from './agents-panel.svelte';
-	import { is_image_file, rejected_message } from './attach';
+	import AgentHistory from './agent-history.svelte';
+	import Approvals from './approvals.svelte';
+	import {
+		is_image_file,
+		rejected_message,
+		type Held,
+	} from './attach';
 	import BranchReview from './branch-review.svelte';
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
-	import { is_observability_hash } from './observability/report';
-	import ObservabilityPage from './observability/page.svelte';
 	import WidgetBox from './directives/widget-box.svelte';
 	import { agent_nav } from './extensions';
+	import { FileDrop } from './file-drop.svelte';
+	import ObservabilityPage from './observability/page.svelte';
+	import { is_observability_hash } from './observability/report';
 	import QueueList from './queue-list.svelte';
 	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte';
 	import { apply_theme } from './theme';
-	import Transcript from './transcript.svelte';
 	import { parse_trace_route } from './trace/model';
 	import TracePage from './trace/page.svelte';
+	import Transcript from './transcript.svelte';
 	import UsagePage from './usage-page.svelte';
 
 	const session = new Session();
@@ -55,12 +62,15 @@
 		viewing: () => session.viewing,
 		open: (name) => void session.act({ action: 'agent_view', name }),
 		stop: (name) => void session.act({ action: 'agent_stop', name }),
+		hide: (id) => void session.act({ action: 'agent_hide', id }),
 		back: () => void session.act({ action: 'agent_view' }),
 	});
 
 	// A finished agent's row may be gone from the panel; its view stays.
 	const viewing_row = $derived(
-		session.agents.find((a) => a.name === session.viewing),
+		session.agents.find(
+			(a) => (a.saved_id ?? a.name) === session.viewing,
+		),
 	);
 
 	const viewing_status = $derived(viewing_row?.status ?? 'finished');
@@ -73,6 +83,18 @@
 
 	// O opens the agent a waiting review belongs to, outside a text field.
 	function review_key(event: KeyboardEvent) {
+		if (
+			event.key === 'F2' ||
+			(route === 'approvals' && event.key === 'Escape')
+		) {
+			event.preventDefault();
+			location.hash =
+				route === 'approvals' ? '#/' : '#/settings/approvals';
+
+			return;
+		}
+
+		if (route !== 'chat') return;
 		const agent = session.review_agent;
 
 		const typing =
@@ -103,6 +125,10 @@
 	const trace_route = $derived(parse_trace_route(hash));
 
 	function route_of(at: string) {
+		if (at === '#/settings/approvals') return 'approvals';
+
+		if (at.split('?')[0] === '#/history') return 'history';
+
 		if (is_observability_hash(at)) return 'observability';
 
 		if (at.startsWith('#/usage')) return 'usage';
@@ -128,6 +154,11 @@
 		}),
 	);
 
+	// The draft and its image chips outlive the chat route.
+	let draft = $state('');
+	let attachments = $state<Held[]>([]);
+	let next_chip = $state(1);
+
 	// The queued item being edited goes back in front of this one.
 	let before: number | undefined;
 
@@ -136,8 +167,19 @@
 
 	// Files dragged over the page: the browser must never navigate to them.
 	let composer = $state<Composer>();
-	let depth = 0;
-	let dropping = $state(false);
+
+	const files = new FileDrop((dropped) => {
+		const images = dropped.filter(is_image_file);
+
+		for (const file of dropped)
+			if (!is_image_file(file))
+				session.flash(`${file.name || 'File'}: ${rejected_message}`);
+
+		if (!images.length) return;
+
+		if (composer) void composer.add_files(images);
+		else session.flash('Open the chat to attach images.');
+	});
 
 	const tab = $derived(
 		tab_state(
@@ -164,48 +206,6 @@
 			: 'svarness',
 	);
 
-	const has_files = (event: DragEvent) =>
-		event.dataTransfer?.types.includes('Files') ?? false;
-
-	function drag_over(event: DragEvent) {
-		if (!has_files(event)) return;
-		event.preventDefault();
-
-		if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-	}
-
-	function drag_enter(event: DragEvent) {
-		if (!has_files(event)) return;
-		event.preventDefault();
-		depth++;
-		dropping = true;
-	}
-
-	function drag_leave(event: DragEvent) {
-		if (!has_files(event)) return;
-		depth = Math.max(0, depth - 1);
-
-		if (!depth) dropping = false;
-	}
-
-	function drop(event: DragEvent) {
-		if (!has_files(event)) return;
-		event.preventDefault();
-		depth = 0;
-		dropping = false;
-		const files = [...(event.dataTransfer?.files ?? [])];
-		const images = files.filter(is_image_file);
-
-		for (const file of files)
-			if (!is_image_file(file))
-				session.flash(`${file.name || 'File'}: ${rejected_message}`);
-
-		if (!images.length) return;
-
-		if (composer) void composer.add_files(images);
-		else session.flash('Open the chat to attach images.');
-	}
-
 	$effect(() => apply_theme(session.theme, document.documentElement));
 
 	onMount(() => {
@@ -224,14 +224,11 @@
 <svelte:window
 	onkeydown={review_key}
 	onhashchange={() => (hash = location.hash)}
-	ondragenter={drag_enter}
-	ondragover={drag_over}
-	ondragleave={drag_leave}
-	ondrop={drop}
-	ondragend={() => {
-		depth = 0;
-		dropping = false;
-	}}
+	ondragenter={files.enter}
+	ondragover={files.over}
+	ondragleave={files.leave}
+	ondrop={files.drop}
+	ondragend={files.reset}
 />
 
 <div class="app">
@@ -243,7 +240,13 @@
 		{route}
 		meter={session.meter}
 	/>
-	{#if route === 'observability'}
+	{#if route === 'approvals'}
+		<Approvals {session} />
+	{:else if route === 'history'}
+		{#key hash}<AgentHistory
+				query={hash.slice('#/history'.length)}
+			/>{/key}
+	{:else if route === 'observability'}
 		<ObservabilityPage {hash} />
 	{:else if route === 'usage'}
 		<UsagePage />
@@ -255,13 +258,21 @@
 				{#if session.viewing}
 					<p class="viewing-agent" role="status">
 						{viewing_agent_text(
-							session.viewing,
+							viewing_row?.name ?? session.viewing,
 							viewing_status,
 							viewing_row?.ended,
 						)}
 					</p>
 				{/if}
 				<Transcript messages={session.messages} {busy} />
+				{#if session.peer_notice}
+					<p
+						role="status"
+						style="white-space: pre-wrap; overflow-wrap: anywhere"
+					>
+						{session.peer_notice}
+					</p>
+				{/if}
 				{#if session.pending}
 					<Review
 						pending={session.pending}
@@ -307,6 +318,12 @@
 				/>
 				<Composer
 					bind:this={composer}
+					panel_hint={agent_nav.selected === undefined
+						? ''
+						: agent_nav.hint}
+					bind:text={draft}
+					bind:held={attachments}
+					bind:next={next_chip}
 					busy={busy && !session.viewing}
 					{status}
 					waiting={!!session.round_limit && !session.viewing}
@@ -354,7 +371,7 @@
 		</div>
 	{/if}
 </div>
-{#if dropping}
+{#if files.dropping}
 	<div class="drop-overlay" aria-hidden="true">
 		<p>Drop an image to attach it</p>
 	</div>

@@ -6,8 +6,14 @@ import {
 } from './access';
 import type { AgentContext } from './agent-context';
 import { compaction_plan } from './compaction';
+import { with_resized_images, type ResizeCache } from './images';
 import { bind_model, consume_stream } from './protocol';
 import { request_reasoning_summary } from './reasoning-summary';
+import {
+	with_request_settings,
+	type Caching,
+	type RequestSettings,
+} from './request-options';
 import { side_methods } from './side-request';
 
 // SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
@@ -26,9 +32,17 @@ function create_live_model(
 	access?: Promise<ModelAccess>,
 	capabilities?: string,
 	agent?: () => AgentContext,
-	// Read at each ask: false offers no suggestion, so no request is made.
-	suggesting?: () => boolean,
+	read?: {
+		// Read at each ask: false offers no suggestion, so no request is made.
+		suggesting?: () => boolean;
+		// Read at each request, so a changed setting or a new session applies.
+		caching?: () => Caching;
+		// Read at each request: timeout, retries, reply length and proxy.
+		requests?: () => RequestSettings;
+	},
 ): ChatModel {
+	const { suggesting } = read ?? {};
+
 	let opened = access;
 
 	// Opened on first use, then reused by replies and suggestions alike.
@@ -40,7 +54,10 @@ function create_live_model(
 
 	// The opened access and the chosen model, for a reply or a suggestion.
 	const resolve = async () => {
-		const models = await models_now();
+		const models = with_request_settings(
+			await models_now(),
+			read ?? {},
+		);
 
 		const { model, reasoning } = await models.resolve({
 			...selection?.(),
@@ -50,18 +67,29 @@ function create_live_model(
 		return { models, chosen: model, reasoning };
 	};
 
+	// Images shrunk so far, so each is resized once.
+	const resized_images: ResizeCache = new Map();
+
 	const model = bind_model(
 		async (context, signal, on_text, on_thinking) => {
 			const { models, chosen, reasoning } = await resolve();
 
 			signal.throwIfAborted();
 
-			const events = models.stream(chosen, context(chosen), {
-				signal,
-				toolChoice: 'auto',
-				reasoning,
-				onPayload: (payload) => request_reasoning_summary(payload),
-			});
+			const built = context(chosen);
+
+			const events = models.stream(
+				chosen,
+				tools?.images?.().resize
+					? await with_resized_images(built, resized_images)
+					: built,
+				{
+					signal,
+					toolChoice: 'auto',
+					reasoning,
+					onPayload: (payload) => request_reasoning_summary(payload),
+				},
+			);
 
 			const message = await consume_stream(
 				events,
@@ -87,6 +115,8 @@ function create_live_model(
 }
 
 export { create_live_model };
+
+export type { Caching, RequestSettings } from './request-options';
 
 export {
 	default_role,

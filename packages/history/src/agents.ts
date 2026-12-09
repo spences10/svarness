@@ -8,6 +8,7 @@ export type AgentSummary = {
 	name: string;
 	title: string;
 	updated: number;
+	panel_hidden: number;
 	// The tool call that started it, when known.
 	call: string | null;
 };
@@ -26,8 +27,11 @@ export function open_agents(
 	const of_session = db.prepare<
 		AgentSummary,
 		[string, string]
-	>(`SELECT id, agent_name AS name, title, updated, agent_call AS call FROM sessions
+	>(`SELECT id, agent_name AS name, title, updated, panel_hidden, agent_call AS call FROM sessions
 		WHERE workspace = ? AND agent_of = ? ORDER BY rowid`);
+
+	const hide = db.prepare(`UPDATE sessions SET panel_hidden = 1
+		WHERE workspace = ? AND agent_of = ? AND id = ?`);
 
 	const link = db.prepare<
 		{ agent_of: string | null },
@@ -88,6 +92,8 @@ export function open_agents(
 		// The agents of a session, oldest first.
 		list: (workspace: string, coordinator: string) =>
 			of_session.all(workspace, coordinator),
+		hide: (workspace: string, coordinator: string, id: string) =>
+			hide.run(workspace, coordinator, id).changes > 0,
 		// Deletes a session with its turns, messages and agents. True when it
 		// existed.
 		remove: (workspace: string, id: string) =>

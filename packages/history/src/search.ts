@@ -48,7 +48,7 @@ export function open_search(db: Database) {
 		WHERE t.workspace = ? AND t.session_id <> ? AND message_fts MATCH ?
 		ORDER BY rank LIMIT ?`);
 
-	// Agent sessions belong to their coordinator and are not listed.
+	// Only coordinators are resumable. History attaches their agent summaries separately.
 	const latest = db.prepare<
 		SessionSummary,
 		[string]

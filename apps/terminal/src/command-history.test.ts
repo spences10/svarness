@@ -1,0 +1,69 @@
+import { Conversation, type ChatMessage } from '@svarness/core';
+import { expect, test } from 'bun:test';
+import { testRender } from 'opentui-svelte';
+import App from './app.svelte';
+import { Settings } from './settings.svelte';
+
+const run = {
+	cwd: '/work',
+	status: 'done' as const,
+	output: '',
+	started_at: 1000,
+	ended_at: 2000,
+};
+
+const report: ChatMessage[] = [
+	{
+		role: 'user',
+		text: '[Team message m1: a result from agent "a".]\nFindings: two bugs.',
+		commands: [
+			{ ...run, command: 'bun run lint', exit_code: 0 },
+			{ ...run, command: 'bun run test', exit_code: 1 },
+		],
+	},
+	{ role: 'assistant', text: 'Thanks.' },
+];
+
+for (const width of [60, 110])
+	test(`a teammate's report shows its text and one collapsed command row that a click opens (${width} columns)`, async () => {
+		const chat = new Conversation({ model: { async reply() {} } });
+		chat.restore(report);
+
+		const ui = await testRender(App, {
+			width,
+			height: 30,
+			kittyKeyboard: true,
+			props: {
+				conversation: chat,
+				mode: 'Offline fixture',
+				settings: new Settings(),
+			},
+		});
+
+		try {
+			const frame = await ui.waitForFrame((s) =>
+				s.includes('2 commands run'),
+			);
+
+			expect(frame).toContain('Findings: two bugs.');
+			expect(frame).toContain('2 commands run, 1 failed');
+			expect(frame).not.toContain('::command');
+			expect(frame).not.toContain('bun run lint');
+
+			const lines = frame.split('\n');
+			const row = lines.findIndex((l) => l.includes('2 commands'));
+
+			await ui.mockMouse.click(lines[row].indexOf('2 commands'), row);
+
+			const open = await ui.waitForFrame((s) =>
+				s.includes('bun run lint'),
+			);
+
+			expect(open).toContain('bun run lint - exit 0');
+			expect(open).toContain('bun run test - exit 1');
+			expect(open).not.toContain('::command');
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	});

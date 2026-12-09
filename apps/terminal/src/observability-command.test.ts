@@ -4,11 +4,18 @@ import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { run_command, command_of } from './commands';
 import {
-	observability_text,
+	notice_width,
+	observability_notice,
 	type ObservabilityServices,
 	parse_range,
+	table_name,
 	range_completion,
 } from './observability-command';
+import { themes } from '@svarness/view';
+import { testRender } from 'opentui-svelte';
+import App from './app.svelte';
+import NoticeBox from './notice-box.svelte';
+import { notice_parts, type NoticeContent } from './notice';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
 
@@ -77,15 +84,23 @@ const services = (
 	web_url: () => web_url,
 });
 
+const visible = (notice: NoticeContent) =>
+	notice_parts(notice)
+		.map((parts) => parts.map((p) => p.text).join(''))
+		.join('\n');
+
+const observability_text = (
+	...args: Parameters<typeof observability_notice>
+) => visible(observability_notice(...args));
+
 test('an empty log says nothing was recorded and how to open the twin', () => {
 	const text = observability_text(services(store()), '', now);
 
 	expect(text).toBe(
 		[
 			'Observability · Last 7 days',
-			'  Nothing was recorded in this range.',
-			'Browser twin',
-			'  Not running. /web starts it; the Observability page shows the same views.',
+			'Nothing was recorded in this range.',
+			'Browser twin: /web starts it.',
 		].join('\n'),
 	);
 });
@@ -107,10 +122,86 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toContain('Model latency · p50 2.0s · p95 2.0s');
 	expect(text).toMatch(/run_command\s+1\s+1\s+5\.0s\s+5\.0s\s+5\.0s/);
 	expect(text).toMatch(/read\s+1\s+0\s+100ms/);
-	expect(text).toContain(
-		'59m ago · run_command · Exit code 1. · abcdef12',
+	expect(text).toContain('59m ago · run_command · Exit code 1. boom');
+	expect(text).toContain('Browser twin: /web starts it.');
+});
+
+test('a long failure error wraps onto indented lines instead of being cut', () => {
+	const log = store();
+	const where = { workspace: '/w', session_id: 'abcdef123456' };
+
+	const error =
+		'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
+
+	log.record(where, 0, tool('codemode', now, 200, error));
+	log.record(where, 0, request(now));
+	log.end_turn();
+
+	const lines = observability_text(services(log), '24h', now).split(
+		'\n',
 	);
-	expect(text).toContain('Not running. /web starts it');
+
+	const at = lines.findIndex((l) => l.includes('codemode ·'));
+
+	expect(lines[at]).toContain('tools.edit_file does not exist.');
+	expect(lines[at + 1]).toMatch(/^ {2}\S/);
+	expect(lines.join('\n')).toContain('call tools.edit instead.');
+	expect(lines.join('\n')).not.toContain('abcdef12');
+});
+
+function long_failure() {
+	const log = store();
+	const where = { workspace: '/w', session_id: 'abcdef123456' };
+
+	const error =
+		'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
+
+	log.record(where, 0, tool('codemode', now, 200, error));
+	log.record(where, 0, request(now));
+	log.end_turn();
+
+	return log;
+}
+
+for (const columns of [50, 80, 140, undefined]) {
+	test(`failure lines fit ${columns ?? 'an unknown number of'} columns, the first counting its head`, () => {
+		const width = notice_width(columns);
+
+		const lines = visible(
+			observability_notice(
+				services(long_failure()),
+				'24h',
+				now,
+				columns,
+			),
+		).split('\n');
+
+		const at = lines.findIndex((l) => l.includes('codemode ·'));
+
+		expect(width).toBe(columns ? Math.max(40, columns - 6) : 96);
+
+		for (const line of lines.slice(at, at + 3))
+			expect(Bun.stringWidth(line)).toBeLessThanOrEqual(width);
+	});
+}
+
+test('titles, failed counts and failure rows carry the theme roles', () => {
+	const rows = notice_parts(
+		observability_notice(services(seeded()), '24h', now, 100),
+	);
+
+	const roles = (text: string) =>
+		rows
+			.flat()
+			.filter((p) => p.text.includes(text))
+			.map((p) => p.role);
+
+	expect(roles('Observability ·')).toEqual(['heading']);
+	expect(roles('Tools, failing first')).toEqual(['heading']);
+	expect(roles('Failed 1')).toEqual(['failure']);
+	expect(roles('run_command  ')).toEqual(['failure']);
+	expect(roles('read  ')).toEqual([undefined]);
+	expect(roles('Exit code 1. boom')).toEqual(['failure']);
 });
 
 test('the range changes what is counted', () => {
@@ -124,29 +215,143 @@ test('the range changes what is counted', () => {
 	);
 });
 
-test('with the twin running, the page and trace URLs follow the range', () => {
-	const base = 'http://127.0.0.1:9/?token=t';
+// A busy week: long tool names, five failures across different sessions and
+// enough multi-line error text to fill a narrow viewport more than once.
+function busy_week() {
+	const log = store();
 
-	const text = observability_text(
-		services(seeded(), base),
-		'30d',
-		now,
-	);
+	for (let i = 0; i < 24; i++) {
+		const where = {
+			workspace: '/w',
+			session_id: `session${i}-full-id`,
+		};
 
-	expect(text).toContain(
-		`Overview  ${base}#/observability/overview?range=30d`,
-	);
-	expect(text).toContain(
-		`Tools     ${base}#/observability/tools?range=30d`,
-	);
-	expect(text).toContain(
-		`Trace abcdef12  ${base}#/session/abcdef123456`,
-	);
+		const error =
+			i < 5
+				? `Failure ${i}: the requested file was not found.\nPlease verify its path in the workspace and try again.`
+				: undefined;
 
-	expect(
-		observability_text(services(seeded(), base), '', now),
-	).toContain(`${base}#/observability/overview\n`);
-});
+		log.record(
+			where,
+			0,
+			tool(
+				`mcp__example_workspace_tools__action_${i}`,
+				now + i,
+				200,
+				error,
+			),
+		);
+		log.record(where, 0, request(now + i));
+		log.end_turn();
+	}
+
+	return log;
+}
+
+const twin_url = 'http://127.0.0.1:9/?token=t';
+
+for (const [range, query] of [
+	['30d', '?range=30d'],
+	['', ''],
+]) {
+	test(`the twin links target the selected range (${range || 'default'}) and full session IDs`, async () => {
+		const notice = observability_notice(
+			services(busy_week(), twin_url),
+			range,
+			now + 24,
+		);
+
+		const ui = await testRender(NoticeBox, {
+			width: 140,
+			height: 48,
+			props: { notice, theme: themes[0] },
+		});
+
+		try {
+			await ui.renderOnce();
+			const rows = ui.captureCharFrame().split('\n');
+			const tools_href = `${twin_url}#/observability/tools${query}`;
+
+			for (const [label, href] of [
+				['Overview', `${twin_url}#/observability/overview${query}`],
+				['Tools', tools_href],
+				...['4', '3', '2'].map((i) => [
+					`Trace session${i}`,
+					`${twin_url}#/session/session${i}-full-id`,
+				]),
+				['+19 more → Tools in browser twin', tools_href],
+			]) {
+				const y = rows.findIndex((row) => row.includes(label));
+				expect(y).toBeGreaterThanOrEqual(0);
+				expect(ui.renderer.getLinkAt(rows[y].indexOf(label), y)).toBe(
+					href,
+				);
+			}
+		} finally {
+			await ui.dispose();
+		}
+	});
+}
+
+for (const [width, height] of [
+	[40, 24],
+	[80, 24],
+	[140, 48],
+]) {
+	test(`the ${width}×${height} transcript opens the report at the summary and scrolls to failures`, async () => {
+		const conversation = new Conversation({
+			model: { async reply() {} },
+		});
+
+		const ui = await testRender(App, {
+			width,
+			height,
+			kittyKeyboard: true,
+			props: {
+				conversation,
+				mode: 'Offline fixture',
+				welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
+				// SAFETY: /observability only needs the log and the twin URL.
+				services: services(busy_week(), twin_url) as AppServices,
+			},
+		});
+
+		try {
+			await ui.renderOnce();
+			await ui.mockInput.typeText('/observability all');
+			ui.mockInput.pressEnter();
+			await ui.renderOnce();
+			const frame = ui.captureCharFrame().replace(/\s+/g, ' ');
+
+			for (const label of [
+				'Observability · All time',
+				'Turns 24',
+				'Requests 24',
+				'Tool calls 24',
+				'Failed 5',
+				'Overview',
+				'Tools',
+				'Trace session4',
+				'Trace session2',
+			])
+				expect(frame).toContain(label);
+
+			if (width === 140) {
+				expect(frame).toContain('+19 more → Tools in browser twin');
+				expect(frame).toContain(
+					'Failure 0: the requested file was not found.',
+				);
+			}
+
+			ui.mockInput.pressKey('END', { ctrl: true });
+			await ui.renderOnce();
+			expect(ui.captureCharFrame()).toContain('Failure 0:');
+		} finally {
+			await ui.dispose();
+			conversation.dispose();
+		}
+	});
+}
 
 test('the range argument is parsed and a bad one is refused', () => {
 	expect(parse_range('')).toBe('7d');
@@ -182,7 +387,45 @@ test('/observability is a registered command that runs through run_command', asy
 	);
 
 	expect(result).toMatchObject({ kind: 'message' });
-	expect(result.kind === 'message' && result.text).toContain(
+	expect(result.kind === 'message' && visible(result.text)).toContain(
 		'All time',
 	);
+});
+
+test('table names drop mcp__ and keep the server start and action end', () => {
+	const a = table_name('mcp__mcp_omnisearch__search');
+	const b = table_name('mcp__mcp_omnisearch__execute');
+	const c = table_name('mcp__mcp_sqlite_tools__list_tables');
+
+	expect(a).not.toBe(b);
+	expect(c.length).toBeLessThanOrEqual(22);
+	expect(c).toStartWith('mcp_sqlite');
+	expect(c).toEndWith('_tables');
+	expect(table_name('read')).toBe('read');
+});
+
+test('the tools table lists failing tools before busier healthy ones', () => {
+	const log = store();
+	const where = { workspace: '/w', session_id: 's1' };
+
+	for (let i = 0; i < 8; i++)
+		for (let n = 0; n < 10 + i; n++)
+			log.record(where, 0, tool(`ok_${i}`, now + n, 5));
+	log.record(where, 0, tool('broken', now, 5, 'boom'));
+	log.record(where, 0, request(now));
+	log.end_turn();
+
+	const lines = observability_text(
+		services(log),
+		'30d',
+		now + 100,
+	).split('\n');
+
+	const table = lines.slice(
+		lines.findIndex((l) => l.startsWith('Tool ')) + 1,
+	);
+
+	expect(table[0]).toStartWith('broken');
+	expect(table.some((l) => l.startsWith('ok_7'))).toBe(true);
+	expect(table.some((l) => l.includes('+4 more'))).toBe(true);
 });

@@ -28,13 +28,21 @@ export type ExtensionResult =
 export type LiveContext = {
 	// Where provider credentials are stored; an extension's own keys sit beside them.
 	auth_path: string;
+	// The current coordinator session, including after a switch.
+	session?: () => string | undefined;
 	// The workspace folder.
 	cwd: string;
 	// The sandbox settings (F2), read at each use. Absent in tests.
 	sandbox?: () => SandboxSettings;
+	// Whether to open the panel for sandboxes left over from an earlier
+	// session at start (F2 Approvals), read once at start. Absent: open it.
+	sandbox_prompt?: () => boolean;
 	// The one question waiting for the user, shown on both screens by the
 	// ask-user extension. Absent in tests.
 	questions?: Questions;
+	// Whether the model is offered ask_user (F2 Approvals), read each turn.
+	// Absent in tests: offered.
+	ask_user?: () => boolean;
 	// Whether the workspace may load project files that start programs
 	// (docs/trust.md). Absent in tests: not trusted.
 	trust?: ProjectTrust;

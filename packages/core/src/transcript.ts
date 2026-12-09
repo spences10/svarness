@@ -3,6 +3,7 @@ import { untrack } from 'svelte';
 import {
 	command_marker,
 	command_note,
+	commands_summary,
 	note_commands,
 } from './command-run';
 import type {
@@ -73,7 +74,12 @@ export function transcript_text({
 	views,
 	commands,
 }: ChatMessage) {
-	if (role !== 'assistant') return text;
+	// A user message with commands is a teammate's report: the model reads
+	// how many ran, not the list.
+	if (role !== 'assistant')
+		return commands?.length
+			? `${text}\n\n[${commands_summary(commands)} by the sender; the list is not included.]`
+			: text;
 	const { body: noted_text, rest } = note_commands(text, commands);
 	const noted = new Set<number>();
 	const watched = new Set<number>();
@@ -145,6 +151,14 @@ export function transcript_text({
 		.join('\n\n');
 }
 
+// The written part of a reply: its text with the notes of file changes
+// and checks, and no command markers or notes, for a report that carries
+// the commands apart.
+export const report_text = (message: ChatMessage) =>
+	transcript_text({ ...message, commands: undefined })
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+
 // The inverse for a restored message: its notes become markers again, so the
 // diffs and check reappear where they happened. A note that is gone gets its
 // marker at the end.
@@ -166,6 +180,9 @@ export function anchored(message: ChatMessage): ChatMessage {
 			role,
 			text,
 			...(images?.length && { images }),
+			...(commands?.length && {
+				commands: commands.map((c) => ({ ...c })),
+			}),
 			...(message.compaction && {
 				compaction: { ...message.compaction },
 			}),

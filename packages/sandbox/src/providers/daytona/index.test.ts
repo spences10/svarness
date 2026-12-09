@@ -225,6 +225,7 @@ test('open creates a labelled sandbox with auto-stop on and runs commands in its
 
 	const provider = provider_for(daytona, {
 		image: 'svarness-node',
+		session: 'session-1',
 		network: { allow: ['*.npmjs.org', 'github.com'] },
 	});
 
@@ -233,10 +234,17 @@ test('open creates a labelled sandbox with auto-stop on and runs commands in its
 	expect(daytona.created[0]).toEqual({
 		name: 'svarness-ada',
 		snapshot: 'svarness-node',
-		labels: { 'svarness.scope': 'svarness', 'svarness.name': 'ada' },
+		labels: {
+			'svarness.scope': 'svarness',
+			'svarness.name': 'ada',
+			'svarness.session': 'session-1',
+		},
 		autoStopInterval: 15,
 		domainAllowList: '*.npmjs.org,github.com',
 	});
+	expect(await provider_for(daytona).list()).toEqual([
+		{ name: 'ada', session: 'session-1' },
+	]);
 	expect(sandbox.root).toBe(join(home, 'work'));
 
 	const result = await sandbox.shell(

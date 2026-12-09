@@ -3,12 +3,13 @@ import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
+import { themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { run_command } from './commands';
+import { track_ended_agents } from './ended-agents.svelte';
 import { bind_session_services } from './session-services.svelte';
 import { Settings } from './settings.svelte';
-import { themes } from '@svarness/view';
 
 const opened: string[] = [];
 
@@ -109,6 +110,121 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 
 		session.dispose();
 		await rejects(fetch(url!));
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+});
+
+test('the page changes the same approval preferences and rejects other keys', async () => {
+	const { db, chat, settings, session } = open_session();
+
+	try {
+		const url = await session.services.web();
+		const page = await fetch(url);
+		const cookie = page.headers.get('set-cookie')!.split(';')[0];
+
+		const set = (key: string, value: string) =>
+			fetch(new URL('/action', url), {
+				method: 'POST',
+				headers: { cookie, 'content-type': 'application/json' },
+				body: JSON.stringify({ action: 'set_approval', key, value }),
+			});
+
+		expect((await set('edit_mode', 'ask')).status).toBe(200);
+		expect(chat.mode).toBe('ask');
+		expect(settings.edit_mode).toBe('ask');
+		expect((await set('branch_prompt', 'off')).status).toBe(200);
+		expect(settings.branch_prompt).toBe('off');
+		expect((await set('branch_prompt', 'merge')).status).toBe(400);
+		expect((await set('tool_review', 'off')).status).toBe(200);
+		expect(settings.tool_review).toBe('off');
+		expect((await set('ask_user', 'off')).status).toBe(200);
+		expect(settings.ask_user).toBe('off');
+		expect((await set('tool_rounds', '25')).status).toBe(200);
+		expect((await set('project_trust', 'maybe')).status).toBe(400);
+		expect((await set('shell_allow', '*')).status).toBe(400);
+		expect((await set('review_outside', 'off')).status).toBe(409);
+		expect(settings.review_outside).toBe('on');
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+});
+
+test('the twin hides a panel row but reads both parents’ agent transcripts without switching sessions', async () => {
+	const { db, chat, session } = open_session();
+	const { services } = session;
+	const history = open_history(db);
+
+	try {
+		for (const parent of ['one', 'two']) {
+			history.save('/project', parent, [
+				{ role: 'user', text: parent },
+			]);
+			history.save_agent(
+				'/project',
+				parent,
+				parent + '-child',
+				'scout',
+				[{ role: 'user', text: 'Task for ' + parent }],
+			);
+		}
+
+		track_ended_agents(services, history, '/project');
+		services.resume_session('one');
+		const url = await services.web();
+
+		const cookie = (await fetch(url)).headers
+			.get('set-cookie')!
+			.split(';')[0];
+
+		const get = (path: string) =>
+			fetch(new URL(path, url), { headers: { cookie } });
+
+		const hide = await fetch(new URL('/action', url), {
+			method: 'POST',
+			headers: { cookie, 'content-type': 'application/json' },
+			body: JSON.stringify({ action: 'agent_hide', id: 'one-child' }),
+		});
+
+		expect(hide.status).toBe(200);
+		services.resume_session('two');
+
+		const stale = await fetch(new URL('/action', url), {
+			method: 'POST',
+			headers: { cookie, 'content-type': 'application/json' },
+			body: JSON.stringify({ action: 'agent_hide', id: 'one-child' }),
+		});
+
+		expect(stale.status).toBe(409);
+		expect(services.ended_agents?.()).toHaveLength(1);
+		services.resume_session('one');
+		expect(services.ended_agents?.()).toEqual([]);
+		const groups = await (await get('/api/history')).json();
+
+		for (const id of ['one', 'two'])
+			expect(groups).toContainEqual({
+				id,
+				title: id,
+				agents: [
+					{ id: id + '-child', name: 'scout', status: 'ended' },
+				],
+			});
+		expect(
+			(await get('/api/history?parent=one&agent=two-child')).status,
+		).toBe(404);
+		expect(
+			await (
+				await get('/api/history?parent=two&agent=two-child')
+			).json(),
+		).toMatchObject({
+			messages: [{ role: 'user', text: 'Task for two' }],
+		});
+		expect(services.current_session()).toBe('one');
+		expect(chat.messages.map((m) => m.text)).toEqual(['one']);
 	} finally {
 		session.dispose();
 		chat.dispose();

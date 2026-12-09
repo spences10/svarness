@@ -45,8 +45,8 @@ Defined in
   - a sandbox provider id, e.g. `daytona`: its tools run in a sandbox
     at that provider ([sandboxes](sandboxes.md)). Only providers that
     are ready (a key, allowed in Sandbox providers, able to keep the
-    Sandbox network setting) are listed, and the parameter's
-    description lists them with their network. With none ready, no
+    Sandbox network setting) are listed. The parameter describes when
+    to choose one and what stays on the host. With none ready, no
     provider is offered.
 - The spawn result always says where the agent works:
   `on this machine, in this checkout`,
@@ -68,7 +68,10 @@ Defined in
   is `coordinator` (default), another agent's name, or `all`.
 - `agent_read({ id })`, as above.
 - An agent's final reply of each turn is posted to the coordinator as
-  a `result`; a failed turn posts `Failed:` and the reason.
+  a `result`; a failed turn posts `Failed:` and the reason. The
+  result's text is the written reply, with no command markers. The
+  commands the agent ran travel beside it
+  ([packages/team/src/agent.svelte.ts](../packages/team/src/agent.svelte.ts)).
 
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 `agent_stop`, so they cannot start agents of their own.
@@ -86,13 +89,20 @@ while one waits, and the agent resumes when it is decided.
 
 ## Reviewing a branch
 
-When an agent in a worktree finishes with commits, its branch
-`agents/<name>` waits for the user in the review panel, labelled with
-the agent, and in that agent's view
+By default when a worktree or sandbox agent finishes with commits, its
+branch `agents/<name>` waits for the user in the review panel,
+labelled with the agent, and in that agent's view
 ([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)).
 It shows the diff against the commit the branch started from
 (`WorkspaceResult.base`; without it, the merge base with the
 checkout).
+
+To skip the coordinator's prompt, choose F2 → Approvals → Finished
+branch prompt → Keep without prompting. Nothing merges or deletes the
+kept branch. Open the agent's view for the same review. Even after the
+session closes, `git branch --list 'agents/*'` lists kept branches and
+`git diff HEAD...agents/<name>` shows the changes since the common
+ancestor with your checkout.
 
 | Key       | Does                                                               |
 | --------- | ------------------------------------------------------------------ |
@@ -174,6 +184,12 @@ time
 - What is delivered names the sender, says it is not from the user and
   carries no more authority than the user's request, and is cut at
   1,500 characters with the id for `agent_read`.
+- A result that ran commands shows in the coordinator's transcript as
+  its report and one collapsed row, such as
+  `54 commands run, 2 failed`. Opening the row lists each command with
+  its recorded outcome, such as `bun run test - exit 0`; it is
+  read-only and runs nothing. The coordinator's model is told the
+  count, such as `54 commands run, 2 failed`, not the list.
 
 The mailbox is kept in memory for the session; it is not saved yet.
 
@@ -248,12 +264,14 @@ An ended agent's view is read-only. The transcript is its saved one,
 with the same reply rendering; the line over it adds `read-only`, and
 the composer's title (the page's placeholder) says it ended and cannot
 be messaged. Enter in the composer refuses with that reason, and `x`
-on its row does nothing; the panel's key line leaves `x stop` out. No
-turn runs, so there is no live state to show.
+on its row does nothing. Press `h` on a selected ended row to hide it,
+including after resume. Its transcript stays in [history](sessions.md)
+and searchable by recall. An idle agent is still live: `h` does not
+hide it.
 
 The page keeps its own choice of agent: the terminal's view and the
-page's are independent. Its actions are `agent_view`, `agent_stop` and
-`send` with an `agent` name
+page's are independent. Its actions are `agent_view`, `agent_hide`,
+`agent_stop` and `send` with an `agent` name
 ([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
 
 ## Sessions and usage

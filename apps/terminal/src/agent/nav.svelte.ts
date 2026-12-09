@@ -191,8 +191,18 @@ export class AgentNav {
 				selected,
 				key.name,
 			);
-		else if (key.name === 'return' && row) this.open(row.name);
-		else if (key.name === 'x' && plain && row) {
+		else if (key.name === 'return' && row)
+			this.open(row.saved_id ?? row.name);
+		else if (
+			key.name === 'h' &&
+			plain &&
+			row?.ended &&
+			row.saved_id
+		) {
+			const viewing = this.viewed?.saved_id === row.saved_id;
+
+			if (this.#team()?.hide?.(row.saved_id) && viewing) this.back();
+		} else if (key.name === 'x' && plain && row) {
 			// An ended agent has nothing to stop; the key does nothing.
 			if (!row.ended) this.stop(row.name);
 		} else if (key.name === 'escape') this.#selected = undefined;

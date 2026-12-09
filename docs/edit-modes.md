@@ -30,11 +30,11 @@ sandbox is not reviewed per change or command, in either mode; its
 work comes back as a branch ([sandboxes](sandboxes.md)).
 
 A branch an agent leaves (`agents/<name>`, see [agents](agents.md)) is
-reviewed once, when the agent finishes, in the same panel and in the
-agent's view: its diff against the commit it started from. The user
-pressing Merge is the request, so it merges without a further
-confirmation, whatever the edit mode. Merge, Keep or Discard are
-chosen with Enter, K and D.
+offered for review by default when the agent finishes, in the same
+panel and in the agent's view: its diff against the commit it started
+from. The user pressing Merge is the request, so it merges without a
+further confirmation, whatever the edit mode. Merge, Keep or Discard
+are chosen with Enter, K and D.
 
 Switch with Shift+Tab, `/mode`, `--ask` at launch, or the Edit mode
 setting (default for new launches; Shift+Tab is session-only).
@@ -46,9 +46,10 @@ declines). See shell.
 Extension tools that ask for it follow the mode too: in ask mode a
 call waits in the same panel, headed "Call tool" with its name and
 arguments, and Enter, A and Esc act as for a command. MCP tools ask
-unless the server marks them `readOnlyHint: true` ([mcp](mcp.md)). A
-call that is declined is not made and the model is told so. An agent
-in a sandbox is not reviewed.
+unless the server marks them `readOnlyHint: true` ([mcp](mcp.md)) or
+the Tool call review setting says Run without asking. A call that is
+declined is not made and the model is told so. An agent in a sandbox
+is not reviewed.
 
 Safety:
 

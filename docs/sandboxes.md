@@ -92,10 +92,14 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   Cloud stops a sandbox 24 hours after it starts, Daytona after 15
   idle minutes. Its files stay until it is deleted.
 
-What the model is told lists only providers that are ready (a key,
-allowed, able to keep the network setting, with a usable image where
-the provider has no default of its own), each one's network, and what
-the image in use has (below)
+The `agent_spawn` workspace description lists each ready provider and
+its network. For a configured image it gives the probe contents or
+says the image was not probed; it omits the provider's default image.
+It recommends remote providers for untrusted code or their network
+policy, not `fake`: its commands run on the host without filesystem
+isolation. Extension tools and push or deploy steps stay on the host.
+The agent runs in auto mode; its returned branch is available for
+[review now or later](agents.md#reviewing-a-branch)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
 ## Image probe
@@ -133,8 +137,8 @@ provider bills the sandbox for the seconds it runs.
   images that are due. On change: an image never probed, or its
   provider's key changed since. Daily and Weekly also when the last
   probe is that old. Off: only `/sandbox probe`.
-- Only providers the settings allow, with their key stored, are
-  probed.
+- Probes run only for providers the settings allow, with a stored key
+  if the provider requires one.
 - A probe's sandbox is given a life of the probe's time plus two
   minutes, so it stops even if deleting it fails. When the delete
   fails, the result carries a note saying so, shown beside the image.
@@ -154,14 +158,16 @@ provider bills the sandbox for the seconds it runs.
 Each sandbox's name starts with an id of the workspace's path (eight
 hex characters of its SHA-256), so the path itself is not sent
 ([setup/workspace.ts](../packages/sandbox/src/setup/workspace.ts)). At
-start, when a key is stored, svarness lists this workspace's sandboxes
-at each provider and, if there are any, opens a list: one at a time,
-or all; Esc keeps them. `/sandbox clean` opens the same list and
-reports providers it could not reach. Sandboxes of this session's
-running agents are not listed, nor are those a running agent of
-another svarness window is using: opening one writes a file named
-after the sandbox with the process id into `sandbox-owners/` beside
-the sandboxes folder
+startup and on `/reload`, the recovery prompt shows only sandboxes in
+this workspace labelled with the current session ID at creation; the
+Left-over sandbox prompt setting (F2 Approvals) turns that prompt off.
+`/sandbox clean` lists leftovers across workspace sessions, including
+sandboxes without a session label and the image probes described
+above. It also reports providers it could not reach. Esc keeps the
+sandboxes. Sandboxes of this session's running agents are not listed,
+nor are those a running agent of another svarness window is using:
+opening one writes a file named after the sandbox with the process id
+into `sandbox-owners/` beside the sandboxes folder
 ([setup/owners.ts](../packages/sandbox/src/setup/owners.ts)), removed
 once its changes are back or the hand-back fails. Clean-up skips a
 sandbox whose file names another running process, again just before it
@@ -193,6 +199,10 @@ agent's line with it. It is kept in memory: a restart starts again,
 and it is not stored with the session's usage.
 
 ## What a sandbox protects against
+
+These protections describe remote providers, not the offline `fake`
+provider
+([providers/fake/](../packages/sandbox/src/providers/fake/index.ts)).
 
 - **Your machine**: the agent's commands and file tools run at the
   provider, not here. It cannot read your home folder, other

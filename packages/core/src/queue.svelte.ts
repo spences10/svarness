@@ -1,23 +1,46 @@
 // What the user sent while a turn was running. Messages and commands wait
 // for the turn to end; a steering message joins the running turn at its
 // next tool step, or waits like a message if the turn has none.
-import type { ImageAttachment } from './contracts';
+import type { CommandRun, ImageAttachment } from './contracts';
 
 export type QueueKind = 'message' | 'steer' | 'command';
+
+// How queued messages are delivered: one per turn or step, or every one
+// waiting joined into a single message.
+export type QueueMode = 'one-at-a-time' | 'all';
+
+export type QueueModes = {
+	steering: QueueMode;
+	follow_up: QueueMode;
+};
 
 export type QueuedItem = {
 	id: number;
 	text: string;
 	images: ImageAttachment[];
 	kind: QueueKind;
+	// A teammate's command history, shown beside the text, not in it.
+	commands?: CommandRun[];
 };
 
 // A taken item, with the id of the item that followed it (none: it was
 // last), so it can go back to its place.
 export type TakenItem = QueuedItem & { before?: number };
 
+// Steering joins every message waiting; follow-ups go one per turn.
+export const default_queue_modes: QueueModes = {
+	steering: 'all',
+	follow_up: 'one-at-a-time',
+};
+
 export class MessageQueue {
 	items = $state<QueuedItem[]>([]);
+	// Read each time a message goes out, so it can follow a setting.
+	#modes: () => QueueModes;
+
+	constructor(modes: () => QueueModes = () => default_queue_modes) {
+		this.#modes = modes;
+	}
 	#next = 1;
 
 	// Undefined for empty text. With `before`, it goes in front of that
@@ -27,6 +50,7 @@ export class MessageQueue {
 		images: readonly ImageAttachment[] = [],
 		kind: QueueKind = 'message',
 		before?: number,
+		commands?: readonly CommandRun[],
 	): QueuedItem | undefined {
 		const trimmed = text.trim();
 
@@ -45,6 +69,9 @@ export class MessageQueue {
 			text: trimmed,
 			images: images.map((i) => ({ ...i })),
 			kind,
+			...(commands?.length && {
+				commands: commands.map((c) => ({ ...c })),
+			}),
 		});
 
 		return $state.snapshot(this.items[at]);
@@ -64,23 +91,35 @@ export class MessageQueue {
 		return before === undefined ? item : { ...item, before };
 	}
 
-	// The oldest item, removed.
-	shift(): QueuedItem | undefined {
-		const item = this.items.shift();
+	// The oldest item, removed. In follow-up mode `all`, a message also
+	// takes the messages right behind it, up to the next command.
+	shift(): QueuedItem[] {
+		const first = this.items[0];
 
-		return item && $state.snapshot(item);
+		if (!first) return [];
+		let count = 1;
+
+		if (this.#modes().follow_up === 'all' && first.kind === 'message')
+			while (this.items[count]?.kind === 'message') count++;
+
+		return $state.snapshot(this.items.splice(0, count));
 	}
 
-	// Puts an item back at the front, e.g. after its send failed.
-	put_back(item: QueuedItem) {
-		this.items.unshift(item);
+	// Puts items back at the front, in order, e.g. after their send failed.
+	put_back(items: readonly QueuedItem[]) {
+		this.items.unshift(...items);
 	}
 
-	// The steering messages, removed, oldest first.
+	// The steering messages, removed, oldest first; in steering mode
+	// one-at-a-time, only the oldest.
 	take_steering(): QueuedItem[] {
-		const steering = this.items.filter((i) => i.kind === 'steer');
+		const first = this.items.findIndex((i) => i.kind === 'steer');
 
-		if (!steering.length) return [];
+		if (first < 0) return [];
+
+		if (this.#modes().steering !== 'all')
+			return $state.snapshot(this.items.splice(first, 1));
+		const steering = this.items.filter((i) => i.kind === 'steer');
 		this.items = this.items.filter((i) => i.kind !== 'steer');
 
 		return $state.snapshot(steering);

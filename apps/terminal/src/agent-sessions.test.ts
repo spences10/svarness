@@ -140,6 +140,10 @@ test('an agent that ends before its coordinator is saved is saved when the coord
 		expect(saved.name).toBe('scout');
 		expect(saved.call).toBe('call_7');
 		expect(saved.id).toBe(s.agents.session_of('scout'));
+		expect(s.agents.saved_status(saved.id, 'scout')).toBe('idle');
+		expect(
+			s.agents.saved_status('other-id', 'scout'),
+		).toBeUndefined();
 		expect(saved.id).not.toBe(coordinator);
 		expect(
 			s.stores.history.load('/project', saved.id)?.map((m) => m.role),

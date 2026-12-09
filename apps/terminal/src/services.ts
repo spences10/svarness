@@ -1,6 +1,6 @@
 import type { ModelAccess } from '@svarness/model';
 import type { TitleSource } from '@svarness/history';
-import type { EndedAgent } from '@svarness/view';
+import type { AgentArchive, EndedAgent } from '@svarness/view';
 import type { ProjectTrust } from './trust';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
@@ -47,6 +47,7 @@ export type AppServices = {
 	// The current session's title, or '' before it has one. Reactive: it
 	// follows /name, automatic naming and a change of session.
 	session_name?(): string;
+	peer_notice?(): string;
 	session_title(): { title: string; source: TitleSource } | undefined;
 	// Names the current session, so later saves keep the name. Returns the name
 	// as stored, which is trimmed and capped.
@@ -60,6 +61,7 @@ export type AppServices = {
 	resume_session(id: string): void;
 	// The resumed session's agents, ended and read-only. Absent in the demo.
 	ended_agents?(): readonly EndedAgent[];
+	agent_archive?: AgentArchive;
 	new_session(): void;
 	list_files(
 		directory: string,

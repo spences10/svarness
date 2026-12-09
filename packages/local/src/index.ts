@@ -84,6 +84,8 @@ export {
 	type ReviewedBranch,
 } from './branch-review';
 
+export { open_peer_channel } from './peer-channel';
+
 export {
 	open_worktree,
 	type Worktree,

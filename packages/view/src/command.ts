@@ -73,6 +73,19 @@ export function command_detail(run: CommandRun) {
 	return parts.join(' · ');
 }
 
+// A past command's recorded outcome: "exit 0", or how else it ended. A
+// tool call has no exit code, so it is "done" or "error".
+export function command_outcome(run: CommandRun) {
+	if (run.status !== 'done')
+		return command_status_labels[run.status].toLowerCase();
+
+	if (run.tool) return run.exit_code ? 'error' : 'done';
+
+	return run.exit_code == null
+		? 'no exit code'
+		: `exit ${run.exit_code}`;
+}
+
 // The last `count` lines of the output, and how many came before them.
 export function output_tail(output: string, count: number) {
 	const lines = output.replace(/\n$/, '').split('\n');

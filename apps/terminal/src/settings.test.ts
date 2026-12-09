@@ -3,7 +3,10 @@ import type { SettingsStore } from '@svarness/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { gated_context, Settings } from './settings.svelte';
+import { settings_rows } from './settings-rows';
+import { settings_sections } from './settings-sections';
+import { Settings } from './settings.svelte';
+import { gated_context } from './turn-settings';
 import { themes } from '@svarness/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
@@ -45,6 +48,79 @@ test('tool rounds Off round-trips and means unlimited', () => {
 	const again = new Settings(store, '/a');
 	expect(again.tool_rounds).toBe('off');
 	expect(again.turn_options.rounds()).toBe(Infinity);
+});
+
+test('Keep when compacting round-trips and reaches the compaction settings', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.turn_options.compaction()).toEqual({
+		enabled: true,
+	});
+	settings.set('compaction_keep', '40000');
+	expect(store.data.get('compaction_keep')).toBe('40000');
+	expect(new Settings(store, '/a').turn_options.compaction()).toEqual(
+		{
+			enabled: true,
+			keep_recent_tokens: 40000,
+		},
+	);
+	settings.set('compaction', 'off');
+	expect(settings.turn_options.compaction()).toEqual({
+		enabled: false,
+	});
+});
+
+test('request settings default to the provider defaults and follow the saved choices', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+
+	expect(settings.requests()).toEqual({
+		timeout_ms: undefined,
+		max_retries: undefined,
+		max_tokens: undefined,
+		proxy: undefined,
+	});
+
+	settings.set('request_timeout', '120000');
+	settings.set('request_retries', '0');
+	settings.set('max_reply', '8192');
+	settings.set('http_proxy', ' http://localhost:3128 ');
+
+	expect(new Settings(store, '/a').requests()).toEqual({
+		timeout_ms: 120000,
+		max_retries: 0,
+		max_tokens: 8192,
+		proxy: 'http://localhost:3128',
+	});
+});
+
+test('the HTTP proxy must be an http or https URL', () => {
+	const settings = new Settings(memory(), '/a');
+
+	expect(() => settings.set('http_proxy', 'localhost:3128')).toThrow(
+		'http:// or https://',
+	);
+	expect(() => settings.set('http_proxy', 'socks5://h:1')).toThrow();
+	settings.set('http_proxy', '');
+	expect(settings.http_proxy).toBe('');
+});
+
+test('queue delivery settings default to Pi-style follow-ups and joined steering, and round-trip', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.turn_options.queue_modes()).toEqual({
+		steering: 'all',
+		follow_up: 'one-at-a-time',
+	});
+	settings.set('steering_mode', 'one-at-a-time');
+	settings.set('follow_up_mode', 'all');
+
+	expect(
+		new Settings(store, '/a').turn_options.queue_modes(),
+	).toEqual({
+		steering: 'one-at-a-time',
+		follow_up: 'all',
+	});
 });
 
 test('shell settings default to following the edit mode and feed the review rules', () => {
@@ -98,22 +174,36 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 	try {
 		keys.pressKey('F2');
 		await ui.waitForFrame(
-			(s) => s.includes('Settings') && s.includes('› Theme'),
+			(s) => s.includes('Settings') && s.includes('› ▾ Model'),
 		);
+		// PageUp from the first heading wraps to the last section.
+		keys.pressKey('\x1b[5~');
+		await ui.waitForFrame((s) => s.includes('› ▾ Appearance'));
+		keys.pressArrow('down');
+		await ui.waitForFrame((s) => s.includes('› Theme'));
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes(themes[1].name));
 		expect(store.data.get('theme')).toBe(themes[1].name);
+		keys.pressKey('\x1b[6~');
+		keys.pressKey('\x1b[6~');
 		keys.pressArrow('down');
+		await ui.waitForFrame((s) => s.includes('› Approvals'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Settings · Approvals'));
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes('Ask first'));
 		expect(chat.mode).toBe('ask');
-		keys.pressArrow('down');
+		keys.pressEscape();
+		await ui.waitForFrame((s) => s.includes('› Approvals'));
+		await keys.typeText('check');
+		await ui.waitForFrame((s) => s.includes('› Check command'));
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Enter save'));
 		await keys.typeText('bun test');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('  bun test'));
 		expect(store.data.get('check:/w')).toBe('bun test');
+		keys.pressEscape();
 		keys.pressEscape();
 		await ui.waitForFrame(
 			(s) => !s.includes('Settings') && s.includes('check bun test'),
@@ -174,14 +264,21 @@ test('at 24 rows the settings title and the selected last row stay on screen', a
 
 	try {
 		ui.mockInput.pressKey('F2');
-		const first = await ui.waitForFrame((s) => s.includes('› Theme'));
+
+		const first = await ui.waitForFrame((s) =>
+			s.includes('› ▾ Model'),
+		);
+
 		expect(first).toContain('Settings');
 		ui.mockInput.pressArrow('up');
-		const last = await ui.waitForFrame((s) => !s.includes('› Theme'));
+
+		const last = await ui.waitForFrame((s) =>
+			s.includes('› Spinner speed'),
+		);
+
 		expect(last).toContain('Settings');
 		expect(last).toContain('Esc close');
-		expect(last).toContain('› ');
-		expect(last).not.toContain('Theme');
+		expect(last).not.toContain('▾ Model');
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -217,13 +314,15 @@ for (const width of [66, 100]) {
 
 		try {
 			keys.pressKey('F2');
-			await ui.waitForFrame((s) => s.includes('› Theme'));
+			await ui.waitForFrame((s) => s.includes('› ▾ Model'));
 			// The sandbox rows are not in the general list.
 			expect(ui.captureCharFrame()).not.toContain(
 				'Sandbox providers',
 			);
-			// Up from the first row wraps to the last, the Sandbox row.
-			keys.pressArrow('up');
+			// PageUp twice from the first heading: Sandboxes and MCP.
+			keys.pressKey('\x1b[5~');
+			keys.pressKey('\x1b[5~');
+			keys.pressArrow('down');
 			await ui.waitForFrame((s) => s.includes('› Sandbox'));
 			keys.pressEnter();
 			await ui.waitForFrame((s) => s.includes('Settings · Sandbox'));
@@ -309,8 +408,10 @@ test('the Sandbox panel shows each image with what its probe found', async () =>
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› Theme'));
-		keys.pressArrow('up');
+		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		keys.pressKey('\x1b[5~');
+		keys.pressKey('\x1b[5~');
+		keys.pressArrow('down');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Settings · Sandbox'));
 
@@ -370,10 +471,12 @@ test('the MCP servers panel lists each server and turns it on and off', async ()
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› Theme'));
-		// Up wraps to Sandbox, the last row; MCP servers is above it.
-		keys.pressArrow('up');
-		keys.pressArrow('up');
+		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		// MCP servers follows Sandbox in its section.
+		keys.pressKey('\x1b[5~');
+		keys.pressKey('\x1b[5~');
+		keys.pressArrow('down');
+		keys.pressArrow('down');
 		await ui.waitForFrame((s) => s.includes('› MCP servers'));
 		keys.pressEnter();
 		await ui.waitForFrame((s) =>
@@ -414,7 +517,7 @@ test('typing in settings filters the rows, sandbox fields included', async () =>
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› Theme'));
+		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
 		await keys.typeText('network');
 		await ui.waitForFrame((s) => s.includes('› Sandbox network'));
 		expect(ui.captureCharFrame()).not.toContain('Theme');
@@ -422,12 +525,100 @@ test('typing in settings filters the rows, sandbox fields included', async () =>
 		await ui.waitForFrame(() => settings.sandbox_network === 'none');
 		// Esc clears the filter, then closes.
 		keys.pressEscape();
-		await ui.waitForFrame((s) => s.includes('› Theme'));
+		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
 		await keys.typeText('zzz');
 		await ui.waitForFrame((s) => s.includes('No matches'));
 		keys.pressEscape();
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('Settings'));
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('every row of the first screen is in one section, and a section lists only its rows', () => {
+	const settings = new Settings(memory(), '/w');
+
+	settings.catalog = {
+		provider_name: (id) => id,
+		model: () => ({ thinking: ['off', 'low'] }),
+	};
+	const rows = settings_rows(settings, undefined, '');
+	const heads = rows.filter((r) => r.kind === 'heading');
+
+	expect(heads.map((h) => h.label.slice(2))).toEqual(
+		settings_sections.map((s) => s.title),
+	);
+
+	const keys: string[] = settings_sections.flatMap((s) => s.keys);
+
+	expect(new Set(keys).size).toBe(keys.length);
+
+	const placed = rows.filter((r) => r.kind !== 'heading');
+
+	expect(placed.map((r) => r.key).sort()).toEqual([...keys].sort());
+});
+
+test('a folded section hides its rows and search ignores folding', () => {
+	const settings = new Settings(memory(), '/w');
+
+	settings.folds.set('appearance', true);
+
+	const rows = settings_rows(settings, undefined, '');
+
+	expect(rows.map((r) => r.key)).toContain('section:appearance');
+	expect(rows.map((r) => r.key)).not.toContain('theme');
+	expect(
+		rows.find((r) => r.key === 'section:appearance')?.label,
+	).toBe('▸ Appearance');
+
+	const found = settings_rows(settings, undefined, 'theme');
+
+	expect(found.map((r) => r.key)).toEqual(['theme']);
+});
+
+test('Enter folds a section, PageDown jumps to the next, and the fold is kept', async () => {
+	const settings = new Settings(memory(), '/w');
+
+	const chat = new Conversation({
+		model: { async reply() {} },
+		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+	});
+
+	const ui = await testRender(App, {
+		width: 70,
+		height: 30,
+		kittyKeyboard: true,
+		props: { conversation: chat, mode: 'Fixture', settings },
+	});
+
+	const keys = ui.mockInput;
+
+	try {
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		keys.pressKey('\x1b[6~');
+		await ui.waitForFrame((s) => s.includes('› ▾ Approvals'));
+		keys.pressKey('\x1b[6~');
+		await ui.waitForFrame((s) => s.includes('› ▾ Turns and agents'));
+		expect(ui.captureCharFrame()).toContain('Agents at once');
+		keys.pressEnter();
+
+		const folded = await ui.waitForFrame((s) =>
+			s.includes('› ▸ Turns and agents'),
+		);
+
+		expect(folded).not.toContain('Agents at once');
+		expect(settings.folds.has('turns')).toBe(true);
+		keys.pressArrow('right');
+		await ui.waitForFrame((s) => s.includes('› ▾ Turns and agents'));
+		keys.pressArrow('left');
+		await ui.waitForFrame((s) => s.includes('› ▸ Turns and agents'));
+		keys.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('Settings'));
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('▸ Turns and agents'));
 	} finally {
 		await ui.dispose();
 		chat.dispose();

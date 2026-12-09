@@ -1,15 +1,17 @@
 // The tools of a team: the coordinator's agent_* tools, and post and
 // agent_read for each agent.
-import type {
-	ExtraTool,
-	ExtraToolResult,
-	JsonObject,
-} from '@svarness/core';
+import type { ExtraTool, JsonObject } from '@svarness/core';
+import {
+	checked_tool,
+	string_parameter as string,
+} from './checked-tool';
+import { peer_tool_names } from './peer-inbox.svelte';
 import * as v from 'valibot';
 import { agent_tools } from './agent-options';
 import {
 	coordinator,
 	delivered_text,
+	with_commands,
 	everyone,
 	type Mail,
 } from './mailbox.svelte';
@@ -17,6 +19,7 @@ import type { Team } from './team.svelte';
 
 /** Tools only the coordinator has; an agent cannot start agents. */
 export const coordinator_tool_names: ReadonlySet<string> = new Set([
+	...peer_tool_names,
 	'agent_spawn',
 	'agent_send',
 	'agent_wait',
@@ -70,56 +73,6 @@ const post_schema = v.object({
 	to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
 
-const tool_error = (text: string): ExtraToolResult => ({
-	text,
-	is_error: true,
-});
-
-// A tool whose arguments are checked against `schema` before `run`; a
-// throw from `run` goes back to the model as an error.
-function checked_tool<S extends v.GenericSchema<unknown, object>>(
-	name: string,
-	description: string,
-	parameters: JsonObject,
-	schema: S,
-	run: (
-		args: v.InferOutput<S>,
-		signal: AbortSignal,
-		call_id?: string,
-	) => Promise<string> | string,
-): ExtraTool {
-	return {
-		name,
-		description,
-		parameters: {
-			type: 'object',
-			additionalProperties: false,
-			...parameters,
-		},
-		async run(args, signal, call_id) {
-			const parsed = v.safeParse(schema, args);
-
-			if (!parsed.success)
-				return tool_error(
-					`Invalid ${name} arguments: ${v.summarize(parsed.issues)}`,
-				);
-
-			try {
-				return { text: await run(parsed.output, signal, call_id) };
-			} catch (thrown) {
-				return tool_error(
-					thrown instanceof Error ? thrown.message : String(thrown),
-				);
-			}
-		},
-	};
-}
-
-const string = (description: string) => ({
-	type: 'string',
-	description,
-});
-
 // One line per agent: name, status, and its latest posted status.
 const roster = (team: Team, names?: readonly string[]) =>
 	team.agents
@@ -131,7 +84,10 @@ const roster = (team: Team, names?: readonly string[]) =>
 		.join('\n');
 
 const full_text = (mail: Mail) =>
-	`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}\n${mail.text}`;
+	with_commands(
+		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}\n${mail.text}`,
+		mail,
+	);
 
 const read_tool = (team: Team) =>
 	checked_tool(
@@ -157,8 +113,14 @@ const read_tool = (team: Team) =>
  * quiet about the place cannot be told apart from one in a sandbox.
  */
 const place_text = (agent: { branch?: string; sandbox?: string }) => {
-	if (agent.sandbox)
-		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it, and its changes come back on branch ${agent.branch} when it is stopped`;
+	if (agent.sandbox) {
+		const place =
+			agent.sandbox === 'fake'
+				? ' in a fake sandbox on this machine, without filesystem isolation'
+				: ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it`;
+
+		return `${place}. Changes come back on branch ${agent.branch} when it is stopped`;
+	}
 
 	if (agent.branch)
 		return ` in a worktree, on branch ${agent.branch}`;
@@ -184,8 +146,8 @@ function workspace_parameter(team: Team): JsonObject {
 		team.worktrees &&
 			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; they follow your edit mode, and its extension tools are left out.',
 		sandboxes.length &&
-			`A sandbox provider id: ${team.sandbox_text} Its extension tools are left out. Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
-		'When an agent in a worktree or sandbox finishes with commits, the user reviews its branch and merges it, keeps it or discards it, and you are told which.',
+			`A sandbox provider id: ${team.sandbox_text} Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
+		'When an agent in a worktree or sandbox finishes with commits, its branch is kept for the user. Depending on their settings, they may review it now or later.',
 	];
 
 	return {
@@ -264,7 +226,7 @@ const wait_tool = (team: Team) =>
 			const now = roster(team, names);
 
 			return mail.length
-				? `${mail.map(delivered_text).join('\n\n')}\n\nAgents:\n${now}`
+				? `${mail.map((m) => with_commands(delivered_text(m), m)).join('\n\n')}\n\nAgents:\n${now}`
 				: `No result or question${signal.aborted ? '' : ` within ${timeout_seconds} s`}.\n\nAgents:\n${now || 'none'}`;
 		},
 	);

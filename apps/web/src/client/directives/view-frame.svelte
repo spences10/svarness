@@ -32,7 +32,7 @@
 
 		if (!current || view?.error) return;
 		let live = true;
-		fetch(`/views/${current}.js`)
+		fetch(`/views/${current}.js${app.asset_query ?? ''}`)
 			.then(async (response) => {
 				const error = response.ok
 					? undefined
@@ -102,7 +102,7 @@
 			<iframe
 				bind:this={frame}
 				title={view.name}
-				src="/views/{hash}.html"
+				src="/views/{hash}.html{app.asset_query ?? ''}"
 				sandbox="allow-scripts"
 				referrerpolicy="no-referrer"
 				loading="lazy"

@@ -48,6 +48,11 @@ export class PickFlow {
 		this.list = undefined;
 	}
 
+	close_settings() {
+		this.#host.show(undefined);
+		this.settings_focus = undefined;
+	}
+
 	async from_settings(key: 'provider' | 'model') {
 		const models = this.#host.models();
 

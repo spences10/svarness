@@ -1,12 +1,15 @@
 import type { ChatModel } from '@svarness/core';
 import type { ModelAccess, Selection } from '@svarness/model';
 import type { ModelFor, ReadTools } from '@svarness/team';
-import { thinking_levels, type Settings } from './settings.svelte';
+import { thinking_levels } from './model-catalog';
+import type { Settings } from './settings.svelte';
 
 type Open = (
 	selection: () => Selection,
 	suggesting: () => boolean,
 	tools?: ReadTools,
+	// The id the agent's requests are cached under.
+	session?: () => string | undefined,
 ) => ChatModel;
 
 const levels: readonly string[] = thinking_levels.map((l) => l.value);
@@ -48,7 +51,10 @@ export function team_models(
 		);
 	};
 
-	const model_for: ModelFor = ({ model, thinking, tools }) => {
+	const model_for = (
+		{ model, thinking, tools }: Parameters<ModelFor>[0],
+		session?: () => string | undefined,
+	) => {
 		const chosen = model ? resolve(model) : undefined;
 
 		if (chosen && !signed_in.includes(chosen.provider))
@@ -71,6 +77,7 @@ export function team_models(
 			() => false,
 			// Its worktree's or sandbox's, so it reads where it writes.
 			tools,
+			session,
 		);
 	};
 

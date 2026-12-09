@@ -10,22 +10,25 @@ import {
 import {
 	agent_rows,
 	branch_diff_files,
-	reply_ms,
 	type AgentsPort,
+	type ApprovalKey,
+	type ApprovalValues,
 } from '@svarness/view';
-import { view_hash } from './views';
+import { wire_messages } from './wire-messages';
 import { create_wire_caches } from './wire-caches';
 import type {
 	WebTheme,
 	WireAgent,
 	WireBranch,
-	WireMessage,
 	WireScalars,
 } from './wire';
 import { wire_queued, wire_widget } from './wire-map';
 
 // Only the fields the page follows.
 export type WireSettings = {
+	approval_values?(): ApprovalValues;
+	policy_changed?(): void;
+	set_approval?(key: ApprovalKey, value: string): Promise<void>;
 	readonly theme: string;
 	readonly check: string;
 	readonly tab_title: string;
@@ -57,7 +60,7 @@ export type AgentsView = {
 	rows(): WireAgent[];
 	viewed():
 		| {
-				name: string;
+				key: string;
 				conversation: Conversation;
 				// Its kept branch, while the user has not decided it.
 				review?: ReviewItem;
@@ -78,7 +81,7 @@ export function create_agents_view(
 
 			return (
 				agent && {
-					name: agent.name,
+					key: agent.saved_id ?? agent.name,
 					conversation: agent.conversation,
 					review: team()?.branch_review(agent.name),
 				}
@@ -111,40 +114,21 @@ export function create_state_reader(
 	coordinator: Conversation,
 	settings: WireSettings,
 	themes: readonly WebTheme[],
-	names?: { session_name?(): string },
+	names?: { session_name?(): string; peer_notice?(): string },
 	team?: AgentsView,
 ) {
-	const { image_hash, wire_change } = create_wire_caches();
+	const caches = create_wire_caches();
+	const { image_hash, wire_change } = caches;
 
 	function read_state() {
 		const viewed = team?.viewed();
 		const chat = viewed?.conversation ?? coordinator;
 		const [first, ...behind] = reviews_of(coordinator);
 
-		const messages: WireMessage[] = $state
-			.snapshot(chat.messages)
-			.map((m) => ({
-				role: m.role,
-				text: m.text,
-				images: m.images?.map((image) => ({
-					name: image.name,
-					bytes: image.bytes,
-					hash: image_hash(image),
-				})),
-				changes: m.changes?.map(wire_change),
-				commands: m.commands,
-				check: m.check,
-				thinking: m.thinking,
-				took_ms: m.telemetry && reply_ms(m.telemetry),
-				compaction: m.compaction,
-				widgets: m.widgets,
-				views: m.views?.map((v) => ({
-					name: v.name,
-					hash: view_hash(v.template),
-					data: v.data,
-					error: v.error,
-				})),
-			}));
+		const messages = wire_messages(
+			$state.snapshot(chat.messages),
+			caches,
+		);
 
 		const scalars: WireScalars = {
 			phase: chat.phase,
@@ -169,14 +153,16 @@ export function create_state_reader(
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
 			check: settings.check,
+			approvals: settings.approval_values?.(),
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),
 			round_limit: chat.round_limit ?? null,
 			suggestion: viewed ? '' : chat.suggestion,
 			session_name: names?.session_name?.() ?? '',
+			peer_notice: viewed ? undefined : names?.peer_notice?.(),
 			tab_title: wire_tab_title(settings),
 			meter: context_meter(chat.messages) ?? null,
 			agents: team?.rows() ?? [],
-			viewing: viewed?.name ?? null,
+			viewing: viewed?.key ?? null,
 		};
 
 		return { messages, scalars };

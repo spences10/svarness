@@ -38,6 +38,8 @@ export type AppData = {
 	theme?(): WebTheme;
 	// Moves a live widget from its reply to the pinned area.
 	pin?(id: number): void;
+	// Scope image and view requests to the selected history entry.
+	asset_query?: string;
 };
 
 export const app_key = Symbol('app-data');

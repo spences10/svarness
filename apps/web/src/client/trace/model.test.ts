@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test';
 import {
 	span_time_text,
 	failure_after,
+	output_language,
 	parse_trace_route,
 	time_bar,
 } from './model';
@@ -121,4 +122,27 @@ test('durations read in ms under a second, then seconds', () => {
 	expect(span_time_text(null)).toBe('running');
 	expect(span_time_text(250)).toBe('250ms');
 	expect(span_time_text(1500)).toBe('1.5s');
+});
+
+test('a read is highlighted by its path extension', () => {
+	const read = (path: string | number) =>
+		output_language('read', JSON.stringify({ path }));
+
+	expect(read('apps/terminal/src/main.ts')).toBe('typescript');
+	expect(read('a/b.SVELTE')).toBe('svelte');
+	expect(read('a/b.yml')).toBe('yaml');
+	expect(read('a/Makefile')).toBeUndefined();
+	expect(read('a.d/.gitignore')).toBeUndefined();
+	expect(read('a/b.unknown')).toBeUndefined();
+	expect(read(3)).toBeUndefined();
+});
+
+test('other tools and unreadable arguments stay plain', () => {
+	const args = JSON.stringify({ path: 'a.ts' });
+
+	expect(output_language('run_command', args)).toBeUndefined();
+	expect(output_language('write', args)).toBeUndefined();
+	expect(output_language('read', null)).toBeUndefined();
+	expect(output_language('read', 'not json')).toBeUndefined();
+	expect(output_language('read', 'null')).toBeUndefined();
 });

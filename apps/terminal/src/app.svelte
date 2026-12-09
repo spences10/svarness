@@ -3,11 +3,8 @@
 	import { describe_command } from '@svarness/local';
 	import { themes, type Theme } from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
-	import type {
-		ScrollBoxRenderable,
-		TextareaRenderable,
-	} from 'opentui-svelte/core';
-	import { onDestroy, untrack } from 'svelte';
+	import type { TextareaRenderable } from 'opentui-svelte/core';
+	import { onDestroy, untrack, type ComponentProps } from 'svelte';
 	import AgentMarker from './agent/marker.svelte';
 	import { AgentNav } from './agent/nav.svelte';
 	import AgentsPanel from './agent/panel.svelte';
@@ -22,7 +19,7 @@
 		restore_attachments,
 		type Attachment,
 	} from './attachments';
-	import { output_key } from './command-fold.svelte';
+	import { output_key, track_messages } from './command-fold.svelte';
 	import CommandPicker from './command-picker.svelte';
 	import {
 		command_of,
@@ -46,6 +43,7 @@
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import { HistoryFlow } from './history-flow.svelte';
+	import HistoryPanel from './history-panel.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
@@ -124,15 +122,13 @@
 
 	const history = new HistoryFlow({
 		services: () => services,
-		close: () => (panel = undefined),
-		report: (message) => (command_error = message),
-		notice: (text) => (notice = text),
+		close: panel_closed,
 	});
 
 	let header = $derived(header_label(models, settings, mode));
 
 	let busy = $state('');
-	let notice = $state<string>();
+	let notice = $state<ComponentProps<typeof NoticeBox>['notice']>();
 
 	const selection = new SelectionCopy(
 		getRenderer(),
@@ -175,7 +171,7 @@
 	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
 		() => agents_port(() => extensions, services),
-		() => log?.scrollTo(Infinity),
+		() => scroll.bottom(),
 	);
 
 	let review = $derived(agents.viewed ? agents.review : chat.review);
@@ -188,6 +184,8 @@
 	);
 
 	let shown = $derived(agents.conversation ?? chat);
+
+	track_messages(() => shown.messages);
 
 	let watching = $derived(
 		!busy && !panel && draft !== dismissed
@@ -243,7 +241,6 @@
 	// Ctrl+T expands or collapses every Thinking block.
 	let thinking_open = $state(false);
 	let input: TextareaRenderable;
-	let log: ScrollBoxRenderable;
 	const scroll = new ScrollWatch();
 
 	// The draft changed or the caret moved: read it, and what the box hides.
@@ -375,7 +372,7 @@
 				panel = 'history';
 			} else if (result.kind === 'message') {
 				notice = result.text;
-				log.scrollTo(Infinity);
+				await scroll.show_notice(result.text);
 			}
 		} catch (error) {
 			report(error);
@@ -411,7 +408,7 @@
 
 			if (input.isDestroyed) return;
 			fill(restored.draft, restored.images);
-			log.scrollTo(Infinity);
+			scroll.bottom();
 		} catch (error) {
 			report(error);
 		} finally {
@@ -498,7 +495,7 @@
 		input.clear();
 		attachments = [];
 		next_image = 1;
-		log.scrollTo(Infinity);
+		scroll.bottom();
 
 		if (!idle || steer || back)
 			return void chat.enqueue(
@@ -553,8 +550,6 @@
 			unpin(pinned[pinned.length - 1].id);
 		else if (scroll.key(key) || output_key(key, chat))
 			key.preventDefault();
-		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
-		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape' && !idle) chat.stop();
 		else if (key.name === 'escape') {
 			input.focus();
@@ -593,10 +588,7 @@
 				scrollX={false}
 				stickyScroll
 				stickyStart="bottom"
-				{@attach (el) => {
-					log = el.renderable;
-					scroll.attach(el.renderable, theme);
-				}}
+				{@attach (el) => scroll.attach(el.renderable, theme)}
 			>
 				<Transcript
 					chat={shown}
@@ -606,12 +598,13 @@
 					width={dimensions.width - 4}
 					max_lines={Number(settings.diff_lines) || Infinity}
 				/>
-				<NoticeBox {notice} {startup_notice} {theme} />
-				{#if shown.error}<text
-						marginTop={1}
-						fg={theme.danger}
-						content={'Request failed · ' + shown.error}
-					></text>{/if}
+				<NoticeBox
+					{notice}
+					{startup_notice}
+					{theme}
+					peer={agents.viewed ? '' : services?.peer_notice?.()}
+					error={shown.error}
+				/>
 			</scrollbox>
 			{#if pins_beside && pinned.length}
 				<PinnedColumn widgets={pinned} {theme} onclose={unpin} />
@@ -753,9 +746,9 @@
 					onchange={(key) => {
 						if (key === 'edit_mode') chat.mode = settings.edit_mode;
 					}}
-					onclose={() => {
-						panel = undefined;
-						pick.settings_focus = undefined;
+					onclose={(show_review) => {
+						if (show_review) agents.back();
+						pick.close_settings();
 					}}
 				/>
 			{:else if panel === 'rewind'}
@@ -778,20 +771,19 @@
 					}}
 					onclose={() => panel_closed()}
 				/>
+			{:else if panel === 'history'}
+				<HistoryPanel
+					{history}
+					{theme}
+					max_lines={Number(settings.diff_lines) || Infinity}
+					onclose={panel_closed}
+				/>
 			{:else}
 				<CommandPicker
-					title={panel === 'help' ? 'Commands' : 'Workspace history'}
-					options={panel === 'help' ? listed : history.sessions}
-					onfilter={panel === 'history'
-						? (q) => history.search(q)
-						: undefined}
-					placeholder={panel === 'history'
-						? 'Search titles and messages…'
-						: undefined}
+					title="Commands"
+					options={listed}
 					{theme}
-					onchoose={panel === 'help'
-						? choose
-						: (o) => history.resume(o)}
+					onchoose={choose}
 					onclose={() => panel_closed()}
 				/>
 			{/if}

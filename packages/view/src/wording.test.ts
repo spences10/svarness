@@ -47,7 +47,7 @@ describe('wording is what the logic shows', () => {
 
 	test('review note', () => {
 		expect(review_note({ outside: true })).toBe(
-			' (outside the project, always reviewed)',
+			' (outside the project · F2 → Approvals)',
 		);
 		expect(review_note({ reason: 'why' })).toBe(' (why)');
 	});

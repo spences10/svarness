@@ -14,6 +14,7 @@ import type {
 	ChatModel,
 	Checker,
 	CommandRequest,
+	CommandRun,
 	CommandRunner,
 	ContextStore,
 	ImageAttachment,
@@ -37,7 +38,7 @@ import { reviews_of, type ReviewItem } from './review-item';
 import { round_limit } from './round-limit';
 import { end_thinking } from './thinking-time';
 import { SideRequests } from './side-requests';
-import { steering_message } from './steering';
+import { empty_reply, joined_message, new_user } from './steering';
 import { Suggestion } from './suggest.svelte';
 import {
 	type CompactionSettings,
@@ -104,7 +105,7 @@ export class Conversation {
 	// Live widgets of this session, newest last.
 	widgets = $state.raw<Widget[]>([]);
 	// What the user sent while a turn ran; it goes out when the turn ends.
-	readonly queue = new MessageQueue();
+	readonly queue: MessageQueue;
 	// True while the app holds the queue, e.g. a queued command's panel is
 	// open. Set by the app, which calls resume_queue() when it lets go.
 	queue_paused?: () => boolean;
@@ -157,6 +158,7 @@ export class Conversation {
 		);
 		this.#writer = options.writer;
 		this.#checker = options.checker;
+		this.queue = new MessageQueue(options.queue_modes);
 		this.mode = options.mode ?? 'auto';
 		this.#mode_source = options.mode_source;
 		this.#check = options.check ?? (() => undefined);
@@ -175,21 +177,19 @@ export class Conversation {
 		this.can_run = !!options.shell;
 	}
 
-	async send(input: string, images?: readonly ImageAttachment[]) {
+	async send(
+		input: string,
+		images?: readonly ImageAttachment[],
+		commands?: readonly CommandRun[],
+	) {
 		const text = input.trim();
 
 		if (this.#disposed || this.phase !== 'idle' || !text) return;
 		this.dismiss_suggestion();
 		const history: ChatMessage[] = $state.snapshot(this.messages);
-		const user: ChatMessage = { role: 'user', text };
-
-		if (images?.length) user.images = images.map((i) => ({ ...i }));
+		const user = new_user(text, images, commands);
 		this.error = undefined;
-		this.messages.push(user, {
-			role: 'assistant',
-			text: '',
-			thinking: { text: '', started_at: Date.now() },
-		});
+		this.messages.push(user, empty_reply());
 		let reply = this.messages.at(-1)!;
 		this.#reply = reply;
 		const replies = [reply];
@@ -408,14 +408,10 @@ export class Conversation {
 		const taken = this.queue.take_steering();
 
 		if (!taken.length) return undefined;
-		const user = steering_message(taken);
+		const user = joined_message(taken);
 
 		end_thinking(reply);
-		this.messages.push(user, {
-			role: 'assistant',
-			text: '',
-			thinking: { text: '', started_at: Date.now() },
-		});
+		this.messages.push(user, empty_reply());
 		this.#reply = this.messages.at(-1)!;
 
 		return user;
@@ -429,6 +425,7 @@ export class Conversation {
 		kind: QueueKind = 'message',
 		// Puts it back in front of this queued item, after an edit.
 		before?: number,
+		commands?: readonly CommandRun[],
 	) {
 		const steer = kind === 'steer' && this.phase === 'replying';
 
@@ -437,6 +434,7 @@ export class Conversation {
 			images,
 			kind === 'steer' && !steer ? 'message' : kind,
 			before,
+			commands,
 		);
 
 		if (this.phase === 'idle') void this.#drain();
@@ -473,9 +471,9 @@ export class Conversation {
 					continue;
 				}
 
-				const item = this.queue.shift();
+				const items = this.queue.shift();
 
-				if (!item) {
+				if (!items.length) {
 					// Idle with nothing queued: the user's move, so suggest one.
 					void this.#suggestion.offer(
 						$state.snapshot(this.messages),
@@ -485,18 +483,19 @@ export class Conversation {
 					return;
 				}
 
-				if (item.kind === 'command') {
+				if (items[0].kind === 'command') {
 					try {
-						await this.run_queued_command?.(item.text);
+						await this.run_queued_command?.(items[0].text);
 					} catch {
 						/* the app reports its own command errors */
 					}
 				} else {
 					const count = this.messages.length;
-					await this.send(item.text, item.images);
+					const { text, images, commands } = joined_message(items);
+					await this.send(text, images, commands);
 
 					if (this.messages.length === count)
-						this.queue.put_back(item);
+						this.queue.put_back(items);
 				}
 			}
 		} finally {
@@ -654,9 +653,7 @@ export class Conversation {
 		this.require_idle('undoing');
 		const turn = this.turns.findLast((t) => t.changes_applied);
 
-		return turn
-			? this.#revert_from(turn.at_message)
-			: { reverted: 0, stale: [], failed: [] };
+		return this.#revert_from(turn?.at_message);
 	}
 
 	// Drop turn `turn_index` and everything after it, optionally reverting
@@ -678,9 +675,9 @@ export class Conversation {
 			turn.user_images,
 		);
 
-		const summary = files
-			? await this.#revert_from(turn.at_message)
-			: { reverted: 0, stale: [], failed: [] };
+		const summary = await this.#revert_from(
+			files ? turn.at_message : undefined,
+		);
 
 		if (!this.#disposed) {
 			this.error = undefined;
@@ -688,11 +685,7 @@ export class Conversation {
 			this.#prune();
 		}
 
-		return {
-			draft: turn.user_text,
-			images,
-			summary,
-		};
+		return { draft: turn.user_text, images, summary };
 	}
 
 	// Throws unless no turn is running; `doing` finishes "Finish the current turn before ...".
@@ -705,9 +698,10 @@ export class Conversation {
 
 	// Newest change first, across turns, so each file passes back through the
 	// states it was in. A file that changed since is skipped, not overwritten.
-	async #revert_from(at_message: number): Promise<RevertSummary> {
+	// Nothing to revert from, when `at_message` is undefined.
+	async #revert_from(at_message?: number): Promise<RevertSummary> {
 		const applied = this.messages
-			.slice(at_message)
+			.slice(at_message ?? this.messages.length)
 			.flatMap((m) => m.changes ?? [])
 			.filter((c) => c.status === 'applied');
 

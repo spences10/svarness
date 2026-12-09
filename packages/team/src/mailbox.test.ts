@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
 import {
 	Conversation,
+	transcript_text,
 	type ChatModel,
+	type ConversationOptions,
 	type ExtraTool,
 	type JsonObject,
 	type ReplyInput,
@@ -41,13 +43,13 @@ function held() {
 	return { model, turns };
 }
 
-function make() {
+function make(parent: Partial<ConversationOptions> = {}) {
 	const agents = held();
 	const lead = held();
 	const coordinator = new Conversation({ model: lead.model });
 
 	const team = new Team({
-		parent: { model: agents.model },
+		parent: { model: agents.model, ...parent },
 		mode: () => 'auto',
 		coordinator,
 	});
@@ -346,6 +348,57 @@ test('tool arguments are checked, and errors go back to the model', async () => 
 	expect(() =>
 		team.spawn({ name: 'coordinator', task: 'x' }),
 	).toThrow('not a name');
+	team.dispose();
+	coordinator.dispose();
+});
+
+test("an agent's result carries its commands apart from the report, never as markers", async () => {
+	const results = [
+		{ exit_code: 0, timed_out: false, output: 'ok', omitted: 0 },
+		{ exit_code: 1, timed_out: false, output: 'boom', omitted: 0 },
+	];
+
+	const { team, agents, lead, coordinator, call } = make({
+		shell: {
+			cwd: '.',
+			allowlisted: () => true,
+			run: async () => results.shift()!,
+		},
+	});
+
+	team.spawn({ name: 'a', task: 'review' });
+	await until(() => agents.turns.length === 1);
+	const { on_command } = agents.turns[0]!.input;
+
+	for (const command of ['bun run lint', 'bun run test'])
+		await on_command!({ command, timeout_seconds: 5 });
+	agents.turns[0]!.end('Findings: two bugs.');
+	await until(() => lead.turns.length === 1);
+
+	const mail = team.mailbox.messages[0]!;
+	const shown = coordinator.messages[0]!;
+
+	expect(mail.text).toBe('Findings: two bugs.');
+	expect(mail.commands?.map((c) => [c.command, c.exit_code])).toEqual(
+		[
+			['bun run lint', 0],
+			['bun run test', 1],
+		],
+	);
+	expect(shown.text).not.toContain('::command');
+	expect(shown.text).toContain('Findings: two bugs.');
+	expect(shown.commands).toHaveLength(2);
+
+	// The model reads the count, not the list.
+	const sent = transcript_text(shown);
+
+	expect(sent).toContain('2 commands run, 1 failed');
+	expect(sent).not.toContain('bun run lint');
+	expect(sent).not.toContain('::command');
+
+	expect((await call('agent_read', { id: mail.id })).text).toContain(
+		'2 commands run, 1 failed',
+	);
 	team.dispose();
 	coordinator.dispose();
 });

@@ -2,11 +2,13 @@ import { expect, test } from 'bun:test';
 import {
 	agent_usage_text,
 	ago,
+	compact,
 	duration_text,
 	meter_text,
 	percent_text,
 	reply_ms,
 	sparkline_points,
+	tokens_text,
 	usage_line,
 } from './format';
 
@@ -59,6 +61,54 @@ test('the context meter reads used, window and percent', () => {
 	expect(
 		meter_text({ used: 850, window: 8000, percent: 11, warn: false }),
 	).toBe('850 / 8.0k · 11%');
+});
+
+test('compact counts use millions in token summaries and context meters', () => {
+	expect(
+		[
+			999, 1000, 10_000, 999_000, 1_000_000, 10_000_000,
+			1_500_000_000, 112_000_000_000,
+		].map(compact),
+	).toEqual([
+		'999',
+		'1.0k',
+		'10k',
+		'999k',
+		'1.0M',
+		'10M',
+		'1.5B',
+		'112B',
+	]);
+	expect(tokens_text(4_042_000, 112_300_000)).toBe(
+		'4.0M in / 112M out',
+	);
+	expect(
+		meter_text({
+			used: 4_042_000,
+			window: 10_000_000,
+			percent: 40,
+			warn: false,
+		}),
+	).toBe('4.0M / 10M · 40%');
+});
+
+test('compact rolls over to the next suffix when rounding reaches 1000', () => {
+	expect(
+		[
+			9_949, 9_950, 9_999, 999_499, 999_500, 999_999, 999_950_000,
+			999_999_999, 999_950_000_000,
+		].map(compact),
+	).toEqual([
+		'9.9k',
+		'10k',
+		'10k',
+		'999k',
+		'1.0M',
+		'1.0M',
+		'1.0B',
+		'1.0B',
+		'1000B',
+	]);
 });
 
 test('a share reads as a percent and a duration as ms or seconds', () => {

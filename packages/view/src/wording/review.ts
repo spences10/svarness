@@ -6,7 +6,7 @@ export const review_because_text = 'Review because:';
 export const review_tool_title = 'Call tool';
 
 export const outside_project_note =
-	'outside the project, always reviewed';
+	'outside the project · F2 → Approvals';
 
 // The label above a review that waits for an agent.
 export const review_agent_label = (name: string) => `Agent ${name}`;
@@ -36,7 +36,7 @@ export const branch_commits_text = (commits: number) =>
 
 // Said under the title: where Merge goes and what the other two do.
 export const branch_review_help_text =
-	"Merge brings it into the checkout's current branch. Keep leaves the branch. Discard deletes it.";
+	"Merge brings it into the checkout's current branch. Keep leaves the branch. Discard deletes it. F2 → Approvals controls future prompts.";
 
 export const branch_loading_text = 'Reading the diff…';
 

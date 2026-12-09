@@ -160,6 +160,41 @@ test('the model is told nothing when no provider is ready', () => {
 	);
 });
 
+test.each([false, true])(
+	'only remote providers are recommended for untrusted code (include fake: %s)',
+	(include_fake) => {
+		const providers = ['docker-cloud', 'daytona'];
+
+		if (include_fake) providers.push('fake');
+
+		const plan = sandbox_plan(
+			{ daytona: 'd', 'docker-cloud': 'c' },
+			{
+				...settings,
+				providers,
+				images: { 'docker-cloud': ['node:22'] },
+			},
+		);
+
+		const text = sandbox_text(plan.ready);
+
+		expect(text).toContain(
+			"daytona (Daytona; network: open (the provider's default access))",
+		);
+		expect(text).toContain(
+			"docker-cloud (Docker Cloud Sandboxes; network: open (the provider's default access); image node:22, not probed",
+		);
+		expect(text).toContain(
+			"Set workspace to docker-cloud or daytona for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.",
+		);
+		expect(
+			text.includes(
+				'fake only for trusted tests or demos: its commands run on the host without filesystem isolation',
+			),
+		).toBe(include_fake);
+	},
+);
+
 const result = (over: Partial<ProbeResult> = {}): ProbeResult => ({
 	at: 1,
 	key_id: '',
@@ -288,6 +323,48 @@ test('built providers share the limit; clean-up finds only this workspace', asyn
 			)
 		).sandboxes,
 	).toEqual([]);
+});
+
+test('reload lists only inactive agent sandboxes labelled with its session', async () => {
+	const name = (agent: string) => sandbox_name('/work/a', agent);
+
+	const listed = [
+		{ name: name('own'), session: 'one' },
+		{ name: name('other'), session: 'two' },
+		{ name: name('legacy') },
+		{ name: name('live'), session: 'one' },
+		{ name: name('claimed'), session: 'one' },
+		{ name: 'svarness-probe-example' },
+		{ name: sandbox_name('/work/b', 'outside'), session: 'one' },
+	];
+
+	const create = await fake.load();
+
+	const provider = {
+		...create({ folder: await folder() }),
+		list: async () => listed,
+	};
+
+	const scan = async (session?: string) =>
+		(
+			await left_over(
+				[{ entry: keyed, provider }],
+				'/work/a',
+				new Set(['live']),
+				(n) => n === name('claimed'),
+				false,
+				session,
+			)
+		).sandboxes.map((s) => s.name);
+
+	expect(await scan('one')).toEqual([name('own')]);
+	expect(await scan('fresh')).toEqual([]);
+	expect(await scan()).toEqual([
+		name('own'),
+		name('other'),
+		name('legacy'),
+		'svarness-probe-example',
+	]);
 });
 
 test("clean-up lists image probes' sandboxes, unless this session is probing", async () => {

@@ -253,6 +253,7 @@ function fake_docker(
 const provider_for = (
 	docker: ReturnType<typeof fake_docker>,
 	extra: {
+		session?: string;
 		key?: string;
 		image?: string;
 		longest_life_ms?: number;
@@ -270,9 +271,18 @@ const provider_for = (
 
 test('open creates a labelled sandbox that stops after 24 hours', async () => {
 	const docker = fake_docker();
-	const provider = provider_for(docker);
+
+	const provider = provider_for(docker, {
+		key,
+		image: 'node:22-alpine',
+		session: 'session-1',
+	});
+
 	const sandbox = await provider.open('alice');
 
+	expect(await provider_for(docker).list()).toEqual([
+		{ name: 'alice', session: 'session-1' },
+	]);
 	expect(sandbox.root).toBe('/work');
 	const [created] = [...docker.stored.values()];
 
@@ -284,6 +294,7 @@ test('open creates a labelled sandbox that stops after 24 hours', async () => {
 		labels: {
 			'svarness.scope': 'svarness',
 			'svarness.name': 'alice',
+			'svarness.session': 'session-1',
 		},
 		features: { timeouts: { timeout: '86400s', onTimeout: 'stop' } },
 	});

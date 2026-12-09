@@ -22,16 +22,23 @@
 	} from './extensions';
 
 	let {
+		text = $bindable(''),
+		held = $bindable<Held[]>([]),
+		next = $bindable(1),
 		busy,
 		status,
 		waiting = false,
 		suggestion,
 		session_name,
 		read_only = '',
+		panel_hint = '',
 		onsend,
 		onerror,
 		onkey,
 	}: {
+		text?: string;
+		held?: Held[];
+		next?: number;
 		busy: boolean;
 		// What the app is doing, on the left of the top border as in the
 		// terminal (status_words); "Ready" shows nothing.
@@ -44,6 +51,7 @@
 		session_name: string;
 		// Why nothing can be sent now, as an ended agent's transcript shows.
 		read_only?: string;
+		panel_hint?: string;
 		// steer: add to the running turn at its next tool step.
 		onsend: (
 			text: string,
@@ -57,9 +65,6 @@
 		) => void;
 	} = $props();
 
-	let text = $state('');
-	let held = $state<Held[]>([]);
-	let next = 1;
 	let box: HTMLTextAreaElement | undefined;
 
 	// The draft's lines the box cannot show: past its height cap the textarea
@@ -356,5 +361,5 @@
 				}}></textarea>
 		</div>
 	</form>
-	<p class="key-line">{key_line}</p>
+	<p class="key-line">{panel_hint || key_line}</p>
 </div>

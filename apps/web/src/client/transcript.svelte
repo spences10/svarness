@@ -2,9 +2,14 @@
 	import { chip_label } from '@svarness/core/image-limits';
 	import { seconds } from '@svarness/view';
 	import type { WireMessage } from '../wire';
+	import { get_app } from './context';
+
+	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
+
+	const app = get_app();
 
 	let {
 		messages,
@@ -97,11 +102,14 @@
 				{#if message.role === 'user'}
 					<div class="bubble user">
 						<p>{message.text}</p>
+						{#if message.commands?.length}
+							<CommandHistory commands={message.commands} />
+						{/if}
 						{#each message.images ?? [] as image, n (n)}
 							{#if image.hash}
 								<img
 									class="thumb"
-									src="/images/{image.hash}"
+									src="/images/{image.hash}{app.asset_query ?? ''}"
 									alt={image.name}
 									loading="lazy"
 								/>

@@ -1,21 +1,19 @@
 <script lang="ts">
 	import RoleEditor from './role-editor.svelte';
+	import Row from './settings-row.svelte';
 	import { read_role, role_path } from '@svarness/model';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from './dimensions';
-	import {
-		mcp_row,
-		no_servers,
-		server_value,
-		type McpServerRow,
-	} from './mcp-fields';
+	import { mcp_row, no_servers } from './mcp-fields';
 	import {
 		sandbox_fields,
 		sandbox_row,
 		sandbox_settings,
 	} from './sandbox-fields';
+	import { section_of, settings_sections } from './settings-sections';
 	import {
+		initial_section,
 		settings_key_hint,
 		settings_rows,
 		type SettingsRow,
@@ -27,7 +25,7 @@
 		type Settings,
 	} from './settings.svelte';
 	import { image_report } from '@svarness/sandbox';
-	import type { Theme } from '@svarness/view';
+	import { approval_title, type Theme } from '@svarness/view';
 
 	let {
 		settings,
@@ -43,16 +41,22 @@
 		onchange?: (key: Field['key']) => void;
 		// Opens the list for a provider or model field.
 		onpick?: (key: 'provider' | 'model') => void;
-		onclose: () => void;
+		onclose: (show_review?: boolean) => void;
 		// The field selected when the panel opens.
 		initial?: Field['key'];
 	} = $props();
 
-	let section = $state<SettingsSection>(
-		sandbox_fields.some((f) => f.key === initial)
-			? 'sandbox'
-			: undefined,
-	);
+	// A row asked for by key shows even when its section was folded.
+	function start_section() {
+		const opened = section_of(initial);
+		const start = initial_section(initial);
+
+		if (opened && !start) settings.folds.set(opened.id, false);
+
+		return start;
+	}
+
+	let section = $state<SettingsSection>(start_section());
 
 	// What is typed to filter the rows by label, as the command picker does.
 	let filter = $state('');
@@ -105,8 +109,8 @@
 	const hint_room = 56;
 
 	const hint_lines = Math.max(
-		...[...fields, sandbox_row, mcp_row].map((f) =>
-			Math.ceil(f.hint.length / hint_room),
+		...[...fields, sandbox_row, mcp_row, ...settings_sections].map(
+			(f) => Math.ceil(f.hint.length / hint_room),
 		),
 	);
 
@@ -135,28 +139,12 @@
 	let visible = $derived(shown.slice(first, first + count));
 
 	const label_width =
-		Math.max(...fields.map((f) => f.label.length)) + 2;
+		Math.max(
+			...fields.map((f) => f.label.length),
+			...settings_sections.map((s) => s.title.length + 2),
+		) + 2;
 
-	function server_color(f: McpServerRow, active: boolean) {
-		const state = f.status.state;
-
-		if (state === 'disabled') return theme.muted;
-
-		if (state === 'connected') return theme.success;
-
-		return state === 'failed' ? theme.danger : theme.warning;
-	}
-
-	function choice_color(f: Field, active: boolean) {
-		if (f.key === 'edit_mode')
-			return settings.edit_mode === 'auto'
-				? theme.success
-				: theme.warning;
-
-		return active ? theme.text : theme.muted;
-	}
-
-	function enter(group: 'sandbox' | 'mcp') {
+	function enter(group: NonNullable<SettingsSection>) {
 		outer = filter ? 0 : selected;
 		filter = '';
 		section = group;
@@ -191,7 +179,30 @@
 		}
 	}
 
+	function fold(folded: boolean) {
+		if (field?.kind === 'heading')
+			settings.folds.set(field.id, folded);
+	}
+
+	// Moves the selection to the heading of the next or previous section.
+	function jump(step: 1 | -1) {
+		if (section || search) return;
+
+		const heads = shown.flatMap((r, i) =>
+			r.kind === 'heading' ? [i] : [],
+		);
+
+		const to =
+			step > 0
+				? (heads.find((i) => i > selected) ?? heads[0])
+				: (heads.findLast((i) => i < selected) ?? heads.at(-1));
+
+		if (to !== undefined) selected = to;
+	}
+
 	function cycle(step: number) {
+		if (field?.kind === 'heading') return fold(step < 0);
+
 		if (field?.kind === 'server')
 			void settings.mcp?.toggle(field.label);
 
@@ -207,7 +218,14 @@
 		const next =
 			options[(at + step + options.length) % options.length];
 
-		save(field.key, next.value);
+		if (field.key === 'review_outside') {
+			void settings
+				.set_approval(field.key, next.value)
+				.then(() => onclose(true))
+				.catch((e) => {
+					error = e.message;
+				});
+		} else save(field.key, next.value);
 	}
 
 	function activate(index: number) {
@@ -215,7 +233,9 @@
 
 		if (!field) return;
 
-		if (field.kind === 'file') {
+		if (field.kind === 'heading')
+			settings.folds.set(field.id, !settings.folds.has(field.id));
+		else if (field.kind === 'file') {
 			try {
 				const path = role_path();
 				role = { path, contents: read_role(path) };
@@ -244,6 +264,8 @@
 		} else if (key.name === 'up' || (key.name === 'tab' && key.shift))
 			move(-1);
 		else if (key.name === 'down' || key.name === 'tab') move(1);
+		else if (key.name === 'pageup') jump(-1);
+		else if (key.name === 'pagedown') jump(1);
 		else if (key.name === 'left') cycle(-1);
 		else if (key.name === 'right') cycle(1);
 		else if (
@@ -261,6 +283,7 @@
 {:else}
 	<box
 		title={{
+			approvals: ` ${approval_title} `,
 			sandbox: ' Settings · Sandbox ',
 			mcp: ' Settings · MCP servers ',
 			none: ' Settings ',
@@ -301,66 +324,17 @@
 					if (e.button === MouseButton.LEFT) activate(i);
 				}}
 			>
-				<box width={label_width + 2} flexShrink={0}>
-					<text
-						fg={active ? theme.accent : theme.muted}
-						content={(active ? '› ' : '  ') + f.label}
-					></text>
-				</box>
-				{#if active && editing && f.kind === 'text'}
-					<box width={2} flexShrink={0}
-						><text fg={theme.accent} content="›"></text></box
-					>
-					<input
-						flexGrow={1}
-						value={settings.get(f.key)}
-						{@attach (el) => {
-							el.renderable.focus();
-						}}
-						placeholder={f.placeholder}
-						textColor={theme.text}
-						focusedTextColor={theme.text}
-						backgroundColor={theme.background}
-						focusedBackgroundColor={theme.background}
-						placeholderColor={theme.muted}
-						cursorColor={theme.accent}
-						onSubmit={(value) => {
-							if (save(f.key, value.trim())) editing = false;
-						}}
-					/>
-				{:else if f.kind === 'server'}
-					<box width={2} flexShrink={0}
-						><text fg={theme.accent} content={active ? '‹' : ''}
-						></text></box
-					>
-					<text
-						fg={server_color(f, active)}
-						content={server_value(f.status)}
-					></text>
-					{#if active}<text fg={theme.accent} content=" ›"
-						></text>{/if}
-				{:else if f.kind === 'group' || f.kind === 'file'}
-					<box width={2} flexShrink={0}></box>
-					<text fg={active ? theme.text : theme.muted} content="›"
-					></text>
-				{:else if f.kind === 'choice'}
-					<box width={2} flexShrink={0}
-						><text fg={theme.accent} content={active ? '‹' : ''}
-						></text></box
-					>
-					<text
-						fg={choice_color(f, active)}
-						content={settings.shown(f)}
-					></text>
-					{#if active}<text fg={theme.accent} content=" ›"
-						></text>{/if}
-				{:else}
-					<box width={2} flexShrink={0}></box>
-					<text
-						fg={settings.get(f.key) ? theme.text : theme.muted}
-						content={settings.shown(f)}
-					></text>
-				{/if}
+				<Row
+					{f}
+					{active}
+					{editing}
+					{settings}
+					{theme}
+					{label_width}
+					onsave={(key, value) => {
+						if (save(key, value)) editing = false;
+					}}
+				/>
 			</box>
 		{/each}
 		<text
@@ -368,6 +342,10 @@
 			fg={theme.muted}
 			content={field?.hint ?? (search ? 'No matches' : no_servers)}
 		></text>
+		{#if field?.key === 'review_outside' && settings.outside_lock}<text
+				fg={theme.warning}
+				content={settings.outside_lock}
+			></text>{/if}
 		{#each images as line (line)}
 			<text fg={theme.muted} content={line}></text>
 		{/each}

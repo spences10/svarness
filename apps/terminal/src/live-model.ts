@@ -1,3 +1,4 @@
+import { Questions } from '@svarness/ask-user';
 import {
 	Conversation,
 	masked_in,
@@ -10,19 +11,17 @@ import {
 	create_worktree_opener,
 	policy_files,
 } from '@svarness/local';
-import type { ModelAccess, Selection } from '@svarness/model';
-import type { ReadTools } from '@svarness/team';
-import { Questions } from '@svarness/ask-user';
-import { ProjectTrust } from './trust';
 import { stored_mcp_tokens } from '@svarness/mcp';
+import type { ModelAccess, Selection } from '@svarness/model';
+import { observe_model } from '@svarness/observability';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
-import { capabilities_summary } from './commands';
-import { policy_note } from './guardrails-text';
+import type { ReadTools } from '@svarness/team';
 import {
 	create_agent_sessions,
 	type AgentRecording,
 } from './agent-sessions';
+import { capabilities_summary } from './commands';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -30,12 +29,15 @@ import {
 	start_extensions,
 	team_of,
 } from './extensions';
-import { observe_model } from '@svarness/observability';
+import { policy_note } from './guardrails-text';
+import { image_policy } from './image-fields';
 import { command_options } from './local-ports';
 import { sandbox_settings } from './sandbox-fields';
-import { team_models } from './team-models';
 import type { AppServices } from './services';
 import type { Settings } from './settings.svelte';
+import { team_models } from './team-models';
+import { ProjectTrust } from './trust';
+import { caching_of, selection_of } from './turn-settings';
 
 // The keys stored for models, talk, sandboxes and MCP sign-ins, read
 // afresh at each use.
@@ -49,10 +51,31 @@ export const known_secrets = (
 	...stored_mcp_tokens(access.auth_path),
 ];
 
-// Where open_conversation puts what saves the agents as sessions.
+// Where open_conversation puts what saves the agents as sessions, and
+// the coordinator's session id, which its requests are cached under.
 type AgentSessionsSlot = {
 	saves?: ReturnType<typeof create_agent_sessions>;
+	session?: () => string | undefined;
 };
+
+// Tool output is masked while the setting is on, including the keys
+// stored for models and talk, read afresh at each tool result.
+const secret_mask = (
+	live: typeof import('@svarness/model'),
+	settings: Settings,
+	access: ModelAccess,
+) =>
+	create_secret_mask({
+		enabled: () => settings.mask_secrets === 'on',
+		known: () => known_secrets(live, access),
+	});
+
+// What the extensions read of the settings (F2), at each use.
+const extension_settings = (settings: Settings) => ({
+	sandbox: () => sandbox_settings(settings),
+	sandbox_prompt: () => settings.sandbox_prompt === 'on',
+	ask_user: () => settings.ask_user === 'on',
+});
 
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
@@ -71,12 +94,9 @@ export function open_live_model(
 		() => settings.project_context === 'on',
 	);
 
-	// Tool output is masked while the setting is on, including the keys
-	// stored for models and talk, read afresh at each tool result.
-	const mask = create_secret_mask({
-		enabled: () => settings.mask_secrets === 'on',
-		known: () => known_secrets(live, access),
-	});
+	const mask = secret_mask(live, settings, access);
+
+	const agent_sessions: AgentSessionsSlot = {};
 
 	// A model with this session's tools and context, for the given choice.
 	// An agent's own checkout or sandbox gives its read tools; the mask
@@ -85,27 +105,29 @@ export function open_live_model(
 		selection: () => Selection,
 		suggesting: () => boolean,
 		own: ReadTools = tools,
+		// The session the requests are cached under: this one, or an agent's.
+		cache_key: () => string | undefined = () =>
+			agent_sessions.session?.(),
 	) =>
 		live.create_live_model(
 			{
-				read: own.read,
-				list: own.list,
-				codemode: own.codemode,
+				...own,
 				mask,
+				images: () => image_policy(settings),
 			},
 			selection,
 			Promise.resolve(access),
 			capabilities_summary() + ' ' + policy_note(policy_files(cwd)),
 			agent.context,
-			suggesting,
+			{
+				suggesting,
+				caching: () => caching_of(settings.prompt_cache, cache_key()),
+				requests: settings.requests,
+			},
 		);
 
 	const model = open(
-		() => ({
-			provider: settings.provider,
-			model: settings.model,
-			thinking: settings.thinking,
-		}),
+		() => selection_of(settings),
 		// Read at each ask, so turning it off stops the next request.
 		() => settings.suggest === 'on',
 	);
@@ -126,8 +148,9 @@ export function open_live_model(
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
-		sandbox: () => sandbox_settings(settings),
+		session: () => agent_sessions.session?.(),
 		questions,
+		...extension_settings(settings),
 		trust,
 	});
 
@@ -135,7 +158,6 @@ export function open_live_model(
 	settings.sandbox = sandbox_setup_of(extensions);
 	settings.mcp = mcp_servers_of(extensions);
 
-	const agent_sessions: AgentSessionsSlot = {};
 	const ports = command_options(settings);
 
 	return {
@@ -153,6 +175,7 @@ export function open_live_model(
 			sandboxes: sandbox_setup_of(extensions)?.places(ports),
 			// Where the user reviews what a worktree or sandbox agent leaves.
 			branches: create_branch_reviewer(cwd),
+			branch_prompt: () => settings.branch_prompt === 'on',
 		},
 	};
 }
@@ -208,6 +231,8 @@ export function open_conversation(
 	options: ConversationOptions,
 	record: AgentRecording,
 ) {
+	if (opened) opened.agent_sessions.session = record.session;
+
 	const parent = {
 		...options,
 		model: observe_model(options.model, record.stores, {
@@ -235,6 +260,7 @@ export function open_conversation(
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
 				branches: opened.team.branches,
+				branch_prompt: opened.team.branch_prompt,
 				sandboxes: opened.team.sandboxes,
 				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},

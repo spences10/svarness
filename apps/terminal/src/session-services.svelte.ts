@@ -101,7 +101,11 @@ export function save_telemetry(
 export function snapshot_messages(chat: Conversation): ChatMessage[] {
 	return chat.messages.map((message) => ({
 		role: message.role,
-		text: transcript_text(message),
+		// A user message's commands are kept apart from its text.
+		text:
+			message.role === 'user'
+				? message.text
+				: transcript_text(message),
 		changes: $state.snapshot(message.changes),
 		check: $state.snapshot(message.check),
 		// A widget's value changes on its own; saving waits for a turn to
@@ -194,7 +198,7 @@ export function bind_session_services(
 	} = { open_url, copy_text },
 ) {
 	const controller = new AbortController();
-	let id: string = randomUUID();
+	let id = $state<string>(randomUUID());
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';

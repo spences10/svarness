@@ -152,6 +152,7 @@ export function create_docker_cloud_provider(
 
 	const settings = {
 		image: options.image,
+		session: options.session,
 		size: docker_sizes[options.size ?? 'default'],
 		longest_life_seconds: Math.ceil(
 			(options.longest_life_ms ?? default_longest_life_ms) / 1000,

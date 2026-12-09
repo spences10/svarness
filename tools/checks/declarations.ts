@@ -114,11 +114,15 @@ export function declaration_findings(
 	return [...by_name].flatMap(([name, { owners, exports }]) => {
 		if (owners.size < 2 && exports.size < 2) return [];
 
+		// A name shared by several exports is not blamed on the one
+		// package's own private copy, and the reverse.
+		const blamed = [
+			...(owners.size > 1 ? owners.values() : []),
+			...(exports.size > 1 ? exports.values() : []),
+		];
+
 		const places = new Map(
-			[...owners.values(), ...exports.values()].map((place) => [
-				place.file,
-				place,
-			]),
+			blamed.map((place) => [place.file, place]),
 		);
 
 		const allowed = exempt.get(name);

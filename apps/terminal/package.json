@@ -42,6 +42,7 @@
 		"prepack": "bun pack.ts strip",
 		"postpack": "bun pack.ts restore",
 		"test": "bun test",
+		"test:browser": "bun src/browser/approvals.ts",
 		"test:perf": "SVARNESS_PERF=1 bun test src/markdown-perf.test.ts",
 		"start": "bun src/main.ts",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
@@ -76,6 +77,7 @@
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
+		"playwright": "^1.65.2",
 		"svelte-check": "^4.7.9"
 	},
 	"engines": {

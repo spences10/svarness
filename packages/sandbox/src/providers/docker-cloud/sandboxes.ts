@@ -2,6 +2,7 @@
 // cloud sandboxes. Each is named and labelled after its agent, so a
 // later run finds it again and clean-up lists only svarness's. Ported
 // from werker's docker-cloud/sandboxes.ts (MIT).
+import { listed_session, session_label } from '../session-label';
 import type { DockerCloudApi, DockerJson } from './api';
 import type { Remote } from './wire';
 
@@ -29,6 +30,7 @@ export type CreateSettings = {
 	 * `create_body` refuses to make one without it.
 	 */
 	image: string | undefined;
+	session?: string;
 	size: DockerCloudSize;
 	/** Docker stops the sandbox this long after it starts. */
 	longest_life_seconds: number;
@@ -121,6 +123,7 @@ function create_body(
 		labels: {
 			[docker_scope_label]: scope,
 			[docker_name_label]: name,
+			...session_label(settings.session),
 		},
 		features: {
 			timeouts: {
@@ -245,7 +248,7 @@ export async function listed_sandboxes(api: DockerCloudApi) {
 		return remote.labels[docker_scope_label] === scope &&
 			name &&
 			!is_gone(remote)
-			? [{ name }]
+			? [listed_session(name, remote.labels)]
 			: [];
 	});
 }

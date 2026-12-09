@@ -64,11 +64,13 @@ export class CoordinatorInbox {
 		// turn paused at its tool round limit.
 		const item =
 			port.phase === 'idle'
-				? port.enqueue(text)
+				? port.enqueue(text, [], 'message', undefined, mail.commands)
 				: port.queue.add(
 						text,
 						[],
 						port.phase === 'replying' ? 'steer' : 'message',
+						undefined,
+						mail.commands,
 					);
 
 		if (item) this.#queued.set(item.id, mail);

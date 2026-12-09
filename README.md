@@ -91,7 +91,8 @@ Each line links to the page that describes it.
 - Queued and steering messages while a reply runs:
   [queue](docs/queue.md).
 - Thinking blocks and levels: [thinking](docs/thinking.md).
-- Saved sessions and history: [sessions](docs/sessions.md).
+- Messages between live sessions in one workspace, saved sessions and
+  history: [sessions](docs/sessions.md).
 - Usage and telemetry: [usage](docs/usage.md).
 - Tool arguments, results and errors kept for diagnosis:
   [observability](docs/observability.md).
@@ -116,8 +117,8 @@ defined in
 
 - Keys: [docs/keys.md](docs/keys.md)
 - Commands: [docs/commands.md](docs/commands.md)
-- Settings (F2), personal role and themes:
-  [docs/settings.md](docs/settings.md)
+- Settings (F2), including Approvals in both the terminal and browser,
+  personal role and themes: [docs/settings.md](docs/settings.md)
 - Guardrails: [docs/guardrails.md](docs/guardrails.md)
 - Shell: [docs/shell.md](docs/shell.md)
 - All pages: [docs/](docs/)

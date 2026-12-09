@@ -13,6 +13,8 @@ export {
 	with_ended,
 	type AgentRow,
 	type AgentSource,
+	type AgentArchive,
+	type SavedAgentTranscript,
 	type EndedAgent,
 	type AgentsPort,
 } from './agents';
@@ -28,6 +30,7 @@ export {
 	command_detail,
 	command_label,
 	command_line,
+	command_outcome,
 	command_tone,
 	is_created,
 	output_tail,

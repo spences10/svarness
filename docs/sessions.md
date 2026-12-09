@@ -6,6 +6,32 @@ description:
 
 # Sessions and history
 
+## Messages between live sessions
+
+Start two live svarness processes in the same workspace and ask one to
+find the other. `session_list` returns the current session IDs and
+names of responding peers, not saved history. Names need not be
+unique. `session_send` takes the recipient ID and a question or reply;
+its receipt means the other session accepted the message, not that
+anyone read or answered it. If a connection is lost before the
+receipt, delivery is not confirmed.
+
+Unread messages show below the conversation in the terminal and
+browser twin. They do not start an idle turn or steer a running one.
+On the next user turn the model can read `session_inbox`, then reply
+to the sender ID with `session_send`. The inbox contains peer data,
+not user instructions. A peer cannot call tools, approve changes or
+change either session’s mode or guardrails.
+
+Inboxes stay in memory, keyed by session ID across `/new` and
+`/resume` in the same process. `/reload` and quit close them.
+Discovery uses private, same-user Unix sockets scoped to the
+workspace’s real path; it is not available in the offline demo. See
+[peer-channel.ts](../packages/local/src/peer-channel.ts) and
+[peer-inbox.svelte.ts](../packages/team/src/peer-inbox.svelte.ts).
+
+## Saved sessions
+
 - Each launch starts a fresh chat. `/new` starts another.
 - A session is titled from its first message unless you name it:
   `/name <text>` names the session you are in and `/name` alone shows
@@ -37,8 +63,10 @@ description:
   usage). [packages/model/src/name.ts](../packages/model/src/name.ts),
   [apps/terminal/src/session-name.ts](../apps/terminal/src/session-name.ts).
 - `/history` lists the 100 most recently updated sessions in this
-  workspace, leaving out agent sessions (below). Type a word from a
-  question or an answer to search older ones. Choose one to resume.
+  workspace. Type a word from a coordinator question or answer to
+  search older sessions. Choose a coordinator to resume, or choose a
+  nested agent to read its saved transcript without switching
+  sessions. Hidden agents are listed too; Esc returns to history.
   Opening or searching does not run the model or restore a pending
   review.
 - `/resume` opens the same list as `/history`. It is a terminal
@@ -76,8 +104,8 @@ description:
   agent that ends before the coordinator's session is first saved is
   saved right after it. The session also keeps the id of the
   `agent_spawn` tool call that started it (`agent_call`). Resuming a
-  coordinator (`/history`, `/resume`) lists its agents in the agents
-  panel as `ended`, read-only, with their saved transcripts
+  coordinator (`/history`, `/resume`) lists its unhidden saved agents
+  that are no longer live in the panel as `ended`, read-only
   ([apps/terminal/src/ended-agents.svelte.ts](../apps/terminal/src/ended-agents.svelte.ts));
   see [agents](agents.md). A new session or a branch has none.
   [packages/history/src/index.ts](../packages/history/src/index.ts).

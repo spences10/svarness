@@ -25,7 +25,6 @@ import {
 	Mailbox,
 	notify_coordinator,
 	type Mail,
-	type MailKind,
 } from './mailbox.svelte';
 import { agent_own_tools, coordinator_tool_names } from './tools';
 
@@ -65,6 +64,8 @@ export type TeamOptions = {
 	open_workspace?: OpenWorkspace;
 	/** Reviews the branch of an agent that finishes with one. Absent: the branch is just kept. */
 	branches?: BranchPort;
+	/** Sampled when the checkout closes; manual review stays available. */
+	branch_prompt?: () => boolean;
 	/** Opens the sandbox of an agent that asks for one. */
 	sandboxes?: SandboxPlaces;
 	/** The parent's ports, as its own conversation was built from. */
@@ -82,7 +83,9 @@ export type TeamOptions = {
 };
 
 /** What an agent posts; `to` defaults to the coordinator. */
-export type Post = { kind: MailKind; text: string; to?: string };
+export type Post = Pick<Mail, 'kind' | 'text' | 'commands'> & {
+	to?: string;
+};
 
 export type AgentSpec = AgentChoices & {
 	/** Unique in the team. */
@@ -125,7 +128,6 @@ export class Team {
 
 		// An agent's change or command waits in the parent's review panel;
 		// approving all switches the parent's mode, which the team follows.
-		// So does the branch of an agent that has finished.
 		if (parent)
 			parent.review_sources = () =>
 				this.agents.flatMap((agent) => {
@@ -134,7 +136,8 @@ export class Team {
 						auto: () => (parent.mode = 'auto'),
 					});
 
-					const branch = this.branch_review(agent.name);
+					const branch =
+						agent.prompt_branch && this.branch_review(agent.name);
 
 					return [
 						...(item ? [item] : []),
@@ -303,6 +306,7 @@ export class Team {
 
 		if (workspace)
 			void agent.closed.then(() => {
+				agent.prompt_branch = this.#options.branch_prompt?.() ?? true;
 				this.#hand_back_notice(agent);
 				void this.#branches.arrived(agent);
 			});
@@ -311,10 +315,7 @@ export class Team {
 		return agent;
 	}
 
-	/**
-	 * The review of an agent's kept branch while the user has not decided,
-	 * as the review panel shows it; undefined once decided or without one.
-	 */
+	/** Available in the agent view even when automatic prompts are off. */
 	branch_review(name: string): ReviewItem | undefined {
 		const agent = this.agent(name);
 
@@ -348,8 +349,8 @@ export class Team {
 	 * Posts to the mailbox. A status only updates the sender's latest
 	 * status; a question or result wakes each recipient once.
 	 */
-	post(from: string, { kind, text, to = coordinator }: Post): Mail {
-		const body = text.trim();
+	post(from: string, { to = coordinator, ...post }: Post): Mail {
+		const body = post.text.trim();
 		const recipient = to.trim() || coordinator;
 
 		if (!body) throw new Error('Nothing to post.');
@@ -362,13 +363,13 @@ export class Team {
 		const mail = this.mailbox.post({
 			from,
 			to: recipient,
-			kind,
+			...post,
 			text: body,
 		});
 
 		const sender = this.agent(from);
 
-		if (kind === 'status') {
+		if (post.kind === 'status') {
 			if (sender) sender.latest_status = body;
 
 			return mail;
@@ -469,7 +470,7 @@ export class Team {
 		const text = hand_back_text(
 			agent,
 			this.mailbox.messages,
-			!!this.#options.branches,
+			!!this.#options.branches && agent.prompt_branch,
 		);
 
 		if (text) notify_coordinator(this, text);
@@ -491,10 +492,7 @@ export class Team {
 				text: `Failed: ${agent.error}`,
 			});
 		else if (agent.status === 'idle' || agent.status === 'queued')
-			this.post(agent.name, {
-				kind: 'result',
-				text: agent.reply.trim() || '(The reply has no text.)',
-			});
+			this.post(agent.name, { kind: 'result', ...agent.report });
 		this.#start();
 	}
 }
