@@ -375,7 +375,7 @@ export const change_tool_names = ['edit_file', 'write_file'];
 // In a sandbox (packages/sandbox/src/writer.ts) nothing is reviewed and
 // paths outside the workspace are refused.
 const sandbox_writes =
-	"happen in this agent's sandbox at a provider, not on the user's machine, and apply at once, without review, whatever the edit mode: the sandbox is the boundary. Paths outside the workspace are refused. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Your changes go back to the user as branch agents/<your name>, which they review when you finish";
+	"happen in this agent's sandbox at a provider, not on the user's machine, and apply at once, without review, whatever the edit mode: the sandbox is the boundary. Paths outside the workspace are refused. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later";
 
 // What the model is told about writes outside the workspace must match the
 // guardrails policy's review_outside: reviewed in every mode, or following

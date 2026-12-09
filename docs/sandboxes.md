@@ -98,7 +98,8 @@ says the image was not probed; it omits the provider's default image.
 It recommends remote providers for untrusted code or their network
 policy, not `fake`: its commands run on the host without filesystem
 isolation. Extension tools and push or deploy steps stay on the host.
-The agent runs in auto mode; the user reviews the returned branch
+The agent runs in auto mode; its returned branch is available for
+[review now or later](agents.md#reviewing-a-branch)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
 ## Image probe

@@ -1,6 +1,10 @@
 <script lang="ts">
 	import type { ContextMeter, Mode } from '@svarness/core';
-	import { meter_text, mode_label } from '@svarness/view';
+	import {
+		approvals_group,
+		meter_text,
+		mode_label,
+	} from '@svarness/view';
 
 	// The page header, as the terminal's: the name, the edit mode and the
 	// context meter. What the app is doing sits on the composer's border,
@@ -17,7 +21,7 @@
 		error: string | null;
 		notice: string;
 		connected: boolean;
-		route: 'chat' | 'usage' | 'trace' | 'observability';
+		route: 'chat' | 'usage' | 'trace' | 'observability' | 'approvals';
 		// How full the context was at the last request.
 		meter?: ContextMeter | null;
 	} = $props();
@@ -39,6 +43,10 @@
 		>{/if}
 	{#if notice}<span class="warning" role="status">{notice}</span>{/if}
 	{#if error}<span class="danger" role="alert">{error}</span>{/if}
+	{#if route !== 'approvals'}<a
+			href="#/settings/approvals"
+			aria-keyshortcuts="F2">{approvals_group.label} (F2)</a
+		>{/if}
 	{#if route !== 'chat'}<a href="#/">Chat</a>{/if}
 	{#if route !== 'usage'}<a href="#/usage">Usage</a>{/if}
 	{#if route !== 'trace'}<a href="#/session">Trace</a>{/if}

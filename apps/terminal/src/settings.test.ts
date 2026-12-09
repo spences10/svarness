@@ -178,9 +178,13 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 		await ui.waitForFrame((s) => s.includes(themes[1].name));
 		expect(store.data.get('theme')).toBe(themes[1].name);
 		keys.pressArrow('down');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Settings · Approvals'));
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes('Ask first'));
 		expect(chat.mode).toBe('ask');
+		keys.pressEscape();
+		await ui.waitForFrame((s) => s.includes('› Approvals'));
 		keys.pressArrow('down');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Enter save'));

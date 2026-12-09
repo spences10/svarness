@@ -86,13 +86,20 @@ while one waits, and the agent resumes when it is decided.
 
 ## Reviewing a branch
 
-When an agent in a worktree finishes with commits, its branch
-`agents/<name>` waits for the user in the review panel, labelled with
-the agent, and in that agent's view
+By default when a worktree or sandbox agent finishes with commits, its
+branch `agents/<name>` waits for the user in the review panel,
+labelled with the agent, and in that agent's view
 ([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)).
 It shows the diff against the commit the branch started from
 (`WorkspaceResult.base`; without it, the merge base with the
 checkout).
+
+To skip the coordinator's prompt, choose F2 → Approvals → Finished
+branch prompt → Keep without prompting. Nothing merges or deletes the
+kept branch. Open the agent's view for the same review. Even after the
+session closes, `git branch --list 'agents/*'` lists kept branches and
+`git diff HEAD...agents/<name>` shows the changes since the common
+ancestor with your checkout.
 
 | Key       | Does                                                               |
 | --------- | ------------------------------------------------------------------ |

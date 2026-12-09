@@ -8,7 +8,9 @@ description: Mirror the session in a local web page.
 `/web` starts a local page that mirrors this session and prints its
 link (it also tries to open it). The terminal stays the source of
 truth; the page calls the same methods. Use the link on the same
-machine. It stops working when you exit.
+machine. It stops working when you exit. F2 or the Approvals link
+opens the same [approval settings](settings.md) as F2 → Approvals in
+the terminal.
 
 From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views, compaction cards), send

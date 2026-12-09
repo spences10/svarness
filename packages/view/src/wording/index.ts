@@ -2,6 +2,8 @@
 // them stays beside the code that uses it.
 export * from './agents';
 
+export * from './approvals';
+
 export * from './check';
 
 export * from './command';

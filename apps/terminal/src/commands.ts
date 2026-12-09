@@ -87,7 +87,7 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'settings',
 		label: '/settings',
 		description: 'Theme, edit mode, check, provider, model… (F2)',
-		web: only('settings live in the terminal'),
+		web: { action: 'set_approval' },
 	},
 	{
 		id: 'theme',
