@@ -27,6 +27,7 @@ import { image_fields, type ImageSettingKey } from './image-fields';
 import type { McpServersView } from './mcp-fields';
 import { thinking_levels, type ModelCatalog } from './model-catalog';
 import { queue_fields, type QueueChoice } from './queue-fields';
+import { SectionFolds } from './section-folds.svelte';
 import {
 	request_fields,
 	type RequestChoice,
@@ -349,6 +350,8 @@ export class Settings extends GuardrailSettings {
 		if (value !== this.review_outside)
 			await this.propose_outside!(value === 'on');
 	}
+	// The folded sections of the panel's first screen.
+	folds = new SectionFolds();
 	shell_allow = $state('');
 	shell_env = $state('');
 	sandbox_providers = $state('');

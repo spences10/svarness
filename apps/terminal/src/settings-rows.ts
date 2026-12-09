@@ -7,6 +7,7 @@ import {
 } from '@svarness/view';
 import { mcp_row, server_row, type McpServerRow } from './mcp-fields';
 import { sandbox_fields, sandbox_row } from './sandbox-fields';
+import { settings_sections } from './settings-sections';
 import { fields, type Field, type Settings } from './settings.svelte';
 
 const role_row = {
@@ -16,7 +17,19 @@ const role_row = {
 	hint: 'Open your role.md. You can also ask the agent to change your role.',
 } as const;
 
+// The heading of a section of the first screen. Enter or Left / Right
+// folds it; its rows stay out of the list while it is folded.
+export type SectionRow = {
+	kind: 'heading';
+	key: string;
+	label: string;
+	hint: string;
+	id: string;
+	count: number;
+};
+
 export type SettingsRow =
+	| SectionRow
 	| typeof approvals_group
 	| typeof role_row
 	| Field
@@ -61,7 +74,7 @@ export function settings_rows(
 	section: SettingsSection,
 	search: string,
 ): SettingsRow[] {
-	const rows = (() => {
+	const matching = (() => {
 		if (section === 'mcp')
 			return (settings.mcp?.list ?? []).map(server_row);
 
@@ -74,11 +87,12 @@ export function settings_rows(
 			: general;
 	})();
 
-	return rows.filter((f) => {
+	const rows = matching.filter((f) => {
 		if (search && !f.label.toLowerCase().includes(search))
 			return false;
 
 		if (
+			f.kind === 'heading' ||
 			f.kind === 'group' ||
 			f.kind === 'server' ||
 			f.kind === 'file'
@@ -88,6 +102,36 @@ export function settings_rows(
 		return f.kind === 'pick'
 			? !!settings.catalog
 			: f.key !== 'thinking' || settings.choices(f).length > 0;
+	});
+
+	return section || search ? rows : with_headings(rows, settings);
+}
+
+// The rows of the first screen under a heading per section, less the
+// rows of a folded one.
+function with_headings(
+	rows: SettingsRow[],
+	settings: Settings,
+): SettingsRow[] {
+	return settings_sections.flatMap<SettingsRow>((s) => {
+		const own = s.keys.flatMap((key) =>
+			rows.filter((r) => r.key === key),
+		);
+
+		if (!own.length) return [];
+		const folded = settings.folds.has(s.id);
+
+		return [
+			{
+				kind: 'heading',
+				key: `section:${s.id}`,
+				label: (folded ? '▸ ' : '▾ ') + s.title,
+				hint: s.hint,
+				id: s.id,
+				count: own.length,
+			},
+			...(folded ? [] : own),
+		];
 	});
 }
 
@@ -105,8 +149,11 @@ export function settings_key_hint(
 	if (state.filter)
 		return '↑↓ move · Enter choose · Esc clear filter';
 
+	if (row?.kind === 'heading')
+		return '↑↓ move · Enter or ←→ fold · PgUp/PgDn section · Esc close';
+
 	if (row?.kind === 'group' || row?.kind === 'file')
-		return '↑↓ move · Enter open · Esc close';
+		return '↑↓ move · Enter open · PgUp/PgDn section · Esc close';
 	const leave = state.section ? 'Esc back to settings' : 'Esc close';
 
 	if (!row) return leave;
@@ -114,7 +161,9 @@ export function settings_key_hint(
 	if (row.kind === 'server')
 		return `↑↓ move · Enter or ←→ on/off · ${leave}`;
 
+	const jump = state.section ? '' : ' · PgUp/PgDn section';
+
 	return row.kind === 'text'
-		? `↑↓ move · Enter edit · ${leave}`
-		: `↑↓ move · ←→ change · ${leave}`;
+		? `↑↓ move · Enter edit${jump} · ${leave}`
+		: `↑↓ move · ←→ change${jump} · ${leave}`;
 }

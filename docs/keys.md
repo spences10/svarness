@@ -40,7 +40,7 @@ Handler: `onKeyPress` in
 | Ctrl+O                        | Open or close the output of the newest command                                     |
 | Ctrl+P                        | Pin the newest live widget still in its reply                                      |
 | Ctrl+X                        | Unpin the newest pinned widget                                                     |
-| F2                            | Settings                                                                           |
+| F2                            | Settings; PgUp / PgDn jump between sections, Enter folds one                       |
 | F6                            | Theme selector                                                                     |
 | PgUp / PgDn                   | Scroll                                                                             |
 | Ctrl+End                      | Jump to the end of the log and follow new output                                   |
