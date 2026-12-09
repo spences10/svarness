@@ -1,4 +1,5 @@
 import type { testRender } from 'opentui-svelte';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 // waitForFrame gives up after a fixed number of render passes, which a
 // loaded machine can burn before background work finishes. Retry on
@@ -13,7 +14,7 @@ async function retry_until<R>(attempt: () => Promise<R>, ms: number) {
 			return await attempt();
 		} catch (error) {
 			if (Date.now() > end) throw error;
-			await Bun.sleep(10);
+			await sleep(10);
 		}
 	}
 }

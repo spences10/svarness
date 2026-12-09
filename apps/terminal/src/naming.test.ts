@@ -2,6 +2,7 @@ import type { ChatMessage } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
 import { expect, test } from 'vite-plus/test';
 import { create_namer } from './naming.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const exchange: ChatMessage[] = [
 	{ role: 'user', text: 'why is it slow' },
@@ -47,7 +48,7 @@ function setup(
 	};
 }
 
-const settle = () => Bun.sleep(5);
+const settle = () => sleep(5);
 
 test('names the session once, after its first exchange settles', async () => {
 	const s = setup();

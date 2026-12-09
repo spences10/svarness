@@ -23,6 +23,9 @@ import { revert_text } from './revert-text.ts';
 import { create_demo } from './demo.ts';
 import type { AppServices } from './services.ts';
 import { Settings } from './settings.svelte.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import which from 'which';
+import { readFile } from 'node:fs/promises';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {
@@ -253,7 +256,7 @@ test('auto mode applies a demo edit, shows the inline diff and the check result'
 			'Updated greet.ts to greet by name.',
 		])
 			expect(frame).toContain(value);
-		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toContain(
+		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
 			'Hello, ${name}!',
 		);
 		expect(chat.mode).toBe('auto');
@@ -330,8 +333,8 @@ test('a usage directive in a reply shows live totals from the app services', asy
 
 test('Shift+Tab switches to ask mode; the review step: decline leaves the file, amend writes the amended text', () =>
 	with_demo('auto', async (ui, chat, cwd) => {
-		const file = Bun.file(join(cwd, 'greet.ts'));
-		const original = await file.text();
+		const greet_path = join(cwd, 'greet.ts');
+		const original = await readFile(greet_path, 'utf8');
 		const keys = ui.mockInput;
 		keys.pressTab({ shift: true });
 		await ui.waitForFrame((s) => s.includes('Ask before edits'));
@@ -347,11 +350,11 @@ test('Shift+Tab switches to ask mode; the review step: decline leaves the file, 
 
 		expect(review).toContain('Edit greet.ts');
 		expect(review).toContain('farewell');
-		expect(await file.text()).toBe(original);
+		expect(await readFile(greet_path, 'utf8')).toBe(original);
 		keys.pressEscape();
 		await until(() => chat.phase === 'idle');
 		await frame_with(ui, 'Declined greet.ts');
-		expect(await file.text()).toBe(original);
+		expect(await readFile(greet_path, 'utf8')).toBe(original);
 
 		await keys.typeText('review an edit');
 		keys.pressEnter();
@@ -379,7 +382,7 @@ test('Shift+Tab switches to ask mode; the review step: decline leaves the file, 
 				s.includes('Declined greet.test.ts') &&
 				s.includes('Check passed'),
 		);
-		expect(await file.text()).toBe(
+		expect(await readFile(greet_path, 'utf8')).toBe(
 			'export const greet = (n: string) => `Hello, ${n}!`;',
 		);
 		// The demo steps back to auto mode after the review.
@@ -565,7 +568,7 @@ test('a reply with no reasoning text still shows how long it thought', async () 
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
-				await Bun.sleep(1100);
+				await sleep(1100);
 				on_event({ type: 'text', delta: 'Answer' });
 			},
 		},
@@ -1086,7 +1089,7 @@ async function fix_greeting(
 test('/undo restores the file, marks the change Reverted and shows a notice', () =>
 	with_demo('auto', async (ui, chat, cwd) => {
 		await fix_greeting(ui, chat);
-		expect(await Bun.file(join(cwd, 'greet.ts')).text()).not.toBe(
+		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).not.toBe(
 			original_greet,
 		);
 		await ui.mockInput.typeText('/undo');
@@ -1096,7 +1099,7 @@ test('/undo restores the file, marks the change Reverted and shows a notice', ()
 			(s) => s.includes('Reverted 1 change') && chat.phase === 'idle',
 		);
 
-		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toBe(
 			original_greet,
 		);
 		expect(frame).toContain('Reverted greet.ts');
@@ -1113,14 +1116,14 @@ test('Ctrl+Z undoes only while the composer is empty', () =>
 		await fix_greeting(ui, chat);
 		await ui.mockInput.typeText('draft');
 		ui.mockInput.pressKey('z', { ctrl: true });
-		await Bun.sleep(100);
+		await sleep(100);
 		expect(chat.messages.at(-1)!.changes![0].status).toBe('applied');
 
 		for (let i = 0; i < 5; i++) ui.mockInput.pressBackspace();
 		await ui.waitForFrame((s) => !s.includes('draft'));
 		ui.mockInput.pressKey('z', { ctrl: true });
 		await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
-		expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toBe(
 			original_greet,
 		);
 	}));
@@ -1150,7 +1153,7 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 		await ui.waitForFrame((s) => s.includes('Rewound to turn 1'));
 		expect(chat.messages).toEqual([]);
 		// Conversation only: the edit stays on disk.
-		expect(await Bun.file(join(cwd, 'greet.ts')).text()).not.toBe(
+		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).not.toBe(
 			original_greet,
 		);
 
@@ -1173,7 +1176,7 @@ test('rewinding with files reverts the edit, and Esc Esc opens the panel', () =>
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
 			expect(chat.messages).toEqual([]);
-			expect(await Bun.file(join(cwd, 'greet.ts')).text()).toBe(
+			expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toBe(
 				original_greet,
 			);
 		},
@@ -1328,7 +1331,10 @@ test('the guided tour runs end to end, step by step', async () => {
 		async (ui, c, cwd) => {
 			chat = c;
 			const keys = ui.mockInput;
-			const file = (name: string) => Bun.file(join(cwd, name)).text();
+
+			const file = (name: string) =>
+				readFile(join(cwd, name), 'utf8');
+
 			let sent = 0;
 
 			async function ask(text: string) {
@@ -1365,10 +1371,12 @@ test('the guided tour runs end to end, step by step', async () => {
 			frame = await settled('Next: step 3, Pinned widgets');
 			expect(frame).toContain('live · file greet.ts');
 			expect(chat.widgets.map((w) => w.source)).toEqual(
-				Bun.which('git') ? ['file', 'git_status'] : ['file'],
+				which.sync('git', { nothrow: true })
+					? ['file', 'git_status']
+					: ['file'],
 			);
 
-			if (Bun.which('git'))
+			if (which.sync('git', { nothrow: true }))
 				expect(frame).toContain('branch main · clean');
 
 			await ask('next');

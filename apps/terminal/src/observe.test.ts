@@ -7,6 +7,7 @@ import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'vite-plus/test';
 import { log_redactor, observe_model } from './observe.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 // A model whose only tool call fails, as the model layer reports it.
 const failing: ChatModel = {
@@ -132,7 +133,7 @@ test('events after a steering message land under the ordinal telemetry uses', as
 	const steered: ChatModel = {
 		async reply({ on_event, steer }) {
 			// Let the steering message be queued first.
-			await Bun.sleep(1);
+			await sleep(1);
 			on_event(end('before'));
 			steer?.();
 			on_event(end('after'));

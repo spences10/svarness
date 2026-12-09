@@ -9,6 +9,7 @@ import {
 	to_plain,
 	type MarkdownNode,
 } from './index.ts';
+import { readFile } from 'node:fs/promises';
 
 const sample = [
 	'# Title 🐧 é',
@@ -267,9 +268,10 @@ describe('inline_plain', () => {
 // or re-emits the whole text on each chunk makes the last quarter cost
 // far more per chunk than the first.
 test('streaming a long document in 4-character chunks does work that stays flat per chunk', async () => {
-	const long_text = await Bun.file(
+	const long_text = await readFile(
 		join(import.meta.dirname, 'fixtures/long.md'),
-	).text();
+		'utf8',
+	);
 
 	const flush = vi.spyOn(WireEmitter.prototype, 'flush');
 

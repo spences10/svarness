@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import { Settings } from './settings.svelte.ts';
+import { readFile } from 'node:fs/promises';
 
 // A wall-clock comparison flakes when the machine is loaded, so it runs
 // only on request (`bun run test:perf`). The default suite checks the
@@ -14,12 +15,13 @@ const perf = process.env.SVARNESS_PERF === '1';
 test.skipIf(!perf)(
 	'streaming a long document in 4-character chunks renders fast',
 	async () => {
-		const long_text = await Bun.file(
+		const long_text = await readFile(
 			join(
 				import.meta.dirname,
 				'../../../packages/markdown/src/fixtures/long.md',
 			),
-		).text();
+			'utf8',
+		);
 
 		let input!: ReplyInput;
 		let finish!: () => void;

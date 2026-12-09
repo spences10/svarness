@@ -6,6 +6,7 @@ import {
 	SandboxLimits,
 	type SandboxTime,
 } from './managed.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 // A provider that records stops and can be told to fail an open.
 function recording() {
@@ -96,7 +97,7 @@ test('a sandbox is stopped at its longest life', async () => {
 	const rec = recording();
 
 	await managed(rec.provider, limits).open('w-ada');
-	await Bun.sleep(30);
+	await sleep(30);
 
 	expect(rec.stopped).toEqual(['w-ada']);
 	expect(limits.running()).toEqual([]);
@@ -107,7 +108,7 @@ test('without a longest life only the provider stops it', async () => {
 	const rec = recording();
 
 	await managed(rec.provider, limits).open('w-ada');
-	await Bun.sleep(30);
+	await sleep(30);
 
 	expect(rec.stopped).toEqual([]);
 	expect(limits.running()).toHaveLength(1);

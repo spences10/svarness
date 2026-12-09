@@ -6,6 +6,7 @@ import {
 	link,
 	mkdir,
 	mkdtemp,
+	readFile,
 	readdir,
 	rename,
 	rm,
@@ -18,6 +19,8 @@ import { join } from 'node:path';
 import { ToolFailure } from '@svarness/core';
 import { guardrails_from } from './guardrails.ts';
 import { create_workspace_tools, run_check } from './index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { path_exists } from '@svarness/test-support';
 
 let root: string,
 	parent: string,
@@ -83,19 +86,19 @@ test('writer creates files and missing folders but never overwrites a file that 
 	expect(await writer.write('notes.txt', null, 'first', signal)).toBe(
 		'applied',
 	);
-	expect(await Bun.file(join(root, 'notes.txt')).text()).toBe(
+	expect(await readFile(join(root, 'notes.txt'), 'utf8')).toBe(
 		'first',
 	);
 	expect(await writer.write('notes.txt', null, 'again', signal)).toBe(
 		'stale',
 	);
-	expect(await Bun.file(join(root, 'notes.txt')).text()).toBe(
+	expect(await readFile(join(root, 'notes.txt'), 'utf8')).toBe(
 		'first',
 	);
 	expect(
 		await writer.write('new/dir/a.txt', null, 'nested', signal),
 	).toBe('applied');
-	expect(await Bun.file(join(root, 'new/dir/a.txt')).text()).toBe(
+	expect(await readFile(join(root, 'new/dir/a.txt'), 'utf8')).toBe(
 		'nested',
 	);
 	expect(
@@ -115,14 +118,14 @@ test('writer replaces only when the file still matches, preserving its mode', as
 	expect(await writer.write(path, before, 'updated\n', signal)).toBe(
 		'applied',
 	);
-	expect(await Bun.file(join(root, path)).text()).toBe('updated\n');
+	expect(await readFile(join(root, path), 'utf8')).toBe('updated\n');
 	expect((await stat(join(root, path))).mode & 0o777).toBe(0o750);
 	// A replace of a file that has since vanished is stale, not a create.
 	await rm(join(root, path));
 	expect(await writer.write(path, 'updated\n', 'x', signal)).toBe(
 		'stale',
 	);
-	expect(await Bun.file(join(root, path)).exists()).toBe(false);
+	expect(await path_exists(join(root, path))).toBe(false);
 	expect(await readdir(join(root, 'src'))).toEqual([]);
 });
 
@@ -147,10 +150,8 @@ test('writer refuses denylisted names, symlinks, hard links and oversized conten
 		await rejects(writer.write(path, null, 'x', signal));
 	}
 
-	expect(await Bun.file(join(parent, 'escaped')).exists()).toBe(
-		false,
-	);
-	expect(await Bun.file(join(root, '.env')).text()).toBe('secret');
+	expect(await path_exists(join(parent, 'escaped'))).toBe(false);
+	expect(await readFile(join(root, '.env'), 'utf8')).toBe('secret');
 	await rejects(
 		writer.write('big.txt', null, 'x'.repeat(262_145), signal),
 		{ message: /Size limit/ },
@@ -158,7 +159,7 @@ test('writer refuses denylisted names, symlinks, hard links and oversized conten
 	await rejects(
 		writer.write('a.txt', null, 'x', AbortSignal.abort()),
 	);
-	expect(await Bun.file(join(root, 'a.txt')).exists()).toBe(false);
+	expect(await path_exists(join(root, 'a.txt'))).toBe(false);
 });
 
 test('a write staged before the destination folder is swapped does not escape', async () => {
@@ -166,9 +167,7 @@ test('a write staged before the destination folder is swapped does not escape', 
 	await rename(join(root, 'src'), join(root, 'original'));
 	await symlink(parent, join(root, 'src'));
 	await rejects(writer.write('src/new.txt', null, 'x', signal));
-	expect(await Bun.file(join(parent, 'new.txt')).exists()).toBe(
-		false,
-	);
+	expect(await path_exists(join(parent, 'new.txt'))).toBe(false);
 });
 
 test('check runs argv without a shell and reports exit code and output', async () => {
@@ -340,7 +339,7 @@ test('bound concurrent executions across workspaces and cancel a running script'
 	await rejects(other.codemode('return 1', signal), {
 		message: /busy/,
 	});
-	await Bun.sleep(100);
+	await sleep(100);
 	controller.abort(new Error('user cancelled'));
 
 	for (const outcome of await outcomes) {
@@ -357,13 +356,13 @@ test('writer removes a file only while it still holds the expected text', async 
 	expect(await writer.remove('made/a.txt', 'other', signal)).toBe(
 		'stale',
 	);
-	expect(await Bun.file(join(root, 'made/a.txt')).text()).toBe('one');
+	expect(await readFile(join(root, 'made/a.txt'), 'utf8')).toBe(
+		'one',
+	);
 	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
 		'applied',
 	);
-	expect(await Bun.file(join(root, 'made/a.txt')).exists()).toBe(
-		false,
-	);
+	expect(await path_exists(join(root, 'made/a.txt'))).toBe(false);
 	// Already gone, or in a folder that is gone: stale, and nothing is created.
 	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
 		'stale',
@@ -371,7 +370,7 @@ test('writer removes a file only while it still holds the expected text', async 
 	expect(await writer.remove('nowhere/a.txt', 'one', signal)).toBe(
 		'stale',
 	);
-	expect(await Bun.file(join(root, 'nowhere')).exists()).toBe(false);
+	expect(await path_exists(join(root, 'nowhere'))).toBe(false);
 	await rejects(
 		writer.remove('made/a.txt', 'one', AbortSignal.abort()),
 	);
@@ -394,14 +393,14 @@ test('writer refuses to remove denylisted names, symlinks and hard links', async
 		['public.txt', 'secret'],
 	])
 		await rejects(writer.remove(path, expected, signal));
-	expect(await Bun.file(join(parent, 'escaped')).text()).toBe(
+	expect(await readFile(join(parent, 'escaped'), 'utf8')).toBe(
 		'outside',
 	);
-	expect(await Bun.file(join(root, '.env')).text()).toBe('secret');
-	expect(await Bun.file(join(root, 'public.txt')).text()).toBe(
+	expect(await readFile(join(root, '.env'), 'utf8')).toBe('secret');
+	expect(await readFile(join(root, 'public.txt'), 'utf8')).toBe(
 		'secret',
 	);
-	expect(await Bun.file(join(root, 'src/hello.txt')).text()).toBe(
+	expect(await readFile(join(root, 'src/hello.txt'), 'utf8')).toBe(
 		'hello, 🌍!\n',
 	);
 });

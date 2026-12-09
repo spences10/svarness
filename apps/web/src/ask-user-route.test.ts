@@ -7,6 +7,7 @@ import { Conversation, type ChatModel } from '@svarness/core';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { start_web, type WebExtension } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const quiet: ChatModel = { async reply() {} };
 const running: { stop(): void }[] = [];
@@ -74,7 +75,7 @@ function page(s: ReturnType<typeof open>) {
 }
 
 async function until(done: () => boolean) {
-	for (let i = 0; i < 100 && !done(); i++) await Bun.sleep(10);
+	for (let i = 0; i < 100 && !done(); i++) await sleep(10);
 }
 
 const spec = {
@@ -144,7 +145,7 @@ test('whichever screen answers first wins, and the page sees the question clear'
 	expect(events.at(-1)).toEqual({ kind: 'idle' });
 
 	socket.send(JSON.stringify({ kind: 'dismiss', id: 1 }));
-	await Bun.sleep(30);
+	await sleep(30);
 	expect(events).toHaveLength(3);
 	socket.close();
 });

@@ -6,6 +6,7 @@ import App from './app.svelte';
 import { commands_now } from './commands.ts';
 import type { AppServices } from './services.ts';
 import { retry_frame_waits } from './test-frames.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 // A model whose replies wait for release(). `step` runs the next tool step
 // of the current reply: it asks for steering and records what it got.
@@ -253,7 +254,7 @@ test('a queued command whose panel opens holds the rest of the queue until the p
 		await ui.waitForFrame((s) =>
 			s.includes('Rewind conversation + files'),
 		);
-		await Bun.sleep(50);
+		await sleep(50);
 		expect(fake.sent).toEqual(['first']);
 		expect(chat.queue.items.map((i) => i.text)).toEqual(['next']);
 

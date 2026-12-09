@@ -13,6 +13,7 @@ import { create_demo } from './demo.ts';
 import { numbered_step, tour, worded_step } from './demo/tour.ts';
 import { Settings } from './settings.svelte.ts';
 import { retry_frame_waits } from './test-frames.ts';
+import { readFile } from 'node:fs/promises';
 
 // The tour in the real app, with a real shell, over a model that is only
 // scripted.
@@ -200,8 +201,8 @@ test(
 			await idle(chat);
 			await ui.waitForFrame((s) => s.includes('images/sample.png'));
 
-			const file = Bun.file(join(cwd, 'images/sample.png'));
-			const data = Buffer.from(await file.arrayBuffer());
+			const bytes = await readFile(join(cwd, 'images/sample.png'));
+			const data = Buffer.from(bytes);
 
 			await chat.send('what is this', [
 				{
@@ -233,7 +234,7 @@ test(
 			ui.mockInput.pressEnter();
 			await idle(chat);
 
-			expect(await Bun.file(notes).text()).toContain(
+			expect(await readFile(notes, 'utf8')).toContain(
 				'Added by the tour.',
 			);
 
@@ -257,7 +258,7 @@ test(
 			ui.mockInput.pressEscape();
 			await idle(chat);
 
-			expect(await Bun.file(join(outside, 'notes.txt')).text()).toBe(
+			expect(await readFile(join(outside, 'notes.txt'), 'utf8')).toBe(
 				'Notes kept outside the project folder.\n',
 			);
 			await ui.waitForFrame((s) => s.includes('declined'));

@@ -5,6 +5,7 @@ import {
 	parse_talk_event,
 	type TalkSocketEvent,
 } from './socket.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 function peer() {
 	const sent: TalkSocketEvent[] = [];
@@ -38,7 +39,7 @@ test('audio goes to the session, and finish ends with done after the last words'
 	socket.message(new Uint8Array(640));
 	on.transcript({ text: 'hel', final: false });
 	socket.message('finish');
-	await Bun.sleep(0);
+	await sleep(0);
 
 	expect(audio).toEqual([640]);
 	expect(p.sent).toEqual([
