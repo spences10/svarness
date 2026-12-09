@@ -75,28 +75,28 @@ project policy that requires review of outside writes locks that
 switch. An agent in a sandbox is not reviewed per action (see
 sandboxes). Reviews already waiting stay until decided.
 
-| Setting                | Values                                              | Default          | Notes                                                                                                                                            |
-| ---------------------- | --------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Edit mode              | Auto-apply, Ask first                               | Auto-apply       | Default for new launches; Shift+Tab is session-only                                                                                              |
-| Outside writes in Auto | Review first, Apply without asking                  | Review first     | Approvals: uses the user policy's `review_outside`. Ask still reviews each write; a project can require review. See [guardrails](guardrails.md). |
-| Shell review           | Follow edit mode, Always review, Review destructive | Follow edit mode | See shell                                                                                                                                        |
-| Finished branch prompt | Prompt, Keep without prompting                      | Prompt           | Approvals: whether to prompt when an agent finishes with a branch. See [reviewing a branch](agents.md#reviewing-a-branch).                       |
-| Tool rounds per turn   | 25, 50, 100, 250, 500 rounds, Off | 100 rounds    | Approvals: tool rounds before a turn pauses to ask "Continue?"; see queue. Off never pauses                       |
-| Tool call review | Follow edit mode, Run without asking | Follow edit mode | Approvals: MCP and other extension tool calls in Ask mode; tools that only read never wait. See [mcp](mcp.md#review). |
-| Project trust         | Ask, Always, Never                                  | Ask                   | Approvals: whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust      |
-| Questions from the model | Ask me, Do not ask | Ask me | Approvals: off, the model is not offered `ask_user`. See [ask-user](ask-user.md). |
-| Left-over sandbox prompt | Prompt, Do not prompt | Prompt | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
+| Setting                  | Values                                              | Default          | Notes                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edit mode                | Auto-apply, Ask first                               | Auto-apply       | Default for new launches; Shift+Tab is session-only                                                                                                     |
+| Outside writes in Auto   | Review first, Apply without asking                  | Review first     | Approvals: uses the user policy's `review_outside`. Ask still reviews each write; a project can require review. See [guardrails](guardrails.md).        |
+| Shell review             | Follow edit mode, Always review, Review destructive | Follow edit mode | See shell                                                                                                                                               |
+| Finished branch prompt   | Prompt, Keep without prompting                      | Prompt           | Approvals: whether to prompt when an agent finishes with a branch. See [reviewing a branch](agents.md#reviewing-a-branch).                              |
+| Tool rounds per turn     | 25, 50, 100, 250, 500 rounds, Off                   | 100 rounds       | Approvals: tool rounds before a turn pauses to ask "Continue?"; see queue. Off never pauses                                                             |
+| Tool call review         | Follow edit mode, Run without asking                | Follow edit mode | Approvals: MCP and other extension tool calls in Ask mode; tools that only read never wait. See [mcp](mcp.md#review).                                   |
+| Project trust            | Ask, Always, Never                                  | Ask              | Approvals: whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust                                                    |
+| Questions from the model | Ask me, Do not ask                                  | Ask me           | Approvals: off, the model is not offered `ask_user`. See [ask-user](ask-user.md).                                                                       |
+| Left-over sandbox prompt | Prompt, Do not prompt                               | Prompt           | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
 
 ### Turns and agents
 
-| Setting                | Values                            | Default       | Notes                                                                                      |
-| ---------------------- | --------------------------------- | ------------- | ------------------------------------------------------------------------------------------ |
-| Agents at once         | 1, 2, 4, 8 agents                 | 4 agents      | Agents started with `agent_spawn` that run at once; the rest queue (see agents)            |
-| Steering delivery      | All together, One at a time       | All together  | Ctrl+Enter messages joined into one at the next tool step, or the oldest alone (see queue) |
-| Queue delivery         | One at a time, All together       | One at a time | Enter messages sent one per turn, or every one waiting joined into one (see queue)         |
-| Check command          | argv, e.g. `bun test`             | none          | Per workspace; same as `/check`                                                            |
-| Next-prompt suggestion | On, Off                           | Off           | One extra request per turn for a prompt Tab takes                                          |
-| Name sessions          | On, Off                           | On            | One extra request per session to name it from its first exchange; a `/name` name is kept   |
+| Setting                | Values                      | Default       | Notes                                                                                      |
+| ---------------------- | --------------------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| Agents at once         | 1, 2, 4, 8 agents           | 4 agents      | Agents started with `agent_spawn` that run at once; the rest queue (see agents)            |
+| Steering delivery      | All together, One at a time | All together  | Ctrl+Enter messages joined into one at the next tool step, or the oldest alone (see queue) |
+| Queue delivery         | One at a time, All together | One at a time | Enter messages sent one per turn, or every one waiting joined into one (see queue)         |
+| Check command          | argv, e.g. `bun test`       | none          | Per workspace; same as `/check`                                                            |
+| Next-prompt suggestion | On, Off                     | Off           | One extra request per turn for a prompt Tab takes                                          |
+| Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept   |
 
 ### Context and compaction
 
