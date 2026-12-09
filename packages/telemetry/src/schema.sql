@@ -1,4 +1,4 @@
-export default `-- Keyed by (workspace, session_id, turn_ordinal, ordinal). No foreign keys:
+-- Keyed by (workspace, session_id, turn_ordinal, ordinal). No foreign keys:
 -- telemetry does not depend on any other module's tables.
 CREATE TABLE model_requests (
     id INTEGER PRIMARY KEY,
@@ -99,4 +99,3 @@ CREATE TABLE side_requests (
 );
 
 CREATE INDEX side_requests_session ON side_requests (workspace, session_id);
-`;

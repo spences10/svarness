@@ -10,7 +10,7 @@ description:
 The numbers behind `/usage` are in [usage](usage.md) and say that a
 tool failed. This log says what it was given and what it returned. It
 is a table, `events`, in the same `state.db` as sessions and telemetry
-([packages/observability/src/schema.sql.ts](../packages/observability/src/schema.sql.ts)).
+([packages/observability/src/schema.sql](../packages/observability/src/schema.sql)).
 The browser twin reads it (see Views below); query it directly with
 `sqlite3`.
 

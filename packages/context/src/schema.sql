@@ -1,4 +1,4 @@
-export default `CREATE TABLE context_sources (
+CREATE TABLE context_sources (
     id TEXT PRIMARY KEY,
     workspace TEXT NOT NULL,
     session_id TEXT NOT NULL,
@@ -46,4 +46,3 @@ CREATE TRIGGER context_fts_update AFTER UPDATE ON context_chunks BEGIN
     INSERT INTO context_fts (rowid, title, content)
     VALUES (new.id, new.title, new.content);
 END;
-`;

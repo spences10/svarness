@@ -1,5 +1,3 @@
-// Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql.ts';
 import type {
 	SideRequest,
 	Telemetry,
@@ -7,12 +5,22 @@ import type {
 	UsageSummary,
 	UsageTotals,
 } from '@svarness/core';
-import { apply_schema } from '@svarness/sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
-import command_runs from './migrations/002-command-runs.sql.ts';
-import side_requests from './migrations/003-side-requests.sql.ts';
 import { side_store } from './side.ts';
 import { turn_store } from './turns.ts';
+
+const telemetry_schema = read_sql(
+	new URL('./schema.sql', import.meta.url),
+);
+
+const command_runs = read_sql(
+	new URL('./migrations/002-command-runs.sql', import.meta.url),
+);
+
+const side_requests = read_sql(
+	new URL('./migrations/003-side-requests.sql', import.meta.url),
+);
 
 export type TelemetryStore = ReturnType<typeof open_telemetry>;
 
@@ -29,7 +37,7 @@ const totals_sql = `
 	FROM turn_usage WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)`;
 
 export function open_telemetry(db: Database) {
-	apply_schema(db, 'telemetry', 3, schema, [
+	apply_schema(db, 'telemetry', 3, telemetry_schema, [
 		{ version: 2, sql: command_runs },
 		{ version: 3, sql: side_requests },
 	]);

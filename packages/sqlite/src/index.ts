@@ -5,6 +5,7 @@ import {
 	fstatSync,
 	mkdirSync,
 	openSync,
+	readFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -264,3 +265,8 @@ export function apply_schema(
 
 	apply();
 }
+
+// Reads a .sql file that sits next to the module calling it:
+// read_sql(new URL("./schema.sql", import.meta.url)).
+export const read_sql = (url: URL): string =>
+	readFileSync(url, 'utf8');

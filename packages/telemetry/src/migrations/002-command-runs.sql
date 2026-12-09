@@ -1,4 +1,4 @@
-export default `-- Commands the model ran: the command line, how it ended and when. Never
+-- Commands the model ran: the command line, how it ended and when. Never
 -- its output.
 CREATE TABLE command_runs (
     id INTEGER PRIMARY KEY,
@@ -13,4 +13,3 @@ CREATE TABLE command_runs (
     ended_at INTEGER NOT NULL,
     UNIQUE (workspace, session_id, turn_ordinal, ordinal)
 );
-`;

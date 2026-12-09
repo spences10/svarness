@@ -1,4 +1,4 @@
-export default `CREATE TABLE sessions (
+CREATE TABLE sessions (
     workspace TEXT NOT NULL,
     id TEXT NOT NULL,
     title TEXT NOT NULL,
@@ -77,4 +77,4 @@ CREATE TRIGGER message_fts_update AFTER UPDATE ON messages BEGIN
     VALUES ('delete', old.id, old.text);
     INSERT INTO message_fts (rowid, text) VALUES (new.id, new.text);
 END;
-`;
+

@@ -1,4 +1,4 @@
-export default `-- What each tool call and model request did, redacted and capped, so a
+-- What each tool call and model request did, redacted and capped, so a
 -- failed turn can be diagnosed. One row per event. No foreign keys: the log
 -- does not depend on any other module's tables, and a rewind keeps it.
 --
@@ -83,4 +83,3 @@ CREATE TABLE eval_runs (
 );
 
 CREATE INDEX eval_runs_run ON eval_runs (eval_run_id, case_name, attempt);
-`;

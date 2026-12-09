@@ -1,9 +1,11 @@
-// Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql.ts';
 import type { ContextStore } from '@svarness/core';
-import { apply_schema } from '@svarness/sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+
+const context_schema = read_sql(
+	new URL('./schema.sql', import.meta.url),
+);
 
 export const chunk_bytes = 4096;
 
@@ -126,7 +128,7 @@ export function fts_query(query: string) {
 }
 
 export function open_context(db: Database) {
-	apply_schema(db, 'context', 1, schema);
+	apply_schema(db, 'context', 1, context_schema);
 
 	const add_source = db.prepare(
 		`INSERT INTO context_sources

@@ -1,5 +1,4 @@
-export default `CREATE TABLE settings (
+CREATE TABLE settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
-`;
