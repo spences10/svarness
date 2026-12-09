@@ -20,7 +20,10 @@ model carries on.
 - `free_text`: let you type an answer that is not listed. Default
   true.
 
-The tool call waits for your answer. Stopping the turn cancels it.
+The tool call waits for your answer. Stopping the turn cancels it. The
+Questions from the model setting (F2 Approvals) turns it off: the
+model is then not offered `ask_user` from the next turn, so it chooses
+for itself.
 
 ## Answering
 

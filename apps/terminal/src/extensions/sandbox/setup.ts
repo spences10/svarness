@@ -52,12 +52,16 @@ export class SandboxSetup {
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
+	// Whether start offers to clean up the sandboxes left over.
+	readonly prompt_left_over: () => boolean;
 
 	constructor(live: {
 		auth_path: string;
 		cwd: string;
 		session?: () => string | undefined;
 		sandbox?: () => SandboxSettings;
+		// Open the clean-up panel at start (F2 Approvals). Absent: open it.
+		sandbox_prompt?: () => boolean;
 		// Tests probe without a provider.
 		probe?: ProbeRun['probe'];
 	}) {
@@ -67,6 +71,7 @@ export class SandboxSetup {
 		this.#cwd = live.cwd;
 		this.session = live.session ?? (() => undefined);
 		this.#settings = live.sandbox;
+		this.prompt_left_over = live.sandbox_prompt ?? (() => true);
 		this.probes = new Probes({
 			path: sandbox_probes_path(live.auth_path),
 			folder: this.folder,

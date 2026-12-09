@@ -23,7 +23,12 @@ async function screen(questions: Questions) {
 			props: {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
-				extensions: [{ extension: ask_user, state: questions }],
+				extensions: [
+					{
+						extension: ask_user,
+						state: { questions, enabled: () => true },
+					},
+				],
 			},
 		}),
 	);
@@ -223,7 +228,10 @@ test('a waiting question marks the extension as waiting for the user', async () 
 		open_panel: () => ({ close() {}, waiting: () => false }),
 	} as never;
 
-	const part = ask_user.mount(host, questions);
+	const part = ask_user.mount(host, {
+		questions,
+		enabled: () => true,
+	});
 
 	expect(part.waiting?.()).toBe(false);
 	const answer = put(questions);
@@ -232,4 +240,15 @@ test('a waiting question marks the extension as waiting for the user', async () 
 	await answer;
 	expect(part.waiting?.()).toBe(false);
 	part.dispose?.();
+});
+
+test('the Questions from the model setting decides whether the model is offered ask_user', () => {
+	const questions = new Questions();
+	let enabled = true;
+	const state = { questions, enabled: () => enabled };
+	expect(ask_user.tools?.(state).map((t) => t.name)).toEqual([
+		'ask_user',
+	]);
+	enabled = false;
+	expect(ask_user.tools?.(state)).toEqual([]);
 });

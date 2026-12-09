@@ -24,7 +24,8 @@ The first that applies wins:
 1. An answer given in this session, to the question below or `/trust`.
 2. `--approve` or `--no-approve` on the command line, for this run.
 3. A saved decision for the folder or its closest parent.
-4. The Project trust setting (F2): Ask (default), Always, Never.
+4. The Project trust setting (F2 Approvals): Ask (default), Always,
+   Never. Always or Never means the question is never asked.
 
 Saved decisions live in `trust.json` beside `auth.json`
 (`$XDG_CONFIG_HOME/svarness/`, else `~/.config/svarness/`), keyed by

@@ -175,6 +175,10 @@ function of the tool in
 [packages/mcp/src/tools.ts](../packages/mcp/src/tools.ts); the flow is
 [packages/core/src/tool-review.ts](../packages/core/src/tool-review.ts).
 
+The Tool call review setting (F2 Approvals) set to Run without asking
+runs these calls without review in ask mode too; edits and shell
+commands still follow their own settings.
+
 The resource tools only read and are not reviewed.
 
 ## Sign-in

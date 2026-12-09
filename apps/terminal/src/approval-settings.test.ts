@@ -24,7 +24,7 @@ import { settings_rows } from './settings-rows';
 import { Settings } from './settings.svelte';
 
 for (const width of [52, 100])
-	test(`F2 Approvals lists four controls at ${width} columns`, async () => {
+	test(`F2 Approvals lists every control at ${width} columns`, async () => {
 		const ui = await testRender(SettingsPanel, {
 			width,
 			height: 25,
@@ -51,7 +51,7 @@ for (const width of [52, 100])
 		}
 	});
 
-test('Approvals owns its four fields; preferences survive reopening', async () => {
+test('Approvals owns its fields; preferences survive reopening', async () => {
 	const data = new Map<string, string>();
 
 	const store = {
@@ -72,7 +72,12 @@ test('Approvals owns its four fields; preferences survive reopening', async () =
 		'edit_mode',
 		'review_outside',
 		'shell_review',
+		'tool_review',
 		'branch_prompt',
+		'tool_rounds',
+		'project_trust',
+		'ask_user',
+		'sandbox_prompt',
 	]);
 	const general = settings_rows(settings, undefined, '');
 	expect(general.filter((f) => f.key === 'approvals')).toHaveLength(
@@ -85,6 +90,19 @@ test('Approvals owns its four fields; preferences survive reopening', async () =
 	).toHaveLength(0);
 	await settings.set_approval('branch_prompt', 'off');
 	expect(new Settings(store).branch_prompt).toBe('off');
+	await settings.set_approval('tool_review', 'off');
+	await settings.set_approval('ask_user', 'off');
+	await settings.set_approval('sandbox_prompt', 'off');
+	await settings.set_approval('project_trust', 'never');
+	await settings.set_approval('tool_rounds', 'off');
+	const again = new Settings(store);
+	expect(again.tool_review).toBe('off');
+	expect(again.ask_user).toBe('off');
+	expect(again.sandbox_prompt).toBe('off');
+	expect(again.project_trust).toBe('never');
+	expect(again.tool_rounds).toBe('off');
+	expect(again.rules.tools_unreviewed).toBe(true);
+	expect(new Settings().rules.tools_unreviewed).toBeUndefined();
 });
 
 test('root F2 search finds each nested approval once by label', () => {

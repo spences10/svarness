@@ -74,6 +74,35 @@ for (const width of [60, 120])
 		}
 	});
 
+test('the Left-over sandbox prompt setting stops the panel at start', async () => {
+	dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-app-'));
+	let scans = 0;
+
+	const mounted = (prompt: boolean) => {
+		const setup = new SandboxSetup({
+			auth_path: join(dir, 'auth.json'),
+			cwd: dir,
+			session: () => 'one',
+			sandbox_prompt: () => prompt,
+		});
+
+		setup.left_over = async () => {
+			scans += 1;
+
+			return { sandboxes: [], failed: [] };
+		};
+
+		// SAFETY: mount only opens a panel through the host, which the
+		// empty left-over list never reaches.
+		sandbox_extension.mount({} as never, setup).dispose?.();
+	};
+
+	mounted(false);
+	expect(scans).toBe(0);
+	mounted(true);
+	expect(scans).toBe(1);
+});
+
 for (const width of [60, 120])
 	test(`/sandbox key takes a key as dots and stores it (${width} wide)`, async () => {
 		dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-app-'));

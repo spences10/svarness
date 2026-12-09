@@ -52,14 +52,12 @@ export type Field =
 				| 'theme'
 				| ApprovalKey
 				| 'diff_lines'
-				| 'tool_rounds'
 				| QueueChoice
 				| 'agent_limit'
 				| CompactionChoice
 				| 'prompt_cache'
 				| 'context_sidecar'
 				| 'project_context'
-				| 'project_trust'
 				| 'suggest'
 				| 'mask_secrets'
 				| 'auto_name'
@@ -132,19 +130,6 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
-		key: 'tool_rounds',
-		label: 'Tool rounds per turn',
-		hint: 'Tool rounds before a turn pauses to ask "Continue?". Enter continues for as many again; Esc stops. Off never pauses: a looping model keeps spending until you stop it (Esc).',
-		kind: 'choice',
-		options: [
-			...['25', '50', '100', '250', '500'].map((n) => ({
-				value: n,
-				label: n + ' rounds',
-			})),
-			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
 		key: 'agent_limit',
 		label: 'Agents at once',
 		hint: 'How many agents started with agent_spawn run at the same time; the rest wait in a queue. Each running agent makes its own model requests.',
@@ -185,17 +170,6 @@ export const fields: readonly Field[] = [
 		options: [
 			{ value: 'on', label: 'On' },
 			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
-		key: 'project_trust',
-		label: 'Project trust',
-		hint: "Whether a folder's own files that start programs load (.svarness/mcp.json servers): ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
-		kind: 'choice',
-		options: [
-			{ value: 'ask', label: 'Ask' },
-			{ value: 'always', label: 'Always' },
-			{ value: 'never', label: 'Never' },
 		],
 	},
 	{
@@ -329,6 +303,9 @@ export class Settings extends GuardrailSettings {
 	block_images = $state('off');
 	resize_images = $state('off');
 	branch_prompt = $state('on');
+	tool_review = $state('mode');
+	ask_user = $state('on');
+	sandbox_prompt = $state('on');
 	shell_review = $state('mode');
 	approval_values(): ApprovalValues {
 		return {
@@ -336,6 +313,11 @@ export class Settings extends GuardrailSettings {
 			shell_review: this.shell_review,
 			review_outside: this.review_outside,
 			branch_prompt: this.branch_prompt,
+			tool_review: this.tool_review,
+			tool_rounds: this.tool_rounds,
+			project_trust: this.project_trust,
+			ask_user: this.ask_user,
+			sandbox_prompt: this.sandbox_prompt,
 			outside_lock: this.outside_lock,
 		};
 	}
@@ -384,6 +366,7 @@ export class Settings extends GuardrailSettings {
 		return {
 			outside_writes: this.review_outside === 'on',
 			commands: shell_rule(this.shell_review),
+			...(this.tool_review === 'off' && { tools_unreviewed: true }),
 		};
 	}
 	// Conversation options read at each turn, so they follow these settings.
