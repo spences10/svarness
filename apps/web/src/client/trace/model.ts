@@ -1,7 +1,7 @@
 // What the trace page works out from a trace: its address, which spans
 // show, where each sits on the time axis, and which failure comes next.
 import type { TracePrompt, SessionTrace } from '@svarness/core';
-import { duration_text } from '@svarness/view';
+import { duration_text, language_of } from '@svarness/view';
 
 // The page's address: #/session for the current session, #/session/<id>
 // for another, either with ?span=<span id> for the selected span.
@@ -91,3 +91,20 @@ export const span_time_text = (ms: number | null) =>
 // Local time of day, 14:03:09.
 export const clock_text = (at: number) =>
 	new Date(at).toLocaleTimeString([], { hour12: false });
+
+// The extension of a `read` call's path argument, in its JSON text.
+const read_extension =
+	/"path"\s*:\s*"(?:[^"\\]*\/)?[^"\\/]+\.([A-Za-z0-9]+)"/;
+
+// The language a tool call's output is highlighted as: a `read` by its
+// path argument's extension, anything else plain (undefined).
+export function output_language(
+	name: string,
+	args: string | null,
+): string | undefined {
+	if (name !== 'read' || !args) return undefined;
+
+	const extension = read_extension.exec(args)?.[1];
+
+	return language_of(extension);
+}
