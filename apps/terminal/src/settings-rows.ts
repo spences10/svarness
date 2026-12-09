@@ -32,6 +32,7 @@ export type SettingsSection =
 
 export function initial_section(key?: Field['key']): SettingsSection {
 	if (approval_field(key)) return 'approvals';
+
 	return sandbox_fields.some((f) => f.key === key)
 		? 'sandbox'
 		: undefined;
@@ -42,6 +43,7 @@ export function initial_section(key?: Field['key']): SettingsSection {
 const general: readonly SettingsRow[] = [
 	...fields.flatMap<SettingsRow>((f) => {
 		if (f.key === approval_fields[0].key) return [approvals_group];
+
 		return sandbox_fields.includes(f) || approval_field(f.key)
 			? []
 			: [f];
@@ -65,6 +67,7 @@ export function settings_rows(
 			return (settings.mcp?.list ?? []).map(server_row);
 
 		if (section === 'approvals') return approval_fields;
+
 		if (section) return sandbox_fields;
 
 		return search ? [...general, ...sandbox_fields] : general;

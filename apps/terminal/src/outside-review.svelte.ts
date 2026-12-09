@@ -38,6 +38,7 @@ export function bind_outside_review(
 				path,
 				update(before) {
 					const layer = JSON.parse(before ?? '{}');
+
 					return (
 						JSON.stringify(
 							{ ...layer, review_outside: enabled },
@@ -51,8 +52,10 @@ export function bind_outside_review(
 				const decision = Promise.withResolvers<
 					{ approve: true; after?: string } | { approve: false }
 				>();
+
 				const approve = (after?: string) =>
 					decision.resolve({ approve: true, after });
+
 				const decline = () => decision.resolve({ approve: false });
 				turn.signal.addEventListener('abort', decline, {
 					once: true,
@@ -69,11 +72,13 @@ export function bind_outside_review(
 					decline,
 				};
 				ready.resolve();
+
 				return decision.promise;
 			},
 		})
 			.then((result) => {
 				const status = reply.changes?.at(-1)?.status;
+
 				if (status !== 'applied' && status !== 'declined')
 					throw new Error(result);
 			})
@@ -86,7 +91,9 @@ export function bind_outside_review(
 				item = undefined;
 				settings.policy_changed();
 			});
+
 		return ready.promise;
 	};
+
 	return () => active?.abort();
 }

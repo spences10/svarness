@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { set_directive_data, ticker } from '@svarness/ui';
 	import {
+		messaging_ended_agent_text,
 		pinned_widgets_text,
+		review_open_agent_text,
 		status_words,
 		tab_state,
 		tab_title,
-		review_open_agent_text,
-		messaging_ended_agent_text,
 		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
@@ -17,18 +17,18 @@
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
-	import { is_observability_hash } from './observability/report';
-	import ObservabilityPage from './observability/page.svelte';
 	import WidgetBox from './directives/widget-box.svelte';
 	import { agent_nav } from './extensions';
+	import ObservabilityPage from './observability/page.svelte';
+	import { is_observability_hash } from './observability/report';
 	import QueueList from './queue-list.svelte';
 	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte';
 	import { apply_theme } from './theme';
-	import Transcript from './transcript.svelte';
 	import { parse_trace_route } from './trace/model';
 	import TracePage from './trace/page.svelte';
+	import Transcript from './transcript.svelte';
 	import UsagePage from './usage-page.svelte';
 
 	const session = new Session();
@@ -81,8 +81,10 @@
 			event.preventDefault();
 			location.hash =
 				route === 'approvals' ? '#/' : '#/settings/approvals';
+
 			return;
 		}
+
 		if (route !== 'chat') return;
 		const agent = session.review_agent;
 
@@ -115,6 +117,7 @@
 
 	function route_of(at: string) {
 		if (at === '#/settings/approvals') return 'approvals';
+
 		if (is_observability_hash(at)) return 'observability';
 
 		if (at.startsWith('#/usage')) return 'usage';

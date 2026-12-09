@@ -1,11 +1,11 @@
-import { rejects } from 'node:assert/strict';
-import { expect, test } from 'bun:test';
 import {
 	Conversation,
 	reviews_of,
 	type ChatModel,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
+import { expect, test } from 'bun:test';
+import { rejects } from 'node:assert/strict';
 import {
 	Team,
 	type BranchOutcome,
@@ -223,10 +223,12 @@ test('the review items act through the same decision', async () => {
 
 test('a silent branch stays available in its agent view, without merging or discarding', async () => {
 	const { branches, calls } = port();
+
 	const { team, coordinator, agent } = await finished(
 		branches,
 		() => false,
 	);
+
 	await until(
 		() => team.branch_review('a')?.branch?.loading === false,
 	);

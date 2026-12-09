@@ -227,6 +227,7 @@ function start_app({
 	);
 
 	input.demo?.bind(conversation);
+
 	const close_review =
 		live && bind_outside_review(settings, conversation, tools.writer);
 

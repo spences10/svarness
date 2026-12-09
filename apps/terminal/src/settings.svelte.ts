@@ -8,8 +8,8 @@ import {
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
 import {
-	approval_fields,
 	approval_field,
+	approval_fields,
 	spinner_speeds,
 	spinners,
 	themes,
@@ -26,12 +26,12 @@ import { GuardrailSettings } from './guardrail-settings.svelte';
 import { image_fields, type ImageSettingKey } from './image-fields';
 import type { McpServersView } from './mcp-fields';
 import { thinking_levels, type ModelCatalog } from './model-catalog';
+import { queue_fields, type QueueChoice } from './queue-fields';
 import {
 	request_fields,
 	type RequestChoice,
 	type RequestText,
 } from './request-fields';
-import { queue_fields, type QueueChoice } from './queue-fields';
 import {
 	sandbox_fields,
 	type SandboxChoice,
@@ -341,8 +341,11 @@ export class Settings extends GuardrailSettings {
 	async set_approval(key: ApprovalKey, value: string) {
 		if (!approval_field(key)?.options.some((o) => o.value === value))
 			throw new Error('Unknown approval option.');
+
 		if (key !== 'review_outside') return this.set(key, value);
+
 		if (this.outside_lock) throw new Error(this.outside_lock);
+
 		if (value !== this.review_outside)
 			await this.propose_outside!(value === 'on');
 	}
@@ -434,6 +437,7 @@ export class Settings extends GuardrailSettings {
 	#assign(key: Field['key'], value: string) {
 		if (key === 'review_outside')
 			throw new Error('Use the reviewed user policy change.');
+
 		if (key === 'edit_mode') this.edit_mode = value as Mode;
 		else this[key] = value;
 	}

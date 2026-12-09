@@ -3,12 +3,12 @@ import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
+import { themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { run_command } from './commands';
 import { bind_session_services } from './session-services.svelte';
 import { Settings } from './settings.svelte';
-import { themes } from '@svarness/view';
 
 const opened: string[] = [];
 
@@ -118,16 +118,19 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 
 test('the page changes the same approval preferences and rejects other keys', async () => {
 	const { db, chat, settings, session } = open_session();
+
 	try {
 		const url = await session.services.web();
 		const page = await fetch(url);
 		const cookie = page.headers.get('set-cookie')!.split(';')[0];
+
 		const set = (key: string, value: string) =>
 			fetch(new URL('/action', url), {
 				method: 'POST',
 				headers: { cookie, 'content-type': 'application/json' },
 				body: JSON.stringify({ action: 'set_approval', key, value }),
 			});
+
 		expect((await set('edit_mode', 'ask')).status).toBe(200);
 		expect(chat.mode).toBe('ask');
 		expect(settings.edit_mode).toBe('ask');

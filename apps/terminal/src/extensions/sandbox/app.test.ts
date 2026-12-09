@@ -64,6 +64,7 @@ for (const width of [60, 120])
 		try {
 			await ui.waitForFrame((f) => f.includes('delete mine'));
 			ui.mockInput.pressEscape();
+			await ui.waitForFrame((f) => !f.includes('delete mine'));
 			await ui.mockInput.typeText('/sandbox clean');
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((f) => f.includes('delete theirs'));

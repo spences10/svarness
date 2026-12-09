@@ -18,6 +18,7 @@ export class GuardrailSettings {
 	get review_outside() {
 		void this.#revision;
 		const loaded = this.policy();
+
 		return loaded.error === undefined &&
 			!loaded.policy.review_outside.value
 			? 'off'
@@ -26,9 +27,12 @@ export class GuardrailSettings {
 	get outside_lock() {
 		void this.#revision;
 		const loaded = this.policy();
+
 		if (loaded.error !== undefined) return loaded.error;
+
 		if (!this.propose_outside)
 			return 'User policy unavailable in this session.';
+
 		return loaded.policy.review_outside.source === 'project'
 			? 'Required by project policy.'
 			: '';
