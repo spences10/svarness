@@ -79,6 +79,22 @@ export function command_note(run: CommandRun) {
 	}
 }
 
+// Whether a command did not finish cleanly: any end but exit code 0.
+export const command_failed = (run: CommandRun) =>
+	run.status !== 'done' || run.exit_code !== 0;
+
+// "54 commands run, 2 failed": the count a collapsed history shows, and
+// what a model is told in place of the commands. Empty for none.
+export function commands_summary(
+	commands: readonly CommandRun[] | undefined,
+) {
+	if (!commands?.length) return '';
+	const failed = commands.filter(command_failed).length;
+	const noun = commands.length === 1 ? 'command' : 'commands';
+
+	return `${commands.length} ${noun} run${failed ? `, ${failed} failed` : ''}`;
+}
+
 const marker_line = /^::command\(index=(\d+)\)[ \t]*$/gm;
 
 // Replaces each command marker with its note, once per command; markers

@@ -5,6 +5,7 @@
 		type Conversation,
 	} from '@svarness/core';
 	import { usage_line, type Theme } from '@svarness/view';
+	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
@@ -53,6 +54,13 @@
 			flexShrink={0}
 		>
 			<text fg={theme.user} content={message.text}></text>
+			{#if message.commands?.length}
+				<CommandHistory
+					commands={message.commands}
+					{theme}
+					width={width - 4}
+				/>
+			{/if}
 			{#each message.images ?? [] as image, n (n)}
 				<text fg={theme.muted} content={chip_label(n, image.name)}
 				></text>

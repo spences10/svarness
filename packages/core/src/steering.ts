@@ -1,20 +1,38 @@
-import type { ChatMessage, ImageAttachment } from './contracts';
+import type {
+	ChatMessage,
+	CommandRun,
+	ImageAttachment,
+} from './contracts';
+
+// A user message, its images and a teammate's commands copied.
+export function new_user(
+	text: string,
+	images: readonly ImageAttachment[] = [],
+	commands: readonly CommandRun[] = [],
+): ChatMessage {
+	return {
+		role: 'user',
+		text,
+		...(images.length && { images: images.map((i) => ({ ...i })) }),
+		...(commands.length && {
+			commands: commands.map((c) => ({ ...c })),
+		}),
+	};
+}
 
 // The one user message that queued messages become, oldest first.
-export function joined_message(
+export const joined_message = (
 	taken: readonly {
 		text: string;
 		images: readonly ImageAttachment[];
+		commands?: readonly CommandRun[];
 	}[],
-): ChatMessage {
-	const images = taken.flatMap((t) => t.images);
-
-	return {
-		role: 'user',
-		text: taken.map((t) => t.text).join('\n\n'),
-		...(images.length && { images }),
-	};
-}
+) =>
+	new_user(
+		taken.map((t) => t.text).join('\n\n'),
+		taken.flatMap((t) => t.images),
+		taken.flatMap((t) => t.commands ?? []),
+	);
 
 // The empty reply a user message starts, already thinking.
 export const empty_reply = (): ChatMessage => ({

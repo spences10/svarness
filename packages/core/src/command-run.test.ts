@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 import {
+	commands_summary,
 	Conversation,
+	report_text,
 	transcript_text,
 	type ChatModel,
 	type CommandRunner,
@@ -352,4 +354,58 @@ test('live output reaches the reply while the command runs', async () => {
 	expect(chat.messages[1].commands?.[0].output).toBe(
 		'partial\nend\n',
 	);
+});
+
+const past = {
+	cwd: '/work',
+	output: '',
+	status: 'done' as const,
+	exit_code: 0,
+};
+
+test('a report keeps the written text and drops every command marker', () => {
+	const text =
+		'::command(index=0)\n\n::command(index=1)\n\nFindings.\n\n::command(index=2)\n\nMore.';
+
+	const commands = [0, 1, 2].map((i) => ({
+		...past,
+		command: `cmd ${i}`,
+	}));
+
+	expect(report_text({ role: 'assistant', text, commands })).toBe(
+		'Findings.\n\nMore.',
+	);
+});
+
+test('the summary counts commands and those that did not exit 0, and is empty for none', () => {
+	expect(commands_summary(undefined)).toBe('');
+	expect(commands_summary([{ ...past, command: 'a' }])).toBe(
+		'1 command run',
+	);
+	expect(
+		commands_summary([
+			{ ...past, command: 'a' },
+			{ ...past, command: 'b', exit_code: 2 },
+			{ ...past, command: 'c', status: 'timed_out' },
+		]),
+	).toBe('3 commands run, 2 failed');
+});
+
+test('a user message with commands reaches the model as its text and a count, and restores with them', () => {
+	const message = {
+		role: 'user' as const,
+		text: 'Findings.',
+		commands: [{ ...past, command: 'secret-name' }],
+	};
+
+	const sent = transcript_text(message);
+
+	expect(sent).toContain('Findings.');
+	expect(sent).toContain('1 command run');
+	expect(sent).not.toContain('secret-name');
+
+	const chat = new Conversation({ model: { async reply() {} } });
+	chat.restore([message]);
+	expect(chat.messages[0].commands?.[0].command).toBe('secret-name');
+	chat.dispose();
 });

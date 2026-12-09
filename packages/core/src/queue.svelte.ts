@@ -1,7 +1,7 @@
 // What the user sent while a turn was running. Messages and commands wait
 // for the turn to end; a steering message joins the running turn at its
 // next tool step, or waits like a message if the turn has none.
-import type { ImageAttachment } from './contracts';
+import type { CommandRun, ImageAttachment } from './contracts';
 
 export type QueueKind = 'message' | 'steer' | 'command';
 
@@ -19,6 +19,8 @@ export type QueuedItem = {
 	text: string;
 	images: ImageAttachment[];
 	kind: QueueKind;
+	// A teammate's command history, shown beside the text, not in it.
+	commands?: CommandRun[];
 };
 
 // A taken item, with the id of the item that followed it (none: it was
@@ -48,6 +50,7 @@ export class MessageQueue {
 		images: readonly ImageAttachment[] = [],
 		kind: QueueKind = 'message',
 		before?: number,
+		commands?: readonly CommandRun[],
 	): QueuedItem | undefined {
 		const trimmed = text.trim();
 
@@ -66,6 +69,9 @@ export class MessageQueue {
 			text: trimmed,
 			images: images.map((i) => ({ ...i })),
 			kind,
+			...(commands?.length && {
+				commands: commands.map((c) => ({ ...c })),
+			}),
 		});
 
 		return $state.snapshot(this.items[at]);
