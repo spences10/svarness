@@ -18,6 +18,12 @@ import {
 	type CompactionChoice,
 } from './compaction-fields';
 import type { McpServersView } from './mcp-fields';
+import { thinking_levels, type ModelCatalog } from './model-catalog';
+import {
+	request_fields,
+	type RequestChoice,
+	type RequestText,
+} from './request-fields';
 import {
 	sandbox_fields,
 	type SandboxChoice,
@@ -26,7 +32,9 @@ import {
 } from './sandbox-fields';
 import {
 	compaction_settings,
+	parse_proxy,
 	round_count,
+	request_settings,
 	shell_rule,
 } from './turn-settings';
 
@@ -50,6 +58,7 @@ export type Field =
 				| 'tab_title'
 				| 'title_spinner'
 				| 'spinner_speed'
+				| RequestChoice
 				| SandboxChoice;
 			label: string;
 			hint: string;
@@ -65,7 +74,12 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'shell_allow' | 'shell_env' | SandboxText;
+			key:
+				| 'check'
+				| 'shell_allow'
+				| 'shell_env'
+				| RequestText
+				| SandboxText;
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -79,25 +93,6 @@ export type Field =
 			kind: 'pick';
 			placeholder: string;
 	  };
-
-// What settings need from pi's catalogue. Never credentials.
-export type ModelCatalog = {
-	provider_name(id: string): string;
-	model(
-		provider: string,
-		id: string,
-	): { thinking: readonly string[] } | undefined;
-};
-
-export const thinking_levels = [
-	{ value: 'off', label: 'Off' },
-	{ value: 'minimal', label: 'Minimal' },
-	{ value: 'low', label: 'Low' },
-	{ value: 'medium', label: 'Medium' },
-	{ value: 'high', label: 'High' },
-	{ value: 'xhigh', label: 'Extra high' },
-	{ value: 'max', label: 'Max' },
-] as const;
 
 export const fields: readonly Field[] = [
 	{
@@ -171,6 +166,7 @@ export const fields: readonly Field[] = [
 			{ value: 'none', label: 'Off' },
 		],
 	},
+	...request_fields,
 	{
 		key: 'context_sidecar',
 		label: 'Context sidecar',
@@ -319,6 +315,10 @@ export class Settings {
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
 	prompt_cache = $state('short');
+	request_timeout = $state('pi');
+	request_retries = $state('pi');
+	max_reply = $state('pi');
+	http_proxy = $state('');
 	provider = $state('');
 	model = $state('');
 	thinking = $state('off');
@@ -389,6 +389,7 @@ export class Settings {
 		compaction: () =>
 			compaction_settings(this.compaction, this.compaction_keep),
 	};
+	requests = () => request_settings(this);
 	check_argv = $derived.by(() => {
 		try {
 			const argv = parse_argv(this.check);
@@ -444,6 +445,8 @@ export class Settings {
 		if (key === 'check') parse_argv(value); // throws on unfinished quotes
 
 		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
+
+		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
 
 		// Model ids belong to one provider.
 		if (key === 'provider' && value !== this.provider)

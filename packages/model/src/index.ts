@@ -8,6 +8,11 @@ import type { AgentContext } from './agent-context';
 import { compaction_plan } from './compaction';
 import { bind_model, consume_stream } from './protocol';
 import { request_reasoning_summary } from './reasoning-summary';
+import {
+	with_request_settings,
+	type Caching,
+	type RequestSettings,
+} from './request-options';
 import { side_methods } from './side-request';
 
 // SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
@@ -19,14 +24,6 @@ export function env_selection(
 	return match ? { provider: match[1], model: match[2] } : undefined;
 }
 
-// How a request is cached by the provider: `session` is the id of the
-// conversation it belongs to (Pi sends it as the cache key), `retention`
-// how long the provider keeps the prompt. Off drops the id too.
-export type Caching = {
-	session?: string;
-	retention: 'none' | 'short' | 'long';
-};
-
 // selection: the saved provider, model and thinking level.
 function create_live_model(
 	tools?: WorkspaceTools,
@@ -34,13 +31,17 @@ function create_live_model(
 	access?: Promise<ModelAccess>,
 	capabilities?: string,
 	agent?: () => AgentContext,
-	requests?: {
+	read?: {
 		// Read at each ask: false offers no suggestion, so no request is made.
 		suggesting?: () => boolean;
 		// Read at each request, so a changed setting or a new session applies.
 		caching?: () => Caching;
+		// Read at each request: timeout, retries, reply length and proxy.
+		requests?: () => RequestSettings;
 	},
 ): ChatModel {
+	const { suggesting } = read ?? {};
+
 	let opened = access;
 
 	// Opened on first use, then reused by replies and suggestions alike.
@@ -52,28 +53,17 @@ function create_live_model(
 
 	// The opened access and the chosen model, for a reply or a suggestion.
 	const resolve = async () => {
-		const models = await models_now();
+		const models = with_request_settings(
+			await models_now(),
+			read ?? {},
+		);
 
 		const { model, reasoning } = await models.resolve({
 			...selection?.(),
 			...env_selection(),
 		});
 
-		// Every request of the session carries the same cache options.
-		const cached: Pick<ModelAccess, 'stream'> = {
-			stream: (target, context, options) => {
-				const { session, retention } = requests?.caching?.() ?? {};
-
-				return models.stream(target, context, {
-					...options,
-					...(session &&
-						retention !== 'none' && { sessionId: session }),
-					...(retention && { cacheRetention: retention }),
-				});
-			},
-		};
-
-		return { models: cached, chosen: model, reasoning };
+		return { models, chosen: model, reasoning };
 	};
 
 	const model = bind_model(
@@ -108,11 +98,13 @@ function create_live_model(
 		reply: (input) => model.reply(input),
 		breakdown: (messages) => model.breakdown?.(messages),
 		plan_compaction: compaction_plan,
-		...side_methods(resolve, requests?.suggesting),
+		...side_methods(resolve, suggesting),
 	};
 }
 
 export { create_live_model };
+
+export type { Caching, RequestSettings } from './request-options';
 
 export {
 	default_role,

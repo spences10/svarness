@@ -1,5 +1,9 @@
 // What a saved setting choice means for a turn.
-import type { Caching, Selection } from '@svarness/model';
+import type {
+	Caching,
+	RequestSettings,
+	Selection,
+} from '@svarness/model';
 import {
 	unlimited_rounds,
 	type CompactionSettings,
@@ -64,3 +68,32 @@ export const selection_of = (
 	model: settings.model,
 	thinking: settings.thinking,
 });
+
+// A number of Request timeout, Request retries or Max reply length; the
+// choice "pi" leaves it to the provider's own default.
+const optional_number = (choice: string) =>
+	choice === 'pi' ? undefined : Number(choice);
+
+// How model requests are made, from the saved choices.
+export const request_settings = (choices: {
+	request_timeout: string;
+	request_retries: string;
+	max_reply: string;
+	http_proxy: string;
+}): RequestSettings => ({
+	timeout_ms: optional_number(choices.request_timeout),
+	max_retries: optional_number(choices.request_retries),
+	max_tokens: optional_number(choices.max_reply),
+	proxy: choices.http_proxy.trim() || undefined,
+});
+
+// Throws for a proxy Bun cannot use; blank means none.
+export function parse_proxy(value: string): void {
+	if (!value.trim()) return;
+	const url = URL.parse(value.trim());
+
+	if (url?.protocol !== 'http:' && url?.protocol !== 'https:')
+		throw new Error(
+			'Proxy must be an http:// or https:// URL, e.g. http://localhost:3128.',
+		);
+}
