@@ -92,11 +92,13 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   Cloud stops a sandbox 24 hours after it starts, Daytona after 15
   idle minutes. Its files stay until it is deleted.
 
-Before `agent_spawn`, the `workspace` description lists each ready
-provider with its network and image probe. It recommends a sandbox for
-untrusted code or its network policy, explains which keys, files and
-tools stay behind, and leaves push and deploy steps on the host. The
-agent runs in auto mode; the user reviews the returned branch
+The `agent_spawn` workspace description lists each ready provider and
+its network. For a configured image it gives the probe contents or
+says the image was not probed; it omits the provider's default image.
+It recommends remote providers for untrusted code or their network
+policy, not `fake`: its commands run on the host without filesystem
+isolation. Extension tools and push or deploy steps stay on the host.
+The agent runs in auto mode; the user reviews the returned branch
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
 ## Image probe
@@ -134,8 +136,8 @@ provider bills the sandbox for the seconds it runs.
   images that are due. On change: an image never probed, or its
   provider's key changed since. Daily and Weekly also when the last
   probe is that old. Off: only `/sandbox probe`.
-- Only providers the settings allow, with their key stored, are
-  probed.
+- Probes run only for providers the settings allow, with a stored key
+  if the provider requires one.
 - A probe's sandbox is given a life of the probe's time plus two
   minutes, so it stops even if deleting it fails. When the delete
   fails, the result carries a note saying so, shown beside the image.
@@ -194,6 +196,10 @@ agent's line with it. It is kept in memory: a restart starts again,
 and it is not stored with the session's usage.
 
 ## What a sandbox protects against
+
+These protections describe remote providers, not the offline `fake`
+provider
+([providers/fake/](../packages/sandbox/src/providers/fake/index.ts)).
 
 - **Your machine**: the agent's commands and file tools run at the
   provider, not here. It cannot read your home folder, other

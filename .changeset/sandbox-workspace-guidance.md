@@ -2,4 +2,5 @@
 'svarness': patch
 ---
 
-Tell the model when to choose a sandbox and which steps need the host.
+Distinguish remote sandboxes from local test runs when agents choose a
+workspace.

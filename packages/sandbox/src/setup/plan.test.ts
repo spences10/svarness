@@ -160,6 +160,41 @@ test('the model is told nothing when no provider is ready', () => {
 	);
 });
 
+test.each([false, true])(
+	'only remote providers are recommended for untrusted code (include fake: %s)',
+	(include_fake) => {
+		const providers = ['docker-cloud', 'daytona'];
+
+		if (include_fake) providers.push('fake');
+
+		const plan = sandbox_plan(
+			{ daytona: 'd', 'docker-cloud': 'c' },
+			{
+				...settings,
+				providers,
+				images: { 'docker-cloud': ['node:22'] },
+			},
+		);
+
+		const text = sandbox_text(plan.ready);
+
+		expect(text).toContain(
+			"daytona (Daytona; network: open (the provider's default access))",
+		);
+		expect(text).toContain(
+			"docker-cloud (Docker Cloud Sandboxes; network: open (the provider's default access); image node:22, not probed",
+		);
+		expect(text).toContain(
+			"Set workspace to docker-cloud or daytona for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.",
+		);
+		expect(
+			text.includes(
+				'fake only for trusted tests or demos: its commands run on the host without filesystem isolation',
+			),
+		).toBe(include_fake);
+	},
+);
+
 const result = (over: Partial<ProbeResult> = {}): ProbeResult => ({
 	at: 1,
 	key_id: '',
