@@ -1,5 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import type { ExtensionSlot } from './extensions';
+import type { StartupNotice } from './notice';
 import type { AppServices, ModelServices } from './services';
 import type { Settings } from './settings.svelte';
 
@@ -11,7 +12,7 @@ export type AppProps = {
 	// Providers, models and sign-ins; absent in the offline demo.
 	models?: ModelServices;
 	// Shown once at start, e.g. why the credential file is not used.
-	startup_notice?: string;
+	startup_notice?: StartupNotice;
 	settings?: Settings;
 	// Prompts from earlier sessions in this workspace, oldest first.
 	earlier_prompts?: () => readonly string[];

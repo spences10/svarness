@@ -17,7 +17,9 @@ import { png } from './test-image';
 import { testRender } from 'opentui-svelte';
 import { frame_with, retry_frame_waits } from './test-frames';
 import App from './app.svelte';
-import { history_options, revert_text } from './commands';
+import { history_options } from './commands';
+import { take_reload } from './reload';
+import { revert_text } from './revert-text';
 import { create_demo } from './demo';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
@@ -1838,3 +1840,26 @@ for (const width of [40, 120]) {
 		}
 	});
 }
+
+test('/reload asks main() to build the app again, reopening this session', async () => {
+	const chat = new Conversation({ model: answer });
+	const ui = await mount(chat, { services: services() });
+
+	try {
+		await ui.mockInput.typeText('/reload');
+		ui.mockInput.pressEnter();
+
+		// main() builds the app again on this, in the same terminal.
+		let reload: ReturnType<typeof take_reload>;
+
+		await until(() => {
+			reload = take_reload();
+
+			return reload !== undefined;
+		});
+
+		expect(reload!).toEqual({ session: 'current' });
+	} finally {
+		chat.dispose();
+	}
+});
