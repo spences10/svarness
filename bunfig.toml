@@ -1,4 +1,0 @@
-[install]
-# Only install versions published at least 2 days ago (pnpm's
-# minimumReleaseAge: 2880 minutes). Bun counts seconds.
-minimumReleaseAge = 172800

@@ -9,6 +9,7 @@
 	},
 	"scripts": {},
 	"dependencies": {
+		"es-module-lexer": "catalog:",
 		"svelte": "catalog:"
 	}
 }
