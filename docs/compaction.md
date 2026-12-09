@@ -22,10 +22,10 @@ transcript, `/history`, search and `/rewind` still have every turn.
 What happens:
 
 - The cut is at a user message, so a turn is never split. The latest
-  turns, about 20,000 tokens (Pi's `keepRecentTokens`), stay as they
-  are. If nothing older is left, nothing happens. Earlier turns are
-  sent as their text only, so a tool call and its result are never
-  separated.
+  turns, about 20,000 tokens by default (Pi's `keepRecentTokens`; Keep
+  when compacting in F2 sets it), stay as they are. If nothing older
+  is left, nothing happens. Earlier turns are sent as their text only,
+  so a tool call and its result are never separated.
 - The current model writes the summary with Pi's
   `generateSummaryWithUsage`, without thinking. A later compaction
   updates the earlier summary instead of starting over.
