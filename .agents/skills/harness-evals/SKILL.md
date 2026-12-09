@@ -33,11 +33,11 @@ comments on epic #148.
      model.
 4. **Measure.** The user runs the baseline on `main` and the candidate
    on the PR branch with the same models, cases and attempts (paid;
-   ask first), then `bun run eval compare`. Adopt when no model got
+   ask first), then `pnpm run eval compare`. Adopt when no model got
    worse and one got better or cost fell. A gain on one model only is
    a per-model setting or is dropped.
 
-`bun run eval improve` runs steps 2 to 4 automatically, with svarness
+`pnpm run eval improve` runs steps 2 to 4 automatically, with svarness
 as the proposer (`docs/evals.md`, "Improve the harness
 automatically"). As the proposer, svarness gets this skill in its
 prompt.
@@ -51,7 +51,7 @@ prompt.
 - Tune a change on the tuning suite; adopt it only after the held-out
   suite, which the change was not developed against, agrees (#226).
   This catches fixes that only fit the cases they were tuned on.
-  `bun run eval run` runs the tuning suite; the held-out suite is
+  `pnpm run eval run` runs the tuning suite; the held-out suite is
   `--cases packages/eval/cases/held-out` (`docs/evals.md`).
 - A case's checks must accept every correct answer. Read the traces of
   a case that fails on all attempts of one model before trusting it.

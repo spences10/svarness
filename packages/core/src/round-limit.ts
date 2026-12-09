@@ -1,4 +1,4 @@
-import type { ReplyInput } from './contracts';
+import type { ReplyInput } from './contracts.ts';
 
 // The tool rounds value that means no limit and no pause.
 export const unlimited_rounds = Infinity;

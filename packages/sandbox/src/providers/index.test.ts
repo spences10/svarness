@@ -1,8 +1,8 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { find_provider, sandbox_providers } from './index';
+import { find_provider, sandbox_providers } from './index.ts';
 
 test('every provider has a folder named by its id', () => {
 	for (const entry of sandbox_providers)

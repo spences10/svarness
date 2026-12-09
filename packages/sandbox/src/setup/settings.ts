@@ -1,11 +1,11 @@
 // The sandbox settings (F2), from the text the settings store keeps to
 // what building a provider takes.
-import type { SandboxSize } from '../providers';
+import type { SandboxSize } from '../providers/index.ts';
 import {
 	probe_schedules,
 	type ProbeSchedule,
-} from '../probe/results';
-import type { SandboxNetwork } from '../types';
+} from '../probe/results.ts';
+import type { SandboxNetwork } from '../types.ts';
 
 /**
  * Provider id to its images or snapshot names, in the order listed:

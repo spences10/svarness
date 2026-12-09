@@ -18,9 +18,12 @@ import type {
 	CompactionPlanInput,
 	SummarizeInput,
 } from '@svarness/core';
-import type { ModelAccess } from './access';
-import { replay } from './protocol';
-import { failed_request, finished_request } from './request-events';
+import type { ModelAccess } from './access.ts';
+import { replay } from './protocol.ts';
+import {
+	failed_request,
+	finished_request,
+} from './request-events.ts';
 
 // Only for estimates: replayed text does not depend on the model.
 const any_model = {

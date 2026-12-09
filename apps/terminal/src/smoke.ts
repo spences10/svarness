@@ -15,10 +15,12 @@ import { build_view } from '@svarness/web/views';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
-import { create_demo, tour_view } from './demo';
-import { Settings } from './settings.svelte';
-import { view_cache } from './views';
+import { create_demo, tour_view } from './demo.ts';
+import { Settings } from './settings.svelte.ts';
+import { view_cache } from './views.ts';
 import { pinned_widgets_text } from '@svarness/view';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { readFile } from 'node:fs/promises';
 
 async function until(
 	ready: () => boolean,
@@ -29,7 +31,7 @@ async function until(
 
 	while (!ready()) {
 		if (Date.now() > end) throw new Error(`Timed out: ${what}`);
-		await Bun.sleep(20);
+		await sleep(20);
 	}
 }
 
@@ -105,7 +107,7 @@ export async function smoke() {
 						throw new Error(`Timed out: ${texts.join(', ')}`, {
 							cause: error,
 						});
-					await Bun.sleep(20);
+					await sleep(20);
 				}
 			}
 
@@ -140,7 +142,7 @@ export async function smoke() {
 				'check',
 			);
 			await shows('Edited greet.ts', 'Check passed');
-			const fixed = await Bun.file(`${demo.cwd}/greet.ts`).text();
+			const fixed = await readFile(`${demo.cwd}/greet.ts`, 'utf8');
 
 			if (!fixed.includes('Hello, ${name}!'))
 				throw new Error('greet.ts was not edited');

@@ -1,8 +1,8 @@
 import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
-import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
-import { run_command, command_of } from './commands';
+import { open_database } from '@svarness/sqlite';
+import { expect, test } from 'vite-plus/test';
+import { run_command, command_of } from './commands.ts';
 import {
 	notice_width,
 	observability_notice,
@@ -10,19 +10,20 @@ import {
 	parse_range,
 	table_name,
 	range_completion,
-} from './observability-command';
+} from './observability-command.ts';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import NoticeBox from './notice-box.svelte';
-import { notice_parts, type NoticeContent } from './notice';
-import type { AppServices } from './services';
-import { Settings } from './settings.svelte';
+import { notice_parts, type NoticeContent } from './notice.ts';
+import type { AppServices } from './services.ts';
+import { Settings } from './settings.svelte.ts';
+import { string_width } from './string-width.ts';
 
 const now = Date.UTC(2026, 0, 10, 12);
 
 const store = () =>
-	open_observability(new Database(':memory:'), {
+	open_observability(open_database(':memory:'), {
 		redact: (text) => text,
 	});
 
@@ -181,7 +182,7 @@ for (const columns of [50, 80, 140, undefined]) {
 		expect(width).toBe(columns ? Math.max(40, columns - 6) : 96);
 
 		for (const line of lines.slice(at, at + 3))
-			expect(Bun.stringWidth(line)).toBeLessThanOrEqual(width);
+			expect(string_width(line)).toBeLessThanOrEqual(width);
 	});
 }
 

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	commands_summary,
 	Conversation,
@@ -8,7 +8,7 @@ import {
 	type CommandRunner,
 	type ReplyInput,
 	type ReviewRules,
-} from './index';
+} from './index.ts';
 
 // A runner that records what ran and streams a fixed output.
 function fake_runner(allow: string[] = []) {

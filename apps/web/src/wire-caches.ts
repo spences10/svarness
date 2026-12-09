@@ -3,8 +3,8 @@
 import type { FileChange, ImageAttachment } from '@svarness/core';
 import { diff_lines } from '@svarness/view/diff';
 import { createHash } from 'node:crypto';
-import { remember } from './remember';
-import type { WireChange } from './wire';
+import { remember } from './remember.ts';
+import type { WireChange } from './wire.ts';
 
 export function create_wire_caches() {
 	const diffs = new Map<string, string[]>();
@@ -13,11 +13,11 @@ export function create_wire_caches() {
 	const diff_of = (change: FileChange) =>
 		remember(
 			diffs,
-			String(
-				Bun.hash(
+			createHash('sha256')
+				.update(
 					`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
-				),
-			),
+				)
+				.digest('base64'),
 			() => diff_lines(change.before ?? '', change.after),
 		);
 

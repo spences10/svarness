@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
 import {
 	Conversation,
@@ -6,7 +6,8 @@ import {
 	type ChatModel,
 	type QueueMode,
 	type ReplyInput,
-} from './index';
+} from './index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const image = {
 	name: 'a.png',
@@ -220,7 +221,7 @@ test('the queue waits while the app holds it, and goes on when resumed', async (
 	chat.enqueue('two');
 	release();
 	await until(() => holding);
-	await Bun.sleep(30);
+	await sleep(30);
 	expect(inputs).toHaveLength(1);
 	expect(chat.queue.items.map((i) => i.text)).toEqual(['two']);
 
@@ -245,7 +246,7 @@ test('a queued message whose send fails stays queued until a turn succeeds', asy
 
 	chat.enqueue('first');
 	await until(() => !!chat.error);
-	await Bun.sleep(20);
+	await sleep(20);
 	expect(chat.queue.items.map((i) => i.text)).toEqual(['first']);
 	fail = false;
 	await chat.send('retry');
@@ -412,7 +413,7 @@ test('a joined follow-up whose send fails goes back as the messages it was', asy
 	chat.queue.add('b');
 	chat.resume_queue();
 	await until(() => !!chat.error);
-	await Bun.sleep(20);
+	await sleep(20);
 	expect(chat.queue.items.map((i) => i.text)).toEqual(['a', 'b']);
 	chat.dispose();
 });

@@ -3,7 +3,7 @@ export {
 	type PeerChannel,
 	type PeerLetter,
 	type SessionPeer,
-} from './peer-mail';
+} from './peer-mail.ts';
 
 export type {
 	AgentInfo,
@@ -53,7 +53,7 @@ export type {
 	ImagePolicy,
 	WorkspaceTools,
 	WorkspaceWriter,
-} from './contracts';
+} from './contracts.ts';
 
 export {
 	context_meter,
@@ -63,7 +63,7 @@ export {
 	type ContextBreakdown,
 	type ContextMeter,
 	type ContextPart,
-} from './context-meter';
+} from './context-meter.ts';
 
 export type {
 	ExtraTool,
@@ -71,23 +71,23 @@ export type {
 	ExtraToolResult,
 	JsonObject,
 	JsonValue,
-} from './extra-tools';
+} from './extra-tools.ts';
 
-export type { ChangeReporter } from './turn-checks';
+export type { ChangeReporter } from './turn-checks.ts';
 
 export {
 	command_failed,
 	command_marker,
 	command_note,
 	commands_summary,
-} from './command-run';
+} from './command-run.ts';
 
 export {
 	loaded_skills,
 	skill_marker,
 	view_marker,
 	widget_marker,
-} from './markers';
+} from './markers.ts';
 
 export {
 	last_compaction,
@@ -98,15 +98,19 @@ export {
 	type CompactionPlanInput,
 	type CompactionSettings,
 	type SummarizeInput,
-} from './compaction';
+} from './compaction.ts';
 
-export { Conversation } from './conversation.svelte';
+export { Conversation } from './conversation.svelte.ts';
 
-export type { ConversationOptions } from './conversation-options';
+export type { ConversationOptions } from './conversation-options.ts';
 
-export { anchored, report_text, transcript_text } from './transcript';
+export {
+	anchored,
+	report_text,
+	transcript_text,
+} from './transcript.ts';
 
-export { run_change, type RevertSummary } from './change-run';
+export { run_change, type RevertSummary } from './change-run.ts';
 
 export {
 	review_item,
@@ -114,13 +118,13 @@ export {
 	type BranchReview,
 	type ReviewItem,
 	type ReviewOptions,
-} from './review-item';
+} from './review-item.ts';
 
-export { build_turns, type Turn } from './turns';
+export { build_turns, type Turn } from './turns.ts';
 
-export { unlimited_rounds } from './round-limit';
+export { unlimited_rounds } from './round-limit.ts';
 
-export type { SideRequests } from './side-requests';
+export type { SideRequests } from './side-requests.ts';
 
 export {
 	MessageQueue,
@@ -129,24 +133,24 @@ export {
 	type QueueMode,
 	type QueueModes,
 	type TakenItem,
-} from './queue.svelte';
+} from './queue.svelte.ts';
 
 export {
 	bound_text,
 	Widget,
 	widget_text_bytes,
-} from './widget.svelte';
+} from './widget.svelte.ts';
 
-export { max_output_chars, max_script_chars } from './limits';
+export { max_output_chars, max_script_chars } from './limits.ts';
 
-export { ToolFailure } from './tool-failure';
+export { ToolFailure } from './tool-failure.ts';
 
 export {
 	marker_count,
 	mask_marker,
 	masked_in,
 	type SecretMask,
-} from './masking';
+} from './masking.ts';
 
 export {
 	is_observability_range,
@@ -164,7 +168,7 @@ export {
 	type ObservabilityTools,
 	type ObservabilityTotals,
 	type SessionsFilter,
-} from './observability-report';
+} from './observability-report.ts';
 
 export {
 	is_usage_scope,
@@ -176,14 +180,14 @@ export {
 	type SideUsage,
 	type UsageSummary,
 	type UsageTotals,
-} from './usage';
+} from './usage.ts';
 
 export {
 	max_template_bytes,
 	max_view_data_bytes,
 } from '@svarness/views';
 
-export { check_image, image_mime } from './images';
+export { check_image, image_mime } from './images.ts';
 
 export {
 	chip_at_end,
@@ -196,7 +200,7 @@ export {
 	max_attachment_label,
 	max_images,
 	renumber_chips,
-} from './image-limits';
+} from './image-limits.ts';
 
 export type {
 	TracePrompt,
@@ -205,4 +209,4 @@ export type {
 	TraceSpan,
 	TraceSpanDetail,
 	TraceSpanKind,
-} from './trace';
+} from './trace.ts';

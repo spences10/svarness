@@ -1,10 +1,10 @@
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 const day_ms = 24 * 60 * 60 * 1000;
 
 const event_count = (db: Database) =>
 	db
-		.query<{ n: number }, []>('SELECT count(*) AS n FROM events')
+		.prepare<{ n: number }, []>('SELECT count(*) AS n FROM events')
 		.get()!.n;
 
 // Deletes events older than `days`, then all but the newest `events`.

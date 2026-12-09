@@ -1,5 +1,5 @@
 import type { Ask } from '@svarness/ask-user';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { render } from 'svelte/server';
 import Form from './form.svelte';
 

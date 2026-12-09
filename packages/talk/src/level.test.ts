@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { mic_level } from './level';
+import { expect, test } from 'vite-plus/test';
+import { mic_level } from './level.ts';
 
 const tone = (amplitude: number) => {
 	const pcm = new Uint8Array(640);

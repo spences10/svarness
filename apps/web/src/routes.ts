@@ -10,14 +10,21 @@ import {
 	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
-import { archive_route, type ArchiveServices } from './history-route';
+import {
+	archive_route,
+	type ArchiveServices,
+} from './history-route.ts';
 import type { EndedAgent } from '@svarness/view';
 import {
 	is_observability_path,
 	observability_route,
-} from './observability-route';
-import { trace_route, type TraceServices } from './trace-routes';
-import type { Action, ContextBreakdown, UsageSummary } from './wire';
+} from './observability-route.ts';
+import { trace_route, type TraceServices } from './trace-routes.ts';
+import type {
+	Action,
+	ContextBreakdown,
+	UsageSummary,
+} from './wire.ts';
 
 export type Routed = { status: number; type: string; body: string };
 

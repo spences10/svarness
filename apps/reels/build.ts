@@ -3,11 +3,15 @@
  * reel in an iframe: the browser twin's own client and stylesheet
  * (@svarness/web/build), and the stage that feeds it a scene.
  *
- *   bun run --filter @svarness/reels build
+ *   pnpm run reels:build
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build_client, stylesheet } from '@svarness/web/build';
+import {
+	build_client,
+	bundle_script,
+	stylesheet,
+} from '@svarness/web/build';
 
 // A folder called `build`: ignored by git (apps/site/.gitignore) and
 // by the checks.
@@ -15,17 +19,11 @@ const out = fileURLToPath(
 	new URL('../site/static/reels/build/', import.meta.url),
 );
 
-const stage = await Bun.build({
-	entrypoints: [
-		fileURLToPath(new URL('./src/stage/main.ts', import.meta.url)),
-	],
-	target: 'browser',
-	format: 'esm',
-	minify: true,
-});
-
-if (!stage.success)
-	throw new Error(stage.logs.map((log) => log.message).join('\n'));
+const stage = await bundle_script(
+	fileURLToPath(new URL('./src/stage/main.ts', import.meta.url)),
+	'es',
+	[],
+);
 
 // The stage runs first: it must replace EventSource before the
 // client opens its stream. Module scripts run in document order.
@@ -52,7 +50,7 @@ mkdirSync(out, { recursive: true });
 
 writeFileSync(`${out}index.html`, page);
 
-writeFileSync(`${out}stage.js`, await stage.outputs[0]!.text());
+writeFileSync(`${out}stage.js`, stage);
 
 writeFileSync(`${out}app.js`, await build_client());
 

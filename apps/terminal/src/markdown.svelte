@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { string_width } from './string-width.ts';
 	import {
 		inline_role,
 		plain_text,
@@ -11,11 +12,11 @@
 		link_href,
 		link_target,
 		shown_text,
-	} from './markdown-text';
+	} from './markdown-text.ts';
 	import Markdown from './markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
-	import { fit_widths } from './markdown-text';
-	import { use_dimensions } from './dimensions';
+	import { fit_widths } from './markdown-text.ts';
+	import { use_dimensions } from './dimensions.ts';
 	import WrappedTable from './wrapped-table.svelte';
 
 	let {
@@ -124,7 +125,7 @@
 				1,
 				...[...head, ...body].map((row) =>
 					row[c]
-						? Bun.stringWidth(
+						? string_width(
 								row[c].children
 									.map((x) => shown_text(x, row[c]))
 									.join(''),
@@ -148,7 +149,7 @@
 		align: unknown,
 	) {
 		const used = cell
-			? Bun.stringWidth(
+			? string_width(
 					cell.children.map((x) => shown_text(x, cell)).join(''),
 				)
 			: 0;

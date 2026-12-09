@@ -1,4 +1,4 @@
-import { format_date } from './dates';
+import { format_date } from './dates.ts';
 
 export type Sale = { name: string; amount: number; date: Date };
 

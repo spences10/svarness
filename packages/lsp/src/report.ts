@@ -1,6 +1,6 @@
 // The diagnostics of the files a turn changed, as markdown for the reply.
-import { check_files, summarize } from './diagnostics';
-import type { LspSession } from './session';
+import { check_files, summarize } from './diagnostics.ts';
+import type { LspSession } from './session.ts';
 
 // Undefined when no changed file has a language server, or when the only
 // news is a server that was reported before.

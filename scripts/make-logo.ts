@@ -1,6 +1,6 @@
 // Regenerates the svarness logo in assets/: SVGs with text converted to
 // outlines (so they render without the fonts installed) and PNG renders.
-// Needs JetBrains Mono installed: bun scripts/make-logo.ts [out-dir]
+// Needs JetBrains Mono installed: node scripts/make-logo.ts [out-dir]
 import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

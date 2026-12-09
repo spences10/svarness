@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { test } from 'bun:test';
-import { command_twin_issues, extension_half_issues } from './parity';
+import { test } from 'vite-plus/test';
+import {
+	command_twin_issues,
+	extension_half_issues,
+} from './parity.ts';
 
 test('matching halves have no issues', () => {
 	assert.deepEqual(

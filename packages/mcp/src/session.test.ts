@@ -1,6 +1,6 @@
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import type { JsonObject, JsonValue } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -17,10 +17,10 @@ import {
 	load_mcp,
 	type McpFiles,
 	type McpServer,
-} from './config';
-import { save_mcp_enabled } from './save';
-import { McpSession } from './session';
-import { call_text } from './tools';
+} from './config.ts';
+import { save_mcp_enabled } from './save.ts';
+import { McpSession } from './session.ts';
+import { call_text } from './tools.ts';
 
 let dir: string;
 let files: McpFiles;

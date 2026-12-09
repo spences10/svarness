@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { string_width } from './string-width.ts';
 	import { context_meter, type ChatMessage } from '@svarness/core';
 	import { meter_text, type Theme } from '@svarness/view';
-	import { use_dimensions } from './dimensions';
-	import { clip_label } from './status';
+	import { use_dimensions } from './dimensions.ts';
+	import { clip_label } from './status.ts';
 
 	let {
 		theme,
@@ -24,7 +25,7 @@
 	// The meter keeps its place; the hints give up columns first, cut to
 	// what is left after the padding and a gap.
 	const room = $derived(
-		dimensions.width - Bun.stringWidth(shown) - (shown ? 5 : 4),
+		dimensions.width - string_width(shown) - (shown ? 5 : 4),
 	);
 </script>
 

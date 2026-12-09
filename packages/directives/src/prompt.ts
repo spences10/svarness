@@ -1,4 +1,4 @@
-import { specs, type DirectiveSpec } from './specs';
+import { specs, type DirectiveSpec } from './specs.ts';
 
 function line(spec: DirectiveSpec) {
 	const args = Object.entries(spec.args).map(([key, arg]) => {

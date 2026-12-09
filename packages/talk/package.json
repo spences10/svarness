@@ -9,11 +9,15 @@
 		"./level": "./src/level.ts",
 		"./socket": "./src/socket.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"@svarness/model": "workspace:*",
-		"valibot": "catalog:"
+		"valibot": "catalog:",
+		"which": "catalog:"
+	},
+	"devDependencies": {
+		"@types/which": "catalog:",
+		"@types/ws": "catalog:",
+		"ws": "catalog:"
 	}
 }

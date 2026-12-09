@@ -37,7 +37,7 @@ export const software_data = {
 	description: product.description,
 	applicationCategory: 'DeveloperApplication',
 	operatingSystem: 'Linux, macOS, Windows',
-	softwareRequirements: 'Bun 1.4.5 or later',
+	softwareRequirements: 'Node 26.4 or later',
 	installUrl: site.npm,
 	downloadUrl: site.npm,
 	sameAs: [site.repository, site.npm],

@@ -7,7 +7,7 @@
 		branch_review_help_text,
 		branch_review_title,
 	} from '@svarness/view';
-	import type { WireBranch } from '../wire';
+	import type { WireBranch } from '../wire.ts';
 	import DiffView from './directives/diff-view.svelte';
 
 	let {

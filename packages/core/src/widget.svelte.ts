@@ -1,4 +1,4 @@
-import type { WidgetSource, WidgetValue } from './contracts';
+import type { WidgetSource, WidgetValue } from './contracts.ts';
 
 export const widget_text_bytes = 16_384;
 const data_bytes = 65_536;

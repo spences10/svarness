@@ -1,12 +1,12 @@
 import type { ChatMessage, RequestRecord } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	build_breakdown,
 	create_context_view,
 	scale_parts,
 	type PromptSnapshot,
-} from './context-breakdown';
-import { workspace_tools } from './workspace-tools';
+} from './context-breakdown.ts';
+import { workspace_tools } from './workspace-tools.ts';
 
 const request = (
 	over: Partial<RequestRecord> = {},

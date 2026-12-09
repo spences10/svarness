@@ -1,16 +1,16 @@
 // The edit_file / write_file flow: resolve the path, record the change in
 // the reply, wait for review when one is due, then write it. Undo lives
 // here too.
-import type { Decision } from './command-run';
+import type { Decision } from './command-run.ts';
 import type {
 	ChangeRequest,
 	ChatMessage,
 	FileChange,
 	Mode,
 	WorkspaceWriter,
-} from './contracts';
-import { change_marker } from './markers';
-import { rule_advice } from './command-run';
+} from './contracts.ts';
+import { change_marker } from './markers.ts';
+import { rule_advice } from './command-run.ts';
 
 // A settings control builds its proposal from the same snapshot the writer checks.
 type FileRequest =

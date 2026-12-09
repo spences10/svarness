@@ -21,10 +21,14 @@ import {
 	type Guardrails,
 } from '@svarness/local';
 import { posix } from 'node:path';
-import { list_script, run_script, ScriptFailure } from './files';
-import { sandbox_paths, utf8_text, type SandboxPaths } from './paths';
-import type { Sandbox } from './types';
-import { create_sandbox_writer } from './writer';
+import { list_script, run_script, ScriptFailure } from './files.ts';
+import {
+	sandbox_paths,
+	utf8_text,
+	type SandboxPaths,
+} from './paths.ts';
+import type { Sandbox } from './types.ts';
+import { create_sandbox_writer } from './writer.ts';
 
 export type SandboxToolsOptions = {
 	// The policy, read on every call. Defaults to the shipped one.

@@ -5,8 +5,8 @@ import type { Theme } from '@svarness/view';
 import type { WebExtension } from '@svarness/web';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
-import type { Choice } from '../commands';
-import type { ProjectTrust } from '../trust';
+import type { Choice } from '../commands.ts';
+import type { ProjectTrust } from '../trust.ts';
 
 // A slash command an extension adds. The picker, /help, the system prompt
 // and the docs test read these, so an extension's commands show up without

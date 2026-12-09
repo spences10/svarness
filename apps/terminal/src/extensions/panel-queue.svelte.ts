@@ -1,4 +1,4 @@
-import type { ExtensionHost, ExtensionPanel } from './extension';
+import type { ExtensionHost, ExtensionPanel } from './extension.ts';
 
 // Panels extensions open without a command. One that opens while another
 // panel is up waits for it to close, so the user keeps their place.

@@ -3,12 +3,12 @@
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "subject has the id",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
 				"const { order_subject } = await import(process.cwd() + '/orders.ts'); if (order_subject({ id: 1042, status: 'confirmed' }) !== 'Order #1042 confirmed') process.exit(1)"
 			]

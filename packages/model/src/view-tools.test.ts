@@ -4,8 +4,8 @@ import type {
 	ToolCall,
 } from '@earendil-works/pi-ai';
 import type { ReplyEvent, ViewPort } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import { bind_model } from './protocol';
+import { expect, test } from 'vite-plus/test';
+import { bind_model } from './protocol.ts';
 
 const info = {
 	api: 'openai-responses',

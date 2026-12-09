@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	agent_usage_text,
 	ago,
@@ -10,7 +10,7 @@ import {
 	sparkline_points,
 	tokens_text,
 	usage_line,
-} from './format';
+} from './format.ts';
 
 test('a reply took from its first start to its last end, as /usage sums it', () => {
 	const request = (started_at: number, ended_at: number) => ({

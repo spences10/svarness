@@ -1,5 +1,5 @@
-import { destination, type SpeechProvider } from '../provider';
-import { wav } from '../wav';
+import { destination, type SpeechProvider } from '../provider.ts';
+import { wav } from '../wav.ts';
 import * as v from 'valibot';
 
 const result_schema = v.object({ text: v.string() });

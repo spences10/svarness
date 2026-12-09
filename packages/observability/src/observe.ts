@@ -1,5 +1,5 @@
 import type { ChatMessage, ChatModel } from '@svarness/core';
-import type { ObservabilityStore } from './index';
+import type { ObservabilityStore } from './index.ts';
 
 export type ObservedScope = {
 	workspace: string;

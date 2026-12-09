@@ -24,7 +24,7 @@ export const xml_text = (text: string) =>
 	);
 
 const about = [
-	`Install and run: \`${product.install}\` in the project to work on (Bun 1.4.5 or later). \`${product.demo}\` is an offline tour with a scripted model.`,
+	`Install and run: \`${product.install}\` in the project to work on (Node 26.4 or later). \`${product.demo}\` is an offline tour with a scripted model.`,
 	`Source: ${site.repository}. Package: ${site.npm}.`,
 ];
 

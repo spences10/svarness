@@ -12,7 +12,7 @@ Never rewrite pushed history or touch a stash you did not make.
 
 ## Before each commit
 
-- Run `bun run format`. If formatting changes files after a commit,
+- Run `pnpm run format`. If formatting changes files after a commit,
   make a new commit; amend only when the user asks.
 - A user-visible change to the `svarness` package gets a changeset in
   `.changeset/`, committed with the change it describes. Summary about

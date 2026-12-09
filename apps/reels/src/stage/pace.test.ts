@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { stream_steps } from './pace';
+import { describe, expect, test } from 'vite-plus/test';
+import { stream_steps } from './pace.ts';
 
 describe('stream_steps', () => {
 	test('grows a few words at a time and ends with the whole text', () => {

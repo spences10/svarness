@@ -1,12 +1,13 @@
 import { Conversation, type ReplyInput } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { Settings } from './settings.svelte';
+import { Settings } from './settings.svelte.ts';
+import { readFile } from 'node:fs/promises';
 
 // A wall-clock comparison flakes when the machine is loaded, so it runs
-// only on request (`bun run test:perf`). The default suite checks the
+// only on request (`pnpm run test:perf`). The default suite checks the
 // work per chunk instead (packages/markdown/src/document.test.ts).
 const perf = process.env.SVARNESS_PERF === '1';
 
@@ -14,12 +15,13 @@ const perf = process.env.SVARNESS_PERF === '1';
 test.skipIf(!perf)(
 	'streaming a long document in 4-character chunks renders fast',
 	async () => {
-		const long_text = await Bun.file(
+		const long_text = await readFile(
 			join(
-				import.meta.dir,
+				import.meta.dirname,
 				'../../../packages/markdown/src/fixtures/long.md',
 			),
-		).text();
+			'utf8',
+		);
 
 		let input!: ReplyInput;
 		let finish!: () => void;

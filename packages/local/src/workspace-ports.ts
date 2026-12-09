@@ -3,13 +3,13 @@ import type {
 	WorkspaceTools,
 } from '@svarness/core';
 import { realpath } from 'node:fs/promises';
-import { run_check } from './check';
-import type { Guardrails } from './guardrails';
-import type { LoadedPolicy } from './policy';
-import { rule_writer } from './rules';
-import { create_command_runner } from './shell';
-import { create_workspace_tools } from './workspace-tools';
-import { open_worktree, type WorktreeResult } from './worktree';
+import { run_check } from './check.ts';
+import type { Guardrails } from './guardrails.ts';
+import type { LoadedPolicy } from './policy.ts';
+import { rule_writer } from './rules.ts';
+import { create_command_runner } from './shell.ts';
+import { create_workspace_tools } from './workspace-tools.ts';
+import { open_worktree, type WorktreeResult } from './worktree.ts';
 
 export type WorkspacePortsOptions = {
 	/** Read on every call, so they follow the settings. */

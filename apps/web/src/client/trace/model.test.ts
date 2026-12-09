@@ -1,13 +1,13 @@
 import type { SessionTrace, TraceSpan } from '@svarness/core';
 import { trace_hash } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	span_time_text,
 	failure_after,
 	output_language,
 	parse_trace_route,
 	time_bar,
-} from './model';
+} from './model.ts';
 
 const span = (id: number, failed = false): TraceSpan => ({
 	id,

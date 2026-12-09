@@ -9,11 +9,11 @@ import type {
 	ViewRunner,
 	WidgetSource,
 	WorkspaceWriter,
-} from './contracts';
-import type { CompactionSettings } from './compaction';
-import type { QueueModes } from './queue.svelte';
-import type { ExtraTool } from './extra-tools';
-import type { ChangeReporter } from './turn-checks';
+} from './contracts.ts';
+import type { CompactionSettings } from './compaction.ts';
+import type { QueueModes } from './queue.svelte.ts';
+import type { ExtraTool } from './extra-tools.ts';
+import type { ChangeReporter } from './turn-checks.ts';
 
 export type ConversationOptions = {
 	model: ChatModel;

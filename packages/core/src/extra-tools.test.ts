@@ -1,10 +1,10 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	Conversation,
 	type ChatModel,
 	type ExtraTool,
 	type ReplyInput,
-} from './index';
+} from './index.ts';
 
 const ask: ExtraTool = {
 	name: 'ask',

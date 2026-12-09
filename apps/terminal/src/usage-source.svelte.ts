@@ -7,7 +7,7 @@ import {
 	tokens_text,
 	usage_unavailable,
 } from '@svarness/view';
-import type { AppServices } from './services';
+import type { AppServices } from './services.ts';
 
 // Live telemetry totals. The app supplies it because the app owns telemetry:
 // it re-emits each time a turn finishes.

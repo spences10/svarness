@@ -10,9 +10,9 @@
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './command-picker.svelte';
-	import { provider_options, type Choice } from './commands';
-	import { SecretEntry } from './secret-entry.svelte';
-	import type { ModelServices } from './services';
+	import { provider_options, type Choice } from './commands.ts';
+	import { SecretEntry } from './secret-entry.svelte.ts';
+	import type { ModelServices } from './services.ts';
 
 	let {
 		models,

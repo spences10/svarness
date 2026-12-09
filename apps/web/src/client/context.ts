@@ -13,7 +13,7 @@ import type {
 	WebTheme,
 	WireChange,
 	WireView,
-} from '../wire';
+} from '../wire.ts';
 
 // Components receive data through contexts the app sets; they import no stores.
 

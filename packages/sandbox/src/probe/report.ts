@@ -1,11 +1,11 @@
 // What the probes found, per listed image, as the lines `/sandbox` and
 // the Sandbox panel (F2) show.
-import type { SandboxImages } from '../setup/settings';
+import type { SandboxImages } from '../setup/settings.ts';
 import {
 	image_status,
 	type ImageStatus,
 	type ProbeResults,
-} from './results';
+} from './results.ts';
 
 function said_of(status: ImageStatus) {
 	if (status.state === 'passed') return `passed · ${status.contents}`;

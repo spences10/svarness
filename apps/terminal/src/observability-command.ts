@@ -23,10 +23,11 @@ import {
 	tokens_text,
 	trace_hash,
 } from '@svarness/view';
-import type { Choice } from './commands';
-import type { NoticeContent, NoticePart } from './notice';
-import type { AppServices } from './services';
-import { clip_label } from './status';
+import type { Choice } from './commands.ts';
+import type { NoticeContent, NoticePart } from './notice.ts';
+import type { AppServices } from './services.ts';
+import { clip_label } from './status.ts';
+import { string_width } from './string-width.ts';
 
 export type ObservabilityServices = Pick<
 	AppServices,
@@ -62,7 +63,7 @@ function wrap_error(
 			? line + word
 			: `${line} ${word}`;
 
-		if (Bun.stringWidth(joined) <= width) {
+		if (string_width(joined) <= width) {
 			line = joined;
 			continue;
 		}

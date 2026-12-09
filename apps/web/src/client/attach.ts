@@ -9,7 +9,7 @@ import {
 	max_images,
 	renumber_chips,
 } from '@svarness/core/image-limits';
-import type { UploadImage } from '../wire';
+import type { UploadImage } from '../wire.ts';
 
 export const rejected_message = `Only PNG, JPEG, GIF or WebP images up to ${max_attachment_label} can be attached.`;
 

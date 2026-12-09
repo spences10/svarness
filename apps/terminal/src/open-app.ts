@@ -16,36 +16,36 @@ import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
 import { render } from 'opentui-svelte';
-import type { AppProps } from './app-props';
+import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
-import type { parse_launch } from './args';
-import type { create_demo } from './demo';
-import { track_ended_agents } from './ended-agents.svelte';
+import type { parse_launch } from './args.ts';
+import type { create_demo } from './demo.ts';
+import { track_ended_agents } from './ended-agents.svelte.ts';
 import {
 	connect_peers,
 	extension_ports,
 	offline_extensions,
 	web_extensions,
-} from './extensions';
+} from './extensions/index.ts';
 import {
 	bind_live_services,
 	open_conversation,
 	open_live_model,
-} from './live-model';
-import { local_ports, local_sources } from './local-ports';
-import { log_redactor, prune_events } from './observe';
-import { open_session_stores } from './open-stores';
-import { move_policy_settings } from './policy-settings';
-import { history_recall } from './recall';
-import { reopen_session } from './reload';
+} from './live-model.ts';
+import { local_ports, local_sources } from './local-ports.ts';
+import { log_redactor, prune_events } from './observe.ts';
+import { open_session_stores } from './open-stores.ts';
+import { move_policy_settings } from './policy-settings.ts';
+import { history_recall } from './recall.ts';
+import { reopen_session } from './reload.ts';
 import Reloading from './reloading.svelte';
 import {
 	bind_session_services,
 	type SessionStores,
-} from './session-services.svelte';
-import { Settings } from './settings.svelte';
-import { gated_context } from './turn-settings';
-import { create_usage_source } from './usage-source.svelte';
+} from './session-services.svelte.ts';
+import { Settings } from './settings.svelte.ts';
+import { gated_context } from './turn-settings.ts';
+import { create_usage_source } from './usage-source.svelte.ts';
 
 // What the app is drawn into; /reload draws into the same one again.
 type Mounted = Awaited<ReturnType<typeof render>>;

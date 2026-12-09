@@ -1,6 +1,6 @@
 import type { Mode, ReplyInput } from '@svarness/core';
 import type { create_workspace_tools } from '@svarness/local';
-import type { StepKey } from './tour';
+import type { StepKey } from './tour.ts';
 
 export type Say = (text: string) => Promise<void>;
 

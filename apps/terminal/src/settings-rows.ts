@@ -1,9 +1,17 @@
 // The rows of the settings panel (settings-panel.svelte): which show in
 // each of its panels and under a filter, and the key hint for one.
-import { mcp_row, server_row, type McpServerRow } from './mcp-fields';
-import { sandbox_fields, sandbox_row } from './sandbox-fields';
-import { settings_sections } from './settings-sections';
-import { fields, type Field, type Settings } from './settings.svelte';
+import {
+	mcp_row,
+	server_row,
+	type McpServerRow,
+} from './mcp-fields.ts';
+import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
+import { settings_sections } from './settings-sections.ts';
+import {
+	fields,
+	type Field,
+	type Settings,
+} from './settings.svelte.ts';
 
 const role_row = {
 	kind: 'file',

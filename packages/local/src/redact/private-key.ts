@@ -1,6 +1,6 @@
 // PEM private-key blocks: a BEGIN line followed by key body or an END
 // line. A header alone is not a key. Ported from pi-redact.
-import type { RedactionSpan } from './patterns';
+import type { RedactionSpan } from './patterns.ts';
 
 const pem_begin = /^-----BEGIN (?:[A-Z0-9-]+ )*PRIVATE KEY-----$/;
 const pem_end = /^-----END (?:[A-Z0-9-]+ )*PRIVATE KEY-----/;

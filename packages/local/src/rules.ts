@@ -6,7 +6,7 @@ import type {
 	FileChange,
 	WorkspaceWriter,
 } from '@svarness/core';
-import type { LoadedPolicy, PolicySource } from './policy';
+import type { LoadedPolicy, PolicySource } from './policy.ts';
 
 // What a rule matches, which also decides the tools it covers.
 // command: the run_command line. path: the path edit_file or write_file

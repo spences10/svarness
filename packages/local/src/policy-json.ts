@@ -4,11 +4,11 @@
 import type { JsonValue } from '@svarness/core';
 
 export class JsonError extends Error {
-	constructor(
-		message: string,
-		readonly line: number,
-	) {
+	readonly line: number;
+
+	constructor(message: string, line: number) {
 		super(message);
+		this.line = line;
 	}
 }
 

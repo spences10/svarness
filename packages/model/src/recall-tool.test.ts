@@ -9,10 +9,10 @@ import {
 	type RecallPort,
 	type WorkspaceTools,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import { bind_model } from './protocol';
-import { recall_line, run_recall } from './recall-tool';
-import { run_call } from './tool-dispatch';
+import { expect, test } from 'vite-plus/test';
+import { bind_model } from './protocol.ts';
+import { recall_line, run_recall } from './recall-tool.ts';
+import { run_call } from './tool-dispatch.ts';
 
 const call = (query: string | number): ToolCall => ({
 	type: 'toolCall',

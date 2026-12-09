@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'bun:test';
+import { test } from 'vite-plus/test';
 import { prefix_group_issues } from './layout.ts';
 import { prefix_group_limit } from './policy.ts';
 

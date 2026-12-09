@@ -1,13 +1,13 @@
-// Builds the published `svarness` package into dist/. Run with `bun run build`.
+// Builds the published `svarness` package into dist/. Run with `pnpm run build`.
 //
 // - dist/main.js: src/main.ts and every @svarness/* workspace package, with
 //   .svelte and .svelte.ts precompiled for OpenTUI. A published install has
-//   no bunfig preload, so nothing may be compiled from source at startup.
+//   no Svelte hooks registered, so nothing may be compiled from source at
+//   startup.
 //   The packages in external_packages stay imports and are the package's
 //   dependencies.
-// - dist/cli.js: the bin. It registers opentui-svelte's Bun plugin before
-//   loading main.js, so the external `svelte` resolves to the runtime that
-//   drives a custom renderer (what the bunfig preload does from source).
+// - dist/cli.js: the bin, a plain Node launcher (cli.js). It checks the Node
+//   version and starts main.js with the flags OpenTUI needs; see cli.js.
 // - dist/docs/: the user docs pages, read by the svarness_docs tool.
 // - dist/guardrails.default.json: the default guardrails policy.
 // - dist/web/: the browser twin's client, its stylesheet and the view frame
@@ -22,17 +22,26 @@ import {
 	stylesheet,
 } from '@svarness/web/build';
 import {
+	chmod,
 	copyFile,
 	mkdir,
 	readdir,
+	readFile,
 	rm,
+	stat,
 	writeFile,
 } from 'node:fs/promises';
-import { join } from 'node:path';
-import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
-import pkg from './package.json';
+import { dirname, join } from 'node:path';
+import {
+	compile_component,
+	compile_svelte_module,
+	resolve_options,
+} from 'opentui-svelte/compile';
+import { build, type Plugin } from 'vite';
+import pkg from './package.json' with { type: 'json' };
+import { sql_assets } from './sql-assets.ts';
 
-const here = import.meta.dir;
+const here = import.meta.dirname;
 const dist = join(here, 'dist');
 
 // Native code (OpenTUI), Svelte (the compiler is needed at run time and views
@@ -40,7 +49,6 @@ const dist = join(here, 'dist');
 // their own package files at run time.
 const external_packages = [
 	'svelte',
-	'opentui-svelte',
 	'@opentui/core',
 	'@earendil-works/pi-ai',
 	'@earendil-works/pi-coding-agent',
@@ -48,11 +56,7 @@ const external_packages = [
 ];
 
 const missing = external_packages.filter(
-	(name) =>
-		!(name in pkg.dependencies) &&
-		!(
-			name === '@opentui/core' && 'opentui-svelte' in pkg.dependencies
-		),
+	(name) => !(name in pkg.dependencies),
 );
 
 if (missing.length)
@@ -60,24 +64,102 @@ if (missing.length)
 
 await rm(dist, { recursive: true, force: true });
 
-const result = await Bun.build({
-	entrypoints: [join(here, 'src/main.ts')],
-	outdir: dist,
-	target: 'bun',
-	format: 'esm',
-	external: external_packages.flatMap((name) => [name, `${name}/*`]),
-	plugins: [
-		createSveltePlugin({
-			configFile: join(here, 'svelte.config.js'),
-		}),
-	],
-	define: { SVARNESS_PREBUILT: 'true' },
+// The terminal's components compile for OpenTUI's custom renderer, as
+// `opentui-svelte/register` does when running from source. `.svelte.ts` rune
+// modules are compiled once Vite has stripped their types.
+const sql = sql_assets(join(here, '../..'));
+
+const svelte_options = await resolve_options({
+	configFile: join(here, 'svelte.config.js'),
 });
 
-if (!result.success) {
-	for (const log of result.logs) console.error(log);
-	throw new Error('Build failed.');
-}
+const svelte_terminal: Plugin[] = [
+	{
+		name: 'svelte-terminal',
+		enforce: 'pre',
+		async transform(_code, id) {
+			const path = id.split('?')[0]!;
+
+			if (!path.endsWith('.svelte')) return;
+
+			return {
+				code: compile_component(
+					await readFile(path, 'utf8'),
+					path,
+					svelte_options,
+				),
+				map: null,
+			};
+		},
+	},
+	{
+		name: 'svelte-terminal-modules',
+		enforce: 'post',
+		transform(code, id) {
+			const path = id.split('?')[0]!;
+
+			if (!/\.svelte\.[jt]s$/.test(path)) return;
+
+			return {
+				code: compile_svelte_module(code, path, svelte_options),
+				map: null,
+			};
+		},
+	},
+];
+
+// `.sql` files imported as text (`import sql from './x.sql'`) are inlined as
+// strings. Ones read at run time with
+// `readFileSync(new URL('./x.sql', import.meta.url))` are rewritten and copied
+// into dist/sql/ (sql-assets.ts); other files read next to main.js are listed
+// in `copied_assets` below.
+const sql_as_text: Plugin = {
+	name: 'sql-as-text',
+	enforce: 'pre',
+	async load(id) {
+		const path = id.split('?')[0]!;
+
+		if (!path.endsWith('.sql')) return;
+
+		return `export default ${JSON.stringify(await readFile(path, 'utf8'))};`;
+	},
+};
+
+// Files read next to main.js at run time: [source, name in dist/].
+const copied_assets: [string, string][] = [
+	[
+		join(here, '../../packages/local/src/guardrails.default.json'),
+		'guardrails.default.json',
+	],
+];
+
+const is_external = (id: string) =>
+	external_packages.some(
+		(name) => id === name || id.startsWith(`${name}/`),
+	);
+
+await build({
+	configFile: false,
+	logLevel: 'warn',
+	plugins: [sql_as_text, sql.plugin, ...svelte_terminal],
+	define: { SVARNESS_PREBUILT: 'true' },
+	ssr: {
+		noExternal: true,
+		external: external_packages,
+		target: 'node',
+	},
+	build: {
+		ssr: join(here, 'src/main.ts'),
+		outDir: dist,
+		emptyOutDir: false,
+		minify: false,
+		sourcemap: false,
+		rolldownOptions: {
+			external: is_external,
+			output: { entryFileNames: 'main.js', codeSplitting: false },
+		},
+	},
+});
 
 const web = join(dist, 'web');
 
@@ -89,27 +171,20 @@ await writeFile(join(web, 'frame.js'), await build_frame_runtime());
 
 await writeFile(join(web, 'app.css'), await stylesheet());
 
-await writeFile(
-	join(dist, 'cli.js'),
-	`#!/usr/bin/env bun
-// The svarness bin. Svelte's default entry points are its server build; this
-// plugin points them at the client build that drives OpenTUI before the app
-// loads (the bunfig preload does the same when running from source).
-import { plugin } from 'bun';
-import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
+// dist/cli.js: the Node launcher (cli.js).
+await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
 
-plugin(createSveltePlugin({ configFile: false }));
-await import('./main.js');
-`,
-	{ mode: 0o755 },
-);
+await chmod(join(dist, 'cli.js'), 0o755);
 
-// dist/guardrails.default.json: the shipped guardrails policy, read at
-// startup from next to main.js (packages/local/src/policy.ts).
-await copyFile(
-	join(here, '../../packages/local/src/guardrails.default.json'),
-	join(dist, 'guardrails.default.json'),
-);
+// The files main.js reads from next to itself, such as the default guardrails
+// policy (packages/local/src/policy.ts).
+for (const [source, name] of copied_assets)
+	await copyFile(source, join(dist, name));
+
+for (const [name, source] of sql.found) {
+	await mkdir(dirname(join(dist, name)), { recursive: true });
+	await copyFile(source, join(dist, name));
+}
 
 // dist/docs/: the user docs the model reads with its svarness_docs tool. The
 // tool resolves them next to main.js. These pages are for contributors.
@@ -132,14 +207,14 @@ const raw_base =
 
 await copyFile(join(here, '../..', 'LICENSE'), join(here, 'LICENSE'));
 
-await Bun.write(
+await writeFile(
 	join(here, 'README.md'),
 	(
-		await Bun.file(join(here, '../..', 'README.md')).text()
+		await readFile(join(here, '../..', 'README.md'), 'utf8')
 	).replaceAll('](assets/', `](${raw_base}assets/`),
 );
 
-for (const output of result.outputs)
+for (const name of ['main.js', 'cli.js'])
 	console.log(
-		`${output.path.slice(here.length + 1)} ${(output.size / 1024).toFixed(0)} KiB`,
+		`dist/${name} ${((await stat(join(dist, name))).size / 1024).toFixed(0)} KiB`,
 	);

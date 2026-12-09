@@ -3,7 +3,7 @@
 // name starts with an id of the workspace's path, so clean-up finds
 // this workspace's sandboxes without sending the path to the provider.
 import { createHash } from 'node:crypto';
-import type { BuiltProvider } from './plan';
+import type { BuiltProvider } from './plan.ts';
 
 /** Eight hex characters of the path's SHA-256. */
 export const workspace_id = (cwd: string) =>

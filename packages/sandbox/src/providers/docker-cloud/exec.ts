@@ -1,10 +1,10 @@
 // Commands and uploads in a Docker cloud sandbox, through its own
 // endpoint. Ported from werker's docker-cloud/exec.ts and adapter.ts
 // (MIT).
-import { write_chunk_bytes } from '../../transfer';
-import type { ShellOptions, ShellResult } from '../../types';
-import type { Endpoint } from './api';
-import { wait } from './sandboxes';
+import { write_chunk_bytes } from '../../transfer.ts';
+import type { ShellOptions, ShellResult } from '../../types.ts';
+import type { Endpoint } from './api.ts';
+import { wait } from './sandboxes.ts';
 
 /**
  * The most of each output stream one command returns. Docker drops

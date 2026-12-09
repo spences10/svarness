@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'bun:test';
+import { test } from 'vite-plus/test';
 import { collect_imports } from './source.ts';
 
 test('collects imports, re-exports, import types, dynamic imports, and require', () => {

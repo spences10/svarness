@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { get_app } from './context';
+	import { get_app } from './context.ts';
 	import {
 		type UsageSummary,
 		compact,

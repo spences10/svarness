@@ -4,14 +4,14 @@ import {
 	start_fake_oauth_server,
 	type FakeOAuthServer,
 } from '@svarness/mcp/testing';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
-import { retry_frame_waits } from '../../test-frames';
-import { mcp as mcp_extension } from '.';
+import { retry_frame_waits } from '../../test-frames.ts';
+import { mcp as mcp_extension } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 let dir: string;
@@ -40,7 +40,7 @@ class Watched extends McpSession {
 for (const width of [60, 120])
 	test(`/mcp login takes the pasted address and connects (${width} wide)`, async () => {
 		dir = mkdtempSync(join(tmpdir(), 'svarness-mcp-app-'));
-		server = start_fake_oauth_server();
+		server = await start_fake_oauth_server();
 		writeFileSync(
 			join(dir, 'mcp.json'),
 			JSON.stringify({ mcpServers: { remote: { url: server.url } } }),

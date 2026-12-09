@@ -1,9 +1,10 @@
 import { Conversation } from '@svarness/core';
 import { run_check } from '@svarness/local';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
-import { parse_argv, parse_launch } from './args';
-import { create_demo, make_changelog, tour } from './demo';
+import { parse_argv, parse_launch } from './args.ts';
+import { create_demo, make_changelog, tour } from './demo.ts';
+import { readFile } from 'node:fs/promises';
 
 test('live chat starts in auto mode without a check; --ask and -- CHECK are optional', () => {
 	expect(parse_launch([], '/project')).toEqual({
@@ -17,14 +18,22 @@ test('live chat starts in auto mode without a check; --ask and -- CHECK are opti
 	});
 	expect(
 		parse_launch(
-			['--workspace', 'repo', '--ask', '--', 'bun', 'test', 'a b.ts'],
+			[
+				'--workspace',
+				'repo',
+				'--ask',
+				'--',
+				'pnpm',
+				'test',
+				'a b.ts',
+			],
 			'/project',
 		),
 	).toEqual({
 		kind: 'live',
 		cwd: '/project/repo',
 		ask: true,
-		check: ['bun', 'test', 'a b.ts'],
+		check: ['pnpm', 'test', 'a b.ts'],
 	});
 	expect(() => parse_launch(['a.ts'], '/project')).toThrow('Usage');
 	expect(() => parse_launch(['--'], '/project')).toThrow('Usage');
@@ -46,15 +55,15 @@ test('--approve and --no-approve decide project trust for the run', () => {
 });
 
 test('/check arguments stay literal without shell expansion', () => {
-	expect(parse_argv(`bun test "a b.test.ts" '$HOME' ''`)).toEqual([
-		'bun',
+	expect(parse_argv(`pnpm test "a b.test.ts" '$HOME' ''`)).toEqual([
+		'pnpm',
 		'test',
 		'a b.test.ts',
 		'$HOME',
 		'',
 	]);
 	expect(parse_argv('  ')).toEqual([]);
-	expect(() => parse_argv('bun "check')).toThrow('Unfinished');
+	expect(() => parse_argv('pnpm "check')).toThrow('Unfinished');
 });
 
 test('demo recalls a turn, then edits a real file and runs its check', async () => {
@@ -78,7 +87,7 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 		expect(reply.changes?.map((c) => c.status)).toEqual(['applied']);
 		expect(reply.check?.exitCode).toBe(0);
 		expect(
-			await Bun.file(join(demo.cwd, 'greet.ts')).text(),
+			await readFile(join(demo.cwd, 'greet.ts'), 'utf8'),
 		).toContain('Hello, ${name}!');
 		expect(chat.phase).toBe('idle');
 	} finally {
@@ -110,7 +119,7 @@ test('demo lists the tour on help and tour, and the changelog is over the sideca
 		expect(chat.messages.at(-1)!.text).toContain('Created a.md');
 		expect(make_changelog().length).toBeGreaterThan(40_000);
 		expect(
-			(await Bun.file(join(demo.cwd, 'CHANGELOG.md')).text()).length,
+			(await readFile(join(demo.cwd, 'CHANGELOG.md'), 'utf8')).length,
 		).toBeGreaterThan(40_000);
 	} finally {
 		chat.dispose();
@@ -118,7 +127,7 @@ test('demo lists the tour on help and tour, and the changelog is over the sideca
 	}
 });
 
-test('--demo and --help combine with the default --workspace from bun run start', () => {
+test('--demo and --help combine with the default --workspace from pnpm run start', () => {
 	expect(
 		parse_launch(['--workspace', '/repo', '--demo'], '/x'),
 	).toEqual({

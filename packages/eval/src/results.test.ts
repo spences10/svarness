@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	compare,
 	comparison_text,
@@ -7,7 +7,7 @@ import {
 	summary_table,
 	type Results,
 	type RunRecord,
-} from './results';
+} from './results.ts';
 import * as v from 'valibot';
 
 function run(

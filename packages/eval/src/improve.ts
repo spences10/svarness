@@ -5,14 +5,14 @@ import {
 	tuning_gate,
 	type EvalFailure,
 	type GateStep,
-} from './gate';
+} from './gate.ts';
 import {
 	pattern_of,
 	proposer_prompt,
 	pull_request_body,
 	type TriedChange,
-} from './improve-text';
-import type { Results } from './results';
+} from './improve-text.ts';
+import type { Results } from './results.ts';
 
 export type Suite = 'tuning' | 'held-out';
 
@@ -99,14 +99,14 @@ type Baseline = {
 
 async function prepare(ports: ImprovePorts, dir: string) {
 	const install = await ports.shell(dir, [
-		'bun',
+		'pnpm',
 		'install',
 		'--frozen-lockfile',
 	]);
 
 	if (install.code !== 0)
 		throw new Error(
-			`bun install failed in ${dir}:\n${install.output}`,
+			`pnpm install failed in ${dir}:\n${install.output}`,
 		);
 }
 
@@ -166,8 +166,8 @@ async function gate(
 	}
 
 	for (const argv of [
-		['bun', 'run', 'check'],
-		['bun', 'run', 'test'],
+		['pnpm', 'run', 'check'],
+		['pnpm', 'run', 'test'],
 	]) {
 		const result = await ports.shell(dir, argv);
 		steps.push({

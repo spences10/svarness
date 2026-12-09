@@ -8,21 +8,21 @@ import type { QueueKind } from '@svarness/core';
 import type { ThemeData } from '@svarness/view';
 import { diff_lines } from '@svarness/view/diff';
 import type { WireChange } from '@svarness/web/wire';
-import { create_camera } from './camera';
-import { create_clock } from './clock';
+import { create_camera } from './camera.ts';
+import { create_clock } from './clock.ts';
 import {
 	create_conversation,
 	type Conversation,
-} from './conversation';
-import type { PageAction } from './fake-server';
-import { pace, stream_steps } from './pace';
+} from './conversation.ts';
+import type { PageAction } from './fake-server.ts';
+import { pace, stream_steps } from './pace.ts';
 import type {
 	Director,
 	ReelChange,
 	ReelCommand,
 	ReelWidget,
 	Shape,
-} from './types';
+} from './types.ts';
 
 const pause = (ms: number) =>
 	new Promise<void>((done) => setTimeout(done, ms));

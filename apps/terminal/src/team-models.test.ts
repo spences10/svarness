@@ -1,8 +1,8 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { ChatModel } from '@svarness/core';
 import type { Selection } from '@svarness/model';
 import { until } from '@svarness/test-support';
-import { team_models } from './team-models';
+import { team_models } from './team-models.ts';
 
 const model: ChatModel = { async reply() {} };
 

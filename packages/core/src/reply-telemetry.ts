@@ -1,4 +1,4 @@
-import type { ChatMessage, ReplyEvent } from './contracts';
+import type { ChatMessage, ReplyEvent } from './contracts.ts';
 
 // Adds a finished request or tool call to the reply it happened in.
 export function record_telemetry(

@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { themes } from '@svarness/view';
@@ -260,7 +260,7 @@ test('the internal directives show only what the reply holds, once, and never wa
 
 	const parts = {
 		changes: () => [change],
-		check: () => ({ command: 'bun test', exitCode: 0, output: '' }),
+		check: () => ({ command: 'pnpm test', exitCode: 0, output: '' }),
 		diff_lines: () => 12,
 		owns: (id: number) => owned.has(id),
 	};
@@ -399,7 +399,7 @@ test('a change restored without its diff says so', async () => {
 
 test('a command shows its status, command and the end of its output; a pending one waits for review', async () => {
 	const run = {
-		command: 'bun test',
+		command: 'pnpm test',
 		cwd: '/work',
 		status: 'done' as const,
 		exit_code: 1,
@@ -423,7 +423,7 @@ test('a command shows its status, command and the end of its output; a pending o
 		parts: parts('done'),
 	});
 
-	expect(done).toContain('Failed $ bun test exit 1 · 2.5s');
+	expect(done).toContain('Failed $ pnpm test exit 1 · 2.5s');
 	expect(done).toContain('… 14 earlier lines');
 	expect(done).toContain('line 20');
 	expect(done).not.toContain('line 14\n');
@@ -432,7 +432,7 @@ test('a command shows its status, command and the end of its output; a pending o
 		await frame_of('::command(index=0)\n', {
 			parts: parts('running'),
 		}),
-	).toContain('Running $ bun test');
+	).toContain('Running $ pnpm test');
 	expect(
 		await frame_of('::command(index=0)\n', {
 			parts: parts('pending'),

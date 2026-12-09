@@ -2,9 +2,9 @@
 // socket; the terminal holds the keys and opens the speech session, so a
 // key never reaches the page. No Node or DOM imports: both sides use this.
 import * as v from 'valibot';
-import type { SpeechHandlers, SpeechSession } from './provider';
+import type { SpeechHandlers, SpeechSession } from './provider.ts';
 
-export { sample_rate } from './provider';
+export { sample_rate } from './provider.ts';
 
 // What the page shows before it records: whether a hold of Space starts
 // dictation, and a line saying where audio goes or how to turn talk on.

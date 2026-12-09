@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 // Long enough for a sentence, short enough for the history picker.
 const max_title_chars = 80;

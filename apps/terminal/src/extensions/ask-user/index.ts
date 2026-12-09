@@ -4,9 +4,9 @@ import {
 	extension_panel,
 	type Extension,
 	type ExtensionHost,
-} from '../extension';
+} from '../extension.ts';
 import AskPanel from './panel.svelte';
-import { ask_user_web } from './web';
+import { ask_user_web } from './web.ts';
 
 const waiting_title = 'Question waiting · close this to answer';
 

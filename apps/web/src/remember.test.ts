@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { remember } from './remember';
+import { expect, test } from 'vite-plus/test';
+import { remember } from './remember.ts';
 
 test('builds once per key and drops the oldest past the limit', () => {
 	const cache = new Map<string, number>();

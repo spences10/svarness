@@ -1,14 +1,17 @@
-import { expect, test } from 'bun:test';
-import { area, label } from './shapes';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { area, label } from './shapes.ts';
 
 test('area of a square', () => {
-	expect(area({ kind: 'square', side: 3 })).toBe(9);
+	assert.equal(area({ kind: 'square', side: 3 }), 9);
 });
 
 test('area of a circle', () => {
-	expect(area({ kind: 'circle', radius: 1 })).toBeCloseTo(Math.PI);
+	assert.ok(
+		Math.abs(area({ kind: 'circle', radius: 1 }) - Math.PI) < 0.005,
+	);
 });
 
 test('labels a circle', () => {
-	expect(label({ kind: 'circle', radius: 2 })).toBe('circle r=2');
+	assert.equal(label({ kind: 'circle', radius: 2 }), 'circle r=2');
 });

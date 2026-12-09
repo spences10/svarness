@@ -1,11 +1,11 @@
 import type { Context, ImageContent } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { deflateSync } from 'node:zlib';
 import {
 	blocked_note,
 	with_resized_images,
 	without_images,
-} from './images';
+} from './images.ts';
 
 const crc_table = Array.from({ length: 256 }, (_, n) => {
 	let c = n;

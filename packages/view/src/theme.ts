@@ -1,4 +1,4 @@
-import { neon_afterglow } from './neon-afterglow';
+import { neon_afterglow } from './neon-afterglow.ts';
 
 export type Theme = {
 	name: string;

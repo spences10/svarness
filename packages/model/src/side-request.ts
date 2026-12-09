@@ -1,23 +1,26 @@
 import type { Api, Context, Model } from '@earendil-works/pi-ai';
 import type { ChatModel, SideRecorder } from '@svarness/core';
-import type { ModelAccess } from './access';
-import { summarize_turns } from './compaction';
+import type { ModelAccess } from './access.ts';
+import { summarize_turns } from './compaction.ts';
 import {
 	clean_name,
 	max_name_tokens,
 	naming_context,
 	naming_prompt,
 	naming_request,
-} from './name';
-import { consume_stream } from './protocol';
-import { failed_request, finished_request } from './request-events';
+} from './name.ts';
+import { consume_stream } from './protocol.ts';
+import {
+	failed_request,
+	finished_request,
+} from './request-events.ts';
 import {
 	clean_suggestion,
 	max_suggestion_tokens,
 	suggestion_context,
 	suggestion_prompt,
 	suggestion_request,
-} from './suggest';
+} from './suggest.ts';
 
 // One request made beside the conversation: what the model said, with the
 // request reported to `record` however it ended, so its cost is not lost.

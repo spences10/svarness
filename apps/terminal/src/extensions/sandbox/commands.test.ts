@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	parse_sandbox_settings,
 	type ProviderEntry,
@@ -6,8 +6,9 @@ import {
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sandbox_command } from './commands';
-import { SandboxSetup } from './setup';
+import { sandbox_command } from './commands.ts';
+import { SandboxSetup } from './setup.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const roots: string[] = [];
 
@@ -142,7 +143,7 @@ test('clean-up with no keys asks no provider', async () => {
 });
 
 async function idle(s: SandboxSetup) {
-	while (s.probes.running) await Bun.sleep(5);
+	while (s.probes.running) await sleep(5);
 }
 
 test('/sandbox probe needs listed images, and saving a key probes them in the background', async () => {
@@ -178,7 +179,7 @@ test('/sandbox probe probes again what On change would leave', async () => {
 
 	const before = s.probes.results['docker-cloud'].good.at;
 
-	await Bun.sleep(5);
+	await sleep(5);
 	expect(text(sandbox_command('probe', s))).toContain(
 		'in the background',
 	);

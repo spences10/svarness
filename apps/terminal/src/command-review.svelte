@@ -7,7 +7,7 @@
 	import type { CommandRun, ReviewItem } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
-	import { scroll_options } from './scroll-bar';
+	import { scroll_options } from './scroll-bar.ts';
 	import { MouseButton } from 'opentui-svelte/core';
 
 	let {

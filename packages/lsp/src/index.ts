@@ -3,16 +3,20 @@ export {
 	StartError,
 	type ClientOptions,
 	type LspClientLike,
-} from './client';
+} from './client.ts';
 
 export {
 	check_files,
 	summarize,
 	type FileCheck,
-} from './diagnostics';
+} from './diagnostics.ts';
 
-export { report_changes } from './report';
+export { report_changes } from './report.ts';
 
-export { LspSession, type SessionOptions, type Use } from './session';
+export {
+	LspSession,
+	type SessionOptions,
+	type Use,
+} from './session.ts';
 
-export { lsp_tools } from './tools';
+export { lsp_tools } from './tools.ts';

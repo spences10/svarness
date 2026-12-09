@@ -8,8 +8,8 @@ import type {
 	CommandRunner,
 	Mode,
 	ReviewRules,
-} from './contracts';
-import { max_output_chars } from './limits';
+} from './contracts.ts';
+import { max_output_chars } from './limits.ts';
 
 export type Decision =
 	| { approve: true; after?: string }

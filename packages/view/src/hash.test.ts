@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { observability_hash, trace_hash } from './hash';
+import { expect, test } from 'vite-plus/test';
+import { observability_hash, trace_hash } from './hash.ts';
 
 test('observability hashes leave defaults out and carry the sessions filters', () => {
 	expect(observability_hash({ view: 'overview', range: '7d' })).toBe(

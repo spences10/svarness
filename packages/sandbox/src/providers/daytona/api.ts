@@ -2,6 +2,7 @@
 // and each sandbox's toolbox (commands and files) behind the toolbox
 // proxy. Paths and fields are those `@daytona/sdk` sends
 // (`@daytona/api-client`, `@daytona/toolbox-api-client`).
+import { Agent } from 'undici';
 import * as v from 'valibot';
 
 /** What svarness reads of a Daytona sandbox. */
@@ -81,12 +82,12 @@ export type DaytonaApi = {
 
 /** A failed request, with its HTTP status. Never holds the key. */
 export class DaytonaError extends Error {
-	constructor(
-		message: string,
-		readonly status: number,
-	) {
+	readonly status: number;
+
+	constructor(message: string, status: number) {
 		super(message);
 		this.name = 'DaytonaError';
+		this.status = status;
 	}
 }
 
@@ -113,6 +114,11 @@ async function failure_text(response: Response) {
 		: text.slice(0, 500);
 }
 
+const patient_agent = new Agent({
+	headersTimeout: 0,
+	bodyTimeout: 0,
+});
+
 function request_init(
 	method: string,
 	api_key: string,
@@ -120,7 +126,7 @@ function request_init(
 ) {
 	const headers = new Headers({ Authorization: `Bearer ${api_key}` });
 
-	const init: RequestInit & { timeout?: boolean } = {
+	const init: RequestInit & { dispatcher?: Agent } = {
 		method,
 		headers,
 		signal: options.signal,
@@ -134,8 +140,9 @@ function request_init(
 		init.body = JSON.stringify(options.body);
 	}
 
-	// Bun drops a connection idle for 5 minutes; a command can be longer.
-	if (options.no_idle_timeout) init.timeout = false;
+	// Node's fetch gives up on a reply that sends nothing for 5 minutes; a
+	// command can run longer.
+	if (options.no_idle_timeout) init.dispatcher = patient_agent;
 
 	return init;
 }

@@ -1,7 +1,7 @@
 import type { ReplyEvent } from '@svarness/core';
-import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
-import { open_observability, percentile } from './index';
+import { open_database } from '@svarness/sqlite';
+import { expect, test } from 'vite-plus/test';
+import { open_observability, percentile } from './index.ts';
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -9,7 +9,7 @@ const base = Date.UTC(2026, 0, 10, 12);
 const everything = { from: 0, to: base + 10 * day };
 
 const open = () =>
-	open_observability(new Database(':memory:'), {
+	open_observability(open_database(':memory:'), {
 		redact: (text) => text,
 	});
 

@@ -1,7 +1,7 @@
 import type { PeerChannel } from '@svarness/core';
 import { open_peer_channel } from '@svarness/local';
 import { PeerInbox } from '@svarness/team';
-import type { AppServices } from '../../services';
+import type { AppServices } from '../../services.ts';
 
 // Only the local coordinator gets these tools, not its agents or the demo.
 export function connect_session_peers(

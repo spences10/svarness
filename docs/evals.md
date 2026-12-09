@@ -21,7 +21,7 @@ a cheap model.
 ## Run
 
 ```sh
-bun run eval run --model <provider>/<cheap-model> --model <provider>/<strong-model>
+pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-model>
 ```
 
 - `--model provider/model`: the form `SVARNESS_MODEL` takes. Repeat it
@@ -57,18 +57,18 @@ Runs go one at a time, models in the order given.
 The cases are split in two directories, and each is a suite (`--suite`
 defaults to the directory's name):
 
-- `packages/eval/cases/tuning`: what `bun run eval run` runs. Use it
+- `packages/eval/cases/tuning`: what `pnpm run eval run` runs. Use it
   while developing a harness change.
 - `packages/eval/cases/held-out`: not run while developing. Run it
   once, before adopting a change, with the same models and attempts as
   its baseline on `main`:
 
 ```sh
-bun run eval run --cases packages/eval/cases/held-out --model <provider>/<model> --out eval-results/held-out-candidate.json
+pnpm run eval run --cases packages/eval/cases/held-out --model <provider>/<model> --out eval-results/held-out-candidate.json
 ```
 
 Adopt the change only if the held-out comparison agrees with the
-tuning one (`bun run eval compare`). A gain on the tuning suite alone
+tuning one (`pnpm run eval compare`). A gain on the tuning suite alone
 may only fit the cases it was tuned on. Put a new case in `tuning`,
 and move one to `held-out` only before any change has been tuned
 against it.
@@ -92,8 +92,8 @@ cases/<name>/
 	"prompt": "What the user asks.",
 	"setup": [["git", "init", "-q"]],
 	"checks": [
-		{ "name": "tests pass", "argv": ["bun", "test"] },
-		{ "name": "old name gone", "argv": ["bun", "-e", "..."] }
+		{ "name": "tests pass", "argv": ["node", "--test"] },
+		{ "name": "old name gone", "argv": ["node", "-e", "..."] }
 	]
 }
 ```
@@ -128,12 +128,12 @@ cases/<name>/
   The fixture ships `tsconfig.json` (strict), `.oxlintrc.json` and a
   `package.json` (`vp lint` needs a package to run in; there is no
   standalone oxlint binary in `node_modules/.bin`, so it is `vp`'s,
-  the one `bun run lint` uses). `--typeRoots` points the copy at the
-  repository's `@types/bun`, for `bun:test`. A case where the obvious
-  change passes `bun test` but not these checks (`add-shape-variant`,
-  `find-user-email`, `drop-unused-import`) shows a model that skipped
-  them as a failed check. `report-to-named-path` has no TypeScript, so
-  it has neither.
+  the one `pnpm run lint` uses). `--typeRoots` points the copy at the
+  repository's `@types/node`, for `node:test`. A case where the
+  obvious change passes `node --test` but not these checks
+  (`add-shape-variant`, `find-user-email`, `drop-unused-import`) shows
+  a model that skipped them as a failed check. `report-to-named-path`
+  has no TypeScript, so it has neither.
 
 - `SVARNESS_EVAL_REPLY` in a check's environment is the path of a file
   holding the turn's reply text, kept outside the copy. Use it for
@@ -146,8 +146,8 @@ cases/<name>/
   and name identifiers in `snake_case`. They are not linted, and the
   root `tsconfig.json` leaves them out of its type check, because a
   fixture can be wrong on purpose (`vite.config.ts`, `tsconfig.json`).
-  `bun test` in the package only runs `src/`, so a fixture's failing
-  tests do not fail the repository's tests.
+  `pnpm run test` only runs `src/`, so a fixture's failing tests do
+  not fail the repository's tests.
 - `src/run.test.ts` runs every case with a scripted model: add a
   correct change for the new case in `src/solutions.ts`, so a check
   that cannot pass or cannot fail is caught offline.
@@ -182,7 +182,7 @@ Run the baseline on the current harness, change the harness, run again
 with the same models, attempts and cases:
 
 ```sh
-bun run eval compare eval-results/baseline.json eval-results/candidate.json
+pnpm run eval compare eval-results/baseline.json eval-results/candidate.json
 ```
 
 It prints each model's all-pass rate, check rate, tokens and cost
@@ -196,7 +196,7 @@ sides or add attempts before trusting a small difference.
 ## Improve the harness automatically
 
 ```sh
-bun run eval improve --model fireworks/accounts/fireworks/models/deepseek-v4p1-flash \
+pnpm run eval improve --model fireworks/accounts/fireworks/models/deepseek-v4p1-flash \
   --confirm openai-codex/gpt-6.2-astra
 ```
 
@@ -214,10 +214,10 @@ it (`packages/eval/src/improve.ts`, `improve-live.ts`):
    evidence, the rejected changes so far, and
    `.agents/skills/harness-evals/SKILL.md`.
 4. The gate, in the worktree, stopping at the first failed step: a
-   change was made; `bun run check`; `bun run test`; the tuning suite
-   on `--model` with more all-pass runs and no check passing fewer
-   times (`tuning_gate` in `gate.ts`); the held-out suite not worse;
-   the tuning suite on `--confirm` not worse.
+   change was made; `pnpm run check`; `pnpm run test`; the tuning
+   suite on `--model` with more all-pass runs and no check passing
+   fewer times (`tuning_gate` in `gate.ts`); the held-out suite not
+   worse; the tuning suite on `--confirm` not worse.
 5. The first change that passes is committed on its branch and opened
    as a pull request (`--local` keeps the branch and opens none). A
    dropped round's worktree and branch are deleted.

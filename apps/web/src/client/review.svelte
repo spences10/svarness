@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { review_note } from '@svarness/view';
-	import type { WirePending } from '../wire';
+	import type { WirePending } from '../wire.ts';
 	import DiffView from './directives/diff-view.svelte';
 
 	let {

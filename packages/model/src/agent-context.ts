@@ -8,7 +8,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type { AgentInfo } from '@svarness/core';
 import type { ToolCall } from '@earendil-works/pi-ai';
-import { role_path } from './role-file';
+import { role_path } from './role-file.ts';
 import { homedir } from 'node:os';
 import {
 	dirname,

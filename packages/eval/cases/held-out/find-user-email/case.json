@@ -3,12 +3,12 @@
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "email_domain behaves",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
 				"const { email_domain } = await import(process.cwd() + '/users.ts'); if (email_domain(1) !== 'analytical.example' || email_domain(2) !== 'navy.example' || email_domain(9) !== null) process.exit(1)"
 			]
@@ -16,9 +16,9 @@
 		{
 			"name": "email_domain has tests",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
-				"const t = await Bun.file('users.test.ts').text(); if (!t.includes('email_domain(')) process.exit(1)"
+				"const t = require('node:fs').readFileSync('users.test.ts', 'utf8'); if (!t.includes('email_domain(')) process.exit(1)"
 			]
 		},
 		{

@@ -3,8 +3,8 @@
 	import type { Theme } from '@svarness/view';
 	import { onMount, untrack } from 'svelte';
 	import CommandPicker from '../../command-picker.svelte';
-	import type { Choice } from '../../commands';
-	import type { SandboxSetup } from './setup';
+	import type { Choice } from '../../commands.ts';
+	import type { SandboxSetup } from './setup.ts';
 
 	let {
 		setup,

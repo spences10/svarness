@@ -23,7 +23,7 @@ import type {
 	WirePending,
 	WireQueued,
 	WireScalars,
-} from '../wire';
+} from '../wire.ts';
 
 const empty_theme: WebTheme = {
 	name: '',

@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { SpeechProvider, Transcript } from './provider';
-import type { Recorder } from './recorder';
-import { Talk } from './talk';
+import type { SpeechProvider, Transcript } from './provider.ts';
+import type { Recorder } from './recorder.ts';
+import { Talk } from './talk.ts';
 
 let dir: string;
 

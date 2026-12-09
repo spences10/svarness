@@ -5,9 +5,18 @@ import {
 	type SessionPeer,
 } from '@svarness/core';
 import { randomUUID } from 'node:crypto';
+import {
+	createServer,
+	type IncomingMessage,
+	type ServerResponse,
+} from 'node:http';
 import * as v from 'valibot';
-import { has_control } from './file-checks';
-import { peer_identity, peer_id, peer_sockets } from './peer-sockets';
+import { has_control } from './file-checks.ts';
+import {
+	peer_identity,
+	peer_id,
+	peer_sockets,
+} from './peer-sockets.ts';
 
 const letter = v.strictObject({
 	from: peer_identity,
@@ -26,8 +35,56 @@ const offer = v.strictObject({
 	to: peer_id,
 });
 
-const receipt_status = (status: number) =>
-	new Response(null, { status });
+// The largest request body, in bytes: an offer is three UUIDs.
+const max_offer_bytes = 512;
+
+function receipt_status(res: ServerResponse, status: number) {
+	res.writeHead(status).end();
+}
+
+function receipt_json(
+	res: ServerResponse,
+	body: PeerLetter | SessionPeer,
+) {
+	res
+		.writeHead(200, { 'content-type': 'application/json' })
+		.end(JSON.stringify(body));
+}
+
+// The JSON body, or undefined when it is over the limit or not JSON.
+async function read_json(req: IncomingMessage) {
+	const chunks: Buffer[] = [];
+	let size = 0;
+
+	for await (const chunk of req) {
+		size += chunk.length;
+
+		if (size > max_offer_bytes) return undefined;
+		chunks.push(chunk);
+	}
+
+	try {
+		return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+	} catch {
+		return undefined;
+	}
+}
+
+function serve_unix(
+	path: string,
+	handle: (
+		req: IncomingMessage,
+		res: ServerResponse,
+	) => Promise<void>,
+) {
+	const server = createServer((req, res) => void handle(req, res));
+
+	// If the socket cannot open, other sessions cannot reach this one.
+	server.on('error', () => {});
+	server.listen(path);
+
+	return server;
+}
 
 // A receiver pulls a single outstanding letter from its sender's socket.
 // The offer cannot supply a display name, message body, or tool invocation.
@@ -40,48 +97,49 @@ export function open_peer_channel(
 	const outbox = new Map<string, PeerLetter>();
 	let closed = false;
 
-	const server = Bun.serve({
-		unix: path,
-		maxRequestBodySize: 512,
-		async fetch(req) {
-			const route = new URL(req.url).pathname;
+	async function handle(req: IncomingMessage, res: ServerResponse) {
+		const route = new URL(req.url ?? '/', 'http://localhost')
+			.pathname;
 
-			if (closed) return receipt_status(410);
+		if (closed) return receipt_status(res, 410);
 
-			if (req.method === 'GET') {
-				if (route === '/') return Response.json(current());
-				const mail = outbox.get(route.slice(1));
+		if (req.method === 'GET') {
+			if (route === '/') return receipt_json(res, current());
+			const mail = outbox.get(route.slice(1));
 
-				return mail ? Response.json(mail) : receipt_status(404);
-			}
+			return mail
+				? receipt_json(res, mail)
+				: receipt_status(res, 404);
+		}
 
-			if (req.method !== 'POST' || route !== '/')
-				return receipt_status(404);
+		if (req.method !== 'POST' || route !== '/')
+			return receipt_status(res, 404);
 
-			try {
-				const { sender, to, token } = v.parse(
-					offer,
-					await req.json(),
-				);
+		try {
+			const body = await read_json(req);
 
-				if (to !== current().id || sender === instance)
-					return receipt_status(410);
-				const response = await request(sender, token);
+			if (body === undefined) return receipt_status(res, 400);
+			const { sender, to, token } = v.parse(offer, body);
 
-				if (!response.ok) return receipt_status(410);
-				const mail = v.parse(letter, await response.json());
+			if (to !== current().id || sender === instance)
+				return receipt_status(res, 410);
+			const response = await request(sender, token);
 
-				// /new, /resume, /reload or quit while fetching the letter.
-				if (closed || mail.to !== to || to !== current().id)
-					return receipt_status(410);
-				receive(mail);
+			if (!response.ok) return receipt_status(res, 410);
+			const mail = v.parse(letter, await response.json());
 
-				return receipt_status(204);
-			} catch {
-				return receipt_status(400);
-			}
-		},
-	});
+			// /new, /resume, /reload or quit while fetching the letter.
+			if (closed || mail.to !== to || to !== current().id)
+				return receipt_status(res, 410);
+			receive(mail);
+
+			return receipt_status(res, 204);
+		} catch {
+			return receipt_status(res, 400);
+		}
+	}
+
+	const server = serve_unix(path, handle);
 
 	return {
 		async list(signal) {
@@ -123,7 +181,8 @@ export function open_peer_channel(
 		close() {
 			closed = true;
 			outbox.clear();
-			void server.stop(true);
+			server.close();
+			server.closeAllConnections();
 		},
 	};
 }

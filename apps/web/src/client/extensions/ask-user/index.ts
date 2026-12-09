@@ -1,5 +1,5 @@
-import { client_form, type ClientExtension } from '../extension';
-import { AskUser } from './ask-user.svelte';
+import { client_form, type ClientExtension } from '../extension.ts';
+import { AskUser } from './ask-user.svelte.ts';
 import AskForm from './form.svelte';
 
 // ask_user in the page: the model's question as a form above the composer.

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,7 +6,7 @@ import { testRender } from 'opentui-svelte';
 import { default_role, read_role, role_path } from '@svarness/model';
 import { themes } from '@svarness/view';
 import SettingsPanel from './settings-panel.svelte';
-import { Settings } from './settings.svelte';
+import { Settings } from './settings.svelte.ts';
 
 for (const width of [52, 100])
 	test(`personal role opens, cancels, creates and edits at ${width} columns`, async () => {

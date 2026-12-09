@@ -1,6 +1,10 @@
-export { load_cases, type EvalCase, type EvalCheck } from './cases';
+export {
+	load_cases,
+	type EvalCase,
+	type EvalCheck,
+} from './cases.ts';
 
-export { live_sources } from './live';
+export { live_sources } from './live.ts';
 
 export {
 	compare,
@@ -15,7 +19,7 @@ export {
 	type ModelSummary,
 	type Results,
 	type RunRecord,
-} from './results';
+} from './results.ts';
 
 export {
 	default_run_options,
@@ -23,4 +27,4 @@ export {
 	run_attempt,
 	type ModelSource,
 	type RunOptions,
-} from './run';
+} from './run.ts';

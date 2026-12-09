@@ -7,9 +7,10 @@ import {
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
-import { expect, test } from 'bun:test';
-import { bind_session_services } from './session-services.svelte';
-import { usage_text } from './usage-text';
+import { expect, test } from 'vite-plus/test';
+import { bind_session_services } from './session-services.svelte.ts';
+import { usage_text } from './usage-text.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const tools = {
 	async list_files() {
@@ -92,7 +93,7 @@ test('a suggestion and a name are recorded in usage, apart from the turn', async
 
 	try {
 		await s.chat.send('why is it slow');
-		await Bun.sleep(30);
+		await sleep(30);
 
 		const { totals, side } = s.session.services.usage('session');
 		expect(totals.requests).toBe(1);
@@ -125,7 +126,7 @@ test('the first exchange names the session as auto, and a manual name is kept', 
 
 	try {
 		await s.chat.send('why is it slow');
-		await Bun.sleep(30);
+		await sleep(30);
 		expect(s.session.services.session_title()).toEqual({
 			title: 'slow-query',
 			source: 'auto',
@@ -156,7 +157,7 @@ test('a manual name set while the request runs is not overwritten', async () => 
 		await s.chat.send('why is it slow');
 		s.session.services.rename_session('mine');
 		gate.resolve('slow-query');
-		await Bun.sleep(30);
+		await sleep(30);
 
 		expect(s.session.services.session_title()?.title).toBe('mine');
 	} finally {
@@ -176,7 +177,7 @@ test('a failed name leaves the derived title, with the failure still recorded', 
 
 	try {
 		await s.chat.send('why is it slow');
-		await Bun.sleep(30);
+		await sleep(30);
 
 		expect(s.session.services.session_title()).toEqual({
 			title: 'why is it slow',
@@ -209,7 +210,7 @@ test('with the setting off no name is asked for', async () => {
 
 	try {
 		await s.chat.send('why is it slow');
-		await Bun.sleep(30);
+		await sleep(30);
 
 		expect(asked).toBe(0);
 		expect(s.session.services.session_title()?.source).toBe(
@@ -241,7 +242,7 @@ test('a resumed session is not named', async () => {
 		on = true;
 		s.session.services.new_session();
 		s.session.services.resume_session(saved.id);
-		await Bun.sleep(30);
+		await sleep(30);
 
 		expect(asked).toBe(0);
 		expect(s.session.services.session_title()?.source).toBe(
@@ -259,7 +260,7 @@ test('the composer name follows the title: none, auto, manual, another session',
 	try {
 		expect(names()).toBe('');
 		await s.chat.send('why is it slow');
-		await Bun.sleep(30);
+		await sleep(30);
 		expect(names()).toBe('slow-query');
 
 		s.session.services.rename_session('mine');

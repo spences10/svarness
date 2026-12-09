@@ -1,6 +1,6 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { themes } from '@svarness/view';
-import { scroll_options } from './scroll-bar';
+import { scroll_options } from './scroll-bar.ts';
 
 const midnight = themes.find((theme) => theme.name === 'Midnight')!;
 

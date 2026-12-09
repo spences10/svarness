@@ -1,12 +1,12 @@
 import { MarkdownDocument } from '@svarness/markdown';
 import { directive_data_key, type DirectiveData } from '@svarness/ui';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
-import type { WireMessage, WirePending } from '../wire';
-import { app_key } from './context';
+import type { WireMessage, WirePending } from '../wire.ts';
+import { app_key } from './context.ts';
 import Markdown from './markdown.svelte';
-import { box_style } from './primitives/style';
+import { box_style } from './primitives/style.ts';
 import Reply from './reply.svelte';
 import WidgetBox from './directives/widget-box.svelte';
 import Composer from './composer.svelte';
@@ -227,7 +227,7 @@ test('a reply shows its change, check and widget at their markers, and nothing f
 				diff: ['@@ -1 +1 @@', '- old', '+ new'],
 			},
 		],
-		check: { command: 'bun test', exitCode: 1, output: 'boom' },
+		check: { command: 'pnpm test', exitCode: 1, output: 'boom' },
 		widgets: [
 			{
 				id: 1,
@@ -360,7 +360,7 @@ test('the review panel shows the diff and offers Apply, Apply all, Edit and Decl
 
 test('a command shows as a card with collapsible output; a pending one is left to review', () => {
 	const run = {
-		command: 'bun test',
+		command: 'pnpm test',
 		cwd: '/work',
 		status: 'done' as const,
 		exit_code: 1,
@@ -376,7 +376,7 @@ test('a command shows as a card with collapsible output; a pending one is left t
 
 	expect(out).toContain('class="card command tone-danger"');
 	expect(out).toContain('Failed');
-	expect(out).toContain('$ bun test');
+	expect(out).toContain('$ pnpm test');
 	expect(out).toContain('exit 1 · 1.0s');
 	expect(out).toContain('<details');
 	expect(out).toContain('1 fail &lt;b>');
@@ -804,8 +804,8 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 				role: 'user',
 				text: 'Findings: two bugs.',
 				commands: [
-					{ ...run, command: 'bun run lint', exit_code: 0 },
-					{ ...run, command: 'bun run test', exit_code: 1 },
+					{ ...run, command: 'pnpm run lint', exit_code: 0 },
+					{ ...run, command: 'pnpm run test', exit_code: 1 },
 				],
 			},
 		],
@@ -816,7 +816,7 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 	expect(out).toContain(
 		'<details class="command-history"><summary class="muted">2 commands run, 1 failed</summary>',
 	);
-	expect(out).toContain('bun run lint');
+	expect(out).toContain('pnpm run lint');
 	expect(out).toContain('- exit 1');
 	expect(out).not.toContain('::command');
 	expect(out).not.toContain('<button');

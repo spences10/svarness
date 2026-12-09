@@ -1,6 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import { set_directive_data } from '@svarness/ui';
-import type { AppServices } from './services';
+import type { AppServices } from './services.ts';
 
 // Data the components in a reply may read; they never touch services or
 // stores. Called while the app component starts.

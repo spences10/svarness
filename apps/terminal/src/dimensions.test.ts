@@ -1,11 +1,11 @@
 import { Conversation, type ChatModel } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { Settings } from './settings.svelte';
-import { clip_label } from './status';
-import { retry_frame_waits } from './test-frames';
+import { Settings } from './settings.svelte.ts';
+import { clip_label } from './status.ts';
+import { retry_frame_waits } from './test-frames.ts';
 
 const model: ChatModel = {
 	async reply({ on_event }) {

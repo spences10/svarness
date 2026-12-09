@@ -4,10 +4,10 @@ import {
 	type SessionTrace,
 	type TraceSpanDetail,
 } from '@svarness/core';
-import { afterEach, expect, test } from 'bun:test';
-import { start_web } from './server.svelte';
-import { TestSettings } from './test-settings.svelte';
-import type { WebServices } from './routes';
+import { afterEach, expect, test } from 'vite-plus/test';
+import { start_web } from './server.svelte.ts';
+import { TestSettings } from './test-settings.svelte.ts';
+import type { WebServices } from './routes.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const running: { stop(): void }[] = [];
@@ -78,10 +78,10 @@ const detail: TraceSpanDetail = {
 
 const asked: (string | undefined)[] = [];
 
-function open(extra: Partial<WebServices> = {}) {
+async function open(extra: Partial<WebServices> = {}) {
 	const conversation = new Conversation({ model: quiet });
 
-	const web = start_web({
+	const web = await start_web({
 		conversation,
 		services: {
 			usage: () => {
@@ -112,7 +112,7 @@ function open(extra: Partial<WebServices> = {}) {
 }
 
 test('the trace routes need the token and a loopback Host', async () => {
-	const s = open();
+	const s = await open();
 
 	for (const path of ['/api/trace', '/api/trace/span?id=7'])
 		expect((await fetch(s.origin + path)).status).toBe(401);
@@ -137,7 +137,7 @@ test('the trace routes need the token and a loopback Host', async () => {
 });
 
 test('/api/trace returns the current session, or the one asked for', async () => {
-	const s = open();
+	const s = await open();
 	const current = await s.get('/api/trace');
 
 	expect(current.status).toBe(200);
@@ -155,7 +155,7 @@ test('/api/trace returns the current session, or the one asked for', async () =>
 });
 
 test('/api/trace/span returns one span with its record, and rejects bad ids', async () => {
-	const s = open();
+	const s = await open();
 	const found = await s.get('/api/trace/span?id=7');
 
 	expect(found.status).toBe(200);
@@ -167,12 +167,15 @@ test('/api/trace/span returns one span with its record, and rejects bad ids', as
 });
 
 test('without a log the trace routes answer 503, and a failing log does too', async () => {
-	const none = open({ trace: undefined, trace_span: undefined });
+	const none = await open({
+		trace: undefined,
+		trace_span: undefined,
+	});
 
 	expect((await none.get('/api/trace')).status).toBe(503);
 	expect((await none.get('/api/trace/span?id=7')).status).toBe(503);
 
-	const broken = open({
+	const broken = await open({
 		trace: () => {
 			throw new Error('database is locked');
 		},
@@ -185,7 +188,7 @@ test('without a log the trace routes answer 503, and a failing log does too', as
 });
 
 test('other /api paths are not found', async () => {
-	const s = open();
+	const s = await open();
 
 	expect((await s.get('/api/nothing')).status).toBe(404);
 });

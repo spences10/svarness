@@ -1,10 +1,10 @@
 import type { JsonObject } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import { StartError, type LspClientLike } from './client';
-import { report_changes } from './report';
-import { LspSession } from './session';
-import { lsp_tools } from './tools';
-import type { Diagnostic } from './protocol';
+import { expect, test } from 'vite-plus/test';
+import { StartError, type LspClientLike } from './client.ts';
+import { report_changes } from './report.ts';
+import { LspSession } from './session.ts';
+import { lsp_tools } from './tools.ts';
+import type { Diagnostic } from './protocol.ts';
 
 const range = {
 	start: { line: 2, character: 4 },

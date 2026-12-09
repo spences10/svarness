@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	existsSync,
 	mkdtempSync,
@@ -15,7 +15,7 @@ import {
 	sandbox_keys_path,
 	save_sandbox_key,
 	stored_sandbox_keys,
-} from './keys';
+} from './keys.ts';
 
 const roots: string[] = [];
 

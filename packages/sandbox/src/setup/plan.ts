@@ -4,17 +4,17 @@ import {
 	image_status,
 	type ProbeResult,
 	type ProbeResults,
-} from '../probe/results';
+} from '../probe/results.ts';
 import {
 	sandbox_providers,
 	type NetworkKind,
 	type ProviderEntry,
 	type ProviderOptions,
-} from '../providers';
-import type { SandboxNetwork, SandboxProvider } from '../types';
-import type { SandboxKeys } from './keys';
-import { SandboxLimits, managed } from './managed';
-import type { SandboxSettings } from './settings';
+} from '../providers/index.ts';
+import type { SandboxNetwork, SandboxProvider } from '../types.ts';
+import type { SandboxKeys } from './keys.ts';
+import { SandboxLimits, managed } from './managed.ts';
+import type { SandboxSettings } from './settings.ts';
 
 /** A provider the coordinator may use, with what it is built with. */
 export type ReadyProvider = {

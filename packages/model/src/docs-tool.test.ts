@@ -3,7 +3,7 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -17,8 +17,8 @@ import {
 	list_docs,
 	read_doc,
 	run_docs,
-} from './docs-tool';
-import { bind_model } from './protocol';
+} from './docs-tool.ts';
+import { bind_model } from './protocol.ts';
 
 const call = (page: unknown): ToolCall => ({
 	type: 'toolCall',

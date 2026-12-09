@@ -1,11 +1,11 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	is_light,
 	markup_colors,
 	syntax_tokens,
 	theme_vars,
 	themes,
-} from './theme';
+} from './theme.ts';
 
 function luminance(hex: string) {
 	const n = parseInt(hex.slice(1), 16);

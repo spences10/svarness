@@ -1,5 +1,5 @@
 import { ToolFailure } from '@svarness/core';
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	mkdir,
@@ -10,9 +10,9 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_fake_provider } from './providers/fake';
-import { create_sandbox_runner } from './runner';
-import { create_sandbox_tools } from './tools';
+import { create_fake_provider } from './providers/fake/index.ts';
+import { create_sandbox_runner } from './runner.ts';
+import { create_sandbox_tools } from './tools.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-tools-'));
 const signal = new AbortController().signal;

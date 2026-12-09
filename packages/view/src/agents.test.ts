@@ -1,11 +1,11 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	agent_completions,
 	agent_row,
 	agents_list_text,
 	clamp_selection,
 	step_selection,
-} from './agents';
+} from './agents.ts';
 
 const source = {
 	name: 'fixer',

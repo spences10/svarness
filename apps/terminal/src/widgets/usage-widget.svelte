@@ -3,7 +3,7 @@
 	import { set_primitives } from '@svarness/ui';
 	import Usage from '@svarness/ui/usage.svelte';
 	import type { Theme } from '@svarness/view';
-	import { terminal_primitives } from '../primitives';
+	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
 		widget,

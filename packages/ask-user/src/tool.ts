@@ -5,7 +5,7 @@ import type {
 	JsonObject,
 } from '@svarness/core';
 import * as v from 'valibot';
-import type { Answer, AskSpec, Questions } from './questions';
+import type { Answer, AskSpec, Questions } from './questions.ts';
 
 export const ask_user_name = 'ask_user';
 

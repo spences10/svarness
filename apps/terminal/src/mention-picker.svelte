@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Theme } from '@svarness/view';
-	import type { Choice } from './commands';
+	import type { Choice } from './commands.ts';
 	import CommandPicker from './command-picker.svelte';
 
 	let {

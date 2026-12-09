@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { bar } from './bars';
+import { expect, test } from 'vite-plus/test';
+import { bar } from './bars.ts';
 
 test('a bar fills whole cells and pads the rest with shade', () => {
 	expect(bar(0, 20)).toBe('░'.repeat(20));

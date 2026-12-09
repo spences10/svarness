@@ -1,0 +1,71 @@
+packages:
+  - .
+  - apps/*
+  - packages/*
+
+minimumReleaseAge: 2880
+
+overrides:
+  vite@*: 'catalog:'
+  vitest@*: 'catalog:'
+
+catalog:
+  '@changesets/cli': ^3.1.0
+  '@earendil-works/pi-ai': 1.8.0
+  '@earendil-works/pi-codemode': 1.8.0
+  '@earendil-works/pi-coding-agent': 1.8.0
+  '@earendil-works/pi-mcp': 1.8.0
+  '@fontsource-variable/jetbrains-mono': ^5.3.0
+  '@fontsource-variable/space-grotesk': ^5.3.0
+  '@mdsvex/parse': 1.2.0
+  '@opentui/core': ^0.9.9
+  '@oxlint/plugins': 1.97.0
+  '@resvg/resvg-js': ^2.6.2
+  '@resvg/resvg-wasm': 2.6.2
+  '@sveltejs/adapter-static': ^4.0.1
+  '@sveltejs/kit': ^3.4.1
+  '@sveltejs/vite-plugin-svelte': ^7.3.1
+  '@twinkleplop/bash': ^0.1.10
+  '@twinkleplop/core': ^0.4.1
+  '@twinkleplop/css': ^0.1.10
+  '@twinkleplop/diff-basic': ^0.1.10
+  '@twinkleplop/html': ^0.1.10
+  '@twinkleplop/javascript': ^0.1.10
+  '@twinkleplop/json': ^0.1.10
+  '@twinkleplop/markdown': ^0.2.4
+  '@twinkleplop/python': ^0.1.10
+  '@twinkleplop/rust': ^0.1.10
+  '@twinkleplop/sql': ^0.1.10
+  '@twinkleplop/svelte': ^0.1.10
+  '@twinkleplop/typescript': ^0.1.10
+  '@twinkleplop/yaml': ^0.1.10
+  '@types/node': ^26.0.0
+  '@types/opentype.js': ^1.3.10
+  '@types/which': ^3.0.4
+  '@types/ws': ^8.18.1
+  es-module-lexer: ^2.3.2
+  mdsvex: ^1.1.0
+  opentui-svelte: 0.0.2
+  opentype.js: ^2.0.0
+  playwright: ^1.65.2
+  schema-dts: 2.1.0
+  string-width: 7.2.0
+  svead: 0.2.0
+  svelte: 5.60.2
+  svelte-check: ^4.7.9
+  typescript: ^7.0.2
+  undici: ^8.12.4
+  valibot: ^1.6.0
+  vite: 'npm:@voidzero-dev/vite-plus-core@8.4.0'
+  vite-plus: 1.9.0
+  vitest: 5.1.2
+  which: ^7.0.0
+  ws: ^8.23.1
+
+catalogs:
+  typescript6:
+    typescript: ^6.0.3
+    typescript6: npm:typescript@^6.0.3
+
+allowBuilds:
+  protobufjs: true

@@ -9,8 +9,8 @@ import type {
 	ContextStore,
 	ReplyInput,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import { bind_model } from './protocol';
+import { expect, test } from 'vite-plus/test';
+import { bind_model } from './protocol.ts';
 
 const model_info = {
 	api: 'openai-responses',
@@ -156,7 +156,7 @@ test('a valid call reaches the port with the default timeout and returns its res
 
 	const { results } = await run(
 		[
-			call('1', { command: 'bun test' }),
+			call('1', { command: 'pnpm test' }),
 			call('2', { command: 'false', timeout_seconds: 5 }),
 		],
 		{
@@ -171,7 +171,7 @@ test('a valid call reaches the port with the default timeout and returns its res
 	);
 
 	expect(seen).toEqual([
-		{ command: 'bun test', timeout_seconds: 120 },
+		{ command: 'pnpm test', timeout_seconds: 120 },
 		{ command: 'false', timeout_seconds: 5 },
 	]);
 	expect(results).toEqual([

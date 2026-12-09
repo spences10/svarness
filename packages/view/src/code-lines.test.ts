@@ -1,10 +1,10 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	clip_segments,
 	code_lines,
 	diff_rows,
 	path_language,
-} from './code-lines';
+} from './code-lines.ts';
 
 test('the language comes from the file extension', () => {
 	expect(path_language('src/a.ts')).toBe('typescript');

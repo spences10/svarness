@@ -28,7 +28,8 @@
 	},
 	"devDependencies": {
 		"opentui-svelte": "catalog:",
-		"svelte-check": "catalog:"
+		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6"
 	},
 	"peerDependencies": {
 		"opentui-svelte": "catalog:"

@@ -3,8 +3,8 @@
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { use_dimensions } from './dimensions';
-	import type { RewindAction } from './session-commands';
+	import { use_dimensions } from './dimensions.ts';
+	import type { RewindAction } from './session-commands.ts';
 
 	let {
 		turns,

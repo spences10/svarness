@@ -1,12 +1,14 @@
-import { expect, test } from 'bun:test';
-import { order_body, order_subject } from './orders';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { order_body, order_subject } from './orders.ts';
 
 test('subject confirms the order', () => {
-	expect(order_subject({ id: 7, status: 'confirmed' })).toBe(
+	assert.equal(
+		order_subject({ id: 7, status: 'confirmed' }),
 		'Order confirmed',
 	);
 });
 
 test('body names the order', () => {
-	expect(order_body({ id: 7 })).toContain('order 7');
+	assert.ok(order_body({ id: 7 }).includes('order 7'));
 });

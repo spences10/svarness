@@ -26,10 +26,10 @@ the file each comes from. Changes apply on the next tool call.
 {
 	"rules": [
 		{
-			"name": "use-bun",
+			"name": "use-pnpm",
 			"target": "command",
 			"pattern": "(^|[;&|]\\s*)(npm|npx)\\b",
-			"reason": "This project uses bun: bun install, bun run, bunx."
+			"reason": "This project uses pnpm: pnpm install, pnpm run, pnpm dlx."
 		},
 		{
 			"name": "no-effect",

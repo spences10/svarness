@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import ts from 'typescript6';
 import type { DriftFinding } from './drift.ts';
 import * as v from 'valibot';
 import { line_of, markup_nodes, script_regions } from './source.ts';

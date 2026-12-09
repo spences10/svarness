@@ -1,9 +1,11 @@
-// Builds the browser client and the view frame runtime, with Bun.build and a
-// small Svelte plugin.
-// Nothing here is imported by the page; it only runs in the terminal process.
+// Builds the browser client and the view frame runtime with Vite (rolldown) and
+// a small Svelte plugin. Nothing here is imported by the page; it only runs in
+// the terminal process, and only when the build is not prebuilt (see below).
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile, compileModule } from 'svelte/compiler';
+import type { Plugin } from 'vite';
 
 const entry = fileURLToPath(
 	new URL('./client/main.ts', import.meta.url),
@@ -13,73 +15,100 @@ const frame_entry = fileURLToPath(
 	new URL('./frame/runtime.ts', import.meta.url),
 );
 
-export const svelte_plugin: Bun.BunPlugin = {
-	name: 'svelte-client',
-	setup(build) {
-		const transpiler = new Bun.Transpiler({ loader: 'ts' });
-		build.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({
-			contents: compile(await Bun.file(path).text(), {
-				filename: path,
-				generate: 'client',
-				css: 'external',
-			}).js.code,
-			loader: 'js',
-		}));
-		build.onLoad({ filter: /\.svelte\.ts$/ }, async ({ path }) => ({
-			contents: compileModule(
-				transpiler.transformSync(await Bun.file(path).text()),
-				{ filename: path, generate: 'client' },
-			).js.code,
-			loader: 'js',
-		}));
+const module_path = (id: string) => id.split('?')[0] ?? id;
+
+// Svelte for the browser: components, and rune modules once Vite has
+// stripped their types. Styles are external (app.css).
+export const svelte_client_plugins: Plugin[] = [
+	{
+		name: 'svelte-client',
+		enforce: 'pre',
+		async transform(_code, id) {
+			const path = module_path(id);
+
+			if (!path.endsWith('.svelte')) return;
+
+			return {
+				code: compile(await readFile(path, 'utf8'), {
+					filename: path,
+					generate: 'client',
+					css: 'external',
+				}).js.code,
+				map: null,
+			};
+		},
 	},
-};
+	{
+		name: 'svelte-client-modules',
+		enforce: 'post',
+		transform(code, id) {
+			const path = module_path(id);
+
+			if (!/\.svelte\.[jt]s$/.test(path)) return;
+
+			return {
+				code: compileModule(code, {
+					filename: path,
+					generate: 'client',
+				}).js.code,
+				map: null,
+			};
+		},
+	},
+];
 
 // The frame needs three helpers from @svarness/view; its index also loads the
 // syntax highlighter and every theme.
-const frame_plugin: Bun.BunPlugin = {
+const frame_plugin: Plugin = {
 	name: 'svarness-frame',
-	setup(build) {
-		const src = dirname(
-			fileURLToPath(import.meta.resolve('@svarness/view')),
-		);
+	enforce: 'pre',
+	resolveId(source) {
+		if (source !== '@svarness/view') return;
 
-		build.onResolve({ filter: /^@svarness\/view$/ }, () => ({
-			path: join(src, '__frame__.ts'),
-		}));
-		build.onLoad({ filter: /[\\/]__frame__\.ts$/ }, () => ({
-			contents: [
-				`export { bar, sparkline } from './bars';`,
-				`export { css_theme } from './theme';`,
-			].join('\n'),
-			loader: 'ts',
-		}));
+		return join(
+			dirname(fileURLToPath(import.meta.resolve('@svarness/view'))),
+			'__frame__.ts',
+		);
+	},
+	load(id) {
+		if (!/[\\/]__frame__\.ts$/.test(id)) return;
+
+		return [
+			`export { bar, sparkline } from './bars.ts';`,
+			`export { css_theme } from './theme.ts';`,
+		].join('\n');
 	},
 };
 
-async function bundle(
-	entry: string,
-	format: 'esm' | 'iife',
-	plugins: Bun.BunPlugin[],
+// One browser script from an entry file: no imports left, no files written.
+export async function bundle_script(
+	input: string,
+	format: 'es' | 'iife',
+	plugins: Plugin[],
 ): Promise<string> {
-	const result = await Bun.build({
-		entrypoints: [entry],
-		target: 'browser',
-		format,
-		minify: true,
+	const { build } = await import('vite');
+
+	const result = await build({
+		configFile: false,
+		logLevel: 'silent',
 		plugins,
+		build: {
+			write: false,
+			minify: true,
+			emptyOutDir: false,
+			lib: { entry: input, formats: [format], name: 'svarness' },
+		},
 	});
 
-	if (!result.success || !result.outputs.length)
-		throw new Error(
-			result.logs
-				.map((log) => log.message)
-				.join('\n')
-				.slice(0, 2000) || 'Client build failed.',
-		);
-	const js = result.outputs.find((o) => o.kind === 'entry-point');
+	const output = Array.isArray(result) ? result[0] : result;
 
-	return (js ?? result.outputs[0]).text();
+	if (!output || !('output' in output))
+		throw new Error('Client build failed.');
+	const js = output.output.find((chunk) => chunk.type === 'chunk');
+
+	if (!js) throw new Error('Client build failed.');
+
+	return js.code;
 }
 
 // Defined by the published package's build (apps/terminal/build.ts). There
@@ -89,23 +118,27 @@ async function bundle(
 declare const SVARNESS_PREBUILT: boolean;
 
 const prebuilt = (name: string) =>
-	typeof SVARNESS_PREBUILT !== 'undefined'
-		? Bun.file(
-				fileURLToPath(new URL(`./web/${name}`, import.meta.url)),
-			).text()
-		: undefined;
+	readFile(join(import.meta.dirname, 'web', name), 'utf8');
 
 export const build_client = (): Promise<string> =>
-	prebuilt('client.js') ?? bundle(entry, 'esm', [svelte_plugin]);
+	typeof SVARNESS_PREBUILT !== 'undefined'
+		? prebuilt('client.js')
+		: bundle_script(entry, 'es', svelte_client_plugins);
 
 // Svelte, @svarness/ui and the page's primitives for a view's frame; see
 // frame/runtime.ts.
 export const build_frame_runtime = (): Promise<string> =>
-	prebuilt('frame.js') ??
-	bundle(frame_entry, 'iife', [frame_plugin, svelte_plugin]);
+	typeof SVARNESS_PREBUILT !== 'undefined'
+		? prebuilt('frame.js')
+		: bundle_script(frame_entry, 'iife', [
+				frame_plugin,
+				...svelte_client_plugins,
+			]);
 
 export const stylesheet = (): Promise<string> =>
-	prebuilt('app.css') ??
-	Bun.file(
-		fileURLToPath(new URL('./client/app.css', import.meta.url)),
-	).text();
+	typeof SVARNESS_PREBUILT !== 'undefined'
+		? prebuilt('app.css')
+		: readFile(
+				fileURLToPath(new URL('./client/app.css', import.meta.url)),
+				'utf8',
+			);

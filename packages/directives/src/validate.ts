@@ -1,4 +1,4 @@
-import { find_spec, type ArgSpec } from './specs';
+import { find_spec, type ArgSpec } from './specs.ts';
 
 export type DirectiveArgs = Record<string, string | number>;
 

@@ -8,8 +8,8 @@ import {
 	describe_command,
 	max_command_output,
 } from '@svarness/local';
-import { quote } from './files';
-import type { Sandbox } from './types';
+import { quote } from './files.ts';
+import type { Sandbox } from './types.ts';
 
 export type SandboxRunnerOptions = {
 	// Why a coding rule stops the command (CommandRunner.blocked).

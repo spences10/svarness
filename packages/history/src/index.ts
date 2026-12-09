@@ -1,4 +1,3 @@
-// Inlined as text, so the schema ships inside a bundle.
 import {
 	max_output_chars,
 	max_template_bytes,
@@ -15,20 +14,23 @@ import {
 	type ViewRecord,
 	type WidgetRecord,
 } from '@svarness/core';
-import { apply_schema } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
-import { open_agents } from './agents';
-import { migrations } from './migrations';
-import { open_pins } from './pins';
-import { open_search, type SessionSummary } from './search';
-import schema from './schema.sql' with { type: 'text' };
-import { open_titles, title_of, type Title } from './titles';
+import { apply_schema, read_sql } from '@svarness/sqlite';
+import type { Database } from '@svarness/sqlite';
+import { open_agents } from './agents.ts';
+import { migrations } from './migrations.ts';
+import { open_pins } from './pins.ts';
+import { open_search, type SessionSummary } from './search.ts';
+import { open_titles, title_of, type Title } from './titles.ts';
 
-export type { AgentSummary } from './agents';
+const history_schema = read_sql(
+	new URL('./schema.sql', import.meta.url),
+);
 
-export type { MessageHit } from './search';
+export type { AgentSummary } from './agents.ts';
 
-export type { TitleSource } from './titles';
+export type { MessageHit } from './search.ts';
+
+export type { TitleSource } from './titles.ts';
 
 type StoredMessage = ChatMessage & {
 	parts_json: string | null;
@@ -260,7 +262,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 8, schema, migrations);
+	apply_schema(db, 'history', 8, history_schema, migrations);
 
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
@@ -339,10 +341,7 @@ export function open_history(db: Database) {
 				const parts = parts_of(transcript[i]);
 
 				if (starts_turn(role, turn !== undefined)) {
-					turn = Number(
-						new_turn.run(workspace, id, ++turn_ordinal)
-							.lastInsertRowid,
-					);
+					turn = new_turn.run(workspace, id, ++turn_ordinal).rowid;
 					ordinal = -1;
 				}
 

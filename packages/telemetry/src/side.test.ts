@@ -1,6 +1,6 @@
-import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
-import { open_telemetry } from './index';
+import { open_database } from '@svarness/sqlite';
+import { expect, test } from 'vite-plus/test';
+import { open_telemetry } from './index.ts';
 
 const request = (n: number, extra = {}) => ({
 	provider: 'openai',
@@ -22,7 +22,7 @@ const side = (kind: 'suggestion' | 'naming') => ({
 });
 
 test('side requests add to token and cost totals, are listed by kind and survive a rewind', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	const store = open_telemetry(db);
 	store.record('w', 's', 0, {
 		requests: [request(1), request(2)],
@@ -57,13 +57,13 @@ test('side requests add to token and cost totals, are listed by kind and survive
 });
 
 test('a version 2 database upgrades to keep its rows and gains side requests', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	open_telemetry(db).record('w', 's', 0, {
 		requests: [request(1)],
 		tools: [],
 	});
-	db.run('DROP TABLE side_requests');
-	db.run(
+	db.exec('DROP TABLE side_requests');
+	db.exec(
 		"UPDATE schema_versions SET version = 2 WHERE module = 'telemetry'",
 	);
 

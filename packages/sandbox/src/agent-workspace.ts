@@ -13,16 +13,16 @@ import {
 	type Guardrails,
 	type LoadedPolicy,
 } from '@svarness/local';
-import { repository_top, run_git } from './git';
-import { return_changes, type HandBack } from './hand-back';
-import { baseline_ref, hand_in, type HandIn } from './hand-in';
+import { repository_top, run_git } from './git.ts';
+import { return_changes, type HandBack } from './hand-back.ts';
+import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
 import {
 	create_sandbox_checker,
 	create_sandbox_runner,
-} from './runner';
-import { sandbox_name } from './setup/workspace';
-import { create_sandbox_tools } from './tools';
-import type { Sandbox, SandboxProvider } from './types';
+} from './runner.ts';
+import { sandbox_name } from './setup/workspace.ts';
+import { create_sandbox_tools } from './tools.ts';
+import type { Sandbox, SandboxProvider } from './types.ts';
 
 export type SandboxPortsOptions = {
 	/** Read on every call, so they follow the settings. */

@@ -2,7 +2,7 @@
 // svarness for every provider, and the time each sandbox was open, for
 // /usage. Providers that can stop a sandbox at an age (Docker Cloud) are
 // told the longest life too.
-import type { Sandbox, SandboxProvider } from '../types';
+import type { Sandbox, SandboxProvider } from '../types.ts';
 
 /** How long one sandbox was open. */
 export type SandboxTime = {
@@ -29,14 +29,24 @@ type OpenSandbox = {
 export class SandboxLimits {
 	readonly #open = new Map<string, OpenSandbox>();
 
+	/** Set again from the settings before an open, so F2 applies. */
+	limit: number;
+	/** Absent: no stop of svarness's own; the provider's applies. */
+	longest_life_ms: number | undefined;
+	readonly on_time: (time: SandboxTime) => void;
+	readonly now: () => number;
+
 	constructor(
-		/** Set again from the settings before an open, so F2 applies. */
-		public limit: number,
-		/** Absent: no stop of svarness's own; the provider's applies. */
-		public longest_life_ms: number | undefined,
-		readonly on_time: (time: SandboxTime) => void = () => {},
-		readonly now: () => number = Date.now,
-	) {}
+		limit: number,
+		longest_life_ms: number | undefined,
+		on_time: (time: SandboxTime) => void = () => {},
+		now: () => number = Date.now,
+	) {
+		this.limit = limit;
+		this.longest_life_ms = longest_life_ms;
+		this.on_time = on_time;
+		this.now = now;
+	}
 
 	/** Sandboxes open now, with their time so far. */
 	running(): SandboxTime[] {

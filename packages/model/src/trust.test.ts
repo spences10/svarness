@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_trust_store } from './trust';
+import { open_trust_store } from './trust.ts';
 
 const roots: string[] = [];
 

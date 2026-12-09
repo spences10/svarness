@@ -7,9 +7,7 @@
 		"./secrets": "./src/secrets.ts",
 		"./auth-file": "./src/auth-file.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
 		"@earendil-works/pi-coding-agent": "catalog:",
@@ -17,6 +15,7 @@
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
+		"undici": "catalog:",
 		"valibot": "catalog:"
 	}
 }

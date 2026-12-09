@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { Step } from './step';
+import type { Step } from './step.ts';
 
 export const outside_notes = {
 	file: 'notes.txt',

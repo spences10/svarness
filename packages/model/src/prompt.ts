@@ -2,10 +2,10 @@ import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
 import type { ExtraTool, ReplyInput } from '@svarness/core';
-import { agent_prompt, type AgentContext } from './agent-context';
-import { default_role, read_role } from './role-file';
-import { docs_tool_name } from './docs-tool';
-import { recall_tool_name } from './recall-tool';
+import { agent_prompt, type AgentContext } from './agent-context.ts';
+import { default_role, read_role } from './role-file.ts';
+import { docs_tool_name } from './docs-tool.ts';
+import { recall_tool_name } from './recall-tool.ts';
 
 // Which tools this reply offers, so the system prompt names only those.
 export type PromptParts = {

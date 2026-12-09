@@ -5,8 +5,8 @@
 		theme_vars,
 		view_not_available_text,
 	} from '@svarness/view';
-	import { frame_height } from '../../frame/protocol';
-	import { get_app, reply_parts } from '../context';
+	import { frame_height } from '../../frame/protocol.ts';
+	import { get_app, reply_parts } from '../context.ts';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();

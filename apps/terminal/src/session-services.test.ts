@@ -8,11 +8,11 @@ import {
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bind_session_services } from './session-services.svelte';
+import { bind_session_services } from './session-services.svelte.ts';
 
 function open_stores(path: string) {
 	const db = open_database(path);
@@ -277,11 +277,11 @@ test('a resumed session shows its edits and check where they happened', async ()
 			},
 		},
 		checker: async () => ({
-			command: 'bun test',
+			command: 'pnpm test',
 			exitCode: 0,
 			output: '',
 		}),
-		check: () => ['bun', 'test'],
+		check: () => ['pnpm', 'test'],
 	});
 
 	const session = bind_session_services(

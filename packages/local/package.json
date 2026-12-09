@@ -3,16 +3,17 @@
 	"private": true,
 	"type": "module",
 	"exports": "./src/index.ts",
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"@earendil-works/pi-codemode": "catalog:",
 		"@svarness/core": "workspace:*",
-		"valibot": "catalog:"
+		"undici": "catalog:",
+		"valibot": "catalog:",
+		"which": "catalog:"
 	},
 	"devDependencies": {
 		"@svarness/test-support": "workspace:*",
+		"@types/which": "catalog:",
 		"svelte": "catalog:"
 	}
 }

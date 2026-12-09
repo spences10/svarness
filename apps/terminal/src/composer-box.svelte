@@ -11,10 +11,10 @@
 		composer_numbers_from,
 		composer_title,
 		hidden_lines,
-	} from './composer';
+	} from './composer.ts';
 	import ComposerName from './composer-name.svelte';
-	import { use_dimensions } from './dimensions';
-	import type { AppServices } from './services';
+	import { use_dimensions } from './dimensions.ts';
+	import type { AppServices } from './services.ts';
 
 	// The message box. It grows with the draft up to a third of the terminal,
 	// numbers the lines past a few, and counts the ones it cannot show on its

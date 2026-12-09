@@ -4,7 +4,7 @@
 // cannot inject commands. Exit codes say what was wrong. Adapted from
 // werker's files.ts (MIT).
 import { missing_error } from '@svarness/local';
-import type { Sandbox, ShellResult } from './types';
+import type { Sandbox, ShellResult } from './types.ts';
 
 /** One shell word. */
 export const quote = (value: string) =>
@@ -94,11 +94,11 @@ export const outside_error = 'Path is outside the sandbox workspace.';
 
 /** A refused script; `exit_code` says which check failed. */
 export class ScriptFailure extends Error {
-	constructor(
-		message: string,
-		readonly exit_code: number,
-	) {
+	readonly exit_code: number;
+
+	constructor(message: string, exit_code: number) {
 		super(message);
+		this.exit_code = exit_code;
 	}
 }
 

@@ -20,7 +20,7 @@
 	import ViewFrame from './directives/view-frame.svelte';
 	import WidgetView from './directives/widget-view.svelte';
 	import Markdown from './markdown.svelte';
-	import { web_primitives } from './primitives';
+	import { web_primitives } from './primitives/index.ts';
 
 	let {
 		node,

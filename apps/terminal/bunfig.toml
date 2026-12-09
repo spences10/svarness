@@ -1,4 +1,0 @@
-preload = ["opentui-svelte/preload"]
-
-[test]
-preload = ["./src/test-env.ts", "opentui-svelte/preload"]

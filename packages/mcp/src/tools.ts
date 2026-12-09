@@ -12,7 +12,7 @@ import {
 	type Tool,
 } from '@earendil-works/pi-mcp';
 import * as v from 'valibot';
-import { json_object } from './config';
+import { json_object } from './config.ts';
 
 // What the model reads for a result: the text blocks joined. An image
 // is sent as an image (`call_images`), not as text.

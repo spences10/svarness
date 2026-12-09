@@ -1,10 +1,10 @@
 import { apply_schema } from '@svarness/sqlite';
-import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
-import { open_settings } from './index';
+import { open_database } from '@svarness/sqlite';
+import { expect, test } from 'vite-plus/test';
+import { open_settings } from './index.ts';
 
 test('settings are stored, replaced and removed', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	const store = open_settings(db);
 	expect(store.getSetting('theme')).toBeUndefined();
 	store.setSetting('theme', 'dark');
@@ -18,7 +18,7 @@ test('settings are stored, replaced and removed', () => {
 });
 
 test('a newer recorded schema version is refused', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	apply_schema(db, 'settings', 9, 'CREATE TABLE settings (x)');
 	expect(() => open_settings(db)).toThrow(
 		'settings schema is version 9, this build needs 1.',

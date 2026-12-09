@@ -13,17 +13,17 @@ import type {
 	ImageAttachment,
 	WorkspaceTools,
 } from '@svarness/core';
-import { skill_read, type AgentContext } from './agent-context';
-import { without_images } from './images';
-import { create_context_view } from './context-breakdown';
-import { bundled_docs_dir } from './docs-tool';
+import { skill_read, type AgentContext } from './agent-context.ts';
+import { without_images } from './images.ts';
+import { create_context_view } from './context-breakdown.ts';
+import { bundled_docs_dir } from './docs-tool.ts';
 import {
 	failed_request,
 	finished_request,
 	finished_tool,
-} from './request-events';
-import { reply_parts, system_prompt } from './prompt';
-import { offered_tools, run_call } from './tool-dispatch';
+} from './request-events.ts';
+import { reply_parts, system_prompt } from './prompt.ts';
+import { offered_tools, run_call } from './tool-dispatch.ts';
 
 export async function consume_stream(
 	events: AsyncIterable<AssistantMessageEvent>,

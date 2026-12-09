@@ -24,10 +24,10 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { run_git, repository_top, sandbox_git } from './git';
-import { tar_archive, type TarEntry } from './tar';
-import { write_sandbox_file } from './transfer';
-import type { Sandbox } from './types';
+import { run_git, repository_top, sandbox_git } from './git.ts';
+import { tar_archive, type TarEntry } from './tar.ts';
+import { write_sandbox_file } from './transfer.ts';
+import type { Sandbox } from './types.ts';
 
 /** The baseline in the sandbox, so clean-up can hand a left-over one back. */
 export const baseline_ref = 'refs/svarness/baseline';

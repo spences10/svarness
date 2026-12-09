@@ -1,10 +1,10 @@
 import type { BranchReview, ReviewItem } from '@svarness/core';
-import type { Agent } from './agent.svelte';
+import type { Agent } from './agent.svelte.ts';
 import {
 	branch_outcome_text,
 	type BranchChoice,
 	type BranchPort,
-} from './branch-review';
+} from './branch-review.ts';
 
 // Where a branch's review stands once the user has chosen.
 const decided = {

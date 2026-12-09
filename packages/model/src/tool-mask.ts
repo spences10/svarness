@@ -12,7 +12,10 @@ import {
 	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
-import { change_request, change_tool_names } from './workspace-tools';
+import {
+	change_request,
+	change_tool_names,
+} from './workspace-tools.ts';
 
 // The mask, adding up how many values it replaced.
 export function counting(mask: SecretMask) {

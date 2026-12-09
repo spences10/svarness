@@ -5,7 +5,7 @@
 	} from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { tree_entries, type ThemeColors } from '@svarness/view';
-	import { get_primitives } from './primitives';
+	import { get_primitives } from './primitives.ts';
 
 	let {
 		node,

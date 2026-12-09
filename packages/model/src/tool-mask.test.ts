@@ -9,8 +9,8 @@ import {
 	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import { run_call } from './tool-dispatch';
+import { expect, test } from 'vite-plus/test';
+import { run_call } from './tool-dispatch.ts';
 
 const secret = 'SECRET-VALUE';
 const marker = mask_marker('Known Secret');

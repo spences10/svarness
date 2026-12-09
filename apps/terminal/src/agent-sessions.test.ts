@@ -10,10 +10,10 @@ import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'bun:test';
-import { create_agent_sessions } from './agent-sessions';
-import { bind_session_services } from './session-services.svelte';
-import { usage_text } from './usage-text';
+import { expect, test } from 'vite-plus/test';
+import { create_agent_sessions } from './agent-sessions.ts';
+import { bind_session_services } from './session-services.svelte.ts';
+import { usage_text } from './usage-text.ts';
 
 const tools = {
 	async list_files() {
@@ -182,7 +182,7 @@ test('an agent records its requests and tool calls under its own session', async
 		s.stores.observability.flush();
 
 		const sessions = s.db
-			.query<{ session_id: string }, []>(
+			.prepare<{ session_id: string }, []>(
 				'SELECT DISTINCT session_id FROM tool_spans ORDER BY session_id',
 			)
 			.all()

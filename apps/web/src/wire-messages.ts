@@ -1,8 +1,8 @@
 import type { ChatMessage } from '@svarness/core';
 import { reply_ms } from '@svarness/view';
-import { view_hash } from './views';
-import { create_wire_caches } from './wire-caches';
-import type { WireMessage } from './wire';
+import { view_hash } from './views.ts';
+import { create_wire_caches } from './wire-caches.ts';
+import type { WireMessage } from './wire.ts';
 
 export function wire_messages(
 	messages: readonly ChatMessage[],

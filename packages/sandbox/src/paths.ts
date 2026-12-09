@@ -11,7 +11,7 @@ import {
 	type Guardrails,
 } from '@svarness/local';
 import { posix } from 'node:path';
-import { outside_error } from './files';
+import { outside_error } from './files.ts';
 
 export type SandboxPaths = ReturnType<typeof sandbox_paths>;
 

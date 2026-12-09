@@ -8,7 +8,10 @@ import type {
 	UsageTotals,
 } from '@svarness/core';
 
-import { this_session_text, this_workspace_text } from './wording';
+import {
+	this_session_text,
+	this_workspace_text,
+} from './wording/index.ts';
 
 // 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {

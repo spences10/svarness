@@ -1,12 +1,15 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { action_names } from '@svarness/web/wire';
-import { command_twin_issues, extension_half_issues } from './parity';
-import { core_commands } from './commands';
-import { extensions } from './extensions';
+import {
+	command_twin_issues,
+	extension_half_issues,
+} from './parity.ts';
+import { core_commands } from './commands.ts';
+import { extensions } from './extensions/index.ts';
 
-const web = join(import.meta.dir, '../../web/src');
+const web = join(import.meta.dirname, '../../web/src');
 const page_extensions = join(web, 'client/extensions');
 
 // The apps cannot import each other, so the page's ids are read from the

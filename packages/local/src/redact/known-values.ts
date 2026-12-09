@@ -5,7 +5,7 @@ import {
 	escape_regexp,
 	marker_pattern,
 	type RedactionSpan,
-} from './patterns';
+} from './patterns.ts';
 
 // Shorter values would mask ordinary words.
 export const min_known_length = 8;

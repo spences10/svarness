@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'bun:test';
+import { test } from 'vite-plus/test';
 import {
 	drift_issues,
 	lowered_drift,
@@ -68,8 +68,8 @@ test('a baselined key found in fewer places fails until lowered', () => {
 	assert.deepEqual(
 		issues.map((issue) => issue.message),
 		[
-			'shared_text "Check passed" is found in 1 places, down from 2. Run `bun run check:drift:lower` to record it.',
-			'shared_text "Review because:" is found in 0 places, down from 2. Run `bun run check:drift:lower` to record it.',
+			'shared_text "Check passed" is found in 1 places, down from 2. Run `pnpm run check:drift:lower` to record it.',
+			'shared_text "Review because:" is found in 0 places, down from 2. Run `pnpm run check:drift:lower` to record it.',
 		],
 	);
 });

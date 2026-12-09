@@ -6,7 +6,5 @@
 		".": "./src/index.ts",
 		"./prompt": "./src/prompt.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	}
+	"scripts": {}
 }

@@ -1,15 +1,15 @@
 import { realpath } from 'node:fs/promises';
-import { parse_launch, usage } from './args';
-import { create_demo } from './demo';
-import { set_link_root } from './markdown-text';
+import { parse_launch, usage } from './args.ts';
+import { create_demo } from './demo.ts';
+import { set_link_root } from './markdown-text.ts';
 import {
 	type Cover,
 	draw_cover,
 	open_app,
 	type OpenApp,
-} from './open-app';
-import { until_stopped } from './reload';
-import { route_warnings } from './warnings';
+} from './open-app.ts';
+import { until_stopped } from './reload.ts';
+import { route_warnings } from './warnings.ts';
 
 // The app runs until the reader closes it: /reload stops the one it is in and
 // builds the next one in the same terminal, reopening the session it was in.
@@ -22,7 +22,7 @@ async function main() {
 	if (launch.kind === 'help') return console.log(usage);
 
 	if (launch.kind === 'smoke')
-		return (await import('./smoke')).smoke();
+		return (await import('./smoke.ts')).smoke();
 
 	const demo =
 		launch.kind === 'demo' ? await create_demo() : undefined;

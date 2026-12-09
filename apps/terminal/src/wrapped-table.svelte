@@ -7,7 +7,7 @@
 		type CellColors,
 		type CellStyle,
 		type Piece,
-	} from './markdown-cells';
+	} from './markdown-cells.ts';
 
 	let {
 		head,

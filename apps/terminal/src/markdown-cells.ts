@@ -4,7 +4,8 @@ import {
 	plain_text,
 	type MarkdownChild,
 } from '@svarness/markdown';
-import { link_href, link_target } from './markdown-text';
+import { link_href, link_target } from './markdown-text.ts';
+import { string_width } from './string-width.ts';
 
 export type CellStyle = {
 	fg?: string;
@@ -131,7 +132,7 @@ export function wrap_pieces(
 	let line: Char[] = [];
 
 	const wide = (chars: Char[]) =>
-		Bun.stringWidth(chars.map((c) => c.ch).join(''));
+		string_width(chars.map((c) => c.ch).join(''));
 
 	const flush = () => {
 		lines.push(line);

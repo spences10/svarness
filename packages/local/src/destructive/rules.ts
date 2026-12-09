@@ -6,12 +6,12 @@ import {
 	git_probe,
 	type GitProbe,
 	type PathState,
-} from './git-state';
+} from './git-state.ts';
 import {
 	overwrite_targets,
 	shell_invocations,
 	type Invocation,
-} from './shell-words';
+} from './shell-words.ts';
 
 // A rule that matches whatever the files' state.
 type Fixed = {

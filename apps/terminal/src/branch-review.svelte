@@ -6,7 +6,7 @@
 		type ScrollBoxRenderable,
 	} from 'opentui-svelte/core';
 	import { line_color } from '@svarness/view/diff';
-	import { scroll_options } from './scroll-bar';
+	import { scroll_options } from './scroll-bar.ts';
 	import {
 		branch_busy_text,
 		branch_commits_text,

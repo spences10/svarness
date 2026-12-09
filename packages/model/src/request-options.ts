@@ -3,7 +3,8 @@ import type {
 	Model,
 	SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import type { ModelAccess } from './access';
+import { ProxyAgent } from 'undici';
+import type { ModelAccess } from './access.ts';
 
 // How model requests are made. A field left absent is the provider's
 // (Pi's) own default.
@@ -18,8 +19,26 @@ export type RequestSettings = {
 	proxy?: string;
 };
 
-// Bun's fetch takes a `proxy` option; the DOM types do not know it.
-type ProxyInit = RequestInit & { proxy?: string };
+// One agent per proxy URL, so requests share its connections.
+const proxy_agents = new Map<string, ProxyAgent>();
+
+// Node's fetch has no `proxy` option; it takes an undici dispatcher
+// (Node bundles undici 8, as the catalog does).
+function proxied_fetch(proxy: string) {
+	let agent = proxy_agents.get(proxy);
+
+	if (!agent) {
+		agent = new ProxyAgent(proxy);
+		proxy_agents.set(proxy, agent);
+	}
+
+	const dispatcher = agent;
+
+	// SAFETY: `dispatcher` is undici's own init field; the DOM RequestInit
+	// type does not list it.
+	return (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+		fetch(input, { ...init, dispatcher } as RequestInit);
+}
 
 // The stream options these settings stand for. Pi's `env` carries the
 // proxy for the providers that read it there (Bedrock, Codex WebSocket);
@@ -39,11 +58,7 @@ export function request_options(
 		}),
 		...(proxy && {
 			env: { HTTP_PROXY: proxy, HTTPS_PROXY: proxy },
-			fetch: Object.assign(
-				(input: Parameters<typeof fetch>[0], init?: RequestInit) =>
-					fetch(input, { ...init, proxy } satisfies ProxyInit),
-				{ preconnect: fetch.preconnect },
-			),
+			fetch: proxied_fetch(proxy),
 		}),
 	};
 }

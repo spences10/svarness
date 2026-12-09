@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	chart_bars,
 	directives_prompt,
@@ -6,7 +6,7 @@ import {
 	split_list_row,
 	tree_lines,
 	validate,
-} from './index';
+} from './index.ts';
 
 test('validate types arguments and applies defaults', () => {
 	expect(validate('progress', { value: '3' })).toEqual({

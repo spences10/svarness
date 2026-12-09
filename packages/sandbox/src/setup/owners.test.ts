@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { claim_owner, other_owner } from './owners';
+import { claim_owner, other_owner } from './owners.ts';
 
 let dir: string;
 

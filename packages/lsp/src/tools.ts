@@ -10,14 +10,14 @@ import {
 	check_files,
 	default_wait_ms,
 	summarize,
-} from './diagnostics';
-import type { LspClientLike } from './client';
+} from './diagnostics.ts';
+import type { LspClientLike } from './client.ts';
 import {
 	format_hover,
 	format_locations,
 	format_symbols,
-} from './format';
-import type { LspSession } from './session';
+} from './format.ts';
+import type { LspSession } from './session.ts';
 
 const max_files = 50;
 const max_wait_ms = 30_000;

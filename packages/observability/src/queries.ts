@@ -9,7 +9,7 @@ import type {
 	ObservabilityTotals,
 	SessionsFilter,
 } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 const day_ms = 86_400_000;
 const slowest_count = 5;
@@ -87,7 +87,7 @@ const session_columns = `
 
 function tools(db: Database, range: ObservabilityRange) {
 	const rows = db
-		.query<ToolRow, Params>(
+		.prepare<ToolRow, Params>(
 			`SELECT tool_name AS name, duration_ms, coalesce(is_error, 0) AS is_error
 			FROM tool_spans WHERE ${in_range('ended_at')}`,
 		)
@@ -100,7 +100,7 @@ function tools(db: Database, range: ObservabilityRange) {
 
 function failures(db: Database, range: ObservabilityRange) {
 	return db
-		.query<ObservabilityFailure, Params>(
+		.prepare<ObservabilityFailure, Params>(
 			`SELECT ended_at AS ts, workspace, session_id, turn_id, call_id,
 				tool_name, coalesce(error_text, '') AS error_text, exit_code,
 				coalesce(
@@ -120,7 +120,7 @@ function totals(
 	range: ObservabilityRange,
 ): ObservabilityTotals {
 	const row = db
-		.query<Omit<ObservabilityTotals, 'error_rate'>, Params>(
+		.prepare<Omit<ObservabilityTotals, 'error_rate'>, Params>(
 			`SELECT
 				coalesce(sum(cost_usd), 0) AS cost_usd,
 				count(DISTINCT session_id) AS sessions,
@@ -143,7 +143,7 @@ function totals(
 
 function latency(db: Database, range: ObservabilityRange) {
 	const durations = db
-		.query<{ duration_ms: number }, Params>(
+		.prepare<{ duration_ms: number }, Params>(
 			`SELECT duration_ms FROM events
 			WHERE type = 'request' AND duration_ms IS NOT NULL AND ${in_range('ts')}
 			ORDER BY duration_ms`,
@@ -184,7 +184,7 @@ function days(
 	};
 
 	const cost = db
-		.query<{ day: number; cost_usd: number }, Params>(
+		.prepare<{ day: number; cost_usd: number }, Params>(
 			`SELECT CAST((ts + $offset) / ${day_ms} AS INTEGER) AS day, sum(cost_usd) AS cost_usd
 			FROM events WHERE cost_usd IS NOT NULL AND ${in_range('ts')} GROUP BY day`,
 		)
@@ -193,7 +193,7 @@ function days(
 	for (const r of cost) entry(r.day).cost_usd = r.cost_usd;
 
 	const turns = db
-		.query<{ day: number; turns: number }, Params>(
+		.prepare<{ day: number; turns: number }, Params>(
 			`SELECT CAST((ended_at + $offset) / ${day_ms} AS INTEGER) AS day, count(*) AS turns
 			FROM turn_spans WHERE ${in_range('ended_at')} GROUP BY day`,
 		)
@@ -233,14 +233,14 @@ function sessions(
 	);
 
 	const rows = db
-		.query<ObservabilitySession, Params>(
+		.prepare<ObservabilitySession, Params>(
 			`SELECT ${session_columns} FROM events WHERE ${where.join(' AND ')}
 			GROUP BY workspace, session_id ORDER BY last_at DESC LIMIT ${limit}`,
 		)
 		.all(params);
 
 	const workspaces = db
-		.query<{ workspace: string }, Params>(
+		.prepare<{ workspace: string }, Params>(
 			`SELECT DISTINCT workspace FROM events WHERE ${in_range('ts')} ORDER BY workspace`,
 		)
 		.all(bounds(range))

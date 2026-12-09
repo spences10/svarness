@@ -4,14 +4,14 @@ import {
 	type Recorder,
 	type SpeechProvider,
 } from '@svarness/talk';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
-import { retry_frame_waits } from '../../test-frames';
-import { talk as talk_extension } from '.';
+import { retry_frame_waits } from '../../test-frames.ts';
+import { talk as talk_extension } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 let dir: string;

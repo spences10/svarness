@@ -2,9 +2,9 @@ import type { ChangeReporter, ExtraTool } from '@svarness/core';
 import { with_ended } from '@svarness/view';
 import type { WebExtension } from '@svarness/web';
 import { untrack } from 'svelte';
-import type { AppServices } from '../services';
-import { agents, TeamSlot } from './agents';
-import { ask_user } from './ask-user';
+import type { AppServices } from '../services.ts';
+import { agents, TeamSlot } from './agents/index.ts';
+import { ask_user } from './ask-user/index.ts';
 import type {
 	Extension,
 	ExtensionCommand,
@@ -14,12 +14,12 @@ import type {
 	ExtensionResult,
 	LiveContext,
 	MountedExtension,
-} from './extension';
-import { lsp } from './lsp';
-import { mcp, McpSlot } from './mcp';
-import { sandbox } from './sandbox';
-import { SandboxSetup } from './sandbox/setup';
-import { talk } from './talk';
+} from './extension.ts';
+import { lsp } from './lsp/index.ts';
+import { mcp, McpSlot } from './mcp/index.ts';
+import { sandbox } from './sandbox/index.ts';
+import { SandboxSetup } from './sandbox/setup.ts';
+import { talk } from './talk/index.ts';
 
 // Every extension the terminal app has. Adding one is a folder under
 // extensions/ and a line here; the app and commands.ts read only this file.
@@ -36,7 +36,7 @@ export const extensions: readonly Extension[] = [
 export const extension_commands: readonly ExtensionCommand[] =
 	extensions.flatMap((f) => f.commands);
 
-export type { ExtensionPanel } from './extension';
+export type { ExtensionPanel } from './extension.ts';
 
 // An extension with what its start gave it, ready for the app to mount.
 export type ExtensionSlot = {

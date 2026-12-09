@@ -1,7 +1,7 @@
 // Fails when the working tree differs from its last commit anywhere but
 // the allowed paths. A path ending in `/` allows everything under it.
 // Needs the case's `setup` to have committed the fixture.
-// Usage: bun changed-files.js [allowed path...]
+// Usage: node changed-files.js [allowed path...]
 import { execFileSync } from 'node:child_process';
 
 const allowed_paths = process.argv.slice(2);

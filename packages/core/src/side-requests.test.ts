@@ -1,12 +1,13 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vite-plus/test';
 import type {
 	ChatMessage,
 	ChatModel,
 	RequestRecord,
 	SideRequest,
-} from './contracts';
-import { Conversation } from './conversation.svelte';
-import { SideRequests } from './side-requests';
+} from './contracts.ts';
+import { Conversation } from './conversation.svelte.ts';
+import { SideRequests } from './side-requests.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const record: RequestRecord = {
 	started_at: 1,
@@ -85,7 +86,7 @@ describe('SideRequests', () => {
 		const seen: SideRequest[] = [];
 		chat.side.on_request((r) => seen.push(r));
 		await chat.send('why is it slow');
-		await Bun.sleep(20);
+		await sleep(20);
 
 		expect(seen.map((r) => r.kind)).toEqual(['suggestion']);
 		// Not a reply's own request: its usage line stays its own.

@@ -1,15 +1,15 @@
 import type { ReplyEvent } from '@svarness/core';
-import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
-import { open_observability } from './index';
-import { session_trace, span_detail } from './trace';
+import { open_database } from '@svarness/sqlite';
+import { expect, test } from 'vite-plus/test';
+import { open_observability } from './index.ts';
+import { session_trace, span_detail } from './trace.ts';
 
 const where = { workspace: '/w', session_id: 's1' };
 
 const redact = (text: string) => text;
 
 function open(clock = { at: 0 }) {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 
 	const store = open_observability(db, {
 		redact,
@@ -323,10 +323,10 @@ test('span_detail finds nothing for another session, a missing id or a corrupt p
 
 	expect(span_detail(db, where.session_id, 9999)).toBeUndefined();
 
-	db.run('UPDATE events SET payload_json = ? WHERE id = ?', [
+	db.prepare('UPDATE events SET payload_json = ? WHERE id = ?').run(
 		'not json',
 		span.id,
-	]);
+	);
 
 	expect(
 		span_detail(db, where.session_id, span.id)?.stop_reason,

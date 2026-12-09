@@ -1,7 +1,7 @@
 // What runs after a turn that changed files: the check command the user
 // set, then what extensions report about the changed files.
-import type { ChatMessage, Checker } from './contracts';
-import { check_marker } from './markers';
+import type { ChatMessage, Checker } from './contracts.ts';
+import { check_marker } from './markers.ts';
 
 // Markdown about the files a turn changed, or undefined for nothing to say.
 export type ChangeReporter = (

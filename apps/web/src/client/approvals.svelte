@@ -5,7 +5,7 @@
 		type ApprovalKey,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
-	import type { Session } from './store.svelte';
+	import type { Session } from './store.svelte.ts';
 
 	let { session }: { session: Session } = $props();
 

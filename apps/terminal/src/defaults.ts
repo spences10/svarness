@@ -1,7 +1,7 @@
 // Every default a user can change, as plain values: each setting's
 // starting value, the shipped guardrails policy (guardrails.default.json
 // in packages/local) and the default lists the shell allowlist and
-// hidden-env settings add to. `bun run check` compares them with
+// hidden-env settings add to. `pnpm run check` compares them with
 // tools/checks/defaults-snapshot.json, so a changed default is a line in
 // the pull request's diff (snapshot-defaults.ts).
 import {
@@ -10,7 +10,7 @@ import {
 	default_shell_allowlist,
 	read_layer,
 } from '@svarness/local';
-import { fields, Settings } from './settings.svelte';
+import { fields, Settings } from './settings.svelte.ts';
 
 export type Defaults = {
 	settings: Record<string, string>;

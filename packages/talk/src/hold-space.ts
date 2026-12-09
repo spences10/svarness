@@ -40,15 +40,24 @@ export class HoldSpace {
 	// Seen a repeat or release: this input reports them.
 	#reports = false;
 
+	readonly #on: {
+		// Starts recording. `typed`: how many spaces the hold already put
+		// in the draft, to take back out. False when it could not start.
+		start(typed: number): boolean;
+		stop(): void;
+	};
+	readonly #schedule: Schedule;
+
 	constructor(
-		private readonly on: {
-			// Starts recording. `typed`: how many spaces the hold already put
-			// in the draft, to take back out. False when it could not start.
+		on: {
 			start(typed: number): boolean;
 			stop(): void;
 		},
-		private readonly schedule: Schedule = timeout,
-	) {}
+		schedule: Schedule = timeout,
+	) {
+		this.#on = on;
+		this.#schedule = schedule;
+	}
 
 	get recording() {
 		return !['idle', 'pending'].includes(this.#state.name);
@@ -67,7 +76,7 @@ export class HoldSpace {
 				return true;
 			case 'run':
 				state.cancel();
-				state.cancel = this.schedule(() => this.#stop(), repeat_ms);
+				state.cancel = this.#schedule(() => this.#stop(), repeat_ms);
 
 				return true;
 			case 'toggled':
@@ -139,7 +148,7 @@ export class HoldSpace {
 			return false;
 		}
 
-		if (!this.on.start(state.typed)) {
+		if (!this.#on.start(state.typed)) {
 			this.reset();
 
 			return false;
@@ -149,7 +158,7 @@ export class HoldSpace {
 			? { name: 'holding' }
 			: {
 					name: 'run',
-					cancel: this.schedule(() => this.#stop(), repeat_ms),
+					cancel: this.#schedule(() => this.#stop(), repeat_ms),
 				};
 
 		return true;
@@ -157,6 +166,6 @@ export class HoldSpace {
 
 	#stop() {
 		this.reset();
-		this.on.stop();
+		this.#on.stop();
 	}
 }

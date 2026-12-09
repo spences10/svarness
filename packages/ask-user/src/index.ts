@@ -6,7 +6,7 @@ export {
 	type Ask,
 	type AskOption,
 	type AskSpec,
-} from './questions';
+} from './questions.ts';
 
 export {
 	ask_event,
@@ -15,11 +15,11 @@ export {
 	parse_ask_event,
 	type AskSocketCommand,
 	type AskSocketEvent,
-} from './socket';
+} from './socket.ts';
 
 export {
 	ask_result,
 	ask_user_name,
 	ask_user_tool,
 	parse_ask,
-} from './tool';
+} from './tool.ts';

@@ -1,33 +1,33 @@
 // Every user-facing string both apps show. The logic that picks between
 // them stays beside the code that uses it.
-export * from './agents';
+export * from './agents.ts';
 
-export * from './approvals';
+export * from './approvals.ts';
 
-export * from './check';
+export * from './check.ts';
 
-export * from './command';
+export * from './command.ts';
 
-export * from './composer';
+export * from './composer.ts';
 
-export * from './dictation';
+export * from './dictation.ts';
 
-export * from './directive';
+export * from './directive.ts';
 
-export * from './observability';
+export * from './observability.ts';
 
-export * from './queue';
+export * from './queue.ts';
 
-export * from './review';
+export * from './review.ts';
 
-export * from './status';
+export * from './status.ts';
 
-export * from './tab-title';
+export * from './tab-title.ts';
 
-export * from './thinking';
+export * from './thinking.ts';
 
-export * from './trace';
+export * from './trace.ts';
 
-export * from './usage';
+export * from './usage.ts';
 
-export * from './widget';
+export * from './widget.ts';

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { HoldSpace, type SpaceEvent } from './hold-space';
+import { describe, expect, test } from 'vite-plus/test';
+import { HoldSpace, type SpaceEvent } from './hold-space.ts';
 
 function setup(starts = true) {
 	const calls: string[] = [];

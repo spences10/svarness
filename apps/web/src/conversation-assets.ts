@@ -1,6 +1,6 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
 import { untrack } from 'svelte';
-import { view_hash } from './views';
+import { view_hash } from './views.ts';
 
 // Read untracked: a request is not a reactive reader.
 type Messages = () => Conversation['messages'];

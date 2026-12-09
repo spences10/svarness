@@ -4,7 +4,7 @@
 
 	type Props = {
 		value: string;
-		/** What is copied, for a screen reader: `Copy bunx svarness`. */
+		/** What is copied, for a screen reader: `Copy npx svarness`. */
 		label?: string;
 		class?: string;
 	};

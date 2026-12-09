@@ -5,7 +5,7 @@ import {
 	create_local_sources,
 	type LocalSourceOptions,
 } from '@svarness/local';
-import type { Settings } from './settings.svelte';
+import type { Settings } from './settings.svelte.ts';
 
 export type LocalPorts = Required<
 	Pick<ConversationOptions, 'checker' | 'shell'>

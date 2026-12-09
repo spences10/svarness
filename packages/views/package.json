@@ -7,10 +7,9 @@
 		"./runtime": "./src/runtime.ts",
 		"./link": "./src/link.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
+		"es-module-lexer": "catalog:",
 		"svelte": "catalog:"
 	}
 }

@@ -13,12 +13,12 @@ import type { open_telemetry } from '@svarness/telemetry';
 import type { WebOptions } from '@svarness/web';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
-import type { AppServices } from './services';
-import { session_usage } from './agent-usage';
-import { bind_side_requests } from './naming';
-import { copy_text, open_url } from './system';
-import { observability_services } from './session-trace';
-import { create_twin } from './twin';
+import type { AppServices } from './services.ts';
+import { session_usage } from './agent-usage.ts';
+import { bind_side_requests } from './naming.ts';
+import { copy_text, open_url } from './system.ts';
+import { observability_services } from './session-trace.ts';
+import { create_twin } from './twin.ts';
 
 export type SessionStores = {
 	history: ReturnType<typeof open_history>;

@@ -1,18 +1,20 @@
+import { spawn } from 'node:child_process';
+import type { Readable } from 'node:stream';
 import type { ObservabilityStore } from '@svarness/observability';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import type { EvalFailure } from './gate';
+import type { EvalFailure } from './gate.ts';
 import type {
 	ArgvResult,
 	ImprovePorts,
 	ProposerTurn,
 	Suite,
-} from './improve';
-import { results_schema } from './results';
-import type { ModelSource } from './run';
-import { headless_turn } from './turn';
+} from './improve.ts';
+import { results_schema } from './results.ts';
+import type { ModelSource } from './run.ts';
+import { headless_turn } from './turn.ts';
 
 // Output kept from a command, for the gate's detail and errors.
 const max_output = 20_000;
@@ -27,17 +29,24 @@ export async function run_argv(
 	argv: readonly string[],
 	env?: Record<string, string>,
 ): Promise<ArgvResult> {
-	const child = Bun.spawn([...argv], {
+	const child = spawn(argv[0]!, argv.slice(1), {
 		cwd: dir,
-		stdout: 'pipe',
-		stderr: 'pipe',
+		stdio: ['ignore', 'pipe', 'pipe'],
 		...(env && { env: { ...process.env, ...env } }),
 	});
 
+	const text = (stream: Readable) =>
+		stream
+			.setEncoding('utf8')
+			.toArray()
+			.then((parts) => parts.join(''));
+
 	const [out, err, code] = await Promise.all([
-		new Response(child.stdout).text(),
-		new Response(child.stderr).text(),
-		child.exited,
+		text(child.stdout),
+		text(child.stderr),
+		new Promise<number>((resolve) =>
+			child.once('close', (exit) => resolve(exit ?? 1)),
+		),
 	]);
 
 	return { code, output: `${out}${err}`.slice(-max_output) };
@@ -134,7 +143,7 @@ async function run_suite(
 		'results.json',
 	);
 
-	const argv = ['bun', 'packages/eval/src/cli.ts', 'run'];
+	const argv = ['node', 'packages/eval/src/cli.ts', 'run'];
 	const cases = `packages/eval/cases/${suite}`;
 	const flags = ['--model', model, '--cases', cases, '--out', out];
 
@@ -228,7 +237,7 @@ async function open_pr(
 	return (await must(dir, argv)).trim();
 }
 
-/** The ports against git, bun, the model provider and GitHub. */
+/** The ports against git, pnpm, the model provider and GitHub. */
 export function live_ports(config: LiveConfig): ImprovePorts {
 	return {
 		add_worktree: (branch, ref) =>

@@ -5,18 +5,24 @@ export class LiveTranscript {
 	#preview?: { before: string; words: string; after: string };
 	#edited = false;
 
-	constructor(
-		private readonly draft: {
-			text(): string;
-			caret(): number;
-			// Replaces the draft and puts the caret at `caret`.
-			set(text: string, caret: number): void;
-		},
-	) {}
+	readonly #draft: {
+		text(): string;
+		caret(): number;
+		// Replaces the draft and puts the caret at `caret`.
+		set(text: string, caret: number): void;
+	};
+
+	constructor(draft: {
+		text(): string;
+		caret(): number;
+		set(text: string, caret: number): void;
+	}) {
+		this.#draft = draft;
+	}
 
 	update(words_in: string, final: boolean) {
-		const current = this.draft.text();
-		const at = this.draft.caret();
+		const current = this.#draft.text();
+		const at = this.#draft.caret();
 		let before = current.slice(0, at);
 		let after = current.slice(at);
 		const p = this.#preview;
@@ -47,7 +53,7 @@ export class LiveTranscript {
 			const next = before + words + after;
 
 			if (next !== current)
-				this.draft.set(
+				this.#draft.set(
 					next,
 					before.length + words.length - trail.length,
 				);

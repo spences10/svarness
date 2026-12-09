@@ -16,8 +16,8 @@ import {
 	AuthFileError,
 	default_auth_path,
 	secure_auth_file,
-} from './auth-file';
-import { ConfigurationError } from './protocol';
+} from './auth-file.ts';
+import { ConfigurationError } from './protocol.ts';
 
 // Subscription sign-ins we offer: only where the provider's terms allow
 // use from third-party tools (pi-ai's metadata does not say). Sign-ins

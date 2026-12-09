@@ -8,9 +8,9 @@ import {
 import type { Theme } from '@svarness/view';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
-import { set_draft } from '../../composer';
-import type { ExtensionKey as Key } from '../extension';
-import { start_meter } from './meter';
+import { set_draft } from '../../composer.ts';
+import type { ExtensionKey as Key } from '../extension.ts';
+import { start_meter } from './meter.ts';
 import { listening_text, transcribing_text } from '@svarness/view';
 
 function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {
@@ -38,12 +38,21 @@ export class Dictation {
 		stop: () => void this.#finish(),
 	});
 
+	readonly #talk: () => Talk | undefined;
+	readonly #composer: () => TextareaRenderable | undefined;
+	readonly #theme: () => Theme;
+	readonly #report: (message: string) => void;
+
 	constructor(
-		private readonly talk: () => Talk | undefined,
-		private readonly composer: () => TextareaRenderable | undefined,
-		private readonly theme: () => Theme,
-		private readonly report: (message: string) => void,
+		talk: () => Talk | undefined,
+		composer: () => TextareaRenderable | undefined,
+		theme: () => Theme,
+		report: (message: string) => void,
 	) {
+		this.#talk = talk;
+		this.#composer = composer;
+		this.#theme = theme;
+		this.#report = report;
 		// A release only matters to a hold that Space presses began, and those
 		// reach dictation only while the composer has the keys.
 		onKeyRelease((key) => {
@@ -62,7 +71,7 @@ export class Dictation {
 	// True when dictation consumed it.
 	key(key: Key, release = false): boolean {
 		if (key.name === 'space' && !key.ctrl && !key.meta) {
-			if (!this.#hold.recording && !this.talk()?.status().ready)
+			if (!this.#hold.recording && !this.#talk()?.status().ready)
 				return false;
 
 			return this.#hold.space({
@@ -103,8 +112,8 @@ export class Dictation {
 
 	// `typed`: spaces the hold put before the caret before it was recognised.
 	#start(typed: number): boolean {
-		const talk = this.talk();
-		const input = this.composer();
+		const talk = this.#talk();
+		const input = this.#composer();
 
 		if (!talk || !input || this.#recording) return false;
 		this.#untype(input, typed);
@@ -122,12 +131,12 @@ export class Dictation {
 				transcript: (t) => live.update(t.text, t.final),
 				level: (level) => this.#meter?.update(level),
 				error: (message) => {
-					this.report('Talk · ' + message);
+					this.#report('Talk · ' + message);
 					this.cancel();
 				},
 			});
 		} catch (error) {
-			this.report(
+			this.#report(
 				error instanceof Error ? error.message : String(error),
 			);
 
@@ -135,7 +144,7 @@ export class Dictation {
 		}
 
 		this.#live = live;
-		this.#meter = start_meter(this.#renderer, input, this.theme());
+		this.#meter = start_meter(this.#renderer, input, this.#theme());
 		this.state = 'listening';
 
 		return true;

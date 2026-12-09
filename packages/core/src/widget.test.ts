@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	Conversation,
@@ -9,7 +9,7 @@ import {
 	type ReplyInput,
 	type WidgetSource,
 	type WidgetValue,
-} from './index';
+} from './index.ts';
 
 // A source whose emit function the test drives by hand.
 function manual(name = 'counter') {

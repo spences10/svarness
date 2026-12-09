@@ -7,9 +7,12 @@
 		"skipLibCheck": true,
 		"allowJs": true,
 		"noEmit": true,
-		"types": ["bun"]
+		"types": ["node"],
+		"allowImportingTsExtensions": true,
+		"erasableSyntaxOnly": true,
+		"verbatimModuleSyntax": true
 	},
 	"include": ["packages"],
 	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
-	"files": ["types/sql.d.ts"]
+	"files": ["tools/vitest/matchers.ts"]
 }

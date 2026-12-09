@@ -5,31 +5,31 @@ import {
 	command_tool,
 	command_tool_name,
 	run_command_call,
-} from './command-tool';
+} from './command-tool.ts';
 import {
 	declared,
 	extra_tool_definitions,
 	run_extra,
 	scriptable,
-} from './extra-tools';
-import { docs_tool_name, docs_tools, run_docs } from './docs-tool';
+} from './extra-tools.ts';
+import { docs_tool_name, docs_tools, run_docs } from './docs-tool.ts';
 import {
 	counting,
 	marker_write,
 	masked_result,
 	masked_sources,
-} from './tool-mask';
+} from './tool-mask.ts';
 import {
 	recall_tool_name,
 	recall_tools,
 	run_recall,
-} from './recall-tool';
-import { run_view, view_tools } from './view-tools';
+} from './recall-tool.ts';
+import { run_view, view_tools } from './view-tools.ts';
 import {
 	run_widget,
 	widget_tool_names,
 	widget_tools,
-} from './widget-tools';
+} from './widget-tools.ts';
 import {
 	change_tool_names,
 	change_tools,
@@ -39,7 +39,7 @@ import {
 	run_tool,
 	tool_result,
 	workspace_tools,
-} from './workspace-tools';
+} from './workspace-tools.ts';
 
 type ToolGroup = {
 	// Whether a reply offers the group.

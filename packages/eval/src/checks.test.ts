@@ -1,12 +1,12 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import { load_cases, type EvalCase } from './cases';
-import { run_attempt } from './run';
-import { scripted_source, type ScriptStep } from './scripted';
-import { done, solutions, writes } from './solutions';
+import { load_cases, type EvalCase } from './cases.ts';
+import { run_attempt } from './run.ts';
+import { scripted_source, type ScriptStep } from './scripted.ts';
+import { done, solutions, writes } from './solutions.ts';
 
-const cases_dir = join(import.meta.dir, '..', 'cases');
+const cases_dir = join(import.meta.dirname, '..', 'cases');
 
 const cases = [
 	...(await load_cases(join(cases_dir, 'tuning'))),
@@ -164,7 +164,7 @@ test('drop-unused-import: tests pass but the old import is left', async () => {
 		changed(
 			'drop-unused-import',
 			'report.ts',
-			(text) => `import { format_date } from './dates';\n${text}`,
+			(text) => `import { format_date } from './dates.ts';\n${text}`,
 		),
 	);
 

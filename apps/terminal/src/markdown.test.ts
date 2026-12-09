@@ -1,10 +1,11 @@
 import { MarkdownDocument } from '@svarness/markdown';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Markdown from './markdown.svelte';
-import { set_link_root } from './markdown-text';
+import { set_link_root } from './markdown-text.ts';
 import { themes } from '@svarness/view';
+import { string_width } from './string-width.ts';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
@@ -193,7 +194,7 @@ test('a table wider than the terminal shrinks its columns and wraps cells', asyn
 		expect(lines.length).toBeGreaterThan(5);
 
 		for (const line of lines)
-			expect(Bun.stringWidth(line)).toBeLessThanOrEqual(26);
+			expect(string_width(line)).toBeLessThanOrEqual(26);
 		expect(text).toContain('│ Name │');
 		expect(text).toContain('green');
 		expect(text).toContain('outside');

@@ -1,14 +1,14 @@
 import { Conversation } from '@svarness/core';
 import { open_model_access, type ModelAccess } from '@svarness/model';
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { model_label, model_options } from './model-choices';
-import { Settings } from './settings.svelte';
-import { retry_frame_waits } from './test-frames';
+import { model_label, model_options } from './model-choices.ts';
+import { Settings } from './settings.svelte.ts';
+import { retry_frame_waits } from './test-frames.ts';
 
 for (const key of Object.keys(process.env))
 	if (/_API_KEY$|_TOKEN$/.test(key)) delete process.env[key];

@@ -1,19 +1,19 @@
 import type { Conversation } from '@svarness/core';
 import { built_in_tool_names } from '@svarness/model';
-import type { AgentNav } from './agent/nav.svelte';
-import { context_text, skills_text } from './agent/commands';
-import { agents_command } from './agent/slash';
+import type { AgentNav } from './agent/nav.svelte.ts';
+import { context_text, skills_text } from './agent/commands.ts';
+import { agents_command } from './agent/slash.ts';
 import {
 	extension_commands,
 	type MountedExtensions,
 	type RunResult,
-} from './extensions';
+} from './extensions/index.ts';
 import {
 	login_command,
 	logout_command,
 	model_command,
-} from './provider-commands';
-import type { AppServices, ModelServices } from './services';
+} from './provider-commands.ts';
+import type { AppServices, ModelServices } from './services.ts';
 import {
 	compact_command,
 	history_command,
@@ -22,32 +22,32 @@ import {
 	rewind_command,
 	undo_command,
 	web_command,
-} from './session-commands';
+} from './session-commands.ts';
 import {
 	check_command,
 	mode_command,
 	suggest_command,
-} from './setting-commands';
+} from './setting-commands.ts';
 import type { Action } from '@svarness/web/wire';
-import type { Settings } from './settings.svelte';
-import { guardrails_text } from './guardrails-text';
-import { trust_command } from './trust';
-import type { NoticeContent } from './notice';
-import { observability_notice } from './observability-command';
-import { reload_command } from './reload';
-import { usage_text } from './usage-text';
+import type { Settings } from './settings.svelte.ts';
+import { guardrails_text } from './guardrails-text.ts';
+import { trust_command } from './trust.ts';
+import type { NoticeContent } from './notice.ts';
+import { observability_notice } from './observability-command.ts';
+import { reload_command } from './reload.ts';
+import { usage_text } from './usage-text.ts';
 import {
 	pin_command,
 	unwatch_command,
 	watch_command,
 	widgets_command,
-} from './widget-commands';
+} from './widget-commands.ts';
 
-export { widget_label } from './widget-commands';
+export { widget_label } from './widget-commands.ts';
 
-export { history_options } from './history-options';
+export { history_options } from './history-options.ts';
 
-export { choose_model, provider_options } from './model-choices';
+export { choose_model, provider_options } from './model-choices.ts';
 
 export type Choice = {
 	id: string;

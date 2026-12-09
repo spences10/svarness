@@ -3,8 +3,8 @@ import {
 	type ChatMessage,
 	type ChatModel,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import { compact_command, rewind_to } from './session-commands';
+import { expect, test } from 'vite-plus/test';
+import { compact_command, rewind_to } from './session-commands.ts';
 
 const turn = (n: number): ChatMessage[] => [
 	{ role: 'user', text: `question ${n}` },

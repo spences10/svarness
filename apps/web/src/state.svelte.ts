@@ -14,15 +14,15 @@ import {
 	type ApprovalKey,
 	type ApprovalValues,
 } from '@svarness/view';
-import { wire_messages } from './wire-messages';
-import { create_wire_caches } from './wire-caches';
+import { wire_messages } from './wire-messages.ts';
+import { create_wire_caches } from './wire-caches.ts';
 import type {
 	WebTheme,
 	WireAgent,
 	WireBranch,
 	WireScalars,
-} from './wire';
-import { wire_queued, wire_widget } from './wire-map';
+} from './wire.ts';
+import { wire_queued, wire_widget } from './wire-map.ts';
 
 // Only the fields the page follows.
 export type WireSettings = {

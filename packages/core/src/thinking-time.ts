@@ -1,4 +1,4 @@
-import type { ChatMessage } from './contracts';
+import type { ChatMessage } from './contracts.ts';
 
 // The model has started answering (or the turn ended): thinking time stops.
 export function end_thinking(reply: ChatMessage, at = Date.now()) {

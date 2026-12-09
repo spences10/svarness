@@ -3,7 +3,7 @@
  * `/events` stream and its `POST /action`. Installed before the
  * client loads, so the client runs unchanged.
  */
-import type { ReelSnapshot } from './types';
+import type { ReelSnapshot } from './types.ts';
 
 type Listener = (event: MessageEvent) => void;
 

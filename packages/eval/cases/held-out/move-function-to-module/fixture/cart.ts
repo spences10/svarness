@@ -1,4 +1,4 @@
-import { bound, format_price } from './utils';
+import { bound, format_price } from './utils.ts';
 
 export function cart_label(
 	count: number,

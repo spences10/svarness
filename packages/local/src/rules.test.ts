@@ -1,5 +1,5 @@
 import type { WorkspaceWriter } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -14,15 +14,15 @@ import {
 	policy_source,
 	type PolicyFiles,
 	type PolicyLayer,
-} from './policy';
+} from './policy.ts';
 import {
 	change_rule,
 	command_block,
 	command_rule,
 	rule_writer,
 	type SourcedRule,
-} from './rules';
-import { create_command_runner } from './shell';
+} from './rules.ts';
+import { create_command_runner } from './shell.ts';
 
 let dir: string, files: PolicyFiles;
 
@@ -61,7 +61,7 @@ test('command rules match the whole command line', () => {
 	expect(command_rule(rules, 'npm install')).toBe(rules[0]);
 	expect(command_rule(rules, 'cd a && npm test')).toBe(rules[0]);
 	expect(command_rule(rules, 'pnpm install')).toBeUndefined();
-	expect(command_rule(rules, 'bun install')).toBeUndefined();
+	expect(command_rule(rules, 'pnpm install')).toBeUndefined();
 	// Other targets never match a command.
 	expect(
 		command_rule([rule({ target: 'path', pattern: 'npm' })], 'npm'),
@@ -117,10 +117,10 @@ test('rules load from every file with their source, and the project can add them
 	write(files.user, {
 		rules: [
 			{
-				name: 'use-bun',
+				name: 'use-pnpm',
 				target: 'command',
 				pattern: '^npm\\b',
-				reason: 'Use bun.',
+				reason: 'Use pnpm.',
 			},
 		],
 	});
@@ -138,7 +138,7 @@ test('rules load from every file with their source, and the project can add them
 
 	if (loaded.error !== undefined) throw new Error(loaded.error);
 	expect(loaded.policy.rules.map((r) => [r.name, r.source])).toEqual([
-		['use-bun', 'user'],
+		['use-pnpm', 'user'],
 		['no-todo', 'project'],
 	]);
 });
@@ -179,10 +179,10 @@ test('a blocked command and write get the rule, its file and reason; an invalid 
 	write(files.project, {
 		rules: [
 			{
-				name: 'use-bun',
+				name: 'use-pnpm',
 				target: 'command',
 				pattern: '^npm\\b',
-				reason: 'Use bun, not npm.',
+				reason: 'Use pnpm, not npm.',
 			},
 			{
 				name: 'no-todo',
@@ -196,12 +196,12 @@ test('a blocked command and write get the rule, its file and reason; an invalid 
 	const block = command_block(policy);
 
 	expect(block('npm i')).toBe(
-		`Rule "use-bun" in ${files.project}: Use bun, not npm.`,
+		`Rule "use-pnpm" in ${files.project}: Use pnpm, not npm.`,
 	);
-	expect(block('bun i')).toBeUndefined();
+	expect(block('pnpm i')).toBeUndefined();
 
 	const runner = create_command_runner({ cwd: dir, policy });
-	expect(runner.blocked?.('npm i')).toContain('use-bun');
+	expect(runner.blocked?.('npm i')).toContain('use-pnpm');
 	expect('blocked' in create_command_runner({ cwd: dir })).toBe(
 		false,
 	);
@@ -222,7 +222,7 @@ test('a blocked command and write get the rule, its file and reason; an invalid 
 	).toBeUndefined();
 
 	writeFileSync(files.user, '{');
-	expect(block('bun i')).toMatch(
+	expect(block('pnpm i')).toMatch(
 		/^Guardrails policy not loaded: .*guardrails\.json:1/,
 	);
 	expect(

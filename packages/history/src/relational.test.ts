@@ -1,11 +1,11 @@
 import type { ChatMessage } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import type { Database } from '@svarness/sqlite';
+import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_history } from './index';
+import { open_history } from './index.ts';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 
@@ -38,7 +38,7 @@ test('append preserves existing turn and message rows, including irregular turn 
 
 		store.save('w', 's', history);
 
-		const rows = db.query<
+		const rows = db.prepare<
 			{ turn_id: number; id: number; turn: number; message: number },
 			[]
 		>(`SELECT t.id AS turn_id, m.id, t.ordinal AS turn, m.ordinal AS message
@@ -46,7 +46,7 @@ test('append preserves existing turn and message rows, including irregular turn 
 
 		const before = rows.all();
 		// Identical integer IDs alone could mask a delete/reinsert of the last rows.
-		db.run(`CREATE TRIGGER no_message_delete BEFORE DELETE ON messages BEGIN SELECT RAISE(ABORT, 'delete'); END;
+		db.exec(`CREATE TRIGGER no_message_delete BEFORE DELETE ON messages BEGIN SELECT RAISE(ABORT, 'delete'); END;
 			CREATE TRIGGER no_message_update BEFORE UPDATE ON messages BEGIN SELECT RAISE(ABORT, 'update'); END;`);
 
 		const appended = [
@@ -90,7 +90,7 @@ test('replacement trims a suffix and atomically rolls back metadata, rows and se
 			expect(store.list('w', gone)).toEqual([]);
 		const summary = store.list('w', 'replacement');
 		expect(summary).toHaveLength(1);
-		db.run(`CREATE TRIGGER fail_message BEFORE INSERT ON messages WHEN new.text = 'fail'
+		db.exec(`CREATE TRIGGER fail_message BEFORE INSERT ON messages WHEN new.text = 'fail'
 			BEGIN SELECT RAISE(ABORT, 'forced write failure'); END;`);
 		expect(() =>
 			store.save('w', 's', [user('provisional'), answer('fail')]),

@@ -1,11 +1,11 @@
 import type { ChatMessage } from '@svarness/core';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vite-plus/test';
 import {
 	clean_suggestion,
 	max_suggestion_chars,
 	suggestion_context,
 	suggestion_request,
-} from './suggest';
+} from './suggest.ts';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 

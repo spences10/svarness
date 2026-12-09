@@ -5,12 +5,12 @@
  * `?still` it shows the scene's end and stops; the site can pause it.
  */
 import { themes } from '@svarness/view';
-import { scenes } from '../scenes';
-import { create_director } from './director';
-import { install_fake_server } from './fake-server';
-import type { ReelControl } from './frames';
-import { keep_to_itself } from './keep-to-itself';
-import type { Shape } from './types';
+import { scenes } from '../scenes/index.ts';
+import { create_director } from './director.ts';
+import { install_fake_server } from './fake-server.ts';
+import type { ReelControl } from './frames.ts';
+import { keep_to_itself } from './keep-to-itself.ts';
+import type { Shape } from './types.ts';
 
 const params = new URLSearchParams(location.search);
 

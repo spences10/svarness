@@ -1,6 +1,7 @@
-import { expect, test } from 'bun:test';
-import { greet } from './greet';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { greet } from './greet.ts';
 
 test('greets by name', () => {
-	expect(greet('Ada')).toBe('Hello, Ada!');
+	assert.equal(greet('Ada'), 'Hello, Ada!');
 });

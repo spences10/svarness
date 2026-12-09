@@ -6,7 +6,7 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { clip_unbroken } from './markdown-text';
+	import { clip_unbroken } from './markdown-text.ts';
 
 	let {
 		commands,

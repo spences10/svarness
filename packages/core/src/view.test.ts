@@ -1,10 +1,10 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	Conversation,
 	transcript_text,
 	type ChatModel,
 	type ViewRunner,
-} from './index';
+} from './index.ts';
 
 const lines_template = '<Text>{data.lines} lines</Text>';
 

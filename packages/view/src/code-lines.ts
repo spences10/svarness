@@ -1,4 +1,4 @@
-import { highlight, language_of, type Segment } from './highlight';
+import { highlight, language_of, type Segment } from './highlight.ts';
 
 export type DiffKind = 'add' | 'del' | 'hunk' | 'note' | 'ctx';
 

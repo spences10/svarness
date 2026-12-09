@@ -1,9 +1,9 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	contents_line,
 	missing_required,
 	read_probe,
-} from './script';
+} from './script.ts';
 
 const output = [
 	'os=Debian GNU/Linux 12 (bookworm)',

@@ -3,16 +3,23 @@
 // environment (no keys, no user Git config). Not isolation: nothing stops
 // a command leaving its folder.
 import { spawn } from 'node:child_process';
-import { mkdir, readdir, realpath, rm } from 'node:fs/promises';
+import {
+	mkdir,
+	readFile,
+	readdir,
+	realpath,
+	rm,
+	writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
-import { shell_read_file } from '../../files';
+import { shell_read_file } from '../../files.ts';
 import type {
 	Sandbox,
 	SandboxProvider,
 	ShellOptions,
 	ShellResult,
-} from '../../types';
-import type { ProviderOptions } from '../index';
+} from '../../types.ts';
+import type { ProviderOptions } from '../index.ts';
 
 export type FakeProviderOptions = ProviderOptions & {
 	/**
@@ -116,10 +123,10 @@ export function create_fake_provider(
 
 		if (transfer === 'api') {
 			sandbox.upload = async (path, content) => {
-				await Bun.write(path, content);
+				await writeFile(path, content);
 			};
 
-			sandbox.download = (path) => Bun.file(path).bytes();
+			sandbox.download = (path) => readFile(path);
 		}
 
 		return sandbox;

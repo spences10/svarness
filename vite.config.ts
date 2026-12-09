@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite-plus';
+import { projects } from './tools/vitest/projects.ts';
 
 // Installed agent tooling, the vendored lint plugin and the eval case
 // fixtures (files a model edits during an eval, some of them
@@ -8,6 +9,7 @@ import { defineConfig } from 'vite-plus';
 // them.
 const not_owned = [
 	'.claude/**',
+	'**/.svelte-kit/**',
 	'tools/oxlint/anti-slop/**',
 	'packages/eval/cases/**/fixture/**',
 ];
@@ -36,6 +38,7 @@ const anti_slop = (level: 'error' | 'off') =>
 	);
 
 export default defineConfig({
+	test: { projects },
 	fmt: {
 		useTabs: true,
 		singleQuote: true,
@@ -43,7 +46,7 @@ export default defineConfig({
 		trailingComma: 'all',
 		proseWrap: 'always',
 		svelte: true,
-		ignorePatterns: ['bun.lock'],
+		ignorePatterns: ['pnpm-lock.yaml', '**/.svelte-kit/**'],
 	},
 	lint: {
 		ignorePatterns: not_owned,

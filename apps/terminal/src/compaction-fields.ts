@@ -1,4 +1,4 @@
-import type { Field } from './settings.svelte';
+import type { Field } from './settings.svelte.ts';
 
 export type CompactionChoice = 'compaction' | 'compaction_keep';
 

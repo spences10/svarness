@@ -1,13 +1,13 @@
 import type { ExtraTool } from '@svarness/core';
-import { expect, test } from 'bun:test';
-import type { Extension } from './extension';
+import { expect, test } from 'vite-plus/test';
+import type { Extension } from './extension.ts';
 import {
 	extension_report,
 	extension_tools,
 	extensions,
 	offline_extensions,
 	start_extensions,
-} from '.';
+} from './index.ts';
 
 const echo = (name: string): ExtraTool => ({
 	name,

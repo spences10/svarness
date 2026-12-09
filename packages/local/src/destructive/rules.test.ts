@@ -1,12 +1,15 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { git_probe, max_checked_paths } from './git-state';
-import { destructive_reason } from './rules';
-import { overwrite_targets, shell_invocations } from './shell-words';
+import { git_probe, max_checked_paths } from './git-state.ts';
+import { destructive_reason } from './rules.ts';
+import {
+	overwrite_targets,
+	shell_invocations,
+} from './shell-words.ts';
 
 let base: string;
 let repo: string;
@@ -151,7 +154,7 @@ const unflagged: string[] = [
 	'echo hi > fresh.txt',
 	'echo hi >> new.txt',
 	'echo hi > /dev/null',
-	'bun test 2>&1 | tail',
+	'pnpm test 2>&1 | tail',
 	'echo "rm -rf /"',
 	"grep -r 'rm -rf' .",
 	'cat <<EOF\nrm -rf new.txt\nEOF',
@@ -261,7 +264,7 @@ test('commands that need no Git answer do not ask it', async () => {
 		},
 	};
 
-	await destructive_reason('bun test && git status', repo, probe);
+	await destructive_reason('pnpm test && git status', repo, probe);
 	expect(asked).toBe(0);
 });
 

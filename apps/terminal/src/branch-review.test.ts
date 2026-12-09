@@ -1,6 +1,6 @@
 import { Conversation, type ReviewItem } from '@svarness/core';
 import { themes } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import ReviewPanel from './review-panel.svelte';
 

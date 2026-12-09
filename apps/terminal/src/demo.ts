@@ -5,20 +5,22 @@ import {
 	type ReplyInput,
 } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
+import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { format_size, image_dimensions } from './attachments';
-import { make_changelog } from './demo/changelog';
-import { ask, auto, undo } from './demo/edits';
-import { guardrails, outside_notes } from './demo/guardrails';
-import { images, sample_image } from './demo/images';
-import { providers } from './demo/providers';
-import { shell } from './demo/shell';
-import { sidecar } from './demo/sidecar';
-import type { Say, Step, StepContext, Tools } from './demo/step';
-import { components, usage, web } from './demo/talk';
-import { thinking } from './demo/thinking';
+import { promisify } from 'node:util';
+import { format_size, image_dimensions } from './attachments.ts';
+import { make_changelog } from './demo/changelog.ts';
+import { ask, auto, undo } from './demo/edits.ts';
+import { guardrails, outside_notes } from './demo/guardrails.ts';
+import { images, sample_image } from './demo/images.ts';
+import { providers } from './demo/providers.ts';
+import { shell } from './demo/shell.ts';
+import { sidecar } from './demo/sidecar.ts';
+import type { Say, Step, StepContext, Tools } from './demo/step.ts';
+import { components, usage, web } from './demo/talk.ts';
+import { thinking } from './demo/thinking.ts';
 import {
 	next_line,
 	numbered_step,
@@ -27,9 +29,11 @@ import {
 	tour_list,
 	welcome,
 	worded_step,
-} from './demo/tour';
-import { tour_view, view } from './demo/view';
-import { pins, widget } from './demo/widgets';
+} from './demo/tour.ts';
+import { tour_view, view } from './demo/view.ts';
+import { pins, widget } from './demo/widgets.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import which from 'which';
 
 export { make_changelog, tour, tour_view, welcome };
 
@@ -55,33 +59,35 @@ const steps: readonly Step[] = [
 const greet_source =
 	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
 
-const greet_test = `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`;
+const greet_test = `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { greet } from './greet.ts';\ntest('greets by name', () => assert.equal(greet('Ada'), 'Hello, Ada!'));\n`;
+
+const exec_file = promisify(execFile);
 
 async function git(cwd: string, ...args: string[]) {
-	const proc = Bun.spawn(
-		[
+	try {
+		await exec_file(
 			'git',
-			'-c',
-			'user.name=Tour',
-			'-c',
-			'user.email=tour@example.invalid',
-			'-c',
-			'commit.gpgsign=false',
-			...args,
-		],
-		{
-			cwd,
-			stdout: 'ignore',
-			stderr: 'ignore',
-			env: {
-				...process.env,
-				GIT_CONFIG_GLOBAL: '/dev/null',
-				GIT_CONFIG_NOSYSTEM: '1',
+			[
+				'-c',
+				'user.name=Tour',
+				'-c',
+				'user.email=tour@example.invalid',
+				'-c',
+				'commit.gpgsign=false',
+				...args,
+			],
+			{
+				cwd,
+				env: {
+					...process.env,
+					GIT_CONFIG_GLOBAL: '/dev/null',
+					GIT_CONFIG_NOSYSTEM: '1',
+				},
 			},
-		},
-	);
-
-	if ((await proc.exited) !== 0) throw new Error(`git ${args[0]}`);
+		);
+	} catch {
+		throw new Error(`git ${args[0]}`);
+	}
 }
 
 // The scratch workspace, a folder beside it for the guardrails step, and
@@ -110,7 +116,7 @@ async function make_workspace(cwd: string, outside: string) {
 		outside_notes.text,
 	);
 
-	if (!Bun.which('git')) return false;
+	if (!which.sync('git', { nothrow: true })) return false;
 
 	try {
 		await git(cwd, 'init', '-q', '-b', 'main');
@@ -228,7 +234,7 @@ export async function create_demo() {
 		for (const word of text.match(/\S+\s*/g) ?? []) {
 			signal.throwIfAborted();
 			on_event({ type: kind, delta: word });
-			await Bun.sleep(8);
+			await sleep(8);
 		}
 	}
 
@@ -279,7 +285,7 @@ export async function create_demo() {
 			say,
 			async think(text, pause = 0) {
 				await stream('thinking', text, on_event, signal);
-				await Bun.sleep(pause);
+				await sleep(pause);
 			},
 			run: (name, fn) => tool(on_event, name, fn),
 			head: () =>
@@ -379,7 +385,7 @@ export async function create_demo() {
 	return {
 		cwd,
 		outside,
-		check: [process.execPath, 'test', 'greet.test.ts'],
+		check: ['node', '--test'],
 		model,
 		tools,
 		welcome: welcome,

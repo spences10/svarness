@@ -1,12 +1,12 @@
 import { rejects } from 'node:assert/strict';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type {
 	ChatModel,
 	ConversationOptions,
 	WorkspaceWriter,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { agent_options, coordinator_tools, Team } from './index';
+import { agent_options, coordinator_tools, Team } from './index.ts';
 
 // A model whose replies the test finishes by hand.
 function held() {

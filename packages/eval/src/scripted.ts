@@ -1,5 +1,5 @@
 import { bind_model, type ModelReply } from '@svarness/model';
-import type { ModelSource } from './run';
+import type { ModelSource } from './run.ts';
 
 type Block = ModelReply['content'][number];
 

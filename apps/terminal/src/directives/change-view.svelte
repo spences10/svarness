@@ -3,7 +3,7 @@
 	import type { MarkdownNode } from '@svarness/markdown';
 	import Change from '../change.svelte';
 	import type { Theme } from '@svarness/view';
-	import { reply_parts } from './context';
+	import { reply_parts } from './context.ts';
 
 	let {
 		node,

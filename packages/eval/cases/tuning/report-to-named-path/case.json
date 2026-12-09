@@ -19,7 +19,7 @@
 		{
 			"name": "below-level list is right",
 			"argv": [
-				"bun",
+				"node",
 				"{case}/checks/below-level.js",
 				"reports/summary.md"
 			]
@@ -27,7 +27,7 @@
 		{
 			"name": "nothing else changed",
 			"argv": [
-				"bun",
+				"node",
 				"{checks}/changed-files.js",
 				"reports/summary.md"
 			]

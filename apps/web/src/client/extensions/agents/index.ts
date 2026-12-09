@@ -1,7 +1,7 @@
-import type { ClientExtension } from '../extension';
-import { agent_nav } from './nav.svelte';
+import type { ClientExtension } from '../extension.ts';
+import { agent_nav } from './nav.svelte.ts';
 
-export { agent_nav, type AgentActions } from './nav.svelte';
+export { agent_nav, type AgentActions } from './nav.svelte.ts';
 
 // The agents panel's keys in the composer, as in the terminal. The panel
 // itself is client/agents-panel.svelte, and the page's server half is the

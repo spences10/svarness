@@ -1,4 +1,4 @@
-import type { ChatMessage } from './contracts';
+import type { ChatMessage } from './contracts.ts';
 
 // Where a reply shows its edits, commands and check. The conversation appends
 // one at the moment the change, command or check result is recorded; the model

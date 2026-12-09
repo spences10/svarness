@@ -2,12 +2,12 @@ import {
 	revert_all,
 	run_change,
 	type RevertSummary,
-} from './change-run';
+} from './change-run.ts';
 import {
 	await_decision,
 	run_command,
 	type Decision,
-} from './command-run';
+} from './command-run.ts';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -28,18 +28,18 @@ import type {
 	WidgetSource,
 	WidgetSourceInfo,
 	WorkspaceWriter,
-} from './contracts';
-import type { ConversationOptions } from './conversation-options';
-import { reply_tools, type ExtraTool } from './extra-tools';
-import { skill_marker, widget_marker } from './markers';
-import { MessageQueue, type QueueKind } from './queue.svelte';
-import { record_telemetry } from './reply-telemetry';
-import { reviews_of, type ReviewItem } from './review-item';
-import { round_limit } from './round-limit';
-import { end_thinking } from './thinking-time';
-import { SideRequests } from './side-requests';
-import { empty_reply, joined_message, new_user } from './steering';
-import { Suggestion } from './suggest.svelte';
+} from './contracts.ts';
+import type { ConversationOptions } from './conversation-options.ts';
+import { reply_tools, type ExtraTool } from './extra-tools.ts';
+import { skill_marker, widget_marker } from './markers.ts';
+import { MessageQueue, type QueueKind } from './queue.svelte.ts';
+import { record_telemetry } from './reply-telemetry.ts';
+import { reviews_of, type ReviewItem } from './review-item.ts';
+import { round_limit } from './round-limit.ts';
+import { end_thinking } from './thinking-time.ts';
+import { SideRequests } from './side-requests.ts';
+import { empty_reply, joined_message, new_user } from './steering.ts';
+import { Suggestion } from './suggest.svelte.ts';
 import {
 	type CompactionSettings,
 	model_message,
@@ -47,21 +47,21 @@ import {
 	plan_compaction,
 	sent_messages,
 	write_compaction,
-} from './compaction';
-import { anchored } from './transcript';
-import { build_turns } from './turns';
-import { view_port } from './view-run';
+} from './compaction.ts';
+import { anchored } from './transcript.ts';
+import { build_turns } from './turns.ts';
+import { view_port } from './view-run.ts';
 import {
 	checked_source,
 	restart_pins,
 	widget_port,
-} from './widget-port';
+} from './widget-port.ts';
 import {
 	applied_paths,
 	run_turn_checks,
 	type ChangeReporter,
-} from './turn-checks';
-import { Widget } from './widget.svelte';
+} from './turn-checks.ts';
+import { Widget } from './widget.svelte.ts';
 
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);

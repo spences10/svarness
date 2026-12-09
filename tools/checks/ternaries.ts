@@ -1,5 +1,5 @@
 import { parse } from 'svelte/compiler';
-import ts from 'typescript';
+import ts from 'typescript6';
 import * as v from 'valibot';
 import { line_of, script_regions } from './source.ts';
 

@@ -1,12 +1,13 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import {
 	build_view,
 	frame_document,
 	inline_script,
 	ViewBundles,
-} from './views';
+} from './views.ts';
 
 test('the inline script cannot end its tag or open a comment', () => {
 	const bundle = 'a("</script><img>");b(`<!--`);/* </SCRIPT> */';
@@ -66,7 +67,7 @@ test('bundles are cached by hash, least recently used first out, failures droppe
 	await bundles.get('h0', 't0');
 	expect(built.filter((t) => t === 't0')).toHaveLength(2);
 	await rejects(bundles.get('hb', 'bad'), /no/);
-	await Bun.sleep(0);
+	await setTimeout(0);
 	await bundles.get('hb', 'bad').catch(() => {});
 	expect(built.filter((t) => t === 'bad')).toHaveLength(2);
 });
@@ -81,3 +82,10 @@ test('build_view refuses an invalid template before compiling', async () => {
 		/Invalid view template/,
 	);
 });
+
+test('build_view bundles the frame runtime with the compiled view', async () => {
+	const script = await build_view('<Text>hello {data.name}</Text>');
+	expect(script).toContain('hello');
+	expect(script).not.toMatch(/^import /m);
+	expect(script).not.toContain('export default');
+}, 30_000);

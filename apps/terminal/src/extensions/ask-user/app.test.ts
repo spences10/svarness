@@ -1,10 +1,11 @@
 import { Questions, type Answer } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
-import { retry_frame_waits } from '../../test-frames';
-import { ask_user } from '.';
+import { retry_frame_waits } from '../../test-frames.ts';
+import { ask_user } from './index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const quiet: ChatModel = { async reply() {} };
 
@@ -181,7 +182,7 @@ test('a question that arrives while settings is open waits for it to close', asy
 	await ui.waitForFrame((f) => f.includes('Settings'));
 
 	const answer = put(questions);
-	await Bun.sleep(100);
+	await sleep(100);
 
 	// Settings stays; the question has not taken its place.
 	const during = await ui.waitForFrame(() => true);

@@ -3,7 +3,7 @@ import { inline_plain } from '@svarness/markdown';
 import {
 	thinking_active_prefix,
 	thinking_done_prefix,
-} from './wording';
+} from './wording/index.ts';
 
 // 4s, 1m 15s.
 export function format_elapsed(ms: number) {

@@ -1,4 +1,4 @@
-import { fetch_user } from './users';
+import { fetch_user } from './users.ts';
 
 export function greet_user(id: number): string {
 	const user = fetch_user(id);

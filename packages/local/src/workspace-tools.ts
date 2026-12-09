@@ -29,8 +29,8 @@ import {
 	bounded_output,
 	run_codemode,
 	run_view_script,
-} from './codemode';
-import { inside, review_of, type Guardrails } from './guardrails';
+} from './codemode.ts';
+import { inside, review_of, type Guardrails } from './guardrails.ts';
 import {
 	file_error,
 	invalid_path_chars,
@@ -38,10 +38,10 @@ import {
 	list_inspected,
 	read_bytes,
 	write_bytes,
-} from './file-checks';
-import { default_guardrails } from './policy';
-import { descriptor, file_text, read_file } from './file-read';
-import { Denied, for_model, fs_error } from './read-failure';
+} from './file-checks.ts';
+import { default_guardrails } from './policy.ts';
+import { descriptor, file_text, read_file } from './file-read.ts';
+import { Denied, for_model, fs_error } from './read-failure.ts';
 
 const dir_flags =
 	constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;

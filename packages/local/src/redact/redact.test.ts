@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vite-plus/test';
 import { Buffer } from 'node:buffer';
 import {
 	create_secret_mask,
 	known_value_forms,
 	redact_text,
-} from './index';
+} from './index.ts';
 
 // Built from parts so this file holds nothing that looks like an issued key.
 const join = (...parts: string[]) => parts.join('');

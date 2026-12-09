@@ -7,7 +7,7 @@
 		observability_views,
 		observability_hash,
 	} from '@svarness/view';
-	import { load_report, parse_hash } from './report';
+	import { load_report, parse_hash } from './report.ts';
 	import Overview from './overview.svelte';
 	import Sessions from './sessions.svelte';
 	import Tools from './tools.svelte';

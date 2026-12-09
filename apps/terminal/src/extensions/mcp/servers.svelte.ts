@@ -43,11 +43,15 @@ export class McpServers {
 // The MCP extension's state in a live session.
 export class McpSlot {
 	readonly servers: McpServers;
+	readonly session: McpSession;
+	readonly open_url: (url: string) => Promise<boolean>;
 
 	constructor(
-		readonly session: McpSession,
-		readonly open_url: (url: string) => Promise<boolean>,
+		session: McpSession,
+		open_url: (url: string) => Promise<boolean>,
 	) {
+		this.session = session;
+		this.open_url = open_url;
 		this.servers = new McpServers(session);
 	}
 }

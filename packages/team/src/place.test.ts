@@ -1,6 +1,10 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { ChatModel, WorkspaceWriter } from '@svarness/core';
-import { coordinator_tools, type SandboxPlaces, Team } from './index';
+import {
+	coordinator_tools,
+	type SandboxPlaces,
+	Team,
+} from './index.ts';
 
 // A model whose replies the test finishes by hand.
 function held() {

@@ -1,5 +1,5 @@
 import { WireEmitter } from '@mdsvex/parse';
-import { describe, expect, spyOn, test } from 'bun:test';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import { join } from 'node:path';
 import {
 	inline_plain,
@@ -8,7 +8,8 @@ import {
 	plain_text,
 	to_plain,
 	type MarkdownNode,
-} from './index';
+} from './index.ts';
+import { readFile } from 'node:fs/promises';
 
 const sample = [
 	'# Title 🐧 é',
@@ -267,11 +268,12 @@ describe('inline_plain', () => {
 // or re-emits the whole text on each chunk makes the last quarter cost
 // far more per chunk than the first.
 test('streaming a long document in 4-character chunks does work that stays flat per chunk', async () => {
-	const long_text = await Bun.file(
-		join(import.meta.dir, 'fixtures/long.md'),
-	).text();
+	const long_text = await readFile(
+		join(import.meta.dirname, 'fixtures/long.md'),
+		'utf8',
+	);
 
-	const flush = spyOn(WireEmitter.prototype, 'flush');
+	const flush = vi.spyOn(WireEmitter.prototype, 'flush');
 
 	const batch_ops = () =>
 		flush.mock.results.reduce(

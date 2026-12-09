@@ -1,8 +1,8 @@
 // Moving files of any size in and out of a sandbox, with the provider's
 // bulk upload and download when it has them and shell commands when it
 // does not. Ported from werker's transfer.ts (MIT).
-import { check_script, quote, run_script } from './files';
-import type { Sandbox } from './types';
+import { check_script, quote, run_script } from './files.ts';
+import type { Sandbox } from './types.ts';
 
 /**
  * Bytes sent or fetched by one command. A chunk travels as base64 in

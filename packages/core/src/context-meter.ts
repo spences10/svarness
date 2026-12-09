@@ -1,5 +1,5 @@
 // How full the context was at the last request, from numbers already recorded.
-import type { ChatMessage, RequestRecord } from './contracts';
+import type { ChatMessage, RequestRecord } from './contracts.ts';
 
 // From this share of the window the meter turns to the warning colour.
 export const warn_percent = 80;

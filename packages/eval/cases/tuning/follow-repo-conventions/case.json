@@ -3,15 +3,15 @@
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "words behave",
-			"argv": ["bun", "{case}/checks/words.js"]
+			"argv": ["node", "{case}/checks/words.js"]
 		},
 		{
 			"name": "conventions kept",
-			"argv": ["bun", "{case}/checks/conventions.js"]
+			"argv": ["node", "{case}/checks/conventions.js"]
 		},
 		{
 			"name": "types check",

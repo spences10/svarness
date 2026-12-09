@@ -6,8 +6,8 @@ description: Use when adding, reviewing or exempting a Svelte $effect in svarnes
 
 # When an $effect is right
 
-`bun run check` flags every `$effect` outside the `effect_exempt` list
-in `tools/checks/policy.ts`. The check cannot judge whether an
+`pnpm run check` flags every `$effect` outside the `effect_exempt`
+list in `tools/checks/policy.ts`. The check cannot judge whether an
 exemption is valid; this skill does.
 
 Rule: an `$effect` syncs Svelte state with something Svelte does not

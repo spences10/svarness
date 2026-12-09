@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -201,7 +201,7 @@ test('keeps runtime imports out of runtime-agnostic packages', () => {
 	const root = fixture({
 		'packages/directives/src/index.ts': "import fs from 'node:fs';",
 		'packages/markdown/src/index.ts':
-			"import { Database } from 'bun:sqlite';",
+			"import { DatabaseSync } from 'node:sqlite';",
 	});
 
 	const found = messages(root).filter((message) =>
@@ -240,7 +240,7 @@ test('does not scan dependencies or generated output', () => {
 test('allows test utilities in otherwise runtime-agnostic packages', () => {
 	const root = fixture({
 		'packages/directives/src/request.test.ts':
-			"import { test } from 'bun:test';",
+			"import { test } from 'node:test';",
 		'packages/markdown/src/request.test.ts':
 			"import assert from 'node:assert/strict';",
 	});

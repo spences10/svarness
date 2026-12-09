@@ -11,7 +11,7 @@ import {
 	observe_model,
 	type ObservabilityStore,
 } from '@svarness/observability';
-import type { ModelSource } from './run';
+import type { ModelSource } from './run.ts';
 
 export type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
 

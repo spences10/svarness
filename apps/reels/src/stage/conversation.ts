@@ -3,8 +3,8 @@
  * Every change is pushed to the page at once.
  */
 import type { ThemeData } from '@svarness/view';
-import { push } from './fake-server';
-import type { ReelMessage, ReelSnapshot } from './types';
+import { push } from './fake-server.ts';
+import type { ReelMessage, ReelSnapshot } from './types.ts';
 
 const empty = (theme: ThemeData): ReelSnapshot => ({
 	messages: [],

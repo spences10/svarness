@@ -1,5 +1,5 @@
 import { until } from '@svarness/test-support';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import {
 	max_command_output,
 	merge_list,
 	run_shell,
-} from './index';
+} from './index.ts';
 
 let root: string;
 
@@ -257,11 +257,11 @@ test('the allowlist is the user setting', () => {
 	const policy = create_guardrails();
 
 	const list = merge_list(default_shell_allowlist, [
-		'bun test',
+		'pnpm test',
 		'!ls',
 	]);
 
-	expect(allowlisted('bun test src', list, root, policy)).toBe(true);
+	expect(allowlisted('pnpm test src', list, root, policy)).toBe(true);
 	expect(allowlisted('ls', list, root, policy)).toBe(false);
-	expect(allowlisted('bun install', list, root, policy)).toBe(false);
+	expect(allowlisted('pnpm install', list, root, policy)).toBe(false);
 });

@@ -4,7 +4,7 @@ import type {
 	CommandRun,
 	FileChange,
 } from '@svarness/core';
-import { seconds } from './format';
+import { seconds } from './format.ts';
 import {
 	change_labels,
 	command_failed_label,
@@ -12,7 +12,7 @@ import {
 	command_status_labels,
 	created_label,
 	outside_project_note,
-} from './wording';
+} from './wording/index.ts';
 
 export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
 

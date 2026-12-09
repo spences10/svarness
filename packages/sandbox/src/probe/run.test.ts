@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,11 +6,11 @@ import {
 	find_provider,
 	type ProviderEntry,
 	type ProviderOptions,
-} from '../providers';
-import type { SandboxSettings } from '../setup/settings';
-import type { SandboxProvider } from '../types';
-import { read_probe_results } from './results';
-import { probe_image, run_probes } from './run';
+} from '../providers/index.ts';
+import type { SandboxSettings } from '../setup/settings.ts';
+import type { SandboxProvider } from '../types.ts';
+import { read_probe_results } from './results.ts';
+import { probe_image, run_probes } from './run.ts';
 
 const dirs: string[] = [];
 

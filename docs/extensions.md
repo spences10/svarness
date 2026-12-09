@@ -97,7 +97,7 @@ title above the composer, a button beside it, and a form above it
 Files outside an extension folder reach it only through its
 `extensions/index.ts`, and extensions do not import each other. This
 holds for both `apps/terminal/src/extensions/` and
-`apps/web/src/client/extensions/`. `bun run check` reports any other
+`apps/web/src/client/extensions/`. `pnpm run check` reports any other
 import ([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
 
 ## Parity with the browser twin

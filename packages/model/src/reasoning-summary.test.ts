@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { request_reasoning_summary } from './reasoning-summary';
+import { expect, test } from 'vite-plus/test';
+import { request_reasoning_summary } from './reasoning-summary.ts';
 
 test('asks for the configured summary when reasoning is set', () => {
 	expect(

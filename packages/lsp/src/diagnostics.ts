@@ -1,6 +1,6 @@
 // Diagnostics for several files, for the tool and the turn-end report.
-import { format_diagnostics, format_incomplete } from './format';
-import type { LspSession } from './session';
+import { format_diagnostics, format_incomplete } from './format.ts';
+import type { LspSession } from './session.ts';
 
 export const default_wait_ms = 1500;
 

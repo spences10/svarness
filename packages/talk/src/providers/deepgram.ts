@@ -3,7 +3,7 @@ import {
 	type SpeechHandlers,
 	type SpeechProvider,
 	type SpeechSession,
-} from '../provider';
+} from '../provider.ts';
 import * as v from 'valibot';
 
 // Deepgram's live API: a websocket that takes raw PCM and returns interim

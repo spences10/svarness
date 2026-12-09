@@ -1,11 +1,11 @@
 // An extension tool's call that waits for review in ask mode. It uses the
 // same card and review panel as a shell command: a CommandRun with `tool`
 // set.
-import { command_marker, type Decision } from './command-run';
-import type { CommandRun } from './command-contracts';
-import type { ChatMessage } from './contracts';
-import type { ExtraToolResult, JsonObject } from './extra-tools';
-import { max_output_chars } from './limits';
+import { command_marker, type Decision } from './command-run.ts';
+import type { CommandRun } from './command-contracts.ts';
+import type { ChatMessage } from './contracts.ts';
+import type { ExtraToolResult, JsonObject } from './extra-tools.ts';
+import { max_output_chars } from './limits.ts';
 
 export type ToolReviewFlow = {
 	reply: ChatMessage;

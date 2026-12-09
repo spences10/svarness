@@ -1,6 +1,6 @@
-import type { CommandRun } from './command-contracts';
-import type { FileChange } from './contracts';
-import type { Conversation } from './conversation.svelte';
+import type { CommandRun } from './command-contracts.ts';
+import type { FileChange } from './contracts.ts';
+import type { Conversation } from './conversation.svelte.ts';
 
 /**
  * The branch an agent left, waiting for the user to merge it, keep it or

@@ -1,6 +1,7 @@
-import { expect, test } from 'bun:test';
-import { invoice_line } from './invoice';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { invoice_line } from './invoice.ts';
 
 test('writes a line', () => {
-	expect(invoice_line('Bolt', 250)).toBe('Bolt: $2.50');
+	assert.equal(invoice_line('Bolt', 250), 'Bolt: $2.50');
 });

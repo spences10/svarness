@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "vp dev",
-		"build": "bun run --filter @svarness/reels build && vp build",
+		"build": "pnpm --filter @svarness/reels run build && vp build",
 		"preview": "vp preview",
 		"sync": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
@@ -30,6 +30,7 @@
 		"svead": "catalog:",
 		"svelte": "catalog:",
 		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6",
 		"valibot": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:"

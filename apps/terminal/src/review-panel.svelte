@@ -25,7 +25,7 @@
 	import { reviews_of, type Conversation } from '@svarness/core';
 	import { review_label, type Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
-	import type { AgentNav } from './agent/nav.svelte';
+	import type { AgentNav } from './agent/nav.svelte.ts';
 	import BranchReviewView from './branch-review.svelte';
 	import CommandReview from './command-review.svelte';
 	import Review from './review.svelte';

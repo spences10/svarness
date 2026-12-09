@@ -7,11 +7,11 @@ description: Use when building or changing svarness UI in the terminal (apps/ter
 # Checking UI in the terminal and the browser twin
 
 A UI change is not done until it has been seen running. Tests and
-`bun run check` cannot see a dead click target or an overlapping box.
+`pnpm run check` cannot see a dead click target or an overlapping box.
 
 ## How
 
-- Terminal: `bun run start`, or OpenTUI test renders
+- Terminal: `pnpm run start`, or OpenTUI test renders
   (`apps/terminal/src/*.test.ts`) for layout at fixed widths. Check a
   narrow and a wide terminal.
 - Browser twin: `/web` from the running terminal; use a new tab and
@@ -31,7 +31,7 @@ A UI change is not done until it has been seen running. Tests and
 - No button for what a key or drag-and-drop already does: the browser
   twin is the terminal's twin, so Send, Attach and Steer were removed
   (#21, #45). Name the key in the placeholder or a hint instead.
-  `bun run check` fails on a browser-twin button without
+  `pnpm run check` fails on a browser-twin button without
   `aria-keyshortcuts` and on any button in the composer or an
   extension's page half (`tools/checks/buttons.ts`); whether the key
   it names really does the same is yours to check.
@@ -40,8 +40,8 @@ A UI change is not done until it has been seen running. Tests and
   handler, the OpenTUI textarea bindings).
 - The terminal and the browser twin show the same feature
   (`docs/web.md`). Text both show comes from
-  `packages/view/src/wording/`: `bun run check` fails on the same text
-  written in both apps (`tools/checks/shared-text.ts`), but not on
-  wording that already differs.
+  `packages/view/src/wording/`: `pnpm run check` fails on the same
+  text written in both apps (`tools/checks/shared-text.ts`), but not
+  on wording that already differs.
 - The demo tour (`apps/terminal/src/demo.ts`) and `docs/` mention the
   new behaviour.

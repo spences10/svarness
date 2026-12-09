@@ -9,7 +9,7 @@ them as descriptions, not rules (`docs-not-rules`).
 
 ## Checks
 
-`bun run check` runs lint, format, type checks and the deterministic
+`pnpm run check` runs lint, format, type checks and the deterministic
 checks in `tools/checks` (file and symbol naming, nested ternaries,
 `$effect` use, size limits, package boundaries) and the drift checks:
 
@@ -23,12 +23,12 @@ checks in `tools/checks` (file and symbol naming, nested ternaries,
   (`declarations.ts`);
 - every default matches `tools/checks/defaults-snapshot.json`
   (`apps/terminal/snapshot-defaults.ts`); after changing one, run
-  `bun run check:defaults:update` and commit the snapshot.
+  `pnpm run check:defaults:update` and commit the snapshot.
 
 Existing drift is recorded in `tools/checks/drift-baseline.json`,
-which may only shrink (`bun run check:drift:lower`); deliberate
+which may only shrink (`pnpm run check:drift:lower`); deliberate
 exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
-`bun run test` runs every package's tests, including the ones that
+`pnpm run test` runs every package's tests, including the ones that
 check `docs/settings.md` and `/tools` against the code. Run both after
 your last edit.
 

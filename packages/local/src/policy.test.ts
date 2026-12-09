@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -16,8 +16,8 @@ import {
 	read_layer,
 	type PolicyFiles,
 	type PolicyLayer,
-} from './policy';
-import { parse_json } from './policy-json';
+} from './policy.ts';
+import { parse_json } from './policy-json.ts';
 
 let dir: string, files: PolicyFiles;
 

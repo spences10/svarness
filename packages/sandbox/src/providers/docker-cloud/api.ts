@@ -15,7 +15,7 @@ import {
 	token_expiry,
 	token_schema,
 	type Remote,
-} from './wire';
+} from './wire.ts';
 
 /** Where Docker Cloud Sandboxes are managed. */
 export const docker_cloud_url =

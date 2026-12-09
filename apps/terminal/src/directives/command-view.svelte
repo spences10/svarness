@@ -15,10 +15,10 @@
 		is_open,
 		live_lines,
 		output_toggle,
-	} from '../command-fold.svelte';
-	import { clip_unbroken } from '../markdown-text';
-	import { text_room, use_dimensions } from '../dimensions';
-	import { reply_parts } from './context';
+	} from '../command-fold.svelte.ts';
+	import { clip_unbroken } from '../markdown-text.ts';
+	import { text_room, use_dimensions } from '../dimensions.ts';
+	import { reply_parts } from './context.ts';
 
 	let {
 		node,

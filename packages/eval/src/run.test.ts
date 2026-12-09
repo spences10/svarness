@@ -1,18 +1,18 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { load_cases, type EvalCase } from './cases';
-import { run_all, run_attempt } from './run';
-import { scripted_source, type ScriptStep } from './scripted';
-import { done, solutions, writes } from './solutions';
+import { load_cases, type EvalCase } from './cases.ts';
+import { run_all, run_attempt } from './run.ts';
+import { scripted_source, type ScriptStep } from './scripted.ts';
+import { done, solutions, writes } from './solutions.ts';
 
 const cases = [
 	...(await load_cases(
-		join(import.meta.dir, '..', 'cases', 'tuning'),
+		join(import.meta.dirname, '..', 'cases', 'tuning'),
 	)),
 	...(await load_cases(
-		join(import.meta.dir, '..', 'cases', 'held-out'),
+		join(import.meta.dirname, '..', 'cases', 'held-out'),
 	)),
 ];
 
@@ -275,7 +275,7 @@ test('checks can read the final reply and the case folder', async () => {
 			{
 				name: 'reply says pass',
 				argv: [
-					'bun',
+					'node',
 					'{checks}/file-text.js',
 					'--reply',
 					'--has',

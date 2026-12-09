@@ -3,18 +3,18 @@ import {
 	open_model_access,
 	type ModelAccess,
 	type Selection,
-} from './access';
-import type { AgentContext } from './agent-context';
-import { compaction_plan } from './compaction';
-import { with_resized_images, type ResizeCache } from './images';
-import { bind_model, consume_stream } from './protocol';
-import { request_reasoning_summary } from './reasoning-summary';
+} from './access.ts';
+import type { AgentContext } from './agent-context.ts';
+import { compaction_plan } from './compaction.ts';
+import { with_resized_images, type ResizeCache } from './images.ts';
+import { bind_model, consume_stream } from './protocol.ts';
+import { request_reasoning_summary } from './reasoning-summary.ts';
 import {
 	with_request_settings,
 	type Caching,
 	type RequestSettings,
-} from './request-options';
-import { side_methods } from './side-request';
+} from './request-options.ts';
+import { side_methods } from './side-request.ts';
 
 // SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
 export function env_selection(
@@ -116,14 +116,14 @@ function create_live_model(
 
 export { create_live_model };
 
-export type { Caching, RequestSettings } from './request-options';
+export type { Caching, RequestSettings } from './request-options.ts';
 
 export {
 	default_role,
 	read_role,
 	role_path,
 	save_role,
-} from './role-file';
+} from './role-file.ts';
 
 export {
 	allowed_subscription_sign_ins,
@@ -135,31 +135,31 @@ export {
 	type ModelInfo,
 	type ProviderInfo,
 	type Selection,
-} from './access';
+} from './access.ts';
 
 export {
 	AuthFileError,
 	default_auth_path,
 	stored_secrets,
-} from './auth-file';
+} from './auth-file.ts';
 
 export {
 	agent_info,
 	create_agent_source,
 	load_agent_context,
 	type AgentContext,
-} from './agent-context';
+} from './agent-context.ts';
 
 export {
 	bind_model,
 	ConfigurationError,
 	type ModelReply,
 	type Request,
-} from './protocol';
+} from './protocol.ts';
 
-export { built_in_tool_names } from './tool-dispatch';
+export { built_in_tool_names } from './tool-dispatch.ts';
 
-export { mask, redact } from './secrets';
+export { mask, redact } from './secrets.ts';
 
 export type {
 	AuthEvent,
@@ -172,4 +172,4 @@ export {
 	open_trust_store,
 	type SavedTrust,
 	type TrustStore,
-} from './trust';
+} from './trust.ts';

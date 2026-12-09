@@ -4,7 +4,6 @@
 	"description": "svarness (Svelte + Harness): a conversational coding harness for the terminal, built with Svelte 5 and OpenTUI, with a browser twin.",
 	"keywords": [
 		"ai",
-		"bun",
 		"cli",
 		"coding-agent",
 		"harness",
@@ -38,21 +37,22 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "bun build.ts",
-		"prepack": "bun pack.ts strip",
-		"postpack": "bun pack.ts restore",
-		"test": "bun test",
-		"test:browser": "bun src/browser/approvals.ts",
-		"test:perf": "SVARNESS_PERF=1 bun test src/markdown-perf.test.ts",
-		"start": "bun src/main.ts",
+		"build": "node build.ts",
+		"prepack": "node pack.ts strip",
+		"postpack": "node pack.ts restore",
+		"test:browser": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register src/browser/approvals.ts",
+		"test:perf": "SVARNESS_PERF=1 vp test run --root ../.. --project apps/terminal src/markdown-perf.test.ts",
+		"start": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register src/main.ts",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
 		"@earendil-works/pi-codemode": "catalog:",
 		"@earendil-works/pi-coding-agent": "catalog:",
-		"opentui-svelte": "catalog:",
-		"svelte": "catalog:"
+		"@opentui/core": "catalog:",
+		"string-width": "catalog:",
+		"svelte": "catalog:",
+		"which": "catalog:"
 	},
 	"devDependencies": {
 		"@svarness/ask-user": "workspace:*",
@@ -77,10 +77,13 @@
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
+		"@types/which": "catalog:",
+		"opentui-svelte": "catalog:",
 		"playwright": "catalog:",
-		"svelte-check": "catalog:"
+		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6"
 	},
 	"engines": {
-		"bun": ">=1.4.5"
+		"node": ">=26.4"
 	}
 }

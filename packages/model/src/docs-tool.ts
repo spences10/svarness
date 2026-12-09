@@ -6,7 +6,7 @@ import {
 	realpathSync,
 } from 'node:fs';
 import { join, sep } from 'node:path';
-import { tool_result } from './workspace-tools';
+import { tool_result } from './workspace-tools.ts';
 
 export const docs_tool_name = 'svarness_docs';
 
@@ -16,7 +16,7 @@ const page_limit = 32_768;
 // The bundled build copies docs/ next to main.js (dist/docs); from source the
 // pages are the repository's docs/. Never the user's workspace.
 export function bundled_docs_dir(
-	here: string = import.meta.dir,
+	here: string = import.meta.dirname,
 ): string | undefined {
 	return [join(here, 'docs'), join(here, '../../../docs')].find(
 		(dir) => existsSync(join(dir, 'commands.md')),

@@ -7,9 +7,9 @@
 		waiting_text,
 		type Theme,
 	} from '@svarness/view';
-	import { now } from './clock.svelte';
+	import { now } from './clock.svelte.ts';
 	import Markdown from './markdown.svelte';
-	import { thinking_view } from './thinking';
+	import { thinking_view } from './thinking.ts';
 
 	let {
 		thinking,

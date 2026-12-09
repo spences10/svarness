@@ -1,6 +1,6 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { Conversation } from '@svarness/core';
-import { status_text } from './status';
+import { status_text } from './status.ts';
 
 type Chat = Parameters<typeof status_text>[0];
 

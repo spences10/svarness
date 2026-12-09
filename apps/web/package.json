@@ -9,7 +9,6 @@
 		"./wire": "./src/wire.ts"
 	},
 	"scripts": {
-		"test": "bun test",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
@@ -21,9 +20,14 @@
 		"@svarness/ui": "workspace:*",
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",
-		"svelte": "catalog:"
+		"es-module-lexer": "catalog:",
+		"svelte": "catalog:",
+		"ws": "catalog:"
 	},
 	"devDependencies": {
-		"svelte-check": "catalog:"
+		"@types/ws": "catalog:",
+		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6",
+		"vite": "catalog:"
 	}
 }

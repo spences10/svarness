@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import {
 	mkdtempSync,
@@ -14,7 +14,7 @@ import {
 	discard_branch,
 	merge_branch,
 	open_worktree,
-} from './index';
+} from './index.ts';
 
 let repo: string;
 let data: string;

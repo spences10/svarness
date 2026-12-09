@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { get_primitives } from './primitives';
-	import { text_of, view_theme } from './views';
+	import { get_primitives } from './primitives.ts';
+	import { text_of, view_theme } from './views.ts';
 
 	let {
 		kind,

@@ -3,10 +3,10 @@ import type {
 	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
-} from './contracts';
-import type { Conversation } from './conversation.svelte';
-import { args_text } from './transcript';
-import type { Widget } from './widget.svelte';
+} from './contracts.ts';
+import type { Conversation } from './conversation.svelte.ts';
+import { args_text } from './transcript.ts';
+import type { Widget } from './widget.svelte.ts';
 
 // What the model may do with live widgets during a reply.
 export function widget_port(

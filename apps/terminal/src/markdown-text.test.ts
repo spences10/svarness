@@ -2,14 +2,14 @@ import {
 	MarkdownDocument,
 	type MarkdownNode,
 } from '@svarness/markdown';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	clip_unbroken,
 	link_href,
 	link_target,
 	set_link_root,
 	wrap_text,
-} from './markdown-text';
+} from './markdown-text.ts';
 
 function link(source: string): MarkdownNode {
 	// SAFETY: the sources below are one paragraph that starts with a link.

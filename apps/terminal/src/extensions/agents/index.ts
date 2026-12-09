@@ -3,9 +3,9 @@ import {
 	Team,
 	type TeamOptions,
 } from '@svarness/team';
-import type { Extension } from '../extension';
-import { connect_session_peers } from './session-peers';
-import type { AppServices } from '../../services';
+import type { Extension } from '../extension.ts';
+import { connect_session_peers } from './session-peers.ts';
+import type { AppServices } from '../../services.ts';
 
 // The session's team, made once the coordinator's conversation exists.
 export class TeamSlot {

@@ -2,7 +2,7 @@
 // question, the page sends the answer. No Node or DOM imports: both sides
 // use this.
 import * as v from 'valibot';
-import { max_text, type Ask, type Questions } from './questions';
+import { max_text, type Ask, type Questions } from './questions.ts';
 
 const option_schema = v.object({
 	label: v.string(),

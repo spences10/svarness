@@ -1,5 +1,5 @@
 /**
- * Package boundaries, enforced by `bun run check:boundaries`.
+ * Package boundaries, enforced by `pnpm run check:boundaries`.
  *
  * Every package must appear here. `packages` lists the svarness
  * packages it may depend on and import; anything else is a violation.
@@ -29,7 +29,7 @@ export const package_policy = {
 	'@svarness/directives': { packages: [], runtime_agnostic: true },
 	// Markdown parsing and documents, no dependencies.
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
-	// SQLite access over bun:sqlite.
+	// SQLite access over node:sqlite.
 	'@svarness/sqlite': { packages: [] },
 	// Wait helpers for tests; imported by test files only.
 	'@svarness/test-support': { packages: [] },
@@ -252,6 +252,9 @@ export const size_exempt: readonly {
  * external API requires it.
  */
 export const external_property_names: ReadonlySet<string> = new Set([
+	// matchers added to Vitest's expect (tools/vitest/matchers.ts)
+	'toStartWith',
+	'toEndWith',
 	// package.json manifest keys
 	'devDependencies',
 	'optionalDependencies',

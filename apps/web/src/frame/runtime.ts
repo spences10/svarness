@@ -17,8 +17,8 @@ import 'svelte/internal/disclose-version';
 import 'svelte/internal/init-operations';
 import * as svelte_client from 'svelte/internal/client';
 import Frame from './frame.svelte';
-import { frame_modules, frame_start } from './modules';
-import { parse_render, type SizeMessage } from './protocol';
+import { frame_modules, frame_start } from './modules.ts';
+import { parse_render, type SizeMessage } from './protocol.ts';
 
 const modules: Record<
 	(typeof frame_modules)[number],

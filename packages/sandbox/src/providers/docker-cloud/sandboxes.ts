@@ -2,9 +2,9 @@
 // cloud sandboxes. Each is named and labelled after its agent, so a
 // later run finds it again and clean-up lists only svarness's. Ported
 // from werker's docker-cloud/sandboxes.ts (MIT).
-import { listed_session, session_label } from '../session-label';
-import type { DockerCloudApi, DockerJson } from './api';
-import type { Remote } from './wire';
+import { listed_session, session_label } from '../session-label.ts';
+import type { DockerCloudApi, DockerJson } from './api.ts';
+import type { Remote } from './wire.ts';
 
 /** Marks every sandbox svarness makes, so it can list them. */
 export const docker_scope_label = 'svarness.scope';

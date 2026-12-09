@@ -2,8 +2,12 @@ import {
 	max_view_data_bytes,
 	validate_template,
 } from '@svarness/views';
-import type { ChatMessage, ViewPort, ViewRunner } from './contracts';
-import { view_marker } from './markers';
+import type {
+	ChatMessage,
+	ViewPort,
+	ViewRunner,
+} from './contracts.ts';
+import { view_marker } from './markers.ts';
 
 // Views one reply may hold.
 export const max_views = 8;

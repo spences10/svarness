@@ -4,7 +4,7 @@ import {
 	describe,
 	expect,
 	test,
-} from 'bun:test';
+} from 'vite-plus/test';
 import {
 	link,
 	lstat,
@@ -19,13 +19,13 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_fake_provider } from './providers/fake';
-import { run_git } from './git';
-import { hand_back, return_changes } from './hand-back';
-import { hand_in, type HandIn } from './hand-in';
-import { create_sandbox_runner } from './runner';
-import { create_sandbox_tools } from './tools';
-import type { Sandbox } from './types';
+import { create_fake_provider } from './providers/fake/index.ts';
+import { run_git } from './git.ts';
+import { hand_back, return_changes } from './hand-back.ts';
+import { hand_in, type HandIn } from './hand-in.ts';
+import { create_sandbox_runner } from './runner.ts';
+import { create_sandbox_tools } from './tools.ts';
+import type { Sandbox } from './types.ts';
 
 const secret = 'sk-hand-in-must-never-leave';
 const base = await mkdtemp(join(tmpdir(), 'svarness-hand-in-'));
