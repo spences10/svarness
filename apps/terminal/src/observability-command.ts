@@ -74,13 +74,16 @@ const report_row = (
 	role?: NoticePart['role'],
 ): NoticePart[] => [{ text, role }];
 
-// Keep the action at the end of a long MCP name, not just the server prefix.
-function table_name(name: string) {
+// Drop the `mcp__` prefix and cut a long name in the middle, so both the
+// server at the start and the action at the end still show.
+export function table_name(name: string) {
 	const label = name.replace(/^mcp__/, '');
 
-	return label.length > name_width
-		? `…${label.slice(1 - name_width)}`
-		: label;
+	if (label.length <= name_width) return label;
+	const tail = Math.floor((name_width - 1) / 2);
+	const head = name_width - 1 - tail;
+
+	return `${label.slice(0, head)}…${label.slice(label.length - tail)}`;
 }
 
 function tools_table(
@@ -92,6 +95,7 @@ function tools_table(
 	const top = tools
 		.toSorted(
 			(a, b) =>
+				Number(b.errors > 0) - Number(a.errors > 0) ||
 				b.calls - a.calls ||
 				b.errors - a.errors ||
 				a.name.localeCompare(b.name),
@@ -245,7 +249,7 @@ export function observability_notice(
 		header,
 		...overview_lines(overview),
 		twin_links(base, range_name, tools_url, failures),
-		report_row('Tools by calls', 'heading'),
+		report_row('Tools, failing first', 'heading'),
 		...tools_table(tools, tools_url),
 		report_row(failures_title, 'heading'),
 		...(failures.length

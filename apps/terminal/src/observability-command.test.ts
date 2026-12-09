@@ -7,6 +7,7 @@ import {
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
+	table_name,
 	range_completion,
 } from './observability-command';
 import { themes } from '@svarness/view';
@@ -310,4 +311,42 @@ test('/observability is a registered command that runs through run_command', asy
 	expect(result.kind === 'message' && visible(result.text)).toContain(
 		'All time',
 	);
+});
+
+test('table names drop mcp__ and keep the server start and action end', () => {
+	const a = table_name('mcp__mcp_omnisearch__search');
+	const b = table_name('mcp__mcp_omnisearch__execute');
+	const c = table_name('mcp__mcp_sqlite_tools__list_tables');
+
+	expect(a).not.toBe(b);
+	expect(c.length).toBeLessThanOrEqual(22);
+	expect(c).toStartWith('mcp_sqlite');
+	expect(c).toEndWith('_tables');
+	expect(table_name('read')).toBe('read');
+});
+
+test('the tools table lists failing tools before busier healthy ones', () => {
+	const log = store();
+	const where = { workspace: '/w', session_id: 's1' };
+
+	for (let i = 0; i < 8; i++)
+		for (let n = 0; n < 10 + i; n++)
+			log.record(where, 0, tool(`ok_${i}`, now + n, 5));
+	log.record(where, 0, tool('broken', now, 5, 'boom'));
+	log.record(where, 0, request(now));
+	log.end_turn();
+
+	const lines = observability_text(
+		services(log),
+		'30d',
+		now + 100,
+	).split('\n');
+
+	const table = lines.slice(
+		lines.findIndex((l) => l.startsWith('Tool ')) + 1,
+	);
+
+	expect(table[0]).toStartWith('broken');
+	expect(table.some((l) => l.startsWith('ok_7'))).toBe(true);
+	expect(table.some((l) => l.includes('+4 more'))).toBe(true);
 });
