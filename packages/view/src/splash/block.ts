@@ -47,6 +47,7 @@ export function block_rows(
 			const color = hex(
 				gradient(stops, column / width / 1.5 - shift),
 			);
+
 			const last = runs.at(-1);
 
 			if (last && (char === ' ' || last.color === color))

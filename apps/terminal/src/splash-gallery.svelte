@@ -5,9 +5,6 @@
 	import {
 		block_frames,
 		block_rows,
-		dot_frames,
-		dot_rows,
-		dot_width,
 		type Theme,
 	} from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
@@ -25,6 +22,7 @@
 
 	onKeyPress((key) => {
 		if (key.name === 'r') run++;
+
 		if (key.name === 'q' || (key.ctrl && key.name === 'c'))
 			renderer.destroy();
 	});
@@ -47,18 +45,6 @@
 
 		return ticker(40, block_frames * 2);
 	});
-
-	const packed_tick = $derived.by(() => {
-		void run;
-
-		return ticker(40, dot_frames);
-	});
-
-	const spaced_tick = $derived.by(() => {
-		void run;
-
-		return ticker(40, dot_frames);
-	});
 </script>
 
 <scrollbox
@@ -78,41 +64,8 @@
 					<SplashRuns rows={block_rows(colors, block_tick())} />
 				</box>
 			</box>
-			<box flexDirection="column" alignItems="center" gap={1}>
-				<text fg={theme.accent} content="2  LED board, packed"></text>
-				<box flexDirection="column">
-					<SplashRuns
-						rows={dot_rows(
-							colors,
-							theme.border,
-							packed_tick(),
-							false,
-						)}
-					/>
-				</box>
-			</box>
-			<box flexDirection="column" alignItems="center" gap={1}>
-				<text fg={theme.accent} content="3  LED board, spaced"></text>
-				{#if dimensions.width - 2 >= dot_width(true)}
-					<box flexDirection="column">
-						<SplashRuns
-							rows={dot_rows(
-								colors,
-								theme.border,
-								spaced_tick(),
-								true,
-							)}
-						/>
-					</box>
-				{:else}
-					<text
-						fg={theme.muted}
-						content={`Needs ${dot_width(true)} columns.`}
-					></text>
-				{/if}
-			</box>
 			<box flexDirection="column" alignItems="center">
-				<text fg={theme.accent} content="4  Pixel scene"></text>
+				<text fg={theme.accent} content="2  Pixel scene"></text>
 				<Splash
 					{theme}
 					width={dimensions.width - 4}

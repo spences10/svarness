@@ -1,10 +1,9 @@
-// The splash scene: an LED sign that powers on like a CRT, its lit LEDs
-// rising out of a fire and drifting on a flow field into place, then a
-// shimmer, bloom and scanlines that fade, after which it holds still. The
-// mouse stirs the LEDs; leave() scatters them. The terminal draws the
+// The splash scene: an LED sign whose lit LEDs rise from below and drift
+// on a flow field into place, then a shimmer sweeps across and the bloom
+// settles, after which it holds still. The mouse stirs the LEDs; leave()
+// scatters them. The terminal draws the
 // pixels with OpenTUI's supersampling, the browser twin on a canvas.
 import { gradient, mix, rgb, type Rgb } from './color.ts';
-import { Fire, fire_color } from './fire.ts';
 import { board_columns, board_leds, board_rows } from './font.ts';
 import { noise, random } from './noise.ts';
 
@@ -18,12 +17,8 @@ export type SplashColors = {
 
 // When each part of the scene happens, in seconds.
 export const splash_timing = {
-	crt: 0.55,
-	fire_source: 1.1,
-	fire_out: 2,
 	arrive: 2.2,
 	sweep: [2.2, 3.2],
-	scanlines_out: 3.2,
 	tagline: [1.5, 2.4],
 	boot_log: 2.3,
 	settle: 3.4,
@@ -72,7 +67,6 @@ export class SplashScene {
 	readonly pixels: Uint8Array;
 	time = 0;
 	#leds: Led[];
-	#fire: Fire;
 	#next: () => number;
 	#light: Float32Array;
 	#palette: Rgb[];
@@ -92,7 +86,6 @@ export class SplashScene {
 		this.pixels = new Uint8Array(this.width * this.height * 4);
 		this.#light = new Float32Array(this.width * this.height * 3);
 		this.#next = random(options.seed ?? 1);
-		this.#fire = new Fire(this.width, this.height, this.#next);
 		this.#background = rgb(colors.background);
 		this.#palette = [
 			colors.accent,
@@ -176,9 +169,6 @@ export class SplashScene {
 		this.time += dt;
 		this.#stirred -= dt;
 
-		if (this.time < splash_timing.fire_out)
-			this.#fire.step(this.time < splash_timing.fire_source ? 1 : 0);
-
 		for (const led of this.#leds) if (led.lit) this.#move(led, dt);
 	}
 
@@ -216,10 +206,8 @@ export class SplashScene {
 	render(): Uint8Array {
 		this.#light.fill(0);
 		this.#fill(this.#background);
-		this.#draw_fire();
 
 		for (const led of this.#leds) if (led.lit) this.#draw_led(led);
-		this.#crt();
 		this.#to_pixels();
 
 		return this.pixels;
@@ -240,20 +228,6 @@ export class SplashScene {
 		this.#light[i] += color[0] * amount;
 		this.#light[i + 1] += color[1] * amount;
 		this.#light[i + 2] += color[2] * amount;
-	}
-
-	#draw_fire() {
-		const fade =
-			1 - smoothstep(1.2, splash_timing.fire_out, this.time);
-
-		if (fade <= 0) return;
-
-		for (let y = 0; y < this.height; y++)
-			for (let x = 0; x < this.width; x++) {
-				const heat = this.#fire.at(x, y);
-
-				if (heat > 0) this.#add(x, y, fire_color(heat), 0.9 * fade);
-			}
 	}
 
 	#draw_led(led: Led) {
@@ -324,48 +298,6 @@ export class SplashScene {
 
 				if (d < 1) this.#add(x, y, color, amount * (1 - d) ** 2);
 			}
-	}
-
-	// Power-on line, opening picture, rolling bar and scanlines.
-	#crt() {
-		const open = smoothstep(0, splash_timing.crt, this.time);
-		const middle = this.height / 2;
-
-		const scan =
-			1 - smoothstep(2.4, splash_timing.scanlines_out, this.time);
-
-		const bar = ((this.time - 0.5) % 1.2) / 1.2;
-
-		for (let y = 0; y < this.height; y++) {
-			const shown = Math.abs(y + 0.5 - middle) <= open * middle + 0.5;
-
-			const line =
-				shown &&
-				this.time < splash_timing.crt &&
-				Math.abs(y + 0.5 - middle) < 1;
-
-			const rolling =
-				this.time > 0.5 &&
-				this.time < 2.6 &&
-				Math.abs(y / this.height - bar) < 0.06;
-
-			const dim = y % 2 === 1 ? 1 - 0.3 * scan : 1;
-
-			for (let x = 0; x < this.width; x++) {
-				const i = (y * this.width + x) * 3;
-
-				for (let c = 0; c < 3; c++) {
-					let value = shown
-						? this.#light[i + c] * dim
-						: this.#background[c] * 0.4;
-
-					if (line) value += 1 - open;
-
-					if (rolling) value += 0.06;
-					this.#light[i + c] = value;
-				}
-			}
-		}
 	}
 
 	#to_pixels() {
