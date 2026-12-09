@@ -83,7 +83,7 @@ export const usage: Step = async ({ say, head, next }) => {
 			'',
 			'::usage(scope=workspace)',
 			'',
-			'Try: `/usage`, then `/history` for the sessions behind these totals.',
+			'Try: `/observability` shows the most-called tools and recent failures. Start `/web` for links to the full report.',
 			'',
 			next(),
 		].join('\n'),

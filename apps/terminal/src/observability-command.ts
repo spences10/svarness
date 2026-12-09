@@ -2,11 +2,12 @@ import {
 	is_observability_range,
 	observability_range,
 	observability_ranges,
+	type ObservabilityOverview,
 	type ObservabilityRangeName,
 	type ObservabilityTools,
 } from '@svarness/core';
 import {
-	ago_short,
+	ago,
 	compact,
 	default_observability_range,
 	duration_text,
@@ -23,27 +24,21 @@ import {
 	trace_hash,
 } from '@svarness/view';
 import type { Choice } from './commands';
+import type { NoticeContent, NoticePart } from './notice';
 import type { AppServices } from './services';
+import { clip_label } from './status';
 
-// What the message reads from the app's services.
-export type ObservabilityServices = Pick<
-	AppServices,
-	'observability' | 'web_url'
->;
-
-const fallback_range: ObservabilityRangeName =
-	default_observability_range;
+export type ObservabilityServices = Pick<AppServices, 'observability' | 'web_url'>;
 
 const range_usage = `Usage: /observability [${observability_ranges.join('|')}]`;
-
-// How many failures and trace links the message lists.
+const tools_shown = 5;
 const failures_shown = 5;
 const traces_shown = 3;
 const name_width = 22;
-const error_width = 40;
+const error_width = 96;
 
 export function parse_range(args: string): ObservabilityRangeName {
-	const name = args.trim() || fallback_range;
+	const name = args.trim() || default_observability_range;
 
 	if (!is_observability_range(name)) throw new Error(range_usage);
 
@@ -71,131 +66,85 @@ export function range_completion(draft: string) {
 		: undefined;
 }
 
-// One line of an error's text, cut to fit a narrow terminal.
-function first_line(text: string) {
-	const line = text.split('\n')[0].trim();
+const line = (text: string, role?: NoticePart['role']): NoticePart[] => [{ text, role }];
 
-	return line.length > error_width
-		? `${line.slice(0, error_width - 1)}…`
-		: line;
+// Keep the action at the end of a long MCP name, not just the server prefix.
+function table_name(name: string) {
+	const label = name.replace(/^mcp__/, '');
+
+	return label.length > name_width ? `…${label.slice(1 - name_width)}` : label;
 }
 
-function tools_table(tools: ObservabilityTools['tools']) {
+function tools_table(tools: ObservabilityTools['tools'], tools_url?: string) {
+	if (!tools.length) return [line('No tool calls.')];
+	const top = tools.toSorted((a,b) => b.calls - a.calls || b.errors - a.errors || a.name.localeCompare(b.name)).slice(0, tools_shown);
 	const head = ['Tool', 'Calls', 'Err', 'p50', 'p95', 'max'];
-
-	const rows = tools.map((t) => [
-		t.name.length > name_width
-			? `${t.name.slice(0, name_width - 1)}…`
-			: t.name,
+	const rows = top.map((t) => [
+		table_name(t.name),
 		String(t.calls),
 		String(t.errors),
 		duration_text(t.p50_ms),
 		duration_text(t.p95_ms),
 		duration_text(t.max_ms),
 	]);
+	const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+	const cells = (row: string[]) => row.map((c, i) => i ? c.padStart(widths[i]) : c.padEnd(widths[0])).join('  ');
+	const table = [line(cells(head)), ...rows.map((row,i) => line(cells(row), top[i].errors ? 'failure' : undefined))];
+	const more = tools.length - top.length;
+	if (more) table.push([{text: `+${more} more → Tools in browser twin`, href: tools_url}]);
 
-	const widths = head.map((h, i) =>
-		Math.max(h.length, ...rows.map((r) => r[i].length)),
-	);
-
-	const line = (cells: string[]) =>
-		'  ' +
-		cells
-			.map((c, i) =>
-				i ? c.padStart(widths[i]) : c.padEnd(widths[0]),
-			)
-			.join('  ');
-
-	return [line(head), ...rows.map(line)];
+	return table;
 }
 
-// Where the browser twin shows the same pages. `base` is the twin's URL
-// while it is running.
-function twin_lines(
-	base: string | undefined,
-	range: ObservabilityRangeName,
-	session_ids: readonly string[],
-) {
-	if (!base)
-		return [
-			'Browser twin',
-			'  Not running. /web starts it; the Observability page shows the same views.',
-		];
+function twin_links(base: string | undefined, range: ObservabilityRangeName, tools_url: string | undefined, failures: ObservabilityTools['failures']): NoticePart[] {
+	if (!base) return line('Browser twin: /web starts it.');
+	const ids = [...new Set(failures.map(f => f.session_id))].slice(0, traces_shown);
 
 	return [
-		'Browser twin',
-		`  Overview  ${base}${observability_hash({ view: 'overview', range })}`,
-		`  Tools     ${base}${observability_hash({ view: 'tools', range })}`,
-		...session_ids
-			.slice(0, traces_shown)
-			.map(
-				(id) =>
-					`  Trace ${id.slice(0, 8)}  ${base}${trace_hash({ session: id })}`,
-			),
+		{text: 'Browser twin: ', role: 'heading'},
+		{text: 'Overview', href: base + observability_hash({view:'overview', range})},
+		{text: ' · '}, {text: 'Tools', href: tools_url},
+		...ids.flatMap(id => [{text: ' · '}, {text: `Trace ${id.slice(0,8)}`, href: base + trace_hash({session: id})}]),
 	];
 }
 
-// The /observability message: the overview and the tools for a range,
-// then where the browser twin shows them.
-export function observability_text(
-	services: ObservabilityServices,
-	args: string,
-	now = Date.now(),
-) {
+function overview_lines({totals: t, latency}: ObservabilityOverview) {
+	const failed = `Failed ${t.tool_errors} (${percent_text(t.error_rate)})`;
+	const lines = [
+		[...line(`Turns ${t.turns} · Requests ${t.requests} · Tool calls ${t.tool_calls} · `), ...line(failed, t.tool_errors ? 'failure' : undefined)],
+		line(tokens_text(t.input_tokens, t.output_tokens) + (t.cache_read_tokens ? ` · ${compact(t.cache_read_tokens)} cache read` : '')),
+	];
+	if (t.cost_usd) lines[0].push({text:` · ${money(t.cost_usd)}`});
+	if (latency) lines.push(line(`Model latency · p50 ${duration_text(latency.p50_ms)} · p95 ${duration_text(latency.p95_ms)}`));
+
+	return lines;
+}
+
+export function observability_notice(services: ObservabilityServices, args: string, now = Date.now()): NoticeContent {
 	const range_name = parse_range(args);
 	const reports = services.observability;
 
 	if (!reports) return observability_unavailable;
-
-	const range = observability_range(
-		range_name,
-		now,
-		-new Date(now).getTimezoneOffset() * 60_000,
-	);
-
-	const { totals: t, latency } = reports.overview(range);
-	const tools = reports.tools(range);
-	const header = `${observability_title} · ${observability_range_labels[range_name]}`;
+	const range = observability_range(range_name, now, -new Date(now).getTimezoneOffset() * 60_000);
+	const overview = reports.overview(range);
+	const { totals: t } = overview;
 	const base = services.web_url?.();
+	const tools_url = base && base + observability_hash({ view: 'tools', range: range_name });
+	const header = line(`${observability_title} · ${observability_range_labels[range_name]}`, 'heading');
 
-	if (!t.turns && !t.requests && !t.tool_calls)
-		return [
-			header,
-			`  ${observability_empty}`,
-			...twin_lines(base, range_name, []),
-		].join('\n');
-
-	const failures = tools.failures.slice(0, failures_shown);
-
-	const trace_ids = [
-		...new Set(tools.failures.map((f) => f.session_id)),
-	];
+	if (!t.turns && !t.requests && !t.tool_calls) return [header, line(observability_empty), twin_links(base, range_name, tools_url, [])];
+	const {tools, failures} = reports.tools(range);
 
 	return [
 		header,
-		`  Turns ${t.turns} · Requests ${t.requests} · Tool calls ${t.tool_calls}` +
-			` · Failed ${t.tool_errors} (${percent_text(t.error_rate)})` +
-			(t.cost_usd ? ` · ${money(t.cost_usd)}` : ''),
-		`  ${tokens_text(t.input_tokens, t.output_tokens)}` +
-			(t.cache_read_tokens
-				? ` · ${compact(t.cache_read_tokens)} cache read`
-				: ''),
-		latency
-			? `  Model latency · p50 ${duration_text(latency.p50_ms)} · p95 ${duration_text(latency.p95_ms)}`
-			: '',
-		'Tools',
-		...(tools.tools.length
-			? tools_table(tools.tools)
-			: ['  No tool calls.']),
-		failures_title,
-		...(failures.length
-			? failures.map(
-					(f) =>
-						`  ${ago_short(f.ts, now)} ago · ${f.tool_name} · ${first_line(f.error_text) || 'no error text'} · ${f.session_id.slice(0, 8)}`,
-				)
-			: [`  ${no_failures_text}`]),
-		...twin_lines(base, range_name, trace_ids),
-	]
-		.filter(Boolean)
-		.join('\n');
+		...overview_lines(overview),
+		twin_links(base, range_name, tools_url, failures),
+		line('Tools by calls', 'heading'),
+		...tools_table(tools, tools_url),
+		line(failures_title, 'heading'),
+		...(failures.length ? failures.slice(0,failures_shown).map(f => {
+			const error = f.error_text.trim().replace(/\s+/g, ' ') || 'no error text';
+			return line(`${ago(f.ts, now)} · ${table_name(f.tool_name)} · ${clip_label(error,error_width)}`, 'failure');
+		}) : [line(no_failures_text)]),
+	];
 }

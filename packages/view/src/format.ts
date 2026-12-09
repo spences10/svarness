@@ -26,9 +26,14 @@ export function ago(from: number, at: number) {
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
 
-// 1234 -> 1.2k, 85 -> 85.
-export const compact = (n: number) =>
-	n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
+// 85, 1.2k, 42k, 4.0M, 112M.
+export function compact(n: number) {
+	if (n < 1000) return String(n);
+	const millions = n >= 1_000_000;
+	const scaled = n / (millions ? 1_000_000 : 1000);
+
+	return `${scaled.toFixed(scaled < 10 ? 1 : 0)}${millions ? 'M' : 'k'}`;
+}
 
 // 42k / 200k · 21%: the context meter.
 export const meter_text = (m: ContextMeter) =>

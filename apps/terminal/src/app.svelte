@@ -52,6 +52,7 @@
 	import { insert_mention, mention_at } from './mentions';
 	import { header_label } from './model-choices';
 	import NoticeBox from './notice-box.svelte';
+	import type { NoticeContent } from './notice';
 	import { PickFlow } from './pick-panel/pick-flow.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
@@ -132,7 +133,7 @@
 	let header = $derived(header_label(models, settings, mode));
 
 	let busy = $state('');
-	let notice = $state<string>();
+	let notice = $state<NoticeContent>();
 
 	const selection = new SelectionCopy(
 		getRenderer(),

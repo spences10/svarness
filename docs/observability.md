@@ -74,14 +74,13 @@ range) prints, from the same queries as the browser pages:
 
 - the overview: turns, requests, tool calls, failures and error rate,
   cost, tokens, and model request latency (p50, p95);
-- the tools table: calls, errors, p50, p95 and max per tool;
-- the five most recent failures with the start of their error text and
-  the session ID's first 8 characters;
-- the browser-twin links for the same range
-  (`#/observability/overview`, `#/observability/tools`) and
-  `#/session/<session id>` for the sessions of those failures, with
-  the twin's private URL. Before the twin has been started with `/web`
-  it says so instead of printing links.
+- links to Overview and Tools for the same range and to the traces
+  for up to three sessions with recent failures. When the twin is not
+  running, the report shows how to start it with `/web`;
+- calls, errors, p50, p95 and max for the five most-called tools. A
+  `+K more` line points to the full Tools page;
+- the five most recent failures, with the tool, age and an error
+  excerpt.
 
 Code:
 [observability-command.ts](../apps/terminal/src/observability-command.ts).

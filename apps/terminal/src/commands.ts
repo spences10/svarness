@@ -32,7 +32,8 @@ import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte';
 import { guardrails_text } from './guardrails-text';
 import { trust_command } from './trust';
-import { observability_text } from './observability-command';
+import type { NoticeContent } from './notice';
+import { observability_notice } from './observability-command';
 import { reload_command } from './reload';
 import { usage_text } from './usage-text';
 import {
@@ -341,11 +342,11 @@ const app_panels = [
 type Result =
 	| { kind: (typeof app_panels)[number] }
 	| RunResult
-	| { kind: 'message'; text: string }
+	| { kind: 'message'; text: NoticeContent }
 	| { kind: 'history'; options: Choice[] }
 	| { kind: 'pick'; pick: 'model' | 'logout'; options: Choice[] };
 
-const message = (text: string) =>
+const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;
 
 // A result that opens one of the app's own panels.
@@ -433,7 +434,7 @@ export async function run_command(
 			return message(usage_text(needed(services, 'Usage history')));
 		case 'observability':
 			return message(
-				observability_text(needed(services, 'Observability'), args),
+				observability_notice(needed(services, 'Observability'), args),
 			);
 		case 'skills':
 			return message(
