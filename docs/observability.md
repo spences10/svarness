@@ -74,8 +74,8 @@ range) prints, from the same queries as the browser pages:
 
 - the overview: turns, requests, tool calls, failures and error rate,
   cost, tokens, and model request latency (p50, p95);
-- links to Overview and Tools for the same range and to the traces
-  for up to three sessions with recent failures. When the twin is not
+- links to Overview and Tools for the same range and to the traces for
+  up to three sessions with recent failures. When the twin is not
   running, the report shows how to start it with `/web`;
 - calls, errors, p50, p95 and max for the five most-called tools. A
   `+K more` line points to the full Tools page;

@@ -3,12 +3,12 @@ import {
 	agent_usage_text,
 	ago,
 	compact,
-	tokens_text,
 	duration_text,
 	meter_text,
 	percent_text,
 	reply_ms,
 	sparkline_points,
+	tokens_text,
 	usage_line,
 } from './format';
 
@@ -64,9 +64,20 @@ test('the context meter reads used, window and percent', () => {
 });
 
 test('compact counts use millions in token summaries and context meters', () => {
-	expect([999, 1000, 10_000, 999_000, 1_000_000, 10_000_000].map(compact)).toEqual(['999', '1.0k', '10k', '999k', '1.0M', '10M']);
-	expect(tokens_text(4_042_000, 112_300_000)).toBe('4.0M in / 112M out');
-	expect(meter_text({ used: 4_042_000, window: 10_000_000, percent: 40, warn: false })).toBe('4.0M / 10M · 40%');
+	expect(
+		[999, 1000, 10_000, 999_000, 1_000_000, 10_000_000].map(compact),
+	).toEqual(['999', '1.0k', '10k', '999k', '1.0M', '10M']);
+	expect(tokens_text(4_042_000, 112_300_000)).toBe(
+		'4.0M in / 112M out',
+	);
+	expect(
+		meter_text({
+			used: 4_042_000,
+			window: 10_000_000,
+			percent: 40,
+			warn: false,
+		}),
+	).toBe('4.0M / 10M · 40%');
 });
 
 test('a share reads as a percent and a duration as ms or seconds', () => {

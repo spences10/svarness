@@ -28,7 +28,10 @@ import type { NoticeContent, NoticePart } from './notice';
 import type { AppServices } from './services';
 import { clip_label } from './status';
 
-export type ObservabilityServices = Pick<AppServices, 'observability' | 'web_url'>;
+export type ObservabilityServices = Pick<
+	AppServices,
+	'observability' | 'web_url'
+>;
 
 const range_usage = `Usage: /observability [${observability_ranges.join('|')}]`;
 const tools_shown = 5;
@@ -66,19 +69,37 @@ export function range_completion(draft: string) {
 		: undefined;
 }
 
-const line = (text: string, role?: NoticePart['role']): NoticePart[] => [{ text, role }];
+const line = (
+	text: string,
+	role?: NoticePart['role'],
+): NoticePart[] => [{ text, role }];
 
 // Keep the action at the end of a long MCP name, not just the server prefix.
 function table_name(name: string) {
 	const label = name.replace(/^mcp__/, '');
 
-	return label.length > name_width ? `…${label.slice(1 - name_width)}` : label;
+	return label.length > name_width
+		? `…${label.slice(1 - name_width)}`
+		: label;
 }
 
-function tools_table(tools: ObservabilityTools['tools'], tools_url?: string) {
+function tools_table(
+	tools: ObservabilityTools['tools'],
+	tools_url?: string,
+) {
 	if (!tools.length) return [line('No tool calls.')];
-	const top = tools.toSorted((a,b) => b.calls - a.calls || b.errors - a.errors || a.name.localeCompare(b.name)).slice(0, tools_shown);
+
+	const top = tools
+		.toSorted(
+			(a, b) =>
+				b.calls - a.calls ||
+				b.errors - a.errors ||
+				a.name.localeCompare(b.name),
+		)
+		.slice(0, tools_shown);
+
 	const head = ['Tool', 'Calls', 'Err', 'p50', 'p95', 'max'];
+
 	const rows = top.map((t) => [
 		table_name(t.name),
 		String(t.calls),
@@ -87,53 +108,138 @@ function tools_table(tools: ObservabilityTools['tools'], tools_url?: string) {
 		duration_text(t.p95_ms),
 		duration_text(t.max_ms),
 	]);
-	const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
-	const cells = (row: string[]) => row.map((c, i) => i ? c.padStart(widths[i]) : c.padEnd(widths[0])).join('  ');
-	const table = [line(cells(head)), ...rows.map((row,i) => line(cells(row), top[i].errors ? 'failure' : undefined))];
+
+	const widths = head.map((h, i) =>
+		Math.max(h.length, ...rows.map((r) => r[i].length)),
+	);
+
+	const cells = (row: string[]) =>
+		row
+			.map((c, i) =>
+				i ? c.padStart(widths[i]) : c.padEnd(widths[0]),
+			)
+			.join('  ');
+
+	const table = [
+		line(cells(head)),
+		...rows.map((row, i) =>
+			line(cells(row), top[i].errors ? 'failure' : undefined),
+		),
+	];
+
 	const more = tools.length - top.length;
-	if (more) table.push([{text: `+${more} more → Tools in browser twin`, href: tools_url}]);
+
+	if (more)
+		table.push([
+			{
+				text: `+${more} more → Tools in browser twin`,
+				href: tools_url,
+			},
+		]);
 
 	return table;
 }
 
-function twin_links(base: string | undefined, range: ObservabilityRangeName, tools_url: string | undefined, failures: ObservabilityTools['failures']): NoticePart[] {
+function twin_links(
+	base: string | undefined,
+	range: ObservabilityRangeName,
+	tools_url: string | undefined,
+	failures: ObservabilityTools['failures'],
+): NoticePart[] {
 	if (!base) return line('Browser twin: /web starts it.');
-	const ids = [...new Set(failures.map(f => f.session_id))].slice(0, traces_shown);
+
+	const ids = [...new Set(failures.map((f) => f.session_id))].slice(
+		0,
+		traces_shown,
+	);
 
 	return [
-		{text: 'Browser twin: ', role: 'heading'},
-		{text: 'Overview', href: base + observability_hash({view:'overview', range})},
-		{text: ' · '}, {text: 'Tools', href: tools_url},
-		...ids.flatMap(id => [{text: ' · '}, {text: `Trace ${id.slice(0,8)}`, href: base + trace_hash({session: id})}]),
+		{ text: 'Browser twin: ', role: 'heading' },
+		{
+			text: 'Overview',
+			href: base + observability_hash({ view: 'overview', range }),
+		},
+		{ text: ' · ' },
+		{ text: 'Tools', href: tools_url },
+		...ids.flatMap((id) => [
+			{ text: ' · ' },
+			{
+				text: `Trace ${id.slice(0, 8)}`,
+				href: base + trace_hash({ session: id }),
+			},
+		]),
 	];
 }
 
-function overview_lines({totals: t, latency}: ObservabilityOverview) {
+function overview_lines({
+	totals: t,
+	latency,
+}: ObservabilityOverview) {
 	const failed = `Failed ${t.tool_errors} (${percent_text(t.error_rate)})`;
+
 	const lines = [
-		[...line(`Turns ${t.turns} · Requests ${t.requests} · Tool calls ${t.tool_calls} · `), ...line(failed, t.tool_errors ? 'failure' : undefined)],
-		line(tokens_text(t.input_tokens, t.output_tokens) + (t.cache_read_tokens ? ` · ${compact(t.cache_read_tokens)} cache read` : '')),
+		[
+			...line(
+				`Turns ${t.turns} · Requests ${t.requests} · Tool calls ${t.tool_calls} · `,
+			),
+			...line(failed, t.tool_errors ? 'failure' : undefined),
+		],
+		line(
+			tokens_text(t.input_tokens, t.output_tokens) +
+				(t.cache_read_tokens
+					? ` · ${compact(t.cache_read_tokens)} cache read`
+					: ''),
+		),
 	];
-	if (t.cost_usd) lines[0].push({text:` · ${money(t.cost_usd)}`});
-	if (latency) lines.push(line(`Model latency · p50 ${duration_text(latency.p50_ms)} · p95 ${duration_text(latency.p95_ms)}`));
+
+	if (t.cost_usd) lines[0].push({ text: ` · ${money(t.cost_usd)}` });
+
+	if (latency)
+		lines.push(
+			line(
+				`Model latency · p50 ${duration_text(latency.p50_ms)} · p95 ${duration_text(latency.p95_ms)}`,
+			),
+		);
 
 	return lines;
 }
 
-export function observability_notice(services: ObservabilityServices, args: string, now = Date.now()): NoticeContent {
+export function observability_notice(
+	services: ObservabilityServices,
+	args: string,
+	now = Date.now(),
+): NoticeContent {
 	const range_name = parse_range(args);
 	const reports = services.observability;
 
 	if (!reports) return observability_unavailable;
-	const range = observability_range(range_name, now, -new Date(now).getTimezoneOffset() * 60_000);
+
+	const range = observability_range(
+		range_name,
+		now,
+		-new Date(now).getTimezoneOffset() * 60_000,
+	);
+
 	const overview = reports.overview(range);
 	const { totals: t } = overview;
 	const base = services.web_url?.();
-	const tools_url = base && base + observability_hash({ view: 'tools', range: range_name });
-	const header = line(`${observability_title} · ${observability_range_labels[range_name]}`, 'heading');
 
-	if (!t.turns && !t.requests && !t.tool_calls) return [header, line(observability_empty), twin_links(base, range_name, tools_url, [])];
-	const {tools, failures} = reports.tools(range);
+	const tools_url =
+		base &&
+		base + observability_hash({ view: 'tools', range: range_name });
+
+	const header = line(
+		`${observability_title} · ${observability_range_labels[range_name]}`,
+		'heading',
+	);
+
+	if (!t.turns && !t.requests && !t.tool_calls)
+		return [
+			header,
+			line(observability_empty),
+			twin_links(base, range_name, tools_url, []),
+		];
+	const { tools, failures } = reports.tools(range);
 
 	return [
 		header,
@@ -142,9 +248,17 @@ export function observability_notice(services: ObservabilityServices, args: stri
 		line('Tools by calls', 'heading'),
 		...tools_table(tools, tools_url),
 		line(failures_title, 'heading'),
-		...(failures.length ? failures.slice(0,failures_shown).map(f => {
-			const error = f.error_text.trim().replace(/\s+/g, ' ') || 'no error text';
-			return line(`${ago(f.ts, now)} · ${table_name(f.tool_name)} · ${clip_label(error,error_width)}`, 'failure');
-		}) : [line(no_failures_text)]),
+		...(failures.length
+			? failures.slice(0, failures_shown).map((f) => {
+					const error =
+						f.error_text.trim().replace(/\s+/g, ' ') ||
+						'no error text';
+
+					return line(
+						`${ago(f.ts, now)} · ${table_name(f.tool_name)} · ${clip_label(error, error_width)}`,
+						'failure',
+					);
+				})
+			: [line(no_failures_text)]),
 	];
 }

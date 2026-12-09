@@ -2,18 +2,14 @@ import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { run_command, command_of } from './commands';
+import { command_of, run_command } from './commands';
+import { notice_parts, type NoticeContent } from './notice';
 import {
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
 	range_completion,
 } from './observability-command';
-import { themes } from '@svarness/view';
-import { testRender } from 'opentui-svelte';
-import { RGBA } from 'opentui-svelte/core';
-import { notice_parts, type NoticeContent } from './notice';
-import NoticeBox from './notice-box.svelte';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
 
@@ -82,8 +78,14 @@ const services = (
 	web_url: () => web_url,
 });
 
-const visible = (notice: NoticeContent) => notice_parts(notice).map(parts => parts.map(p => p.text).join('')).join('\n');
-const observability_text = (...args: Parameters<typeof observability_notice>) => visible(observability_notice(...args));
+const visible = (notice: NoticeContent) =>
+	notice_parts(notice)
+		.map((parts) => parts.map((p) => p.text).join(''))
+		.join('\n');
+
+const observability_text = (
+	...args: Parameters<typeof observability_notice>
+) => visible(observability_notice(...args));
 
 test('an empty log says nothing was recorded and how to open the twin', () => {
 	const text = observability_text(services(store()), '', now);

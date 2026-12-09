@@ -2,7 +2,11 @@
 	import { set_primitives, set_view_theme } from '@svarness/ui';
 	import Callout from '@svarness/ui/view-callout.svelte';
 	import type { Theme } from '@svarness/view';
-	import { notice_parts, type NoticeContent, type StartupNotice } from './notice';
+	import {
+		notice_parts,
+		type NoticeContent,
+		type StartupNotice,
+	} from './notice';
 	import { terminal_primitives } from './primitives';
 
 	let {
@@ -38,11 +42,20 @@
 				text="Reload rereads settings, extensions and guardrails."
 			/>
 		{/if}
-		{#each lines as parts, l (l)}<text fg={theme.text} whiteSpace="pre"
-				>{#each parts as part, i (i)}{#if part.href}<a href={part.href} fg={theme.accent} underline>{part.text}</a
-						>{:else if part.role === 'heading'}<b fg={theme.accent}>{part.text}</b
-						>{:else if part.role === 'failure'}<span fg={theme.danger}>{part.text}</span
-						>{:else}{part.text}{/if}{/each}</text
-			>{/each}
+		{#each lines as parts, l (l)}
+			<text fg={theme.text} whiteSpace="pre">
+				{#each parts as part, i (i)}{#if part.href}
+						<a href={part.href} fg={theme.accent} underline>
+							{part.text}
+						</a>{:else if part.role === 'heading'}<b
+							fg={theme.accent}
+						>
+							{part.text}
+						</b>{:else if part.role === 'failure'}
+						<span fg={theme.danger}>
+							{part.text}
+						</span>{:else}{part.text}{/if}{/each}
+			</text>
+		{/each}
 	</box>
 {/if}
