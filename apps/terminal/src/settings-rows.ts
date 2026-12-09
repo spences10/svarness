@@ -54,9 +54,8 @@ const general: readonly SettingsRow[] = [
 ];
 
 // The rows of a panel that match `search` (lowercase; empty for all). A
-// search in the general panel also finds the sandbox fields, so they can
-// be changed without opening Sandbox. Model fields need the catalogue;
-// thinking only shows for models that reason.
+// search in the general panel also finds the approval and sandbox fields.
+// Model fields need the catalogue; thinking only shows for models that reason.
 export function settings_rows(
 	settings: Settings,
 	section: SettingsSection,
@@ -70,7 +69,9 @@ export function settings_rows(
 
 		if (section) return sandbox_fields;
 
-		return search ? [...general, ...sandbox_fields] : general;
+		return search
+			? [...general, ...approval_fields, ...sandbox_fields]
+			: general;
 	})();
 
 	return rows.filter((f) => {

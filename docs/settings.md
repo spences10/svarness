@@ -7,13 +7,13 @@ description: The settings panel, its fields and the theme selector.
 
 F2 or `/settings` opens the panel: Up / Down to move, Left / Right to
 change a choice, Enter to edit text, Esc to close. Typing filters the
-rows by label, sandbox fields included (Space then types a space; Esc
-clears the filter first). Approvals opens the four review settings
-listed below. Choices save immediately except Outside writes in Auto,
-which proposes a change to your user guardrails file. The Sandbox row
-opens a panel of the sandbox fields (Sandbox providers to Sandbox
-probe below), titled Settings · Sandbox, with each image's probe
-result; Esc goes back. The MCP servers row opens Settings · MCP
+rows by label, including Approvals and Sandbox fields (Space types a
+space; Esc clears the filter first). Approvals opens the four review
+settings listed below. Choices save immediately except Outside writes
+in Auto, which proposes a change to your user guardrails file. The
+Sandbox row opens a panel of the sandbox fields (Sandbox providers to
+Sandbox probe below), titled Settings · Sandbox, with each image's
+probe result; Esc goes back. The MCP servers row opens Settings · MCP
 servers: each server with its state and tool count; Enter or Left /
 Right turns it on or off and saves `enabled` in the `mcp.json` that
 defines it (see mcp). On the browser twin F2 opens Approvals; the

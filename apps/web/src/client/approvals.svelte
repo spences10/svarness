@@ -4,9 +4,14 @@
 		approval_title,
 		type ApprovalKey,
 	} from '@svarness/view';
+	import { onMount } from 'svelte';
 	import type { Session } from './store.svelte';
 
 	let { session }: { session: Session } = $props();
+
+	onMount(() => {
+		void session.act({ action: 'refresh_approvals' });
+	});
 
 	async function choose(key: ApprovalKey, event: Event) {
 		// SAFETY: choose is only bound to the onchange of a <select>.

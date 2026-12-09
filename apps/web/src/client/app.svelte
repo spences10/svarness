@@ -13,13 +13,18 @@
 	import AgentsPanel from './agents-panel.svelte';
 	import AgentHistory from './agent-history.svelte';
 	import Approvals from './approvals.svelte';
-	import { is_image_file, rejected_message } from './attach';
+	import {
+		is_image_file,
+		rejected_message,
+		type Held,
+	} from './attach';
 	import BranchReview from './branch-review.svelte';
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context';
 	import WidgetBox from './directives/widget-box.svelte';
 	import { agent_nav } from './extensions';
+	import { FileDrop } from './file-drop.svelte';
 	import ObservabilityPage from './observability/page.svelte';
 	import { is_observability_hash } from './observability/report';
 	import QueueList from './queue-list.svelte';
@@ -149,6 +154,11 @@
 		}),
 	);
 
+	// The draft and its image chips outlive the chat route.
+	let draft = $state('');
+	let attachments = $state<Held[]>([]);
+	let next_chip = $state(1);
+
 	// The queued item being edited goes back in front of this one.
 	let before: number | undefined;
 
@@ -157,8 +167,19 @@
 
 	// Files dragged over the page: the browser must never navigate to them.
 	let composer = $state<Composer>();
-	let depth = 0;
-	let dropping = $state(false);
+
+	const files = new FileDrop((dropped) => {
+		const images = dropped.filter(is_image_file);
+
+		for (const file of dropped)
+			if (!is_image_file(file))
+				session.flash(`${file.name || 'File'}: ${rejected_message}`);
+
+		if (!images.length) return;
+
+		if (composer) void composer.add_files(images);
+		else session.flash('Open the chat to attach images.');
+	});
 
 	const tab = $derived(
 		tab_state(
@@ -185,48 +206,6 @@
 			: 'svarness',
 	);
 
-	const has_files = (event: DragEvent) =>
-		event.dataTransfer?.types.includes('Files') ?? false;
-
-	function drag_over(event: DragEvent) {
-		if (!has_files(event)) return;
-		event.preventDefault();
-
-		if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-	}
-
-	function drag_enter(event: DragEvent) {
-		if (!has_files(event)) return;
-		event.preventDefault();
-		depth++;
-		dropping = true;
-	}
-
-	function drag_leave(event: DragEvent) {
-		if (!has_files(event)) return;
-		depth = Math.max(0, depth - 1);
-
-		if (!depth) dropping = false;
-	}
-
-	function drop(event: DragEvent) {
-		if (!has_files(event)) return;
-		event.preventDefault();
-		depth = 0;
-		dropping = false;
-		const files = [...(event.dataTransfer?.files ?? [])];
-		const images = files.filter(is_image_file);
-
-		for (const file of files)
-			if (!is_image_file(file))
-				session.flash(`${file.name || 'File'}: ${rejected_message}`);
-
-		if (!images.length) return;
-
-		if (composer) void composer.add_files(images);
-		else session.flash('Open the chat to attach images.');
-	}
-
 	$effect(() => apply_theme(session.theme, document.documentElement));
 
 	onMount(() => {
@@ -245,14 +224,11 @@
 <svelte:window
 	onkeydown={review_key}
 	onhashchange={() => (hash = location.hash)}
-	ondragenter={drag_enter}
-	ondragover={drag_over}
-	ondragleave={drag_leave}
-	ondrop={drop}
-	ondragend={() => {
-		depth = 0;
-		dropping = false;
-	}}
+	ondragenter={files.enter}
+	ondragover={files.over}
+	ondragleave={files.leave}
+	ondrop={files.drop}
+	ondragend={files.reset}
 />
 
 <div class="app">
@@ -345,6 +321,9 @@
 					panel_hint={agent_nav.selected === undefined
 						? ''
 						: agent_nav.hint}
+					bind:text={draft}
+					bind:held={attachments}
+					bind:next={next_chip}
 					busy={busy && !session.viewing}
 					{status}
 					waiting={!!session.round_limit && !session.viewing}
@@ -392,7 +371,7 @@
 		</div>
 	{/if}
 </div>
-{#if dropping}
+{#if files.dropping}
 	<div class="drop-overlay" aria-hidden="true">
 		<p>Drop an image to attach it</p>
 	</div>

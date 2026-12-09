@@ -1,0 +1,144 @@
+// Responses and request helpers of the browser twin's server.
+import type { Conversation } from '@svarness/core';
+import type { agents_of } from './extension-routes';
+import type { WebOptions } from './server.svelte';
+import type { find_template } from './conversation-assets';
+import type { send_route } from './routes';
+import {
+	template_error,
+	frame_document,
+	type ViewBundles,
+} from './views';
+import { max_body, parse_action } from './wire-parse';
+import type { Action } from './wire';
+
+const base_headers = {
+	'cache-control': 'no-store',
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'no-referrer',
+	'cross-origin-resource-policy': 'same-origin',
+	'content-security-policy':
+		"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+};
+
+export function respond(
+	body: BodyInit | null,
+	status: number,
+	type: string,
+	extra: Record<string, string> = {},
+) {
+	return new Response(body, {
+		status,
+		headers: { ...base_headers, 'content-type': type, ...extra },
+	});
+}
+
+export const text = (message: string, status: number) =>
+	respond(message + '\n', status, 'text/plain; charset=utf-8');
+
+export const json = (value: unknown, status = 200) =>
+	respond(JSON.stringify(value), status, 'application/json');
+
+export async function read_action(req: Request) {
+	const type = (req.headers.get('content-type') ?? '')
+		.split(';')[0]
+		.trim()
+		.toLowerCase();
+
+	if (type !== 'application/json')
+		return text('Content-Type must be application/json.', 415);
+
+	if (Number(req.headers.get('content-length') ?? 0) > max_body)
+		return text('Body too large.', 413);
+
+	try {
+		const raw = await req.text();
+
+		if (raw.length > max_body) return text('Body too large.', 413);
+		const parsed = parse_action(JSON.parse(raw));
+
+		return parsed.ok ? parsed.action : text(parsed.error, 400);
+	} catch {
+		return text('Body must be JSON.', 400);
+	}
+}
+
+export function route_response({
+	body,
+	status,
+	type,
+}: ReturnType<typeof send_route>) {
+	return respond(body, status, type);
+}
+
+export async function view_response(
+	bundles: ViewBundles,
+	hash: string,
+	kind: string,
+	template: NonNullable<ReturnType<typeof find_template>>,
+) {
+	// Never trust that a stored template was checked.
+	const invalid = template_error(template);
+
+	if (invalid) return text(invalid.slice(0, 300), 422);
+	let bundle: string;
+
+	try {
+		bundle = await bundles.get(hash, template);
+	} catch (error) {
+		return text(
+			(error instanceof Error ? error.message : 'View build failed.')
+				.split('\n')[0]
+				.slice(0, 300),
+			422,
+		);
+	}
+
+	if (kind === 'js') return respond(bundle, 200, 'text/javascript');
+	const frame = frame_document(bundle);
+
+	return respond(frame.html, 200, 'text/html; charset=utf-8', {
+		'content-security-policy': frame.csp,
+	});
+}
+
+// Returns the refusal, or nothing once the setting is saved.
+export async function set_approval(
+	chat: Conversation,
+	settings: WebOptions['settings'],
+	action: Extract<Action, { action: 'set_approval' }>,
+) {
+	if (!settings.set_approval)
+		return text('Settings unavailable.', 409);
+
+	try {
+		await settings.set_approval(action.key, action.value);
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Not accepted.',
+			409,
+		);
+	}
+
+	if (
+		action.key === 'edit_mode' &&
+		(action.value === 'auto' || action.value === 'ask')
+	)
+		chat.mode = action.value;
+}
+
+export function hide_saved_agent(
+	port: ReturnType<typeof agents_of>,
+	id: string,
+	viewing: string | undefined,
+	close: () => void,
+) {
+	const viewed = viewing && port?.agent(viewing)?.saved_id;
+
+	if (!port?.hide?.(id))
+		return text('Only visible ended agents can be hidden.', 409);
+
+	if (viewed === id) close();
+
+	return json({ ok: true });
+}

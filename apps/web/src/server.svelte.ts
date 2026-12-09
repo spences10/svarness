@@ -26,24 +26,23 @@ import {
 	unqueue_route,
 	type WebServices,
 } from './routes';
+import {
+	hide_saved_agent,
+	json,
+	respond,
+	route_response,
+	set_approval,
+	text,
+	view_response,
+	read_action,
+} from './server-http';
 import { shell_html } from './shell';
 import {
 	create_agents_view,
 	create_state_reader,
 } from './state.svelte';
-import {
-	build_view,
-	frame_document,
-	template_error,
-	view_hash_pattern,
-	ViewBundles,
-} from './views';
-import {
-	max_body,
-	parse_action,
-	type Action,
-	type WebTheme,
-} from './wire';
+import { build_view, view_hash_pattern, ViewBundles } from './views';
+import type { Action, WebTheme } from './wire';
 
 export type { UsageSummary, WebTheme } from './wire';
 
@@ -59,129 +58,6 @@ export type WebOptions = {
 	// Tests only: replaces the view bundler.
 	build_view?: (template: string) => Promise<string>;
 };
-
-const base_headers = {
-	'cache-control': 'no-store',
-	'x-content-type-options': 'nosniff',
-	'referrer-policy': 'no-referrer',
-	'cross-origin-resource-policy': 'same-origin',
-	'content-security-policy':
-		"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-};
-
-function respond(
-	body: BodyInit | null,
-	status: number,
-	type: string,
-	extra: Record<string, string> = {},
-) {
-	return new Response(body, {
-		status,
-		headers: { ...base_headers, 'content-type': type, ...extra },
-	});
-}
-
-const text = (message: string, status: number) =>
-	respond(message + '\n', status, 'text/plain; charset=utf-8');
-
-const json = (value: unknown, status = 200) =>
-	respond(JSON.stringify(value), status, 'application/json');
-
-async function read_action(req: Request) {
-	const type = (req.headers.get('content-type') ?? '')
-		.split(';')[0]
-		.trim()
-		.toLowerCase();
-
-	if (type !== 'application/json')
-		return text('Content-Type must be application/json.', 415);
-
-	if (Number(req.headers.get('content-length') ?? 0) > max_body)
-		return text('Body too large.', 413);
-
-	try {
-		const raw = await req.text();
-
-		if (raw.length > max_body) return text('Body too large.', 413);
-		const parsed = parse_action(JSON.parse(raw));
-
-		return parsed.ok ? parsed.action : text(parsed.error, 400);
-	} catch {
-		return text('Body must be JSON.', 400);
-	}
-}
-
-// Returns the refusal, or nothing once the setting is saved.
-async function set_approval(
-	chat: Conversation,
-	settings: WebOptions['settings'],
-	action: Extract<Action, { action: 'set_approval' }>,
-) {
-	if (!settings.set_approval)
-		return text('Settings unavailable.', 409);
-
-	try {
-		await settings.set_approval(action.key, action.value);
-	} catch (error) {
-		return text(
-			error instanceof Error ? error.message : 'Not accepted.',
-			409,
-		);
-	}
-
-	if (
-		action.key === 'edit_mode' &&
-		(action.value === 'auto' || action.value === 'ask')
-	)
-		chat.mode = action.value;
-}
-
-function hide_saved_agent(
-	port: ReturnType<typeof agents_of>,
-	id: string,
-	viewing: string | undefined,
-	close: () => void,
-) {
-	const viewed = viewing && port?.agent(viewing)?.saved_id;
-
-	if (!port?.hide?.(id))
-		return text('Only visible ended agents can be hidden.', 409);
-
-	if (viewed === id) close();
-
-	return json({ ok: true });
-}
-
-async function view_response(
-	bundles: ViewBundles,
-	hash: string,
-	kind: string,
-	template: NonNullable<ReturnType<typeof find_template>>,
-) {
-	// Never trust that a stored template was checked.
-	const invalid = template_error(template);
-
-	if (invalid) return text(invalid.slice(0, 300), 422);
-	let bundle: string;
-
-	try {
-		bundle = await bundles.get(hash, template);
-	} catch (error) {
-		return text(
-			(error instanceof Error ? error.message : 'View build failed.')
-				.split('\n')[0]
-				.slice(0, 300),
-			422,
-		);
-	}
-
-	if (kind === 'js') return respond(bundle, 200, 'text/javascript');
-	const frame = frame_document(bundle);
-
-	return respond(frame.html, 200, 'text/html; charset=utf-8', {
-		'content-security-policy': frame.csp,
-	});
-}
 
 export function start_web({
 	conversation: chat,
@@ -289,14 +165,13 @@ export function start_web({
 
 				return json({ ok: true });
 			case 'send':
-			case 'unqueue': {
-				const routed =
-					action.action === 'send'
-						? send_route(chat, action)
-						: unqueue_route(chat, action);
+				return route_response(send_route(chat, action));
+			case 'unqueue':
+				return route_response(unqueue_route(chat, action));
+			case 'refresh_approvals':
+				settings.policy_changed?.();
 
-				return respond(routed.body, routed.status, routed.type);
-			}
+				return json({ ok: true });
 
 			case 'set_approval': {
 				const refused = await set_approval(chat, settings, action);

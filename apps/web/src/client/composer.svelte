@@ -22,6 +22,9 @@
 	} from './extensions';
 
 	let {
+		text = $bindable(''),
+		held = $bindable<Held[]>([]),
+		next = $bindable(1),
 		busy,
 		status,
 		waiting = false,
@@ -33,6 +36,9 @@
 		onerror,
 		onkey,
 	}: {
+		text?: string;
+		held?: Held[];
+		next?: number;
 		busy: boolean;
 		// What the app is doing, on the left of the top border as in the
 		// terminal (status_words); "Ready" shows nothing.
@@ -59,9 +65,6 @@
 		) => void;
 	} = $props();
 
-	let text = $state('');
-	let held = $state<Held[]>([]);
-	let next = 1;
 	let box: HTMLTextAreaElement | undefined;
 
 	// The draft's lines the box cannot show: past its height cap the textarea
