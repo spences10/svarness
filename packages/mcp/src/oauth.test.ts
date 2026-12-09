@@ -29,9 +29,9 @@ import { McpSession } from './session.ts';
 let dir: string;
 let server: FakeOAuthServer;
 
-beforeEach(() => {
+beforeEach(async () => {
 	dir = mkdtempSync(join(tmpdir(), 'mcp-oauth-'));
-	server = start_fake_oauth_server();
+	server = await start_fake_oauth_server();
 	writeFileSync(
 		join(dir, 'mcp.json'),
 		JSON.stringify({
@@ -224,7 +224,7 @@ test('a refresh lock left by a dead process is taken over', async () => {
 });
 
 test('a trusted project server with a user server name keeps its own sign-in', async () => {
-	const other = start_fake_oauth_server();
+	const other = await start_fake_oauth_server();
 	const project = join(dir, 'project.json');
 
 	writeFileSync(

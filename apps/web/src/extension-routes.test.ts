@@ -1,5 +1,7 @@
 import { Conversation, type ChatModel } from '@svarness/core';
 import { afterEach, expect, test } from 'vite-plus/test';
+import { WebSocket } from 'ws';
+import { frame_text } from './extension-routes.ts';
 import { start_web, type WebExtension } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -26,10 +28,10 @@ const echo: WebExtension = {
 	}),
 };
 
-function open() {
+async function open() {
 	const conversation = new Conversation({ model: quiet });
 
-	const web = start_web({
+	const web = await start_web({
 		conversation,
 		services: {
 			usage: () => {
@@ -59,18 +61,16 @@ function connect(
 	headers: Record<string, string>,
 ): Promise<{ socket: WebSocket; messages: string[] } | undefined> {
 	return new Promise((resolve) => {
-		// SAFETY: Bun's WebSocket takes { headers }, which the DOM type
-		// the tests are checked against does not list.
-		const socket = new WebSocket(url, { headers } as never);
+		const socket = new WebSocket(url, { headers });
 		const messages: string[] = [];
-		socket.onmessage = (event) => messages.push(String(event.data));
-		socket.onopen = () => resolve({ socket, messages });
-		socket.onerror = () => resolve(undefined);
+		socket.on('message', (data) => messages.push(frame_text(data)));
+		socket.on('open', () => resolve({ socket, messages }));
+		socket.on('error', () => resolve(undefined));
 	});
 }
 
 test('an extension state is JSON behind the token, and unknown ids are not found', async () => {
-	const s = open();
+	const s = await open();
 
 	expect((await fetch(`${s.origin}/ext/echo/state`)).status).toBe(
 		401,
@@ -94,7 +94,7 @@ test('an extension state is JSON behind the token, and unknown ids are not found
 });
 
 test('a socket needs the token and the page Origin, then carries text and audio', async () => {
-	const s = open();
+	const s = await open();
 	const url = `ws://${s.host}/ext/echo/socket`;
 
 	expect(await connect(url, { origin: s.origin })).toBe(undefined);

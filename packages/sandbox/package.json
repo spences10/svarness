@@ -8,6 +8,7 @@
 		"@svarness/core": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
+		"undici": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

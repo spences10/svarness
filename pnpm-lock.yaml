@@ -309,6 +309,9 @@ catalogs:
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
+    undici:
+      specifier: ^8.12.4
+      version: 8.12.4
     valibot:
       specifier: ^1.6.0
       version: 1.6.0
@@ -586,7 +589,13 @@ importers:
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.1
     devDependencies:
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
       svelte-check:
         specifier: 'catalog:'
         version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
@@ -669,6 +678,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      undici:
+        specifier: 'catalog:'
+        version: 8.12.4
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -739,6 +751,9 @@ importers:
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
+      undici:
+        specifier: 'catalog:'
+        version: 8.12.4
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -766,6 +781,9 @@ importers:
       '@svarness/model':
         specifier: workspace:*
         version: link:../model
+      undici:
+        specifier: 'catalog:'
+        version: 8.12.4
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)

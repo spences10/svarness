@@ -2,9 +2,37 @@
 // loopback, for tests: discovery, client registration, an authorize step
 // the user approves at once, and the code exchange. Imported by tests only.
 import type { JsonObject, JsonValue } from '@svarness/core';
+import type { AddressInfo } from 'node:net';
+import {
+	createServer,
+	type Server,
+	type IncomingMessage,
+	type ServerResponse,
+} from 'node:http';
 
-const reply_json = (body: JsonValue, status = 200) =>
-	Response.json(body, { status });
+const fake_json = (
+	res: ServerResponse,
+	body: JsonValue,
+	status = 200,
+) =>
+	res
+		.writeHead(status, { 'content-type': 'application/json' })
+		.end(JSON.stringify(body));
+
+const fake_reply = (
+	res: ServerResponse,
+	status: number,
+	headers: Record<string, string> = {},
+	body?: string,
+) => res.writeHead(status, headers).end(body);
+
+async function read_body(req: IncomingMessage) {
+	const chunks: Buffer[] = [];
+
+	for await (const chunk of req) chunks.push(chunk);
+
+	return Buffer.concat(chunks).toString('utf8');
+}
 
 // What the fake MCP server answers, by method.
 const results = new Map<string, JsonObject>([
@@ -20,16 +48,34 @@ const results = new Map<string, JsonObject>([
 ]);
 
 // One JSON-RPC answer of the fake MCP server.
-function rpc(message: { id?: number; method: string }) {
-	if (message.id === undefined)
-		return new Response(null, { status: 202 });
+function rpc(
+	res: ServerResponse,
+	message: { id?: number; method: string },
+) {
+	if (message.id === undefined) return fake_reply(res, 202);
 
-	return reply_json({
+	return fake_json(res, {
 		jsonrpc: '2.0',
 		id: message.id,
 		result: results.get(message.method) ?? {},
 	});
 }
+
+// Listens on any free loopback port; the origin it answers at.
+async function listen_loopback(server: Server) {
+	await new Promise<void>((resolve) =>
+		server.listen(0, '127.0.0.1', resolve),
+	);
+
+	// SAFETY: the server listens on a TCP port, so its address is not a pipe.
+	return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+const close_server = (server: Server) =>
+	new Promise<void>((resolve) => {
+		server.close(() => resolve());
+		server.closeAllConnections();
+	});
 
 export type FakeOAuthServer = {
 	// The MCP endpoint.
@@ -37,42 +83,39 @@ export type FakeOAuthServer = {
 	stop(): Promise<void>;
 };
 
-export function start_fake_oauth_server(): FakeOAuthServer {
+export async function start_fake_oauth_server(): Promise<FakeOAuthServer> {
 	// Tokens the server accepts.
 	const issued = new Set<string>();
 	let codes = 0;
 	let origin = '';
 
-	async function handle(request: Request) {
-		const url = new URL(request.url);
+	async function handle(req: IncomingMessage, res: ServerResponse) {
+		const url = new URL(req.url ?? '/', origin);
 
 		switch (url.pathname) {
 			case '/mcp': {
-				if (request.method !== 'POST')
-					return new Response(null, { status: 405 });
+				if (req.method !== 'POST') return fake_reply(res, 405);
 
-				const token = request.headers
-					.get('authorization')
-					?.replace(/^Bearer /, '');
+				const token = req.headers.authorization?.replace(
+					/^Bearer /,
+					'',
+				);
 
 				if (!token || !issued.has(token))
-					return new Response(null, {
-						status: 401,
-						headers: {
-							'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
-						},
+					return fake_reply(res, 401, {
+						'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
 					});
 
-				return rpc(await request.json());
+				return rpc(res, JSON.parse(await read_body(req)));
 			}
 
 			case '/.well-known/oauth-protected-resource/mcp':
-				return reply_json({
+				return fake_json(res, {
 					resource: `${origin}/mcp`,
 					authorization_servers: [origin],
 				});
 			case '/.well-known/oauth-authorization-server':
-				return reply_json({
+				return fake_json(res, {
 					issuer: origin,
 					authorization_endpoint: `${origin}/authorize`,
 					token_endpoint: `${origin}/token`,
@@ -82,8 +125,12 @@ export function start_fake_oauth_server(): FakeOAuthServer {
 					token_endpoint_auth_methods_supported: ['none'],
 				});
 			case '/register':
-				return reply_json(
-					{ ...(await request.json()), client_id: 'client-1' },
+				return fake_json(
+					res,
+					{
+						...JSON.parse(await read_body(req)),
+						client_id: 'client-1',
+					},
 					201,
 				);
 			case '/authorize': {
@@ -96,16 +143,16 @@ export function start_fake_oauth_server(): FakeOAuthServer {
 					url.searchParams.get('state')!,
 				);
 
-				return Response.redirect(back.href, 302);
+				return fake_reply(res, 302, { location: back.href });
 			}
 
 			case '/token': {
-				const form = new URLSearchParams(await request.text());
+				const form = new URLSearchParams(await read_body(req));
 				const access = `access-${form.get('code') ?? form.get('refresh_token')}`;
 
 				issued.add(access);
 
-				return reply_json({
+				return fake_json(res, {
 					access_token: access,
 					token_type: 'Bearer',
 					refresh_token: `refresh-${codes}`,
@@ -114,17 +161,15 @@ export function start_fake_oauth_server(): FakeOAuthServer {
 			}
 
 			default:
-				return new Response('not found', { status: 404 });
+				return fake_reply(res, 404, {}, 'not found');
 		}
 	}
 
-	const server = Bun.serve({
-		hostname: '127.0.0.1',
-		port: 0,
-		fetch: handle,
+	const server = createServer((req, res) => {
+		handle(req, res).catch(() => fake_reply(res, 500));
 	});
 
-	origin = `http://127.0.0.1:${server.port}`;
+	origin = await listen_loopback(server);
 
-	return { url: `${origin}/mcp`, stop: () => server.stop(true) };
+	return { url: `${origin}/mcp`, stop: () => close_server(server) };
 }

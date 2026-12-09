@@ -15,6 +15,7 @@
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
+		"undici": "catalog:",
 		"valibot": "catalog:"
 	}
 }

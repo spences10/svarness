@@ -47,7 +47,7 @@ settings.policy = policy_source(policy_paths);
 
 const chat = new Conversation({ model: { async reply() {} } });
 
-const web = start_web({
+const web = await start_web({
 	conversation: chat,
 	settings,
 	themes,
