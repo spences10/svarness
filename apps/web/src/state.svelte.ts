@@ -12,6 +12,8 @@ import {
 	branch_diff_files,
 	reply_ms,
 	type AgentsPort,
+	type ApprovalKey,
+	type ApprovalValues,
 } from '@svarness/view';
 import { view_hash } from './views';
 import { create_wire_caches } from './wire-caches';
@@ -26,6 +28,8 @@ import { wire_queued, wire_widget } from './wire-map';
 
 // Only the fields the page follows.
 export type WireSettings = {
+	approval_values?(): ApprovalValues;
+	set_approval?(key: ApprovalKey, value: string): Promise<void>;
 	readonly theme: string;
 	readonly check: string;
 	readonly tab_title: string;
@@ -169,6 +173,7 @@ export function create_state_reader(
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
 			check: settings.check,
+			approvals: settings.approval_values?.(),
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),
 			round_limit: chat.round_limit ?? null,
 			suggestion: viewed ? '' : chat.suggestion,

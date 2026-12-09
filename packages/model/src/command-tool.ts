@@ -19,7 +19,7 @@ export const max_timeout_seconds = 600;
 // In a sandbox: what the model is told matches the sandbox runner
 // (packages/sandbox/src/runner.ts), which reviews nothing.
 const sandbox_description =
-	"Run a shell command with bash -c in the workspace root, inside this agent's sandbox at a provider, not on the user's machine: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Commands run at once, without review, whatever the edit mode: the sandbox is the boundary. Your changes go back to the user as branch agents/<your name>, which they review when you finish.";
+	"Run a shell command with bash -c in the workspace root, inside this agent's sandbox at a provider, not on the user's machine: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Commands run at once, without review, whatever the edit mode: the sandbox is the boundary. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later.";
 
 // What the model is told must match the Shell review setting.
 export function command_tool(rules?: ReviewRules): Tool {

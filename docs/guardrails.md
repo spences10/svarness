@@ -78,7 +78,9 @@ Every field is optional:
 - `allow`: names never denied, whatever `deny` entry matches them,
   such as `.env.example`.
 - `review_outside`: writes outside the workspace are reviewed in every
-  edit mode. Default true.
+  edit mode. Default true. F2 → Approvals → Outside writes in Auto
+  proposes a reviewed change to this user-policy value. A project that
+  requires review locks the control.
 - `hard_link_reads`: folder names where a file with several hard links
   may be read.
 - `rules`: coding rules that stop a command or file change and give

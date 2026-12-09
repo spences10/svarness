@@ -167,6 +167,7 @@ export function open_live_model(
 			sandboxes: sandbox_setup_of(extensions)?.places(ports),
 			// Where the user reviews what a worktree or sandbox agent leaves.
 			branches: create_branch_reviewer(cwd),
+			branch_prompt: () => settings.branch_prompt === 'on',
 		},
 	};
 }
@@ -251,6 +252,7 @@ export function open_conversation(
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
 				branches: opened.team.branches,
+				branch_prompt: opened.team.branch_prompt,
 				sandboxes: opened.team.sandboxes,
 				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},

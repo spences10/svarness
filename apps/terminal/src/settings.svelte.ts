@@ -4,19 +4,25 @@ import {
 	default_shell_allowlist,
 	merge_list,
 	parse_denylist,
-	policy_guardrails,
-	shipped_policy,
-	type LoadedPolicy,
 } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
-import { spinner_speeds, spinners, themes } from '@svarness/view';
+import {
+	approval_fields,
+	approval_field,
+	spinner_speeds,
+	spinners,
+	themes,
+	type ApprovalKey,
+	type ApprovalValues,
+} from '@svarness/view';
 import { basename } from 'node:path';
 import { parse_argv } from './args';
 import {
 	compaction_fields,
 	type CompactionChoice,
 } from './compaction-fields';
+import { GuardrailSettings } from './guardrail-settings.svelte';
 import { image_fields, type ImageSettingKey } from './image-fields';
 import type { McpServersView } from './mcp-fields';
 import { thinking_levels, type ModelCatalog } from './model-catalog';
@@ -43,8 +49,7 @@ export type Field =
 	| {
 			key:
 				| 'theme'
-				| 'edit_mode'
-				| 'shell_review'
+				| ApprovalKey
 				| 'diff_lines'
 				| 'tool_rounds'
 				| QueueChoice
@@ -105,16 +110,7 @@ export const fields: readonly Field[] = [
 		kind: 'choice',
 		options: themes.map((t) => ({ value: t.name, label: t.name })),
 	},
-	{
-		key: 'edit_mode',
-		label: 'Edit mode',
-		hint: 'Auto applies edits immediately; ask reviews each one. ⇧Tab switches for this session only.',
-		kind: 'choice',
-		options: [
-			{ value: 'auto', label: 'Auto-apply' },
-			{ value: 'ask', label: 'Ask first' },
-		],
-	},
+	...approval_fields,
 	{
 		key: 'check',
 		label: 'Check command',
@@ -281,17 +277,6 @@ export const fields: readonly Field[] = [
 	},
 	...image_fields,
 	{
-		key: 'shell_review',
-		label: 'Shell review',
-		hint: 'Commands the model runs: follow the edit mode (auto runs, ask reviews); also review in auto mode commands that may destroy work Git cannot restore; or always review except plain allowlisted commands.',
-		kind: 'choice',
-		options: [
-			{ value: 'mode', label: 'Follow edit mode' },
-			{ value: 'destructive', label: 'Review destructive' },
-			{ value: 'always', label: 'Always review' },
-		],
-	},
-	{
 		key: 'shell_allow',
 		label: 'Shell allowlist',
 		hint: `With Always review: commands that may run unreviewed, comma-separated first words (bun test). Defaults: ${default_shell_allowlist.join(', ')}. !entry removes a default.`,
@@ -310,7 +295,7 @@ export const fields: readonly Field[] = [
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
-export class Settings {
+export class Settings extends GuardrailSettings {
 	theme = $state(themes[0].name);
 	edit_mode = $state<Mode>('auto');
 	check = $state('');
@@ -342,7 +327,25 @@ export class Settings {
 	mask_secrets = $state('on');
 	block_images = $state('off');
 	resize_images = $state('off');
+	branch_prompt = $state('on');
 	shell_review = $state('mode');
+	approval_values(): ApprovalValues {
+		return {
+			edit_mode: this.edit_mode,
+			shell_review: this.shell_review,
+			review_outside: this.review_outside,
+			branch_prompt: this.branch_prompt,
+			outside_lock: this.outside_lock,
+		};
+	}
+	async set_approval(key: ApprovalKey, value: string) {
+		if (!approval_field(key)?.options.some((o) => o.value === value))
+			throw new Error('Unknown approval option.');
+		if (key !== 'review_outside') return this.set(key, value);
+		if (this.outside_lock) throw new Error(this.outside_lock);
+		if (value !== this.review_outside)
+			await this.propose_outside!(value === 'on');
+	}
 	shell_allow = $state('');
 	shell_env = $state('');
 	sandbox_providers = $state('');
@@ -370,23 +373,10 @@ export class Settings {
 			parse_denylist(this.shell_env),
 		),
 	});
-	// The guardrails policy files, read again when they change. main.ts
-	// points this at the user's and the workspace's files.
-	policy: () => LoadedPolicy = shipped_policy;
-	// The policy's guardrails; throws while a policy file is not valid.
-	get guardrails() {
-		return policy_guardrails(this.policy());
-	}
 	// What the model is told about reviews beyond the edit mode.
 	get rules(): ReviewRules {
-		const loaded = this.policy();
-
 		return {
-			// While the policy is not valid no write runs; say reviews apply.
-			outside_writes:
-				loaded.error === undefined
-					? loaded.policy.review_outside.value
-					: true,
+			outside_writes: this.review_outside === 'on',
 			commands: shell_rule(this.shell_review),
 		};
 	}
@@ -412,11 +402,13 @@ export class Settings {
 		workspace = '',
 		catalog?: ModelCatalog,
 	) {
+		super();
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
 
 		for (const field of fields) {
+			if (field.key === 'review_outside') continue;
 			const saved = store?.getSetting(this.#key(field.key));
 
 			if (saved === undefined) continue;
@@ -440,6 +432,8 @@ export class Settings {
 	}
 
 	#assign(key: Field['key'], value: string) {
+		if (key === 'review_outside')
+			throw new Error('Use the reviewed user policy change.');
 		if (key === 'edit_mode') this.edit_mode = value as Mode;
 		else this[key] = value;
 	}

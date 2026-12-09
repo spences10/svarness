@@ -745,9 +745,9 @@
 					onchange={(key) => {
 						if (key === 'edit_mode') chat.mode = settings.edit_mode;
 					}}
-					onclose={() => {
-						panel = undefined;
-						pick.settings_focus = undefined;
+					onclose={(show_review) => {
+						if (show_review) agents.back();
+						pick.close_settings();
 					}}
 				/>
 			{:else if panel === 'rewind'}

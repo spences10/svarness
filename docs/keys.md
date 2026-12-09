@@ -27,6 +27,7 @@ Handler: `onKeyPress` in
 | Esc Esc (empty composer)      | `/rewind` (within 800 ms)                                                          |
 | Enter / A / E / Esc           | In review: apply / apply all from now / edit contents / decline                    |
 | Enter / A / Esc               | In command review: run / run and switch to auto / decline                          |
+| F2 (browser twin)             | Open Approvals; F2 or Esc returns to chat                                          |
 | Enter / K / D / Esc           | In branch review: merge / keep / discard / keep (Esc goes back in an agent's view) |
 | O (review of an agent)        | Open that agent's conversation; Esc returns to the review                          |
 | Down (empty composer, agents) | Select the first row of the agents panel                                           |

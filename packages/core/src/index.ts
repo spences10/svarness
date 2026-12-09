@@ -101,7 +101,7 @@ export type { ConversationOptions } from './conversation-options';
 
 export { transcript_text } from './transcript';
 
-export type { RevertSummary } from './change-run';
+export { run_change, type RevertSummary } from './change-run';
 
 export {
 	review_item,

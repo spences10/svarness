@@ -2,6 +2,9 @@
 	"settings": {
 		"theme": "Midnight",
 		"edit_mode": "auto",
+		"review_outside": "on",
+		"shell_review": "mode",
+		"branch_prompt": "on",
 		"check": "",
 		"diff_lines": "12",
 		"tool_rounds": "100",
@@ -27,7 +30,6 @@
 		"mask_secrets": "on",
 		"block_images": "off",
 		"resize_images": "off",
-		"shell_review": "mode",
 		"shell_allow": "",
 		"shell_env": "",
 		"steering_mode": "all",

@@ -54,6 +54,7 @@ export class Session {
 	pending_branch = $state.raw<WireBranch | null>(null);
 	review_agent = $state<string | null>(null);
 	review_more = $state(0);
+	approvals = $state.raw<WireScalars['approvals']>();
 	widgets = $state.raw<WidgetRecord[]>([]);
 	theme = $state.raw<WebTheme>(empty_theme);
 	check = $state('');
@@ -129,6 +130,7 @@ export class Session {
 		this.widgets = state.widgets;
 		this.theme = state.theme;
 		this.check = state.check;
+		this.approvals = state.approvals;
 		this.queue = state.queue ?? [];
 		this.round_limit = state.round_limit ?? null;
 		this.suggestion = state.suggestion ?? '';

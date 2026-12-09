@@ -23,6 +23,11 @@ export type {
 	UsageSummary,
 } from '@svarness/core';
 
+import {
+	approval_field,
+	type ApprovalKey,
+	type ApprovalValues,
+} from '@svarness/view';
 import type {
 	AgentRow,
 	BranchFileDiff,
@@ -132,6 +137,7 @@ export type WireScalars = {
 	review_agent: string | null;
 	// How many more reviews wait behind the one shown.
 	review_more: number;
+	approvals?: ApprovalValues;
 	widgets: WidgetRecord[];
 	theme: WebTheme;
 	check: string;
@@ -180,6 +186,7 @@ export type UploadImage = {
 };
 
 export type Action =
+	| { action: 'set_approval'; key: ApprovalKey; value: string }
 	// While a turn runs, a send is queued; steer adds it to the turn at
 	// its next tool step.
 	| {
@@ -212,6 +219,7 @@ export type Action =
 
 // Every action name, listed once per Action so a new action must be added here.
 const action_flags: Record<Action['action'], true> = {
+	set_approval: true,
 	send: true,
 	agent_view: true,
 	agent_stop: true,
@@ -341,6 +349,24 @@ export function parse_action(body: unknown): ParsedAction {
 	const name = record.action;
 
 	if (name === 'send') return parse_send(record);
+	if (name === 'set_approval') {
+		const field = approval_field(record.key);
+		const value = record.value;
+		if (
+			extra(record, ['action', 'key', 'value']) ||
+			!field ||
+			typeof value !== 'string' ||
+			!field.options.some((o) => o.value === value)
+		)
+			return {
+				ok: false,
+				error: 'Unknown approval setting or value.',
+			};
+		return {
+			ok: true,
+			action: { action: name, key: field.key, value },
+		};
+	}
 
 	if (name === 'agent_view' || name === 'agent_stop')
 		return parse_agent_action(name, record);

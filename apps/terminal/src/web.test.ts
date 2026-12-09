@@ -116,6 +116,34 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 	}
 });
 
+test('the page changes the same approval preferences and rejects other keys', async () => {
+	const { db, chat, settings, session } = open_session();
+	try {
+		const url = await session.services.web();
+		const page = await fetch(url);
+		const cookie = page.headers.get('set-cookie')!.split(';')[0];
+		const set = (key: string, value: string) =>
+			fetch(new URL('/action', url), {
+				method: 'POST',
+				headers: { cookie, 'content-type': 'application/json' },
+				body: JSON.stringify({ action: 'set_approval', key, value }),
+			});
+		expect((await set('edit_mode', 'ask')).status).toBe(200);
+		expect(chat.mode).toBe('ask');
+		expect(settings.edit_mode).toBe('ask');
+		expect((await set('branch_prompt', 'off')).status).toBe(200);
+		expect(settings.branch_prompt).toBe('off');
+		expect((await set('branch_prompt', 'merge')).status).toBe(400);
+		expect((await set('shell_allow', '*')).status).toBe(400);
+		expect((await set('review_outside', 'off')).status).toBe(409);
+		expect(settings.review_outside).toBe('on');
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+});
+
 test('/web reports when the browser twin is unavailable', async () => {
 	const { db, chat, settings, session } = open_session(false);
 

@@ -86,6 +86,25 @@ const text = (message: string, status: number) =>
 const json = (value: unknown, status = 200) =>
 	respond(JSON.stringify(value), status, 'application/json');
 
+async function read_action(req: Request) {
+	const type = (req.headers.get('content-type') ?? '')
+		.split(';')[0]
+		.trim()
+		.toLowerCase();
+	if (type !== 'application/json')
+		return text('Content-Type must be application/json.', 415);
+	if (Number(req.headers.get('content-length') ?? 0) > max_body)
+		return text('Body too large.', 413);
+	try {
+		const raw = await req.text();
+		if (raw.length > max_body) return text('Body too large.', 413);
+		const parsed = parse_action(JSON.parse(raw));
+		return parsed.ok ? parsed.action : text(parsed.error, 400);
+	} catch {
+		return text('Body must be JSON.', 400);
+	}
+}
+
 export function start_web({
 	conversation: chat,
 	services,
@@ -160,31 +179,8 @@ export function start_web({
 	}
 
 	async function act(req: Request) {
-		const type = (req.headers.get('content-type') ?? '')
-			.split(';')[0]
-			.trim()
-			.toLowerCase();
-
-		if (type !== 'application/json')
-			return text('Content-Type must be application/json.', 415);
-		const length = Number(req.headers.get('content-length') ?? 0);
-
-		if (length > max_body) return text('Body too large.', 413);
-		let body: unknown;
-
-		try {
-			const raw = await req.text();
-
-			if (raw.length > max_body) return text('Body too large.', 413);
-			body = JSON.parse(raw);
-		} catch {
-			return text('Body must be JSON.', 400);
-		}
-
-		const parsed = parse_action(body);
-
-		if (!parsed.ok) return text(parsed.error, 400);
-		const { action } = parsed;
+		const action = await read_action(req);
+		if (action instanceof Response) return action;
 
 		if (
 			action.action === 'agent_view' ||
@@ -217,6 +213,24 @@ export function start_web({
 				return respond(routed.body, routed.status, routed.type);
 			}
 
+			case 'set_approval':
+				try {
+					if (!settings.set_approval)
+						return text('Settings unavailable.', 409);
+					await settings.set_approval(action.key, action.value);
+					if (
+						action.key === 'edit_mode' &&
+						(action.value === 'auto' || action.value === 'ask')
+					)
+						chat.mode = action.value;
+					if (action.key === 'review_outside') viewing = undefined;
+					return json({ ok: true });
+				} catch (error) {
+					return text(
+						error instanceof Error ? error.message : 'Not accepted.',
+						409,
+					);
+				}
 			case 'toggle_mode':
 				chat.toggle_mode();
 

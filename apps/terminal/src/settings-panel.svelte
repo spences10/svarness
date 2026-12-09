@@ -16,6 +16,7 @@
 		sandbox_settings,
 	} from './sandbox-fields';
 	import {
+		initial_section,
 		settings_key_hint,
 		settings_rows,
 		type SettingsRow,
@@ -27,7 +28,7 @@
 		type Settings,
 	} from './settings.svelte';
 	import { image_report } from '@svarness/sandbox';
-	import type { Theme } from '@svarness/view';
+	import { approval_title, type Theme } from '@svarness/view';
 
 	let {
 		settings,
@@ -43,16 +44,13 @@
 		onchange?: (key: Field['key']) => void;
 		// Opens the list for a provider or model field.
 		onpick?: (key: 'provider' | 'model') => void;
-		onclose: () => void;
+		onclose: (show_review?: boolean) => void;
 		// The field selected when the panel opens.
 		initial?: Field['key'];
 	} = $props();
 
-	let section = $state<SettingsSection>(
-		sandbox_fields.some((f) => f.key === initial)
-			? 'sandbox'
-			: undefined,
-	);
+	const start_section = () => initial_section(initial);
+	let section = $state<SettingsSection>(start_section());
 
 	// What is typed to filter the rows by label, as the command picker does.
 	let filter = $state('');
@@ -156,7 +154,7 @@
 		return active ? theme.text : theme.muted;
 	}
 
-	function enter(group: 'sandbox' | 'mcp') {
+	function enter(group: NonNullable<SettingsSection>) {
 		outer = filter ? 0 : selected;
 		filter = '';
 		section = group;
@@ -207,7 +205,14 @@
 		const next =
 			options[(at + step + options.length) % options.length];
 
-		save(field.key, next.value);
+		if (field.key === 'review_outside') {
+			void settings
+				.set_approval(field.key, next.value)
+				.then(() => onclose(true))
+				.catch((e) => {
+					error = e.message;
+				});
+		} else save(field.key, next.value);
 	}
 
 	function activate(index: number) {
@@ -261,6 +266,7 @@
 {:else}
 	<box
 		title={{
+			approvals: ` ${approval_title} `,
 			sandbox: ' Settings · Sandbox ',
 			mcp: ' Settings · MCP servers ',
 			none: ' Settings ',
@@ -368,6 +374,10 @@
 			fg={theme.muted}
 			content={field?.hint ?? (search ? 'No matches' : no_servers)}
 		></text>
+		{#if field?.key === 'review_outside' && settings.outside_lock}<text
+				fg={theme.warning}
+				content={settings.outside_lock}
+			></text>{/if}
 		{#each images as line (line)}
 			<text fg={theme.muted} content={line}></text>
 		{/each}

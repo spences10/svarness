@@ -11,6 +11,7 @@
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import AgentsPanel from './agents-panel.svelte';
+	import Approvals from './approvals.svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import BranchReview from './branch-review.svelte';
 	import CommandReview from './command-review.svelte';
@@ -73,6 +74,16 @@
 
 	// O opens the agent a waiting review belongs to, outside a text field.
 	function review_key(event: KeyboardEvent) {
+		if (
+			event.key === 'F2' ||
+			(route === 'approvals' && event.key === 'Escape')
+		) {
+			event.preventDefault();
+			location.hash =
+				route === 'approvals' ? '#/' : '#/settings/approvals';
+			return;
+		}
+		if (route !== 'chat') return;
 		const agent = session.review_agent;
 
 		const typing =
@@ -103,6 +114,7 @@
 	const trace_route = $derived(parse_trace_route(hash));
 
 	function route_of(at: string) {
+		if (at === '#/settings/approvals') return 'approvals';
 		if (is_observability_hash(at)) return 'observability';
 
 		if (at.startsWith('#/usage')) return 'usage';
@@ -243,7 +255,9 @@
 		{route}
 		meter={session.meter}
 	/>
-	{#if route === 'observability'}
+	{#if route === 'approvals'}
+		<Approvals {session} />
+	{:else if route === 'observability'}
 		<ObservabilityPage {hash} />
 	{:else if route === 'usage'}
 		<UsagePage />
