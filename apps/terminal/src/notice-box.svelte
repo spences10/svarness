@@ -3,6 +3,7 @@
 	import Callout from '@svarness/ui/view-callout.svelte';
 	import type { Theme } from '@svarness/view';
 	import {
+		notice_box_id,
 		notice_parts,
 		type NoticeContent,
 		type StartupNotice,
@@ -32,7 +33,7 @@
 </script>
 
 {#if text || restored !== undefined}
-	<box marginTop={1} flexShrink={0}>
+	<box id={notice_box_id} marginTop={1} flexShrink={0}>
 		{#if restored !== undefined}
 			<Callout
 				kind={restored ? 'info' : 'warning'}
@@ -42,20 +43,18 @@
 				text="Reload rereads settings, extensions and guardrails."
 			/>
 		{/if}
-		{#each lines as parts, l (l)}
-			<text fg={theme.text} whiteSpace="pre">
-				{#each parts as part, i (i)}{#if part.href}
-						<a href={part.href} fg={theme.accent} underline>
-							{part.text}
-						</a>{:else if part.role === 'heading'}<b
+		{#each lines as parts, l (l)}<text
+				fg={theme.text}
+				whiteSpace="pre"
+				>{#each parts as part, i (i)}{#if part.href}<a
+							href={part.href}
 							fg={theme.accent}
-						>
-							{part.text}
-						</b>{:else if part.role === 'failure'}
-						<span fg={theme.danger}>
-							{part.text}
-						</span>{:else}{part.text}{/if}{/each}
-			</text>
-		{/each}
+							underline>{part.text}</a
+						>{:else if part.role === 'heading'}<b fg={theme.accent}
+							>{part.text}</b
+						>{:else if part.role === 'failure'}<span fg={theme.danger}
+							>{part.text}</span
+						>{:else}{part.text}{/if}{/each}</text
+			>{/each}
 	</box>
 {/if}

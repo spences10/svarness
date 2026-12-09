@@ -1,5 +1,7 @@
 import type { Theme } from '@svarness/view';
+import { tick } from 'svelte';
 import type { ScrollBoxRenderable } from 'opentui-svelte/core';
+import { notice_box_id, type NoticeContent } from './notice';
 import { scroll_options } from './scroll-bar';
 
 // Tells whether the log is scrolled away from its end, so the app can offer a
@@ -24,6 +26,20 @@ export class ScrollWatch {
 		update();
 	}
 
+	async show_notice(content: NoticeContent) {
+		const box = this.#box;
+
+		if (!box) return;
+
+		if (!Array.isArray(content)) return this.bottom();
+
+		// The report is not in the transcript until Svelte mounts it.
+		await tick();
+
+		if (!box.isDestroyed)
+			box.scrollChildIntoView(notice_box_id, { align: 'start' });
+	}
+
 	// Scrolling to the end also resumes following new output.
 	bottom() {
 		this.#box?.scrollTo(Infinity);
@@ -33,13 +49,13 @@ export class ScrollWatch {
 		this.#box?.scrollTo(0);
 	}
 
-	// Ctrl+End jumps to the end and follows; Ctrl+Home goes to the top. True when it acted.
 	key(key: { ctrl: boolean; name: string }) {
-		if (!key.ctrl || (key.name !== 'end' && key.name !== 'home'))
-			return false;
-
-		if (key.name === 'end') this.bottom();
-		else this.top();
+		if (key.name === 'pageup') this.#box?.scrollBy(-1, 'viewport');
+		else if (key.name === 'pagedown')
+			this.#box?.scrollBy(1, 'viewport');
+		else if (key.ctrl && key.name === 'end') this.bottom();
+		else if (key.ctrl && key.name === 'home') this.top();
+		else return false;
 
 		return true;
 	}
