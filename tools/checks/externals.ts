@@ -1,13 +1,9 @@
 import { isBuiltin } from 'node:module';
 import { external_owners } from './policy.ts';
 
-/** Node built-ins and Bun's own modules. */
+/** Node built-ins. */
 export function is_runtime_builtin(specifier: string) {
-	return (
-		isBuiltin(specifier) ||
-		specifier === 'bun' ||
-		specifier.startsWith('bun:')
-	);
+	return isBuiltin(specifier);
 }
 
 /** The npm package a bare import specifier refers to. */

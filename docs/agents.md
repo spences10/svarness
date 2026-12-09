@@ -187,7 +187,7 @@ time
 - A result that ran commands shows in the coordinator's transcript as
   its report and one collapsed row, such as
   `54 commands run, 2 failed`. Opening the row lists each command with
-  its recorded outcome, such as `bun run test - exit 0`; it is
+  its recorded outcome, such as `pnpm run test - exit 0`; it is
   read-only and runs nothing. The coordinator's model is told the
   count, such as `54 commands run, 2 failed`, not the list.
 

@@ -13,7 +13,7 @@ export function farewell(name: string) {
 }
 `;
 
-export const test_before = `import { expect, test } from 'bun:test';
+export const test_before = `import { expect, test } from 'node:test';
 import { greet } from './greet';
 
 test('greets by name', () => {
@@ -21,7 +21,7 @@ test('greets by name', () => {
 });
 `;
 
-export const test_after = `import { expect, test } from 'bun:test';
+export const test_after = `import { expect, test } from 'node:test';
 import { farewell, greet } from './greet';
 
 test('greets by name', () => {

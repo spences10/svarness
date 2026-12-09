@@ -1,4 +1,4 @@
-// A language server for the tests, run with bun. It speaks JSON-RPC over
+// A language server for the tests, run with node. It speaks JSON-RPC over
 // stdio and decides its diagnostics from words in the document text:
 //   ERROR   one error diagnostic
 //   SILENT  nothing is sent at all

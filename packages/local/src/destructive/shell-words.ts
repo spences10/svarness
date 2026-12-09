@@ -71,7 +71,6 @@ const wrappers = new Map<string, readonly string[]>([
 	['exec', []],
 	['nohup', []],
 	['time', ['-f', '-o']],
-	['bunx', []],
 	['npx', []],
 	['pnpx', []],
 	['nice', ['-n', '--adjustment']],

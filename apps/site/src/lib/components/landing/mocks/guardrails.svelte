@@ -8,7 +8,7 @@
 	<div class="review">
 		<div class="m-warn m-heading">Review: outside the project</div>
 		<div class="m-line">~/.zshrc</div>
-		<div class="m-ok m-pre">{'+ alias t="bun test"'}</div>
+		<div class="m-ok m-pre">{'+ alias t="pnpm test"'}</div>
 	</div>
 	<div class="m-muted keys">
 		<span><span class="m-key">Enter</span> apply</span>

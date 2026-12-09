@@ -19,7 +19,7 @@ const stills = import.meta.glob<string>('./reels/*.webp', {
 	query: '?url',
 });
 
-/** A reel's last frame, shown until the reel runs. Absent before `bun run reels:stills`. */
+/** A reel's last frame, shown until the reel runs. Absent before `pnpm run reels:stills`. */
 export function reel_still(
 	name: ReelName,
 	shape: Shape,

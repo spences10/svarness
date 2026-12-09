@@ -8,7 +8,6 @@
 const languages = [
 	['python3', 'python3 --version'],
 	['node', 'node --version'],
-	['bun', 'bun --version'],
 	['deno', 'deno --version'],
 	['go', 'go version'],
 	['java', 'java -version'],

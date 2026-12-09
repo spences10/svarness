@@ -15,7 +15,7 @@
 		<div class="column">
 			<div class="m-box">
 				<div class="m-ok m-line">● live · check</div>
-				<div class="m-muted m-line">bun test · passed</div>
+				<div class="m-muted m-line">pnpm test · passed</div>
 			</div>
 			<div class="m-box">
 				<div class="m-ok m-line">● live · git_status</div>

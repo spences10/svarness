@@ -17,7 +17,7 @@ work. The user reviews and merges on GitHub, then says so.
 - Point it at the issue (`gh issue view N`) and the files; say what is
   already ruled out. Use `model: "sonnet"` unless the task needs deep
   reasoning (security, credentials).
-- Tell it to: run `bun install` first; follow
+- Tell it to: run `pnpm install` first; follow
   `.agents/skills/commit-groups/SKILL.md`; add tests; pass
   `pnpm run check`, `pnpm run test` and `pnpm run build`; push and
   verify with `git log origin/<branch> -1`; open the PR with "Fixes

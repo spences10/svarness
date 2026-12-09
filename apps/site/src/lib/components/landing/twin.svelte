@@ -25,7 +25,7 @@
 	</div>
 	<BarChart title="Tests per package" rows={chart} />
 	<div class="m-ok m-line">
-		● live · check bun test · passed 2s ago
+		● live · check pnpm test · passed 2s ago
 	</div>
 {/snippet}
 
@@ -33,7 +33,7 @@
 	<div class="terminal">
 		<Pane
 			kind="terminal"
-			title="svarness · Auto-apply edits · check bun test"
+			title="svarness · Auto-apply edits · check pnpm test"
 			aside="OpenAI"
 		>
 			{@render turn()}

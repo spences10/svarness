@@ -5,8 +5,8 @@ description: Run a command after every turn that changed files.
 
 # Check command
 
-Set it with `/check bun test`, the Check command setting (F2), or at
-launch: `svarness --workspace ../proj -- bun test`. `/check` with no
+Set it with `/check pnpm test`, the Check command setting (F2), or at
+launch: `svarness --workspace ../proj -- pnpm test`. `/check` with no
 arguments clears it.
 
 - Runs after each turn that changed files, in the workspace.

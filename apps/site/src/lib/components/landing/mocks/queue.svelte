@@ -5,7 +5,7 @@
 
 <Pane kind="terminal" title="svarness · Auto-apply edits">
 	<div class="m-user">rename the config loader</div>
-	<div class="m-muted m-line">● run_command bun test · running</div>
+	<div class="m-muted m-line">● run_command pnpm test · running</div>
 	<div class="queued">
 		<div class="m-line">
 			<span class="m-muted">queued</span> also update the README

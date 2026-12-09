@@ -58,7 +58,8 @@ Settings → Build):
 - Deploy command:
   `npx wrangler deploy --assets=apps/site/build --name=svarness --compatibility-date=2026-12-06`
   (`--assets` uploads the built folder as a static site)
-- Bun: found from `packageManager` in the root `package.json`
+- Node and pnpm: found from `engines` and `packageManager` in the root
+  `package.json`
 
 `svarness.com` is a custom domain on that Worker. CI
 (`.github/workflows/ci.yml`) still runs the site's checks and tests on
