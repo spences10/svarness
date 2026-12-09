@@ -1,5 +1,6 @@
 // Responses and request helpers of the browser twin's server.
 import type { Conversation } from '@svarness/core';
+import { agent_ended_text } from '@svarness/view';
 import type { agents_of } from './extension-routes';
 import type { WebOptions } from './server.svelte';
 import type { find_template } from './conversation-assets';
@@ -146,6 +147,20 @@ export function resume_saved_session(
 	}
 
 	close();
+
+	return json({ ok: true });
+}
+
+// Opens a live agent's conversation. An ended one has none: its saved
+// session is resumed instead.
+export function view_agent(
+	port: ReturnType<typeof agents_of>,
+	name: string,
+	open: (name: string) => void,
+) {
+	if (port?.agent(name)?.ended)
+		return text(agent_ended_text(name), 409);
+	open(name);
 
 	return json({ ok: true });
 }

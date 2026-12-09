@@ -1,4 +1,3 @@
-import { Conversation, type ChatMessage } from '@svarness/core';
 import type { AgentSummary, History } from '@svarness/history';
 import {
 	agent_ended_status_text,
@@ -9,19 +8,6 @@ import type { AppServices } from './services';
 
 type LiveStatus = (id: string, name: string) => string | undefined;
 
-function saved_conversation(messages: readonly ChatMessage[]) {
-	const chat = new Conversation({
-		model: {
-			reply: () =>
-				Promise.reject(new Error('A saved transcript is read-only.')),
-		},
-	});
-
-	chat.restore(messages);
-
-	return chat;
-}
-
 export function load_ended_agents(
 	history: History,
 	workspace: string,
@@ -31,12 +17,11 @@ export function load_ended_agents(
 ): EndedAgent[] {
 	return history.agents(workspace, coordinator).flatMap((saved) => {
 		if (saved.panel_hidden || live?.(saved.id, saved.name)) return [];
-		const messages = history.load(workspace, saved.id);
 
-		if (!messages) return [];
+		if (!history.load(workspace, saved.id)) return [];
 
 		const agent: EndedAgent = {
-			...ended_agent(saved.name, saved_conversation(messages)),
+			...ended_agent(saved.name),
 			saved_id: saved.id,
 		};
 

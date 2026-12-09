@@ -27,6 +27,7 @@ import {
 } from './routes';
 import {
 	hide_saved_agent,
+	view_agent,
 	resume_saved_session,
 	json,
 	respond,
@@ -106,11 +107,8 @@ export function start_web({
 		if (!name || !team()?.agent(name))
 			return text(agent_unknown_text(name ?? ''), 404);
 
-		if (action.action === 'agent_view') {
-			viewing = name;
-
-			return json({ ok: true });
-		}
+		if (action.action === 'agent_view')
+			return view_agent(team(), name, (open) => (viewing = open));
 
 		if (action.action === 'send' && action.images?.length)
 			return text('Agents take text only.', 400);

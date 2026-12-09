@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { set_directive_data, ticker } from '@svarness/ui';
 	import {
-		messaging_ended_agent_text,
 		pinned_widgets_text,
 		review_open_agent_text,
 		status_words,
@@ -60,11 +59,25 @@
 		revision: () => session.revision,
 	});
 
+	// A live agent opens its conversation; an ended one resumes its saved
+	// session as the conversation, as /history does.
+	function open_agent(id: string) {
+		const row = session.agents.find(
+			(a) => (a.saved_id ?? a.name) === id,
+		);
+
+		void session.act(
+			row?.ended
+				? { action: 'resume', id }
+				: { action: 'agent_view', name: id },
+		);
+	}
+
 	// The agents panel's keys act through the same actions the rows do.
 	agent_nav.bind({
 		rows: () => session.agents,
 		viewing: () => session.viewing,
-		open: (name) => void session.act({ action: 'agent_view', name }),
+		open: open_agent,
 		stop: (name) => void session.act({ action: 'agent_stop', name }),
 		hide: (id) => void session.act({ action: 'agent_hide', id }),
 		back: () => void session.act({ action: 'agent_view' }),
@@ -262,7 +275,6 @@
 						{viewing_agent_text(
 							viewing_row?.name ?? session.viewing,
 							viewing_status,
-							viewing_row?.ended,
 						)}
 					</p>
 				{/if}
@@ -330,9 +342,6 @@
 					{status}
 					waiting={!!session.round_limit && !session.viewing}
 					suggestion={session.suggestion}
-					read_only={viewing_row?.ended
-						? messaging_ended_agent_text(viewing_row.name)
-						: ''}
 					session_name={session.session_name}
 					onkey={(action) =>
 						action === 'undo' && session.viewing
@@ -355,8 +364,7 @@
 					rows={session.agents}
 					selected={agent_nav.selected}
 					viewing={session.viewing}
-					onopen={(name) =>
-						void session.act({ action: 'agent_view', name })}
+					onopen={open_agent}
 				/>
 			</main>
 			{#if pinned.length}

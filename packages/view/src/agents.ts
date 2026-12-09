@@ -16,7 +16,7 @@ export type AgentSource = {
 	/** The branch of its own checkout, if it has one. */
 	readonly branch?: string;
 	readonly finished: boolean;
-	/** Its session has ended: only its saved transcript is left, read-only. */
+	/** Its session has ended: only its saved session is left, and Enter resumes it. */
 	readonly ended?: boolean;
 	readonly saved_id?: string;
 };
@@ -25,14 +25,14 @@ export type AgentSource = {
 export type AgentsPort = {
 	/** The agents the panel shows, in the order they started. */
 	readonly listed: readonly (AgentSource & {
-		readonly conversation: Conversation;
+		readonly conversation?: Conversation;
 	})[];
 	/** The review of the branch an agent left, while the user has not decided. */
 	branch_review(name: string): ReviewItem | undefined;
 	agent(
 		name: string,
 	):
-		| (AgentSource & { readonly conversation: Conversation })
+		| (AgentSource & { readonly conversation?: Conversation })
 		| undefined;
 	/** A running agent gets it as steering; an idle one starts a turn. */
 	send(name: string, text: string): void;
@@ -50,7 +50,7 @@ export type AgentRow = {
 	detail: string;
 	branch?: string;
 	finished: boolean;
-	/** Read-only: it belongs to a session that has ended. */
+	/** It belongs to a session that has ended; its saved session resumes. */
 	ended?: boolean;
 	saved_id?: string;
 };
@@ -128,29 +128,25 @@ export type AgentArchive = {
 	): { id: string; name: string; status: string }[];
 };
 
-/** An agent of a coordinator session that has ended, rebuilt from its saved transcript. */
+/** An agent of a coordinator session that has ended: a row for its saved session. */
 export type EndedAgent = AgentSource & {
-	readonly conversation: Conversation;
 	readonly ended: true;
 	hide?(): boolean;
 };
 
-/** The ended agent for a saved transcript; its status is `ended`. */
-export const ended_agent = (
-	name: string,
-	conversation: Conversation,
-): EndedAgent => ({
+/** The ended agent for a saved session; its status is `ended`. */
+export const ended_agent = (name: string): EndedAgent => ({
 	name,
 	status: agent_ended_status_text,
 	finished: true,
 	ended: true,
-	conversation,
 });
 
 /**
  * The team's port with a resumed session's ended agents after the live
  * ones. A live agent of the same name hides an ended one. Ended agents
- * take no message and no stop, and stay when the user sends a message.
+ * take no message and no stop (resume their session instead), and stay
+ * when the user sends a message.
  */
 export function with_ended(
 	team: AgentsPort | undefined,

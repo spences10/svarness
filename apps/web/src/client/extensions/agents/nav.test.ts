@@ -99,6 +99,7 @@ test('x does nothing on an ended agent, and the hint leaves out stop', () => {
 	keys.key(press('ArrowDown'), '');
 
 	expect(keys.hint).not.toContain('x stop');
+	expect(keys.hint).toContain('Enter resume');
 	expect(keys.key(press('x'), '')).toBe(true);
 	expect(calls).toEqual([]);
 	expect(keys.hint).toContain('h hide');

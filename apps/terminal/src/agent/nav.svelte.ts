@@ -1,7 +1,5 @@
 import type { Conversation } from '@svarness/core';
 import {
-	agent_ended_text,
-	agent_ended_view_hint_text,
 	agent_finished_text,
 	agent_view_hint_text,
 	agent_panel_hint_text,
@@ -11,7 +9,6 @@ import {
 	agent_unknown_text,
 	clamp_selection,
 	messaging_agent_text,
-	messaging_ended_agent_text,
 	step_selection,
 	type AgentsPort,
 } from '@svarness/view';
@@ -32,14 +29,24 @@ export class AgentNav {
 	#viewing = $state<string>();
 	readonly #team: () => AgentsPort | undefined;
 	readonly #changed: () => void;
+	readonly #resume: (saved_id: string) => void;
+	readonly #failed: (message: string) => void;
 
-	/** `changed` runs when the log shows another conversation. */
+	/**
+	 * `changed` runs when the log shows another conversation. `resume`
+	 * opens an ended agent's saved session; it throws when it cannot, and
+	 * a key press reports that to `failed`.
+	 */
 	constructor(
 		team: () => AgentsPort | undefined,
 		changed = () => {},
+		resume: (saved_id: string) => void = () => {},
+		failed: (message: string) => void = () => {},
 	) {
 		this.#team = team;
 		this.#changed = changed;
+		this.#resume = resume;
+		this.#failed = failed;
 	}
 
 	get rows() {
@@ -76,9 +83,7 @@ export class AgentNav {
 
 		if (!agent) return '';
 
-		return agent.ended
-			? messaging_ended_agent_text(agent.name)
-			: messaging_agent_text(agent.name, agent.status);
+		return messaging_agent_text(agent.name, agent.status);
 	}
 
 	/** The key line: the panel's keys while it has them, else `rest` after its hint. */
@@ -93,20 +98,30 @@ export class AgentNav {
 				? agent_select_ended_hint_text
 				: agent_select_hint_text;
 
-		if (this.viewed)
-			return this.viewed.ended
-				? agent_ended_view_hint_text
-				: agent_view_hint_text;
+		if (this.viewed) return agent_view_hint_text;
 
 		return this.rows.length
 			? `${agent_panel_hint_text} · ${rest}`
 			: rest;
 	}
 
-	/** Opens an agent's conversation; throws when there is none by that name. */
+	/**
+	 * Opens an agent's conversation; throws when there is none by that
+	 * name. An ended agent has no live conversation: its saved session
+	 * resumes as the conversation instead.
+	 */
 	open(name: string) {
-		if (!this.#team()?.agent(name))
-			throw new Error(agent_unknown_text(name));
+		const agent = this.#team()?.agent(name);
+
+		if (!agent) throw new Error(agent_unknown_text(name));
+
+		if (agent.ended && agent.saved_id) {
+			this.#resume(agent.saved_id);
+			this.back();
+
+			return;
+		}
+
 		this.#viewing = name;
 		this.#selected = undefined;
 		this.#changed();
@@ -133,8 +148,6 @@ export class AgentNav {
 		try {
 			if (!agent)
 				throw new Error(agent_unknown_text(this.#viewing ?? ''));
-
-			if (agent.ended) throw new Error(agent_ended_text(agent.name));
 
 			if (agent.finished)
 				throw new Error(
@@ -170,13 +183,7 @@ export class AgentNav {
 			return true;
 
 		if (selected === undefined) {
-			// An ended agent's composer cannot send, so a typed draft is no
-			// reason to stay in its view.
-			if (
-				key.name === 'escape' &&
-				this.#viewing &&
-				(empty || this.viewed?.ended)
-			) {
+			if (key.name === 'escape' && this.#viewing && empty) {
 				this.back();
 
 				return true;
@@ -197,9 +204,15 @@ export class AgentNav {
 				selected,
 				key.name,
 			);
-		else if (key.name === 'return' && row)
-			this.open(row.saved_id ?? row.name);
-		else if (
+		else if (key.name === 'return' && row) {
+			try {
+				this.open(row.saved_id ?? row.name);
+			} catch (error) {
+				this.#failed(
+					error instanceof Error ? error.message : String(error),
+				);
+			}
+		} else if (
 			key.name === 'h' &&
 			plain &&
 			row?.ended &&

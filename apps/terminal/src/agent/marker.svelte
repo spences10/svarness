@@ -13,7 +13,6 @@
 		content={viewing_agent_text(
 			agents.viewed.name,
 			agents.viewed.status,
-			agents.viewed.ended,
 		)}
 	></text>
 {/if}

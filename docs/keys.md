@@ -32,8 +32,8 @@ Handler: `onKeyPress` in
 | O (review of an agent)        | Open that agent's conversation; Esc returns to the review                          |
 | Down (empty composer, agents) | Select the first row of the agents panel                                           |
 | Up / Down in the panel        | Move the selection; Up on the first row returns to the composer                    |
-| Enter in the panel            | Open the selected agent's conversation                                             |
-| h on an ended row             | Hide it from the panel; keep its saved transcript in history                       |
+| Enter in the panel            | Open the selected agent's conversation; an ended agent's session resumes           |
+| h on an ended row             | Hide it from the panel; keep its saved session in history                          |
 | x in the panel                | Stop the selected agent                                                            |
 | Esc in the panel              | Leave the panel; in an agent's view, return to the coordinator                     |
 | Ctrl+T                        | Open or close every thinking block and compaction summary                          |

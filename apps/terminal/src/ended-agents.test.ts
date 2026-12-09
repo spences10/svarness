@@ -41,10 +41,6 @@ test('saved agents become ended, read-only agents with their transcripts', () =>
 		finished: true,
 		ended: true,
 	});
-	expect(agent!.conversation.messages.map((m) => m.text)).toEqual([
-		'check it',
-		'looks fine',
-	]);
 	expect(load_ended_agents(history, 'w', 'none')).toEqual([]);
 });
 
@@ -116,9 +112,21 @@ test('h survives resume without hiding a sibling or removing the agent from reca
 	]);
 });
 
-test('the panel opens an ended agent read-only: it says so, takes no message and no stop', () => {
+test('Enter on an ended row resumes its session, and x does nothing', () => {
 	const ended = load_ended_agents(saved_session(), 'w', 'c');
-	const nav = new AgentNav(() => with_ended(undefined, () => ended));
+	const resumed: string[] = [];
+	const failed: string[] = [];
+	let refuse = false;
+
+	const nav = new AgentNav(
+		() => with_ended(undefined, () => ended),
+		() => {},
+		(id) => {
+			if (refuse) throw new Error('Agent reviewer is still running.');
+			resumed.push(id);
+		},
+		(message) => void failed.push(message),
+	);
 
 	expect(nav.rows).toEqual([
 		{
@@ -133,16 +141,22 @@ test('the panel opens an ended agent read-only: it says so, takes no message and
 
 	nav.key(key('down'), '');
 	expect(nav.keys('rest')).not.toContain('x stop');
+	expect(nav.keys('rest')).toContain('Enter resume');
 	// x does nothing, and is not typed into the composer.
 	expect(nav.key(key('x'), '')).toBe(true);
 
+	refuse = true;
 	nav.key(key('return'), '');
-	expect(nav.conversation).toBe(ended[0]!.conversation);
-	expect(nav.title).toContain('ended');
-	expect(nav.keys('rest')).toContain('read-only');
-	expect(nav.send('hello', () => {})).toBe(
-		agent_ended_text('reviewer'),
-	);
+	expect(failed).toEqual(['Agent reviewer is still running.']);
+	refuse = false;
+	nav.key(key('return'), '');
+	expect(resumed).toEqual(['a1']);
+	// No conversation of its own opens, and nothing can be sent to it.
+	expect(nav.viewed).toBeUndefined();
+	expect(nav.send('hello', () => {})).toBeDefined();
+	expect(() =>
+		with_ended(undefined, () => ended).send('a1', 'hi'),
+	).toThrow(agent_ended_text('reviewer'));
 });
 
 test('an agent resumes as a session, unless it is still running', () => {
@@ -220,5 +234,5 @@ test('a live agent of the same name hides the ended one; ended agents stay when 
 
 	alone.user_sent();
 	expect(alone.listed).toHaveLength(1);
-	expect(() => alone.stop('reviewer')).toThrow('read-only');
+	expect(() => alone.stop('reviewer')).toThrow('resume its session');
 });

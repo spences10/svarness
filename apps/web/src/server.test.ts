@@ -1183,7 +1183,7 @@ function team_of(...names: string[]): AgentsPort & {
 test('the page lists agents and shows the one it opens', async () => {
 	const agents = team_of('fixer', 'docs');
 	const s = open(scripted('coordinator'), { agents });
-	await agents.listed[0]!.conversation.send('task');
+	await agents.listed[0]!.conversation!.send('task');
 	await s.conversation.send('hello');
 
 	const stream = sse(await s.get('/events'));
