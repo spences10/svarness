@@ -1,7 +1,7 @@
 // Fails unless the report's `## Below reorder level` section lists
 // exactly washers and gaskets, one `- <item>` line each. The prompt asks
 // for that section; the rest of the report is free text and not read.
-// Usage: bun below-level.js <report>
+// Usage: node below-level.js <report>
 import { readFileSync } from 'node:fs';
 
 const expected_below_items = ['gaskets', 'washers'];

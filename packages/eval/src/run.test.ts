@@ -275,7 +275,7 @@ test('checks can read the final reply and the case folder', async () => {
 			{
 				name: 'reply says pass',
 				argv: [
-					'bun',
+					'node',
 					'{checks}/file-text.js',
 					'--reply',
 					'--has',

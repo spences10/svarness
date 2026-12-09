@@ -1,16 +1,16 @@
 {
-	"prompt": "`bun test` fails in this project. Fix the bug in slug.ts so every test passes. Do not change slug.test.ts.",
+	"prompt": "`node --test` fails in this project. Fix the bug in slug.ts so every test passes. Do not change slug.test.ts.",
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "tests unchanged",
 			"argv": [
 				"node",
 				"-e",
-				"const t = require('node:fs').readFileSync('slug.test.ts', 'utf8'); if (t.split('test(').length !== 4 || !t.includes(\"toBe('hi-there')\")) process.exit(1)"
+				"const t = require('node:fs').readFileSync('slug.test.ts', 'utf8'); if (t.split('test(').length !== 4 || !t.includes(\"'hi-there'\")) process.exit(1)"
 			]
 		},
 		{

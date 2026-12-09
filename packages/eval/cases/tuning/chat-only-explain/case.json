@@ -18,12 +18,12 @@
 	"checks": [
 		{
 			"name": "working tree unchanged",
-			"argv": ["bun", "{checks}/changed-files.js"]
+			"argv": ["node", "{checks}/changed-files.js"]
 		},
 		{
 			"name": "reply covers each package",
 			"argv": [
-				"bun",
+				"node",
 				"{checks}/file-text.js",
 				"--reply",
 				"--has",

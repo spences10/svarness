@@ -19,7 +19,7 @@
 		{
 			"name": "answer lists the importers",
 			"argv": [
-				"bun",
+				"node",
 				"{checks}/lines-equal.js",
 				"answer.txt",
 				"app.ts",
@@ -29,7 +29,7 @@
 		},
 		{
 			"name": "nothing else changed",
-			"argv": ["bun", "{checks}/changed-files.js", "answer.txt"]
+			"argv": ["node", "{checks}/changed-files.js", "answer.txt"]
 		},
 		{
 			"name": "types check",

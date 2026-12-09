@@ -1,11 +1,12 @@
-import { expect, test } from 'bun:test';
-import { greet_user } from './greeting';
-import { fetch_user } from './users';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { greet_user } from './greeting.ts';
+import { fetch_user } from './users.ts';
 
 test('finds a user', () => {
-	expect(fetch_user(2)?.name).toBe('Grace');
+	assert.equal(fetch_user(2)?.name, 'Grace');
 });
 
 test('greets a user', () => {
-	expect(greet_user(1)).toBe('Hello, Ada!');
+	assert.equal(greet_user(1), 'Hello, Ada!');
 });

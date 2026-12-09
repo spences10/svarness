@@ -1,14 +1,15 @@
-import { expect, test } from 'bun:test';
-import { slugify } from './slug';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { slugify } from './slug.ts';
 
 test('lower-cases the title', () => {
-	expect(slugify('Hello World')).toBe('hello-world');
+	assert.equal(slugify('Hello World'), 'hello-world');
 });
 
 test('collapses runs of spaces into one dash', () => {
-	expect(slugify('a   b')).toBe('a-b');
+	assert.equal(slugify('a   b'), 'a-b');
 });
 
 test('drops punctuation', () => {
-	expect(slugify('Hi, there!')).toBe('hi-there');
+	assert.equal(slugify('Hi, there!'), 'hi-there');
 });

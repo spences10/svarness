@@ -164,7 +164,7 @@ test('drop-unused-import: tests pass but the old import is left', async () => {
 		changed(
 			'drop-unused-import',
 			'report.ts',
-			(text) => `import { format_date } from './dates';\n${text}`,
+			(text) => `import { format_date } from './dates.ts';\n${text}`,
 		),
 	);
 

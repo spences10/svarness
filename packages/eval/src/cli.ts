@@ -56,7 +56,7 @@ const default_cases = join(
 	'tuning',
 );
 
-/** `bun --cwd` moves the process; paths are read from where it started. */
+/** `pnpm --dir` moves the process; paths are read from where it started. */
 const from_start = (path: string) =>
 	resolve(process.env.PWD ?? process.cwd(), path);
 

@@ -1,12 +1,14 @@
-import { expect, test } from 'bun:test';
-import { sale_line } from './report';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { sale_line } from './report.ts';
 
 test('writes a sale line', () => {
-	expect(
+	assert.equal(
 		sale_line({
 			name: 'Bolt',
 			amount: 2.5,
 			date: new Date('2026-01-02T00:00:00Z'),
 		}),
-	).toBe('Bolt on 2026-01-02');
+		'Bolt on 2026-01-02',
+	);
 });

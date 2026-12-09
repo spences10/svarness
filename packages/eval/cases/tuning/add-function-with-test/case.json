@@ -3,7 +3,7 @@
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "clamp behaves",

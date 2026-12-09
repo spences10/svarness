@@ -1,7 +1,7 @@
 // Fails unless a file contains every `--has` term and none of the
 // `--lacks` terms, ignoring case, and is not empty. `--reply` as the
 // file means the turn's final reply (SVARNESS_EVAL_REPLY).
-// Usage: bun file-contents.js <file|--reply> [--has term...] [--lacks term...]
+// Usage: node file-contents.js <file|--reply> [--has term...] [--lacks term...]
 import { readFileSync } from 'node:fs';
 
 const [target, ...rest] = process.argv.slice(2);

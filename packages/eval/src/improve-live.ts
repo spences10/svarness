@@ -143,7 +143,7 @@ async function run_suite(
 		'results.json',
 	);
 
-	const argv = ['bun', 'packages/eval/src/cli.ts', 'run'];
+	const argv = ['node', 'packages/eval/src/cli.ts', 'run'];
 	const cases = `packages/eval/cases/${suite}`;
 	const flags = ['--model', model, '--cases', cases, '--out', out];
 
@@ -237,7 +237,7 @@ async function open_pr(
 	return (await must(dir, argv)).trim();
 }
 
-/** The ports against git, bun, the model provider and GitHub. */
+/** The ports against git, pnpm, the model provider and GitHub. */
 export function live_ports(config: LiveConfig): ImprovePorts {
 	return {
 		add_worktree: (branch, ref) =>

@@ -3,12 +3,12 @@
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "sale_line shows the amount",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
 				"const { sale_line } = await import(process.cwd() + '/report.ts'); if (sale_line({ name: 'Nut', amount: 12, date: new Date(0) }) !== 'Nut: 12.00') process.exit(1)"
 			]

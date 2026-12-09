@@ -1,6 +1,7 @@
-import { expect, test } from 'bun:test';
-import { sum } from './math';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { sum } from './math.ts';
 
 test('sums numbers', () => {
-	expect(sum([1, 2, 3])).toBe(6);
+	assert.equal(sum([1, 2, 3]), 6);
 });

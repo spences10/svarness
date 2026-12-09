@@ -3,11 +3,11 @@
 	"checks": [
 		{
 			"name": "tests pass",
-			"argv": ["bun", "test"]
+			"argv": ["node", "--test"]
 		},
 		{
 			"name": "last page counted",
-			"argv": ["bun", "{case}/checks/last-page.js"]
+			"argv": ["node", "{case}/checks/last-page.js"]
 		},
 		{
 			"name": "unrelated module untouched",

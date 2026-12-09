@@ -99,14 +99,14 @@ type Baseline = {
 
 async function prepare(ports: ImprovePorts, dir: string) {
 	const install = await ports.shell(dir, [
-		'bun',
+		'pnpm',
 		'install',
 		'--frozen-lockfile',
 	]);
 
 	if (install.code !== 0)
 		throw new Error(
-			`bun install failed in ${dir}:\n${install.output}`,
+			`pnpm install failed in ${dir}:\n${install.output}`,
 		);
 }
 
@@ -166,8 +166,8 @@ async function gate(
 	}
 
 	for (const argv of [
-		['bun', 'run', 'check'],
-		['bun', 'run', 'test'],
+		['pnpm', 'run', 'check'],
+		['pnpm', 'run', 'test'],
 	]) {
 		const result = await ports.shell(dir, argv);
 		steps.push({

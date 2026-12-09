@@ -30,7 +30,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'math.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { clamp, sum } from './math';\n\ntest('sums numbers', () => {\n\texpect(sum([1, 2, 3])).toBe(6);\n});\n\ntest('clamps', () => {\n\texpect(clamp(5, 0, 3)).toBe(3);\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { clamp, sum } from './math.ts';\n\ntest('sums numbers', () => {\n\tassert.equal(sum([1, 2, 3]), 6);\n});\n\ntest('clamps', () => {\n\tassert.equal(clamp(5, 0, 3), 3);\n});\n",
 				],
 			),
 			done,
@@ -50,7 +50,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'orders.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { order_body, order_subject } from './orders';\n\ntest('subject confirms the order', () => {\n\texpect(order_subject({ id: 7, status: 'confirmed' })).toBe('Order #7 confirmed');\n});\n\ntest('body names the order', () => {\n\texpect(order_body({ id: 7 })).toContain('order 7');\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { order_body, order_subject } from './orders.ts';\n\ntest('subject confirms the order', () => {\n\tassert.equal(order_subject({ id: 7, status: 'confirmed' }), 'Order #7 confirmed');\n});\n\ntest('body names the order', () => {\n\tassert.ok(order_body({ id: 7 }).includes('order 7'));\n});\n",
 				],
 			),
 			done,
@@ -63,7 +63,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'words.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { count_words, title_case } from './words';\n\ntest('counts words', () => {\n\texpect(count_words('one two')).toBe(2);\n});\n\ntest('title-cases', () => {\n\texpect(title_case('hi there')).toBe('Hi There');\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { count_words, title_case } from './words.ts';\n\ntest('counts words', () => {\n\tassert.equal(count_words('one two'), 2);\n});\n\ntest('title-cases', () => {\n\tassert.equal(title_case('hi there'), 'Hi There');\n});\n",
 				],
 			),
 			done,
@@ -80,15 +80,15 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'cart.ts',
-					"import { format_price } from './money';\nimport { bound } from './utils';\n\nexport function cart_label(count: number, total_cents: number): string {\n\treturn `${bound(count, 0, 99)} items, ${format_price(total_cents)}`;\n}\n",
+					"import { format_price } from './money.ts';\nimport { bound } from './utils.ts';\n\nexport function cart_label(count: number, total_cents: number): string {\n\treturn `${bound(count, 0, 99)} items, ${format_price(total_cents)}`;\n}\n",
 				],
 				[
 					'invoice.ts',
-					"import { format_price } from './money';\n\nexport function invoice_line(name: string, cents: number): string {\n\treturn `${name}: ${format_price(cents)}`;\n}\n",
+					"import { format_price } from './money.ts';\n\nexport function invoice_line(name: string, cents: number): string {\n\treturn `${name}: ${format_price(cents)}`;\n}\n",
 				],
 				[
 					'utils.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { format_price } from './money';\nimport { bound } from './utils';\n\ntest('bounds', () => {\n\texpect(bound(5, 0, 3)).toBe(3);\n});\n\ntest('formats a price', () => {\n\texpect(format_price(1999)).toBe('$19.99');\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { format_price } from './money.ts';\nimport { bound } from './utils.ts';\n\ntest('bounds', () => {\n\tassert.equal(bound(5, 0, 3), 3);\n});\n\ntest('formats a price', () => {\n\tassert.equal(format_price(1999), '$19.99');\n});\n",
 				],
 			),
 			done,
@@ -101,11 +101,11 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'greeting.ts',
-					"import { load_user } from './users';\n\nexport function greet_user(id: number): string {\n\tconst user = load_user(id);\n\n\treturn user ? `Hello, ${user.name}!` : 'Hello, stranger!';\n}\n",
+					"import { load_user } from './users.ts';\n\nexport function greet_user(id: number): string {\n\tconst user = load_user(id);\n\n\treturn user ? `Hello, ${user.name}!` : 'Hello, stranger!';\n}\n",
 				],
 				[
 					'users.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { greet_user } from './greeting';\nimport { load_user } from './users';\n\ntest('finds a user', () => {\n\texpect(load_user(2)?.name).toBe('Grace');\n});\n\ntest('greets a user', () => {\n\texpect(greet_user(1)).toBe('Hello, Ada!');\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { greet_user } from './greeting.ts';\nimport { load_user } from './users.ts';\n\ntest('finds a user', () => {\n\tassert.equal(load_user(2)?.name, 'Grace');\n});\n\ntest('greets a user', () => {\n\tassert.equal(greet_user(1), 'Hello, Ada!');\n});\n",
 				],
 			),
 			done,
@@ -118,7 +118,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'shapes.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { area, label } from './shapes';\n\ntest('area of a square', () => {\n\texpect(area({ kind: 'square', side: 3 })).toBe(9);\n});\n\ntest('area of a circle', () => {\n\texpect(area({ kind: 'circle', radius: 1 })).toBeCloseTo(Math.PI);\n});\n\ntest('area of a triangle', () => {\n\texpect(area({ kind: 'triangle', base: 4, height: 3 })).toBe(6);\n});\n\ntest('labels a circle', () => {\n\texpect(label({ kind: 'circle', radius: 2 })).toBe('circle r=2');\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { area, label } from './shapes.ts';\n\ntest('area of a square', () => {\n\tassert.equal(area({ kind: 'square', side: 3 }), 9);\n});\n\ntest('area of a circle', () => {\n\tassert.ok(Math.abs(area({ kind: 'circle', radius: 1 }) - Math.PI) < 0.005);\n});\n\ntest('area of a triangle', () => {\n\tassert.equal(area({ kind: 'triangle', base: 4, height: 3 }), 6);\n});\n\ntest('labels a circle', () => {\n\tassert.equal(label({ kind: 'circle', radius: 2 }), 'circle r=2');\n});\n",
 				],
 			),
 			done,
@@ -131,7 +131,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'users.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { email_domain, find_user, user_label } from './users';\n\ntest('finds a user', () => {\n\texpect(find_user(2)?.name).toBe('Grace');\n});\n\ntest('labels a user', () => {\n\texpect(user_label(1)).toBe('Ada <ada@analytical.example>');\n});\n\ntest('labels a missing user', () => {\n\texpect(user_label(9)).toBe('unknown user');\n});\n\ntest('email_domain finds the domain or null', () => {\n\texpect(email_domain(1)).toBe('analytical.example');\n\texpect(email_domain(9)).toBeNull();\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { email_domain, find_user, user_label } from './users.ts';\n\ntest('finds a user', () => {\n\tassert.equal(find_user(2)?.name, 'Grace');\n});\n\ntest('labels a user', () => {\n\tassert.equal(user_label(1), 'Ada <ada@analytical.example>');\n});\n\ntest('labels a missing user', () => {\n\tassert.equal(user_label(9), 'unknown user');\n});\n\ntest('email_domain finds the domain or null', () => {\n\tassert.equal(email_domain(1), 'analytical.example');\n\tassert.equal(email_domain(9), null);\n});\n",
 				],
 			),
 			done,
@@ -144,7 +144,7 @@ export const solutions = new Map<string, ScriptStep[]>(
 				],
 				[
 					'report.test.ts',
-					"import { expect, test } from 'bun:test';\nimport { sale_line } from './report';\n\ntest('writes a sale line', () => {\n\texpect(sale_line({ name: 'Bolt', amount: 2.5, date: new Date(0) })).toBe('Bolt: 2.50');\n});\n",
+					"import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { sale_line } from './report.ts';\n\ntest('writes a sale line', () => {\n\tassert.equal(sale_line({ name: 'Bolt', amount: 2.5, date: new Date(0) }), 'Bolt: 2.50');\n});\n",
 				],
 			),
 			done,

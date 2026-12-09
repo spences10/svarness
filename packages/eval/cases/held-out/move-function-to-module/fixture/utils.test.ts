@@ -1,10 +1,11 @@
-import { expect, test } from 'bun:test';
-import { bound, format_price } from './utils';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bound, format_price } from './utils.ts';
 
 test('bounds', () => {
-	expect(bound(5, 0, 3)).toBe(3);
+	assert.equal(bound(5, 0, 3), 3);
 });
 
 test('formats a price', () => {
-	expect(format_price(1999)).toBe('$19.99');
+	assert.equal(format_price(1999), '$19.99');
 });
