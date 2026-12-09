@@ -11,6 +11,7 @@ import type {
 	WorkspaceWriter,
 } from './contracts';
 import type { CompactionSettings } from './compaction';
+import type { QueueModes } from './queue.svelte';
 import type { ExtraTool } from './extra-tools';
 import type { ChangeReporter } from './turn-checks';
 
@@ -45,6 +46,9 @@ export type ConversationOptions = {
 	report?: ChangeReporter;
 	// Tool rounds before a turn pauses to ask. Read at the start of each turn.
 	rounds?: () => number;
+	// How queued messages are delivered. Read each time one goes out.
+	// Absent: steering joins all, follow-ups go one at a time.
+	queue_modes?: () => QueueModes;
 	// When to compact by itself. Read after each turn. Absent: never.
 	compaction?: () => CompactionSettings;
 };

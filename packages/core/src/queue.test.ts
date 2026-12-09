@@ -4,6 +4,7 @@ import {
 	Conversation,
 	MessageQueue,
 	type ChatModel,
+	type QueueMode,
 	type ReplyInput,
 } from './index';
 
@@ -54,7 +55,7 @@ test('the queue keeps order, takes the newest or a chosen item, and keeps images
 	expect(queue.take()?.text).toBe('third');
 	expect(queue.take(b.id)?.text).toBe('second');
 	expect(queue.take(99)).toBeUndefined();
-	expect(queue.shift()).toEqual({ ...a, images: [image] });
+	expect(queue.shift()).toEqual([{ ...a, images: [image] }]);
 	expect(queue.items).toEqual([]);
 });
 
@@ -325,5 +326,93 @@ test('a steering message continues a turn paused at its round limit', async () =
 	chat.enqueue('keep going, but skip tests', [], 'steer');
 	await sent;
 	expect(fake.answers).toEqual([true]);
+	chat.dispose();
+});
+
+test('steering one at a time takes the oldest per tool step; all takes every one', async () => {
+	const cases: [QueueMode, string[][]][] = [
+		['one-at-a-time', [['a'], ['b'], []]],
+		['all', [['a\n\nb'], [], []]],
+	];
+
+	for (const [steering, expected] of cases) {
+		const steps: string[][] = [];
+		let tool_step!: () => void;
+
+		const model: ChatModel = {
+			async reply(input) {
+				await new Promise<void>((resolve) => (tool_step = resolve));
+
+				for (let i = 0; i < 3; i++)
+					steps.push((input.steer?.() ?? []).map((m) => m.text));
+			},
+		};
+
+		const chat = new Conversation({
+			model,
+			queue_modes: () => ({ steering, follow_up: 'one-at-a-time' }),
+		});
+
+		const sent = chat.send('go');
+		chat.enqueue('a', [], 'steer');
+		chat.enqueue('b', [], 'steer');
+		tool_step();
+		await sent;
+		expect(steps).toEqual(expected);
+		chat.dispose();
+	}
+});
+
+test('follow-ups all together go out as one message with every image, and stop at a command', async () => {
+	const { model, inputs, release } = held();
+	const ran: string[] = [];
+
+	const chat = new Conversation({
+		model,
+		queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
+	});
+
+	chat.run_queued_command = async (text) => {
+		ran.push(text);
+	};
+
+	void chat.send('one');
+	chat.enqueue('two', [image]);
+	chat.enqueue('three', [image]);
+	chat.enqueue('/new', [], 'command');
+	chat.enqueue('four');
+	release();
+	await until(() => inputs.length === 2);
+	expect(users(chat)).toEqual(['one', 'two\n\nthree']);
+	expect(chat.messages.at(-2)?.images).toEqual([image, image]);
+	release();
+	await until(() => inputs.length === 3);
+	expect(ran).toEqual(['/new']);
+	expect(users(chat)).toEqual(['one', 'two\n\nthree', 'four']);
+	release();
+	chat.dispose();
+});
+
+test('a joined follow-up whose send fails goes back as the messages it was', async () => {
+	let fail = false;
+
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				if (fail) throw new Error('offline');
+				on_event({ type: 'text', delta: 'ok' });
+			},
+		},
+		queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
+	});
+
+	await chat.send('first');
+	fail = true;
+	chat.queue.add('a');
+	chat.queue.add('b');
+	chat.resume_queue();
+	await until(() => !!chat.error);
+	await Bun.sleep(20);
+	expect(chat.queue.items.map((i) => i.text)).toEqual(['a', 'b']);
 	chat.dispose();
 });

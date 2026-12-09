@@ -103,6 +103,24 @@ test('the HTTP proxy must be an http or https URL', () => {
 	expect(settings.http_proxy).toBe('');
 });
 
+test('queue delivery settings default to Pi-style follow-ups and joined steering, and round-trip', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.turn_options.queue_modes()).toEqual({
+		steering: 'all',
+		follow_up: 'one-at-a-time',
+	});
+	settings.set('steering_mode', 'one-at-a-time');
+	settings.set('follow_up_mode', 'all');
+
+	expect(
+		new Settings(store, '/a').turn_options.queue_modes(),
+	).toEqual({
+		steering: 'one-at-a-time',
+		follow_up: 'all',
+	});
+});
+
 test('shell settings default to following the edit mode and feed the review rules', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');

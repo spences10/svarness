@@ -25,6 +25,7 @@ import {
 	type RequestChoice,
 	type RequestText,
 } from './request-fields';
+import { queue_fields, type QueueChoice } from './queue-fields';
 import {
 	sandbox_fields,
 	type SandboxChoice,
@@ -32,11 +33,11 @@ import {
 	type SandboxText,
 } from './sandbox-fields';
 import {
-	compaction_settings,
 	parse_proxy,
 	round_count,
 	request_settings,
 	shell_rule,
+	turn_options_of,
 } from './turn-settings';
 
 export type Field =
@@ -47,6 +48,7 @@ export type Field =
 				| 'shell_review'
 				| 'diff_lines'
 				| 'tool_rounds'
+				| QueueChoice
 				| 'agent_limit'
 				| CompactionChoice
 				| 'prompt_cache'
@@ -304,6 +306,7 @@ export const fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'defaults only',
 	},
+	...queue_fields,
 	...sandbox_fields,
 ];
 
@@ -314,6 +317,8 @@ export class Settings {
 	check = $state('');
 	diff_lines = $state('12');
 	tool_rounds = $state('100');
+	steering_mode = $state('all');
+	follow_up_mode = $state('one-at-a-time');
 	agent_limit = $state('4');
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
@@ -387,13 +392,7 @@ export class Settings {
 		};
 	}
 	// Conversation options read at each turn, so they follow these settings.
-	turn_options = {
-		check: () => this.check_argv,
-		rules: () => this.rules,
-		rounds: () => round_count(this.tool_rounds),
-		compaction: () =>
-			compaction_settings(this.compaction, this.compaction_keep),
-	};
+	turn_options = turn_options_of(this);
 	requests = () => request_settings(this);
 	check_argv = $derived.by(() => {
 		try {

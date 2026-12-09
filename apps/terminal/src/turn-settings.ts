@@ -8,6 +8,7 @@ import {
 	unlimited_rounds,
 	type CompactionSettings,
 	type ContextStore,
+	type QueueModes,
 } from '@svarness/core';
 import type { Settings } from './settings.svelte';
 
@@ -97,3 +98,26 @@ export function parse_proxy(value: string): void {
 			'Proxy must be an http:// or https:// URL, e.g. http://localhost:3128.',
 		);
 }
+
+// How queued messages are delivered; All joins every one waiting.
+export const queue_modes = (choices: {
+	steering_mode: string;
+	follow_up_mode: string;
+}): QueueModes => ({
+	steering: choices.steering_mode === 'all' ? 'all' : 'one-at-a-time',
+	follow_up:
+		choices.follow_up_mode === 'all' ? 'all' : 'one-at-a-time',
+});
+
+// Conversation options read at each turn, so they follow the settings.
+export const turn_options_of = (settings: Settings) => ({
+	check: () => settings.check_argv,
+	rules: () => settings.rules,
+	rounds: () => round_count(settings.tool_rounds),
+	compaction: () =>
+		compaction_settings(
+			settings.compaction,
+			settings.compaction_keep,
+		),
+	queue_modes: () => queue_modes(settings),
+});

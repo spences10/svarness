@@ -114,6 +114,8 @@ export {
 	MessageQueue,
 	type QueuedItem,
 	type QueueKind,
+	type QueueMode,
+	type QueueModes,
 	type TakenItem,
 } from './queue.svelte';
 
