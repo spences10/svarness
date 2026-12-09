@@ -26,20 +26,31 @@ export function ago(from: number, at: number) {
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
 
-// 85, 1.2k, 42k, 4.0M, 112M, 1.5B.
+// 85, 1.2k, 42k, 4.0M, 112M, 1.5B. A value that rounds up to 1000 of a
+// step reads as 1 of the next (999_999 is 1.0M, not 1000k).
 export function compact(n: number) {
 	if (n < 1000) return String(n);
 
 	const steps = [
-		[1_000_000_000, 'B'],
-		[1_000_000, 'M'],
 		[1000, 'k'],
+		[1_000_000, 'M'],
+		[1_000_000_000, 'B'],
 	] as const;
 
-	const [size, suffix] = steps.find(([s]) => n >= s) ?? steps[2];
-	const scaled = n / size;
+	let index = steps.findLastIndex(([size]) => n >= size);
 
-	return `${scaled.toFixed(scaled < 10 ? 1 : 0)}${suffix}`;
+	if (
+		Math.round(n / steps[index]![0]) >= 1000 &&
+		index < steps.length - 1
+	)
+		index++;
+
+	const [size, suffix] = steps[index]!;
+	const tenths = Math.round((n * 10) / size);
+
+	return tenths < 100
+		? `${(tenths / 10).toFixed(1)}${suffix}`
+		: `${Math.round(n / size)}${suffix}`;
 }
 
 // 42k / 200k · 21%: the context meter.
