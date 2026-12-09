@@ -30,6 +30,8 @@
 		"shell_review": "mode",
 		"shell_allow": "",
 		"shell_env": "",
+		"steering_mode": "all",
+		"follow_up_mode": "one-at-a-time",
 		"sandbox_providers": "",
 		"sandbox_images": "",
 		"sandbox_size": "default",

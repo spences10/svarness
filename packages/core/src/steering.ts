@@ -1,7 +1,7 @@
 import type { ChatMessage, ImageAttachment } from './contracts';
 
-// The user message that steering messages sent during a reply become.
-export function steering_message(
+// The one user message that queued messages become, oldest first.
+export function joined_message(
 	taken: readonly {
 		text: string;
 		images: readonly ImageAttachment[];
@@ -15,3 +15,10 @@ export function steering_message(
 		...(images.length && { images }),
 	};
 }
+
+// The empty reply a user message starts, already thinking.
+export const empty_reply = (): ChatMessage => ({
+	role: 'assistant',
+	text: '',
+	thinking: { text: '', started_at: Date.now() },
+});
