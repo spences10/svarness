@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { sample_rate } from './provider.ts';
+import which from 'which';
 
 export type Recording = { stop(): void };
 
@@ -33,7 +34,7 @@ export function pw_command(which: (name: string) => string | null) {
 // PipeWire's recorder, writing the common PCM format to stdout. Audio is
 // never written to disk.
 export const pw_record: Recorder = (on) => {
-	if (!Bun.which('pw-record')) {
+	if (!which.sync('pw-record', { nothrow: true })) {
 		on.error(
 			'Talk records with pw-record (PipeWire), which is not installed.',
 		);
@@ -41,7 +42,9 @@ export const pw_record: Recorder = (on) => {
 		return { stop() {} };
 	}
 
-	const [command, ...args] = pw_command(Bun.which);
+	const [command, ...args] = pw_command((name) =>
+		which.sync(name, { nothrow: true }),
+	);
 
 	const child = spawn(command, args, {
 		stdio: ['ignore', 'pipe', 'ignore'],
