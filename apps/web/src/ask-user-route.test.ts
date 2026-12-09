@@ -5,8 +5,11 @@ import {
 } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
 import { afterEach, expect, test } from 'vite-plus/test';
+import { WebSocket } from 'ws';
+import { frame_text } from './extension-routes.ts';
 import { start_web, type WebExtension } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const quiet: ChatModel = { async reply() {} };
 const running: { stop(): void }[] = [];
@@ -26,10 +29,10 @@ const part = (questions: Questions): WebExtension => ({
 		}),
 });
 
-function open(questions: Questions) {
+async function open(questions: Questions) {
 	const conversation = new Conversation({ model: quiet });
 
-	const web = start_web({
+	const web = await start_web({
 		conversation,
 		services: {
 			usage: () => {
@@ -54,27 +57,27 @@ function open(questions: Questions) {
 }
 
 // A page's socket, with the events it has received.
-function page(s: ReturnType<typeof open>) {
+function page(s: Awaited<ReturnType<typeof open>>) {
 	return new Promise<{
 		socket: WebSocket;
 		events: AskSocketEvent[];
 	}>((resolve, reject) => {
-		// SAFETY: Bun's WebSocket takes { headers }, which the DOM type
-		// the tests are checked against does not list.
 		const socket = new WebSocket(s.url, {
 			headers: { cookie: s.cookie, origin: s.origin },
-		} as never);
+		});
 
 		const events: AskSocketEvent[] = [];
 
-		socket.onmessage = (m) => events.push(JSON.parse(String(m.data)));
-		socket.onopen = () => resolve({ socket, events });
-		socket.onerror = () => reject(new Error('not opened'));
+		socket.on('message', (m) =>
+			events.push(JSON.parse(frame_text(m))),
+		);
+		socket.on('open', () => resolve({ socket, events }));
+		socket.on('error', () => reject(new Error('not opened')));
 	});
 }
 
 async function until(done: () => boolean) {
-	for (let i = 0; i < 100 && !done(); i++) await Bun.sleep(10);
+	for (let i = 0; i < 100 && !done(); i++) await sleep(10);
 }
 
 const spec = {
@@ -86,7 +89,7 @@ const spec = {
 
 test('the page is told a question is waiting, and its answer reaches the tool', async () => {
 	const questions = new Questions();
-	const s = open(questions);
+	const s = await open(questions);
 
 	const state = await fetch(`${s.origin}/ext/ask-user/state`, {
 		headers: { cookie: s.cookie },
@@ -126,7 +129,7 @@ test('the page is told a question is waiting, and its answer reaches the tool', 
 
 test('whichever screen answers first wins, and the page sees the question clear', async () => {
 	const questions = new Questions();
-	const { socket, events } = await page(open(questions));
+	const { socket, events } = await page(await open(questions));
 	const answer = questions.ask(spec, new AbortController().signal);
 	await until(() => events.length === 2);
 
@@ -144,7 +147,7 @@ test('whichever screen answers first wins, and the page sees the question clear'
 	expect(events.at(-1)).toEqual({ kind: 'idle' });
 
 	socket.send(JSON.stringify({ kind: 'dismiss', id: 1 }));
-	await Bun.sleep(30);
+	await sleep(30);
 	expect(events).toHaveLength(3);
 	socket.close();
 });
@@ -152,7 +155,7 @@ test('whichever screen answers first wins, and the page sees the question clear'
 test('a page that connects while a question waits is shown it, and dismissing answers it', async () => {
 	const questions = new Questions();
 	const answer = questions.ask(spec, new AbortController().signal);
-	const { socket, events } = await page(open(questions));
+	const { socket, events } = await page(await open(questions));
 
 	await until(() => events.length === 1);
 	expect(events[0].kind).toBe('ask');

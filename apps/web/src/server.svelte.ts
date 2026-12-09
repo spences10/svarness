@@ -10,11 +10,11 @@ import { create_access } from './access.ts';
 import { build_client, stylesheet } from './build.ts';
 import { find_image, find_template } from './conversation-assets.ts';
 import { EventStreams } from './events.svelte.ts';
+import { listen, type Upgrade } from './node-http.ts';
 import {
 	agents_of,
 	extension_route,
-	extension_sockets,
-	type SocketData,
+	max_frame,
 	type WebExtension,
 } from './extension-routes.ts';
 import {
@@ -64,14 +64,14 @@ export type WebOptions = {
 	build_view?: (template: string) => Promise<string>;
 };
 
-export function start_web({
+export async function start_web({
 	conversation: chat,
 	services,
 	settings,
 	themes,
 	extensions = [],
 	build_view: builder = build_view,
-}: WebOptions): { url: string; stop(): void } {
+}: WebOptions): Promise<{ url: string; stop(): void }> {
 	const access = create_access();
 	let stopped = false;
 
@@ -289,86 +289,81 @@ export function start_web({
 	}
 
 	// ---- server ----
-	const server = Bun.serve<SocketData>({
+	let port: number | undefined;
+
+	async function route(req: Request, upgrade: Upgrade) {
+		const checked = access.check(req, port);
+
+		if ('refused' in checked)
+			return text(checked.refused, checked.status);
+		const { url, host, from_query } = checked;
+
+		if (req.method === 'POST') {
+			if (url.pathname !== '/action') return text('Not found.', 404);
+			const origin = req.headers.get('origin');
+
+			if (origin && origin !== `http://${host}`)
+				return text('Forbidden origin.', 403);
+
+			return act(req);
+		}
+
+		if (req.method !== 'GET') return text('Method not allowed.', 405);
+
+		if (api_paths.includes(url.pathname)) {
+			const { status, type, body } = await api_route(services, url);
+
+			return respond(body, status, type);
+		}
+
+		switch (url.pathname) {
+			case '/':
+				return respond(shell_html, 200, 'text/html; charset=utf-8', {
+					...(from_query && {
+						'set-cookie': access.cookie,
+					}),
+				});
+			case '/app.js':
+			case '/app.css':
+				return asset(url.pathname);
+			case '/events':
+				return respond(sse.open(req), 200, 'text/event-stream', {
+					connection: 'keep-alive',
+					'x-accel-buffering': 'no',
+				});
+			default:
+				{
+					const ext = extension_route(extensions, req, url, upgrade);
+
+					if (ext === 'upgraded') return undefined;
+
+					if (ext) return respond(ext.body, ext.status, ext.type);
+				}
+
+				if (url.pathname.startsWith('/images/'))
+					return image_asset(url.pathname);
+
+				if (url.pathname.startsWith('/views/'))
+					return view_asset(url.pathname);
+
+				return text('Not found.', 404);
+		}
+	}
+
+	const server = await listen(route, {
 		hostname: '127.0.0.1',
-		port: 0,
-		websocket: extension_sockets,
-		async fetch(req, srv) {
-			const checked = access.check(req, server.port);
-
-			if ('refused' in checked)
-				return text(checked.refused, checked.status);
-			const { url, host, from_query } = checked;
-
-			if (req.method === 'POST') {
-				if (url.pathname !== '/action')
-					return text('Not found.', 404);
-				const origin = req.headers.get('origin');
-
-				if (origin && origin !== `http://${host}`)
-					return text('Forbidden origin.', 403);
-
-				return act(req);
-			}
-
-			if (req.method !== 'GET')
-				return text('Method not allowed.', 405);
-
-			if (api_paths.includes(url.pathname)) {
-				const { status, type, body } = await api_route(services, url);
-
-				return respond(body, status, type);
-			}
-
-			switch (url.pathname) {
-				case '/':
-					return respond(
-						shell_html,
-						200,
-						'text/html; charset=utf-8',
-						{
-							...(from_query && {
-								'set-cookie': access.cookie,
-							}),
-						},
-					);
-				case '/app.js':
-				case '/app.css':
-					return asset(url.pathname);
-				case '/events':
-					srv.timeout(req, 0);
-
-					return respond(sse.open(req), 200, 'text/event-stream', {
-						connection: 'keep-alive',
-						'x-accel-buffering': 'no',
-					});
-				default:
-					{
-						const ext = extension_route(extensions, req, url, srv);
-
-						if (ext === 'upgraded') return undefined;
-
-						if (ext) return respond(ext.body, ext.status, ext.type);
-					}
-
-					if (url.pathname.startsWith('/images/'))
-						return image_asset(url.pathname);
-
-					if (url.pathname.startsWith('/views/'))
-						return view_asset(url.pathname);
-
-					return text('Not found.', 404);
-			}
-		},
+		max_frame,
 	});
 
+	port = server.port;
+
 	return {
-		url: `http://127.0.0.1:${server.port}/?token=${access.token}`,
+		url: `http://127.0.0.1:${port}/?token=${access.token}`,
 		stop() {
 			if (stopped) return;
 			stopped = true;
 			sse.stop();
-			void server.stop(true);
+			void server.stop();
 		},
 	};
 }

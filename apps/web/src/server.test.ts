@@ -11,6 +11,7 @@ import {
 import { afterEach, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import type { AgentsPort } from '@svarness/view';
+import { request } from 'node:http';
 import { start_web, type WebTheme } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
@@ -91,7 +92,7 @@ afterEach(() => {
 	for (const server of running.splice(0)) server.stop();
 });
 
-function open(
+async function open(
 	model: ChatModel,
 	options: {
 		ask?: boolean;
@@ -118,7 +119,7 @@ function open(
 
 	const settings = new TestSettings();
 
-	const web = start_web({
+	const web = await start_web({
 		conversation,
 		services: {
 			usage: () => usage,
@@ -169,6 +170,18 @@ function open(
 		get: (path: string, headers: Record<string, string> = {}) =>
 			fetch(origin + path, { headers: { cookie, ...headers } }),
 	};
+}
+
+// The status of a GET that names `host`, which fetch will not let a test set.
+function status_with_host(port: string, path: string, host: string) {
+	return new Promise<number | undefined>((resolve, reject) => {
+		request({ port, path, headers: { host } }, (res) => {
+			res.resume();
+			resolve(res.statusCode);
+		})
+			.on('error', reject)
+			.end();
+	});
 }
 
 type Event = { event: string; data: string };
@@ -233,7 +246,7 @@ async function until(
 }
 
 test('every request needs the token, and the Host must be loopback', async () => {
-	const s = open(scripted('hi'));
+	const s = await open(scripted('hi'));
 	expect((await fetch(s.origin + '/')).status).toBe(401);
 	expect((await fetch(s.origin + '/?token=wrong')).status).toBe(401);
 	expect((await fetch(s.origin + '/events')).status).toBe(401);
@@ -258,28 +271,21 @@ test('every request needs the token, and the Host must be loopback', async () =>
 		).status,
 	).toBe(401);
 
-	// DNS rebinding: right token, someone else's name.
-	const rebound = await fetch(`${s.origin}/?token=${s.token}`, {
-		headers: { host: `evil.example:${new URL(s.origin).port}` },
-	});
+	// DNS rebinding: right token, someone else's name. fetch cannot set Host.
+	const port = new URL(s.origin).port;
+	const link = `/?token=${s.token}`;
 
-	expect(rebound.status).toBe(403);
-
-	const other_port = await fetch(`${s.origin}/?token=${s.token}`, {
-		headers: { host: '127.0.0.1:1' },
-	});
-
-	expect(other_port.status).toBe(403);
-
-	const localhost = await fetch(`${s.origin}/?token=${s.token}`, {
-		headers: { host: `localhost:${new URL(s.origin).port}` },
-	});
-
-	expect(localhost.status).toBe(200);
+	expect(
+		await status_with_host(port, link, `evil.example:${port}`),
+	).toBe(403);
+	expect(await status_with_host(port, link, '127.0.0.1:1')).toBe(403);
+	expect(
+		await status_with_host(port, link, `localhost:${port}`),
+	).toBe(200);
 });
 
 test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no CORS headers', async () => {
-	const s = open(scripted('hi'));
+	const s = await open(scripted('hi'));
 	const page = await fetch(`${s.origin}/?token=${s.token}`);
 	expect(page.status).toBe(200);
 	expect(page.headers.get('content-type')).toContain('text/html');
@@ -306,7 +312,7 @@ test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no C
 }, 30_000);
 
 test('events start with a snapshot, then deliver an update after a send', async () => {
-	const s = open(scripted('Hello there'));
+	const s = await open(scripted('Hello there'));
 	const response = await s.get('/events');
 	expect(response.headers.get('content-type')).toContain(
 		'text/event-stream',
@@ -350,7 +356,7 @@ test('events start with a snapshot, then deliver an update after a send', async 
 });
 
 test('a late client gets the whole conversation, and a shrinking one gets a snapshot', async () => {
-	const s = open(scripted('answer'));
+	const s = await open(scripted('answer'));
 	await s.conversation.send('first');
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
@@ -375,7 +381,7 @@ test('a late client gets the whole conversation, and a shrinking one gets a snap
 });
 
 test('actions are validated strictly', async () => {
-	const s = open(scripted('ok'));
+	const s = await open(scripted('ok'));
 
 	const bad: unknown[] = [
 		'not json',
@@ -446,7 +452,7 @@ test('actions are validated strictly', async () => {
 });
 
 test('a change waits for review, and approve can amend it', async () => {
-	const s = open(
+	const s = await open(
 		scripted('Editing', {
 			path: 'greet.ts',
 			contents: 'export const hi = 1;\n',
@@ -490,7 +496,7 @@ test('a change waits for review, and approve can amend it', async () => {
 });
 
 test('decline refuses the change', async () => {
-	const s = open(
+	const s = await open(
 		scripted('Editing', { path: 'a.ts', contents: 'x\n' }),
 		{ ask: true },
 	);
@@ -507,7 +513,7 @@ test('decline refuses the change', async () => {
 });
 
 test("an agent's review shows with its name, and the page's actions decide it", async () => {
-	const s = open(scripted('Idle'), { ask: true });
+	const s = await open(scripted('Idle'), { ask: true });
 	const decided: string[] = [];
 
 	const run = {
@@ -551,7 +557,7 @@ test("an agent's review shows with its name, and the page's actions decide it", 
 });
 
 test('a kept branch shows split into files, and merge, keep and discard decide it', async () => {
-	const s = open(scripted('Idle'), { ask: true });
+	const s = await open(scripted('Idle'), { ask: true });
 	const decided: string[] = [];
 
 	const branch = {
@@ -606,7 +612,7 @@ test('a kept branch shows split into files, and merge, keep and discard decide i
 });
 
 test('merge with no branch waiting is refused', async () => {
-	const s = open(scripted('Idle'), { ask: true });
+	const s = await open(scripted('Idle'), { ask: true });
 
 	expect((await s.post({ action: 'merge' })).status).toBe(409);
 	// SAFETY: an unknown field is what the test sends to see it refused.
@@ -617,7 +623,7 @@ test('merge with no branch waiting is refused', async () => {
 
 test("an open agent's own branch is the review the page shows, and the actions decide it", async () => {
 	const agents = team_of('fixer');
-	const s = open(scripted('coordinator'), { agents });
+	const s = await open(scripted('coordinator'), { agents });
 	const decided: string[] = [];
 
 	agents.reviews.set('fixer', {
@@ -654,7 +660,7 @@ test("an open agent's own branch is the review the page shows, and the actions d
 test('a command waits for review on the page, runs on approve and is sent with its output', async () => {
 	const ran: string[] = [];
 
-	const s = open(
+	const s = await open(
 		{
 			async reply(input) {
 				input.on_event({ type: 'text', delta: 'Testing.' });
@@ -709,7 +715,7 @@ test('a command waits for review on the page, runs on approve and is sent with i
 });
 
 test('/api/usage returns session and workspace totals and rejects other scopes', async () => {
-	const s = open(scripted('x'));
+	const s = await open(scripted('x'));
 
 	for (const scope of ['session', 'workspace']) {
 		const response = await s.get(`/api/usage?scope=${scope}`);
@@ -722,7 +728,7 @@ test('/api/usage returns session and workspace totals and rejects other scopes',
 });
 
 test('/file serves a workspace file as plain text behind the token, and reports a denied read', async () => {
-	const s = open(scripted('x'));
+	const s = await open(scripted('x'));
 	const ok = await s.get('/file?path=README.md');
 	expect(ok.status).toBe(200);
 	expect(ok.headers.get('content-type')).toContain('text/plain');
@@ -735,7 +741,7 @@ test('/file serves a workspace file as plain text behind the token, and reports 
 });
 
 test('stop closes the port and open streams', async () => {
-	const s = open(scripted('x'));
+	const s = await open(scripted('x'));
 	const stream = sse(await s.get('/events'));
 	await stream.next();
 	s.web.stop();
@@ -780,7 +786,11 @@ function stub_builder() {
 }
 
 test('views are sent by hash, without the template', async () => {
-	const s = open(viewing(), { views: runner, ...stub_builder() });
+	const s = await open(viewing(), {
+		views: runner,
+		...stub_builder(),
+	});
+
 	await s.conversation.send('go');
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
@@ -797,7 +807,7 @@ test('views are sent by hash, without the template', async () => {
 
 test('a view bundle needs the token and a hash from the conversation', async () => {
 	const stub = stub_builder();
-	const s = open(viewing(), { views: runner, ...stub });
+	const s = await open(viewing(), { views: runner, ...stub });
 	await s.conversation.send('go');
 	const hash = view_hash(view_source);
 	expect((await fetch(`${s.origin}/views/${hash}.js`)).status).toBe(
@@ -829,7 +839,7 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 
 test('a template that fails validation is refused and never built, even if stored', async () => {
 	const stub = stub_builder();
-	const s = open(viewing(), { views: runner, ...stub });
+	const s = await open(viewing(), { views: runner, ...stub });
 	await s.conversation.send('go');
 	const evil = '<Text>{globalThis.fetch}</Text>';
 	s.conversation.messages[1].views![0].template = evil;
@@ -844,7 +854,7 @@ test('a template that fails validation is refused and never built, even if store
 
 test('a view that recorded an error is not built', async () => {
 	const stub = stub_builder();
-	const s = open(viewing(), { views: runner, ...stub });
+	const s = await open(viewing(), { views: runner, ...stub });
 	await s.conversation.send('go');
 	s.conversation.messages[1].views![0].error = 'failed';
 	expect(
@@ -854,7 +864,11 @@ test('a view that recorded an error is not built', async () => {
 });
 
 test('the frame document is sandboxed, has no network and only runs its bundle', async () => {
-	const s = open(viewing(), { views: runner, ...stub_builder() });
+	const s = await open(viewing(), {
+		views: runner,
+		...stub_builder(),
+	});
+
 	await s.conversation.send('go');
 	const frame = await s.get(`/views/${view_hash(view_source)}.html`);
 	expect(frame.status).toBe(200);
@@ -877,7 +891,7 @@ test('the frame document is sandboxed, has no network and only runs its bundle',
 });
 
 test('a valid view builds into one script with no imports', async () => {
-	const s = open(viewing(), { views: runner });
+	const s = await open(viewing(), { views: runner });
 	await s.conversation.send('go');
 	const response = await s.get(`/views/${view_hash(view_source)}.js`);
 	expect(response.status).toBe(200);
@@ -914,7 +928,7 @@ const upload = (
 });
 
 test('send validates uploaded images like the terminal path', async () => {
-	const s = open(scripted('ok'));
+	const s = await open(scripted('ok'));
 
 	const with_images = (images: unknown) => ({
 		action: 'send',
@@ -942,7 +956,7 @@ test('send validates uploaded images like the terminal path', async () => {
 });
 
 test('an uploaded image reaches the conversation and is served by hash', async () => {
-	const s = open(scripted('seen'));
+	const s = await open(scripted('seen'));
 	const bytes = png_bytes(40);
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
@@ -998,7 +1012,7 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 		},
 	};
 
-	const s = open(scripted('ok'), { sources: [source] });
+	const s = await open(scripted('ok'), { sources: [source] });
 	const pinned = s.conversation.watch('note');
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
@@ -1028,7 +1042,7 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	let step!: () => void;
 	let release!: () => void;
 
-	const s = open({
+	const s = await open({
 		reply(input) {
 			sent.push(input.messages.at(-1)!.text);
 			input.on_event({ type: 'text', delta: 'working' });
@@ -1111,7 +1125,7 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 test('a turn at its tool round limit shows the prompt, and continue goes on', async () => {
 	const answers: boolean[] = [];
 
-	const s = open(
+	const s = await open(
 		{
 			async reply(input) {
 				answers.push(await input.on_round_limit!());
@@ -1184,7 +1198,7 @@ function team_of(...names: string[]): AgentsPort & {
 
 test('the page lists agents and shows the one it opens', async () => {
 	const agents = team_of('fixer', 'docs');
-	const s = open(scripted('coordinator'), { agents });
+	const s = await open(scripted('coordinator'), { agents });
 	await agents.listed[0]!.conversation!.send('task');
 	await s.conversation.send('hello');
 
@@ -1228,7 +1242,7 @@ test('the page lists agents and shows the one it opens', async () => {
 
 test('a send with an agent goes to the agent, a plain one to the coordinator', async () => {
 	const agents = team_of('fixer');
-	const s = open(scripted('ok'), { agents });
+	const s = await open(scripted('ok'), { agents });
 
 	const sent = await s.post({
 		action: 'send',

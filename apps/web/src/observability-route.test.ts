@@ -141,12 +141,12 @@ afterEach(() => {
 	for (const server of running.splice(0)) server.stop();
 });
 
-function serve(observability?: ObservabilityReports) {
+async function serve(observability?: ObservabilityReports) {
 	const conversation = new Conversation({
 		model: { async reply() {} },
 	});
 
-	const web = start_web({
+	const web = await start_web({
 		conversation,
 		services: {
 			usage: () => {
@@ -172,7 +172,7 @@ function serve(observability?: ObservabilityReports) {
 }
 
 test('the server needs the token for every observability path', async () => {
-	const s = serve(reports().given);
+	const s = await serve(reports().given);
 
 	for (const view of ['overview', 'sessions', 'tools']) {
 		const path = `/api/observability/${view}`;
@@ -203,7 +203,7 @@ test('the server needs the token for every observability path', async () => {
 });
 
 test('without a log the server says so', async () => {
-	const s = serve();
+	const s = await serve();
 
 	expect((await s.get('/api/observability/tools')).status).toBe(503);
 	expect((await s.get('/api/observability/other')).status).toBe(404);
