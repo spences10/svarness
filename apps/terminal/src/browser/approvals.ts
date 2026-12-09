@@ -45,10 +45,6 @@ const settings = new Settings();
 
 settings.policy = policy_source(policy_paths);
 
-settings.propose_outside = async () => {
-	throw new Error('Opening Approvals must not propose an edit.');
-};
-
 const chat = new Conversation({ model: { async reply() {} } });
 
 const web = start_web({

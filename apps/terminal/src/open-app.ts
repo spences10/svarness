@@ -35,7 +35,6 @@ import {
 import { local_ports, local_sources } from './local-ports';
 import { log_redactor, prune_events } from './observe';
 import { open_session_stores } from './open-stores';
-import { bind_outside_review } from './outside-review.svelte';
 import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
 import { reopen_session } from './reload';
@@ -243,9 +242,6 @@ function start_app({
 
 	input.demo?.bind(conversation);
 
-	const close_review =
-		live && bind_outside_review(settings, conversation, tools.writer);
-
 	const session = bind_session_services(
 		conversation,
 		stores,
@@ -297,7 +293,6 @@ function start_app({
 		props,
 		session: () => session.services.current_session(),
 		close() {
-			close_review?.();
 			disconnect?.();
 			session.dispose();
 			conversation.dispose();

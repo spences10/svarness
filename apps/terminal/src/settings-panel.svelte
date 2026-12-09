@@ -25,7 +25,7 @@
 		type Settings,
 	} from './settings.svelte';
 	import { image_report } from '@svarness/sandbox';
-	import { approval_title, type Theme } from '@svarness/view';
+	import { type Theme } from '@svarness/view';
 
 	let {
 		settings,
@@ -221,7 +221,7 @@
 		if (field.key === 'review_outside') {
 			void settings
 				.set_approval(field.key, next.value)
-				.then(() => onclose(true))
+				.then(() => (error = ''))
 				.catch((e) => {
 					error = e.message;
 				});
@@ -283,7 +283,6 @@
 {:else}
 	<box
 		title={{
-			approvals: ` ${approval_title} `,
 			sandbox: ' Settings · Sandbox ',
 			mcp: ' Settings · MCP servers ',
 			none: ' Settings ',

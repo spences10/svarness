@@ -17,14 +17,9 @@
 		// SAFETY: choose is only bound to the onchange of a <select>.
 		const select = event.currentTarget as HTMLSelectElement;
 		const value = select.value;
-		// The server owns the value. A declined policy proposal changes nothing.
+		// The server owns the value; a refused change leaves it as it was.
 		select.value = session.approvals![key];
-
-		if (
-			(await session.act({ action: 'set_approval', key, value })) &&
-			key === 'review_outside'
-		)
-			location.hash = '#/';
+		await session.act({ action: 'set_approval', key, value });
 	}
 </script>
 

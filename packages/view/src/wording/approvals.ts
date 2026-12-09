@@ -1,9 +1,4 @@
-export const approvals_group = {
-	kind: 'group',
-	key: 'approvals',
-	label: 'Approvals',
-	hint: 'Choose which actions wait for your review.',
-} as const;
+export const approvals_label = 'Approvals';
 
 export const approval_fields = [
 	{
@@ -20,7 +15,7 @@ export const approval_fields = [
 		key: 'review_outside',
 		label: 'Outside writes in Auto',
 		kind: 'choice',
-		hint: 'Ask still reviews each write. Changing this user policy requires approval; policy-file changes are always reviewed.',
+		hint: 'Ask still reviews each write. Saved to your user policy file at once; changes the model makes to policy files are always reviewed.',
 		options: [
 			{ value: 'on', label: 'Review first' },
 			{ value: 'off', label: 'Apply without asking' },

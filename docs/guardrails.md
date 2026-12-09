@@ -79,8 +79,8 @@ Every field is optional:
   such as `.env.example`.
 - `review_outside`: writes outside the workspace are reviewed in every
   edit mode. Default true. F2 → Approvals → Outside writes in Auto
-  proposes a reviewed change to this user-policy value. A project that
-  requires review locks the control.
+  writes this user-policy value at once, with no review, because you
+  chose it. A project that requires review locks the control.
 - `hard_link_reads`: folder names where a file with several hard links
   may be read.
 - `rules`: coding rules that stop a command or file change and give
@@ -102,11 +102,13 @@ line, for example
 shows it at startup. Nothing falls back to the defaults.
 
 The policy is yours. svarness creates or changes the user and project
-files only when you ask, and every model write to either one waits in
-the review panel, whatever the edit mode and `review_outside`, marked
-"Policy files change only when you ask". The review is where you
-confirm the exact change. A shell command that names `guardrails.json`
-or the `.svarness` folder is reviewed the same way
+files only when you ask (a choice you make in F2 Approvals counts, and
+is written without a review), and every model write to either one
+waits in the review panel, whatever the edit mode and
+`review_outside`, marked "Policy files change only when you ask". The
+review is where you confirm the exact change. A shell command that
+names `guardrails.json` or the `.svarness` folder is reviewed the same
+way
 ([packages/local/src/command-policy.ts](../packages/local/src/command-policy.ts));
 that is text matching, so a command that builds the path or runs a
 script that writes the file is not seen.

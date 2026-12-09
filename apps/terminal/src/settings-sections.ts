@@ -1,3 +1,5 @@
+import { approval_fields } from '@svarness/view';
+
 // The sections of the settings panel's first screen (settings-rows.ts):
 // most used first. Each row key belongs to exactly one section; the
 // order here is the order on screen. settings.test.ts fails for a row
@@ -12,8 +14,8 @@ export const settings_sections = [
 	{
 		id: 'approvals',
 		title: 'Approvals',
-		hint: 'Which actions wait for your review.',
-		keys: ['approvals'],
+		hint: 'Which actions wait for your review, and which prompts pause a turn.',
+		keys: approval_fields.map((f) => f.key),
 	},
 	{
 		id: 'turns',
