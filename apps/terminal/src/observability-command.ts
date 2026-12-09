@@ -69,7 +69,7 @@ export function range_completion(draft: string) {
 		: undefined;
 }
 
-const line = (
+const report_row = (
 	text: string,
 	role?: NoticePart['role'],
 ): NoticePart[] => [{ text, role }];
@@ -87,7 +87,7 @@ function tools_table(
 	tools: ObservabilityTools['tools'],
 	tools_url?: string,
 ) {
-	if (!tools.length) return [line('No tool calls.')];
+	if (!tools.length) return [report_row('No tool calls.')];
 
 	const top = tools
 		.toSorted(
@@ -121,9 +121,9 @@ function tools_table(
 			.join('  ');
 
 	const table = [
-		line(cells(head)),
+		report_row(cells(head)),
 		...rows.map((row, i) =>
-			line(cells(row), top[i].errors ? 'failure' : undefined),
+			report_row(cells(row), top[i].errors ? 'failure' : undefined),
 		),
 	];
 
@@ -146,7 +146,7 @@ function twin_links(
 	tools_url: string | undefined,
 	failures: ObservabilityTools['failures'],
 ): NoticePart[] {
-	if (!base) return line('Browser twin: /web starts it.');
+	if (!base) return report_row('Browser twin: /web starts it.');
 
 	const ids = [...new Set(failures.map((f) => f.session_id))].slice(
 		0,
@@ -179,12 +179,12 @@ function overview_lines({
 
 	const lines = [
 		[
-			...line(
+			...report_row(
 				`Turns ${t.turns} · Requests ${t.requests} · Tool calls ${t.tool_calls} · `,
 			),
-			...line(failed, t.tool_errors ? 'failure' : undefined),
+			...report_row(failed, t.tool_errors ? 'failure' : undefined),
 		],
-		line(
+		report_row(
 			tokens_text(t.input_tokens, t.output_tokens) +
 				(t.cache_read_tokens
 					? ` · ${compact(t.cache_read_tokens)} cache read`
@@ -196,7 +196,7 @@ function overview_lines({
 
 	if (latency)
 		lines.push(
-			line(
+			report_row(
 				`Model latency · p50 ${duration_text(latency.p50_ms)} · p95 ${duration_text(latency.p95_ms)}`,
 			),
 		);
@@ -228,7 +228,7 @@ export function observability_notice(
 		base &&
 		base + observability_hash({ view: 'tools', range: range_name });
 
-	const header = line(
+	const header = report_row(
 		`${observability_title} · ${observability_range_labels[range_name]}`,
 		'heading',
 	);
@@ -236,7 +236,7 @@ export function observability_notice(
 	if (!t.turns && !t.requests && !t.tool_calls)
 		return [
 			header,
-			line(observability_empty),
+			report_row(observability_empty),
 			twin_links(base, range_name, tools_url, []),
 		];
 	const { tools, failures } = reports.tools(range);
@@ -245,20 +245,20 @@ export function observability_notice(
 		header,
 		...overview_lines(overview),
 		twin_links(base, range_name, tools_url, failures),
-		line('Tools by calls', 'heading'),
+		report_row('Tools by calls', 'heading'),
 		...tools_table(tools, tools_url),
-		line(failures_title, 'heading'),
+		report_row(failures_title, 'heading'),
 		...(failures.length
 			? failures.slice(0, failures_shown).map((f) => {
 					const error =
 						f.error_text.trim().replace(/\s+/g, ' ') ||
 						'no error text';
 
-					return line(
+					return report_row(
 						`${ago(f.ts, now)} · ${table_name(f.tool_name)} · ${clip_label(error, error_width)}`,
 						'failure',
 					);
 				})
-			: [line(no_failures_text)]),
+			: [report_row(no_failures_text)]),
 	];
 }

@@ -2,14 +2,18 @@ import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { command_of, run_command } from './commands';
-import { notice_parts, type NoticeContent } from './notice';
+import { run_command, command_of } from './commands';
 import {
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
 	range_completion,
 } from './observability-command';
+import { themes } from '@svarness/view';
+import { testRender } from 'opentui-svelte';
+import App from './app.svelte';
+import NoticeBox from './notice-box.svelte';
+import { notice_parts, type NoticeContent } from './notice';
 import type { AppServices } from './services';
 import { Settings } from './settings.svelte';
 
@@ -93,9 +97,8 @@ test('an empty log says nothing was recorded and how to open the twin', () => {
 	expect(text).toBe(
 		[
 			'Observability · Last 7 days',
-			'  Nothing was recorded in this range.',
-			'Browser twin',
-			'  Not running. /web starts it; the Observability page shows the same views.',
+			'Nothing was recorded in this range.',
+			'Browser twin: /web starts it.',
 		].join('\n'),
 	);
 });
@@ -117,10 +120,8 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toContain('Model latency · p50 2.0s · p95 2.0s');
 	expect(text).toMatch(/run_command\s+1\s+1\s+5\.0s\s+5\.0s\s+5\.0s/);
 	expect(text).toMatch(/read\s+1\s+0\s+100ms/);
-	expect(text).toContain(
-		'59m ago · run_command · Exit code 1. · abcdef12',
-	);
-	expect(text).toContain('Not running. /web starts it');
+	expect(text).toContain('59m ago · run_command · Exit code 1. boom');
+	expect(text).toContain('Browser twin: /web starts it.');
 });
 
 test('the range changes what is counted', () => {
@@ -134,29 +135,143 @@ test('the range changes what is counted', () => {
 	);
 });
 
-test('with the twin running, the page and trace URLs follow the range', () => {
-	const base = 'http://127.0.0.1:9/?token=t';
+// A busy week: long tool names, five failures across different sessions and
+// enough multi-line error text to fill a narrow viewport more than once.
+function busy_week() {
+	const log = store();
 
-	const text = observability_text(
-		services(seeded(), base),
-		'30d',
-		now,
-	);
+	for (let i = 0; i < 24; i++) {
+		const where = {
+			workspace: '/w',
+			session_id: `session${i}-full-id`,
+		};
 
-	expect(text).toContain(
-		`Overview  ${base}#/observability/overview?range=30d`,
-	);
-	expect(text).toContain(
-		`Tools     ${base}#/observability/tools?range=30d`,
-	);
-	expect(text).toContain(
-		`Trace abcdef12  ${base}#/session/abcdef123456`,
-	);
+		const error =
+			i < 5
+				? `Failure ${i}: the requested file was not found.\nPlease verify its path in the workspace and try again.`
+				: undefined;
 
-	expect(
-		observability_text(services(seeded(), base), '', now),
-	).toContain(`${base}#/observability/overview\n`);
-});
+		log.record(
+			where,
+			0,
+			tool(
+				`mcp__example_workspace_tools__action_${i}`,
+				now + i,
+				200,
+				error,
+			),
+		);
+		log.record(where, 0, request(now + i));
+		log.end_turn();
+	}
+
+	return log;
+}
+
+const twin_url = 'http://127.0.0.1:9/?token=t';
+
+for (const [range, query] of [
+	['30d', '?range=30d'],
+	['', ''],
+]) {
+	test(`the twin links target the selected range (${range || 'default'}) and full session IDs`, async () => {
+		const notice = observability_notice(
+			services(busy_week(), twin_url),
+			range,
+			now + 24,
+		);
+
+		const ui = await testRender(NoticeBox, {
+			width: 140,
+			height: 48,
+			props: { notice, theme: themes[0] },
+		});
+
+		try {
+			await ui.renderOnce();
+			const rows = ui.captureCharFrame().split('\n');
+			const tools_href = `${twin_url}#/observability/tools${query}`;
+
+			for (const [label, href] of [
+				['Overview', `${twin_url}#/observability/overview${query}`],
+				['Tools', tools_href],
+				...['4', '3', '2'].map((i) => [
+					`Trace session${i}`,
+					`${twin_url}#/session/session${i}-full-id`,
+				]),
+				['+19 more → Tools in browser twin', tools_href],
+			]) {
+				const y = rows.findIndex((row) => row.includes(label));
+				expect(y).toBeGreaterThanOrEqual(0);
+				expect(ui.renderer.getLinkAt(rows[y].indexOf(label), y)).toBe(
+					href,
+				);
+			}
+		} finally {
+			await ui.dispose();
+		}
+	});
+}
+
+for (const [width, height] of [
+	[40, 24],
+	[80, 24],
+	[140, 48],
+]) {
+	test(`the ${width}×${height} transcript opens the report at the summary and scrolls to failures`, async () => {
+		const conversation = new Conversation({
+			model: { async reply() {} },
+		});
+
+		const ui = await testRender(App, {
+			width,
+			height,
+			kittyKeyboard: true,
+			props: {
+				conversation,
+				mode: 'Offline fixture',
+				welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
+				// SAFETY: /observability only needs the log and the twin URL.
+				services: services(busy_week(), twin_url) as AppServices,
+			},
+		});
+
+		try {
+			await ui.renderOnce();
+			await ui.mockInput.typeText('/observability all');
+			ui.mockInput.pressEnter();
+			await ui.renderOnce();
+			const frame = ui.captureCharFrame().replace(/\s+/g, ' ');
+
+			for (const label of [
+				'Observability · All time',
+				'Turns 24',
+				'Requests 24',
+				'Tool calls 24',
+				'Failed 5',
+				'Overview',
+				'Tools',
+				'Trace session4',
+				'Trace session2',
+			])
+				expect(frame).toContain(label);
+
+			if (width === 140) {
+				expect(frame).toContain('+19 more → Tools in browser twin');
+				expect(frame).toContain(
+					'Failure 0: the requested file was not found.',
+				);
+			}
+
+			ui.mockInput.pressKey('END', { ctrl: true });
+			await ui.renderOnce();
+			expect(ui.captureCharFrame()).toContain('Failure 0:');
+		} finally {
+			await ui.dispose();
+			conversation.dispose();
+		}
+	});
+}
 
 test('the range argument is parsed and a bad one is refused', () => {
 	expect(parse_range('')).toBe('7d');
@@ -192,7 +307,7 @@ test('/observability is a registered command that runs through run_command', asy
 	);
 
 	expect(result).toMatchObject({ kind: 'message' });
-	expect(result.kind === 'message' && result.text).toContain(
+	expect(result.kind === 'message' && visible(result.text)).toContain(
 		'All time',
 	);
 });

@@ -8,9 +8,11 @@ export type NoticePart = {
 
 export type NoticeContent = string | NoticePart[][];
 
+export const notice_box_id = 'command-notice';
+
 // Plain notices show URLs as links; a formatted notice supplies its link labels.
 export function notice_parts(notice: NoticeContent): NoticePart[][] {
-	if (typeof notice !== 'string') return notice;
+	if (Array.isArray(notice)) return notice;
 
 	return notice.split('\n').map((line) =>
 		line.split(/(https?:\/\/[^\s]+)/).map((text, i) => ({

@@ -3,10 +3,7 @@
 	import { describe_command } from '@svarness/local';
 	import { themes, type Theme } from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
-	import type {
-		ScrollBoxRenderable,
-		TextareaRenderable,
-	} from 'opentui-svelte/core';
+	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
 	import AgentMarker from './agent/marker.svelte';
 	import { AgentNav } from './agent/nav.svelte';
@@ -176,7 +173,7 @@
 	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
 		() => agents_port(() => extensions, services),
-		() => log?.scrollTo(Infinity),
+		() => scroll.bottom(),
 	);
 
 	let review = $derived(agents.viewed ? agents.review : chat.review);
@@ -244,7 +241,6 @@
 	// Ctrl+T expands or collapses every Thinking block.
 	let thinking_open = $state(false);
 	let input: TextareaRenderable;
-	let log: ScrollBoxRenderable;
 	const scroll = new ScrollWatch();
 
 	// The draft changed or the caret moved: read it, and what the box hides.
@@ -376,7 +372,7 @@
 				panel = 'history';
 			} else if (result.kind === 'message') {
 				notice = result.text;
-				log.scrollTo(Infinity);
+				await scroll.show_notice(result.text);
 			}
 		} catch (error) {
 			report(error);
@@ -412,7 +408,7 @@
 
 			if (input.isDestroyed) return;
 			fill(restored.draft, restored.images);
-			log.scrollTo(Infinity);
+			scroll.bottom();
 		} catch (error) {
 			report(error);
 		} finally {
@@ -499,7 +495,7 @@
 		input.clear();
 		attachments = [];
 		next_image = 1;
-		log.scrollTo(Infinity);
+		scroll.bottom();
 
 		if (!idle || steer || back)
 			return void chat.enqueue(
@@ -554,8 +550,6 @@
 			unpin(pinned[pinned.length - 1].id);
 		else if (scroll.key(key) || output_key(key, chat))
 			key.preventDefault();
-		else if (key.name === 'pageup') log.scrollBy(-1, 'viewport');
-		else if (key.name === 'pagedown') log.scrollBy(1, 'viewport');
 		else if (key.name === 'escape' && !idle) chat.stop();
 		else if (key.name === 'escape') {
 			input.focus();
@@ -594,10 +588,7 @@
 				scrollX={false}
 				stickyScroll
 				stickyStart="bottom"
-				{@attach (el) => {
-					log = el.renderable;
-					scroll.attach(el.renderable, theme);
-				}}
+				{@attach (el) => scroll.attach(el.renderable, theme)}
 			>
 				<Transcript
 					chat={shown}
