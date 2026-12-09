@@ -126,6 +126,8 @@ export {
 	type TabState,
 } from './tab-title.ts';
 
+export * from './splash/index.ts';
+
 export * from './wording/index.ts';
 
 export * from './hash.ts';

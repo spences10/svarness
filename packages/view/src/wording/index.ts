@@ -20,6 +20,8 @@ export * from './queue.ts';
 
 export * from './review.ts';
 
+export * from './splash.ts';
+
 export * from './status.ts';
 
 export * from './tab-title.ts';

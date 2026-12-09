@@ -73,6 +73,7 @@
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
 	import Transcript from './transcript.svelte';
+	import { version } from './version.ts';
 	import {
 		apply_completion,
 		completion_at,
@@ -135,6 +136,14 @@
 	});
 
 	let header = $derived(header_label(models, settings, mode));
+
+	// The splash's boot log: what this start is running with.
+	const splash_facts = $derived([
+		{ label: 'version', value: `svarness ${version}` },
+		{ label: 'runtime', value: `Node ${process.versions.node}` },
+		{ label: 'model', value: header },
+		{ label: 'workspace', value: settings.project },
+	]);
 
 	let busy = $state('');
 	let notice = $state<ComponentProps<typeof NoticeBox>['notice']>();
@@ -605,6 +614,13 @@
 					chat={shown}
 					{theme}
 					{welcome}
+					splash={settings.splash === 'off'
+						? undefined
+						: {
+								facts: splash_facts,
+								animate: settings.splash === 'on',
+								leaving: draft.trim() !== '',
+							}}
 					{thinking_open}
 					width={dimensions.width - 4}
 					max_lines={Number(settings.diff_lines) || Infinity}

@@ -4,16 +4,22 @@
 		type ChatMessage,
 		type Conversation,
 	} from '@svarness/core';
-	import { usage_line, type Theme } from '@svarness/view';
+	import {
+		usage_line,
+		type BootFact,
+		type Theme,
+	} from '@svarness/view';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
+	import Splash from './splash.svelte';
 	import Thinking from './thinking.svelte';
 
 	let {
 		chat,
 		theme,
 		welcome,
+		splash,
 		thinking_open,
 		width,
 		max_lines,
@@ -26,6 +32,12 @@
 		theme: Theme;
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
+		// The splash above it; absent while the Splash setting is off.
+		splash?: {
+			facts: readonly BootFact[];
+			animate: boolean;
+			leaving: boolean;
+		};
 		thinking_open: boolean;
 		width: number;
 		max_lines: number;
@@ -91,6 +103,9 @@
 		></text>
 	{/if}
 {:else}
+	{#if splash}
+		<Splash {theme} {width} {...splash} />
+	{/if}
 	{#if welcome}
 		<Reply
 			message={{ role: 'assistant', text: welcome }}

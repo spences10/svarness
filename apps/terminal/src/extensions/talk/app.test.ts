@@ -83,7 +83,14 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 	);
 
 	expect(done).not.toContain('Listening');
-	expect(done).not.toMatch(/[▁▂▃▄▅▆▇█]/);
+
+	// The bar is gone from the composer; the splash above draws with
+	// block characters too, so only the draft's line is checked.
+	const draft = done
+		.split('\n')
+		.find((line) => line.includes('hello there'));
+
+	expect(draft).not.toMatch(/[▁▂▃▄▅▆▇█]/);
 	ui.renderer.destroy();
 });
 
