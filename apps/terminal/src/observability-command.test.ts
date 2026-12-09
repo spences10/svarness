@@ -124,6 +124,29 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toContain('Browser twin: /web starts it.');
 });
 
+test('a long failure error wraps onto indented lines instead of being cut', () => {
+	const log = store();
+	const where = { workspace: '/w', session_id: 'abcdef123456' };
+
+	const error =
+		'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
+
+	log.record(where, 0, tool('codemode', now, 200, error));
+	log.record(where, 0, request(now));
+	log.end_turn();
+
+	const lines = observability_text(services(log), '24h', now).split(
+		'\n',
+	);
+
+	const at = lines.findIndex((l) => l.includes('codemode ·'));
+
+	expect(lines[at]).toContain('tools.edit_file does not exist.');
+	expect(lines[at + 1]).toMatch(/^ {2}\S/);
+	expect(lines.join('\n')).toContain('call tools.edit instead.');
+	expect(lines.join('\n')).not.toContain('abcdef12');
+});
+
 test('the range changes what is counted', () => {
 	const log = seeded();
 

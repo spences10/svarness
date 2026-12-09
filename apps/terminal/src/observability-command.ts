@@ -39,6 +39,42 @@ const failures_shown = 5;
 const traces_shown = 3;
 const name_width = 22;
 const error_width = 96;
+const error_lines = 3;
+const error_indent = '  ';
+
+// The error on up to `error_lines` lines: the first after `head`, the rest
+// indented, so the cause shows instead of being cut at the first line.
+function wrap_error(head: string, error: string): string[] {
+	const lines: string[] = [];
+	let line = head;
+	let limit = Bun.stringWidth(head) + error_width;
+
+	for (const word of error.split(' ')) {
+		const joined = line.endsWith(' ')
+			? line + word
+			: `${line} ${word}`;
+
+		if (Bun.stringWidth(joined) <= limit) {
+			line = joined;
+			continue;
+		}
+
+		lines.push(line);
+		line = error_indent + word;
+		limit = error_width;
+	}
+
+	lines.push(line);
+
+	if (lines.length <= error_lines) return lines;
+
+	const last = error_lines - 1;
+
+	return [
+		...lines.slice(0, last),
+		clip_label(`${lines[last]} ${lines[error_lines]}`, error_width),
+	];
+}
 
 export function parse_range(args: string): ObservabilityRangeName {
 	const name = args.trim() || default_observability_range;
@@ -249,14 +285,15 @@ export function observability_notice(
 		...tools_table(tools, tools_url),
 		report_row(failures_title, 'heading'),
 		...(failures.length
-			? failures.slice(0, failures_shown).map((f) => {
+			? failures.slice(0, failures_shown).flatMap((f) => {
 					const error =
 						f.error_text.trim().replace(/\s+/g, ' ') ||
 						'no error text';
 
-					return report_row(
-						`${ago(f.ts, now)} · ${table_name(f.tool_name)} · ${clip_label(error, error_width)}`,
-						'failure',
+					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name)} · `;
+
+					return wrap_error(head, error).map((line) =>
+						report_row(line, 'failure'),
 					);
 				})
 			: [report_row(no_failures_text)]),
