@@ -2,6 +2,9 @@
  * Serves the built stage (apps/site/static/reels/build) for the stills
  * and play scripts, at /reels/build/ as on the site.
  */
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themes } from '@svarness/view';
 import { reel_names } from './src/stage/frames.ts';
@@ -16,22 +19,43 @@ export const theme_slugs = themes.map((theme) =>
 	theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
 );
 
-export function serve_stage(port: number) {
-	const server = Bun.serve({
-		port,
-		async fetch(request) {
-			const path = new URL(request.url).pathname.replace(
-				/^\/reels\/build\//,
-				'',
-			);
+const types = new Map([
+	['.html', 'text/html; charset=utf-8'],
+	['.js', 'text/javascript; charset=utf-8'],
+	['.css', 'text/css; charset=utf-8'],
+]);
 
-			const file = Bun.file(built + (path || 'index.html'));
+export async function serve_stage(port: number) {
+	const server = createServer(async (request, response) => {
+		const path = new URL(
+			request.url ?? '/',
+			'http://localhost',
+		).pathname
+			.replace(/^\/reels\/build\//, '')
+			.replace(/^\//, '');
 
-			return (await file.exists())
-				? new Response(file)
-				: new Response('Not found', { status: 404 });
-		},
+		const file = resolve(built, path || 'index.html');
+
+		// Only files inside the built stage.
+		const body = file.startsWith(built)
+			? await readFile(file).catch(() => undefined)
+			: undefined;
+
+		if (!body) {
+			response.writeHead(404).end('Not found');
+
+			return;
+		}
+
+		response
+			.writeHead(200, {
+				'content-type':
+					types.get(extname(file)) ?? 'application/octet-stream',
+			})
+			.end(body);
 	});
+
+	await new Promise<void>((done) => server.listen(port, done));
 
 	return {
 		url: (
@@ -41,6 +65,10 @@ export function serve_stage(port: number) {
 			still = false,
 		) =>
 			`http://localhost:${port}/reels/build/index.html?scene=${scene}&shape=${shape}&theme=${theme}${still ? '&still' : ''}`,
-		stop: () => server.stop(true),
+		stop: () =>
+			new Promise<void>((done) => {
+				server.close(() => done());
+				server.closeAllConnections();
+			}),
 	};
 }
