@@ -4,6 +4,7 @@ import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { run_command, command_of } from './commands';
 import {
+	notice_width,
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
@@ -146,6 +147,61 @@ test('a long failure error wraps onto indented lines instead of being cut', () =
 	expect(lines[at + 1]).toMatch(/^ {2}\S/);
 	expect(lines.join('\n')).toContain('call tools.edit instead.');
 	expect(lines.join('\n')).not.toContain('abcdef12');
+});
+
+function long_failure() {
+	const log = store();
+	const where = { workspace: '/w', session_id: 'abcdef123456' };
+
+	const error =
+		'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
+
+	log.record(where, 0, tool('codemode', now, 200, error));
+	log.record(where, 0, request(now));
+	log.end_turn();
+
+	return log;
+}
+
+for (const columns of [50, 80, 140, undefined]) {
+	test(`failure lines fit ${columns ?? 'an unknown number of'} columns, the first counting its head`, () => {
+		const width = notice_width(columns);
+
+		const lines = visible(
+			observability_notice(
+				services(long_failure()),
+				'24h',
+				now,
+				columns,
+			),
+		).split('\n');
+
+		const at = lines.findIndex((l) => l.includes('codemode ·'));
+
+		expect(width).toBe(columns ? Math.max(40, columns - 6) : 96);
+
+		for (const line of lines.slice(at, at + 3))
+			expect(Bun.stringWidth(line)).toBeLessThanOrEqual(width);
+	});
+}
+
+test('titles, failed counts and failure rows carry the theme roles', () => {
+	const rows = notice_parts(
+		observability_notice(services(seeded()), '24h', now, 100),
+	);
+
+	const roles = (text: string) =>
+		rows
+			.flat()
+			.filter((p) => p.text.includes(text))
+			.map((p) => p.role);
+
+	expect(roles('Observability ·')).toEqual(['heading']);
+	expect(roles('Tools, failing first')).toEqual(['heading']);
+	expect(roles('Failed 1')).toEqual(['failure']);
+	expect(roles('run_command  ')).toEqual(['failure']);
+	expect(roles('read  ')).toEqual([undefined]);
+	expect(roles('Exit code 1. boom')).toEqual(['failure']);
 });
 
 test('the range changes what is counted', () => {
