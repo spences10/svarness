@@ -1,8 +1,4 @@
-import type {
-	ChatMessage,
-	Conversation,
-	ReviewItem,
-} from '@svarness/core';
+import type { Conversation, ReviewItem } from '@svarness/core';
 import {
 	agent_ended_text,
 	agent_ended_status_text,
@@ -124,18 +120,12 @@ export const agent_completions = (
 		row.name.toLowerCase().startsWith(query.trim().toLowerCase()),
 	);
 
-// A snapshot read from history. Even when the agent is live, this view cannot send to it.
-export type SavedAgentTranscript = {
-	name: string;
-	status: string;
-	messages: readonly ChatMessage[];
-};
-
+// The saved agent sessions of a coordinator session. Each is a session of
+// its own: `id` resumes like any other.
 export type AgentArchive = {
 	list(
 		parent: string,
 	): { id: string; name: string; status: string }[];
-	open(parent: string, id: string): SavedAgentTranscript | undefined;
 };
 
 /** An agent of a coordinator session that has ended, rebuilt from its saved transcript. */

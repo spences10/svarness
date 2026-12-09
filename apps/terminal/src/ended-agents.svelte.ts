@@ -1,8 +1,4 @@
-import {
-	anchored,
-	Conversation,
-	type ChatMessage,
-} from '@svarness/core';
+import { Conversation, type ChatMessage } from '@svarness/core';
 import type { AgentSummary, History } from '@svarness/history';
 import {
 	agent_ended_status_text,
@@ -85,24 +81,17 @@ export function track_ended_agents(
 			history
 				.agents(workspace, parent)
 				.map((a) => ({ id: a.id, name: a.name, status: status(a) })),
-		open(parent, id) {
-			const agent = history
-				.agents(workspace, parent)
-				.find((a) => a.id === id);
-
-			if (!agent) return;
-			const messages = history.load(workspace, id);
-
-			return (
-				messages && {
-					name: agent.name,
-					status: status(agent),
-					messages: messages.map(anchored),
-				}
-			);
-		},
 	};
 	services.resume_session = (id) => {
+		const agent = history
+			.list(workspace)
+			.flatMap((s) => history.agents(workspace, s.id))
+			.find((a) => a.id === id);
+
+		// A running agent keeps saving its own transcript, so leaving the
+		// session it works for would let two writers share one session.
+		if (agent && live?.(agent.id, agent.name))
+			throw new Error(`Agent ${agent.name} is still running.`);
 		resume(id);
 		ended = load_ended_agents(
 			history,

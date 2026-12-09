@@ -170,7 +170,13 @@ export class AgentNav {
 			return true;
 
 		if (selected === undefined) {
-			if (key.name === 'escape' && this.#viewing && empty) {
+			// An ended agent's composer cannot send, so a typed draft is no
+			// reason to stay in its view.
+			if (
+				key.name === 'escape' &&
+				this.#viewing &&
+				(empty || this.viewed?.ended)
+			) {
 				this.back();
 
 				return true;

@@ -2,11 +2,7 @@
 // keys they name work in both.
 
 export const agents_title_text = 'Agents';
-export const transcript_missing_text = 'Agent transcript not found.';
 export const untitled_session_text = 'Untitled session';
-
-export const agent_snapshot_text = (name: string, status: string) =>
-	`Agent ${name} · ${status} · read-only`;
 
 export const no_agents_text =
 	'No agents yet. The model starts them with agent_spawn.';

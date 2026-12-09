@@ -1,4 +1,3 @@
-import { transcript_missing_text } from '@svarness/view';
 import type { Choice } from './commands';
 import { history_options } from './history-options';
 import type { AppServices } from './services';
@@ -30,17 +29,6 @@ export class HistoryFlow {
 	open(option: Choice) {
 		try {
 			const services = this.#host.services();
-
-			if (option.agent_of !== undefined) {
-				const saved = services?.agent_archive?.open(
-					option.agent_of,
-					option.id,
-				);
-
-				if (!saved) throw new Error(transcript_missing_text);
-
-				return saved;
-			}
 
 			services?.resume_session(option.id);
 			this.#host.close('Resumed · ' + option.label);

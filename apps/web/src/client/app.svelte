@@ -49,6 +49,10 @@
 		pulse: () => session.messages,
 		theme: () => session.theme,
 		pin: (id) => void session.act({ action: 'pin', id }),
+		async resume(id) {
+			if (await session.act({ action: 'resume', id }))
+				location.hash = '#/';
+		},
 	});
 
 	set_directive_data({
@@ -243,9 +247,7 @@
 	{#if route === 'approvals'}
 		<Approvals {session} />
 	{:else if route === 'history'}
-		{#key hash}<AgentHistory
-				query={hash.slice('#/history'.length)}
-			/>{/key}
+		<AgentHistory />
 	{:else if route === 'observability'}
 		<ObservabilityPage {hash} />
 	{:else if route === 'usage'}

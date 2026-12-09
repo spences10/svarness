@@ -772,12 +772,7 @@
 					onclose={() => panel_closed()}
 				/>
 			{:else if panel === 'history'}
-				<HistoryPanel
-					{history}
-					{theme}
-					max_lines={Number(settings.diff_lines) || Infinity}
-					onclose={panel_closed}
-				/>
+				<HistoryPanel {history} {theme} onclose={panel_closed} />
 			{:else}
 				<CommandPicker
 					title="Commands"

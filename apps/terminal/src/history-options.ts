@@ -51,9 +51,10 @@ export function history_options(
 			[]) {
 			out.push({
 				id: agent.id,
-				agent_of: session.id,
 				label: `${nested ? '    ' : '  '}↳ Agent ${agent.name}`,
-				description: `${agent.status} · read-only`,
+				description:
+					`${agent.status}` +
+					(agent.id === current ? ' · current' : ''),
 			});
 		}
 

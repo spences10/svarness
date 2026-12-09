@@ -114,10 +114,6 @@ test('h survives resume without hiding a sibling or removing the agent from reca
 	expect(services.agent_archive!.list('c')).toEqual([
 		{ id: 'a1', name: 'reviewer', status: 'ended' },
 	]);
-	expect(services.agent_archive!.open('other', 'a1')).toBeUndefined();
-	expect(
-		services.agent_archive!.open('c', 'a1')?.messages.at(-1)?.text,
-	).toBe('looks fine');
 });
 
 test('the panel opens an ended agent read-only: it says so, takes no message and no stop', () => {
@@ -149,6 +145,30 @@ test('the panel opens an ended agent read-only: it says so, takes no message and
 	);
 });
 
+test('an agent resumes as a session, unless it is still running', () => {
+	const history = saved_session();
+	const calls: string[] = [];
+	let running = true;
+
+	const services: Parameters<typeof track_ended_agents>[0] = {
+		resume_session: (id: string) => void calls.push(id),
+		new_session() {},
+		branch_session: () => ({ draft: '', images: [] }),
+	};
+
+	track_ended_agents(services, history, 'w', (id) =>
+		running && id === 'a1' ? 'working' : undefined,
+	);
+	expect(() => services.resume_session('a1')).toThrow(
+		'Agent reviewer is still running.',
+	);
+	running = false;
+	services.resume_session('a1');
+	// An agent has no agents of its own to list as ended.
+	expect(services.ended_agents?.()).toEqual([]);
+	expect(calls).toEqual(['a1']);
+});
+
 test('history reports an idle agent without treating it as ended', () => {
 	const history = saved_session();
 
@@ -164,9 +184,6 @@ test('history reports an idle agent without treating it as ended', () => {
 	services.resume_session('c');
 	expect(services.ended_agents?.()).toEqual([]);
 	expect(services.agent_archive?.list('c')[0]?.status).toBe('idle');
-	expect(services.agent_archive?.open('c', 'a1')?.status).toBe(
-		'idle',
-	);
 	expect(history.agents('w', 'c')[0]?.panel_hidden).toBe(0);
 });
 

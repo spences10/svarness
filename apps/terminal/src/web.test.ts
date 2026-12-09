@@ -148,7 +148,7 @@ test('the page changes the same approval preferences and rejects other keys', as
 	}
 });
 
-test('the twin hides a panel row but reads both parents’ agent transcripts without switching sessions', async () => {
+test('the twin hides a panel row, lists both parents’ agents and resumes one as a session', async () => {
 	const { db, chat, session } = open_session();
 	const { services } = session;
 	const history = open_history(db);
@@ -207,18 +207,26 @@ test('the twin hides a panel row but reads both parents’ agent transcripts wit
 					{ id: id + '-child', name: 'scout', status: 'ended' },
 				],
 			});
+
+		const post = (body: { action: string; id: string }) =>
+			fetch(new URL('/action', url), {
+				method: 'POST',
+				headers: { cookie, 'content-type': 'application/json' },
+				body: JSON.stringify(body),
+			});
+
 		expect(
-			(await get('/api/history?parent=one&agent=two-child')).status,
-		).toBe(404);
-		expect(
-			await (
-				await get('/api/history?parent=two&agent=two-child')
-			).json(),
-		).toMatchObject({
-			messages: [{ role: 'user', text: 'Task for two' }],
-		});
+			(await post({ action: 'resume', id: 'nope' })).status,
+		).toBe(409);
 		expect(services.current_session()).toBe('one');
-		expect(chat.messages.map((m) => m.text)).toEqual(['one']);
+		expect(
+			(await post({ action: 'resume', id: 'two-child' })).status,
+		).toBe(200);
+		expect(services.current_session()).toBe('two-child');
+		expect(chat.messages.map((m) => m.text)).toEqual([
+			'Task for two',
+		]);
+		expect(services.ended_agents?.()).toEqual([]);
 	} finally {
 		session.dispose();
 		chat.dispose();

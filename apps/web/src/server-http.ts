@@ -127,6 +127,29 @@ export async function set_approval(
 		chat.mode = action.value;
 }
 
+// Opens a saved session in the conversation the page shares with the terminal.
+export function resume_saved_session(
+	services: Pick<WebOptions['services'], 'resume_session'>,
+	id: string,
+	close: () => void,
+) {
+	if (!services.resume_session)
+		return text('Resuming sessions is unavailable.', 409);
+
+	try {
+		services.resume_session(id);
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Not accepted.',
+			409,
+		);
+	}
+
+	close();
+
+	return json({ ok: true });
+}
+
 export function hide_saved_agent(
 	port: ReturnType<typeof agents_of>,
 	id: string,

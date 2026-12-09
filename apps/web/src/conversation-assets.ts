@@ -3,7 +3,7 @@ import { untrack } from 'svelte';
 import { view_hash } from './views';
 
 // Read untracked: a request is not a reactive reader.
-type Messages = () => Readonly<Conversation['messages']>;
+type Messages = () => Conversation['messages'];
 
 // The view template in the conversation with this hash, if it built.
 export function find_template(messages: Messages, hash: string) {
