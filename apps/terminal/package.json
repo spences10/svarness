@@ -49,7 +49,7 @@
 		"@earendil-works/pi-ai": "catalog:",
 		"@earendil-works/pi-codemode": "catalog:",
 		"@earendil-works/pi-coding-agent": "catalog:",
-		"opentui-svelte": "catalog:",
+		"@opentui/core": "catalog:",
 		"string-width": "catalog:",
 		"svelte": "catalog:",
 		"which": "catalog:"
@@ -78,6 +78,7 @@
 		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
 		"@types/which": "catalog:",
+		"opentui-svelte": "catalog:",
 		"playwright": "catalog:",
 		"svelte-check": "catalog:",
 		"typescript": "catalog:typescript6"

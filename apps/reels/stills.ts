@@ -2,7 +2,7 @@
  * Takes each reel's last frame, in both shapes and every theme, into
  * the site, which shows it until the reel runs.
  *
- *   bun run reels:build && bun run reels:stills
+ *   pnpm run reels:build && pnpm run reels:stills
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,7 @@ async function webp(page: Page, png: Buffer) {
 	return Buffer.from(bytes);
 }
 
-const stage = serve_stage(5241);
+const stage = await serve_stage(5241);
 const browser = await chromium.launch();
 const encoder = await browser.newPage();
 

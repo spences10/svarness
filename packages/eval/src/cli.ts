@@ -20,9 +20,9 @@ import { improve_command } from './improve-command.ts';
 import { default_run_options, run_all } from './run.ts';
 
 const help_text = `Usage:
-  bun run eval run --model provider/model [--model ...] [options]
-  bun run eval compare baseline.json candidate.json
-  bun run eval improve --model provider/model [options]
+  pnpm run eval run --model provider/model [--model ...] [options]
+  pnpm run eval compare baseline.json candidate.json
+  pnpm run eval improve --model provider/model [options]
 
 Options for run:
   --model       provider/model to test; repeat for several (required)

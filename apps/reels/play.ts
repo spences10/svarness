@@ -2,7 +2,7 @@
  * Plays every reel to its end in both shapes, at real speed, and fails
  * if one does not end, or the page logs an error on the way.
  *
- *   bun run reels:build && bun run reels:play
+ *   pnpm run reels:build && pnpm run reels:play
  */
 import { chromium, type Browser } from 'playwright';
 import { scenes, serve_stage } from './serve.ts';
@@ -10,7 +10,7 @@ import { frames, shapes } from './src/stage/frames.ts';
 import type { Shape } from './src/stage/types.ts';
 
 const longest_ms = 90_000;
-const stage = serve_stage(5243);
+const stage = await serve_stage(5243);
 
 async function play(browser: Browser, scene: string, shape: Shape) {
 	const page = await browser.newPage({ viewport: frames[shape] });

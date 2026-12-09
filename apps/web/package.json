@@ -20,12 +20,14 @@
 		"@svarness/ui": "workspace:*",
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",
+		"es-module-lexer": "catalog:",
 		"svelte": "catalog:",
 		"ws": "catalog:"
 	},
 	"devDependencies": {
 		"@types/ws": "catalog:",
 		"svelte-check": "catalog:",
-		"typescript": "catalog:typescript6"
+		"typescript": "catalog:typescript6",
+		"vite": "catalog:"
 	}
 }
