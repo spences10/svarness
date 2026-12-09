@@ -11,7 +11,6 @@ import { noise, random } from './noise.ts';
 // The theme colours the scene draws with, as #rrggbb.
 export type SplashColors = {
 	background: string;
-	border: string;
 	accent: string;
 	warning: string;
 	success: string;
@@ -78,7 +77,6 @@ export class SplashScene {
 	#light: Float32Array;
 	#palette: Rgb[];
 	#background: Rgb;
-	#lens: Rgb;
 	#leaving = false;
 	// Seconds the scene keeps ticking after a stir.
 	#stirred = 0;
@@ -96,7 +94,6 @@ export class SplashScene {
 		this.#next = random(options.seed ?? 1);
 		this.#fire = new Fire(this.width, this.height, this.#next);
 		this.#background = rgb(colors.background);
-		this.#lens = mix(this.#background, rgb(colors.border), 0.55);
 		this.#palette = [
 			colors.accent,
 			colors.warning,
@@ -220,7 +217,6 @@ export class SplashScene {
 		this.#light.fill(0);
 		this.#fill(this.#background);
 		this.#draw_fire();
-		this.#draw_lenses();
 
 		for (const led of this.#leds) if (led.lit) this.#draw_led(led);
 		this.#crt();
@@ -258,14 +254,6 @@ export class SplashScene {
 
 				if (heat > 0) this.#add(x, y, fire_color(heat), 0.9 * fade);
 			}
-	}
-
-	// Every LED position shows a dark lens, lit or not.
-	#draw_lenses() {
-		const radius = this.pitch * 0.4;
-
-		for (const led of this.#leds)
-			this.#disc(led.home_x, led.home_y, radius, this.#lens, 0.8);
 	}
 
 	#draw_led(led: Led) {
