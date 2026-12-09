@@ -10,9 +10,9 @@
 		"@svarness/core": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
-		"valibot": "^1.6.0"
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
-		"svelte": "5.60.2"
+		"svelte": "catalog:"
 	}
 }

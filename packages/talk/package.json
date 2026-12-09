@@ -14,6 +14,6 @@
 	},
 	"dependencies": {
 		"@svarness/model": "workspace:*",
-		"valibot": "^1.6.0"
+		"valibot": "catalog:"
 	}
 }

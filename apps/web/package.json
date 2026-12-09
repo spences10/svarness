@@ -21,9 +21,9 @@
 		"@svarness/ui": "workspace:*",
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",
-		"svelte": "5.60.2"
+		"svelte": "catalog:"
 	},
 	"devDependencies": {
-		"svelte-check": "^4.7.9"
+		"svelte-check": "catalog:"
 	}
 }

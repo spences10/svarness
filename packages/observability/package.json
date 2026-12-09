@@ -9,6 +9,6 @@
 	"dependencies": {
 		"@svarness/core": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
-		"valibot": "^1.6.0"
+		"valibot": "catalog:"
 	}
 }

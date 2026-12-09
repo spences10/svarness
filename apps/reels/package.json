@@ -17,6 +17,6 @@
 		"@svarness/web": "workspace:*"
 	},
 	"devDependencies": {
-		"playwright": "^1.65.2"
+		"playwright": "catalog:"
 	}
 }

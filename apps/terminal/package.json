@@ -48,11 +48,11 @@
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
-		"@earendil-works/pi-ai": "1.8.0",
-		"@earendil-works/pi-codemode": "1.8.0",
-		"@earendil-works/pi-coding-agent": "1.8.0",
-		"opentui-svelte": "0.0.2",
-		"svelte": "5.60.2"
+		"@earendil-works/pi-ai": "catalog:",
+		"@earendil-works/pi-codemode": "catalog:",
+		"@earendil-works/pi-coding-agent": "catalog:",
+		"opentui-svelte": "catalog:",
+		"svelte": "catalog:"
 	},
 	"devDependencies": {
 		"@svarness/ask-user": "workspace:*",
@@ -77,8 +77,8 @@
 		"@svarness/view": "workspace:*",
 		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
-		"playwright": "^1.65.2",
-		"svelte-check": "^4.7.9"
+		"playwright": "catalog:",
+		"svelte-check": "catalog:"
 	},
 	"engines": {
 		"bun": ">=1.4.5"

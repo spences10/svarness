@@ -11,12 +11,12 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@earendil-works/pi-ai": "1.8.0",
-		"@earendil-works/pi-coding-agent": "1.8.0",
+		"@earendil-works/pi-ai": "catalog:",
+		"@earendil-works/pi-coding-agent": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
-		"valibot": "^1.6.0"
+		"valibot": "catalog:"
 	}
 }

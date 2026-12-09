@@ -11,7 +11,7 @@
 	},
 	"dependencies": {
 		"@svarness/views": "workspace:*",
-		"svelte": "5.60.2"
+		"svelte": "catalog:"
 	},
 	"devDependencies": {
 		"@svarness/test-support": "workspace:*"

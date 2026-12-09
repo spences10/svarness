@@ -10,7 +10,7 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@mdsvex/parse": "1.2.0",
-		"svelte": "5.60.2"
+		"@mdsvex/parse": "catalog:",
+		"svelte": "catalog:"
 	}
 }

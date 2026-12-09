@@ -10,9 +10,9 @@
 		"test": "bun test"
 	},
 	"dependencies": {
-		"@earendil-works/pi-mcp": "1.8.0",
+		"@earendil-works/pi-mcp": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/model": "workspace:*",
-		"valibot": "^1.6.0"
+		"valibot": "catalog:"
 	}
 }

@@ -12,9 +12,9 @@
 		"@svarness/model": "workspace:*",
 		"@svarness/observability": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
-		"valibot": "^1.6.0"
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
-		"svelte": "5.60.2"
+		"svelte": "catalog:"
 	}
 }
