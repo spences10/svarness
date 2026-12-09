@@ -6,6 +6,7 @@
 		span_output_cut_text,
 		span_unfinished_text,
 	} from '@svarness/view';
+	import HighlightedCode from '../highlighted-code.svelte';
 	import { clock_text, span_time_text } from './model';
 
 	// What one span stored: arguments, error text, exit code, tokens, cost
@@ -75,7 +76,10 @@
 	{/if}
 	{#if span.arguments}
 		<h3>Arguments</h3>
-		<pre class="trace-text">{span.arguments}</pre>
+		<pre class="trace-text"><HighlightedCode
+				code={span.arguments}
+				language="json"
+			/></pre>
 	{/if}
 	{#if span.output !== null && span.output !== span.error_text}
 		<h3>Output</h3>

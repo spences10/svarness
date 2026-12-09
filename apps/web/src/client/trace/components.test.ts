@@ -113,7 +113,7 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 		turn_id: 't',
 		turn_ordinal: 0,
 		call_id: 'c',
-		arguments: '{"command":"<b>x</b>"}',
+		arguments: '{"command":"<b>x</b>","timeout_seconds":30}',
 		output: 'Exit code 2.\nfull output',
 		stop_reason: null,
 		truncated: true,
@@ -126,7 +126,10 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 	expect(out).toContain('1.2k in');
 	expect(out).toContain('$0.02');
 	expect(out).toContain('full output');
-	// Stored text is escaped, not rendered.
-	expect(out).toContain('&lt;b>x&lt;/b>');
+	// JSON tokens retain the stored text, including literal markup.
+	expect(out).toContain(
+		'<span class="tok-string">"&lt;b>x&lt;/b>"</span>',
+	);
+	expect(out).toContain('<span class="tok-number">30</span>');
 	expect(out).toContain('cut this record');
 });

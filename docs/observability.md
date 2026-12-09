@@ -156,8 +156,9 @@ its trace, and each failure on the tools page to its span.
   spans only; `n` selects the next failed span, wrapping.
 - Selecting a span shows its start, time, exit code, model, stop
   reason, tokens, cost, error text, arguments and output, read from
-  `payload_json`. The reply text is not in the log (see above), so a
-  request shows its record, not its text. `Esc` clears the selection.
+  `payload_json`. Tool arguments use JSON syntax highlighting. The
+  reply text is not in the log (see above), so a request shows its
+  record, not its text. `Esc` clears the selection.
 - A tool call with a `tool_start` and no `tool_end` is drawn open: it
   is running, or never finished.
 - Live: the page re-reads the trace when the terminal pushes a change
