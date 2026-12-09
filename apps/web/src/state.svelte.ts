@@ -111,7 +111,7 @@ export function create_state_reader(
 	coordinator: Conversation,
 	settings: WireSettings,
 	themes: readonly WebTheme[],
-	names?: { session_name?(): string },
+	names?: { session_name?(): string; peer_notice?(): string },
 	team?: AgentsView,
 ) {
 	const { image_hash, wire_change } = create_wire_caches();
@@ -173,6 +173,7 @@ export function create_state_reader(
 			round_limit: chat.round_limit ?? null,
 			suggestion: viewed ? '' : chat.suggestion,
 			session_name: names?.session_name?.() ?? '',
+			peer_notice: viewed ? undefined : names?.peer_notice?.(),
 			tab_title: wire_tab_title(settings),
 			meter: context_meter(chat.messages) ?? null,
 			agents: team?.rows() ?? [],

@@ -23,6 +23,8 @@ export {
 	type BranchPort,
 } from './branch-review';
 
+export { PeerInbox } from './peer-inbox.svelte';
+
 export type { CoordinatorPort } from './coordinator-inbox';
 
 export {

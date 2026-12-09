@@ -262,6 +262,14 @@
 					</p>
 				{/if}
 				<Transcript messages={session.messages} {busy} />
+				{#if session.peer_notice}
+					<p
+						role="status"
+						style="white-space: pre-wrap; overflow-wrap: anywhere"
+					>
+						{session.peer_notice}
+					</p>
+				{/if}
 				{#if session.pending}
 					<Review
 						pending={session.pending}

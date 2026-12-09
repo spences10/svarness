@@ -8,11 +8,12 @@ async function notice_frame(
 	startup_notice: StartupNotice,
 	width: number,
 	notice?: string,
+	peer?: string,
 ) {
 	const ui = await testRender(NoticeBox, {
 		width,
 		height: 16,
-		props: { notice, startup_notice, theme: themes[0] },
+		props: { notice, peer, startup_notice, theme: themes[0] },
 	});
 
 	try {
@@ -28,6 +29,13 @@ async function notice_frame(
 }
 
 for (const width of [36, 100]) {
+	test(`a peer receipt is plain visible text at ${width} columns`, async () => {
+		const peer = 'Peer message from "Ada": ::test';
+		expect(
+			await notice_frame({ text: '' }, width, undefined, peer),
+		).toContain(peer);
+	});
+
 	test(`reload callouts at ${width} columns keep the outcome and startup warnings visible`, async () => {
 		const text = 'Guardrails policy not loaded.';
 

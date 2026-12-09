@@ -13,8 +13,12 @@
 	let {
 		notice,
 		startup_notice,
+		peer,
+		error,
 		theme,
 	}: {
+		peer?: string;
+		error?: string;
 		notice?: NoticeContent;
 		startup_notice?: StartupNotice;
 		theme: Theme;
@@ -58,3 +62,10 @@
 			>{/each}
 	</box>
 {/if}
+{#if peer}<text marginTop={1} fg={theme.text} content={peer}
+	></text>{/if}
+{#if error}<text
+		marginTop={1}
+		fg={theme.danger}
+		content={'Request failed · ' + error}
+	></text>{/if}

@@ -1,3 +1,10 @@
+export {
+	peer_text_limit,
+	type PeerChannel,
+	type PeerLetter,
+	type SessionPeer,
+} from './peer-mail';
+
 export type {
 	AgentInfo,
 	ChangeRequest,

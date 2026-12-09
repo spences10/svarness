@@ -22,6 +22,7 @@ import type { parse_launch } from './args';
 import type { create_demo } from './demo';
 import { track_ended_agents } from './ended-agents.svelte';
 import {
+	connect_peers,
 	extension_ports,
 	offline_extensions,
 	web_extensions,
@@ -267,10 +268,17 @@ function start_app({
 			),
 	};
 
+	const disconnect = connect_peers(
+		slots,
+		workspace,
+		session.services,
+	);
+
 	return {
 		props,
 		session: () => session.services.current_session(),
 		close() {
+			disconnect?.();
 			session.dispose();
 			conversation.dispose();
 		},

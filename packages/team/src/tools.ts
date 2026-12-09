@@ -1,10 +1,11 @@
 // The tools of a team: the coordinator's agent_* tools, and post and
 // agent_read for each agent.
-import type {
-	ExtraTool,
-	ExtraToolResult,
-	JsonObject,
-} from '@svarness/core';
+import type { ExtraTool, JsonObject } from '@svarness/core';
+import {
+	checked_tool,
+	string_parameter as string,
+} from './checked-tool';
+import { peer_tool_names } from './peer-inbox.svelte';
 import * as v from 'valibot';
 import { agent_tools } from './agent-options';
 import {
@@ -17,6 +18,7 @@ import type { Team } from './team.svelte';
 
 /** Tools only the coordinator has; an agent cannot start agents. */
 export const coordinator_tool_names: ReadonlySet<string> = new Set([
+	...peer_tool_names,
 	'agent_spawn',
 	'agent_send',
 	'agent_wait',
@@ -68,56 +70,6 @@ const post_schema = v.object({
 	kind: v.picklist(['status', 'question']),
 	text: text_schema,
 	to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
-});
-
-const tool_error = (text: string): ExtraToolResult => ({
-	text,
-	is_error: true,
-});
-
-// A tool whose arguments are checked against `schema` before `run`; a
-// throw from `run` goes back to the model as an error.
-function checked_tool<S extends v.GenericSchema<unknown, object>>(
-	name: string,
-	description: string,
-	parameters: JsonObject,
-	schema: S,
-	run: (
-		args: v.InferOutput<S>,
-		signal: AbortSignal,
-		call_id?: string,
-	) => Promise<string> | string,
-): ExtraTool {
-	return {
-		name,
-		description,
-		parameters: {
-			type: 'object',
-			additionalProperties: false,
-			...parameters,
-		},
-		async run(args, signal, call_id) {
-			const parsed = v.safeParse(schema, args);
-
-			if (!parsed.success)
-				return tool_error(
-					`Invalid ${name} arguments: ${v.summarize(parsed.issues)}`,
-				);
-
-			try {
-				return { text: await run(parsed.output, signal, call_id) };
-			} catch (thrown) {
-				return tool_error(
-					thrown instanceof Error ? thrown.message : String(thrown),
-				);
-			}
-		},
-	};
-}
-
-const string = (description: string) => ({
-	type: 'string',
-	description,
 });
 
 // One line per agent: name, status, and its latest posted status.
