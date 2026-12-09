@@ -1,8 +1,11 @@
 // Desktop integration: open a URL and copy text. argv only, never a shell.
 import { spawn } from 'node:child_process';
+import which from 'which';
 
 function first_available(candidates: string[][]) {
-	return candidates.find(([bin]) => Bun.which(bin!));
+	return candidates.find(([bin]) =>
+		which.sync(bin!, { nothrow: true }),
+	);
 }
 
 function run(argv: string[], input?: string) {

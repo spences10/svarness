@@ -18,6 +18,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import * as v from 'valibot';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 export const mcp_auth_path = (auth_path: string) =>
 	join(dirname(auth_path), 'mcp-auth.json');
@@ -121,7 +122,7 @@ async function with_lock<T>(path: string, fn: () => Promise<T>) {
 
 	while (!take_lock(lock)) {
 		if (Date.now() > until) throw new McpRefreshLockBusyError();
-		await Bun.sleep(lock_poll_ms);
+		await sleep(lock_poll_ms);
 	}
 
 	try {

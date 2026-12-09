@@ -6,6 +6,7 @@ import {
 } from '@svarness/markdown';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { string_width } from './string-width.ts';
 
 const scheme = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -126,11 +127,11 @@ export function wrap_text(text: string, width: number): string[] {
 	for (const word of text.split(/\s+/).filter(Boolean)) {
 		let rest = word;
 
-		while (Bun.stringWidth(rest) > width) {
+		while (string_width(rest) > width) {
 			let head = '';
 
 			for (const ch of rest) {
-				if (Bun.stringWidth(head + ch) > width) break;
+				if (string_width(head + ch) > width) break;
 				head += ch;
 			}
 
@@ -145,7 +146,7 @@ export function wrap_text(text: string, width: number): string[] {
 		if (!rest) continue;
 
 		if (!line) line = rest;
-		else if (Bun.stringWidth(line + ' ' + rest) <= width)
+		else if (string_width(line + ' ' + rest) <= width)
 			line += ' ' + rest;
 		else {
 			lines.push(line);
@@ -160,13 +161,13 @@ export function wrap_text(text: string, width: number): string[] {
 
 // A line with no spaces after its two-character diff prefix cannot wrap; cut it with an ellipsis.
 export function clip_unbroken(line: string, width: number): string {
-	if (Bun.stringWidth(line) <= width || /\s/.test(line.slice(2)))
+	if (string_width(line) <= width || /\s/.test(line.slice(2)))
 		return line;
 
 	let out = '';
 
 	for (const ch of line) {
-		if (Bun.stringWidth(out + ch) > width - 1) break;
+		if (string_width(out + ch) > width - 1) break;
 		out += ch;
 	}
 

@@ -12,7 +12,7 @@ export const scene: Scene = {
 		await director.reply('Running the tests first.');
 
 		const running = director.run({
-			command: 'bun test',
+			command: 'pnpm test',
 			output: test_output,
 		});
 

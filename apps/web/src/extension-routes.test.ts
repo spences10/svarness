@@ -2,6 +2,7 @@ import { Conversation, type ChatModel } from '@svarness/core';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { start_web, type WebExtension } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const quiet: ChatModel = { async reply() {} };
 const running: { stop(): void }[] = [];
@@ -114,7 +115,7 @@ test('a socket needs the token and the page Origin, then carries text and audio'
 	open_socket.socket.send(new Uint8Array(640));
 
 	for (let i = 0; i < 50 && open_socket.messages.length < 2; i++)
-		await Bun.sleep(10);
+		await sleep(10);
 
 	expect(open_socket.messages).toEqual(['text:finish', 'bytes:640']);
 	open_socket.socket.close();

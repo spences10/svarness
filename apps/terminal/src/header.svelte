@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { string_width } from './string-width.ts';
 	import { mode_label, type Theme } from '@svarness/view';
 	import { use_dimensions } from './dimensions.ts';
 	import { clip_label } from './status.ts';
@@ -24,7 +25,7 @@
 	// Columns left once the left side, padding and a gap are taken.
 	const room = $derived(
 		dimensions.width -
-			Bun.stringWidth(`SVARNESS · ${mode}${check_text}`) -
+			string_width(`SVARNESS · ${mode}${check_text}`) -
 			5,
 	);
 </script>

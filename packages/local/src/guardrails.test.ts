@@ -5,6 +5,7 @@ import {
 	link,
 	mkdir,
 	mkdtemp,
+	readFile,
 	readdir,
 	rm,
 	symlink,
@@ -18,6 +19,8 @@ import {
 	default_guardrails,
 	parse_denylist,
 } from './index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { path_exists } from '@svarness/test-support';
 
 let root: string,
 	home: string,
@@ -154,7 +157,7 @@ test('a workspace launched inside a denied folder exposes nothing', async () => 
 	await rejects(inside.writer.resolve('new.txt', signal));
 	await rejects(inside.writer.snapshot('id_rsa', signal));
 	await rejects(inside.writer.write('new.txt', null, 'x', signal));
-	expect(await Bun.file(join(ssh, 'new.txt')).exists()).toBe(false);
+	expect(await path_exists(join(ssh, 'new.txt'))).toBe(false);
 	// A symlinked workspace resolves to the same real path.
 	await symlink(ssh, join(home, 'plain'));
 
@@ -357,7 +360,7 @@ async function review(chat: Conversation, previous?: string) {
 		i < 500 && (!chat.pending || chat.pending.path === previous);
 		i++
 	)
-		await Bun.sleep(5);
+		await sleep(5);
 
 	return chat.pending?.path;
 }
@@ -383,7 +386,7 @@ test('rule 2: writes inside the workspace follow the edit mode', async () => {
 	expect(await review(chat)).toBe('src/c.txt');
 	chat.approve();
 	await turn;
-	expect(await Bun.file(join(root, 'src/c.txt')).text()).toBe('c');
+	expect(await readFile(join(root, 'src/c.txt'), 'utf8')).toBe('c');
 });
 
 test('rule 3: writes outside the workspace are reviewed even in auto mode, and after approve all', async () => {
@@ -427,9 +430,9 @@ test('rule 3: writes outside the workspace are reviewed even in auto mode, and a
 		'some.csv',
 		'two.txt',
 	]);
-	expect(
-		await Bun.file(join(home, '.ssh/authorized_keys')).exists(),
-	).toBe(false);
+	expect(await path_exists(join(home, '.ssh/authorized_keys'))).toBe(
+		false,
+	);
 	expect(chat.messages.at(-1)!.changes!.map((c) => c.status)).toEqual(
 		['declined', 'applied', 'applied', 'applied'],
 	);
@@ -443,7 +446,7 @@ test('rule 3: a folder swapped for a symlink after review cannot redirect the wr
 	await rm(join(root, 'src'), { recursive: true });
 	await symlink(home, join(root, 'src'));
 	await rejects(writer.write(target.path, null, 'x', signal));
-	expect(await Bun.file(join(home, 'new.txt')).exists()).toBe(false);
+	expect(await path_exists(join(home, 'new.txt'))).toBe(false);
 });
 
 test('rule 3 setting: with review_outside off, outside writes follow the edit mode', async () => {
@@ -489,9 +492,9 @@ test('rule 3 setting: with review_outside off, outside writes follow the edit mo
 	expect(await review(chat)).toBe(join(home, 'Downloads/two.txt'));
 	chat.decline();
 	await turn;
-	expect(
-		await Bun.file(join(home, 'Downloads/two.txt')).exists(),
-	).toBe(false);
+	expect(await path_exists(join(home, 'Downloads/two.txt'))).toBe(
+		false,
+	);
 });
 
 test('rule 5: hard-linked files read inside node_modules only, never written, denylist still applies', async () => {
@@ -540,7 +543,7 @@ test('rule 5: hard-linked files read inside node_modules only, never written, de
 		writer.write(target.path, 'export {};\n', 'changed', signal),
 	);
 	await rejects(writer.remove(target.path, 'export {};\n', signal));
-	expect(await Bun.file(join(store, 'index.js')).text()).toBe(
+	expect(await readFile(join(store, 'index.js'), 'utf8')).toBe(
 		'export {};\n',
 	);
 });

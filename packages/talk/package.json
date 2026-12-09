@@ -12,6 +12,12 @@
 	"scripts": {},
 	"dependencies": {
 		"@svarness/model": "workspace:*",
-		"valibot": "catalog:"
+		"valibot": "catalog:",
+		"which": "catalog:"
+	},
+	"devDependencies": {
+		"@types/which": "catalog:",
+		"@types/ws": "catalog:",
+		"ws": "catalog:"
 	}
 }

@@ -7,6 +7,7 @@ import {
 	inline_script,
 	ViewBundles,
 } from './views.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 test('the inline script cannot end its tag or open a comment', () => {
 	const bundle = 'a("</script><img>");b(`<!--`);/* </SCRIPT> */';
@@ -66,7 +67,7 @@ test('bundles are cached by hash, least recently used first out, failures droppe
 	await bundles.get('h0', 't0');
 	expect(built.filter((t) => t === 't0')).toHaveLength(2);
 	await rejects(bundles.get('hb', 'bad'), /no/);
-	await Bun.sleep(0);
+	await sleep(0);
 	await bundles.get('hb', 'bad').catch(() => {});
 	expect(built.filter((t) => t === 'bad')).toHaveLength(2);
 });

@@ -33,7 +33,7 @@ test('says goodbye', () => {
 });
 `;
 
-export const test_output = `bun test v1.4.6
+export const test_output = `> pnpm test
 greet.test.ts:
 ✓ greets by name [0.21ms]
 ✓ says goodbye [0.04ms]

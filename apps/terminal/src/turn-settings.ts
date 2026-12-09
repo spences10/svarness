@@ -88,7 +88,7 @@ export const request_settings = (choices: {
 	proxy: choices.http_proxy.trim() || undefined,
 });
 
-// Throws for a proxy Bun cannot use; blank means none.
+// Throws for a proxy URL that cannot be used; blank means none.
 export function parse_proxy(value: string): void {
 	if (!value.trim()) return;
 	const url = URL.parse(value.trim());

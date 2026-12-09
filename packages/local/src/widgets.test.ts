@@ -21,6 +21,7 @@ import {
 	create_workspace_tools,
 	parse_status,
 } from './index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 let root: string;
 let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
@@ -87,7 +88,7 @@ test('file shows the file, follows edits and renames over it, and reports missin
 		lines: 2,
 		text: 'one\ntwo',
 	});
-	await Bun.sleep(50);
+	await sleep(50);
 	await writeFile(join(root, 'a.txt'), 'changed\n');
 	await wait_for(widget, (v) => v.text === 'changed\n');
 	// An atomic replace, as the workspace writer does.
@@ -150,7 +151,7 @@ test('stopping a file widget closes its watcher', async () => {
 	await widget.ready();
 	widget.stop();
 	await writeFile(join(root, 'a.txt'), 'two');
-	await Bun.sleep(300);
+	await sleep(300);
 	expect(widget.value.text).toBe('one');
 });
 
@@ -262,7 +263,7 @@ test('check runs the configured argv on start and again after a change, keeping 
 	check = [
 		process.execPath,
 		'-e',
-		'for (let i = 0; i < 60; i++) console.log("line " + i); process.exit(await Bun.file("count.txt").text() === "0" ? 1 : 0)',
+		'for (let i = 0; i < 60; i++) console.log("line " + i); process.exit(require("node:fs").readFileSync("count.txt", "utf8") === "0" ? 1 : 0)',
 	];
 	const widget = start('check');
 	await widget.ready();
@@ -272,7 +273,7 @@ test('check runs the configured argv on start and again after a change, keeping 
 	expect(output).toHaveLength(40);
 	expect(output.at(-1)).toBe('line 59');
 	expect(widget.value.text).toStartWith('Check failed:');
-	await Bun.sleep(100);
+	await sleep(100);
 	await writeFile(join(root, 'count.txt'), '1');
 	await wait_for(widget, (v) => (v.data as any)?.exit_code === 0);
 	expect(widget.value.text).toStartWith('Check passed:');
@@ -284,11 +285,11 @@ test('a change during a run aborts it and only the new run reports', async () =>
 	check = [
 		process.execPath,
 		'-e',
-		'const m = await Bun.file("mode.txt").text(); if (m === "slow") await Bun.sleep(30000); console.log(m)',
+		'const m = require("node:fs").readFileSync("mode.txt", "utf8"); if (m === "slow") setTimeout(() => {}, 30000); else console.log(m)',
 	];
 	const widget = start('check');
 	await wait_for(widget, (v) => v.status === 'running');
-	await Bun.sleep(100);
+	await sleep(100);
 	await writeFile(join(root, 'mode.txt'), 'fast');
 	const started = Date.now();
 	await wait_for(widget, (v) => v.status === 'ok');
@@ -302,7 +303,7 @@ test('a check that cannot start is an error, and stopping aborts a running check
 	await wait_for(failed, (v) => v.status === 'error');
 	expect(failed.value.text).toBe('The check could not run.');
 	failed.stop();
-	check = [process.execPath, '-e', 'await Bun.sleep(30000)'];
+	check = [process.execPath, '-e', 'setTimeout(() => {}, 30000)'];
 	const slow = start('check');
 	await wait_for(slow, (v) => v.status === 'running');
 	slow.stop();

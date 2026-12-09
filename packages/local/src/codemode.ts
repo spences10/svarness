@@ -216,7 +216,7 @@ async function execute(
 		// The clock above is the deadline.
 		timeoutMs: Infinity,
 		memoryLimitBytes: 16 * 1024 * 1024,
-		// A terminated Bun worker may outlive its result. Count it until its actual exit.
+		// A terminated worker may outlive its result. Count it until its actual exit.
 		onWorkerStarted(done) {
 			exited = done;
 		},

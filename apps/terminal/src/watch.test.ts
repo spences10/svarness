@@ -9,6 +9,7 @@ import { run_command } from './commands.ts';
 import { parse_watch } from './watch-completion.ts';
 import { Settings } from './settings.svelte.ts';
 import { create_usage_source } from './usage-source.svelte.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const sources: WidgetSourceInfo[] = [
 	{
@@ -132,17 +133,17 @@ test('the usage source emits now and again after each turn, and stops with its w
 		(value) => texts.push(value.text),
 		control.signal,
 	);
-	await Bun.sleep(20);
+	await sleep(20);
 	expect(texts).toHaveLength(1);
 	expect(texts[0]).toStartWith('This workspace: 0 turns');
 	await chat.send('go');
-	await Bun.sleep(20);
+	await sleep(20);
 	expect(texts.at(-1)).toStartWith('This workspace: ');
 	expect(texts.length).toBeGreaterThanOrEqual(2);
 	const seen = texts.length;
 	control.abort();
 	await chat.send('again');
-	await Bun.sleep(20);
+	await sleep(20);
 	expect(texts).toHaveLength(seen);
 	const bad: string[] = [];
 	await source.start(

@@ -12,6 +12,7 @@ import { destructive_reason } from './destructive/rules.ts';
 import type { Guardrails } from './guardrails.ts';
 import { default_guardrails, type LoadedPolicy } from './policy.ts';
 import { command_block } from './rules.ts';
+import which from 'which';
 
 // Output kept for the model; the start is dropped first.
 export const max_command_output = 1_048_576;
@@ -116,7 +117,8 @@ export function merge_list(
 	return [...list];
 }
 
-const shell = () => Bun.which('bash') ?? '/bin/sh';
+const shell = () =>
+	which.sync('bash', { nothrow: true }) ?? '/bin/sh';
 
 export function run_shell(
 	cwd: string,

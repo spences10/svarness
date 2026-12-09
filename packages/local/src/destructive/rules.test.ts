@@ -154,7 +154,7 @@ const unflagged: string[] = [
 	'echo hi > fresh.txt',
 	'echo hi >> new.txt',
 	'echo hi > /dev/null',
-	'bun test 2>&1 | tail',
+	'pnpm test 2>&1 | tail',
 	'echo "rm -rf /"',
 	"grep -r 'rm -rf' .",
 	'cat <<EOF\nrm -rf new.txt\nEOF',
@@ -264,7 +264,7 @@ test('commands that need no Git answer do not ask it', async () => {
 		},
 	};
 
-	await destructive_reason('bun test && git status', repo, probe);
+	await destructive_reason('pnpm test && git status', repo, probe);
 	expect(asked).toBe(0);
 });
 

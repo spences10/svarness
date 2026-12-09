@@ -2,6 +2,7 @@ import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import type { ExtraTool } from '@svarness/core';
 import { run_codemode } from './codemode.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const signal = new AbortController().signal;
 
@@ -91,7 +92,7 @@ test('time waiting on an extension tool does not count toward the deadline', asy
 	const slow: ExtraTool = {
 		...echo,
 		run: async () => {
-			await Bun.sleep(2_200);
+			await sleep(2_200);
 
 			return { text: 'done' };
 		},

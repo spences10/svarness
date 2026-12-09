@@ -17,6 +17,7 @@ import {
 } from './policy.ts';
 import { create_command_runner } from './shell.ts';
 import { create_workspace_tools } from './workspace-tools.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 let dir: string, root: string, files: PolicyFiles;
 
@@ -48,7 +49,7 @@ function scripted(...requests: ChangeRequest[]) {
 }
 
 async function pending(chat: Conversation) {
-	for (let i = 0; i < 500 && !chat.pending; i++) await Bun.sleep(5);
+	for (let i = 0; i < 500 && !chat.pending; i++) await sleep(5);
 
 	return chat.pending;
 }
@@ -105,7 +106,7 @@ test('a command that names a policy file is reviewed in every edit mode', () => 
 		expect(policy_command(command)).toBe(policy_review_reason);
 
 	for (const command of [
-		'bun test',
+		'pnpm test',
 		'ls svarness',
 		'cat .svarnessrc',
 	])

@@ -13,11 +13,11 @@ export function create_wire_caches() {
 	const diff_of = (change: FileChange) =>
 		remember(
 			diffs,
-			String(
-				Bun.hash(
+			createHash('sha256')
+				.update(
 					`${change.before === null ? 'new' : 'old'}\0${change.before ?? ''}\0${change.after}`,
-				),
-			),
+				)
+				.digest('base64'),
 			() => diff_lines(change.before ?? '', change.after),
 		);
 

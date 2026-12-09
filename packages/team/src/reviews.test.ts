@@ -8,6 +8,7 @@ import {
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { Team } from './index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 // A model whose replies the test finishes by hand.
 function held() {
@@ -80,7 +81,7 @@ test("agents' changes wait in the coordinator's reviews, in the order they arriv
 
 	void edit(1, 'b.txt').catch(() => {});
 	await until(() => reviews_of(chat).length === 1);
-	await Bun.sleep(3);
+	await sleep(3);
 	void edit(0, 'a.txt').catch(() => {});
 	await until(() => reviews_of(chat).length === 2);
 

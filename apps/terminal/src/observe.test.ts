@@ -7,6 +7,7 @@ import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'vite-plus/test';
 import { log_redactor, observe_model } from './observe.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 // A model whose only tool call fails, as the model layer reports it.
 const failing: ChatModel = {
@@ -27,7 +28,7 @@ const failing: ChatModel = {
 			result_bytes: 60,
 			detail: {
 				arguments: JSON.stringify({
-					command: 'bun test',
+					command: 'pnpm test',
 					token: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
 				}),
 				output: 'Exit code 1.\n\nerror: cannot find module "x"',
@@ -73,13 +74,13 @@ test('a failing tool call reaches the events table with its arguments and error 
 	});
 	expect(String(row.error_text)).toContain('cannot find module');
 	const payload = String(row.payload_json);
-	expect(payload).toContain('bun test');
+	expect(payload).toContain('pnpm test');
 	expect(payload).not.toContain('ghp_abcdefghijklmnopqrstuvwxyz');
 
 	// The saved conversation keeps the record, never the detail.
 	expect(
 		JSON.stringify(chat.messages.at(-1)?.telemetry),
-	).not.toContain('bun test');
+	).not.toContain('pnpm test');
 });
 
 test('turn ordinals follow the user messages', async () => {
@@ -132,7 +133,7 @@ test('events after a steering message land under the ordinal telemetry uses', as
 	const steered: ChatModel = {
 		async reply({ on_event, steer }) {
 			// Let the steering message be queued first.
-			await Bun.sleep(1);
+			await sleep(1);
 			on_event(end('before'));
 			steer?.();
 			on_event(end('after'));
