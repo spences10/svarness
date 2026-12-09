@@ -41,7 +41,7 @@ export type CellSize = { width: number; height: number };
 export type SplashLayout = 'icon' | 'sign';
 
 // Rows the icon alone takes, when the width allows.
-const icon_rows = 10;
+const icon_rows = 14;
 
 // The scene's size for `columns` cells of `cell` pixels, or undefined when
 // it doesn't fit. Whole cells, so the image lines up with the text.

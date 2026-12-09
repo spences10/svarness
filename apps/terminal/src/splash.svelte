@@ -9,6 +9,7 @@
 	import {
 		boot_log,
 		decrypt,
+		halve_rows,
 		splash_size,
 		splash_tagline,
 		splash_timing,
@@ -43,7 +44,8 @@
 
 	// The terminal's real cell size when it reports one: the scene is then
 	// sent as an image (kitty or sixel; OpenTUI picks, or falls back to
-	// blocks). Without it, 2 by 2 pixels a cell, drawn with blocks.
+	// blocks). Without it, square pixels 2 across and 4 down a cell, halved
+	// to the 2 by 2 that OpenTUI's block drawing takes.
 	const pixel_cell = (): CellSize | undefined => {
 		const resolution = renderer.resolution;
 
@@ -58,14 +60,14 @@
 		};
 	};
 
-	// Read again when the width changes, which is when the terminal resizes.
-	const image_cell = $derived.by(() => {
-		void width;
+	// The terminal answers the size query after the app starts, with no
+	// event, so draw() checks again each time and switches to images.
+	let image_cell = $state(pixel_cell());
 
-		return pixel_cell();
-	});
+	const same_cell = (a?: CellSize, b?: CellSize) =>
+		a?.width === b?.width && a?.height === b?.height;
 
-	const cell = $derived(image_cell ?? { width: 2, height: 2 });
+	const cell = $derived(image_cell ?? { width: 2, height: 4 });
 
 	const size = $derived(splash_size(width, cell, layout));
 
@@ -117,15 +119,21 @@
 		this: { x: number; y: number },
 		buffer: OptimizedBuffer,
 	) {
+		const measured = pixel_cell();
+
+		if (!same_cell(measured, image_cell)) image_cell = measured;
+
 		if (!scene || !size) return;
 		const pixels = scene.render();
 
 		if (!image_cell) {
+			const blocks = halve_rows(pixels, size.width, size.height);
+
 			buffer.drawSuperSampleBuffer(
 				this.x,
 				this.y,
-				pixels,
-				pixels.length,
+				blocks,
+				blocks.length,
 				'rgba8unorm',
 				size.width * 4,
 			);

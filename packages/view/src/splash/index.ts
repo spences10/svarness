@@ -10,6 +10,8 @@ export {
 	type SplashSize,
 } from './scene.ts';
 
+export { halve_rows } from './canvas.ts';
+
 export { boot_log, decrypt, type BootFact } from './text.ts';
 
 export {

@@ -1,6 +1,7 @@
 import {
 	boot_log,
 	decrypt,
+	halve_rows,
 	splash_size,
 	splash_tagline,
 	SplashScene,
@@ -135,7 +136,7 @@ test('a narrow terminal shows the name as text', async () => {
 test('the icon alone is a square, settles once it has lit, and has no LEDs', () => {
 	const size = splash_size(120, { width: 10, height: 22 }, 'icon');
 
-	expect(size).toMatchObject({ width: 220, height: 220 });
+	expect(size).toMatchObject({ width: 310, height: 308 });
 
 	if (!size) return;
 	const icon = new SplashScene(size, theme, { layout: 'icon' });
@@ -143,4 +144,10 @@ test('the icon alone is a square, settles once it has lit, and has no LEDs', () 
 	for (let t = 0; t < 2; t += 1 / 15) icon.step(1 / 15);
 	expect(icon.done).toBe(true);
 	expect(brightness(icon.render())).toBeGreaterThan(0);
+});
+
+test('halving rows averages each pair, so square pixels fit block cells', () => {
+	const pixels = new Uint8Array([0, 0, 0, 255, 200, 100, 50, 255]);
+
+	expect([...halve_rows(pixels, 1, 2)]).toEqual([100, 50, 25, 255]);
 });
