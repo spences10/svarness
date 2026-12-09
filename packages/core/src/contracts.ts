@@ -222,7 +222,13 @@ export type WorkspaceTools = {
 	// The mask for every tool result the model reads; undefined while
 	// masking is off. Absent: nothing is masked.
 	mask?: () => SecretMask | undefined;
+	// What happens to images before a request: all left out, or any over
+	// 2000 by 2000 pixels shrunk. Read at each request. Absent: sent as
+	// they are.
+	images?: () => ImagePolicy;
 };
+
+export type ImagePolicy = { block: boolean; resize: boolean };
 
 export type WorkspaceWriter = {
 	// Where a model-supplied path points: `path` to pass to the methods below

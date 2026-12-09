@@ -21,6 +21,17 @@ spaces, `file://` URL.
 - An extension tool, such as an MCP server's, may send images back to
   the model. They are not shown in the transcript, and a model that
   takes no images gets a placeholder instead of failing.
+- Settings (F2), checked at each request, change what is sent; the
+  conversation keeps the originals. Block images (default Off) sends
+  no images, attached or returned by a tool: each becomes
+  `[Image not sent: images are blocked.]`, and a model that takes no
+  images no longer fails. Resize images (default Off) fits each image
+  to 2000 by 2000 pixels and 4.5 MB with Pi's `resizeImage`, once per
+  image; one that cannot be fitted becomes a note. Pi's equivalents
+  are `images.blockImages` and `images.autoResize`, but autoResize is
+  On by default there and Off here, which keeps sending images at full
+  size
+  ([packages/model/src/images.ts](../packages/model/src/images.ts)).
 - The model's own file tools follow the guardrails page.
 - Rewinding to a message puts its images back as chips (images kept
   without data are left out): `restore_attachments` in

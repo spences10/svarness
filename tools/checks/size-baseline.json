@@ -9,7 +9,7 @@
 	"packages/history/src/index.ts#open_history": 212,
 	"packages/local/src/workspace-tools.ts#create_workspace_tools": 338,
 	"packages/model/src/access.ts#open_model_access": 189,
-	"packages/model/src/protocol.ts#bind_model": 186,
+	"packages/model/src/protocol.ts#bind_model": 166,
 	"packages/model/src/protocol.ts#bind_model.reply": 113,
 	"packages/model/src/workspace-tools.ts#run_context": 107,
 	"packages/views/src/validate.ts": 712,
