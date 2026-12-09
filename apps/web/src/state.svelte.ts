@@ -80,7 +80,7 @@ export function create_agents_view(
 			const agent = name ? team()?.agent(name) : undefined;
 
 			return (
-				agent && {
+				agent?.conversation && {
 					key: agent.saved_id ?? agent.name,
 					conversation: agent.conversation,
 					review: team()?.branch_review(agent.name),

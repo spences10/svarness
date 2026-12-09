@@ -1,5 +1,6 @@
 // Responses and request helpers of the browser twin's server.
 import type { Conversation } from '@svarness/core';
+import { agent_ended_text } from '@svarness/view';
 import type { agents_of } from './extension-routes';
 import type { WebOptions } from './server.svelte';
 import type { find_template } from './conversation-assets';
@@ -125,6 +126,43 @@ export async function set_approval(
 		(action.value === 'auto' || action.value === 'ask')
 	)
 		chat.mode = action.value;
+}
+
+// Opens a saved session in the conversation the page shares with the terminal.
+export function resume_saved_session(
+	services: Pick<WebOptions['services'], 'resume_session'>,
+	id: string,
+	close: () => void,
+) {
+	if (!services.resume_session)
+		return text('Resuming sessions is unavailable.', 409);
+
+	try {
+		services.resume_session(id);
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Not accepted.',
+			409,
+		);
+	}
+
+	close();
+
+	return json({ ok: true });
+}
+
+// Opens a live agent's conversation. An ended one has none: its saved
+// session is resumed instead.
+export function view_agent(
+	port: ReturnType<typeof agents_of>,
+	name: string,
+	open: (name: string) => void,
+) {
+	if (port?.agent(name)?.ended)
+		return text(agent_ended_text(name), 409);
+	open(name);
+
+	return json({ ok: true });
 }
 
 export function hide_saved_agent(

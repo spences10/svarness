@@ -55,8 +55,6 @@ export type Choice = {
 	description: string;
 	// Changes the conversation or session, so it waits for the turn to end.
 	changes?: boolean;
-	// Present only for a saved agent transcript, never a resumable session.
-	agent_of?: string;
 	// Optional picker details, used by model_options.
 	group?: string;
 	hint?: string;

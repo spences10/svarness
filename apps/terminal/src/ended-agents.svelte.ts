@@ -1,8 +1,3 @@
-import {
-	anchored,
-	Conversation,
-	type ChatMessage,
-} from '@svarness/core';
 import type { AgentSummary, History } from '@svarness/history';
 import {
 	agent_ended_status_text,
@@ -13,19 +8,6 @@ import type { AppServices } from './services';
 
 type LiveStatus = (id: string, name: string) => string | undefined;
 
-function saved_conversation(messages: readonly ChatMessage[]) {
-	const chat = new Conversation({
-		model: {
-			reply: () =>
-				Promise.reject(new Error('A saved transcript is read-only.')),
-		},
-	});
-
-	chat.restore(messages);
-
-	return chat;
-}
-
 export function load_ended_agents(
 	history: History,
 	workspace: string,
@@ -35,12 +17,11 @@ export function load_ended_agents(
 ): EndedAgent[] {
 	return history.agents(workspace, coordinator).flatMap((saved) => {
 		if (saved.panel_hidden || live?.(saved.id, saved.name)) return [];
-		const messages = history.load(workspace, saved.id);
 
-		if (!messages) return [];
+		if (!history.load(workspace, saved.id)) return [];
 
 		const agent: EndedAgent = {
-			...ended_agent(saved.name, saved_conversation(messages)),
+			...ended_agent(saved.name),
 			saved_id: saved.id,
 		};
 
@@ -85,24 +66,17 @@ export function track_ended_agents(
 			history
 				.agents(workspace, parent)
 				.map((a) => ({ id: a.id, name: a.name, status: status(a) })),
-		open(parent, id) {
-			const agent = history
-				.agents(workspace, parent)
-				.find((a) => a.id === id);
-
-			if (!agent) return;
-			const messages = history.load(workspace, id);
-
-			return (
-				messages && {
-					name: agent.name,
-					status: status(agent),
-					messages: messages.map(anchored),
-				}
-			);
-		},
 	};
 	services.resume_session = (id) => {
+		const agent = history
+			.list(workspace)
+			.flatMap((s) => history.agents(workspace, s.id))
+			.find((a) => a.id === id);
+
+		// A running agent keeps saving its own transcript, so leaving the
+		// session it works for would let two writers share one session.
+		if (agent && live?.(agent.id, agent.name))
+			throw new Error(`Agent ${agent.name} is still running.`);
 		resume(id);
 		ended = load_ended_agents(
 			history,

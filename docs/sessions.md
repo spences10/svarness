@@ -105,9 +105,15 @@ workspace’s real path; it is not available in the offline demo. See
   saved right after it. The session also keeps the id of the
   `agent_spawn` tool call that started it (`agent_call`). Resuming a
   coordinator (`/history`, `/resume`) lists its unhidden saved agents
-  that are no longer live in the panel as `ended`, read-only
+  that are no longer live in the panel as `ended`
   ([apps/terminal/src/ended-agents.svelte.ts](../apps/terminal/src/ended-agents.svelte.ts));
   see [agents](agents.md). A new session or a branch has none.
+  `/history` lists each agent under its coordinator, and choosing one
+  resumes it like any session: in this workspace, with the tools and
+  edit mode the app has now, since the worktree or sandbox it ran in
+  may be gone. It stays linked to its coordinator for display, and the
+  coordinator's list does not move it. An agent that is still running
+  cannot be resumed.
   [packages/history/src/index.ts](../packages/history/src/index.ts).
 - Widgets in replies stop on new session, rewind past them, or quit; a
   resumed session shows them as `● ended`. Pinned widgets are saved

@@ -14,7 +14,6 @@ export {
 	type AgentRow,
 	type AgentSource,
 	type AgentArchive,
-	type SavedAgentTranscript,
 	type EndedAgent,
 	type AgentsPort,
 } from './agents';

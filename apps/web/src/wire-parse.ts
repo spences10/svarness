@@ -147,7 +147,7 @@ export function parse_action(body: unknown): ParsedAction {
 	if (name === 'agent_view' || name === 'agent_stop')
 		return parse_agent_action(name, record);
 
-	if (name === 'agent_hide') {
+	if (name === 'agent_hide' || name === 'resume') {
 		const { id } = record;
 
 		if (

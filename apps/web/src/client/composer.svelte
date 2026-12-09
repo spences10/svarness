@@ -30,7 +30,6 @@
 		waiting = false,
 		suggestion,
 		session_name,
-		read_only = '',
 		panel_hint = '',
 		onsend,
 		onerror,
@@ -49,8 +48,6 @@
 		suggestion: string;
 		// The session's name; empty before it has one.
 		session_name: string;
-		// Why nothing can be sent now, as an ended agent's transcript shows.
-		read_only?: string;
 		panel_hint?: string;
 		// steer: add to the running turn at its next tool step.
 		onsend: (
@@ -261,8 +258,6 @@
 
 	// The ghost text stands in for the placeholder, so the two never overlap.
 	const placeholder = $derived.by(() => {
-		if (read_only) return read_only;
-
 		if (suggestion) return '';
 
 		const keys = busy

@@ -31,10 +31,8 @@ const answer: ChatModel = {
 };
 
 for (const width of [48, 120])
-	test(`history opens an agent snapshot without resuming at ${width} columns`, async () => {
+	test(`history resumes an agent's session like any other at ${width} columns`, async () => {
 		const chat = new Conversation({ model: answer });
-		const archive = new Conversation({ model: answer });
-		archive.restore([{ role: 'user', text: 'Archived transcript' }]);
 		const resumed: string[] = [];
 
 		const ui = await mount(chat, {
@@ -53,14 +51,6 @@ for (const width of [48, 120])
 					list: () => [
 						{ id: 'child', name: 'scout', status: 'idle' },
 					],
-					open: (parent, id) =>
-						parent === 'parent' && id === 'child'
-							? {
-									name: 'scout',
-									status: 'idle',
-									messages: archive.messages,
-								}
-							: undefined,
 				},
 				resume_session: (id) => void resumed.push(id),
 			}),
@@ -72,19 +62,11 @@ for (const width of [48, 120])
 			await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
 			ui.mockInput.pressArrow('down');
 			ui.mockInput.pressEnter();
-			await ui.waitForFrame(
-				(s) =>
-					s.includes('Archived transcript') &&
-					s.includes('idle · read-only'),
-			);
-			ui.mockInput.pressEscape();
-			await ui.waitForFrame((s) => s.includes('Workspace history'));
-			expect(resumed).toEqual([]);
-			expect(chat.messages).toEqual([]);
+			await ui.waitForFrame((s) => !s.includes('Workspace history'));
+			expect(resumed).toEqual(['child']);
 		} finally {
 			await ui.dispose();
 			chat.dispose();
-			archive.dispose();
 		}
 	});
 
@@ -1848,19 +1830,17 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 });
 
 for (const width of [40, 120]) {
-	test(`an ended agent of a resumed session opens read-only at ${width} columns`, async () => {
+	test(`Enter on an ended agent resumes its session at ${width} columns`, async () => {
 		const chat = new Conversation({ model: answer });
-		const saved = new Conversation({ model: answer });
-
-		saved.restore([
-			{ role: 'user', text: 'check the zebra module' },
-			{ role: 'assistant', text: 'zebra looks fine' },
-		]);
+		const resumed: string[] = [];
 
 		const ui = await mount(chat, {
 			width,
 			services: services({
-				ended_agents: () => [ended_agent('reviewer', saved)],
+				ended_agents: () => [
+					{ ...ended_agent('reviewer'), saved_id: 'a1' },
+				],
+				resume_session: (id) => void resumed.push(id),
 			}),
 		});
 
@@ -1878,23 +1858,13 @@ for (const width of [40, 120]) {
 			);
 
 			expect(chosen).not.toContain('x stop');
+			expect(chosen).toContain('Enter resume');
 			ui.mockInput.pressEnter();
-
-			const viewing = await ui.waitForFrame((s) =>
-				s.includes('zebra looks fine'),
-			);
-
-			expect(viewing).toContain('read-only');
-			expect(viewing).toContain('Agent reviewer ended');
-
-			await ui.mockInput.typeText('hello');
-			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) => s.includes('cannot be messaged'));
-			expect(chat.messages).toEqual([]);
+			await until(() => resumed.length > 0);
+			expect(resumed).toEqual(['a1']);
 		} finally {
 			await ui.dispose();
 			chat.dispose();
-			saved.dispose();
 		}
 	});
 }

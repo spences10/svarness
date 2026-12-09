@@ -10,7 +10,6 @@ import { create_access } from './access';
 import { build_client, stylesheet } from './build';
 import { find_image, find_template } from './conversation-assets';
 import { EventStreams } from './events.svelte';
-import { messages_for_asset } from './history-route';
 import {
 	agents_of,
 	extension_route,
@@ -28,6 +27,8 @@ import {
 } from './routes';
 import {
 	hide_saved_agent,
+	view_agent,
+	resume_saved_session,
 	json,
 	respond,
 	route_response,
@@ -106,11 +107,8 @@ export function start_web({
 		if (!name || !team()?.agent(name))
 			return text(agent_unknown_text(name ?? ''), 404);
 
-		if (action.action === 'agent_view') {
-			viewing = name;
-
-			return json({ ok: true });
-		}
+		if (action.action === 'agent_view')
+			return view_agent(team(), name, (open) => (viewing = open));
 
 		if (action.action === 'send' && action.images?.length)
 			return text('Agents take text only.', 400);
@@ -140,6 +138,13 @@ export function start_web({
 				team(),
 				action.id,
 				viewing,
+				() => (viewing = undefined),
+			);
+
+		if (action.action === 'resume')
+			return resume_saved_session(
+				services,
+				action.id,
 				() => (viewing = undefined),
 			);
 
@@ -240,21 +245,13 @@ export function start_web({
 	// is validated again before it is compiled.
 	const bundles = new ViewBundles(builder);
 
-	const asset_messages = (url: URL) =>
-		messages_for_asset(services, url, chat);
-
-	async function view_asset(url: URL) {
-		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(
-			url.pathname,
-		);
+	async function view_asset(path: string) {
+		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(path);
 
 		if (!match || !view_hash_pattern.test(match[1]))
 			return text('Not found.', 404);
 
-		const template = find_template(
-			() => asset_messages(url),
-			match[1],
-		);
+		const template = find_template(() => chat.messages, match[1]);
 
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
@@ -265,13 +262,13 @@ export function start_web({
 	// ---- images ----
 	// Only images in the conversation are served, found by the hash of
 	// their data, with the type their bytes were checked to have.
-	function image_asset(url: URL) {
-		const match = /^\/images\/([0-9a-f]{64})$/.exec(url.pathname);
+	function image_asset(path: string) {
+		const match = /^\/images\/([0-9a-f]{64})$/.exec(path);
 
 		if (!match) return text('Not found.', 404);
 
 		const image = find_image(
-			() => asset_messages(url),
+			() => chat.messages,
 			image_hash,
 			match[1],
 		);
@@ -353,10 +350,10 @@ export function start_web({
 					}
 
 					if (url.pathname.startsWith('/images/'))
-						return image_asset(url);
+						return image_asset(url.pathname);
 
 					if (url.pathname.startsWith('/views/'))
-						return view_asset(url);
+						return view_asset(url.pathname);
 
 					return text('Not found.', 404);
 			}

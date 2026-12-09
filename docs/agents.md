@@ -260,18 +260,19 @@ reads `To agent <name>`. In the view:
 - Esc returns to the coordinator's conversation. The coordinator keeps
   running while an agent's view is open.
 
-An ended agent's view is read-only. The transcript is its saved one,
-with the same reply rendering; the line over it adds `read-only`, and
-the composer's title (the page's placeholder) says it ended and cannot
-be messaged. Enter in the composer refuses with that reason, and `x`
-on its row does nothing. Press `h` on a selected ended row to hide it,
-including after resume. Its transcript stays in [history](sessions.md)
-and searchable by recall. An idle agent is still live: `h` does not
-hide it.
+An ended agent has no live conversation, so Enter on its row (or
+`/agents <name>`, or a click in the page) resumes its saved session as
+the conversation, as `/history` does (see [sessions](sessions.md)):
+you can prompt it like any session. It refuses while the agent is
+still running. A message sent to an ended agent by name is refused
+with that reason, and `x` on its row does nothing. Press `h` on a
+selected ended row to hide it, including after resume. Its session
+stays in [history](sessions.md) and searchable by recall. An idle
+agent is still live: `h` does not hide it.
 
 The page keeps its own choice of agent: the terminal's view and the
 page's are independent. Its actions are `agent_view`, `agent_hide`,
-`agent_stop` and `send` with an `agent` name
+`resume`, `agent_stop` and `send` with an `agent` name
 ([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
 
 ## Sessions and usage

@@ -36,14 +36,6 @@ export type HistoryGroup = {
 	agents: ReturnType<AgentArchive['list']>;
 };
 
-export type HistoryEntry = {
-	name: string;
-	status: string;
-	messages: WireMessage[];
-};
-
-export type HistoryResponse = HistoryGroup[] | HistoryEntry;
-
 // A file change as the page sees it: the diff is computed by the server.
 export type WireChange = {
 	path: string;
@@ -210,6 +202,8 @@ export type Action =
 	| { action: 'agent_view'; name?: string }
 	| { action: 'agent_stop'; name: string }
 	| { action: 'agent_hide'; id: string }
+	// Opens a saved agent's session, as /history does in the terminal.
+	| { action: 'resume'; id: string }
 	// Of a kept branch: merge it into the checkout, keep it, or delete it.
 	| { action: 'merge' | 'keep' | 'discard' }
 	| { action: 'approve' | 'approve_all'; after?: string }
@@ -233,6 +227,7 @@ const action_flags: Record<Action['action'], true> = {
 	agent_view: true,
 	agent_stop: true,
 	agent_hide: true,
+	resume: true,
 	merge: true,
 	keep: true,
 	discard: true,

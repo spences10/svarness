@@ -44,6 +44,8 @@ export type WebServices = TraceServices &
 		observability?: ObservabilityReports;
 		// The resumed session's agents, ended and read-only. Absent in the demo.
 		ended_agents?(): readonly EndedAgent[];
+		// Opens a saved session, ending the one in the conversation.
+		resume_session?(id: string): void;
 	};
 
 // GET /api/context: the breakdown, or null before the first request.

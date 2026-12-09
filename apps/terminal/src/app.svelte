@@ -172,6 +172,8 @@
 	const agents = new AgentNav(
 		() => agents_port(() => extensions, services),
 		() => scroll.bottom(),
+		(id) => services?.resume_session(id),
+		(message) => (command_error = message),
 	);
 
 	let review = $derived(agents.viewed ? agents.review : chat.review);
@@ -772,12 +774,7 @@
 					onclose={() => panel_closed()}
 				/>
 			{:else if panel === 'history'}
-				<HistoryPanel
-					{history}
-					{theme}
-					max_lines={Number(settings.diff_lines) || Infinity}
-					onclose={panel_closed}
-				/>
+				<HistoryPanel {history} {theme} onclose={panel_closed} />
 			{:else}
 				<CommandPicker
 					title="Commands"
