@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import { clean_title } from './titles.ts';
 
 // A session saved for an agent of another session.

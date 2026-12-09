@@ -1,5 +1,5 @@
 import type { Telemetry } from '@svarness/core';
-import { Database } from 'bun:sqlite';
+import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_telemetry } from './index.ts';
 
@@ -33,11 +33,11 @@ const first_turn = (): Telemetry => ({
 
 const count = (db: Database, table: string) =>
 	db
-		.query<{ n: number }, []>(`SELECT count(*) AS n FROM ${table}`)
+		.prepare<{ n: number }, []>(`SELECT count(*) AS n FROM ${table}`)
 		.get()!.n;
 
 test('record stores rows once per turn and usage() sums them', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	const store = open_telemetry(db);
 	store.record('w', 's', 0, first_turn());
 	store.record('w', 's', 0, first_turn());
@@ -69,7 +69,7 @@ test('record stores rows once per turn and usage() sums them', () => {
 });
 
 test('forget drops the telemetry of the given turn and later ones only', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	const store = open_telemetry(db);
 	store.record('w', 's', 0, first_turn());
 	store.record('w', 's', 1, { requests: [request(9)], tools: [] });
@@ -90,7 +90,7 @@ test('forget drops the telemetry of the given turn and later ones only', () => {
 });
 
 test('a failed request is stored with its generic error', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	const store = open_telemetry(db);
 	store.record('w', 's', 0, {
 		requests: [
@@ -109,23 +109,23 @@ test('a failed request is stored with its generic error', () => {
 	});
 	expect(store.usage('w').totals.requests).toBe(1);
 	expect(
-		db.query('SELECT error FROM model_requests').values(),
+		db.prepare('SELECT error FROM model_requests').values(),
 	).toEqual([['Request failed.']]);
 });
 
 test('the schema has no foreign keys and keys rows by turn ordinal', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	open_telemetry(db);
 	expect(
 		db
-			.query(
+			.prepare(
 				"SELECT 1 FROM sqlite_schema WHERE sql LIKE '%REFERENCES%'",
 			)
 			.all(),
 	).toEqual([]);
 	expect(
 		db
-			.query(
+			.prepare(
 				"SELECT name FROM sqlite_schema WHERE name = 'turn_usage'",
 			)
 			.all(),
@@ -141,7 +141,7 @@ const run = (command: string, exit_code: number | null) => ({
 });
 
 test('commands are stored with status, exit code and timing, and forgotten with their turn', () => {
-	using db = new Database(':memory:');
+	using db = open_database(':memory:');
 	const store = open_telemetry(db);
 
 	store.record('w', 's', 0, {
@@ -156,7 +156,7 @@ test('commands are stored with status, exit code and timing, and forgotten with 
 	});
 	expect(
 		db
-			.query(
+			.prepare(
 				'SELECT turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at FROM command_runs ORDER BY id',
 			)
 			.values(),
@@ -170,15 +170,15 @@ test('commands are stored with status, exit code and timing, and forgotten with 
 });
 
 test('a version 1 database upgrades to keep commands and matches a fresh one', () => {
-	using old = new Database(':memory:');
-	using fresh = new Database(':memory:');
+	using old = open_database(':memory:');
+	using fresh = open_database(':memory:');
 	open_telemetry(fresh);
 
 	// Version 1: the current schema without the command table.
 	open_telemetry(old);
-	old.run('DROP TABLE command_runs');
-	old.run('DROP TABLE side_requests');
-	old.run(
+	old.exec('DROP TABLE command_runs');
+	old.exec('DROP TABLE side_requests');
+	old.exec(
 		"UPDATE schema_versions SET version = 1 WHERE module = 'telemetry'",
 	);
 	open_telemetry(old).record('w', 's', 0, {
@@ -190,7 +190,7 @@ test('a version 1 database upgrades to keep commands and matches a fresh one', (
 
 	const tables = (db: Database) =>
 		db
-			.query(
+			.prepare(
 				"SELECT name, sql FROM sqlite_schema WHERE type = 'table' ORDER BY name",
 			)
 			.values();

@@ -1,9 +1,9 @@
 // Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql' with { type: 'text' };
-import eval_runs from './migrations/002-eval-runs.sql' with { type: 'text' };
+import schema from './schema.sql.ts';
+import eval_runs from './migrations/002-eval-runs.sql.ts';
 import type { ReplyEvent } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';
 import type { Redact } from './payload.ts';
 import { observability_queries } from './queries.ts';

@@ -1,4 +1,4 @@
-import { Database } from 'bun:sqlite';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { chunk_text, fts_query, open_context } from './context.ts';
 
@@ -6,8 +6,8 @@ const max = 4096;
 const bytes = (s: string) => Buffer.byteLength(s);
 
 function open() {
-	const db = new Database(':memory:');
-	db.run('PRAGMA foreign_keys = ON');
+	const db = open_database(':memory:');
+	db.exec('PRAGMA foreign_keys = ON');
 
 	return {
 		db,
@@ -145,19 +145,22 @@ test('deleting a source cascades to its chunks and the index; purge removes only
 		.store('o', 'one')
 		.capture({ tool: 'read', summary: 'o', text: 'findme\n' });
 
-	s.db.run(
-		'UPDATE context_sources SET created_at = ? WHERE id IN (?, ?)',
-		[Date.now() - 10 * 86_400_000, old.id, other.id],
-	);
+	s.db
+		.prepare(
+			'UPDATE context_sources SET created_at = ? WHERE id IN (?, ?)',
+		)
+		.run(Date.now() - 10 * 86_400_000, old.id, other.id);
 	expect(s.purge('w', 7 * 86_400_000)).toBe(1);
 	expect(ctx.get(old.id)).toEqual([]);
 	expect(ctx.search('findme')).toEqual([]);
 	expect(ctx.search('keepme')).toHaveLength(1);
 	expect(s.store('o', 'one').get(other.id)).toHaveLength(1);
-	s.db.run('DELETE FROM context_sources WHERE id = ?', [fresh.id]);
+	s.db
+		.prepare('DELETE FROM context_sources WHERE id = ?')
+		.run(fresh.id);
 	expect(
 		s.db
-			.query(
+			.prepare(
 				'SELECT count(*) FROM context_chunks WHERE source_id = ?',
 			)
 			.values(fresh.id),

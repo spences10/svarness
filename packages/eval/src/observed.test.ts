@@ -1,5 +1,5 @@
 import { open_observability } from '@svarness/observability';
-import { Database } from 'bun:sqlite';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,7 +32,7 @@ const failing_read: ScriptStep = {
 const done: ScriptStep = { type: 'text', text: 'Done.' };
 
 function observed(redact = (text: string) => text) {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 	const store = open_observability(db, { redact });
 
 	return {
@@ -59,7 +59,7 @@ test('a tool error lands in events under the attempt, with its labels', async ()
 	expect(record.session_id).toBeTruthy();
 
 	const events = db
-		.query<Row, [string]>(
+		.prepare<Row, [string]>(
 			`SELECT e.tool_name, e.is_error, e.error_text, l.eval_run_id, l.suite,
 				l.case_name, l.attempt, l.model
 			FROM events e JOIN eval_runs l ON l.session_id = e.session_id
@@ -83,7 +83,7 @@ test('a tool error lands in events under the attempt, with its labels', async ()
 	// The model requests are in the same session.
 	expect(
 		db
-			.query<Row, [string]>(
+			.prepare<Row, [string]>(
 				"SELECT count(*) AS n FROM events WHERE session_id = ? AND type = 'request'",
 			)
 			.get(record.session_id!),
@@ -105,13 +105,13 @@ test('every attempt has its own session, and the run id is shared', async () => 
 
 	expect(
 		db
-			.query<Row, []>('SELECT DISTINCT eval_run_id FROM eval_runs')
+			.prepare<Row, []>('SELECT DISTINCT eval_run_id FROM eval_runs')
 			.all(),
 	).toEqual([{ eval_run_id: 'run-1' }]);
 
 	expect(
 		db
-			.query<Row, []>(
+			.prepare<Row, []>(
 				'SELECT session_id FROM eval_runs ORDER BY attempt',
 			)
 			.all()
@@ -132,7 +132,7 @@ test('stored text is redacted', async () => {
 	);
 
 	const stored = db
-		.query<Row, []>('SELECT payload_json, error_text FROM events')
+		.prepare<Row, []>('SELECT payload_json, error_text FROM events')
 		.all()
 		.map((row) => `${row.payload_json}${row.error_text}`)
 		.join('\n');

@@ -4,7 +4,7 @@ import {
 	type ReplyEvent,
 } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
-import { Database } from 'bun:sqlite';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { log_redactor, observe_model } from './observe.ts';
 
@@ -38,7 +38,7 @@ const failing: ChatModel = {
 };
 
 test('a failing tool call reaches the events table with its arguments and error text', async () => {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: log_redactor(undefined, undefined),
@@ -57,7 +57,7 @@ test('a failing tool call reaches the events table with its arguments and error 
 	await chat.send('run the tests');
 
 	const [row] = db
-		.query<Record<string, string | number | null>, []>(
+		.prepare<Record<string, string | number | null>, []>(
 			'SELECT * FROM tool_spans',
 		)
 		.all();
@@ -83,7 +83,7 @@ test('a failing tool call reaches the events table with its arguments and error 
 });
 
 test('turn ordinals follow the user messages', async () => {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: (text) => text,
@@ -104,7 +104,7 @@ test('turn ordinals follow the user messages', async () => {
 
 	expect(
 		db
-			.query<{ turn_ordinal: number }, []>(
+			.prepare<{ turn_ordinal: number }, []>(
 				'SELECT turn_ordinal FROM turn_spans ORDER BY started_at, turn_ordinal',
 			)
 			.all()
@@ -113,7 +113,7 @@ test('turn ordinals follow the user messages', async () => {
 });
 
 test('events after a steering message land under the ordinal telemetry uses', async () => {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: (text) => text,
@@ -156,7 +156,7 @@ test('events after a steering message land under the ordinal telemetry uses', as
 	await sending;
 
 	const events = db
-		.query<{ call_id: string; turn_ordinal: number }, []>(
+		.prepare<{ call_id: string; turn_ordinal: number }, []>(
 			'SELECT call_id, turn_ordinal FROM tool_spans ORDER BY sequence',
 		)
 		.all();
@@ -182,6 +182,6 @@ test('events after a steering message land under the ordinal telemetry uses', as
 		filed('after'),
 	]);
 	expect(
-		db.query('SELECT turn_id FROM turn_spans').all(),
+		db.prepare('SELECT turn_id FROM turn_spans').all(),
 	).toHaveLength(2);
 });

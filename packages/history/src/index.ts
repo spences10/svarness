@@ -16,12 +16,12 @@ import {
 	type WidgetRecord,
 } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { migrations } from './migrations.ts';
 import { open_pins } from './pins.ts';
 import { open_search, type SessionSummary } from './search.ts';
-import schema from './schema.sql' with { type: 'text' };
+import schema from './schema.sql.ts';
 import { open_titles, title_of, type Title } from './titles.ts';
 
 export type { AgentSummary } from './agents.ts';
@@ -339,10 +339,7 @@ export function open_history(db: Database) {
 				const parts = parts_of(transcript[i]);
 
 				if (starts_turn(role, turn !== undefined)) {
-					turn = Number(
-						new_turn.run(workspace, id, ++turn_ordinal)
-							.lastInsertRowid,
-					);
+					turn = new_turn.run(workspace, id, ++turn_ordinal).rowid;
 					ordinal = -1;
 				}
 

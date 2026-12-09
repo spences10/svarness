@@ -1,4 +1,4 @@
-import { Database } from 'bun:sqlite';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_observability } from './index.ts';
 
@@ -6,14 +6,14 @@ const redact = (text: string) => text;
 const label = { suite: 's', case_name: 'c', attempt: 1, model: 'm' };
 
 test('a version 1 database upgrades with its events kept, and can label eval runs', () => {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 
 	// The tables as version 1 shipped them: no eval_runs.
-	db.run(
+	db.exec(
 		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
 
-	db.run(
+	db.exec(
 		`CREATE TABLE events (
 			id INTEGER PRIMARY KEY, workspace TEXT NOT NULL, session_id TEXT NOT NULL,
 			turn_id TEXT NOT NULL, turn_ordinal INTEGER NOT NULL, sequence INTEGER NOT NULL,
@@ -25,16 +25,16 @@ test('a version 1 database upgrades with its events kept, and can label eval run
 			UNIQUE (turn_id, sequence))`,
 	);
 
-	db.run(
+	db.exec(
 		"INSERT INTO events (workspace, session_id, turn_id, turn_ordinal, sequence, ts, type, payload_json) VALUES ('/w', 'old', 't', 0, 0, 1, 'request', '{}')",
 	);
-	db.run("INSERT INTO schema_versions VALUES ('observability', 1)");
+	db.exec("INSERT INTO schema_versions VALUES ('observability', 1)");
 
 	const store = open_observability(db, { redact });
 
-	expect(db.query('SELECT session_id FROM events').values()).toEqual([
-		['old'],
-	]);
+	expect(
+		db.prepare('SELECT session_id FROM events').values(),
+	).toEqual([['old']]);
 
 	store.label_eval_run({
 		...label,
@@ -43,12 +43,14 @@ test('a version 1 database upgrades with its events kept, and can label eval run
 	});
 
 	expect(
-		db.query('SELECT eval_run_id, case_name FROM eval_runs').values(),
+		db
+			.prepare('SELECT eval_run_id, case_name FROM eval_runs')
+			.values(),
 	).toEqual([['r1', 'c']]);
 
 	expect(
 		db
-			.query(
+			.prepare(
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
@@ -56,11 +58,11 @@ test('a version 1 database upgrades with its events kept, and can label eval run
 });
 
 test('a new database and an upgraded one have the same eval_runs columns', () => {
-	const fresh = new Database(':memory:');
+	const fresh = open_database(':memory:');
 	open_observability(fresh, { redact });
 
 	const columns = fresh
-		.query('SELECT name FROM pragma_table_info(?)')
+		.prepare('SELECT name FROM pragma_table_info(?)')
 		.values('eval_runs');
 
 	expect(columns.flat()).toEqual([
@@ -76,7 +78,7 @@ test('a new database and an upgraded one have the same eval_runs columns', () =>
 
 test('eval labels are pruned with the age limit', () => {
 	let time = 1_000_000_000_000;
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 
 	const store = open_observability(db, {
 		redact,
@@ -98,6 +100,6 @@ test('eval labels are pruned with the age limit', () => {
 	store.prune();
 
 	expect(
-		db.query('SELECT session_id FROM eval_runs').values(),
+		db.prepare('SELECT session_id FROM eval_runs').values(),
 	).toEqual([['b']]);
 });

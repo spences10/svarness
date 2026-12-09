@@ -29,7 +29,7 @@ export const package_policy = {
 	'@svarness/directives': { packages: [], runtime_agnostic: true },
 	// Markdown parsing and documents, no dependencies.
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
-	// SQLite access over bun:sqlite.
+	// SQLite access over node:sqlite.
 	'@svarness/sqlite': { packages: [] },
 	// Wait helpers for tests; imported by test files only.
 	'@svarness/test-support': { packages: [] },

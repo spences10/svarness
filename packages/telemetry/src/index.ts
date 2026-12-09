@@ -1,5 +1,5 @@
 // Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql' with { type: 'text' };
+import schema from './schema.sql.ts';
 import type {
 	SideRequest,
 	Telemetry,
@@ -8,9 +8,9 @@ import type {
 	UsageTotals,
 } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
-import command_runs from './migrations/002-command-runs.sql' with { type: 'text' };
-import side_requests from './migrations/003-side-requests.sql' with { type: 'text' };
+import type { Database } from '@svarness/sqlite';
+import command_runs from './migrations/002-command-runs.sql.ts';
+import side_requests from './migrations/003-side-requests.sql.ts';
 import { side_store } from './side.ts';
 import { turn_store } from './turns.ts';
 

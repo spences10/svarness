@@ -8,7 +8,7 @@ import type {
 	TraceSpan,
 	TraceSpanDetail,
 } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import * as v from 'valibot';
 
 // The most events one trace reads, newest kept.
@@ -156,7 +156,7 @@ export function session_trace(
 ): SessionTrace {
 	// Newest first so the cap drops the oldest, then back into order.
 	const newest = db
-		.query<Row, [string, number]>(
+		.prepare<Row, [string, number]>(
 			`SELECT ${columns} FROM events WHERE session_id = ?
 			ORDER BY id DESC LIMIT ?`,
 		)
@@ -243,7 +243,7 @@ export function span_detail(
 	id: number,
 ): TraceSpanDetail | undefined {
 	const row = db
-		.query<DetailRow, [number, string]>(
+		.prepare<DetailRow, [number, string]>(
 			`SELECT ${columns}, payload_json, truncated FROM events
 			WHERE id = ? AND session_id = ?`,
 		)
@@ -254,7 +254,7 @@ export function span_detail(
 	const partner =
 		row.type === 'tool_start' && row.call_id
 			? db
-					.query<DetailRow, [string, string]>(
+					.prepare<DetailRow, [string, string]>(
 						`SELECT ${columns}, payload_json, truncated FROM events
 						WHERE turn_id = ? AND call_id = ? AND type = 'tool_end'`,
 					)

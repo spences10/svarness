@@ -1,4 +1,4 @@
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 export type SessionSummary = {
 	id: string;

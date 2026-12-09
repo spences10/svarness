@@ -201,7 +201,7 @@ test('keeps runtime imports out of runtime-agnostic packages', () => {
 	const root = fixture({
 		'packages/directives/src/index.ts': "import fs from 'node:fs';",
 		'packages/markdown/src/index.ts':
-			"import { Database } from 'bun:sqlite';",
+			"import { DatabaseSync } from 'node:sqlite';",
 	});
 
 	const found = messages(root).filter((message) =>
