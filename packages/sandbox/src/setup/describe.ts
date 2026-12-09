@@ -40,10 +40,28 @@ export function sandbox_text(
 		return `${one.entry.id} (${one.entry.label}; network: ${network_text(one.options.network)}${image ? `; ${image}` : ''})`;
 	});
 
-	return [
+	const remote = ready.flatMap(({ entry }) =>
+		entry.id === 'fake' ? [] : [entry.id],
+	);
+
+	const guidance = [
 		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
-		'Set workspace to a provider id for untrusted code or when you need its network policy.',
-		"The host's model and sandbox provider keys, denylisted files and extension tools stay out. Leave push or deploy steps on the host.",
+	];
+
+	if (remote.length)
+		guidance.push(
+			`Set workspace to ${remote.join(' or ')} for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.`,
+		);
+
+	if (remote.length < ready.length)
+		guidance.push(
+			'Use fake only for trusted tests or demos: its commands run on the host without filesystem isolation.',
+		);
+
+	guidance.push(
+		'Extension tools stay on the host. Leave push or deploy steps on the host.',
 		'The agent runs in auto mode even if the session is in ask mode. The user reviews changes on agents/<name> rather than approving each action.',
-	].join(' ');
+	);
+
+	return guidance.join(' ');
 }
