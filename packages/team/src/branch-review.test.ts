@@ -11,7 +11,7 @@ import {
 	type BranchOutcome,
 	type BranchPort,
 	type WorkspaceResult,
-} from './index';
+} from './index.ts';
 
 // A model whose replies the test ends by hand.
 function held() {

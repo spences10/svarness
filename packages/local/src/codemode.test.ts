@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import type { ExtraTool } from '@svarness/core';
-import { run_codemode } from './codemode';
+import { run_codemode } from './codemode.ts';
 
 const signal = new AbortController().signal;
 

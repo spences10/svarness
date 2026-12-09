@@ -4,7 +4,7 @@ import {
 	code_lines,
 	diff_rows,
 	path_language,
-} from './code-lines';
+} from './code-lines.ts';
 
 test('the language comes from the file extension', () => {
 	expect(path_language('src/a.ts')).toBe('typescript');

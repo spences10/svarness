@@ -4,10 +4,14 @@ export {
 	to_plain,
 	type MarkdownChild,
 	type PlainNode,
-} from './document.svelte';
+} from './document.svelte.ts';
 
-export { inline_plain } from './inline-plain';
+export { inline_plain } from './inline-plain.ts';
 
-export { inline_role, plain_text, type InlineRole } from './policy';
+export {
+	inline_role,
+	plain_text,
+	type InlineRole,
+} from './policy.ts';
 
-export { pfm_prompt } from './prompt';
+export { pfm_prompt } from './prompt.ts';

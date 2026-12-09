@@ -2,10 +2,10 @@
 // SDK). Ported from werker's daytona.ts (MIT), without its gateway
 // grants, Git secrets and previews. Daytona's auto-stop stays on, so a
 // sandbox svarness forgets (a crash) stops billing for compute.
-import { shell_read_file } from '../../files';
-import type { Sandbox, SandboxProvider } from '../../types';
-import type { ProviderOptions } from '../index';
-import { listed_session, session_label } from '../session-label';
+import { shell_read_file } from '../../files.ts';
+import type { Sandbox, SandboxProvider } from '../../types.ts';
+import type { ProviderOptions } from '../index.ts';
+import { listed_session, session_label } from '../session-label.ts';
 import {
 	DaytonaError,
 	daytona_api,
@@ -17,8 +17,8 @@ import {
 	type DaytonaApi,
 	type DaytonaFetch,
 	type DaytonaRemote,
-} from './api';
-import { daytona_exec, type Toolbox } from './exec';
+} from './api.ts';
+import { daytona_exec, type Toolbox } from './exec.ts';
 
 /**
  * `key` is the API key; `image` a prepared snapshot's name (absent:

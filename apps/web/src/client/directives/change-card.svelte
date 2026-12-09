@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { change_label, diff_not_saved_text } from '@svarness/view';
-	import type { WireChange } from '../../wire';
+	import type { WireChange } from '../../wire.ts';
 	import DiffView from './diff-view.svelte';
 
 	let { change }: { change: WireChange } = $props();

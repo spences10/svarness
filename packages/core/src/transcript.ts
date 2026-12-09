@@ -5,20 +5,20 @@ import {
 	command_note,
 	commands_summary,
 	note_commands,
-} from './command-run';
+} from './command-run.ts';
 import type {
 	ChatMessage,
 	CheckResult,
 	FileChange,
 	ViewRecord,
 	WidgetRecord,
-} from './contracts';
+} from './contracts.ts';
 import {
 	change_marker,
 	check_marker,
 	view_marker,
 	widget_marker,
-} from './markers';
+} from './markers.ts';
 
 function verb_of(change: FileChange) {
 	if (change.status === 'applied')

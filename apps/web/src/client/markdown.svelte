@@ -7,7 +7,7 @@
 	} from '@svarness/markdown';
 	import Code from './code.svelte';
 	import Directive from './directive.svelte';
-	import { link_href } from './link-href';
+	import { link_href } from './link-href.ts';
 	import Markdown from './markdown.svelte';
 
 	let {

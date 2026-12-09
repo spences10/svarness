@@ -14,15 +14,15 @@ import {
 	policy_source,
 	type PolicyFiles,
 	type PolicyLayer,
-} from './policy';
+} from './policy.ts';
 import {
 	change_rule,
 	command_block,
 	command_rule,
 	rule_writer,
 	type SourcedRule,
-} from './rules';
-import { create_command_runner } from './shell';
+} from './rules.ts';
+import { create_command_runner } from './shell.ts';
 
 let dir: string, files: PolicyFiles;
 

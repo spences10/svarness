@@ -1,4 +1,4 @@
-import type { MarkdownNode } from './document.svelte';
+import type { MarkdownNode } from './document.svelte.ts';
 
 // Provisional rendering policy for model-style markdown. PFM reads `**x**` as
 // strong inside strong and `__x__` as emphasis inside emphasis, and loses the

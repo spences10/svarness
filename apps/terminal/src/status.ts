@@ -1,6 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import { status_words } from '@svarness/view';
-import { now } from './clock.svelte';
+import { now } from './clock.svelte.ts';
 
 // The words in the composer's title: what the app is doing right now.
 // `clock` is read only while a turn runs, to show how long it has gone.

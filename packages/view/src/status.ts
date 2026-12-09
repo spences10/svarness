@@ -1,4 +1,4 @@
-import { format_elapsed } from './thinking';
+import { format_elapsed } from './thinking.ts';
 import {
 	ask_before_text,
 	auto_apply_text,
@@ -11,7 +11,7 @@ import {
 	reverting_text,
 	round_limit_text,
 	using_text,
-} from './wording';
+} from './wording/index.ts';
 
 // What the app is doing right now, as both screens show it on the
 // composer's top border. The keys it names (Esc, Enter) work in both.

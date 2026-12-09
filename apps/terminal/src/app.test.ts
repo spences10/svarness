@@ -13,16 +13,16 @@ import { until } from '@svarness/test-support';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { png } from './test-image';
+import { png } from './test-image.ts';
 import { testRender } from 'opentui-svelte';
-import { frame_with, retry_frame_waits } from './test-frames';
+import { frame_with, retry_frame_waits } from './test-frames.ts';
 import App from './app.svelte';
-import { history_options } from './commands';
-import { take_reload } from './reload';
-import { revert_text } from './revert-text';
-import { create_demo } from './demo';
-import type { AppServices } from './services';
-import { Settings } from './settings.svelte';
+import { history_options } from './commands.ts';
+import { take_reload } from './reload.ts';
+import { revert_text } from './revert-text.ts';
+import { create_demo } from './demo.ts';
+import type { AppServices } from './services.ts';
+import { Settings } from './settings.svelte.ts';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {

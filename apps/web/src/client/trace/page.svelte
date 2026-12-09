@@ -16,10 +16,10 @@
 		trace_unavailable_text,
 	} from '@svarness/view';
 	import { untrack } from 'svelte';
-	import { get_app } from '../context';
+	import { get_app } from '../context.ts';
 	import TraceDetail from './detail.svelte';
 	import TraceTimeline from './timeline.svelte';
-	import { failure_after, type TraceRoute } from './model';
+	import { failure_after, type TraceRoute } from './model.ts';
 
 	let { route }: { route: TraceRoute } = $props();
 

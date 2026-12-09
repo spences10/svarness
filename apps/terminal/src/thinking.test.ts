@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { format_elapsed } from '@svarness/view';
-import { thinking_view } from './thinking';
+import { thinking_view } from './thinking.ts';
 
 const think = (text: string) => ({ text, started_at: 0 });
 

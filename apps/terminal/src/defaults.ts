@@ -10,7 +10,7 @@ import {
 	default_shell_allowlist,
 	read_layer,
 } from '@svarness/local';
-import { fields, Settings } from './settings.svelte';
+import { fields, Settings } from './settings.svelte.ts';
 
 export type Defaults = {
 	settings: Record<string, string>;

@@ -10,7 +10,7 @@ import {
 	type SideRequest,
 	type SummarizeInput,
 	type WorkspaceWriter,
-} from './index';
+} from './index.ts';
 
 // Conversation state as plain data, outside its proxies.
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));

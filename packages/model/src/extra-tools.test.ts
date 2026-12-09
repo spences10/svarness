@@ -10,7 +10,7 @@ import {
 	type WorkspaceTools,
 } from '@svarness/core';
 import { expect, test } from 'bun:test';
-import { bind_model } from './protocol';
+import { bind_model } from './protocol.ts';
 
 const info = {
 	api: 'openai-responses',

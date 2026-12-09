@@ -1,6 +1,6 @@
-import { provider_options, type Choice } from '../commands';
-import { model_options } from '../model-choices';
-import type { ModelServices } from '../services';
+import { provider_options, type Choice } from '../commands.ts';
+import { model_options } from '../model-choices.ts';
+import type { ModelServices } from '../services.ts';
 
 // A list to pick from for a row of the settings panel.
 export type SettingsPick = {

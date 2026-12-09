@@ -1,7 +1,7 @@
 import { apply_schema } from '@svarness/sqlite';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { open_settings } from './index';
+import { open_settings } from './index.ts';
 
 test('settings are stored, replaced and removed', () => {
 	using db = new Database(':memory:');

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { to_pcm } from './pcm';
+import { to_pcm } from './pcm.ts';
 
 const samples = (values: number[]) => new Float32Array(values);
 

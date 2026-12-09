@@ -2,7 +2,7 @@ import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { run_command, command_of } from './commands';
+import { run_command, command_of } from './commands.ts';
 import {
 	notice_width,
 	observability_notice,
@@ -10,14 +10,14 @@ import {
 	parse_range,
 	table_name,
 	range_completion,
-} from './observability-command';
+} from './observability-command.ts';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import NoticeBox from './notice-box.svelte';
-import { notice_parts, type NoticeContent } from './notice';
-import type { AppServices } from './services';
-import { Settings } from './settings.svelte';
+import { notice_parts, type NoticeContent } from './notice.ts';
+import type { AppServices } from './services.ts';
+import { Settings } from './settings.svelte.ts';
 
 const now = Date.UTC(2026, 0, 10, 12);
 

@@ -5,7 +5,7 @@ import {
 	find_source,
 	parse_watch,
 	watch_completion,
-} from './watch-completion';
+} from './watch-completion.ts';
 
 const sources: WidgetSourceInfo[] = [
 	{

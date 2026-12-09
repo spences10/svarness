@@ -15,9 +15,9 @@ import { build_view } from '@svarness/web/views';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
-import { create_demo, tour_view } from './demo';
-import { Settings } from './settings.svelte';
-import { view_cache } from './views';
+import { create_demo, tour_view } from './demo.ts';
+import { Settings } from './settings.svelte.ts';
+import { view_cache } from './views.ts';
 import { pinned_widgets_text } from '@svarness/view';
 
 async function until(

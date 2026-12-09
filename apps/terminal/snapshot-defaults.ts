@@ -7,7 +7,7 @@ import {
 	current_defaults,
 	default_changes,
 	type Defaults,
-} from './src/defaults';
+} from './src/defaults.ts';
 
 const snapshot = new URL(
 	'../../tools/checks/defaults-snapshot.json',

@@ -6,9 +6,9 @@ import { McpHttpError } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import type { JsonObject } from '@svarness/core';
 import * as v from 'valibot';
-import { json_object, type McpServer } from './config';
-import { resource_tools, type ResourceServer } from './resources';
-import { McpSession } from './session';
+import { json_object, type McpServer } from './config.ts';
+import { resource_tools, type ResourceServer } from './resources.ts';
+import { McpSession } from './session.ts';
 
 let dir: string;
 

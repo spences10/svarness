@@ -7,8 +7,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
-import { scenes, serve_stage, theme_slugs } from './serve';
-import { frames, shapes } from './src/stage/frames';
+import { scenes, serve_stage, theme_slugs } from './serve.ts';
+import { frames, shapes } from './src/stage/frames.ts';
 
 const to = fileURLToPath(
 	new URL('../site/src/lib/reels/', import.meta.url),

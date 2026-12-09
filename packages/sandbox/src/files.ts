@@ -4,7 +4,7 @@
 // cannot inject commands. Exit codes say what was wrong. Adapted from
 // werker's files.ts (MIT).
 import { missing_error } from '@svarness/local';
-import type { Sandbox, ShellResult } from './types';
+import type { Sandbox, ShellResult } from './types.ts';
 
 /** One shell word. */
 export const quote = (value: string) =>

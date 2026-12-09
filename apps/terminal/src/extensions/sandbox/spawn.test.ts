@@ -22,7 +22,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SandboxSetup } from './setup';
+import { SandboxSetup } from './setup.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-spawn-'));
 const repo = join(base, 'repo');

@@ -17,7 +17,7 @@ import {
 	create_workspace_tools,
 	default_guardrails,
 	parse_denylist,
-} from './index';
+} from './index.ts';
 
 let root: string,
 	home: string,

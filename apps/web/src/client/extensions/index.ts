@@ -1,12 +1,12 @@
-import { agent_keys } from './agents';
-import { ask_user } from './ask-user';
+import { agent_keys } from './agents/index.ts';
+import { ask_user } from './ask-user/index.ts';
 import type {
 	ClientExtension,
 	ClientForm,
 	ComposerHost,
 	MountedClientExtension,
-} from './extension';
-import { talk } from './talk';
+} from './extension.ts';
+import { talk } from './talk/index.ts';
 
 // Every extension with a part in the page. Adding one is a folder here
 // and a line in this list; the composer reads only this file.
@@ -16,7 +16,7 @@ export const client_extensions: readonly ClientExtension[] = [
 	talk,
 ];
 
-export { agent_nav, type AgentActions } from './agents';
+export { agent_nav, type AgentActions } from './agents/index.ts';
 
 // The extensions inside one composer.
 export class MountedClientExtensions {

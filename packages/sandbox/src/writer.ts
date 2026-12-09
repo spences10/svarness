@@ -13,10 +13,10 @@ import {
 	script_command,
 	script_error,
 	swap_script,
-} from './files';
-import { utf8_text, type SandboxPaths } from './paths';
-import { write_sandbox_file } from './transfer';
-import type { Sandbox } from './types';
+} from './files.ts';
+import { utf8_text, type SandboxPaths } from './paths.ts';
+import { write_sandbox_file } from './transfer.ts';
+import type { Sandbox } from './types.ts';
 
 // What a compare-and-swap script compares: the SHA-256 of the text, or
 // `-` for a file that does not exist.

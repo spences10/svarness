@@ -17,18 +17,18 @@ import {
 } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
-import { open_agents } from './agents';
-import { migrations } from './migrations';
-import { open_pins } from './pins';
-import { open_search, type SessionSummary } from './search';
+import { open_agents } from './agents.ts';
+import { migrations } from './migrations.ts';
+import { open_pins } from './pins.ts';
+import { open_search, type SessionSummary } from './search.ts';
 import schema from './schema.sql' with { type: 'text' };
-import { open_titles, title_of, type Title } from './titles';
+import { open_titles, title_of, type Title } from './titles.ts';
 
-export type { AgentSummary } from './agents';
+export type { AgentSummary } from './agents.ts';
 
-export type { MessageHit } from './search';
+export type { MessageHit } from './search.ts';
 
-export type { TitleSource } from './titles';
+export type { TitleSource } from './titles.ts';
 
 type StoredMessage = ChatMessage & {
 	parts_json: string | null;

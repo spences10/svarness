@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { chip_label } from '@svarness/core/image-limits';
 	import { seconds } from '@svarness/view';
-	import type { WireMessage } from '../wire';
+	import type { WireMessage } from '../wire.ts';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';

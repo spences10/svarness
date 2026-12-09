@@ -4,8 +4,8 @@
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../command-picker.svelte';
-	import type { Choice } from '../../commands';
-	import { SecretEntry } from '../../secret-entry.svelte';
+	import type { Choice } from '../../commands.ts';
+	import { SecretEntry } from '../../secret-entry.svelte.ts';
 
 	let {
 		talk,

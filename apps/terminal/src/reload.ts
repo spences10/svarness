@@ -3,8 +3,8 @@
 // the app ends when the reader closes it or when /reload asks for a new one.
 
 import type { open_history } from '@svarness/history';
-import type { RunResult } from './extensions';
-import type { AppServices } from './services';
+import type { RunResult } from './extensions/index.ts';
+import type { AppServices } from './services.ts';
 
 // What waiting on the app needs of the renderer, which opentui's has: it says
 // when it is destroyed and when it has closed.

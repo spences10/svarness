@@ -17,15 +17,15 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { default_role, save_role } from './role-file';
+import { default_role, save_role } from './role-file.ts';
 import { rejects } from 'node:assert/strict';
-import { blocked_note } from './images';
-import { create_live_model } from './index';
+import { blocked_note } from './images.ts';
+import { create_live_model } from './index.ts';
 import {
 	bind_model,
 	consume_stream,
 	default_rounds,
-} from './protocol';
+} from './protocol.ts';
 
 const model_info = {
 	api: 'openai-responses',

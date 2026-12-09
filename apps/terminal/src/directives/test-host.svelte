@@ -7,7 +7,7 @@
 		set_directive_data,
 		type DirectiveData,
 	} from '@svarness/ui';
-	import { set_reply_parts, type ReplyParts } from './context';
+	import { set_reply_parts, type ReplyParts } from './context.ts';
 
 	let {
 		node,

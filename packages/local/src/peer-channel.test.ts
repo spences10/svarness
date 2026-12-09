@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_peer_channel } from './peer-channel';
-import { peer_sockets } from './peer-sockets';
+import { open_peer_channel } from './peer-channel.ts';
+import { peer_sockets } from './peer-sockets.ts';
 
 // Disconnect after send's own live probe, not just after session_list.
 test('a successful lookup and even writing a request are not receipts', async () => {

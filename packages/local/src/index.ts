@@ -1,16 +1,16 @@
-export { describe_command, run_check } from './check';
+export { describe_command, run_check } from './check.ts';
 
 export {
 	bounded_output,
 	run_codemode,
 	run_view_script,
-} from './codemode';
+} from './codemode.ts';
 
 export {
 	create_local_sources,
 	parse_status,
 	type LocalSourceOptions,
-} from './widgets';
+} from './widgets.ts';
 
 export {
 	guardrails_from,
@@ -18,7 +18,7 @@ export {
 	parse_denylist,
 	type Guardrails,
 	type GuardrailsLists,
-} from './guardrails';
+} from './guardrails.ts';
 
 export {
 	create_guardrails,
@@ -40,7 +40,7 @@ export {
 	type PolicyLayer,
 	type PolicySource,
 	type Sourced,
-} from './policy';
+} from './policy.ts';
 
 export {
 	change_rule,
@@ -50,18 +50,18 @@ export {
 	rule_writer,
 	type CodingRule,
 	type SourcedRule,
-} from './rules';
+} from './rules.ts';
 
 export {
 	create_secret_mask,
 	redact_text,
 	type SecretMaskOptions,
-} from './redact';
+} from './redact/index.ts';
 
 export {
 	create_workspace_tools,
 	type WorkspaceToolsOptions,
-} from './workspace-tools';
+} from './workspace-tools.ts';
 
 export {
 	file_error,
@@ -72,9 +72,14 @@ export {
 	missing_error,
 	read_bytes,
 	write_bytes,
-} from './file-checks';
+} from './file-checks.ts';
 
-export { coded, Denied, for_model, TooLarge } from './read-failure';
+export {
+	coded,
+	Denied,
+	for_model,
+	TooLarge,
+} from './read-failure.ts';
 
 export {
 	branch_diff,
@@ -83,15 +88,15 @@ export {
 	merge_branch,
 	type BranchDone,
 	type ReviewedBranch,
-} from './branch-review';
+} from './branch-review.ts';
 
-export { open_peer_channel } from './peer-channel';
+export { open_peer_channel } from './peer-channel.ts';
 
 export {
 	open_worktree,
 	type Worktree,
 	type WorktreeResult,
-} from './worktree';
+} from './worktree.ts';
 
 export {
 	create_command_ports,
@@ -100,13 +105,13 @@ export {
 	type CheckoutPorts,
 	type WorkspacePortsOptions,
 	type WorktreeWorkspace,
-} from './workspace-ports';
+} from './workspace-ports.ts';
 
 export {
 	allowlisted,
 	default_shell_allowlist,
 	policy_command,
-} from './command-policy';
+} from './command-policy.ts';
 
 export {
 	command_env,
@@ -117,4 +122,4 @@ export {
 	merge_list,
 	run_shell,
 	type CommandRunnerOptions,
-} from './shell';
+} from './shell.ts';

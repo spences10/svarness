@@ -2,7 +2,7 @@ import type {
 	ChatMessage,
 	CommandRun,
 	ImageAttachment,
-} from './contracts';
+} from './contracts.ts';
 
 // A user message, its images and a teammate's commands copied.
 export function new_user(

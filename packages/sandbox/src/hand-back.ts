@@ -7,10 +7,10 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { run_git, repository_top, sandbox_git } from './git';
-import type { HandIn } from './hand-in';
-import { read_sandbox_file } from './transfer';
-import type { Sandbox } from './types';
+import { run_git, repository_top, sandbox_git } from './git.ts';
+import type { HandIn } from './hand-in.ts';
+import { read_sandbox_file } from './transfer.ts';
+import type { Sandbox } from './types.ts';
 
 /** The largest patch hand-back accepts. */
 export const max_patch_bytes = 64 * 1024 * 1024;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { tab_state, tab_title } from './tab-title';
+import { tab_state, tab_title } from './tab-title.ts';
 
 const base = { tick: 0, spinner: 'quarters', project: 'svarness' };
 

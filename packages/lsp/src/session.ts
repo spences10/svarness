@@ -8,14 +8,14 @@ import {
 	StartError,
 	type ClientOptions,
 	type LspClientLike,
-} from './client';
+} from './client.ts';
 import {
 	inside,
 	language_id_of,
 	language_of,
 	server_for,
 	workspace_root,
-} from './servers';
+} from './servers.ts';
 
 export type Use<T> =
 	| { ok: true; value: T }

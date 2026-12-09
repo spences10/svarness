@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { create_live_model } from './index';
+import { create_live_model } from './index.ts';
 
 test('an already aborted request needs neither credentials nor network', async () => {
 	const reason = new Error('Cancelled by user');

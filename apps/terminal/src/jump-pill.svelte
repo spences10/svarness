@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Theme } from '@svarness/view';
-	import type { ScrollWatch } from './scroll-watch.svelte';
+	import type { ScrollWatch } from './scroll-watch.svelte.ts';
 
 	let {
 		theme,

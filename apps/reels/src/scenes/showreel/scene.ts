@@ -2,7 +2,7 @@
  * The landing page's hero: one ordinary task from question to passing
  * test, showing most of what svarness does along the way.
  */
-import type { Scene } from '../../stage/types';
+import type { Scene } from '../../stage/types.ts';
 import {
 	git_status,
 	greet_after,
@@ -11,7 +11,7 @@ import {
 	test_after,
 	test_before,
 	test_output,
-} from '../project';
+} from '../project.ts';
 
 export const scene: Scene = {
 	name: 'showreel',

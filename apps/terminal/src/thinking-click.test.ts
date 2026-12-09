@@ -2,7 +2,7 @@ import { Conversation } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { Settings } from './settings.svelte';
+import { Settings } from './settings.svelte.ts';
 
 test('clicking the Thinking header toggles it without selecting text, and waiting shows a hint', async () => {
 	let finish!: () => void;

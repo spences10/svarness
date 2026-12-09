@@ -8,7 +8,7 @@ import {
 } from '@earendil-works/pi-mcp';
 import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
 import * as v from 'valibot';
-import { exposure_fields, type Exposures } from './exposure';
+import { exposure_fields, type Exposures } from './exposure.ts';
 
 // Where the two config files are. The project one wins by server name.
 export type McpFiles = { user: string; project: string };

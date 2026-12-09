@@ -16,22 +16,22 @@
 		is_image_file,
 		rejected_message,
 		type Held,
-	} from './attach';
+	} from './attach.ts';
 	import BranchReview from './branch-review.svelte';
 	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
-	import { set_app } from './context';
+	import { set_app } from './context.ts';
 	import WidgetBox from './directives/widget-box.svelte';
-	import { agent_nav } from './extensions';
-	import { FileDrop } from './file-drop.svelte';
+	import { agent_nav } from './extensions/index.ts';
+	import { FileDrop } from './file-drop.svelte.ts';
 	import ObservabilityPage from './observability/page.svelte';
-	import { is_observability_hash } from './observability/report';
+	import { is_observability_hash } from './observability/report.ts';
 	import QueueList from './queue-list.svelte';
 	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
-	import { Session } from './store.svelte';
-	import { apply_theme } from './theme';
-	import { parse_trace_route } from './trace/model';
+	import { Session } from './store.svelte.ts';
+	import { apply_theme } from './theme.ts';
+	import { parse_trace_route } from './trace/model.ts';
 	import TracePage from './trace/page.svelte';
 	import Transcript from './transcript.svelte';
 	import UsagePage from './usage-page.svelte';

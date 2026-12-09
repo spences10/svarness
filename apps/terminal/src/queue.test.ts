@@ -3,9 +3,9 @@ import { expect, test } from 'bun:test';
 import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { commands_now } from './commands';
-import type { AppServices } from './services';
-import { retry_frame_waits } from './test-frames';
+import { commands_now } from './commands.ts';
+import type { AppServices } from './services.ts';
+import { retry_frame_waits } from './test-frames.ts';
 
 // A model whose replies wait for release(). `step` runs the next tool step
 // of the current reply: it asks for steering and records what it got.

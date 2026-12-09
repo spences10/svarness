@@ -3,8 +3,8 @@ import { Conversation, type ChatModel } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
-import { retry_frame_waits } from '../../test-frames';
-import { ask_user } from '.';
+import { retry_frame_waits } from '../../test-frames.ts';
+import { ask_user } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 

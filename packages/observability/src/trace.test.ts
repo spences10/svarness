@@ -1,8 +1,8 @@
 import type { ReplyEvent } from '@svarness/core';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { open_observability } from './index';
-import { session_trace, span_detail } from './trace';
+import { open_observability } from './index.ts';
+import { session_trace, span_detail } from './trace.ts';
 
 const where = { workspace: '/w', session_id: 's1' };
 

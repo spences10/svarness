@@ -4,7 +4,7 @@
 import { isMcpServerOverride } from '@earendil-works/pi-mcp';
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as v from 'valibot';
-import { json_object, type McpFiles } from './config';
+import { json_object, type McpFiles } from './config.ts';
 
 const mcp_file = v.looseObject({
 	mcpServers: v.record(v.string(), json_object),

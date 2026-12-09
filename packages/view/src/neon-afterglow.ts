@@ -1,4 +1,4 @@
-import type { Theme } from './theme';
+import type { Theme } from './theme.ts';
 
 // Port of spences10/my-pi's packages/pi-themes/themes/neon-afterglow.json.
 const pink = '#ff00cc';

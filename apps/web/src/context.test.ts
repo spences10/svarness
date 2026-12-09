@@ -1,8 +1,12 @@
 import { Conversation, type ContextBreakdown } from '@svarness/core';
 import { expect, test } from 'bun:test';
-import { api_route, context_route, type WebServices } from './routes';
-import { create_state_reader } from './state.svelte';
-import { TestSettings } from './test-settings.svelte';
+import {
+	api_route,
+	context_route,
+	type WebServices,
+} from './routes.ts';
+import { create_state_reader } from './state.svelte.ts';
+import { TestSettings } from './test-settings.svelte.ts';
 
 const breakdown: ContextBreakdown = {
 	used: 42_000,

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { reply_parts } from '../context';
+	import { reply_parts } from '../context.ts';
 	import ChangeCard from './change-card.svelte';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =

@@ -4,7 +4,7 @@ import { rejects } from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mcp_command } from './commands';
+import { mcp_command } from './commands.ts';
 
 let dir: string;
 

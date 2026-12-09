@@ -2,7 +2,7 @@ import {
 	MarkdownDocument,
 	MarkdownNode,
 	type MarkdownChild,
-} from './document.svelte';
+} from './document.svelte.ts';
 
 function flat(child: MarkdownChild): string {
 	if (!(child instanceof MarkdownNode)) return child;

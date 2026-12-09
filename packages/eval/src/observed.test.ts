@@ -5,11 +5,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import { load_cases } from './cases';
-import { eval_redactor } from './observe';
-import { results_schema } from './results';
-import { default_run_options, run_all, run_attempt } from './run';
-import { scripted_source, type ScriptStep } from './scripted';
+import { load_cases } from './cases.ts';
+import { eval_redactor } from './observe.ts';
+import { results_schema } from './results.ts';
+import { default_run_options, run_all, run_attempt } from './run.ts';
+import { scripted_source, type ScriptStep } from './scripted.ts';
 
 const [eval_case] = await load_cases(
 	join(import.meta.dir, '..', 'cases', 'tuning'),

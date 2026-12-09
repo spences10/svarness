@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { WidgetRecord } from '@svarness/core';
-	import { get_app } from '../context';
+	import { get_app } from '../context.ts';
 	import {
 		ago_short,
 		check_failed_text,

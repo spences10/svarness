@@ -6,7 +6,7 @@ import {
 	frame_document,
 	inline_script,
 	ViewBundles,
-} from './views';
+} from './views.ts';
 
 test('the inline script cannot end its tag or open a comment', () => {
 	const bundle = 'a("</script><img>");b(`<!--`);/* </SCRIPT> */';

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Widget } from '@svarness/core';
 	import type { Theme } from '@svarness/view';
-	import { scroll_options } from '../scroll-bar';
-	import { pin_column_text_width, pin_column_width } from './pins';
+	import { scroll_options } from '../scroll-bar.ts';
+	import { pin_column_text_width, pin_column_width } from './pins.ts';
 	import WidgetBox from './widget-box.svelte';
 
 	let {

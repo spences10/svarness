@@ -5,7 +5,7 @@ import {
 	blocked_note,
 	with_resized_images,
 	without_images,
-} from './images';
+} from './images.ts';
 
 const crc_table = Array.from({ length: 256 }, (_, n) => {
 	let c = n;

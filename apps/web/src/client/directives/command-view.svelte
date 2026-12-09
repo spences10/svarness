@@ -7,7 +7,7 @@
 		command_label,
 		command_tone,
 	} from '@svarness/view';
-	import { reply_parts } from '../context';
+	import { reply_parts } from '../context.ts';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();

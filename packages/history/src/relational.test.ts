@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_history } from './index';
+import { open_history } from './index.ts';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 

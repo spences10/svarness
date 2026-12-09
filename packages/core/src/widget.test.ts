@@ -9,7 +9,7 @@ import {
 	type ReplyInput,
 	type WidgetSource,
 	type WidgetValue,
-} from './index';
+} from './index.ts';
 
 // A source whose emit function the test drives by hand.
 function manual(name = 'counter') {

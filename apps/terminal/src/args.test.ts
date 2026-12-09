@@ -2,8 +2,8 @@ import { Conversation } from '@svarness/core';
 import { run_check } from '@svarness/local';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { parse_argv, parse_launch } from './args';
-import { create_demo, make_changelog, tour } from './demo';
+import { parse_argv, parse_launch } from './args.ts';
+import { create_demo, make_changelog, tour } from './demo.ts';
 
 test('live chat starts in auto mode without a check; --ask and -- CHECK are optional', () => {
 	expect(parse_launch([], '/project')).toEqual({

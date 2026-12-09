@@ -10,7 +10,7 @@
 		path_language,
 	} from '@svarness/view';
 	import CodeRow from './code-row.svelte';
-	import { text_room, use_dimensions } from './dimensions';
+	import { text_room, use_dimensions } from './dimensions.ts';
 
 	let {
 		change,

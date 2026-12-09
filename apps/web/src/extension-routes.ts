@@ -6,7 +6,7 @@ import {
 	type EndedAgent,
 } from '@svarness/view';
 import type { Server, ServerWebSocket } from 'bun';
-import type { Routed } from './routes';
+import type { Routed } from './routes.ts';
 
 // One end of a socket the page opened.
 export type ExtensionPeer = {

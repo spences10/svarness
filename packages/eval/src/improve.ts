@@ -5,14 +5,14 @@ import {
 	tuning_gate,
 	type EvalFailure,
 	type GateStep,
-} from './gate';
+} from './gate.ts';
 import {
 	pattern_of,
 	proposer_prompt,
 	pull_request_body,
 	type TriedChange,
-} from './improve-text';
-import type { Results } from './results';
+} from './improve-text.ts';
+import type { Results } from './results.ts';
 
 export type Suite = 'tuning' | 'held-out';
 

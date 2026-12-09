@@ -7,12 +7,12 @@ import * as v from 'valibot';
 import {
 	read_sandbox_file,
 	write_sandbox_file,
-} from '../../transfer';
-import type { DaytonaFetch } from './api';
+} from '../../transfer.ts';
+import type { DaytonaFetch } from './api.ts';
 import {
 	create_daytona_provider,
 	type DaytonaProviderOptions,
-} from './index';
+} from './index.ts';
 
 const api_key = 'dtn_secret_key';
 const api_url = 'https://daytona.test/api';

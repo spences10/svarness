@@ -2,8 +2,8 @@
  * Shell commands and the file guardrails: commands run like edits do,
  * and secrets stay unread.
  */
-import type { Scene } from '../../stage/types';
-import { look, test_output } from '../project';
+import type { Scene } from '../../stage/types.ts';
+import { look, test_output } from '../project.ts';
 
 export const scene: Scene = {
 	name: 'shell',

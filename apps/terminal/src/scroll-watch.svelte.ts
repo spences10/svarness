@@ -1,8 +1,8 @@
 import type { Theme } from '@svarness/view';
 import { tick } from 'svelte';
 import type { ScrollBoxRenderable } from 'opentui-svelte/core';
-import { notice_box_id, type NoticeContent } from './notice';
-import { scroll_options } from './scroll-bar';
+import { notice_box_id, type NoticeContent } from './notice.ts';
+import { scroll_options } from './scroll-bar.ts';
 
 // Tells whether the log is scrolled away from its end, so the app can offer a
 // jump, and keeps its scroll bar in the theme.

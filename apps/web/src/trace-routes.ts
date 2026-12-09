@@ -1,5 +1,5 @@
 import type { SessionTrace, TraceSpanDetail } from '@svarness/core';
-import type { Routed } from './routes';
+import type { Routed } from './routes.ts';
 
 const fail = (message: string, status: number): Routed => ({
 	status,

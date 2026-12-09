@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { link_view } from './link';
+import { link_view } from './link.ts';
 
 const available = ['svelte/internal/client', 'a', 'b', 'side'];
 

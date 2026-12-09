@@ -3,16 +3,16 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import type { EvalFailure } from './gate';
+import type { EvalFailure } from './gate.ts';
 import type {
 	ArgvResult,
 	ImprovePorts,
 	ProposerTurn,
 	Suite,
-} from './improve';
-import { results_schema } from './results';
-import type { ModelSource } from './run';
-import { headless_turn } from './turn';
+} from './improve.ts';
+import { results_schema } from './results.ts';
+import type { ModelSource } from './run.ts';
+import { headless_turn } from './turn.ts';
 
 // Output kept from a command, for the gate's detail and errors.
 const max_output = 20_000;

@@ -8,8 +8,8 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { now } from '../clock.svelte';
-	import { text_room, use_dimensions } from '../dimensions';
+	import { now } from '../clock.svelte.ts';
+	import { text_room, use_dimensions } from '../dimensions.ts';
 	import CheckWidget from './check-widget.svelte';
 	import FileWidget from './file-widget.svelte';
 	import GitWidget from './git-widget.svelte';

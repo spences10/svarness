@@ -1,7 +1,7 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
 import { ToolFailure, type WorkspaceTools } from '@svarness/core';
 import { expect, test } from 'bun:test';
-import { run_tool, workspace_tools } from './workspace-tools';
+import { run_tool, workspace_tools } from './workspace-tools.ts';
 
 const codemode = (code: string): ToolCall => ({
 	type: 'toolCall',

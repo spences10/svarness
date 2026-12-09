@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { open_telemetry } from './index';
+import { open_telemetry } from './index.ts';
 
 const request = (n: number, extra = {}) => ({
 	provider: 'openai',

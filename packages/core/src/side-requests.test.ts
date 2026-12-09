@@ -4,9 +4,9 @@ import type {
 	ChatModel,
 	RequestRecord,
 	SideRequest,
-} from './contracts';
-import { Conversation } from './conversation.svelte';
-import { SideRequests } from './side-requests';
+} from './contracts.ts';
+import { Conversation } from './conversation.svelte.ts';
+import { SideRequests } from './side-requests.ts';
 
 const record: RequestRecord = {
 	started_at: 1,

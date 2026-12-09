@@ -1,6 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import type { WebOptions } from '@svarness/web';
-import type { AppServices } from './services';
+import type { AppServices } from './services.ts';
 
 // The browser twin: started on first use, stopped with the session.
 export function create_twin(

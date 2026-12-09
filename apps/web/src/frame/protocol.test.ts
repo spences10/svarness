@@ -4,7 +4,7 @@ import {
 	max_frame_height,
 	parse_render,
 	parse_size,
-} from './protocol';
+} from './protocol.ts';
 
 test('the page takes a size only from its own frame and only in the right shape', () => {
 	const frame = {};

@@ -1,5 +1,5 @@
 import { is_light, theme_vars } from '@svarness/view';
-import type { WebTheme } from '../wire';
+import type { WebTheme } from '../wire.ts';
 
 export function apply_theme(theme: WebTheme, root: HTMLElement) {
 	for (const [name, value] of Object.entries(theme_vars(theme)))

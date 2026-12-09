@@ -6,7 +6,7 @@
 		trace_hash,
 		trace_rerun_text,
 	} from '@svarness/view';
-	import { time_bar, clock_text, span_time_text } from './model';
+	import { time_bar, clock_text, span_time_text } from './model.ts';
 
 	// One prompt: each run as a row for the turn, then its model requests
 	// and tool calls on the prompt's own time axis.

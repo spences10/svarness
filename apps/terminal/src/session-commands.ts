@@ -1,9 +1,9 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
 import { compaction_label } from '@svarness/view';
-import { revert_text } from './revert-text';
-import { history_options } from './history-options';
-import type { AppServices } from './services';
+import { revert_text } from './revert-text.ts';
+import { history_options } from './history-options.ts';
+import type { AppServices } from './services.ts';
 
 // Where a session's name came from, for /name with no argument.
 const name_source: Record<TitleSource, string> = {

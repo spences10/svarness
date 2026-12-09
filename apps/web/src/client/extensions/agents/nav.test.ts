@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { PanelKeys } from './nav.svelte';
+import { PanelKeys } from './nav.svelte.ts';
 
 const row = (name: string) => ({
 	name,

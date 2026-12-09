@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { branch_diff_files, branch_diff_lines } from './branch-diff';
+import {
+	branch_diff_files,
+	branch_diff_lines,
+} from './branch-diff.ts';
 
 const text = `diff --git a/a.txt b/a.txt
 index 1..2 100644

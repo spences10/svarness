@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { JsonObject } from '@svarness/core';
 import * as v from 'valibot';
-import { exposure_fields, tool_exposure } from './exposure';
+import { exposure_fields, tool_exposure } from './exposure.ts';
 
 const parse = (entry: JsonObject) => v.parse(exposure_fields, entry);
 

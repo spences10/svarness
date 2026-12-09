@@ -5,7 +5,7 @@ import {
 	agents_list_text,
 	clamp_selection,
 	step_selection,
-} from './agents';
+} from './agents.ts';
 
 const source = {
 	name: 'fixer',

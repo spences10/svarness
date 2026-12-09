@@ -3,10 +3,10 @@ import type { SettingsStore } from '@svarness/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { settings_rows } from './settings-rows';
-import { settings_sections } from './settings-sections';
-import { Settings } from './settings.svelte';
-import { gated_context } from './turn-settings';
+import { settings_rows } from './settings-rows.ts';
+import { settings_sections } from './settings-sections.ts';
+import { Settings } from './settings.svelte.ts';
+import { gated_context } from './turn-settings.ts';
 import { themes } from '@svarness/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {

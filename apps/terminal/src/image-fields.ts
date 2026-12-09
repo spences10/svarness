@@ -1,5 +1,5 @@
 import type { ImagePolicy } from '@svarness/core';
-import type { Field, Settings } from './settings.svelte';
+import type { Field, Settings } from './settings.svelte.ts';
 
 export type ImageSettingKey = 'block_images' | 'resize_images';
 

@@ -4,7 +4,7 @@ import {
 	reopen_session,
 	take_reload,
 	until_stopped,
-} from './reload';
+} from './reload.ts';
 
 // A renderer that says when it is destroyed and closes, as opentui's does.
 function fake_renderer() {

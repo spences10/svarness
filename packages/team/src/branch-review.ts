@@ -1,4 +1,4 @@
-import type { WorkspaceResult } from './agent.svelte';
+import type { WorkspaceResult } from './agent.svelte.ts';
 
 /** What the user did with an agent's branch. */
 export type BranchChoice = 'merge' | 'keep' | 'discard';

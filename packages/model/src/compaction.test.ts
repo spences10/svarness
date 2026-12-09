@@ -8,9 +8,9 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_model_access } from './access';
-import { compaction_plan } from './compaction';
-import { create_live_model } from './index';
+import { open_model_access } from './access.ts';
+import { compaction_plan } from './compaction.ts';
+import { create_live_model } from './index.ts';
 
 const roots: string[] = [];
 

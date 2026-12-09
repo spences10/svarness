@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { Settings } from './settings.svelte';
+import { Settings } from './settings.svelte.ts';
 
 // A wall-clock comparison flakes when the machine is loaded, so it runs
 // only on request (`bun run test:perf`). The default suite checks the

@@ -14,7 +14,7 @@ import {
 	coordinator_tools,
 	preview_chars,
 	Team,
-} from './index';
+} from './index.ts';
 
 // A model whose replies the test finishes by hand, each with its own text.
 function held() {

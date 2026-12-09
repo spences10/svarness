@@ -2,10 +2,10 @@ import { expect, test } from 'bun:test';
 import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { load_cases, type EvalCase } from './cases';
-import { run_all, run_attempt } from './run';
-import { scripted_source, type ScriptStep } from './scripted';
-import { done, solutions, writes } from './solutions';
+import { load_cases, type EvalCase } from './cases.ts';
+import { run_all, run_attempt } from './run.ts';
+import { scripted_source, type ScriptStep } from './scripted.ts';
+import { done, solutions, writes } from './solutions.ts';
 
 const cases = [
 	...(await load_cases(

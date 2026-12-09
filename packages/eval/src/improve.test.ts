@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test';
-import { tuning_gate } from './gate';
-import { pattern_of } from './improve-text';
+import { tuning_gate } from './gate.ts';
+import { pattern_of } from './improve-text.ts';
 import {
 	improve,
 	type ImproveOptions,
 	type ImprovePorts,
 	type ProposerTurn,
 	type Suite,
-} from './improve';
-import type { Results, RunRecord } from './results';
+} from './improve.ts';
+import type { Results, RunRecord } from './results.ts';
 
 const model = 'cheap/model';
 

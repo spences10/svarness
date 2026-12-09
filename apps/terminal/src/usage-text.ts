@@ -6,7 +6,7 @@ import {
 	side_usage_text,
 	tokens_text,
 } from '@svarness/view';
-import type { AppServices } from './services';
+import type { AppServices } from './services.ts';
 
 // The /usage message: this session and this workspace.
 export function usage_text(services: AppServices) {

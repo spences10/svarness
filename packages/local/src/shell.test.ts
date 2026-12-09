@@ -12,7 +12,7 @@ import {
 	max_command_output,
 	merge_list,
 	run_shell,
-} from './index';
+} from './index.ts';
 
 let root: string;
 

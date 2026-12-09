@@ -17,14 +17,14 @@ import { join } from 'node:path';
 import {
 	start_fake_oauth_server,
 	type FakeOAuthServer,
-} from './fake-oauth-server';
+} from './fake-oauth-server.ts';
 import {
 	forget_mcp_sign_in,
 	mcp_auth_path,
 	mcp_oauth_store,
 	stored_mcp_tokens,
-} from './oauth-store';
-import { McpSession } from './session';
+} from './oauth-store.ts';
+import { McpSession } from './session.ts';
 
 let dir: string;
 let server: FakeOAuthServer;

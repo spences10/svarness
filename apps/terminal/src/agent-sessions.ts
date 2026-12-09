@@ -6,7 +6,7 @@ import {
 	save_telemetry,
 	snapshot_messages,
 	type SessionStores,
-} from './session-services.svelte';
+} from './session-services.svelte.ts';
 
 // What agents of a session are recorded with.
 export type AgentRecording = {

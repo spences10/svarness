@@ -1,4 +1,4 @@
-import { to_pcm } from './pcm';
+import { to_pcm } from './pcm.ts';
 
 export type Capture = { stop(): void };
 

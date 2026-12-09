@@ -6,7 +6,7 @@ import {
 	type ChatModel,
 	type QueueMode,
 	type ReplyInput,
-} from './index';
+} from './index.ts';
 
 const image = {
 	name: 'a.png',

@@ -1,5 +1,5 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
-export { bar, sparkline } from './bars';
+export { bar, sparkline } from './bars.ts';
 
 export {
 	agent_completions,
@@ -16,13 +16,13 @@ export {
 	type AgentArchive,
 	type EndedAgent,
 	type AgentsPort,
-} from './agents';
+} from './agents.ts';
 
 export {
 	branch_diff_files,
 	branch_diff_lines,
 	type BranchFileDiff,
-} from './branch-diff';
+} from './branch-diff.ts';
 
 export {
 	change_label,
@@ -35,9 +35,9 @@ export {
 	output_tail,
 	review_note,
 	type CommandTone,
-} from './command';
+} from './command.ts';
 
-export { chart_rows, tree_entries } from './directive-data';
+export { chart_rows, tree_entries } from './directive-data.ts';
 
 export {
 	ago,
@@ -59,14 +59,14 @@ export {
 	usage_line,
 	usage_totals_text,
 	type ShownTotals,
-} from './format';
+} from './format.ts';
 
 export {
 	highlight,
 	language_of,
 	token_color,
 	type Segment,
-} from './highlight';
+} from './highlight.ts';
 
 export {
 	css_theme,
@@ -79,7 +79,7 @@ export {
 	type Theme,
 	type ThemeColors,
 	type ThemeData,
-} from './theme';
+} from './theme.ts';
 
 export {
 	usage_scopes,
@@ -89,20 +89,20 @@ export {
 	type UsageTotals,
 } from '@svarness/core';
 
-export { queue_when } from './queue';
+export { queue_when } from './queue.ts';
 
 export {
 	format_elapsed,
 	latest_line,
 	thinking_label,
-} from './thinking';
+} from './thinking.ts';
 
 export {
 	git_tone,
 	widget_args_text,
 	widget_tone,
 	type Tone,
-} from './widget';
+} from './widget.ts';
 
 export {
 	clip_segments,
@@ -111,17 +111,21 @@ export {
 	path_language,
 	type DiffKind,
 	type DiffRow,
-} from './code-lines';
+} from './code-lines.ts';
 
-export { mode_label, status_words, type StatusInput } from './status';
+export {
+	mode_label,
+	status_words,
+	type StatusInput,
+} from './status.ts';
 
 export {
 	spinner_frames,
 	tab_state,
 	tab_title,
 	type TabState,
-} from './tab-title';
+} from './tab-title.ts';
 
-export * from './wording';
+export * from './wording/index.ts';
 
-export * from './hash';
+export * from './hash.ts';

@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
-import { run_change } from './change-run';
-import { command_note, run_command } from './command-run';
+import { run_change } from './change-run.ts';
+import { command_note, run_command } from './command-run.ts';
 import type {
 	ChatMessage,
 	CommandRunner,
 	WorkspaceWriter,
-} from './contracts';
-import { transcript_text } from './index';
+} from './contracts.ts';
+import { transcript_text } from './index.ts';
 
 const signal = new AbortController().signal;
 const rule = 'Rule "use-bun" in /c/guardrails.json: Use bun.';

@@ -1,4 +1,4 @@
-import type { GateStep } from './gate';
+import type { GateStep } from './gate.ts';
 
 /** A round that did not pass: what it tried, and why it was dropped. */
 export type TriedChange = { pattern: string; reason: string };

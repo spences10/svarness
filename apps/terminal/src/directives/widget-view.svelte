@@ -3,7 +3,7 @@
 	import type { MarkdownNode } from '@svarness/markdown';
 	import type { Theme } from '@svarness/view';
 	import WidgetBox from '../widgets/widget-box.svelte';
-	import { reply_parts } from './context';
+	import { reply_parts } from './context.ts';
 
 	let {
 		node,

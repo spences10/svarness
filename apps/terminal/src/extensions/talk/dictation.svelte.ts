@@ -8,9 +8,9 @@ import {
 import type { Theme } from '@svarness/view';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
-import { set_draft } from '../../composer';
-import type { ExtensionKey as Key } from '../extension';
-import { start_meter } from './meter';
+import { set_draft } from '../../composer.ts';
+import type { ExtensionKey as Key } from '../extension.ts';
+import { start_meter } from './meter.ts';
 import { listening_text, transcribing_text } from '@svarness/view';
 
 function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {

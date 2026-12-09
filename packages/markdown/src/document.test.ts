@@ -8,7 +8,7 @@ import {
 	plain_text,
 	to_plain,
 	type MarkdownNode,
-} from './index';
+} from './index.ts';
 
 const sample = [
 	'# Title 🐧 é',

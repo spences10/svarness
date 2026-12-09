@@ -4,8 +4,8 @@ import {
 	network_text,
 	sandbox_providers,
 } from '@svarness/sandbox';
-import type { ExtensionResult } from '../extension';
-import type { SandboxSetup } from './setup';
+import type { ExtensionResult } from '../extension.ts';
+import type { SandboxSetup } from './setup.ts';
 
 export const sandbox_usage =
 	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean · /sandbox probe';

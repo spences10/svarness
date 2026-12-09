@@ -6,17 +6,17 @@ import {
 	agent_unknown_text,
 	no_live_widget_text,
 } from '@svarness/view';
-import { create_access } from './access';
-import { build_client, stylesheet } from './build';
-import { find_image, find_template } from './conversation-assets';
-import { EventStreams } from './events.svelte';
+import { create_access } from './access.ts';
+import { build_client, stylesheet } from './build.ts';
+import { find_image, find_template } from './conversation-assets.ts';
+import { EventStreams } from './events.svelte.ts';
 import {
 	agents_of,
 	extension_route,
 	extension_sockets,
 	type SocketData,
 	type WebExtension,
-} from './extension-routes';
+} from './extension-routes.ts';
 import {
 	api_paths,
 	api_route,
@@ -24,7 +24,7 @@ import {
 	send_route,
 	unqueue_route,
 	type WebServices,
-} from './routes';
+} from './routes.ts';
 import {
 	hide_saved_agent,
 	view_agent,
@@ -36,18 +36,22 @@ import {
 	text,
 	view_response,
 	read_action,
-} from './server-http';
-import { shell_html } from './shell';
+} from './server-http.ts';
+import { shell_html } from './shell.ts';
 import {
 	create_agents_view,
 	create_state_reader,
-} from './state.svelte';
-import { build_view, view_hash_pattern, ViewBundles } from './views';
-import type { Action, WebTheme } from './wire';
+} from './state.svelte.ts';
+import {
+	build_view,
+	view_hash_pattern,
+	ViewBundles,
+} from './views.ts';
+import type { Action, WebTheme } from './wire.ts';
 
-export type { UsageSummary, WebTheme } from './wire';
+export type { UsageSummary, WebTheme } from './wire.ts';
 
-export type { WebExtension } from './extension-routes';
+export type { WebExtension } from './extension-routes.ts';
 
 export type WebOptions = {
 	conversation: Conversation;

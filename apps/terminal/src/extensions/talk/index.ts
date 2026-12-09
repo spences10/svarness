@@ -1,9 +1,9 @@
 import { Talk } from '@svarness/talk';
-import { extension_panel, type Extension } from '../extension';
-import { talk_command } from './commands';
-import { Dictation } from './dictation.svelte';
+import { extension_panel, type Extension } from '../extension.ts';
+import { talk_command } from './commands.ts';
+import { Dictation } from './dictation.svelte.ts';
 import TalkPanel from './panel.svelte';
-import { talk_web } from './web';
+import { talk_web } from './web.ts';
 
 // Voice input: /talk, hold Space to dictate, and the setup panel in the
 // terminal; hold Space in the browser twin too.

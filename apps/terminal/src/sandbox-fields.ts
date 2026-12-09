@@ -3,7 +3,7 @@ import {
 	type ProbeResults,
 	type SandboxSettings,
 } from '@svarness/sandbox';
-import type { Field, Settings } from './settings.svelte';
+import type { Field, Settings } from './settings.svelte.ts';
 
 // What the Sandbox panel needs of the probes (extensions/sandbox/probes.svelte.ts).
 export type SandboxProbeView = {

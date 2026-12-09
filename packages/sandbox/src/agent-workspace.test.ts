@@ -12,10 +12,10 @@ import { join } from 'node:path';
 import {
 	open_sandbox_workspace,
 	recover_sandbox,
-} from './agent-workspace';
-import { run_git } from './git';
-import { create_fake_provider } from './providers/fake';
-import { sandbox_name } from './setup/workspace';
+} from './agent-workspace.ts';
+import { run_git } from './git.ts';
+import { create_fake_provider } from './providers/fake/index.ts';
+import { sandbox_name } from './setup/workspace.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');

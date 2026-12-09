@@ -1,4 +1,4 @@
-import type { Step } from './step';
+import type { Step } from './step.ts';
 
 export const thinking: Step = async ({ think, say, head, next }) => {
 	// Reasoning comes first, as it does from a live model. The pauses let the

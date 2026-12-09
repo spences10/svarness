@@ -10,7 +10,7 @@ import {
 	type ContextStore,
 	type QueueModes,
 } from '@svarness/core';
-import type { Settings } from './settings.svelte';
+import type { Settings } from './settings.svelte.ts';
 
 // When to compact by itself and how much recent text stays; Pi's default
 // fills in what a choice leaves out.

@@ -1,4 +1,4 @@
-import type { Step } from './step';
+import type { Step } from './step.ts';
 
 export const sidecar: Step = async (ctx) => {
 	const { say, run, head, next, tools, unavailable } = ctx;

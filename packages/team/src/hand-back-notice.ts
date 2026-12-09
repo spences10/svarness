@@ -1,5 +1,5 @@
-import type { Agent } from './agent.svelte';
-import type { Mail } from './mailbox.svelte';
+import type { Agent } from './agent.svelte.ts';
+import type { Mail } from './mailbox.svelte.ts';
 
 /**
  * What the coordinator is told when an agent's checkout has closed: the

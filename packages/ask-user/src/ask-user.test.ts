@@ -1,13 +1,13 @@
 import type { JsonObject } from '@svarness/core';
 import { expect, test } from 'bun:test';
-import { Questions, type Answer } from './questions';
+import { Questions, type Answer } from './questions.ts';
 import {
 	open_ask_socket,
 	parse_ask_command,
 	parse_ask_event,
 	type AskSocketEvent,
-} from './socket';
-import { ask_user_tool } from './tool';
+} from './socket.ts';
+import { ask_user_tool } from './tool.ts';
 
 const live = () => new AbortController();
 

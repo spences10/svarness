@@ -20,24 +20,24 @@ import type { ReadTools } from '@svarness/team';
 import {
 	create_agent_sessions,
 	type AgentRecording,
-} from './agent-sessions';
-import { capabilities_summary } from './commands';
+} from './agent-sessions.ts';
+import { capabilities_summary } from './commands.ts';
 import {
 	bind_team,
 	mcp_servers_of,
 	sandbox_setup_of,
 	start_extensions,
 	team_of,
-} from './extensions';
-import { policy_note } from './guardrails-text';
-import { image_policy } from './image-fields';
-import { command_options } from './local-ports';
-import { sandbox_settings } from './sandbox-fields';
-import type { AppServices } from './services';
-import type { Settings } from './settings.svelte';
-import { team_models } from './team-models';
-import { ProjectTrust } from './trust';
-import { caching_of, selection_of } from './turn-settings';
+} from './extensions/index.ts';
+import { policy_note } from './guardrails-text.ts';
+import { image_policy } from './image-fields.ts';
+import { command_options } from './local-ports.ts';
+import { sandbox_settings } from './sandbox-fields.ts';
+import type { AppServices } from './services.ts';
+import type { Settings } from './settings.svelte.ts';
+import { team_models } from './team-models.ts';
+import { ProjectTrust } from './trust.ts';
+import { caching_of, selection_of } from './turn-settings.ts';
 
 // The keys stored for models, talk, sandboxes and MCP sign-ins, read
 // afresh at each use.

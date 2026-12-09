@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import { bar, type ThemeColors } from '@svarness/view';
-	import { get_primitives } from './primitives';
+	import { get_primitives } from './primitives.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
 		$props();

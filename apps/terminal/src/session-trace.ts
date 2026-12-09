@@ -1,5 +1,5 @@
-import type { AppServices } from './services';
-import type { SessionStores } from './session-services.svelte';
+import type { AppServices } from './services.ts';
+import type { SessionStores } from './session-services.svelte.ts';
 
 // What the browser twin reads of the observability log: its aggregates, and
 // the trace of a session (the current one when none is named). Any

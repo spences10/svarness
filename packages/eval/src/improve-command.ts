@@ -4,10 +4,10 @@ import { open_database } from '@svarness/sqlite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { improve, type ImproveRun } from './improve';
-import { live_ports } from './improve-live';
-import { live_sources } from './live';
-import { eval_redactor } from './observe';
+import { improve, type ImproveRun } from './improve.ts';
+import { live_ports } from './improve-live.ts';
+import { live_sources } from './live.ts';
+import { eval_redactor } from './observe.ts';
 
 const repo_root = resolve(import.meta.dir, '..', '..', '..');
 

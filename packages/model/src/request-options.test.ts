@@ -7,9 +7,9 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_model_access } from './access';
-import { create_live_model } from './index';
-import { request_options } from './request-options';
+import { open_model_access } from './access.ts';
+import { create_live_model } from './index.ts';
+import { request_options } from './request-options.ts';
 
 const roots: string[] = [];
 

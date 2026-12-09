@@ -3,7 +3,7 @@ import type {
 	Model,
 	SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import type { ModelAccess } from './access';
+import type { ModelAccess } from './access.ts';
 
 // How model requests are made. A field left absent is the provider's
 // (Pi's) own default.

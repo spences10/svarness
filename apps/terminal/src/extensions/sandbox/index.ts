@@ -1,8 +1,8 @@
-import { extension_panel, type Extension } from '../extension';
+import { extension_panel, type Extension } from '../extension.ts';
 import CleanPanel from './clean-panel.svelte';
-import { sandbox_command } from './commands';
+import { sandbox_command } from './commands.ts';
 import KeyPanel from './key-panel.svelte';
-import { SandboxSetup } from './setup';
+import { SandboxSetup } from './setup.ts';
 
 // Sandbox providers' keys, what agents may use, and clean-up of the
 // sandboxes left by this session at start or the workspace on request.

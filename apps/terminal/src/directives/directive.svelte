@@ -8,8 +8,8 @@
 	import type { MarkdownNode } from '@svarness/markdown';
 	import Markdown from '../markdown.svelte';
 	import type { Theme } from '@svarness/view';
-	import { terminal_primitives } from '../primitives';
-	import { component_for } from './registry';
+	import { terminal_primitives } from '../primitives/index.ts';
+	import { component_for } from './registry.ts';
 
 	let {
 		node,

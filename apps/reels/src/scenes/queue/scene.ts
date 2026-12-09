@@ -1,6 +1,6 @@
 /** Typing while the model works: messages wait in a queue. */
-import type { Scene } from '../../stage/types';
-import { look } from '../project';
+import type { Scene } from '../../stage/types.ts';
+import { look } from '../project.ts';
 
 export const scene: Scene = {
 	name: 'queue',

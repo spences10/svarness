@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { finalize, reject_reason, type Held } from './attach';
+import { finalize, reject_reason, type Held } from './attach.ts';
 
 const held = (n: number): Held => ({
 	name: `${n}.png`,

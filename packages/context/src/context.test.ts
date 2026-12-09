@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { chunk_text, fts_query, open_context } from './context';
+import { chunk_text, fts_query, open_context } from './context.ts';
 
 const max = 4096;
 const bytes = (s: string) => Buffer.byteLength(s);

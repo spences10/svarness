@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import type { ChatMessage, ToolRecord } from './contracts';
-import { marker_count, mask_marker, masked_in } from './masking';
+import type { ChatMessage, ToolRecord } from './contracts.ts';
+import { marker_count, mask_marker, masked_in } from './masking.ts';
 
 const tool = (masked?: number): ToolRecord => ({
 	call_id: 'c',

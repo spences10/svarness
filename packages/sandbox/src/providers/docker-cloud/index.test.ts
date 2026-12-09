@@ -3,9 +3,9 @@ import * as v from 'valibot';
 import {
 	read_sandbox_file,
 	write_sandbox_file,
-} from '../../transfer';
-import type { Fetch } from './api';
-import { create_docker_cloud_provider } from './index';
+} from '../../transfer.ts';
+import type { Fetch } from './api.ts';
+import { create_docker_cloud_provider } from './index.ts';
 
 const secret = 'dckr_pat_SECRET';
 const key = `someone:${secret}`;

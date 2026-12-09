@@ -7,8 +7,12 @@ import { until } from '@svarness/test-support';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from '../app.svelte';
-import { bind_team, start_extensions, team_of } from '../extensions';
-import { retry_frame_waits } from '../test-frames';
+import {
+	bind_team,
+	start_extensions,
+	team_of,
+} from '../extensions/index.ts';
+import { retry_frame_waits } from '../test-frames.ts';
 
 // A model that answers as `name`, and ends each reply when released.
 function agent_model(name: string) {

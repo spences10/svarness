@@ -6,7 +6,7 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { first_line, pin_strip_rows } from './pins';
+	import { first_line, pin_strip_rows } from './pins.ts';
 
 	let {
 		widgets,

@@ -1,6 +1,6 @@
 // What the model sees when choosing an agent's workspace.
-import type { SandboxNetwork } from '../types';
-import type { ReadyProvider } from './plan';
+import type { SandboxNetwork } from '../types.ts';
+import type { ReadyProvider } from './plan.ts';
 
 export function network_text(network: SandboxNetwork | undefined) {
 	if (!network || network === 'open')

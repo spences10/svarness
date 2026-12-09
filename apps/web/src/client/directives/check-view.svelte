@@ -4,7 +4,7 @@
 		check_passed_text,
 	} from '@svarness/view';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { reply_parts } from '../context';
+	import { reply_parts } from '../context.ts';
 
 	let { node }: { node: MarkdownNode } = $props();
 

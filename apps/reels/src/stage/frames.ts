@@ -2,7 +2,7 @@
  * The viewports a reel plays in, in CSS pixels. The site sizes each
  * reel's frame from these, and the stills and play scripts use them.
  */
-import type { Shape } from './types';
+import type { Shape } from './types.ts';
 
 export const frames: Record<
 	Shape,

@@ -5,7 +5,7 @@ import {
 } from '@svarness/core';
 import { SvelteMap } from 'svelte/reactivity';
 import * as v from 'valibot';
-import { checked_tool, string_parameter } from './checked-tool';
+import { checked_tool, string_parameter } from './checked-tool.ts';
 
 export const peer_tool_names = [
 	'session_list',

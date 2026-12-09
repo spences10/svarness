@@ -5,9 +5,9 @@
  *   bun run reels:build && bun run reels:play
  */
 import { chromium, type Browser } from 'playwright';
-import { scenes, serve_stage } from './serve';
-import { frames, shapes } from './src/stage/frames';
-import type { Shape } from './src/stage/types';
+import { scenes, serve_stage } from './serve.ts';
+import { frames, shapes } from './src/stage/frames.ts';
+import type { Shape } from './src/stage/types.ts';
 
 const longest_ms = 90_000;
 const stage = serve_stage(5243);

@@ -1,6 +1,6 @@
 /** The model's reasoning streams into a block you can open or leave. */
-import type { Scene } from '../../stage/types';
-import { look } from '../project';
+import type { Scene } from '../../stage/types.ts';
+import { look } from '../project.ts';
 
 export const scene: Scene = {
 	name: 'thinking',

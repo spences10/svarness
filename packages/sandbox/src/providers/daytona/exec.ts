@@ -2,12 +2,12 @@
 // exit code, so each command runs inside a wrapper that reports the
 // exit code, stdout and stderr itself. Ported from werker's daytona.ts
 // (MIT).
-import type { ShellOptions, ShellResult } from '../../types';
+import type { ShellOptions, ShellResult } from '../../types.ts';
 import {
 	DaytonaError,
 	daytona_execute_schema,
 	type DaytonaApi,
-} from './api';
+} from './api.ts';
 
 /** The most output of each stream one command returns. */
 const max_output_bytes = 16 * 1024 * 1024;

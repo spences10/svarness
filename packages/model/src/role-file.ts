@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { default_auth_path } from './auth-file';
+import { default_auth_path } from './auth-file.ts';
 
 export const default_role =
 	"You are a coding assistant working in the user's project.";

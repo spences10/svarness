@@ -18,8 +18,8 @@ import {
 	agent_prompt,
 	create_agent_source,
 	load_agent_context,
-} from './agent-context';
-import { bind_model } from './protocol';
+} from './agent-context.ts';
+import { bind_model } from './protocol.ts';
 
 function write(path: string, text: string) {
 	mkdirSync(dirname(path), { recursive: true });

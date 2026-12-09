@@ -7,9 +7,9 @@ import {
 	connect_peers,
 	extension_ports,
 	start_extensions,
-} from '../src/extensions';
-import { open_session_stores } from '../src/open-stores';
-import { bind_session_services } from '../src/session-services.svelte';
+} from '../src/extensions/index.ts';
+import { open_session_stores } from '../src/open-stores.ts';
+import { bind_session_services } from '../src/session-services.svelte.ts';
 
 const cwd = process.argv[2];
 const db = open_database(':memory:');

@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
-import type { Sandbox, SandboxProvider } from '../types';
-import { managed, SandboxLimits, type SandboxTime } from './managed';
+import type { Sandbox, SandboxProvider } from '../types.ts';
+import {
+	managed,
+	SandboxLimits,
+	type SandboxTime,
+} from './managed.ts';
 
 // A provider that records stops and can be told to fail an open.
 function recording() {

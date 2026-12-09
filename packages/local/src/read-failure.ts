@@ -1,7 +1,7 @@
 // What the model is told when read or list fails. Only the failures below
 // become a ToolFailure; any other error stays hidden (run_tool).
 import { ToolFailure } from '@svarness/core';
-import { missing_error } from './file-checks';
+import { missing_error } from './file-checks.ts';
 
 // An error carrying only an errno-style code; the text never leaves here.
 export const coded = (code: string) =>

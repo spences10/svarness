@@ -8,7 +8,7 @@ import {
 	type ContextStore,
 	type ReplyInput,
 	type WorkspaceWriter,
-} from './index';
+} from './index.ts';
 
 function memory_writer(files: Record<string, string> = {}) {
 	const writes: [string, string | null, string][] = [];

@@ -4,26 +4,29 @@
 	import { read_role, role_path } from '@svarness/model';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { use_dimensions } from './dimensions';
-	import { mcp_row, no_servers } from './mcp-fields';
+	import { use_dimensions } from './dimensions.ts';
+	import { mcp_row, no_servers } from './mcp-fields.ts';
 	import {
 		sandbox_fields,
 		sandbox_row,
 		sandbox_settings,
-	} from './sandbox-fields';
-	import { section_of, settings_sections } from './settings-sections';
+	} from './sandbox-fields.ts';
+	import {
+		section_of,
+		settings_sections,
+	} from './settings-sections.ts';
 	import {
 		initial_section,
 		settings_key_hint,
 		settings_rows,
 		type SettingsRow,
 		type SettingsSection,
-	} from './settings-rows';
+	} from './settings-rows.ts';
 	import {
 		fields,
 		type Field,
 		type Settings,
-	} from './settings.svelte';
+	} from './settings.svelte.ts';
 	import { image_report } from '@svarness/sandbox';
 	import { type Theme } from '@svarness/view';
 

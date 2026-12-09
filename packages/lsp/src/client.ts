@@ -18,7 +18,7 @@ import {
 	type Location,
 	type Message,
 	type Position,
-} from './protocol';
+} from './protocol.ts';
 
 export type ClientOptions = {
 	command: string;

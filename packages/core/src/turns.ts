@@ -1,4 +1,4 @@
-import type { ChatMessage, ImageAttachment } from './contracts';
+import type { ChatMessage, ImageAttachment } from './contracts.ts';
 
 // One entry per user message, with what its replies changed and kept.
 export type Turn = {

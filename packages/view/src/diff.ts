@@ -1,4 +1,4 @@
-import type { Theme } from './theme';
+import type { Theme } from './theme.ts';
 
 // A line diff: [kind, line] with 0 same, 1 removed, -1 added (removals
 // first within a change). Common prefix and suffix are trimmed, then an LCS

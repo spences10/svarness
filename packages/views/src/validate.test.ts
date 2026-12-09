@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { parse } from 'svelte/compiler';
-import { view_example } from './prompt';
-import { list, safe_href } from './runtime';
+import { view_example } from './prompt.ts';
+import { list, safe_href } from './runtime.ts';
 import {
 	component_source,
 	max_template_bytes,
 	validate_template,
-} from './validate';
+} from './validate.ts';
 
 const accepted: [string, string][] = [
 	['empty', ''],

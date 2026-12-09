@@ -4,34 +4,34 @@ export type {
 	SandboxProvider,
 	ShellOptions,
 	ShellResult,
-} from './types';
+} from './types.ts';
 
-export { shell_read_file } from './files';
+export { shell_read_file } from './files.ts';
 
 export {
 	read_chunk_bytes,
 	read_sandbox_file,
 	write_chunk_bytes,
 	write_sandbox_file,
-} from './transfer';
+} from './transfer.ts';
 
 export {
 	create_sandbox_tools,
 	type SandboxToolsOptions,
-} from './tools';
+} from './tools.ts';
 
 export {
 	create_sandbox_checker,
 	create_sandbox_runner,
 	type SandboxRunnerOptions,
-} from './runner';
+} from './runner.ts';
 
 export {
 	hand_in,
 	type HandIn,
 	type HandInInput,
 	type Skipped,
-} from './hand-in';
+} from './hand-in.ts';
 
 export {
 	hand_back,
@@ -40,7 +40,7 @@ export {
 	type HandBack,
 	type HandBackInput,
 	type Returned,
-} from './hand-back';
+} from './hand-back.ts';
 
 export {
 	find_provider,
@@ -49,7 +49,7 @@ export {
 	type ProviderEntry,
 	type ProviderOptions,
 	type SandboxSize,
-} from './providers';
+} from './providers/index.ts';
 
 export {
 	forget_sandbox_key,
@@ -58,14 +58,14 @@ export {
 	save_sandbox_key,
 	stored_sandbox_keys,
 	type SandboxKeys,
-} from './setup/keys';
+} from './setup/keys.ts';
 
 export {
 	parse_sandbox_images,
 	parse_sandbox_settings,
 	type SandboxSettings,
 	type SandboxSettingsText,
-} from './setup/settings';
+} from './setup/settings.ts';
 
 export {
 	build_providers,
@@ -76,21 +76,21 @@ export {
 	type ReadyProvider,
 	type SandboxPlan,
 	type SkippedProvider,
-} from './setup/plan';
+} from './setup/plan.ts';
 
 export {
 	managed,
 	SandboxLimits,
 	type SandboxTime,
-} from './setup/managed';
+} from './setup/managed.ts';
 
-export { claim_owner, other_owner } from './setup/owners';
+export { claim_owner, other_owner } from './setup/owners.ts';
 
 export {
 	network_text,
 	image_text,
 	sandbox_text,
-} from './setup/describe';
+} from './setup/describe.ts';
 
 export {
 	image_status,
@@ -103,18 +103,18 @@ export {
 	type ProbeResult,
 	type ProbeResults,
 	type ProbeSchedule,
-} from './probe/results';
+} from './probe/results.ts';
 
 export {
 	probe_image,
 	run_probes,
 	type Probed,
 	type ProbeRun,
-} from './probe/run';
+} from './probe/run.ts';
 
-export { image_report } from './probe/report';
+export { image_report } from './probe/report.ts';
 
-export { required_tools } from './probe/script';
+export { required_tools } from './probe/script.ts';
 
 export {
 	left_over,
@@ -123,7 +123,7 @@ export {
 	workspace_id,
 	type LeftOver,
 	type LeftSandbox,
-} from './setup/workspace';
+} from './setup/workspace.ts';
 
 export {
 	create_sandbox_ports,
@@ -133,4 +133,4 @@ export {
 	type SandboxPortsOptions,
 	type SandboxResult,
 	type SandboxWorkspace,
-} from './agent-workspace';
+} from './agent-workspace.ts';

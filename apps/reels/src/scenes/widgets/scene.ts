@@ -1,6 +1,6 @@
 /** Live widgets: shown in a reply, pinned to stay in view. */
-import type { Scene } from '../../stage/types';
-import { git_status, greet_after } from '../project';
+import type { Scene } from '../../stage/types.ts';
+import { git_status, greet_after } from '../project.ts';
 
 export const scene: Scene = {
 	name: 'widgets',

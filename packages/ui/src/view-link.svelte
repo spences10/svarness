@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { safe_href } from '@svarness/views/runtime';
 	import type { Snippet } from 'svelte';
-	import { get_primitives } from './primitives';
-	import { text_of } from './views';
+	import { get_primitives } from './primitives.ts';
+	import { text_of } from './views.ts';
 
 	let {
 		href,

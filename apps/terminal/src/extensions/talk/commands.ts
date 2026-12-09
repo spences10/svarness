@@ -1,5 +1,5 @@
 import type { Talk, TalkStatus } from '@svarness/talk';
-import type { ExtensionResult } from '../extension';
+import type { ExtensionResult } from '../extension.ts';
 
 export const talk_usage =
 	'/talk starts dictation · /talk setup · /talk on · /talk off · /talk forget · /talk status';

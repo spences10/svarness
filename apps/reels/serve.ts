@@ -4,7 +4,7 @@
  */
 import { fileURLToPath } from 'node:url';
 import { themes } from '@svarness/view';
-import { reel_names } from './src/stage/frames';
+import { reel_names } from './src/stage/frames.ts';
 
 export const built = fileURLToPath(
 	new URL('../site/static/reels/build/', import.meta.url),

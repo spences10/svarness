@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { max_image_bytes, open_history } from './index';
+import { max_image_bytes, open_history } from './index.ts';
 
 // Takes a current database back to the shape it had before migration 006.
 function drop_agents(db: Database) {

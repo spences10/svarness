@@ -6,8 +6,8 @@
 		usage_totals_text,
 		type ThemeColors,
 	} from '@svarness/view';
-	import { directive_data, type UsageData } from './data';
-	import { get_primitives } from './primitives';
+	import { directive_data, type UsageData } from './data.ts';
+	import { get_primitives } from './primitives.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
 		$props();

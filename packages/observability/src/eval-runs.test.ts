@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { open_observability } from './index';
+import { open_observability } from './index.ts';
 
 const redact = (text: string) => text;
 const label = { suite: 's', case_name: 'c', attempt: 1, model: 'm' };

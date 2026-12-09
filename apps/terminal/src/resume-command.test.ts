@@ -1,8 +1,8 @@
 import { Conversation } from '@svarness/core';
 import { expect, test } from 'bun:test';
-import { run_command } from './commands';
-import type { AppServices } from './services';
-import { Settings } from './settings.svelte';
+import { run_command } from './commands.ts';
+import type { AppServices } from './services.ts';
+import { Settings } from './settings.svelte.ts';
 
 const used: Pick<AppServices, 'list_sessions' | 'current_session'> = {
 	list_sessions: () => [

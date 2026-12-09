@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { Settings } from './settings.svelte';
+import type { Settings } from './settings.svelte.ts';
 
 // Commands that only read or write a setting, so the dispatch stays a table
 // of names rather than a body of logic.

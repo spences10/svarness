@@ -2,7 +2,7 @@
 // svarness for every provider, and the time each sandbox was open, for
 // /usage. Providers that can stop a sandbox at an age (Docker Cloud) are
 // told the longest life too.
-import type { Sandbox, SandboxProvider } from '../types';
+import type { Sandbox, SandboxProvider } from '../types.ts';
 
 /** How long one sandbox was open. */
 export type SandboxTime = {

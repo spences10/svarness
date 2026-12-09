@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Progress from './progress.svelte';
-	import { view_number, text_of, view_theme } from './views';
+	import { view_number, text_of, view_theme } from './views.ts';
 
 	let {
 		value,

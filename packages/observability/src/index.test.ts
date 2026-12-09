@@ -6,7 +6,7 @@ import {
 	open_observability,
 	retention_events,
 	type ObservabilityOptions,
-} from './index';
+} from './index.ts';
 
 const where = { workspace: '/w', session_id: 's1' };
 

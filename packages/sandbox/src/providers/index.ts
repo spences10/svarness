@@ -1,7 +1,7 @@
 // Every sandbox provider. Adding one is a folder under providers/ and an
 // entry here. Each loads its module only when it is used, so a provider's
 // code is not loaded for anyone who does not pick it.
-import type { SandboxNetwork, SandboxProvider } from '../types';
+import type { SandboxNetwork, SandboxProvider } from '../types.ts';
 
 /** CPUs, with 2 GiB of memory each; `default` is the provider's own. */
 export type SandboxSize = 'default' | '1' | '2' | '4' | '8';
@@ -69,7 +69,8 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		image_required: false,
 		networks: ['open'],
 		sizes: false,
-		load: async () => (await import('./fake')).create_fake_provider,
+		load: async () =>
+			(await import('./fake/index.ts')).create_fake_provider,
 	},
 	{
 		id: 'docker-cloud',
@@ -89,7 +90,8 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		networks: ['open'],
 		sizes: true,
 		load: async () =>
-			(await import('./docker-cloud')).create_docker_cloud_provider,
+			(await import('./docker-cloud/index.ts'))
+				.create_docker_cloud_provider,
 	},
 	{
 		id: 'daytona',
@@ -102,7 +104,7 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		networks: ['open', 'none', 'allow'],
 		sizes: false,
 		load: async () =>
-			(await import('./daytona')).create_daytona_provider,
+			(await import('./daytona/index.ts')).create_daytona_provider,
 	},
 ];
 

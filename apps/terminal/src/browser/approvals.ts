@@ -9,8 +9,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { chromium, type Page } from 'playwright';
-import { sample_image } from '../demo/images';
-import { Settings } from '../settings.svelte';
+import { sample_image } from '../demo/images.ts';
+import { Settings } from '../settings.svelte.ts';
 
 async function paste_image(page: Page) {
 	await page

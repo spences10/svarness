@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import { load_cases, type EvalCase } from './cases';
-import { run_attempt } from './run';
-import { scripted_source, type ScriptStep } from './scripted';
-import { done, solutions, writes } from './solutions';
+import { load_cases, type EvalCase } from './cases.ts';
+import { run_attempt } from './run.ts';
+import { scripted_source, type ScriptStep } from './scripted.ts';
+import { done, solutions, writes } from './solutions.ts';
 
 const cases_dir = join(import.meta.dir, '..', 'cases');
 

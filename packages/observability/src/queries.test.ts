@@ -1,7 +1,7 @@
 import type { ReplyEvent } from '@svarness/core';
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { open_observability, percentile } from './index';
+import { open_observability, percentile } from './index.ts';
 
 const hour = 3_600_000;
 const day = 24 * hour;

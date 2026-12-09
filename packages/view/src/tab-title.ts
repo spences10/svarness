@@ -1,7 +1,11 @@
 // The terminal tab's and the browser tab's title: a state glyph, the
 // session name and the project, e.g. "◑ Fix the login - svarness".
 
-import { spinners, still_glyphs, title_separator } from './wording';
+import {
+	spinners,
+	still_glyphs,
+	title_separator,
+} from './wording/index.ts';
 
 // working: the model or a command is running; waiting: a review, a
 // question or the round limit needs the user; idle: nothing to do.

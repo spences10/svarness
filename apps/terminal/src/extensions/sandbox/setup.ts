@@ -29,7 +29,7 @@ import {
 } from '@svarness/sandbox';
 import type { SandboxPlaces } from '@svarness/team';
 import { dirname, join } from 'node:path';
-import { Probes } from './probes.svelte';
+import { Probes } from './probes.svelte.ts';
 
 /** What deleting left-over sandboxes did. */
 export type Removed = {

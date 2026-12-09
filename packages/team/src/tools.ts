@@ -4,18 +4,18 @@ import type { ExtraTool, JsonObject } from '@svarness/core';
 import {
 	checked_tool,
 	string_parameter as string,
-} from './checked-tool';
-import { peer_tool_names } from './peer-inbox.svelte';
+} from './checked-tool.ts';
+import { peer_tool_names } from './peer-inbox.svelte.ts';
 import * as v from 'valibot';
-import { agent_tools } from './agent-options';
+import { agent_tools } from './agent-options.ts';
 import {
 	coordinator,
 	delivered_text,
 	with_commands,
 	everyone,
 	type Mail,
-} from './mailbox.svelte';
-import type { Team } from './team.svelte';
+} from './mailbox.svelte.ts';
+import type { Team } from './team.svelte.ts';
 
 /** Tools only the coordinator has; an agent cannot start agents. */
 export const coordinator_tool_names: ReadonlySet<string> = new Set([

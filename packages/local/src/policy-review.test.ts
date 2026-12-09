@@ -7,16 +7,16 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { policy_command } from './command-policy';
-import { policy_review_reason } from './guardrails';
+import { policy_command } from './command-policy.ts';
+import { policy_review_reason } from './guardrails.ts';
 import {
 	policy_files,
 	policy_guardrails,
 	policy_source,
 	type PolicyFiles,
-} from './policy';
-import { create_command_runner } from './shell';
-import { create_workspace_tools } from './workspace-tools';
+} from './policy.ts';
+import { create_command_runner } from './shell.ts';
+import { create_workspace_tools } from './workspace-tools.ts';
 
 let dir: string, root: string, files: PolicyFiles;
 

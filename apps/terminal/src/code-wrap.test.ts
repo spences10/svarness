@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Change from './change.svelte';
-import { retry_frame_waits } from './test-frames';
+import { retry_frame_waits } from './test-frames.ts';
 import PinnedColumn from './widgets/pinned-column.svelte';
 
 const theme = themes[0];

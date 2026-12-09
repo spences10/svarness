@@ -15,7 +15,7 @@ import {
 	default_auth_path,
 	secure_auth_file,
 	stored_secrets,
-} from './auth-file';
+} from './auth-file.ts';
 
 const roots: string[] = [];
 

@@ -11,11 +11,11 @@
 		link_href,
 		link_target,
 		shown_text,
-	} from './markdown-text';
+	} from './markdown-text.ts';
 	import Markdown from './markdown.svelte';
 	import { markup_colors, type Theme } from '@svarness/view';
-	import { fit_widths } from './markdown-text';
-	import { use_dimensions } from './dimensions';
+	import { fit_widths } from './markdown-text.ts';
+	import { use_dimensions } from './dimensions.ts';
 	import WrappedTable from './wrapped-table.svelte';
 
 	let {

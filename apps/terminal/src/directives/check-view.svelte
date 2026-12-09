@@ -5,7 +5,7 @@
 	} from '@svarness/view';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import type { Theme } from '@svarness/view';
-	import { reply_parts } from './context';
+	import { reply_parts } from './context.ts';
 
 	let { node, theme }: { node: MarkdownNode; theme: Theme } =
 		$props();

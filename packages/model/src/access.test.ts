@@ -18,9 +18,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { login_methods, open_model_access } from './access';
-import { create_live_model, env_selection } from './index';
-import { mask, redact } from './secrets';
+import { login_methods, open_model_access } from './access.ts';
+import { create_live_model, env_selection } from './index.ts';
+import { mask, redact } from './secrets.ts';
 
 const roots: string[] = [];
 const saved_env = { ...process.env };

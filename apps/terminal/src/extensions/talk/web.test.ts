@@ -3,9 +3,9 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { talk as talk_extension } from '.';
-import { web_extensions } from '..';
-import { talk_web_state } from './web';
+import { talk as talk_extension } from './index.ts';
+import { web_extensions } from '../index.ts';
+import { talk_web_state } from './web.ts';
 
 let dir: string;
 

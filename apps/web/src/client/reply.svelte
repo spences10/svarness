@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { untrack } from 'svelte';
-	import type { WireMessage } from '../wire';
-	import { set_reply_parts } from './context';
+	import type { WireMessage } from '../wire.ts';
+	import { set_reply_parts } from './context.ts';
 	import Markdown from './markdown.svelte';
 
 	let {

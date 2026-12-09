@@ -5,8 +5,8 @@ import {
 	create_context_view,
 	scale_parts,
 	type PromptSnapshot,
-} from './context-breakdown';
-import { workspace_tools } from './workspace-tools';
+} from './context-breakdown.ts';
+import { workspace_tools } from './workspace-tools.ts';
 
 const request = (
 	over: Partial<RequestRecord> = {},

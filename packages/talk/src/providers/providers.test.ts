@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import * as v from 'valibot';
-import type { Transcript } from '../provider';
-import { deepgram, listen_url } from './deepgram';
-import { openai_compatible } from './openai-compatible';
+import type { Transcript } from '../provider.ts';
+import { deepgram, listen_url } from './deepgram.ts';
+import { openai_compatible } from './openai-compatible.ts';
 
 let server: ReturnType<typeof Bun.serve> | undefined;
 

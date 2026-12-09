@@ -10,7 +10,7 @@ import {
 	type ReplyInput,
 	type ReviewRules,
 } from '@svarness/core';
-import { bounded_result, tool_result } from './workspace-tools';
+import { bounded_result, tool_result } from './workspace-tools.ts';
 
 export const command_tool_name = 'run_command';
 export const default_timeout_seconds = 120;

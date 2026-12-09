@@ -8,8 +8,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { open_model_access } from './access';
-import { create_live_model, type Caching } from './index';
+import { open_model_access } from './access.ts';
+import { create_live_model, type Caching } from './index.ts';
 
 const roots: string[] = [];
 

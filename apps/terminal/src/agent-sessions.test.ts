@@ -11,9 +11,9 @@ import { open_telemetry } from '@svarness/telemetry';
 import { Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'bun:test';
-import { create_agent_sessions } from './agent-sessions';
-import { bind_session_services } from './session-services.svelte';
-import { usage_text } from './usage-text';
+import { create_agent_sessions } from './agent-sessions.ts';
+import { bind_session_services } from './session-services.svelte.ts';
+import { usage_text } from './usage-text.ts';
 
 const tools = {
 	async list_files() {

@@ -1,5 +1,5 @@
 import type { McpSession, ServerStatus } from '@svarness/mcp';
-import type { ExtensionResult } from '../extension';
+import type { ExtensionResult } from '../extension.ts';
 
 export const mcp_usage =
 	'/mcp · /mcp reconnect|enable|disable|login|logout <server>';

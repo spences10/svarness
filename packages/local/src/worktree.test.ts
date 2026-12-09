@@ -16,7 +16,7 @@ import {
 	default_guardrails,
 	open_worktree,
 	shipped_policy,
-} from './index';
+} from './index.ts';
 
 let repo: string;
 let data: string;

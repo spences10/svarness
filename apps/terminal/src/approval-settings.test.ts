@@ -19,8 +19,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import SettingsPanel from './settings-panel.svelte';
-import { settings_rows } from './settings-rows';
-import { Settings } from './settings.svelte';
+import { settings_rows } from './settings-rows.ts';
+import { Settings } from './settings.svelte.ts';
 
 for (const width of [52, 100])
 	test(`F2 Approvals lists every control at ${width} columns`, async () => {

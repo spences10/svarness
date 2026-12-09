@@ -8,17 +8,17 @@ import { create_workspace_tools } from '@svarness/local';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { format_size, image_dimensions } from './attachments';
-import { make_changelog } from './demo/changelog';
-import { ask, auto, undo } from './demo/edits';
-import { guardrails, outside_notes } from './demo/guardrails';
-import { images, sample_image } from './demo/images';
-import { providers } from './demo/providers';
-import { shell } from './demo/shell';
-import { sidecar } from './demo/sidecar';
-import type { Say, Step, StepContext, Tools } from './demo/step';
-import { components, usage, web } from './demo/talk';
-import { thinking } from './demo/thinking';
+import { format_size, image_dimensions } from './attachments.ts';
+import { make_changelog } from './demo/changelog.ts';
+import { ask, auto, undo } from './demo/edits.ts';
+import { guardrails, outside_notes } from './demo/guardrails.ts';
+import { images, sample_image } from './demo/images.ts';
+import { providers } from './demo/providers.ts';
+import { shell } from './demo/shell.ts';
+import { sidecar } from './demo/sidecar.ts';
+import type { Say, Step, StepContext, Tools } from './demo/step.ts';
+import { components, usage, web } from './demo/talk.ts';
+import { thinking } from './demo/thinking.ts';
 import {
 	next_line,
 	numbered_step,
@@ -27,9 +27,9 @@ import {
 	tour_list,
 	welcome,
 	worded_step,
-} from './demo/tour';
-import { tour_view, view } from './demo/view';
-import { pins, widget } from './demo/widgets';
+} from './demo/tour.ts';
+import { tour_view, view } from './demo/view.ts';
+import { pins, widget } from './demo/widgets.ts';
 
 export { make_changelog, tour, tour_view, welcome };
 

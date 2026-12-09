@@ -11,8 +11,8 @@ import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
 import command_runs from './migrations/002-command-runs.sql' with { type: 'text' };
 import side_requests from './migrations/003-side-requests.sql' with { type: 'text' };
-import { side_store } from './side';
-import { turn_store } from './turns';
+import { side_store } from './side.ts';
+import { turn_store } from './turns.ts';
 
 export type TelemetryStore = ReturnType<typeof open_telemetry>;
 

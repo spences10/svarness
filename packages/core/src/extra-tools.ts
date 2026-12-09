@@ -1,6 +1,6 @@
-import type { Decision } from './command-run';
-import { review_tool_call } from './tool-review';
-import type { ChatMessage, Mode, ReviewRules } from './contracts';
+import type { Decision } from './command-run.ts';
+import { review_tool_call } from './tool-review.ts';
+import type { ChatMessage, Mode, ReviewRules } from './contracts.ts';
 
 // A tool an extension gives the model, beyond the built-in ones.
 export type ExtraTool = {

@@ -1,8 +1,8 @@
 import { redact_text } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
-import { known_secrets } from './live-model';
-import type { SessionStores } from './session-services.svelte';
+import { known_secrets } from './live-model.ts';
+import type { SessionStores } from './session-services.svelte.ts';
 
 // Masks what the observability log stores. Always on, whatever the
 // mask_secrets setting says: the log is kept, not shown to the model. The

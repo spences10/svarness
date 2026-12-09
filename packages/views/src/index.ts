@@ -1,6 +1,6 @@
-export { views_prompt } from './prompt';
+export { views_prompt } from './prompt.ts';
 
-export { list, max_items, safe_href } from './runtime';
+export { list, max_items, safe_href } from './runtime.ts';
 
 export {
 	component_source,
@@ -12,7 +12,7 @@ export {
 	view_components,
 	view_methods,
 	type Validation,
-} from './validate';
+} from './validate.ts';
 
 // Largest serialized data a view keeps.
 export const max_view_data_bytes = 64 * 1024;

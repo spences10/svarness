@@ -4,28 +4,28 @@ import eval_runs from './migrations/002-eval-runs.sql' with { type: 'text' };
 import type { ReplyEvent } from '@svarness/core';
 import { apply_schema } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
-import { event_columns, type EventColumns } from './columns';
-import type { Redact } from './payload';
-import { observability_queries } from './queries';
-import { pruner } from './retention';
+import { event_columns, type EventColumns } from './columns.ts';
+import type { Redact } from './payload.ts';
+import { observability_queries } from './queries.ts';
+import { pruner } from './retention.ts';
 import {
 	label_writer,
 	row_writer,
 	type EvalLabel,
 	type LoggedEvent,
 	type Where,
-} from './rows';
-import { trace_reader } from './trace';
+} from './rows.ts';
+import { trace_reader } from './trace.ts';
 
-export type { EvalLabel } from './rows';
+export type { EvalLabel } from './rows.ts';
 
-export { observe_model, type ObservedScope } from './observe';
+export { observe_model, type ObservedScope } from './observe.ts';
 
-export { max_error_chars, max_payload_chars } from './payload';
+export { max_error_chars, max_payload_chars } from './payload.ts';
 
-export { percentile } from './queries';
+export { percentile } from './queries.ts';
 
-export type { Redact } from './payload';
+export type { Redact } from './payload.ts';
 
 export type ObservabilityStore = ReturnType<
 	typeof open_observability

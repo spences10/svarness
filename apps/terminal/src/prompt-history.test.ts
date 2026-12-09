@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { PromptHistory } from './prompt-history';
+import { PromptHistory } from './prompt-history.ts';
 
 test('↑ walks back through prompts, ↓ returns to the draft', () => {
 	const history = new PromptHistory(() => [

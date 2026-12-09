@@ -7,11 +7,11 @@ import {
 	type Snippet,
 } from 'svelte';
 
-export * from './data';
+export * from './data.ts';
 
-export { set_view_theme, view_theme } from './views';
+export { set_view_theme, view_theme } from './views.ts';
 
-export { ticker } from './ticker';
+export { ticker } from './ticker.ts';
 
 // The drawing contract. Shared components are written only against these
 // primitives; each app supplies its own implementations (OpenTUI elements in

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Markdown from './markdown.svelte';
-import { set_link_root } from './markdown-text';
+import { set_link_root } from './markdown-text.ts';
 import { themes } from '@svarness/view';
 
 const theme = themes[0];

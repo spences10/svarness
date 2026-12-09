@@ -3,7 +3,7 @@ import {
 	agent_ended_text,
 	agent_ended_status_text,
 	no_agents_text,
-} from './wording';
+} from './wording/index.ts';
 
 // What both screens read of an agent: the team's Agent has these.
 export type AgentSource = {

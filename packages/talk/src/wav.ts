@@ -1,4 +1,4 @@
-import { sample_rate } from './provider';
+import { sample_rate } from './provider.ts';
 
 // A WAV file around mono s16 PCM, for services that take an upload.
 export function wav(

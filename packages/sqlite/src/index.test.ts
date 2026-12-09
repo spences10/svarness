@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { apply_schema, open_database } from './index';
+import { apply_schema, open_database } from './index.ts';
 
 test('open_database creates a private file under XDG_STATE_HOME with foreign keys and WAL', () => {
 	const state = mkdtempSync(join(tmpdir(), 'svarness-sqlite-'));

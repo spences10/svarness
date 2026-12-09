@@ -5,10 +5,10 @@ import {
 } from '@svarness/core';
 import { expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
-import { run_command } from './commands';
-import { parse_watch } from './watch-completion';
-import { Settings } from './settings.svelte';
-import { create_usage_source } from './usage-source.svelte';
+import { run_command } from './commands.ts';
+import { parse_watch } from './watch-completion.ts';
+import { Settings } from './settings.svelte.ts';
+import { create_usage_source } from './usage-source.svelte.ts';
 
 const sources: WidgetSourceInfo[] = [
 	{

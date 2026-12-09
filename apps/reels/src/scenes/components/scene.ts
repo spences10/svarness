@@ -3,7 +3,7 @@
  * tree, a chart and a callout, drawn by the browser twin's own
  * directive components.
  */
-import type { Scene } from '../../stage/types';
+import type { Scene } from '../../stage/types.ts';
 
 const reply = [
 	'The views live in one package:',

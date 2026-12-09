@@ -3,7 +3,7 @@
  * skipped; paused (the site's play button), every wait holds until
  * resumed, so the scene stops where it is.
  */
-import type { ReelControls } from './types';
+import type { ReelControls } from './types.ts';
 
 /** How often a paused wait checks whether it may go on. */
 const step_ms = 50;

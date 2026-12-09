@@ -2,24 +2,24 @@
 // with `fetch` over Docker's HTTP API (api.ts), no SDK. Needs a Docker
 // Agentic Platform subscription and an access token made with Cloud
 // Sandboxes access. Ported from werker's docker-cloud adapter (MIT).
-import { check_script, run_script } from '../../files';
-import type { Sandbox, SandboxProvider } from '../../types';
-import type { ProviderOptions, SandboxSize } from '../index';
+import { check_script, run_script } from '../../files.ts';
+import type { Sandbox, SandboxProvider } from '../../types.ts';
+import type { ProviderOptions, SandboxSize } from '../index.ts';
 import {
 	docker_cloud_api,
 	type DockerCloudApi,
 	type Endpoint,
 	type Fetch,
-} from './api';
-import { run_in_sandbox, upload } from './exec';
+} from './api.ts';
+import { run_in_sandbox, upload } from './exec.ts';
 import {
 	ensure_running,
 	listed_sandboxes,
 	remove_sandbox,
 	stop_sandbox,
 	type DockerCloudSize,
-} from './sandboxes';
-import type { Remote } from './wire';
+} from './sandboxes.ts';
+import type { Remote } from './wire.ts';
 
 /** Docker stops a sandbox this long after it starts, unless told less. */
 export const default_longest_life_ms = 24 * 60 * 60 * 1000;

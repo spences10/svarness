@@ -6,8 +6,12 @@ import {
 } from '@svarness/core';
 import { randomUUID } from 'node:crypto';
 import * as v from 'valibot';
-import { has_control } from './file-checks';
-import { peer_identity, peer_id, peer_sockets } from './peer-sockets';
+import { has_control } from './file-checks.ts';
+import {
+	peer_identity,
+	peer_id,
+	peer_sockets,
+} from './peer-sockets.ts';
 
 const letter = v.strictObject({
 	from: peer_identity,

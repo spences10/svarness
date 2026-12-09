@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { Choice } from './commands';
-	import { use_dimensions } from './dimensions';
+	import type { Choice } from './commands.ts';
+	import { use_dimensions } from './dimensions.ts';
 	import type { Theme } from '@svarness/view';
 
 	let {

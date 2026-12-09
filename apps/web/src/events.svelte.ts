@@ -1,7 +1,7 @@
 // The page's server-sent events: each client gets a snapshot, then only
 // the messages that changed, at most once per throttle_ms.
 import { untrack } from 'svelte';
-import type { WireState } from './state.svelte';
+import type { WireState } from './state.svelte.ts';
 
 const throttle_ms = 50;
 const keepalive_ms = 15_000;

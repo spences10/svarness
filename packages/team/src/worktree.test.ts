@@ -6,7 +6,7 @@ import type {
 	WorkspaceWriter,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { agent_options, coordinator_tools, Team } from './index';
+import { agent_options, coordinator_tools, Team } from './index.ts';
 
 // A model whose replies the test finishes by hand.
 function held() {

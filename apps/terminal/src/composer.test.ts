@@ -9,9 +9,9 @@ import {
 	composer_numbers_from,
 	composer_title,
 	hidden_lines,
-} from './composer';
-import { composer_title_room } from './dimensions';
-import { tab_key } from './status';
+} from './composer.ts';
+import { composer_title_room } from './dimensions.ts';
+import { tab_key } from './status.ts';
 
 // A stand-in for the composer's textarea: the things tab_key touches.
 // `plainText`, `setText`, `cursorOffset` and `editBuffer` are opentui's own

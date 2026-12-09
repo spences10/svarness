@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { app_tab_state } from './tab-title.svelte';
+import { app_tab_state } from './tab-title.svelte.ts';
 
 const chat = {
 	phase: 'idle' as const,

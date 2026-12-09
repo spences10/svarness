@@ -5,7 +5,7 @@ import type {
 	DocumentSymbol,
 	Hover,
 	Location,
-} from './protocol';
+} from './protocol.ts';
 
 const severities = ['error', 'warning', 'info', 'hint'];
 

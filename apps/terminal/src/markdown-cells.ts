@@ -4,7 +4,7 @@ import {
 	plain_text,
 	type MarkdownChild,
 } from '@svarness/markdown';
-import { link_href, link_target } from './markdown-text';
+import { link_href, link_target } from './markdown-text.ts';
 
 export type CellStyle = {
 	fg?: string;

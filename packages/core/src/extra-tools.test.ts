@@ -4,7 +4,7 @@ import {
 	type ChatModel,
 	type ExtraTool,
 	type ReplyInput,
-} from './index';
+} from './index.ts';
 
 const ask: ExtraTool = {
 	name: 'ask',

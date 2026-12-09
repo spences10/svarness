@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Questions } from '@svarness/ask-user';
 import type { SavedTrust, TrustStore } from '@svarness/model';
-import { ProjectTrust, trust_command } from './trust';
+import { ProjectTrust, trust_command } from './trust.ts';
 
 // A store in memory: exact folders only, which is enough here.
 function memory_store(saved: Record<string, boolean> = {}) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { context_meter, last_request } from './context-meter';
-import type { ChatMessage, RequestRecord } from './contracts';
+import { context_meter, last_request } from './context-meter.ts';
+import type { ChatMessage, RequestRecord } from './contracts.ts';
 
 const request = (
 	over: Partial<RequestRecord> = {},

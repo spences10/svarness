@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { mode_label, type Theme } from '@svarness/view';
-	import { use_dimensions } from './dimensions';
-	import { clip_label } from './status';
+	import { use_dimensions } from './dimensions.ts';
+	import { clip_label } from './status.ts';
 
 	let {
 		theme,

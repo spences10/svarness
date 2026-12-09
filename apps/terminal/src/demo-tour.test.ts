@@ -9,10 +9,10 @@ import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { create_demo } from './demo';
-import { numbered_step, tour, worded_step } from './demo/tour';
-import { Settings } from './settings.svelte';
-import { retry_frame_waits } from './test-frames';
+import { create_demo } from './demo.ts';
+import { numbered_step, tour, worded_step } from './demo/tour.ts';
+import { Settings } from './settings.svelte.ts';
+import { retry_frame_waits } from './test-frames.ts';
 
 // The tour in the real app, with a real shell, over a model that is only
 // scripted.

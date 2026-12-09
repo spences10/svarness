@@ -11,7 +11,7 @@
 		clock_text,
 		output_language,
 		span_time_text,
-	} from './model';
+	} from './model.ts';
 
 	// What one span stored: arguments, error text, exit code, tokens, cost
 	// and output.

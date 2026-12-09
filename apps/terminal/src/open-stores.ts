@@ -6,7 +6,7 @@ import {
 } from '@svarness/observability';
 import type { Database } from 'bun:sqlite';
 import { open_telemetry } from '@svarness/telemetry';
-import type { SessionStores } from './session-services.svelte';
+import type { SessionStores } from './session-services.svelte.ts';
 
 // The stores a session saves to, all in the one database. `auto_name` is
 // read at each settled first exchange. `redact` masks what the

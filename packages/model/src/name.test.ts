@@ -5,7 +5,7 @@ import {
 	max_name_chars,
 	naming_context,
 	naming_request,
-} from './name';
+} from './name.ts';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 

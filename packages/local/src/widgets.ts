@@ -2,8 +2,8 @@ import type { WidgetSource, WidgetValue } from '@svarness/core';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { basename, dirname, posix } from 'node:path';
-import { describe_command, run_check } from './check';
-import { default_guardrails } from './policy';
+import { describe_command, run_check } from './check.ts';
+import { default_guardrails } from './policy.ts';
 
 export type LocalSourceOptions = {
 	// The workspace root.

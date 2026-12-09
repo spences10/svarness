@@ -5,14 +5,14 @@
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { shell_read_file } from '../../files';
+import { shell_read_file } from '../../files.ts';
 import type {
 	Sandbox,
 	SandboxProvider,
 	ShellOptions,
 	ShellResult,
-} from '../../types';
-import type { ProviderOptions } from '../index';
+} from '../../types.ts';
+import type { ProviderOptions } from '../index.ts';
 
 export type FakeProviderOptions = ProviderOptions & {
 	/**

@@ -1,5 +1,5 @@
 /** Project skills: the model reads one when the task matches it. */
-import type { Scene } from '../../stage/types';
+import type { Scene } from '../../stage/types.ts';
 
 export const scene: Scene = {
 	name: 'skills',

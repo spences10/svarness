@@ -11,10 +11,10 @@ import {
 import { afterEach, expect, test } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import type { AgentsPort } from '@svarness/view';
-import { start_web, type WebTheme } from './server.svelte';
-import { TestSettings } from './test-settings.svelte';
-import { view_hash } from './views';
-import type { Snapshot, Update, UsageSummary } from './wire';
+import { start_web, type WebTheme } from './server.svelte.ts';
+import { TestSettings } from './test-settings.svelte.ts';
+import { view_hash } from './views.ts';
+import type { Snapshot, Update, UsageSummary } from './wire.ts';
 
 const theme = (name: string): WebTheme => ({
 	name,

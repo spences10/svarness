@@ -29,9 +29,9 @@ import {
 	guardrails_from,
 	type Guardrails,
 	type GuardrailsLists,
-} from './guardrails';
-import { JsonError, parse_json } from './policy-json';
-import { rule_targets, type SourcedRule } from './rules';
+} from './guardrails.ts';
+import { JsonError, parse_json } from './policy-json.ts';
+import { rule_targets, type SourcedRule } from './rules.ts';
 
 export type PolicySource = 'default' | 'user' | 'project';
 

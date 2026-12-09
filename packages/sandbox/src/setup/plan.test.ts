@@ -3,17 +3,20 @@ import { rejects } from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ProbeResult } from '../probe/results';
-import { find_provider, type ProviderEntry } from '../providers';
-import { sandbox_text } from './describe';
-import { SandboxLimits } from './managed';
+import type { ProbeResult } from '../probe/results.ts';
+import {
+	find_provider,
+	type ProviderEntry,
+} from '../providers/index.ts';
+import { sandbox_text } from './describe.ts';
+import { SandboxLimits } from './managed.ts';
 import {
 	build_providers,
 	keyed_providers,
 	sandbox_plan,
-} from './plan';
-import type { SandboxSettings } from './settings';
-import { left_over, sandbox_name } from './workspace';
+} from './plan.ts';
+import type { SandboxSettings } from './settings.ts';
+import { left_over, sandbox_name } from './workspace.ts';
 
 const fake = find_provider('fake')!;
 

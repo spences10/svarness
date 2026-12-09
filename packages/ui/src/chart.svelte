@@ -10,7 +10,7 @@
 		sparkline,
 		type ThemeColors,
 	} from '@svarness/view';
-	import { get_primitives } from './primitives';
+	import { get_primitives } from './primitives.ts';
 
 	let {
 		node,

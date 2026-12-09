@@ -4,9 +4,12 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { git_probe, max_checked_paths } from './git-state';
-import { destructive_reason } from './rules';
-import { overwrite_targets, shell_invocations } from './shell-words';
+import { git_probe, max_checked_paths } from './git-state.ts';
+import { destructive_reason } from './rules.ts';
+import {
+	overwrite_targets,
+	shell_invocations,
+} from './shell-words.ts';
 
 let base: string;
 let repo: string;

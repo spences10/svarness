@@ -2,8 +2,12 @@
 // checks the model's file tools share.
 import { constants } from 'node:fs';
 import { lstat, open, type FileHandle } from 'node:fs/promises';
-import { has_control, read_bytes, write_bytes } from './file-checks';
-import { coded, TooLarge } from './read-failure';
+import {
+	has_control,
+	read_bytes,
+	write_bytes,
+} from './file-checks.ts';
+import { coded, TooLarge } from './read-failure.ts';
 
 // Node has no openat API. Walk from pinned directory descriptors so that replacing an
 // intermediate directory with a symlink between checks cannot redirect the next open.

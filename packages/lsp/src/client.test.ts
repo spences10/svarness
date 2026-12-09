@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
-import { LspClient, StartError } from './client';
+import { LspClient, StartError } from './client.ts';
 
 const fake = fileURLToPath(
 	new URL('./fake-server.ts', import.meta.url),

@@ -5,8 +5,8 @@ import {
 	capabilities_summary,
 	commands,
 	tools_help,
-} from './commands';
-import { fields, Settings } from './settings.svelte';
+} from './commands.ts';
+import { fields, Settings } from './settings.svelte.ts';
 import { built_in_tool_names } from '@svarness/model';
 
 const docs = join(import.meta.dir, '../../../docs');

@@ -7,7 +7,7 @@ import {
 	output_language,
 	parse_trace_route,
 	time_bar,
-} from './model';
+} from './model.ts';
 
 const span = (id: number, failed = false): TraceSpan => ({
 	id,

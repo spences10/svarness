@@ -1,4 +1,4 @@
-import type { Step } from './step';
+import type { Step } from './step.ts';
 
 export const shell: Step = async (ctx) => {
 	const { say, run, head, next, has_git, unavailable } = ctx;

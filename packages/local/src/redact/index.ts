@@ -4,14 +4,20 @@
 // not a sandbox. Ported from pi-redact
 // (github.com/spences10/my-pi, packages/pi-redact).
 import { mask_marker, type SecretMask } from '@svarness/core';
-import { find_authorization_spans, find_field_spans } from './fields';
-import { find_known_value_spans } from './known-values';
-import { find_pattern_spans, type RedactionSpan } from './patterns';
-import { find_private_key_spans } from './private-key';
+import {
+	find_authorization_spans,
+	find_field_spans,
+} from './fields.ts';
+import { find_known_value_spans } from './known-values.ts';
+import {
+	find_pattern_spans,
+	type RedactionSpan,
+} from './patterns.ts';
+import { find_private_key_spans } from './private-key.ts';
 
-export { known_value_forms } from './known-values';
+export { known_value_forms } from './known-values.ts';
 
-export { is_redaction_marker } from './patterns';
+export { is_redaction_marker } from './patterns.ts';
 
 // Overlapping spans become one, so no part of a secret survives.
 function merge_spans(

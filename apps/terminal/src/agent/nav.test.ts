@@ -1,9 +1,9 @@
 import { Conversation } from '@svarness/core';
 import type { AgentSource, AgentsPort } from '@svarness/view';
 import { expect, test } from 'bun:test';
-import { AgentNav, type NavKey } from './nav.svelte';
-import { agent_completion, agents_command } from './slash';
-import { agent_line, window_start } from './line';
+import { AgentNav, type NavKey } from './nav.svelte.ts';
+import { agent_completion, agents_command } from './slash.ts';
+import { agent_line, window_start } from './line.ts';
 
 const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
 	name,

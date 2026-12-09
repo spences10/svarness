@@ -3,7 +3,7 @@
 	import { MarkdownDocument } from '@svarness/markdown';
 	import type { Theme } from '@svarness/view';
 	import { untrack } from 'svelte';
-	import { set_reply_parts } from './directives/context';
+	import { set_reply_parts } from './directives/context.ts';
 	import Markdown from './markdown.svelte';
 
 	let {

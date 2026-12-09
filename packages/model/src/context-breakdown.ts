@@ -15,8 +15,8 @@ import {
 	file_block,
 	skills_block,
 	type AgentContext,
-} from './agent-context';
-import { prompt_sections, type PromptParts } from './prompt';
+} from './agent-context.ts';
+import { prompt_sections, type PromptParts } from './prompt.ts';
 
 // What a reply sent as its system prompt and tools, kept for the breakdown.
 export type PromptSnapshot = {

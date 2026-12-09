@@ -8,7 +8,7 @@ import {
 	type WorkspaceWriter,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { Team, type AgentTool } from './index';
+import { Team, type AgentTool } from './index.ts';
 
 // A model whose replies the test finishes by hand.
 function held(text = 'ok') {

@@ -5,16 +5,16 @@ import {
 	type SpeechHandlers,
 	type SpeechProvider,
 	type SpeechSession,
-} from './provider';
-import { speech_providers } from './providers';
-import { mic_level } from './level';
-import { pw_record, type Recorder } from './recorder';
+} from './provider.ts';
+import { speech_providers } from './providers/index.ts';
+import { mic_level } from './level.ts';
+import { pw_record, type Recorder } from './recorder.ts';
 import {
 	read_talk_file,
 	talk_path,
 	write_talk_file,
 	type TalkFile,
-} from './store';
+} from './store.ts';
 
 // What /talk status and the setup panel show. Never the key itself.
 export type TalkStatus = {

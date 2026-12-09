@@ -5,8 +5,8 @@ import { component_source, validate_template } from '@svarness/views';
 import { link_view } from '@svarness/views/link';
 import { createHash } from 'node:crypto';
 import { compile } from 'svelte/compiler';
-import { build_frame_runtime } from './build';
-import { frame_modules, frame_start } from './frame/modules';
+import { build_frame_runtime } from './build.ts';
+import { frame_modules, frame_start } from './frame/modules.ts';
 import { invalid_view_template_text } from '@svarness/view';
 
 const max_bundles = 32;

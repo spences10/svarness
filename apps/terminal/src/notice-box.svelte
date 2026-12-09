@@ -7,8 +7,8 @@
 		notice_parts,
 		type NoticeContent,
 		type StartupNotice,
-	} from './notice';
-	import { terminal_primitives } from './primitives';
+	} from './notice.ts';
+	import { terminal_primitives } from './primitives/index.ts';
 
 	let {
 		notice,

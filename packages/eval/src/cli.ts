@@ -5,9 +5,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
-import { load_cases } from './cases';
-import { live_sources } from './live';
-import { eval_redactor } from './observe';
+import { load_cases } from './cases.ts';
+import { live_sources } from './live.ts';
+import { eval_redactor } from './observe.ts';
 import {
 	compare,
 	comparison_text,
@@ -15,9 +15,9 @@ import {
 	summarize_runs,
 	summary_table,
 	type Results,
-} from './results';
-import { improve_command } from './improve-command';
-import { default_run_options, run_all } from './run';
+} from './results.ts';
+import { improve_command } from './improve-command.ts';
+import { default_run_options, run_all } from './run.ts';
 
 const help_text = `Usage:
   bun run eval run --model provider/model [--model ...] [options]

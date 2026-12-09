@@ -4,7 +4,7 @@ import {
 	transcript_text,
 	type ChatModel,
 	type ViewRunner,
-} from './index';
+} from './index.ts';
 
 const lines_template = '<Text>{data.lines} lines</Text>';
 

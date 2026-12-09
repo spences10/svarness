@@ -1,4 +1,4 @@
-import type { Step } from './step';
+import type { Step } from './step.ts';
 
 export const auto: Step = async (ctx) => {
 	const { say, run, head, next, num, tools, unavailable, set_mode } =

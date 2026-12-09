@@ -3,9 +3,9 @@ import type {
 	ChatMessage,
 	ChatModel,
 	SuggestInput,
-} from './contracts';
-import { Conversation } from './conversation.svelte';
-import { Suggestion } from './suggest.svelte';
+} from './contracts.ts';
+import { Conversation } from './conversation.svelte.ts';
+import { Suggestion } from './suggest.svelte.ts';
 
 const exchange: ChatMessage[] = [
 	{ role: 'user', text: 'why is it slow' },

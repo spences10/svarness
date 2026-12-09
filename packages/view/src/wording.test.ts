@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import type { CommandRun, CommandStatus } from '@svarness/core';
-import { change_label, command_label, review_note } from './command';
-import { scope_label } from './format';
-import { queue_when } from './queue';
-import { mode_label, status_words } from './status';
-import { thinking_label } from './thinking';
+import {
+	change_label,
+	command_label,
+	review_note,
+} from './command.ts';
+import { scope_label } from './format.ts';
+import { queue_when } from './queue.ts';
+import { mode_label, status_words } from './status.ts';
+import { thinking_label } from './thinking.ts';
 import {
 	after_reply_text,
 	change_labels,
@@ -16,7 +20,7 @@ import {
 	review_label,
 	this_session_text,
 	this_workspace_text,
-} from './wording';
+} from './wording/index.ts';
 
 const run = (
 	status: CommandStatus,

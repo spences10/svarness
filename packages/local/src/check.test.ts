@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { run_check } from './check';
+import { run_check } from './check.ts';
 
 const print_value = [
 	'sh',

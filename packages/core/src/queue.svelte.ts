@@ -1,7 +1,7 @@
 // What the user sent while a turn was running. Messages and commands wait
 // for the turn to end; a steering message joins the running turn at its
 // next tool step, or waits like a message if the turn has none.
-import type { CommandRun, ImageAttachment } from './contracts';
+import type { CommandRun, ImageAttachment } from './contracts.ts';
 
 export type QueueKind = 'message' | 'steer' | 'command';
 

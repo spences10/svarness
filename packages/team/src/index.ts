@@ -4,7 +4,7 @@ export {
 	type AgentWorkspace,
 	type BranchState,
 	type WorkspaceResult,
-} from './agent.svelte';
+} from './agent.svelte.ts';
 
 export {
 	agent_options,
@@ -14,18 +14,18 @@ export {
 	type ModelFor,
 	type ReadTools,
 	type WorkspacePorts,
-} from './agent-options';
+} from './agent-options.ts';
 
 export {
 	branch_outcome_text,
 	type BranchChoice,
 	type BranchOutcome,
 	type BranchPort,
-} from './branch-review';
+} from './branch-review.ts';
 
-export { PeerInbox } from './peer-inbox.svelte';
+export { PeerInbox } from './peer-inbox.svelte.ts';
 
-export type { CoordinatorPort } from './coordinator-inbox';
+export type { CoordinatorPort } from './coordinator-inbox.ts';
 
 export {
 	coordinator,
@@ -37,7 +37,7 @@ export {
 	preview_chars,
 	type Mail,
 	type MailKind,
-} from './mailbox.svelte';
+} from './mailbox.svelte.ts';
 
 export {
 	default_agent_limit,
@@ -49,10 +49,10 @@ export {
 	type Post,
 	type SandboxPlaces,
 	type TeamOptions,
-} from './team.svelte';
+} from './team.svelte.ts';
 
 export {
 	agent_own_tools,
 	coordinator_tool_names,
 	coordinator_tools,
-} from './tools';
+} from './tools.ts';

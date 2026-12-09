@@ -1,6 +1,6 @@
 /** Ask mode: each edit waits for you before it touches the file. */
-import type { Scene } from '../../stage/types';
-import { greet_after, greet_before, look } from '../project';
+import type { Scene } from '../../stage/types.ts';
+import { greet_after, greet_before, look } from '../project.ts';
 
 export const scene: Scene = {
 	name: 'review',

@@ -10,8 +10,8 @@ import {
 	type TalkSocketCommand,
 	type TalkWebState,
 } from '@svarness/talk/socket';
-import type { ComposerHost } from '../extension';
-import { capture, type Capture } from './mic';
+import type { ComposerHost } from '../extension.ts';
+import { capture, type Capture } from './mic.ts';
 import { listening_text, transcribing_text } from '@svarness/view';
 
 function space_kind(event: KeyboardEvent): SpaceEvent['kind'] {

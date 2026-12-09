@@ -18,8 +18,8 @@ import {
 	image_dimensions,
 	load_image,
 	remove_chip_before,
-} from './attachments';
-import { png } from './test-image';
+} from './attachments.ts';
+import { png } from './test-image.ts';
 
 function sandbox() {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-img-'));

@@ -6,7 +6,7 @@ import {
 	realpathSync,
 } from 'node:fs';
 import { join, sep } from 'node:path';
-import { tool_result } from './workspace-tools';
+import { tool_result } from './workspace-tools.ts';
 
 export const docs_tool_name = 'svarness_docs';
 

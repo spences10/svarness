@@ -12,7 +12,7 @@ import {
 	type McpOAuthSettings,
 	type OAuthChallenge,
 } from '@earendil-works/pi-mcp/oauth';
-import { mcp_oauth_store } from './oauth-store';
+import { mcp_oauth_store } from './oauth-store.ts';
 
 // The name authorization servers show for a registered client.
 const client_name = 'svarness';

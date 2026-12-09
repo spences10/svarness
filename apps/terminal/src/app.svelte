@@ -6,10 +6,10 @@
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack, type ComponentProps } from 'svelte';
 	import AgentMarker from './agent/marker.svelte';
-	import { AgentNav } from './agent/nav.svelte';
+	import { AgentNav } from './agent/nav.svelte.ts';
 	import AgentsPanel from './agent/panel.svelte';
-	import { agent_completion } from './agent/slash';
-	import type { AppProps } from './app-props';
+	import { agent_completion } from './agent/slash.ts';
+	import type { AppProps } from './app-props.ts';
 	import {
 		attach_images,
 		chip_line,
@@ -18,8 +18,11 @@
 		remove_chip_before,
 		restore_attachments,
 		type Attachment,
-	} from './attachments';
-	import { output_key, track_messages } from './command-fold.svelte';
+	} from './attachments.ts';
+	import {
+		output_key,
+		track_messages,
+	} from './command-fold.svelte.ts';
 	import CommandPicker from './command-picker.svelte';
 	import {
 		command_of,
@@ -28,49 +31,55 @@
 		run_command,
 		takes_args,
 		type Choice,
-	} from './commands';
-	import { composer_hint, set_draft, steer_key } from './composer';
+	} from './commands.ts';
+	import { composer_hint, set_draft, steer_key } from './composer.ts';
 	import ComposerBox from './composer-box.svelte';
-	import { composer_gap, provide_dimensions } from './dimensions';
-	import { provide_directive_data } from './directive-data';
+	import { composer_gap, provide_dimensions } from './dimensions.ts';
+	import { provide_directive_data } from './directive-data.ts';
 	import {
 		agents_port,
 		MountedExtensions,
 		offline_extensions,
 		type ExtensionPanel,
-	} from './extensions';
-	import { PanelQueue } from './extensions/panel-queue.svelte';
+	} from './extensions/index.ts';
+	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
-	import { HistoryFlow } from './history-flow.svelte';
+	import { HistoryFlow } from './history-flow.svelte.ts';
 	import HistoryPanel from './history-panel.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
-	import { insert_mention, mention_at } from './mentions';
-	import { header_label } from './model-choices';
+	import { insert_mention, mention_at } from './mentions.ts';
+	import { header_label } from './model-choices.ts';
 	import NoticeBox from './notice-box.svelte';
-	import { PickFlow } from './pick-panel/pick-flow.svelte';
-	import { PromptHistory, session_prompts } from './prompt-history';
+	import { PickFlow } from './pick-panel/pick-flow.svelte.ts';
+	import {
+		PromptHistory,
+		session_prompts,
+	} from './prompt-history.ts';
 	import QueueList from './queue-list.svelte';
 	import ReviewPanel, { review_hint } from './review-panel.svelte';
 	import RewindPanel from './rewind-panel.svelte';
-	import { ScrollWatch } from './scroll-watch.svelte';
-	import { SelectionCopy } from './selection-copy.svelte';
-	import { rewind_to, type RewindAction } from './session-commands';
+	import { ScrollWatch } from './scroll-watch.svelte.ts';
+	import { SelectionCopy } from './selection-copy.svelte.ts';
+	import {
+		rewind_to,
+		type RewindAction,
+	} from './session-commands.ts';
 	import SettingsPanel from './settings-panel.svelte';
-	import { Settings } from './settings.svelte';
-	import { key_hint, status_text, tab_key } from './status';
-	import { sync_tab_title } from './tab-title.svelte';
+	import { Settings } from './settings.svelte.ts';
+	import { key_hint, status_text, tab_key } from './status.ts';
+	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
 	import Transcript from './transcript.svelte';
 	import {
 		apply_completion,
 		completion_at,
-	} from './watch-completion';
+	} from './watch-completion.ts';
 	import PinnedColumn from './widgets/pinned-column.svelte';
 	import PinnedStrip from './widgets/pinned-strip.svelte';
-	import { newest_in_reply, pin_layout } from './widgets/pins';
+	import { newest_in_reply, pin_layout } from './widgets/pins.ts';
 
 	let {
 		conversation: chat,

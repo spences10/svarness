@@ -8,18 +8,18 @@
 		hidden_lines_text,
 	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
-	import type { UploadImage } from '../wire';
+	import type { UploadImage } from '../wire.ts';
 	import {
 		finalize,
 		is_image_file,
 		read_image,
 		reject_reason,
 		type Held,
-	} from './attach';
+	} from './attach.ts';
 	import {
 		client_extensions,
 		MountedClientExtensions,
-	} from './extensions';
+	} from './extensions/index.ts';
 
 	let {
 		text = $bindable(''),

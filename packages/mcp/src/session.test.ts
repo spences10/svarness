@@ -17,10 +17,10 @@ import {
 	load_mcp,
 	type McpFiles,
 	type McpServer,
-} from './config';
-import { save_mcp_enabled } from './save';
-import { McpSession } from './session';
-import { call_text } from './tools';
+} from './config.ts';
+import { save_mcp_enabled } from './save.ts';
+import { McpSession } from './session.ts';
+import { call_text } from './tools.ts';
 
 let dir: string;
 let files: McpFiles;

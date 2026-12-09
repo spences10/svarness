@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { diff, diff_lines, line_color, preview } from './diff';
-import { themes } from './theme';
+import { diff, diff_lines, line_color, preview } from './diff.ts';
+import { themes } from './theme.ts';
 
 test('an unchanged file previews as no changes', () => {
 	expect(preview('a\n', 'a\n')).toBe('(no changes)');

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import type { SpeechHandlers } from './provider';
+import type { SpeechHandlers } from './provider.ts';
 import {
 	open_talk_socket,
 	parse_talk_event,
 	type TalkSocketEvent,
-} from './socket';
+} from './socket.ts';
 
 function peer() {
 	const sent: TalkSocketEvent[] = [];

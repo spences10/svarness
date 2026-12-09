@@ -1,4 +1,4 @@
-import { compare, comparison_text, type Results } from './results';
+import { compare, comparison_text, type Results } from './results.ts';
 
 /** One step of the promotion gate and why it passed or failed. */
 export type GateStep = {

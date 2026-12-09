@@ -1,4 +1,4 @@
-import { write_call, type ScriptStep } from './scripted';
+import { write_call, type ScriptStep } from './scripted.ts';
 
 export const done: ScriptStep = { type: 'text', text: 'Done.' };
 

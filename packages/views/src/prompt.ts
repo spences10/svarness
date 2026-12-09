@@ -1,11 +1,11 @@
-import { max_items } from './runtime';
+import { max_items } from './runtime.ts';
 import {
 	max_each_depth,
 	max_pad,
 	max_template_bytes,
 	view_components,
 	view_methods,
-} from './validate';
+} from './validate.ts';
 
 const props = Object.entries(view_components)
 	.map(([name, spec]) => `${name}(${spec.props.join(', ')})`)

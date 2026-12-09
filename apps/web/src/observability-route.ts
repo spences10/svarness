@@ -6,7 +6,7 @@ import {
 	type ObservabilityReports,
 	type SessionsFilter,
 } from '@svarness/core';
-import type { Routed } from './routes';
+import type { Routed } from './routes.ts';
 
 const prefix = '/api/observability/';
 

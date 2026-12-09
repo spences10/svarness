@@ -4,7 +4,7 @@ import {
 	max_error_chars,
 	stored_payload,
 	type Redact,
-} from './payload';
+} from './payload.ts';
 
 // An event as the row stores it, before its place in the log is known.
 export type EventColumns = {

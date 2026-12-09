@@ -6,8 +6,8 @@ import {
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sandbox_command } from './commands';
-import { SandboxSetup } from './setup';
+import { sandbox_command } from './commands.ts';
+import { SandboxSetup } from './setup.ts';
 
 const roots: string[] = [];
 

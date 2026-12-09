@@ -9,15 +9,15 @@ import {
 	type AgentChoices,
 	type ModelFor,
 	type WorkspacePorts,
-} from './agent-options';
-import { Agent, type AgentWorkspace } from './agent.svelte';
-import { hand_back_text } from './hand-back-notice';
-import { BranchDesk } from './branch-desk.svelte';
-import type { BranchChoice, BranchPort } from './branch-review';
+} from './agent-options.ts';
+import { Agent, type AgentWorkspace } from './agent.svelte.ts';
+import { hand_back_text } from './hand-back-notice.ts';
+import { BranchDesk } from './branch-desk.svelte.ts';
+import type { BranchChoice, BranchPort } from './branch-review.ts';
 import {
 	CoordinatorInbox,
 	type CoordinatorPort,
-} from './coordinator-inbox';
+} from './coordinator-inbox.ts';
 import {
 	coordinator,
 	delivered_text,
@@ -25,8 +25,8 @@ import {
 	Mailbox,
 	notify_coordinator,
 	type Mail,
-} from './mailbox.svelte';
-import { agent_own_tools, coordinator_tool_names } from './tools';
+} from './mailbox.svelte.ts';
+import { agent_own_tools, coordinator_tool_names } from './tools.ts';
 
 export const default_agent_limit = 4;
 

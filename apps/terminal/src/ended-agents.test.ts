@@ -3,11 +3,11 @@ import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { agent_ended_text, with_ended } from '@svarness/view';
 import { expect, test } from 'bun:test';
-import { AgentNav, type NavKey } from './agent/nav.svelte';
+import { AgentNav, type NavKey } from './agent/nav.svelte.ts';
 import {
 	load_ended_agents,
 	track_ended_agents,
-} from './ended-agents.svelte';
+} from './ended-agents.svelte.ts';
 
 const key = (name: string): NavKey => ({
 	name,

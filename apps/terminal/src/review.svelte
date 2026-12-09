@@ -8,7 +8,7 @@
 	} from 'opentui-svelte/core';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import { review_note, type Theme } from '@svarness/view';
-	import { scroll_options } from './scroll-bar';
+	import { scroll_options } from './scroll-bar.ts';
 
 	let {
 		change,

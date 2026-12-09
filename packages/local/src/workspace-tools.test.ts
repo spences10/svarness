@@ -16,8 +16,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolFailure } from '@svarness/core';
-import { guardrails_from } from './guardrails';
-import { create_workspace_tools, run_check } from './index';
+import { guardrails_from } from './guardrails.ts';
+import { create_workspace_tools, run_check } from './index.ts';
 
 let root: string,
 	parent: string,

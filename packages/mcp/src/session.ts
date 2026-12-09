@@ -23,22 +23,22 @@ import {
 	type McpFiles,
 	type McpServer,
 	type McpSource,
-} from './config';
+} from './config.ts';
 import {
 	exposed,
 	tool_exposure,
 	widest,
 	type McpExposure,
-} from './exposure';
+} from './exposure.ts';
 import {
 	mcp_auth_provider,
 	sign_in_mcp,
 	type McpSignInUi,
-} from './oauth';
-import { forget_mcp_sign_in } from './oauth-store';
-import { resource_tools } from './resources';
-import { save_mcp_enabled } from './save';
-import { mcp_tool } from './tools';
+} from './oauth.ts';
+import { forget_mcp_sign_in } from './oauth-store.ts';
+import { resource_tools } from './resources.ts';
+import { save_mcp_enabled } from './save.ts';
+import { mcp_tool } from './tools.ts';
 
 export type ServerStatus = {
 	name: string;

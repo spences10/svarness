@@ -1,15 +1,15 @@
 // Compaction: the turns before a cut reach the model as a summary it wrote.
 // The messages stay for display and history; only what is sent changes.
-import { args_text, transcript_text } from './transcript';
+import { args_text, transcript_text } from './transcript.ts';
 import type {
 	ChatMessage,
 	ChatModel,
 	SideRecorder,
-} from './contracts';
-import { context_meter, last_request } from './context-meter';
-import { loaded_skills } from './markers';
-import type { SideRequests } from './side-requests';
-import { build_turns } from './turns';
+} from './contracts.ts';
+import { context_meter, last_request } from './context-meter.ts';
+import { loaded_skills } from './markers.ts';
+import type { SideRequests } from './side-requests.ts';
+import { build_turns } from './turns.ts';
 
 // What replaced the turns before a message when the conversation was
 // compacted. The model gets summary_text() of it in their place.

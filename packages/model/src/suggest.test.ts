@@ -5,7 +5,7 @@ import {
 	max_suggestion_chars,
 	suggestion_context,
 	suggestion_request,
-} from './suggest';
+} from './suggest.ts';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
 

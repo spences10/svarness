@@ -4,7 +4,7 @@
 	import { set_primitives } from '@svarness/ui';
 	import Details from '@svarness/ui/details.svelte';
 	import { css_theme } from '@svarness/view';
-	import { web_primitives } from '../primitives';
+	import { web_primitives } from '../primitives/index.ts';
 	import ClickBox from './click-box.svelte';
 
 	let { node }: { node: MarkdownNode } = $props();

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { round_limit, unlimited_rounds } from './round-limit';
+import { round_limit, unlimited_rounds } from './round-limit.ts';
 
 const never = () => {
 	throw new Error('no pause expected');

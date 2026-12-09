@@ -1,6 +1,6 @@
-import type { SpeechProvider } from '../provider';
-import { deepgram } from './deepgram';
-import { openai_compatible } from './openai-compatible';
+import type { SpeechProvider } from '../provider.ts';
+import { deepgram } from './deepgram.ts';
+import { openai_compatible } from './openai-compatible.ts';
 
 // Every adapter, one per wire protocol. A new protocol is a file here and
 // a line in this list; the talk core and both apps read only this list.

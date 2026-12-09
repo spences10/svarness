@@ -3,7 +3,7 @@ import {
 	env_selection,
 	open_model_access,
 } from '@svarness/model';
-import type { ModelSource } from './run';
+import type { ModelSource } from './run.ts';
 
 /**
  * Real models from `provider/model` strings (the form SVARNESS_MODEL

@@ -7,7 +7,7 @@ import {
 	inside,
 	policy_review_reason,
 	type Guardrails,
-} from './guardrails';
+} from './guardrails.ts';
 
 // Each entry is the first words of a command: `git status` allows
 // `git status --short`, not `git stash`.

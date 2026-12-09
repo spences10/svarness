@@ -17,34 +17,40 @@ import {
 	type ApprovalValues,
 } from '@svarness/view';
 import { basename } from 'node:path';
-import { parse_argv } from './args';
+import { parse_argv } from './args.ts';
 import {
 	compaction_fields,
 	type CompactionChoice,
-} from './compaction-fields';
-import { GuardrailSettings } from './guardrail-settings.svelte';
-import { image_fields, type ImageSettingKey } from './image-fields';
-import type { McpServersView } from './mcp-fields';
-import { thinking_levels, type ModelCatalog } from './model-catalog';
-import { queue_fields, type QueueChoice } from './queue-fields';
-import { SectionFolds } from './section-folds.svelte';
+} from './compaction-fields.ts';
+import { GuardrailSettings } from './guardrail-settings.svelte.ts';
+import {
+	image_fields,
+	type ImageSettingKey,
+} from './image-fields.ts';
+import type { McpServersView } from './mcp-fields.ts';
+import {
+	thinking_levels,
+	type ModelCatalog,
+} from './model-catalog.ts';
+import { queue_fields, type QueueChoice } from './queue-fields.ts';
+import { SectionFolds } from './section-folds.svelte.ts';
 import {
 	request_fields,
 	type RequestChoice,
 	type RequestText,
-} from './request-fields';
+} from './request-fields.ts';
 import {
 	sandbox_fields,
 	type SandboxChoice,
 	type SandboxProbeView,
 	type SandboxText,
-} from './sandbox-fields';
+} from './sandbox-fields.ts';
 import {
 	parse_proxy,
 	request_settings,
 	shell_rule,
 	turn_options_of,
-} from './turn-settings';
+} from './turn-settings.ts';
 
 export type Field =
 	| {

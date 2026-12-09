@@ -2,7 +2,7 @@
 // authorization headers. The field name and quotes stay; only the value
 // is masked. Code that names a value (`token = lexemes[i]`) is left
 // alone. Ported from pi-redact.
-import { is_placeholder, type RedactionSpan } from './patterns';
+import { is_placeholder, type RedactionSpan } from './patterns.ts';
 
 const sensitive_name =
 	/(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)$/i;

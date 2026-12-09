@@ -15,7 +15,7 @@ import {
 	sandbox_keys_path,
 	save_sandbox_key,
 	stored_sandbox_keys,
-} from './keys';
+} from './keys.ts';
 
 const roots: string[] = [];
 

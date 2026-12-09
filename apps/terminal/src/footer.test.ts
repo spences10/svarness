@@ -10,8 +10,8 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import App from './app.svelte';
 import Footer from './footer.svelte';
-import { Settings } from './settings.svelte';
-import { frame_with, retry_frame_waits } from './test-frames';
+import { Settings } from './settings.svelte.ts';
+import { frame_with, retry_frame_waits } from './test-frames.ts';
 
 const theme = themes[0];
 const hint = '/ commands · ⇧Tab mode · ^T thinking · F2 settings';

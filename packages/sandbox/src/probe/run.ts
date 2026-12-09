@@ -4,30 +4,33 @@
 // (../werkerai/packages/runtime/src/sandbox/probe.ts, MIT), for the
 // providers svarness builds (providers/index.ts).
 import { randomUUID } from 'node:crypto';
-import { sandbox_providers, type ProviderEntry } from '../providers';
-import type { SandboxKeys } from '../setup/keys';
-import { managed, SandboxLimits } from '../setup/managed';
-import { provider_allowed } from '../setup/plan';
-import { probe_sandbox_prefix } from '../setup/workspace';
-import type { SandboxSettings } from '../setup/settings';
+import {
+	sandbox_providers,
+	type ProviderEntry,
+} from '../providers/index.ts';
+import type { SandboxKeys } from '../setup/keys.ts';
+import { managed, SandboxLimits } from '../setup/managed.ts';
+import { provider_allowed } from '../setup/plan.ts';
+import { probe_sandbox_prefix } from '../setup/workspace.ts';
+import type { SandboxSettings } from '../setup/settings.ts';
 import type {
 	Sandbox,
 	SandboxNetwork,
 	SandboxProvider,
-} from '../types';
+} from '../types.ts';
 import {
 	key_id_of,
 	probe_due,
 	read_probe_results,
 	save_probe_result,
 	type ProbeResult,
-} from './results';
+} from './results.ts';
 import {
 	contents_line,
 	missing_required,
 	probe_script,
 	read_probe,
-} from './script';
+} from './script.ts';
 
 /** The longest a probe waits for its one command. */
 export const probe_timeout_ms = 5 * 60_000;

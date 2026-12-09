@@ -9,7 +9,7 @@ import {
 	read_probe_results,
 	save_probe_result,
 	type ProbeResult,
-} from './results';
+} from './results.ts';
 
 const dirs: string[] = [];
 

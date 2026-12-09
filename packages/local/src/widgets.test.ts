@@ -20,7 +20,7 @@ import {
 	create_local_sources,
 	create_workspace_tools,
 	parse_status,
-} from './index';
+} from './index.ts';
 
 let root: string;
 let tools: Awaited<ReturnType<typeof create_workspace_tools>>;

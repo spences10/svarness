@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import { delivered_text, type Mail } from './mailbox.svelte';
+import { delivered_text, type Mail } from './mailbox.svelte.ts';
 
 /** What the team needs of the coordinator's conversation. */
 export type CoordinatorPort = Pick<

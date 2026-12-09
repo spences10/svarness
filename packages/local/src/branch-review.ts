@@ -1,4 +1,4 @@
-import { git_in, type Git } from './worktree';
+import { git_in, type Git } from './worktree.ts';
 
 /** What a review needs of a branch an agent left. */
 export type ReviewedBranch = {

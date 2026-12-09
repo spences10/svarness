@@ -1,5 +1,5 @@
 import { normalize_newlines, PFMParser } from '@mdsvex/parse';
-import { MarkdownEmitter } from './emitter';
+import { MarkdownEmitter } from './emitter.ts';
 
 export type MarkdownChild = string | MarkdownNode;
 

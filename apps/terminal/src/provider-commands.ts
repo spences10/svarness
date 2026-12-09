@@ -1,5 +1,5 @@
-import { model_options } from './model-choices';
-import type { ModelServices } from './services';
+import { model_options } from './model-choices.ts';
+import type { ModelServices } from './services.ts';
 
 const no_provider =
 	'No provider is set up. /login adds an API key or sign-in, or set the provider’s API key environment variable, e.g. OPENAI_API_KEY.';

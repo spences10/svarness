@@ -1,17 +1,17 @@
 // Responses and request helpers of the browser twin's server.
 import type { Conversation } from '@svarness/core';
 import { agent_ended_text } from '@svarness/view';
-import type { agents_of } from './extension-routes';
-import type { WebOptions } from './server.svelte';
-import type { find_template } from './conversation-assets';
-import type { send_route } from './routes';
+import type { agents_of } from './extension-routes.ts';
+import type { WebOptions } from './server.svelte.ts';
+import type { find_template } from './conversation-assets.ts';
+import type { send_route } from './routes.ts';
 import {
 	template_error,
 	frame_document,
 	type ViewBundles,
-} from './views';
-import { max_body, parse_action } from './wire-parse';
-import type { Action } from './wire';
+} from './views.ts';
+import { max_body, parse_action } from './wire-parse.ts';
+import type { Action } from './wire.ts';
 
 const base_headers = {
 	'cache-control': 'no-store',

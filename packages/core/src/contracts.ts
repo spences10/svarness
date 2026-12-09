@@ -4,15 +4,15 @@ import type {
 	CompactionPlan,
 	CompactionPlanInput,
 	SummarizeInput,
-} from './compaction';
-import type { ContextBreakdown } from './context-meter';
-import type { ExtraTool } from './extra-tools';
-import type { SecretMask } from './masking';
+} from './compaction.ts';
+import type { ContextBreakdown } from './context-meter.ts';
+import type { ExtraTool } from './extra-tools.ts';
+import type { SecretMask } from './masking.ts';
 import type {
 	CommandRecord,
 	CommandRequest,
 	CommandRun,
-} from './command-contracts';
+} from './command-contracts.ts';
 
 export type {
 	CommandRecord,
@@ -21,7 +21,7 @@ export type {
 	CommandRun,
 	CommandRunner,
 	CommandStatus,
-} from './command-contracts';
+} from './command-contracts.ts';
 
 export type CheckResult = {
 	command: string;

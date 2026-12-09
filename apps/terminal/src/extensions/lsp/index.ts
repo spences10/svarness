@@ -1,5 +1,5 @@
 import { LspSession, lsp_tools, report_changes } from '@svarness/lsp';
-import type { Extension } from '../extension';
+import type { Extension } from '../extension.ts';
 
 // Language-server diagnostics and navigation for the model. The servers
 // start the first time a file needs one and stop when the app closes.

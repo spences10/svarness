@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { sample_rate } from './provider';
+import { sample_rate } from './provider.ts';
 
 export type Recording = { stop(): void };
 
