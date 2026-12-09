@@ -33,6 +33,12 @@ jobs:
       - name: Run tests
         run: bun run test
 
+      - name: Test browser approvals
+        working-directory: apps/terminal
+        run: |
+          bun run playwright install --with-deps --only-shell chromium
+          bun run test:browser
+
       - name: Build
         run: bun run build
 

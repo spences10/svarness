@@ -87,6 +87,20 @@ test('Approvals owns its four fields; preferences survive reopening', async () =
 	expect(new Settings(store).branch_prompt).toBe('off');
 });
 
+test('root F2 search finds each nested approval once by label', () => {
+	const settings = new Settings();
+
+	for (const field of approval_fields) {
+		const found = settings_rows(
+			settings,
+			undefined,
+			field.label.toLowerCase(),
+		);
+
+		expect(found.map((row) => row.key)).toEqual([field.key]);
+	}
+});
+
 test('a reviewed outside-write preference persists without weakening Ask or a project policy', async () => {
 	const dir = await mkdtemp(join(tmpdir(), 'approval-test-'));
 

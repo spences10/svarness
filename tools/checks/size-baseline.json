@@ -4,7 +4,7 @@
 	"apps/terminal/src/demo.ts#create_demo": 195,
 	"apps/terminal/src/session-services.svelte.ts#bind_session_services": 199,
 	"apps/terminal/src/smoke.ts#smoke": 120,
-	"apps/web/src/server.svelte.ts#start_web": 315,
+	"apps/web/src/server.svelte.ts#start_web": 314,
 	"packages/core/src/conversation.svelte.ts": 747,
 	"packages/history/src/index.ts#open_history": 212,
 	"packages/local/src/workspace-tools.ts#create_workspace_tools": 338,

@@ -89,6 +89,7 @@
         "@svarness/view": "workspace:*",
         "@svarness/views": "workspace:*",
         "@svarness/web": "workspace:*",
+        "playwright": "^1.65.2",
         "svelte-check": "^4.7.9",
       },
     },

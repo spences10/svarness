@@ -27,6 +27,7 @@ import { wire_queued, wire_widget } from './wire-map';
 // Only the fields the page follows.
 export type WireSettings = {
 	approval_values?(): ApprovalValues;
+	policy_changed?(): void;
 	set_approval?(key: ApprovalKey, value: string): Promise<void>;
 	readonly theme: string;
 	readonly check: string;
