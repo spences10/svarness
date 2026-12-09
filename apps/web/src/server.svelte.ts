@@ -10,6 +10,7 @@ import { create_access } from './access';
 import { build_client, stylesheet } from './build';
 import { find_image, find_template } from './conversation-assets';
 import { EventStreams } from './events.svelte';
+import { messages_for_asset } from './history-route';
 import {
 	agents_of,
 	extension_route,
@@ -135,6 +136,53 @@ async function set_approval(
 		chat.mode = action.value;
 }
 
+function hide_saved_agent(
+	port: ReturnType<typeof agents_of>,
+	id: string,
+	viewing: string | undefined,
+	close: () => void,
+) {
+	const viewed = viewing && port?.agent(viewing)?.saved_id;
+
+	if (!port?.hide?.(id))
+		return text('Only visible ended agents can be hidden.', 409);
+
+	if (viewed === id) close();
+
+	return json({ ok: true });
+}
+
+async function view_response(
+	bundles: ViewBundles,
+	hash: string,
+	kind: string,
+	template: NonNullable<ReturnType<typeof find_template>>,
+) {
+	// Never trust that a stored template was checked.
+	const invalid = template_error(template);
+
+	if (invalid) return text(invalid.slice(0, 300), 422);
+	let bundle: string;
+
+	try {
+		bundle = await bundles.get(hash, template);
+	} catch (error) {
+		return text(
+			(error instanceof Error ? error.message : 'View build failed.')
+				.split('\n')[0]
+				.slice(0, 300),
+			422,
+		);
+	}
+
+	if (kind === 'js') return respond(bundle, 200, 'text/javascript');
+	const frame = frame_document(bundle);
+
+	return respond(frame.html, 200, 'text/html; charset=utf-8', {
+		'content-security-policy': frame.csp,
+	});
+}
+
 export function start_web({
 	conversation: chat,
 	services,
@@ -152,14 +200,12 @@ export function start_web({
 	const team = () =>
 		agents_of(extensions, () => services.ended_agents?.() ?? []);
 
-	const agents_view = create_agents_view(team, () => viewing);
-
 	const { read_state, image_hash } = create_state_reader(
 		chat,
 		settings,
 		themes,
 		services,
-		agents_view,
+		create_agents_view(team, () => viewing),
 	);
 
 	const sse = new EventStreams(read_state);
@@ -212,6 +258,14 @@ export function start_web({
 		const action = await read_action(req);
 
 		if (action instanceof Response) return action;
+
+		if (action.action === 'agent_hide')
+			return hide_saved_agent(
+				team(),
+				action.id,
+				viewing,
+				() => (viewing = undefined),
+			);
 
 		if (
 			action.action === 'agent_view' ||
@@ -311,55 +365,38 @@ export function start_web({
 	// is validated again before it is compiled.
 	const bundles = new ViewBundles(builder);
 
-	async function view_asset(path: string) {
-		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(path);
+	const asset_messages = (url: URL) =>
+		messages_for_asset(services, url, chat);
+
+	async function view_asset(url: URL) {
+		const match = /^\/views\/([0-9a-f]{64})\.(js|html)$/.exec(
+			url.pathname,
+		);
 
 		if (!match || !view_hash_pattern.test(match[1]))
 			return text('Not found.', 404);
 
-		const template = find_template(() => chat.messages, match[1]);
+		const template = find_template(
+			() => asset_messages(url),
+			match[1],
+		);
 
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
-		// Never trust that a stored template was checked.
-		const invalid = template_error(template);
 
-		if (invalid) return text(invalid.slice(0, 300), 422);
-		let bundle: string;
-
-		try {
-			bundle = await bundles.get(match[1], template);
-		} catch (error) {
-			return text(
-				(error instanceof Error
-					? error.message
-					: 'View build failed.'
-				)
-					.split('\n')[0]
-					.slice(0, 300),
-				422,
-			);
-		}
-
-		if (match[2] === 'js')
-			return respond(bundle, 200, 'text/javascript');
-		const frame = frame_document(bundle);
-
-		return respond(frame.html, 200, 'text/html; charset=utf-8', {
-			'content-security-policy': frame.csp,
-		});
+		return view_response(bundles, match[1], match[2], template);
 	}
 
 	// ---- images ----
 	// Only images in the conversation are served, found by the hash of
 	// their data, with the type their bytes were checked to have.
-	function image_asset(path: string) {
-		const match = /^\/images\/([0-9a-f]{64})$/.exec(path);
+	function image_asset(url: URL) {
+		const match = /^\/images\/([0-9a-f]{64})$/.exec(url.pathname);
 
 		if (!match) return text('Not found.', 404);
 
 		const image = find_image(
-			() => chat.messages,
+			() => asset_messages(url),
 			image_hash,
 			match[1],
 		);
@@ -441,10 +478,10 @@ export function start_web({
 					}
 
 					if (url.pathname.startsWith('/images/'))
-						return image_asset(url.pathname);
+						return image_asset(url);
 
 					if (url.pathname.startsWith('/views/'))
-						return view_asset(url.pathname);
+						return view_asset(url);
 
 					return text('Not found.', 404);
 			}

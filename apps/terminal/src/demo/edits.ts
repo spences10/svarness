@@ -113,7 +113,7 @@ export const undo: Step = async ({ say, head, next, num }) => {
 			'Every applied change keeps the text before and after, so it can be reverted.',
 			'',
 			'- `/undo` or Ctrl+Z (empty composer) reverts the latest turn with changes. Run it again to go back another turn.',
-			'- `/rewind` or Esc Esc lists turns. Enter rewinds the conversation and files, `c` only the conversation, `b` branches into a new session. `/history` shows branches.',
+			'- `/rewind` or Esc Esc lists turns. Enter rewinds the conversation and files, `c` only the conversation, `b` branches into a new session. `/history` shows branches and read-only agent transcripts, including agents hidden with `h`.',
 			'',
 			`I can undo step ${num('ask')} for you: the \`farewell\` function and its test come out again, and a file you changed since is skipped.`,
 			'',

@@ -79,6 +79,47 @@ test('resuming lists the ended agents, and a new session or branch clears them',
 	expect(calls).toEqual(['resume c', 'new', 'resume c', 'branch 0']);
 });
 
+test('h survives resume without hiding a sibling or removing the agent from recall and history', () => {
+	const history = saved_session();
+	history.save('w', 'other', [
+		{ role: 'user', text: 'second coordinator' },
+	]);
+	history.save_agent('w', 'other', 'other-agent', 'reviewer', [
+		{ role: 'user', text: 'another task' },
+	]);
+
+	const services: Parameters<typeof track_ended_agents>[0] = {
+		resume_session() {},
+		new_session() {},
+		branch_session: () => ({ draft: '', images: [] }),
+	};
+
+	track_ended_agents(services, history, 'w');
+	services.resume_session('c');
+
+	const nav = new AgentNav(() =>
+		with_ended(undefined, () => services.ended_agents!()),
+	);
+
+	nav.key(key('down'), '');
+	expect(nav.key(key('h'), '')).toBe(true);
+	expect(nav.rows).toEqual([]);
+	services.resume_session('other');
+	expect(nav.rows.map((row) => row.name)).toEqual(['reviewer']);
+	services.resume_session('c');
+	expect(nav.rows).toEqual([]);
+	expect(
+		history.search_messages('w', 'other', 'looks', 10)[0],
+	).toMatchObject({ session_id: 'a1', agent: 'reviewer' });
+	expect(services.agent_archive!.list('c')).toEqual([
+		{ id: 'a1', name: 'reviewer', status: 'ended' },
+	]);
+	expect(services.agent_archive!.open('other', 'a1')).toBeUndefined();
+	expect(
+		services.agent_archive!.open('c', 'a1')?.messages.at(-1)?.text,
+	).toBe('looks fine');
+});
+
 test('the panel opens an ended agent read-only: it says so, takes no message and no stop', () => {
 	const ended = load_ended_agents(saved_session(), 'w', 'c');
 	const nav = new AgentNav(() => with_ended(undefined, () => ended));
@@ -90,6 +131,7 @@ test('the panel opens an ended agent read-only: it says so, takes no message and
 			detail: '',
 			finished: true,
 			ended: true,
+			saved_id: 'a1',
 		},
 	]);
 
@@ -105,6 +147,27 @@ test('the panel opens an ended agent read-only: it says so, takes no message and
 	expect(nav.send('hello', () => {})).toBe(
 		agent_ended_text('reviewer'),
 	);
+});
+
+test('history reports an idle agent without treating it as ended', () => {
+	const history = saved_session();
+
+	const services: Parameters<typeof track_ended_agents>[0] = {
+		resume_session() {},
+		new_session() {},
+		branch_session: () => ({ draft: '', images: [] }),
+	};
+
+	track_ended_agents(services, history, 'w', (id) =>
+		id === 'a1' ? 'idle' : undefined,
+	);
+	services.resume_session('c');
+	expect(services.ended_agents?.()).toEqual([]);
+	expect(services.agent_archive?.list('c')[0]?.status).toBe('idle');
+	expect(services.agent_archive?.open('c', 'a1')?.status).toBe(
+		'idle',
+	);
+	expect(history.agents('w', 'c')[0]?.panel_hidden).toBe(0);
 });
 
 test('a live agent of the same name hides the ended one; ended agents stay when the user sends', () => {

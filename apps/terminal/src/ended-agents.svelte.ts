@@ -1,35 +1,64 @@
-import { Conversation } from '@svarness/core';
-import type { open_history } from '@svarness/history';
+import {
+	anchored,
+	Conversation,
+	type ChatMessage,
+} from '@svarness/core';
+import type { AgentSummary, History } from '@svarness/history';
+import {
+	agent_ended_status_text,
+	ended_agent,
+	type EndedAgent,
+} from '@svarness/view';
 import type { AppServices } from './services';
-import { ended_agent, type EndedAgent } from '@svarness/view';
 
-// A conversation that only shows a saved transcript: it has no model to ask.
-const read_only_model = {
-	reply: () =>
-		Promise.reject(new Error('An ended agent is read-only.')),
-};
+type LiveStatus = (id: string, name: string) => string | undefined;
 
-// The agents a coordinator session saved, as ended agents: each one's
-// transcript in a conversation of its own, oldest first.
+function saved_conversation(messages: readonly ChatMessage[]) {
+	const chat = new Conversation({
+		model: {
+			reply: () =>
+				Promise.reject(new Error('A saved transcript is read-only.')),
+		},
+	});
+
+	chat.restore(messages);
+
+	return chat;
+}
+
 export function load_ended_agents(
-	history: ReturnType<typeof open_history>,
+	history: History,
 	workspace: string,
 	coordinator: string,
+	live?: LiveStatus,
+	hidden?: (agent: EndedAgent) => void,
 ): EndedAgent[] {
 	return history.agents(workspace, coordinator).flatMap((saved) => {
+		if (saved.panel_hidden || live?.(saved.id, saved.name)) return [];
 		const messages = history.load(workspace, saved.id);
 
 		if (!messages) return [];
-		const chat = new Conversation({ model: read_only_model });
 
-		chat.restore(messages);
+		const agent: EndedAgent = {
+			...ended_agent(saved.name, saved_conversation(messages)),
+			saved_id: saved.id,
+		};
 
-		return [ended_agent(saved.name, chat)];
+		agent.hide = () => {
+			if (
+				live?.(saved.id, saved.name) ||
+				!history.hide_agent(workspace, coordinator, saved.id)
+			)
+				return false;
+			hidden?.(agent);
+
+			return true;
+		};
+
+		return [agent];
 	});
 }
 
-// Gives a session's services the agents of the session it resumes, as
-// ended agents; a new session or a branch has none.
 export function track_ended_agents(
 	services: Pick<
 		AppServices,
@@ -37,18 +66,53 @@ export function track_ended_agents(
 		| 'new_session'
 		| 'branch_session'
 		| 'ended_agents'
+		| 'agent_archive'
 	>,
-	history: ReturnType<typeof open_history>,
+	history: History,
 	workspace: string,
+	live?: LiveStatus,
 ) {
 	let ended = $state.raw<EndedAgent[]>([]);
 	const resume = services.resume_session.bind(services);
 	const start = services.new_session.bind(services);
 	const branch = services.branch_session.bind(services);
 
+	const status = (a: AgentSummary) =>
+		live?.(a.id, a.name) ?? agent_ended_status_text;
+
+	services.agent_archive = {
+		list: (parent) =>
+			history
+				.agents(workspace, parent)
+				.map((a) => ({ id: a.id, name: a.name, status: status(a) })),
+		open(parent, id) {
+			const agent = history
+				.agents(workspace, parent)
+				.find((a) => a.id === id);
+
+			if (!agent) return;
+			const messages = history.load(workspace, id);
+
+			return (
+				messages && {
+					name: agent.name,
+					status: status(agent),
+					messages: messages.map(anchored),
+				}
+			);
+		},
+	};
 	services.resume_session = (id) => {
 		resume(id);
-		ended = load_ended_agents(history, workspace, id);
+		ended = load_ended_agents(
+			history,
+			workspace,
+			id,
+			live,
+			(hidden) => {
+				ended = ended.filter((a) => a !== hidden);
+			},
+		);
 	};
 
 	services.new_session = () => {
@@ -58,7 +122,6 @@ export function track_ended_agents(
 
 	services.branch_session = (turn) => {
 		const draft = branch(turn);
-
 		ended = [];
 
 		return draft;

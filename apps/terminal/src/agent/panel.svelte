@@ -38,19 +38,22 @@
 			fg={theme.muted}
 			content={agents_title_text + (more ? ` · ${more} more` : '')}
 		></text>
-		{#each shown as row, i (row.name)}
+		{#each shown as row, i (row.saved_id ?? row.name)}
 			<box flexDirection="row" height={1}>
 				<text
 					fg={tone(row, start + i === agents.selected)}
 					selectable={false}
 					onMouseDown={(e) => {
-						if (e.button === MouseButton.LEFT) agents.open(row.name);
+						if (e.button === MouseButton.LEFT)
+							agents.open(row.saved_id ?? row.name);
 					}}
 					content={agent_line(
 						row,
 						width - 2,
 						start + i === agents.selected,
-						row.name === agents.viewed?.name,
+						row.saved_id
+							? row.saved_id === agents.viewed?.saved_id
+							: row.name === agents.viewed?.name,
 					)}
 				></text>
 			</box>

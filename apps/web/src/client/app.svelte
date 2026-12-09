@@ -11,6 +11,7 @@
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import AgentsPanel from './agents-panel.svelte';
+	import AgentHistory from './agent-history.svelte';
 	import Approvals from './approvals.svelte';
 	import { is_image_file, rejected_message } from './attach';
 	import BranchReview from './branch-review.svelte';
@@ -56,12 +57,15 @@
 		viewing: () => session.viewing,
 		open: (name) => void session.act({ action: 'agent_view', name }),
 		stop: (name) => void session.act({ action: 'agent_stop', name }),
+		hide: (id) => void session.act({ action: 'agent_hide', id }),
 		back: () => void session.act({ action: 'agent_view' }),
 	});
 
 	// A finished agent's row may be gone from the panel; its view stays.
 	const viewing_row = $derived(
-		session.agents.find((a) => a.name === session.viewing),
+		session.agents.find(
+			(a) => (a.saved_id ?? a.name) === session.viewing,
+		),
 	);
 
 	const viewing_status = $derived(viewing_row?.status ?? 'finished');
@@ -117,6 +121,8 @@
 
 	function route_of(at: string) {
 		if (at === '#/settings/approvals') return 'approvals';
+
+		if (at.split('?')[0] === '#/history') return 'history';
 
 		if (is_observability_hash(at)) return 'observability';
 
@@ -260,6 +266,10 @@
 	/>
 	{#if route === 'approvals'}
 		<Approvals {session} />
+	{:else if route === 'history'}
+		{#key hash}<AgentHistory
+				query={hash.slice('#/history'.length)}
+			/>{/key}
 	{:else if route === 'observability'}
 		<ObservabilityPage {hash} />
 	{:else if route === 'usage'}
@@ -272,7 +282,7 @@
 				{#if session.viewing}
 					<p class="viewing-agent" role="status">
 						{viewing_agent_text(
-							session.viewing,
+							viewing_row?.name ?? session.viewing,
 							viewing_status,
 							viewing_row?.ended,
 						)}
@@ -332,6 +342,9 @@
 				/>
 				<Composer
 					bind:this={composer}
+					panel_hint={agent_nav.selected === undefined
+						? ''
+						: agent_nav.hint}
 					busy={busy && !session.viewing}
 					{status}
 					waiting={!!session.round_limit && !session.viewing}

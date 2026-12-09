@@ -192,6 +192,21 @@ type Built = {
 	access: ModelAccess | undefined;
 };
 
+// Ended agents come from history; a running agent shows its live status.
+function track_agents(
+	services: Parameters<typeof track_ended_agents>[0],
+	stores: SessionStores,
+	workspace: string,
+	live: Built['live'],
+) {
+	track_ended_agents(
+		services,
+		stores.history,
+		workspace,
+		(id, name) => live?.agent_sessions.saves?.saved_status(id, name),
+	);
+}
+
 // The conversation and services of one app, and what its component shows.
 function start_app({
 	input,
@@ -244,7 +259,7 @@ function start_app({
 
 	if (live) bind_live_services(session, live, conversation);
 
-	track_ended_agents(session.services, stores.history, workspace);
+	track_agents(session.services, stores, workspace, live);
 	sources.push(create_usage_source(conversation, session.services));
 
 	// /reload opened the session it was in, and the app says so.

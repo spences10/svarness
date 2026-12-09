@@ -1,3 +1,4 @@
+import { untitled_session_text } from '@svarness/view';
 import type { Choice } from './commands';
 import type { AppServices } from './services';
 
@@ -29,7 +30,7 @@ export function history_options(
 		id,
 		label:
 			(nested ? '↳ ' : '') +
-			(title || 'Untitled session') +
+			(title || untitled_session_text) +
 			(parent_id && parent_turn !== null
 				? ` (from turn ${parent_turn + 1})`
 				: ''),
@@ -45,6 +46,16 @@ export function history_options(
 		nested: boolean,
 	) => {
 		out.push(option(session, nested));
+
+		for (const agent of services?.agent_archive?.list(session.id) ??
+			[]) {
+			out.push({
+				id: agent.id,
+				agent_of: session.id,
+				label: `${nested ? '    ' : '  '}↳ Agent ${agent.name}`,
+				description: `${agent.status} · read-only`,
+			});
+		}
 
 		for (const child of children.get(session.id) ?? [])
 			add(child, true);

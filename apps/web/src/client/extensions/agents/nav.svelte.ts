@@ -15,6 +15,7 @@ export type AgentActions = {
 	viewing(): string | null;
 	open(name: string): void;
 	stop(name: string): void;
+	hide?(saved_id: string): void;
 	back(): void;
 };
 
@@ -83,7 +84,14 @@ export class PanelKeys {
 			);
 		else if (event.key === 'Enter' && row) {
 			this.#selected = undefined;
-			actions.open(row.name);
+			actions.open(row.saved_id ?? row.name);
+		} else if (
+			event.key === 'h' &&
+			plain &&
+			row?.ended &&
+			row.saved_id
+		) {
+			actions.hide?.(row.saved_id);
 		} else if (event.key === 'x' && plain && !event.shiftKey && row) {
 			// An ended agent has nothing to stop; the key does nothing.
 			if (!row.ended) actions.stop(row.name);

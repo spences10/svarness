@@ -260,7 +260,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 7, schema, migrations);
+	apply_schema(db, 'history', 8, schema, migrations);
 
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
@@ -403,7 +403,7 @@ export function open_history(db: Database) {
 		// An agent's transcript as a session linked to its coordinator's; not
 		// in `list`.
 		save_agent: agents.save,
-		// The agents of a session, oldest first.
+		hide_agent: agents.hide,
 		agents: agents.list,
 		// Deletes a session with its agents. True when it existed.
 		remove: agents.remove,

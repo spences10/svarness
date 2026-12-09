@@ -10,6 +10,7 @@ import {
 	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
+import { archive_route, type ArchiveServices } from './history-route';
 import type { EndedAgent } from '@svarness/view';
 import {
 	is_observability_path,
@@ -29,20 +30,21 @@ const fail = (message: string, status: number): Routed => ({
 });
 
 // What the page may ask the terminal's services for.
-export type WebServices = TraceServices & {
-	usage(scope: UsageScope): UsageSummary;
-	// The current session's title, or ''. Reactive in the terminal.
-	session_name?(): string;
-	peer_notice?(): string;
-	// A workspace file's text, through the same read tool (and denylist) the model uses.
-	read_file(path: string): Promise<string>;
-	// What filled the last request's context. Absent in the offline demo.
-	context_breakdown?(): ContextBreakdown | undefined;
-	// Aggregates over the observability log. Absent when it is not recorded.
-	observability?: ObservabilityReports;
-	// The resumed session's agents, ended and read-only. Absent in the demo.
-	ended_agents?(): readonly EndedAgent[];
-};
+export type WebServices = TraceServices &
+	ArchiveServices & {
+		usage(scope: UsageScope): UsageSummary;
+		// The current session's title, or ''. Reactive in the terminal.
+		session_name?(): string;
+		peer_notice?(): string;
+		// A workspace file's text, through the same read tool (and denylist) the model uses.
+		read_file(path: string): Promise<string>;
+		// What filled the last request's context. Absent in the offline demo.
+		context_breakdown?(): ContextBreakdown | undefined;
+		// Aggregates over the observability log. Absent when it is not recorded.
+		observability?: ObservabilityReports;
+		// The resumed session's agents, ended and read-only. Absent in the demo.
+		ended_agents?(): readonly EndedAgent[];
+	};
 
 // GET /api/context: the breakdown, or null before the first request.
 export function context_route(services: WebServices): Routed {
@@ -100,6 +102,7 @@ export async function file_route(
 
 // The paths api_route answers.
 export const api_paths: readonly string[] = [
+	'/api/history',
 	'/api/observability/overview',
 	'/api/observability/sessions',
 	'/api/observability/tools',
@@ -116,6 +119,9 @@ export async function api_route(
 	url: URL,
 ): Promise<Routed> {
 	const get = (name: string) => url.searchParams.get(name);
+
+	if (url.pathname === '/api/history')
+		return archive_route(services, url);
 
 	if (url.pathname === '/file')
 		return file_route(services, get('path'));

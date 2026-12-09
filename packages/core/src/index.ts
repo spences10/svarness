@@ -99,7 +99,7 @@ export { Conversation } from './conversation.svelte';
 
 export type { ConversationOptions } from './conversation-options';
 
-export { transcript_text } from './transcript';
+export { anchored, transcript_text } from './transcript';
 
 export { run_change, type RevertSummary } from './change-run';
 

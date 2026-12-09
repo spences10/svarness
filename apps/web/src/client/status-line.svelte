@@ -21,7 +21,13 @@
 		error: string | null;
 		notice: string;
 		connected: boolean;
-		route: 'chat' | 'usage' | 'trace' | 'observability' | 'approvals';
+		route:
+			| 'chat'
+			| 'usage'
+			| 'trace'
+			| 'observability'
+			| 'approvals'
+			| 'history';
 		// How full the context was at the last request.
 		meter?: ContextMeter | null;
 	} = $props();
@@ -49,5 +55,6 @@
 		>{/if}
 	{#if route !== 'chat'}<a href="#/">Chat</a>{/if}
 	{#if route !== 'usage'}<a href="#/usage">Usage</a>{/if}
+	{#if route !== 'history'}<a href="#/history">History</a>{/if}
 	{#if route !== 'trace'}<a href="#/session">Trace</a>{/if}
 </header>

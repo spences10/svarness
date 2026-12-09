@@ -2,6 +2,11 @@
 // keys they name work in both.
 
 export const agents_title_text = 'Agents';
+export const transcript_missing_text = 'Agent transcript not found.';
+export const untitled_session_text = 'Untitled session';
+
+export const agent_snapshot_text = (name: string, status: string) =>
+	`Agent ${name} · ${status} · read-only`;
 
 export const no_agents_text =
 	'No agents yet. The model starts them with agent_spawn.';
@@ -23,7 +28,7 @@ export const agent_ended_status_text = 'ended';
 // The key line while the panel has the keys and an ended agent is chosen:
 // no x, an ended agent cannot be stopped.
 export const agent_select_ended_hint_text =
-	'↑↓ choose · Enter open · Esc back to the composer';
+	'↑↓ choose · Enter open · h hide · Esc back to the composer';
 
 // The key line while an ended agent's transcript shows.
 export const agent_ended_view_hint_text =

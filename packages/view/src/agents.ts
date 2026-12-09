@@ -1,4 +1,8 @@
-import type { Conversation, ReviewItem } from '@svarness/core';
+import type {
+	ChatMessage,
+	Conversation,
+	ReviewItem,
+} from '@svarness/core';
 import {
 	agent_ended_text,
 	agent_ended_status_text,
@@ -18,6 +22,7 @@ export type AgentSource = {
 	readonly finished: boolean;
 	/** Its session has ended: only its saved transcript is left, read-only. */
 	readonly ended?: boolean;
+	readonly saved_id?: string;
 };
 
 /** What both apps need of a team: the team's `Team` has these. */
@@ -36,6 +41,7 @@ export type AgentsPort = {
 	/** A running agent gets it as steering; an idle one starts a turn. */
 	send(name: string, text: string): void;
 	stop(name: string): void;
+	hide?(saved_id: string): boolean;
 	/** The user sent a message: finished agents leave the panel. */
 	user_sent(): void;
 };
@@ -50,6 +56,7 @@ export type AgentRow = {
 	finished: boolean;
 	/** Read-only: it belongs to a session that has ended. */
 	ended?: boolean;
+	saved_id?: string;
 };
 
 export const agent_row = (agent: AgentSource): AgentRow => ({
@@ -59,6 +66,7 @@ export const agent_row = (agent: AgentSource): AgentRow => ({
 	...(agent.branch && { branch: agent.branch }),
 	finished: agent.finished,
 	...(agent.ended && { ended: true }),
+	...(agent.saved_id && { saved_id: agent.saved_id }),
 });
 
 export const agent_rows = (
@@ -116,10 +124,25 @@ export const agent_completions = (
 		row.name.toLowerCase().startsWith(query.trim().toLowerCase()),
 	);
 
+// A snapshot read from history. Even when the agent is live, this view cannot send to it.
+export type SavedAgentTranscript = {
+	name: string;
+	status: string;
+	messages: readonly ChatMessage[];
+};
+
+export type AgentArchive = {
+	list(
+		parent: string,
+	): { id: string; name: string; status: string }[];
+	open(parent: string, id: string): SavedAgentTranscript | undefined;
+};
+
 /** An agent of a coordinator session that has ended, rebuilt from its saved transcript. */
 export type EndedAgent = AgentSource & {
 	readonly conversation: Conversation;
 	readonly ended: true;
+	hide?(): boolean;
 };
 
 /** The ended agent for a saved transcript; its status is `ended`. */
@@ -147,11 +170,15 @@ export function with_ended(
 	const shown = () => ended().filter((agent) => !hidden(agent));
 
 	const find = (name: string) =>
-		team?.agent(name) ?? shown().find((agent) => agent.name === name);
+		team?.agent(name) ??
+		shown().find(
+			(agent) => agent.saved_id === name || agent.name === name,
+		);
 
 	const refuse = (name: string) => {
-		if (!team?.agent(name) && find(name))
-			throw new Error(agent_ended_text(name));
+		const agent = find(name);
+
+		if (agent?.ended) throw new Error(agent_ended_text(agent.name));
 	};
 
 	return {
@@ -159,6 +186,13 @@ export function with_ended(
 			return [...(team?.listed ?? []), ...shown()];
 		},
 		agent: find,
+		hide(saved_id) {
+			return (
+				shown()
+					.find((agent) => agent.saved_id === saved_id)
+					?.hide?.() ?? false
+			);
+		},
 		branch_review: (name) => team?.branch_review(name),
 		send(name, text) {
 			refuse(name);

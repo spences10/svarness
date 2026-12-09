@@ -255,12 +255,14 @@ An ended agent's view is read-only. The transcript is its saved one,
 with the same reply rendering; the line over it adds `read-only`, and
 the composer's title (the page's placeholder) says it ended and cannot
 be messaged. Enter in the composer refuses with that reason, and `x`
-on its row does nothing; the panel's key line leaves `x stop` out. No
-turn runs, so there is no live state to show.
+on its row does nothing. Press `h` on a selected ended row to hide it,
+including after resume. Its transcript stays in [history](sessions.md)
+and searchable by recall. An idle agent is still live: `h` does not
+hide it.
 
 The page keeps its own choice of agent: the terminal's view and the
-page's are independent. Its actions are `agent_view`, `agent_stop` and
-`send` with an `agent` name
+page's are independent. Its actions are `agent_view`, `agent_hide`,
+`agent_stop` and `send` with an `agent` name
 ([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
 
 ## Sessions and usage

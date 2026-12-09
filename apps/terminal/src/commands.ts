@@ -55,6 +55,8 @@ export type Choice = {
 	description: string;
 	// Changes the conversation or session, so it waits for the turn to end.
 	changes?: boolean;
+	// Present only for a saved agent transcript, never a resumable session.
+	agent_of?: string;
 	// Optional picker details, used by model_options.
 	group?: string;
 	hint?: string;
@@ -130,9 +132,10 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'history',
 		label: '/history',
-		description: 'Resume a workspace session',
+		description:
+			'Resume a workspace session or read an agent transcript',
 		changes: true,
-		web: only('the page cannot switch sessions'),
+		web: { route: '/api/history' },
 	},
 	{
 		id: 'resume',

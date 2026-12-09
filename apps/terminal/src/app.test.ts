@@ -30,6 +30,64 @@ const answer: ChatModel = {
 	},
 };
 
+for (const width of [48, 120])
+	test(`history opens an agent snapshot without resuming at ${width} columns`, async () => {
+		const chat = new Conversation({ model: answer });
+		const archive = new Conversation({ model: answer });
+		archive.restore([{ role: 'user', text: 'Archived transcript' }]);
+		const resumed: string[] = [];
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				list_sessions: () => [
+					{
+						id: 'parent',
+						title: 'Coordinator',
+						updated: 0,
+						parent_id: null,
+						parent_turn: null,
+					},
+				],
+				agent_archive: {
+					list: () => [
+						{ id: 'child', name: 'scout', status: 'idle' },
+					],
+					open: (parent, id) =>
+						parent === 'parent' && id === 'child'
+							? {
+									name: 'scout',
+									status: 'idle',
+									messages: archive.messages,
+								}
+							: undefined,
+				},
+				resume_session: (id) => void resumed.push(id),
+			}),
+		});
+
+		try {
+			await ui.mockInput.typeText('/history');
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
+			ui.mockInput.pressArrow('down');
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('Archived transcript') &&
+					s.includes('idle · read-only'),
+			);
+			ui.mockInput.pressEscape();
+			await ui.waitForFrame((s) => s.includes('Workspace history'));
+			expect(resumed).toEqual([]);
+			expect(chat.messages).toEqual([]);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+			archive.dispose();
+		}
+	});
+
 function services(overrides: Partial<AppServices> = {}): AppServices {
 	return {
 		list_sessions: () => [],
