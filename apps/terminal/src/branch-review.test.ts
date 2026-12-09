@@ -120,7 +120,9 @@ test("in an agent's view the panel shows that agent's branch, and Esc goes back 
 			// SAFETY: the panel reads only these four members of the nav.
 			agents: {
 				open() {},
-				back: () => void backs++,
+				back: () => {
+					backs++;
+				},
 				viewed: { name: 'scout' },
 				review: branch_item(calls),
 			} as never,

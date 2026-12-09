@@ -15,6 +15,7 @@ export class McpServers {
 	}
 
 	get list(): ServerStatus[] {
+		// oxlint-disable-next-line no-meaningless-void-operator -- reads the state so this getter reruns when it changes
 		void this.#version;
 
 		return this.#session.status();

@@ -44,7 +44,9 @@ function fake(...names: string[]) {
 		agent: (name) => agents.find((a) => a.name === name),
 		send: (name, text) => void sent.push(`${name}: ${text}`),
 		stop: (name) => void stopped.push(name),
-		user_sent: () => void users++,
+		user_sent: () => {
+			users++;
+		},
 		branch_review: () => undefined,
 	};
 

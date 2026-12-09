@@ -36,6 +36,7 @@ export function create_usage_source(
 				$effect(() => {
 					// Re-run when a turn starts or finishes.
 					if (chat.phase !== 'idle') return;
+					// oxlint-disable-next-line no-meaningless-void-operator -- reads the messages so the effect reruns when one is added
 					void chat.messages.length;
 					untrack(() => {
 						try {

@@ -32,6 +32,7 @@ export class Probes {
 	}
 
 	get results(): ProbeResults {
+		// oxlint-disable-next-line no-meaningless-void-operator -- reads the state so this getter reruns when it changes
 		void this.#saved;
 
 		return read_probe_results(this.#deps.path);

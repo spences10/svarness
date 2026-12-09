@@ -71,7 +71,9 @@ test('cancel and a closed page both cancel the session', () => {
 	const listen = () => ({
 		send() {},
 		finish: async () => {},
-		cancel: () => void cancelled++,
+		cancel: () => {
+			cancelled++;
+		},
 	});
 
 	const first = peer();

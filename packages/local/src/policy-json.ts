@@ -53,17 +53,17 @@ export function parse_json(text: string) {
 		at++;
 		space();
 
-		if (text[at] === close) return void at++;
+		for (let index = 0; text[at] !== close; index++) {
+			if (index > 0) {
+				if (text[at] !== ',') fail(`Expected "," or "${close}".`);
+				at++;
+			}
 
-		for (let index = 0; ; index++) {
 			item(index);
 			space();
-
-			if (text[at] === close) return void at++;
-
-			if (text[at] !== ',') fail(`Expected "," or "${close}".`);
-			at++;
 		}
+
+		at++;
 	};
 
 	function value(path: Path): JsonValue {

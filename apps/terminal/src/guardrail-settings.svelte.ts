@@ -16,6 +16,7 @@ export class GuardrailSettings {
 		return policy_guardrails(this.policy());
 	}
 	get review_outside() {
+		// oxlint-disable-next-line no-meaningless-void-operator -- reads the state so this getter reruns when it changes
 		void this.#revision;
 		const loaded = this.policy();
 
@@ -25,6 +26,7 @@ export class GuardrailSettings {
 			: 'on';
 	}
 	get outside_lock() {
+		// oxlint-disable-next-line no-meaningless-void-operator -- reads the state so this getter reruns when it changes
 		void this.#revision;
 		const loaded = this.policy();
 

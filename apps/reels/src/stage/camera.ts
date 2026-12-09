@@ -124,6 +124,7 @@ export function create_camera(still: boolean) {
 			const box = target.getBoundingClientRect();
 
 			body.style.transform = current;
+			// oxlint-disable-next-line no-meaningless-void-operator -- reading the width forces a reflow so the transform restarts
 			void body.offsetWidth;
 
 			if (!still)

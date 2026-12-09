@@ -1174,7 +1174,9 @@ function team_of(...names: string[]): AgentsPort & {
 			sent.push(`${name}: ${text}`);
 		},
 		stop: (name: string) => void stopped.push(name),
-		user_sent: () => void port.users++,
+		user_sent: () => {
+			port.users++;
+		},
 	};
 
 	return port;
