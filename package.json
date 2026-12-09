@@ -48,6 +48,13 @@
 	"engines": {
 		"node": ">=26.4"
 	},
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": "^26.4.0",
+			"onFail": "download"
+		}
+	},
 	"volta": {
 		"node": "26.15.0"
 	},
