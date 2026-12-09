@@ -9,19 +9,19 @@ import { until } from '@svarness/test-support';
 import { approval_fields, themes } from '@svarness/view';
 import { expect, test } from 'bun:test';
 import {
-	mkdtemp,
 	mkdir,
+	mkdtemp,
+	readFile,
 	rm,
 	writeFile,
-	readFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+import { testRender } from 'opentui-svelte';
 import { bind_outside_review } from './outside-review.svelte';
+import SettingsPanel from './settings-panel.svelte';
 import { settings_rows } from './settings-rows';
 import { Settings } from './settings.svelte';
-import SettingsPanel from './settings-panel.svelte';
-import { testRender } from 'opentui-svelte';
 
 for (const width of [52, 100])
 	test(`F2 Approvals lists four controls at ${width} columns`, async () => {
@@ -34,13 +34,16 @@ for (const width of [52, 100])
 				onclose() {},
 			},
 		});
+
 		try {
 			await ui.mockInput.typeText('approvals');
 			await ui.waitForFrame((s) => s.includes('› Approvals'));
 			ui.mockInput.pressEnter();
+
 			const frame = await ui.waitForFrame((s) =>
 				s.includes('Settings · Approvals'),
 			);
+
 			for (const field of approval_fields)
 				expect(frame).toContain(field.label);
 		} finally {
@@ -50,6 +53,7 @@ for (const width of [52, 100])
 
 test('Approvals owns its four fields; preferences survive reopening', async () => {
 	const data = new Map<string, string>();
+
 	const store = {
 		getSetting: (k: string) => data.get(k),
 		setSetting: (k: string, v?: string) => {
@@ -57,10 +61,13 @@ test('Approvals owns its four fields; preferences survive reopening', async () =
 			else data.delete(k);
 		},
 	};
+
 	const settings = new Settings(store);
+
 	const approvals = settings_rows(settings, 'approvals', '').map(
 		(f) => f.key,
 	);
+
 	expect(approvals).toEqual([
 		'edit_mode',
 		'review_outside',
@@ -82,21 +89,27 @@ test('Approvals owns its four fields; preferences survive reopening', async () =
 
 test('a reviewed outside-write preference persists without weakening Ask or a project policy', async () => {
 	const dir = await mkdtemp(join(tmpdir(), 'approval-test-'));
+
 	try {
 		const root = join(dir, 'work');
+
 		const files = policy_files(root, {
 			XDG_CONFIG_HOME: join(dir, 'config'),
 		});
+
 		await mkdir(dirname(files.project), { recursive: true });
 		await mkdir(dirname(files.user), { recursive: true });
 		const original = '{"deny":["*.csv"]}';
 		await writeFile(files.user, original);
 		const settings = new Settings();
 		settings.policy = policy_source(files);
+
 		const tools = await create_workspace_tools(root, {
 			guardrails: () => settings.guardrails,
 		});
+
 		const writer = rule_writer(tools.writer, () => settings.policy());
+
 		const chat = new Conversation({
 			writer,
 			model: {
@@ -108,6 +121,7 @@ test('a reviewed outside-write preference persists without weakening Ask or a pr
 				},
 			},
 		});
+
 		const close = bind_outside_review(settings, chat, writer);
 		await settings.set_approval('review_outside', 'off');
 		expect(chat.review?.change?.reason).toContain('Policy files');
@@ -135,9 +149,15 @@ test('a reviewed outside-write preference persists without weakening Ask or a pr
 		expect(await readFile(join(dir, 'note'), 'utf8')).toBe('auto');
 		await writeFile(files.project, '{"review_outside":true}');
 		expect(settings.outside_lock).toContain('project');
-		await expect(
-			settings.set_approval('review_outside', 'off'),
-		).rejects.toThrow('project');
+
+		const refused = await settings
+			.set_approval('review_outside', 'off')
+			.then(
+				() => '',
+				(e: Error) => e.message,
+			);
+
+		expect(refused).toContain('project');
 		chat.mode = 'auto';
 		const locked = chat.send('locked');
 		await until(() => !!chat.review);

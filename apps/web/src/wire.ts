@@ -349,9 +349,15 @@ export function parse_action(body: unknown): ParsedAction {
 	const name = record.action;
 
 	if (name === 'send') return parse_send(record);
+
 	if (name === 'set_approval') {
-		const field = approval_field(record.key);
+		const field =
+			typeof record.key === 'string'
+				? approval_field(record.key)
+				: undefined;
+
 		const value = record.value;
+
 		if (
 			extra(record, ['action', 'key', 'value']) ||
 			!field ||
@@ -362,6 +368,7 @@ export function parse_action(body: unknown): ParsedAction {
 				ok: false,
 				error: 'Unknown approval setting or value.',
 			};
+
 		return {
 			ok: true,
 			action: { action: name, key: field.key, value },

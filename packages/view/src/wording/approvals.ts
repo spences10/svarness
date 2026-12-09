@@ -50,9 +50,12 @@ export const approval_fields = [
 ] as const;
 
 export type ApprovalKey = (typeof approval_fields)[number]['key'];
-export const approval_field = (key: unknown) =>
+
+export const approval_field = (key: string | undefined) =>
 	approval_fields.find((f) => f.key === key);
+
 export type ApprovalValues = Record<ApprovalKey, string> & {
 	outside_lock: string;
 };
+
 export const approval_title = 'Settings · Approvals';

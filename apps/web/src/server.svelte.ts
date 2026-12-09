@@ -2,10 +2,14 @@
 // the single source of truth: the page only mirrors the conversation and
 // calls the same methods the terminal does. Keep this free of DOM imports.
 import type { Conversation } from '@svarness/core';
+import {
+	agent_unknown_text,
+	no_live_widget_text,
+} from '@svarness/view';
 import { create_access } from './access';
-import { EventStreams } from './events.svelte';
-import { find_image, find_template } from './conversation-assets';
 import { build_client, stylesheet } from './build';
+import { find_image, find_template } from './conversation-assets';
+import { EventStreams } from './events.svelte';
 import {
 	agents_of,
 	extension_route,
@@ -22,10 +26,6 @@ import {
 	type WebServices,
 } from './routes';
 import { shell_html } from './shell';
-import {
-	agent_unknown_text,
-	no_live_widget_text,
-} from '@svarness/view';
 import {
 	create_agents_view,
 	create_state_reader,
@@ -91,18 +91,48 @@ async function read_action(req: Request) {
 		.split(';')[0]
 		.trim()
 		.toLowerCase();
+
 	if (type !== 'application/json')
 		return text('Content-Type must be application/json.', 415);
+
 	if (Number(req.headers.get('content-length') ?? 0) > max_body)
 		return text('Body too large.', 413);
+
 	try {
 		const raw = await req.text();
+
 		if (raw.length > max_body) return text('Body too large.', 413);
 		const parsed = parse_action(JSON.parse(raw));
+
 		return parsed.ok ? parsed.action : text(parsed.error, 400);
 	} catch {
 		return text('Body must be JSON.', 400);
 	}
+}
+
+// Returns the refusal, or nothing once the setting is saved.
+async function set_approval(
+	chat: Conversation,
+	settings: WebOptions['settings'],
+	action: Extract<Action, { action: 'set_approval' }>,
+) {
+	if (!settings.set_approval)
+		return text('Settings unavailable.', 409);
+
+	try {
+		await settings.set_approval(action.key, action.value);
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Not accepted.',
+			409,
+		);
+	}
+
+	if (
+		action.key === 'edit_mode' &&
+		(action.value === 'auto' || action.value === 'ask')
+	)
+		chat.mode = action.value;
 }
 
 export function start_web({
@@ -180,6 +210,7 @@ export function start_web({
 
 	async function act(req: Request) {
 		const action = await read_action(req);
+
 		if (action instanceof Response) return action;
 
 		if (
@@ -213,24 +244,16 @@ export function start_web({
 				return respond(routed.body, routed.status, routed.type);
 			}
 
-			case 'set_approval':
-				try {
-					if (!settings.set_approval)
-						return text('Settings unavailable.', 409);
-					await settings.set_approval(action.key, action.value);
-					if (
-						action.key === 'edit_mode' &&
-						(action.value === 'auto' || action.value === 'ask')
-					)
-						chat.mode = action.value;
-					if (action.key === 'review_outside') viewing = undefined;
-					return json({ ok: true });
-				} catch (error) {
-					return text(
-						error instanceof Error ? error.message : 'Not accepted.',
-						409,
-					);
-				}
+			case 'set_approval': {
+				const refused = await set_approval(chat, settings, action);
+
+				if (refused) return refused;
+
+				if (action.key === 'review_outside') viewing = undefined;
+
+				return json({ ok: true });
+			}
+
 			case 'toggle_mode':
 				chat.toggle_mode();
 

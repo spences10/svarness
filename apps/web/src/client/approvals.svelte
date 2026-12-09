@@ -1,16 +1,20 @@
 <script lang="ts">
 	import {
-		approval_title,
 		approval_fields,
+		approval_title,
 		type ApprovalKey,
 	} from '@svarness/view';
 	import type { Session } from './store.svelte';
+
 	let { session }: { session: Session } = $props();
+
 	async function choose(key: ApprovalKey, event: Event) {
+		// SAFETY: choose is only bound to the onchange of a <select>.
 		const select = event.currentTarget as HTMLSelectElement;
 		const value = select.value;
 		// The server owns the value. A declined policy proposal changes nothing.
 		select.value = session.approvals![key];
+
 		if (
 			(await session.act({ action: 'set_approval', key, value })) &&
 			key === 'review_outside'
