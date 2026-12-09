@@ -7,9 +7,7 @@
 		"./runtime": "./src/runtime.ts",
 		"./link": "./src/link.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"svelte": "catalog:"
 	}

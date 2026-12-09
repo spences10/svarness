@@ -6,10 +6,9 @@
 		"./frames": "./src/stage/frames.ts"
 	},
 	"scripts": {
-		"build": "bun build.ts",
-		"stills": "bun stills.ts",
-		"play": "bun play.ts",
-		"test": "bun test"
+		"build": "node build.ts",
+		"stills": "node stills.ts",
+		"play": "node play.ts"
 	},
 	"dependencies": {
 		"@svarness/core": "workspace:*",

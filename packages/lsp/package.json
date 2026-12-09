@@ -5,9 +5,7 @@
 	"exports": {
 		".": "./src/index.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"@svarness/core": "workspace:*",
 		"valibot": "catalog:"

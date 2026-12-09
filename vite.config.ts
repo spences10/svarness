@@ -46,7 +46,7 @@ export default defineConfig({
 		trailingComma: 'all',
 		proseWrap: 'always',
 		svelte: true,
-		ignorePatterns: ['pnpm-lock.yaml'],
+		ignorePatterns: ['pnpm-lock.yaml', '**/.svelte-kit/**'],
 	},
 	lint: {
 		ignorePatterns: not_owned,

@@ -12,7 +12,7 @@ is not. Report first; fix what the user picks.
 
 ## What the checks already catch
 
-`bun run check` fails on exact copies: the same text in both apps
+`pnpm run check` fails on exact copies: the same text in both apps
 (`tools/checks/shared-text.ts`), the same name declared in two
 packages or exported from two files (`tools/checks/declarations.ts`),
 browser-twin buttons without a key (`tools/checks/buttons.ts`) and

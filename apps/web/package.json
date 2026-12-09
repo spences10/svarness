@@ -9,7 +9,6 @@
 		"./wire": "./src/wire.ts"
 	},
 	"scripts": {
-		"test": "bun test",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {

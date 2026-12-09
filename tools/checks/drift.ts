@@ -69,7 +69,7 @@ export const drift_baseline_schema = v.object({
 });
 
 export const drift_lower =
-	'Run `bun run check:drift:lower` to record it.';
+	'Run `pnpm run check:drift:lower` to record it.';
 
 /** How many findings share each check and key. */
 function counted(found: readonly DriftFinding[]) {

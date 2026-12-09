@@ -5,10 +5,10 @@ The landing page and the docs, built with SvelteKit and
 prerendered. Private: not part of the published `svarness` package.
 
 ```sh
-bun run --filter @svarness/site dev       # http://localhost:5250
-bun run --filter @svarness/site build     # writes apps/site/build
-bun run --filter @svarness/site preview   # serves the build on 5250
-bun run --filter @svarness/site test
+pnpm run --filter @svarness/site dev       # http://localhost:5250
+pnpm run --filter @svarness/site build     # writes apps/site/build
+pnpm run --filter @svarness/site preview   # serves the build on 5250
+pnpm run --filter @svarness/site test
 ```
 
 ## Where the content comes from
@@ -35,8 +35,8 @@ bun run --filter @svarness/site test
   features play a live reel (`apps/reels`); each shows its still, or
   an HTML mock (`src/lib/components/landing/`) before stills exist,
   until the reel loads, and plays only while near the screen. `build`
-  builds the reels first; run `bun run --filter @svarness/reels build`
-  once before `dev`.
+  builds the reels first; run
+  `pnpm run --filter @svarness/reels build` once before `dev`.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
   (`src/lib/server/machine-files.ts`). Every page links to `/llms.txt`
@@ -54,7 +54,7 @@ The settings live in the dashboard (Workers & Pages → svarness →
 Settings → Build):
 
 - Production branch: `main`
-- Build command: `bun run site:build`
+- Build command: `pnpm run site:build`
 - Deploy command:
   `npx wrangler deploy --assets=apps/site/build --name=svarness --compatibility-date=2026-12-06`
   (`--assets` uploads the built folder as a static site)

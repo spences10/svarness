@@ -6,9 +6,7 @@
 		".": "./src/index.ts",
 		"./testing": "./src/fake-oauth-server.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"@earendil-works/pi-mcp": "catalog:",
 		"@svarness/core": "workspace:*",

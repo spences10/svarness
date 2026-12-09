@@ -1,5 +1,5 @@
 /**
- * Package boundaries, enforced by `bun run check:boundaries`.
+ * Package boundaries, enforced by `pnpm run check:boundaries`.
  *
  * Every package must appear here. `packages` lists the svarness
  * packages it may depend on and import; anything else is a violation.

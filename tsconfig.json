@@ -14,5 +14,5 @@
 	},
 	"include": ["packages"],
 	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
-	"files": ["types/sql.d.ts"]
+	"files": ["types/sql.d.ts", "tools/vitest/matchers.ts"]
 }

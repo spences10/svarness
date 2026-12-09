@@ -1,7 +1,0 @@
-preload = ["./svelte-preload.ts"]
-
-[test]
-# Only src holds tests; the fixtures under cases/ contain deliberately
-# failing ones.
-root = "./src"
-preload = ["./svelte-preload.ts"]

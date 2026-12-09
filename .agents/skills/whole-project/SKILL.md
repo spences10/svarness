@@ -45,7 +45,7 @@ with what you would do instead.
   Use svarness's components (`packages/ui`, `packages/view`), theme
   and wording.
 - **Put it where it belongs**, in the package that owns it, even when
-  another place is quicker. `bun run check` enforces the package
+  another place is quicker. `pnpm run check` enforces the package
   boundaries.
 - **Replace, don't sit beside.** If it supersedes something, remove
   that or name it in the plan as staying.
@@ -69,7 +69,7 @@ on the way past.
 
 - Read the diff as the person who maintains it next. Remove what is
   not needed.
-- Run `bun run check`, `bun run test` and `bun run build`. For UI,
+- Run `pnpm run check`, `pnpm run test` and `pnpm run build`. For UI,
   look at it in the terminal and in `/web`, at a narrow and a wide
   width.
 - Say what was not done or not checked.

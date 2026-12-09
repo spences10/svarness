@@ -27,7 +27,7 @@ export const size_advice = {
 	file: 'Split it by responsibility into sibling files or a folder.',
 	block:
 		'Extract named functions, and move pure logic to its own file with a test.',
-	lower: 'Run `bun run check:sizes:lower` to record it.',
+	lower: 'Run `pnpm run check:sizes:lower` to record it.',
 };
 
 const tests = /\.(test|spec)\.[jt]sx?$/;

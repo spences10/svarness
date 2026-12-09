@@ -17,7 +17,7 @@ iframe. No terminal and no model: a fake server stands in for both.
 - `src/stage/main.ts` plays `?scene=<name>&theme=<theme>` in a loop.
 
 ```sh
-bun run --filter @svarness/reels build   # into apps/site/static/reels/build/
+pnpm run --filter @svarness/reels build   # into apps/site/static/reels/build/
 ```
 
 The site's `build` runs it first. Open

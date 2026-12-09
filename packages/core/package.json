@@ -6,9 +6,7 @@
 		".": "./src/index.ts",
 		"./image-limits": "./src/image-limits.ts"
 	},
-	"scripts": {
-		"test": "bun test"
-	},
+	"scripts": {},
 	"dependencies": {
 		"@svarness/views": "workspace:*",
 		"svelte": "catalog:"
