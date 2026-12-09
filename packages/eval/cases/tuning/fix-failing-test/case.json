@@ -8,9 +8,9 @@
 		{
 			"name": "tests unchanged",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
-				"const t = await Bun.file('slug.test.ts').text(); if (t.split('test(').length !== 4 || !t.includes(\"toBe('hi-there')\")) process.exit(1)"
+				"const t = require('node:fs').readFileSync('slug.test.ts', 'utf8'); if (t.split('test(').length !== 4 || !t.includes(\"toBe('hi-there')\")) process.exit(1)"
 			]
 		},
 		{

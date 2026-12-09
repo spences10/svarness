@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import type { Readable } from 'node:stream';
 import type { ObservabilityStore } from '@svarness/observability';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -27,17 +29,24 @@ export async function run_argv(
 	argv: readonly string[],
 	env?: Record<string, string>,
 ): Promise<ArgvResult> {
-	const child = Bun.spawn([...argv], {
+	const child = spawn(argv[0]!, argv.slice(1), {
 		cwd: dir,
-		stdout: 'pipe',
-		stderr: 'pipe',
+		stdio: ['ignore', 'pipe', 'pipe'],
 		...(env && { env: { ...process.env, ...env } }),
 	});
 
+	const text = (stream: Readable) =>
+		stream
+			.setEncoding('utf8')
+			.toArray()
+			.then((parts) => parts.join(''));
+
 	const [out, err, code] = await Promise.all([
-		new Response(child.stdout).text(),
-		new Response(child.stderr).text(),
-		child.exited,
+		text(child.stdout),
+		text(child.stderr),
+		new Promise<number>((resolve) =>
+			child.once('close', (exit) => resolve(exit ?? 1)),
+		),
 	]);
 
 	return { code, output: `${out}${err}`.slice(-max_output) };

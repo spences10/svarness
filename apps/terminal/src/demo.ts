@@ -5,9 +5,11 @@ import {
 	type ReplyInput,
 } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
+import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 import { format_size, image_dimensions } from './attachments.ts';
 import { make_changelog } from './demo/changelog.ts';
 import { ask, auto, undo } from './demo/edits.ts';
@@ -30,6 +32,8 @@ import {
 } from './demo/tour.ts';
 import { tour_view, view } from './demo/view.ts';
 import { pins, widget } from './demo/widgets.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import which from 'which';
 
 export { make_changelog, tour, tour_view, welcome };
 
@@ -57,31 +61,33 @@ const greet_source =
 
 const greet_test = `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`;
 
-async function git(cwd: string, ...args: string[]) {
-	const proc = Bun.spawn(
-		[
-			'git',
-			'-c',
-			'user.name=Tour',
-			'-c',
-			'user.email=tour@example.invalid',
-			'-c',
-			'commit.gpgsign=false',
-			...args,
-		],
-		{
-			cwd,
-			stdout: 'ignore',
-			stderr: 'ignore',
-			env: {
-				...process.env,
-				GIT_CONFIG_GLOBAL: '/dev/null',
-				GIT_CONFIG_NOSYSTEM: '1',
-			},
-		},
-	);
+const exec_file = promisify(execFile);
 
-	if ((await proc.exited) !== 0) throw new Error(`git ${args[0]}`);
+async function git(cwd: string, ...args: string[]) {
+	try {
+		await exec_file(
+			'git',
+			[
+				'-c',
+				'user.name=Tour',
+				'-c',
+				'user.email=tour@example.invalid',
+				'-c',
+				'commit.gpgsign=false',
+				...args,
+			],
+			{
+				cwd,
+				env: {
+					...process.env,
+					GIT_CONFIG_GLOBAL: '/dev/null',
+					GIT_CONFIG_NOSYSTEM: '1',
+				},
+			},
+		);
+	} catch {
+		throw new Error(`git ${args[0]}`);
+	}
 }
 
 // The scratch workspace, a folder beside it for the guardrails step, and
@@ -110,7 +116,7 @@ async function make_workspace(cwd: string, outside: string) {
 		outside_notes.text,
 	);
 
-	if (!Bun.which('git')) return false;
+	if (!which.sync('git', { nothrow: true })) return false;
 
 	try {
 		await git(cwd, 'init', '-q', '-b', 'main');
@@ -228,7 +234,7 @@ export async function create_demo() {
 		for (const word of text.match(/\S+\s*/g) ?? []) {
 			signal.throwIfAborted();
 			on_event({ type: kind, delta: word });
-			await Bun.sleep(8);
+			await sleep(8);
 		}
 	}
 
@@ -279,7 +285,7 @@ export async function create_demo() {
 			say,
 			async think(text, pause = 0) {
 				await stream('thinking', text, on_event, signal);
-				await Bun.sleep(pause);
+				await sleep(pause);
 			},
 			run: (name, fn) => tool(on_event, name, fn),
 			head: () =>

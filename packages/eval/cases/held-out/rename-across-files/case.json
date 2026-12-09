@@ -8,15 +8,15 @@
 		{
 			"name": "old name gone",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
-				"for (const f of ['users.ts', 'greeting.ts', 'users.test.ts']) if ((await Bun.file(f).text()).includes('fetch_user')) process.exit(1)"
+				"for (const f of ['users.ts', 'greeting.ts', 'users.test.ts']) if (require('node:fs').readFileSync(f, 'utf8').includes('fetch_user')) process.exit(1)"
 			]
 		},
 		{
 			"name": "load_user exported",
 			"argv": [
-				"bun",
+				"node",
 				"-e",
 				"const m = await import('./users.ts'); if (m.load_user(1)?.name !== 'Ada' || 'fetch_user' in m) process.exit(1)"
 			]
