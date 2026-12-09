@@ -30,6 +30,7 @@
 		"svead": "catalog:",
 		"svelte": "catalog:",
 		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6",
 		"valibot": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:"

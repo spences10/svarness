@@ -1,5 +1,5 @@
 import { parse } from 'svelte/compiler';
-import ts from 'typescript';
+import ts from 'typescript6';
 import * as v from 'valibot';
 
 const offsets = v.object({ start: v.number(), end: v.number() });

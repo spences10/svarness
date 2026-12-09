@@ -35,19 +35,21 @@
 		"@resvg/resvg-js": "catalog:",
 		"@types/node": "catalog:",
 		"@types/opentype.js": "catalog:",
+		"opentui-svelte": "catalog:",
 		"opentype.js": "catalog:",
 		"svelte": "catalog:",
 		"typescript": "catalog:",
+		"typescript6": "catalog:typescript6",
 		"valibot": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:"
 	},
+	"engines": {
+		"node": ">=26.4"
+	},
 	"volta": {
 		"node": "26.15.0"
 	},
-	"packageManager": "pnpm@12.27.0",
-	"engines": {
-		"node": ">=26.4"
-	}
+	"packageManager": "pnpm@12.27.0"
 }

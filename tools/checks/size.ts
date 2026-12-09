@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import ts from 'typescript6';
 import { size_exempt, size_limits } from './policy.ts';
 import { line_of, script_regions } from './source.ts';
 

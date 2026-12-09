@@ -77,7 +77,8 @@
 		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
 		"playwright": "catalog:",
-		"svelte-check": "catalog:"
+		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6"
 	},
 	"engines": {
 		"node": ">=26.4"

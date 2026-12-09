@@ -24,6 +24,7 @@
 		"svelte": "catalog:"
 	},
 	"devDependencies": {
-		"svelte-check": "catalog:"
+		"svelte-check": "catalog:",
+		"typescript": "catalog:typescript6"
 	}
 }
