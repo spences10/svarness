@@ -56,5 +56,8 @@ jobs:
           cd "$install_dir"
           npm init -y > /dev/null
           npm install "$tarball_dir"/svarness-*.tgz
-          npx svarness --help
+          # The launcher passes the Node flags OpenTUI needs and hides the
+          # ExperimentalWarning, so nothing reaches stderr.
+          npx svarness --help 2> "$install_dir/stderr.txt" > /dev/null
+          test ! -s "$install_dir/stderr.txt"
           npx svarness --smoke
