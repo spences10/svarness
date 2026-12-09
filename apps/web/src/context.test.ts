@@ -1,5 +1,5 @@
 import { Conversation, type ContextBreakdown } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	api_route,
 	context_route,

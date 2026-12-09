@@ -7,7 +7,7 @@ import {
 	type Provider,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	mkdtempSync,
 	readFileSync,

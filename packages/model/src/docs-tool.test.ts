@@ -3,7 +3,7 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,

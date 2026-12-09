@@ -4,7 +4,7 @@ import {
 	type ObservabilityReports,
 	type SessionsFilter,
 } from '@svarness/core';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { observability_route } from './observability-route.ts';
 import { start_web } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';

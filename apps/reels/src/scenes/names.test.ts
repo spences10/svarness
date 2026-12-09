@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { reel_names } from '../stage/frames.ts';
 import { scenes } from './index.ts';
 

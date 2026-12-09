@@ -1,7 +1,7 @@
 import { Conversation } from '@svarness/core';
 import { open_model_access, type ModelAccess } from '@svarness/model';
 import type { SettingsStore } from '@svarness/settings';
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

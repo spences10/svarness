@@ -1,5 +1,5 @@
 import type { Context, ImageContent } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { deflateSync } from 'node:zlib';
 import {
 	blocked_note,

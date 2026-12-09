@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { round_limit, unlimited_rounds } from './round-limit.ts';
 
 const never = () => {

@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { themes } from '@svarness/view';

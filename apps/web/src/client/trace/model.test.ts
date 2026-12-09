@@ -1,6 +1,6 @@
 import type { SessionTrace, TraceSpan } from '@svarness/core';
 import { trace_hash } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	span_time_text,
 	failure_after,

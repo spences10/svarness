@@ -1,5 +1,5 @@
 import { Conversation, type ChatMessage } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import { Settings } from './settings.svelte.ts';

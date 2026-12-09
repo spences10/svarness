@@ -4,7 +4,7 @@ import {
 	type ChatModel,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	Team,

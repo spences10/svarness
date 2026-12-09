@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { SpeechHandlers } from './provider.ts';
 import {
 	open_talk_socket,

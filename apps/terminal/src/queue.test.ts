@@ -1,5 +1,5 @@
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';

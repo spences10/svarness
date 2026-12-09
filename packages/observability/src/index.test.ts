@@ -1,6 +1,6 @@
 import type { ReplyEvent } from '@svarness/core';
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	max_payload_chars,
 	open_observability,

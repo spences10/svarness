@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, test, vi } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	Conversation,
@@ -256,7 +256,7 @@ test('stop() declines a pending change and marks the turn stopped', async () => 
 
 test('a stale write is reported and not retried', async () => {
 	const { writer } = memory_writer({ a: 'old' });
-	const write = mock(async () => 'stale' as const);
+	const write = vi.fn(async () => 'stale' as const);
 	const model = scripted('', { path: 'a', contents: 'new' });
 	await new Conversation({
 		model,
@@ -269,7 +269,7 @@ test('a stale write is reported and not retried', async () => {
 test('the check runs only after turns that applied changes', async () => {
 	const { writer } = memory_writer({ a: 'old' });
 
-	const checker = mock(async (argv: readonly string[]) => ({
+	const checker = vi.fn(async (argv: readonly string[]) => ({
 		command: argv.join(' '),
 		exitCode: 1,
 		output: 'fail',

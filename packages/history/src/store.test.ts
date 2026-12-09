@@ -1,7 +1,7 @@
 import type { ChatMessage, PinnedWidget } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
 import type { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

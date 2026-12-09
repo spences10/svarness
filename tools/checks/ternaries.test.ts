@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'bun:test';
+import { test } from 'vite-plus/test';
 import { nested_ternary_lines } from './ternaries.ts';
 
 const module = 'packages/core/src/example.ts';

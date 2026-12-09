@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { chunk_text, fts_query, open_context } from './context.ts';
 
 const max = 4096;

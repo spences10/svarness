@@ -2,7 +2,7 @@
 // provider: the repository goes in, the agent's tools run there without
 // review in ask mode, and stopping it brings its changes back on a branch
 // before the sandbox is deleted.
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import type {
 	ChatModel,

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { ChatModel, WorkspaceWriter } from '@svarness/core';
 import {
 	coordinator_tools,

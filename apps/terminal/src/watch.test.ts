@@ -3,7 +3,7 @@ import {
 	type WidgetSource,
 	type WidgetSourceInfo,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import { run_command } from './commands.ts';
 import { parse_watch } from './watch-completion.ts';

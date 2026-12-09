@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'bun:test';
+import { test } from 'vite-plus/test';
 import { naming_issues } from './naming.ts';
 
 const check = (text: string, file = 'packages/core/src/example.ts') =>

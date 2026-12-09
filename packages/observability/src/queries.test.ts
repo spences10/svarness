@@ -1,6 +1,6 @@
 import type { ReplyEvent } from '@svarness/core';
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { open_observability, percentile } from './index.ts';
 
 const hour = 3_600_000;

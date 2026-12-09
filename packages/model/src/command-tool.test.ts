@@ -9,7 +9,7 @@ import type {
 	ContextStore,
 	ReplyInput,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { bind_model } from './protocol.ts';
 
 const model_info = {

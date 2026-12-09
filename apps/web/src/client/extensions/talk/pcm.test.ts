@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { to_pcm } from './pcm.ts';
 
 const samples = (values: number[]) => new Float32Array(values);

@@ -3,7 +3,7 @@ import {
 	type ChangeRequest,
 	type ChatModel,
 } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

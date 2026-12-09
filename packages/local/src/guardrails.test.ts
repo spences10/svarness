@@ -1,5 +1,5 @@
 import { Conversation, type ChangeRequest } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	link,

@@ -252,6 +252,9 @@ export const size_exempt: readonly {
  * external API requires it.
  */
 export const external_property_names: ReadonlySet<string> = new Set([
+	// matchers added to Vitest's expect (tools/vitest/matchers.ts)
+	'toStartWith',
+	'toEndWith',
 	// package.json manifest keys
 	'devDependencies',
 	'optionalDependencies',

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import * as v from 'valibot';
 import type { Transcript } from '../provider.ts';
 import { deepgram, listen_url } from './deepgram.ts';

@@ -1,7 +1,7 @@
 // OAuth sign-in against a fake MCP server and authorization server on
 // loopback: discovery, client registration, the browser redirect (or a
 // pasted address), the code exchange, and the stored tokens.
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	existsSync,

@@ -4,7 +4,7 @@ import {
 	type AskSocketEvent,
 } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { start_web, type WebExtension } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 

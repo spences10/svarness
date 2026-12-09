@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	default_guardrails,

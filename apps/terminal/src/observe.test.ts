@@ -5,7 +5,7 @@ import {
 } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { log_redactor, observe_model } from './observe.ts';
 
 // A model whose only tool call fails, as the model layer reports it.

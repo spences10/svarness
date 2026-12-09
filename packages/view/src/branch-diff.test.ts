@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	branch_diff_files,
 	branch_diff_lines,

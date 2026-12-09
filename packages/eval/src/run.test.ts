@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,10 +9,10 @@ import { done, solutions, writes } from './solutions.ts';
 
 const cases = [
 	...(await load_cases(
-		join(import.meta.dir, '..', 'cases', 'tuning'),
+		join(import.meta.dirname, '..', 'cases', 'tuning'),
 	)),
 	...(await load_cases(
-		join(import.meta.dir, '..', 'cases', 'held-out'),
+		join(import.meta.dirname, '..', 'cases', 'held-out'),
 	)),
 ];
 

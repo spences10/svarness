@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { fileURLToPath } from 'node:url';
 import { LspClient, StartError } from './client.ts';
 

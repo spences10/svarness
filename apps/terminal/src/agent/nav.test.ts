@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import type { AgentSource, AgentsPort } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
 import { agent_completion, agents_command } from './slash.ts';
 import { agent_line, window_start } from './line.ts';

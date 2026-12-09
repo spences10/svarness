@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { parse } from 'svelte/compiler';
 import { view_example } from './prompt.ts';
 import { list, safe_href } from './runtime.ts';

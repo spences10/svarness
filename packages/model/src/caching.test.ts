@@ -4,7 +4,7 @@ import {
 	type Context,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

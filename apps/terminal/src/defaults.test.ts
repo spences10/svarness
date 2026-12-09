@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { current_defaults, default_changes } from './defaults.ts';
 
 test('records each setting by key with its starting value', () => {

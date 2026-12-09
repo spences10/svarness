@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { open_url } from './system.ts';
 
 test('open_url refuses anything that is not http(s)', async () => {

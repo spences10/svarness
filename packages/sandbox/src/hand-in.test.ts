@@ -4,7 +4,7 @@ import {
 	describe,
 	expect,
 	test,
-} from 'bun:test';
+} from 'vite-plus/test';
 import {
 	link,
 	lstat,

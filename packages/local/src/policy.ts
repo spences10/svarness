@@ -60,7 +60,7 @@ export type LoadedPolicy =
 	| { files: PolicyFiles; error: string };
 
 export const default_policy_path = join(
-	import.meta.dir,
+	import.meta.dirname,
 	'guardrails.default.json',
 );
 

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { run_change } from './change-run.ts';
 import { command_note, run_command } from './command-run.ts';
 import type {

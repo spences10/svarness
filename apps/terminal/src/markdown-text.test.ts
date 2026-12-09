@@ -2,7 +2,7 @@ import {
 	MarkdownDocument,
 	type MarkdownNode,
 } from '@svarness/markdown';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	clip_unbroken,
 	link_href,

@@ -4,7 +4,7 @@ import {
 	type WidgetSource,
 } from '@svarness/core';
 import { themes } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Change from './change.svelte';

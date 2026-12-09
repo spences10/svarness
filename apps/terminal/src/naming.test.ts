@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { create_namer } from './naming.ts';
 
 const exchange: ChatMessage[] = [

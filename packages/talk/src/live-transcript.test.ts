@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { LiveTranscript } from './live-transcript.ts';
 
 function draft(initial = '', caret = initial.length) {

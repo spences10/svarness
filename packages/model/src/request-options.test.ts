@@ -3,7 +3,7 @@ import {
 	fauxProvider,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +47,7 @@ test('a proxy goes in the provider env and the fetch the provider uses', () => {
 		HTTP_PROXY: 'http://localhost:3128',
 		HTTPS_PROXY: 'http://localhost:3128',
 	});
-	expect(options.fetch).toBeFunction();
+	expect(options.fetch).toBeInstanceOf(Function);
 });
 
 // A live reply on a fake provider, with the options its stream saw.

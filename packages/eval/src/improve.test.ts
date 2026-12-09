@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { tuning_gate } from './gate.ts';
 import { pattern_of } from './improve-text.ts';
 import {

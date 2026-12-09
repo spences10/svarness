@@ -7,7 +7,7 @@ import {
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { bind_session_services } from './session-services.svelte.ts';
 import { usage_text } from './usage-text.ts';
 

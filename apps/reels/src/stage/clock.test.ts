@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { create_clock } from './clock.ts';
 
 const settled = async (promise: Promise<void>, ms: number) =>

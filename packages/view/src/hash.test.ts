@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { observability_hash, trace_hash } from './hash.ts';
 
 test('observability hashes leave defaults out and carry the sessions filters', () => {

@@ -1,7 +1,7 @@
 import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { run_command, command_of } from './commands.ts';
 import {
 	notice_width,

@@ -3,7 +3,7 @@ import {
 	type ChatModel,
 	type WidgetSource,
 } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import { newest_in_reply } from './widgets/pins.ts';

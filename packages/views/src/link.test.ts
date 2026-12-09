@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { link_view } from './link.ts';
 
 const available = ['svelte/internal/client', 'a', 'b', 'side'];

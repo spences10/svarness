@@ -5,7 +5,7 @@ import {
 	run_check,
 } from '@svarness/local';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';

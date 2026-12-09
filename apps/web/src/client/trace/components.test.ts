@@ -1,5 +1,5 @@
 import type { TraceSpan, TraceSpanDetail } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import TraceDetail from './detail.svelte';

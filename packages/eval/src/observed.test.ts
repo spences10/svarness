@@ -1,6 +1,6 @@
 import { open_observability } from '@svarness/observability';
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import { default_run_options, run_all, run_attempt } from './run.ts';
 import { scripted_source, type ScriptStep } from './scripted.ts';
 
 const [eval_case] = await load_cases(
-	join(import.meta.dir, '..', 'cases', 'tuning'),
+	join(import.meta.dirname, '..', 'cases', 'tuning'),
 	['fix-failing-test'],
 );
 

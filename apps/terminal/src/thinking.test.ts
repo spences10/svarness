@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { format_elapsed } from '@svarness/view';
 import { thinking_view } from './thinking.ts';
 

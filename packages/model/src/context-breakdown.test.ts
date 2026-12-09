@@ -1,5 +1,5 @@
 import type { ChatMessage, RequestRecord } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	build_breakdown,
 	create_context_view,

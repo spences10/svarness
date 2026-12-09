@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { PromptHistory } from './prompt-history.ts';
 
 test('↑ walks back through prompts, ↓ returns to the draft', () => {

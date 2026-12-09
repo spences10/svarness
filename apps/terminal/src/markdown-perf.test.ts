@@ -1,5 +1,5 @@
 import { Conversation, type ReplyInput } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
@@ -16,7 +16,7 @@ test.skipIf(!perf)(
 	async () => {
 		const long_text = await Bun.file(
 			join(
-				import.meta.dir,
+				import.meta.dirname,
 				'../../../packages/markdown/src/fixtures/long.md',
 			),
 		).text();

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { bar } from './bars.ts';
 
 test('a bar fills whole cells and pads the rest with shade', () => {

@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@svarness/core';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vite-plus/test';
 import {
 	clean_name,
 	max_name_chars,

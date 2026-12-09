@@ -49,7 +49,12 @@ Options for improve (svarness proposes a harness change and gates it):
 
 Real runs call your model providers and bill your account.`;
 
-const default_cases = join(import.meta.dir, '..', 'cases', 'tuning');
+const default_cases = join(
+	import.meta.dirname,
+	'..',
+	'cases',
+	'tuning',
+);
 
 /** `bun --cwd` moves the process; paths are read from where it started. */
 const from_start = (path: string) =>

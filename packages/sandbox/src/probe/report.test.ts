@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { image_report } from './report.ts';
 
 test('each listed image says passed with its contents, why it is not used, or not probed', () => {

@@ -2,7 +2,7 @@ import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { agent_ended_text, with_ended } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { AgentNav, type NavKey } from './agent/nav.svelte.ts';
 import {
 	load_ended_agents,

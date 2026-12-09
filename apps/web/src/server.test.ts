@@ -8,7 +8,7 @@ import {
 	type WidgetSource,
 	type WorkspaceWriter,
 } from '@svarness/core';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import type { AgentsPort } from '@svarness/view';
 import { start_web, type WebTheme } from './server.svelte.ts';

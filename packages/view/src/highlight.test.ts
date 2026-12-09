@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { highlight, language_of, token_color } from './highlight.ts';
 import { themes } from './theme.ts';
 

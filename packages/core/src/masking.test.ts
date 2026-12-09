@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { ChatMessage, ToolRecord } from './contracts.ts';
 import { marker_count, mask_marker, masked_in } from './masking.ts';
 

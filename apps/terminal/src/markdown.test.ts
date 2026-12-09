@@ -1,5 +1,5 @@
 import { MarkdownDocument } from '@svarness/markdown';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import Markdown from './markdown.svelte';

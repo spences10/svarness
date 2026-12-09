@@ -8,7 +8,7 @@ import {
 import { create_local_sources, run_check } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
 import { ended_agent, themes } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

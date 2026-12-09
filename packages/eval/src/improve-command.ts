@@ -9,7 +9,7 @@ import { live_ports } from './improve-live.ts';
 import { live_sources } from './live.ts';
 import { eval_redactor } from './observe.ts';
 
-const repo_root = resolve(import.meta.dir, '..', '..', '..');
+const repo_root = resolve(import.meta.dirname, '..', '..', '..');
 
 const skill_path = join(
 	repo_root,

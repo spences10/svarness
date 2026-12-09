@@ -1,5 +1,5 @@
 import type { JsonObject } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';
 import { report_changes } from './report.ts';
 import { LspSession } from './session.ts';

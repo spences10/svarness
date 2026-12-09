@@ -4,7 +4,7 @@ import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import { run_command } from './commands.ts';
 import { track_ended_agents } from './ended-agents.svelte.ts';

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { remember } from './remember.ts';
 
 test('builds once per key and drops the oldest past the limit', () => {

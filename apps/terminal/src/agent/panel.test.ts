@@ -4,7 +4,7 @@ import {
 	type ConversationOptions,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from '../app.svelte';
 import {

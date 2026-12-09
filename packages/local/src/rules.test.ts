@@ -1,5 +1,5 @@
 import type { WorkspaceWriter } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,

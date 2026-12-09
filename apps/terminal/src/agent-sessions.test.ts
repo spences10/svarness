@@ -10,7 +10,7 @@ import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { create_agent_sessions } from './agent-sessions.ts';
 import { bind_session_services } from './session-services.svelte.ts';
 import { usage_text } from './usage-text.ts';

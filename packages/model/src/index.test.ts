@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { create_live_model } from './index.ts';
 
 test('an already aborted request needs neither credentials nor network', async () => {

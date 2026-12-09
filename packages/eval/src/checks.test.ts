@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { load_cases, type EvalCase } from './cases.ts';
@@ -6,7 +6,7 @@ import { run_attempt } from './run.ts';
 import { scripted_source, type ScriptStep } from './scripted.ts';
 import { done, solutions, writes } from './solutions.ts';
 
-const cases_dir = join(import.meta.dir, '..', 'cases');
+const cases_dir = join(import.meta.dirname, '..', 'cases');
 
 const cases = [
 	...(await load_cases(join(cases_dir, 'tuning'))),

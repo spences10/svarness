@@ -1,6 +1,6 @@
 import { Questions, type Answer } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test-frames.ts';

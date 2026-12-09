@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import * as v from 'valibot';
 import {
 	read_sandbox_file,

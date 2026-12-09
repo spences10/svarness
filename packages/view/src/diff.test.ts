@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { diff, diff_lines, line_color, preview } from './diff.ts';
 import { themes } from './theme.ts';
 

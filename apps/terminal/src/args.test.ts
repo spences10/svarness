@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import { run_check } from '@svarness/local';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { join } from 'node:path';
 import { parse_argv, parse_launch } from './args.ts';
 import { create_demo, make_changelog, tour } from './demo.ts';

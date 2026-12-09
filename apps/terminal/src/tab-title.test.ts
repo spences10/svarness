@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { app_tab_state } from './tab-title.svelte.ts';
 
 const chat = {

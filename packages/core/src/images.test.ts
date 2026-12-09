@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { max_attachment_bytes } from './image-limits.ts';
 import { check_image } from './images.ts';
 

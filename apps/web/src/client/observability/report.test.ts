@@ -1,5 +1,5 @@
 import { observability_hash } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { parse_hash } from './report.ts';
 
 // The page reads what the shared builder (also used by the terminal's

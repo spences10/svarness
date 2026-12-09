@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { open_telemetry } from './index.ts';
 
 const request = (n: number, extra = {}) => ({

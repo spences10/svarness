@@ -1,5 +1,5 @@
 import { Conversation, type AgentInfo } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { skills_text, context_text } from './commands.ts';
 import { command_of, run_command } from '../commands.ts';
 import type { AppServices } from '../services.ts';

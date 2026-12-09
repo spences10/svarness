@@ -7,7 +7,7 @@ import {
 } from '@svarness/local';
 import { until } from '@svarness/test-support';
 import { approval_fields, themes } from '@svarness/view';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	mkdir,
 	mkdtemp,

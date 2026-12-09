@@ -1,5 +1,5 @@
 import type { WidgetSourceInfo } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	apply_completion,
 	find_source,

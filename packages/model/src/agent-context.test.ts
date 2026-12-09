@@ -4,7 +4,7 @@ import type {
 	ToolCall,
 } from '@earendil-works/pi-ai';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,

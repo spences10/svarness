@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 
 function launch_peer(workspace: string) {
-	const cwd = resolve(import.meta.dir, '../../..');
+	const cwd = resolve(import.meta.dirname, '../../..');
 
 	const child = spawn(
 		process.execPath,

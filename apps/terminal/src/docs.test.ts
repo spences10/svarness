@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -9,7 +9,7 @@ import {
 import { fields, Settings } from './settings.svelte.ts';
 import { built_in_tool_names } from '@svarness/model';
 
-const docs = join(import.meta.dir, '../../../docs');
+const docs = join(import.meta.dirname, '../../../docs');
 
 // Pages for contributors, which the site leaves out.
 const contributor_pages = ['releases.md', 'extensions.md'];

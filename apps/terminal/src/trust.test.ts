@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { Questions } from '@svarness/ask-user';
 import type { SavedTrust, TrustStore } from '@svarness/model';
 import { ProjectTrust, trust_command } from './trust.ts';

@@ -1,6 +1,6 @@
 import { MarkdownDocument } from '@svarness/markdown';
 import { directive_data_key, type DirectiveData } from '@svarness/ui';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import type { WireMessage, WirePending } from '../wire.ts';

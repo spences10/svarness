@@ -1,5 +1,5 @@
 import type { JsonObject } from '@svarness/core';
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { Questions, type Answer } from './questions.ts';
 import {
 	open_ask_socket,

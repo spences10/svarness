@@ -42,12 +42,12 @@ export const default_run_options: RunOptions = {
 };
 
 // Shared check scripts, for `{checks}` in a check's argv.
-const checks_dir = resolve(import.meta.dir, '..', 'checks');
+const checks_dir = resolve(import.meta.dirname, '..', 'checks');
 
 // The repo's own binaries (tsc, vp), for `{bin}` in a check's argv:
 // checks run in a temp copy with no node_modules of its own.
 const bin_dir = resolve(
-	import.meta.dir,
+	import.meta.dirname,
 	'..',
 	'..',
 	'..',

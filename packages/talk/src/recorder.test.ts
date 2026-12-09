@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vite-plus/test';
 import { pw_command } from './recorder.ts';
 
 test('pw-record runs unbuffered through stdbuf when it is there', () => {

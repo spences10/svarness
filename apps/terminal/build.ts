@@ -32,7 +32,7 @@ import { join } from 'node:path';
 import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
 import pkg from './package.json' with { type: 'json' };
 
-const here = import.meta.dir;
+const here = import.meta.dirname;
 const dist = join(here, 'dist');
 
 // Native code (OpenTUI), Svelte (the compiler is needed at run time and views
