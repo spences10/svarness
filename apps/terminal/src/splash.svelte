@@ -69,7 +69,22 @@
 
 	const cell = $derived(image_cell ?? { width: 2, height: 4 });
 
-	const size = $derived(splash_size(width, cell, layout));
+	// With images, the scene is drawn small and scaled up without
+	// smoothing, so it reads as pixel art: about 3 screen pixels a pixel,
+	// a whole number of them across each cell.
+	const scene_cell = $derived.by((): CellSize => {
+		if (!image_cell) return cell;
+		const across = Math.max(2, Math.round(image_cell.width / 3));
+
+		return {
+			width: across,
+			height: Math.round(
+				(image_cell.height / image_cell.width) * across,
+			),
+		};
+	});
+
+	const size = $derived(splash_size(width, scene_cell, layout));
 
 	const scene = $derived(
 		size && new SplashScene(size, theme, { animate, layout }),
@@ -141,11 +156,19 @@
 			return;
 		}
 
-		const image = NativeImage.fromRgba(
+		const small = NativeImage.fromRgba(
 			pixels,
 			size.width,
 			size.height,
 		);
+
+		const image = small.resize({
+			width: Math.round(size.columns * image_cell.width),
+			height: Math.round(size.rows * image_cell.height),
+			kernel: 'nearest',
+		});
+
+		small.dispose();
 
 		buffer.drawImage(
 			image,
@@ -153,8 +176,8 @@
 			this.y,
 			size.columns,
 			size.rows,
-			size.width,
-			size.height,
+			image.width,
+			image.height,
 		);
 		shown?.dispose();
 		shown = image;
@@ -164,8 +187,8 @@
 	function stir(this: { x: number; y: number }, event: MouseEvent) {
 		if (!scene || !animate) return;
 		scene.stir(
-			(event.x - this.x + 0.5) * cell.width,
-			(event.y - this.y + 0.5) * cell.height,
+			(event.x - this.x + 0.5) * scene_cell.width,
+			(event.y - this.y + 0.5) * scene_cell.height,
 		);
 		running = true;
 	}
