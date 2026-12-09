@@ -6,7 +6,7 @@
 [![npm](https://img.shields.io/npm/v/svarness)](https://www.npmjs.com/package/svarness)
 [![npm downloads](https://img.shields.io/npm/dm/svarness)](https://www.npmjs.com/package/svarness)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Built with Bun](https://img.shields.io/badge/built%20with-Bun-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
+[![Node 26.4+](https://img.shields.io/badge/node-26.4%2B-5fa04e?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev)
 
 svarness is a conversational coding harness built with Svelte. Ask a
@@ -18,20 +18,16 @@ commands.
 
 ## Install and run
 
-svarness runs on [Bun](https://bun.sh) 1.4.5 or later (it uses
-`bun:sqlite`, `Bun.serve` and OpenTUI's native renderer). Run it from
-npm in the project you want to work on:
+svarness runs on [Node.js](https://nodejs.org) 26.4 or later
+(OpenTUI's native renderer uses `node:ffi`; the `svarness` command
+starts Node with the flag it needs). Run it from npm in the project
+you want to work on:
 
 ```sh
-bunx svarness@latest         # or: bun add -g svarness && svarness
-bunx svarness@latest --demo  # the offline guided tour, no account
-bunx svarness@latest --help
+npx svarness@latest         # or: npm install -g svarness && svarness
+npx svarness@latest --demo  # the offline guided tour, no account
+npx svarness@latest --help
 ```
-
-`bunx` keeps the version it fetched first; `@latest` asks npm for the
-newest. Bun may report one blocked postinstall, from `protobufjs` (a
-dependency of the Gemini client in Pi): it only prints version
-warnings, and svarness works without it.
 
 The workspace is the current directory; pass `--workspace DIR` to work
 elsewhere. Add a provider with `/login` and pick a model with `/model`
@@ -39,13 +35,14 @@ elsewhere. Add a provider with `/login` and pick a model with `/model`
 
 From source
 ([github.com/spences10/svarness](https://github.com/spences10/svarness)),
-Bun is also the package manager and test runner:
+pnpm is the package manager and Vitest (through Vite+) the test
+runner:
 
 ```sh
 git clone https://github.com/spences10/svarness.git
 cd svarness
-bun install --frozen-lockfile
-bun run start                # same flags, e.g. bun run start --demo
+pnpm install --frozen-lockfile
+pnpm run start                # same flags, e.g. pnpm run start --demo
 ```
 
 ## Features
@@ -103,7 +100,7 @@ Each line links to the page that describes it.
 ## Try it without a model account
 
 ```sh
-bunx svarness --demo        # from source: bun run start --demo
+npx svarness --demo        # from source: pnpm run start --demo
 ```
 
 A guided tour in a temporary workspace with a scripted model. Only the
@@ -135,7 +132,7 @@ as your account, so use a trusted project and check command.
 
 Workspace packages live in [`packages/`](packages) and the apps in
 [`apps/terminal`](apps/terminal) and [`apps/web`](apps/web). Package
-boundaries are enforced by `bun run check`; see
+boundaries are enforced by `pnpm run check`; see
 [AGENTS.md](AGENTS.md). The published package is built by
 [build.ts](apps/terminal/build.ts); see
 [docs/releases.md](docs/releases.md) for publishing. Terminal
@@ -143,9 +140,9 @@ extensions such as /talk each live in a folder; see
 [docs/extensions.md](docs/extensions.md).
 
 ```sh
-bun run format                    # apply Vite+ formatting and lint fixes
-bun run check                     # lint, format, types and repo checks
-bun run test                      # offline, all workspace packages
+pnpm run format                   # apply Vite+ formatting and lint fixes
+pnpm run check                     # lint, format, types and repo checks
+pnpm run test                      # offline, all workspace packages
 ```
 
 The original read-only prototype is at commit `cef146a`.
