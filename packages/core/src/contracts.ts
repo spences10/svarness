@@ -343,6 +343,8 @@ export type ReviewRules = {
 	// except plain ones on the user's allowlist. destructive: commands
 	// that may destroy work Git cannot restore. Absent: the edit mode.
 	commands?: 'always' | 'destructive';
+	// Extension tool calls (MCP) run without review in ask mode too.
+	tools_unreviewed?: boolean;
 	// The tools run in a sandbox, not on the user's machine: no command
 	// waits for review, whatever the mode, and the tool descriptions say
 	// nothing does. The team runs such an agent in auto mode, so changes

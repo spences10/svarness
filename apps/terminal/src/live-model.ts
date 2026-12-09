@@ -70,6 +70,13 @@ const secret_mask = (
 		known: () => known_secrets(live, access),
 	});
 
+// What the extensions read of the settings (F2), at each use.
+const extension_settings = (settings: Settings) => ({
+	sandbox: () => sandbox_settings(settings),
+	sandbox_prompt: () => settings.sandbox_prompt === 'on',
+	ask_user: () => settings.ask_user === 'on',
+});
+
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
 export function open_live_model(
@@ -142,8 +149,8 @@ export function open_live_model(
 		auth_path: access.auth_path,
 		cwd,
 		session: () => agent_sessions.session?.(),
-		sandbox: () => sandbox_settings(settings),
 		questions,
+		...extension_settings(settings),
 		trust,
 	});
 

@@ -27,7 +27,7 @@ export const sandbox: Extension<SandboxSetup> = {
 
 		const session = setup?.session();
 
-		if (setup && session)
+		if (setup && session && setup.prompt_left_over())
 			setup.left_over(session).then(
 				(found) => {
 					if (

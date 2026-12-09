@@ -18,9 +18,8 @@ export const settings_sections = [
 	{
 		id: 'turns',
 		title: 'Turns and agents',
-		hint: 'Tool rounds, agents, message queue, check command and extra requests.',
+		hint: 'Agents, message queue, check command and extra requests.',
 		keys: [
-			'tool_rounds',
 			'agent_limit',
 			'steering_mode',
 			'follow_up_mode',
@@ -38,7 +37,6 @@ export const settings_sections = [
 			'compaction_keep',
 			'context_sidecar',
 			'project_context',
-			'project_trust',
 		],
 	},
 	{

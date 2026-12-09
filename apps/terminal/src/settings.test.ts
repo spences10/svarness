@@ -602,14 +602,14 @@ test('Enter folds a section, PageDown jumps to the next, and the fold is kept', 
 		await ui.waitForFrame((s) => s.includes('› ▾ Approvals'));
 		keys.pressKey('\x1b[6~');
 		await ui.waitForFrame((s) => s.includes('› ▾ Turns and agents'));
-		expect(ui.captureCharFrame()).toContain('Tool rounds per turn');
+		expect(ui.captureCharFrame()).toContain('Agents at once');
 		keys.pressEnter();
 
 		const folded = await ui.waitForFrame((s) =>
 			s.includes('› ▸ Turns and agents'),
 		);
 
-		expect(folded).not.toContain('Tool rounds per turn');
+		expect(folded).not.toContain('Agents at once');
 		expect(settings.folds.has('turns')).toBe(true);
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes('› ▾ Turns and agents'));

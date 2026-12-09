@@ -38,6 +38,16 @@ export const approval_fields = [
 		],
 	},
 	{
+		key: 'tool_review',
+		label: 'Tool call review',
+		kind: 'choice',
+		hint: 'Calls to MCP and other extension tools in Ask mode: follow the edit mode, or run without asking. Tools that only read never wait.',
+		options: [
+			{ value: 'mode', label: 'Follow edit mode' },
+			{ value: 'off', label: 'Run without asking' },
+		],
+	},
+	{
 		key: 'branch_prompt',
 		label: 'Finished branch prompt',
 		kind: 'choice',
@@ -45,6 +55,50 @@ export const approval_fields = [
 		options: [
 			{ value: 'on', label: 'Prompt' },
 			{ value: 'off', label: 'Keep without prompting' },
+		],
+	},
+	{
+		key: 'tool_rounds',
+		label: 'Tool rounds per turn',
+		kind: 'choice',
+		hint: 'Tool rounds before a turn pauses to ask "Continue?". Enter continues for as many again; Esc stops. Off never pauses: a looping model keeps spending until you stop it (Esc).',
+		options: [
+			...['25', '50', '100', '250', '500'].map((n) => ({
+				value: n,
+				label: n + ' rounds',
+			})),
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
+		key: 'project_trust',
+		label: 'Project trust',
+		kind: 'choice',
+		hint: "Whether a folder's own files that start programs load (.svarness/mcp.json servers): ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
+		options: [
+			{ value: 'ask', label: 'Ask' },
+			{ value: 'always', label: 'Always' },
+			{ value: 'never', label: 'Never' },
+		],
+	},
+	{
+		key: 'ask_user',
+		label: 'Questions from the model',
+		kind: 'choice',
+		hint: 'Off: ask_user answers at once that nobody is available, and the model chooses for itself.',
+		options: [
+			{ value: 'on', label: 'Ask me' },
+			{ value: 'off', label: 'Do not ask' },
+		],
+	},
+	{
+		key: 'sandbox_prompt',
+		label: 'Left-over sandbox prompt',
+		kind: 'choice',
+		hint: 'Off: no panel at start for sandboxes this workspace left behind. They keep running and billing until /sandbox clean.',
+		options: [
+			{ value: 'on', label: 'Prompt' },
+			{ value: 'off', label: 'Do not prompt' },
 		],
 	},
 ] as const;

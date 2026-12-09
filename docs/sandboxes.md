@@ -159,7 +159,8 @@ Each sandbox's name starts with an id of the workspace's path (eight
 hex characters of its SHA-256), so the path itself is not sent
 ([setup/workspace.ts](../packages/sandbox/src/setup/workspace.ts)). At
 startup and on `/reload`, the recovery prompt shows only sandboxes in
-this workspace labelled with the current session ID at creation.
+this workspace labelled with the current session ID at creation; the
+Left-over sandbox prompt setting (F2 Approvals) turns that prompt off.
 `/sandbox clean` lists leftovers across workspace sessions, including
 sandboxes without a session label and the image probes described
 above. It also reports providers it could not reach. Esc keeps the

@@ -154,6 +154,23 @@ test('ask mode reviews a call the tool asks to have reviewed', async () => {
 	chat.dispose();
 });
 
+test('ask mode runs a reviewed tool at once when the rules leave tools unreviewed', async () => {
+	const { tool, calls } = reviewed();
+	const results: Result[] = [];
+
+	const chat = new Conversation({
+		model: pushing(results),
+		extra_tools: () => [tool],
+		mode: 'ask',
+		rules: () => ({ outside_writes: true, tools_unreviewed: true }),
+	});
+
+	await chat.send('go');
+	expect(chat.pending_command).toBeUndefined();
+	expect(calls).toEqual([{ n: 0 }, { n: 1 }]);
+	chat.dispose();
+});
+
 test('ask mode reviews a call a codemode script makes to a tool the model is not declared', async () => {
 	const { tool, calls } = reviewed();
 	const results: Result[] = [];

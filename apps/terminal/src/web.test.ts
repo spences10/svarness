@@ -138,6 +138,12 @@ test('the page changes the same approval preferences and rejects other keys', as
 		expect((await set('branch_prompt', 'off')).status).toBe(200);
 		expect(settings.branch_prompt).toBe('off');
 		expect((await set('branch_prompt', 'merge')).status).toBe(400);
+		expect((await set('tool_review', 'off')).status).toBe(200);
+		expect(settings.tool_review).toBe('off');
+		expect((await set('ask_user', 'off')).status).toBe(200);
+		expect(settings.ask_user).toBe('off');
+		expect((await set('tool_rounds', '25')).status).toBe(200);
+		expect((await set('project_trust', 'maybe')).status).toBe(400);
 		expect((await set('shell_allow', '*')).status).toBe(400);
 		expect((await set('review_outside', 'off')).status).toBe(409);
 		expect(settings.review_outside).toBe('on');
