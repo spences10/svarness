@@ -1,6 +1,8 @@
 import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,17 +16,25 @@ test('a successful lookup and even writing a request are not receipts', async ()
 	const current = { id: randomUUID(), name: 'sender' };
 	const attempts: string[] = [];
 
-	const server = Bun.serve({
-		unix: peer_sockets(dir).path,
-		fetch(req, srv) {
-			attempts.push(req.method);
+	const server = createServer((req, res) => {
+		attempts.push(req.method ?? '');
 
-			if (req.method === 'GET') return Response.json(target);
-			void srv.stop(true);
+		if (req.method === 'GET') {
+			res
+				.writeHead(200, { 'content-type': 'application/json' })
+				.end(JSON.stringify(target));
 
-			return new Response(null, { status: 503 });
-		},
+			return;
+		}
+
+		// Accept the offer, then vanish before any receipt.
+		res.writeHead(503).end();
+		server.close();
+		server.closeAllConnections();
 	});
+
+	server.listen(peer_sockets(dir).path);
+	await once(server, 'listening');
 
 	const sender = open_peer_channel(
 		dir,
@@ -46,7 +56,7 @@ test('a successful lookup and even writing a request are not receipts', async ()
 		expect(attempts).toEqual(['GET', 'POST']);
 	} finally {
 		sender.close();
-		await server.stop(true);
+		server.close();
 		await rm(dir, { recursive: true, force: true });
 	}
 });

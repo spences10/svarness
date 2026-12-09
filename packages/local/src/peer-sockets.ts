@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
 import { readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Agent, fetch as undici_fetch } from 'undici';
 import * as v from 'valibot';
 
 export const peer_id = v.pipe(v.string(), v.uuid());
@@ -44,15 +45,25 @@ export function peer_sockets(workspace: string) {
 	const instance = randomUUID();
 	const socket = (key: string) => join(dir, prefix + key);
 
-	const request = (key: string, path: string, init?: RequestInit) =>
-		fetch('http://localhost/' + path, {
-			...init,
-			unix: socket(key),
-			keepalive: false,
+	// One connection per request, closed after its reply.
+	const request = (
+		key: string,
+		path: string,
+		init: {
+			method?: string;
+			body?: string;
+			signal?: AbortSignal;
+		} = {},
+	) =>
+		undici_fetch('http://localhost/' + path, {
+			method: init.method,
+			body: init.body,
+			headers: { connection: 'close' },
+			dispatcher: new Agent({ connect: { socketPath: socket(key) } }),
 			redirect: 'error',
 			signal: AbortSignal.any([
 				AbortSignal.timeout(2000),
-				...(init?.signal ? [init.signal] : []),
+				...(init.signal ? [init.signal] : []),
 			]),
 		});
 

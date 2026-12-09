@@ -40,7 +40,7 @@ class Watched extends McpSession {
 for (const width of [60, 120])
 	test(`/mcp login takes the pasted address and connects (${width} wide)`, async () => {
 		dir = mkdtempSync(join(tmpdir(), 'svarness-mcp-app-'));
-		server = start_fake_oauth_server();
+		server = await start_fake_oauth_server();
 		writeFileSync(
 			join(dir, 'mcp.json'),
 			JSON.stringify({ mcpServers: { remote: { url: server.url } } }),
