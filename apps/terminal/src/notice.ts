@@ -1,3 +1,5 @@
+export type StartupNotice = { restored?: boolean; text: string };
+
 // Notice text split into lines of parts, so URLs can render as links.
 export function notice_parts(notice: string) {
 	return notice

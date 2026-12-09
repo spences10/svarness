@@ -117,7 +117,7 @@ describe('/reload opens the session it was in', () => {
 	test('the first start has no session to open', () => {
 		expect(reopen(undefined, true)).toEqual({
 			resumed: [],
-			carried: false,
+			carried: undefined,
 		});
 	});
 });

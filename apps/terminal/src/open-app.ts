@@ -16,11 +16,11 @@ import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
 import { render } from 'opentui-svelte';
-import App from './app.svelte';
-import Reloading from './reloading.svelte';
 import type { AppProps } from './app-props';
+import App from './app.svelte';
 import type { parse_launch } from './args';
 import type { create_demo } from './demo';
+import { track_ended_agents } from './ended-agents.svelte';
 import {
 	extension_ports,
 	offline_extensions,
@@ -37,11 +37,11 @@ import { open_session_stores } from './open-stores';
 import { move_policy_settings } from './policy-settings';
 import { history_recall } from './recall';
 import { reopen_session } from './reload';
+import Reloading from './reloading.svelte';
 import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte';
-import { track_ended_agents } from './ended-agents.svelte';
 import { gated_context, Settings } from './settings.svelte';
 import { create_usage_source } from './usage-source.svelte';
 
@@ -106,24 +106,23 @@ export type OpenApp = {
 
 // What to say at startup: that /reload carried the session over, and any
 // credential file or policy file problem.
-function notice_text(
-	carried: boolean,
+function startup_message(
+	carried: boolean | undefined,
 	access: ModelAccess | undefined,
 	settings: Pick<Settings, 'policy'>,
 ) {
 	const policy = settings.policy().error;
 
-	return (
-		[
-			carried && 'Reloaded in place; this session carried over.',
-			access?.auth_error &&
-				`${access.auth_error} Environment API keys still work.`,
-			policy &&
-				`Guardrails policy not loaded, so the model's tools are off: ${policy} /guardrails shows it.`,
-		]
-			.filter(Boolean)
-			.join(' ') || undefined
-	);
+	const text = [
+		access?.auth_error &&
+			`${access.auth_error} Environment API keys still work.`,
+		policy &&
+			`Guardrails policy not loaded, so the model's tools are off: ${policy} /guardrails shows it.`,
+	]
+		.filter(Boolean)
+		.join(' ');
+
+	return { restored: carried, text };
 }
 
 // Retention is best effort.
@@ -258,7 +257,7 @@ function start_app({
 		mode: input.demo ? 'Offline demo' : 'Live',
 		models: access,
 		extensions: slots,
-		startup_notice: notice_text(carried, access, settings),
+		startup_notice: startup_message(carried, access, settings),
 		welcome: input.demo?.welcome,
 		earlier_prompts: () =>
 			stores.history.prompts(

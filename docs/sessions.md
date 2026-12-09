@@ -48,13 +48,13 @@ description:
   everything svarness opened at startup is opened again — the
   database, settings, credentials, the guardrails policy and the
   extensions. While it does, the terminal says
-  `Building the app again in this terminal…`, and the app that comes
-  back says `Reloaded in place; this session carried over.`
-  `AGENTS.md`, skills and the role file are read at each reply anyway.
-  It waits for a running turn to end and saves the session first. The
-  browser twin stops with the old app, so `/web` starts a new one.
-  Code is not reloaded: a new version of svarness, or an edit to its
-  own source, needs a restart.
+  `Building the app again in this terminal…`. A callout confirms the
+  conversation was restored or warns that a new one started because no
+  saved conversation was found. `AGENTS.md`, skills and the role file
+  are read at each reply anyway. It waits for a running turn to end
+  and saves the session first. The browser twin stops with the old
+  app, so `/web` starts a new one. Code is not reloaded: a new version
+  of svarness, or an edit to its own source, needs a restart.
   [apps/terminal/src/open-app.ts](../apps/terminal/src/open-app.ts).
 - The model can search earlier sessions with the `search_sessions`
   tool

@@ -77,14 +77,16 @@ export function reload_command(
 
 // The session /reload was in, opened again in the new app; one that was never
 // saved has nothing to reopen, so the new app starts a fresh session. True
-// when the session came back, for the app to say so.
+// when the session came back; undefined on an ordinary launch.
 export function reopen_session(
 	resume: string | undefined,
 	history: Pick<ReturnType<typeof open_history>, 'load'>,
 	services: Pick<AppServices, 'resume_session'>,
 	workspace: string,
-): boolean {
-	if (!resume || !history.load(workspace, resume)) return false;
+): boolean | undefined {
+	if (resume === undefined) return undefined;
+
+	if (!history.load(workspace, resume)) return false;
 
 	services.resume_session(resume);
 

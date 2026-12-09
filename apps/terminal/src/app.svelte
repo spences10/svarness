@@ -1,7 +1,6 @@
 <script lang="ts">
-	import type { Conversation, ImageAttachment } from '@svarness/core';
+	import type { ImageAttachment } from '@svarness/core';
 	import { describe_command } from '@svarness/local';
-	import { set_directive_data } from '@svarness/ui';
 	import { themes, type Theme } from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type {
@@ -9,11 +8,11 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
-	import type { AppProps } from './app-props';
 	import AgentMarker from './agent/marker.svelte';
 	import { AgentNav } from './agent/nav.svelte';
-	import { agent_completion } from './agent/slash';
 	import AgentsPanel from './agent/panel.svelte';
+	import { agent_completion } from './agent/slash';
+	import type { AppProps } from './app-props';
 	import {
 		attach_images,
 		chip_line,
@@ -33,16 +32,15 @@
 		takes_args,
 		type Choice,
 	} from './commands';
-	import ComposerBox from './composer-box.svelte';
 	import { composer_hint, set_draft, steer_key } from './composer';
+	import ComposerBox from './composer-box.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions';
 	import { provide_directive_data } from './directive-data';
 	import {
+		agents_port,
 		MountedExtensions,
 		offline_extensions,
-		agents_port,
 		type ExtensionPanel,
-		type ExtensionSlot,
 	} from './extensions';
 	import { PanelQueue } from './extensions/panel-queue.svelte';
 	import Footer from './footer.svelte';
@@ -61,7 +59,6 @@
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte';
 	import { SelectionCopy } from './selection-copy.svelte';
-	import type { AppServices, ModelServices } from './services';
 	import { rewind_to, type RewindAction } from './session-commands';
 	import SettingsPanel from './settings-panel.svelte';
 	import { Settings } from './settings.svelte';
@@ -87,7 +84,7 @@
 		cwd = process.cwd(),
 		now = Date.now,
 		models,
-		startup_notice = '',
+		startup_notice,
 		extensions = offline_extensions(),
 	}: AppProps = $props();
 
@@ -135,7 +132,7 @@
 	let header = $derived(header_label(models, settings, mode));
 
 	let busy = $state('');
-	let notice = $state(untrack(() => startup_notice));
+	let notice = $state<string>();
 
 	const selection = new SelectionCopy(
 		getRenderer(),
@@ -609,7 +606,7 @@
 					width={dimensions.width - 4}
 					max_lines={Number(settings.diff_lines) || Infinity}
 				/>
-				<NoticeBox {notice} {theme} />
+				<NoticeBox {notice} {startup_notice} {theme} />
 				{#if shown.error}<text
 						marginTop={1}
 						fg={theme.danger}
