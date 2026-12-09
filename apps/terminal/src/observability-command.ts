@@ -38,30 +38,37 @@ const tools_shown = 5;
 const failures_shown = 5;
 const traces_shown = 3;
 const name_width = 22;
-const error_width = 96;
+const fallback_width = 96;
+const min_width = 40;
+
+// Columns the app's padding and scrollbar take from the terminal width.
+const notice_margin = 6;
 const error_lines = 3;
 const error_indent = '  ';
 
 // The error on up to `error_lines` lines: the first after `head`, the rest
 // indented, so the cause shows instead of being cut at the first line.
-function wrap_error(head: string, error: string): string[] {
+// Each line, the first with `head`, is at most `width` columns.
+function wrap_error(
+	head: string,
+	error: string,
+	width: number,
+): string[] {
 	const lines: string[] = [];
 	let line = head;
-	let limit = Bun.stringWidth(head) + error_width;
 
 	for (const word of error.split(' ')) {
 		const joined = line.endsWith(' ')
 			? line + word
 			: `${line} ${word}`;
 
-		if (Bun.stringWidth(joined) <= limit) {
+		if (Bun.stringWidth(joined) <= width) {
 			line = joined;
 			continue;
 		}
 
 		lines.push(line);
 		line = error_indent + word;
-		limit = error_width;
 	}
 
 	lines.push(line);
@@ -72,9 +79,15 @@ function wrap_error(head: string, error: string): string[] {
 
 	return [
 		...lines.slice(0, last),
-		clip_label(`${lines[last]} ${lines[error_lines]}`, error_width),
+		clip_label(`${lines[last]} ${lines[error_lines]}`, width),
 	];
 }
+
+// The width failure lines wrap to: the terminal's when it is known.
+export const notice_width = (columns?: number) =>
+	columns
+		? Math.max(min_width, columns - notice_margin)
+		: fallback_width;
 
 export function parse_range(args: string): ObservabilityRangeName {
 	const name = args.trim() || default_observability_range;
@@ -248,6 +261,7 @@ export function observability_notice(
 	services: ObservabilityServices,
 	args: string,
 	now = Date.now(),
+	columns: number | undefined = process.stdout.columns,
 ): NoticeContent {
 	const range_name = parse_range(args);
 	const reports = services.observability;
@@ -296,8 +310,8 @@ export function observability_notice(
 
 					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name)} · `;
 
-					return wrap_error(head, error).map((line) =>
-						report_row(line, 'failure'),
+					return wrap_error(head, error, notice_width(columns)).map(
+						(line) => report_row(line, 'failure'),
 					);
 				})
 			: [report_row(no_failures_text)]),
