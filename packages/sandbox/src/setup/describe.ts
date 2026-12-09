@@ -1,6 +1,4 @@
-// What the model is told about sandboxes: only providers it can get
-// (sandbox_plan's ready list) and the network each has, so it does not
-// offer a sandbox that cannot open.
+// What the model sees when choosing an agent's workspace.
 import type { SandboxNetwork } from '../types';
 import type { ReadyProvider } from './plan';
 
@@ -44,6 +42,8 @@ export function sandbox_text(
 
 	return [
 		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
-		"An agent in a sandbox runs its tools there without review of each action, in either edit mode; its changes come back on branch agents/<name>, which the user reviews when it finishes. Model keys and the repository's denylisted files never enter the sandbox.",
+		'Set workspace to a provider id for untrusted code or when you need its network policy.',
+		"The host's model and sandbox provider keys, denylisted files and extension tools stay out. Leave push or deploy steps on the host.",
+		'The agent runs in auto mode even if the session is in ask mode. The user reviews changes on agents/<name> rather than approving each action.',
 	].join(' ');
 }

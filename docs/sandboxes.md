@@ -92,10 +92,11 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   Cloud stops a sandbox 24 hours after it starts, Daytona after 15
   idle minutes. Its files stay until it is deleted.
 
-What the model is told lists only providers that are ready (a key,
-allowed, able to keep the network setting, with a usable image where
-the provider has no default of its own), each one's network, and what
-the image in use has (below)
+Before `agent_spawn`, the `workspace` description lists each ready
+provider with its network and image probe. It recommends a sandbox for
+untrusted code or its network policy, explains which keys, files and
+tools stay behind, and leaves push and deploy steps on the host. The
+agent runs in auto mode; the user reviews the returned branch
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
 ## Image probe

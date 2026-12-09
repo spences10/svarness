@@ -45,8 +45,8 @@ Defined in
   - a sandbox provider id, e.g. `daytona`: its tools run in a sandbox
     at that provider ([sandboxes](sandboxes.md)). Only providers that
     are ready (a key, allowed in Sandbox providers, able to keep the
-    Sandbox network setting) are listed, and the parameter's
-    description lists them with their network. With none ready, no
+    Sandbox network setting) are listed. The parameter describes when
+    to choose one and what stays on the host. With none ready, no
     provider is offered.
 - The spawn result always says where the agent works:
   `on this machine, in this checkout`,

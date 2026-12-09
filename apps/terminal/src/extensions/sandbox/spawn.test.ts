@@ -130,9 +130,19 @@ test('an agent spawned in a sandbox works there without review and comes back on
 		'properties.workspace.enum',
 		['here', 'fake'],
 	);
-	expect(JSON.stringify(spawn.parameters)).toContain(
+	for (const fact of [
 		'Sandbox providers an agent can run in: fake',
-	);
+		'untrusted code or when you need its network policy',
+		'model and sandbox provider keys, denylisted files and extension tools stay out',
+		'Leave push or deploy steps on the host',
+		'auto mode even if the session is in ask mode',
+		'reviews changes on agents/<name>',
+	]) {
+		expect(spawn.parameters).toHaveProperty(
+			'properties.workspace.description',
+			expect.stringContaining(fact),
+		);
+	}
 
 	const started = await spawn.run(
 		{ name: 'ada', task: 'write a and b', workspace: 'fake' },
