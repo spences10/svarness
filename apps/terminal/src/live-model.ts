@@ -18,6 +18,7 @@ import { stored_mcp_tokens } from '@svarness/mcp';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
 import { capabilities_summary } from './commands';
+import { caching_of, selection_of } from './turn-settings';
 import { policy_note } from './guardrails-text';
 import {
 	create_agent_sessions,
@@ -49,10 +50,24 @@ export const known_secrets = (
 	...stored_mcp_tokens(access.auth_path),
 ];
 
-// Where open_conversation puts what saves the agents as sessions.
+// Where open_conversation puts what saves the agents as sessions, and
+// the coordinator's session id, which its requests are cached under.
 type AgentSessionsSlot = {
 	saves?: ReturnType<typeof create_agent_sessions>;
+	session?: () => string | undefined;
 };
+
+// Tool output is masked while the setting is on, including the keys
+// stored for models and talk, read afresh at each tool result.
+const secret_mask = (
+	live: typeof import('@svarness/model'),
+	settings: Settings,
+	access: ModelAccess,
+) =>
+	create_secret_mask({
+		enabled: () => settings.mask_secrets === 'on',
+		known: () => known_secrets(live, access),
+	});
 
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
@@ -71,12 +86,9 @@ export function open_live_model(
 		() => settings.project_context === 'on',
 	);
 
-	// Tool output is masked while the setting is on, including the keys
-	// stored for models and talk, read afresh at each tool result.
-	const mask = create_secret_mask({
-		enabled: () => settings.mask_secrets === 'on',
-		known: () => known_secrets(live, access),
-	});
+	const mask = secret_mask(live, settings, access);
+
+	const agent_sessions: AgentSessionsSlot = {};
 
 	// A model with this session's tools and context, for the given choice.
 	// An agent's own checkout or sandbox gives its read tools; the mask
@@ -85,6 +97,9 @@ export function open_live_model(
 		selection: () => Selection,
 		suggesting: () => boolean,
 		own: ReadTools = tools,
+		// The session the requests are cached under: this one, or an agent's.
+		cache_key: () => string | undefined = () =>
+			agent_sessions.session?.(),
 	) =>
 		live.create_live_model(
 			{
@@ -97,15 +112,14 @@ export function open_live_model(
 			Promise.resolve(access),
 			capabilities_summary() + ' ' + policy_note(policy_files(cwd)),
 			agent.context,
-			suggesting,
+			{
+				suggesting,
+				caching: () => caching_of(settings.prompt_cache, cache_key()),
+			},
 		);
 
 	const model = open(
-		() => ({
-			provider: settings.provider,
-			model: settings.model,
-			thinking: settings.thinking,
-		}),
+		() => selection_of(settings),
 		// Read at each ask, so turning it off stops the next request.
 		() => settings.suggest === 'on',
 	);
@@ -135,7 +149,6 @@ export function open_live_model(
 	settings.sandbox = sandbox_setup_of(extensions);
 	settings.mcp = mcp_servers_of(extensions);
 
-	const agent_sessions: AgentSessionsSlot = {};
 	const ports = command_options(settings);
 
 	return {
@@ -208,6 +221,8 @@ export function open_conversation(
 	options: ConversationOptions,
 	record: AgentRecording,
 ) {
+	if (opened) opened.agent_sessions.session = record.session;
+
 	const parent = {
 		...options,
 		model: observe_model(options.model, record.stores, {

@@ -39,7 +39,7 @@ export async function live_sources(
 					access,
 					undefined,
 					undefined,
-					() => false,
+					{ suggesting: () => false },
 				),
 		});
 	}

@@ -19,6 +19,14 @@ export function env_selection(
 	return match ? { provider: match[1], model: match[2] } : undefined;
 }
 
+// How a request is cached by the provider: `session` is the id of the
+// conversation it belongs to (Pi sends it as the cache key), `retention`
+// how long the provider keeps the prompt. Off drops the id too.
+export type Caching = {
+	session?: string;
+	retention: 'none' | 'short' | 'long';
+};
+
 // selection: the saved provider, model and thinking level.
 function create_live_model(
 	tools?: WorkspaceTools,
@@ -26,8 +34,12 @@ function create_live_model(
 	access?: Promise<ModelAccess>,
 	capabilities?: string,
 	agent?: () => AgentContext,
-	// Read at each ask: false offers no suggestion, so no request is made.
-	suggesting?: () => boolean,
+	requests?: {
+		// Read at each ask: false offers no suggestion, so no request is made.
+		suggesting?: () => boolean;
+		// Read at each request, so a changed setting or a new session applies.
+		caching?: () => Caching;
+	},
 ): ChatModel {
 	let opened = access;
 
@@ -47,7 +59,21 @@ function create_live_model(
 			...env_selection(),
 		});
 
-		return { models, chosen: model, reasoning };
+		// Every request of the session carries the same cache options.
+		const cached: Pick<ModelAccess, 'stream'> = {
+			stream: (target, context, options) => {
+				const { session, retention } = requests?.caching?.() ?? {};
+
+				return models.stream(target, context, {
+					...options,
+					...(session &&
+						retention !== 'none' && { sessionId: session }),
+					...(retention && { cacheRetention: retention }),
+				});
+			},
+		};
+
+		return { models: cached, chosen: model, reasoning };
 	};
 
 	const model = bind_model(
@@ -82,7 +108,7 @@ function create_live_model(
 		reply: (input) => model.reply(input),
 		breakdown: (messages) => model.breakdown?.(messages),
 		plan_compaction: compaction_plan,
-		...side_methods(resolve, suggesting),
+		...side_methods(resolve, requests?.suggesting),
 	};
 }
 

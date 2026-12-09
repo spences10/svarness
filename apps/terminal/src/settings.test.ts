@@ -3,7 +3,8 @@ import type { SettingsStore } from '@svarness/settings';
 import { expect, test } from 'bun:test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
-import { gated_context, Settings } from './settings.svelte';
+import { Settings } from './settings.svelte';
+import { gated_context } from './turn-settings';
 import { themes } from '@svarness/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {

@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage, ChatModel } from '@svarness/core';
 import { observe_model } from '@svarness/observability';
 import type { Agent, ModelFor } from '@svarness/team';
 import { randomUUID } from 'node:crypto';
@@ -92,14 +92,23 @@ export function create_agent_sessions(
 	return {
 		// The agents' models, each recorded under the agent's own session.
 		model_for:
-			(open: ModelFor): ModelFor =>
+			(
+				open: (
+					agent: Parameters<ModelFor>[0],
+					session: () => string,
+				) => ChatModel,
+			): ModelFor =>
 			(agent) =>
-				observe_model(open(agent), stores, {
-					workspace,
-					session: () => entry(agent.name).id,
-					messages: () =>
-						find(agent.name)?.conversation.messages ?? [],
-				}),
+				observe_model(
+					open(agent, () => entry(agent.name).id),
+					stores,
+					{
+						workspace,
+						session: () => entry(agent.name).id,
+						messages: () =>
+							find(agent.name)?.conversation.messages ?? [],
+					},
+				),
 		// An agent's turn has ended.
 		turn_ended(name: string) {
 			waiting.add(name);

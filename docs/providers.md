@@ -22,6 +22,13 @@ Live mode works with any provider in pi-ai's catalogue.
   scripts.
 - `SVARNESS_MODEL=provider/model` overrides the saved choice.
 
+Prompt cache: each request of a session (replies, names, suggestions,
+summaries; an agent uses its own session id) carries the session id
+and the Prompt cache setting's length (Off, 5 minutes, 1 hour) in Pi's
+stream options. Pi uses them as OpenAI's `prompt_cache_key` and the
+Codex session header; Anthropic-style providers use the length for
+their cache breakpoints. Off sends neither.
+
 Credentials live in `$XDG_CONFIG_HOME/svarness/auth.json` (default
 `~/.config`). The directory is 0700 and the file 0600, fixed on every
 start; a symlinked or foreign-owned file is refused. The check command
