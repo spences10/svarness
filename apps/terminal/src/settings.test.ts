@@ -68,6 +68,41 @@ test('Keep when compacting round-trips and reaches the compaction settings', () 
 	});
 });
 
+test('request settings default to the provider defaults and follow the saved choices', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+
+	expect(settings.requests()).toEqual({
+		timeout_ms: undefined,
+		max_retries: undefined,
+		max_tokens: undefined,
+		proxy: undefined,
+	});
+
+	settings.set('request_timeout', '120000');
+	settings.set('request_retries', '0');
+	settings.set('max_reply', '8192');
+	settings.set('http_proxy', ' http://localhost:3128 ');
+
+	expect(new Settings(store, '/a').requests()).toEqual({
+		timeout_ms: 120000,
+		max_retries: 0,
+		max_tokens: 8192,
+		proxy: 'http://localhost:3128',
+	});
+});
+
+test('the HTTP proxy must be an http or https URL', () => {
+	const settings = new Settings(memory(), '/a');
+
+	expect(() => settings.set('http_proxy', 'localhost:3128')).toThrow(
+		'http:// or https://',
+	);
+	expect(() => settings.set('http_proxy', 'socks5://h:1')).toThrow();
+	settings.set('http_proxy', '');
+	expect(settings.http_proxy).toBe('');
+});
+
 test('shell settings default to following the edit mode and feed the review rules', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');

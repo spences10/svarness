@@ -39,6 +39,10 @@ project instructions. See
 | Compact automatically  | 16k left (Pi default), 32k left, 64k left, Off      | 16k left (Pi default)          | Compact once fewer tokens of the window are left; one extra request each time (see compaction)                                               |
 | Keep when compacting   | 20k kept (Pi default), 10k kept, 40k kept, 80k kept | 20k kept (Pi default)          | Recent tokens a compaction leaves unsummarised; the latest turn always stays (see compaction)                                                |
 | Prompt cache           | 5 minutes (Pi default), 1 hour, Off                 | 5 minutes (Pi default)         | How long the provider keeps the start of each request for cheaper reads; every request sends the session id as the cache key (see providers) |
+| Request timeout        | Pi default, 1, 2, 5, 10, 30 minutes                 | Pi default                     | How long to wait for the provider to answer a model request; Pi default is the provider client's own (10 minutes for OpenAI and Anthropic)   |
+| Request retries        | Pi default, None, 1, 4, 8                           | Pi default                     | Retries by the provider client on network, rate-limit and server errors; Pi default is the client's own (2 for OpenAI and Anthropic)         |
+| Max reply length       | Pi default (model's limit), 4k, 8k, 16k, 32k tokens | Pi default (model's limit)     | Most tokens in one reply, thinking included; never above the model's limit                                                                   |
+| HTTP proxy             | http:// or https:// URL                             | none                           | Model requests go through it; blank uses `HTTP_PROXY` and `HTTPS_PROXY`; a password in the URL is saved with the settings                    |
 | Context sidecar        | On, Off                                             | On                             | Store oversized tool output for search                                                                                                       |
 | Project context        | On, Off                                             | On                             | Send this workspace's AGENTS.md and skills to the model; see skills                                                                          |
 | Project trust          | Ask, Always, Never                                  | Ask                            | Whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust                                                    |
@@ -62,6 +66,14 @@ project instructions. See
 | Sandboxes at once      | No cap, 1, 2, 4, 8 sandboxes                        | No cap                         | Across providers; No cap leaves it to Agents at once; each is billed while it runs                                                           |
 | Sandbox longest life   | Provider default, 1 hour, 4 hours, 24 hours         | Provider default               | Stopped this long after it opens; files stay until deleted (see sandboxes)                                                                   |
 | Sandbox probe          | Off, On change, Daily, Weekly                       | On change                      | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes)                                                     |
+
+Request timeout, Request retries, Max reply length and HTTP proxy
+apply to every model request: replies, agents' replies, suggestions,
+names and compaction summaries. A side request keeps its own short
+reply length
+([request-options.ts](../packages/model/src/request-options.ts)). The
+terminal and the browser twin share them; only the terminal has the
+panel.
 
 The secrets denylist and the review of writes outside the workspace
 are set in the guardrails policy files, not here (see guardrails).

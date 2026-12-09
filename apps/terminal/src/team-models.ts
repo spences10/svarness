@@ -1,7 +1,8 @@
 import type { ChatModel } from '@svarness/core';
 import type { ModelAccess, Selection } from '@svarness/model';
 import type { ModelFor, ReadTools } from '@svarness/team';
-import { thinking_levels, type Settings } from './settings.svelte';
+import { thinking_levels } from './model-catalog';
+import type { Settings } from './settings.svelte';
 
 type Open = (
 	selection: () => Selection,
