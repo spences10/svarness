@@ -12,6 +12,7 @@ import {
 } from './composer.ts';
 import { composer_title_room } from './dimensions.ts';
 import { tab_key } from './status.ts';
+import { string_width } from './string-width.ts';
 
 // A stand-in for the composer's textarea: the things tab_key touches.
 // `plainText`, `setText`, `cursorOffset` and `editBuffer` are opentui's own
@@ -240,6 +241,6 @@ describe('the composer title', () => {
 		// the end, which keeps the status — the part that names Esc.
 		expect(cut.startsWith('Replying… 4s · Esc to stop')).toBe(true);
 		expect(cut.endsWith('…')).toBe(true);
-		expect(Bun.stringWidth(cut)).toBeLessThanOrEqual(44 - 2 - 6);
+		expect(string_width(cut)).toBeLessThanOrEqual(44 - 2 - 6);
 	});
 });

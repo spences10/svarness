@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { string_width } from '../string-width.ts';
 	import type { WidgetRecord } from '@svarness/core';
 	import {
 		ago_short,
@@ -57,10 +58,10 @@
 		if (!args) return '';
 		const controls = (onpin && live ? 8 : 0) + (onclose ? 2 : 0);
 		const fixed = `● ${live ? 'live' : 'ended'} · ${widget.source}  · ${tail}`;
-		const space = room - controls - Bun.stringWidth(fixed);
+		const space = room - controls - string_width(fixed);
 
 		return clip_segments([{ text: args }], Math.max(3, space), (t) =>
-			Bun.stringWidth(t),
+			string_width(t),
 		)
 			.map((x) => x.text)
 			.join('');

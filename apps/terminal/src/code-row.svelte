@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { string_width } from './string-width.ts';
 	import {
 		clip_segments,
 		token_color,
@@ -26,8 +27,8 @@
 	let clipped = $derived(
 		clip_segments(
 			segments,
-			Math.max(4, width - Bun.stringWidth(gutter)),
-			(s) => Bun.stringWidth(s),
+			Math.max(4, width - string_width(gutter)),
+			(s) => string_width(s),
 		),
 	);
 </script>

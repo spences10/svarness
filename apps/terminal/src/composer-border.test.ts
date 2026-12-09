@@ -6,6 +6,7 @@ import type { AppServices } from './services.ts';
 import { Settings } from './settings.svelte.ts';
 import { name_label } from './status.ts';
 import { frame_with, retry_frame_waits } from './test-frames.ts';
+import { string_width } from './string-width.ts';
 
 test('the label is padded, cut to the room the title leaves, and hidden without room', () => {
 	expect(name_label('', '', 80)).toBe('');
@@ -22,7 +23,7 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 
 	expect(cut.startsWith('\u00a0modular')).toBe(true);
 	expect(cut.endsWith('…\u00a0')).toBe(true);
-	expect(Bun.stringWidth(cut)).toBeLessThanOrEqual(40 - 4 - 23 - 1);
+	expect(string_width(cut)).toBeLessThanOrEqual(40 - 4 - 23 - 1);
 	expect(name_label('modular-app-features', '', 8)).toBe('');
 	expect(
 		name_label('modular-app-features', 'Replying… Esc to stop', 30),
@@ -30,7 +31,7 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 
 	// The lines the composer hides share the rule with the status.
 	expect(
-		Bun.stringWidth(
+		string_width(
 			name_label('modular-app-features', '↑ 12 more lines', 40) ?? '',
 		),
 	).toBeLessThanOrEqual(40 - 4 - 17 - 1);
@@ -122,7 +123,7 @@ test('the session name sits at the right of the composer border, wide and narrow
 	const narrow = await composer_top(24, 'modular-app-features');
 	expect(narrow).toContain('…');
 	expect(narrow.endsWith('╮')).toBe(true);
-	expect(Bun.stringWidth(narrow)).toBeLessThanOrEqual(24);
+	expect(string_width(narrow)).toBeLessThanOrEqual(24);
 
 	const tiny = await composer_top(10, 'modular-app-features');
 	expect(tiny).not.toContain('modular');
@@ -231,7 +232,7 @@ test('a narrow border keeps the status and gives up the count, and the name with
 		// the right has no room and is left out.
 		expect(top).not.toContain('modular');
 
-		expect(Bun.stringWidth(rule ?? '')).toBeLessThanOrEqual(44);
+		expect(string_width(rule ?? '')).toBeLessThanOrEqual(44);
 	} finally {
 		close();
 	}

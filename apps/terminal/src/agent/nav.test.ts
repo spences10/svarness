@@ -4,6 +4,7 @@ import { expect, test } from 'vite-plus/test';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
 import { agent_completion, agents_command } from './slash.ts';
 import { agent_line, window_start } from './line.ts';
+import { string_width } from '../string-width.ts';
 
 const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
 	name,
@@ -197,7 +198,7 @@ test('a panel row fits its width and the window follows the selection', () => {
 	);
 	expect(agent_line(row, 80, true, false).startsWith('›')).toBe(true);
 	expect(agent_line(row, 80, false, true).startsWith('●')).toBe(true);
-	expect(Bun.stringWidth(agent_line(row, 20, false, false))).toBe(20);
+	expect(string_width(agent_line(row, 20, false, false))).toBe(20);
 
 	expect(window_start(10, undefined)).toBe(0);
 	expect(window_start(10, 3)).toBe(0);

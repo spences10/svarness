@@ -1,6 +1,7 @@
 import type { Conversation } from '@svarness/core';
 import { status_words } from '@svarness/view';
 import { now } from './clock.svelte.ts';
+import { string_width } from './string-width.ts';
 
 // The words in the composer's title: what the app is doing right now.
 // `clock` is read only while a turn runs, to show how long it has gone.
@@ -28,14 +29,14 @@ export function status_text(
 
 // Cuts a label to fit the columns left for it, ending in an ellipsis.
 export function clip_label(label: string, width: number): string {
-	if (Bun.stringWidth(label) <= width) return label;
+	if (string_width(label) <= width) return label;
 
 	if (width < 1) return '';
 
 	let out = '';
 
 	for (const ch of label) {
-		if (Bun.stringWidth(out + ch) > width - 1) break;
+		if (string_width(out + ch) > width - 1) break;
 		out += ch;
 	}
 
@@ -96,7 +97,7 @@ export function name_label(
 ) {
 	// Corners, a rule column either side, and the title with its padding
 	// when there is one.
-	const left = title ? Bun.stringWidth(title) + 2 : 0;
+	const left = title ? string_width(title) + 2 : 0;
 	const room = width - 4 - left - 1 - 2;
 
 	if (!name || room < 4) return '';
