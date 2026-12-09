@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ContextMeter, Mode } from '@svarness/core';
 	import {
-		approvals_group,
+		approvals_label,
 		meter_text,
 		mode_label,
 	} from '@svarness/view';
@@ -51,7 +51,7 @@
 	{#if error}<span class="danger" role="alert">{error}</span>{/if}
 	{#if route !== 'approvals'}<a
 			href="#/settings/approvals"
-			aria-keyshortcuts="F2">{approvals_group.label} (F2)</a
+			aria-keyshortcuts="F2">{approvals_label} (F2)</a
 		>{/if}
 	{#if route !== 'chat'}<a href="#/">Chat</a>{/if}
 	{#if route !== 'usage'}<a href="#/usage">Usage</a>{/if}

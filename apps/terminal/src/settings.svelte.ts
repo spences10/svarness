@@ -330,7 +330,7 @@ export class Settings extends GuardrailSettings {
 		if (this.outside_lock) throw new Error(this.outside_lock);
 
 		if (value !== this.review_outside)
-			await this.propose_outside!(value === 'on');
+			this.set_review_outside(value === 'on');
 	}
 	// The folded sections of the panel's first screen.
 	folds = new SectionFolds();
@@ -422,7 +422,9 @@ export class Settings extends GuardrailSettings {
 
 	#assign(key: Field['key'], value: string) {
 		if (key === 'review_outside')
-			throw new Error('Use the reviewed user policy change.');
+			throw new Error(
+				'Use set_approval: this one is in the user policy file.',
+			);
 
 		if (key === 'edit_mode') this.edit_mode = value as Mode;
 		else this[key] = value;

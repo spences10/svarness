@@ -14,16 +14,17 @@ unfolds its section, and PageUp / PageDown jump to the previous or
 next heading; a click on a heading folds it too. Folds last until the
 app exits. Typing filters the rows by label across all sections,
 folded ones and the Approvals and Sandbox fields included, without
-headings (Space types a space; Esc clears the filter first). Approvals
-opens the review settings listed below. Choices save immediately
-except Outside writes in Auto, which proposes a change to your user
-guardrails file. The Sandbox row opens a panel of the sandbox fields
-(Sandbox providers to Sandbox probe below), titled Settings · Sandbox,
-with each image's probe result; Esc goes back. The MCP servers row
-opens Settings · MCP servers: each server with its state and tool
-count; Enter or Left / Right turns it on or off and saves `enabled` in
-the `mcp.json` that defines it (see mcp). On the browser twin F2 opens
-Approvals, the one section it has; the other settings live in the
+headings (Space types a space; Esc clears the filter first). The
+Approvals section holds the review settings listed below as rows.
+Choices save immediately; Outside writes in Auto is written straight
+to your user guardrails file, with no review, because you chose it.
+The Sandbox row opens a panel of the sandbox fields (Sandbox providers
+to Sandbox probe below), titled Settings · Sandbox, with each image's
+probe result; Esc goes back. The MCP servers row opens Settings · MCP
+servers: each server with its state and tool count; Enter or Left /
+Right turns it on or off and saves `enabled` in the `mcp.json` that
+defines it (see mcp). On the browser twin F2 opens the Approvals
+settings, the one section it has; the other settings live in the
 terminal. Fields:
 [apps/terminal/src/settings.svelte.ts](../apps/terminal/src/settings.svelte.ts),
 sections:
@@ -51,8 +52,11 @@ The Personal role row (below) is also in this section.
 
 ### Approvals
 
-The one Approvals row opens these. Choices save immediately except
-Outside writes in Auto.
+The rows of the Approvals section in F2 (the browser twin shows them
+on its own page). Choices save immediately, Outside writes in Auto
+included: it is written to the `review_outside` key of your user
+guardrails file at once. Only changes the model makes to a policy file
+are reviewed.
 
 Every prompt that can pause a turn has a switch here (also on the
 browser twin), so agents are not held up while you are away. A prompt

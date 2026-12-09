@@ -16,9 +16,11 @@
 // error naming the file and line. A missing user or project file is fine.
 import {
 	existsSync,
+	mkdirSync,
 	readFileSync,
 	realpathSync,
 	statSync,
+	writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -202,6 +204,16 @@ export function read_layer(
 	if (problem) throw fail(json.line(problem.path), problem.message);
 
 	return result.output;
+}
+
+// Sets keys in the user file for a change the user made themselves, in
+// settings: written directly, since the user's own choice needs no
+// review. The model's writes to the file still wait in the review panel
+// (load_policy). Throws when the file is not valid, leaving it alone.
+export function update_user_layer(file: string, patch: PolicyLayer) {
+	const layer = { ...read_layer(file, 'user'), ...patch };
+	mkdirSync(dirname(file), { recursive: true });
+	writeFileSync(file, JSON.stringify(layer, null, '\t') + '\n');
 }
 
 // Applies one layer's list: entries add, `!entry` removes.

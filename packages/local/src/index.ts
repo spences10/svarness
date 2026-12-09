@@ -32,6 +32,7 @@ export {
 	project_policy_path,
 	read_layer,
 	shipped_policy,
+	update_user_layer,
 	user_policy_path,
 	type LoadedPolicy,
 	type Policy,

@@ -183,8 +183,6 @@ export function start_web({
 
 				if (refused) return refused;
 
-				if (action.key === 'review_outside') viewing = undefined;
-
 				return json({ ok: true });
 			}
 

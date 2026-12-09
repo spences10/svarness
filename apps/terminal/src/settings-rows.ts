@@ -1,10 +1,5 @@
 // The rows of the settings panel (settings-panel.svelte): which show in
 // each of its panels and under a filter, and the key hint for one.
-import {
-	approval_field,
-	approval_fields,
-	approvals_group,
-} from '@svarness/view';
 import { mcp_row, server_row, type McpServerRow } from './mcp-fields';
 import { sandbox_fields, sandbox_row } from './sandbox-fields';
 import { settings_sections } from './settings-sections';
@@ -30,22 +25,15 @@ export type SectionRow = {
 
 export type SettingsRow =
 	| SectionRow
-	| typeof approvals_group
 	| typeof role_row
 	| Field
 	| typeof sandbox_row
 	| typeof mcp_row
 	| McpServerRow;
 
-export type SettingsSection =
-	| 'sandbox'
-	| 'mcp'
-	| 'approvals'
-	| undefined;
+export type SettingsSection = 'sandbox' | 'mcp' | undefined;
 
 export function initial_section(key?: Field['key']): SettingsSection {
-	if (approval_field(key)) return 'approvals';
-
 	return sandbox_fields.some((f) => f.key === key)
 		? 'sandbox'
 		: undefined;
@@ -54,20 +42,14 @@ export function initial_section(key?: Field['key']): SettingsSection {
 // The sandbox fields and the MCP servers sit behind one row each, in a
 // panel of their own.
 const general: readonly SettingsRow[] = [
-	...fields.flatMap<SettingsRow>((f) => {
-		if (f.key === approval_fields[0].key) return [approvals_group];
-
-		return sandbox_fields.includes(f) || approval_field(f.key)
-			? []
-			: [f];
-	}),
+	...fields.filter((f) => !sandbox_fields.includes(f)),
 	role_row,
 	mcp_row,
 	sandbox_row,
 ];
 
 // The rows of a panel that match `search` (lowercase; empty for all). A
-// search in the general panel also finds the approval and sandbox fields.
+// search in the general panel also finds the sandbox fields.
 // Model fields need the catalogue; thinking only shows for models that reason.
 export function settings_rows(
 	settings: Settings,
@@ -78,13 +60,9 @@ export function settings_rows(
 		if (section === 'mcp')
 			return (settings.mcp?.list ?? []).map(server_row);
 
-		if (section === 'approvals') return approval_fields;
-
 		if (section) return sandbox_fields;
 
-		return search
-			? [...general, ...approval_fields, ...sandbox_fields]
-			: general;
+		return search ? [...general, ...sandbox_fields] : general;
 	})();
 
 	const rows = matching.filter((f) => {

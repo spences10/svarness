@@ -18,7 +18,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import { bind_outside_review } from './outside-review.svelte';
 import SettingsPanel from './settings-panel.svelte';
 import { settings_rows } from './settings-rows';
 import { Settings } from './settings.svelte';
@@ -36,16 +35,15 @@ for (const width of [52, 100])
 		});
 
 		try {
-			await ui.mockInput.typeText('approvals');
-			await ui.waitForFrame((s) => s.includes('› Approvals'));
-			ui.mockInput.pressEnter();
-
+			// Each control is a row of the Approvals section: one entry, no
+			// second row that opens a panel.
 			const frame = await ui.waitForFrame((s) =>
-				s.includes('Settings · Approvals'),
+				s.includes('▾ Approvals'),
 			);
 
-			for (const field of approval_fields)
-				expect(frame).toContain(field.label);
+			expect(frame.match(/Approvals/g)).toHaveLength(1);
+			expect(frame).not.toContain('Settings · Approvals');
+			expect(frame).toContain(approval_fields[0].label);
 		} finally {
 			await ui.dispose();
 		}
@@ -64,9 +62,7 @@ test('Approvals owns its fields; preferences survive reopening', async () => {
 
 	const settings = new Settings(store);
 
-	const approvals = settings_rows(settings, 'approvals', '').map(
-		(f) => f.key,
-	);
+	const approvals = approval_fields.map((f) => f.key);
 
 	expect(approvals).toEqual([
 		'edit_mode',
@@ -80,14 +76,16 @@ test('Approvals owns its fields; preferences survive reopening', async () => {
 		'sandbox_prompt',
 	]);
 	const general = settings_rows(settings, undefined, '');
-	expect(general.filter((f) => f.key === 'approvals')).toHaveLength(
-		1,
-	);
+	const heading = general.find((f) => f.key === 'section:approvals');
+	expect(heading).toMatchObject({ count: approvals.length });
 	expect(
-		general.filter((f) =>
-			approval_fields.some((a) => a.key === f.key),
-		),
-	).toHaveLength(0);
+		general
+			.filter((f) => approvals.some((k) => k === f.key))
+			.map((f) => f.key),
+	).toEqual(approvals);
+	expect(general.filter((f) => f.key === 'approvals')).toHaveLength(
+		0,
+	);
 	await settings.set_approval('branch_prompt', 'off');
 	expect(new Settings(store).branch_prompt).toBe('off');
 	await settings.set_approval('tool_review', 'off');
@@ -119,7 +117,7 @@ test('root F2 search finds each nested approval once by label', () => {
 	}
 });
 
-test('a reviewed outside-write preference persists without weakening Ask or a project policy', async () => {
+test('an outside-write choice made in F2 is saved with no review, and a model write to the policy file is still reviewed', async () => {
 	const dir = await mkdtemp(join(tmpdir(), 'approval-test-'));
 
 	try {
@@ -154,31 +152,30 @@ test('a reviewed outside-write preference persists without weakening Ask or a pr
 			},
 		});
 
-		const close = bind_outside_review(settings, chat, writer);
-		await settings.set_approval('review_outside', 'off');
-		expect(chat.review?.change?.reason).toContain('Policy files');
-		expect(await readFile(files.user, 'utf8')).toBe(original);
+		// A model write to the user policy file waits for review, and
+		// declining leaves the file alone.
+		const model_turn = chat.send('policy');
+		await until(() => !!chat.review);
 		chat.review!.decline();
-		await until(() => !chat.review);
-		expect(settings.review_outside).toBe('on');
+		await model_turn;
+		expect(await readFile(files.user, 'utf8')).toBe(original);
+		expect(chat.review).toBeUndefined();
+
+		// The same change from F2 is written at once: no review opens.
 		await settings.set_approval('review_outside', 'off');
-		chat.review!.approve();
-		await until(() => !chat.review);
+		expect(chat.review).toBeUndefined();
 		expect(JSON.parse(await readFile(files.user, 'utf8'))).toEqual({
 			deny: ['*.csv'],
 			review_outside: false,
 		});
+		expect(settings.review_outside).toBe('off');
 		const again = new Settings();
 		again.policy = policy_source(files);
 		expect(again.review_outside).toBe('off');
 		await chat.send('auto');
 		expect(await readFile(join(dir, 'note'), 'utf8')).toBe('auto');
-		chat.mode = 'ask';
-		const turn = chat.send('ask');
-		await until(() => !!chat.review);
-		chat.review!.decline();
-		await turn;
-		expect(await readFile(join(dir, 'note'), 'utf8')).toBe('auto');
+		await settings.set_approval('review_outside', 'on');
+		expect(settings.review_outside).toBe('on');
 		await writeFile(files.project, '{"review_outside":true}');
 		expect(settings.outside_lock).toContain('project');
 
@@ -190,13 +187,6 @@ test('a reviewed outside-write preference persists without weakening Ask or a pr
 			);
 
 		expect(refused).toContain('project');
-		chat.mode = 'auto';
-		const locked = chat.send('locked');
-		await until(() => !!chat.review);
-		chat.review!.decline();
-		await locked;
-		expect(await readFile(join(dir, 'note'), 'utf8')).toBe('auto');
-		close();
 		chat.dispose();
 	} finally {
 		await rm(dir, { recursive: true, force: true });

@@ -186,15 +186,12 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 		expect(store.data.get('theme')).toBe(themes[1].name);
 		keys.pressKey('\x1b[6~');
 		keys.pressKey('\x1b[6~');
+		await ui.waitForFrame((s) => s.includes('› ▾ Approvals'));
 		keys.pressArrow('down');
-		await ui.waitForFrame((s) => s.includes('› Approvals'));
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Settings · Approvals'));
+		await ui.waitForFrame((s) => s.includes('› Edit mode'));
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes('Ask first'));
 		expect(chat.mode).toBe('ask');
-		keys.pressEscape();
-		await ui.waitForFrame((s) => s.includes('› Approvals'));
 		await keys.typeText('check');
 		await ui.waitForFrame((s) => s.includes('› Check command'));
 		keys.pressEnter();
