@@ -20,17 +20,17 @@
 	<section class="agents" aria-label={agents_title_text}>
 		<h2>{agents_title_text}</h2>
 		<ul>
-			{#each rows as row, i (row.name)}
+			{#each rows as row, i (row.saved_id ?? row.name)}
 				<li
 					class:selected={i === selected}
-					class:viewing={row.name === viewing}
+					class:viewing={(row.saved_id ?? row.name) === viewing}
 					class:finished={row.finished}
 				>
 					<button
 						type="button"
 						aria-keyshortcuts="Enter"
-						aria-current={row.name === viewing}
-						onclick={() => onopen(row.name)}
+						aria-current={(row.saved_id ?? row.name) === viewing}
+						onclick={() => onopen(row.saved_id ?? row.name)}
 					>
 						<span class="name">{row.name}</span>
 						<span class="state">{row.status}</span>

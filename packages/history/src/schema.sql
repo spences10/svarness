@@ -23,6 +23,7 @@ CREATE TABLE sessions (
     -- The id of the tool call that started the agent, for the trace.
     -- Appended by migration 007.
     agent_call TEXT,
+    panel_hidden INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (workspace, id)
 );
 

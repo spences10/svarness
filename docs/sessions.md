@@ -63,8 +63,10 @@ workspace’s real path; it is not available in the offline demo. See
   usage). [packages/model/src/name.ts](../packages/model/src/name.ts),
   [apps/terminal/src/session-name.ts](../apps/terminal/src/session-name.ts).
 - `/history` lists the 100 most recently updated sessions in this
-  workspace, leaving out agent sessions (below). Type a word from a
-  question or an answer to search older ones. Choose one to resume.
+  workspace. Type a word from a coordinator question or answer to
+  search older sessions. Choose a coordinator to resume, or choose a
+  nested agent to read its saved transcript without switching
+  sessions. Hidden agents are listed too; Esc returns to history.
   Opening or searching does not run the model or restore a pending
   review.
 - `/resume` opens the same list as `/history`. It is a terminal
@@ -102,8 +104,8 @@ workspace’s real path; it is not available in the offline demo. See
   agent that ends before the coordinator's session is first saved is
   saved right after it. The session also keeps the id of the
   `agent_spawn` tool call that started it (`agent_call`). Resuming a
-  coordinator (`/history`, `/resume`) lists its agents in the agents
-  panel as `ended`, read-only, with their saved transcripts
+  coordinator (`/history`, `/resume`) lists its unhidden saved agents
+  that are no longer live in the panel as `ended`, read-only
   ([apps/terminal/src/ended-agents.svelte.ts](../apps/terminal/src/ended-agents.svelte.ts));
   see [agents](agents.md). A new session or a branch has none.
   [packages/history/src/index.ts](../packages/history/src/index.ts).

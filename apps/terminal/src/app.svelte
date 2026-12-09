@@ -19,7 +19,7 @@
 		restore_attachments,
 		type Attachment,
 	} from './attachments';
-	import { output_key } from './command-fold.svelte';
+	import { output_key, track_messages } from './command-fold.svelte';
 	import CommandPicker from './command-picker.svelte';
 	import {
 		command_of,
@@ -43,6 +43,7 @@
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import { HistoryFlow } from './history-flow.svelte';
+	import HistoryPanel from './history-panel.svelte';
 	import JumpPill from './jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
 	import MentionPicker from './mention-picker.svelte';
@@ -121,9 +122,7 @@
 
 	const history = new HistoryFlow({
 		services: () => services,
-		close: () => (panel = undefined),
-		report: (message) => (command_error = message),
-		notice: (text) => (notice = text),
+		close: panel_closed,
 	});
 
 	let header = $derived(header_label(models, settings, mode));
@@ -185,6 +184,8 @@
 	);
 
 	let shown = $derived(agents.conversation ?? chat);
+
+	track_messages(() => shown.messages);
 
 	let watching = $derived(
 		!busy && !panel && draft !== dismissed
@@ -770,20 +771,19 @@
 					}}
 					onclose={() => panel_closed()}
 				/>
+			{:else if panel === 'history'}
+				<HistoryPanel
+					{history}
+					{theme}
+					max_lines={Number(settings.diff_lines) || Infinity}
+					onclose={panel_closed}
+				/>
 			{:else}
 				<CommandPicker
-					title={panel === 'help' ? 'Commands' : 'Workspace history'}
-					options={panel === 'help' ? listed : history.sessions}
-					onfilter={panel === 'history'
-						? (q) => history.search(q)
-						: undefined}
-					placeholder={panel === 'history'
-						? 'Search titles and messages…'
-						: undefined}
+					title="Commands"
+					options={listed}
 					{theme}
-					onchoose={panel === 'help'
-						? choose
-						: (o) => history.resume(o)}
+					onchoose={choose}
 					onclose={() => panel_closed()}
 				/>
 			{/if}

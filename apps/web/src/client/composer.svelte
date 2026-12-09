@@ -28,6 +28,7 @@
 		suggestion,
 		session_name,
 		read_only = '',
+		panel_hint = '',
 		onsend,
 		onerror,
 		onkey,
@@ -44,6 +45,7 @@
 		session_name: string;
 		// Why nothing can be sent now, as an ended agent's transcript shows.
 		read_only?: string;
+		panel_hint?: string;
 		// steer: add to the running turn at its next tool step.
 		onsend: (
 			text: string,
@@ -356,5 +358,5 @@
 				}}></textarea>
 		</div>
 	</form>
-	<p class="key-line">{key_line}</p>
+	<p class="key-line">{panel_hint || key_line}</p>
 </div>

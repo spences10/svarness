@@ -82,7 +82,15 @@ test('x does nothing on an ended agent, and the hint leaves out stop', () => {
 	const calls: string[] = [];
 
 	keys.bind({
-		rows: () => [{ ...row('a'), status: 'ended', ended: true }],
+		rows: () => [
+			{
+				...row('a'),
+				status: 'ended',
+				ended: true,
+				saved_id: 'record',
+			},
+		],
+		hide: (name) => void calls.push('hide ' + name),
 		viewing: () => null,
 		open: (name) => void calls.push('open ' + name),
 		stop: (name) => void calls.push('stop ' + name),
@@ -93,4 +101,7 @@ test('x does nothing on an ended agent, and the hint leaves out stop', () => {
 	expect(keys.hint).not.toContain('x stop');
 	expect(keys.key(press('x'), '')).toBe(true);
 	expect(calls).toEqual([]);
+	expect(keys.hint).toContain('h hide');
+	expect(keys.key(press('h'), '')).toBe(true);
+	expect(calls).toEqual(['hide record']);
 });

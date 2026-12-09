@@ -2,9 +2,13 @@
 	import { chip_label } from '@svarness/core/image-limits';
 	import { seconds } from '@svarness/view';
 	import type { WireMessage } from '../wire';
+	import { get_app } from './context';
+
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
+
+	const app = get_app();
 
 	let {
 		messages,
@@ -101,7 +105,7 @@
 							{#if image.hash}
 								<img
 									class="thumb"
-									src="/images/{image.hash}"
+									src="/images/{image.hash}{app.asset_query ?? ''}"
 									alt={image.name}
 									loading="lazy"
 								/>

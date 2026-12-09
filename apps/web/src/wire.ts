@@ -29,6 +29,7 @@ import {
 	type ApprovalValues,
 } from '@svarness/view';
 import type {
+	AgentArchive,
 	AgentRow,
 	BranchFileDiff,
 	ThemeData,
@@ -37,6 +38,20 @@ import type {
 export type WebTheme = ThemeData;
 
 export type WireAgent = AgentRow;
+
+export type HistoryGroup = {
+	id: string;
+	title: string;
+	agents: ReturnType<AgentArchive['list']>;
+};
+
+export type HistoryEntry = {
+	name: string;
+	status: string;
+	messages: WireMessage[];
+};
+
+export type HistoryResponse = HistoryGroup[] | HistoryEntry;
 
 // A file change as the page sees it: the diff is computed by the server.
 export type WireChange = {
@@ -203,6 +218,7 @@ export type Action =
 	// Shows an agent's conversation; no name returns to the coordinator's.
 	| { action: 'agent_view'; name?: string }
 	| { action: 'agent_stop'; name: string }
+	| { action: 'agent_hide'; id: string }
 	// Of a kept branch: merge it into the checkout, keep it, or delete it.
 	| { action: 'merge' | 'keep' | 'discard' }
 	| { action: 'approve' | 'approve_all'; after?: string }
@@ -223,6 +239,7 @@ const action_flags: Record<Action['action'], true> = {
 	send: true,
 	agent_view: true,
 	agent_stop: true,
+	agent_hide: true,
 	merge: true,
 	keep: true,
 	discard: true,
@@ -377,6 +394,22 @@ export function parse_action(body: unknown): ParsedAction {
 
 	if (name === 'agent_view' || name === 'agent_stop')
 		return parse_agent_action(name, record);
+
+	if (name === 'agent_hide') {
+		const { id } = record;
+
+		if (
+			extra(record, ['action', 'id']) ||
+			typeof id !== 'string' ||
+			!agent_name(id)
+		)
+			return {
+				ok: false,
+				error: 'Expected a saved agent session id.',
+			};
+
+		return { ok: true, action: { action: name, id } };
+	}
 
 	if (name === 'unwatch' || name === 'pin' || name === 'unqueue') {
 		const bad = extra(record, ['action', 'id']);

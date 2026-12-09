@@ -115,6 +115,8 @@ export function create_agent_sessions(
 			saved_coordinator();
 		},
 		saved_coordinator,
+		saved_status: (id: string, name: string) =>
+			entries.get(name)?.id === id ? find(name)?.status : undefined,
 		// The session an agent is saved as.
 		session_of: (name: string) => entry(name).id,
 	};

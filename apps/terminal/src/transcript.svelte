@@ -1,7 +1,10 @@
 <script lang="ts">
-	import { chip_label, type Conversation } from '@svarness/core';
+	import {
+		chip_label,
+		type ChatMessage,
+		type Conversation,
+	} from '@svarness/core';
 	import { usage_line, type Theme } from '@svarness/view';
-	import { track_messages } from './command-fold.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
 	import Thinking from './thinking.svelte';
@@ -14,7 +17,11 @@
 		width,
 		max_lines,
 	}: {
-		chat: Conversation;
+		chat: {
+			messages: readonly ChatMessage[];
+			phase: Conversation['phase'];
+			pin?: Conversation['pin'];
+		};
 		theme: Theme;
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
@@ -22,8 +29,6 @@
 		width: number;
 		max_lines: number;
 	} = $props();
-
-	track_messages(() => chat.messages);
 </script>
 
 <!-- Each slot stays mounted as its assistant message streams. -->
@@ -69,7 +74,7 @@
 				{streaming}
 				{theme}
 				{max_lines}
-				onpin={(id) => chat.pin(id)}
+				onpin={(id) => chat.pin?.(id)}
 			/>
 		{/if}
 	{/if}

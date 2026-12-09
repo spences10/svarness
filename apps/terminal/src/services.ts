@@ -1,6 +1,6 @@
 import type { ModelAccess } from '@svarness/model';
 import type { TitleSource } from '@svarness/history';
-import type { EndedAgent } from '@svarness/view';
+import type { AgentArchive, EndedAgent } from '@svarness/view';
 import type { ProjectTrust } from './trust';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
@@ -61,6 +61,7 @@ export type AppServices = {
 	resume_session(id: string): void;
 	// The resumed session's agents, ended and read-only. Absent in the demo.
 	ended_agents?(): readonly EndedAgent[];
+	agent_archive?: AgentArchive;
 	new_session(): void;
 	list_files(
 		directory: string,

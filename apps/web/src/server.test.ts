@@ -1262,6 +1262,10 @@ test('a send with an agent goes to the agent, a plain one to the coordinator', a
 	expect(
 		(await s.post({ action: 'agent_stop', name: 'fixer' })).status,
 	).toBe(200);
+	expect(
+		(await s.post({ action: 'agent_hide', id: 'fixer' })).status,
+	).toBe(409);
+	expect(agents.listed).toHaveLength(1);
 	expect(agents.stopped).toEqual(['fixer']);
 	expect(
 		(await s.post({ action: 'agent_stop', name: 'x' })).status,
