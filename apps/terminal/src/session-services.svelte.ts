@@ -194,7 +194,7 @@ export function bind_session_services(
 	} = { open_url, copy_text },
 ) {
 	const controller = new AbortController();
-	let id: string = randomUUID();
+	let id = $state<string>(randomUUID());
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';

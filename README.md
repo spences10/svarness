@@ -91,7 +91,8 @@ Each line links to the page that describes it.
 - Queued and steering messages while a reply runs:
   [queue](docs/queue.md).
 - Thinking blocks and levels: [thinking](docs/thinking.md).
-- Saved sessions and history: [sessions](docs/sessions.md).
+- Messages between live sessions in one workspace, saved sessions and
+  history: [sessions](docs/sessions.md).
 - Usage and telemetry: [usage](docs/usage.md).
 - Tool arguments, results and errors kept for diagnosis:
   [observability](docs/observability.md).

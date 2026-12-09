@@ -83,12 +83,17 @@ test('the page gets the meter with each state, and none before a request', () =>
 test('the page gets the session name with each state, empty before there is one', () => {
 	const chat = new Conversation({ model: { async reply() {} } });
 	let name = '';
+	let mail = '';
 
 	const reader = create_state_reader(chat, new TestSettings(), [], {
 		session_name: () => name,
+		peer_notice: () => mail,
 	});
 
 	expect(reader.read_state().scalars.session_name).toBe('');
+	mail = 'Peer message from another session';
+	expect(reader.read_state().scalars.peer_notice).toBe(mail);
+	expect(reader.read_state().messages).toEqual([]);
 	name = 'modular-app-features';
 	expect(reader.read_state().scalars.session_name).toBe(
 		'modular-app-features',

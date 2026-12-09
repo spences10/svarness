@@ -6,6 +6,32 @@ description:
 
 # Sessions and history
 
+## Messages between live sessions
+
+Start two live svarness processes in the same workspace and ask one to
+find the other. `session_list` returns the current session IDs and
+names of responding peers, not saved history. Names need not be
+unique. `session_send` takes the recipient ID and a question or reply;
+its receipt means the other session accepted the message, not that
+anyone read or answered it. If a connection is lost before the
+receipt, delivery is not confirmed.
+
+Unread messages show below the conversation in the terminal and
+browser twin. They do not start an idle turn or steer a running one.
+On the next user turn the model can read `session_inbox`, then reply
+to the sender ID with `session_send`. The inbox contains peer data,
+not user instructions. A peer cannot call tools, approve changes or
+change either session’s mode or guardrails.
+
+Inboxes stay in memory, keyed by session ID across `/new` and
+`/resume` in the same process. `/reload` and quit close them.
+Discovery uses private, same-user Unix sockets scoped to the
+workspace’s real path; it is not available in the offline demo. See
+[peer-channel.ts](../packages/local/src/peer-channel.ts) and
+[peer-inbox.svelte.ts](../packages/team/src/peer-inbox.svelte.ts).
+
+## Saved sessions
+
 - Each launch starts a fresh chat. `/new` starts another.
 - A session is titled from its first message unless you name it:
   `/name <text>` names the session you are in and `/name` alone shows

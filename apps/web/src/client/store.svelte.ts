@@ -61,6 +61,7 @@ export class Session {
 	round_limit = $state<number | null>(null);
 	suggestion = $state('');
 	session_name = $state('');
+	peer_notice = $state('');
 	tab_title = $state.raw<WireScalars['tab_title']>(null);
 	meter = $state.raw<ContextMeter | null>(null);
 	agents = $state.raw<WireAgent[]>([]);
@@ -132,6 +133,7 @@ export class Session {
 		this.round_limit = state.round_limit ?? null;
 		this.suggestion = state.suggestion ?? '';
 		this.session_name = state.session_name ?? '';
+		this.peer_notice = state.peer_notice ?? '';
 		this.tab_title = state.tab_title ?? null;
 		this.meter = state.meter ?? null;
 		this.agents = state.agents ?? [];

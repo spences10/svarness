@@ -4,10 +4,19 @@ import {
 	type TeamOptions,
 } from '@svarness/team';
 import type { Extension } from '../extension';
+import { connect_session_peers } from './session-peers';
+import type { AppServices } from '../../services';
 
 // The session's team, made once the coordinator's conversation exists.
 export class TeamSlot {
 	team?: Team;
+	peers?: ReturnType<typeof connect_session_peers>;
+
+	connect(workspace: string, services: AppServices) {
+		this.peers = connect_session_peers(workspace, services);
+
+		return this.peers.close;
+	}
 	// Which models agent_spawn may choose, for its description.
 	models?: () => string;
 
@@ -24,8 +33,10 @@ export const agents: Extension<TeamSlot> = {
 	id: 'agents',
 	commands: [],
 	start: () => new TeamSlot(),
-	tools: (slot) =>
-		slot?.team ? coordinator_tools(slot.team, slot.models) : [],
+	tools: (slot) => [
+		...(slot?.team ? coordinator_tools(slot.team, slot.models) : []),
+		...(slot?.peers?.tools() ?? []),
+	],
 	mount: (_host, slot) => ({ dispose: () => slot?.team?.dispose() }),
 	// The page lists the team and opens an agent's conversation; its
 	// half is client/extensions/agents (keys) and client/agents-panel.svelte.

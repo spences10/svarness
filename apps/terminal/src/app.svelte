@@ -4,7 +4,7 @@
 	import { themes, type Theme } from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, untrack, type ComponentProps } from 'svelte';
 	import AgentMarker from './agent/marker.svelte';
 	import { AgentNav } from './agent/nav.svelte';
 	import AgentsPanel from './agent/panel.svelte';
@@ -49,7 +49,6 @@
 	import { insert_mention, mention_at } from './mentions';
 	import { header_label } from './model-choices';
 	import NoticeBox from './notice-box.svelte';
-	import type { NoticeContent } from './notice';
 	import { PickFlow } from './pick-panel/pick-flow.svelte';
 	import { PromptHistory, session_prompts } from './prompt-history';
 	import QueueList from './queue-list.svelte';
@@ -130,7 +129,7 @@
 	let header = $derived(header_label(models, settings, mode));
 
 	let busy = $state('');
-	let notice = $state<NoticeContent>();
+	let notice = $state<ComponentProps<typeof NoticeBox>['notice']>();
 
 	const selection = new SelectionCopy(
 		getRenderer(),
@@ -598,12 +597,13 @@
 					width={dimensions.width - 4}
 					max_lines={Number(settings.diff_lines) || Infinity}
 				/>
-				<NoticeBox {notice} {startup_notice} {theme} />
-				{#if shown.error}<text
-						marginTop={1}
-						fg={theme.danger}
-						content={'Request failed · ' + shown.error}
-					></text>{/if}
+				<NoticeBox
+					{notice}
+					{startup_notice}
+					{theme}
+					peer={agents.viewed ? '' : services?.peer_notice?.()}
+					error={shown.error}
+				/>
 			</scrollbox>
 			{#if pins_beside && pinned.length}
 				<PinnedColumn widgets={pinned} {theme} onclose={unpin} />
