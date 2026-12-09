@@ -34,7 +34,6 @@ import {
 } from './sandbox-fields';
 import {
 	parse_proxy,
-	round_count,
 	request_settings,
 	shell_rule,
 	turn_options_of,
