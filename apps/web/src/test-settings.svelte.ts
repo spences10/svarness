@@ -1,7 +1,7 @@
 // Reactive settings for tests, like the terminal's Settings class.
 export class TestSettings {
 	theme = $state('Midnight');
-	check = $state('bun test');
+	check = $state('pnpm test');
 	tab_title = $state('on');
 	title_spinner = $state('quarters');
 	spinner_speed = $state('1000');

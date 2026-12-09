@@ -260,7 +260,7 @@ export const fields: readonly Field[] = [
 	{
 		key: 'shell_allow',
 		label: 'Shell allowlist',
-		hint: `With Always review: commands that may run unreviewed, comma-separated first words (bun test). Defaults: ${default_shell_allowlist.join(', ')}. !entry removes a default.`,
+		hint: `With Always review: commands that may run unreviewed, comma-separated first words (pnpm test). Defaults: ${default_shell_allowlist.join(', ')}. !entry removes a default.`,
 		kind: 'text',
 		placeholder: 'defaults only',
 	},

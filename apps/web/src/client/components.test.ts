@@ -227,7 +227,7 @@ test('a reply shows its change, check and widget at their markers, and nothing f
 				diff: ['@@ -1 +1 @@', '- old', '+ new'],
 			},
 		],
-		check: { command: 'bun test', exitCode: 1, output: 'boom' },
+		check: { command: 'pnpm test', exitCode: 1, output: 'boom' },
 		widgets: [
 			{
 				id: 1,
@@ -360,7 +360,7 @@ test('the review panel shows the diff and offers Apply, Apply all, Edit and Decl
 
 test('a command shows as a card with collapsible output; a pending one is left to review', () => {
 	const run = {
-		command: 'bun test',
+		command: 'pnpm test',
 		cwd: '/work',
 		status: 'done' as const,
 		exit_code: 1,
@@ -376,7 +376,7 @@ test('a command shows as a card with collapsible output; a pending one is left t
 
 	expect(out).toContain('class="card command tone-danger"');
 	expect(out).toContain('Failed');
-	expect(out).toContain('$ bun test');
+	expect(out).toContain('$ pnpm test');
 	expect(out).toContain('exit 1 · 1.0s');
 	expect(out).toContain('<details');
 	expect(out).toContain('1 fail &lt;b>');

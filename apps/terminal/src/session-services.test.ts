@@ -277,7 +277,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 			},
 		},
 		checker: async () => ({
-			command: 'bun test',
+			command: 'pnpm test',
 			exitCode: 0,
 			output: '',
 		}),

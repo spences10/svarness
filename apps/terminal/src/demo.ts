@@ -59,7 +59,7 @@ const steps: readonly Step[] = [
 const greet_source =
 	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
 
-const greet_test = `import { expect, test } from 'bun:test';\nimport { greet } from './greet';\ntest('greets by name', () => expect(greet('Ada')).toBe('Hello, Ada!'));\n`;
+const greet_test = `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { greet } from './greet.ts';\ntest('greets by name', () => assert.equal(greet('Ada'), 'Hello, Ada!'));\n`;
 
 const exec_file = promisify(execFile);
 
@@ -385,7 +385,7 @@ export async function create_demo() {
 	return {
 		cwd,
 		outside,
-		check: [process.execPath, 'test', 'greet.test.ts'],
+		check: [process.execPath, '--test'],
 		model,
 		tools,
 		welcome: welcome,

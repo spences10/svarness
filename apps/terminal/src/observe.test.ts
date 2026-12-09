@@ -28,7 +28,7 @@ const failing: ChatModel = {
 			result_bytes: 60,
 			detail: {
 				arguments: JSON.stringify({
-					command: 'bun test',
+					command: 'pnpm test',
 					token: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
 				}),
 				output: 'Exit code 1.\n\nerror: cannot find module "x"',
@@ -74,13 +74,13 @@ test('a failing tool call reaches the events table with its arguments and error 
 	});
 	expect(String(row.error_text)).toContain('cannot find module');
 	const payload = String(row.payload_json);
-	expect(payload).toContain('bun test');
+	expect(payload).toContain('pnpm test');
 	expect(payload).not.toContain('ghp_abcdefghijklmnopqrstuvwxyz');
 
 	// The saved conversation keeps the record, never the detail.
 	expect(
 		JSON.stringify(chat.messages.at(-1)?.telemetry),
-	).not.toContain('bun test');
+	).not.toContain('pnpm test');
 });
 
 test('turn ordinals follow the user messages', async () => {

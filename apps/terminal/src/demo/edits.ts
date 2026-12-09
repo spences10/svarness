@@ -25,7 +25,7 @@ export const auto: Step = async (ctx) => {
 
 	await say(
 		result.startsWith('Updated')
-			? `Updated \`greet.ts\` to greet by name. The check, \`bun test\`, runs right after this reply and its result lands below. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
+			? `Updated \`greet.ts\` to greet by name. The check, \`node --test\`, runs right after this reply and its result lands below. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
 			: `${result}\n\n`,
 	);
 	await say(
@@ -84,11 +84,11 @@ export const ask: Step = async (ctx) => {
 					contents:
 						spec
 							.replace(
-								"import { greet } from './greet';",
-								"import { farewell, greet } from './greet';",
+								"import { greet } from './greet.ts';",
+								"import { farewell, greet } from './greet.ts';",
 							)
 							.trimEnd() +
-						"\ntest('says goodbye', () => expect(farewell('Ada')).toBe('Goodbye, Ada!'));\n",
+						"\ntest('says goodbye', () => assert.equal(farewell('Ada'), 'Goodbye, Ada!'));\n",
 				}),
 			);
 

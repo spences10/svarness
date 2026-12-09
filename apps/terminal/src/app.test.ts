@@ -398,7 +398,7 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 			async reply({ on_event, on_command }) {
 				on_event({ type: 'text', delta: 'Running the tests.' });
 				await on_command!({
-					command: 'bun test',
+					command: 'pnpm test',
 					timeout_seconds: 5,
 				});
 				on_event({ type: 'text', delta: 'All done.' });
@@ -436,7 +436,7 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 		expect(review).toContain(
 			'Review because: Edit mode is Ask first',
 		);
-		expect(review).toContain('$ bun test');
+		expect(review).toContain('$ pnpm test');
 		expect(review).toContain('Enter run · A run all · Esc decline');
 		expect(ran).toEqual([]);
 		ui.mockInput.pressEnter();
@@ -446,8 +446,8 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 			s.includes('All done.'),
 		);
 
-		expect(ran).toEqual(['bun test']);
-		expect(done).toContain('Ran $ bun test exit 0');
+		expect(ran).toEqual(['pnpm test']);
+		expect(done).toContain('Ran $ pnpm test exit 0');
 		expect(done).toContain('▶ Output (1 line)');
 		ui.mockInput.pressKey('o', { ctrl: true });
 		await ui.waitForFrame((s) => s.includes('3 pass'));
@@ -784,12 +784,12 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 			(s) => s.includes('/check') && !s.includes('› /check'),
 		);
 		expect(settings.check_argv).toBeUndefined();
-		await keys.typeText('bun test "a b.ts"');
+		await keys.typeText('pnpm test "a b.ts"');
 		keys.pressEnter();
 		await ui.waitForFrame(
 			(s) =>
-				s.includes('Check after edits · bun test "a b.ts"') &&
-				s.includes('check bun test "a b.ts"'),
+				s.includes('Check after edits · pnpm test "a b.ts"') &&
+				s.includes('check pnpm test "a b.ts"'),
 		);
 		expect(settings.check_argv).toEqual(['bun', 'test', 'a b.ts']);
 		// Enter on the picker completes /check; Enter again runs it empty.

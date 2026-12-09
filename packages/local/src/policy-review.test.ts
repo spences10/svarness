@@ -106,7 +106,7 @@ test('a command that names a policy file is reviewed in every edit mode', () => 
 		expect(policy_command(command)).toBe(policy_review_reason);
 
 	for (const command of [
-		'bun test',
+		'pnpm test',
 		'ls svarness',
 		'cat .svarnessrc',
 	])

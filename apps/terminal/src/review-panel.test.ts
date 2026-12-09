@@ -19,7 +19,7 @@ test('the review panel names the agent a command waits for, and how many wait be
 
 	chat.review_sources = () => [
 		item('mapper', 'ls', 2),
-		item('scout', 'bun test', 1),
+		item('scout', 'pnpm test', 1),
 	];
 
 	const opened: string[] = [];
@@ -42,7 +42,7 @@ test('the review panel names the agent a command waits for, and how many wait be
 
 		try {
 			const frame = await ui.waitForFrame((s) =>
-				s.includes('bun test'),
+				s.includes('pnpm test'),
 			);
 
 			expect(frame).toContain('Agent scout · 1 more waiting');

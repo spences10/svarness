@@ -53,7 +53,7 @@ export const scene: Scene = {
 
 		// Look while it runs: a finished command folds its output away.
 		const running = director.run({
-			command: 'bun test',
+			command: 'pnpm test',
 			output: test_output,
 		});
 
