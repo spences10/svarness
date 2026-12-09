@@ -1,4 +1,4 @@
-import type { ContextStore, Mode, ReviewRules } from '@svarness/core';
+import type { Mode, ReviewRules } from '@svarness/core';
 import {
 	default_hidden_env,
 	default_shell_allowlist,
@@ -40,6 +40,7 @@ export type Field =
 				| 'tool_rounds'
 				| 'agent_limit'
 				| CompactionChoice
+				| 'prompt_cache'
 				| 'context_sidecar'
 				| 'project_context'
 				| 'project_trust'
@@ -159,6 +160,17 @@ export const fields: readonly Field[] = [
 		})),
 	},
 	...compaction_fields,
+	{
+		key: 'prompt_cache',
+		label: 'Prompt cache',
+		hint: 'How long the provider keeps the start of each request (system prompt, tools, earlier turns) so the next request reads it at a lower price. Every request of a session sends the session id as the cache key. Off: nothing is cached. Providers that cache by themselves may ignore the length.',
+		kind: 'choice',
+		options: [
+			{ value: 'short', label: '5 minutes (Pi default)' },
+			{ value: 'long', label: '1 hour' },
+			{ value: 'none', label: 'Off' },
+		],
+	},
 	{
 		key: 'context_sidecar',
 		label: 'Context sidecar',
@@ -306,6 +318,7 @@ export class Settings {
 	agent_limit = $state('4');
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
+	prompt_cache = $state('short');
 	provider = $state('');
 	model = $state('');
 	thinking = $state('off');
@@ -477,12 +490,3 @@ export class Settings {
 			: '';
 	}
 }
-
-// The sidecar for the model, or nothing while the setting is off.
-export const gated_context =
-	(
-		settings: Pick<Settings, 'context_sidecar'>,
-		source: () => ContextStore | undefined,
-	) =>
-	() =>
-		settings.context_sidecar === 'on' ? source() : undefined;

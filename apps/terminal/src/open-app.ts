@@ -42,7 +42,8 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte';
-import { gated_context, Settings } from './settings.svelte';
+import { Settings } from './settings.svelte';
+import { gated_context } from './turn-settings';
 import { create_usage_source } from './usage-source.svelte';
 
 // What the app is drawn into; /reload draws into the same one again.

@@ -8,6 +8,7 @@
 		"agent_limit": "4",
 		"compaction": "pi",
 		"compaction_keep": "pi",
+		"prompt_cache": "short",
 		"context_sidecar": "on",
 		"project_context": "on",
 		"project_trust": "ask",
