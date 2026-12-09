@@ -119,7 +119,7 @@ workspace’s real path; it is not available in the offline demo. See
   resumed session shows them as `● ended`. Pinned widgets are saved
   and restart, pinned, on resume.
 
-Storage: `bun:sqlite` at
+Storage: `node:sqlite` at
 `${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`. Override with
 `SVARNESS_DB_PATH` (`:memory:` for ephemeral). Settings are global
 except the check command; history is per workspace.

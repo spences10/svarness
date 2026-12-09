@@ -1,4 +1,3 @@
-import { Database } from 'bun:sqlite';
 import {
 	closeSync,
 	constants,
@@ -6,9 +5,151 @@ import {
 	fstatSync,
 	mkdirSync,
 	openSync,
+	readFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import {
+	DatabaseSync,
+	type SQLInputValue,
+	type StatementSync,
+} from 'node:sqlite';
+
+// What a statement takes: a list of positional values, or one object of
+// named ones ($name).
+type Args<Params> = Params extends unknown[] ? Params : [Params];
+
+export type Statement<Row = unknown, Params = unknown[]> = {
+	// The first row, or undefined when there is none.
+	get(...params: Args<Params>): Row | undefined;
+	all(...params: Args<Params>): Row[];
+	// Rows as arrays of column values.
+	values(...params: Args<Params>): unknown[][];
+	// Rows changed, and the rowid of the last row inserted.
+	run(...params: Args<Params>): {
+		changes: number;
+		rowid: number;
+	};
+};
+
+// The one database type svarness code uses. It wraps node:sqlite, so no
+// other package imports the driver.
+export type Database = {
+	readonly filename: string;
+	// Runs SQL that takes no parameters, possibly several statements.
+	exec(sql: string): void;
+	prepare<Row = unknown, Params = unknown[]>(
+		sql: string,
+	): Statement<Row, Params>;
+	// Wraps `fn` in BEGIN ... COMMIT, ROLLBACK when it throws. Inside another
+	// transaction it is a savepoint. `immediate` takes the write lock at
+	// BEGIN, so what `fn` reads cannot change before it writes.
+	transaction<A extends unknown[], R>(
+		fn: (...args: A) => R,
+		mode?: 'deferred' | 'immediate',
+	): (...args: A) => R;
+	close(): void;
+	[Symbol.dispose](): void;
+};
+
+function wrap_statement<Row, Params>(
+	statement: StatementSync,
+): Statement<Row, Params> {
+	// Statement types the params per call site; node:sqlite takes them as
+	// one list of values, or one object of named ones.
+	const bind = (params: unknown[]): SQLInputValue[] =>
+		// SAFETY: the caller's Params type is the statement's own parameters.
+		params as SQLInputValue[];
+
+	return {
+		get: (...params) => {
+			const row: unknown = statement.get(...bind(params));
+
+			// SAFETY: Row is the caller's declaration of the selected columns.
+			return row as Row | undefined;
+		},
+		all: (...params) => {
+			const rows: unknown = statement.all(...bind(params));
+
+			// SAFETY: Row is the caller's declaration of the selected columns.
+			return rows as Row[];
+		},
+		values(...params) {
+			statement.setReturnArrays(true);
+
+			try {
+				const rows: unknown = statement.all(...bind(params));
+
+				// SAFETY: with return arrays on, every row is an array of columns.
+				return rows as unknown[][];
+			} finally {
+				statement.setReturnArrays(false);
+			}
+		},
+		run(...params) {
+			const result = statement.run(...bind(params));
+
+			return {
+				changes: Number(result.changes),
+				rowid: Number(result.lastInsertRowid),
+			};
+		},
+	};
+}
+
+const begin = {
+	deferred: 'BEGIN',
+	immediate: 'BEGIN IMMEDIATE',
+};
+
+function wrap_database(
+	raw: DatabaseSync,
+	filename: string,
+): Database {
+	let depth = 0;
+
+	return {
+		filename,
+		exec: (sql) => {
+			raw.exec(sql);
+		},
+		prepare: (sql) => wrap_statement(raw.prepare(sql)),
+		transaction:
+			(fn, mode = 'deferred') =>
+			(...args) => {
+				const nested = depth > 0;
+				const name = `svarness_${depth}`;
+				raw.exec(nested ? `SAVEPOINT ${name}` : begin[mode]);
+				depth++;
+
+				try {
+					const result = fn(...args);
+					depth--;
+					raw.exec(nested ? `RELEASE ${name}` : 'COMMIT');
+
+					return result;
+				} catch (error) {
+					depth--;
+
+					if (raw.isTransaction) {
+						raw.exec(
+							nested
+								? `ROLLBACK TO ${name}; RELEASE ${name}`
+								: 'ROLLBACK',
+						);
+					}
+
+					throw error;
+				}
+			},
+		close: () => {
+			raw.close();
+		},
+		[Symbol.dispose]: () => {
+			if (raw.isOpen) raw.close();
+		},
+	};
+}
 
 // Where svarness keeps its files: ${XDG_STATE_HOME:-~/.local/state}/svarness.
 export const state_dir = () =>
@@ -47,18 +188,18 @@ export function open_database(
 	path = process.env.SVARNESS_DB_PATH || undefined,
 ): Database {
 	const file = database_path(path);
-	const db = new Database(file);
+	const db = wrap_database(new DatabaseSync(file), file);
 
 	try {
-		db.run('PRAGMA foreign_keys = ON');
+		db.exec('PRAGMA foreign_keys = ON');
 
 		if (file !== ':memory:') {
 			// Concurrent svarness sessions share one file: wait up to 5 s for
 			// another writer instead of failing with "database is locked".
 			// NORMAL is crash-safe in WAL mode and skips a sync per commit.
-			db.run('PRAGMA journal_mode = WAL');
-			db.run('PRAGMA busy_timeout = 5000');
-			db.run('PRAGMA synchronous = NORMAL');
+			db.exec('PRAGMA journal_mode = WAL');
+			db.exec('PRAGMA busy_timeout = 5000');
+			db.exec('PRAGMA synchronous = NORMAL');
 		}
 
 		return db;
@@ -82,7 +223,7 @@ export function apply_schema(
 	sql: string,
 	migrations: readonly Migration[] = [],
 ): void {
-	db.run(
+	db.exec(
 		'CREATE TABLE IF NOT EXISTS schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
 
@@ -90,16 +231,15 @@ export function apply_schema(
 		'SELECT version FROM schema_versions WHERE module = ?',
 	);
 
-	db.transaction(() => {
+	const apply = db.transaction(() => {
 		// Read under the write lock: another opener may have applied it first.
 		const found = read.get(module)?.version;
 
 		if (found === undefined) {
-			db.run(sql);
-			db.run(
+			db.exec(sql);
+			db.prepare(
 				'INSERT INTO schema_versions (module, version) VALUES (?, ?)',
-				[module, version],
-			);
+			).run(module, version);
 		} else if (found > version) {
 			throw new Error(
 				`${module} schema is version ${found}, this build needs ${version}. This database was written by a newer svarness; upgrade svarness.`,
@@ -116,11 +256,17 @@ export function apply_schema(
 					);
 			}
 
-			for (const step of steps) db.run(step.sql);
-			db.run(
+			for (const step of steps) db.exec(step.sql);
+			db.prepare(
 				'UPDATE schema_versions SET version = ? WHERE module = ?',
-				[version, module],
-			);
+			).run(version, module);
 		}
-	}).immediate();
+	}, 'immediate');
+
+	apply();
 }
+
+// Reads a .sql file that sits next to the module calling it:
+// read_sql(new URL("./schema.sql", import.meta.url)).
+export const read_sql = (url: URL): string =>
+	readFileSync(url, 'utf8');

@@ -1,5 +1,5 @@
 import type { PinnedWidget } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 // The widgets pinned to a session, kept as JSON so a resume starts them again.
 export function open_pins(db: Database) {

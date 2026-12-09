@@ -4,7 +4,7 @@ import {
 	open_observability,
 	type Redact,
 } from '@svarness/observability';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import type { SessionStores } from './session-services.svelte.ts';
 

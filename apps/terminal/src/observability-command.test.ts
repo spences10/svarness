@@ -1,6 +1,6 @@
 import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
-import { Database } from 'bun:sqlite';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { run_command, command_of } from './commands.ts';
 import {
@@ -23,7 +23,7 @@ import { string_width } from './string-width.ts';
 const now = Date.UTC(2026, 0, 10, 12);
 
 const store = () =>
-	open_observability(new Database(':memory:'), {
+	open_observability(open_database(':memory:'), {
 		redact: (text) => text,
 	});
 

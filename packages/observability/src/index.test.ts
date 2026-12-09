@@ -1,5 +1,5 @@
 import type { ReplyEvent } from '@svarness/core';
-import { Database } from 'bun:sqlite';
+import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import {
 	max_payload_chars,
@@ -17,7 +17,7 @@ const redact = (text: string) =>
 		.replace(/("?api_key"?\s*[:=]\s*)"?[^",}\s]+"?/g, '$1[redacted]');
 
 const open = (extra: Partial<ObservabilityOptions> = {}) => {
-	const db = new Database(':memory:');
+	const db = open_database(':memory:');
 	const store = open_observability(db, { redact, ...extra });
 
 	return { db, store };
@@ -56,7 +56,7 @@ type Row = Record<string, string | number | null>;
 const rows = (
 	db: Database,
 	sql = 'SELECT * FROM events ORDER BY id',
-) => db.query<Row, []>(sql).all();
+) => db.prepare<Row, []>(sql).all();
 
 // The payload column of a row, parsed.
 const payload_of = (row: Row) => JSON.parse(String(row.payload_json));
@@ -259,7 +259,7 @@ test('a flush is one transaction: a failing row writes none', () => {
 	const failures: string[] = [];
 	const { db, store } = open({ on_error: (e) => failures.push(e) });
 
-	db.run(`CREATE TRIGGER no_boom BEFORE INSERT ON events
+	db.exec(`CREATE TRIGGER no_boom BEFORE INSERT ON events
 		WHEN new.tool_name = 'boom'
 		BEGIN SELECT RAISE(ABORT, 'refused'); END`);
 	store.record(where, 0, request());

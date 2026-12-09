@@ -1,6 +1,6 @@
 import type { ChatMessage, PinnedWidget } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,12 +9,12 @@ import { max_image_bytes, open_history } from './index.ts';
 
 // Takes a current database back to the shape it had before migration 006.
 function drop_agents(db: Database) {
-	db.run('DROP TRIGGER sessions_agents_delete');
-	db.run('DROP INDEX sessions_agents');
-	db.run('ALTER TABLE sessions DROP COLUMN panel_hidden');
-	db.run('ALTER TABLE sessions DROP COLUMN agent_call');
-	db.run('ALTER TABLE sessions DROP COLUMN agent_of');
-	db.run('ALTER TABLE sessions DROP COLUMN agent_name');
+	db.exec('DROP TRIGGER sessions_agents_delete');
+	db.exec('DROP INDEX sessions_agents');
+	db.exec('ALTER TABLE sessions DROP COLUMN panel_hidden');
+	db.exec('ALTER TABLE sessions DROP COLUMN agent_call');
+	db.exec('ALTER TABLE sessions DROP COLUMN agent_of');
+	db.exec('ALTER TABLE sessions DROP COLUMN agent_name');
 }
 
 test('only displayed transcript fields survive reopening the database file', () => {
@@ -170,7 +170,7 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 		},
 	]);
 	expect(
-		db.query('SELECT count(*) AS n FROM messages').get(),
+		db.prepare('SELECT count(*) AS n FROM messages').get(),
 	).toEqual({ n: 2 });
 	// Changing only the parts rewrites that message.
 	history.save('w', 's', [
@@ -245,7 +245,7 @@ test('views keep their template and data, never a script, and oversized ones kee
 	]);
 
 	const row = db
-		.query<{ parts_json: string }, []>(
+		.prepare<{ parts_json: string }, []>(
 			"SELECT parts_json FROM messages WHERE role = 'assistant'",
 		)
 		.get()!;
@@ -268,19 +268,19 @@ test('views keep their template and data, never a script, and oversized ones kee
 
 test('a database from an older history version with no migration path is refused', () => {
 	using db = open_database(':memory:');
-	db.run(
+	db.exec(
 		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
-	db.run("INSERT INTO schema_versions VALUES ('history', 2)");
+	db.exec("INSERT INTO schema_versions VALUES ('history', 2)");
 	expect(() => open_history(db)).toThrow('no migration to version 3');
 });
 
 test('a database from a newer history version is refused as too new', () => {
 	using db = open_database(':memory:');
-	db.run(
+	db.exec(
 		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);
-	db.run("INSERT INTO schema_versions VALUES ('history', 99)");
+	db.exec("INSERT INTO schema_versions VALUES ('history', 99)");
 	expect(() => open_history(db)).toThrow('newer svarness');
 });
 
@@ -288,7 +288,9 @@ test('reopening a current database keeps sessions and the schema unchanged', () 
 	using db = open_database(':memory:');
 
 	const fresh = () =>
-		db.query('SELECT sql FROM sqlite_schema ORDER BY name').values();
+		db
+			.prepare('SELECT sql FROM sqlite_schema ORDER BY name')
+			.values();
 
 	const history = open_history(db);
 	history.save('w', 's', [{ role: 'user', text: 'hello' }]);
@@ -497,9 +499,9 @@ test('pinned widgets are saved with a session, cleared when none remain, and ign
 	history.save_pins('w', 's', pins);
 	expect(history.load_pins('w', 's')).toEqual(pins);
 	expect(history.load_pins('w', 'other')).toEqual([]);
-	db.run('UPDATE sessions SET pins_json = \'[1,{"source":3}]\'');
+	db.exec('UPDATE sessions SET pins_json = \'[1,{"source":3}]\'');
 	expect(history.load_pins('w', 's')).toEqual([]);
-	db.run("UPDATE sessions SET pins_json = 'not json'");
+	db.exec("UPDATE sessions SET pins_json = 'not json'");
 	expect(history.load_pins('w', 's')).toEqual([]);
 	history.save_pins('w', 's', []);
 	expect(history.load_pins('w', 's')).toEqual([]);
@@ -511,12 +513,12 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 	using old = open_database(':memory:');
 	open_history(old);
 	drop_agents(old);
-	old.run('ALTER TABLE sessions DROP COLUMN pins_json');
-	old.run('ALTER TABLE sessions DROP COLUMN title_source');
-	old.run(
+	old.exec('ALTER TABLE sessions DROP COLUMN pins_json');
+	old.exec('ALTER TABLE sessions DROP COLUMN title_source');
+	old.exec(
 		"UPDATE schema_versions SET version = 3 WHERE module = 'history'",
 	);
-	old.run(
+	old.exec(
 		"INSERT INTO sessions (workspace, id, title, updated) VALUES ('w', 's', 'Title', 1)",
 	);
 	const history = open_history(old);
@@ -528,7 +530,7 @@ test('a version 3 database upgrades to keep pins and matches a fresh one', () =>
 
 	const columns = (db: typeof fresh) =>
 		db
-			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
+			.prepare('SELECT name FROM pragma_table_info(?) ORDER BY cid')
 			.all('sessions');
 
 	expect(columns(old)).toEqual(columns(fresh));
@@ -601,11 +603,11 @@ test('a version 4 database upgrades to a title source and keeps its titles', () 
 	using old = open_database(':memory:');
 	open_history(old);
 	drop_agents(old);
-	old.run('ALTER TABLE sessions DROP COLUMN title_source');
-	old.run(
+	old.exec('ALTER TABLE sessions DROP COLUMN title_source');
+	old.exec(
 		"UPDATE schema_versions SET version = 4 WHERE module = 'history'",
 	);
-	old.run(
+	old.exec(
 		"INSERT INTO sessions (workspace, id, title, updated) VALUES ('w', 's', 'Old question', 1)",
 	);
 	const history = open_history(old);
@@ -619,7 +621,7 @@ test('a version 4 database upgrades to a title source and keeps its titles', () 
 
 	const columns = (db: typeof fresh) =>
 		db
-			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
+			.prepare('SELECT name FROM pragma_table_info(?) ORDER BY cid')
 			.all('sessions');
 
 	expect(columns(old)).toEqual(columns(fresh));
@@ -719,7 +721,7 @@ test('search_messages caps hits per session and ignores queries without words', 
 
 const schema_of = (db: Database) =>
 	db
-		.query(
+		.prepare(
 			"SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
 		)
 		.all();
@@ -730,10 +732,10 @@ test('a version 5 database upgrades to agent sessions, keeps its sessions and ma
 	using old = open_database(':memory:');
 	open_history(old);
 	drop_agents(old);
-	old.run(
+	old.exec(
 		"UPDATE schema_versions SET version = 5 WHERE module = 'history'",
 	);
-	old.run(
+	old.exec(
 		"INSERT INTO sessions (workspace, id, title, updated) VALUES ('w', 'c', 'Coordinator', 1)",
 	);
 	const history = open_history(old);
@@ -749,7 +751,7 @@ test('a version 5 database upgrades to agent sessions, keeps its sessions and ma
 
 	const columns = (db: typeof fresh) =>
 		db
-			.query('SELECT name FROM pragma_table_info(?) ORDER BY cid')
+			.prepare('SELECT name FROM pragma_table_info(?) ORDER BY cid')
 			.all('sessions');
 
 	expect(columns(old)).toEqual(columns(fresh));
@@ -888,7 +890,7 @@ test('deleting a coordinator deletes its agents, their messages and search entri
 			.map((h) => h.session_id)
 			.sort(),
 	).toEqual(['b1', 'c2']);
-	expect(db.query('SELECT count(*) FROM turns').values()).toEqual([
+	expect(db.prepare('SELECT count(*) FROM turns').values()).toEqual([
 		[2],
 	]);
 	// Deleting one agent leaves its coordinator.

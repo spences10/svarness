@@ -1,5 +1,5 @@
 import type { CommandRecord, Telemetry } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 // The command rows of a turn: the command, how it ended and when.
 function command_store(db: Database) {

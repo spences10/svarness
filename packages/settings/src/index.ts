@@ -1,12 +1,14 @@
-// Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql' with { type: 'text' };
-import { apply_schema } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
+import type { Database } from '@svarness/sqlite';
+
+const settings_schema = read_sql(
+	new URL('./schema.sql', import.meta.url),
+);
 
 export type SettingsStore = ReturnType<typeof open_settings>;
 
 export function open_settings(db: Database) {
-	apply_schema(db, 'settings', 1, schema);
+	apply_schema(db, 'settings', 1, settings_schema);
 
 	const get = db.prepare<{ value: string }, [string]>(
 		'SELECT value FROM settings WHERE key = ?',

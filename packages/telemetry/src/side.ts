@@ -3,7 +3,7 @@ import type {
 	SideUsage,
 	UsageTotals,
 } from '@svarness/core';
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 
 // Side requests: recorded one by one, summed by kind, and folded into the
 // totals so tokens and cost are what was really spent.

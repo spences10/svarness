@@ -1,9 +1,6 @@
-// Inlined as text, so the schema ships inside a bundle.
-import schema from './schema.sql' with { type: 'text' };
-import eval_runs from './migrations/002-eval-runs.sql' with { type: 'text' };
 import type { ReplyEvent } from '@svarness/core';
-import { apply_schema } from '@svarness/sqlite';
-import type { Database } from 'bun:sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
+import type { Database } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';
 import type { Redact } from './payload.ts';
 import { observability_queries } from './queries.ts';
@@ -16,6 +13,14 @@ import {
 	type Where,
 } from './rows.ts';
 import { trace_reader } from './trace.ts';
+
+const observability_schema = read_sql(
+	new URL('./schema.sql', import.meta.url),
+);
+
+const eval_runs = read_sql(
+	new URL('./migrations/002-eval-runs.sql', import.meta.url),
+);
 
 export type { EvalLabel } from './rows.ts';
 
@@ -62,7 +67,7 @@ export function open_observability(
 		now = Date.now,
 	}: ObservabilityOptions,
 ) {
-	apply_schema(db, 'observability', 2, schema, [
+	apply_schema(db, 'observability', 2, observability_schema, [
 		{ version: 2, sql: eval_runs },
 	]);
 

@@ -1,4 +1,4 @@
-import type { Database } from 'bun:sqlite';
+import type { Database } from '@svarness/sqlite';
 import type { EventColumns } from './columns.ts';
 
 export type Where = { workspace: string; session_id: string };
