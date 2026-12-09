@@ -81,12 +81,12 @@ export type DaytonaApi = {
 
 /** A failed request, with its HTTP status. Never holds the key. */
 export class DaytonaError extends Error {
-	constructor(
-		message: string,
-		readonly status: number,
-	) {
+	readonly status: number;
+
+	constructor(message: string, status: number) {
 		super(message);
 		this.name = 'DaytonaError';
+		this.status = status;
 	}
 }
 

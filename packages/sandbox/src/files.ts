@@ -94,11 +94,11 @@ export const outside_error = 'Path is outside the sandbox workspace.';
 
 /** A refused script; `exit_code` says which check failed. */
 export class ScriptFailure extends Error {
-	constructor(
-		message: string,
-		readonly exit_code: number,
-	) {
+	readonly exit_code: number;
+
+	constructor(message: string, exit_code: number) {
 		super(message);
+		this.exit_code = exit_code;
 	}
 }
 

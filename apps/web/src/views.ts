@@ -78,13 +78,20 @@ export async function build_view(template: string): Promise<string> {
 // build is not kept.
 export class ViewBundles {
 	#cache = new Map<string, Promise<string>>();
-	constructor(private build = build_view) {}
+	#build: (template: string) => Promise<string>;
+
+	constructor(
+		build: (template: string) => Promise<string> = build_view,
+	) {
+		this.#build = build;
+	}
+
 	get(hash: string, template: string): Promise<string> {
 		let found = this.#cache.get(hash);
 
 		if (found) this.#cache.delete(hash);
 		else {
-			found = this.build(template);
+			found = this.#build(template);
 			found.catch(() => this.#cache.delete(hash));
 		}
 

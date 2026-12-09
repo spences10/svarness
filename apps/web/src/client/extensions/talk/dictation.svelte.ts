@@ -42,7 +42,11 @@ export class Dictation {
 		stop: () => this.#finish(),
 	});
 
-	constructor(private readonly host: ComposerHost) {}
+	readonly #host: ComposerHost;
+
+	constructor(host: ComposerHost) {
+		this.#host = host;
+	}
 
 	async refresh() {
 		try {
@@ -117,7 +121,7 @@ export class Dictation {
 	#start(typed: number): boolean {
 		if (!this.web?.ready || this.#socket) return false;
 		this.#untype(typed);
-		this.#live = new LiveTranscript(this.host);
+		this.#live = new LiveTranscript(this.#host);
 
 		const socket = (this.#socket = new WebSocket(
 			`ws://${location.host}/ext/talk/socket`,
@@ -152,7 +156,7 @@ export class Dictation {
 				else this.#waiting.push(pcm);
 			});
 		} catch (error) {
-			this.host.report(
+			this.#host.report(
 				'Talk · microphone: ' +
 					(error instanceof Error ? error.message : String(error)),
 			);
@@ -168,7 +172,7 @@ export class Dictation {
 		if (event?.kind === 'transcript')
 			this.#live?.update(event.text, event.final);
 		else if (event?.kind === 'error') {
-			this.host.report('Talk · ' + event.message);
+			this.#host.report('Talk · ' + event.message);
 			this.#end();
 		} else if (event?.kind === 'done') this.#end();
 	}
@@ -188,14 +192,14 @@ export class Dictation {
 	}
 
 	#untype(typed: number) {
-		const text = this.host.text();
-		const caret = this.host.caret();
+		const text = this.#host.text();
+		const caret = this.#host.caret();
 		let from = caret;
 
 		while (from > caret - typed && text[from - 1] === ' ') from--;
 
 		if (from < caret)
-			this.host.set(text.slice(0, from) + text.slice(caret), from);
+			this.#host.set(text.slice(0, from) + text.slice(caret), from);
 	}
 
 	#stop_mic() {

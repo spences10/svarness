@@ -30,7 +30,7 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createSveltePlugin } from 'opentui-svelte/bun-plugin';
-import pkg from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
 const here = import.meta.dir;
 const dist = join(here, 'dist');

@@ -16,8 +16,11 @@ export class Denied extends Error {
 }
 
 export class TooLarge extends Error {
-	constructor(readonly limit: number) {
+	readonly limit: number;
+
+	constructor(limit: number) {
 		super(`Size limit is ${limit} bytes; select a smaller file.`);
+		this.limit = limit;
 	}
 }
 
