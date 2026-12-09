@@ -4,6 +4,8 @@
 // Each one becomes a lookup in a table of modules the host put on globalThis
 // under view_modules, and an import the host does not offer is an error.
 
+import { initSync, parse } from 'es-module-lexer';
+
 export const view_modules = Symbol.for('svarness.view-modules');
 
 // Module specifier to the module's exports.
@@ -90,10 +92,13 @@ export function link_view(
 	}
 
 	const body = lines.slice(i).join('\n');
-	const scan = new Bun.Transpiler({ loader: 'js' }).scanImports(body);
+	initSync();
+	const [left_over] = parse(body);
 
-	if (scan.length)
-		throw new Error(`A view cannot import ${scan[0].path}.`);
+	if (left_over.length)
+		throw new Error(
+			`A view cannot import ${left_over[0]?.n ?? 'a computed specifier'}.`,
+		);
 
 	return `${head.join('\n')}\n${body}`;
 }

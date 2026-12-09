@@ -4,6 +4,7 @@
 import { component_source, validate_template } from '@svarness/views';
 import { link_view } from '@svarness/views/link';
 import { createHash } from 'node:crypto';
+import { initSync, parse } from 'es-module-lexer';
 import { compile } from 'svelte/compiler';
 import { build_frame_runtime } from './build.ts';
 import { frame_modules, frame_start } from './frame/modules.ts';
@@ -48,7 +49,9 @@ export function view_script(source: string): string {
 	if (!name) throw new Error('View build failed: no component.');
 	const body = code.replace(default_export, 'function $1(');
 
-	if (new Bun.Transpiler({ loader: 'js' }).scan(body).exports.length)
+	initSync();
+
+	if (parse(body)[1].length)
 		throw new Error('View build failed: unexpected export.');
 
 	return `(() => {\n${body}\nglobalThis[Symbol.for(${JSON.stringify(frame_start)})](${name});\n})();\n`;
