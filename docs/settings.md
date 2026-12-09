@@ -153,6 +153,7 @@ The Sandbox row opens these; the MCP servers row is described above.
 | Theme         | built-in palettes                  | Midnight | Also F6 / `/theme`                                                       |
 | Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript                                    |
 | Splash        | On, No animation, Off              | On       | Logo, version and project while a conversation is empty                  |
+| Splash style  | Icon, Icon and sign                | Icon     | The neon icon alone, or with the LED sign beside it                      |
 | Tab title     | On, Off                            | On       | Terminal and browser tab title: state, session name, project (see below) |
 | Title spinner | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕    | The tab title's glyph while working                                      |
 | Spinner speed | 250ms, 500ms, 1s                   | 1s       | Time per spinner frame                                                   |

@@ -74,6 +74,7 @@ export const settings_sections = [
 		keys: [
 			'theme',
 			'splash',
+			'splash_style',
 			'diff_lines',
 			'tab_title',
 			'title_spinner',

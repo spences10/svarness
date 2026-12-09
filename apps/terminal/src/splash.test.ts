@@ -29,7 +29,7 @@ const brightness = (pixels: Uint8Array) => {
 };
 
 const scene = (animate: boolean) => {
-	const size = splash_size(100);
+	const size = splash_size(100, { width: 2, height: 2 });
 
 	if (!size) throw new Error('100 columns should fit the sign');
 
@@ -37,8 +37,10 @@ const scene = (animate: boolean) => {
 };
 
 test('the sign needs room: too narrow a terminal has no scene', () => {
-	expect(splash_size(20)).toBeUndefined();
-	expect(splash_size(100)?.width).toBe(200);
+	expect(splash_size(20, { width: 2, height: 2 })).toBeUndefined();
+	expect(splash_size(100, { width: 10, height: 20 })?.width).toBe(
+		1000,
+	);
 });
 
 test('the still sign is finished at once and never ticks', () => {
@@ -65,7 +67,7 @@ test('powering on starts dark and ends close to the still sign', () => {
 test('a stir keeps the scene ticking until it settles again', () => {
 	const settled = scene(false);
 
-	settled.stir(settled.width / 2, settled.height / 2);
+	settled.stir(settled.size.width * 0.6, settled.size.height / 2);
 	expect(settled.done).toBe(false);
 
 	for (let t = 0; t < 2; t += 1 / 30) settled.step(1 / 30);
@@ -128,4 +130,17 @@ test('a narrow terminal shows the name as text', async () => {
 	expect(
 		await ui.waitForFrame((s) => s.includes('SVARNESS')),
 	).toContain('SVARNESS');
+});
+
+test('the icon alone is a square, settles once it has lit, and has no LEDs', () => {
+	const size = splash_size(120, { width: 10, height: 22 }, 'icon');
+
+	expect(size).toMatchObject({ width: 220, height: 220 });
+
+	if (!size) return;
+	const icon = new SplashScene(size, theme, { layout: 'icon' });
+
+	for (let t = 0; t < 2; t += 1 / 15) icon.step(1 / 15);
+	expect(icon.done).toBe(true);
+	expect(brightness(icon.render())).toBeGreaterThan(0);
 });

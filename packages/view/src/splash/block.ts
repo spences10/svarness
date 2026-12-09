@@ -3,17 +3,19 @@
 import { gradient, rgb } from './color.ts';
 
 // Each letter is three rows of half blocks, so six pixels tall.
-const letters: Record<string, readonly [string, string, string]> = {
+const block_letters = {
 	S: ['█▀▀▀', '▀▀▀█', '▀▀▀▀'],
 	V: ['█   █', ' █ █ ', '  ▀  '],
 	A: ['▄▀▀▄', '█▀▀█', '▀  ▀'],
 	R: ['█▀▀▄', '█▀█ ', '▀  ▀'],
 	N: ['█▄ █', '█ ▀█', '▀  ▀'],
 	E: ['█▀▀▀', '█▀▀ ', '▀▀▀▀'],
-};
+} satisfies Record<string, readonly [string, string, string]>;
 
 export const block_logo: readonly string[] = [0, 1, 2].map((row) =>
-	[...'SVARNESS'].map((letter) => letters[letter][row]).join(' '),
+	(['S', 'V', 'A', 'R', 'N', 'E', 'S', 'S'] as const)
+		.map((letter) => block_letters[letter][row])
+		.join(' '),
 );
 
 // Frames for one sweep.
@@ -43,7 +45,7 @@ export function block_rows(
 	return block_logo.map((row) => {
 		const runs: ColoredRun[] = [];
 
-		[...row].forEach((char, column) => {
+		row.split('').forEach((char, column) => {
 			const color = hex(
 				gradient(stops, column / width / 1.5 - shift),
 			);

@@ -8,3 +8,9 @@ export const splash_choices = [
 	{ value: 'still', label: 'No animation' },
 	{ value: 'off', label: 'Off' },
 ] as const;
+
+// The Splash style setting's choices.
+export const splash_styles = [
+	{ value: 'icon', label: 'Icon' },
+	{ value: 'sign', label: 'Icon and sign' },
+] as const;

@@ -18,7 +18,8 @@ export function decrypt(
 	const progress = (time - start) / (end - start);
 	const next = random(Math.floor(time * 30) + 7);
 
-	return [...text]
+	return text
+		.split('')
 		.map((char, i) => {
 			if (char === ' ') return ' ';
 

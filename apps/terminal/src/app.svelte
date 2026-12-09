@@ -34,6 +34,7 @@
 	} from './commands.ts';
 	import { composer_hint, set_draft, steer_key } from './composer.ts';
 	import ComposerBox from './composer-box.svelte';
+	import ChatPane from './chat-pane.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_directive_data } from './directive-data.ts';
 	import {
@@ -72,8 +73,6 @@
 	import { key_hint, status_text, tab_key } from './status.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
-	import Transcript from './transcript.svelte';
-	import { version } from './version.ts';
 	import {
 		apply_completion,
 		completion_at,
@@ -136,14 +135,6 @@
 	});
 
 	let header = $derived(header_label(models, settings, mode));
-
-	// The splash's boot log: what this start is running with.
-	const splash_facts = $derived([
-		{ label: 'version', value: `svarness ${version}` },
-		{ label: 'runtime', value: `Node ${process.versions.node}` },
-		{ label: 'model', value: header },
-		{ label: 'workspace', value: settings.project },
-	]);
 
 	let busy = $state('');
 	let notice = $state<ComponentProps<typeof NoticeBox>['notice']>();
@@ -601,38 +592,20 @@
 		/>
 		<AgentMarker {agents} {theme} />
 		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
-			<scrollbox
-				flexGrow={1}
-				flexBasis={0}
-				minHeight={1}
-				scrollX={false}
-				stickyScroll
-				stickyStart="bottom"
-				{@attach (el) => scroll.attach(el.renderable, theme)}
-			>
-				<Transcript
-					chat={shown}
-					{theme}
-					{welcome}
-					splash={settings.splash === 'off'
-						? undefined
-						: {
-								facts: splash_facts,
-								animate: settings.splash === 'on',
-								leaving: draft.trim() !== '',
-							}}
-					{thinking_open}
-					width={dimensions.width - 4}
-					max_lines={Number(settings.diff_lines) || Infinity}
-				/>
-				<NoticeBox
-					{notice}
-					{startup_notice}
-					{theme}
-					peer={agents.viewed ? '' : services?.peer_notice?.()}
-					error={shown.error}
-				/>
-			</scrollbox>
+			<ChatPane
+				chat={shown}
+				{theme}
+				{settings}
+				{scroll}
+				{welcome}
+				{thinking_open}
+				width={dimensions.width - 4}
+				model={header}
+				typing={draft.trim() !== ''}
+				{notice}
+				{startup_notice}
+				peer={agents.viewed ? '' : services?.peer_notice?.()}
+			/>
 			{#if pins_beside && pinned.length}
 				<PinnedColumn widgets={pinned} {theme} onclose={unpin} />
 			{/if}

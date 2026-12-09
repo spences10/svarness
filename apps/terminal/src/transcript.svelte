@@ -7,6 +7,7 @@
 	import {
 		usage_line,
 		type BootFact,
+		type SplashLayout,
 		type Theme,
 	} from '@svarness/view';
 	import CommandHistory from './command-history.svelte';
@@ -37,6 +38,7 @@
 			facts: readonly BootFact[];
 			animate: boolean;
 			leaving: boolean;
+			layout: SplashLayout;
 		};
 		thinking_open: boolean;
 		width: number;

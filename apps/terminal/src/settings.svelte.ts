@@ -10,14 +10,13 @@ import type { SettingsStore } from '@svarness/settings';
 import {
 	approval_field,
 	approval_fields,
-	spinner_speeds,
-	splash_choices,
 	spinners,
 	themes,
 	type ApprovalKey,
 	type ApprovalValues,
 } from '@svarness/view';
 import { basename } from 'node:path';
+import { appearance_fields } from './appearance-fields.ts';
 import { parse_argv } from './args.ts';
 import {
 	compaction_fields,
@@ -69,6 +68,7 @@ export type Field =
 				| 'mask_secrets'
 				| 'auto_name'
 				| 'splash'
+				| 'splash_style'
 				| 'tab_title'
 				| 'title_spinner'
 				| 'spinner_speed'
@@ -200,40 +200,7 @@ export const fields: readonly Field[] = [
 			{ value: 'off', label: 'Off' },
 		],
 	},
-	{
-		key: 'splash',
-		label: 'Splash',
-		hint: 'Show the svarness logo, version and project while a conversation is empty. No animation keeps the logo still.',
-		kind: 'choice',
-		options: splash_choices,
-	},
-	{
-		key: 'tab_title',
-		label: 'Tab title',
-		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a review or question waits for you, and ○ when idle.',
-		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
-		key: 'title_spinner',
-		label: 'Title spinner',
-		hint: 'The tab title spinner while the model works.',
-		kind: 'choice',
-		options: spinners.map((s) => ({
-			value: s.value,
-			label: s.label,
-		})),
-	},
-	{
-		key: 'spinner_speed',
-		label: 'Spinner speed',
-		hint: 'Time per spinner frame in the tab title.',
-		kind: 'choice',
-		options: spinner_speeds,
-	},
+	...appearance_fields,
 	{
 		key: 'provider',
 		label: 'Provider',
@@ -312,6 +279,7 @@ export class Settings extends GuardrailSettings {
 	suggest = $state('off');
 	auto_name = $state('on');
 	splash = $state('on');
+	splash_style = $state('icon');
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');

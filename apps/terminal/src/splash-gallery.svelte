@@ -65,8 +65,19 @@
 				</box>
 			</box>
 			<box flexDirection="column" alignItems="center">
-				<text fg={theme.accent} content="2  Pixel scene"></text>
+				<text fg={theme.accent} content="2  Icon"></text>
 				<Splash
+					layout="icon"
+					{theme}
+					width={dimensions.width - 4}
+					{facts}
+					animate
+				/>
+			</box>
+			<box flexDirection="column" alignItems="center">
+				<text fg={theme.accent} content="3  Icon and sign"></text>
+				<Splash
+					layout="sign"
 					{theme}
 					width={dimensions.width - 4}
 					{facts}

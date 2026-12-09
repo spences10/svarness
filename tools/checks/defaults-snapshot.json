@@ -25,6 +25,7 @@
 		"suggest": "off",
 		"auto_name": "on",
 		"splash": "on",
+		"splash_style": "icon",
 		"tab_title": "on",
 		"title_spinner": "quarters",
 		"spinner_speed": "1000",

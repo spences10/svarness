@@ -1,15 +1,21 @@
 <script lang="ts">
-	import type { MouseEvent, OptimizedBuffer } from '@opentui/core';
-	import { onAnimationTick } from 'opentui-svelte';
+	import {
+		NativeImage,
+		type MouseEvent,
+		type OptimizedBuffer,
+	} from '@opentui/core';
+	import { getRenderer, onAnimationTick } from 'opentui-svelte';
+	import { onDestroy } from 'svelte';
 	import {
 		boot_log,
-		cell_pixels,
 		decrypt,
 		splash_size,
 		splash_tagline,
 		splash_timing,
 		SplashScene,
 		type BootFact,
+		type CellSize,
+		type SplashLayout,
 		type Theme,
 	} from '@svarness/view';
 
@@ -19,21 +25,52 @@
 		facts,
 		animate,
 		leaving = false,
+		layout = 'sign',
 	}: {
 		theme: Theme;
 		width: number;
 		// The boot log's lines: real facts about this start.
 		facts: readonly BootFact[];
-		// Off: the finished sign straight away, nothing moving.
+		// Off: the finished scene straight away, nothing moving.
 		animate: boolean;
 		// The user has started typing: the LEDs scatter.
 		leaving?: boolean;
+		// The icon alone, or the icon and the LED sign.
+		layout?: SplashLayout;
 	} = $props();
 
-	const size = $derived(splash_size(width));
+	const renderer = getRenderer();
+
+	// The terminal's real cell size when it reports one: the scene is then
+	// sent as an image (kitty or sixel; OpenTUI picks, or falls back to
+	// blocks). Without it, 2 by 2 pixels a cell, drawn with blocks.
+	const pixel_cell = (): CellSize | undefined => {
+		const resolution = renderer.resolution;
+
+		const { terminalWidth: columns, terminalHeight: rows } = renderer;
+
+		if (!resolution || !columns || !rows) return undefined;
+
+		// Measured as OpenTUI's image renderable measures cells.
+		return {
+			width: resolution.width / columns,
+			height: resolution.height / rows,
+		};
+	};
+
+	// Read again when the width changes, which is when the terminal resizes.
+	const image_cell = $derived.by(() => {
+		void width;
+
+		return pixel_cell();
+	});
+
+	const cell = $derived(image_cell ?? { width: 2, height: 2 });
+
+	const size = $derived(splash_size(width, cell, layout));
 
 	const scene = $derived(
-		size && new SplashScene(size, theme, { animate }),
+		size && new SplashScene(size, theme, { animate, layout }),
 	);
 
 	// The text's own clock; it keeps going after the scene settles.
@@ -52,9 +89,16 @@
 				90,
 	);
 
-	// Ticks while something moves; stops so an idle splash costs nothing.
+	// Images cost more to send than cells, so they tick slower. Stops once
+	// nothing moves, so an idle splash costs nothing.
+	const fps = $derived.by(() => {
+		if (!animate || (!running && !leaving)) return undefined;
+
+		return image_cell ? 15 : 30;
+	});
+
 	onAnimationTick(
-		() => (animate && (running || leaving) ? 30 : undefined),
+		() => fps,
 		(delta) => {
 			if (leaving) scene?.leave();
 			scene?.step(delta / 1000);
@@ -64,29 +108,56 @@
 		},
 	);
 
+	// The image last sent; freed once the next one replaces it.
+	let shown: NativeImage | undefined;
+
+	onDestroy(() => shown?.dispose());
+
 	function draw(
 		this: { x: number; y: number },
 		buffer: OptimizedBuffer,
 	) {
-		if (!scene) return;
+		if (!scene || !size) return;
 		const pixels = scene.render();
 
-		buffer.drawSuperSampleBuffer(
+		if (!image_cell) {
+			buffer.drawSuperSampleBuffer(
+				this.x,
+				this.y,
+				pixels,
+				pixels.length,
+				'rgba8unorm',
+				size.width * 4,
+			);
+
+			return;
+		}
+
+		const image = NativeImage.fromRgba(
+			pixels,
+			size.width,
+			size.height,
+		);
+
+		buffer.drawImage(
+			image,
 			this.x,
 			this.y,
-			pixels,
-			pixels.length,
-			'rgba8unorm',
-			scene.width * 4,
+			size.columns,
+			size.rows,
+			size.width,
+			size.height,
 		);
+		shown?.dispose();
+		shown = image;
 	}
 
-	// Moving the mouse over the sign stirs the LEDs.
+	// Moving the mouse over the scene stirs the LEDs.
 	function stir(this: { x: number; y: number }, event: MouseEvent) {
 		if (!scene || !animate) return;
 		scene.stir(
-			(event.x - this.x + 0.5) * cell_pixels,
-			(event.y - this.y + 0.5) * cell_pixels,
+			(event.x - this.x + 0.5) * cell.width,
+			(event.y - this.y + 0.5) * cell.height,
 		);
 		running = true;
 	}
@@ -103,10 +174,10 @@
 </script>
 
 <box flexDirection="column" alignItems="center" marginTop={1}>
-	{#if scene}
+	{#if size}
 		<box
-			width={scene.width / cell_pixels}
-			height={scene.height / cell_pixels}
+			width={size.columns}
+			height={size.rows}
 			renderAfter={draw}
 			onMouseMove={stir}
 		></box>
