@@ -59,6 +59,7 @@ function checkout(branch = 'agents/a') {
 		ports: { writer },
 		branch,
 		notes: ['not carried over'],
+		intro: 'You work in /trees/a.',
 		async close() {
 			closed.push(branch);
 
@@ -105,6 +106,8 @@ test('an agent in a worktree uses the ports of its checkout', async () => {
 	expect(asked).toEqual(['a']);
 	expect(agent.branch).toBe('agents/a');
 	expect(agent.notes).toEqual(['not carried over']);
+	// Where it works is said after its task.
+	expect(agent.task).toBe('t\n\nYou work in /trees/a.');
 	team.stop_all();
 	team.dispose();
 });

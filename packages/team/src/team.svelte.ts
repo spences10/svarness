@@ -44,6 +44,8 @@ export type OpenedWorkspace = AgentWorkspace & {
 	ports: WorkspacePorts;
 	/** What the coordinator should know, such as changes left behind. */
 	notes?: readonly string[];
+	/** What the agent is told after its task, such as where it works. */
+	intro?: string;
 };
 
 /** Opens a checkout for the named agent; rejects with the reason it cannot. */
@@ -283,7 +285,10 @@ export class Team {
 	#add(spec: AgentSpec, workspace?: OpenedWorkspace): Agent {
 		this.#check(spec);
 		const name = spec.name.trim();
-		const task = spec.task.trim();
+
+		const task = [spec.task.trim(), workspace?.intro]
+			.filter(Boolean)
+			.join('\n\n');
 
 		const options = agent_options(
 			this.#options.parent,

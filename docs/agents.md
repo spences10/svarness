@@ -57,6 +57,11 @@ Defined in
 - An agent in a worktree or sandbox reads, writes and runs commands
   there, not in this checkout, and has no extension tools other than
   `post` and `agent_read`.
+- A worktree agent is told the folder of its worktree with its task.
+  This checkout and the worktree are the same project in two folders,
+  so a write into this checkout is refused with the same path in the
+  worktree and you are not asked
+  ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
 - `agent_wait` returns empty at once when none of the agents it waits

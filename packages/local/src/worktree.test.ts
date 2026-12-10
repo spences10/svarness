@@ -1,5 +1,4 @@
 import { rejects } from 'node:assert/strict';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import {
 	existsSync,
@@ -11,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	create_worktree_opener,
 	default_guardrails,
@@ -208,6 +208,18 @@ test('ports are rooted in the worktree with the same guardrails', async () => {
 			'hi',
 		);
 		expect(existsSync(join(repo, 'out.txt'))).toBe(false);
+
+		// The user's checkout is the wrong folder: refused with the right
+		// path, not sent to the user for review.
+		await rejects(
+			tree.ports.writer.resolve(join(repo, 'src/a.ts'), signal),
+			{
+				message: `${join(repo, 'src/a.ts')} is in the user's checkout, not in your worktree. Write ${join(tree.root, 'src/a.ts')} instead.`,
+			},
+		);
+		expect(tree.intro).toContain(
+			`worktree of your own at ${tree.root}`,
+		);
 
 		// The guardrails still review secrets and paths outside the root.
 		await rejects(tree.ports.writer.resolve('.env', signal), {

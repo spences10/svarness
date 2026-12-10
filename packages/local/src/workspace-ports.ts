@@ -1,10 +1,12 @@
 import type {
 	ConversationOptions,
 	WorkspaceTools,
+	WorkspaceWriter,
 } from '@svarness/core';
 import { realpath } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { run_check } from './check.ts';
-import type { Guardrails } from './guardrails.ts';
+import { inside, type Guardrails } from './guardrails.ts';
 import type { LoadedPolicy } from './policy.ts';
 import { rule_writer } from './rules.ts';
 import { create_command_runner } from './shell.ts';
@@ -84,8 +86,30 @@ export type WorktreeWorkspace = {
 	ports: CheckoutPorts;
 	branch: string;
 	notes: string[];
+	/** What the agent is told with its task: where it works. */
+	intro: string;
 	close(): Promise<WorktreeResult>;
 };
+
+// The user's checkout and the agent's worktree are the same project in
+// two folders. A write into the user's is the agent using the wrong one:
+// it is refused with the path in its own, and the user is not asked.
+const own_checkout = (
+	writer: WorkspaceWriter,
+	{ repo, root }: { repo: string; root: string },
+): WorkspaceWriter => ({
+	...writer,
+	async resolve(path, signal) {
+		const target = await writer.resolve(path, signal);
+
+		if (inside(target.path, repo))
+			throw new Error(
+				`${target.path} is in the user's checkout, not in your worktree. Write ${join(root, relative(repo, target.path))} instead.`,
+			);
+
+		return target;
+	},
+});
 
 /**
  * Opens a worktree of the repository `cwd` is in for the named agent
@@ -106,7 +130,14 @@ export function create_worktree_opener(
 				options,
 			);
 
-			return { ...worktree, ports };
+			return {
+				...worktree,
+				ports: {
+					...ports,
+					writer: own_checkout(ports.writer, worktree),
+				},
+				intro: `You work in a git worktree of your own at ${worktree.root}, not in the user's checkout at ${worktree.repo}. Relative paths and commands start in the worktree. A path under ${worktree.repo} means the same path under ${worktree.root}: change it there.`,
+			};
 		} catch (error) {
 			await worktree.close().catch(() => {});
 			throw error;

@@ -12,6 +12,8 @@ import {
 export type Worktree = {
 	/** The folder the agent works in. */
 	root: string;
+	/** The top folder of the checkout it was opened from. */
+	repo: string;
 	/** `agents/<name>`. */
 	branch: string;
 	/** What the coordinator should know, such as changes not carried over. */
@@ -228,6 +230,7 @@ export async function open_worktree(
 
 	return {
 		root,
+		repo: top,
 		branch,
 		notes,
 		close: () =>
