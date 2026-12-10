@@ -12,8 +12,9 @@ export type ExtraTool = {
 	// model's own call, 'only' in place of it, so it is not declared to the
 	// model. Absent: only the model's own call.
 	codemode?: 'also' | 'only';
-	// For a tool the model is not declared: the group the system prompt
-	// names it under, such as an MCP server, with one line about it.
+	// The group the system prompt names the tool under, such as an MCP
+	// server, with one line about it: a tool the model is not declared is
+	// listed with how to call it, a declared one with what its group is for.
 	group?: { name: string; summary: string };
 	// Runs one call. `args` is what the model sent, unchecked: the tool
 	// parses it. `signal` aborts when the turn is stopped. `call_id` is the

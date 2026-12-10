@@ -22,6 +22,8 @@ export type PromptParts = {
 	docs: boolean;
 	// Groups of tools only codemode scripts call, such as MCP servers.
 	script_groups?: readonly ScriptGroup[];
+	// Groups of tools declared to the model that say what they are for.
+	declared_groups?: readonly ScriptGroup[];
 	// Project instructions and the skill list, already written out.
 	agent?: string;
 };
@@ -53,6 +55,13 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 			text:
 				parts.tools && parts.script_groups?.length
 					? script_groups_text(parts.script_groups)
+					: '',
+		},
+		{
+			name: 'Tool groups',
+			text:
+				parts.tools && parts.declared_groups?.length
+					? declared_groups_text(parts.declared_groups)
 					: '',
 		},
 		{
@@ -110,12 +119,28 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 	return sections.filter((section) => section.text);
 }
 
+// Longest summary a group line carries, as in Pi's MCP section.
+const max_summary_chars = 250;
+
+function group_line({ name, summary }: ScriptGroup) {
+	const text =
+		summary.length > max_summary_chars
+			? `${summary.slice(0, max_summary_chars - 1).trimEnd()}…`
+			: summary;
+
+	return text ? `- ${name}: ${text}` : `- ${name}`;
+}
+
+// The groups whose tools are declared to the model: what each is for, once,
+// not what its tools do (their own descriptions say that).
+function declared_groups_text(groups: readonly ScriptGroup[]) {
+	return `These tool groups are declared to you; what each is for:\n${groups.map(group_line).join('\n')}\n`;
+}
+
 // The groups whose tools are not declared to the model, by name, each with
 // its line when it has one.
 function script_groups_text(groups: readonly ScriptGroup[]) {
-	const lines = groups.map(({ name, summary }) =>
-		summary ? `- ${name}: ${summary}` : `- ${name}`,
-	);
+	const lines = groups.map(group_line);
 
 	return `These tool groups are not declared to you; call their tools from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n${lines.join('\n')}\n`;
 }
@@ -127,6 +152,27 @@ function script_groups(tools: readonly ExtraTool[]): ScriptGroup[] {
 	for (const { codemode, group } of tools)
 		if (codemode === 'only' && group && !groups.has(group.name))
 			groups.set(group.name, group);
+
+	return [...groups.values()];
+}
+
+// The groups of declared tools that have a summary, once each, leaving out
+// any a codemode-only tool already lists.
+function declared_groups(
+	tools: readonly ExtraTool[],
+	scripted: readonly ScriptGroup[],
+): ScriptGroup[] {
+	const groups = new Map<string, ScriptGroup>();
+
+	for (const { codemode, group } of tools)
+		if (
+			codemode === 'also' &&
+			group?.summary &&
+			!groups.has(group.name)
+		)
+			groups.set(group.name, group);
+
+	for (const { name } of scripted) groups.delete(name);
 
 	return [...groups.values()];
 }
@@ -146,6 +192,8 @@ export function reply_parts(
 	app: { tools: boolean; capabilities?: string; docs: boolean },
 	loaded?: AgentContext,
 ): PromptParts {
+	const scripted = script_groups(input.extra_tools ?? []);
+
 	return {
 		...app,
 		role_file: loaded?.role_file,
@@ -156,7 +204,11 @@ export function reply_parts(
 		widgets: !!input.widgets,
 		views: !!input.views,
 		recall: !!input.recall,
-		script_groups: script_groups(input.extra_tools ?? []),
+		script_groups: scripted,
+		declared_groups: declared_groups(
+			input.extra_tools ?? [],
+			scripted,
+		),
 		agent: loaded && agent_prompt(loaded, app.tools),
 	};
 }

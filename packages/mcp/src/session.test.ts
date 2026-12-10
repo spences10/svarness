@@ -254,6 +254,7 @@ type Answer = (method: string, params: JsonObject) => JsonObject;
 function fake_server(
 	tools: JsonObject[],
 	call: (params: JsonObject) => JsonObject,
+	instructions?: string,
 ) {
 	const pair = createInMemoryTransportPair();
 
@@ -263,6 +264,7 @@ function fake_server(
 				protocolVersion: params.protocolVersion ?? null,
 				capabilities: { tools: {} },
 				serverInfo: { name: 'fake', version: '1' },
+				...(instructions && { instructions }),
 			};
 
 		if (method === 'tools/list') return { tools };
@@ -482,7 +484,11 @@ test('session: exposure decides how each tool is reached, also after a reconnect
 			.map(({ name, codemode, group }) => [name, codemode, group]);
 
 	const expected = [
-		['mcp__gh__search_code', 'also', undefined],
+		[
+			'mcp__gh__search_code',
+			'also',
+			{ name: 'mcp__gh', summary: 'GitHub issues and code.' },
+		],
 		[
 			'mcp__gh__get_issue',
 			'only',
@@ -497,6 +503,46 @@ test('session: exposure decides how each tool is reached, also after a reconnect
 	});
 	await s.reconnect('gh');
 	expect(reach()).toEqual(expected);
+	await s.stop();
+});
+
+test('session: a direct server says what it is for once, from its description or its instructions, and a server with neither says nothing', async () => {
+	const tool = (name: string) => ({ name, inputSchema: {} });
+	const none = () => ({ content: [] });
+
+	const s = session({
+		told: () =>
+			fake_server([tool('a'), tool('b')], none, 'Sends mail.\nMore.'),
+		silent: () => fake_server([tool('a')], none),
+		later: () => fake_server([tool('a')], none, 'Ignored.'),
+		moved: () => fake_server([tool('a')], none, 'Runs jobs.'),
+	});
+
+	write(files.user, {
+		mcpServers: {
+			told: { command: 'unused' },
+			silent: { command: 'unused' },
+			later: { command: 'unused', description: 'Own words.' },
+			moved: { command: 'unused', exposure: 'codemode' },
+		},
+	});
+	await s.start();
+
+	expect(
+		s
+			.tools()
+			.map(({ name, codemode, group }) => [
+				name,
+				codemode,
+				group?.summary,
+			]),
+	).toEqual([
+		['mcp__told__a', 'also', 'Sends mail.'],
+		['mcp__told__b', 'also', 'Sends mail.'],
+		['mcp__silent__a', 'also', ''],
+		['mcp__later__a', 'also', 'Own words.'],
+		['mcp__moved__a', 'only', 'Runs jobs.'],
+	]);
 	await s.stop();
 });
 

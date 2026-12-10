@@ -257,6 +257,45 @@ test('a codemode-only tool is not declared, cannot be called directly, and its g
 	);
 });
 
+test('a declared tool with a group summary has it in the system prompt once, and a codemode group is not listed twice', async () => {
+	const declared = (name: string, summary: string): ExtraTool => ({
+		...echo,
+		name: `mcp__mail__${name}`,
+		codemode: 'also',
+		group: { name: 'mcp__mail', summary },
+	});
+
+	const { requests } = await run(
+		[call('echo', { text: 'hi' })],
+		[
+			echo,
+			declared('send', 'Sends mail.'),
+			declared('read', 'Sends mail.'),
+			{
+				...declared('quiet', ''),
+				group: { name: 'mcp__quiet', summary: '' },
+			},
+			scripted,
+			{
+				...declared('find', 'Search the docs.'),
+				group: scripted.group,
+			},
+		],
+		running_scripts(),
+	);
+
+	const prompt = requests[0].systemPrompt ?? '';
+
+	expect(prompt.split('- mcp__mail: Sends mail.')).toHaveLength(2);
+	expect(prompt).not.toContain('- mcp__quiet');
+	expect(prompt.split('- mcp__docs: Search the docs.')).toHaveLength(
+		2,
+	);
+	expect(prompt).toContain(
+		'These tool groups are declared to you; what each is for:',
+	);
+});
+
 test('codemode gets the tools scripts may call, and their results are masked first', async () => {
 	const direct: ExtraTool = {
 		...echo,
