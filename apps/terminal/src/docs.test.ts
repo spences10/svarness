@@ -28,6 +28,49 @@ test('every slash command has an entry in docs/commands.md', () => {
 	expect(missing.map((c) => c.label)).toEqual([]);
 });
 
+const has_word = (text: string, word: string) =>
+	new RegExp(
+		`(?<![\\w-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`,
+	).test(text);
+
+test('has_word matches whole words only', () => {
+	expect(has_word('connected, list', 'on')).toBe(false);
+	expect(has_word('setup, on, off', 'on')).toBe(true);
+});
+
+test('docs/commands.md names every subcommand a command lists', () => {
+	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
+
+	// "Dictate (hold Space) · setup, on, off": the words after the dot.
+	const missing = commands.flatMap((c) => {
+		const row =
+			page.split('\n').find((l) => l.includes(`| \`${c.label}\` `)) ??
+			'';
+
+		return (c.description.split(' · ')[1]?.split(', ') ?? [])
+			.filter((word) => !has_word(row, word))
+			.map((word) => `${c.label} ${word}`);
+	});
+
+	expect(missing).toEqual([]);
+});
+
+test('docs/commands.md lists exactly the commands that wait for a reply', () => {
+	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
+	const start = page.indexOf('While a reply runs');
+	const text = page.slice(start, page.indexOf('\n\n', start));
+
+	const listed = [...text.matchAll(/`(\/[a-z-]+)`/g)].map(
+		(m) => m[1],
+	);
+
+	const waiting = commands
+		.filter((c) => c.changes)
+		.map((c) => c.label);
+
+	expect(listed.toSorted()).toEqual(waiting.toSorted());
+});
+
 test('every command with a feature page is described there', () => {
 	// help, tools and codemode are documented on commands.md itself.
 	const own = ['help', 'tools', 'codemode'];

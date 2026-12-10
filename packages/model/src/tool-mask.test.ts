@@ -11,6 +11,7 @@ import {
 } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { run_call } from './tool-dispatch.ts';
+import { system_prompt, type PromptParts } from './prompt.ts';
 
 const secret = 'SECRET-VALUE';
 const marker = mask_marker('Known Secret');
@@ -203,4 +204,22 @@ test('a read failure that echoes a secret path is masked', async () => {
 
 	expect(result.isError).toBe(true);
 	expect(text_of(result)).toBe(`Not found: ${marker}.`);
+});
+
+test('the system prompt tells the model about refused markers only while masking', () => {
+	const parts: PromptParts = {
+		tools: true,
+		change: true,
+		command: false,
+		context: false,
+		widgets: false,
+		views: false,
+		recall: false,
+		docs: false,
+	};
+
+	expect(system_prompt(parts)).not.toContain('[REDACTED:…]');
+	expect(system_prompt({ ...parts, masking: true })).toContain(
+		'adds [REDACTED:…] markers is refused',
+	);
 });

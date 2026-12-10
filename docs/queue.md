@@ -58,20 +58,12 @@ the turn with Esc; there is no cost or time budget. Source:
 ## Commands during a reply
 
 The command picker opens and Tab-completes during a reply. Commands
-that leave the conversation alone run at once: `/help`, `/settings`
-(F2), `/theme`, `/mode`, `/check`, `/tools`, `/usage`, `/watch`,
-`/widgets`, `/pin`, `/unwatch`, `/web`, `/codemode`, and `/model`
-(used from the next request on).
-
-Commands that change the conversation or session (`/history`, `/new`,
-`/undo`, `/rewind` and branch, `/login`, `/logout`) are queued like a
-message, can be edited or removed the same way, and run in their place
-in the queue once the turn ends. The picker marks them "after the
-reply" while a turn runs. While a panel such a command opened is up
-(`/rewind` and branch, `/history`, `/login`, `/logout`), the rest of
-the queue waits; it goes on when the panel closes. They carry
-`changes: true` in the registry,
-[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
+that change the conversation or session are queued like a message, can
+be edited or removed the same way, and run in their place in the queue
+once the turn ends; [commands](commands.md) lists them. While a panel
+opened by a queued command is up, the rest of the queue waits; it goes
+on when the panel closes (`queue_paused` in
+[apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte)).
 
 ## Browser twin
 

@@ -9,10 +9,11 @@ Type `/` in the composer to filter. Tab completes without running;
 Enter runs. Registry and handlers:
 [apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
 
-While a reply runs, the commands marked "after the reply" in the
-picker (`/history`, `/resume`, `/new`, `/name`, `/reload`, `/undo`,
-`/rewind`, `/compact`, `/login`, `/logout`) are queued and run when
-the turn ends; the rest run at once (see queue).
+While a reply runs, these commands wait until it ends and are then run
+in order, as queued messages are: `/history`, `/resume`, `/new`,
+`/name`, `/reload`, `/undo`, `/rewind`, `/compact`, `/login` and
+`/logout`. The picker marks them "after the reply". The rest run at
+once.
 
 | Command          | Does                                                            | Page               |
 | ---------------- | --------------------------------------------------------------- | ------------------ |
@@ -46,8 +47,8 @@ the turn ends; the rest run at once (see queue).
 | `/model`         | Choose the provider and model                                   | providers          |
 | `/login`         | Add an API key or sign in to a provider                         | providers          |
 | `/logout`        | Remove stored provider credentials                              | providers          |
-| `/mcp`           | MCP servers: list, reconnect, enable, disable, login            | mcp                |
-| `/talk`          | Dictate into the composer; setup, on, off, forget               | talk               |
+| `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout    | mcp                |
+| `/talk`          | Dictate into the composer; setup, on, off, forget, status       | talk               |
 | `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status | sandboxes          |
 | `/codemode`      | Run read-only workspace JavaScript, without a model             | this page          |
 
