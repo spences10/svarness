@@ -34,6 +34,7 @@ import { join } from 'node:path';
 import { quote } from './files.ts';
 import { run_git, repository_top, sandbox_git } from './git.ts';
 import {
+	changed_paths,
 	history_note,
 	plan_history,
 	remove_paths,
@@ -275,19 +276,25 @@ async function commit_baseline(
 	signal?: AbortSignal,
 ) {
 	const archive = `${sandbox.root}/.git/svarness-hand-in.tar`;
+	const unpack = entries.length || !with_history;
 
-	await write_sandbox_file(
-		sandbox,
-		archive,
-		tar_archive(entries),
-		signal,
-	);
+	if (unpack)
+		await write_sandbox_file(
+			sandbox,
+			archive,
+			tar_archive(entries),
+			signal,
+		);
 
 	const baseline = await sandbox_run(
 		sandbox,
 		[
-			'tar -xf .git/svarness-hand-in.tar',
-			'rm -f .git/svarness-hand-in.tar',
+			...(unpack
+				? [
+						'tar -xf .git/svarness-hand-in.tar',
+						'rm -f .git/svarness-hand-in.tar',
+					]
+				: []),
 			`${sandbox_git} add -A -f`,
 			with_history
 				? `{ git diff --cached --quiet || ${sandbox_git} commit -q --no-verify -m 'svarness baseline'; }`
@@ -316,7 +323,20 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		'--exclude-standard',
 	]);
 
-	const paths = [...new Set(listed.split('\0').filter(Boolean))];
+	// HEAD's paths too, so a deletion the user staged is a deletion.
+	const in_head = await run_git(top, [
+		'ls-tree',
+		'-r',
+		'-z',
+		'--name-only',
+		head,
+	]);
+
+	const paths = [
+		...new Set(
+			[...listed.split('\0'), ...in_head.split('\0')].filter(Boolean),
+		),
+	];
 
 	const { entries, skipped, deleted } = await collect(
 		top,
@@ -355,14 +375,24 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		signal,
 	);
 
-	if (history.sent) {
+	// With history, only what differs from HEAD goes up, and what the
+	// user deleted or changed the type of is cleared first.
+	const changes = history.sent
+		? await changed_paths(top, head, base)
+		: undefined;
+
+	if (history.sent && changes) {
 		await send_history(sandbox, history, signal);
-		await remove_paths(sandbox, deleted, signal);
+		await remove_paths(sandbox, changes.cleared, signal);
 	}
+
+	const sending = changes
+		? entries.filter((entry) => changes.present.has(entry.path))
+		: entries;
 
 	const baseline = await commit_baseline(
 		sandbox,
-		entries,
+		sending,
 		history.sent,
 		signal,
 	);
@@ -370,7 +400,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 	return {
 		base,
 		baseline,
-		files: entries.length,
+		files: sending.length,
 		skipped,
 		history: { sent: history.sent, note: history_note(history) },
 		...(placeholder_note(identity) && {

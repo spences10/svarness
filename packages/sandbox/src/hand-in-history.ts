@@ -26,6 +26,22 @@ import type { Sandbox } from './types.ts';
 export const max_bundle_bytes = 32 * 1024 * 1024;
 export const max_shell_bundle_bytes = 4 * 1024 * 1024;
 
+// A repository this many times over the cap is not bundled to find out.
+const bundle_slack = 4;
+
+// Bytes of every pack and loose object, from `git count-objects -v`.
+async function stored_bytes(top: string) {
+	const lines = await run_git(top, ['count-objects', '-v']);
+
+	return lines
+		.split('\n')
+		.filter((line) => /^(size|size-pack): /.test(line))
+		.reduce(
+			(sum, line) => sum + Number(line.split(': ')[1]) * 1024,
+			0,
+		);
+}
+
 export type RepoHistory =
 	| {
 			sent: true;
@@ -135,6 +151,20 @@ export async function plan_history(input: {
 					'this repository is a shallow clone, so its history is incomplete',
 			};
 
+		const limit = input.upload
+			? max_bundle_bytes
+			: max_shell_bundle_bytes;
+
+		const stored = await stored_bytes(top);
+
+		// The bundle is part of what is stored, packed about as small:
+		// far over the cap there is no point reading paths or writing it.
+		if (stored > limit * bundle_slack)
+			return {
+				sent: false,
+				reason: `the repository's objects take ${(stored / 1024 / 1024).toFixed(0)} MB, far over the ${limit / 1024 / 1024} MB limit for a bundle`,
+			};
+
 		const branch = await run_git(top, [
 			'symbolic-ref',
 			'-q',
@@ -157,7 +187,7 @@ export async function plan_history(input: {
 		if (denied.length)
 			return {
 				sent: false,
-				reason: `${denied.length} path${denied.length === 1 ? '' : 's'} that ever existed in it match the secrets denylist, and a bundle carries every commit`,
+				reason: `${denied.length === 1 ? '1 path that ever existed in it matches' : `${denied.length} paths that ever existed in it match`} the secrets denylist, and a bundle carries every commit`,
 			};
 
 		const folder = await mkdtemp(join(tmpdir(), 'svarness-history-'));
@@ -313,6 +343,46 @@ export async function remove_paths(
 		);
 }
 
+/**
+ * What differs between HEAD and the commit of what the user has
+ * (`base`, made by the hand-in), which is all the sandbox needs on top
+ * of the history: `present` is the paths added, changed in content or
+ * mode, or changed in type; `cleared` is those and the deleted paths,
+ * to remove first so a file that became a folder, or a folder that
+ * became a file, can be laid over the checkout.
+ */
+export async function changed_paths(
+	top: string,
+	head: string,
+	base: string,
+) {
+	const listed = (
+		await run_git(top, [
+			'diff-tree',
+			'-r',
+			'-z',
+			'--name-status',
+			'--no-renames',
+			head,
+			base,
+		])
+	).split('\0');
+
+	const present = new Set<string>();
+	const cleared = new Set<string>();
+
+	for (let i = 0; i + 1 < listed.length; i += 2) {
+		const [status, path] = [listed[i], listed[i + 1]];
+
+		if (!status || !path) continue;
+		cleared.add(path);
+
+		if (status !== 'D') present.add(path);
+	}
+
+	return { present, cleared: [...cleared] };
+}
+
 const no_remote =
 	'There is no remote: you cannot push or fetch. Your changes come back to the user as one commit on a branch.';
 
@@ -326,8 +396,9 @@ export function history_note(history: RepoHistory) {
 		: 'a detached HEAD';
 
 	return [
-		`The sandbox has the repository's git history: ${history.commits} commits, up to commit ${history.head.slice(0, 12)} on ${where}${history.default ? `, and the default branch ${history.default.name}, so git diff ${history.default.name}...HEAD works` : ''}. The user's uncommitted changes, if any, are one commit "svarness baseline" on top.`,
+		`The sandbox has the repository's git history: ${history.commits} commit${history.commits === 1 ? '' : 's'}${history.default ? ' (all that were sent, commits only on the default branch included)' : ''}, up to commit ${history.head.slice(0, 12)} on ${where}${history.default ? `, and the default branch ${history.default.name}, so git diff ${history.default.name}...HEAD works` : ''}. The user's uncommitted changes, if any, are one commit "svarness baseline" on top.`,
 		no_remote,
+		'Stay on the branch you start on: what comes back is the final state of the files compared with the "svarness baseline" commit, not the commits or branches you make.',
 		...history.caveats,
 	].join(' ');
 }

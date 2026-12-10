@@ -6,13 +6,20 @@ import {
 	test,
 } from 'vite-plus/test';
 import { randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import {
+	chmod,
+	mkdir,
+	mkdtemp,
+	rm,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { run_git } from './git.ts';
 import { hand_back } from './hand-back.ts';
 import { hand_in } from './hand-in.ts';
-import { create_fake_provider } from './providers/fake/index.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 import type { Sandbox } from './types.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-history-'));
@@ -82,7 +89,7 @@ async function repo_with_history() {
 }
 
 async function open(transfer: 'api' | 'shell') {
-	return create_fake_provider({
+	return create_offline_test_provider({
 		folder: join(base, `sandboxes-${count++}`),
 		transfer,
 	}).open('agent');
@@ -174,13 +181,16 @@ describe.each(['api', 'shell'] as const)(
 
 		test('says what the agent has', () => {
 			expect(handed.history.note).toContain(
-				'git history: 3 commits, up to commit ',
+				'git history: 3 commits (all that were sent, commits only on the default branch included)',
 			);
 			expect(handed.history.note).toContain(
 				'on branch work, and the default branch main, so git diff main...HEAD works',
 			);
 			expect(handed.history.note).toContain(
 				'There is no remote: you cannot push or fetch.',
+			);
+			expect(handed.history.note).toContain(
+				'Stay on the branch you start on',
 			);
 		});
 
@@ -222,7 +232,7 @@ describe('history is withheld', () => {
 
 		expect(handed.history.sent).toBe(false);
 		expect(handed.history.note).toContain(
-			'git history was not sent: 1 path that ever existed in it match the secrets denylist',
+			'git history was not sent: 1 path that ever existed in it matches the secrets denylist',
 		);
 		expect(await sh(sandbox, 'git log --format=%s')).toBe(
 			'svarness baseline',
@@ -395,3 +405,167 @@ describe('edge cases', () => {
 		);
 	});
 });
+
+describe.each(['api', 'shell'] as const)(
+	'what goes up is what differs from HEAD, over %s transfer',
+	(transfer) => {
+		test('a clean host sends no files and the baseline is HEAD', async () => {
+			const repo = await repo_with_history();
+			const sandbox = await open(transfer);
+			const handed = await hand_in({ repo, sandbox, name: 'agent' });
+
+			expect(handed.files).toBe(0);
+			expect(handed.baseline).toBe(
+				await git(repo, 'rev-parse', 'HEAD'),
+			);
+			expect(handed.base).toBe(handed.baseline);
+			expect(await sh(sandbox, 'git status --porcelain')).toBe('');
+		});
+
+		test('a file that became a folder', async () => {
+			const repo = await repo_with_history();
+
+			await rm(join(repo, 'a.txt'));
+			await put(repo, 'a.txt/inner.txt', 'inner\n');
+			const sandbox = await open(transfer);
+			const handed = await hand_in({ repo, sandbox, name: 'agent' });
+
+			expect(await sh(sandbox, 'cat a.txt/inner.txt')).toBe('inner');
+			expect(await sh(sandbox, 'git status --porcelain')).toBe('');
+			await put(sandbox.root, 'a.txt/more.txt', 'more\n');
+
+			const back = await hand_back({
+				repo,
+				sandbox,
+				hand_in: handed,
+				name: 'agent',
+			});
+
+			expect(
+				await git(
+					repo,
+					'diff',
+					'--name-status',
+					handed.base,
+					back.commit,
+				),
+			).toBe('A\ta.txt/more.txt');
+		});
+
+		test('a folder that became a file', async () => {
+			const repo = await repo_with_history();
+
+			await put(repo, 'dir/x.txt', 'x\n');
+			await put(repo, 'dir/y/z.txt', 'z\n');
+			await commit(repo, 'dir');
+			await rm(join(repo, 'dir'), { recursive: true });
+			await put(repo, 'dir', 'now a file\n');
+			const sandbox = await open(transfer);
+
+			await hand_in({ repo, sandbox, name: 'agent' });
+			expect(await sh(sandbox, 'cat dir')).toBe('now a file');
+			expect(await sh(sandbox, 'git status --porcelain')).toBe('');
+		});
+
+		test('a deletion the user staged', async () => {
+			const repo = await repo_with_history();
+
+			await git(repo, 'rm', '-q', 'gone.txt');
+			const sandbox = await open(transfer);
+			const handed = await hand_in({ repo, sandbox, name: 'agent' });
+
+			expect(
+				await sh(sandbox, 'test -e gone.txt && echo there'),
+			).toBe('');
+			expect(
+				await git(repo, 'ls-tree', '--name-only', handed.base),
+			).not.toContain('gone.txt');
+			await put(sandbox.root, 'q.txt', 'q\n');
+
+			const back = await hand_back({
+				repo,
+				sandbox,
+				hand_in: handed,
+				name: 'agent',
+			});
+
+			expect(
+				await git(
+					repo,
+					'diff',
+					'--name-status',
+					handed.base,
+					back.commit,
+				),
+			).toBe('A\tq.txt');
+		});
+
+		test('modes, symlinks and empty files survive', async () => {
+			const repo = await repo_with_history();
+
+			await put(repo, 'run.sh', '#!/bin/sh\n');
+			await commit(repo, 'script');
+			await chmod(join(repo, 'run.sh'), 0o755);
+			await put(repo, 'empty.txt', '');
+			await symlink('a.txt', join(repo, 'link'));
+			const sandbox = await open(transfer);
+			const handed = await hand_in({ repo, sandbox, name: 'agent' });
+
+			expect(handed.files).toBe(3);
+			expect(await sh(sandbox, 'test -x run.sh && echo x')).toBe('x');
+			expect(await sh(sandbox, 'readlink link')).toBe('a.txt');
+			expect(
+				await sh(sandbox, 'test -f empty.txt && wc -c < empty.txt'),
+			).toBe('0');
+			expect(await sh(sandbox, 'git status --porcelain')).toBe('');
+			expect(
+				await git(repo, 'diff', '--name-status', 'HEAD', handed.base),
+			).toBe('A\tempty.txt\nA\tlink\nM\trun.sh');
+		});
+	},
+);
+
+test('with core.autocrlf=true a clean host sends nothing, a changed file arrives with its working-tree line endings', async () => {
+	const repo = await new_repo();
+
+	await git(repo, 'config', 'core.autocrlf', 'true');
+	await put(repo, 'a.txt', 'one\r\ntwo\r\n');
+	await put(repo, 'b.txt', 'b\r\n');
+	await commit(repo, 'first');
+
+	const clean = await hand_in({
+		repo,
+		sandbox: await open('api'),
+		name: 'agent',
+	});
+
+	expect(clean.files).toBe(0);
+	expect(clean.baseline).toBe(await git(repo, 'rev-parse', 'HEAD'));
+
+	await put(repo, 'a.txt', 'one\r\ntwo\r\nthree\r\n');
+	const sandbox = await open('api');
+	const handed = await hand_in({ repo, sandbox, name: 'agent' });
+
+	expect(handed.files).toBe(1);
+	expect(
+		await sh(sandbox, 'git show HEAD~1:b.txt | od -c | head -1'),
+	).toContain('b');
+	expect(await sh(sandbox, 'git diff --numstat HEAD~1 HEAD')).toBe(
+		'3\t2\ta.txt',
+	);
+});
+
+test('a repository far over the cap is not bundled', async () => {
+	const repo = await repo_with_history();
+
+	// Over four times the 4 MiB shell-only cap.
+	await put(repo, 'huge.bin', randomBytes(17 * 1024 * 1024));
+	await commit(repo, 'huge');
+	const sandbox = await open('shell');
+	const handed = await hand_in({ repo, sandbox, name: 'agent' });
+
+	expect(handed.history.sent).toBe(false);
+	expect(handed.history.note).toContain(
+		'far over the 4 MB limit for a bundle',
+	);
+}, 120_000);
