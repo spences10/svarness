@@ -1,8 +1,6 @@
 import type {
 	ChatModel,
 	ConversationOptions,
-	Mode,
-	ReviewRules,
 	WorkspaceTools,
 } from '@svarness/core';
 
@@ -65,29 +63,19 @@ export type WorkspacePorts = Pick<
 	tools?: ReadTools;
 	place?: SandboxPlace;
 	/**
-	 * The ports run in a sandbox, not on this machine: no change or
-	 * command waits for review, whatever the edit mode.
+	 * The ports run in a sandbox, not on this machine: a port the
+	 * sandbox lacks is left out, not taken from the parent.
 	 */
 	sandbox?: boolean;
 };
 
-const sandbox_rules =
-	(parent: ConversationOptions) => (): ReviewRules => ({
-		...(parent.rules?.() ?? { outside_writes: true }),
-		sandbox: true,
-	});
-
 /**
  * The options of an agent's conversation: the parent's ports, narrowed
- * to the chosen tools. `parent_mode` is read at each change and command,
- * so the agent cannot loosen the edit mode, and its writer, shell and
- * rules are the parent's own, so neither can it loosen the guardrails.
- * In a sandbox the mode is auto and nothing is reviewed per action: the
- * sandbox is the boundary, and its work comes back as a branch.
+ * to the chosen tools, with those of its own checkout or sandbox in
+ * place of the parent's.
  */
 export function agent_options(
 	parent: ConversationOptions,
-	parent_mode: () => Mode,
 	choices: AgentChoices & { name: string },
 	model_for?: ModelFor,
 	workspace?: WorkspacePorts,
@@ -116,10 +104,6 @@ export function agent_options(
 			'This team cannot choose a model or thinking level.',
 		);
 
-	const mode = workspace?.sandbox
-		? () => 'auto' as const
-		: parent_mode;
-
 	return {
 		...base,
 		model: model_for
@@ -131,16 +115,11 @@ export function agent_options(
 					place: workspace?.sandbox ? workspace.place : undefined,
 				})
 			: parent.model,
-		// In a sandbox nothing waits for review, whatever the parent's mode.
-		mode: mode(),
-		mode_source: mode,
 		writer: keep.has('write') ? base.writer : undefined,
 		checker: keep.has('write') ? base.checker : undefined,
 		shell: keep.has('shell') ? base.shell : undefined,
 		views: keep.has('views') ? base.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,
-		// The sandbox is the boundary; its work is reviewed as a branch.
-		...(workspace?.sandbox && { rules: sandbox_rules(parent) }),
 		// Extension tools such as LSP read the parent's checkout, and there
 		// is no way yet to root them in another, so a worktree or sandbox
 		// agent has none.

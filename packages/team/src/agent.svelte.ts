@@ -9,13 +9,9 @@ export type AgentStatus =
 	| 'queued'
 	| 'running'
 	| 'idle'
-	| 'waiting for review'
 	| 'done'
 	| 'failed'
 	| 'stopped';
-
-// The states an agent holds; waiting for review is derived from running.
-type AgentState = Exclude<AgentStatus, 'waiting for review'>;
 
 /** What an agent's own checkout leaves behind when it is closed. */
 export type WorkspaceResult = {
@@ -41,19 +37,15 @@ export type AgentWorkspace = {
 };
 
 /**
- * Where landing a kept branch stands: a pull request is being opened,
- * the user is asked whether to merge it (`ready`, `busy` while merging),
- * or it has landed.
+ * Where landing a kept branch stands: a pull request is being opened
+ * (`publishing`), the user is asked whether to merge it (`asking`), it
+ * is being merged (`merging`), or it has landed.
  */
 export type BranchState = {
-	phase: 'publishing' | 'ready' | 'busy' | BranchLanding;
-	/** Why the last merge did not happen. */
-	error?: string;
-	/** When the branch arrived, to order it among the other reviews. */
-	asked_at: number;
+	phase: 'publishing' | 'asking' | 'merging' | BranchLanding;
 };
 
-const finished = new Set<AgentState>(['done', 'failed', 'stopped']);
+const finished = new Set<AgentStatus>(['done', 'failed', 'stopped']);
 
 /** One agent of a team: a conversation and what the team shows of it. */
 export class Agent {
@@ -80,7 +72,10 @@ export class Agent {
 	result = $state<WorkspaceResult>();
 	/** Where landing its kept branch stands; absent while it has none to land. */
 	branch_state = $state<BranchState>();
-	/** Where the branch landed: the pull request's URL, or what merging said. */
+	/**
+	 * Where the branch landed: the pull request's URL, what merging said,
+	 * or why it was kept without merging.
+	 */
 	landed = $state<string>();
 	/** Whether svarness lands this branch (set once its checkout closes). */
 	prompt_branch = true;
@@ -88,7 +83,7 @@ export class Agent {
 	dismissed = $state(false);
 	/** Why closing its checkout failed. */
 	workspace_error = $state<string>();
-	#state = $state<AgentState>('queued');
+	#state = $state<AgentStatus>('queued');
 	#next: string;
 	#stop_requested = false;
 	#workspace?: AgentWorkspace;
@@ -129,13 +124,9 @@ export class Agent {
 		return this.#workspace ? this.#closed.promise : Promise.resolve();
 	}
 
-	/** What it does now; waiting for review while a change or command is. */
+	/** What it does now. */
 	get status(): AgentStatus {
-		const { pending, pending_command } = this.conversation;
-
-		return this.#state === 'running' && (pending || pending_command)
-			? 'waiting for review'
-			: this.#state;
+		return this.#state;
 	}
 
 	/** The workspace tool it is running, if any. */
@@ -181,8 +172,7 @@ export class Agent {
 		if (this.#state === 'running') {
 			const { queue, phase } = this.conversation;
 
-			// queue.add, not enqueue: a message must not continue a turn
-			// paused at its tool round limit.
+			// queue.add, not enqueue: the agent sends its queue itself.
 			queue.add(text, [], phase === 'replying' ? 'steer' : 'message');
 		} else if (this.#state === 'queued')
 			this.#next = `${this.#next}\n\n${text}`;
@@ -232,7 +222,7 @@ export class Agent {
 		} else this.#state = 'idle';
 	}
 
-	/** Ends its turn, declining any change waiting for review. */
+	/** Ends its turn. */
 	stop() {
 		if (this.finished) return;
 		this.#stop_requested = true;

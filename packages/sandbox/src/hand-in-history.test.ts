@@ -220,31 +220,6 @@ describe.each(['api', 'shell'] as const)(
 );
 
 describe('history is withheld', () => {
-	test('when a denylisted path ever existed in it, with the note', async () => {
-		const repo = await repo_with_history();
-
-		await put(repo, 'config/.env', 'KEY=sk-never-in-the-box\n');
-		await commit(repo, 'oops');
-		await git(repo, 'rm', '-q', '-r', 'config');
-		await commit(repo, 'removed it');
-		const sandbox = await open('api');
-		const handed = await hand_in({ repo, sandbox, name: 'agent' });
-
-		expect(handed.history.sent).toBe(false);
-		expect(handed.history.note).toContain(
-			'git history was not sent: 1 path that ever existed in it matches the secrets denylist',
-		);
-		expect(await sh(sandbox, 'git log --format=%s')).toBe(
-			'svarness baseline',
-		);
-
-		const objects = await sandbox.shell(
-			'git cat-file --batch-all-objects --batch',
-		);
-
-		expect(objects.stdout).not.toContain('sk-never-in-the-box');
-	});
-
 	test('when the bundle is over the cap', async () => {
 		const repo = await repo_with_history();
 

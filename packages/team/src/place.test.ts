@@ -29,7 +29,7 @@ function held() {
 function writer_of(): WorkspaceWriter {
 	return {
 		async resolve(path) {
-			return { path, review: false };
+			return { path };
 		},
 		async snapshot() {
 			return null;
@@ -63,7 +63,6 @@ const signal = new AbortController().signal;
 test('a spawn says the agent works on this machine', async () => {
 	const team = new Team({
 		parent: { model: held().model },
-		mode: () => 'auto',
 	});
 
 	const result = await spawn_of(team).run(
@@ -81,7 +80,6 @@ test('a spawn says the agent works on this machine', async () => {
 test('a spawn says the agent works in a worktree, on its branch', async () => {
 	const team = new Team({
 		parent: { model: held().model },
-		mode: () => 'auto',
 		open_workspace: async () => out_there(),
 	});
 
@@ -104,7 +102,6 @@ test('a spawn says the agent works in a sandbox, why, and where its changes go',
 
 	const team = new Team({
 		parent: { model: held().model },
-		mode: () => 'auto',
 		sandboxes: places,
 	});
 

@@ -101,7 +101,7 @@ function memory_writer(): WorkspaceWriter {
 
 	return {
 		async resolve(path) {
-			return { path, review: false };
+			return { path };
 		},
 		async snapshot(path) {
 			return files[path] ?? null;

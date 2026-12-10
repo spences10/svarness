@@ -1,7 +1,7 @@
 // Whether Git can restore the paths a command deletes or overwrites.
 // Bounded: at most four `git` calls per command, each with a timeout and
 // an output cap. A call that fails or overflows makes the answer
-// unknown, which is reviewed.
+// unknown, which counts as destructive.
 import { execFile } from 'node:child_process';
 import { lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';

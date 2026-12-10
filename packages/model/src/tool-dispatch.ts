@@ -1,24 +1,22 @@
 // Which tools a reply offers and which handler runs each call.
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type {
+	Tool,
+	ToolCall,
+	ToolResultMessage,
+} from '@earendil-works/pi-ai';
 import type { ReplyInput, WorkspaceTools } from '@svarness/core';
 import {
 	command_tool,
 	command_tool_name,
 	run_command_call,
 } from './command-tool.ts';
+import { docs_tool_name, docs_tools, run_docs } from './docs-tool.ts';
 import {
 	declared,
 	extra_tool_definitions,
 	run_extra,
 	scriptable,
 } from './extra-tools.ts';
-import { docs_tool_name, docs_tools, run_docs } from './docs-tool.ts';
-import {
-	counting,
-	marker_write,
-	masked_result,
-	masked_sources,
-} from './tool-mask.ts';
 import {
 	recall_tool_name,
 	recall_tools,
@@ -48,7 +46,7 @@ type ToolGroup = {
 		tools?: WorkspaceTools,
 		docs_dir?: string,
 	) => boolean;
-	tools: (input: Pick<ReplyInput, 'rules' | 'widgets'>) => Tool[];
+	tools: (input: Pick<ReplyInput, 'widgets'>) => Tool[];
 };
 
 // Every built-in tool, by what a reply needs to offer it.
@@ -56,11 +54,11 @@ const tool_groups: readonly ToolGroup[] = [
 	{ on: (_, tools) => Boolean(tools), tools: () => workspace_tools },
 	{
 		on: (input) => Boolean(input.on_change),
-		tools: ({ rules }) => change_tools(rules),
+		tools: () => change_tools,
 	},
 	{
 		on: (input) => Boolean(input.on_command),
-		tools: ({ rules }) => [command_tool(rules)],
+		tools: () => [command_tool],
 	},
 	{
 		on: (input) => Boolean(input.context),
@@ -168,9 +166,43 @@ function dispatch(
 	return tool_result(call, 'No workspace tools available.', true);
 }
 
+// A call under the extensions' hooks: `before` can block it with a reason
+// the model reads, `after` can replace the text the model reads.
+async function hooked(
+	call: ToolCall,
+	{ hooks, signal }: Pick<ReplyInput, 'hooks' | 'signal'>,
+	run: () => ToolResultMessage | Promise<ToolResultMessage>,
+): Promise<ToolResultMessage> {
+	if (!hooks || call.argumentsError !== undefined) return run();
+	const seen = { name: call.name, input: call.arguments ?? {} };
+	const reason = await hooks.before?.(seen, signal);
+
+	if (reason !== undefined) return tool_result(call, reason, true);
+	const result = await run();
+
+	const text = result.content
+		.flatMap((block) => (block.type === 'text' ? [block.text] : []))
+		.join('\n');
+
+	const replaced = await hooks.after?.(
+		seen,
+		{ text, is_error: result.isError },
+		signal,
+	);
+
+	return replaced === undefined
+		? result
+		: {
+				...result,
+				content: [
+					{ type: 'text', text: replaced },
+					...result.content.filter((block) => block.type !== 'text'),
+				],
+			};
+}
+
 // Runs a call. Every tool result the model reads passes here, so this is
-// where the workspace tools' mask applies; `masked` is how many secrets
-// it replaced.
+// where the extensions' hooks apply.
 export async function run_call(
 	call: ToolCall,
 	input: ReplyInput,
@@ -178,30 +210,9 @@ export async function run_call(
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ) {
-	const mask = tools?.mask?.();
-
-	if (!mask)
-		return {
-			result: await dispatch(call, input, on_tool, tools, docs_dir),
-			masked: 0,
-		};
-	const refused = marker_write(call);
-
-	if (refused)
-		return { result: tool_result(call, refused, true), masked: 0 };
-	const counter = counting(mask);
-	const sources = masked_sources(counter.text, input, tools);
-
-	const result = await dispatch(
-		call,
-		sources.input,
-		on_tool,
-		sources.tools,
-		docs_dir,
-	);
-
 	return {
-		result: masked_result(result, counter.text),
-		masked: counter.count,
+		result: await hooked(call, input, () =>
+			dispatch(call, input, on_tool, tools, docs_dir),
+		),
 	};
 }

@@ -26,9 +26,6 @@ export const agent_ended_status_text = 'ended';
 export const agent_select_ended_hint_text =
 	'↑↓ choose · Enter resume · h hide · Esc back to the composer';
 
-// Added to the review keys while the review waits for an agent.
-export const review_open_agent_text = 'O open agent';
-
 // The marker over the transcript while an agent's conversation shows.
 export const viewing_agent_text = (name: string, status: string) =>
 	`Agent ${name} · ${status} · Esc returns to the coordinator`;

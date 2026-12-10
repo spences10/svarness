@@ -1,5 +1,6 @@
-import { expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { expect, test } from 'vite-plus/test';
 import {
 	Conversation,
 	MessageQueue,
@@ -7,7 +8,6 @@ import {
 	type QueueMode,
 	type ReplyInput,
 } from './index.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 const image = {
 	name: 'a.png',
@@ -254,79 +254,6 @@ test('a queued message whose send fails stays queued until a turn succeeds', asy
 		() => !chat.queue.items.length && chat.phase === 'idle',
 	);
 	expect(users(chat)).toEqual(['retry', 'first']);
-	chat.dispose();
-});
-
-// A model that hits its round limit once and reports the answer.
-function limited() {
-	const answers: boolean[] = [];
-	let input!: ReplyInput;
-
-	const model: ChatModel = {
-		async reply(turn) {
-			input = turn;
-			turn.on_event({ type: 'text', delta: 'Working' });
-			const go = await turn.on_round_limit!();
-			answers.push(go);
-			turn.signal.throwIfAborted();
-			turn.on_event({ type: 'text', delta: ' · more' });
-		},
-	};
-
-	return { model, answers, input: () => input };
-}
-
-test('a turn at its round limit waits; continue_turn goes on', async () => {
-	const fake = limited();
-
-	const chat = new Conversation({
-		model: fake.model,
-		rounds: () => 5,
-	});
-
-	const sent = chat.send('dig');
-	await until(() => chat.round_limit === 5);
-	expect(fake.input().max_rounds).toBe(5);
-	expect(chat.phase).toBe('replying');
-	chat.continue_turn();
-	await sent;
-	expect(fake.answers).toEqual([true]);
-	expect(chat.round_limit).toBeUndefined();
-	expect(chat.messages[1].text).toBe('Working · more');
-	chat.dispose();
-});
-
-test('stop at the round limit keeps the reply so far', async () => {
-	const fake = limited();
-
-	const chat = new Conversation({
-		model: fake.model,
-		rounds: () => 5,
-	});
-
-	const sent = chat.send('dig');
-	await until(() => chat.round_limit === 5);
-	chat.stop();
-	await sent;
-	expect(fake.answers).toEqual([false]);
-	expect(chat.messages[1].text).toBe('Working\n\n_Stopped._');
-	expect(chat.error).toBeUndefined();
-	chat.dispose();
-});
-
-test('a steering message continues a turn paused at its round limit', async () => {
-	const fake = limited();
-
-	const chat = new Conversation({
-		model: fake.model,
-		rounds: () => 5,
-	});
-
-	const sent = chat.send('dig');
-	await until(() => chat.round_limit === 5);
-	chat.enqueue('keep going, but skip tests', [], 'steer');
-	await sent;
-	expect(fake.answers).toEqual([true]);
 	chat.dispose();
 });
 

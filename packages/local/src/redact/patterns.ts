@@ -134,6 +134,10 @@ export function escape_regexp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// What replaces a secret: the label says what kind it was.
+export const redaction_marker = (label: string) =>
+	`[REDACTED:${label}]`;
+
 // A marker this module produces; `[REDACTED:invented]` is not one.
 export const marker_pattern = new RegExp(
 	`\\[REDACTED:(?:${marker_labels.map(escape_regexp).join('|')})\\]`,

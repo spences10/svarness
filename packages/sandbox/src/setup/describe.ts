@@ -45,9 +45,9 @@ export function sandbox_text(
 
 	const guidance = [
 		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
-		`Set workspace to ${ready.map((one) => one.entry.id).join(' or ')} for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.`,
+		`Set workspace to ${ready.map((one) => one.entry.id).join(' or ')} for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys stay out.`,
 		'Extension tools stay on the host. Leave push or deploy steps on the host.',
-		'The agent runs in auto mode even if the session is in ask mode. The user reviews changes on agents/<name> rather than approving each action.',
+		'Its changes come back as branch agents/<name>.',
 	];
 
 	return guidance.join(' ');

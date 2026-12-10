@@ -195,3 +195,56 @@ test('frames parse only when they are the protocol', () => {
 		parse_ask_command('{"kind":"answer","id":3}'),
 	).toBeUndefined();
 });
+
+const spec = (question: string) => ({
+	question,
+	options: [{ label: 'yes' }, { label: 'no' }],
+	multiple: false,
+	free_text: false,
+});
+
+const settled = () =>
+	new Promise((resolve) => setTimeout(resolve, 0));
+
+test('ask_in_turn waits behind the question that is waiting, in the order asked', async () => {
+	const questions = new Questions();
+	const first = questions.ask(spec('one'), live().signal);
+	const second = questions.ask_in_turn(spec('two'), live().signal);
+	const third = questions.ask_in_turn(spec('three'), live().signal);
+
+	await settled();
+	expect(questions.pending?.question).toBe('one');
+	// `ask` itself still refuses while one is waiting.
+	expect(() => questions.ask(spec('four'), live().signal)).toThrow(
+		'Another question',
+	);
+
+	const yes: Answer = { kind: 'answered', picked: ['yes'] };
+
+	questions.answer(questions.pending!.id, yes);
+	expect(await first).toEqual(yes);
+	await settled();
+	expect(questions.pending?.question).toBe('two');
+	questions.answer(questions.pending!.id, { kind: 'dismissed' });
+	expect(await second).toEqual({ kind: 'dismissed' });
+	await settled();
+	expect(questions.pending?.question).toBe('three');
+	questions.answer(questions.pending!.id, yes);
+	expect(await third).toEqual(yes);
+	expect(questions.pending).toBeUndefined();
+});
+
+test('ask_in_turn stopped while it waits its turn is never put', async () => {
+	const questions = new Questions();
+	const turn = live();
+	const first = questions.ask(spec('one'), live().signal);
+	const second = questions.ask_in_turn(spec('two'), turn.signal);
+
+	await settled();
+	turn.abort();
+	expect(await second).toEqual({ kind: 'stopped' });
+	expect(questions.pending?.question).toBe('one');
+	questions.answer(questions.pending!.id, { kind: 'dismissed' });
+	await first;
+	expect(questions.pending).toBeUndefined();
+});

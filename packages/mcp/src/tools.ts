@@ -1,9 +1,3 @@
-import type {
-	ExtraTool,
-	ExtraToolImage,
-	ExtraToolResult,
-	JsonObject,
-} from '@svarness/core';
 import {
 	normalizeMcpInputSchema,
 	toLlmContent,
@@ -11,6 +5,12 @@ import {
 	type McpClient,
 	type Tool,
 } from '@earendil-works/pi-mcp';
+import type {
+	ExtraTool,
+	ExtraToolImage,
+	ExtraToolResult,
+	JsonObject,
+} from '@svarness/core';
 import * as v from 'valibot';
 import { json_object } from './config.ts';
 
@@ -57,13 +57,8 @@ export function mcp_tool(
 ): ExtraTool {
 	return {
 		name,
-		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}). In ask mode the user reviews each call first, unless the server marks the tool read-only.`,
+		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}).`,
 		parameters: parameters_of(tool),
-		// A tool the server marks read-only runs without review.
-		review: () =>
-			tool.annotations?.readOnlyHint === true
-				? undefined
-				: `MCP server ${server} does not mark ${tool.name} read-only`,
 		async run(args, signal): Promise<ExtraToolResult> {
 			try {
 				const result = await client.callTool(tool.name, args, {

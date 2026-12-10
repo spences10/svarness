@@ -1,30 +1,18 @@
 // Paths the model names for the sandbox file tools: inside the sandbox's
-// root, not on the secrets denylist, as the local file tools check them
-// (packages/local/src/workspace-tools.ts).
+// root, which is all its file scripts reach (files.ts).
 import { ToolFailure } from '@svarness/core';
 import {
-	Denied,
 	file_error,
 	has_control,
 	inside,
 	invalid_path_chars,
-	type Guardrails,
 } from '@svarness/local';
 import { posix } from 'node:path';
 import { outside_error } from './files.ts';
 
 export type SandboxPaths = ReturnType<typeof sandbox_paths>;
 
-export function sandbox_paths(
-	root: string,
-	policy: () => Guardrails,
-) {
-	const allowed = (path: string) => {
-		if (policy().denied(path, root)) throw new Denied();
-
-		return path;
-	};
-
+export function sandbox_paths(root: string) {
 	// The absolute, normalized path the model named, relative to the root
 	// or absolute inside it. Symlinks are resolved in the sandbox.
 	function locate(path: string) {
@@ -36,7 +24,7 @@ export function sandbox_paths(
 
 		if (!inside(absolute, root)) throw new ToolFailure(outside_error);
 
-		return allowed(absolute);
+		return absolute;
 	}
 
 	// A file path: not the root, not ending in `.` or `..`.
@@ -57,7 +45,7 @@ export function sandbox_paths(
 		return file;
 	}
 
-	return { root, allowed, locate, file_path };
+	return { root, locate, file_path };
 }
 
 /** The text of a file, or why the file tools refuse it. */

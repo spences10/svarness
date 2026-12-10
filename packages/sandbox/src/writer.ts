@@ -1,6 +1,5 @@
 // The model's writes in a sandbox: the `WorkspaceWriter` a Conversation
-// takes, compare-and-swap as on the user's machine. `resolve` never asks
-// for review: the sandbox is the boundary.
+// takes, compare-and-swap as on the user's machine.
 import type { WorkspaceWriter } from '@svarness/core';
 import { file_error, write_bytes } from '@svarness/local';
 import { createHash, randomUUID } from 'node:crypto';
@@ -31,7 +30,7 @@ export function create_sandbox_writer(
 	sandbox: Sandbox,
 	paths: SandboxPaths,
 ): WorkspaceWriter {
-	const { root, allowed, file_path } = paths;
+	const { root, file_path } = paths;
 
 	// Runs a compare-and-swap script; exit 9 means the file changed.
 	async function swap(
@@ -60,10 +59,7 @@ export function create_sandbox_writer(
 				new Map([[5, file_error]]),
 			);
 
-			return {
-				path: posix.relative(root, allowed(output.trim())),
-				review: false,
-			};
+			return { path: posix.relative(root, output.trim()) };
 		},
 		async snapshot(path, signal) {
 			const result = await sandbox.shell(
@@ -80,8 +76,6 @@ export function create_sandbox_writer(
 			if (result.exit_code !== 0)
 				throw script_error(result, new Map([[6, too_large]]));
 			const split = result.stdout.indexOf('\n');
-
-			allowed(result.stdout.slice(0, split));
 
 			return utf8_text(
 				Buffer.from(result.stdout.slice(split + 1), 'base64'),

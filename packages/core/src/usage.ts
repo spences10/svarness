@@ -52,9 +52,6 @@ export type UsageSummary = {
 	// themselves, as they are sessions of the workspace.
 	totals: UsageTotals;
 	tools: ToolUsage[];
-	// Secrets masked in tool output, counted from the conversation on
-	// screen. Session scope only; absent when none.
-	masked?: number;
 	// Side requests by kind; absent when there were none.
 	side?: SideUsage[];
 	// A line per agent of the session, oldest first; absent when there were

@@ -5,17 +5,15 @@
 // hand-back drops host side whatever the agent does (hand-back.ts), so
 // they never come back on the agent's branch.
 //
-// The secrets denylist applies to every file, by the path named and by
-// the path it resolves to. A symlink is followed to a regular file or
-// folder, as these are the user's own files (a dotfiles layout links
-// them); a link that does not resolve to one, a file with other hard
-// links, a device or a pipe, and anything over the limits are left out
-// and plural_of. Only a copied file is named in the prompt (box-context.ts).
-import { default_guardrails, type Guardrails } from '@svarness/local';
+// A symlink is followed to a regular file or folder, as these are the
+// user's own files (a dotfiles layout links them); a link that does not
+// resolve to one, a device or a pipe, and anything over the limits are
+// left out and counted. Only a copied file is named in the prompt
+// (box-context.ts).
 import { user_folder, type BoxCopy } from '@svarness/model';
 import { constants } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { quote } from './files.ts';
 import { tar_archive, type TarEntry } from './tar.ts';
 import { write_sandbox_file } from './transfer.ts';
@@ -48,14 +46,8 @@ const leave = (into: Walked, path: string, folder: boolean) =>
 	void into.left_out.push({ path, folder });
 
 // The regular files under `path` (a name as the user has it), by their
-// real paths, that the policy and the limits allow.
-async function walk(
-	path: string,
-	to: string,
-	roots: { named: string; real: string },
-	policy: Guardrails,
-	into: Walked,
-) {
+// real paths, that the limits allow.
+async function walk(path: string, to: string, into: Walked) {
 	const real = await realpath(path).catch(() => undefined);
 
 	const info = real
@@ -64,30 +56,17 @@ async function walk(
 
 	if (!real || !info) return leave(into, path, false);
 
-	if (
-		policy.denied(path, roots.named) ||
-		policy.denied(real, roots.real)
-	)
-		return leave(into, path, info.isDirectory());
-
 	if (info.isDirectory()) {
 		if (into.seen.has(real)) return leave(into, path, true);
 		into.seen.add(real);
 
 		for (const name of await readdir(real))
-			await walk(
-				join(path, name),
-				`${to}/${name}`,
-				roots,
-				policy,
-				into,
-			);
+			await walk(join(path, name), `${to}/${name}`, into);
 
 		return;
 	}
 
-	if (!info.isFile() || info.nlink > 1)
-		return leave(into, path, false);
+	if (!info.isFile()) return leave(into, path, false);
 
 	// Opened without following a link, and read from the descriptor, so
 	// a link swapped in since the path was resolved is not followed.
@@ -103,7 +82,6 @@ async function walk(
 
 		if (
 			!opened.isFile() ||
-			opened.nlink > 1 ||
 			opened.size > user_file_bytes ||
 			into.bytes + opened.size > user_total_bytes
 		)
@@ -129,13 +107,8 @@ async function walk(
 export async function copy_user_context(
 	sandbox: Sandbox,
 	copies: readonly BoxCopy[],
-	options: {
-		guardrails?: () => Guardrails;
-		signal?: AbortSignal;
-	} = {},
+	options: { signal?: AbortSignal } = {},
 ): Promise<UserCopied> {
-	const policy = (options.guardrails ?? default_guardrails)();
-
 	const found: Walked = {
 		entries: [],
 		bytes: 0,
@@ -145,25 +118,7 @@ export async function copy_user_context(
 
 	for (const copy of copies) {
 		found.seen = new Set();
-		const real = await realpath(copy.from).catch(() => undefined);
-
-		const info = real
-			? await lstat(real).catch(() => undefined)
-			: undefined;
-
-		const folder = info?.isDirectory() ?? false;
-		const unit = real ?? copy.from;
-
-		await walk(
-			copy.from,
-			copy.to,
-			{
-				named: folder ? copy.from : dirname(copy.from),
-				real: folder ? unit : dirname(unit),
-			},
-			policy,
-			found,
-		);
+		await walk(copy.from, copy.to, found);
 	}
 
 	const copied = new Set(found.entries.map((entry) => entry.path));
@@ -238,7 +193,7 @@ export function user_context_notes(
 
 	if (result.left_out.length)
 		notes.push(
-			`Not copied to the sandbox (secrets denylist, size, links that lead nowhere, hard links, special files): ${[
+			`Not copied to the sandbox (size, links that lead nowhere, special files): ${[
 				left ? plural_of(left, 'file') : '',
 				folders ? plural_of(folders, 'folder') : '',
 			]

@@ -14,15 +14,15 @@ import type {
 	WorkspaceTools,
 } from '@svarness/core';
 import { skill_read, type AgentContext } from './agent-context.ts';
-import { without_images } from './images.ts';
 import { create_context_view } from './context-breakdown.ts';
 import { bundled_docs_dir } from './docs-tool.ts';
+import { without_images } from './images.ts';
+import { reply_parts, system_prompt } from './prompt.ts';
 import {
 	failed_request,
 	finished_request,
 	finished_tool,
 } from './request-events.ts';
-import { reply_parts, system_prompt } from './prompt.ts';
 import { offered_tools, run_call } from './tool-dispatch.ts';
 
 export async function consume_stream(
@@ -79,10 +79,6 @@ export type Request = (
 ) => Promise<ModelReply>;
 
 export class ConfigurationError extends Error {}
-
-// Tool rounds before a turn pauses to ask, unless the caller sets it
-// (Infinity never pauses).
-export const default_rounds = 100;
 
 // Tool calls in one model response.
 const max_calls_per_response = 64;
@@ -252,7 +248,7 @@ export function bind_model(
 			const loaded = agent?.();
 			const offered = offered_tools(input, tools, docs_dir);
 
-			const parts = reply_parts(input, app, loaded, tools);
+			const parts = reply_parts(input, app, loaded);
 
 			const prompt = system_prompt(parts);
 			view.record({ parts, tools: offered, agent: loaded });
@@ -271,10 +267,7 @@ export function bind_model(
 				on_event({ type: 'thinking', delta }),
 			);
 
-			const rounds = input.max_rounds ?? default_rounds;
-			let limit = rounds;
-
-			for (let round = 0; ; round++) {
+			for (;;) {
 				const started_at = Date.now();
 				let reply: ModelReply;
 
@@ -310,18 +303,6 @@ export function bind_model(
 
 				check_calls(calls, ids);
 
-				// At the limit the turn pauses until the user continues or stops it.
-				if (round >= limit) {
-					if (!(await input.on_round_limit?.())) {
-						signal.throwIfAborted();
-						throw new Error(
-							'Tool round limit reached for this turn.',
-						);
-					}
-
-					limit = round + rounds;
-				}
-
 				hops.push(reply);
 
 				for (const call of calls) {
@@ -331,7 +312,7 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 
-					const { result, masked } = await run_call(
+					const { result } = await run_call(
 						call,
 						input,
 						on_tool,
@@ -339,7 +320,7 @@ export function bind_model(
 						docs_dir,
 					);
 
-					on_event(finished_tool(call, started_at, result, masked));
+					on_event(finished_tool(call, started_at, result));
 
 					// Reading a listed SKILL.md is how a skill loads; show it.
 					const skill =

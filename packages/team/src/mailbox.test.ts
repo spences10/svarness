@@ -50,7 +50,6 @@ function make(parent: Partial<ConversationOptions> = {}) {
 
 	const team = new Team({
 		parent: { model: agents.model, ...parent },
-		mode: () => 'auto',
 		coordinator,
 	});
 
@@ -283,7 +282,6 @@ test('a failed turn reaches the coordinator as a result', async () => {
 				},
 			},
 		},
-		mode: () => 'auto',
 		coordinator,
 	});
 
@@ -310,7 +308,6 @@ test('agents get post and agent_read, never the coordinator tools', async () => 
 
 	const own = new Team({
 		parent: { model: agents.model, extra_tools: () => parent_tools },
-		mode: () => 'auto',
 	});
 
 	own.spawn({ name: 'a', task: 'look' });
@@ -361,7 +358,6 @@ test("an agent's result carries its commands apart from the report, never as mar
 	const { team, agents, lead, coordinator, call } = make({
 		shell: {
 			cwd: '.',
-			allowlisted: () => true,
 			run: async () => results.shift()!,
 		},
 	});

@@ -1,5 +1,4 @@
 import { ToolFailure } from '@svarness/core';
-import { afterAll, describe, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import {
 	mkdir,
@@ -10,8 +9,9 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_offline_test_provider } from './testing/offline-provider.ts';
+import { afterAll, describe, expect, test } from 'vite-plus/test';
 import { create_sandbox_runner } from './runner.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { create_sandbox_tools } from './tools.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-tools-'));
@@ -34,18 +34,15 @@ for (const transfer of ['api', 'shell'] as const) {
 		await writeFile(join(sandbox.root, '.env'), 'TOKEN=1\n');
 		await symlink('/etc/hostname', join(sandbox.root, 'outside'));
 
-		test('read returns the text', async () => {
+		test('read returns the text, of a dotfile too', async () => {
 			expect(await tools.read('a.txt', signal)).toBe('hello\n');
+			expect(await tools.read('.env', signal)).toBe('TOKEN=1\n');
 			expect(await tools.read(`${sandbox.root}/a.txt`, signal)).toBe(
 				'hello\n',
 			);
 		});
 
-		test('read refuses denylisted, outside and missing paths', async () => {
-			await rejects(
-				tools.read('.env', signal),
-				/not readable by policy/,
-			);
+		test('read refuses outside and missing paths', async () => {
 			await rejects(
 				tools.read('../x', signal),
 				/outside the sandbox/,
@@ -57,7 +54,7 @@ for (const transfer of ['api', 'shell'] as const) {
 			await rejects(tools.read('nope', signal), /Not found: nope\./);
 		});
 
-		test('read and list tell the model what went wrong, naming no pattern', async () => {
+		test('read and list tell the model what went wrong', async () => {
 			await mkdir(join(sandbox.root, 'sub'), { recursive: true });
 
 			const failure = async (run: () => Promise<string>) => {
@@ -89,29 +86,20 @@ for (const transfer of ['api', 'shell'] as const) {
 					() => tools.list('a.txt', signal),
 					'a.txt is not a directory. Use read if it is a file.',
 				],
-				[
-					() => tools.read('.env', signal),
-					'Cannot read .env: it is not readable by policy. Do not retry it or look for a way around; use another path or ask the user.',
-				],
-				[
-					() => tools.list('.git', signal),
-					'Cannot list .git: it is not readable by policy. Do not retry it or look for a way around; use another path or ask the user.',
-				],
 			] as const;
 
 			for (const [run, message] of cases) {
 				const error = await failure(run);
 				expect(error).toBeInstanceOf(ToolFailure);
 				expect(error.message).toBe(message);
-				expect(error.message).not.toMatch(/denylist|\*|~\//);
 				expect(error.message).not.toContain(sandbox.root);
 			}
 
 			await rm(join(sandbox.root, 'sub'), { recursive: true });
 		});
 
-		test('list hides denylisted names and symlinks', async () => {
-			expect(await tools.list('.', signal)).toBe('a.txt');
+		test('list shows dotfiles and leaves symlinks out', async () => {
+			expect(await tools.list('.', signal)).toBe('.env\na.txt');
 		});
 
 		test('codemode reads through the sandbox', async () => {
@@ -123,10 +111,10 @@ for (const transfer of ['api', 'shell'] as const) {
 			).toBe('hello');
 		});
 
-		test('writes are compare-and-swap and never ask for review', async () => {
+		test('writes are compare-and-swap', async () => {
 			const target = await writer.resolve('dir/new.txt', signal);
 
-			expect(target).toEqual({ path: 'dir/new.txt', review: false });
+			expect(target).toEqual({ path: 'dir/new.txt' });
 			expect(await writer.snapshot(target.path, signal)).toBeNull();
 			expect(
 				await writer.write(target.path, null, 'one', signal),
@@ -154,11 +142,10 @@ for (const transfer of ['api', 'shell'] as const) {
 			expect(await writer.snapshot(target.path, signal)).toBeNull();
 		});
 
-		test('writes refuse denylisted and outside paths', async () => {
-			await rejects(
-				writer.resolve('.env', signal),
-				/secrets denylist/,
-			);
+		test('writes reach dotfiles and refuse outside paths', async () => {
+			expect(await writer.resolve('.env', signal)).toEqual({
+				path: '.env',
+			});
 			await rejects(
 				writer.resolve('outside', signal),
 				/outside the sandbox/,
@@ -169,14 +156,11 @@ for (const transfer of ['api', 'shell'] as const) {
 			);
 		});
 
-		test('commands run in the root and never ask for review', async () => {
+		test('commands run in the root', async () => {
 			const runner = create_sandbox_runner(sandbox);
 			const output: string[] = [];
 
 			expect(runner.cwd).toBe(sandbox.root);
-			expect(runner.allowlisted('rm -rf .')).toBe(true);
-			expect('always_review' in runner).toBe(false);
-			expect('destructive' in runner).toBe(false);
 
 			const result = await runner.run('pwd; echo oops >&2; exit 3', {
 				timeout_ms: 5000,

@@ -3,7 +3,6 @@ import {
 	Conversation,
 	type ChatModel,
 	type ConversationOptions,
-	type Mode,
 	type ReplyInput,
 	type WorkspaceWriter,
 } from '@svarness/core';
@@ -35,7 +34,7 @@ const request = { path: 'x.txt', contents: 'hi' };
 
 const writer: WorkspaceWriter = {
 	async resolve(path) {
-		return { path, review: false };
+		return { path };
 	},
 	async snapshot() {
 		return null;
@@ -53,7 +52,6 @@ function make(
 	limit?: number,
 ) {
 	const parent_model = held();
-	let mode: Mode = 'auto';
 
 	const parent: ConversationOptions = {
 		model: parent_model.model,
@@ -63,7 +61,6 @@ function make(
 
 	const team = new Team({
 		parent,
-		mode: () => mode,
 		limit: limit === undefined ? undefined : () => limit,
 		// The parent's own model unless one is chosen, so tests can drive it.
 		model_for: ({ model, thinking }) =>
@@ -72,11 +69,7 @@ function make(
 				: parent_model.model,
 	});
 
-	return {
-		team,
-		parent_model,
-		set_mode: (next: Mode) => (mode = next),
-	};
+	return { team, parent_model };
 }
 
 test('an agent runs its task, then is idle', async () => {
@@ -166,7 +159,6 @@ test('a failed turn marks the agent failed with the reason', async () => {
 				},
 			},
 		},
-		mode: () => 'auto',
 	});
 
 	const agent = team.spawn({ name: 'a', task: 'a' });
@@ -207,38 +199,15 @@ test('Esc on the coordinator does not stop agents', async () => {
 	team.dispose();
 });
 
-test('an agent in ask mode waits for review, and follows the parent mode', async () => {
-	const { team, parent_model, set_mode } = make();
-
-	set_mode('ask');
+test("an agent's change applies at once", async () => {
+	const { team, parent_model } = make();
 	const agent = team.spawn({ name: 'a', task: 'a' });
 
 	await until(() => parent_model.turns.length === 1);
-	const edit = () => parent_model.turns[0]!.input.on_change!(request);
-	const first = edit();
-
-	await until(() => agent.status === 'waiting for review');
-	// Approving all cannot loosen the parent's mode for the agent.
-	agent.conversation.approve_all();
-	await first;
-	edit().catch(() => {});
-	await until(() => agent.status === 'waiting for review');
-	agent.conversation.decline();
+	await parent_model.turns[0]!.input.on_change!(request);
+	expect(agent.status).toBe('running');
 	parent_model.turns[0]!.end();
 	await until(() => agent.status === 'idle');
-	team.dispose();
-});
-
-test('the mode is read at each change, so the parent can tighten it later', async () => {
-	const { team, parent_model, set_mode } = make();
-	const agent = team.spawn({ name: 'a', task: 'a' });
-
-	await until(() => parent_model.turns.length === 1);
-	set_mode('ask');
-	parent_model.turns[0]!.input.on_change!(request).catch(() => {});
-	await until(() => agent.status === 'waiting for review');
-	team.stop_all();
-	await until(() => agent.status === 'stopped');
 	team.dispose();
 });
 
@@ -246,7 +215,6 @@ test('an agent gets the parent tools it is given, never more', () => {
 	const { team } = make({
 		shell: {
 			cwd: '.',
-			allowlisted: () => false,
 			run: async () => ({
 				exit_code: 0,
 				timed_out: false,
@@ -301,7 +269,6 @@ test('a chosen model and level build the agent its own model', async () => {
 test('choosing a model needs a way to open one', () => {
 	const team = new Team({
 		parent: { model: held().model },
-		mode: () => 'auto',
 	});
 
 	expect(() =>
@@ -380,7 +347,6 @@ test('on_turn_end is called with the agent when each of its turns ends', async (
 
 	const team = new Team({
 		parent: { model: model.model },
-		mode: () => 'auto',
 		on_turn_end: (agent) =>
 			ended.push(`${agent.name}:${agent.status}`),
 	});

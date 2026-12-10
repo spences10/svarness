@@ -1,6 +1,5 @@
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import type { JsonObject, JsonValue } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -11,6 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as v from 'valibot';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	expand_env,
 	json_object,
@@ -581,41 +581,6 @@ test('call_text: structured content and empty results', () => {
 	expect(call_text({ content: [] })).toBe(
 		'(the tool returned nothing)',
 	);
-});
-
-test('session: a tool is reviewed unless the server marks it read-only', async () => {
-	const s = session({
-		x: () =>
-			fake_server(
-				[
-					sum_tool,
-					{
-						name: 'peek',
-						inputSchema: { properties: {} },
-						annotations: { readOnlyHint: true },
-					},
-					{
-						name: 'wipe',
-						inputSchema: { properties: {} },
-						annotations: { readOnlyHint: false },
-					},
-				],
-				() => ({ content: [] }),
-			),
-	});
-
-	await s.start();
-
-	const reviews = Object.fromEntries(
-		s.tools().map((tool) => [tool.name, tool.review?.({})]),
-	);
-
-	expect(reviews.mcp__x__peek).toBeUndefined();
-	expect(reviews.mcp__x__sum).toBe(
-		'MCP server x does not mark sum read-only',
-	);
-	expect(reviews.mcp__x__wipe).toContain('does not mark wipe');
-	await s.stop();
 });
 
 test('session: set_enabled turns a server off and on, saved in its mcp.json', async () => {

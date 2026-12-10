@@ -11,12 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import {
-	create_worktree_opener,
-	default_guardrails,
-	open_worktree,
-	shipped_policy,
-} from './index.ts';
+import { create_worktree_opener, open_worktree } from './index.ts';
 
 let repo: string;
 let data: string;
@@ -178,12 +173,8 @@ test('a kept branch blocks a new agent of the same name', async () => {
 	});
 });
 
-test('ports are rooted in the worktree with the same guardrails', async () => {
-	const open = create_worktree_opener(repo, {
-		guardrails: default_guardrails,
-		policy: shipped_policy,
-		worktrees: data,
-	});
+test('ports are rooted in the worktree, and the agent is told where it is', async () => {
+	const open = create_worktree_opener(repo, { worktrees: data });
 
 	const tree = await open('a');
 
@@ -200,7 +191,7 @@ test('ports are rooted in the worktree with the same guardrails', async () => {
 		const signal = new AbortController().signal;
 		const target = await tree.ports.writer.resolve('out.txt', signal);
 
-		expect(target.review).toBe(false);
+		expect(target).toEqual({ path: 'out.txt' });
 		expect(
 			await tree.ports.writer.write(target.path, null, 'hi', signal),
 		).toBe('applied');
@@ -209,26 +200,9 @@ test('ports are rooted in the worktree with the same guardrails', async () => {
 		);
 		expect(existsSync(join(repo, 'out.txt'))).toBe(false);
 
-		// The user's checkout is the wrong folder: refused with the right
-		// path, not sent to the user for review.
-		await rejects(
-			tree.ports.writer.resolve(join(repo, 'src/a.ts'), signal),
-			{
-				message: `${join(repo, 'src/a.ts')} is in the user's checkout, not in your worktree. Write ${join(tree.root, 'src/a.ts')} instead.`,
-			},
-		);
 		expect(tree.intro).toContain(
 			`worktree of your own at ${tree.root}`,
 		);
-
-		// The guardrails still review secrets and paths outside the root.
-		await rejects(tree.ports.writer.resolve('.env', signal), {
-			message: /denylist/,
-		});
-		expect(
-			(await tree.ports.writer.resolve('../escape.txt', signal))
-				.review,
-		).toBe(true);
 	} finally {
 		await tree.close();
 	}

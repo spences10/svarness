@@ -104,6 +104,28 @@ export class Questions {
 		});
 	}
 
+	// Like `ask`, but waits its turn: while another question is waiting it
+	// asks nothing, then asks once that one is answered. Several callers are
+	// served in the order they came.
+	async ask_in_turn(
+		spec: AskSpec,
+		signal: AbortSignal,
+	): Promise<Answer> {
+		while (this.#current && !signal.aborted)
+			await new Promise<void>((resolve) => {
+				const done = () => {
+					stop();
+					signal.removeEventListener('abort', done);
+					resolve();
+				};
+
+				const stop = this.listen(done);
+				signal.addEventListener('abort', done);
+			});
+
+		return this.ask(spec, signal);
+	}
+
 	// Answers the question `id`. False when it is not the one waiting or the
 	// answer does not fit it; nothing changes then.
 	answer(id: number, answer: Answer): boolean {

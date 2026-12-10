@@ -2,13 +2,9 @@
 // of HEAD and the default branch over the file channel. No credential
 // is involved and there is no remote in the sandbox.
 //
-// A bundle ships every commit unfiltered, and the secrets denylist
-// (packages/local/src/guardrails.ts) is path-based. So before bundling,
-// every path that ever existed in the history to be sent is checked
-// (paths only, never contents). If one matches, or the history is
-// shallow, too large or cannot be bundled, no history is sent: the
-// caller falls back to a synthetic baseline and the note says why.
-import type { Guardrails } from '@svarness/local';
+// If the history is shallow, too large or cannot be bundled, no history
+// is sent: the caller falls back to a synthetic baseline and the note
+// says why.
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -98,30 +94,6 @@ async function default_branch(top: string) {
 	return undefined;
 }
 
-/** The paths of every commit reachable from `revs`, deleted ones included. */
-async function history_paths(
-	top: string,
-	revs: readonly string[],
-	signal?: AbortSignal,
-) {
-	const names = await run_git(
-		top,
-		[
-			'log',
-			'-m',
-			'--name-only',
-			'--no-renames',
-			'-z',
-			'--format=',
-			...revs,
-			'--',
-		],
-		{ signal },
-	);
-
-	return new Set(names.split('\0').filter(Boolean));
-}
-
 const bundle_failure = (message: string) =>
 	message.split('\n')[0]?.trim() ?? '';
 
@@ -160,12 +132,11 @@ async function make_bundle(
 export async function plan_history(input: {
 	top: string;
 	head: string;
-	policy: Guardrails;
 	/** The sandbox has the provider's upload, so a larger bundle can go. */
 	upload: boolean;
 	signal?: AbortSignal;
 }): Promise<RepoHistory> {
-	const { top, head, policy, signal } = input;
+	const { top, head, signal } = input;
 
 	try {
 		if (
@@ -186,7 +157,7 @@ export async function plan_history(input: {
 		const stored = await stored_bytes(top);
 
 		// The bundle is part of what is stored, packed about as small:
-		// far over the cap there is no point reading paths or writing it.
+		// far over the cap there is no point writing it.
 		if (stored > limit * bundle_slack)
 			return {
 				sent: false,
@@ -207,16 +178,6 @@ export async function plan_history(input: {
 		// On the default branch, `main...HEAD` is empty: send HEAD alone.
 		const other = found && found.name !== branch ? found : undefined;
 		const revs = ['HEAD', ...(other ? [other.ref] : [])];
-
-		const denied = [
-			...(await history_paths(top, revs, signal)),
-		].filter((path) => policy.denied(join(top, path), top));
-
-		if (denied.length)
-			return {
-				sent: false,
-				reason: `${denied.length === 1 ? '1 path that ever existed in it matches' : `${denied.length} paths that ever existed in it match`} the secrets denylist, and a bundle carries every commit`,
-			};
 
 		const made = await make_bundle(top, revs, limit, signal);
 

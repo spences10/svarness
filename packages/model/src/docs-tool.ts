@@ -27,7 +27,7 @@ export const docs_tools: Tool[] = [
 	{
 		name: docs_tool_name,
 		description:
-			"Read svarness's own user docs (commands, keys, edit modes, widgets, views, /web, settings and more). Pass an empty page to list the pages with a one-line description, or a page name to read it.",
+			"Read svarness's own user docs (commands, keys, widgets, views, /web, settings and more). Pass an empty page to list the pages with a one-line description, or a page name to read it.",
 		parameters: {
 			type: 'object',
 			properties: {

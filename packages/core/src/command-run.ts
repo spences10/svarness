@@ -1,32 +1,13 @@
-// The run_command flow: record the command in the reply, wait for review
-// when one is due, run it, and keep its output tail live for display.
+// The run_command flow: record the command in the reply, run it, and keep
+// its output tail live for display.
 import type {
 	ChatMessage,
 	CommandRequest,
 	CommandResult,
 	CommandRun,
 	CommandRunner,
-	Mode,
-	ReviewRules,
 } from './contracts.ts';
 import { max_output_chars } from './limits.ts';
-
-export type Decision =
-	| { approve: true; after?: string }
-	| { approve: false };
-
-// Resolves with the user's decision, handed out through `hold`; a stopped
-// turn declines.
-export const await_decision = (
-	signal: AbortSignal,
-	hold: (decide: (decision: Decision) => void) => void,
-) =>
-	new Promise<Decision>((resolve) => {
-		hold(resolve);
-		signal.addEventListener('abort', () =>
-			resolve({ approve: false }),
-		);
-	});
 
 // How often live output reaches the reply.
 const flush_ms = 100;
@@ -34,34 +15,13 @@ const flush_ms = 100;
 export const command_marker = (index: number) =>
 	`\n\n::command(index=${index})\n\n`;
 
-// Why a command waits for review, or nothing when it runs at once.
-async function review_reason(
-	mode: Mode,
-	rules: ReviewRules | undefined,
-	runner: CommandRunner,
-	command: string,
-) {
-	if (rules?.sandbox) return undefined;
-	const always = runner.always_review?.(command);
-
-	if (always) return always;
-
-	if (mode === 'ask') return 'Edit mode is Ask first';
-
-	if (rules?.commands === 'always' && !runner.allowlisted(command))
-		return 'Shell review is Always review';
-
-	if (rules?.commands !== 'destructive') return undefined;
-	const rule = await runner.destructive?.(command);
-
-	return rule && `Shell review is Review destructive: ${rule}`;
-}
-
 // One line for transcripts: what happened, never the output.
 export function command_note(run: CommandRun) {
 	const name = `\`${run.command.replace(/\s+/g, ' ').slice(0, 200)}\``;
 
 	switch (run.status) {
+		// Declined and blocked: only in sessions saved while commands were
+		// reviewed.
 		case 'declined':
 			return `Declined command ${name}.`;
 		case 'blocked':
@@ -140,10 +100,6 @@ export type CommandFlow = {
 	reply: ChatMessage;
 	request: CommandRequest;
 	signal: AbortSignal;
-	// Decide whether the command waits for review.
-	mode: Mode;
-	rules?: ReviewRules;
-	wait: () => Promise<Decision>;
 };
 
 export async function run_command({
@@ -151,47 +107,19 @@ export async function run_command({
 	reply,
 	request,
 	signal,
-	mode,
-	rules,
-	wait,
 }: CommandFlow): Promise<{ text: string; is_error: boolean }> {
-	const blocked = runner.blocked?.(request.command);
-
-	if (blocked)
-		return refuse(reply, request.command, runner.cwd, blocked);
-
-	const reason = await review_reason(
-		mode,
-		rules,
-		runner,
-		request.command,
-	);
-
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.commands ??= [];
 	reply.commands.push({
 		command: request.command,
 		cwd: runner.cwd,
-		status: reason ? 'pending' : 'running',
-		...(reason && { reason, asked_at: Date.now() }),
+		status: 'running',
+		started_at: Date.now(),
 		output: '',
 	});
 	const run = reply.commands.at(-1)!;
 	reply.text += command_marker(reply.commands.length - 1);
 
-	if (reason && !(await wait()).approve) {
-		run.status = 'declined';
-		record(reply, run);
-		signal.throwIfAborted();
-
-		return {
-			text: `The user declined to run \`${request.command}\`. Nothing ran. Ask what they want instead of retrying the same command.`,
-			is_error: true,
-		};
-	}
-
-	run.status = 'running';
-	run.started_at = Date.now();
 	let shown = '';
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -234,34 +162,6 @@ export async function run_command({
 		record(reply, run);
 		signal.throwIfAborted();
 	}
-}
-
-// What the model is told after a coding rule blocks a call.
-export const rule_advice =
-	"The rule is the user's: do not edit the guardrails policy files to get around it. Tell the user what was blocked and ask how they want to go on.";
-
-// A command a coding rule stops: shown as blocked, never run.
-function refuse(
-	reply: ChatMessage,
-	command: string,
-	cwd: string,
-	error: string,
-) {
-	reply.commands ??= [];
-	reply.commands.push({
-		command,
-		cwd,
-		status: 'blocked',
-		error,
-		output: '',
-	});
-	reply.text += command_marker(reply.commands.length - 1);
-	record(reply, reply.commands.at(-1)!);
-
-	return {
-		text: `Blocked by a rule: \`${command}\` did not run. ${error} ${rule_advice}`,
-		is_error: true,
-	};
 }
 
 // Telemetry keeps the command and how it ended, never its output.

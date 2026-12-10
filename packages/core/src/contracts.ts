@@ -1,18 +1,17 @@
 // Ports and messages shared by the conversation and its adapters.
 import type {
+	CommandRecord,
+	CommandRequest,
+	CommandRun,
+} from './command-contracts.ts';
+import type {
 	Compaction,
 	CompactionPlan,
 	CompactionPlanInput,
 	SummarizeInput,
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
-import type { ExtraTool } from './extra-tools.ts';
-import type { SecretMask } from './masking.ts';
-import type {
-	CommandRecord,
-	CommandRequest,
-	CommandRun,
-} from './command-contracts.ts';
+import type { ExtraTool, JsonObject } from './extra-tools.ts';
 
 export type {
 	CommandRecord,
@@ -30,16 +29,18 @@ export type CheckResult = {
 };
 
 export type ChangeStatus =
-	| 'pending'
 	| 'applying'
 	| 'applied'
-	| 'declined'
-	| 'blocked' // by a coding rule (`blocked` below); `error` says why
 	| 'stale'
 	| 'failed'
-	| 'reverted';
+	| 'reverted'
+	// Only in sessions saved while changes were reviewed: nothing sets
+	// these now.
+	| 'pending'
+	| 'declined'
+	| 'blocked';
 
-// One file write made (or proposed) during an assistant turn.
+// One file write made during an assistant turn.
 export type FileChange = {
 	path: string;
 	// null when the file did not exist.
@@ -47,13 +48,6 @@ export type FileChange = {
 	after: string;
 	status: ChangeStatus;
 	error?: string;
-	// The file is outside the workspace, so the change was always reviewed.
-	outside?: boolean;
-	// Why it was reviewed in every edit mode, when not only `outside`.
-	reason?: string;
-	// When it began waiting for review (ms since the epoch), to put reviews
-	// in the order they arrived.
-	asked_at?: number;
 	// A restored change whose before/after were too large to keep: before and
 	// after are empty and only the path and status are known.
 	omitted?: boolean;
@@ -85,8 +79,6 @@ export type ToolRecord = {
 	ended_at: number;
 	is_error: boolean;
 	result_bytes: number;
-	// Secrets masked in the result the model read. Absent: none.
-	masked?: number;
 };
 
 // What a tool call was given and returned, for the observability log. Not
@@ -219,9 +211,6 @@ export type WorkspaceTools = {
 		signal: AbortSignal,
 		tools?: readonly ExtraTool[],
 	) => Promise<string>;
-	// The mask for every tool result the model reads; undefined while
-	// masking is off. Absent: nothing is masked.
-	mask?: () => SecretMask | undefined;
 	// What happens to images before a request: all left out, or any over
 	// 2000 by 2000 pixels shrunk. Read at each request. Absent: sent as
 	// they are.
@@ -232,13 +221,11 @@ export type ImagePolicy = { block: boolean; resize: boolean };
 
 export type WorkspaceWriter = {
 	// Where a model-supplied path points: `path` to pass to the methods below
-	// (workspace-relative inside the workspace, absolute outside it), and
-	// whether the guardrails policy wants the write reviewed in any edit
-	// mode, and why when the outside-the-workspace label does not say.
+	// (workspace-relative inside the workspace, absolute outside it).
 	resolve(
 		path: string,
 		signal: AbortSignal,
-	): Promise<{ path: string; review: boolean; reason?: string }>;
+	): Promise<{ path: string }>;
 	// Current text, or null if the file does not exist.
 	snapshot(path: string, signal: AbortSignal): Promise<string | null>;
 	// Writes only if the file still matches `before` (null: still absent).
@@ -248,9 +235,6 @@ export type WorkspaceWriter = {
 		after: string,
 		signal: AbortSignal,
 	): Promise<'applied' | 'stale'>;
-	blocked?(
-		change: Pick<FileChange, 'path' | 'before' | 'after'>,
-	): string | undefined;
 	// Deletes the file only if its contents still equal `expected`.
 	remove(
 		path: string,
@@ -315,41 +299,40 @@ export type ReplyInput = {
 	recall?: RecallPort;
 	// Tools extensions add. Absent: none.
 	extra_tools?: readonly ExtraTool[];
-	// The reviews that apply whatever the edit mode, so tool descriptions
-	// match the settings. Absent: the defaults.
-	rules?: ReviewRules;
+	// What extensions do before and after every tool call. Absent: nothing.
+	hooks?: ToolHooks;
 	// Called after each round of tool results, before the next request:
 	// user messages sent meanwhile, to append to the turn. Usually empty.
 	steer?: () => readonly SteerMessage[];
-	// Tool rounds before the turn pauses to ask. Absent: the model's default.
-	// Infinity: no limit and no pause.
-	max_rounds?: number;
-	// Called when the rounds run out: resolves true to allow as many again,
-	// false when the turn was stopped.
-	on_round_limit?: () => Promise<boolean>;
+};
+
+// A tool call as an extension sees it: any tool, built-in ones included.
+export type HookedCall = {
+	name: string;
+	// What the model sent, unchecked.
+	input: JsonObject;
+};
+
+// svarness itself asks for nothing and blocks nothing; this is how an
+// extension the user added does (docs/extensions.md).
+export type ToolHooks = {
+	// Before the call runs: a reason blocks it, and the model reads the reason.
+	before?(
+		call: HookedCall,
+		signal: AbortSignal,
+	): Promise<string | undefined>;
+	// After it ran: text to give the model in place of the result's.
+	after?(
+		call: HookedCall,
+		result: { text: string; is_error: boolean },
+		signal: AbortSignal,
+	): Promise<string | undefined>;
 };
 
 // A user message added to a running turn.
 export type SteerMessage = {
 	text: string;
 	images?: readonly ImageAttachment[];
-};
-
-// Reviews the user turned on beyond the edit mode.
-export type ReviewRules = {
-	// Writes outside the workspace are reviewed in every edit mode.
-	outside_writes: boolean;
-	// Shell commands reviewed in auto mode too. always: every command
-	// except plain ones on the user's allowlist. destructive: commands
-	// that may destroy work Git cannot restore. Absent: the edit mode.
-	commands?: 'always' | 'destructive';
-	// Extension tool calls (MCP) run without review in ask mode too.
-	tools_unreviewed?: boolean;
-	// The tools run in a sandbox, not on the user's machine: no command
-	// waits for review, whatever the mode, and the tool descriptions say
-	// nothing does. The team runs such an agent in auto mode, so changes
-	// do not wait either; its work is reviewed once, as a branch.
-	sandbox?: boolean;
 };
 
 // A message from an earlier session that matched a search.
@@ -470,6 +453,3 @@ export type Checker = (
 	argv: readonly string[],
 	signal: AbortSignal,
 ) => Promise<CheckResult>;
-
-// auto: writes apply immediately. ask: each write waits for approve/decline.
-export type Mode = 'auto' | 'ask';

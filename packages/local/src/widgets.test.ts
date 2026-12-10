@@ -3,7 +3,6 @@ import {
 	type WidgetSource,
 	type WidgetValue,
 } from '@svarness/core';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import {
@@ -16,12 +15,13 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	create_local_sources,
 	create_workspace_tools,
 	parse_status,
 } from './index.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 let root: string;
 let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
@@ -119,19 +119,9 @@ test('file truncates its display data to 200 lines, and the model text to the wi
 	);
 });
 
-test('file follows the read policy: denylist refused, symlinks resolved, a folder that appears later', async () => {
-	await writeFile(join(root, '.env'), 'SECRET=1\n');
+test('file reads as the read tool does: symlinks resolved, a folder that appears later', async () => {
 	await writeFile(join(root, 'real.txt'), 'x');
 	await symlink('real.txt', join(root, 'link.txt'));
-	await symlink('.env', join(root, 'env-alias'));
-
-	for (const path of ['.env', 'env-alias', '../x', '.git/config']) {
-		const widget = start('file', { path });
-		await widget.ready();
-		expect(widget.value.status).toBe('error');
-		expect(widget.value.text).not.toContain('SECRET');
-		widget.stop();
-	}
 
 	const linked = start('file', { path: 'link.txt' });
 	await linked.ready();
@@ -155,7 +145,7 @@ test('stopping a file widget closes its watcher', async () => {
 	expect(widget.value.text).toBe('one');
 });
 
-test('parse_status reads branch, statuses and renames, and hides private names', () => {
+test('parse_status reads branch, statuses and renames', () => {
 	expect(
 		parse_status(
 			'## main...origin/main [ahead 1]\n M a.ts\n?? .env\nA  b/c.ts\nR  old.ts -> new.ts\n',
@@ -164,6 +154,7 @@ test('parse_status reads branch, statuses and renames, and hides private names',
 		branch: 'main',
 		entries: [
 			{ status: 'M', path: 'a.ts' },
+			{ status: '??', path: '.env' },
 			{ status: 'A', path: 'b/c.ts' },
 			{ status: 'R', path: 'old.ts -> new.ts' },
 		],

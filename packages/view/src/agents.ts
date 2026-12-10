@@ -1,4 +1,4 @@
-import type { Conversation, ReviewItem } from '@svarness/core';
+import type { Conversation } from '@svarness/core';
 import {
 	agent_ended_status_text,
 	agent_ended_text,
@@ -29,8 +29,6 @@ export type AgentsPort = {
 	readonly listed: readonly (AgentSource & {
 		readonly conversation?: Conversation;
 	})[];
-	/** The review of the branch an agent left, while the user has not decided. */
-	branch_review(name: string): ReviewItem | undefined;
 	agent(
 		name: string,
 	):
@@ -181,7 +179,6 @@ export function with_ended(
 					?.hide?.() ?? false
 			);
 		},
-		branch_review: (name) => team?.branch_review(name),
 		send(name, text) {
 			refuse(name);
 			team?.send(name, text);

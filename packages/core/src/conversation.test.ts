@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
+import { expect, test, vi } from 'vite-plus/test';
 import {
 	Conversation,
 	transcript_text,
@@ -17,10 +17,9 @@ function memory_writer(files: Record<string, string> = {}) {
 	const writer: WorkspaceWriter = {
 		// Absolute paths stand for outside the workspace; ~/ resolves to one.
 		async resolve(path) {
-			if (path === 'denied') throw new Error('on the denylist');
-			const resolved = path.replace(/^~\//, '/home/me/');
+			if (path === 'unreadable') throw new Error('permission denied');
 
-			return { path: resolved, review: resolved.startsWith('/') };
+			return { path: path.replace(/^~\//, '/home/me/') };
 		},
 		async snapshot(path) {
 			return files[path] ?? null;
@@ -116,7 +115,7 @@ test('a failed turn with no output is removed and reports the error', async () =
 	expect(chat.phase).toBe('idle');
 });
 
-test('auto mode applies edits and writes, reporting results to the model', async () => {
+test('edits and writes apply at once, reporting results to the model', async () => {
 	const { files, writer } = memory_writer({ 'a.ts': 'one two' });
 
 	const model = scripted(
@@ -158,100 +157,53 @@ test('an ambiguous old_text is rejected without writing', async () => {
 	expect(writes).toEqual([]);
 });
 
-test('ask mode waits for approval, supports amend, decline and approve all', async () => {
-	const { files, writer } = memory_writer();
-
-	const model = scripted(
-		'',
-		{ path: 'one', contents: '1' },
-		{ path: 'two', contents: '2' },
-		{ path: 'three', contents: '3' },
-		{ path: 'four', contents: '4' },
-	);
-
-	const chat = new Conversation({ model, writer, mode: 'ask' });
-	const turn = chat.send('make files');
-	await tick();
-	expect(chat.pending?.path).toBe('one');
-	expect(files).toEqual({});
-	chat.approve('one, amended');
-	await tick();
-	expect(chat.pending?.path).toBe('two');
-	chat.decline();
-	await tick();
-	expect(chat.pending?.path).toBe('three');
-	chat.approve_all();
-	await turn;
-	expect(chat.mode).toBe('auto');
-	expect(chat.pending).toBeUndefined();
-	expect(files).toEqual({
-		one: 'one, amended',
-		three: '3',
-		four: '4',
-	});
-	expect(model.results[0]).toContain('amended');
-	expect(model.results[1]).toContain('declined');
-	expect(chat.messages.at(-1)!.changes!.map((c) => c.status)).toEqual(
-		['applied', 'declined', 'applied', 'applied'],
-	);
-});
-
-test('a write the writer marks for review asks even in auto mode, under its resolved path', async () => {
+test('a write outside the workspace applies at once, under its resolved path', async () => {
 	const { files, writer } = memory_writer();
 
 	const model = scripted(
 		'',
 		{ path: '~/out.txt', contents: 'o' },
 		{ path: 'in.txt', contents: 'i' },
-		{ path: 'denied', contents: 'x' },
+		{ path: 'unreadable', contents: 'x' },
 	);
 
-	const chat = new Conversation({ model, writer, mode: 'auto' });
-	const turn = chat.send('go');
-	await tick();
-	expect(chat.pending?.path).toBe('/home/me/out.txt');
-	expect(chat.pending?.outside).toBe(true);
-	expect(files).toEqual({});
-	chat.approve();
-	await turn;
+	const chat = new Conversation({ model, writer });
+	await chat.send('go');
 	expect(files).toEqual({ '/home/me/out.txt': 'o', 'in.txt': 'i' });
 	expect(
-		chat.messages.at(-1)!.changes!.map((c) => c.outside ?? false),
-	).toEqual([true, false]);
+		chat.messages.at(-1)!.changes!.map((c) => [c.path, c.status]),
+	).toEqual([
+		['/home/me/out.txt', 'applied'],
+		['in.txt', 'applied'],
+	]);
 	expect(model.results).toEqual([
 		'Created /home/me/out.txt.',
 		'Created in.txt.',
-		'Cannot change denied: on the denylist',
+		'Cannot change unreadable: permission denied',
 	]);
 });
 
-test('stop() declines a pending change and marks the turn stopped', async () => {
-	const { files, writer } = memory_writer();
+test('a change saved as declined, blocked or pending still loads and is noted', () => {
+	const chat = new Conversation({ model: scripted('x') });
+	const change = { before: null, after: 'x' };
 
-	const chat = new Conversation({
-		model: {
-			async reply({ on_change, signal }) {
-				await on_change!({ path: 'x', contents: 'x' });
-				signal.throwIfAborted();
-			},
+	chat.restore([
+		{ role: 'user', text: 'go' },
+		{
+			role: 'assistant',
+			text: '',
+			changes: [
+				{ ...change, path: 'a', status: 'declined' },
+				{ ...change, path: 'b', status: 'blocked', error: 'no' },
+				{ ...change, path: 'c', status: 'pending' },
+			],
 		},
-		writer,
-		mode: 'ask',
-	});
+	]);
 
-	const turn = chat.send('go');
-	await tick();
-	expect(chat.pending).toBeDefined();
-	chat.stop();
-	await turn;
-	expect(files).toEqual({});
-	expect(chat.phase).toBe('idle');
-	const reply = chat.messages.at(-1)!;
-	expect(reply.changes![0].status).toBe('declined');
-	expect(reply.text).toEndWith('\n\n_Stopped._');
-	expect(transcript_text(reply)).toBe(
-		'_Declined change to `x`._\n\n_Stopped._',
+	expect(transcript_text(chat.messages[1])).toBe(
+		'_Declined change to `a`._\n\n_A rule blocked a change to `b`._\n\n_Failed to change `c`._',
 	);
+	expect(chat.turns[0].changes_applied).toBe(0);
 });
 
 test('a stale write is reported and not retried', async () => {
@@ -822,24 +774,6 @@ test('a reply with no reasoning text still records how long it thought', async (
 	expect(chat.messages[1].thinking?.ms).toBeGreaterThanOrEqual(10);
 });
 
-test('each turn passes the current review rules to the model', async () => {
-	const model = scripted('ok');
-	let outside_writes = true;
-
-	const chat = new Conversation({
-		model,
-		rules: () => ({ outside_writes }),
-	});
-
-	await chat.send('one');
-	outside_writes = false;
-	await chat.send('two');
-	expect(model.inputs.map((i) => i.rules?.outside_writes)).toEqual([
-		true,
-		false,
-	]);
-});
-
 test('run_started_at spans the whole turn, through steering and a retried request, and settling clears it', async () => {
 	const seen: (number | undefined)[] = [];
 	let release!: () => void;
@@ -902,24 +836,4 @@ test('a queued continuation is its own run, and stop() clears the time', async (
 	await tick();
 	expect(chat.phase).toBe('idle');
 	expect(chat.run_started_at).toBeUndefined();
-});
-
-test('a mode source decides the mode at each change, whatever the conversation sets', async () => {
-	const { writer, writes } = memory_writer();
-	const model = scripted('', { path: 'a.txt', contents: 'x' });
-
-	const chat = new Conversation({
-		model,
-		writer,
-		mode: 'auto',
-		mode_source: () => 'ask',
-	});
-
-	const sent = chat.send('go');
-
-	await tick();
-	expect(chat.pending).toBeDefined();
-	chat.approve_all();
-	await sent;
-	expect(writes.length).toBe(1);
 });

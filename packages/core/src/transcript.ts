@@ -24,6 +24,7 @@ function verb_of(change: FileChange) {
 	if (change.status === 'applied')
 		return change.before === null ? 'Created' : 'Edited';
 
+	// Statuses only a session saved while changes were reviewed has.
 	if (change.status === 'declined') return 'Declined change to';
 
 	if (change.status === 'blocked')

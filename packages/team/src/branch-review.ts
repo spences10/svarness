@@ -19,9 +19,20 @@ export type BranchPort = {
 	merge(result: WorkspaceResult): Promise<BranchOutcome>;
 };
 
+/** What the user is shown of a branch when asked whether to merge it. */
+export type MergeQuestion = {
+	/** The agent's name. */
+	agent: string;
+	branch: string;
+	commits: number;
+	diffstat: string;
+};
+
 /**
  * What the coordinator is told once the branch has landed, so it can
- * carry on. `detail` is the pull request's URL or what merging reported.
+ * carry on. `detail` is the pull request's URL, what merging reported,
+ * or why a kept branch was not merged (empty: the user said no, or there
+ * was nobody to ask).
  */
 export function branch_outcome_text(
 	agent: string,
@@ -35,6 +46,8 @@ export function branch_outcome_text(
 	return {
 		published: `${own} is pushed and a pull request is open: ${detail} Its changes are not in the checkout.`,
 		merged: `The user merged ${own} into their checkout. ${detail} Its changes are in the checkout now.`,
-		kept: `The user kept ${own} without merging it. Its changes are not in the checkout.`,
+		kept: detail
+			? `${own} was not merged: ${detail} The branch is kept, and its changes are not in the checkout.`
+			: `${own} was kept without merging it. Its changes are not in the checkout.`,
 	}[landing];
 }

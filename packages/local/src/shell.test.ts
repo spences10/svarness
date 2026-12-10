@@ -1,14 +1,11 @@
 import { until } from '@svarness/test-support';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
-	allowlisted,
 	command_env,
 	create_command_runner,
-	create_guardrails,
-	default_shell_allowlist,
 	max_command_output,
 	merge_list,
 	run_shell,
@@ -188,80 +185,4 @@ test('the runner hides variables from the command and follows an edited list', a
 	hidden = merge_list(['*TOKEN*', 'OTHER'], ['!*TOKEN*']);
 	expect((await env()).output).toContain('MY_TOKEN=secret');
 	expect((await env()).output).not.toContain('OTHER=shown');
-});
-
-test('allowlisted plain commands may skip review', () => {
-	const policy = create_guardrails();
-
-	const ok = (command: string) =>
-		allowlisted(command, default_shell_allowlist, root, policy);
-
-	for (const command of [
-		'git status',
-		'git status --short',
-		'git diff src',
-		'git log --oneline -5 HEAD~3',
-		'git show HEAD:src/a.ts',
-		'ls -la src',
-		'pwd',
-	])
-		expect([command, ok(command)]).toEqual([command, true]);
-});
-
-test('shell syntax, other commands and unsafe paths are never allowlisted', async () => {
-	const policy = create_guardrails();
-	await symlink('/etc', join(root, 'link'));
-
-	const ok = (command: string) =>
-		allowlisted(command, default_shell_allowlist, root, policy);
-
-	for (const command of [
-		'git stash',
-		'gitk',
-		'lsof',
-		'git status; rm -rf src',
-		'git status && touch x',
-		'git status || touch x',
-		'git status | sh',
-		'git status & touch x',
-		'git status\ntouch x',
-		'git status > out.txt',
-		'ls < /etc/passwd',
-		'ls $(touch x)',
-		'ls `touch x`',
-		'ls $HOME',
-		'ls "src"',
-		"ls 'src'",
-		'ls \\src',
-		'ls src/*',
-		'ls ~',
-		'ls ~/.ssh',
-		'ls --color=~/x',
-		'ls /etc',
-		'ls ../',
-		'ls link',
-		'ls .env',
-		'ls .git',
-		'git show HEAD:.env',
-		'git diff --output=x',
-		'git diff --ext-diff',
-		'git log --textconv',
-		'git -c core.pager=sh status',
-		'FOO=1 git status',
-		'ls\tsrc',
-	])
-		expect([command, ok(command)]).toEqual([command, false]);
-});
-
-test('the allowlist is the user setting', () => {
-	const policy = create_guardrails();
-
-	const list = merge_list(default_shell_allowlist, [
-		'pnpm test',
-		'!ls',
-	]);
-
-	expect(allowlisted('pnpm test src', list, root, policy)).toBe(true);
-	expect(allowlisted('ls', list, root, policy)).toBe(false);
-	expect(allowlisted('pnpm install', list, root, policy)).toBe(false);
 });

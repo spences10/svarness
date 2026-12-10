@@ -36,7 +36,7 @@ function held() {
 function writer_of(): WorkspaceWriter {
 	return {
 		async resolve(path) {
-			return { path, review: false };
+			return { path };
 		},
 		async snapshot() {
 			return null;
@@ -86,7 +86,6 @@ function make(parent_ports: Partial<ConversationOptions> = {}) {
 			writer: writer_of(),
 			...parent_ports,
 		},
-		mode: () => 'auto',
 		open_workspace: async (name) => {
 			asked.push(name);
 
@@ -118,7 +117,6 @@ test('the checkout replaces the writer, and only for what the parent has', () =>
 
 	const options = agent_options(
 		parent,
-		() => 'auto',
 		{ name: 'a' },
 		undefined,
 		own.opened.ports,
@@ -128,7 +126,6 @@ test('the checkout replaces the writer, and only for what the parent has', () =>
 
 	const read_only = agent_options(
 		{ model: parent.model },
-		() => 'auto',
 		{ name: 'a' },
 		undefined,
 		own.opened.ports,
@@ -137,7 +134,7 @@ test('the checkout replaces the writer, and only for what the parent has', () =>
 	expect(read_only.writer).toBeUndefined();
 });
 
-test("a sandbox replaces every port, leaves none of the parent's, and turns review off", () => {
+test("a sandbox replaces every port and leaves none of the parent's", () => {
 	const own = checkout();
 
 	const tools = {
@@ -152,15 +149,10 @@ test("a sandbox replaces every port, leaves none of the parent's, and turns revi
 		model: held().model,
 		writer: writer_of(),
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
-		rules: () => ({
-			outside_writes: true,
-			commands: 'always' as const,
-		}),
 	};
 
 	const options = agent_options(
 		parent,
-		() => 'ask',
 		{ name: 'a' },
 		(agent) => {
 			asked.push(agent.tools);
@@ -173,13 +165,7 @@ test("a sandbox replaces every port, leaves none of the parent's, and turns revi
 	expect(options.writer).toBe(own.writer);
 	// The sandbox gave no checker: the parent's would run on this machine.
 	expect(options.checker).toBeUndefined();
-	expect(options.rules?.()).toEqual({
-		outside_writes: true,
-		commands: 'always',
-		sandbox: true,
-	});
 	expect(asked).toEqual([tools]);
-	expect(options.mode_source?.()).toBe('auto');
 	expect(options.extra_tools?.()).toEqual([]);
 });
 
@@ -216,7 +202,6 @@ test('a worktree is closed when its agent finishes, not while idle', async () =>
 test('a worktree that cannot be opened is refused with its reason', async () => {
 	const team = new Team({
 		parent: { model: held().model },
-		mode: () => 'auto',
 		open_workspace: async () => {
 			throw new Error('A worktree needs a git repository.');
 		},
@@ -229,7 +214,6 @@ test('a worktree that cannot be opened is refused with its reason', async () => 
 test('a team without worktrees refuses them, and spawn stays in the parent checkout', async () => {
 	const team = new Team({
 		parent: { model: held().model },
-		mode: () => 'auto',
 	});
 
 	await rejects(team.open(spec), {
@@ -264,10 +248,10 @@ test('an agent in its own checkout has no extension tools, the parent has', () =
 	const parent = { model: held().model, extra_tools: () => [tool] };
 
 	expect(
-		agent_options(parent, () => 'auto', { name: 'a' }).extra_tools!(),
+		agent_options(parent, { name: 'a' }).extra_tools!(),
 	).toHaveLength(1);
 	expect(
-		agent_options(parent, () => 'auto', { name: 'a' }, undefined, {
+		agent_options(parent, { name: 'a' }, undefined, {
 			writer: writer_of(),
 		}).extra_tools!(),
 	).toEqual([]);
@@ -278,7 +262,7 @@ test('agent_spawn offers a worktree only when the team can open one', async () =
 	const [spawn] = coordinator_tools(team);
 
 	const plain = coordinator_tools(
-		new Team({ parent: { model: held().model }, mode: () => 'auto' }),
+		new Team({ parent: { model: held().model } }),
 	)[0]!;
 
 	expect(spawn!.parameters).toHaveProperty('properties.workspace');
@@ -370,7 +354,6 @@ function failing(
 			},
 			writer: writer_of(),
 		},
-		mode: () => 'auto',
 		open_workspace: async () => own.opened,
 		...options,
 	});
@@ -441,7 +424,6 @@ test('an agent without a checkout of its own fails with the reason only', async 
 				},
 			},
 		},
-		mode: () => 'auto',
 	});
 
 	team.spawn({ name: 'a', task: 't' });
@@ -520,8 +502,11 @@ test('a message to a failed agent after the user merged its branch does not offe
 		},
 	};
 
+	const answer = Promise.withResolvers<boolean>();
+
 	const team = failing(async () => ({ ...kept, base: 'abc' }), {
 		branches,
+		ask_merge: () => answer.promise,
 	});
 
 	const agent = await team.open(spec);
@@ -531,8 +516,8 @@ test('a message to a failed agent after the user merged its branch does not offe
 	expect(() => team.send('a', 'go on')).toThrow(
 		'asked whether to merge',
 	);
-	await until(() => agent.branch_state?.phase === 'ready');
-	team.branch_review('a')?.approve();
+	await until(() => agent.branch_state?.phase === 'asking');
+	answer.resolve(true);
 	await until(() => agent.branch_state?.phase === 'merged');
 	expect(() => team.send('a', 'go on')).toThrow(
 		new Error('Agent a is failed.'),

@@ -14,7 +14,6 @@ import {
 	output_label,
 	output_line_nouns,
 	output_live_text,
-	outside_project_note,
 } from './wording/index.ts';
 
 export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -131,14 +130,4 @@ export function output_tail(output: string, count: number) {
 	const shown = count > 0 ? lines.slice(-count) : lines;
 
 	return { lines: shown, hidden: lines.length - shown.length };
-}
-
-// Why a change waiting for review is reviewed whatever the edit mode, for
-// the review heading: " (reason)", or empty.
-export function review_note(
-	change: Pick<FileChange, 'outside' | 'reason'>,
-) {
-	if (change.reason) return ` (${change.reason})`;
-
-	return change.outside ? ` (${outside_project_note})` : '';
 }
