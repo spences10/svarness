@@ -6,9 +6,9 @@
 	"scripts": {},
 	"dependencies": {
 		"@svarness/core": "workspace:*",
+		"@svarness/http": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
-		"undici": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

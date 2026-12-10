@@ -2,7 +2,7 @@
 // and each sandbox's toolbox (commands and files) behind the toolbox
 // proxy. Paths and fields are those `@daytona/sdk` sends
 // (`@daytona/api-client`, `@daytona/toolbox-api-client`).
-import { Agent } from 'undici';
+import { node_fetch } from '@svarness/http';
 import * as v from 'valibot';
 
 /** What svarness reads of a Daytona sandbox. */
@@ -114,11 +114,6 @@ async function failure_text(response: Response) {
 		: text.slice(0, 500);
 }
 
-const patient_agent = new Agent({
-	headersTimeout: 0,
-	bodyTimeout: 0,
-});
-
 function request_init(
 	method: string,
 	api_key: string,
@@ -126,7 +121,7 @@ function request_init(
 ) {
 	const headers = new Headers({ Authorization: `Bearer ${api_key}` });
 
-	const init: RequestInit & { dispatcher?: Agent } = {
+	const init: RequestInit = {
 		method,
 		headers,
 		signal: options.signal,
@@ -140,10 +135,6 @@ function request_init(
 		init.body = JSON.stringify(options.body);
 	}
 
-	// Node's fetch gives up on a reply that sends nothing for 5 minutes; a
-	// command can run longer.
-	if (options.no_idle_timeout) init.dispatcher = patient_agent;
-
 	return init;
 }
 
@@ -151,8 +142,15 @@ export function daytona_api(options: {
 	api_key: string;
 	api_url?: string;
 	fetch?: DaytonaFetch;
+	/** For a request that waits as long as a command runs; tests pass their own. */
+	patient_fetch?: DaytonaFetch;
 }): DaytonaApi {
 	const { api_key, fetch: send = fetch } = options;
+
+	// Node's fetch gives up on a reply that sends nothing for 5 minutes; a
+	// command can run longer, so it goes over node:https, which does not.
+	const patient =
+		options.patient_fetch ?? options.fetch ?? node_fetch;
 
 	const api_url = (options.api_url ?? default_api_url).replace(
 		/\/$/,
@@ -173,7 +171,7 @@ export function daytona_api(options: {
 		for (const [key, value] of Object.entries(request.query ?? {}))
 			if (value !== undefined) url.searchParams.set(key, value);
 
-		const response = await send(
+		const response = await (request.no_idle_timeout ? patient : send)(
 			url,
 			request_init(method, api_key, request),
 		);
