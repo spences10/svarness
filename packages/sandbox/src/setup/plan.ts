@@ -43,6 +43,15 @@ export type SandboxPlan = {
 const network_kind = (network: SandboxNetwork): NetworkKind =>
 	network === 'open' || network === 'none' ? network : 'allow';
 
+/** Why `entry` cannot keep the Sandbox sites list; undefined when it can. */
+const sites_reason = (
+	entry: ProviderEntry,
+	network: SandboxNetwork,
+) =>
+	network === 'open' || network === 'none'
+		? undefined
+		: entry.check_sites(network.allow);
+
 export function provider_allowed(
 	entry: ProviderEntry,
 	settings: SandboxSettings,
@@ -134,6 +143,8 @@ export function sandbox_plan(
 		else if (chosen.reason) reason = chosen.reason;
 		else if (!entry.networks.includes(kind))
 			reason = `cannot keep the Sandbox network setting (${kind})`;
+		else if (sites_reason(entry, settings.network))
+			reason = `cannot keep Sandbox sites (F2): ${sites_reason(entry, settings.network)}`;
 		else
 			plan.ready.push({
 				entry,

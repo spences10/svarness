@@ -164,6 +164,7 @@ export const offline_test_entry: ProviderEntry = {
 	image: 'image',
 	image_required: false,
 	networks: ['open'],
+	check_sites: () => undefined,
 	sizes: false,
 	load: async () => create_offline_test_provider,
 };

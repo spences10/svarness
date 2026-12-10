@@ -2,9 +2,10 @@ import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type {
-	ProviderEntry,
-	ProviderOptions,
+import {
+	find_provider,
+	type ProviderEntry,
+	type ProviderOptions,
 } from '../providers/index.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
 import {
@@ -232,6 +233,21 @@ test('a probe sandbox that cannot be deleted is noted in the result, not passed 
 	expect(found.note).toMatch(
 		/^the probe sandbox svarness-probe-\w+ at stub could not be deleted \(provider down\); \/sandbox clean deletes it$/,
 	);
+});
+
+test('a probe at Docker Cloud keeps the network at none', async () => {
+	const docker = find_provider('docker-cloud')!;
+	const seen: ProviderOptions[] = [];
+
+	await probe_image(
+		{
+			...stub('probe=done', [], { seen }),
+			networks: docker.networks,
+		},
+		{ folder: folder(), image: 'x' },
+	);
+	expect(docker.networks).toEqual(['open', 'none', 'allow']);
+	expect(seen[0].network).toBe('none');
 });
 
 test('a probe sandbox is given a short life, so it stops even if the delete fails', async () => {

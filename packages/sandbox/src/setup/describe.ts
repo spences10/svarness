@@ -2,13 +2,16 @@
 import type { SandboxNetwork } from '../types.ts';
 import type { ReadyProvider } from './plan.ts';
 
-export function network_text(network: SandboxNetwork | undefined) {
+export function network_text(
+	network: SandboxNetwork | undefined,
+	sites_note?: string,
+) {
 	if (!network || network === 'open')
 		return "open (the provider's default access)";
 
 	if (network === 'none' || !network.allow.length) return 'none';
 
-	return `only ${network.allow.join(', ')}`;
+	return `only ${network.allow.join(', ')}${sites_note ? ` (${sites_note})` : ''}`;
 }
 
 /**
@@ -37,7 +40,7 @@ export function sandbox_text(
 	const providers = ready.map((one) => {
 		const image = image_text(one);
 
-		return `${one.entry.id} (${one.entry.label}; network: ${network_text(one.options.network)}${image ? `; ${image}` : ''})`;
+		return `${one.entry.id} (${one.entry.label}; network: ${network_text(one.options.network, one.entry.sites_note)}${image ? `; ${image}` : ''})`;
 	});
 
 	const guidance = [

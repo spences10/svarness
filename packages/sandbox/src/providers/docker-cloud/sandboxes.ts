@@ -2,8 +2,10 @@
 // cloud sandboxes. Each is named and labelled after its agent, so a
 // later run finds it again and clean-up lists only svarness's. Ported
 // from werker's docker-cloud/sandboxes.ts (MIT).
+import type { SandboxNetwork } from '../../types.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import type { DockerCloudApi, DockerJson } from './api.ts';
+import { check_docker_sites, docker_sites } from './sites.ts';
 import type { Remote } from './wire.ts';
 
 /** Marks every sandbox svarness makes, so it can list them. */
@@ -34,7 +36,36 @@ export type CreateSettings = {
 	size: DockerCloudSize;
 	/** Docker stops the sandbox this long after it starts. */
 	longest_life_seconds: number;
+	/** Absent is `open`. */
+	network?: SandboxNetwork;
 };
+
+/**
+ * What Docker is sent for the Sandbox network setting. Open sends no
+ * policy, so the account's default applies. None and Allowed sites are
+ * a `denyAll` policy, with the sites as `allowNetworks`; an Allowed
+ * sites list that is empty is None. A site Docker cannot honour throws,
+ * so a sandbox is never made more open than the setting asks.
+ */
+export function network_policies(
+	network: SandboxNetwork = 'open',
+): DockerJson[] {
+	if (network === 'open') return [];
+
+	const sites = network === 'none' ? [] : docker_sites(network.allow);
+	const reason = check_docker_sites(sites);
+
+	if (reason)
+		throw new Error(
+			`Docker Cloud cannot keep Sandbox sites: ${reason}.`,
+		);
+
+	return [
+		sites.length
+			? { mode: 'denyAll', allowNetworks: [...sites] }
+			: { mode: 'denyAll' },
+	];
+}
 
 const create_timeout_ms = 600_000;
 const settle_timeout_ms = 180_000;
@@ -123,8 +154,9 @@ function create_body(
 		);
 
 	const size = docker_cloud_sizes[settings.size];
+	const network_policy = network_policies(settings.network);
 
-	return {
+	const body = {
 		displayName: display_name(name),
 		imageRef: settings.image,
 		resources: { cpus: size.cpus, memoryMib: size.memory_mib },
@@ -140,6 +172,11 @@ function create_body(
 			},
 		},
 	};
+
+	// Open sends none: Docker's own default access applies.
+	return network_policy.length
+		? { ...body, networkPolicies: network_policy }
+		: body;
 }
 
 /**

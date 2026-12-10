@@ -196,6 +196,49 @@ test('the selectable providers are all remote, and the model is told so', () => 
 	expect(text).not.toContain('trusted tests');
 });
 
+const real_keys = { daytona: 'd', 'docker-cloud': 'c' };
+
+const with_sites = (...allow: string[]): SandboxSettings => ({
+	...settings,
+	providers: ['docker-cloud', 'daytona'],
+	images: { 'docker-cloud': ['node:22'] },
+	network: { allow },
+});
+
+test('a sites list Docker cannot keep skips Docker, and the model is not told it', () => {
+	const plan = sandbox_plan(real_keys, with_sites('*.npmjs.org'));
+
+	expect(plan.ready.map((r) => r.entry.id)).toEqual(['daytona']);
+	expect(plan.skipped.map((s) => [s.entry.id, s.reason])).toEqual([
+		[
+			'docker-cloud',
+			'cannot keep Sandbox sites (F2): "*.npmjs.org" is not a host name such as example.com (no wildcard, port, scheme, path or IP address)',
+		],
+	]);
+	expect(sandbox_text(plan.ready)).not.toContain('docker-cloud');
+});
+
+test('plain hosts are kept by both, and Docker is told each is exact', () => {
+	const plan = sandbox_plan(
+		real_keys,
+		with_sites('Registry.npmjs.org', 'github.com'),
+	);
+
+	expect(plan.ready.map((r) => r.entry.id)).toEqual([
+		'docker-cloud',
+		'daytona',
+	]);
+
+	const text = sandbox_text(plan.ready);
+
+	expect(text).toContain(
+		'docker-cloud (Docker Cloud Sandboxes; network: only Registry.npmjs.org, github.com (each site is exact: github.com does not allow api.github.com',
+	);
+	expect(text).toContain(
+		'daytona (Daytona; network: only Registry.npmjs.org, github.com)',
+	);
+});
+
 test.each(['fake', 'no-such-provider'])(
 	'a provider id that does not exist (%s) in the settings is never run and is reported',
 	(id) => {

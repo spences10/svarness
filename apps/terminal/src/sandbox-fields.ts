@@ -70,7 +70,7 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_sites',
 		label: 'Sandbox sites',
-		hint: 'With Allowed sites: domains a sandbox may reach, comma-separated (*.npmjs.org, github.com). Empty is none.',
+		hint: 'With Allowed sites: domains a sandbox may reach, comma-separated (*.npmjs.org, github.com). Empty is none. Docker Cloud takes plain host names, each exact: github.com does not allow api.github.com.',
 		kind: 'text',
 		placeholder: 'none',
 	},

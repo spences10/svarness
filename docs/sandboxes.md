@@ -27,13 +27,21 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
 
 | Provider               | id             | Key                                | Image setting | Size setting | Network                   |
 | ---------------------- | -------------- | ---------------------------------- | ------------- | ------------ | ------------------------- |
-| Docker Cloud Sandboxes | `docker-cloud` | `<Docker ID>:<access token>`       | image         | yes          | Open only                 |
+| Docker Cloud Sandboxes | `docker-cloud` | `<Docker ID>:<access token>`       | image         | yes          | Open, None, Allowed sites |
 | Daytona                | `daytona`      | API key from the Daytona dashboard | snapshot      | no           | Open, None, Allowed sites |
 
 - Docker Cloud needs a Docker Agentic Platform subscription and an
   access token made with Cloud Sandboxes access. Docker stops a
   sandbox at Sandbox longest life, or 24 hours, by itself
   ([providers/docker-cloud/](../packages/sandbox/src/providers/docker-cloud/index.ts)).
+- Docker Cloud keeps None and Allowed sites as a `denyAll` network
+  policy sent when a sandbox is created
+  ([network_policies](../packages/sandbox/src/providers/docker-cloud/sandboxes.ts)).
+  Open sends none, so the Docker account's own default applies. A
+  policy is set only on create, and a spawn stops before it when a
+  sandbox of that name already exists
+  ([open_sandbox_workspace](../packages/sandbox/src/agent-workspace.ts)),
+  so a sandbox is never reused with an older network.
 - Daytona bills per second. svarness sends no size, so the snapshot's
   resources apply, and leaves Daytona's 15-minute idle stop on
   ([providers/daytona/](../packages/sandbox/src/providers/daytona/index.ts)).
@@ -82,7 +90,27 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
 - **Sandbox size**: CPUs and memory, for providers with a size.
 - **Sandbox network**: Open is the provider's default access; None and
   Allowed sites (with **Sandbox sites**) only where the provider can
-  keep them. A provider that cannot keep the setting is not offered.
+  keep them. A provider that cannot keep the setting is not offered. A
+  site the provider cannot keep fails the open with a message, never a
+  wider network. Daytona takes its `domainAllowList` format, such as
+  `*.npmjs.org`; Docker Cloud takes only host names such as
+  `example.com`, so a wildcard, port, scheme, path, IP address or CIDR
+  is refused there. Each allowed host is exact: `github.com` does not
+  allow `api.github.com`, `codeload.github.com` or
+  `objects.githubusercontent.com`, so a `git clone` or a git
+  dependency needs those listed too. Docker Cloud lowercases and trims
+  the list and drops repeats. A provider that cannot keep the list is
+  skipped, with the reason shown in `/sandbox` and the F2 Sandbox
+  panel, and the model is not offered it
+  ([setup/plan.ts](../packages/sandbox/src/setup/plan.ts)).
+- Under None or Allowed sites the hand-in and the returned branch
+  upload and download through the provider's file channel and run
+  `git` and `tar` inside the sandbox, none of which reaches the
+  network ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). What the
+  agent cannot do is anything that fetches: `pnpm install`,
+  `git clone` or `curl` under None, and the same for every site not in
+  the list under Allowed sites, so list the registry the project
+  installs from.
 - **Sandboxes at once**: the most open at the same time, across
   providers; one more fails to open with a message saying so. No cap
   (the default) leaves it to Agents at once.
@@ -112,7 +140,7 @@ agent runs in auto mode; its returned branch is available for
 The hand-in runs `git` and `tar` inside the sandbox
 ([hand-in.ts](../packages/sandbox/src/hand-in.ts)), so an image
 without either cannot be used. A probe opens a throwaway sandbox from
-the image (network None where the provider can keep it, else its
+the image (network None on every provider that can keep it, else its
 default), runs one read-only `sh` script that lists the system,
 languages with versions, package managers, tools and Python modules,
 and deletes the sandbox
