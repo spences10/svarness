@@ -8,8 +8,6 @@ export {
 
 export { inline_plain } from './inline-plain.ts';
 
-export { user_markdown } from './user-text.ts';
-
 export {
 	inline_role,
 	plain_text,

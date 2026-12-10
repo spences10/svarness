@@ -230,10 +230,6 @@ svg text {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
-/* A blank line the person typed is one line high, as it was when shown raw. */
-.bubble .md > * + * {
-	margin-top: 1lh;
-}
 .bubble .thumb {
 	display: block;
 	max-width: 12rem;

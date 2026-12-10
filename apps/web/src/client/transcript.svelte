@@ -11,7 +11,6 @@
 	import Reply from './reply.svelte';
 	import Splash from './splash.svelte';
 	import Thinking from './thinking.svelte';
-	import UserText from './user-text.svelte';
 
 	let {
 		messages,
@@ -111,7 +110,7 @@
 				{/if}
 				{#if message.role === 'user'}
 					<div class="bubble user">
-						<UserText text={message.text} />
+						<p>{message.text}</p>
 						{#if message.commands?.length}
 							<CommandHistory commands={message.commands} />
 						{/if}
