@@ -6,9 +6,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import { retry_frame_waits } from './test-frames.ts';
+import { retry_frame_waits } from './test/frames.ts';
 import App from './app.svelte';
-import { fields, Settings } from './settings.svelte.ts';
+import { fields, Settings } from './settings/settings.svelte.ts';
 
 // No real provider keys from the shell; nothing here reaches a network.
 for (const key of Object.keys(process.env))

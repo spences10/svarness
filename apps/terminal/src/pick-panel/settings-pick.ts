@@ -1,4 +1,7 @@
-import { provider_options, type Choice } from '../commands.ts';
+import {
+	provider_options,
+	type Choice,
+} from '../commands/commands.ts';
 import { model_options } from '../model-choices.ts';
 import type { ModelServices } from '../services.ts';
 

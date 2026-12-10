@@ -16,7 +16,7 @@ import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
 import type { parse_launch } from './args.ts';
 import type { create_demo } from './demo.ts';
-import { track_ended_agents } from './ended-agents.svelte.ts';
+import { track_ended_agents } from './agent/ended-agents.svelte.ts';
 import {
 	connect_peers,
 	extension_ports,
@@ -39,8 +39,8 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from './session-services.svelte.ts';
-import { Settings } from './settings.svelte.ts';
-import { gated_context } from './turn-settings.ts';
+import { Settings } from './settings/settings.svelte.ts';
+import { gated_context } from './settings/turn-settings.ts';
 import { create_usage_source } from './usage-source.svelte.ts';
 
 // What the app is drawn into; /reload draws into the same one again.

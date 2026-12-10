@@ -7,7 +7,7 @@ tags: [extensions, contributing]
 
 The core is what the app always has, in
 [apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte) and
-[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts):
+[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts):
 sessions, the model, settings and the composer. An extension plugs
 into the core through one contract.
 
@@ -174,14 +174,14 @@ import ([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
 
 ## Parity with the browser twin
 
-[apps/terminal/src/parity.test.ts](../apps/terminal/src/parity.test.ts)
+[apps/terminal/src/commands/parity.test.ts](../apps/terminal/src/commands/parity.test.ts)
 fails when:
 
 - an extension with a `web.part` has no page half with the same id
   (the `id:` in its `index.ts`) in `apps/web/src/client/extensions/`,
   or a page half has no terminal extension;
 - a core command in `core_commands`
-  ([apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts))
+  ([apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts))
   has no `web` field. It is a web action name from
   [apps/web/src/wire.ts](../apps/web/src/wire.ts) (`action_names`), a
   page route (`{ route }`), or `{ terminal_only: reason }`.
@@ -194,5 +194,5 @@ are not checked.
 
 Extensions have no settings of their own in F2; the Sandbox and MCP
 servers panels are built into the settings panel
-([apps/terminal/src/settings-panel.svelte](../apps/terminal/src/settings-panel.svelte)).
+([apps/terminal/src/settings/panel.svelte](../apps/terminal/src/settings/panel.svelte)).
 Your own extensions (above) cannot add slash commands or panels.

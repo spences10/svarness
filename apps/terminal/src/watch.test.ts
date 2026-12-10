@@ -5,9 +5,9 @@ import {
 } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
-import { run_command } from './commands.ts';
+import { run_command } from './commands/commands.ts';
 import { parse_watch } from './watch-completion.ts';
-import { Settings } from './settings.svelte.ts';
+import { Settings } from './settings/settings.svelte.ts';
 import { create_usage_source } from './usage-source.svelte.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
 

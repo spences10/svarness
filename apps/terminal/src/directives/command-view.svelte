@@ -12,16 +12,16 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import CodeRow from '../code-row.svelte';
+	import CodeRow from '../transcript/code-row.svelte';
 	import {
 		fit_command,
 		flip,
 		is_open,
 		live_lines,
 		output_toggle,
-	} from '../command-fold.svelte.ts';
+	} from '../transcript/command-fold.svelte.ts';
 	import { text_room, use_dimensions } from '../dimensions.ts';
-	import { clip_unbroken } from '../markdown-text.ts';
+	import { clip_unbroken } from '../transcript/markdown-text.ts';
 
 	let {
 		node,

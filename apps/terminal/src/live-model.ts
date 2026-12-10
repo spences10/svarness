@@ -17,9 +17,9 @@ import type { ReadTools, SandboxPlace } from '@svarness/team';
 import {
 	create_agent_sessions,
 	type AgentRecording,
-} from './agent-sessions.ts';
+} from './agent/sessions.ts';
 import { context_at } from './box-agent.ts';
-import { capabilities_summary } from './commands.ts';
+import { capabilities_summary } from './commands/commands.ts';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -27,15 +27,18 @@ import {
 	start_extensions,
 	team_of,
 } from './extensions/index.ts';
-import { image_policy } from './image-fields.ts';
+import { image_policy } from './settings/image-fields.ts';
 import { command_options } from './local-ports.ts';
 import { merge_asker } from './merge-question.ts';
-import { sandbox_settings } from './sandbox-fields.ts';
+import { sandbox_settings } from './settings/sandbox-fields.ts';
 import type { AppServices } from './services.ts';
-import type { Settings } from './settings.svelte.ts';
-import { team_models } from './team-models.ts';
+import type { Settings } from './settings/settings.svelte.ts';
+import { team_models } from './agent/team-models.ts';
 import { ProjectTrust } from './trust.ts';
-import { caching_of, selection_of } from './turn-settings.ts';
+import {
+	caching_of,
+	selection_of,
+} from './settings/turn-settings.ts';
 
 // The keys stored for models, talk, sandboxes and MCP sign-ins, read
 // afresh at each use.

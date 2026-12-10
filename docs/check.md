@@ -21,4 +21,4 @@ arguments clears it.
 
 Source: [packages/local/src/check.ts](../packages/local/src/check.ts),
 `/check` in
-[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
+[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts).

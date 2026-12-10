@@ -1,6 +1,6 @@
 import type { WidgetSourceInfo } from '@svarness/core';
-import type { Choice } from './commands.ts';
-import { range_completion } from './observability-command.ts';
+import type { Choice } from './commands/commands.ts';
+import { range_completion } from './commands/observability-command.ts';
 
 // Short names that do not start the source name.
 const aliases = new Map([['status', 'git_status']]);

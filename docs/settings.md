@@ -24,9 +24,9 @@ count; Enter or Left / Right turns it on or off and saves `enabled` in
 the `mcp.json` that defines it (see mcp). On the browser twin F2 opens
 the Approvals settings, the one section it has; the other settings
 live in the terminal. Fields:
-[apps/terminal/src/settings.svelte.ts](../apps/terminal/src/settings.svelte.ts),
+[apps/terminal/src/settings/settings.svelte.ts](../apps/terminal/src/settings/settings.svelte.ts),
 sections:
-[apps/terminal/src/settings-sections.ts](../apps/terminal/src/settings-sections.ts).
+[apps/terminal/src/settings/sections.ts](../apps/terminal/src/settings/sections.ts).
 
 **Personal role** opens `$XDG_CONFIG_HOME/svarness/role.md` (default:
 `~/.config/svarness/role.md`). If missing, the editor shows the

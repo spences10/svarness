@@ -13,7 +13,7 @@ import {
 	start_extensions,
 	team_of,
 } from '../extensions/index.ts';
-import { retry_frame_waits } from '../test-frames.ts';
+import { retry_frame_waits } from '../test/frames.ts';
 
 // A model that answers as `name`, and ends each reply when released.
 function agent_model(name: string) {

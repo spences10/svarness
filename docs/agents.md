@@ -33,7 +33,7 @@ Defined in
   of a provider you are signed in to (`/login` or an environment key).
   `thinking` is a level from [thinking](thinking.md). Unset, they
   follow the Provider, Model and Thinking settings
-  ([apps/terminal/src/team-models.ts](../apps/terminal/src/team-models.ts)).
+  ([apps/terminal/src/agent/team-models.ts](../apps/terminal/src/agent/team-models.ts)).
   `SVARNESS_MODEL` overrides both, as it does for the coordinator.
 - `workspace` is where the agent works. The schema lists only the
   places this session has:

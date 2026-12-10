@@ -1,5 +1,5 @@
 import type { Primitives } from '@svarness/ui';
-import Markdown from '../markdown.svelte';
+import Markdown from '../transcript/markdown.svelte';
 import Box from './box.svelte';
 import Link from './link.svelte';
 import Span from './span.svelte';

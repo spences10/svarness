@@ -5,7 +5,7 @@ import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { extensions } from './extensions/index.ts';
 import { merge_asker, merge_question } from './merge-question.ts';
-import { retry_frame_waits } from './test-frames.ts';
+import { retry_frame_waits } from './test/frames.ts';
 
 const branch = {
 	agent: 'ada',

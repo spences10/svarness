@@ -2,7 +2,7 @@ import type { Conversation } from '@svarness/core';
 import type { ExtensionSlot } from './extensions/index.ts';
 import type { StartupNotice } from './notice.ts';
 import type { AppServices, ModelServices } from './services.ts';
-import type { Settings } from './settings.svelte.ts';
+import type { Settings } from './settings/settings.svelte.ts';
 
 // What main.ts and the tests give the app component.
 export type AppProps = {

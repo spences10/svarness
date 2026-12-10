@@ -4,7 +4,7 @@
 // tools/checks/defaults-snapshot.json, so a changed default is a line in
 // the pull request's diff (snapshot-defaults.ts).
 import { default_hidden_env } from '@svarness/local';
-import { fields, Settings } from './settings.svelte.ts';
+import { fields, Settings } from './settings/settings.svelte.ts';
 
 export type Defaults = {
 	settings: Record<string, string>;

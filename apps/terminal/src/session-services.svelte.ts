@@ -13,7 +13,7 @@ import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import type { AppServices } from './services.ts';
-import { session_usage } from './agent-usage.ts';
+import { session_usage } from './agent/usage.ts';
 import { bind_side_requests } from './naming.ts';
 import { copy_text, open_url } from './system.ts';
 import { observability_services } from './session-trace.ts';

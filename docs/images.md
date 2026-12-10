@@ -34,7 +34,7 @@ spaces, `file://` URL.
   ([packages/model/src/images.ts](../packages/model/src/images.ts)).
 - Rewinding to a message puts its images back as chips (images kept
   without data are left out): `restore_attachments` in
-  [apps/terminal/src/attachments.ts](../apps/terminal/src/attachments.ts).
+  [apps/terminal/src/composer/attachments.ts](../apps/terminal/src/composer/attachments.ts).
 - Sessions keep images up to 1 MB. A larger one is saved as name, type
   and size, and replayed to the model as `[image omitted: name]`.
 - The browser twin attaches images by drop or paste, with thumbnails
@@ -47,6 +47,6 @@ spaces, `file://` URL.
   workspace to attach.
 
 Source:
-[apps/terminal/src/attachments.ts](../apps/terminal/src/attachments.ts),
+[apps/terminal/src/composer/attachments.ts](../apps/terminal/src/composer/attachments.ts),
 `user_content` in
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts).

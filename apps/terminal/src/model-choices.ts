@@ -1,6 +1,6 @@
-import type { Choice } from './commands.ts';
+import type { Choice } from './commands/commands.ts';
 import type { ModelServices } from './services.ts';
-import type { Settings } from './settings.svelte.ts';
+import type { Settings } from './settings/settings.svelte.ts';
 
 // Marks a model that can reason; the picker explains it once in its footer.
 export const thinking_marker = '◆';

@@ -1,4 +1,4 @@
-import type { Choice } from './commands.ts';
+import type { Choice } from './commands/commands.ts';
 import { history_options } from './history-options.ts';
 import type { AppServices } from './services.ts';
 

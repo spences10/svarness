@@ -1,9 +1,9 @@
 import { Conversation, type AgentInfo } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { skills_text, context_text } from './commands.ts';
-import { command_of, run_command } from '../commands.ts';
+import { command_of, run_command } from '../commands/commands.ts';
 import type { AppServices } from '../services.ts';
-import { Settings } from '../settings.svelte.ts';
+import { Settings } from '../settings/settings.svelte.ts';
 
 const info: AgentInfo = {
 	files: [{ path: '/work/AGENTS.md', bytes: 120 }],

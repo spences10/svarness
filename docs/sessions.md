@@ -48,7 +48,7 @@ workspace’s real path; it is not available in the offline demo. See
   terminal cuts the status and the count from their end to fit the
   border, giving up the count before the status and leaving the name
   no room.
-  [apps/terminal/src/composer-name.svelte](../apps/terminal/src/composer-name.svelte),
+  [apps/terminal/src/composer/name.svelte](../apps/terminal/src/composer/name.svelte),
   [apps/terminal/src/composer.ts](../apps/terminal/src/composer.ts),
   [apps/web/src/client/composer.svelte](../apps/web/src/client/composer.svelte).
   `/name` changes it; it also follows automatic naming and `/history`.
@@ -105,7 +105,7 @@ workspace’s real path; it is not available in the offline demo. See
   `agent_spawn` tool call that started it (`agent_call`). Resuming a
   coordinator (`/history`, `/resume`) lists its unhidden saved agents
   that are no longer live in the panel as `ended`
-  ([apps/terminal/src/ended-agents.svelte.ts](../apps/terminal/src/ended-agents.svelte.ts));
+  ([apps/terminal/src/agent/ended-agents.svelte.ts](../apps/terminal/src/agent/ended-agents.svelte.ts));
   see [agents](agents.md). A new session or a branch has none.
   `/history` lists each agent under its coordinator, and choosing one
   resumes it like any session: in this workspace, with the tools the

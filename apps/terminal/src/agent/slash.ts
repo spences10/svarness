@@ -6,7 +6,7 @@ import {
 	type AgentRow,
 } from '@svarness/view';
 import type { AgentNav } from './nav.svelte.ts';
-import type { Choice } from '../commands.ts';
+import type { Choice } from '../commands/commands.ts';
 
 // /agents: lists the team; with a name, opens that agent's conversation.
 export function agents_command(args: string, nav?: AgentNav) {

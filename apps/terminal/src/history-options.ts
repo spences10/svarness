@@ -1,5 +1,5 @@
 import { untitled_session_text } from '@svarness/view';
-import type { Choice } from './commands.ts';
+import type { Choice } from './commands/commands.ts';
 import type { AppServices } from './services.ts';
 
 // Branches sit under their parent as `↳ title (from turn N)`; the session

@@ -9,8 +9,11 @@
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { onMount } from 'svelte';
-	import CommandPicker from './command-picker.svelte';
-	import { provider_options, type Choice } from './commands.ts';
+	import CommandPicker from './composer/command-picker.svelte';
+	import {
+		provider_options,
+		type Choice,
+	} from './commands/commands.ts';
 	import { SecretEntry } from './secret-entry.svelte.ts';
 	import type { ModelServices } from './services.ts';
 
