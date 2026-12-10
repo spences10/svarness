@@ -3,8 +3,8 @@ import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
 import { agent_prompt, type AgentContext } from './agent-context.ts';
-import { docs_tool_name } from './docs-tool.ts';
-import { recall_tool_name } from './recall-tool.ts';
+import { docs_tool_name } from './tools/docs.ts';
+import { recall_tool_name } from './tools/recall.ts';
 import { default_role, read_role } from './role-file.ts';
 
 // Which tools this reply offers, so the system prompt names only those.

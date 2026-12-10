@@ -9,7 +9,7 @@ description:
 
 The model runs commands with
 `run_command {command, timeout_seconds?}`. Tool:
-[packages/model/src/command-tool.ts](../packages/model/src/command-tool.ts).
+[packages/model/src/tools/command.ts](../packages/model/src/tools/command.ts).
 Runner: [packages/local/src/shell.ts](../packages/local/src/shell.ts).
 Run flow:
 [packages/core/src/command-run.ts](../packages/core/src/command-run.ts).

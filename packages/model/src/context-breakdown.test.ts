@@ -6,7 +6,7 @@ import {
 	scale_parts,
 	type PromptSnapshot,
 } from './context-breakdown.ts';
-import { workspace_tools } from './workspace-tools.ts';
+import { workspace_tools } from './tools/workspace.ts';
 
 const request = (
 	over: Partial<RequestRecord> = {},

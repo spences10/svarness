@@ -9,7 +9,7 @@ import {
 	type ContextStore,
 	type ReplyInput,
 } from '@svarness/core';
-import { bounded_result, tool_result } from './workspace-tools.ts';
+import { bounded_result, tool_result } from './workspace.ts';
 
 export const command_tool_name = 'run_command';
 export const default_timeout_seconds = 120;

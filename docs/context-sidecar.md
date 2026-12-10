@@ -20,4 +20,4 @@ off, oversized output is an error.
 
 Source:
 [packages/context/src/context.ts](../packages/context/src/context.ts),
-[packages/model/src/workspace-tools.ts](../packages/model/src/workspace-tools.ts).
+[packages/model/src/tools/workspace.ts](../packages/model/src/tools/workspace.ts).

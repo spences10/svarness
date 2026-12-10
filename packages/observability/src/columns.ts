@@ -48,7 +48,7 @@ const no_values: Omit<EventColumns, 'ts' | 'type' | 'payload_json'> =
 // run_command's result starts with "Exit code N." (packages/core/src/command-run.ts).
 const exit_line = /(?:^|\n)Exit code (-?\d+)\./;
 
-// The name of the shell tool, as in packages/model/src/command-tool.ts.
+// The name of the shell tool, as in packages/model/src/tools/command.ts.
 const exit_code_tool = 'run_command';
 
 function exit_code(name: string, output: string) {

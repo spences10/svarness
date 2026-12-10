@@ -164,7 +164,7 @@ export {
 	type Request,
 } from './protocol.ts';
 
-export { built_in_tool_names } from './tool-dispatch.ts';
+export { built_in_tool_names } from './tools/dispatch.ts';
 
 export { mask, redact } from './secrets.ts';
 
