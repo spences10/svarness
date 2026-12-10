@@ -70,10 +70,11 @@ export const settings_sections = [
 	{
 		id: 'appearance',
 		title: 'Appearance',
-		hint: 'Theme, diff length and the tab title.',
+		hint: 'Theme, diff length, the splash and the tab title.',
 		keys: [
 			'theme',
 			'diff_lines',
+			'splash',
 			'tab_title',
 			'title_spinner',
 			'spinner_speed',

@@ -12,6 +12,7 @@ import {
 	approval_fields,
 	spinner_speeds,
 	spinners,
+	splash_choices,
 	themes,
 	type ApprovalKey,
 	type ApprovalValues,
@@ -67,6 +68,7 @@ export type Field =
 				| 'suggest'
 				| 'mask_secrets'
 				| 'auto_name'
+				| 'splash'
 				| 'tab_title'
 				| 'title_spinner'
 				| 'spinner_speed'
@@ -199,6 +201,13 @@ export const fields: readonly Field[] = [
 		],
 	},
 	{
+		key: 'splash',
+		label: 'Splash',
+		hint: 'The svarness sign and start-up facts shown in an empty conversation. No animation shows them at once, already lit.',
+		kind: 'choice',
+		options: splash_choices,
+	},
+	{
 		key: 'tab_title',
 		label: 'Tab title',
 		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a review or question waits for you, and ○ when idle.',
@@ -302,6 +311,7 @@ export class Settings extends GuardrailSettings {
 	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
 	auto_name = $state('on');
+	splash = $state('on');
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');

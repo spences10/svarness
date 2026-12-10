@@ -1,4 +1,5 @@
 import type { ExtraTool } from '@svarness/core';
+import { default_auth_path } from '@svarness/model/auth-file';
 import { expect, test } from 'vite-plus/test';
 import type { Extension } from './extension.ts';
 import {
@@ -56,7 +57,10 @@ test('two tools with one name fail at startup, naming both extensions', () => {
 
 	expect(() => offline_extensions(clash)).toThrow(message);
 	expect(() =>
-		start_extensions({ auth_path: '', cwd: '' }, clash),
+		start_extensions(
+			{ auth_path: default_auth_path(), cwd: '' },
+			clash,
+		),
 	).toThrow(message);
 });
 
@@ -72,9 +76,10 @@ test('a tools part is given what the extension started with', () => {
 		web: { terminal_only: 'a test' },
 	};
 
-	const live = start_extensions({ auth_path: '', cwd: '' }, [
-		extension,
-	]);
+	const live = start_extensions(
+		{ auth_path: default_auth_path(), cwd: '' },
+		[extension],
+	);
 
 	seen.length = 0;
 	extension_tools(live);
@@ -87,7 +92,9 @@ test('ask_user is offered in a live session and not in the offline demo', () => 
 		extension_tools(list).map((t) => t.name);
 
 	expect(
-		names(start_extensions({ auth_path: '', cwd: '' })),
+		names(
+			start_extensions({ auth_path: default_auth_path(), cwd: '' }),
+		),
 	).toContain('ask_user');
 	expect(names(offline_extensions())).not.toContain('ask_user');
 	expect(extensions.map((e) => e.id)).toContain('ask-user');
@@ -107,11 +114,14 @@ test('reports run for started extensions and are joined in order', async () => {
 		web: { terminal_only: 'a test' },
 	});
 
-	const live = start_extensions({ auth_path: '', cwd: '' }, [
-		reporting('a', 'one'),
-		reporting('b', undefined),
-		reporting('c', 'three'),
-	]);
+	const live = start_extensions(
+		{ auth_path: default_auth_path(), cwd: '' },
+		[
+			reporting('a', 'one'),
+			reporting('b', undefined),
+			reporting('c', 'three'),
+		],
+	);
 
 	expect(
 		await extension_report(live)(
@@ -131,7 +141,9 @@ test('the lsp extension offers its tools live, none offline, and stops its serve
 		extension_tools(list).map((t) => t.name);
 
 	expect(
-		names(start_extensions({ auth_path: '', cwd: '/w' })),
+		names(
+			start_extensions({ auth_path: default_auth_path(), cwd: '/w' }),
+		),
 	).toEqual(
 		expect.arrayContaining([
 			'lsp_diagnostics',

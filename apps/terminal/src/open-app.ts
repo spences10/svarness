@@ -75,7 +75,12 @@ export async function draw_cover(
 
 // The kitty keyboard protocol reports Ctrl+Enter apart from Enter.
 // It also reports key repeat and release, which hold-to-talk needs.
-const kitty_keyboard = { useKittyKeyboard: { events: true } };
+// Images (the splash) are sent compressed: a frame is about a fortieth
+// of the size, so the splash's animation keeps its pace.
+const terminal_options = {
+	useKittyKeyboard: { events: true },
+	kittyImageTransport: 'zlib',
+} as const;
 
 // The command-line choices of a live session.
 type Flags = Extract<
@@ -367,7 +372,7 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 		await input.cover?.unmount();
 
 		const mounted = await render(App, {
-			renderer: input.renderer ?? kitty_keyboard,
+			renderer: input.renderer ?? terminal_options,
 			props: app.props,
 		});
 

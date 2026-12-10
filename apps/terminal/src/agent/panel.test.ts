@@ -3,6 +3,7 @@ import {
 	type ChatModel,
 	type ConversationOptions,
 } from '@svarness/core';
+import { default_auth_path } from '@svarness/model/auth-file';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
@@ -52,7 +53,10 @@ async function mount(width: number) {
 		writer,
 	});
 
-	const slots = start_extensions({ auth_path: '', cwd: '' });
+	const slots = start_extensions({
+		auth_path: default_auth_path(),
+		cwd: '',
+	});
 
 	bind_team(slots, {
 		parent: { model: { reply: async () => {} }, writer },

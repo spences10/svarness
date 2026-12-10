@@ -189,9 +189,29 @@ svg text {
 	flex: none;
 	background: var(--bg);
 }
-.empty {
-	text-align: center;
-	margin-top: 3rem;
+.splash {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1rem;
+	margin-top: 12vh;
+}
+.splash canvas {
+	image-rendering: pixelated;
+	max-width: 100%;
+	height: auto;
+}
+.splash-facts {
+	margin: 0;
+	font-family: var(--mono, monospace);
+	white-space: pre;
+}
+.splash-facts div {
+	display: flex;
+	min-height: 1.4em;
+}
+.splash-facts dd {
+	margin: 0;
 }
 .bubble.user {
 	margin: 0.75rem 0 0.75rem auto;

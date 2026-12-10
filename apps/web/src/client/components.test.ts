@@ -16,6 +16,7 @@ import Review from './review.svelte';
 import StatusLine from './status-line.svelte';
 import Transcript from './transcript.svelte';
 import Thinking from './thinking.svelte';
+import { themes } from '@svarness/view';
 import DetailsHost from './test/details-host.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
@@ -856,4 +857,25 @@ test('the header names the edit mode as the terminal does, with no buttons', () 
 	expect(
 		html(StatusLine, { ...props, mode: 'auto', connected: false }),
 	).toContain('Disconnected');
+});
+
+test('an empty conversation shows the splash: the sign and the facts', () => {
+	const out = html(Transcript, {
+		messages: [],
+		busy: false,
+		theme: themes[0],
+		splash: {
+			animate: false,
+			facts: [{ label: 'version', value: 'svarness 1.2.3' }],
+		},
+	});
+
+	expect(out).toContain('<canvas');
+	expect(out.replace(/<[^>]+>/g, '')).toContain('svarness 1.2.3');
+});
+
+test('with the Splash setting off, an empty conversation has no sign', () => {
+	const out = html(Transcript, { messages: [], busy: false });
+
+	expect(out).not.toContain('<canvas');
 });

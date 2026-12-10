@@ -10,6 +10,7 @@ import {
 import {
 	agent_rows,
 	branch_diff_files,
+	splash_facts,
 	type AgentsPort,
 	type ApprovalKey,
 	type ApprovalValues,
@@ -31,6 +32,7 @@ export type WireSettings = {
 	set_approval?(key: ApprovalKey, value: string): Promise<void>;
 	readonly theme: string;
 	readonly check: string;
+	readonly splash: string;
 	readonly tab_title: string;
 	readonly title_spinner: string;
 	readonly spinner_speed: string;
@@ -49,6 +51,22 @@ const wire_tab_title = (
 				project: settings.project,
 			}
 		: null;
+
+// What the splash shows; null while the Splash setting is off.
+const wire_splash = (
+	settings: WireSettings,
+	version: string,
+): WireScalars['splash'] =>
+	settings.splash === 'off'
+		? null
+		: {
+				animate: settings.splash === 'on',
+				facts: splash_facts({
+					version,
+					node: process.versions.node,
+					workspace: settings.project,
+				}),
+			};
 
 export type WireState = ReturnType<
 	ReturnType<typeof create_state_reader>['read_state']
@@ -114,7 +132,11 @@ export function create_state_reader(
 	coordinator: Conversation,
 	settings: WireSettings,
 	themes: readonly WebTheme[],
-	names?: { session_name?(): string; peer_notice?(): string },
+	names?: {
+		session_name?(): string;
+		peer_notice?(): string;
+		version?(): string;
+	},
 	team?: AgentsView,
 ) {
 	const caches = create_wire_caches();
@@ -160,6 +182,7 @@ export function create_state_reader(
 			session_name: names?.session_name?.() ?? '',
 			peer_notice: viewed ? undefined : names?.peer_notice?.(),
 			tab_title: wire_tab_title(settings),
+			splash: wire_splash(settings, names?.version?.() ?? ''),
 			meter: context_meter(chat.messages) ?? null,
 			agents: team?.rows() ?? [],
 			viewing: viewed?.key ?? null,

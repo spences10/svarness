@@ -1,8 +1,9 @@
 // Vite plugin for the test projects: compiles Svelte the way the app does
 // at run time, so tests need no preload.
 //
-// - `.svelte.ts` rune modules compile for the client in every project
-//   (types are already stripped by Vite when this runs).
+// - `.svelte.ts` and `.svelte.js` rune modules, ours and dependencies'
+//   (opentui-svelte's helpers), compile for the client in every project
+//   (types are already stripped by Vite when this runs), as in the build.
 // - `.svelte` components compile for OpenTUI's custom renderer in the
 //   terminal project (`components: 'terminal'`, as
 //   `opentui-svelte/register` does when the app runs), and for the
@@ -28,7 +29,7 @@ export function svelte_tests(
 			transform(code, id) {
 				const path = file_of(id);
 
-				if (!path.endsWith('.svelte.ts')) return;
+				if (!/\.svelte\.[jt]s$/.test(path)) return;
 
 				return {
 					code: compile_svelte_module(code, path),

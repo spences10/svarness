@@ -1,6 +1,7 @@
 import type { Conversation } from '@svarness/core';
 import type { WebOptions } from '@svarness/web';
 import type { AppServices } from './services.ts';
+import { version } from './version.ts';
 
 // The browser twin: started on first use, stopped with the session.
 export function create_twin(
@@ -16,7 +17,12 @@ export function create_twin(
 		async open(): Promise<string> {
 			if (!web) throw new Error('The browser twin is unavailable.');
 			twin ??= import('@svarness/web').then(({ start_web }) =>
-				start_web({ conversation: chat, services, ...web }),
+				start_web({
+					conversation: chat,
+					// The twin's splash shows the version too.
+					services: { ...services, version: () => version },
+					...web,
+				}),
 			);
 
 			try {

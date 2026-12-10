@@ -4,11 +4,18 @@
 		type ChatMessage,
 		type Conversation,
 	} from '@svarness/core';
-	import { usage_line, type Theme } from '@svarness/view';
+	import {
+		splash_facts,
+		usage_line,
+		type Theme,
+	} from '@svarness/view';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
+	import type { Settings } from './settings.svelte.ts';
+	import Splash from './splash.svelte';
 	import Thinking from './thinking.svelte';
+	import { version } from './version.ts';
 
 	let {
 		chat,
@@ -16,7 +23,7 @@
 		welcome,
 		thinking_open,
 		width,
-		max_lines,
+		settings,
 	}: {
 		chat: {
 			messages: readonly ChatMessage[];
@@ -28,8 +35,19 @@
 		welcome?: string;
 		thinking_open: boolean;
 		width: number;
-		max_lines: number;
+		// The diff length, the Splash setting and the workspace's name.
+		settings: Pick<Settings, 'diff_lines' | 'splash' | 'project'>;
 	} = $props();
+
+	const max_lines = $derived(Number(settings.diff_lines) || Infinity);
+
+	const facts = $derived(
+		splash_facts({
+			version,
+			node: process.versions.node,
+			workspace: settings.project,
+		}),
+	);
 </script>
 
 <!-- Each slot stays mounted as its assistant message streams. -->
@@ -91,15 +109,19 @@
 		></text>
 	{/if}
 {:else}
+	{#if settings.splash !== 'off'}
+		<Splash
+			{theme}
+			{width}
+			{facts}
+			animate={settings.splash === 'on'}
+		/>
+	{/if}
 	{#if welcome}
 		<Reply
 			message={{ role: 'assistant', text: welcome }}
 			streaming={false}
 			{theme}
 		/>
-	{:else}
-		<text marginTop={1} fg={theme.muted}
-			>Ask about the project or for a change. @ mentions a file.</text
-		>
 	{/if}
 {/each}
