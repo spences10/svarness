@@ -110,6 +110,14 @@ export {
 } from './thinking.ts';
 
 export {
+	block_lines,
+	cap_message,
+	split_message,
+	type MessageBlock,
+	type MessagePiece,
+} from './user-message.ts';
+
+export {
 	git_tone,
 	widget_args_text,
 	widget_tone,
