@@ -1,8 +1,11 @@
 <script lang="ts">
 	import type { SpanProps } from '@svarness/ui';
-	import { text_style } from './style.ts';
+	import { aria, text_style } from './style.ts';
 
-	let { children, ...rest }: SpanProps = $props();
+	let { children, role, decorative, ...rest }: SpanProps = $props();
 </script>
 
-<span style={text_style(rest)}>{@render children?.()}</span>
+<span
+	style={text_style(rest) || undefined}
+	{...aria({ role, decorative })}>{@render children?.()}</span
+>

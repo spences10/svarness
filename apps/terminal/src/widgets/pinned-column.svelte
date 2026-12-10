@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { scroll_options } from '@svarness/app/scroll-bar';
 	import {
 		pin_column_text_width,
 		pin_column_width,
 	} from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
 	import { set_primitives } from '@svarness/ui';
-	import WidgetBox from '@svarness/ui/widget-box.svelte';
+	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import type { Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives/index.ts';
 
@@ -23,19 +22,12 @@
 	set_primitives(terminal_primitives());
 </script>
 
-<scrollbox
+<PinnedColumn
+	{widgets}
+	{theme}
+	{onclose}
+	background={theme.background}
 	width={pin_column_width}
-	flexShrink={0}
-	marginLeft={1}
-	scrollX={false}
-	scrollbarOptions={scroll_options(theme, theme.background)}
->
-	{#each widgets as widget (widget.id)}
-		<WidgetBox
-			{widget}
-			{theme}
-			width={pin_column_text_width}
-			onclose={() => onclose(widget.id)}
-		/>
-	{/each}
-</scrollbox>
+	text_width={pin_column_text_width}
+	indent={1}
+/>

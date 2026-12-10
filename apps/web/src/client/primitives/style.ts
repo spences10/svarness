@@ -1,4 +1,4 @@
-import type { BoxProps, Side } from '@svarness/ui';
+import type { BoxProps, MeaningProps, Side } from '@svarness/ui';
 
 // A terminal cell is 1ch across and 1lh down.
 const across = (cells: number) => `${cells}ch`;
@@ -50,6 +50,9 @@ export function box_style(
 	if (props.marginTop)
 		css.push(`margin-top:${down(props.marginTop)}`);
 
+	if (props.marginLeft)
+		css.push(`margin-left:${across(props.marginLeft)}`);
+
 	if (props.border) {
 		const sides = props.border === true ? all_sides : props.border;
 
@@ -58,6 +61,11 @@ export function box_style(
 				`border-${side}:1px solid ${props.borderColor ?? 'currentColor'}`,
 			);
 	}
+
+	if (props.rounded && props.border) css.push('border-radius:6px');
+
+	// The title is placed against this box's top edge.
+	if (props.title) css.push('position:relative');
 
 	if (props.backgroundColor)
 		css.push(`background:${props.backgroundColor}`);
@@ -111,3 +119,68 @@ export function text_style(props: {
 
 	return css.join(';');
 }
+
+// The ARIA attributes for a piece of drawing: its role, and whether it is
+// only decoration. A clickable piece (marked role="button" where it is
+// drawn) says if it is open.
+export type AriaAttributes = {
+	role?: string;
+	'aria-hidden'?: 'true';
+	'aria-expanded'?: 'true' | 'false';
+	'aria-level'?: number;
+	'aria-checked'?: 'true' | 'false';
+	'aria-readonly'?: 'true';
+};
+
+const flag = (on: boolean) => (on ? 'true' : 'false');
+
+export function aria(
+	props: MeaningProps,
+	clickable = false,
+): AriaAttributes {
+	if (props.decorative) return { 'aria-hidden': 'true' };
+
+	if (clickable)
+		return {
+			'aria-expanded':
+				props.expanded === undefined
+					? undefined
+					: flag(props.expanded),
+		};
+
+	if (!props.role) return {};
+
+	const checkbox = props.role === 'checkbox';
+
+	return {
+		role: props.role,
+		'aria-level':
+			props.role === 'heading' && props.level
+				? props.level
+				: undefined,
+		'aria-checked': checkbox
+			? flag(props.checked === true)
+			: undefined,
+		'aria-readonly': checkbox ? 'true' : undefined,
+	};
+}
+
+// A box's title, set into its top border: half a line above the box's own
+// top edge, over a patch of the box's background that hides the line.
+export const title_style = (props: {
+	titleColor?: string;
+	backgroundColor?: string;
+}) =>
+	[
+		'position:absolute',
+		'top:-0.5lh',
+		'left:1ch',
+		'padding:0 0.5ch',
+		'white-space:pre',
+		props.titleColor ? `color:${props.titleColor}` : '',
+		props.backgroundColor
+			? `background:${props.backgroundColor}`
+			: '',
+	]
+		.filter(Boolean)
+		.join(';');

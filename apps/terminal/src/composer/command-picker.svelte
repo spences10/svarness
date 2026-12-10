@@ -44,7 +44,11 @@
 		empty?: string;
 	} = $props();
 
-	set_primitives(terminal_primitives());
+	const primitives = terminal_primitives();
+
+	set_primitives(primitives);
+
+	const { Input } = primitives;
 
 	const dimensions = use_dimensions();
 	let filter = $state('');
@@ -116,17 +120,16 @@
 	flexShrink={0}
 >
 	{#if query === undefined}
-		<input
+		<Input
 			focused
 			value={filter}
 			{placeholder}
-			onInput={(value) => {
+			oninput={(value) => {
 				filter = value;
 				onfilter?.(value);
 			}}
-			textColor={theme.text}
-			focusedTextColor={theme.text}
-			focusedBackgroundColor={theme.surface}
+			fg={theme.text}
+			bg={theme.surface}
 		/>
 	{/if}
 	<SharedPicker

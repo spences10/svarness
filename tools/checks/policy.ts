@@ -299,12 +299,19 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'paddingY',
 	'paddingLeft',
 	'marginTop',
+	'marginLeft',
+	'titleColor',
 	'borderColor',
 	'backgroundColor',
 	'flexGrow',
 	'flexShrink',
 	'alignItems',
 	'justifyContent',
+	// The page's KeyboardEvent (packages/view/src/keys.ts)
+	'ctrlKey',
+	'shiftKey',
+	'altKey',
+	'metaKey',
 	// The component names a view's template uses as tags
 	// (packages/ui/src/primitives.ts)
 	'Box',
@@ -313,6 +320,8 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'Link',
 	'Image',
 	'Pixels',
+	'Scroll',
+	'Input',
 	'Directive',
 	// opentui's selection and key event (apps/terminal/src/app.svelte)
 	'getSelectedText',

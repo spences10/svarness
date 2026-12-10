@@ -5,12 +5,11 @@
 		ticker,
 	} from '@svarness/ui';
 	import NoticeBox from '@svarness/ui/notice-box.svelte';
+	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
-	import WidgetBox from '@svarness/ui/widget-box.svelte';
 	import {
 		css_code_colors,
 		css_theme,
-		pinned_widgets_text,
 		status_words,
 		tab_state,
 		tab_title,
@@ -290,6 +289,9 @@
 					bind:next={next_chip}
 					commands={session.commands}
 					oncommand={(text) => session.command(text)}
+					pick={session.pick}
+					onpick={(id) => session.choose(id)}
+					onpickclose={() => (session.pick = null)}
 					busy={busy && !session.viewing}
 					{status}
 					suggestion={session.suggestion}
@@ -319,16 +321,13 @@
 				/>
 			</main>
 			{#if pinned.length}
-				<aside class="widgets" aria-label={pinned_widgets_text}>
-					{#each pinned as widget (widget.id)}
-						<WidgetBox
-							{widget}
-							theme={css_code_colors}
-							onclose={() =>
-								session.act({ action: 'unwatch', id: widget.id })}
-						/>
-					{/each}
-				</aside>
+				<div class="widgets">
+					<PinnedColumn
+						widgets={pinned}
+						theme={css_code_colors}
+						onclose={(id) => session.act({ action: 'unwatch', id })}
+					/>
+				</div>
 			{/if}
 		</div>
 	{/if}

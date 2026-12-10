@@ -1,7 +1,8 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
+import type { RewindChoice } from '@svarness/view';
 import type { Feedback } from '../feedback.svelte.ts';
 import type { AppServices } from '../services.ts';
-import { rewind_to, type RewindAction } from './session-commands.ts';
+import { rewind_to } from './session-commands.ts';
 
 // Rewinds or branches at a turn and hands the turn's message and images to
 // `restore`, to edit and send again. Reports the outcome through `feedback`;
@@ -11,7 +12,7 @@ export async function rewind_flow(o: {
 	services: AppServices | undefined;
 	feedback: Feedback;
 	turn_index: number;
-	action: RewindAction;
+	action: RewindChoice;
 	alive: () => boolean;
 	restore: (draft: string, images: ImageAttachment[]) => void;
 }) {

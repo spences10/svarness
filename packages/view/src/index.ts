@@ -57,6 +57,18 @@ export {
 export { CommandPicking } from './command-picking.svelte.ts';
 
 export {
+	clip_line,
+	rewind_actions,
+	type RewindChoice,
+} from './rewind.ts';
+
+export {
+	keystroke_from_dom,
+	type DomKey,
+	type Keystroke,
+} from './keys.ts';
+
+export {
 	check_box,
 	completed_command,
 	is_command_start,
@@ -129,6 +141,14 @@ export {
 	thinking_label,
 	thinking_view,
 } from './thinking.ts';
+
+export {
+	parse_team_message,
+	team_message_changes,
+	team_message_title,
+	type TeamMessage,
+	type TeamSender,
+} from './team-message.ts';
 
 export {
 	block_lines,

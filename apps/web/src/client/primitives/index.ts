@@ -3,8 +3,11 @@ import Directive from '../directive.svelte';
 import { link_href } from '../link-href.ts';
 import Box from './box.svelte';
 import Image from './image.svelte';
+import Input from './input.svelte';
+import { on_key } from './keys.ts';
 import Link from './link.svelte';
 import Pixels from './pixels.svelte';
+import Scroll from './scroll.svelte';
 import Span from './span.svelte';
 import Text from './text.svelte';
 
@@ -18,6 +21,8 @@ export const web_primitives = (): Primitives => ({
 	Directive: Directive as Primitives['Directive'],
 	Image,
 	Pixels,
+	Scroll,
+	Input,
 	// Not on the server, which has no matchMedia.
 	reduced_motion: () =>
 		globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -27,4 +32,5 @@ export const web_primitives = (): Primitives => ({
 	link_href: (href) => link_href(href) ?? '',
 	text_room: () => () => undefined,
 	block_room: () => () => undefined,
+	on_key,
 });
