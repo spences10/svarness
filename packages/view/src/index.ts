@@ -42,6 +42,13 @@ export {
 	type CommandTone,
 } from './command.ts';
 
+export {
+	source_output,
+	source_rows,
+	type SourceOutput,
+	type SourceRow,
+} from './command-source.ts';
+
 export { chart_rows, tree_entries } from './directive-data.ts';
 
 export {

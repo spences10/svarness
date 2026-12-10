@@ -105,6 +105,14 @@ A command skips review only if all of these hold:
   so the status, exit code and time stay in view; expanded, it shows
   the whole command. The browser twin collapses output behind
   `▶ Output`. Sessions keep the last 16 KB of output.
+- Output that is one source file is coloured by the file's language,
+  in the terminal and the browser twin: `cat`, `head` or `tail` of one
+  file (options `-n`, `-b`, `-s` for `cat`; a line count for `head`
+  and `tail`) and `sed -n 'N,Mp' file`, with a known extension, a zero
+  exit and under 16 KB of output. A `cat -n` line-number gutter is
+  kept muted and is not coloured. A pipe, a redirect, a glob, a
+  variable, several files or any other command shows plain output
+  (`packages/view/src/command-source.ts`).
 - Telemetry (`command_runs`) keeps the command, status, exit code and
   timing, never output.
 

@@ -418,6 +418,27 @@ test('a command card counts its output lines like the terminal, opens when it fa
 	expect(live).toContain('Output (live)');
 });
 
+test('a command that prints one file shows its output highlighted, with a numbered gutter kept apart; other output stays plain', () => {
+	const run = {
+		command: 'cat -n src/a.ts',
+		cwd: '/work',
+		status: 'done' as const,
+		exit_code: 0,
+		output: '     1\texport const a = 1;\n     2\t// <b>\n',
+	};
+
+	const out = reply({
+		text: '::command(index=0)\n\n::command(index=1)',
+		commands: [run, { ...run, command: 'cat a.ts | head' }],
+	});
+
+	expect(out).toContain('<span class="tok-keyword">export</span>');
+	expect(out).toContain('<span class="muted"> 1 </span>');
+	expect(out).toContain('&lt;b>');
+	// The piped command shows its output as one plain text.
+	expect(out).toContain('<pre class="output"> 1 export');
+});
+
 test('the command review of a tool call names the tool and arguments, with no folder', () => {
 	const out = html(CommandReview, {
 		run: {

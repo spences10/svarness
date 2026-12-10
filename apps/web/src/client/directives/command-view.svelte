@@ -9,6 +9,8 @@
 		command_tone,
 		opens_failed,
 		output_summary,
+		source_output,
+		source_rows,
 	} from '@svarness/view';
 	import { reply_parts } from '../context.ts';
 
@@ -22,6 +24,9 @@
 			? parts.command(Number(args.index))
 			: undefined,
 	);
+
+	// Output that is one source file, coloured by its language.
+	const source = $derived(run ? source_output(run) : undefined);
 </script>
 
 {#snippet head(run: CommandRun)}
@@ -48,7 +53,17 @@
 				{@render head(run)}
 				<span class="muted">{output_summary(run)}</span>
 			</summary>
-			<pre class="output">{run.output}</pre>
+			{#if source}
+				<pre class="output"><code
+						>{#each source_rows(run.output, source) as row, i (i)}{#if row.gutter}<span
+									class="muted">{row.gutter}</span
+								>{/if}{#each row.segments as segment, j (j)}{#if segment.token}<span
+										class="tok-{segment.token}">{segment.text}</span
+									>{:else}{segment.text}{/if}{/each}{'\n'}{/each}</code
+					></pre>
+			{:else}
+				<pre class="output">{run.output}</pre>
+			{/if}
 		</details>
 	{:else}
 		<section class="card command tone-{command_tone(run)}">
