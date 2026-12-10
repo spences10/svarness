@@ -33,9 +33,9 @@ import { all_files, source_files } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
-	package_policy,
 	composer_button_exempt,
 	effect_exempt,
+	package_policy,
 	vendored_paths,
 	type PackagePolicy,
 } from './policy.ts';
@@ -406,7 +406,7 @@ export function inspect_boundaries(
 		issues: [],
 		too_long: [],
 		owned: [],
-		drift: { buttons: [], texts: [], declared: [] },
+		drift: { buttons: [], apps: [], texts: [], declared: [] },
 	};
 
 	let source_count = 0;

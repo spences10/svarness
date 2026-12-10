@@ -13,6 +13,31 @@ export const button_key_exempt: readonly {
 	readonly reason: string;
 }[] = [];
 
+/**
+ * Components outside an app's primitives/ folder that may write raw
+ * renderer elements (raw-tags.ts), each with why they cannot use the
+ * primitives.
+ */
+export const raw_tag_exempt: readonly {
+	readonly path: string;
+	readonly reason: string;
+}[] = [
+	{
+		path: 'apps/web/src/client/test/click-box.svelte',
+		reason:
+			'a test-only stand-in for the Box primitive, passed to set_primitives',
+	},
+];
+
+/**
+ * App files with no renderer or host code that may stay in the app
+ * (renderer-only.ts), each with why they cannot move to a package.
+ */
+export const renderer_only_exempt: readonly {
+	readonly path: string;
+	readonly reason: string;
+}[] = [];
+
 /** Text both apps write by coincidence (shared-text.ts), with why. */
 export const shared_text_exempt: readonly {
 	readonly text: string;

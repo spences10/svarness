@@ -5,9 +5,10 @@ import { inspect_boundaries } from './boundaries.ts';
 import {
 	drift_baseline_schema,
 	drift_checks,
-	type DriftBaseline,
 	drift_issues,
 	lowered_drift,
+	recorded_drift,
+	type DriftBaseline,
 } from './drift.ts';
 import { lowered, type SizeBaseline } from './size.ts';
 
@@ -59,6 +60,14 @@ if (process.argv.includes('--lower-sizes')) {
 	);
 } else if (process.argv.includes('--lower-drift')) {
 	const next = lowered_drift(drift, drift_baseline);
+
+	write_json(drift_file, next);
+
+	console.log(
+		`Drift baseline: ${entries(next)} entries, was ${entries(drift_baseline)}.`,
+	);
+} else if (process.argv.includes('--record-drift')) {
+	const next = recorded_drift(drift, drift_baseline);
 
 	write_json(drift_file, next);
 

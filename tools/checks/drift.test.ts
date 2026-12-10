@@ -3,6 +3,7 @@ import { test } from 'vite-plus/test';
 import {
 	drift_issues,
 	lowered_drift,
+	recorded_drift,
 	type DriftBaseline,
 	type DriftFinding,
 } from './drift.ts';
@@ -19,6 +20,8 @@ const baseline = (
 	shared_text: Record<string, number> = {},
 ): DriftBaseline => ({
 	button_keys: {},
+	raw_tags: {},
+	renderer_only: {},
 	shared_text,
 	declarations: {},
 });
@@ -92,8 +95,47 @@ test('lowering drops fixed entries, lowers counts and never adds one', () => {
 		),
 		{
 			button_keys: {},
+			raw_tags: {},
+			renderer_only: {},
 			shared_text: { 'Check passed': 1, 'Pinned widgets': 2 },
 			declarations: {},
 		},
 	);
+});
+
+test('recording sets the raw tag and renderer-only counts and leaves the rest', () => {
+	const found: DriftFinding[] = [
+		{ ...finding('apps/web/src/client/a.svelte'), check: 'raw_tags' },
+		{ ...finding('apps/web/src/client/a.svelte'), check: 'raw_tags' },
+		{ ...finding('apps/terminal/src/b.ts'), check: 'renderer_only' },
+	];
+
+	assert.deepEqual(
+		recorded_drift(found, {
+			...baseline({ 'Check passed': 1 }),
+			raw_tags: { 'old.svelte': 9 },
+		}),
+		{
+			button_keys: {},
+			shared_text: { 'Check passed': 1 },
+			declarations: {},
+			raw_tags: { 'apps/web/src/client/a.svelte': 2 },
+			renderer_only: { 'apps/terminal/src/b.ts': 1 },
+		},
+	);
+});
+
+test('a raw tag in a file the baseline gave fewer of fails', () => {
+	const found: DriftFinding[] = [
+		{ ...finding('a.svelte'), check: 'raw_tags' },
+		{ ...finding('a.svelte'), check: 'raw_tags' },
+	];
+
+	const issues = drift_issues(found, {
+		...baseline(),
+		raw_tags: { 'a.svelte': 1 },
+	});
+
+	assert.equal(issues.length, 2);
+	assert.match(issues[0]!.message, /up from 1/);
 });

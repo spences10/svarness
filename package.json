@@ -22,6 +22,7 @@
 		"check:sizes:lower": "node tools/checks/run.ts --lower-sizes && vp fmt tools/checks/size-baseline.json",
 		"check:defaults": "pnpm --filter svarness exec node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register snapshot-defaults.ts",
 		"check:defaults:update": "pnpm --filter svarness exec node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register snapshot-defaults.ts --update && vp fmt tools/checks/defaults-snapshot.json",
+		"check:drift:record": "node tools/checks/run.ts --record-drift && vp fmt tools/checks/drift-baseline.json",
 		"check:drift:lower": "node tools/checks/run.ts --lower-drift && vp fmt tools/checks/drift-baseline.json",
 		"test:perf": "pnpm --filter svarness run test:perf",
 		"test:boundaries": "vp test run --project tools/checks",
