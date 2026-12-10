@@ -2,9 +2,10 @@ import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type {
-	ProviderEntry,
-	ProviderOptions,
+import {
+	find_provider,
+	type ProviderEntry,
+	type ProviderOptions,
 } from '../providers/index.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
 import {

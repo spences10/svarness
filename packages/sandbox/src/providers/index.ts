@@ -1,6 +1,10 @@
 // Every sandbox provider. Adding one is a folder under providers/ and an
 // entry here. Each loads its module only when it is used, so a provider's
 // code is not loaded for anyone who does not pick it.
+import {
+	check_docker_sites,
+	docker_sites_note,
+} from './docker-cloud/sites.ts';
 import type { SandboxNetwork, SandboxProvider } from '../types.ts';
 
 /** CPUs, with 2 GiB of memory each; `default` is the provider's own. */
@@ -55,6 +59,13 @@ export type ProviderEntry = {
 	readonly image_required: boolean;
 	/** The network settings it can keep. */
 	readonly networks: readonly NetworkKind[];
+	/**
+	 * Why it cannot keep this Sandbox sites list; undefined when it can.
+	 * The plan skips a provider that cannot, before any sandbox opens.
+	 */
+	check_sites(sites: readonly string[]): string | undefined;
+	/** What the model is told about its sites, e.g. that each is exact. */
+	readonly sites_note?: string;
 	/** Whether it takes the Sandbox size setting. */
 	readonly sizes: boolean;
 	load(): Promise<(options: ProviderOptions) => SandboxProvider>;
@@ -77,6 +88,8 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		image: 'image',
 		image_required: true,
 		networks: ['open', 'none', 'allow'],
+		check_sites: check_docker_sites,
+		sites_note: docker_sites_note,
 		sizes: true,
 		load: async () =>
 			(await import('./docker-cloud/index.ts'))
@@ -91,6 +104,8 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		image: 'snapshot',
 		image_required: false,
 		networks: ['open', 'none', 'allow'],
+		// Daytona's own list format; nothing is checked before create.
+		check_sites: () => undefined,
 		sizes: false,
 		load: async () =>
 			(await import('./daytona/index.ts')).create_daytona_provider,

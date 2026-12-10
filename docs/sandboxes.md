@@ -38,8 +38,10 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
   policy sent when a sandbox is created
   ([network_policies](../packages/sandbox/src/providers/docker-cloud/sandboxes.ts)).
   Open sends none, so the Docker account's own default applies. A
-  policy is set only on create: a sandbox that already exists keeps
-  the network it was made with.
+  policy is set only on create, and a spawn stops before it when a
+  sandbox of that name already exists
+  ([open_sandbox_workspace](../packages/sandbox/src/agent-workspace.ts)),
+  so a sandbox is never reused with an older network.
 - Daytona bills per second. svarness sends no size, so the snapshot's
   resources apply, and leaves Daytona's 15-minute idle stop on
   ([providers/daytona/](../packages/sandbox/src/providers/daytona/index.ts)).
@@ -93,7 +95,14 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   wider network. Daytona takes its `domainAllowList` format, such as
   `*.npmjs.org`; Docker Cloud takes only host names such as
   `example.com`, so a wildcard, port, scheme, path, IP address or CIDR
-  is refused there.
+  is refused there. Each allowed host is exact: `github.com` does not
+  allow `api.github.com`, `codeload.github.com` or
+  `objects.githubusercontent.com`, so a `git clone` or a git
+  dependency needs those listed too. Docker Cloud lowercases and trims
+  the list and drops repeats. A provider that cannot keep the list is
+  skipped, with the reason shown in `/sandbox` and the F2 Sandbox
+  panel, and the model is not offered it
+  ([setup/plan.ts](../packages/sandbox/src/setup/plan.ts)).
 - Under None or Allowed sites the hand-in and the returned branch
   upload and download through the provider's file channel and run
   `git` and `tar` inside the sandbox, none of which reaches the

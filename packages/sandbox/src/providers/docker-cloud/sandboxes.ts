@@ -5,6 +5,7 @@
 import type { SandboxNetwork } from '../../types.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import type { DockerCloudApi, DockerJson } from './api.ts';
+import { check_docker_sites, docker_sites } from './sites.ts';
 import type { Remote } from './wire.ts';
 
 /** Marks every sandbox svarness makes, so it can list them. */
@@ -40,16 +41,6 @@ export type CreateSettings = {
 };
 
 /**
- * A lowercase DNS name of two or more labels, such as `example.com`:
- * the form a real sandbox was measured to honour. Wildcards, ports,
- * schemes, paths, IP addresses and CIDRs are refused, because they are
- * not verified to mean the same on Docker as on Daytona and a
- * restriction must never be sent wider than asked.
- */
-const docker_site =
-	/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
-
-/**
  * What Docker is sent for the Sandbox network setting. Open sends no
  * policy, so the account's default applies. None and Allowed sites are
  * a `denyAll` policy, with the sites as `allowNetworks`; an Allowed
@@ -61,13 +52,12 @@ export function network_policies(
 ): DockerJson[] {
 	if (network === 'open') return [];
 
-	const sites = network === 'none' ? [] : network.allow;
+	const sites = network === 'none' ? [] : docker_sites(network.allow);
+	const reason = check_docker_sites(sites);
 
-	const refused = sites.find((site) => !docker_site.test(site));
-
-	if (refused !== undefined)
+	if (reason)
 		throw new Error(
-			`Docker Cloud cannot keep "${refused}" in Sandbox sites: it takes only host names such as example.com, with no wildcard, port, scheme, path or IP address.`,
+			`Docker Cloud cannot keep Sandbox sites: ${reason}.`,
 		);
 
 	return [

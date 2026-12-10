@@ -364,6 +364,30 @@ test('allowed sites are sent as allowNetworks of a denyAll policy', async () => 
 	]);
 });
 
+test('sites are lowercased, trimmed and listed once', async () => {
+	expect(
+		(
+			await created_with({
+				allow: ['GitHub.com', ' github.com ', 'api.github.com'],
+			})
+		)?.networkPolicies,
+	).toEqual([
+		{
+			mode: 'denyAll',
+			allowNetworks: ['github.com', 'api.github.com'],
+		},
+	]);
+});
+
+test('an existing sandbox of the name is seen, so a spawn stops before reusing it', async () => {
+	const docker = fake_docker();
+	const provider = provider_for(docker, { key, image: 'node:22' });
+
+	expect(await provider.exists('net')).toBe(false);
+	await provider.open('net');
+	expect(await provider.exists('net')).toBe(true);
+});
+
 test('an empty allowed sites list is none', async () => {
 	expect(
 		(await created_with({ allow: [] }))?.networkPolicies,
@@ -378,7 +402,6 @@ test.each([
 	'10.0.0.0/8',
 	'1.2.3.4',
 	'localhost',
-	'Example.com',
 	'',
 ])(
 	'a site Docker cannot keep (%s) fails the open and makes nothing',
@@ -396,7 +419,9 @@ test.each([
 				(cause: Error) => cause.message,
 			);
 
-		expect(refused).toContain(`Docker Cloud cannot keep "${site}"`);
+		expect(refused).toContain(
+			`Docker Cloud cannot keep Sandbox sites: "${site}" is not`,
+		);
 		expect(docker.stored.size).toBe(0);
 	},
 );
