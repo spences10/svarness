@@ -607,7 +607,7 @@
 					{welcome}
 					{thinking_open}
 					width={dimensions.width - 4}
-					max_lines={Number(settings.diff_lines) || Infinity}
+					{settings}
 				/>
 				<NoticeBox
 					{notice}

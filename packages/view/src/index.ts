@@ -11,11 +11,11 @@ export {
 	ended_agent,
 	step_selection,
 	with_ended,
+	type AgentArchive,
 	type AgentRow,
 	type AgentSource,
-	type AgentArchive,
-	type EndedAgent,
 	type AgentsPort,
+	type EndedAgent,
 } from './agents.ts';
 
 export {
@@ -40,9 +40,9 @@ export {
 export { chart_rows, tree_entries } from './directive-data.ts';
 
 export {
+	agent_usage_text,
 	ago,
 	ago_short,
-	agent_usage_text,
 	bar_widths,
 	compact,
 	compaction_label,
@@ -125,6 +125,8 @@ export {
 	tab_title,
 	type TabState,
 } from './tab-title.ts';
+
+export * from './splash/index.ts';
 
 export * from './wording/index.ts';
 

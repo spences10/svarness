@@ -1,0 +1,16 @@
+export {
+	art_cell,
+	splash_size,
+	SplashScene,
+	type CellSize,
+	type SplashSize,
+} from './scene.ts';
+
+export { halve_rows } from './blocks.ts';
+
+export {
+	facts_typed_in,
+	splash_facts,
+	typed_facts,
+	type SplashFact,
+} from './facts.ts';

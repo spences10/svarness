@@ -24,6 +24,7 @@
 		"project_context": "on",
 		"suggest": "off",
 		"auto_name": "on",
+		"splash": "on",
 		"tab_title": "on",
 		"title_spinner": "quarters",
 		"spinner_speed": "1000",
