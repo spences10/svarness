@@ -85,9 +85,6 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		async list_files() {
 			return { entries: [], omitted: false };
 		},
-		async run_code() {
-			return '';
-		},
 		async read_file() {
 			return '';
 		},
@@ -603,10 +600,10 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	}
 });
 
-test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs code locally', async () => {
+test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs a command locally', async () => {
 	const chat = new Conversation({ model: answer });
 
-	const code: string[] = [],
+	const named: string[] = [],
 		saved: (string | undefined)[] = [];
 
 	const settings = new Settings(
@@ -622,10 +619,10 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 
 	const ui = await mount(chat, {
 		services: services({
-			async run_code(js) {
-				code.push(js);
+			rename_session(title) {
+				named.push(title);
 
-				return 'local result';
+				return title;
 			},
 		}),
 		settings,
@@ -641,29 +638,27 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		);
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('/help ·'));
-		await keys.typeText('cod');
+		await keys.typeText('nam');
 
 		const filtered = await ui.waitForFrame(
-			(s) => s.includes('› /codemode ·') && !s.includes('/help ·'),
+			(s) => s.includes('› /name ·') && !s.includes('/help ·'),
 		);
 
 		const rows = filtered.split('\n');
 
-		const row = rows.findIndex((line) =>
-			line.includes('› /codemode'),
-		);
+		const row = rows.findIndex((line) => line.includes('› /name'));
 
-		await ui.mockMouse.click(rows[row].indexOf('/codemode'), row);
+		await ui.mockMouse.click(rows[row].indexOf('/name'), row);
 		await ui.waitForFrame(
-			(s) => s.includes('/codemode') && !s.includes('/codemode ·'),
+			(s) => s.includes('/name') && !s.includes('/name ·'),
 		);
-		expect(code).toEqual([]);
-		await keys.typeText('return await tools.list({path:"."})');
+		expect(named).toEqual([]);
+		await keys.typeText('slash discovery');
 		keys.pressEnter();
 		await ui.waitForFrame((s) =>
-			s.includes('Codemode result · local result'),
+			s.includes('Session named · slash discovery'),
 		);
-		expect(code).toEqual(['return await tools.list({path:"."})']);
+		expect(named).toEqual(['slash discovery']);
 		await keys.typeText('/');
 		await ui.waitForFrame((s) => s.includes('› /help'));
 		keys.pressArrow('down');

@@ -192,12 +192,6 @@ export const core_commands: readonly CoreCommand[] = [
 		web: only('it starts the page'),
 	},
 	{
-		id: 'codemode',
-		label: '/codemode',
-		description: 'Run read-only workspace JavaScript',
-		web: only('the page has no code runner'),
-	},
-	{
 		id: 'model',
 		label: '/model',
 		description: 'Choose the provider and model',
@@ -230,16 +224,9 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	[
-		'codemode',
-		'check',
-		'watch',
-		'pin',
-		'unwatch',
-		'name',
-		'agents',
-	].includes(id) ||
-	extension_commands.some((c) => c.id === id && c.takes_args);
+	['check', 'watch', 'pin', 'unwatch', 'name', 'agents'].includes(
+		id,
+	) || extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>
@@ -259,7 +246,6 @@ export const tools_help = [
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes of its own; it can call the tools of connected MCP servers (docs/mcp.md).',
-	"Example: /codemode return await tools.list({path:'.'})",
 	'edit_file / write_file / run_command · Change files or run shell commands. Each change is written and each command runs at once; /undo reverts the file changes of the last turn.',
 ].join('\n');
 

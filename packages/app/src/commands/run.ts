@@ -67,14 +67,6 @@ function needed(services: AppServices | undefined, what: string) {
 	return services;
 }
 
-// /codemode: the result of read-only workspace JavaScript.
-async function codemode_text(args: string, services?: AppServices) {
-	if (!args) throw new Error('Usage: /codemode <JavaScript>');
-	const tools = needed(services, 'Workspace tools');
-
-	return 'Codemode result · ' + (await tools.run_code(args));
-}
-
 // What the app mounts beside the core: extensions, and the agents panel.
 type CommandParts<Panel> = {
 	extensions?: {
@@ -175,8 +167,6 @@ export async function run_command<Panel = never>(
 		case 'web':
 			return web_command(services);
 
-		case 'codemode':
-			return message(await codemode_text(args, services));
 		default:
 			throw new Error(
 				`Unknown command /${name}. Type /help to browse.`,

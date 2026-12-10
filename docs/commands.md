@@ -49,7 +49,6 @@ once.
 | `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout    | mcp                |
 | `/talk`          | Dictate into the composer; setup, on, off, forget, status       | talk               |
 | `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status | sandboxes          |
-| `/codemode`      | Run read-only workspace JavaScript, without a model             | this page          |
 
 ## /tools
 
@@ -65,18 +64,18 @@ files, system faults) is hidden and the model gets a generic failure.
 Source:
 [packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
-## /codemode
+## Codemode
 
-`/codemode return await tools.list({path:'.'})` runs JavaScript in a
-QuickJS VM with only `tools.read({path})` and `tools.list({path})`. No
-shell, writes, environment or network. Limits: 2 s of script time, 16
-MiB heap, 16 tool calls. `tools.read` returns the file text and
-`tools.list` one string with an entry per line. The model's `codemode`
-tool can also call the tools of connected MCP servers
-([mcp](mcp.md#codemode)); time spent waiting on them does not count
-toward the 2 s. When the model calls `codemode` and the run fails, the
-error message (limit, script error or bad `tools` call, at most 500
-characters) is the tool result. Source:
+The model's `codemode` tool runs JavaScript in a QuickJS VM with only
+`tools.read({path})` and `tools.list({path})`. No shell, writes,
+environment or network. Limits: 2 s of script time, 16 MiB heap, 16
+tool calls. `tools.read` returns the file text and `tools.list` one
+string with an entry per line. It can also call the tools of connected
+MCP servers ([mcp](mcp.md#codemode)); time spent waiting on them does
+not count toward the 2 s. When the run fails, the error message
+(limit, script error or bad `tools` call, at most 500 characters) is
+the tool result. It is a tool for the model: there is no slash command
+for it. Source:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Unknown commands
