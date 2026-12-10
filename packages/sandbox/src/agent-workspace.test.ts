@@ -217,7 +217,7 @@ test('a name is left or free by the sandbox itself, not by a lagging list', asyn
 
 	await rejects(
 		open_sandbox_workspace(repo, lagging, 'dee', options),
-		/still at fake/,
+		/still at offline-test/,
 	);
 
 	const fay = await open_sandbox_workspace(

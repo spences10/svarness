@@ -102,7 +102,10 @@ test('a probe in the offline provider finds git and tar, and deletes its sandbox
 	expect(
 		await create_offline_test_provider({ folder: base }).list(),
 	).toEqual([]);
-});
+	// The real probe script starts python3, node, java, gcc and other
+	// runtimes the machine has, about 0.3 s alone and many times that on
+	// a loaded CI runner, so it gets more than the default 5 s.
+}, 30_000);
 
 test('an image without git or tar is recorded with what it lacks', async () => {
 	const log: string[] = [];
