@@ -19,7 +19,7 @@ export const images: Step = async ({ say, head, next }) => {
 			'- The path turns into a chip such as `[Image #1]`, listed above the composer with its name and size. Backspace right after a chip removes it.',
 			`- Files must be \`.png\`, \`.jpg\`, \`.jpeg\`, \`.gif\` or \`.webp\`, at most ${max_attachment_label}, and the file contents must match the type.`,
 			'- Enter sends the chip with your message. A live model that takes images sees the picture; this scripted one cannot, so it only reads the header and answers with the type, size and dimensions.',
-			'- The browser twin attaches by drop, paste or the Attach button.',
+			'- The browser twin attaches by drop or paste.',
 			'',
 			'Try: type `what is in images/sample.png`, wait for the chip, then press Enter. Then `/rewind` to that message: the image comes back as a chip in the composer.',
 			'',

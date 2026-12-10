@@ -103,8 +103,10 @@ A command skips review only if all of these hold:
   expanded. While a command runs the last 3 lines show live, then it
   collapses when it finishes. The header cuts a long command with `…`
   so the status, exit code and time stay in view; expanded, it shows
-  the whole command. The browser twin collapses output behind
-  `▶ Output`. Sessions keep the last 16 KB of output.
+  the whole command. The browser twin has the same fold and
+  `Output (N lines)` label, cuts the command with `…` when closed, and
+  opens a running or failed command. Sessions keep the last 16 KB of
+  output.
 - Output that is one source file is coloured by the file's language,
   in the terminal and the browser twin: `cat`, `head` or `tail` of one
   file (options `-n`, `-b`, `-s` for `cat`; a line count for `head`

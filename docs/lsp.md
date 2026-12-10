@@ -46,8 +46,10 @@ workspace.
 - A server that cannot start is reported once, with how to install it,
   and is not started again that session. Later calls get a short
   "reported earlier" answer.
-- A server runs as your account with only `PATH`, `HOME`, `USER`,
-  `LANG`, `TERM`, temp folders and `LC_*` from your environment.
+- A server runs as your account with a short allowlist of your
+  environment variables, `kept_env` in
+  [packages/lsp/src/session.ts](../packages/lsp/src/session.ts), and
+  any `LC_*`.
 
 ## A result is clean only when the server says so
 
