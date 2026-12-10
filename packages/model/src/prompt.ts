@@ -1,7 +1,11 @@
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
-import type { ExtraTool, ReplyInput } from '@svarness/core';
+import type {
+	ExtraTool,
+	ReplyInput,
+	WorkspaceTools,
+} from '@svarness/core';
 import { agent_prompt, type AgentContext } from './agent-context.ts';
 import { default_role, read_role } from './role-file.ts';
 import { docs_tool_name } from './docs-tool.ts';
@@ -20,6 +24,8 @@ export type PromptParts = {
 	recall: boolean;
 	capabilities?: string;
 	docs: boolean;
+	// Mask secrets is on: tool output carries [REDACTED:…] markers.
+	masking?: boolean;
 	// Groups of tools only codemode scripts call, such as MCP servers.
 	script_groups?: readonly ScriptGroup[];
 	// Project instructions and the skill list, already written out.
@@ -89,7 +95,10 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'File changes',
 			text: parts.change
-				? "When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted. If a coding rule blocks a call, the rule is the user's: never edit the guardrails policy files to get past it; say what was blocked and ask the user. Change those files only when the user asks."
+				? "When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted. If a coding rule blocks a call, the rule is the user's: never edit the guardrails policy files to get past it; say what was blocked and ask the user. Change those files only when the user asks." +
+					(parts.masking
+						? ' Mask secrets is on: a write whose new text adds [REDACTED:…] markers is refused, because they would replace the real values; edit around them.'
+						: '')
 				: 'You cannot change files.',
 		},
 		{
@@ -145,9 +154,11 @@ export function reply_parts(
 	input: ReplyInput,
 	app: { tools: boolean; capabilities?: string; docs: boolean },
 	loaded?: AgentContext,
+	tools?: Pick<WorkspaceTools, 'mask'>,
 ): PromptParts {
 	return {
 		...app,
+		masking: !!tools?.mask?.(),
 		role_file: loaded?.role_file,
 		role: loaded?.role_file && read_role(loaded.role_file),
 		change: !!input.on_change,

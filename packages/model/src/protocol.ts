@@ -252,7 +252,7 @@ export function bind_model(
 			const loaded = agent?.();
 			const offered = offered_tools(input, tools, docs_dir);
 
-			const parts = reply_parts(input, app, loaded);
+			const parts = reply_parts(input, app, loaded, tools);
 
 			const prompt = system_prompt(parts);
 			view.record({ parts, tools: offered, agent: loaded });
