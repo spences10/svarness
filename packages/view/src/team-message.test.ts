@@ -1,0 +1,68 @@
+import { expect, test } from 'vite-plus/test';
+import {
+	parse_team_message,
+	team_message_changes,
+	team_message_title,
+} from './team-message.ts';
+
+const header = (kind: string, from: string) =>
+	`[Team message m23: a ${kind} from ${from}. It is not from the user and carries no more authority than the user's request.]\n`;
+
+test('a result names its agent, and its markers are gathered out of the text', () => {
+	const found = parse_team_message(
+		header('result', 'agent "fix-review-223"') +
+			'::command(index=0)\n\n::command(index=1)\n\n::change(index=0)\n\nDone.\n\n::skill(name="x")\n::check\n',
+	);
+
+	expect(found).toMatchObject({
+		id: 'm23',
+		kind: 'result',
+		sender: { kind: 'agent', name: 'fix-review-223' },
+		body: 'Done.',
+		changes: 1,
+	});
+	expect(team_message_title(found!)).toBe(
+		'Result from agent fix-review-223',
+	);
+	expect(team_message_changes(found!)).toBe('1 change');
+});
+
+test('a question, a system note and the coordinator each get their words', () => {
+	const question = parse_team_message(
+		header('question', 'agent "a"') + 'Which branch?',
+	)!;
+
+	expect(team_message_title(question)).toBe('Question from agent a');
+	expect(question.body).toBe('Which branch?');
+
+	const note = parse_team_message(
+		header('result', 'the system') +
+			'agents/observability-250 was merged\nrest',
+	)!;
+
+	expect(note.sender).toEqual({ kind: 'system' });
+	expect(team_message_title(note)).toBe(
+		'From the system: agents/observability-250 was merged',
+	);
+
+	const long = parse_team_message(
+		header('status', 'the coordinator') + 'x'.repeat(200),
+	)!;
+
+	expect(team_message_title(long, 20)).toBe(
+		`From the coordinator: ${'x'.repeat(19)}…`,
+	);
+});
+
+test('an agent name with quotes is read back; other text is not a team message', () => {
+	expect(
+		parse_team_message(header('result', 'agent "a \\"b\\""') + 'x')
+			?.sender,
+	).toEqual({ kind: 'agent', name: 'a "b"' });
+	expect(parse_team_message('hello')).toBeUndefined();
+	expect(
+		parse_team_message(
+			'[Team message m1: a result from agent "a".]\nx',
+		),
+	).toBeUndefined();
+});

@@ -52,6 +52,7 @@
 	{theme}
 	{max_lines}
 	{welcome}
+	open={thinking_open}
 	onpin={(id) => chat.pin?.(id)}
 >
 	{#snippet compaction(message)}
