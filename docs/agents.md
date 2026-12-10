@@ -153,7 +153,8 @@ opened by
    agent's notes say which. The local commit it started from is kept
    as `refs/svarness/sandboxes/<sandbox>`.
 3. The agent's read tools, writer, shell, check and views run in the
-   sandbox. Its context is built for the sandbox
+   sandbox. With its task it gets the sandbox root and the branch its
+   changes come back on. Its context is built for the sandbox
    ([box-context.ts](../packages/model/src/box-context.ts)): the
    instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
