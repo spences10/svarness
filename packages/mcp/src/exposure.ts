@@ -72,8 +72,9 @@ export function tool_exposure(
 }
 
 // The tool as the model reaches it: declared and callable from codemode
-// (direct), or callable from codemode only and listed under `group` in the
-// system prompt when it has one (codemode, deferred). Undefined when hidden.
+// (direct), or callable from codemode only (codemode, deferred). Either way
+// it carries its server's `group`, which the system prompt lists once.
+// Undefined when hidden.
 export function exposed(
 	tool: ExtraTool,
 	exposure: McpExposure,
@@ -82,7 +83,7 @@ export function exposed(
 	if (exposure === 'hidden') return undefined;
 
 	return exposure === 'direct'
-		? { ...tool, codemode: 'also' }
+		? { ...tool, codemode: 'also', ...(group && { group }) }
 		: { ...tool, codemode: 'only', ...(group && { group }) };
 }
 
