@@ -1,6 +1,8 @@
 // The test projects `vp test` runs (see `test.projects` in the root
 // vite.config.ts): one per package that has tests, so each keeps its
-// own root, setup and Node flags. Run one with
+// own root, setup and Node flags. apps/site is not one: SvelteKit
+// writes .svelte-kit into the folder the run starts in, so its tests run
+// from its own folder (`pnpm run test` does both). Run one with
 // `pnpm exec vp test run --project <dir>`, for example `packages/core`.
 import { fileURLToPath } from 'node:url';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
@@ -64,7 +66,7 @@ const package_project = (
 	},
 });
 
-export const projects: (TestProjectInlineConfiguration | string)[] = [
+export const projects: TestProjectInlineConfiguration[] = [
 	...packages.map(package_project),
 	web_project,
 	{
@@ -89,5 +91,4 @@ export const projects: (TestProjectInlineConfiguration | string)[] = [
 			setupFiles: setup,
 		},
 	},
-	'apps/site',
 ];
