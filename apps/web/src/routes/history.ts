@@ -1,6 +1,6 @@
 import type { AgentArchive } from '@svarness/view';
-import type { HistoryGroup } from './wire.ts';
-import type { Routed } from './routes.ts';
+import type { HistoryGroup } from '../wire/index.ts';
+import type { Routed } from './index.ts';
 
 export type ArchiveServices = {
 	agent_archive?: AgentArchive;

@@ -62,7 +62,7 @@ export type Choice = {
 };
 
 // How the browser twin does a core command: a web action
-// (apps/web/src/wire.ts), a page route, or a reason it does not.
+// (apps/web/src/wire/index.ts), a page route, or a reason it does not.
 export type TwinWay =
 	| { action: Action['action'] }
 	| { route: string }

@@ -13,7 +13,7 @@
 		source_output,
 		source_rows,
 	} from '@svarness/view';
-	import type { WireChange, WireView } from '../../wire.ts';
+	import type { WireChange, WireView } from '../../wire/index.ts';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();

@@ -2,7 +2,7 @@
 // with the random token from the link (GET only), the cookie the first
 // page load sets, or the x-svarness-token header.
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { cookie_value } from './routes.ts';
+import { cookie_value } from './routes/index.ts';
 
 const cookie_name = 'svarness_web';
 

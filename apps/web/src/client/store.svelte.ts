@@ -18,7 +18,7 @@ import type {
 	WireMessage,
 	WireQueued,
 	WireScalars,
-} from '../wire.ts';
+} from '../wire/index.ts';
 
 const empty_theme: WebTheme = {
 	name: '',

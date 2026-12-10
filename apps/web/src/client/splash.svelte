@@ -6,7 +6,7 @@
 		SplashScene,
 		typed_facts,
 	} from '@svarness/view';
-	import type { WebTheme, WireScalars } from '../wire.ts';
+	import type { WebTheme, WireScalars } from '../wire/index.ts';
 
 	let {
 		splash,

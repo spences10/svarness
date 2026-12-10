@@ -4,7 +4,7 @@ import { brand_text, key_hints, themes } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
-import type { WireMessage } from '../wire.ts';
+import type { WireMessage } from '../wire/index.ts';
 import Composer from './composer.svelte';
 import { app_key } from './context.ts';
 import WidgetBox from './directives/widget-box.svelte';

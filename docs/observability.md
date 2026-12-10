@@ -95,7 +95,7 @@ tool calls (or requests) in the range.
 
 The page reads `GET /api/observability/overview|sessions|tools` with
 the same token as every other route
-([observability-route.ts](../apps/web/src/observability-route.ts)); it
+([observability.ts](../apps/web/src/routes/observability.ts)); it
 answers 503 when the log is not recorded. The queries are in
 [queries.ts](../packages/observability/src/queries.ts), returned by
 `open_observability` beside `record`, and typed in
@@ -171,5 +171,5 @@ Routes, both behind the token like `/api/usage`:
 (without `session`, the current one). The trace has no payloads; a
 span fetch returns one. A trace reads at most 5,000 events, newest
 kept. Sources: [trace.ts](../packages/observability/src/trace.ts),
-[trace-routes.ts](../apps/web/src/trace-routes.ts),
+[trace.ts](../apps/web/src/routes/trace.ts),
 [trace-page.svelte](../apps/web/src/client/trace/page.svelte).

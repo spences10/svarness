@@ -1,6 +1,6 @@
 /**
  * The conversation a reel shows is the browser twin's own snapshot
- * (apps/web/src/wire.ts), so a scene can use everything the page can
+ * (apps/web/src/wire/index.ts), so a scene can use everything the page can
  * draw: thinking, changes, commands, widgets and the queue.
  */
 import type {

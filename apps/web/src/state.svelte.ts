@@ -9,10 +9,14 @@ import {
 	type ApprovalKey,
 	type ApprovalValues,
 } from '@svarness/view';
-import { create_wire_caches } from './wire-caches.ts';
-import { wire_queued, wire_widget } from './wire-map.ts';
-import { wire_messages } from './wire-messages.ts';
-import type { WebTheme, WireAgent, WireScalars } from './wire.ts';
+import { create_wire_caches } from './wire/caches.ts';
+import { wire_queued, wire_widget } from './wire/map.ts';
+import { wire_messages } from './wire/messages.ts';
+import type {
+	WebTheme,
+	WireAgent,
+	WireScalars,
+} from './wire/index.ts';
 
 // Only the fields the page follows.
 export type WireSettings = {

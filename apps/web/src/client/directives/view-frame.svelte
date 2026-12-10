@@ -7,7 +7,7 @@
 	} from '@svarness/view';
 	import { frame_height } from '../../frame/protocol.ts';
 	import { reply_parts } from '@svarness/ui';
-	import type { WireChange, WireView } from '../../wire.ts';
+	import type { WireChange, WireView } from '../../wire/index.ts';
 	import { get_app } from '../context.ts';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =

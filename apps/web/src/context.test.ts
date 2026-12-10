@@ -4,7 +4,7 @@ import {
 	api_route,
 	context_route,
 	type WebServices,
-} from './routes.ts';
+} from './routes/index.ts';
 import { create_state_reader } from './state.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 

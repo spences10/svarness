@@ -2,7 +2,7 @@
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { reply_parts } from '@svarness/ui';
-	import type { WireChange, WireView } from '../../wire.ts';
+	import type { WireChange, WireView } from '../../wire/index.ts';
 	import ChangeCard from './change-card.svelte';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =

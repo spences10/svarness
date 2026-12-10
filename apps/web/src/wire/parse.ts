@@ -6,7 +6,7 @@ import {
 	max_images,
 } from '@svarness/core/image-limits';
 import { approval_field } from '@svarness/view';
-import type { Action, UploadImage } from './wire.ts';
+import type { Action, UploadImage } from './index.ts';
 
 export const max_text = 100_000;
 export const max_name = 255;

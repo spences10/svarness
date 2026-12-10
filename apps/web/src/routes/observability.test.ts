@@ -5,9 +5,9 @@ import {
 	type SessionsFilter,
 } from '@svarness/core';
 import { afterEach, expect, test } from 'vite-plus/test';
-import { observability_route } from './observability-route.ts';
-import { start_web } from './server.svelte.ts';
-import { TestSettings } from './test-settings.svelte.ts';
+import { observability_route } from './observability.ts';
+import { start_web } from '../server.svelte.ts';
+import { TestSettings } from '../test-settings.svelte.ts';
 
 const empty_totals = {
 	cost_usd: 0,
