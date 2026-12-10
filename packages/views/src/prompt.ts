@@ -26,7 +26,7 @@ export const views_prompt =
 	`The template is a restricted Svelte fragment (at most ${max_template_bytes} bytes): no <script>, <style>, HTML elements or directives. ` +
 	`Components and their props: ${props}. Text, Span and Link hold text; Box holds Text and the other components; Callout, Chart, Tree and Progress take no children. ` +
 	'Chart rows is an array of {label, value}; Tree paths is an array of "a/b/c" strings; Callout kind is info|tip|warning|danger; Link href must be http(s). ' +
-	`Blocks: {#if}/{:else if}/{:else}, {#each list as item, i (key)} over arrays (first ${max_items} items each, nested at most ${max_each_depth} deep, and at most ${max_render_items} items in all: the top-level lists share half and the nested lists the other half, so more lists each show fewer; the rest are cut and the user sees a note, so keep a view small, and the result tells you when one was cut). ` +
+	`Blocks: {#if}/{:else if}/{:else}, {#each list as item, i (key)} over arrays (at most ${max_items} items in one list and ${max_render_items} in the whole view, nested at most ${max_each_depth} deep; the rest are cut and the user sees a note, and the tool result tells you when that happened). ` +
 	`Expressions may use data, each names, literals, template strings, arithmetic, comparison, && || ??, ?:, ! and member access (a.b, a[0], a[i] with an each index), ` +
 	`and only these method calls: ${[...view_methods].join(', ')} (padStart/padEnd with a number literal width up to ${max_pad}; join with no argument or a short string literal). ` +
 	'No functions, arrow functions, assignment or other calls. If the template is rejected the errors say why; fix it and call again. Example:\n' +

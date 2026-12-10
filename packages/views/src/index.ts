@@ -3,14 +3,17 @@ export { views_prompt } from './prompt.ts';
 export {
 	max_items,
 	max_render_items,
-	nested_cap,
-	over,
+	level,
+	plan_view,
 	take,
-	top_cap,
+	type Plan,
+	type Read,
+	type ViewShape,
+	type ViewData,
 	safe_href,
 } from './runtime.ts';
 
-export { view_is_cut, type ViewData } from './cut.ts';
+export { view_is_cut } from './cut.ts';
 
 export { component_source } from './component.ts';
 

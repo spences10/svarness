@@ -80,7 +80,7 @@ export async function create_view(
 	const shown = `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
 
 	return view_is_cut(template, kept)
-		? `${shown}\nThe view was cut: its lists hold more than ${max_items} items each or more than ${max_render_items} in all, so the user sees only the first ones and a note saying so. Call create_view again with a smaller view.`
+		? `${shown}\nThe view was cut: a view draws at most ${max_items} items in one list and ${max_render_items} in all, and this one held more, so the user sees only the first ones and a note saying so. Call create_view again with a smaller view.`
 		: shown;
 }
 

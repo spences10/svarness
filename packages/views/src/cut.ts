@@ -1,15 +1,6 @@
 import { parse, type AST } from 'svelte/compiler';
-import { each_blocks, nested_count } from './plan.ts';
-import { nested_cap, over, take, top_cap } from './runtime.ts';
-
-// What a view's script returns: JSON.
-export type ViewData =
-	| null
-	| boolean
-	| number
-	| string
-	| ViewData[]
-	| { [key: string]: ViewData };
+import { view_shape } from './plan.ts';
+import { plan_view, type Read, type ViewData } from './runtime.ts';
 
 type Expression = AST.EachBlock['expression'];
 
@@ -85,88 +76,33 @@ function read_data(
 }
 
 // Whether a view with this template and data would be cut when drawn: the
-// template's {#if} and {#each} blocks run over the data with the caps the view
-// itself uses (runtime.ts), and nothing is drawn. Only for a template
-// validate_template accepted. A block whose list or condition is not a plain
-// read of the data is skipped, so the answer can miss a cut but never invents
-// one; the view cuts itself when drawn either way.
+// template's shape is planned over the data with the same walk the view runs
+// (plan_view in runtime.ts), reading expressions here without running them.
+// Only for a template validate_template accepted. A block whose list or
+// condition is not a plain read of the data is left out, so the answer can
+// miss a cut but never invents one.
 export function view_is_cut(
 	template: string,
 	data: ViewData,
 ): boolean {
-	const root = parse(template, { modern: true });
-	const blocks = each_blocks(root.fragment.nodes);
-	const top = top_cap(blocks.filter((at) => at.depth === 0).length);
-	const empty: Scope = { names: new Map(), indexes: new Map() };
-	let cut = false;
+	const shape = view_shape(
+		parse(template, { modern: true }).fragment.nodes,
+		(expression, names): Read =>
+			(_data, ...values) => {
+				const scope = {
+					names: new Map<string, ViewData>(),
+					indexes: new Map<string, number>(),
+				};
 
-	// What the top-level lists draw, counted once per list nested in them.
-	const weight = blocks
-		.filter((at) => at.depth === 0)
-		.reduce((sum, { block }) => {
-			try {
-				const items = take(
-					read_data(block.expression, data, empty),
-					top,
-				);
+				for (let i = 0; i < values.length; i += 2) {
+					scope.names.set(names[i], values[i]);
+					// SAFETY: an {#each} index is always a number.
+					scope.indexes.set(names[i + 1], values[i + 1] as number);
+				}
 
-				return sum + nested_count(block) * items.length;
-			} catch (error) {
-				if (error instanceof Unsupported) return sum;
+				return read_data(expression, data, scope);
+			},
+	);
 
-				throw error;
-			}
-		}, 0);
-
-	function walk(
-		nodes: readonly AST.Fragment['nodes'][number][] | undefined,
-		scope: Scope,
-		depth: number,
-	) {
-		for (const node of nodes ?? []) {
-			try {
-				step(node, scope, depth);
-			} catch (error) {
-				if (!(error instanceof Unsupported)) throw error;
-			}
-		}
-	}
-
-	function step(
-		node: AST.Fragment['nodes'][number],
-		scope: Scope,
-		depth: number,
-	) {
-		if (node.type === 'IfBlock')
-			walk(
-				read_data(node.test, data, scope)
-					? node.consequent.nodes
-					: node.alternate?.nodes,
-				scope,
-				depth,
-			);
-		else if (node.type === 'EachBlock') {
-			const list = read_data(node.expression, data, scope);
-			const cap = depth === 0 ? top : nested_cap(weight);
-
-			if (over(list, cap)) cut = true;
-
-			take(list, cap).forEach((item, i) => {
-				const names = new Map(scope.names);
-				const indexes = new Map(scope.indexes);
-
-				if (node.context?.type === 'Identifier')
-					// SAFETY: the list was a ViewData array, so its items are ViewData.
-					names.set(node.context.name, item as ViewData);
-
-				if (node.index) indexes.set(node.index, i);
-				walk(node.body.nodes, { names, indexes }, depth + 1);
-			});
-		} else if (node.type === 'Component')
-			walk(node.fragment.nodes, scope, depth);
-	}
-
-	walk(root.fragment.nodes, empty, 0);
-
-	return cut;
+	return plan_view(shape, data).cut;
 }

@@ -84,7 +84,7 @@ test('the browser twin draws a view under the budget whole, with no note', async
 
 test('the browser twin cuts nested lists past the budget and says so', async () => {
 	const out = await html(nested, groups(30, 100));
-	expect(out).toContain('g29-row-32');
-	expect(out).not.toContain('g0-row-33');
+	expect(out).toContain('g29-row-64');
+	expect(out).not.toContain('g0-row-65');
 	expect(out).toContain(view_cut_text);
 });

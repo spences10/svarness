@@ -1,4 +1,5 @@
 import type { AST } from 'svelte/compiler';
+import type { ViewShape } from './runtime.ts';
 
 type Child = AST.Fragment['nodes'][number];
 
@@ -31,9 +32,52 @@ export function each_blocks(
 	return found;
 }
 
-// How many {#each} blocks sit inside this top-level one.
-export const nested_count = (block: AST.EachBlock) =>
-	each_blocks(block.body.nodes, 1).length;
+// The template's {#if} and {#each} blocks as a ViewShape, the one walk both the
+// compiled view and the model's estimate run (plan_view in runtime.ts).
+// `read` makes the reader for an expression; `names` are the parameters it
+// takes after `data`: an item and an index for each enclosing {#each}.
+export function view_shape<R>(
+	nodes: readonly Child[] | undefined,
+	read: (
+		expression: AST.EachBlock['expression'],
+		names: string[],
+	) => R,
+	names: string[] = [],
+): ViewShape<R> {
+	const shape: ViewShape<R> = [];
+
+	const again = (inner: readonly Child[] | undefined) =>
+		view_shape(inner, read, names);
+
+	for (const node of nodes ?? []) {
+		if (node.type === 'IfBlock')
+			shape.push({
+				test: read(node.test, names),
+				yes: again(node.consequent.nodes),
+				no: again(node.alternate?.nodes),
+			});
+		else if (node.type === 'EachBlock') {
+			const level = names.length / 2;
+
+			const inner = [
+				...names,
+				node.context?.type === 'Identifier'
+					? node.context.name
+					: `__item${level}`,
+				node.index ?? `__index${level}`,
+			];
+
+			shape.push({
+				list: read(node.expression, names),
+				body: view_shape(node.body.nodes, read, inner),
+				fallback: again(node.fallback?.nodes),
+			});
+		} else if (node.type === 'Component')
+			shape.push(...again(node.fragment.nodes));
+	}
+
+	return shape;
+}
 
 // Where an expression sits in the template. Svelte gives every node it parses
 // a start and an end; estree's types leave them out.

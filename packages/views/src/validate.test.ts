@@ -3,12 +3,11 @@ import { parse } from 'svelte/compiler';
 import { view_example } from './prompt.ts';
 import { component_source } from './component.ts';
 import {
+	level,
 	max_items,
-	nested_cap,
-	over,
+	max_render_items,
 	safe_href,
 	take,
-	top_cap,
 } from './runtime.ts';
 import { max_template_bytes, validate_template } from './validate.ts';
 
@@ -307,13 +306,15 @@ test('component_source prepends the fixed script and guards each lists', () => {
 
 	expect(source.startsWith('<script>\n')).toBe(true);
 	expect(source).toContain(
-		'{#each __list(data.a, 200) as x}{#each __list(x.b, __cap) as y}<Text>{y}</Text>{/each}{/each}',
+		'{#each __list(data.a, __plan.top) as x}{#each __list(x.b, __plan.nested) as y}<Text>{y}</Text>{/each}{/each}',
 	);
 	const root = parse(source, { modern: true });
 	expect(root.module).toBeFalsy();
 	expect(root.css).toBeFalsy();
-	expect(root.instance?.content.body.length).toBe(14);
-	expect(source.trimEnd().endsWith('<Cut cut={__cut} />')).toBe(true);
+	expect(root.instance?.content.body.length).toBe(13);
+	expect(source.trimEnd().endsWith('<Cut cut={__plan.cut} />')).toBe(
+		true,
+	);
 });
 
 test('a template cannot reach the wrapper names', () => {
@@ -337,10 +338,7 @@ test('a template cannot reach the wrapper names', () => {
 test('runtime guards', () => {
 	expect(take({ length: 1e9 }, 5)).toEqual([]);
 	expect(take('abc', 5)).toEqual([]);
-	expect(over('abc', 1)).toBe(false);
 	expect(take([1, 2, 3], 2)).toEqual([1, 2]);
-	expect(over([1, 2, 3], 2)).toBe(true);
-	expect(over([1, 2], 2)).toBe(false);
 	expect(safe_href('https://example.com/a')).toBe(
 		'https://example.com/a',
 	);
@@ -353,11 +351,18 @@ test('runtime guards', () => {
 	);
 });
 
-test('list caps depend only on how many lists there are', () => {
-	expect(top_cap(1)).toBe(max_items);
-	expect(top_cap(5)).toBe(max_items);
-	expect(top_cap(10)).toBe(100);
-	expect(nested_cap(0)).toBe(max_items);
-	expect(nested_cap(30)).toBe(33);
-	expect(nested_cap(200)).toBe(5);
+test('level gives every list what it asks for when they fit, and shares the rest evenly', () => {
+	const lists = (n: number, length: number) =>
+		Array.from({ length: n }, () => length);
+
+	expect(level([150], max_render_items)).toBe(max_items);
+	expect(level(lists(6, 190), max_render_items)).toBe(max_items);
+	expect(level([...lists(9, 3), 180], max_render_items)).toBe(
+		max_items,
+	);
+	expect(level(lists(20, 190), max_render_items)).toBe(100);
+	expect(level([], max_render_items)).toBe(max_items);
+	// Short lists keep all of theirs; the long ones split the rest.
+	expect(level([10, 500, 500], 210)).toBe(100);
+	expect(level([5], 0)).toBe(0);
 });

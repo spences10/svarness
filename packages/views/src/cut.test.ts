@@ -14,35 +14,77 @@ const groups = (outer: number, inner: number) => ({
 
 const flat = '{#each data.a as x}<Text>{x}</Text>{/each}';
 
+// Lists data.l0 .. data.l<n-1>, one {#each} each.
+const many = (n: number) =>
+	rows(n)
+		.map((k) => `{#each data.l${k} as x}<Text>{x}</Text>{/each}`)
+		.join('');
+
+const lists = (...lengths: number[]) =>
+	Object.fromEntries(lengths.map((n, k) => [`l${k}`, rows(n)]));
+
 test('the test templates are valid', () => {
 	expect(validate_template(nested)).toEqual({ ok: true });
+	expect(validate_template(many(6))).toEqual({ ok: true });
 });
 
-test('a view under the caps is not cut', () => {
+test('a view that fits is not cut', () => {
 	expect(view_is_cut(nested, groups(10, 100))).toBe(false);
 	expect(view_is_cut(nested, groups(0, 0))).toBe(false);
+	expect(view_is_cut(flat, { a: rows(150) })).toBe(false);
 	expect(view_is_cut(flat, { a: rows(max_items) })).toBe(false);
+	expect(
+		view_is_cut(many(6), lists(190, 190, 190, 190, 190, 190)),
+	).toBe(false);
+	expect(
+		view_is_cut(many(10), lists(3, 3, 3, 3, 3, 3, 3, 3, 3, 180)),
+	).toBe(false);
 });
 
 test('one list over max_items is cut', () => {
 	expect(view_is_cut(flat, { a: rows(max_items + 1) })).toBe(true);
 });
 
-test('nested lists that each stay under max_items but multiply past the budget are cut', () => {
-	expect(view_is_cut(nested, groups(50, max_items / 2))).toBe(true);
+test('lists that together hold more than the budget are cut', () => {
+	expect(
+		view_is_cut(many(20), lists(...rows(20).map(() => 190))),
+	).toBe(true);
 	expect(view_is_cut(nested, groups(30, 100))).toBe(true);
+	expect(view_is_cut(nested, groups(50, max_items / 2))).toBe(true);
 });
 
-test('only the branch that would draw counts', () => {
-	const template =
-		'{#if data.show}{#each data.a as x}<Text>{x}</Text>{/each}{:else}<Text>none</Text>{/if}';
+test('only the lists that would draw count', () => {
+	const unused = `${many(10)}{#if data.no}{#each data.l10 as x}<Text>{x}</Text>{/each}{/if}`;
 
-	const a = rows(max_items + 1);
-	expect(view_is_cut(template, { show: false, a })).toBe(false);
-	expect(view_is_cut(template, { show: true, a })).toBe(true);
+	const data = {
+		...lists(...rows(11).map(() => 190)),
+		no: false,
+	};
+
+	expect(view_is_cut(unused, data)).toBe(false);
+	expect(view_is_cut(unused, { ...data, no: true })).toBe(true);
 });
 
-test('a cut seen before a block that cannot be read still counts', () => {
+test('a list in a fallback is cut like any other', () => {
+	const fallback =
+		'<Box>{#each data.e as x}<Text>{x}</Text>{:else}{#each data.b as y}<Text>{y}</Text>{/each}{/each}</Box>';
+
+	expect(view_is_cut(fallback, { e: [], b: rows(500) })).toBe(true);
+	expect(view_is_cut(fallback, { e: [1], b: rows(500) })).toBe(false);
+	expect(view_is_cut(fallback, { e: [], b: rows(5) })).toBe(false);
+
+	const inner =
+		'<Box>{#each data.e as x}<Text>{x}</Text>{:else}{#each data.g as g}{#each g as y}<Text>{y}</Text>{/each}{/each}{/each}</Box>';
+
+	expect(
+		view_is_cut(inner, {
+			e: [],
+			g: rows(30).map(() => rows(100)),
+		}),
+	).toBe(true);
+});
+
+test('a cut seen next to a block that cannot be read still counts, and one is never invented', () => {
 	const a = rows(500);
 	const arithmetic = '{#if data.t > 0}<Text>t</Text>{/if}';
 
@@ -58,4 +100,13 @@ test('a cut seen before a block that cannot be read still counts', () => {
 			{ a, b: [1, 2, 3, 4] },
 		),
 	).toBe(true);
+	expect(
+		view_is_cut(
+			`<Box>${arithmetic}{#each data.b.slice(0, 3) as x}<Text>{x}</Text>{/each}</Box>`,
+			{
+				t: 1,
+				b: rows(500),
+			},
+		),
+	).toBe(false);
 });
