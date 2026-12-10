@@ -958,3 +958,98 @@ test('with the Splash setting off, an empty conversation has no sign', () => {
 
 	expect(out).not.toContain('<canvas');
 });
+
+// Unlike `html`, keeps every newline and space.
+const bubble = (text: string) => {
+	const body = render(Transcript, {
+		props: { messages: [{ role: 'user', text }], busy: false },
+	}).body.replace(/<!--[\s\S]*?-->/g, '');
+
+	// Nothing the bubble draws for text or code holds a <div>.
+	return /<div class="bubble user">([\s\S]*?)<\/div>/.exec(body)![1];
+};
+
+// The text of the typed paragraphs, which keep every character (pre-wrap).
+const shown_text = (markup: string) =>
+	[...markup.matchAll(/<p class="typed">([\s\S]*?)<\/p>/g)]
+		.map((m) => m[1])
+		.join('\n')
+		.replace(/<[^>]+>/g, '')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'")
+		.replace(/&amp;/g, '&');
+
+const typed = [
+	'\t::widget(id=1)',
+	'    ::command(id=1)',
+	'a\n\n\t::widget(id=1)',
+	'\t:::callout(kind=warning)\n\tDANGER\n\t:::',
+	'~~~\n::widget(id=1)\n~~~',
+	'std::vec[0] and x:y[1] and a :b[c] d',
+	' import x from "y"\nimport {\n  a,\n} from "y"',
+	'[1]: http://a.com\n[^note]: text',
+	'# comment\n__init__ "_x_" *files*',
+	'C:\\*\\_x \\\\server\\share',
+	'Traceback:\n    File "a.py"\n        raise X',
+	'a:\n  b:\n    - c',
+	'[x](javascript:alert(1)) ![i](http://a/b.png)',
+	'one\n\n\n\ntwo',
+	'{#if a}hi{/if} {@html x} <b>x</b> <Foo bar={1} />',
+	'> ```\n> ::widget(id=1)\n> ```',
+];
+
+test.each(typed)('your message %j is shown as typed', (text) => {
+	const out = bubble(text);
+
+	expect(shown_text(out)).toBe(text);
+	// Only text: no link, image, heading, list, callout, widget or warning.
+	expect(out).not.toMatch(
+		/<(a|img|h\d|ul|ol|li|table|blockquote|figure|section|article|details)[\s>]/,
+	);
+	expect(out).not.toContain('⚠');
+});
+
+test('your message shows fences and inline code as code and the rest as typed', () => {
+	const out = bubble(
+		'run `pnpm test` *now*\n```ts\nlet x = 1;\n```\n::widget(id=1)',
+	);
+
+	expect(out).toContain('<code class="inline">pnpm test</code>');
+	expect(out).toContain('<figure class="code">');
+	expect(out).toContain('ts</figcaption>');
+	expect(out).toContain('let');
+	expect(shown_text(out)).toContain('*now*');
+	expect(shown_text(out)).toContain('::widget(id=1)');
+});
+
+test('a blank line before a fence, at the end of a message, and inside a fence is kept', () => {
+	const out = bubble('a\n\n```\nx\n\n```\n\nb\n');
+
+	// The last newline of a pre-wrap paragraph collapses, so each carries one more.
+	expect(out).toContain('<p class="typed">a\n\n</p>');
+	expect(out).toContain('<p class="typed">\nb\n\n</p>');
+	// Inside the fence: "x", then the typed blank line (a <pre> collapses
+	// its last newline, so two newlines after x show one empty line).
+	expect(out).toContain('<code>x\n\n</code>');
+	expect(bubble('```\nx\n```')).toContain('<code>x</code>');
+	expect(bubble('a\rb')).toContain('a␍b');
+});
+
+test('a long message of your own shows its first lines and a line that opens the rest', () => {
+	const text = Array.from({ length: 50 }, (_, i) => `row ${i}`).join(
+		'\n',
+	);
+
+	const out = bubble(text);
+
+	expect(out).toContain('<details class="diff-more">');
+	expect(out).toContain('… 10 more lines</summary>');
+	expect(out).toContain('row 39');
+	// The hidden rows sit inside the details, after the summary.
+	expect(out.indexOf('row 40')).toBeGreaterThan(
+		out.indexOf('<summary>'),
+	);
+	expect(bubble('a\nb')).not.toContain('<details');
+});
