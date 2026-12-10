@@ -76,6 +76,7 @@ const frame_plugin: Plugin = {
 		return [
 			`export { bar, sparkline } from './bars.ts';`,
 			`export { css_theme } from './theme.ts';`,
+			`export { view_cut_text } from './wording/directive.ts';`,
 		].join('\n');
 	},
 };

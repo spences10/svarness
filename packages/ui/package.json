@@ -14,7 +14,8 @@
 		"./view-chart.svelte": "./src/view-chart.svelte",
 		"./view-tree.svelte": "./src/view-tree.svelte",
 		"./view-progress.svelte": "./src/view-progress.svelte",
-		"./view-link.svelte": "./src/view-link.svelte"
+		"./view-link.svelte": "./src/view-link.svelte",
+		"./view-cut.svelte": "./src/view-cut.svelte"
 	},
 	"scripts": {
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"

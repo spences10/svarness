@@ -1,12 +1,13 @@
 import { expect, test } from 'vite-plus/test';
 import { parse } from 'svelte/compiler';
 import { view_example } from './prompt.ts';
-import { list, safe_href } from './runtime.ts';
+import { component_source } from './component.ts';
 import {
-	component_source,
-	max_template_bytes,
-	validate_template,
-} from './validate.ts';
+	max_render_items,
+	RenderBudget,
+	safe_href,
+} from './runtime.ts';
+import { max_template_bytes, validate_template } from './validate.ts';
 
 const accepted: [string, string][] = [
 	['empty', ''],
@@ -308,11 +309,22 @@ test('component_source prepends the fixed script and guards each lists', () => {
 	const root = parse(source, { modern: true });
 	expect(root.module).toBeFalsy();
 	expect(root.css).toBeFalsy();
-	expect(root.instance?.content.body.length).toBe(9);
+	expect(root.instance?.content.body.length).toBe(12);
+	expect(
+		source.trimEnd().endsWith('<Cut cut={__budget.cut} />'),
+	).toBe(true);
 });
 
 test('a template cannot reach the wrapper names', () => {
-	for (const name of ['get_primitives', '__list', 'Box', 'Text'])
+	for (const name of [
+		'get_primitives',
+		'__list',
+		'__budget',
+		'RenderBudget',
+		'Cut',
+		'Box',
+		'Text',
+	])
 		expect(validate_template(`<Text>{${name}}</Text>`).ok).toBe(
 			false,
 		);
@@ -322,11 +334,14 @@ test('a template cannot reach the wrapper names', () => {
 });
 
 test('runtime guards', () => {
-	expect(list({ length: 1e9 })).toEqual([]);
-	expect(list('abc')).toEqual([]);
-	expect(list(Array.from({ length: 500 }, (_, i) => i)).length).toBe(
-		200,
-	);
+	const budget = new RenderBudget();
+	expect(budget.list({ length: 1e9 })).toEqual([]);
+	expect(budget.list('abc')).toEqual([]);
+	expect(budget.cut).toBe(false);
+	expect(
+		budget.list(Array.from({ length: 500 }, (_, i) => i)).length,
+	).toBe(200);
+	expect(budget.cut).toBe(true);
 	expect(safe_href('https://example.com/a')).toBe(
 		'https://example.com/a',
 	);
@@ -337,4 +352,17 @@ test('runtime guards', () => {
 	expect(safe_href('mailto:a@b.c', { mailto: true })).toBe(
 		'mailto:a@b.c',
 	);
+});
+
+test('a render budget is shared by every list a view draws', () => {
+	const budget = new RenderBudget();
+	const rows = Array.from({ length: 200 }, (_, i) => i);
+	const lists = max_render_items / rows.length;
+
+	for (let i = 0; i < lists; i++)
+		expect(budget.list(rows)).toHaveLength(200);
+	expect(budget.cut).toBe(false);
+	expect(budget.list([1, 2, 3])).toEqual([]);
+	expect(budget.cut).toBe(true);
+	expect(new RenderBudget(5).list(rows)).toHaveLength(5);
 });

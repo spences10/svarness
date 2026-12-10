@@ -17,8 +17,9 @@ Template rules
 - Components: `Box`, `Text`, `Span`, `Link`, `Callout`, `Chart`,
   `Tree`, `Progress`, each with a fixed prop list.
 - Blocks: `{#if}`, `{:else if}`, `{:else}`,
-  `{#each list as item, i (key)}` over arrays only, first 200 items,
-  at most 2 deep.
+  `{#each list as item, i (key)}` over arrays only, first 200 items
+  each and 2000 in all the view's `{#each}` blocks together (nested
+  lists multiply), at most 2 deep.
 - Expressions: `data`, `{#each}` names, literals, template strings,
   arithmetic, comparison, `&&` `||` `??`, `?:`, `!`, `typeof`, arrays,
   plain objects, member reads.
@@ -30,6 +31,15 @@ Template rules
   `{#snippet}`, directives (`on:`, `bind:`, `use:`, …), spreads, `on*`
   props, functions, `new`, assignment, regex, free calls.
 - Limits: 8 KiB template, 32 levels deep. `Link` accepts http(s) only.
+- A view over the list limits is cut, not refused: items past them are
+  not drawn and a line under the view says
+  `View cut short: it had too many rows to show.` (same in the
+  terminal and the browser twin). The `create_view` result tells the
+  model "The view was cut" with the limits, so it can call again with
+  a smaller view. The 2000 is `max_render_items` in
+  [packages/views/src/runtime.ts](../packages/views/src/runtime.ts); a
+  mount of 2000 rows took about 140 ms in the terminal, 4000 about 290
+  ms and 20000 about 4.8 s.
 
 Safety:
 
