@@ -27,6 +27,7 @@ const packages = [
 	'packages/directives',
 	'packages/eval',
 	'packages/history',
+	'packages/http',
 	'packages/local',
 	'packages/lsp',
 	'packages/markdown',

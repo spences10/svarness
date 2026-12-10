@@ -31,6 +31,8 @@ export const package_policy = {
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
 	// SQLite access over node:sqlite.
 	'@svarness/sqlite': { packages: [] },
+	// Requests over node:http: a Unix socket, a proxy, no timeouts.
+	'@svarness/http': { packages: [] },
 	// Wait helpers for tests; imported by test files only.
 	'@svarness/test-support': { packages: [] },
 	// Model-written view source and its validation. Reads files, so it
@@ -71,7 +73,11 @@ export const package_policy = {
 	},
 	// Tools that run on the user's machine.
 	'@svarness/local': {
-		packages: ['@svarness/core', '@svarness/test-support'],
+		packages: [
+			'@svarness/core',
+			'@svarness/http',
+			'@svarness/test-support',
+		],
 	},
 	// An agent's tools in a provider's sandbox: the provider contract,
 	// the ports a Conversation takes, and the repository in and out.
@@ -79,6 +85,7 @@ export const package_policy = {
 	'@svarness/sandbox': {
 		packages: [
 			'@svarness/core',
+			'@svarness/http',
 			'@svarness/local',
 			'@svarness/model',
 		],
@@ -88,6 +95,7 @@ export const package_policy = {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/http',
 			'@svarness/markdown',
 			'@svarness/views',
 		],

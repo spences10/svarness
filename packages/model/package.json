@@ -13,9 +13,9 @@
 		"@earendil-works/pi-coding-agent": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
+		"@svarness/http": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
-		"undici": "catalog:",
 		"valibot": "catalog:"
 	}
 }

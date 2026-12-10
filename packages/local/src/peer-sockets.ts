@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
 import { readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Agent, fetch as undici_fetch } from 'undici';
+import { node_fetch } from '@svarness/http';
 import * as v from 'valibot';
 
 export const peer_id = v.pipe(v.string(), v.uuid());
@@ -55,17 +55,19 @@ export function peer_sockets(workspace: string) {
 			signal?: AbortSignal;
 		} = {},
 	) =>
-		undici_fetch('http://localhost/' + path, {
-			method: init.method,
-			body: init.body,
-			headers: { connection: 'close' },
-			dispatcher: new Agent({ connect: { socketPath: socket(key) } }),
-			redirect: 'error',
-			signal: AbortSignal.any([
-				AbortSignal.timeout(2000),
-				...(init.signal ? [init.signal] : []),
-			]),
-		});
+		node_fetch(
+			'http://localhost/' + path,
+			{
+				method: init.method,
+				body: init.body,
+				headers: { connection: 'close' },
+				signal: AbortSignal.any([
+					AbortSignal.timeout(2000),
+					...(init.signal ? [init.signal] : []),
+				]),
+			},
+			{ socket_path: socket(key) },
+		);
 
 	async function online(signal: AbortSignal) {
 		const probes = (await readdir(dir)).flatMap((file) => {
