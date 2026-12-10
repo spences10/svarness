@@ -67,8 +67,9 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
 [packages/sandbox/src/setup/](../packages/sandbox/src/setup/plan.ts).
 
 - **Sandbox providers**: ids agents may use, comma-separated. Empty:
-  every provider with a stored key. The offline `fake` provider is
-  used only when named.
+  every provider with a stored key. An id that is not a provider is
+  ignored, and `/sandbox` names it
+  ([setup/plan.ts](../packages/sandbox/src/setup/plan.ts)).
 - **Sandbox images**: `provider=name` entries, comma separated, for
   example `daytona=my-snapshot, docker-cloud=node:22`. Name a provider
   again to list another image for it
@@ -100,10 +101,9 @@ alone.
 The `agent_spawn` workspace description lists each ready provider and
 its network. For a configured image it gives the probe contents or
 says the image was not probed; it omits the provider's default image.
-It recommends remote providers for untrusted code or their network
-policy, not `fake`: its commands run on the host without filesystem
-isolation. Extension tools and push or deploy steps stay on the host.
-The agent runs in auto mode; its returned branch is available for
+It recommends the providers for untrusted code or their network
+policy. Extension tools and push or deploy steps stay on the host. The
+agent runs in auto mode; its returned branch is available for
 [review now or later](agents.md#reviewing-a-branch)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
@@ -199,10 +199,6 @@ agent's line with it. It is kept in memory: a restart starts again,
 and it is not stored with the session's usage.
 
 ## What a sandbox protects against
-
-These protections describe remote providers, not the offline `fake`
-provider
-([providers/fake/](../packages/sandbox/src/providers/fake/index.ts)).
 
 - **Your machine**: the agent's commands and file tools run at the
   provider, not here. It cannot read your home folder, other
