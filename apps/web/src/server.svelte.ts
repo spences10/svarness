@@ -70,6 +70,8 @@ export type WebOptions = {
 	// terminal's process. Absent: the page has none.
 	commands?: {
 		list(): WireCommand[];
+		// Why a line that names no listed command is refused.
+		refusal?(line: string): string;
 		// A command that is refused or fails throws, with the sentence to show.
 		run(text: string): Promise<CommandOutcome>;
 		// Applies the row `id` of the picker `pick`, which a command opened;

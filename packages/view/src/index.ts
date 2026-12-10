@@ -73,7 +73,6 @@ export {
 	completed_command,
 	is_command_start,
 	matching_options,
-	named_command,
 	picker_start,
 	step_picker,
 	type PickerOption,

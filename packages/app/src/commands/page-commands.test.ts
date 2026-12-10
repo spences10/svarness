@@ -72,9 +72,14 @@ test('commands that open a picker or panel, extension commands and unknown ones 
 	const chat = new Conversation({ model: idle_model });
 	const deps = { chat, settings: new Settings() };
 
-	for (const text of ['/settings', '/login', '/rewind', '/nope', '/'])
+	for (const text of ['/settings', '/login', '/rewind'])
 		await expect(run_page_command(text, deps)).rejects.toThrow(
 			'runs in the terminal',
+		);
+
+	for (const text of ['/nope', '/'])
+		await expect(run_page_command(text, deps)).rejects.toThrow(
+			'Unknown command',
 		);
 });
 

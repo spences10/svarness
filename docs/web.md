@@ -90,8 +90,10 @@ Security:
   includes commands that change settings (`/check` sets the command
   run after edits, `/suggest`), the session (`/new`, `/name`,
   `/compact`, `/undo`) or widgets. Anyone holding the link can run
-  them, as they can already send a message or change approvals. A
-  command the list lacks, or one that opens a panel, is refused.
+  them, as they can already send a message or change approvals. Text
+  that starts with `/` is always a command and is never sent to the
+  model: one the list lacks is refused, as an unknown command or as
+  one that runs only in the terminal.
 - Another action applies a choice from a list such as `/model` opens,
   and `resume` switches sessions. So the page can change the model and
   the theme, remove a provider's stored login (`/logout`) and switch

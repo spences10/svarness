@@ -11,7 +11,6 @@
 		css_theme,
 		hidden_lines_text,
 		key_hints,
-		named_command,
 		picker_footer,
 	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
@@ -193,8 +192,9 @@
 
 		if (!value) return;
 
-		// A listed command runs in the terminal; any other /text is a message.
-		if (!steer && named_command(commands, value)) return run(value);
+		// Text that starts with / is a command, as in the terminal: it is never
+		// sent to the model. One the page cannot run is refused with why.
+		if (value.startsWith('/')) return run(value);
 		const final = finalize(value, held);
 
 		if (await onsend(final.text, final.images, steer)) {

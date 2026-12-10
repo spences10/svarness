@@ -98,6 +98,16 @@ export function page_commands(chat: Pick<Conversation, 'phase'>) {
 		}));
 }
 
+// Why the page may not run this line: it names no command, or one only the
+// terminal has.
+export function page_refusal(text: string) {
+	const label = text.trim().split(/\s/)[0];
+
+	return command_of(text)
+		? `${label} runs in the terminal, not in the page.`
+		: `Unknown command ${label}. Type /help to browse.`;
+}
+
 // Runs a slash command for the page as the terminal runs it, minus what only
 // the terminal has: panels and pickers. A refusal or a failure throws, with
 // the sentence to show.
@@ -109,9 +119,7 @@ export async function run_page_command(
 	const command = command_of(text);
 
 	if (!command || !ids.has(command.id))
-		throw new Error(
-			`${text.trim().split(/\s/)[0]} runs in the terminal, not in the page.`,
-		);
+		throw new Error(page_refusal(text));
 
 	const [, , args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),

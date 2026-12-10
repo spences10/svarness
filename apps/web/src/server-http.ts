@@ -182,9 +182,11 @@ export async function command_response(
 ) {
 	const label = line.split(/\s/)[0];
 
+	// The server holds the page to the list; the terminal says why not.
 	if (!commands?.list().some((c) => c.label === label))
 		return text(
-			`${label} runs in the terminal, not in the page.`,
+			commands?.refusal?.(line) ??
+				`${label} runs in the terminal, not in the page.`,
 			409,
 		);
 
