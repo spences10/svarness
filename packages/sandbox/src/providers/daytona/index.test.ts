@@ -358,15 +358,17 @@ test('list follows pages and remove deletes by name', async () => {
 	expect([...daytona.remotes.keys()]).toEqual(['other']);
 });
 
-test('a list that lags behind a create still lists the new sandbox', async () => {
+test('exists reads the sandbox by name, so a list lagging behind a create does not matter', async () => {
 	const daytona = fake_daytona();
-	const provider = provider_for(daytona);
 
 	daytona.freeze();
-	await provider.open('ada');
+	await provider_for(daytona).open('ada');
 
-	expect(await provider.list()).toEqual([{ name: 'ada' }]);
-	expect(await provider.exists?.('ada')).toBe(true);
+	const fresh = provider_for(daytona);
+
+	expect(await fresh.list()).toEqual([]);
+	expect(await fresh.exists('ada')).toBe(true);
+	expect(await fresh.exists('grace')).toBe(false);
 });
 
 test('a list that lags behind a delete no longer lists the sandbox', async () => {
@@ -380,9 +382,32 @@ test('a list that lags behind a delete no longer lists the sandbox', async () =>
 	await provider.remove('grace');
 
 	expect(await provider.list()).toEqual([]);
-	expect(await provider.exists?.('ada')).toBe(false);
-	expect(await provider.exists?.('grace')).toBe(false);
+	expect(await provider.exists('ada')).toBe(false);
+	expect(await provider.exists('grace')).toBe(false);
 });
+
+test.each([500, 429])(
+	'a by-name read that fails with %i keeps the listed sandbox and does not fail the list',
+	async (status) => {
+		const daytona = fake_daytona();
+		const provider = provider_for(daytona);
+
+		await provider.open('ada');
+		await provider.open('grace');
+
+		const failing: DaytonaFetch = (url, init) =>
+			url.pathname.endsWith('/sandbox/svarness-ada') &&
+			init.method === 'GET'
+				? Promise.resolve(
+						Response.json({ message: 'no' }, { status }),
+					)
+				: daytona.fetch(url, init);
+
+		expect(
+			await provider_for(daytona, { fetch: failing }).list(),
+		).toEqual([{ name: 'ada' }, { name: 'grace' }]);
+	},
+);
 
 test('a sandbox another window deleted is not listed while the list lags', async () => {
 	const daytona = fake_daytona();

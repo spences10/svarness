@@ -192,18 +192,20 @@ async function remove_remote(api: DaytonaApi, name: string) {
 	throw last;
 }
 
+/** How many by-name reads `list_names` has in flight. */
+const verify_at_once = 5;
+
 /**
  * svarness's sandboxes, following Daytona's pages. Daytona's list is
- * eventually consistent: right after a create it can lack the new
- * sandbox, and right after a delete it can still show it. So `known`
- * (created here, not yet deleted here) are added, and every candidate
- * is read by name, which is current, and dropped if it is gone.
+ * eventually consistent: right after a delete it can still show the
+ * sandbox. So each listed sandbox is read by name, which is current,
+ * and dropped if it is gone. A read that fails keeps the listed
+ * sandbox: a false "present" is safe, a false "gone" would hide a paid
+ * sandbox from clean-up. A sandbox created moments ago may be missing
+ * from the list; `exists` answers for one name.
  */
-async function list_names(
-	api: DaytonaApi,
-	known: ReadonlySet<string>,
-) {
-	const names = new Set(known);
+async function list_names(api: DaytonaApi) {
+	const listed: DaytonaRemote[] = [];
 	let cursor: string | undefined;
 
 	do {
@@ -221,26 +223,42 @@ async function list_names(
 
 		const items = Array.isArray(page) ? page : page.items;
 
-		for (const remote of items) {
-			const name = remote.labels?.[daytona_name_label];
-
-			if (name) names.add(name);
-		}
+		for (const remote of items)
+			if (remote.labels?.[daytona_name_label]) listed.push(remote);
 
 		cursor = Array.isArray(page)
 			? undefined
 			: (page.nextCursor ?? undefined);
 	} while (cursor);
 
-	const current = await Promise.all(
-		[...names].map((name) => find(api, name)),
+	const names = Array.from<{ name: string; session?: string } | null>(
+		{
+			length: listed.length,
+		},
+	).fill(null);
+
+	let next = 0;
+
+	const worker = async () => {
+		while (next < listed.length) {
+			const at = next++;
+			const remote = listed[at]!;
+			const name = remote.labels![daytona_name_label]!;
+
+			const current = await find(api, name).then(
+				(found) => found,
+				() => (is_gone(remote) ? null : remote),
+			);
+
+			if (current) names[at] = listed_session(name, current.labels);
+		}
+	};
+
+	await Promise.all(
+		Array.from({ length: verify_at_once }, () => worker()),
 	);
 
-	return current.flatMap((remote) => {
-		const name = remote?.labels?.[daytona_name_label];
-
-		return name ? [listed_session(name, remote.labels)] : [];
-	});
+	return names.filter((entry) => entry !== null);
 }
 
 /** The base URL of a sandbox's toolbox API. */
@@ -286,7 +304,6 @@ function as_sandbox(
 	remote: DaytonaRemote,
 	name: string,
 	root: string,
-	forget: (name: string) => void,
 ): Sandbox {
 	const { api, base } = toolbox;
 
@@ -323,10 +340,7 @@ function as_sandbox(
 				daytona_ignored_schema,
 			);
 		},
-		destroy: async () => {
-			await remove_remote(api, name);
-			forget(name);
-		},
+		destroy: () => remove_remote(api, name),
 	};
 
 	return sandbox;
@@ -337,8 +351,6 @@ export function create_daytona_provider(
 ): SandboxProvider {
 	const { poll_ms = 1000 } = options;
 	let client: DaytonaApi | undefined;
-	// Created here and not deleted here: Daytona's list may lack them.
-	const known = new Set<string>();
 
 	const api = () => {
 		if (!options.key)
@@ -382,14 +394,11 @@ export function create_daytona_provider(
 	return {
 		id: 'daytona',
 		async open(name, signal) {
-			const found =
-				(await find(api(), name)) ?? (await create(name, signal));
-
-			known.add(name);
+			const found = await find(api(), name);
 
 			const remote = await until_started(
 				api(),
-				found,
+				found ?? (await create(name, signal)),
 				poll_ms,
 				signal,
 			);
@@ -404,15 +413,11 @@ export function create_daytona_provider(
 				remote,
 				name,
 				await work_folder(toolbox, name, signal),
-				(gone) => known.delete(gone),
 			);
 		},
-		list: async () => list_names(api(), known),
+		list: async () => list_names(api()),
 		// Read by name, not from the list, which can lag.
 		exists: async (name) => (await find(api(), name)) !== null,
-		remove: async (name) => {
-			await remove_remote(api(), name);
-			known.delete(name);
-		},
+		remove: async (name) => remove_remote(api(), name),
 	};
 }
