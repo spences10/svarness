@@ -84,13 +84,6 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 		expect(page.status).toBe(200);
 		const cookie = page.headers.get('set-cookie')!.split(';')[0];
 
-		// The client bundles inside the terminal process too.
-		const bundle = await fetch(new URL('/app.js', url), {
-			headers: { cookie },
-		});
-
-		expect(bundle.status).toBe(200);
-		expect((await bundle.text()).length).toBeGreaterThan(10_000);
 		await chat.send('hi');
 
 		const events = await fetch(new URL('/events', url), {
@@ -116,6 +109,31 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 		db.close();
 	}
 });
+
+test('the client bundles inside the terminal process', async () => {
+	const { db, chat, session } = open_session();
+
+	try {
+		const url = await session.services.web();
+
+		const cookie = (await fetch(url)).headers
+			.get('set-cookie')!
+			.split(';')[0];
+
+		const bundle = await fetch(new URL('/app.js', url), {
+			headers: { cookie },
+		});
+
+		expect(bundle.status).toBe(200);
+		expect((await bundle.text()).length).toBeGreaterThan(10_000);
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+	// A real Vite build: about 1 s alone, several times that while the
+	// other test files compete for the CPU (see apps/web/src/server.test.ts).
+}, 30_000);
 
 test('the page changes the same approval preferences and rejects other keys', async () => {
 	const { db, chat, settings, session } = open_session();
