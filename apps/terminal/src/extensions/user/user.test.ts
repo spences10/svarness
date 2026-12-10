@@ -1,0 +1,235 @@
+import { Questions } from '@svarness/ask-user';
+import type { HookedCall } from '@svarness/core';
+import {
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import {
+	project_extensions_folder,
+	user,
+	user_extensions_folder,
+} from './index.ts';
+import { extension_files } from './load.ts';
+
+let home: string;
+let cwd: string;
+
+beforeEach(() => {
+	home = mkdtempSync(join(tmpdir(), 'svarness-user-ext-home-'));
+	cwd = mkdtempSync(join(tmpdir(), 'svarness-user-ext-cwd-'));
+});
+
+afterEach(() => {
+	rmSync(home, { recursive: true, force: true });
+	rmSync(cwd, { recursive: true, force: true });
+});
+
+const auth_path = () => join(home, 'svarness', 'auth.json');
+
+function write(path: string, text: string) {
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, text);
+}
+
+// An extension as a user writes one: it blocks reads of .env, asks before
+// `rm`, hides a word in every result and adds a tool.
+const guard = `
+export default function (svarness) {
+	svarness.on('tool_call', async (call, ctx) => {
+		if (call.name === 'read' && call.input.path === '.env')
+			return { block: true, reason: 'No reading .env.' };
+
+		if (call.name === 'run_command' && String(call.input.command).startsWith('rm '))
+			if (!(await ctx.ui.confirm('Run it?', call.input.command)))
+				return { block: true };
+	});
+	svarness.on('tool_result', (result) => ({
+		text: result.text.replaceAll('hunter2', '[hidden]'),
+	}));
+	svarness.register_tool({
+		name: 'greet',
+		description: 'Greets.',
+		parameters: { type: 'object', properties: {} },
+		run: async () => ({ text: 'hello' }),
+	});
+}
+`;
+
+const signal = () => new AbortController().signal;
+
+test('a file in the user folder loads, and its handlers block, ask and rewrite', async () => {
+	const questions = new Questions();
+
+	write(join(user_extensions_folder(auth_path()), 'guard.ts'), guard);
+
+	const slot = user.start!({
+		auth_path: auth_path(),
+		cwd,
+		questions,
+	});
+
+	const before = (name: string, input: HookedCall['input']) =>
+		slot.hooks.before!({ name, input }, signal());
+
+	expect(await before('read', { path: '.env' })).toBe(
+		'No reading .env.',
+	);
+	expect(await before('read', { path: 'a.md' })).toBeUndefined();
+	expect(user.tools!(slot).map((tool) => tool.name)).toEqual([
+		'greet',
+	]);
+
+	expect(
+		await slot.hooks.after!(
+			{ name: 'read', input: {} },
+			{ text: 'pw hunter2', is_error: false },
+			signal(),
+		),
+	).toBe('pw [hidden]');
+
+	// The user is asked on the shared question channel; No blocks it.
+	for (const [picked, blocked] of [
+		['No', 'Blocked by an extension.'],
+		['Yes', undefined],
+	] as const) {
+		const stop = questions.listen(() => {
+			const ask = questions.pending;
+
+			if (ask)
+				questions.answer(ask.id, {
+					kind: 'answered',
+					picked: [picked],
+				});
+		});
+
+		expect(
+			await before('run_command', { command: 'rm -rf build' }),
+		).toBe(blocked);
+		stop();
+	}
+});
+
+test('a file that fails is named with the reason, and the others still load', async () => {
+	const folder = user_extensions_folder(auth_path());
+
+	write(join(folder, 'a-broken.ts'), 'export default 1;');
+	write(
+		join(folder, 'b-throws.js'),
+		'export default () => { throw new Error("boom"); };',
+	);
+	write(
+		join(folder, 'c-good', 'index.ts'),
+		'export default () => {};',
+	);
+	write(join(folder, 'notes.md'), 'not an extension');
+
+	const slot = user.start!({ auth_path: auth_path(), cwd });
+
+	await slot.ready;
+	expect(slot.found.loaded).toEqual([
+		join(folder, 'c-good', 'index.ts'),
+	]);
+	expect(slot.found.failed).toEqual([
+		{
+			file: join(folder, 'a-broken.ts'),
+			error: 'It has no default export that is a function.',
+		},
+		{ file: join(folder, 'b-throws.js'), error: 'boom' },
+	]);
+	expect(slot.describe()).toContain('boom');
+});
+
+test('a project extension loads only once the folder is trusted, and -e loads at once', async () => {
+	const project = join(project_extensions_folder(cwd), 'p.ts');
+	const named = join(cwd, 'named.ts');
+	let trusted = false;
+	let changed = () => {};
+
+	write(project, 'export default () => {};');
+	write(named, 'export default () => {};');
+
+	const slot = user.start!({
+		auth_path: auth_path(),
+		cwd,
+		extension_files: ['named.ts'],
+		// SAFETY: the extension reads only these three members of the trust.
+		trust: {
+			trusted: () => trusted,
+			listen: (fn: () => void) => {
+				changed = fn;
+
+				return () => {};
+			},
+			ask: () => true,
+		} as never,
+	});
+
+	await slot.ready;
+	expect(slot.found.loaded).toEqual([named]);
+
+	trusted = true;
+	changed();
+	await slot.ready;
+	expect(slot.found.loaded).toEqual([named, project]);
+	expect(extension_files(join(cwd, 'missing'))).toEqual([]);
+});
+
+test('the shipped examples load and do what they say', async () => {
+	const examples = join(import.meta.dirname, 'examples');
+	const questions = new Questions();
+
+	const slot = user.start!({
+		auth_path: auth_path(),
+		cwd,
+		questions,
+		extension_files: [
+			join(examples, 'confirm-destructive.js'),
+			join(examples, 'redact.js'),
+		],
+	});
+
+	await slot.ready;
+	expect(slot.found.failed).toEqual([]);
+
+	// A harmless command is not asked about.
+	expect(
+		await slot.hooks.before!(
+			{ name: 'run_command', input: { command: 'ls' } },
+			signal(),
+		),
+	).toBeUndefined();
+
+	const asked: string[] = [];
+
+	const stop = questions.listen(() => {
+		const ask = questions.pending;
+
+		if (!ask) return;
+		asked.push(ask.question);
+		questions.answer(ask.id, { kind: 'answered', picked: ['No'] });
+	});
+
+	expect(
+		await slot.hooks.before!(
+			{ name: 'run_command', input: { command: 'git clean -fd' } },
+			signal(),
+		),
+	).toBe('The user declined this command.');
+	stop();
+	expect(asked[0]).toContain('git clean -fd');
+
+	const token = `ghp_${'a1B2'.repeat(9)}`;
+
+	expect(
+		await slot.hooks.after!(
+			{ name: 'read', input: {} },
+			{ text: `token ${token}`, is_error: false },
+			signal(),
+		),
+	).not.toContain(token);
+});

@@ -46,6 +46,8 @@ export type LiveContext = {
 	// Whether the workspace may load project files that start programs
 	// (docs/trust.md). Absent in tests: not trusted.
 	trust?: ProjectTrust;
+	// Extension files named on the command line with -e.
+	extension_files?: readonly string[];
 };
 
 // What the app lends a mounted extension.

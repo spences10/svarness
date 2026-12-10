@@ -85,7 +85,7 @@ function start_session(
 		access: ModelAccess;
 		settings: Settings;
 		id: () => string | undefined;
-		flags?: { approve?: boolean };
+		flags?: { approve?: boolean; extensions?: readonly string[] };
 	},
 ) {
 	const { cwd, access, settings, flags } = session;
@@ -107,9 +107,10 @@ function start_session(
 		questions,
 		...extension_settings(settings),
 		trust,
+		extension_files: flags?.extensions,
 	});
 
-	return { trust, extensions };
+	return { trust, extensions, questions };
 }
 
 // The model for a live session, and the source of its context files and
@@ -121,8 +122,8 @@ export function open_live_model(
 	settings: Settings,
 	access: ModelAccess,
 	// Command-line choices: --approve or --no-approve trusts the folder,
-	// or not, for this run.
-	flags?: { approve?: boolean },
+	// or not, for this run; -e names extension files to load.
+	flags?: { approve?: boolean; extensions?: readonly string[] },
 ) {
 	const agent = live.create_agent_source(
 		cwd,

@@ -1,16 +1,17 @@
 import { resolve } from 'node:path';
 
 export const usage = `Usage:
-  svarness [--workspace DIR] [--ask] [--approve | --no-approve]
-           [-- CHECK [ARG...]]
+  svarness [--workspace DIR] [--approve | --no-approve]
+           [-e FILE]... [-- CHECK [ARG...]]
   svarness --demo                 offline guided tour
 
-The assistant reads and edits files in the workspace. Edits apply immediately
-and show as diffs; --ask (or Shift+Tab, /mode) reviews each one first.
+The assistant reads and edits files and runs commands in the workspace.
+Edits apply immediately and show as diffs; /undo reverts a turn's edits.
 A check command, if given (or set with /check), runs after each turn that
 changed files. Use a trusted workspace and check command.
 --approve or --no-approve trusts the workspace, or not, for this run only:
-a trusted folder's .svarness/mcp.json may add MCP servers (/trust).`;
+a trusted folder's .svarness/mcp.json may add MCP servers (/trust).
+-e FILE loads an extension file of your own for this run (/extensions).`;
 
 type Launch =
 	| { kind: 'demo' }
@@ -19,9 +20,10 @@ type Launch =
 	| {
 			kind: 'live';
 			cwd: string;
-			ask: boolean;
 			// Project trust for this run, from --approve or --no-approve.
 			approve?: boolean;
+			// Extension files named with -e, loaded for this run.
+			extensions: string[];
 			check?: string[];
 	  };
 
@@ -67,11 +69,10 @@ export function parse_argv(spec: string): string[] {
 }
 
 export function parse_launch(args: string[], cwd: string): Launch {
-	let ask = false,
-		demo = false;
-
+	let demo = false;
 	let check: string[] | undefined;
 	let approve: boolean | undefined;
+	const extensions: string[] = [];
 
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
@@ -85,7 +86,8 @@ export function parse_launch(args: string[], cwd: string): Launch {
 		if (arg === '--demo') demo = true;
 		else if (arg === '--workspace' && args[i + 1])
 			cwd = resolve(cwd, args[++i]);
-		else if (arg === '--ask') ask = true;
+		else if ((arg === '-e' || arg === '--extension') && args[i + 1])
+			extensions.push(args[++i]);
 		else if (arg === '--approve' || arg === '--no-approve') {
 			const value = arg === '--approve';
 
