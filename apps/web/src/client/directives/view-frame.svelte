@@ -6,12 +6,14 @@
 		view_not_available_text,
 	} from '@svarness/view';
 	import { frame_height } from '../../frame/protocol.ts';
-	import { get_app, reply_parts } from '../context.ts';
+	import { reply_parts } from '@svarness/ui';
+	import type { WireChange, WireView } from '../../wire.ts';
+	import { get_app } from '../context.ts';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();
 
-	const parts = reply_parts();
+	const parts = reply_parts<WireChange, WireView>();
 	const app = get_app();
 
 	// Only the marker the conversation inserted shows the view.

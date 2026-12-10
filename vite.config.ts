@@ -108,14 +108,12 @@ export default defineConfig({
 				// messages, markdown nodes). Parse at the boundary, then
 				// remove the file from this list.
 				files: [
-					'apps/terminal/src/code.svelte',
+					'packages/ui/src/code.svelte',
 					'apps/terminal/src/markdown.svelte',
-					'apps/terminal/src/reply.svelte',
+					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
 					'apps/terminal/src/markdown-text.ts',
-					'apps/web/src/client/code.svelte',
 					'apps/web/src/client/markdown.svelte',
-					'apps/web/src/client/reply.svelte',
 					'apps/web/src/client/primitives/style.ts',
 					'apps/web/src/frame/protocol.ts',
 					'apps/web/src/server.test.ts',
@@ -154,10 +152,9 @@ export default defineConfig({
 					'apps/terminal/src/app.svelte',
 					'apps/terminal/src/login-panel.svelte',
 					'apps/terminal/src/markdown.svelte',
-					'apps/terminal/src/reply.svelte',
+					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/view-host.svelte',
 					'apps/web/src/client/markdown.svelte',
-					'apps/web/src/client/reply.svelte',
 					'apps/web/src/frame/frame.svelte',
 					'apps/web/src/frame/protocol.test.ts',
 					'apps/web/src/frame/protocol.ts',
@@ -222,7 +219,7 @@ export default defineConfig({
 				// the comment where the assertion is touched, then remove the
 				// file from this list.
 				files: [
-					'apps/terminal/src/reply.svelte',
+					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/directive.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
 					'apps/terminal/src/primitives/index.ts',
@@ -233,7 +230,6 @@ export default defineConfig({
 					'apps/terminal/src/widgets/file-widget.svelte',
 					'apps/terminal/src/widgets/git-widget.svelte',
 					'apps/web/src/client/directive.svelte',
-					'apps/web/src/client/reply.svelte',
 					'apps/web/src/client/attach.test.ts',
 					'apps/web/src/client/attach.ts',
 					'apps/web/src/client/directives/widget-box.svelte',

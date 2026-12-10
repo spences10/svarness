@@ -1,14 +1,15 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { reply_parts } from '../context.ts';
+	import { reply_parts } from '@svarness/ui';
+	import type { WireChange, WireView } from '../../wire.ts';
 	import { get_app } from '../context.ts';
 	import WidgetBox from './widget-box.svelte';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();
 
-	const parts = reply_parts();
+	const parts = reply_parts<WireChange, WireView>();
 	const app = get_app();
 
 	// Only the marker the conversation inserted shows the widget.

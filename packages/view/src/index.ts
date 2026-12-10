@@ -74,12 +74,14 @@ export {
 } from './highlight.ts';
 
 export {
+	css_code_colors,
 	css_theme,
 	is_light,
 	markup_colors,
 	syntax_tokens,
 	theme_vars,
 	themes,
+	type CodeColors,
 	type SyntaxToken,
 	type Theme,
 	type ThemeColors,
@@ -94,12 +96,13 @@ export {
 	type UsageTotals,
 } from '@svarness/core';
 
-export { queue_when } from './queue.ts';
+export { queue_rows, queue_when } from './queue.ts';
 
 export {
 	format_elapsed,
 	latest_line,
 	thinking_label,
+	thinking_view,
 } from './thinking.ts';
 
 export {

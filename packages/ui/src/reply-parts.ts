@@ -9,13 +9,15 @@ import { getContext, setContext } from 'svelte';
 
 // Components receive data through contexts the app sets; they import no stores.
 
-// What one reply holds: the edits and check its markers point at.
-export type ReplyParts = {
-	changes(): readonly FileChange[] | undefined;
+// What one reply holds: the edits, check, widgets and views its markers
+// point at. The terminal holds core's FileChange and ViewRecord; the web holds
+// what the server sent, so a reader names the ones its app uses.
+export type ReplyParts<Change = FileChange, View = ViewRecord> = {
+	changes(): readonly Change[] | undefined;
 	command(index: number): CommandRun | undefined;
 	check(): CheckResult | undefined;
 	widget(id: number): WidgetRecord | undefined;
-	view(index: number): ViewRecord | undefined;
+	view(index: number): View | undefined;
 	diff_lines(): number;
 	// Moves a live widget from its reply to the pinned area.
 	pin(id: number): void;
@@ -25,8 +27,11 @@ export type ReplyParts = {
 
 const parts_key = Symbol('reply-parts');
 
-export const set_reply_parts = (parts: ReplyParts) =>
-	setContext(parts_key, parts);
+export const set_reply_parts = <Change, View>(
+	parts: ReplyParts<Change, View>,
+) => setContext(parts_key, parts);
 
-export const reply_parts = () =>
-	getContext<ReplyParts | undefined>(parts_key);
+export const reply_parts = <
+	Change = FileChange,
+	View = ViewRecord,
+>() => getContext<ReplyParts<Change, View> | undefined>(parts_key);

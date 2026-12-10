@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
+	import { reply_parts } from '@svarness/ui';
 	import {
 		command_detail,
 		command_label,
@@ -21,7 +22,6 @@
 	} from '../command-fold.svelte.ts';
 	import { text_room, use_dimensions } from '../dimensions.ts';
 	import { clip_unbroken } from '../markdown-text.ts';
-	import { reply_parts } from './context.ts';
 
 	let {
 		node,

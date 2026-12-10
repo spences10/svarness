@@ -210,78 +210,13 @@ svg text {
 .splash-facts dd {
 	margin: 0;
 }
-.bubble.user {
-	margin: 0.75rem 0 0.75rem auto;
-	max-width: 85%;
-	width: fit-content;
-	padding: 0.4rem 0.8rem;
-	background: var(--surface);
-	border-right: 3px solid var(--user);
-	border-radius: 4px;
-}
-.bubble p {
-	margin: 0;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-}
-.bubble .thumb {
+.thumb {
 	display: block;
 	max-width: 12rem;
 	max-height: 8rem;
 	border: 1px solid var(--border);
 	border-radius: 4px;
 	margin-top: 0.4rem;
-}
-.bubble .image-chip {
-	color: var(--muted);
-}
-.command-history {
-	margin-top: 0.4rem;
-}
-.command-history summary {
-	cursor: pointer;
-}
-.command-history ol {
-	margin: 0.4rem 0 0;
-	padding-left: 1.5rem;
-	overflow-wrap: anywhere;
-}
-.reply {
-	margin: 0.75rem 0;
-	overflow-wrap: anywhere;
-}
-
-.thinking {
-	margin: 0 0 0.5rem;
-	color: var(--muted);
-}
-.thinking summary {
-	cursor: pointer;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.thinking[open] .latest {
-	display: none;
-}
-.thinking-text {
-	margin: 0.25rem 0 0;
-	padding-left: 0.75rem;
-	border-left: 2px solid var(--border);
-}
-
-/* compaction: the turns above reach the model as this summary */
-.compaction {
-	margin: 1rem 0;
-	padding: 0.25rem 0.75rem;
-	border-left: 2px solid var(--border);
-	color: var(--muted);
-}
-.compaction summary {
-	cursor: pointer;
-}
-.compaction-text {
-	margin: 0.5rem 0 0;
 }
 
 .md > * + * {
@@ -354,19 +289,6 @@ td {
 }
 th {
 	background: var(--surface);
-}
-figure {
-	margin: 0;
-}
-.code {
-	background: var(--surface);
-	border-left: 3px solid var(--border);
-	padding: 0.4rem 0.8rem;
-	overflow-x: auto;
-}
-.code figcaption {
-	color: var(--muted);
-	font-size: 0.9em;
 }
 pre {
 	margin: 0;
@@ -769,33 +691,6 @@ textarea {
 	color: var(--muted);
 }
 
-.queue {
-	list-style: none;
-	margin: 0 0 0.5rem;
-	padding: 0;
-}
-.queue li {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 0.2rem 0.4rem;
-	border-left: 3px solid var(--border);
-	color: var(--muted);
-}
-.queue li.steer {
-	border-left-color: var(--accent);
-}
-.queue .text {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--text);
-}
-.queue .when {
-	font-size: 0.85em;
-}
 .attachments {
 	display: flex;
 	flex-wrap: wrap;
@@ -911,10 +806,6 @@ textarea {
 		position: sticky;
 		bottom: 0;
 	}
-}
-.took {
-	margin: 0.25rem 0 0;
-	font-size: 0.8rem;
 }
 
 /* observability pages */

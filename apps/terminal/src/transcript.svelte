@@ -1,21 +1,14 @@
 <script lang="ts">
-	import {
-		chip_label,
-		type ChatMessage,
-		type Conversation,
-	} from '@svarness/core';
-	import {
-		splash_facts,
-		usage_line,
-		type Theme,
-	} from '@svarness/view';
-	import CommandHistory from './command-history.svelte';
-	import CompactionCard from './compaction-card.svelte';
-	import Reply from './reply.svelte';
+	import type { ChatMessage, Conversation } from '@svarness/core';
+	import { set_primitives } from '@svarness/ui';
+	import CompactionCard from '@svarness/ui/compaction-card.svelte';
+	import Messages from '@svarness/ui/messages.svelte';
+	import Thinking from '@svarness/ui/thinking.svelte';
+	import UserText from '@svarness/ui/user-text.svelte';
+	import { splash_facts, type Theme } from '@svarness/view';
+	import { terminal_primitives } from './primitives/index.ts';
 	import type { Settings } from './settings.svelte.ts';
 	import Splash from './splash.svelte';
-	import Thinking from './thinking.svelte';
-	import UserText from './user-text.svelte';
 	import { version } from './version.ts';
 
 	let {
@@ -40,6 +33,8 @@
 		settings: Pick<Settings, 'diff_lines' | 'splash' | 'project'>;
 	} = $props();
 
+	set_primitives(terminal_primitives());
+
 	const max_lines = $derived(Number(settings.diff_lines) || Infinity);
 
 	const facts = $derived(
@@ -51,46 +46,33 @@
 	);
 </script>
 
-<!-- Each slot stays mounted as its assistant message streams. -->
-{#each chat.messages as message, i (i)}
-	{@const streaming =
-		chat.phase === 'replying' && i === chat.messages.length - 1}
-	{#if message.compaction}
-		<CompactionCard
-			compaction={message.compaction}
-			open={thinking_open}
-			{theme}
-			{width}
-		/>
-	{/if}
-	{#if message.role === 'user'}
-		<box
-			marginTop={1}
-			paddingX={1}
-			border={['left']}
-			borderColor={theme.user}
-			backgroundColor={theme.surface}
-			flexShrink={0}
-		>
-			<UserText
-				text={message.text}
-				{theme}
+<Messages
+	messages={chat.messages}
+	replying={chat.phase === 'replying'}
+	{theme}
+	{max_lines}
+	{welcome}
+	onpin={(id) => chat.pin?.(id)}
+>
+	{#snippet compaction(message)}
+		{#if message.compaction}
+			<CompactionCard
+				compaction={message.compaction}
 				open={thinking_open}
-				{max_lines}
+				{theme}
+				{width}
 			/>
-			{#if message.commands?.length}
-				<CommandHistory
-					commands={message.commands}
-					{theme}
-					width={width - 4}
-				/>
-			{/if}
-			{#each message.images ?? [] as image, n (n)}
-				<text fg={theme.muted} content={chip_label(n, image.name)}
-				></text>
-			{/each}
-		</box>
-	{:else}
+		{/if}
+	{/snippet}
+	{#snippet user_text(message)}
+		<UserText
+			text={message.text}
+			{theme}
+			open={thinking_open}
+			{max_lines}
+		/>
+	{/snippet}
+	{#snippet thinking(message, streaming)}
 		{#if message.thinking}
 			<Thinking
 				thinking={message.thinking}
@@ -100,34 +82,15 @@
 				{width}
 			/>
 		{/if}
-		{#if message.text}
-			<Reply
-				{message}
-				{streaming}
+	{/snippet}
+	{#snippet empty()}
+		{#if settings.splash !== 'off'}
+			<Splash
 				{theme}
-				{max_lines}
-				onpin={(id) => chat.pin?.(id)}
+				{width}
+				{facts}
+				animate={settings.splash === 'on'}
 			/>
 		{/if}
-	{/if}
-	{#if message.telemetry && !streaming}
-		<text fg={theme.muted} content={usage_line(message.telemetry)}
-		></text>
-	{/if}
-{:else}
-	{#if settings.splash !== 'off'}
-		<Splash
-			{theme}
-			{width}
-			{facts}
-			animate={settings.splash === 'on'}
-		/>
-	{/if}
-	{#if welcome}
-		<Reply
-			message={{ role: 'assistant', text: welcome }}
-			streaming={false}
-			{theme}
-		/>
-	{/if}
-{/each}
+	{/snippet}
+</Messages>

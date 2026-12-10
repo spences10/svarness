@@ -50,6 +50,7 @@ export const package_policy = {
 	// Svelte components shared by both renderers.
 	'@svarness/ui': {
 		packages: [
+			'@svarness/core',
 			'@svarness/directives',
 			'@svarness/markdown',
 			'@svarness/view',
@@ -336,10 +337,6 @@ export const effect_exempt: readonly {
 		reason: 'applies the theme to the document element',
 	},
 	{
-		path: 'apps/web/src/client/reply.svelte',
-		reason: 'feeds the growing reply text to its markdown document',
-	},
-	{
 		path: 'apps/web/src/client/usage-page.svelte',
 		reason: 'reloads usage when the conversation changes',
 	},
@@ -359,7 +356,7 @@ export const effect_exempt: readonly {
 			'watches the conversation outside any component and schedules a push to the browser',
 	},
 	{
-		path: 'apps/terminal/src/reply.svelte',
+		path: 'packages/ui/src/reply.svelte',
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{

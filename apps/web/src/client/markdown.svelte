@@ -5,7 +5,8 @@
 		type MarkdownChild,
 		type MarkdownNode,
 	} from '@svarness/markdown';
-	import Code from './code.svelte';
+	import Code from '@svarness/ui/code.svelte';
+	import { css_code_colors } from '@svarness/view';
 	import Directive from './directive.svelte';
 	import { link_href } from './link-href.ts';
 	import Markdown from './markdown.svelte';
@@ -198,6 +199,7 @@
 		<Code
 			code={plain_text(n)}
 			info={n.attrs.info}
+			theme={css_code_colors}
 			streaming={streaming && !n.closed}
 		/>
 	{:else if n.kind === 'block_quote'}

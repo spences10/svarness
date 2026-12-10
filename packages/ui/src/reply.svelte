@@ -1,10 +1,14 @@
-<script lang="ts">
-	import type { ChatMessage } from '@svarness/core';
+<script lang="ts" generics="Change, View">
+	import type {
+		CheckResult,
+		CommandRun,
+		WidgetRecord,
+	} from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import type { Theme } from '@svarness/view';
+	import type { ThemeColors } from '@svarness/view';
 	import { untrack } from 'svelte';
-	import { set_reply_parts } from './directives/context.ts';
-	import Markdown from './markdown.svelte';
+	import { get_primitives } from './primitives.ts';
+	import { set_reply_parts } from './reply-parts.ts';
 
 	let {
 		message,
@@ -13,15 +17,28 @@
 		max_lines = Infinity,
 		onpin = () => {},
 	}: {
-		message: ChatMessage;
+		message: {
+			role?: 'user' | 'assistant';
+			text: string;
+			changes?: readonly Change[];
+			commands?: readonly CommandRun[];
+			check?: CheckResult;
+			widgets?: readonly WidgetRecord[];
+			views?: readonly View[];
+		};
 		streaming: boolean;
-		theme: Theme;
+		theme: ThemeColors;
 		max_lines?: number;
 		onpin?: (id: number) => void;
 	} = $props();
 
+	const { Box, Markdown } = get_primitives();
+
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
+
+	// Effects do not run when the page renders to a string.
+	untrack(() => doc.sync(message.text, !streaming));
 
 	$effect.pre(() => {
 		const current = message.text;
@@ -88,6 +105,6 @@
 	});
 </script>
 
-<box marginTop={1} flexShrink={0}>
+<Box marginTop={1} flexShrink={0}>
 	<Markdown node={doc.root} {theme} {streaming} />
-</box>
+</Box>

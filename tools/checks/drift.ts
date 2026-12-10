@@ -12,9 +12,21 @@ import {
 import {
 	button_key_exempt,
 	declaration_exempt,
+	raw_tag_exempt,
+	renderer_only_exempt,
 	shared_text_exempt,
 } from './drift-policy.ts';
 import { vendored_paths } from './policy.ts';
+import {
+	in_raw_tag_scope,
+	raw_tag_lines,
+	raw_tag_message,
+} from './raw-tags.ts';
+import {
+	renderer_only_app,
+	renderer_only_message,
+	touches_renderer,
+} from './renderer-only.ts';
 import {
 	shared_text_findings,
 	text_pieces,
@@ -32,6 +44,8 @@ export const drift_checks = [
 	'button_keys',
 	'shared_text',
 	'declarations',
+	'raw_tags',
+	'renderer_only',
 ] as const;
 
 export type DriftCheck = (typeof drift_checks)[number];
@@ -66,6 +80,8 @@ export const drift_baseline_schema = v.object({
 	button_keys: counts_schema,
 	shared_text: counts_schema,
 	declarations: counts_schema,
+	raw_tags: counts_schema,
+	renderer_only: counts_schema,
 });
 
 export const drift_lower =
@@ -157,6 +173,43 @@ export function lowered_drift(
 		button_keys: lower('button_keys'),
 		shared_text: lower('shared_text'),
 		declarations: lower('declarations'),
+		raw_tags: lower('raw_tags'),
+		renderer_only: lower('renderer_only'),
+	};
+}
+
+/** The checks whose debt `recorded_drift` writes from what is found now. */
+export const recordable_checks = [
+	'raw_tags',
+	'renderer_only',
+] as const;
+
+/**
+ * The baseline with the `recordable_checks` set to what is found now,
+ * every other check as it was. Used once, when a check starts, to
+ * record the debt it finds; after that only `lowered_drift` runs.
+ */
+export function recorded_drift(
+	found: readonly DriftFinding[],
+	baseline: DriftBaseline,
+): DriftBaseline {
+	const counts = counted(found);
+
+	const record = (check: (typeof recordable_checks)[number]) =>
+		Object.fromEntries(
+			[...counts]
+				.flatMap(([id, { n }]): [string, number][] => {
+					const [name, key] = id.split('\n');
+
+					return name === check ? [[key!, n]] : [];
+				})
+				.sort(([a], [b]) => a.localeCompare(b)),
+		);
+
+	return {
+		...baseline,
+		raw_tags: record('raw_tags'),
+		renderer_only: record('renderer_only'),
 	};
 }
 
@@ -164,6 +217,8 @@ export function lowered_drift(
 export type DriftSources = {
 	/** Buttons that name no key; the baseline decides which fail. */
 	buttons: DriftFinding[];
+	/** Raw renderer elements and renderer-free app files, likewise. */
+	apps: DriftFinding[];
 	/** Text the twin apps write, compared across them afterwards. */
 	texts: (TextPiece & { file: string })[];
 	/** Top-level names, compared across packages afterwards. */
@@ -196,6 +251,35 @@ export function collect_drift(
 			});
 	}
 
+	if (
+		in_raw_tag_scope(file) &&
+		!raw_tag_exempt.some((entry) => entry.path === file)
+	) {
+		for (const line of raw_tag_lines(file, text))
+			into.apps.push({
+				check: 'raw_tags',
+				key: file,
+				file,
+				line,
+				message: raw_tag_message,
+			});
+	}
+
+	const app = renderer_only_app(file);
+
+	if (
+		app &&
+		!renderer_only_exempt.some((entry) => entry.path === file) &&
+		!touches_renderer(file, text, app)
+	)
+		into.apps.push({
+			check: 'renderer_only',
+			key: file,
+			file,
+			line: 1,
+			message: renderer_only_message(app),
+		});
+
 	if (twin_app_of(file)) {
 		for (const piece of text_pieces(file, text))
 			into.texts.push({ ...piece, file });
@@ -213,6 +297,7 @@ export function drift_findings(
 ): DriftFinding[] {
 	return [
 		...sources.buttons,
+		...sources.apps,
 		...shared_text_findings(
 			sources.texts,
 			new Set(shared_text_exempt.map((entry) => entry.text)),

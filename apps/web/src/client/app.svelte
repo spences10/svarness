@@ -1,6 +1,12 @@
 <script lang="ts">
-	import { set_directive_data, ticker } from '@svarness/ui';
 	import {
+		set_directive_data,
+		set_primitives,
+		ticker,
+	} from '@svarness/ui';
+	import QueueList from '@svarness/ui/queue-list.svelte';
+	import {
+		css_theme,
 		pinned_widgets_text,
 		status_words,
 		tab_state,
@@ -23,7 +29,7 @@
 	import { FileDrop } from './file-drop.svelte.ts';
 	import ObservabilityPage from './observability/page.svelte';
 	import { is_observability_hash } from './observability/report.ts';
-	import QueueList from './queue-list.svelte';
+	import { web_primitives } from './primitives/index.ts';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte.ts';
 	import { apply_theme } from './theme.ts';
@@ -31,6 +37,8 @@
 	import TracePage from './trace/page.svelte';
 	import Transcript from './transcript.svelte';
 	import UsagePage from './usage-page.svelte';
+
+	set_primitives(web_primitives());
 
 	const session = new Session();
 
@@ -252,6 +260,8 @@
 				{/if}
 				<QueueList
 					items={session.queue}
+					theme={css_theme}
+					edit_key=""
 					onedit={async (id) => {
 						const item = await session.unqueue(id);
 						if (!item) return;

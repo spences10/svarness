@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { chip_label } from '@svarness/core/image-limits';
-	import { seconds } from '@svarness/view';
+	import { set_primitives } from '@svarness/ui';
+	import CompactionCard from '@svarness/ui/compaction-card.svelte';
+	import Messages from '@svarness/ui/messages.svelte';
+	import Thinking from '@svarness/ui/thinking.svelte';
+	import UserText from '@svarness/ui/user-text.svelte';
+	import { css_code_colors } from '@svarness/view';
 	import type {
 		WebTheme,
 		WireMessage,
 		WireScalars,
 	} from '../wire.ts';
-	import CommandHistory from './command-history.svelte';
-	import CompactionCard from './compaction-card.svelte';
-	import Reply from './reply.svelte';
+	import { web_primitives } from './primitives/index.ts';
 	import Splash from './splash.svelte';
-	import Thinking from './thinking.svelte';
-	import UserText from './user-text.svelte';
 
 	let {
 		messages,
@@ -25,6 +25,8 @@
 		splash?: WireScalars['splash'];
 		theme?: WebTheme;
 	} = $props();
+
+	set_primitives(web_primitives());
 
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
@@ -105,52 +107,51 @@
 		}}
 	>
 		<div class="log" {@attach follow}>
-			{#each messages as message, i (i)}
-				{#if message.compaction}
-					<CompactionCard compaction={message.compaction} />
-				{/if}
-				{#if message.role === 'user'}
-					<div class="bubble user">
-						<UserText text={message.text} />
-						{#if message.commands?.length}
-							<CommandHistory commands={message.commands} />
-						{/if}
-						{#each message.images ?? [] as image, n (n)}
-							{#if image.hash}
-								<img
-									class="thumb"
-									src="/images/{image.hash}"
-									alt={image.name}
-									loading="lazy"
-								/>
-							{/if}
-							<p class="image-chip">{chip_label(n, image.name)}</p>
-						{/each}
-					</div>
-				{:else}
-					<article class="reply">
-						{#if message.thinking}
-							<Thinking
-								thinking={message.thinking}
-								streaming={busy && i === messages.length - 1}
-							/>
-						{/if}
-						<Reply
-							{message}
-							streaming={busy && i === messages.length - 1}
+			<Messages {messages} replying={busy} theme={css_code_colors}>
+				{#snippet compaction(message)}
+					{#if message.compaction}
+						<CompactionCard
+							compaction={message.compaction}
+							open={false}
+							theme={css_code_colors}
 						/>
-						{#if message.took_ms && !(busy && i === messages.length - 1)}
-							<p class="took muted">
-								Took {seconds(message.took_ms)}
-							</p>
-						{/if}
-					</article>
-				{/if}
-			{:else}
-				{#if splash && theme}
-					<Splash {splash} {theme} />
-				{/if}
-			{/each}
+					{/if}
+				{/snippet}
+				{#snippet user_text(message)}
+					<UserText
+						text={message.text}
+						theme={css_code_colors}
+						open={false}
+						max_lines={40}
+					/>
+				{/snippet}
+				{#snippet thinking(message, streaming)}
+					{#if message.thinking}
+						<Thinking
+							thinking={message.thinking}
+							{streaming}
+							open={false}
+							theme={css_code_colors}
+						/>
+					{/if}
+				{/snippet}
+				{#snippet thumb(message, n)}
+					{@const hash = message.images?.[n]?.hash}
+					{#if hash}
+						<img
+							class="thumb"
+							src="/images/{hash}"
+							alt={message.images?.[n]?.name}
+							loading="lazy"
+						/>
+					{/if}
+				{/snippet}
+				{#snippet empty()}
+					{#if splash && theme}
+						<Splash {splash} {theme} />
+					{/if}
+				{/snippet}
+			</Messages>
 		</div>
 	</div>
 	{#if !stuck}

@@ -2,7 +2,7 @@ import { MarkdownDocument } from '@svarness/markdown';
 import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import Markdown from './markdown.svelte';
+import MarkdownHost from './markdown-host.svelte';
 import { set_link_root } from './markdown-text.ts';
 import { themes } from '@svarness/view';
 import { string_width } from './string-width.ts';
@@ -11,7 +11,7 @@ const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
 
 async function render(source: string, height = 24, width = 60) {
-	const ui = await testRender(Markdown, {
+	const ui = await testRender(MarkdownHost, {
 		width,
 		height,
 		props: { node: MarkdownDocument.parse(source).root, theme },
@@ -136,7 +136,7 @@ test('an open code block colours the line being typed', async () => {
 	const doc = new MarkdownDocument();
 	doc.feed('```ts\nconst a = 1;\nconst b = "unfin');
 
-	const ui = await testRender(Markdown, {
+	const ui = await testRender(MarkdownHost, {
 		width: 60,
 		height: 8,
 		props: { node: doc.root, theme, streaming: true },

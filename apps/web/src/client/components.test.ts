@@ -10,11 +10,11 @@ import { app_key } from './context.ts';
 import WidgetBox from './directives/widget-box.svelte';
 import Markdown from './markdown.svelte';
 import { box_style } from './primitives/style.ts';
-import QueueList from './queue-list.svelte';
-import Reply from './reply.svelte';
 import StatusLine from './status-line.svelte';
 import DetailsHost from './test/details-host.svelte';
-import Thinking from './thinking.svelte';
+import QueueHost from './test/queue-host.svelte';
+import MarkdownHost from './test/markdown-host.svelte';
+import ReplyHost from './test/reply-host.svelte';
 import Transcript from './transcript.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
@@ -28,14 +28,17 @@ const html = (
 		.replace(/\s+/g, ' ');
 
 const markdown = (source: string) =>
-	html(Markdown, {
+	html(MarkdownHost, {
 		node: MarkdownDocument.parse(source).root,
 	});
 
 const reply = (message: Partial<WireMessage> & { text: string }) =>
 	html(
-		Reply,
-		{ message: { role: 'assistant', ...message }, streaming: false },
+		ReplyHost,
+		{
+			message: { role: 'assistant', ...message },
+			streaming: false,
+		},
 		new Map([
 			[
 				app_key,
@@ -110,9 +113,9 @@ test('code fences are highlighted with theme classes, and text is escaped', () =
 		'```ts\nconst answer = 42; // <b>\n```\n\n```nope\n<i>x</i>\n```',
 	);
 
-	expect(out).toContain('<figcaption>ts</figcaption>');
-	expect(out).toContain('class="tok-keyword"');
-	expect(out).toContain('class="tok-number"');
+	expect(out).toContain('<div style="color:var(--muted)">ts</div>');
+	expect(out).toContain('color:var(--syntax-keyword)">const</span>');
+	expect(out).toContain('color:var(--syntax-number)">42</span>');
 	expect(out).toContain('&lt;b>');
 	expect(out).toContain('&lt;i>x&lt;/i>');
 	expect(out).not.toContain('<b>');
@@ -517,55 +520,49 @@ test('details render collapsed as a button, and the click handler expands them',
 	expect(clicked).not.toContain('(click to expand)');
 });
 
-test('thinking renders as a collapsed details with the latest line and elapsed time', () => {
-	const done = html(Thinking, {
-		thinking: {
-			text: 'First idea.\nSecond idea.',
-			started_at: 0,
-			ms: 3400,
-		},
-		streaming: false,
+// A reply holding only reasoning, drawn by the transcript.
+const thinking = (
+	thinking: Record<string, unknown>,
+	streaming = false,
+) =>
+	html(Transcript, {
+		messages: [{ role: 'assistant', text: '', thinking }],
+		busy: streaming,
 	});
 
-	expect(done).toBe(
-		'<details class="thinking"><summary>Thought for 3s<span class="latest"> · Second idea.</span></summary> <div class="thinking-text"><div class="md"><p>First idea. Second idea.</p></div></div></details>',
+test('thinking renders as a collapsed row with the latest line and elapsed time', () => {
+	const done = thinking({
+		text: 'First idea.\nSecond idea.',
+		started_at: 0,
+		ms: 3400,
+	});
+
+	expect(done).toContain(
+		'role="button" tabindex="0">▸ Thought for 3s · Second idea.</div>',
 	);
-	expect(done).not.toContain('open');
+	// Collapsed: the body is not drawn.
+	expect(done).not.toContain('First idea.');
 
-	// No reasoning text: the time, and a note in the body.
-	const silent = html(Thinking, {
-		thinking: { text: '', started_at: 0, ms: 2000 },
-		streaming: false,
-	});
-
-	expect(silent).toBe(
-		'<details class="thinking"><summary>Thought for 2s</summary> <div class="thinking-text"><p>No reasoning text from this provider</p></div></details>',
+	// No reasoning text: the time alone, and collapsed the note is not drawn.
+	expect(thinking({ text: '', started_at: 0, ms: 2000 })).toContain(
+		'>▸ Thought for 2s</div>',
 	);
 	// Markdown in the reasoning does not leak into the header.
 	expect(
-		html(Thinking, {
-			thinking: {
-				text: '**Writing the link**',
-				started_at: 0,
-				ms: 2000,
-			},
-			streaming: false,
+		thinking({
+			text: '**Writing the link**',
+			started_at: 0,
+			ms: 2000,
 		}),
-	).toContain('<span class="latest"> · Writing the link</span>');
+	).toContain('Thought for 2s · Writing the link<');
 	// Still thinking: shown even with nothing yet.
 	expect(
-		html(Thinking, {
-			thinking: { text: '', started_at: Date.now() },
-			streaming: true,
-		}),
+		thinking({ text: '', started_at: Date.now() }, true),
 	).toContain('Thinking… 0s');
 	// A quick finish with nothing to say draws nothing.
 	expect(
-		html(Thinking, {
-			thinking: { text: '', started_at: 0, ms: 100 },
-			streaming: false,
-		}),
-	).toBe('');
+		thinking({ text: '', started_at: 0, ms: 100 }),
+	).not.toContain('Thought for');
 });
 
 test('a view marker shows a recorded error as one warning line, and nothing for strangers', () => {
@@ -697,7 +694,7 @@ test('the composer frame shows the status on the left of its top border, the nam
 	expect(running).toContain('Enter queue · ^Enter steer · Esc stop');
 });
 
-test('while a turn runs the composer names Ctrl+Enter with no Steer button, and queued items show with Edit and ×', () => {
+test('while a turn runs the composer names Ctrl+Enter with no Steer button, and queued items show as clickable rows', () => {
 	const busy = html(Composer, {
 		busy: true,
 		onsend: () => Promise.resolve(true),
@@ -707,29 +704,20 @@ test('while a turn runs the composer names Ctrl+Enter with no Steer button, and 
 	expect(busy).not.toContain('>Steer<');
 	expect(busy).toContain('Ctrl+Enter steers this turn');
 
-	const out = html(QueueList, {
+	const out = html(QueueHost, {
 		items: [
 			{ id: 1, text: 'later', kind: 'message', images: 2 },
 			{ id: 2, text: 'also tests', kind: 'steer', images: 0 },
 		],
-		onedit: () => {},
-		onremove: () => {},
 	});
 
 	expect(out).toContain('after the reply');
 	expect(out).toContain('later');
-	expect(out).toContain('2 images');
-	expect(out).toContain('class="steer"');
+	expect(out).toContain('[2 images]');
 	expect(out).toContain('next tool step');
-	expect(out.match(/aria-label="Edit queued message"/g)).toHaveLength(
-		2,
-	);
-	expect(
-		out.match(/aria-label="Remove queued message"/g),
-	).toHaveLength(2);
-	expect(
-		html(QueueList, { items: [], onedit() {}, onremove() {} }),
-	).not.toContain('queue');
+	expect(out).toContain('click edits');
+	expect(out.match(/role="button"/g)).toHaveLength(4);
+	expect(html(QueueHost, { items: [] })).not.toContain('Queued');
 });
 
 test('the transcript scrolls inside a wrapper and shows no jump pill while following', () => {
@@ -766,16 +754,14 @@ test('a compaction shows as a collapsed card above the kept turn, holding the su
 		busy: false,
 	});
 
-	expect(out).toContain(
-		'<details class="compaction"><summary>Compacted 1 turn · 84k → 9.0k tokens</summary>',
-	);
-	expect(out).toContain('Speed up the query.');
-	expect(out.indexOf('class="compaction"')).toBeGreaterThan(
-		out.indexOf('one'),
-	);
-	expect(out.indexOf('class="compaction"')).toBeLessThan(
-		out.indexOf('second'),
-	);
+	// A row you click opens the summary, as in the terminal; closed, it is not drawn.
+	const card =
+		'▸ Compacted 1 turn · 84k → 9.0k tokens · click to read the summary';
+
+	expect(out).toContain(card);
+	expect(out).not.toContain('Speed up the query.');
+	expect(out.indexOf(card)).toBeGreaterThan(out.indexOf('one'));
+	expect(out.indexOf(card)).toBeLessThan(out.indexOf('second'));
 });
 
 test("a teammate's report shows its text and one collapsed row of its commands, with no markers", () => {
@@ -800,11 +786,8 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 	});
 
 	expect(out).toContain('Findings: two bugs.');
-	expect(out).toContain(
-		'<details class="command-history"><summary class="muted">2 commands run, 1 failed</summary>',
-	);
-	expect(out).toContain('pnpm run lint');
-	expect(out).toContain('- exit 1');
+	expect(out).toContain('2 commands run, 1 failed');
+	expect(out).not.toContain('pnpm run lint');
 	expect(out).not.toContain('::command');
 	expect(out).not.toContain('<button');
 });
@@ -868,17 +851,18 @@ test('with the Splash setting off, an empty conversation has no sign', () => {
 
 // Unlike `html`, keeps every newline and space.
 const bubble = (text: string) => {
-	const body = render(Transcript, {
+	return render(Transcript, {
 		props: { messages: [{ role: 'user', text }], busy: false },
 	}).body.replace(/<!--[\s\S]*?-->/g, '');
-
-	// Nothing the bubble draws for text or code holds a <div>.
-	return /<div class="bubble user">([\s\S]*?)<\/div>/.exec(body)![1];
 };
 
-// The text of the typed paragraphs, which keep every character (pre-wrap).
+// The text of the typed blocks, which keep every character (pre-wrap).
 const shown_text = (markup: string) =>
-	[...markup.matchAll(/<p class="typed">([\s\S]*?)<\/p>/g)]
+	[
+		...markup.matchAll(
+			/<div style="color:var\(--user\);white-space:pre-wrap">([\s\S]*?)<\/div>/g,
+		),
+	]
 		.map((m) => m[1])
 		.join('\n')
 		.replace(/<[^>]+>/g, '')
@@ -923,9 +907,10 @@ test('your message shows fences and inline code as code and the rest as typed', 
 		'run `pnpm test` *now*\n```ts\nlet x = 1;\n```\n::widget(id=1)',
 	);
 
-	expect(out).toContain('<code class="inline">pnpm test</code>');
-	expect(out).toContain('<figure class="code">');
-	expect(out).toContain('ts</figcaption>');
+	expect(out).toContain(
+		'<span style="color:var(--code)">pnpm test</span>',
+	);
+	expect(out).toContain('<div style="color:var(--muted)">ts</div>');
 	expect(out).toContain('let');
 	expect(shown_text(out)).toContain('*now*');
 	expect(shown_text(out)).toContain('::widget(id=1)');
@@ -934,13 +919,14 @@ test('your message shows fences and inline code as code and the rest as typed', 
 test('a blank line before a fence, at the end of a message, and inside a fence is kept', () => {
 	const out = bubble('a\n\n```\nx\n\n```\n\nb\n');
 
-	// The last newline of a pre-wrap paragraph collapses, so each carries one more.
-	expect(out).toContain('<p class="typed">a\n\n</p>');
-	expect(out).toContain('<p class="typed">\nb\n\n</p>');
-	// Inside the fence: "x", then the typed blank line (a <pre> collapses
-	// its last newline, so two newlines after x show one empty line).
-	expect(out).toContain('<code>x\n\n</code>');
-	expect(bubble('```\nx\n```')).toContain('<code>x</code>');
+	const typed_div = (text: string) =>
+		`<div style="color:var(--user);white-space:pre-wrap">${text}</div>`;
+
+	expect(out).toContain(typed_div('a\n'));
+	expect(out).toContain(typed_div('\nb\n'));
+	// Inside the fence: "x", then the typed blank line.
+	expect(out).toContain('x\n</span></div>');
+	expect(bubble('```\nx\n```')).toContain('x</span></div>');
 	expect(bubble('a\rb')).toContain('a␍b');
 });
 
@@ -951,14 +937,12 @@ test('a long message of your own shows its first lines and a line that opens the
 
 	const out = bubble(text);
 
-	expect(out).toContain('<details class="diff-more">');
-	expect(out).toContain('… 10 more lines</summary>');
+	// A row you click opens the rest, as in the terminal; closed, the rest is not drawn.
+	expect(out).toContain('▶ 10 more lines');
+	expect(out).toContain('role="button"');
 	expect(out).toContain('row 39');
-	// The hidden rows sit inside the details, after the summary.
-	expect(out.indexOf('row 40')).toBeGreaterThan(
-		out.indexOf('<summary>'),
-	);
-	expect(bubble('a\nb')).not.toContain('<details');
+	expect(out).not.toContain('row 40');
+	expect(bubble('a\nb')).not.toContain('role="button"');
 });
 
 test('the header shows the brand and no edit mode, and says when the page is disconnected', () => {

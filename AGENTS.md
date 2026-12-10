@@ -19,6 +19,14 @@ checks in `tools/checks` (file and symbol naming, nested ternaries,
 - no text of 12 or more characters written in both `apps/terminal` and
   `apps/web` (`shared-text.ts`); words both apps show go in
   `packages/view/src/wording/`;
+- no raw renderer element (OpenTUI's `box`, `text`, `scrollbox`;
+  HTML's `div`, `button`) in a `.svelte` file of `apps/terminal/src`
+  or `apps/web/src/client` outside that app's `primitives/` folder
+  (`raw-tags.ts`);
+- no `.ts` file in `apps/terminal/src` that imports no OpenTUI or host
+  (`node:*`, `process`, `Bun`) code, and none in `apps/web/src/client`
+  that uses no DOM or browser API and no `.svelte` component: that is
+  logic, and belongs in a package (`renderer-only.ts`);
 - no name declared in two packages, or exported from two files
   (`declarations.ts`);
 - every default matches `tools/checks/defaults-snapshot.json`
@@ -26,7 +34,8 @@ checks in `tools/checks` (file and symbol naming, nested ternaries,
   `pnpm run check:defaults:update` and commit the snapshot.
 
 Existing drift is recorded in `tools/checks/drift-baseline.json`,
-which may only shrink (`pnpm run check:drift:lower`); deliberate
+which may only shrink (`pnpm run check:drift:lower`; a new check's
+debt is first written with `pnpm run check:drift:record`); deliberate
 exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
 `pnpm run test` runs every package's tests, including the ones that
 check `docs/settings.md` and `/tools` against the code. Run both after

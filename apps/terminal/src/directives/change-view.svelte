@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
+	import { reply_parts } from '@svarness/ui';
 	import type { Theme } from '@svarness/view';
 	import Change from '../change.svelte';
-	import { reply_parts } from './context.ts';
 
 	let {
 		node,

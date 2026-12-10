@@ -1,19 +1,10 @@
 import type {
-	CheckResult,
-	CommandRun,
 	ContextBreakdown,
 	SessionTrace,
 	TraceSpanDetail,
-	WidgetRecord,
 } from '@svarness/core';
 import { getContext, setContext } from 'svelte';
-import type {
-	UsageScope,
-	UsageSummary,
-	WebTheme,
-	WireChange,
-	WireView,
-} from '../wire.ts';
+import type { UsageScope, UsageSummary, WebTheme } from '../wire.ts';
 
 // Components receive data through contexts the app sets; they import no stores.
 
@@ -51,22 +42,3 @@ export const get_app = () =>
 		usage: () => Promise.reject(new Error('unavailable')),
 		revision: () => 0,
 	};
-
-// What one reply holds: the edits, check and widgets its markers point at.
-export type ReplyParts = {
-	changes(): readonly WireChange[] | undefined;
-	command(index: number): CommandRun | undefined;
-	check(): CheckResult | undefined;
-	widget(id: number): WidgetRecord | undefined;
-	view(index: number): WireView | undefined;
-	// Whether this marker node is the one that shows its change or the check.
-	owns(node_id: number): boolean;
-};
-
-export const parts_key = Symbol('reply-parts');
-
-export const set_reply_parts = (parts: ReplyParts) =>
-	setContext(parts_key, parts);
-
-export const reply_parts = () =>
-	getContext<ReplyParts | undefined>(parts_key);

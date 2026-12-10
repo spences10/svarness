@@ -3,8 +3,9 @@
 		highlight,
 		language_of,
 		token_color,
-		type Theme,
+		type CodeColors,
 	} from '@svarness/view';
+	import { get_primitives } from './primitives.ts';
 
 	let {
 		code,
@@ -14,9 +15,11 @@
 	}: {
 		code: string;
 		info?: unknown;
-		theme: Theme;
+		theme: CodeColors;
 		streaming?: boolean;
 	} = $props();
+
+	const { Box, Text, Span } = get_primitives();
 
 	let language = $derived(language_of(info));
 	let label = $derived(typeof info === 'string' ? info.trim() : '');
@@ -28,17 +31,18 @@
 	let segments = $derived(highlight(body, language, streaming));
 </script>
 
-<box
+<Box
 	flexShrink={0}
 	paddingX={1}
 	backgroundColor={theme.surface}
 	border={['left']}
 	borderColor={theme.border}
+	scroll_x
 >
-	{#if label}<text fg={theme.muted} content={label}></text>{/if}
-	<text fg={theme.text} whiteSpace="pre"
-		>{#each segments as segment, i (i)}<span
-				fg={token_color(segment.token, theme)}>{segment.text}</span
-			>{/each}</text
+	{#if label}<Text fg={theme.muted} content={label} />{/if}
+	<Text fg={theme.text} pre
+		>{#each segments as segment, i (i)}<Span
+				fg={token_color(segment.token, theme)}>{segment.text}</Span
+			>{/each}</Text
 	>
-</box>
+</Box>

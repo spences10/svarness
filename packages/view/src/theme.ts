@@ -45,6 +45,11 @@ export const css_theme: ThemeColors = {
 	danger: 'var(--danger)',
 };
 
+// What code and typed text read: the colours above plus the syntax table, the
+// user's colour and the Markdown code colour.
+export type CodeColors = ThemeColors &
+	Pick<Theme, 'syntax' | 'user' | 'markup'>;
+
 export const syntax_tokens = [
 	'keyword',
 	'string',
@@ -59,8 +64,31 @@ export const syntax_tokens = [
 
 export type SyntaxToken = (typeof syntax_tokens)[number];
 
+// css_theme with the syntax, user and code colours as CSS variables.
+export const css_code_colors: CodeColors = {
+	...css_theme,
+	user: 'var(--user)',
+	markup: { code: 'var(--code)' },
+	syntax: {
+		keyword: 'var(--syntax-keyword)',
+		string: 'var(--syntax-string)',
+		number: 'var(--syntax-number)',
+		comment: 'var(--syntax-comment)',
+		function: 'var(--syntax-function)',
+		type: 'var(--syntax-type)',
+		punctuation: 'var(--syntax-punctuation)',
+		operator: 'var(--syntax-operator)',
+		variable: 'var(--syntax-variable)',
+	},
+};
+
 // Colours used by the Markdown renderer, with the palette as the fallback.
-export function markup_colors(theme: Theme) {
+export function markup_colors(
+	theme: Pick<
+		Theme,
+		'accent' | 'muted' | 'warning' | 'border' | 'markup'
+	>,
+) {
 	return {
 		heading: theme.accent,
 		link: theme.markup?.link ?? theme.accent,
