@@ -36,7 +36,7 @@ test('the page lists the core commands declared for it, in the terminal order', 
 	});
 	expect(listed.find((c) => c.id === 'tools')?.args).toBe(false);
 
-	for (const id of ['model', 'logout', 'history', 'settings', 'web'])
+	for (const id of ['login', 'rewind', 'settings', 'web'])
 		expect(listed.map((c) => c.id)).not.toContain(id);
 });
 
@@ -72,13 +72,7 @@ test('commands that open a picker or panel, extension commands and unknown ones 
 	const chat = new Conversation({ model: idle_model });
 	const deps = { chat, settings: new Settings() };
 
-	for (const text of [
-		'/model',
-		'/settings',
-		'/history',
-		'/nope',
-		'/',
-	])
+	for (const text of ['/settings', '/login', '/rewind', '/nope', '/'])
 		await expect(run_page_command(text, deps)).rejects.toThrow(
 			'runs in the terminal',
 		);

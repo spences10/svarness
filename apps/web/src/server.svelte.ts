@@ -10,13 +10,13 @@ import { create_access } from './access.ts';
 import { build_client, stylesheet } from './build.ts';
 import { find_image, find_template } from './conversation-assets.ts';
 import { EventStreams } from './events.svelte.ts';
+import { listen, type Upgrade } from './node-http.ts';
 import {
 	agents_of,
 	extension_route,
 	max_frame,
 	type WebExtension,
 } from './routes/extension.ts';
-import { listen, type Upgrade } from './node-http.ts';
 import {
 	api_paths,
 	api_route,
@@ -25,7 +25,7 @@ import {
 	type WebServices,
 } from './routes/index.ts';
 import {
-	command_response,
+	command_action,
 	hide_saved_agent,
 	json,
 	read_action,
@@ -72,6 +72,9 @@ export type WebOptions = {
 		list(): WireCommand[];
 		// A command that is refused or fails throws, with the sentence to show.
 		run(text: string): Promise<CommandOutcome>;
+		// Applies the row `id` of the picker `pick`, which a command opened;
+		// a choice that is refused or fails throws, with the sentence to show.
+		pick(pick: string, id: string): Promise<CommandOutcome>;
 	};
 	// Tests only: replaces the view bundler.
 	build_view?: (template: string) => Promise<string>;
@@ -205,8 +208,8 @@ export async function start_web({
 			}
 
 			case 'command':
-				return command_response(commands, action.text);
-
+			case 'pick':
+				return command_action(commands, action);
 			case 'undo':
 				return undo_response(chat);
 		}

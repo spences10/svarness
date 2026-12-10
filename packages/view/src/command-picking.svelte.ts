@@ -24,19 +24,22 @@ export class CommandPicking<T extends Command> {
 	first: number;
 	rows: T[];
 
-	#dismissed = $state('');
+	#dismissed = $state<string>();
 	#moved = $state({ draft: '', index: 0 });
 	#draft: () => string;
 
 	constructor(from: {
 		draft: () => string;
 		commands: () => readonly T[];
+		// When the picker is open for a draft; by default for a / and the
+		// start of a name. A list of choices is open for any draft.
+		when?: (draft: string) => boolean;
 	}) {
 		this.#draft = from.draft;
 
 		this.open = $derived(
 			from.commands().length > 0 &&
-				is_command_start(from.draft()) &&
+				(from.when ?? is_command_start)(from.draft()) &&
 				from.draft() !== this.#dismissed,
 		);
 
@@ -70,7 +73,7 @@ export class CommandPicking<T extends Command> {
 
 	// The draft is being edited: a closed picker may open again.
 	edited() {
-		this.#dismissed = '';
+		this.#dismissed = undefined;
 	}
 
 	// ↑ and ↓, wrapping.

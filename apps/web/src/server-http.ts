@@ -1,17 +1,17 @@
 // Responses and request helpers of the browser twin's server.
 import type { Conversation } from '@svarness/core';
 import { agent_ended_text } from '@svarness/view';
-import type { agents_of } from './routes/extension.ts';
-import type { WebOptions } from './server.svelte.ts';
 import type { find_template } from './conversation-assets.ts';
+import type { agents_of } from './routes/extension.ts';
 import type { send_route } from './routes/index.ts';
+import type { WebOptions } from './server.svelte.ts';
 import {
-	template_error,
 	frame_document,
+	template_error,
 	type ViewBundles,
 } from './views.ts';
-import { max_body, parse_action } from './wire/parse.ts';
 import type { Action } from './wire/index.ts';
+import { max_body, parse_action } from './wire/parse.ts';
 
 const base_headers = {
 	'cache-control': 'no-store',
@@ -198,6 +198,25 @@ export async function command_response(
 	}
 }
 
+// Applies a choice of a picker a command opened. Without commands from the
+// terminal there is nothing to choose from; a refusal is a 409.
+async function pick_response(
+	commands: WebOptions['commands'],
+	pick: string,
+	id: string,
+) {
+	if (!commands) return text('The page has no commands.', 409);
+
+	try {
+		return json({ ok: true, outcome: await commands.pick(pick, id) });
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Choice failed.',
+			409,
+		);
+	}
+}
+
 // Reverts the last turn's file changes; a failure is a 409 with its message.
 export async function undo_response(chat: Conversation) {
 	try {
@@ -209,3 +228,12 @@ export async function undo_response(chat: Conversation) {
 		);
 	}
 }
+
+// A slash command, or the choice of a list one opened.
+export const command_action = (
+	commands: WebOptions['commands'],
+	action: Extract<Action, { action: 'command' | 'pick' }>,
+) =>
+	action.action === 'command'
+		? command_response(commands, action.text)
+		: pick_response(commands, action.pick, action.id);

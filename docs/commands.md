@@ -21,9 +21,16 @@ terminal's process with the same code: `/check`, `/suggest`, `/tools`,
 `/new`, `/name`, `/undo`, `/compact`, `/usage`, `/observability`,
 `/skills`, `/context`, `/watch`, `/widgets`, `/unwatch` and `/pin`.
 The page shows the message; one that changes the conversation is
-queued while a reply runs, as above. Commands that open a panel or a
-picker (`/help`, `/settings`, `/theme`, `/history`, `/resume`,
-`/rewind`, `/model`, `/login`, `/logout`), ask a question (`/trust`),
+queued while a reply runs, as above. `/model`, `/logout`, `/history`,
+`/resume` and `/theme` answer with a list instead: the page opens the
+same picker above the composer, what you type filters it, Up and Down
+move, Enter chooses and Esc closes. The choice is applied in the
+terminal's process with the code the terminal runs when you choose a
+row: a model sets the provider and model, a stored login is removed
+(after the reply, while one runs), a theme sets the Theme setting and
+the page follows, and a session is resumed with the page's resume
+action. `/help` in the page opens the `/` picker. Commands that open a
+panel (`/settings`, `/rewind`, `/login`), ask a question (`/trust`),
 restart or start the app (`/reload`, `/web`), open an agent
 (`/agents`) and the extensions' commands run only in the terminal; the
 page refuses them.

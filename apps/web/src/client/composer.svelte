@@ -15,7 +15,11 @@
 		picker_footer,
 	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
-	import type { UploadImage, WireCommand } from '../wire/index.ts';
+	import type {
+		UploadImage,
+		WireCommand,
+		WirePick,
+	} from '../wire/index.ts';
 	import {
 		finalize,
 		is_image_file,
@@ -23,11 +27,12 @@
 		reject_reason,
 		type Held,
 	} from './attach.ts';
-	import { textarea_hidden } from './textarea-hidden.ts';
+	import ChosenListView from './chosen-list.svelte';
 	import {
 		client_extensions,
 		MountedClientExtensions,
 	} from './extensions/index.ts';
+	import { textarea_hidden } from './textarea-hidden.ts';
 
 	let {
 		text = $bindable(''),
@@ -39,6 +44,9 @@
 		session_name,
 		panel_hint = '',
 		commands = [],
+		pick = null,
+		onpick,
+		onpickclose,
 		onsend,
 		oncommand,
 		onerror,
@@ -58,6 +66,7 @@
 		panel_hint?: string;
 		// The slash commands the page may run now; none, no picker.
 		commands?: readonly WireCommand[];
+		pick?: WirePick | null;
 		// steer: add to the running turn at its next tool step.
 		onsend: (
 			text: string,
@@ -69,9 +78,12 @@
 		onerror: (message: string) => void;
 		// The terminal's keys for the turn and the session, sent as actions.
 		onkey: (key: 'stop' | 'undo') => void;
+		onpick: (id: string) => Promise<boolean>;
+		onpickclose: () => void;
 	} = $props();
 
 	let box: HTMLTextAreaElement | undefined;
+	let chosen = $state<ChosenListView>();
 
 	// The draft's lines the box cannot show.
 	let hidden = $state({ count: 0, above: false });
@@ -132,18 +144,21 @@
 	}
 
 	async function run(value: string) {
-		if (await oncommand(value)) text = '';
+		if (value === '/help') complete('/');
+		else if (await oncommand(value)) text = '';
 		box?.focus();
 	}
 
 	// The open picker's keys, before turn_key so Esc closes it first.
 	const picker_key = (event: KeyboardEvent) =>
 		!event.isComposing &&
-		picking.key(
-			event.key,
-			event.ctrlKey || event.shiftKey || event.altKey,
-			{ complete, choose },
-		);
+		(chosen?.key(event) ||
+			(!pick &&
+				picking.key(
+					event.key,
+					event.ctrlKey || event.shiftKey || event.altKey,
+					{ complete, choose },
+				)));
 
 	// Esc and Ctrl+Z act on the turn and session, as in the terminal. True when the key was used.
 	function turn_key(event: KeyboardEvent): boolean {
@@ -291,7 +306,15 @@
 	{#each extensions.forms as form (form.key)}
 		<form.component {...form.props} />
 	{/each}
-	{#if picking.open}
+	<ChosenListView
+		bind:this={chosen}
+		{pick}
+		bind:text
+		apply={onpick}
+		close={onpickclose}
+		focus={() => box?.focus()}
+	/>
+	{#if picking.open && !pick}
 		<CommandPicker
 			title="Commands"
 			options={picking.rows}

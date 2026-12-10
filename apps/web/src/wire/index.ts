@@ -105,6 +105,19 @@ export type WireCommand = {
 	args: boolean;
 };
 
+// A row of a picker the page opens: what the shared picker draws.
+export type WireChoice = {
+	id: string;
+	label: string;
+	description: string;
+	group?: string;
+	hint?: string;
+	marker?: string;
+	legend?: string;
+	// Words the filter matches besides the label.
+	search?: string;
+};
+
 // What running a command gave the page.
 export type CommandOutcome =
 	| {
@@ -118,7 +131,18 @@ export type CommandOutcome =
 	// It changes the conversation and a reply is running: it runs after.
 	| { kind: 'queued' }
 	// It ran and has nothing to show.
-	| { kind: 'done' };
+	| { kind: 'done' }
+	// It asks for a choice: the page lists the options, and the one chosen
+	// goes back as a `pick` action (or, for `history`, as `resume`).
+	| {
+			kind: 'pick';
+			pick: string;
+			title: string;
+			options: WireChoice[];
+	  };
+
+// A list the page opens to choose from.
+export type WirePick = Extract<CommandOutcome, { kind: 'pick' }>;
 
 // Everything except the messages.
 export type WireScalars = {
@@ -200,6 +224,9 @@ export type Action =
 	| { action: 'agent_view'; name?: string }
 	// Runs a slash command in the terminal's process: `text` starts with /.
 	| { action: 'command'; text: string }
+	// Applies a choice of a picker a command opened, as the terminal does when
+	// the row is chosen; answers with what a command gives.
+	| { action: 'pick'; pick: string; id: string }
 	| { action: 'agent_stop'; name: string }
 	| { action: 'agent_hide'; id: string }
 	// Opens a saved agent's session, as /history does in the terminal.
@@ -223,6 +250,7 @@ const action_flags: Record<Action['action'], true> = {
 	pin: true,
 	unqueue: true,
 	command: true,
+	pick: true,
 	stop: true,
 	undo: true,
 };

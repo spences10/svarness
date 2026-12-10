@@ -28,7 +28,7 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'help',
 		label: '/help',
 		description: 'Browse commands',
-		web: only('picks commands from the composer'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'settings',
@@ -40,7 +40,7 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'theme',
 		label: '/theme',
 		description: 'Choose a color theme',
-		web: only('the page follows the terminal theme'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'check',
@@ -67,14 +67,14 @@ export const core_commands: readonly CoreCommand[] = [
 		description:
 			'Resume a workspace session or read an agent transcript',
 		changes: true,
-		web: { route: '/api/history' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'resume',
 		label: '/resume',
 		description: 'Same as /history',
 		changes: true,
-		web: only('opens a picker the page does not have yet'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'new',
@@ -193,7 +193,7 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'model',
 		label: '/model',
 		description: 'Choose the provider and model',
-		web: only('the page cannot choose a model'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'login',
@@ -207,7 +207,7 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/logout',
 		description: 'Remove stored provider credentials',
 		changes: true,
-		web: only('credentials stay in the terminal'),
+		web: { action: 'command' },
 	},
 ];
 

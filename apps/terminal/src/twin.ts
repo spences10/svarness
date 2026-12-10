@@ -1,4 +1,5 @@
 import {
+	apply_page_pick,
 	page_commands,
 	run_page_command,
 	type PageCommandDeps,
@@ -40,6 +41,12 @@ export const twin_launcher =
 					list: () => page_commands(chat),
 					run: (line) =>
 						run_page_command(line, { chat, services, ...web.run! }),
+					pick: (pick, id) =>
+						apply_page_pick(pick, id, {
+							chat,
+							services,
+							...web.run!,
+						}),
 				},
 			}),
 		);

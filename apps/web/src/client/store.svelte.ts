@@ -18,6 +18,7 @@ import type {
 	WireAgent,
 	WireCommand,
 	WireMessage,
+	WirePick,
 	WireQueued,
 	WireScalars,
 } from '../wire/index.ts';
@@ -176,16 +177,41 @@ export class Session {
 		}
 	}
 
+	// The list a command asked the page to choose from, until chosen or closed.
+	pick = $state.raw<WirePick | null>(null);
+
 	// Runs a slash command in the terminal. True when it ran (or queued);
 	// what it said shows as `command_notice`, and a refusal flashes.
-	async command(text: string): Promise<boolean> {
+	command(text: string): Promise<boolean> {
+		return this.#outcome({ action: 'command', text });
+	}
+
+	// Applies a row of the open list. Sessions are resumed by the resume
+	// action, as the history page does.
+	async choose(id: string): Promise<boolean> {
+		const open = this.pick;
+
+		if (!open) return false;
+		this.pick = null;
+
+		if (open.pick === 'history') {
+			this.command_notice = null;
+
+			return this.act({ action: 'resume', id });
+		}
+
+		return this.#outcome({ action: 'pick', pick: open.pick, id });
+	}
+
+	async #outcome(action: Action): Promise<boolean> {
 		this.command_notice = null;
+		this.pick = null;
 
 		try {
 			const response = await fetch('/action', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ action: 'command', text }),
+				body: JSON.stringify(action),
 			});
 
 			if (!response.ok) {
@@ -199,6 +225,7 @@ export class Session {
 
 			if (outcome.kind === 'message')
 				this.command_notice = outcome.notice;
+			else if (outcome.kind === 'pick') this.pick = outcome;
 
 			return true;
 		} catch {
