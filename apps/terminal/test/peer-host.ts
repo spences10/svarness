@@ -2,6 +2,7 @@
 // channel carries letters between these conversations.
 import { createInterface } from 'node:readline';
 import { Conversation } from '@svarness/core';
+import { default_auth_path } from '@svarness/model/auth-file';
 import { open_database } from '@svarness/sqlite';
 import * as v from 'valibot';
 import {
@@ -14,7 +15,11 @@ import { bind_session_services } from '../src/session-services.svelte.ts';
 
 const cwd = process.argv[2];
 const db = open_database(':memory:');
-const slots = start_extensions({ cwd, auth_path: '' });
+
+const slots = start_extensions({
+	cwd,
+	auth_path: default_auth_path(),
+});
 
 const request = v.strictObject({
 	tool: v.string(),
