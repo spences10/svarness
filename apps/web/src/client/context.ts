@@ -4,7 +4,11 @@ import type {
 	TraceSpanDetail,
 } from '@svarness/core';
 import { getContext, setContext } from 'svelte';
-import type { UsageScope, UsageSummary, WebTheme } from '../wire.ts';
+import type {
+	UsageScope,
+	UsageSummary,
+	WebTheme,
+} from '../wire/index.ts';
 
 // Components receive data through contexts the app sets; they import no stores.
 

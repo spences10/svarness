@@ -3,7 +3,7 @@
 	import { set_primitives } from '@svarness/ui';
 	import Reply from '@svarness/ui/reply.svelte';
 	import { css_theme } from '@svarness/view';
-	import type { WireMessage } from '../../wire.ts';
+	import type { WireMessage } from '../../wire/index.ts';
 	import { web_primitives } from '../primitives/index.ts';
 
 	let {

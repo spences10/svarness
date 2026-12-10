@@ -6,7 +6,7 @@
 		".": "./src/server.svelte.ts",
 		"./build": "./src/build.ts",
 		"./views": "./src/views.ts",
-		"./wire": "./src/wire.ts"
+		"./wire": "./src/wire/index.ts"
 	},
 	"scripts": {
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"

@@ -14,7 +14,7 @@ import { afterEach, expect, test } from 'vite-plus/test';
 import { start_web, type WebTheme } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
-import type { Snapshot, Update, UsageSummary } from './wire.ts';
+import type { Snapshot, Update, UsageSummary } from './wire/index.ts';
 
 const theme = (name: string): WebTheme => ({
 	name,

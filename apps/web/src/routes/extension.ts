@@ -6,8 +6,8 @@ import {
 	type EndedAgent,
 } from '@svarness/view';
 import type { RawData, WebSocket } from 'ws';
-import type { Upgrade } from './node-http.ts';
-import type { Routed } from './routes.ts';
+import type { Upgrade } from '../node-http.ts';
+import type { Routed } from './index.ts';
 
 // One end of a socket the page opened.
 export type ExtensionPeer = {

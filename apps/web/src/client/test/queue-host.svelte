@@ -3,7 +3,7 @@
 	import { set_primitives } from '@svarness/ui';
 	import QueueList from '@svarness/ui/queue-list.svelte';
 	import { css_theme } from '@svarness/view';
-	import type { WireQueued } from '../../wire.ts';
+	import type { WireQueued } from '../../wire/index.ts';
 	import { web_primitives } from '../primitives/index.ts';
 
 	let { items }: { items: readonly WireQueued[] } = $props();

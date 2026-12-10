@@ -84,7 +84,7 @@ shown as a line in the reply. `state` is what `start` returned;
 ## In the browser twin
 
 An extension's `web.part` returns a `WebExtension`
-([apps/web/src/extension-routes.ts](../apps/web/src/extension-routes.ts)):
+([apps/web/src/routes/extension.ts](../apps/web/src/routes/extension.ts)):
 `GET /ext/<id>/state` and a WebSocket at `/ext/<id>/socket`, behind
 the same token as the rest of the page; a socket also needs the page's
 Origin. The page's half is a folder under
@@ -183,8 +183,9 @@ fails when:
 - a core command in `core_commands`
   ([apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts))
   has no `web` field. It is a web action name from
-  [apps/web/src/wire.ts](../apps/web/src/wire.ts) (`action_names`), a
-  page route (`{ route }`), or `{ terminal_only: reason }`.
+  [apps/web/src/wire/index.ts](../apps/web/src/wire/index.ts)
+  (`action_names`), a page route (`{ route }`), or
+  `{ terminal_only: reason }`.
 
 The test lives in the terminal app because the apps cannot import each
 other and the terminal app is the one that can load both lists. Keys

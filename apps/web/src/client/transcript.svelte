@@ -9,7 +9,7 @@
 		WebTheme,
 		WireMessage,
 		WireScalars,
-	} from '../wire.ts';
+	} from '../wire/index.ts';
 	import { web_primitives } from './primitives/index.ts';
 	import Splash from './splash.svelte';
 
