@@ -388,6 +388,8 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 			'-m',
 			'first',
 		]);
+		// Uncommitted, so the sandbox makes a baseline commit of its own.
+		await writeFile(join(bare, 'b.txt'), 'b\n');
 
 		const sandbox = await create_offline_test_provider({
 			folder: join(base, 'bare-sandboxes'),

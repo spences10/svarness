@@ -1,0 +1,333 @@
+// The repository's git history for the sandbox, sent as a `git bundle`
+// of HEAD and the default branch over the file channel. No credential
+// is involved and there is no remote in the sandbox.
+//
+// A bundle ships every commit unfiltered, and the secrets denylist
+// (packages/local/src/guardrails.ts) is path-based. So before bundling,
+// every path that ever existed in the history to be sent is checked
+// (paths only, never contents). If one matches, or the history is
+// shallow, too large or cannot be bundled, no history is sent: the
+// caller falls back to a synthetic baseline and the note says why.
+import type { Guardrails } from '@svarness/local';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { quote } from './files.ts';
+import { run_git } from './git.ts';
+import { write_sandbox_file } from './transfer.ts';
+import type { Sandbox } from './types.ts';
+
+/**
+ * The largest bundle sent. This repository's 770 commits are 8.8 MB and
+ * went up in 7 to 20 s, so 32 MiB is about three and a half times that,
+ * about a minute at the slowest measured rate. Without the provider's
+ * upload a file moves 48 KB a command, so the cap is 4 MiB.
+ */
+export const max_bundle_bytes = 32 * 1024 * 1024;
+export const max_shell_bundle_bytes = 4 * 1024 * 1024;
+
+export type RepoHistory =
+	| {
+			sent: true;
+			bundle: Uint8Array;
+			head: string;
+			/** The checked-out branch; absent when HEAD is detached. */
+			branch?: string;
+			/** The default branch and the ref on this machine it comes from. */
+			default?: { name: string; ref: string };
+			commits: number;
+			/** What in the history the sandbox does not fully have. */
+			caveats: string[];
+	  }
+	| { sent: false; reason: string };
+
+const bundle_path = (sandbox: Pick<Sandbox, 'root'>) =>
+	`${sandbox.root}/.git/svarness-history.bundle`;
+
+async function commit_of(top: string, ref: string) {
+	return run_git(top, [
+		'rev-parse',
+		'--verify',
+		'--quiet',
+		`${ref}^{commit}`,
+	]).then(
+		(sha) => sha.trim(),
+		() => undefined,
+	);
+}
+
+// The repository's default branch, from origin's HEAD, else main or
+// master, as a local branch or origin's copy of it.
+async function default_branch(top: string) {
+	const origin = await run_git(top, [
+		'symbolic-ref',
+		'-q',
+		'--short',
+		'refs/remotes/origin/HEAD',
+	]).then(
+		(name) => name.trim().replace(/^origin\//, ''),
+		() => undefined,
+	);
+
+	for (const name of [origin, 'main', 'master']) {
+		if (!name) continue;
+
+		for (const ref of [
+			`refs/heads/${name}`,
+			`refs/remotes/origin/${name}`,
+		])
+			if (await commit_of(top, ref)) return { name, ref };
+	}
+
+	return undefined;
+}
+
+/** The paths of every commit reachable from `revs`, deleted ones included. */
+async function history_paths(
+	top: string,
+	revs: readonly string[],
+	signal?: AbortSignal,
+) {
+	const names = await run_git(
+		top,
+		[
+			'log',
+			'-m',
+			'--name-only',
+			'--no-renames',
+			'-z',
+			'--format=',
+			...revs,
+			'--',
+		],
+		{ signal },
+	);
+
+	return new Set(names.split('\0').filter(Boolean));
+}
+
+const bundle_failure = (message: string) =>
+	message.split('\n')[0]?.trim() ?? '';
+
+/**
+ * The history to send, or why none goes. `top` is the real path of the
+ * repository, `head` its HEAD commit.
+ */
+export async function plan_history(input: {
+	top: string;
+	head: string;
+	policy: Guardrails;
+	/** The sandbox has the provider's upload, so a larger bundle can go. */
+	upload: boolean;
+	signal?: AbortSignal;
+}): Promise<RepoHistory> {
+	const { top, head, policy, signal } = input;
+
+	try {
+		if (
+			(
+				await run_git(top, ['rev-parse', '--is-shallow-repository'])
+			).trim() === 'true'
+		)
+			return {
+				sent: false,
+				reason:
+					'this repository is a shallow clone, so its history is incomplete',
+			};
+
+		const branch = await run_git(top, [
+			'symbolic-ref',
+			'-q',
+			'--short',
+			'HEAD',
+		]).then(
+			(name) => name.trim(),
+			() => undefined,
+		);
+
+		const found = await default_branch(top);
+		// On the default branch, `main...HEAD` is empty: send HEAD alone.
+		const other = found && found.name !== branch ? found : undefined;
+		const revs = ['HEAD', ...(other ? [other.ref] : [])];
+
+		const denied = [
+			...(await history_paths(top, revs, signal)),
+		].filter((path) => policy.denied(join(top, path), top));
+
+		if (denied.length)
+			return {
+				sent: false,
+				reason: `${denied.length} path${denied.length === 1 ? '' : 's'} that ever existed in it match the secrets denylist, and a bundle carries every commit`,
+			};
+
+		const folder = await mkdtemp(join(tmpdir(), 'svarness-history-'));
+
+		try {
+			const file = join(folder, 'history.bundle');
+
+			await run_git(top, ['bundle', 'create', '-q', file, ...revs], {
+				signal,
+			});
+
+			const limit = input.upload
+				? max_bundle_bytes
+				: max_shell_bundle_bytes;
+
+			const { size } = await stat(file);
+
+			if (size > limit)
+				return {
+					sent: false,
+					reason: `its history is ${(size / 1024 / 1024).toFixed(1)} MB as a bundle, over the ${limit / 1024 / 1024} MB limit`,
+				};
+
+			const commits = Number(
+				(await run_git(top, ['rev-list', '--count', ...revs])).trim(),
+			);
+
+			return {
+				sent: true,
+				bundle: new Uint8Array(await readFile(file)),
+				head,
+				branch,
+				default: other,
+				commits,
+				caveats: await caveats(top, head),
+			};
+		} finally {
+			await rm(folder, { recursive: true, force: true });
+		}
+	} catch (error) {
+		if (signal?.aborted) throw error;
+
+		return {
+			sent: false,
+			reason: `git could not bundle it (${bundle_failure(error instanceof Error ? error.message : String(error))})`,
+		};
+	}
+}
+
+// Submodules and Git LFS are not part of a bundle.
+async function caveats(top: string, head: string) {
+	const found: string[] = [];
+
+	const tracked = await run_git(top, ['ls-tree', '-r', head]).catch(
+		() => '',
+	);
+
+	if (tracked.split('\n').some((line) => line.startsWith('160000 ')))
+		found.push(
+			'The repository has submodules: their commits and files are not in the sandbox, only the recorded commit of each.',
+		);
+
+	const attributes = await run_git(top, [
+		'grep',
+		'-l',
+		'filter=lfs',
+		head,
+		'--',
+		'.gitattributes',
+		'**/.gitattributes',
+	]).catch(() => '');
+
+	if (attributes.trim())
+		found.push(
+			'The repository uses Git LFS: the history holds LFS pointers, not file contents, and the sandbox has no LFS.',
+		);
+
+	return found;
+}
+
+/**
+ * Creates the sandbox's repository from the bundle, checked out at the
+ * user's HEAD, with the default branch beside it. Run after `git init`
+ * and the identity are set, before the working files go in.
+ */
+export async function send_history(
+	sandbox: Sandbox,
+	history: Extract<RepoHistory, { sent: true }>,
+	signal?: AbortSignal,
+) {
+	const file = bundle_path(sandbox);
+
+	await write_sandbox_file(sandbox, file, history.bundle, signal);
+
+	const { branch, default: other } = history;
+
+	// The branch name is only a ref name here; svarness stands in when
+	// HEAD is detached.
+	const commands = [
+		`git symbolic-ref HEAD ${quote(`refs/heads/${branch ?? 'svarness'}`)}`,
+		`git fetch -q ${quote(file)} '+HEAD:refs/svarness/history'${other ? ` ${quote(`+${other.ref}:refs/svarness/default`)}` : ''}`,
+		...(other
+			? [
+					`git update-ref ${quote(`refs/heads/${other.name}`)} refs/svarness/default`,
+				]
+			: []),
+		branch
+			? `git update-ref ${quote(`refs/heads/${branch}`)} refs/svarness/history && git reset -q --hard`
+			: 'git checkout -q --detach refs/svarness/history',
+		'git update-ref -d refs/svarness/history',
+		...(other ? ['git update-ref -d refs/svarness/default'] : []),
+		`rm -f ${quote(file)}`,
+	];
+
+	const result = await sandbox.shell(commands.join(' && '), {
+		signal,
+	});
+
+	if (result.exit_code !== 0)
+		throw new Error(
+			`The sandbox could not take the repository's history (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
+		);
+}
+
+/**
+ * Removes paths the user deleted from the checkout, which the sandbox
+ * has from the history; the files that went in are not enough to say.
+ */
+export async function remove_paths(
+	sandbox: Sandbox,
+	paths: readonly string[],
+	signal?: AbortSignal,
+) {
+	if (!paths.length) return;
+
+	const list = `${sandbox.root}/.git/svarness-deleted.list`;
+
+	await write_sandbox_file(
+		sandbox,
+		list,
+		new TextEncoder().encode(paths.join('\0')),
+		signal,
+	);
+
+	const result = await sandbox.shell(
+		`xargs -0 rm -rf -- < ${quote(list)} && rm -f ${quote(list)}`,
+		{ signal },
+	);
+
+	if (result.exit_code !== 0)
+		throw new Error(
+			`The sandbox could not remove the files you deleted (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
+		);
+}
+
+const no_remote =
+	'There is no remote: you cannot push or fetch. Your changes come back to the user as one commit on a branch.';
+
+/** What the agent is told about the repository's history. */
+export function history_note(history: RepoHistory) {
+	if (!history.sent)
+		return `The repository's git history was not sent: ${history.reason}. The sandbox's git log shows one commit, "svarness baseline", holding the files as they are now, so git blame and git diff against another branch do not work. ${no_remote}`;
+
+	const where = history.branch
+		? `branch ${history.branch}`
+		: 'a detached HEAD';
+
+	return [
+		`The sandbox has the repository's git history: ${history.commits} commits, up to commit ${history.head.slice(0, 12)} on ${where}${history.default ? `, and the default branch ${history.default.name}, so git diff ${history.default.name}...HEAD works` : ''}. The user's uncommitted changes, if any, are one commit "svarness baseline" on top.`,
+		no_remote,
+		...history.caveats,
+	].join(' ');
+}

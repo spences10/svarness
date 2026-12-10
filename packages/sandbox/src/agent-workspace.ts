@@ -211,6 +211,7 @@ export async function open_sandbox_workspace(
 		: [];
 
 	if (handed.note) notes.push(handed.note);
+	notes.push(handed.history.note);
 
 	if (options.image)
 		notes.push(
