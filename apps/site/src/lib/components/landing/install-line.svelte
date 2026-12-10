@@ -1,13 +1,16 @@
 <!-- A shell command to run, with a button that copies it. -->
 <script lang="ts">
+	import { launch_command } from '#lib/messaging.ts';
+	import { package_manager } from '#lib/package-manager.svelte.ts';
 	import CopyButton from '../copy-button.svelte';
 
 	type Props = {
-		command: string;
+		/** What follows `svarness`, such as `--demo`. */
+		args?: string;
 		size?: 'large' | 'small';
 	};
 
-	let { command, size = 'large' }: Props = $props();
+	let { args = '', size = 'large' }: Props = $props();
 
 	/** How a shell colours a word: the program, a flag, or plain. */
 	function kind_of(text: string, index: number) {
@@ -17,6 +20,10 @@
 
 		return 'word';
 	}
+
+	const command = $derived(
+		launch_command(package_manager.current, args),
+	);
 
 	const words = $derived(
 		command
