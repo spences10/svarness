@@ -1,3 +1,4 @@
+import { view_cut_text } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -86,6 +87,7 @@ test('build_view refuses an invalid template before compiling', async () => {
 test('build_view bundles the frame runtime with the compiled view', async () => {
 	const script = await build_view('<Text>hello {data.name}</Text>');
 	expect(script).toContain('hello');
+	expect(script).toContain(view_cut_text);
 	expect(script).not.toMatch(/^import /m);
 	expect(script).not.toContain('export default');
 }, 30_000);

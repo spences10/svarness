@@ -1,6 +1,10 @@
 import {
+	max_items,
+	max_render_items,
 	max_view_data_bytes,
+	type ViewData,
 	validate_template,
+	view_is_cut,
 } from '@svarness/views';
 import type {
 	ChatMessage,
@@ -67,12 +71,17 @@ export async function create_view(
 	if (!current()) throw new Error('This reply has ended.');
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.views ??= [];
-	reply.views.push({ name: label, template, data: JSON.parse(json) });
+	const kept: ViewData = JSON.parse(json);
+	reply.views.push({ name: label, template, data: kept });
 	reply.text += view_marker(reply.views.length - 1);
 
 	const preview = json.length > 300 ? json.slice(0, 300) + '…' : json;
 
-	return `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
+	const shown = `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
+
+	return view_is_cut(template, kept)
+		? `${shown}\nThe view was cut: a view draws at most ${max_items} items in one list and ${max_render_items} in all, and this one held more, so the user sees only the first ones and a note saying so. Call create_view again with a smaller view.`
+		: shown;
 }
 
 // The model's way to build views in a reply. A view is taken while `live`

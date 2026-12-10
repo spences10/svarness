@@ -1,12 +1,15 @@
 import { expect, test } from 'vite-plus/test';
 import { parse } from 'svelte/compiler';
 import { view_example } from './prompt.ts';
-import { list, safe_href } from './runtime.ts';
+import { component_source } from './component.ts';
 import {
-	component_source,
-	max_template_bytes,
-	validate_template,
-} from './validate.ts';
+	level,
+	max_items,
+	max_render_items,
+	safe_href,
+	take,
+} from './runtime.ts';
+import { max_template_bytes, validate_template } from './validate.ts';
 
 const accepted: [string, string][] = [
 	['empty', ''],
@@ -303,16 +306,27 @@ test('component_source prepends the fixed script and guards each lists', () => {
 
 	expect(source.startsWith('<script>\n')).toBe(true);
 	expect(source).toContain(
-		'{#each __list(data.a) as x}{#each __list(x.b) as y}<Text>{y}</Text>{/each}{/each}',
+		'{#each __list(data.a, __plan.top) as x}{#each __list(x.b, __plan.nested) as y}<Text>{y}</Text>{/each}{/each}',
 	);
 	const root = parse(source, { modern: true });
 	expect(root.module).toBeFalsy();
 	expect(root.css).toBeFalsy();
-	expect(root.instance?.content.body.length).toBe(9);
+	expect(root.instance?.content.body.length).toBe(13);
+	expect(source.trimEnd().endsWith('<Cut cut={__plan.cut} />')).toBe(
+		true,
+	);
 });
 
 test('a template cannot reach the wrapper names', () => {
-	for (const name of ['get_primitives', '__list', 'Box', 'Text'])
+	for (const name of [
+		'get_primitives',
+		'__list',
+		'__budget',
+		'RenderBudget',
+		'Cut',
+		'Box',
+		'Text',
+	])
 		expect(validate_template(`<Text>{${name}}</Text>`).ok).toBe(
 			false,
 		);
@@ -322,11 +336,9 @@ test('a template cannot reach the wrapper names', () => {
 });
 
 test('runtime guards', () => {
-	expect(list({ length: 1e9 })).toEqual([]);
-	expect(list('abc')).toEqual([]);
-	expect(list(Array.from({ length: 500 }, (_, i) => i)).length).toBe(
-		200,
-	);
+	expect(take({ length: 1e9 }, 5)).toEqual([]);
+	expect(take('abc', 5)).toEqual([]);
+	expect(take([1, 2, 3], 2)).toEqual([1, 2]);
 	expect(safe_href('https://example.com/a')).toBe(
 		'https://example.com/a',
 	);
@@ -337,4 +349,20 @@ test('runtime guards', () => {
 	expect(safe_href('mailto:a@b.c', { mailto: true })).toBe(
 		'mailto:a@b.c',
 	);
+});
+
+test('level gives every list what it asks for when they fit, and shares the rest evenly', () => {
+	const lists = (n: number, length: number) =>
+		Array.from({ length: n }, () => length);
+
+	expect(level([150], max_render_items)).toBe(max_items);
+	expect(level(lists(6, 190), max_render_items)).toBe(max_items);
+	expect(level([...lists(9, 3), 180], max_render_items)).toBe(
+		max_items,
+	);
+	expect(level(lists(20, 190), max_render_items)).toBe(100);
+	expect(level([], max_render_items)).toBe(max_items);
+	// Short lists keep all of theirs; the long ones split the rest.
+	expect(level([10, 500, 500], 210)).toBe(100);
+	expect(level([5], 0)).toBe(0);
 });

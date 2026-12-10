@@ -7,6 +7,7 @@
 import * as ui from '@svarness/ui';
 import Callout from '@svarness/ui/view-callout.svelte';
 import Chart from '@svarness/ui/view-chart.svelte';
+import Cut from '@svarness/ui/view-cut.svelte';
 import Link from '@svarness/ui/view-link.svelte';
 import Progress from '@svarness/ui/view-progress.svelte';
 import Tree from '@svarness/ui/view-tree.svelte';
@@ -33,6 +34,7 @@ const modules: Record<
 	'@svarness/ui/view-tree.svelte': { default: Tree },
 	'@svarness/ui/view-progress.svelte': { default: Progress },
 	'@svarness/ui/view-link.svelte': { default: Link },
+	'@svarness/ui/view-cut.svelte': { default: Cut },
 	'@svarness/views/runtime': runtime,
 };
 

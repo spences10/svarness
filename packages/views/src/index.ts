@@ -1,9 +1,23 @@
 export { views_prompt } from './prompt.ts';
 
-export { list, max_items, safe_href } from './runtime.ts';
+export {
+	max_items,
+	max_render_items,
+	level,
+	plan_view,
+	take,
+	type Plan,
+	type Read,
+	type ViewShape,
+	type ViewData,
+	safe_href,
+} from './runtime.ts';
+
+export { view_is_cut } from './cut.ts';
+
+export { component_source } from './component.ts';
 
 export {
-	component_source,
 	max_template_depth,
 	max_each_depth,
 	max_pad,

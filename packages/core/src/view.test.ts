@@ -58,6 +58,35 @@ test('create_view runs the script, stores the view and appends a marker', async 
 	chat.dispose();
 });
 
+test('a view that would be cut is still shown, and the model is told to make it smaller', async () => {
+	const template =
+		'{#each data.groups as g}{#each g as x}<Text>{x}</Text>{/each}{/each}';
+
+	const group = Array.from({ length: 100 }, (_, i) => i);
+
+	const cases = [
+		[5, false],
+		[50, true],
+	] as const;
+
+	for (const [groups, cut] of cases) {
+		const { model, results } = building(template);
+
+		const { views } = runner({
+			groups: Array.from({ length: groups }, () => group),
+		});
+
+		const chat = new Conversation({ model, views });
+		await chat.send('go');
+		expect(chat.messages[1].views).toHaveLength(1);
+		expect(results[0]).toStartWith('Showing view "Lines"');
+		expect(results[0].includes('The view was cut')).toBe(cut);
+
+		if (cut) expect(results[0]).toContain('smaller view');
+		chat.dispose();
+	}
+});
+
 test('a rejected template returns the errors, runs nothing and stores nothing', async () => {
 	const { model, results } = building('<Text>{globalThis}</Text>');
 	const { views, scripts } = runner();

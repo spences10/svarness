@@ -11,6 +11,7 @@ export const frame_modules = [
 	'@svarness/ui/view-tree.svelte',
 	'@svarness/ui/view-progress.svelte',
 	'@svarness/ui/view-link.svelte',
+	'@svarness/ui/view-cut.svelte',
 	'@svarness/views/runtime',
 ] as const;
 

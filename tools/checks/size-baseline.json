@@ -12,7 +12,7 @@
 	"packages/model/src/protocol.ts#bind_model": 166,
 	"packages/model/src/protocol.ts#bind_model.reply": 113,
 	"packages/model/src/workspace-tools.ts#run_context": 107,
-	"packages/views/src/validate.ts": 712,
+	"packages/views/src/validate.ts": 665,
 	"packages/views/src/validate.ts#check_expression": 106,
 	"packages/views/src/validate.ts#check_node": 154
 }
