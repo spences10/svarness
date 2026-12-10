@@ -20,13 +20,7 @@
 		WireCommand,
 		WirePick,
 	} from '../wire/index.ts';
-	import {
-		finalize,
-		is_image_file,
-		read_image,
-		reject_reason,
-		type Held,
-	} from './attach.ts';
+	import { attachable, finalize, type Held } from './attach.ts';
 	import ChosenListView from './chosen-list.svelte';
 	import {
 		client_extensions,
@@ -219,28 +213,19 @@
 	// Attaches the image files among `files`; says why for the others.
 	export async function add_files(files: readonly File[]) {
 		for (const file of files) {
-			const reason = reject_reason(file, held.length);
+			const got = await attachable(file, held.length);
 
-			if (reason) {
-				onerror(reason);
+			if ('error' in got) {
+				onerror(got.error);
 
-				if (is_image_file(file)) break;
-				continue;
-			}
-
-			let image;
-
-			try {
-				image = await read_image(file);
-			} catch {
-				onerror(`${file.name}: could not be read.`);
+				if (got.stop) break;
 				continue;
 			}
 
 			// Another file may have filled the last slot while this one read.
 			if (held.length >= max_images) break;
 			const token = chip_token(next++);
-			held.push({ ...image, token });
+			held.push({ ...got.image, token });
 			const at = box?.selectionEnd ?? text.length;
 			const before = text.slice(0, at);
 			const gap = before && !/\s$/u.test(before) ? ' ' : '';

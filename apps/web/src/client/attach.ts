@@ -56,6 +56,26 @@ export function read_image(
 	});
 }
 
+// A dropped or pasted file as an image to attach, or why it cannot be one.
+// `stop` says no later file can be attached either (the limit is reached).
+export async function attachable(
+	file: File,
+	held: number,
+): Promise<
+	| { image: UploadImage & { url: string } }
+	| { error: string; stop: boolean }
+> {
+	const error = reject_reason(file, held);
+
+	if (error) return { error, stop: is_image_file(file) };
+
+	try {
+		return { image: await read_image(file) };
+	} catch {
+		return { error: `${file.name}: could not be read.`, stop: false };
+	}
+}
+
 // The images whose chip is still in `text`, in the order they appear, with
 // the chips renumbered from 1.
 export function finalize(
