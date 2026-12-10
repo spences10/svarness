@@ -132,6 +132,7 @@
 		{#if run.output}<Text
 				fg={theme.muted}
 				content={output_toggle(run, open)}
+				expanded={open}
 				onclick={() => flip(run)}
 			/>{/if}
 		{#if shown && tail.hidden}<Text

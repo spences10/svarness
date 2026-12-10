@@ -143,7 +143,7 @@
 					>{@render inline(child.children, child, flat)}</Span
 				>{:else if role === 'strikethrough'}<Span strike
 					>{@render inline(child.children, child, flat)}</Span
-				>{:else if role === 'code'}<Span fg={colors.code}
+				>{:else if role === 'code'}<Span role="code" fg={colors.code}
 					>{plain_text(child)}</Span
 				>{:else if role === 'link'}{@const target = link_target(
 					child,
@@ -171,8 +171,8 @@
 	alignments: unknown[],
 	bold: boolean,
 )}
-	<Text fg={theme.text} pre
-		><Span fg={theme.border}>│</Span
+	<Text fg={theme.text} pre role="row"
+		><Span decorative fg={theme.border}>│</Span
 		>{#each widths as width, c (c)}{@const cell =
 				cells[c]}{@const pad = cell_padding(
 				cell,
@@ -180,14 +180,15 @@
 				alignments[c],
 				link_href,
 				text_width,
-			)}{pad[0]}{#if cell}{#if bold}<Span bold
-						>{@render inline(cell.children, cell, true)}</Span
-					>{:else}{@render inline(
-						cell.children,
-						cell,
-						true,
-					)}{/if}{/if}{pad[1]}<Span fg={theme.border}>│</Span
-			>{/each}</Text
+			)}<Span role={bold ? 'columnheader' : 'cell'}
+				>{pad[0]}{#if cell}{#if bold}<Span bold
+							>{@render inline(cell.children, cell, true)}</Span
+						>{:else}{@render inline(
+							cell.children,
+							cell,
+							true,
+						)}{/if}{/if}{pad[1]}</Span
+			><Span decorative fg={theme.border}>│</Span>{/each}</Text
 	>
 {/snippet}
 
@@ -197,14 +198,16 @@
 		? n.attrs.alignments
 		: []}
 	{#if fits(layout)}
-		<Box flexShrink={0} scroll_x>
+		<Box flexShrink={0} scroll_x role="table">
 			<Text
+				decorative
 				fg={theme.border}
 				content={table_rule('┌', '┬', '┐', layout.widths)}
 			/>
 			{#each layout.head as cells, r (r)}
 				{@render table_row(cells, layout.widths, alignments, true)}
 				<Text
+					decorative
 					fg={theme.border}
 					content={table_rule('├', '┼', '┤', layout.widths)}
 				/>
@@ -213,6 +216,7 @@
 				{@render table_row(cells, layout.widths, alignments, false)}
 			{/each}
 			<Text
+				decorative
 				fg={theme.border}
 				content={table_rule('└', '┴', '┘', layout.widths)}
 			/>
@@ -252,9 +256,17 @@
 			flexDirection="row"
 			flexShrink={0}
 			marginTop={i > 0 && !tight ? 1 : 0}
+			role="listitem"
 		>
-			<Box flexShrink={0} width={marker_width}>
-				<Text fg={colors.list}
+			<Box
+				flexShrink={0}
+				width={marker_width}
+				decorative={typeof checked !== 'boolean'}
+			>
+				<Text
+					fg={colors.list}
+					role={typeof checked === 'boolean' ? 'checkbox' : undefined}
+					checked={checked === true}
 					>{marker_text(checked, ordered, start + i)}</Text
 				>
 			</Box>
@@ -274,13 +286,20 @@
 
 {#snippet block(n: MarkdownNode)}
 	{#if n.kind === 'paragraph'}
-		<Text fg={fg ?? theme.text} pre wrap
+		<Text fg={fg ?? theme.text} pre wrap role="paragraph"
 			>{@render inline(n.children, n)}</Text
 		>
 	{:else if n.kind === 'heading'}
-		<Text fg={colors.heading} bold pre wrap
-			>{#if n.extra > 2}{'#'.repeat(n.extra) +
-					' '}{/if}{@render inline(n.children, n)}</Text
+		<Text
+			fg={colors.heading}
+			bold
+			pre
+			wrap
+			role="heading"
+			level={n.extra}
+			>{#if n.extra > 2}<Span decorative
+					>{'#'.repeat(n.extra) + ' '}</Span
+				>{/if}{@render inline(n.children, n)}</Text
 		>
 	{:else if n.kind === 'code_fence'}
 		<Code
@@ -292,6 +311,7 @@
 	{:else if n.kind === 'block_quote'}
 		<Box
 			flexShrink={0}
+			role="blockquote"
 			border={['left']}
 			borderColor={colors.quote}
 			paddingLeft={1}
@@ -305,11 +325,12 @@
 			/>
 		</Box>
 	{:else if n.kind === 'list'}
-		<Box flexShrink={0}>{@render list(n)}</Box>
+		<Box flexShrink={0} role="list">{@render list(n)}</Box>
 	{:else if n.kind === 'thematic_break'}
 		<Box
 			flexShrink={0}
 			height={1}
+			role="separator"
 			border={['top']}
 			borderColor={colors.rule}
 		></Box>

@@ -21,7 +21,7 @@
 
 <!-- A teammate's past commands: one row, read-only, nothing here runs. -->
 <Box flexShrink={0}>
-	<Box flexShrink={0} onclick={() => (open = !open)}>
+	<Box flexShrink={0} expanded={open} onclick={() => (open = !open)}>
 		<Text
 			fg={theme.muted}
 			content={`${open ? '▾' : '▸'} ${commands_summary(commands)}${open ? '' : ' · click to list them'}`}

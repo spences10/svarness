@@ -63,6 +63,7 @@
 		<Text
 			fg={theme.muted}
 			content={view.header}
+			expanded={shown}
 			onclick={() => (flipped = !flipped)}
 		/>
 		{#if doc}

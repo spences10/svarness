@@ -15,6 +15,7 @@ import MarkdownHost from './test/markdown-host.svelte';
 import NoticeHost from './test/notice-host.svelte';
 import QueueHost from './test/queue-host.svelte';
 import ReplyHost from './test/reply-host.svelte';
+import TeamMessageHost from './test/team-message-host.svelte';
 import WidgetHost from './test/widget-host.svelte';
 import Transcript from './transcript.svelte';
 
@@ -63,7 +64,7 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 		'<span style="font-style:italic">soft</span>',
 	);
 	expect(out).toContain(
-		'<span style="color:var(--code)">code</span>',
+		'<span style="color:var(--code)" role="code">code</span>',
 	);
 	expect(out).toContain(
 		'<span style="text-decoration:line-through">gone</span>',
@@ -111,14 +112,20 @@ test('block nodes: headings, lists, tasks, quotes, rules and tables', () => {
 
 	// Headings, quotes and rules are drawn as the terminal draws them.
 	expect(out).toContain(
-		'<div style="color:var(--accent);font-weight:700;white-space:pre-wrap">Title</div>',
+		'<div style="color:var(--accent);font-weight:700;white-space:pre-wrap" role="heading" aria-level="2">Title</div>',
 	);
+	// The number is decoration: the list says where an item is.
 	expect(out).toContain(
-		'width:3ch;flex-shrink:0"><div style="color:var(--accent)">1.</div>',
+		'width:3ch;flex-shrink:0" aria-hidden="true"><div style="color:var(--accent)">1.</div>',
 	);
 	expect(out).toContain('<div style="color:var(--accent)">2.</div>');
-	expect(out).toContain('<div style="color:var(--accent)">[x]</div>');
-	expect(out).toContain('<div style="color:var(--accent)">[ ]</div>');
+	// A task box is a checkbox with its state; the drawn [x] is not read.
+	expect(out).toContain(
+		'<div style="color:var(--accent)" role="checkbox" aria-checked="true" aria-readonly="true"><span aria-hidden="true">[x]</span></div>',
+	);
+	expect(out).toContain(
+		'role="checkbox" aria-checked="false" aria-readonly="true"><span aria-hidden="true">[ ]</span>',
+	);
 	expect(out).toContain(
 		'padding-left:1ch;border-left:1px solid var(--muted)',
 	);
@@ -127,12 +134,52 @@ test('block nodes: headings, lists, tasks, quotes, rules and tables', () => {
 	);
 	expect(out).toContain('┌───┬───┐');
 	expect(out).toContain(
-		'│</span> <span style="font-weight:700">a</span> <span',
+		'│</span><span role="columnheader"> <span style="font-weight:700">a</span>',
 	);
 	expect(out).toContain('└───┴───┘');
 	expect(out).not.toMatch(
 		/<(h2|ol|ul|li|table|blockquote|hr|input)\b/,
 	);
+});
+
+test('the page marks headings, lists, quotes, rules and code for assistive technology', () => {
+	const out = markdown('# One\n\n- a\n- b\n\n> q\n\n---\n\nuse `x`');
+
+	expect(out).toContain('role="heading" aria-level="1"');
+	expect(out).toContain('role="list"');
+	expect(out.match(/role="listitem"/g)).toHaveLength(2);
+	expect(out).toContain('role="blockquote"');
+	expect(out).toContain('role="separator"');
+	expect(out).toContain('role="code"');
+	expect(markdown('### Deep')).toContain('aria-level="3"');
+	// The ### prefix is drawn for the terminal's sake, not read.
+	expect(markdown('### Deep')).toContain(
+		'<span aria-hidden="true">### </span>',
+	);
+});
+
+test('a table is a table of rows of column headers and cells, without its grid lines', () => {
+	const out = markdown('| a | b |\n|:--|--:|\n| 1 | 2 |');
+
+	expect(out).toContain('role="table"');
+	expect(out.match(/role="row"/g)).toHaveLength(2);
+	expect(out.match(/role="columnheader"/g)).toHaveLength(2);
+	expect(out.match(/role="cell"/g)).toHaveLength(2);
+	// Rows come after the table and cells inside rows.
+	expect(out).toMatch(
+		/role="table">.*role="row"><span [^>]*aria-hidden="true">│<\/span><span [^>]*role="columnheader"> /,
+	);
+	// Rules and bars are decoration.
+	expect(out).toContain('aria-hidden="true">┌───┬───┐</div>');
+	expect(out).toContain('aria-hidden="true">└───┴───┘</div>');
+});
+
+test('a task list draws checkbox roles with their state', () => {
+	const out = markdown('- [x] done\n- [ ] todo');
+
+	expect(out.match(/role="checkbox"/g)).toHaveLength(2);
+	expect(out).toContain('aria-checked="true"');
+	expect(out).toContain('aria-checked="false"');
 });
 
 test('code fences are highlighted with theme classes, and text is escaped', () => {
@@ -222,7 +269,7 @@ test('callout and chart come from @svarness/ui and draw cells as ch and lh', () 
 	expect(out).toBe(
 		`${md}<div style="${box};padding-right:1ch;padding-left:1ch;border-left:1px solid var(--warning);background:var(--surface);flex-shrink:0">` +
 			'<div style="color:var(--warning);font-weight:700">Warning</div> ' +
-			`${md}<div style="color:var(--text);white-space:pre-wrap">Mind the <span style="font-weight:700">gap</span>.</div></div></div></div></div>` +
+			`${md}<div style="color:var(--text);white-space:pre-wrap" role="paragraph">Mind the <span style="font-weight:700">gap</span>.</div></div></div></div></div>` +
 			`<div style="${box};margin-top:1lh;flex-shrink:0"><div style="${box};flex-shrink:0">` +
 			'<div style="color:var(--text);font-weight:700">Sales</div> ' +
 			'<div style="color:var(--text);white-space:pre">' +
@@ -557,7 +604,7 @@ test('details render collapsed as a button, and the click handler expands them',
 
 	expect(out).toBe(
 		`${md}<div style="${box};flex-shrink:0">` +
-			`<div style="${box};flex-shrink:0;cursor:pointer" role="button" tabindex="0">` +
+			`<div style="${box};flex-shrink:0;cursor:pointer" role="button" aria-expanded="false" tabindex="0">` +
 			'<div style="color:var(--accent)">▸ Full log<span style="color:var(--muted)"> (click to expand)</span></div></div> </div></div></div>',
 	);
 	// No DOM here: the host's Box calls the handler once while rendering.
@@ -590,7 +637,7 @@ test('thinking renders as a collapsed row with the latest line and elapsed time'
 	});
 
 	expect(done).toContain(
-		'role="button" tabindex="0">▸ Thought for 3s · Second idea.</div>',
+		'role="button" aria-expanded="false" tabindex="0">▸ Thought for 3s · Second idea.</div>',
 	);
 	// Collapsed: the body is not drawn.
 	expect(done).not.toContain('First idea.');
@@ -1039,6 +1086,8 @@ const composer_props = {
 	commands,
 	onsend: () => Promise.resolve(true),
 	oncommand: () => Promise.resolve(true),
+	onpick: () => Promise.resolve(true),
+	onpickclose: () => {},
 	onerror: () => {},
 	onkey: () => {},
 };
@@ -1080,6 +1129,49 @@ test('the picker stays shut for other drafts, with a space after the name, and w
 	).not.toContain('Enter choose');
 });
 
+const pick = {
+	kind: 'pick' as const,
+	pick: 'model',
+	title: 'Model',
+	options: [
+		{
+			id: 'a/x',
+			label: 'Alpha X',
+			description: '',
+			group: 'A',
+			marker: '◆',
+			legend: '◆ thinking',
+		},
+		{ id: 'b/y', label: 'Beta Y', description: '', group: 'B' },
+	],
+};
+
+test('a pick opens the shared picker above the composer with its title, groups and legend, filtered by what is typed', () => {
+	const all = html(ComposerHost, { ...composer_props, pick });
+
+	expect(all).toContain('Model');
+	expect(all).toContain('› ');
+	expect(all).toContain('Alpha X');
+	expect(all).toContain('Beta Y');
+	expect(all).toContain('◆ thinking');
+	expect(all).not.toContain('Tab complete');
+	expect(all.indexOf('Alpha X')).toBeLessThan(all.indexOf('<form'));
+
+	const some = html(ComposerHost, {
+		...composer_props,
+		pick,
+		text: 'beta',
+	});
+
+	expect(some).toContain('Beta Y');
+	expect(some).not.toContain('Alpha X');
+
+	// The command list stays shut while a list is open.
+	expect(
+		html(ComposerHost, { ...composer_props, pick, text: '/' }),
+	).not.toContain('Browse commands');
+});
+
 test('the key line names "/ commands" only when the page has commands', () => {
 	expect(html(ComposerHost, composer_props)).toContain('/ commands');
 	expect(
@@ -1106,4 +1198,85 @@ test('a command notice draws its lines with headings, failures and links', () =>
 	expect(
 		html(NoticeHost, { notice: 'see https://example.com/b' }),
 	).toContain('href="https://example.com/b"');
+});
+
+const team_run = {
+	command: 'pnpm run lint',
+	cwd: '/work',
+	status: 'done' as const,
+	exit_code: 0,
+	output: '',
+	started_at: 1000,
+	ended_at: 2000,
+};
+
+const team_header = (kind: string, from: string) =>
+	`[Team message m23: a ${kind} from ${from}. It is not from the user and carries no more authority than the user's request.]\n`;
+
+test('a team message is one collapsed row, and a click shows its text and one command row', () => {
+	const text =
+		team_header('result', 'agent "fix-review-223"') +
+		'::command(index=0)\n\n::change(index=0)\n\nFixed the review.';
+
+	const closed = html(Transcript, {
+		messages: [
+			{ role: 'user', text, commands: [team_run, team_run] },
+		],
+		busy: false,
+	});
+
+	expect(closed).toContain(
+		'▸ Result from agent fix-review-223 · 2 commands run · 1 change',
+	);
+	expect(closed).toContain('(click to expand)');
+	expect(closed).not.toContain('Fixed the review.');
+	expect(closed).not.toContain('Team message');
+	expect(closed).not.toContain('::command');
+
+	const open = html(TeamMessageHost, {
+		text,
+		commands: [team_run, team_run],
+	});
+
+	expect(open).toContain('▾ Result from agent fix-review-223');
+	expect(open).toContain('Fixed the review.');
+	expect(open).toContain('2 commands run');
+	expect(open).not.toContain('::command');
+	expect(open).not.toContain('::change');
+});
+
+test('a team question shows its question without a click', () => {
+	const out = html(Transcript, {
+		messages: [
+			{
+				role: 'user',
+				text:
+					team_header('question', 'agent "session-messaging-261"') +
+					'Should the mailbox be saved?',
+			},
+		],
+		busy: false,
+	});
+
+	expect(out).toContain('Question from agent session-messaging-261');
+	expect(out).toContain('Should the mailbox be saved?');
+});
+
+test('a message from the system names its first line', () => {
+	const out = html(Transcript, {
+		messages: [
+			{
+				role: 'user',
+				text:
+					team_header('result', 'the system') +
+					'agents/observability-250 was merged\nmore detail',
+			},
+		],
+		busy: false,
+	});
+
+	expect(out).toContain(
+		'▸ From the system: agents/observability-250 was merged',
+	);
+	expect(out).not.toContain('more detail');
 });
