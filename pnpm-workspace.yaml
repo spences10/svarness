@@ -65,7 +65,7 @@ catalog:
 catalogs:
   typescript6:
     typescript: ^6.0.3
-    typescript6: npm:typescript@^6.0.3
+    typescript6: npm:typescript@^7.0.0
 
 allowBuilds:
   protobufjs: true

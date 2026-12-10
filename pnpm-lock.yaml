@@ -338,8 +338,8 @@ catalogs:
       specifier: ^6.0.3
       version: 6.0.3
     typescript6:
-      specifier: npm:typescript@^6.0.3
-      version: 6.0.3
+      specifier: npm:typescript@^7.0.0
+      version: 7.0.2
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
@@ -381,7 +381,7 @@ importers:
         version: 7.0.2
       typescript6:
         specifier: catalog:typescript6
-        version: typescript@6.0.3
+        version: typescript@7.0.2
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
