@@ -40,15 +40,20 @@ const no_body = (status: number) =>
 
 // The reply body as a web stream; an error on the node stream (an abort,
 // a dropped connection) errors the web stream.
-function web_stream(source: Readable) {
+function web_stream(source: Readable, signal: AbortSignal) {
 	const chunks = source[Symbol.asyncIterator]();
 
 	return new ReadableStream<Uint8Array>({
 		async pull(controller) {
-			const next = await chunks.next();
+			// As `fetch` does, fail with the signal's own reason when it aborted.
+			try {
+				const next = await chunks.next();
 
-			if (next.done) controller.close();
-			else controller.enqueue(next.value);
+				if (next.done) controller.close();
+				else controller.enqueue(next.value);
+			} catch (error) {
+				throw signal.aborted ? signal.reason : error;
+			}
 		},
 		cancel() {
 			source.destroy();
@@ -107,9 +112,17 @@ export async function node_fetch(
 					for (const one of [value ?? []].flat())
 						reply_headers.append(name, one);
 
-				const decode = decoders.get(
-					reply_headers.get('content-encoding') ?? '',
-				)?.();
+				// HEAD, a status with no body and an empty body have nothing to decode.
+				const empty =
+					request.method === 'HEAD' ||
+					no_body(status) ||
+					reply_headers.get('content-length') === '0';
+
+				const decode = empty
+					? undefined
+					: decoders.get(
+							reply_headers.get('content-encoding') ?? '',
+						)?.();
 
 				if (decode) {
 					reply_headers.delete('content-encoding');
@@ -122,7 +135,10 @@ export async function node_fetch(
 					new Response(
 						no_body(status)
 							? null
-							: web_stream(decode ? res.pipe(decode) : res),
+							: web_stream(
+									decode ? res.pipe(decode) : res,
+									request.signal,
+								),
 						{
 							status,
 							statusText: res.statusMessage,
@@ -144,7 +160,8 @@ export async function node_fetch(
 	});
 }
 
-// One agent pair per proxy URL, so requests share its connections.
+// One agent pair per proxy URL, kept alive so requests reuse its
+// connections (and, for https, its CONNECT tunnels).
 const proxy_agents = new Map<
 	string,
 	{ http: HttpAgent; https: HttpsAgent }
@@ -158,14 +175,25 @@ const proxy_agents = new Map<
  * the proxy takes effect on the next call without a restart.
  */
 export function proxied_fetch(proxy: string): typeof fetch {
+	// Node's Agent sends a proxy URL it does not understand straight to the
+	// host, so refuse one before any request is made. The error never
+	// repeats the value, which may hold a password.
+	if (
+		!URL.canParse(proxy) ||
+		!['http:', 'https:'].includes(new URL(proxy).protocol)
+	)
+		throw new TypeError(
+			'The HTTP proxy setting must be an http:// or https:// URL.',
+		);
+
 	let agents = proxy_agents.get(proxy);
 
 	if (!agents) {
 		const env = { HTTP_PROXY: proxy, HTTPS_PROXY: proxy };
 
 		agents = {
-			http: new HttpAgent({ proxyEnv: env }),
-			https: new HttpsAgent({ proxyEnv: env }),
+			http: new HttpAgent({ proxyEnv: env, keepAlive: true }),
+			https: new HttpsAgent({ proxyEnv: env, keepAlive: true }),
 		};
 
 		proxy_agents.set(proxy, agents);

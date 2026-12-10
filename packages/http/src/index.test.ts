@@ -211,3 +211,129 @@ test('proxied_fetch asks the proxy to CONNECT for an https host', async () => {
 		proxy.close();
 	}
 });
+
+// Node's Agent sends a proxy URL it does not understand straight to the
+// host; each of these must fail before anything is sent.
+test.each([
+	['a socks5 URL', 'socks5://user:secret@127.0.0.1:1080'],
+	['a value with no scheme', '127.0.0.1:3128'],
+	['garbage', 'not a url'],
+])(
+	'%s as the proxy is refused and nothing reaches the origin',
+	async (_name, proxy) => {
+		const seen: string[] = [];
+
+		const origin = await serve((req, res) => {
+			seen.push(req.url ?? '');
+			res.end('origin');
+		});
+
+		try {
+			let failure: unknown;
+
+			try {
+				await proxied_fetch(proxy)(
+					`http://127.0.0.1:${port(origin)}/`,
+				);
+			} catch (error) {
+				failure = error;
+			}
+
+			expect(failure).toBeInstanceOf(TypeError);
+			expect(String(failure)).toContain('HTTP proxy setting');
+			expect(String(failure)).not.toContain('secret');
+			expect(seen).toEqual([]);
+		} finally {
+			origin.close();
+		}
+	},
+);
+
+test('a HEAD reply or an empty body that says gzip reads as empty', async () => {
+	const server = await serve((req, res) => {
+		const empty = req.url === '/zero';
+
+		res.writeHead(200, {
+			'content-encoding': 'gzip',
+			'content-length': empty ? '0' : '12',
+		});
+
+		res.end(
+			req.method === 'HEAD' || empty ? undefined : 'x'.repeat(12),
+		);
+	});
+
+	const base = `http://127.0.0.1:${port(server)}`;
+
+	try {
+		expect(
+			await (await node_fetch(base, { method: 'HEAD' })).text(),
+		).toBe('');
+		expect(await (await node_fetch(`${base}/zero`)).text()).toBe('');
+	} finally {
+		server.close();
+	}
+});
+
+test('a 204 that says gzip reads as empty', async () => {
+	const server = await serve((_req, res) => {
+		res.writeHead(204, { 'content-encoding': 'gzip' }).end();
+	});
+
+	try {
+		const reply = await node_fetch(
+			`http://127.0.0.1:${port(server)}/`,
+		);
+
+		expect(reply.status).toBe(204);
+		expect(await reply.text()).toBe('');
+	} finally {
+		server.close();
+	}
+});
+
+test('an abort while the body is read rejects with the signal reason', async () => {
+	const server = await serve((_req, res) => {
+		res.writeHead(200).write('first');
+	});
+
+	try {
+		const controller = new AbortController();
+		const reason = new Error('stop reading');
+
+		const reply = await node_fetch(
+			`http://127.0.0.1:${port(server)}/`,
+			{
+				signal: controller.signal,
+			},
+		);
+
+		const reading = reply.text();
+		setTimeout(() => controller.abort(reason), 20);
+		await expect(reading).rejects.toBe(reason);
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+});
+
+test('requests through one proxy reuse its connection', async () => {
+	let connections = 0;
+
+	const proxy = await serve((_req, res) => {
+		res.end('p');
+	});
+
+	proxy.on('connection', () => connections++);
+	const send = proxied_fetch(`http://127.0.0.1:${port(proxy)}`);
+
+	try {
+		for (let i = 0; i < 4; i++)
+			await (await send('http://target.invalid/')).text();
+
+		expect(connections).toBe(1);
+	} finally {
+		proxy.closeAllConnections();
+		proxy.close();
+	}
+});
