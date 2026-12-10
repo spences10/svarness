@@ -1,7 +1,7 @@
 // The keys named under the composer, one list for both screens so their
 // wording and order cannot drift. A key one screen does not have is left
-// out there: the browser twin has no slash commands, Ctrl+T or Ctrl+C
-// (a page cannot quit), and its pins have no key.
+// out there: the browser twin has no Ctrl+T or Ctrl+C (a page cannot quit),
+// and its pins have no key.
 
 export type KeyScreen = 'terminal' | 'web';
 
@@ -13,6 +13,8 @@ type KeyHint = {
 	only?: KeyScreen;
 	// Shown only while there is a suggestion or a pin to act on.
 	needs?: 'suggestion' | 'pins';
+	// The page names it only while the terminal has sent it commands to list.
+	needs_commands?: boolean;
 };
 
 const key_hint_list: KeyHint[] = [
@@ -21,7 +23,7 @@ const key_hint_list: KeyHint[] = [
 	{ text: 'Enter queue', when: 'busy' },
 	{ text: '^Enter steer', when: 'busy' },
 	{ text: 'Esc stop', when: 'busy' },
-	{ text: '/ commands', when: 'both', only: 'terminal' },
+	{ text: '/ commands', when: 'both', needs_commands: true },
 	{ text: '^T thinking', when: 'both', only: 'terminal' },
 	{ text: '^Z undo', when: 'idle' },
 	{ text: 'F2 settings', when: 'both' },
@@ -31,13 +33,22 @@ const key_hint_list: KeyHint[] = [
 // The key line under the composer.
 export function key_hints(
 	screen: KeyScreen,
-	state: { idle: boolean; suggestion?: boolean; pins?: boolean },
+	state: {
+		idle: boolean;
+		suggestion?: boolean;
+		pins?: boolean;
+		// The page has commands to list; the terminal always has.
+		commands?: boolean;
+	},
 ): string {
 	const shown = (hint: KeyHint) =>
 		(!hint.only || hint.only === screen) &&
 		(hint.when === 'both' ||
 			hint.when === (state.idle ? 'idle' : 'busy')) &&
-		(!hint.needs || !!state[hint.needs]);
+		(!hint.needs || !!state[hint.needs]) &&
+		(!hint.needs_commands ||
+			screen === 'terminal' ||
+			!!state.commands);
 
 	return key_hint_list
 		.flatMap((hint) => (shown(hint) ? [hint.text] : []))

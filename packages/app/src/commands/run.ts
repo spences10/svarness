@@ -3,7 +3,7 @@ import { context_text, skills_text } from '../agent/commands.ts';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import { agents_command } from '../agent/slash.ts';
 import type { ExtensionRun } from '../extensions/types.ts';
-import type { NoticeContent } from '../notice.ts';
+import type { NoticeContent } from '@svarness/view';
 import { reload_command } from '../reload.ts';
 import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';

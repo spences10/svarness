@@ -1,3 +1,6 @@
+// What a command says back under the transcript: lines of parts, or plain
+// text whose URLs become links.
+
 export type StartupNotice = { restored?: boolean; text: string };
 
 export type NoticePart = {

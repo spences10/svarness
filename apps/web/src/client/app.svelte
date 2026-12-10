@@ -4,6 +4,7 @@
 		set_primitives,
 		ticker,
 	} from '@svarness/ui';
+	import NoticeBox from '@svarness/ui/notice-box.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
 	import WidgetBox from '@svarness/ui/widget-box.svelte';
 	import {
@@ -252,6 +253,13 @@
 					splash={session.splash}
 					theme={session.theme}
 				/>
+				{#if session.command_notice}
+					<NoticeBox
+						notice={session.command_notice}
+						theme={css_theme}
+						margin_top={1}
+					/>
+				{/if}
 				{#if session.peer_notice}
 					<p
 						role="status"
@@ -280,6 +288,8 @@
 					bind:text={draft}
 					bind:held={attachments}
 					bind:next={next_chip}
+					commands={session.commands}
+					oncommand={(text) => session.command(text)}
 					busy={busy && !session.viewing}
 					{status}
 					suggestion={session.suggestion}

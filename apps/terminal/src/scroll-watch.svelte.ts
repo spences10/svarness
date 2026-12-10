@@ -1,7 +1,4 @@
-import {
-	notice_box_id,
-	type NoticeContent,
-} from '@svarness/app/notice';
+import { notice_box_id, type NoticeContent } from '@svarness/view';
 import { scroll_options } from '@svarness/app/scroll-bar';
 import type { Theme } from '@svarness/view';
 import type { ScrollBoxRenderable } from 'opentui-svelte/core';

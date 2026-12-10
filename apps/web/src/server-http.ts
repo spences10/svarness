@@ -1,4 +1,5 @@
 // Responses and request helpers of the browser twin's server.
+import type { Conversation } from '@svarness/core';
 import { agent_ended_text } from '@svarness/view';
 import type { agents_of } from './routes/extension.ts';
 import type { WebOptions } from './server.svelte.ts';
@@ -171,4 +172,40 @@ export function hide_saved_agent(
 	if (viewed === id) close();
 
 	return json({ ok: true });
+}
+
+// Runs a slash command the terminal lists for the page. A command that is
+// not listed, or that throws, is a 409 with the sentence to show.
+export async function command_response(
+	commands: WebOptions['commands'],
+	line: string,
+) {
+	const label = line.split(/\s/)[0];
+
+	if (!commands?.list().some((c) => c.label === label))
+		return text(
+			`${label} runs in the terminal, not in the page.`,
+			409,
+		);
+
+	try {
+		return json({ ok: true, outcome: await commands.run(line) });
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Command failed.',
+			409,
+		);
+	}
+}
+
+// Reverts the last turn's file changes; a failure is a 409 with its message.
+export async function undo_response(chat: Conversation) {
+	try {
+		return json({ ok: true, ...(await chat.undo()) });
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Undo failed.',
+			409,
+		);
+	}
 }

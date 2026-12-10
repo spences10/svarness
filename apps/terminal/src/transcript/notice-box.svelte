@@ -1,13 +1,13 @@
 <script lang="ts">
+	import { set_primitives, set_view_theme } from '@svarness/ui';
+	import NoticeLines from '@svarness/ui/notice-box.svelte';
+	import Callout from '@svarness/ui/view-callout.svelte';
 	import {
 		notice_box_id,
-		notice_parts,
 		type NoticeContent,
 		type StartupNotice,
-	} from '@svarness/app/notice';
-	import { set_primitives, set_view_theme } from '@svarness/ui';
-	import Callout from '@svarness/ui/view-callout.svelte';
-	import type { Theme } from '@svarness/view';
+		type Theme,
+	} from '@svarness/view';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
@@ -33,7 +33,6 @@
 	);
 
 	const text = $derived(notice ?? startup_notice?.text ?? '');
-	const lines = $derived(text ? notice_parts(text) : []);
 </script>
 
 {#if text || restored !== undefined}
@@ -47,19 +46,7 @@
 				text="Reload rereads settings and extensions."
 			/>
 		{/if}
-		{#each lines as parts, l (l)}<text
-				fg={theme.text}
-				whiteSpace="pre"
-				>{#each parts as part, i (i)}{#if part.href}<a
-							href={part.href}
-							fg={theme.accent}
-							underline>{part.text}</a
-						>{:else if part.role === 'heading'}<b fg={theme.accent}
-							>{part.text}</b
-						>{:else if part.role === 'failure'}<span fg={theme.danger}
-							>{part.text}</span
-						>{:else}{part.text}{/if}{/each}</text
-			>{/each}
+		{#if text}<NoticeLines notice={text} {theme} />{/if}
 	</box>
 {/if}
 {#if peer}<text marginTop={1} fg={theme.text} content={peer}

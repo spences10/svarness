@@ -15,6 +15,19 @@ in order, as queued messages are: `/history`, `/resume`, `/new`,
 `/logout`. The picker marks them "after the reply". The rest run at
 once.
 
+The [browser twin](web.md) lists the commands that only print a
+message or change a setting or the session, and runs them in the
+terminal's process with the same code: `/check`, `/suggest`, `/tools`,
+`/new`, `/name`, `/undo`, `/compact`, `/usage`, `/observability`,
+`/skills`, `/context`, `/watch`, `/widgets`, `/unwatch` and `/pin`.
+The page shows the message; one that changes the conversation is
+queued while a reply runs, as above. Commands that open a panel or a
+picker (`/help`, `/settings`, `/theme`, `/history`, `/resume`,
+`/rewind`, `/model`, `/login`, `/logout`), ask a question (`/trust`),
+restart or start the app (`/reload`, `/web`), open an agent
+(`/agents`) and the extensions' commands run only in the terminal; the
+page refuses them.
+
 | Command          | Does                                                            | Page               |
 | ---------------- | --------------------------------------------------------------- | ------------------ |
 | `/help`          | Browse commands                                                 | this page          |

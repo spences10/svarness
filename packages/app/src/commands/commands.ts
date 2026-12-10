@@ -46,20 +46,20 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'check',
 		label: '/check',
 		description: 'Set the check run after edits; empty clears',
-		web: only('the page shows the check, not sets it'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'suggest',
 		label: '/suggest',
 		description:
 			'Next-prompt suggestion: on, off, or empty to show it',
-		web: only('no setting in the page'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'tools',
 		label: '/tools',
 		description: 'Show workspace tools and limits',
-		web: only('the page has no tools list'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'history',
@@ -74,21 +74,21 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/resume',
 		description: 'Same as /history',
 		changes: true,
-		web: only('the page cannot switch sessions'),
+		web: only('opens a picker the page does not have yet'),
 	},
 	{
 		id: 'new',
 		label: '/new',
 		description: 'Start a fresh workspace session',
 		changes: true,
-		web: only('the page cannot switch sessions'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'name',
 		label: '/name',
 		description: 'Name this session; empty shows the current name',
 		changes: true,
-		web: only('the page shows the name, not sets it'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'reload',
@@ -103,7 +103,7 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/undo',
 		description: "Revert the last turn's file changes (^Z)",
 		changes: true,
-		web: { action: 'undo' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'rewind',
@@ -118,34 +118,32 @@ export const core_commands: readonly CoreCommand[] = [
 		description:
 			'Summarise older turns to free context; text after it is the focus',
 		changes: true,
-		web: only(
-			'the page shows compactions; automatic ones run for both',
-		),
+		web: { action: 'command' },
 	},
 	{
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
-		web: { route: '/api/usage' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'observability',
 		label: '/observability',
 		description: 'Show the tool and request log: 24h, 7d, 30d, all',
-		web: { route: '/api/observability/overview' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'skills',
 		label: '/skills',
 		description: 'List agent skills and which were loaded',
-		web: only('the page has no skills list'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'context',
 		label: '/context',
 		description:
 			'Show what fills the context, and its AGENTS.md files',
-		web: { route: '/api/context' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'trust',
@@ -158,25 +156,25 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'watch',
 		label: '/watch',
 		description: 'Pin a live widget; Tab lists the sources',
-		web: only('the page has no way to pin a source'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'widgets',
 		label: '/widgets',
 		description: 'List live widgets',
-		web: only('the page shows widgets, not a list'),
+		web: { action: 'command' },
 	},
 	{
 		id: 'pin',
 		label: '/pin',
 		description: 'Move a live widget from a reply to the pinned area',
-		web: { action: 'pin' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'unwatch',
 		label: '/unwatch',
 		description: 'Stop and unpin a widget by id (^X: the newest pin)',
-		web: { action: 'unwatch' },
+		web: { action: 'command' },
 	},
 	{
 		id: 'agents',

@@ -7,6 +7,7 @@ import type {
 } from '@svarness/core';
 import type {
 	Action,
+	CommandOutcome,
 	Phase,
 	Snapshot,
 	Update,
@@ -15,6 +16,7 @@ import type {
 	UsageSummary,
 	WebTheme,
 	WireAgent,
+	WireCommand,
 	WireMessage,
 	WireQueued,
 	WireScalars,
@@ -57,6 +59,13 @@ export class Session {
 	// The header's model name.
 	model = $state('');
 	agents = $state.raw<WireAgent[]>([]);
+	// The slash commands the page may run now.
+	commands = $state.raw<WireCommand[]>([]);
+	// What the last command said, shown under the transcript until the next
+	// message or command is sent.
+	command_notice = $state.raw<
+		Extract<CommandOutcome, { kind: 'message' }>['notice'] | null
+	>(null);
 	// The agent whose conversation shows; null for the coordinator's.
 	viewing = $state<string | null>(null);
 	connected = $state(false);
@@ -117,6 +126,7 @@ export class Session {
 		this.meter = state.meter ?? null;
 		this.model = state.model ?? '';
 		this.agents = state.agents ?? [];
+		this.commands = state.commands ?? [];
 		this.viewing = state.viewing ?? null;
 	}
 
@@ -143,6 +153,8 @@ export class Session {
 
 	// True when the terminal accepted the action.
 	async act(action: Action): Promise<boolean> {
+		if (action.action === 'send') this.command_notice = null;
+
 		try {
 			const response = await fetch('/action', {
 				method: 'POST',
@@ -155,6 +167,38 @@ export class Session {
 
 				return false;
 			}
+
+			return true;
+		} catch {
+			this.flash('Could not reach the terminal.');
+
+			return false;
+		}
+	}
+
+	// Runs a slash command in the terminal. True when it ran (or queued);
+	// what it said shows as `command_notice`, and a refusal flashes.
+	async command(text: string): Promise<boolean> {
+		this.command_notice = null;
+
+		try {
+			const response = await fetch('/action', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ action: 'command', text }),
+			});
+
+			if (!response.ok) {
+				this.flash((await response.text()).trim() || 'Not accepted.');
+
+				return false;
+			}
+
+			const { outcome }: { outcome: CommandOutcome } =
+				await response.json();
+
+			if (outcome.kind === 'message')
+				this.command_notice = outcome.notice;
 
 			return true;
 		} catch {

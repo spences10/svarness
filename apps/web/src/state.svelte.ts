@@ -15,6 +15,7 @@ import { wire_messages } from './wire/messages.ts';
 import type {
 	WebTheme,
 	WireAgent,
+	WireCommand,
 	WireScalars,
 } from './wire/index.ts';
 
@@ -104,6 +105,7 @@ export function create_state_reader(
 		model_name?(): string;
 	},
 	team?: AgentsView,
+	commands?: () => WireCommand[],
 ) {
 	const caches = create_wire_caches();
 	const { image_hash } = caches;
@@ -137,6 +139,7 @@ export function create_state_reader(
 			meter: context_meter(chat.messages) ?? null,
 			agents: team?.rows() ?? [],
 			viewing: viewed?.key ?? null,
+			commands: viewed ? [] : (commands?.() ?? []),
 		};
 
 		return { messages, scalars };
