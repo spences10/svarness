@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FeatureRow from '#lib/components/landing/feature-row.svelte';
+	import PackageManagerPicker from '#lib/components/landing/package-manager-picker.svelte';
 	import InstallLine from '#lib/components/landing/install-line.svelte';
 	import '#lib/components/landing/mock.css';
 	import ComponentsMock from '#lib/components/landing/mocks/components.svelte';
@@ -64,11 +65,12 @@
 		<div class="start">
 			<div class="install">
 				<p class="label">{copy.install_label}</p>
-				<InstallLine command={product.install} />
+				<PackageManagerPicker />
+				<InstallLine />
 			</div>
 			<div class="demo">
 				<p>{copy.demo_note}</p>
-				<InstallLine command={product.demo} size="small" />
+				<InstallLine args="--demo" size="small" />
 			</div>
 			<p class="links">
 				<a href={resolve('/docs')}>{copy.read_docs}</a>
@@ -112,7 +114,7 @@
 	<section class="closing" aria-labelledby="closing-title">
 		<h2 id="closing-title">{copy.closing.title}</h2>
 		<p>{copy.closing.body}</p>
-		<InstallLine command={product.install} />
+		<InstallLine />
 	</section>
 </main>
 

@@ -10,6 +10,7 @@ export const landing_copy = {
 	reel_controls: { play: 'Play the reel', pause: 'Pause the reel' },
 	reel_note:
 		'These are the browser twin’s real components, played by a script with made-up data.',
+	manager_label: 'Package manager',
 	install_label: 'Run it in your project',
 	demo_note: 'No account yet? The guided tour uses a scripted model:',
 	read_docs: 'Read the docs',
