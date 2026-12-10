@@ -385,6 +385,39 @@ test('a command shows as a card with collapsible output; a pending one is left t
 	expect(out).not.toContain('make');
 });
 
+test('a command card counts its output lines like the terminal, opens when it failed and folds when it passed', () => {
+	const run = {
+		command: 'pnpm test',
+		cwd: '/work',
+		status: 'done' as const,
+		exit_code: 0,
+		output: 'a\nb\nc\n',
+	};
+
+	const passed = reply({
+		text: '::command(index=0)',
+		commands: [run],
+	});
+
+	expect(passed).toContain('Output (3 lines)');
+	expect(passed).not.toMatch(/<details[^>]* open/);
+
+	const failed = reply({
+		text: '::command(index=0)',
+		commands: [{ ...run, exit_code: 1 }],
+	});
+
+	expect(failed).toMatch(/<details[^>]* open/);
+	expect(failed).toContain('Output (3 lines)');
+
+	const live = reply({
+		text: '::command(index=0)',
+		commands: [{ ...run, status: 'running' as const }],
+	});
+
+	expect(live).toContain('Output (live)');
+});
+
 test('the command review of a tool call names the tool and arguments, with no folder', () => {
 	const out = html(CommandReview, {
 		run: {

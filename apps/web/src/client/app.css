@@ -441,7 +441,8 @@ pre {
 	padding: 0.4rem 0.8rem;
 	margin: 0.6rem 0;
 }
-.card > header {
+.card > header,
+.card > summary > header {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.6rem;
@@ -460,25 +461,49 @@ pre {
 .widget > header .age {
 	flex: none;
 }
+/* A command card's summary holds its header and the output fold. Closed,
+   the command is cut to one line with an ellipsis; open, it wraps whole. */
+.command > summary {
+	cursor: pointer;
+}
+.command > summary > header {
+	flex-wrap: nowrap;
+}
+.command > summary > header code {
+	min-width: 3ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.command[open] > summary > header {
+	flex-wrap: wrap;
+}
+.command[open] > summary > header code {
+	overflow: visible;
+	white-space: pre-wrap;
+}
 .card p {
 	margin: 0.2rem 0;
 }
 .tone-success {
 	border-color: var(--success);
 }
-.tone-success > header > strong {
+.tone-success > header > strong,
+.tone-success > summary > header > strong {
 	color: var(--success);
 }
 .tone-warning {
 	border-color: var(--warning);
 }
-.tone-warning > header > strong {
+.tone-warning > header > strong,
+.tone-warning > summary > header > strong {
 	color: var(--warning);
 }
 .tone-danger {
 	border-color: var(--danger);
 }
-.tone-danger > header > strong {
+.tone-danger > header > strong,
+.tone-danger > summary > header > strong {
 	color: var(--danger);
 }
 .tone-muted {

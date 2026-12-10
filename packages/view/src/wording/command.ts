@@ -16,6 +16,17 @@ export const command_ran_label = 'Ran';
 
 export const command_failed_label = 'Failed';
 
+// The fold over a command's output: "Output (8 lines)", or "Output
+// (live)" while it runs.
+export const output_label = 'Output';
+
+export const output_live_text = 'live';
+
+export const output_line_nouns = {
+	one: 'line',
+	other: 'lines',
+} as const;
+
 // The heading word of a file change.
 export const change_labels: Record<ChangeStatus, string> = {
 	pending: 'Awaiting review',

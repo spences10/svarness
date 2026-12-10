@@ -11,6 +11,9 @@ import {
 	command_ran_label,
 	command_status_labels,
 	created_label,
+	output_label,
+	output_line_nouns,
+	output_live_text,
 	outside_project_note,
 } from './wording/index.ts';
 
@@ -85,6 +88,40 @@ export function command_outcome(run: CommandRun) {
 		? 'no exit code'
 		: `exit ${run.exit_code}`;
 }
+
+// How many lines the output has, not counting a closing newline.
+export function output_line_count(output: string) {
+	return output ? output.replace(/\n$/, '').split('\n').length : 0;
+}
+
+// The fold's label: "Output (12 lines)", or "Output (live)" while it
+// runs.
+export function output_summary(
+	run: Pick<CommandRun, 'output' | 'status'>,
+) {
+	const count = output_line_count(run.output);
+
+	const noun =
+		count === 1 ? output_line_nouns.one : output_line_nouns.other;
+
+	const size =
+		run.status === 'running' ? output_live_text : `${count} ${noun}`;
+
+	return `${output_label} (${size})`;
+}
+
+// A command on one line: a multi-line one has its breaks turned into
+// spaces.
+export const command_one_line = (command: string) =>
+	command.replace(/\s*\n\s*/g, ' ');
+
+// The text cut to `room` characters with an ellipsis.
+export const cut_to = (text: string, room: number) =>
+	text.length <= room ? text : `${text.slice(0, room - 1)}…`;
+
+// A failed command is open so its error is in view.
+export const opens_failed = (run: CommandRun) =>
+	command_tone(run) === 'danger';
 
 // The last `count` lines of the output, and how many came before them.
 export function output_tail(output: string, count: number) {
