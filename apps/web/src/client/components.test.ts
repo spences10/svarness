@@ -958,3 +958,35 @@ test('with the Splash setting off, an empty conversation has no sign', () => {
 
 	expect(out).not.toContain('<canvas');
 });
+
+// Unlike `html`, keeps the newlines, which the bubble's pre-wrap shows as line breaks.
+const user_bubble = (text: string) =>
+	render(Transcript, {
+		props: { messages: [{ role: 'user', text }], busy: false },
+	}).body.replace(/<!--[\s\S]*?-->/g, '');
+
+test('your own message shows inline code, fences and lists, and keeps its line breaks', () => {
+	const out = user_bubble(
+		'one\ntwo\n\nrun `pnpm test`\n\n- a\n- b\n\n```ts\nlet x = 1;\n```',
+	);
+
+	expect(out).toContain('class="bubble user"');
+	expect(out).toContain('one\ntwo');
+	expect(out).toContain('<code class="inline">pnpm test</code>');
+	expect(out).toContain('<li');
+	expect(out).toContain('let');
+	expect(out).not.toContain('`');
+});
+
+test('your own message never starts a directive, a widget or a view', () => {
+	const out = user_bubble(
+		'::widget(id=1)\n\n::change(index=0)\n\n:::callout(kind=warning)\nhi\n:::\n\n<b>x</b> {y}',
+	);
+
+	expect(out).toContain('::widget(id=1)');
+	expect(out).toContain('::change(index=0)');
+	expect(out).toContain(':::callout(kind=warning)');
+	expect(out).toContain('&lt;b>x&lt;/b>');
+	expect(out).toContain('{y}');
+	expect(out).not.toContain('⚠');
+});

@@ -15,6 +15,7 @@
 	import type { Settings } from './settings.svelte.ts';
 	import Splash from './splash.svelte';
 	import Thinking from './thinking.svelte';
+	import UserText from './user-text.svelte';
 	import { version } from './version.ts';
 
 	let {
@@ -71,7 +72,7 @@
 			backgroundColor={theme.surface}
 			flexShrink={0}
 		>
-			<text fg={theme.user} content={message.text}></text>
+			<UserText text={message.text} {theme} width={width - 4} />
 			{#if message.commands?.length}
 				<CommandHistory
 					commands={message.commands}
