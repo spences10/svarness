@@ -85,7 +85,7 @@ workspace’s real path; it is not available in the offline demo. See
   [apps/terminal/src/open-app.ts](../apps/terminal/src/open-app.ts).
 - The model can search earlier sessions with the `search_sessions`
   tool
-  ([packages/model/src/recall-tool.ts](../packages/model/src/recall-tool.ts)).
+  ([packages/model/src/tools/recall.ts](../packages/model/src/tools/recall.ts)).
   Every word must match as a word prefix in one message of another
   session in this workspace; the session you are in is left out. It
   returns up to 8 excerpts, at most 2 per session, each with the

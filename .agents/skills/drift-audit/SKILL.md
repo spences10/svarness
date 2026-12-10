@@ -30,7 +30,7 @@ the entries in that baseline and in `tools/checks/drift-policy.ts`.
   example, image size and type limits in `apps/web/src/client/` beside
   `packages/core/src/images.ts`).
 - **What the model is told versus what the code does:** tool
-  descriptions in `packages/model/src/*-tools.ts`, the system prompt
+  descriptions in `packages/model/src/tools/*.ts`, the system prompt
   in `packages/model/src/prompt.ts`, and capability text against the
   settings and policies that actually apply (for example, "always
   needs approval" when a setting can turn the review off).

@@ -62,4 +62,4 @@ Safety:
 - The browser twin draws each view in a sandboxed iframe (see web).
 
 Source: [packages/views/src](../packages/views/src),
-[packages/model/src/view-tools.ts](../packages/model/src/view-tools.ts).
+[packages/model/src/tools/view.ts](../packages/model/src/tools/view.ts).

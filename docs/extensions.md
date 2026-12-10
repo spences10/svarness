@@ -64,7 +64,7 @@ offline demo, where an extension offers no tools.
 collects them (startup fails if two extensions share a tool name),
 [apps/terminal/src/main.ts](../apps/terminal/src/main.ts) passes them
 to the conversation, and
-[packages/model/src/extra-tools.ts](../packages/model/src/extra-tools.ts)
+[packages/model/src/tools/extra.ts](../packages/model/src/tools/extra.ts)
 offers them with the built-in tools. A tool that needs the user opens
 a panel with the host's `open_panel(panel)`. If another panel is open
 the new one waits until it closes; `waiting()` says whether it still

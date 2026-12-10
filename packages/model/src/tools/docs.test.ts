@@ -17,8 +17,8 @@ import {
 	list_docs,
 	read_doc,
 	run_docs,
-} from './docs-tool.ts';
-import { bind_model } from './protocol.ts';
+} from './docs.ts';
+import { bind_model } from '../protocol.ts';
 
 const call = (page: unknown): ToolCall => ({
 	type: 'toolCall',

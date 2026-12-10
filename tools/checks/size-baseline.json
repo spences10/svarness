@@ -9,7 +9,7 @@
 	"packages/local/src/workspace-tools.ts#create_workspace_tools": 209,
 	"packages/model/src/access.ts#open_model_access": 189,
 	"packages/model/src/protocol.ts#bind_model": 151,
-	"packages/model/src/workspace-tools.ts#run_context": 107,
+	"packages/model/src/tools/workspace.ts#run_context": 107,
 	"packages/views/src/validate.ts": 665,
 	"packages/views/src/validate.ts#check_expression": 106,
 	"packages/views/src/validate.ts#check_node": 154

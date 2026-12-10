@@ -68,6 +68,6 @@ Limits:
 
 Source:
 [packages/local/src/widgets.ts](../packages/local/src/widgets.ts),
-[packages/model/src/widget-tools.ts](../packages/model/src/widget-tools.ts),
+[packages/model/src/tools/widget.ts](../packages/model/src/tools/widget.ts),
 `parse_watch` in
 [apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).

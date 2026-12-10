@@ -17,9 +17,9 @@ pnpm run --filter @svarness/site test
   (`$repo/docs` in `vite.config.ts`; `src/lib/server/docs.ts`,
   `src/lib/docs/documents.ts`). A page without a `description` in its
   front matter is not published, the same rule as the `svarness_docs`
-  tool (`list_docs` in `packages/model/src/docs-tool.ts`). The sidebar
-  order is `src/lib/docs/groups.ts`; a published doc missing from it
-  fails `src/lib/server/docs.test.ts`.
+  tool (`list_docs` in `packages/model/src/tools/docs.ts`). The
+  sidebar order is `src/lib/docs/groups.ts`; a published doc missing
+  from it fails `src/lib/server/docs.test.ts`.
 - Links in the docs: to another published doc become `/docs/<page>`;
   to any other file lead to `github.com/spences10/svarness/blob/main/`
   (`src/lib/docs/links.ts`).

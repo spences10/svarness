@@ -5,7 +5,7 @@ import type {
 	WorkspaceTools,
 } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { run_call } from './tool-dispatch.ts';
+import { run_call } from './dispatch.ts';
 
 const call = (
 	name: string,

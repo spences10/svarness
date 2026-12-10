@@ -6,7 +6,7 @@ import {
 	realpathSync,
 } from 'node:fs';
 import { join, sep } from 'node:path';
-import { tool_result } from './workspace-tools.ts';
+import { tool_result } from './workspace.ts';
 
 export const docs_tool_name = 'svarness_docs';
 
@@ -18,7 +18,7 @@ const page_limit = 32_768;
 export function bundled_docs_dir(
 	here: string = import.meta.dirname,
 ): string | undefined {
-	return [join(here, 'docs'), join(here, '../../../docs')].find(
+	return [join(here, 'docs'), join(here, '../../../../docs')].find(
 		(dir) => existsSync(join(dir, 'commands.md')),
 	);
 }

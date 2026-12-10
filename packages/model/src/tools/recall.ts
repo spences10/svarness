@@ -1,7 +1,7 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { RecallHit, RecallPort } from '@svarness/core';
 import * as v from 'valibot';
-import { tool_result } from './workspace-tools.ts';
+import { tool_result } from './workspace.ts';
 
 export const recall_tool_name = 'search_sessions';
 

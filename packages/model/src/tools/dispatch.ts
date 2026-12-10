@@ -9,25 +9,25 @@ import {
 	command_tool,
 	command_tool_name,
 	run_command_call,
-} from './command-tool.ts';
-import { docs_tool_name, docs_tools, run_docs } from './docs-tool.ts';
+} from './command.ts';
+import { docs_tool_name, docs_tools, run_docs } from './docs.ts';
 import {
 	declared,
 	extra_tool_definitions,
 	run_extra,
 	scriptable,
-} from './extra-tools.ts';
+} from './extra.ts';
 import {
 	recall_tool_name,
 	recall_tools,
 	run_recall,
-} from './recall-tool.ts';
-import { run_view, view_tools } from './view-tools.ts';
+} from './recall.ts';
+import { run_view, view_tools } from './view.ts';
 import {
 	run_widget,
 	widget_tool_names,
 	widget_tools,
-} from './widget-tools.ts';
+} from './widget.ts';
 import {
 	change_tool_names,
 	change_tools,
@@ -37,7 +37,7 @@ import {
 	run_tool,
 	tool_result,
 	workspace_tools,
-} from './workspace-tools.ts';
+} from './workspace.ts';
 
 type ToolGroup = {
 	// Whether a reply offers the group.

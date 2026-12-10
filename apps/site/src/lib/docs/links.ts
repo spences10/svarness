@@ -28,7 +28,7 @@ export const find_parameter = 'find';
 /**
  * A page is a user doc when its front matter has a description; the
  * rest are contributor notes. The same rule as the svarness_docs tool
- * (`list_docs` in packages/model/src/docs-tool.ts).
+ * (`list_docs` in packages/model/src/tools/docs.ts).
  */
 export const has_description = (source: string) =>
 	/^description:\s*\S|^description:\s*\n[ \t]+\S/m.test(

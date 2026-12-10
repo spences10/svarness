@@ -5,8 +5,8 @@ import type {
 } from '@earendil-works/pi-ai';
 import type { RecallHit, RecallPort } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { bind_model } from './protocol.ts';
-import { recall_line, run_recall } from './recall-tool.ts';
+import { bind_model } from '../protocol.ts';
+import { recall_line, run_recall } from './recall.ts';
 
 const call = (query: string | number): ToolCall => ({
 	type: 'toolCall',
