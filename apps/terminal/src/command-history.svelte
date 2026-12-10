@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { commands_summary, type CommandRun } from '@svarness/core';
 	import {
+		command_one_line,
 		command_outcome,
 		command_tone,
 		type Theme,
@@ -36,7 +37,7 @@
 			<text
 				fg={theme[command_tone(run)]}
 				content={clip_unbroken(
-					`${run.command.replace(/\s*\n\s*/g, ' ')} - ${command_outcome(run)}`,
+					`${command_one_line(run.command)} - ${command_outcome(run)}`,
 					width,
 				)}
 			></text>

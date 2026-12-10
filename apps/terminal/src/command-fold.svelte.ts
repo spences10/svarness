@@ -9,7 +9,10 @@ import type {
 import {
 	command_detail,
 	command_label,
-	command_tone,
+	command_one_line,
+	cut_to,
+	opens_failed,
+	output_summary,
 } from '@svarness/view';
 import { SvelteSet } from 'svelte/reactivity';
 
@@ -18,10 +21,6 @@ export const live_lines = 3;
 
 const flipped = new SvelteSet<CommandRun>();
 
-// A failed command opens so its error is in view.
-export const opens_failed = (run: CommandRun) =>
-	command_tone(run) === 'danger';
-
 export const is_open = (run: CommandRun) =>
 	opens_failed(run) !== flipped.has(run);
 
@@ -29,18 +28,11 @@ export function flip(run: CommandRun) {
 	if (!flipped.delete(run)) flipped.add(run);
 }
 
-export function output_line_count(output: string) {
-	return output ? output.replace(/\n$/, '').split('\n').length : 0;
-}
-
 // "▶ Output (12 lines)": the line that opens and closes the output.
 export function output_toggle(run: CommandRun, open: boolean) {
 	const key = is_newest(run) ? ' · ^O' : '';
-	const count = output_line_count(run.output);
-	const noun = count === 1 ? 'line' : 'lines';
-	const size = run.status === 'running' ? 'live' : `${count} ${noun}`;
 
-	return `${open ? '▼' : '▶'} Output (${size})${key}`;
+	return `${open ? '▼' : '▶'} ${output_summary(run)}${key}`;
 }
 
 // The command text that fits beside the status and the exit and time, cut
@@ -51,10 +43,10 @@ export function fit_command(run: CommandRun, room: number) {
 	const used =
 		command_label(run).length + 3 + (detail ? detail.length + 1 : 0);
 
-	const text = run.command.replace(/\s*\n\s*/g, ' ');
-	const space = Math.max(1, room - used);
-
-	return text.length <= space ? text : `${text.slice(0, space - 1)}…`;
+	return cut_to(
+		command_one_line(run.command),
+		Math.max(1, room - used),
+	);
 }
 
 // The conversation's messages, read where the cards are drawn.
