@@ -8,10 +8,13 @@
 //   where the hand-in copied the file;
 // - a file outside it (the user's `~/.agents` instructions and skills, an
 //   instruction file in a folder above the repository) is copied into
-//   `user_folder` under the root, which the sandbox's git ignores, so it
-//   never shows in the agent's diff or commits;
+//   `user_folder` under the root, which the sandbox's version control
+//   ignores and the hand-back drops, so it never comes back;
+// - a file that was not copied is not named: an instruction file keeps
+//   its text without a path, a skill is left out;
 // - the role file stays on the user's machine: its text is kept, its path
 //   is not given, and the prompt says it cannot be edited from there.
+import { createHash } from 'node:crypto';
 import type { Skill } from '@earendil-works/pi-coding-agent';
 import {
 	posix,
@@ -26,11 +29,31 @@ import type { AgentContext } from './agent-context.ts';
 /** Where a sandbox keeps the user's files that are not in the repository. */
 export const user_folder = '.svarness-user';
 
-/** Where the repository is on this machine and in the sandbox. */
-export type BoxPlace = { repo: string; root: string };
+/**
+ * Where the repository is on this machine and in the sandbox, and, once
+ * the user's files were copied in, which of them arrived (their paths
+ * under the root). Absent `copied`: every file outside the repository is
+ * named, as when planning the copy.
+ */
+export type BoxPlace = {
+	repo: string;
+	root: string;
+	copied?: ReadonlySet<string>;
+};
 
-/** A file or folder to copy into the sandbox, by its path under the root. */
-export type BoxCopy = { from: string; to: string };
+/**
+ * A file or folder to copy into the sandbox, by its path under the root.
+ * `main` is the file the prompt names (a skill folder's SKILL.md), so a
+ * copy counts as arrived only if that file did; `label` is what the
+ * user's note calls it.
+ */
+export type BoxCopy = {
+	from: string;
+	to: string;
+	main: string;
+	label: string;
+	skill?: boolean;
+};
 
 const inside = (parent: string, path: string) => {
 	const rel = relative(parent, path);
@@ -51,64 +74,80 @@ export function box_context(
 ): BoxContext {
 	const copies: BoxCopy[] = [];
 	const user = join(context.home, '.agents');
-	let parents = 0;
 
 	const in_box = (relative_path: string) =>
 		posix.join(place.root, relative_path);
 
-	// Where a host path is in the box: where the hand-in put it, or where
-	// it is copied to.
-	const where = (host: string, copy_to: () => string) => {
-		if (inside(place.repo, host))
-			return in_box(relative(place.repo, host));
-		const to = copy_to();
+	const arrived = (main: string) => place.copied?.has(main) ?? true;
 
-		copies.push({ from: host, to });
+	// `~/…` for what is under the user's home.
+	const shown = (path: string) =>
+		inside(context.home, path)
+			? join('~', relative(context.home, path))
+			: path;
 
-		return in_box(to);
-	};
-
-	const files = context.files.map((file) => ({
-		...file,
-		path: where(file.path, () =>
-			inside(user, file.path)
-				? posix.join(user_folder, relative(user, file.path))
-				: posix.join(
-						user_folder,
-						'parents',
-						String(parents++),
-						basename(file.path),
-					),
-		),
-	}));
-
-	const skills = context.skills.map((skill): Skill => {
-		if (inside(place.repo, skill.filePath))
+	const files = context.files.map((file) => {
+		if (inside(place.repo, file.path))
 			return {
-				...skill,
-				filePath: in_box(relative(place.repo, skill.filePath)),
-				baseDir: in_box(relative(place.repo, skill.baseDir)),
+				...file,
+				path: in_box(relative(place.repo, file.path)),
 			};
+
+		// Keyed by the host path, not by a count, so the key stays the
+		// same when another instruction file appears or goes.
+		const to = inside(user, file.path)
+			? posix.join(user_folder, relative(user, file.path))
+			: posix.join(
+					user_folder,
+					'parents',
+					createHash('sha256')
+						.update(file.path)
+						.digest('hex')
+						.slice(0, 12),
+					basename(file.path),
+				);
+
+		copies.push({
+			from: file.path,
+			to,
+			main: to,
+			label: shown(file.path),
+		});
+
+		return { ...file, path: arrived(to) ? in_box(to) : '' };
+	});
+
+	const skills = context.skills.flatMap((skill): Skill[] => {
+		if (inside(place.repo, skill.filePath))
+			return [
+				{
+					...skill,
+					filePath: in_box(relative(place.repo, skill.filePath)),
+					baseDir: in_box(relative(place.repo, skill.baseDir)),
+				},
+			];
 
 		// A skill folder goes in whole, as it may name files beside it; a
 		// loose Markdown file in the skills folder goes in alone.
 		const folder = basename(skill.filePath) === 'SKILL.md';
 		const dir = posix.join(user_folder, 'skills', skill.name);
 
-		const to = folder
-			? dir
-			: posix.join(dir, basename(skill.filePath));
+		const main = posix.join(
+			dir,
+			folder ? 'SKILL.md' : basename(skill.filePath),
+		);
 
 		copies.push({
 			from: folder ? skill.baseDir : skill.filePath,
-			to,
+			to: folder ? dir : main,
+			main,
+			label: skill.name,
+			skill: true,
 		});
 
-		return {
-			...skill,
-			filePath: in_box(folder ? posix.join(dir, 'SKILL.md') : to),
-			baseDir: in_box(dir),
-		};
+		return arrived(main)
+			? [{ ...skill, filePath: in_box(main), baseDir: in_box(dir) }]
+			: [];
 	});
 
 	return {

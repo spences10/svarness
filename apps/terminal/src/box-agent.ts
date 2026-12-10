@@ -9,7 +9,7 @@ import { policy_note } from './guardrails-text.ts';
 
 /** The guardrails the agent works under, in the sandbox. */
 export const sandbox_policy_note =
-	"The user's guardrails policy (secrets denylist, and coding rules that stop a command or file change and give you a reason) applies here and is kept on the user's machine, where you cannot change it. If a rule blocks a call, say what was blocked and ask the user; they can change the policy there.";
+	"The user's guardrails policy is read on their machine. Here, its secrets denylist covers your read, list and write tools but not each shell command, and its coding rules cover your file changes and commands. You cannot change it: a copy of .svarness/guardrails.json that came with the repository is an ordinary file in the sandbox, editing it changes nothing about the policy, and the edit would come back on your branch. If a rule blocks a call, say what was blocked and ask the user.";
 
 /** The context of an agent working at `place`. */
 export const context_at =

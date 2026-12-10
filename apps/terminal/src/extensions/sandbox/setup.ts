@@ -161,13 +161,10 @@ export class SandboxSetup {
 		// The user's files outside the repository the agent's prompt names.
 		context?: () => AgentContext,
 	): SandboxPlaces {
-		const options = {
-			...ports,
-			user_context:
-				context &&
-				((top: string) =>
-					box_context(context(), { repo: top, root: '/' }).copies),
-		};
+		const user_context =
+			context &&
+			((top: string) =>
+				box_context(context(), { repo: top, root: '/' }).copies);
 
 		const ready = () => {
 			try {
@@ -209,7 +206,11 @@ export class SandboxSetup {
 						built.provider,
 						name,
 						{
-							...options,
+							...ports,
+							// Read at each open, so Sandbox user files applies to the next.
+							user_context: settings.user_files
+								? user_context
+								: undefined,
 							image: found.options.image
 								? {
 										name: found.options.image,

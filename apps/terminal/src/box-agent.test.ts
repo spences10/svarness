@@ -27,8 +27,8 @@ test('a local agent is told where the guardrails files are, a sandboxed agent th
 		'/home/me/app',
 	);
 
-	expect(there).not.toContain('guardrails.json');
+	expect(there).toContain('ordinary file in the sandbox');
 	expect(there).not.toContain('/home/me');
-	expect(there).toContain('where you cannot change it');
+	expect(there).toContain('not each shell command');
 	expect(boxed().cwd).toBe('/work');
 });

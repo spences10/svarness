@@ -13,6 +13,7 @@ import {
 	type Guardrails,
 	type LoadedPolicy,
 } from '@svarness/local';
+import type { BoxCopy, BoxPlace } from '@svarness/model';
 import { repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
@@ -22,7 +23,7 @@ import {
 } from './runner.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_sandbox_tools } from './tools.ts';
-import { copy_user_context, type UserCopy } from './user-context.ts';
+import { copy_user_context } from './user-context.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
 
 export type SandboxPortsOptions = {
@@ -35,7 +36,7 @@ export type SandboxPortsOptions = {
 	 * names, given the repository's top folder; copied in after the
 	 * hand-in (user-context.ts).
 	 */
-	user_context?: (top: string) => readonly UserCopy[];
+	user_context?: (top: string) => readonly BoxCopy[];
 };
 
 /**
@@ -89,7 +90,7 @@ export type SandboxWorkspace = {
 	branch: string;
 	ports: ReturnType<typeof create_sandbox_ports> & {
 		/** Where the repository is here and in the sandbox. */
-		place: { repo: string; root: string };
+		place: BoxPlace;
 	};
 	notes: string[];
 	/**
@@ -199,7 +200,7 @@ export async function open_sandbox_workspace(
 		);
 	const sandbox = await provider.open(name);
 	let handed: HandIn;
-	let left_out: string[];
+	let user: Awaited<ReturnType<typeof copy_user_context>>;
 
 	try {
 		handed = await hand_in({
@@ -209,7 +210,7 @@ export async function open_sandbox_workspace(
 			guardrails: options.guardrails,
 		});
 		await run_git(top, ['update-ref', base_ref(name), handed.base]);
-		left_out = await copy_user_context(
+		user = await copy_user_context(
 			sandbox,
 			options.user_context?.(top) ?? [],
 			{ guardrails: options.guardrails },
@@ -228,10 +229,7 @@ export async function open_sandbox_workspace(
 
 	if (handed.note) notes.push(handed.note);
 
-	if (left_out.length)
-		notes.push(
-			`${left_out.length} of the user's own skill or instruction files were not copied into the sandbox (secrets denylist or size).`,
-		);
+	notes.push(...user.notes);
 
 	if (options.image)
 		notes.push(
@@ -264,7 +262,7 @@ export async function open_sandbox_workspace(
 		branch,
 		ports: {
 			...create_sandbox_ports(sandbox, options),
-			place: { repo: top, root: sandbox.root },
+			place: { repo: top, root: sandbox.root, copied: user.copied },
 		},
 		notes,
 		close: () => (closing ??= close()),

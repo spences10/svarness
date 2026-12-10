@@ -86,6 +86,7 @@ const settings = (images: string[]): SandboxSettings => ({
 	network: 'open',
 	limit: Infinity,
 	probe: 'change',
+	user_files: true,
 });
 
 test('a probe in the offline provider finds git and tar, and deletes its sandbox', async () => {

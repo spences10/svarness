@@ -135,7 +135,7 @@ export const file_block = ({
 	path,
 	content,
 }: AgentContext['files'][number]) =>
-	`<project_instructions path="${path}">\n${content}\n</project_instructions>`;
+	`<project_instructions${path ? ` path="${path}"` : ''}>\n${content}\n</project_instructions>`;
 
 // The skill list as the model reads it; empty when it cannot read files.
 export const skills_block = (

@@ -19,7 +19,8 @@ export type SandboxChoice =
 	| 'sandbox_network'
 	| 'sandbox_limit'
 	| 'sandbox_life'
-	| 'sandbox_probe';
+	| 'sandbox_probe'
+	| 'sandbox_user_files';
 
 export type SandboxText =
 	| 'sandbox_providers'
@@ -111,6 +112,16 @@ export const sandbox_fields: readonly Field[] = [
 			{ value: 'weekly', label: 'Weekly' },
 		],
 	},
+	{
+		key: 'sandbox_user_files',
+		label: 'Sandbox user files',
+		hint: 'Copy your skills and instruction files from outside the repository (~/.agents, and AGENTS.md in folders above it) into a sandbox, so the agent can read what its prompt names. They go to the provider; the secrets denylist applies, but a key in a file it does not name is copied. Off: only the repository goes in.',
+		kind: 'choice',
+		options: [
+			{ value: 'on', label: 'On' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
 ];
 
 // The row F2 shows for them; Enter opens the Sandbox panel, Esc comes back.
@@ -120,6 +131,9 @@ export const sandbox_row = {
 	hint: 'Providers, images, size, network, sites, limits and the image probe.',
 	kind: 'group',
 } as const;
+
+// The one default of Sandbox user files.
+export const default_sandbox_user_files = 'on';
 
 // What building the sandbox providers takes from the settings.
 export const sandbox_settings = (
@@ -134,4 +148,5 @@ export const sandbox_settings = (
 		limit: settings.sandbox_limit,
 		life: settings.sandbox_life,
 		probe: settings.sandbox_probe,
+		user_files: settings.sandbox_user_files,
 	});

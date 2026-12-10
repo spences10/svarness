@@ -3,8 +3,10 @@
 // on top of the hand-in's base. The user's checkout and index are never
 // touched: the patch is applied to a temporary index and the branch is
 // written with plumbing. Files the repository's .gitignore ignores do
-// not come back.
+// not come back, nor does the user's folder (`user_folder`) of files
+// copied in (user-context.ts), whatever the sandbox's own git says.
 import { git_identity, identity_args } from '@svarness/local';
+import { user_folder } from '@svarness/model';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -80,7 +82,28 @@ async function commit_patch(
 			input: patch,
 			signal,
 		});
+		// The user's files copied in are not the agent's work: dropped here,
+		// where nothing in the sandbox can keep them.
+		await run_git(
+			top,
+			[
+				'rm',
+				'-r',
+				'-q',
+				'--cached',
+				'--ignore-unmatch',
+				'--',
+				user_folder,
+			],
+			{ env, signal },
+		);
 		const tree = (await run_git(top, ['write-tree'], { env })).trim();
+
+		const base_tree = (
+			await run_git(top, ['rev-parse', `${base}^{tree}`])
+		).trim();
+
+		if (tree === base_tree) return base;
 
 		return (
 			await run_git(
@@ -130,7 +153,7 @@ export async function hand_back(
 		'',
 	]);
 
-	return { branch, commit, changed: patch.length > 0 };
+	return { branch, commit, changed: commit !== hand_in.base };
 }
 
 export type Returned =

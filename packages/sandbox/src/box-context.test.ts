@@ -6,7 +6,13 @@ import {
 	load_agent_context,
 	type AgentContext,
 } from '@svarness/model';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import {
+	mkdir,
+	mkdtemp,
+	rm,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -14,7 +20,7 @@ import {
 	type SandboxWorkspace,
 } from './agent-workspace.ts';
 import { run_git } from './git.ts';
-import { create_fake_provider } from './providers/fake/index.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-box-context-'));
 
@@ -34,6 +40,24 @@ async function write(path: string, text: string) {
 	await mkdir(join(path, '..'), { recursive: true });
 	await writeFile(path, text);
 }
+
+const provider = create_offline_test_provider({ folder: boxes });
+
+// A sandbox for `name` with the user's files copied in as the app does.
+const open_box = (name: string, copy = true) =>
+	open_sandbox_workspace(repo, provider, name, {
+		guardrails: default_guardrails,
+		policy: () => {
+			const loaded = shipped_policy();
+
+			if (loaded.error !== undefined) throw new Error(loaded.error);
+
+			return loaded;
+		},
+		user_context: copy
+			? (top) => box_context(host, { repo: top, root: '/' }).copies
+			: undefined,
+	});
 
 let workspace: SandboxWorkspace;
 let host: AgentContext;
@@ -56,7 +80,21 @@ beforeAll(async () => {
 		skill('release'),
 	);
 	await write(join(home, 'work/AGENTS.md'), 'Rules for every app.\n');
-	await write(join(home, '.agents/AGENTS.md'), 'My own rules.\n');
+	// A dotfiles layout: the user's files are links into another folder.
+	await write(join(home, 'dotfiles/AGENTS.md'), 'My own rules.\n');
+	await mkdir(join(home, '.agents/skills'), { recursive: true });
+	await symlink(
+		join(home, 'dotfiles/AGENTS.md'),
+		join(home, '.agents/AGENTS.md'),
+	);
+	await write(
+		join(home, 'dotfiles/skills/stowed/SKILL.md'),
+		skill('stowed'),
+	);
+	await symlink(
+		join(home, 'dotfiles/skills/stowed'),
+		join(home, '.agents/skills/stowed'),
+	);
 	await write(
 		join(home, '.agents/skills/deploy/SKILL.md'),
 		skill('deploy'),
@@ -78,23 +116,7 @@ beforeAll(async () => {
 		role_file: join(home, 'config/role.md'),
 	};
 
-	workspace = await open_sandbox_workspace(
-		repo,
-		create_fake_provider({ folder: boxes }),
-		'ada',
-		{
-			guardrails: default_guardrails,
-			policy: () => {
-				const loaded = shipped_policy();
-
-				if (loaded.error !== undefined) throw new Error(loaded.error);
-
-				return loaded;
-			},
-			user_context: (top) =>
-				box_context(host, { repo: top, root: '/' }).copies,
-		},
-	);
+	workspace = await open_box('ada');
 });
 
 afterAll(async () => {
@@ -187,7 +209,7 @@ test('every skill and instruction file the prompt names is in the box and reads 
 		...context.skills.map((s) => s.filePath),
 	];
 
-	expect(paths).toHaveLength(5);
+	expect(paths).toHaveLength(6);
 
 	for (const path of paths) {
 		expect(path.startsWith(`${workspace.root}/`)).toBe(true);
@@ -222,4 +244,110 @@ test('a local agent is given the host paths as before', async () => {
 		join(home, '.agents/skills/deploy/SKILL.md'),
 	);
 	expect(prompt).toContain('role.md');
+});
+
+test('the coordinator is told what was copied, by item, and what was left out', () => {
+	expect(workspace.notes).toContain(
+		'Copied to the sandbox: ~/.agents/AGENTS.md; ~/work/AGENTS.md; skills deploy, stowed.',
+	);
+	// The .env beside the deploy skill.
+	expect(workspace.notes).toContain(
+		'Not copied to the sandbox (secrets denylist, size, links that lead nowhere, hard links, special files): 1 file.',
+	);
+});
+
+test('a skill added after the sandbox opened is not named, and an instruction file keeps its key', async () => {
+	await write(
+		join(home, '.agents/skills/late/SKILL.md'),
+		skill('late'),
+	);
+	await write(
+		join(home, 'AGENTS.md'),
+		'Rules for the home folder.\n',
+	);
+
+	const later = {
+		...load_agent_context({ cwd: repo, home, project: true }),
+		role_file: host.role_file,
+	};
+
+	const now = box_context(later, workspace.ports.place);
+
+	expect(now.context.skills.map((s) => s.name).sort()).toEqual([
+		'deploy',
+		'release',
+		'stowed',
+	]);
+
+	const work = (copies: { from: string; to: string }[]) =>
+		copies.find((c) => c.from === join(home, 'work/AGENTS.md'))?.to;
+
+	expect(work(now.copies)).toBe(
+		work(box_context(host, workspace.ports.place).copies),
+	);
+
+	// The new instruction file arrived nowhere, so it has text and no path.
+	const added = now.context.files.find((f) =>
+		f.content.includes('home folder'),
+	);
+
+	expect(added?.path).toBe('');
+	await rm(join(home, 'AGENTS.md'));
+	await rm(join(home, '.agents/skills/late'), { recursive: true });
+});
+
+test('with no user files copied, no outside path is named and nothing is missing', async () => {
+	const bare = await open_box('dee', false);
+
+	try {
+		const context = box_context(host, bare.ports.place).context;
+		const prompt = await prompt_of(() => context);
+
+		expect(prompt).not.toContain('.svarness-user');
+		expect(prompt).toContain('My own rules.');
+		expect(prompt).not.toContain('<name>deploy</name>');
+		expect(prompt).toContain('<name>release</name>');
+	} finally {
+		await bare.close();
+	}
+});
+
+// What the agent's branch holds, by path.
+const branch_files = async (branch: string) =>
+	(await run_git(repo, ['ls-tree', '-r', '--name-only', branch]))
+		.split('\n')
+		.filter(Boolean);
+
+test('the user files never come back on the branch, whatever the agent does in the sandbox', async () => {
+	const forced = await open_box('bob');
+	const bare = await open_box('cy');
+
+	await writeFile(join(forced.root, 'work.txt'), 'real work\n');
+	await run_git(forced.root, ['add', '-f', '.svarness-user']);
+	// The agent removes the exclude entry and changes a file.
+	await rm(join(bare.root, '.git/info/exclude'));
+	await writeFile(join(bare.root, 'work.txt'), 'real work\n');
+
+	for (const box of [forced, bare]) {
+		await box.close();
+		const files = await branch_files(box.branch);
+
+		expect(files).toContain('work.txt');
+		expect(files.filter((f) => f.includes('svarness-user'))).toEqual(
+			[],
+		);
+	}
+});
+
+test('a sandbox where the agent changed only the user files leaves no branch', async () => {
+	const only = await open_box('eve');
+
+	await run_git(only.root, ['add', '-f', '.svarness-user']);
+	await writeFile(
+		join(only.root, '.svarness-user/AGENTS.md'),
+		'edited\n',
+	);
+	const result = await only.close();
+
+	expect(result.kept).toBe(false);
 });

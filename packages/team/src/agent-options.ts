@@ -43,7 +43,12 @@ export type ModelFor = (agent: {
 }) => ChatModel;
 
 /** Where the repository is on this machine and in a sandbox. */
-export type SandboxPlace = { repo: string; root: string };
+export type SandboxPlace = {
+	repo: string;
+	root: string;
+	/** The user's files that arrived in it, by their paths under the root. */
+	copied?: ReadonlySet<string>;
+};
 
 /** The tools a model reads the workspace with. */
 export type ReadTools = Pick<

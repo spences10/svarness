@@ -174,8 +174,9 @@ opened by
    instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
    user's own (`~/.agents`, and instruction files in folders above the
-   repository) are copied into `.svarness-user/` under the root, which
-   the sandbox's git ignores, so they are not in the agent's diff
+   repository) are copied, with Sandbox user files On, into
+   `.svarness-user/` under the root, which the sandbox's git ignores,
+   so they are not in the agent's diff
    ([user-context.ts](../packages/sandbox/src/user-context.ts)); the
    role file and the guardrails policy files stay on this machine, and
    the agent is told it cannot change them. A worktree agent gets the

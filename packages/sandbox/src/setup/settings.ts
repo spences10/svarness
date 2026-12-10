@@ -25,6 +25,8 @@ export type SandboxSettings = {
 	probe: ProbeSchedule;
 	/** A sandbox is stopped this long after it opens. Absent: the provider's own stop. */
 	longest_life_ms?: number;
+	/** Whether the user's skills and instruction files outside the repository are copied in. */
+	user_files: boolean;
 };
 
 /** The settings as stored: what the panel's fields hold. */
@@ -40,6 +42,8 @@ export type SandboxSettingsText = {
 	life: string;
 	/** `off`, `change`, `daily` or `weekly`. */
 	probe: string;
+	/** `on` or `off`. */
+	user_files?: string;
 };
 
 const sizes: readonly SandboxSize[] = ['default', '1', '2', '4', '8'];
@@ -109,5 +113,6 @@ export function parse_sandbox_settings(
 		limit: Number(text.limit) || Infinity,
 		probe: probe_schedules.find((p) => p === text.probe) ?? 'change',
 		longest_life_ms: Number(text.life) * hour_ms || undefined,
+		user_files: text.user_files !== 'off',
 	};
 }
