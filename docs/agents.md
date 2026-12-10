@@ -108,7 +108,8 @@ its branch `agents/<name>`
    [ask-user](ask-user.md)), in the terminal and in the browser twin,
    and waits its turn if another question is open. The choices are
    Merge, which merges into the checkout's current branch, and Not
-   now, which leaves the branch as it is.
+   now, which leaves the branch as it is; ↑ and ↓ choose, Enter
+   answers, and Esc leaves the branch.
 
 To have neither, choose F2 → Approvals → Finished branch → Keep the
 branch. `git branch --list 'agents/*'` lists kept branches and

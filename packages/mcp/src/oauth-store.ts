@@ -169,7 +169,7 @@ export function forget_mcp_sign_in(
 }
 
 /**
- * The stored tokens, so tool output can be masked. Reads without
+ * The stored tokens, so the stored event log can mask them. Reads without
  * creating or fixing the file.
  */
 export const stored_mcp_tokens = (auth_path: string): string[] =>

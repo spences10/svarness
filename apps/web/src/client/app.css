@@ -734,6 +734,8 @@ textarea {
 	min-width: 0;
 }
 .ask-user legend {
+	/* A question may carry lines, such as a branch's diffstat. */
+	white-space: pre-line;
 	padding: 0;
 	margin-bottom: 0.4rem;
 	color: var(--accent);

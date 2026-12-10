@@ -73,7 +73,7 @@ export function forget_sandbox_key(path: string, id: string) {
 }
 
 /**
- * The stored keys' values, so tool output can be masked. Reads without
+ * The stored keys' values, so the stored event log can mask them. Reads without
  * creating or fixing the file.
  */
 export const stored_sandbox_keys = (auth_path: string): string[] =>

@@ -114,7 +114,7 @@ const read_tool = (team: Team) =>
  */
 const place_text = (agent: { branch?: string; sandbox?: string }) => {
 	if (agent.sandbox) {
-		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
+		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
 	}
 
 	if (agent.branch)

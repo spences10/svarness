@@ -95,8 +95,8 @@ const credentials_schema = v.pipe(
 	v.record(v.string(), secret_fields),
 );
 
-// The keys and tokens stored in the credential file, so tool output can
-// be masked. A missing or unreadable file holds none.
+// The keys and tokens stored in the credential file, so the stored event
+// log can mask them. A missing or unreadable file holds none.
 export function stored_secrets(path: string): string[] {
 	let json: string;
 
