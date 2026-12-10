@@ -7,7 +7,7 @@
 	"dependencies": {
 		"@earendil-works/pi-codemode": "catalog:",
 		"@svarness/core": "workspace:*",
-		"undici": "catalog:",
+		"@svarness/http": "workspace:*",
 		"valibot": "catalog:",
 		"which": "catalog:"
 	},
