@@ -4,6 +4,8 @@ import {
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import { afterEach, expect, test } from 'vite-plus/test';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,6 +50,50 @@ test('a proxy goes in the provider env and the fetch the provider uses', () => {
 		HTTPS_PROXY: 'http://localhost:3128',
 	});
 	expect(options.fetch).toBeInstanceOf(Function);
+});
+
+// The request a provider makes with the fetch these settings hand it, to
+// a host that does not exist: only a proxy can answer it.
+test('model requests go through the proxy when one is set and straight out when not', async () => {
+	const seen: string[] = [];
+
+	const proxy = createServer((req, res) => {
+		seen.push(`${req.method} ${req.url}`);
+		res.end('proxied');
+	}).listen(0, '127.0.0.1');
+
+	await once(proxy, 'listening');
+	const address = proxy.address();
+
+	if (!(address instanceof Object)) throw new Error('No port.');
+	const { port } = address;
+
+	try {
+		const set = request_options(
+			{ proxy: `http://127.0.0.1:${port}` },
+			{ maxTokens: 1 },
+		);
+
+		const reply = await set.fetch?.('http://model.invalid/v1/chat', {
+			method: 'POST',
+			body: '{}',
+		});
+
+		expect(await reply?.text()).toBe('proxied');
+		expect(seen).toEqual(['POST http://model.invalid/v1/chat']);
+
+		const unset = request_options({}, { maxTokens: 1 });
+		expect(unset.fetch).toBeUndefined();
+		expect(unset.env).toBeUndefined();
+
+		// Built-in fetch has no route to the host and never asks the proxy.
+		await expect(
+			fetch('http://model.invalid/v1/chat'),
+		).rejects.toThrow();
+		expect(seen).toHaveLength(1);
+	} finally {
+		proxy.close();
+	}
 });
 
 // A live reply on a fake provider, with the options its stream saw.
