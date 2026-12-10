@@ -9,19 +9,17 @@ import {
 	create_branch_reviewer,
 	create_secret_mask,
 	create_worktree_opener,
-	policy_files,
 } from '@svarness/local';
 import { stored_mcp_tokens } from '@svarness/mcp';
 import type { ModelAccess, Selection } from '@svarness/model';
 import { observe_model } from '@svarness/observability';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
-import type { ReadTools } from '@svarness/team';
+import type { ReadTools, SandboxPlace } from '@svarness/team';
 import {
 	create_agent_sessions,
 	type AgentRecording,
 } from './agent-sessions.ts';
-import { capabilities_summary } from './commands.ts';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -29,13 +27,13 @@ import {
 	start_extensions,
 	team_of,
 } from './extensions/index.ts';
-import { policy_note } from './guardrails-text.ts';
 import { image_policy } from './image-fields.ts';
 import { command_options } from './local-ports.ts';
 import { sandbox_settings } from './sandbox-fields.ts';
 import type { AppServices } from './services.ts';
 import type { Settings } from './settings.svelte.ts';
 import { team_models } from './team-models.ts';
+import { prompt_for } from './box-agent.ts';
 import { ProjectTrust } from './trust.ts';
 import { caching_of, selection_of } from './turn-settings.ts';
 
@@ -77,6 +75,43 @@ const extension_settings = (settings: Settings) => ({
 	ask_user: () => settings.ask_user === 'on',
 });
 
+// The folder's trust and the extensions that start with the session. The
+// app's questions (project trust) and the model's (ask_user) share one
+// channel, so only one waits at a time on both screens.
+function start_session(
+	live: typeof import('@svarness/model'),
+	session: {
+		cwd: string;
+		access: ModelAccess;
+		settings: Settings;
+		id: () => string | undefined;
+		flags?: { approve?: boolean };
+	},
+) {
+	const { cwd, access, settings, flags } = session;
+	const questions = new Questions();
+
+	const trust = new ProjectTrust({
+		cwd,
+		store: live.open_trust_store(access.auth_path),
+		questions,
+		override: flags?.approve,
+		setting: () => settings.project_trust,
+	});
+
+	// Extensions' keys sit beside the model's.
+	const extensions = start_extensions({
+		auth_path: access.auth_path,
+		cwd,
+		session: session.id,
+		questions,
+		...extension_settings(settings),
+		trust,
+	});
+
+	return { trust, extensions };
+}
+
 // The model for a live session, and the source of its context files and
 // skills, which are read afresh at each reply and command.
 export function open_live_model(
@@ -99,8 +134,8 @@ export function open_live_model(
 	const agent_sessions: AgentSessionsSlot = {};
 
 	// A model with this session's tools and context, for the given choice.
-	// An agent's own checkout or sandbox gives its read tools; the mask
-	// stays this session's.
+	// An agent's own checkout or sandbox gives its read tools, and a
+	// sandbox's `place` its paths; the mask stays this session's.
 	const open = (
 		selection: () => Selection,
 		suggesting: () => boolean,
@@ -108,6 +143,7 @@ export function open_live_model(
 		// The session the requests are cached under: this one, or an agent's.
 		cache_key: () => string | undefined = () =>
 			agent_sessions.session?.(),
+		place?: SandboxPlace,
 	) =>
 		live.create_live_model(
 			{
@@ -117,8 +153,7 @@ export function open_live_model(
 			},
 			selection,
 			Promise.resolve(access),
-			capabilities_summary() + ' ' + policy_note(policy_files(cwd)),
-			agent.context,
+			...prompt_for(place, agent.context, cwd),
 			{
 				suggesting,
 				caching: () => caching_of(settings.prompt_cache, cache_key()),
@@ -132,26 +167,12 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	// The app's questions (project trust) and the model's (ask_user) share
-	// one channel, so only one waits at a time on both screens.
-	const questions = new Questions();
-
-	const trust = new ProjectTrust({
+	const { trust, extensions } = start_session(live, {
 		cwd,
-		store: live.open_trust_store(access.auth_path),
-		questions,
-		override: flags?.approve,
-		setting: () => settings.project_trust,
-	});
-
-	// Extensions start with the session; their keys sit beside the model's.
-	const extensions = start_extensions({
-		auth_path: access.auth_path,
-		cwd,
-		session: () => agent_sessions.session?.(),
-		questions,
-		...extension_settings(settings),
-		trust,
+		access,
+		settings,
+		flags,
+		id: () => agent_sessions.session?.(),
 	});
 
 	// The Sandbox panel (F2) shows its image probes.
@@ -172,7 +193,10 @@ export function open_live_model(
 			...team_models(open, settings, access),
 			limit: () => Number(settings.agent_limit),
 			open_workspace: create_worktree_opener(cwd, ports),
-			sandboxes: sandbox_setup_of(extensions)?.places(ports),
+			sandboxes: sandbox_setup_of(extensions)?.places(
+				ports,
+				agent.context,
+			),
 			// Where the user reviews what a worktree or sandbox agent leaves.
 			branches: create_branch_reviewer(cwd),
 			branch_prompt: () => settings.branch_prompt === 'on',

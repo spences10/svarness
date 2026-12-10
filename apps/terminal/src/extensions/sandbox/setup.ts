@@ -29,6 +29,7 @@ import {
 } from '@svarness/sandbox';
 import type { SandboxPlaces } from '@svarness/team';
 import { dirname, join } from 'node:path';
+import { box_context, type AgentContext } from '@svarness/model';
 import { Probes } from './probes.svelte.ts';
 
 /** What deleting left-over sandboxes did. */
@@ -155,7 +156,19 @@ export class SandboxSetup {
 	// What the team offers: ready providers, what the model is told about
 	// them, and an agent's sandbox. A keys file that fails its checks
 	// offers none; /sandbox says why.
-	places(options: SandboxPortsOptions): SandboxPlaces {
+	places(
+		ports: SandboxPortsOptions,
+		// The user's files outside the repository the agent's prompt names.
+		context?: () => AgentContext,
+	): SandboxPlaces {
+		const options = {
+			...ports,
+			user_context:
+				context &&
+				((top: string) =>
+					box_context(context(), { repo: top, root: '/' }).copies),
+		};
+
 		const ready = () => {
 			try {
 				return this.plan()?.ready ?? [];

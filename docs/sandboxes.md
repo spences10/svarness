@@ -236,6 +236,13 @@ and it is not stored with the session's usage.
   matches
   ([packages/sandbox/src/hand-in.ts](../packages/sandbox/src/hand-in.ts),
   [guardrails](guardrails.md)).
+- **Your files outside the repository**: the skills and instruction
+  files the agent's prompt names that are not in the repository are
+  copied in under `.svarness-user/` after the hand-in, the secrets
+  denylist applied, symlinks and files over 1 MiB left out, 8 MiB in
+  all ([user-context.ts](../packages/sandbox/src/user-context.ts)).
+  The sandbox's git ignores that folder. The role file's text is in
+  the prompt; the file itself is not copied.
 - **Your git identity**: commits are by you. The hand-in copies your
   `git config user.name` and `user.email`, and nothing else of your
   git config, into the sandbox's repository, so a commit the agent
