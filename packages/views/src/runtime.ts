@@ -4,34 +4,34 @@
 // Most items one {#each} renders.
 export const max_items = 200;
 
-// Most items all of a view's {#each} blocks render together. Nested blocks
-// that each stay under max_items would otherwise multiply (200 × 200).
+// Most items the {#each} blocks of a view draw together, half at the top level
+// and half nested. Each {#each} gets a share of its half, worked out from the
+// template and the current data alone, so what is drawn never depends on what
+// was drawn before.
 export const max_render_items = 2000;
 
-// What one rendered view has left to draw. Each view makes its own, and every
-// {#each} takes its items from it in render order, so the first items show and
-// the rest are cut. `list` is what an {#each} iterates: an array, cut to
-// max_items and to what is left. Anything else is empty, so an array-like such
-// as {length: 1e9} cannot make Svelte allocate. `cut` is true once any list was
-// shortened.
-export class RenderBudget {
-	left: number;
-	cut = false;
+const half = max_render_items / 2;
 
-	constructor(total = max_render_items) {
-		this.left = total;
-	}
+// Most items each top-level {#each} draws, for a template with this many.
+export const top_cap = (lists: number) =>
+	Math.min(max_items, Math.floor(half / Math.max(1, lists)));
 
-	list = (value: unknown): readonly unknown[] => {
-		if (!Array.isArray(value)) return [];
-		const take = Math.min(value.length, max_items, this.left);
+// Most items each nested {#each} draws, when the top-level lists they sit in
+// draw this many items in all (each counted once per nested list inside it).
+export const nested_cap = (rows: number) =>
+	Math.min(max_items, Math.floor(half / Math.max(1, rows)));
 
-		if (take < value.length) this.cut = true;
-		this.left -= take;
+// What an {#each} iterates: an array, cut to `cap`. Anything else is empty, so
+// an array-like such as {length: 1e9} cannot make Svelte allocate.
+export const take = (
+	value: unknown,
+	cap: number,
+): readonly unknown[] =>
+	Array.isArray(value) ? value.slice(0, cap) : [];
 
-		return value.slice(0, take);
-	};
-}
+// Whether `take(value, cap)` leaves items out.
+export const over = (value: unknown, cap: number) =>
+	Array.isArray(value) && value.length > cap;
 
 // A link target only when it is an absolute http(s) URL; with `mailto` a mailto:
 // address too, as written (reply links).

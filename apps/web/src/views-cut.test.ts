@@ -6,11 +6,7 @@ import Link from '@svarness/ui/view-link.svelte';
 import Progress from '@svarness/ui/view-progress.svelte';
 import Tree from '@svarness/ui/view-tree.svelte';
 import { view_cut_text } from '@svarness/view';
-import {
-	component_source,
-	max_render_items,
-	type ViewData,
-} from '@svarness/views';
+import { component_source, type ViewData } from '@svarness/views';
 import { link_view, view_modules } from '@svarness/views/link';
 import * as runtime from '@svarness/views/runtime';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -87,9 +83,8 @@ test('the browser twin draws a view under the budget whole, with no note', async
 });
 
 test('the browser twin cuts nested lists past the budget and says so', async () => {
-	expect(30 * 100).toBeGreaterThan(max_render_items);
 	const out = await html(nested, groups(30, 100));
-	expect(out).toContain('g18-row-99');
-	expect(out).not.toContain('g20-row-0');
+	expect(out).toContain('g29-row-32');
+	expect(out).not.toContain('g0-row-33');
 	expect(out).toContain(view_cut_text);
 });

@@ -344,7 +344,7 @@ function check_call(node: Node, scope: Scope, walk: Walk) {
 	check_expression(callee.object, scope, walk);
 }
 
-// In compiled form an {#each} expression must be exactly `__list(<expr>)`.
+// In compiled form an {#each} expression is `__list(<expr>, <cap>)`.
 function check_each_expression(node: Node, scope: Scope, walk: Walk) {
 	if (!walk.wrapped) {
 		walk.each_ranges.push([node.start, node.end]);
@@ -356,7 +356,7 @@ function check_each_expression(node: Node, scope: Scope, walk: Walk) {
 		node.type !== 'CallExpression' ||
 		node.callee.type !== 'Identifier' ||
 		node.callee.name !== '__list' ||
-		node.arguments.length !== 1
+		node.arguments.length !== 2
 	)
 		return walk.errors.push('{#each} expression is not guarded.');
 	check_expression(node.arguments[0], scope, walk);

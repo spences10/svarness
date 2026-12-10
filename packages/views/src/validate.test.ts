@@ -3,9 +3,12 @@ import { parse } from 'svelte/compiler';
 import { view_example } from './prompt.ts';
 import { component_source } from './component.ts';
 import {
-	max_render_items,
-	RenderBudget,
+	max_items,
+	nested_cap,
+	over,
 	safe_href,
+	take,
+	top_cap,
 } from './runtime.ts';
 import { max_template_bytes, validate_template } from './validate.ts';
 
@@ -304,15 +307,13 @@ test('component_source prepends the fixed script and guards each lists', () => {
 
 	expect(source.startsWith('<script>\n')).toBe(true);
 	expect(source).toContain(
-		'{#each __list(data.a) as x}{#each __list(x.b) as y}<Text>{y}</Text>{/each}{/each}',
+		'{#each __list(data.a, 200) as x}{#each __list(x.b, __cap) as y}<Text>{y}</Text>{/each}{/each}',
 	);
 	const root = parse(source, { modern: true });
 	expect(root.module).toBeFalsy();
 	expect(root.css).toBeFalsy();
-	expect(root.instance?.content.body.length).toBe(12);
-	expect(
-		source.trimEnd().endsWith('<Cut cut={__budget.cut} />'),
-	).toBe(true);
+	expect(root.instance?.content.body.length).toBe(14);
+	expect(source.trimEnd().endsWith('<Cut cut={__cut} />')).toBe(true);
 });
 
 test('a template cannot reach the wrapper names', () => {
@@ -334,14 +335,12 @@ test('a template cannot reach the wrapper names', () => {
 });
 
 test('runtime guards', () => {
-	const budget = new RenderBudget();
-	expect(budget.list({ length: 1e9 })).toEqual([]);
-	expect(budget.list('abc')).toEqual([]);
-	expect(budget.cut).toBe(false);
-	expect(
-		budget.list(Array.from({ length: 500 }, (_, i) => i)).length,
-	).toBe(200);
-	expect(budget.cut).toBe(true);
+	expect(take({ length: 1e9 }, 5)).toEqual([]);
+	expect(take('abc', 5)).toEqual([]);
+	expect(over('abc', 1)).toBe(false);
+	expect(take([1, 2, 3], 2)).toEqual([1, 2]);
+	expect(over([1, 2, 3], 2)).toBe(true);
+	expect(over([1, 2], 2)).toBe(false);
 	expect(safe_href('https://example.com/a')).toBe(
 		'https://example.com/a',
 	);
@@ -354,15 +353,11 @@ test('runtime guards', () => {
 	);
 });
 
-test('a render budget is shared by every list a view draws', () => {
-	const budget = new RenderBudget();
-	const rows = Array.from({ length: 200 }, (_, i) => i);
-	const lists = max_render_items / rows.length;
-
-	for (let i = 0; i < lists; i++)
-		expect(budget.list(rows)).toHaveLength(200);
-	expect(budget.cut).toBe(false);
-	expect(budget.list([1, 2, 3])).toEqual([]);
-	expect(budget.cut).toBe(true);
-	expect(new RenderBudget(5).list(rows)).toHaveLength(5);
+test('list caps depend only on how many lists there are', () => {
+	expect(top_cap(1)).toBe(max_items);
+	expect(top_cap(5)).toBe(max_items);
+	expect(top_cap(10)).toBe(100);
+	expect(nested_cap(0)).toBe(max_items);
+	expect(nested_cap(30)).toBe(33);
+	expect(nested_cap(200)).toBe(5);
 });

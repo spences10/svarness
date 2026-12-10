@@ -3,7 +3,10 @@ export { views_prompt } from './prompt.ts';
 export {
 	max_items,
 	max_render_items,
-	RenderBudget,
+	nested_cap,
+	over,
+	take,
+	top_cap,
 	safe_href,
 } from './runtime.ts';
 

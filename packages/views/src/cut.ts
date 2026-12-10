@@ -1,5 +1,6 @@
 import { parse, type AST } from 'svelte/compiler';
-import { RenderBudget } from './runtime.ts';
+import { each_blocks, nested_count } from './plan.ts';
+import { nested_cap, over, take, top_cap } from './runtime.ts';
 
 // What a view's script returns: JSON.
 export type ViewData =
@@ -84,62 +85,88 @@ function read_data(
 }
 
 // Whether a view with this template and data would be cut when drawn: the
-// template's {#if} and {#each} blocks run against a RenderBudget, as the view
-// itself does, and nothing is drawn. Only for a template validate_template
-// accepted. A block whose list or condition is not a plain read of the data
-// ends the count with "not cut"; the view still cuts itself when drawn.
+// template's {#if} and {#each} blocks run over the data with the caps the view
+// itself uses (runtime.ts), and nothing is drawn. Only for a template
+// validate_template accepted. A block whose list or condition is not a plain
+// read of the data is skipped, so the answer can miss a cut but never invents
+// one; the view cuts itself when drawn either way.
 export function view_is_cut(
 	template: string,
 	data: ViewData,
 ): boolean {
-	const budget = new RenderBudget();
+	const root = parse(template, { modern: true });
+	const blocks = each_blocks(root.fragment.nodes);
+	const top = top_cap(blocks.filter((at) => at.depth === 0).length);
+	const empty: Scope = { names: new Map(), indexes: new Map() };
+	let cut = false;
+
+	// What the top-level lists draw, counted once per list nested in them.
+	const weight = blocks
+		.filter((at) => at.depth === 0)
+		.reduce((sum, { block }) => {
+			try {
+				const items = take(
+					read_data(block.expression, data, empty),
+					top,
+				);
+
+				return sum + nested_count(block) * items.length;
+			} catch (error) {
+				if (error instanceof Unsupported) return sum;
+
+				throw error;
+			}
+		}, 0);
 
 	function walk(
 		nodes: readonly AST.Fragment['nodes'][number][] | undefined,
 		scope: Scope,
+		depth: number,
 	) {
 		for (const node of nodes ?? []) {
-			if (node.type === 'IfBlock')
-				walk(
-					read_data(node.test, data, scope)
-						? node.consequent.nodes
-						: node.alternate?.nodes,
-					scope,
-				);
-			else if (node.type === 'EachBlock') {
-				const items = budget.list(
-					read_data(node.expression, data, scope),
-				);
-
-				items.forEach((item, i) => {
-					const names = new Map(scope.names);
-					const indexes = new Map(scope.indexes);
-
-					if (node.context?.type === 'Identifier')
-						// SAFETY: the list was a ViewData array, so its items are ViewData.
-						names.set(node.context.name, item as ViewData);
-
-					if (node.index) indexes.set(node.index, i);
-					const inner = { names, indexes };
-					walk(node.body.nodes, inner);
-				});
-
-				if (!items.length) walk(node.fallback?.nodes, scope);
-			} else if (node.type === 'Component')
-				walk(node.fragment.nodes, scope);
+			try {
+				step(node, scope, depth);
+			} catch (error) {
+				if (!(error instanceof Unsupported)) throw error;
+			}
 		}
 	}
 
-	try {
-		walk(parse(template, { modern: true }).fragment.nodes, {
-			names: new Map(),
-			indexes: new Map(),
-		});
-	} catch (error) {
-		if (!(error instanceof Unsupported)) throw error;
+	function step(
+		node: AST.Fragment['nodes'][number],
+		scope: Scope,
+		depth: number,
+	) {
+		if (node.type === 'IfBlock')
+			walk(
+				read_data(node.test, data, scope)
+					? node.consequent.nodes
+					: node.alternate?.nodes,
+				scope,
+				depth,
+			);
+		else if (node.type === 'EachBlock') {
+			const list = read_data(node.expression, data, scope);
+			const cap = depth === 0 ? top : nested_cap(weight);
 
-		return false;
+			if (over(list, cap)) cut = true;
+
+			take(list, cap).forEach((item, i) => {
+				const names = new Map(scope.names);
+				const indexes = new Map(scope.indexes);
+
+				if (node.context?.type === 'Identifier')
+					// SAFETY: the list was a ViewData array, so its items are ViewData.
+					names.set(node.context.name, item as ViewData);
+
+				if (node.index) indexes.set(node.index, i);
+				walk(node.body.nodes, { names, indexes }, depth + 1);
+			});
+		} else if (node.type === 'Component')
+			walk(node.fragment.nodes, scope, depth);
 	}
 
-	return budget.cut;
+	walk(root.fragment.nodes, empty, 0);
+
+	return cut;
 }
