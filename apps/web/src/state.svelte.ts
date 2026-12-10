@@ -136,6 +136,7 @@ export function create_state_reader(
 		session_name?(): string;
 		peer_notice?(): string;
 		version?(): string;
+		model_name?(): string;
 	},
 	team?: AgentsView,
 ) {
@@ -174,6 +175,7 @@ export function create_state_reader(
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
+			model: names?.model_name?.() ?? '',
 			check: settings.check,
 			approvals: settings.approval_values?.(),
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),

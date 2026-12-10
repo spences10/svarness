@@ -256,6 +256,7 @@
 		connected={session.connected}
 		{route}
 		meter={session.meter}
+		model={session.model}
 	/>
 	{#if route === 'approvals'}
 		<Approvals {session} />

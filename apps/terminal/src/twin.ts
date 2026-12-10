@@ -3,12 +3,19 @@ import type { WebOptions } from '@svarness/web';
 import type { AppServices } from './services.ts';
 import { version } from './version.ts';
 
+// What the twin follows: the terminal's settings and themes, and the
+// header's model name.
+export type TwinWeb = Pick<
+	WebOptions,
+	'settings' | 'themes' | 'extensions'
+> & { model_name?(): string };
+
 // The browser twin: started on first use, stopped with the session.
 export function create_twin(
 	chat: Conversation,
 	services: AppServices,
 	// What the twin follows. Absent: /web is unavailable.
-	web?: Pick<WebOptions, 'settings' | 'themes' | 'extensions'>,
+	web?: TwinWeb,
 ) {
 	let twin: Promise<{ url: string; stop(): void }> | undefined;
 	let running: string | undefined;
@@ -20,8 +27,14 @@ export function create_twin(
 				start_web({
 					conversation: chat,
 					// The twin's splash shows the version too.
-					services: { ...services, version: () => version },
-					...web,
+					services: {
+						...services,
+						version: () => version,
+						model_name: () => web.model_name?.() ?? '',
+					},
+					settings: web.settings,
+					themes: web.themes,
+					extensions: web.extensions,
 				}),
 			);
 

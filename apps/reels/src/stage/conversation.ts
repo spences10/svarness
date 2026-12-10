@@ -28,6 +28,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	tab_title: null,
 	splash: null,
 	meter: null,
+	model: '',
 	agents: [],
 	viewing: null,
 });

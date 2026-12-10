@@ -142,6 +142,9 @@ export type WireScalars = {
 	approvals?: ApprovalValues;
 	widgets: WidgetRecord[];
 	theme: WebTheme;
+	// The header's model name, as the terminal's header shows it; empty when
+	// the terminal does not say.
+	model: string;
 	check: string;
 	queue: WireQueued[];
 	// Set while the turn waits at its tool round limit: the rounds that

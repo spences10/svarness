@@ -2,6 +2,7 @@
 	import type { ContextMeter, Mode } from '@svarness/core';
 	import {
 		approvals_label,
+		brand_text,
 		meter_text,
 		mode_label,
 	} from '@svarness/view';
@@ -16,6 +17,7 @@
 		connected,
 		route,
 		meter = null,
+		model = '',
 	}: {
 		mode: Mode;
 		error: string | null;
@@ -30,11 +32,13 @@
 			| 'history';
 		// How full the context was at the last request.
 		meter?: ContextMeter | null;
+		// The chosen model, as the terminal's header names it.
+		model?: string;
 	} = $props();
 </script>
 
 <header class="status">
-	<strong class="brand">svarness</strong>
+	<strong class="brand">{brand_text}</strong>
 	<span class="mode" class:ask={mode !== 'auto'}
 		>{mode_label(mode === 'auto')}</span
 	>
@@ -49,6 +53,7 @@
 		>{/if}
 	{#if notice}<span class="warning" role="status">{notice}</span>{/if}
 	{#if error}<span class="danger" role="alert">{error}</span>{/if}
+	{#if model}<span class="model">{model}</span>{/if}
 	{#if route !== 'approvals'}<a
 			href="#/settings/approvals"
 			aria-keyshortcuts="F2">{approvals_label} (F2)</a

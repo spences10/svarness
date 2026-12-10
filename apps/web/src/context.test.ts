@@ -105,6 +105,28 @@ test('the page gets the session name with each state, empty before there is one'
 	chat.dispose();
 });
 
+test('the page gets the header model name with each state, empty when the terminal gives none', () => {
+	const chat = new Conversation({ model: { async reply() {} } });
+	let model = 'DeepSeek V4.1 Flash';
+	const settings = new TestSettings();
+
+	const reader = create_state_reader(chat, settings, [], {
+		model_name: () => model,
+	});
+
+	expect(reader.read_state().scalars.model).toBe(
+		'DeepSeek V4.1 Flash',
+	);
+	model = 'Other model';
+	expect(reader.read_state().scalars.model).toBe('Other model');
+
+	expect(
+		create_state_reader(chat, settings, []).read_state().scalars
+			.model,
+	).toBe('');
+	chat.dispose();
+});
+
 test('the page gets the splash facts, still or not, and nothing while the setting is off', () => {
 	const chat = new Conversation({ model: { async reply() {} } });
 	const settings = new TestSettings();
