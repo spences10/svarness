@@ -4,6 +4,7 @@
 	import { onDestroy } from 'svelte';
 	import {
 		art_cell,
+		fact_colors,
 		facts_typed_in,
 		halve_rows,
 		splash_size,
@@ -67,12 +68,8 @@
 		typed_facts(facts, animate ? typing : Infinity),
 	);
 
-	// Each value takes one of the theme's colours in turn.
-	const value_colors = $derived([
-		theme.accent,
-		theme.success,
-		theme.warning,
-	]);
+	// One gradient of the theme's colours across the values.
+	const value_colors = $derived(fact_colors(facts, theme));
 
 	const moving = $derived(
 		animate && (!scene?.done || typing < facts_typed_in(facts)),
@@ -183,10 +180,10 @@
 		{#each typed as fact, i (i)}
 			<box flexDirection="row" height={1}>
 				<text fg={theme.muted} content={fact.label}></text>
-				<text
-					fg={value_colors[i % value_colors.length]}
-					content={fact.value}
-				></text>
+				<!-- A text a character: each has its own colour. -->
+				{#each fact.value as char, column (column)}
+					<text fg={value_colors[column]} content={char}></text>
+				{/each}
 			</box>
 		{/each}
 	</box>

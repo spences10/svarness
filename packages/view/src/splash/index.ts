@@ -9,6 +9,7 @@ export {
 export { halve_rows } from './blocks.ts';
 
 export {
+	fact_colors,
 	facts_typed_in,
 	splash_facts,
 	typed_facts,

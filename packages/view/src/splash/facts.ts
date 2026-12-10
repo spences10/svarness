@@ -1,6 +1,8 @@
 // The lines under the splash sign: facts about this start, typed out one
 // after another once the sign is lit.
+import type { ThemeData } from '../theme.ts';
 import { splash_labels } from '../wording/splash.ts';
+import { gradient } from './color.ts';
 
 // One line: a label and its value.
 export type SplashFact = { label: string; value: string };
@@ -53,3 +55,15 @@ export function typed_facts(
 		return { label: label && label.padEnd(width), value };
 	});
 }
+
+// The colour of each column of the values: the theme's accent, success
+// and warning colours run across the longest value, so the lines share
+// one gradient.
+export const fact_colors = (
+	facts: readonly SplashFact[],
+	theme: Pick<ThemeData, 'accent' | 'success' | 'warning'>,
+) =>
+	gradient(
+		[theme.accent, theme.success, theme.warning],
+		Math.max(1, ...facts.map((fact) => fact.value.length)),
+	);
