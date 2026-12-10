@@ -5,3 +5,4 @@ apps/terminal/LICENSE
 apps/terminal/package.json.packing
 .claude/worktrees/
 eval-results/
+.env
