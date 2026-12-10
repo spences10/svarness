@@ -7,6 +7,13 @@ export {
 } from './codemode.ts';
 
 export {
+	git_identity,
+	identity_args,
+	placeholder_note,
+	type GitIdentity,
+} from './git-identity.ts';
+
+export {
 	create_local_sources,
 	parse_status,
 	type LocalSourceOptions,

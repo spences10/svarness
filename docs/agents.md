@@ -122,6 +122,12 @@ its actions are `merge`, `keep` and `discard`
   staged changes, uncommitted or untracked changes to a file the
   branch changes, or is mid-merge. A conflict is aborted, leaving the
   checkout as it was, and the review stays open with the files named.
+- Commits svarness makes for you, the merge commit and what an agent
+  leaves uncommitted in its worktree, are by your
+  `git config user.name` and `user.email`
+  ([packages/local/src/git-identity.ts](../packages/local/src/git-identity.ts)).
+  Only a part you have not set becomes `svarness` or
+  `svarness@localhost`, and the result says so.
 - The user asked for the merge by pressing Merge, so there is no extra
   confirmation, in either edit mode ([edit-modes](edit-modes.md)).
 - After Merge, Keep or Discard the coordinator gets a `result` message

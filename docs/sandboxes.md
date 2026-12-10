@@ -207,6 +207,13 @@ provider
   matches
   ([packages/sandbox/src/hand-in.ts](../packages/sandbox/src/hand-in.ts),
   [guardrails](guardrails.md)).
+- **Your git identity**: commits are by you. The hand-in copies your
+  `git config user.name` and `user.email`, and nothing else of your
+  git config, into the sandbox's repository, so a commit the agent
+  makes there, and the commit its changes come back as, carry them
+  ([packages/local/src/git-identity.ts](../packages/local/src/git-identity.ts)).
+  With either unset, `svarness` or `svarness@localhost` fills in and
+  the agent's notes say so.
 - **Your checkout**: changes come back as a branch, `agents/<name>`,
   never straight into your files.
 

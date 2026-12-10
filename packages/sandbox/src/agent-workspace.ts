@@ -210,6 +210,8 @@ export async function open_sandbox_workspace(
 			]
 		: [];
 
+	if (handed.note) notes.push(handed.note);
+
 	if (options.image)
 		notes.push(
 			options.image.contents
