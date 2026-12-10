@@ -1,6 +1,6 @@
 // Finds and loads the user's own extension files. Node imports a .ts
 // file as it is, so there is no build step.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as v from 'valibot';
@@ -36,6 +36,21 @@ export function extension_files(folder: string): string[] {
 		});
 }
 
+// When each file was first loaded in this process, by its changed time.
+const first_loaded = new Map<string, number>();
+
+// Node keeps a loaded module by its URL, and /reload runs in this same
+// process: a file changed since it was first loaded gets a new URL.
+function module_url(file: string) {
+	const changed = statSync(file).mtimeMs;
+	const first = first_loaded.get(file) ?? changed;
+	const { href } = pathToFileURL(file);
+
+	first_loaded.set(file, first);
+
+	return changed === first ? href : `${href}#${changed}`;
+}
+
 /**
  * Loads each file and calls its default export with the API. A file that
  * fails is recorded with the reason, and the others still load.
@@ -50,7 +65,7 @@ export async function load_extensions(
 		try {
 			const loaded = v.parse(
 				extension_module,
-				await import(pathToFileURL(file).href),
+				await import(module_url(file)),
 			);
 
 			await loaded.default(into.api());

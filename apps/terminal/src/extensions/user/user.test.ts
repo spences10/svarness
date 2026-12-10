@@ -5,6 +5,7 @@ import {
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	utimesSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -243,4 +244,25 @@ test('the published types import nothing, so the build can ship the file as it i
 
 	expect(source).not.toMatch(/^\s*import\b/m);
 	expect(source).not.toMatch(/^export (?!type\b)/m);
+});
+
+test('an edited file loads as edited the next time, in the same process (/reload)', async () => {
+	const file = join(user_extensions_folder(auth_path()), 'say.ts');
+
+	const reason = async () => {
+		const slot = user.start!({ auth_path: auth_path(), cwd });
+
+		return slot.hooks.before!({ name: 'read', input: {} }, signal());
+	};
+
+	const saying = (word: string) =>
+		`export default (svarness) => svarness.on('tool_call', () => ({ block: true, reason: '${word}' }));`;
+
+	write(file, saying('first'));
+	expect(await reason()).toBe('first');
+
+	write(file, saying('second'));
+	// A later time, whatever the file system's clock resolution.
+	utimesSync(file, new Date(), new Date(Date.now() + 5000));
+	expect(await reason()).toBe('second');
 });

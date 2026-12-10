@@ -35,6 +35,13 @@ The composer stays open while a reply runs.
   anything happened), it stays at the front of the queue and sending
   pauses until a turn ends without an error.
 
+## Tool calls
+
+A turn has no limit on tool rounds: it runs until the model answers or
+you stop it with Esc. One model response may make at most 64 tool
+calls
+([packages/model/src/protocol.ts](../packages/model/src/protocol.ts)).
+
 ## Commands during a reply
 
 The command picker opens and Tab-completes during a reply. Commands
