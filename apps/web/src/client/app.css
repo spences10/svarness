@@ -124,6 +124,9 @@ svg text {
 .status .meter.warning {
 	color: var(--warning);
 }
+.status .model {
+	color: var(--muted);
+}
 .status .spacer {
 	flex: 1;
 }

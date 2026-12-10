@@ -1,6 +1,21 @@
 import { expect, test } from 'vite-plus/test';
 import type { Conversation } from '@svarness/core';
-import { status_text } from './status.ts';
+import { key_hints } from '@svarness/view';
+import { key_hint, status_text } from './status.ts';
+
+test('the key line is the shared list for the terminal', () => {
+	expect(key_hint(true, false)).toBe(
+		key_hints('terminal', { idle: true }),
+	);
+
+	expect(key_hint(false, true)).toBe(
+		key_hints('terminal', { idle: false, pins: true }),
+	);
+
+	expect(key_hint(true, false, true)).toStartWith(
+		'Tab take suggestion · / commands',
+	);
+});
 
 type Chat = Parameters<typeof status_text>[0];
 

@@ -20,6 +20,9 @@ export const checking_text = 'Running check…';
 
 export const compacting_text = 'Compacting the conversation…';
 
+// The name at the left of both headers.
+export const brand_text = 'SVARNESS';
+
 // The edit mode as both headers name it.
 export const auto_apply_text = 'Auto-apply edits';
 

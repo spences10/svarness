@@ -16,7 +16,7 @@ import Review from './review.svelte';
 import StatusLine from './status-line.svelte';
 import Transcript from './transcript.svelte';
 import Thinking from './thinking.svelte';
-import { themes } from '@svarness/view';
+import { brand_text, key_hints, themes } from '@svarness/view';
 import DetailsHost from './test/details-host.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
@@ -693,7 +693,10 @@ test('the composer frame shows the status on the left of its top border, the nam
 	expect(named).toContain('>modular-app-features</span>');
 	// Ready shows no title, as in the terminal.
 	expect(named).not.toContain('frame-title');
-	expect(named).toContain('⇧Tab mode · ^Z undo');
+	expect(named).toContain(key_hints('web', { idle: true }));
+	expect(named).toContain('⇧Tab mode · ^Z undo · F2 settings');
+	expect(named).not.toContain('^C quit');
+	expect(named).not.toContain('/ commands');
 	expect(
 		html(Composer, { ...props, session_name: '' }),
 	).not.toContain('frame-name');
@@ -857,6 +860,28 @@ test('the header names the edit mode as the terminal does, with no buttons', () 
 	expect(
 		html(StatusLine, { ...props, mode: 'auto', connected: false }),
 	).toContain('Disconnected');
+	expect(auto).toContain(`>${brand_text}<`);
+});
+
+test('the header shows the model name as the terminal does, and the page links stay', () => {
+	const props = {
+		error: null,
+		notice: '',
+		connected: true,
+		route: 'chat',
+		mode: 'auto',
+	};
+
+	const out = html(StatusLine, {
+		...props,
+		model: 'DeepSeek V4.1 Flash',
+	});
+
+	expect(out).toContain('>DeepSeek V4.1 Flash<');
+	expect(out).toContain('href="#/usage"');
+	expect(out).toContain('href="#/history"');
+	expect(out).toContain('href="#/session"');
+	expect(html(StatusLine, props)).not.toContain('class="model"');
 });
 
 test('an empty conversation shows the splash: the sign and the facts', () => {

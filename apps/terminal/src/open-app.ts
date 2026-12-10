@@ -36,6 +36,7 @@ import { local_ports, local_sources } from './local-ports.ts';
 import { log_redactor, prune_events } from './observe.ts';
 import { open_session_stores } from './open-stores.ts';
 import { move_policy_settings } from './policy-settings.ts';
+import { header_label } from './model-choices.ts';
 import { history_recall } from './recall.ts';
 import { reopen_session } from './reload.ts';
 import Reloading from './reloading.svelte';
@@ -224,6 +225,7 @@ function start_app({
 	let sidecar: (() => ContextStore) | undefined;
 	let current: (() => string) | undefined;
 	const slots = live ? live.extensions : offline_extensions();
+	const run_label = input.demo ? 'Offline demo' : 'Live';
 	const sources = local_sources(input.cwd, tools, settings);
 
 	const conversation = open_conversation(
@@ -252,7 +254,12 @@ function start_app({
 		stores,
 		workspace,
 		tools,
-		{ settings, themes, extensions: web_extensions(slots) },
+		{
+			settings,
+			themes,
+			extensions: web_extensions(slots),
+			model_name: () => header_label(access, settings, run_label),
+		},
 	);
 
 	sidecar = session.context;
@@ -276,7 +283,7 @@ function start_app({
 		services: session.services,
 		settings,
 		cwd: input.cwd,
-		mode: input.demo ? 'Offline demo' : 'Live',
+		mode: run_label,
 		models: access,
 		extensions: slots,
 		startup_notice: startup_message(carried, access, settings),

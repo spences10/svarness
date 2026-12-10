@@ -43,6 +43,8 @@ export type WebServices = TraceServices &
 		// The current session's title, or ''. Reactive in the terminal.
 		session_name?(): string;
 		peer_notice?(): string;
+		// The chosen model's name, for the header: the terminal's label.
+		model_name?(): string;
 		// The svarness version, for the splash.
 		version?(): string;
 		// A workspace file's text, through the same read tool (and denylist) the model uses.

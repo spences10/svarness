@@ -6,6 +6,7 @@
 	import {
 		after_reply_text,
 		hidden_lines_text,
+		key_hints,
 	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
 	import type { UploadImage } from '../wire.ts';
@@ -124,14 +125,7 @@
 
 	// The keys under the composer, as the terminal's key line names them.
 	const key_line = $derived(
-		[
-			!busy && suggestion && 'Tab take suggestion',
-			...(busy
-				? ['Enter queue', '^Enter steer', 'Esc stop']
-				: ['⇧Tab mode', '^Z undo']),
-		]
-			.filter(Boolean)
-			.join(' · '),
+		key_hints('web', { idle: !busy, suggestion: !!suggestion }),
 	);
 
 	// Esc, Shift+Tab, Ctrl+Z and Enter on an empty draft act on the turn

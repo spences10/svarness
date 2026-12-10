@@ -66,6 +66,8 @@ export class Session {
 	tab_title = $state.raw<WireScalars['tab_title']>(null);
 	splash = $state.raw<WireScalars['splash']>(null);
 	meter = $state.raw<ContextMeter | null>(null);
+	// The header's model name.
+	model = $state('');
 	agents = $state.raw<WireAgent[]>([]);
 	// The agent whose conversation shows; null for the coordinator's.
 	viewing = $state<string | null>(null);
@@ -140,6 +142,7 @@ export class Session {
 		this.tab_title = state.tab_title ?? null;
 		this.splash = state.splash ?? null;
 		this.meter = state.meter ?? null;
+		this.model = state.model ?? '';
 		this.agents = state.agents ?? [];
 		this.viewing = state.viewing ?? null;
 	}
