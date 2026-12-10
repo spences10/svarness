@@ -226,6 +226,7 @@ function start_app({
 			settings,
 			themes,
 			extensions: web_extensions(slots),
+			run: { settings, models: access },
 			model_name: () => header_label(access, settings, run_label),
 		}),
 	);

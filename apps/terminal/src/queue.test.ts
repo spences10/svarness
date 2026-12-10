@@ -312,7 +312,6 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 		rename_session: (title) => title,
 		branch_session: () => ({ draft: '', images: [] }),
 		list_files: async () => ({ entries: [], omitted: false }),
-		run_code: async () => '',
 		read_file: async () => '',
 		web: async () => 'http://127.0.0.1:1/?token=test',
 		open_url: async () => false,

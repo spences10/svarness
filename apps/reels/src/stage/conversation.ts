@@ -24,6 +24,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	model: '',
 	agents: [],
 	viewing: null,
+	commands: [],
 });
 
 export function create_conversation(theme: ThemeData) {

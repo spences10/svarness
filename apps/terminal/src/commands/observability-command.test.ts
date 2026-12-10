@@ -8,10 +8,7 @@ import {
 	table_name,
 } from '@svarness/app/commands/observability-command';
 import { run_command } from '@svarness/app/commands/run';
-import {
-	notice_parts,
-	type NoticeContent,
-} from '@svarness/app/notice';
+import { notice_parts, type NoticeContent } from '@svarness/view';
 import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { string_width } from '@svarness/app/string-width';

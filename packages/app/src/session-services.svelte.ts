@@ -123,17 +123,16 @@ export function snapshot_messages(chat: Conversation): ChatMessage[] {
 function tool_services(
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
-		'list_files' | 'codemode' | 'read'
+		'list_files' | 'read'
 	>,
 	desktop: Pick<AppServices, 'open_url' | 'copy_text'>,
 	signal: AbortSignal,
 ): Pick<
 	AppServices,
-	'list_files' | 'run_code' | 'read_file' | 'open_url' | 'copy_text'
+	'list_files' | 'read_file' | 'open_url' | 'copy_text'
 > {
 	return {
 		list_files: (dir) => tools.list_files(dir, signal),
-		run_code: (code) => tools.codemode(code, signal),
 		read_file: (path) => tools.read(path, signal),
 		open_url: (url) => desktop.open_url(url),
 		copy_text: (text) => desktop.copy_text(text),

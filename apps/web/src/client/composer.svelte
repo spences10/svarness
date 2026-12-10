@@ -3,13 +3,19 @@
 		chip_token,
 		max_images,
 	} from '@svarness/core/image-limits';
+	import CommandPicker from '@svarness/ui/command-picker.svelte';
 	import {
 		after_reply_text,
+		CommandPicking,
+		completed_command,
+		css_theme,
 		hidden_lines_text,
 		key_hints,
+		named_command,
+		picker_footer,
 	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
-	import type { UploadImage } from '../wire/index.ts';
+	import type { UploadImage, WireCommand } from '../wire/index.ts';
 	import {
 		finalize,
 		is_image_file,
@@ -17,6 +23,7 @@
 		reject_reason,
 		type Held,
 	} from './attach.ts';
+	import { textarea_hidden } from './textarea-hidden.ts';
 	import {
 		client_extensions,
 		MountedClientExtensions,
@@ -31,7 +38,9 @@
 		suggestion,
 		session_name,
 		panel_hint = '',
+		commands = [],
 		onsend,
+		oncommand,
 		onerror,
 		onkey,
 	}: {
@@ -47,12 +56,16 @@
 		// The session's name; empty before it has one.
 		session_name: string;
 		panel_hint?: string;
+		// The slash commands the page may run now; none, no picker.
+		commands?: readonly WireCommand[];
 		// steer: add to the running turn at its next tool step.
 		onsend: (
 			text: string,
 			images: UploadImage[],
 			steer: boolean,
 		) => Promise<boolean>;
+		// Runs a slash command in the terminal; true when it was accepted.
+		oncommand: (text: string) => Promise<boolean>;
 		onerror: (message: string) => void;
 		// The terminal's keys for the turn and the session, sent as actions.
 		onkey: (key: 'stop' | 'undo') => void;
@@ -60,8 +73,7 @@
 
 	let box: HTMLTextAreaElement | undefined;
 
-	// The draft's lines the box cannot show: past its height cap the textarea
-	// scrolls itself, so only its own metrics know how many there are.
+	// The draft's lines the box cannot show.
 	let hidden = $state({ count: 0, above: false });
 
 	async function set_draft(next: string, caret: number) {
@@ -72,30 +84,7 @@
 	}
 
 	function measure() {
-		if (!box) return;
-
-		const style = getComputedStyle(box);
-		const line = parseFloat(style.lineHeight);
-
-		const padding =
-			(parseFloat(style.paddingTop) || 0) +
-			(parseFloat(style.paddingBottom) || 0);
-
-		if (!line) return;
-
-		const rows = (height: number) =>
-			Math.max(0, Math.round((height - padding) / line));
-
-		const above = Math.max(0, Math.round(box.scrollTop / line));
-
-		const below = Math.max(
-			0,
-			rows(box.scrollHeight) - above - rows(box.clientHeight),
-		);
-
-		hidden = above
-			? { count: above, above: true }
-			: { count: below, above: false };
+		if (box) hidden = textarea_hidden(box) ?? hidden;
 	}
 
 	const extensions = new MountedClientExtensions(client_extensions, {
@@ -120,8 +109,41 @@
 
 	// The keys under the composer, as the terminal's key line names them.
 	const key_line = $derived(
-		key_hints('web', { idle: !busy, suggestion: !!suggestion }),
+		key_hints('web', {
+			idle: !busy,
+			suggestion: !!suggestion,
+			commands: commands.length > 0,
+		}),
 	);
+
+	const picking = new CommandPicking({
+		draft: () => text,
+		commands: () => commands,
+	});
+
+	// Enter and a click: a command with arguments completes so they can be
+	// typed; any other runs.
+	const complete = (draft: string) =>
+		void set_draft(draft, draft.length);
+
+	function choose(option: WireCommand) {
+		if (option.args) complete(completed_command(option));
+		else void run(option.label);
+	}
+
+	async function run(value: string) {
+		if (await oncommand(value)) text = '';
+		box?.focus();
+	}
+
+	// The open picker's keys, before turn_key so Esc closes it first.
+	const picker_key = (event: KeyboardEvent) =>
+		!event.isComposing &&
+		picking.key(
+			event.key,
+			event.ctrlKey || event.shiftKey || event.altKey,
+			{ complete, choose },
+		);
 
 	// Esc and Ctrl+Z act on the turn and session, as in the terminal. True when the key was used.
 	function turn_key(event: KeyboardEvent): boolean {
@@ -161,6 +183,9 @@
 		const value = text.trim();
 
 		if (!value) return;
+
+		// A listed command runs in the terminal; any other /text is a message.
+		if (!steer && named_command(commands, value)) return run(value);
 		const final = finalize(value, held);
 
 		if (await onsend(final.text, final.images, steer)) {
@@ -266,6 +291,17 @@
 	{#each extensions.forms as form (form.key)}
 		<form.component {...form.props} />
 	{/each}
+	{#if picking.open}
+		<CommandPicker
+			title="Commands"
+			options={picking.rows}
+			selected={picking.selected - picking.first}
+			theme={css_theme}
+			footer={picker_footer({ complete: true })}
+			onchoose={choose}
+			onclose={() => picking.close()}
+		/>
+	{/if}
 	<form
 		class="composer"
 		onsubmit={(event) => {
@@ -304,8 +340,13 @@
 				onkeyup={(event) => {
 					if (extensions.key(event)) event.preventDefault();
 				}}
+				onbeforeinput={() => picking.edited()}
 				onkeydown={(event) => {
-					if (extensions.key(event) || turn_key(event)) {
+					if (
+						extensions.key(event) ||
+						picker_key(event) ||
+						turn_key(event)
+					) {
 						event.preventDefault();
 
 						return;

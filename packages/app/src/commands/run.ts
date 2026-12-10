@@ -3,7 +3,7 @@ import { context_text, skills_text } from '../agent/commands.ts';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import { agents_command } from '../agent/slash.ts';
 import type { ExtensionRun } from '../extensions/types.ts';
-import type { NoticeContent } from '../notice.ts';
+import type { NoticeContent } from '@svarness/view';
 import { reload_command } from '../reload.ts';
 import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -65,14 +65,6 @@ function needed(services: AppServices | undefined, what: string) {
 	if (!services) throw new Error(`${what} unavailable.`);
 
 	return services;
-}
-
-// /codemode: the result of read-only workspace JavaScript.
-async function codemode_text(args: string, services?: AppServices) {
-	if (!args) throw new Error('Usage: /codemode <JavaScript>');
-	const tools = needed(services, 'Workspace tools');
-
-	return 'Codemode result · ' + (await tools.run_code(args));
 }
 
 // What the app mounts beside the core: extensions, and the agents panel.
@@ -175,8 +167,6 @@ export async function run_command<Panel = never>(
 		case 'web':
 			return web_command(services);
 
-		case 'codemode':
-			return message(await codemode_text(args, services));
 		default:
 			throw new Error(
 				`Unknown command /${name}. Type /help to browse.`,

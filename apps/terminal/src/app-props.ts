@@ -1,4 +1,4 @@
-import type { StartupNotice } from '@svarness/app/notice';
+import type { StartupNotice } from '@svarness/view';
 import type {
 	AppServices,
 	ModelServices,

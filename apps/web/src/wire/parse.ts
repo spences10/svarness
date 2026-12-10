@@ -79,6 +79,31 @@ function parse_send(record: Record<string, unknown>): ParsedAction {
 	};
 }
 
+// A slash command: its text starts with / and is trimmed.
+function parse_command(
+	record: Record<string, unknown>,
+): ParsedAction {
+	const bad = extra(record, ['action', 'text']);
+
+	if (bad) return { ok: false, error: `Unknown field "${bad}".` };
+	const { text } = record;
+
+	if (
+		typeof text !== 'string' ||
+		!text.startsWith('/') ||
+		text !== text.trim()
+	)
+		return {
+			ok: false,
+			error: 'text must be a command starting with /.',
+		};
+
+	if (text.length > max_text)
+		return { ok: false, error: 'text is too long.' };
+
+	return { ok: true, action: { action: 'command', text } };
+}
+
 // Opening an agent's conversation, or stopping the agent.
 function parse_agent_action(
 	name: 'agent_view' | 'agent_stop',
@@ -107,6 +132,8 @@ export function parse_action(body: unknown): ParsedAction {
 	const name = record.action;
 
 	if (name === 'send') return parse_send(record);
+
+	if (name === 'command') return parse_command(record);
 
 	if (name === 'set_approval') {
 		const field =

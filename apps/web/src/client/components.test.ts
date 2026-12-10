@@ -9,8 +9,10 @@ import Composer from './composer.svelte';
 import { app_key } from './context.ts';
 import { box_style } from './primitives/style.ts';
 import StatusLine from './status-line.svelte';
+import ComposerHost from './test/composer-host.svelte';
 import DetailsHost from './test/details-host.svelte';
 import MarkdownHost from './test/markdown-host.svelte';
+import NoticeHost from './test/notice-host.svelte';
 import QueueHost from './test/queue-host.svelte';
 import ReplyHost from './test/reply-host.svelte';
 import WidgetHost from './test/widget-host.svelte';
@@ -1006,4 +1008,102 @@ test('the header shows the brand and no edit mode, and says when the page is dis
 	expect(html(StatusLine, { ...props, connected: false })).toContain(
 		'Disconnected',
 	);
+});
+
+const commands = [
+	{
+		id: 'help',
+		label: '/help',
+		description: 'Browse commands',
+		args: false,
+	},
+	{
+		id: 'model',
+		label: '/model',
+		description: 'Switch model',
+		args: true,
+	},
+	{
+		id: 'mcp',
+		label: '/mcp',
+		description: 'Show servers',
+		args: false,
+	},
+];
+
+const composer_props = {
+	busy: false,
+	status: 'Ready',
+	suggestion: '',
+	session_name: '',
+	commands,
+	onsend: () => Promise.resolve(true),
+	oncommand: () => Promise.resolve(true),
+	onerror: () => {},
+	onkey: () => {},
+};
+
+test('a draft of / and no space opens the command picker above the composer, filtered by what is typed', () => {
+	const all = html(ComposerHost, { ...composer_props, text: '/' });
+
+	expect(all).toContain('Commands');
+	expect(all).toContain('› /help · Browse commands');
+	expect(all).toContain('/model · Switch model');
+	expect(all).toContain('/mcp · Show servers');
+	expect(all).toContain(
+		'↑/↓ browse · Tab complete · Enter choose · Esc close',
+	);
+	expect(all.indexOf('Commands')).toBeLessThan(all.indexOf('<form'));
+
+	const some = html(ComposerHost, { ...composer_props, text: '/m' });
+
+	expect(some).toContain('› /model');
+	expect(some).not.toContain('/help');
+
+	expect(
+		html(ComposerHost, { ...composer_props, text: '/zz' }),
+	).toContain('No matches');
+});
+
+test('the picker stays shut for other drafts, with a space after the name, and with no commands', () => {
+	for (const text of ['', 'hello', '/model ', 'see /help'])
+		expect(
+			html(ComposerHost, { ...composer_props, text }),
+		).not.toContain('Enter choose');
+
+	expect(
+		html(ComposerHost, {
+			...composer_props,
+			text: '/',
+			commands: [],
+		}),
+	).not.toContain('Enter choose');
+});
+
+test('the key line names "/ commands" only when the page has commands', () => {
+	expect(html(ComposerHost, composer_props)).toContain('/ commands');
+	expect(
+		html(ComposerHost, { ...composer_props, commands: [] }),
+	).not.toContain('/ commands');
+});
+
+test('a command notice draws its lines with headings, failures and links', () => {
+	const out = html(NoticeHost, {
+		notice: [
+			[{ text: 'Servers', role: 'heading' }],
+			[
+				{ text: 'one ' },
+				{ text: 'down', role: 'failure' },
+				{ text: 'docs', href: 'https://example.com/a' },
+			],
+		],
+	});
+
+	expect(out).toContain('font-weight:700');
+	expect(out).toContain('>Servers<');
+	expect(out).toContain('>down<');
+	expect(out).toContain('href="https://example.com/a"');
+	expect(
+		html(NoticeHost, { notice: 'see https://example.com/b' }),
+	).toContain('href="https://example.com/b"');
 });

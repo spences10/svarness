@@ -96,6 +96,30 @@ export type WireQueued = {
 	images: number;
 };
 
+// A slash command the page can run.
+export type WireCommand = {
+	id: string;
+	label: string;
+	description: string;
+	// Takes arguments, so choosing it completes it instead of running it.
+	args: boolean;
+};
+
+// What running a command gave the page.
+export type CommandOutcome =
+	| {
+			kind: 'message';
+			notice: {
+				text: string;
+				href?: string;
+				role?: 'heading' | 'failure';
+			}[][];
+	  }
+	// It changes the conversation and a reply is running: it runs after.
+	| { kind: 'queued' }
+	// It ran and has nothing to show.
+	| { kind: 'done' };
+
 // Everything except the messages.
 export type WireScalars = {
 	phase: Phase;
@@ -136,6 +160,9 @@ export type WireScalars = {
 	// The agent whose conversation the messages and the rest of the state
 	// are; null for the coordinator's own.
 	viewing: string | null;
+	// The slash commands the page may run now; empty while an agent's
+	// conversation is shown, or when the terminal gives none.
+	commands: WireCommand[];
 };
 
 export type Snapshot = WireScalars & { messages: WireMessage[] };
@@ -171,6 +198,8 @@ export type Action =
 	  }
 	// Shows an agent's conversation; no name returns to the coordinator's.
 	| { action: 'agent_view'; name?: string }
+	// Runs a slash command in the terminal's process: `text` starts with /.
+	| { action: 'command'; text: string }
 	| { action: 'agent_stop'; name: string }
 	| { action: 'agent_hide'; id: string }
 	// Opens a saved agent's session, as /history does in the terminal.
@@ -193,6 +222,7 @@ const action_flags: Record<Action['action'], true> = {
 	unwatch: true,
 	pin: true,
 	unqueue: true,
+	command: true,
 	stop: true,
 	undo: true,
 };

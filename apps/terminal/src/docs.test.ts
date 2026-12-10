@@ -75,8 +75,8 @@ test('docs/commands.md lists exactly the commands that wait for a reply', () => 
 });
 
 test('every command with a feature page is described there', () => {
-	// help, tools and codemode are documented on commands.md itself.
-	const own = ['help', 'tools', 'codemode'];
+	// help and tools are documented on commands.md itself.
+	const own = ['help', 'tools'];
 
 	const missing = commands.filter(
 		(c) =>

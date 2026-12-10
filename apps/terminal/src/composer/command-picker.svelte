@@ -1,9 +1,17 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import type { Theme } from '@svarness/view';
+	import { set_primitives } from '@svarness/ui';
+	import SharedPicker from '@svarness/ui/command-picker.svelte';
+	import {
+		matching_options,
+		picker_footer,
+		picker_start,
+		step_picker,
+		type Theme,
+	} from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
-	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from '../dimensions.ts';
+	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
 		title,
@@ -36,23 +44,13 @@
 		empty?: string;
 	} = $props();
 
+	set_primitives(terminal_primitives());
+
 	const dimensions = use_dimensions();
 	let filter = $state('');
 
-	let search = $derived(
-		(query ?? filter).toLowerCase().replace(/^\//, ''),
-	);
-
 	let matches = $derived(
-		onfilter
-			? options
-			: options.filter((option) =>
-					option.label.startsWith('/')
-						? option.label.slice(1).toLowerCase().startsWith(search)
-						: `${option.label} ${option.search ?? ''}`
-								.toLowerCase()
-								.includes(search),
-				),
+		onfilter ? options : matching_options(options, query ?? filter),
 	);
 
 	let index = $derived(matches.length ? 0 : -1);
@@ -68,7 +66,7 @@
 		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
 	);
 
-	let start = $derived(Math.max(0, index - count + 1));
+	let start = $derived(picker_start(index, count));
 
 	let footer_legend = $derived(
 		options.find((option) => option.marker)?.legend,
@@ -82,14 +80,6 @@
 			.size > 1,
 	);
 
-	function box(option: Choice) {
-		const on = checked?.get(option.id);
-
-		if (on === undefined) return '';
-
-		return on ? '[x] ' : '[ ] ';
-	}
-
 	onKeyPress((key) => {
 		if (key.defaultPrevented || key.ctrl || key.meta || key.shift)
 			return;
@@ -97,9 +87,11 @@
 		if (key.name === 'escape') onclose();
 		else if (key.name === 'up' || key.name === 'down') {
 			if (matches.length)
-				index =
-					(index + (key.name === 'down' ? 1 : -1) + matches.length) %
-					matches.length;
+				index = step_picker(
+					index,
+					key.name === 'down' ? 1 : -1,
+					matches.length,
+				);
 		} else if (key.name === 'tab' && can_complete) {
 			const option = matches[index];
 
@@ -137,44 +129,19 @@
 			focusedBackgroundColor={theme.surface}
 		/>
 	{/if}
-	{#each visible as option, i (option.id)}
-		{#if grouped && (i === 0 || option.group !== visible[i - 1].group)}
-			<text height={1} fg={theme.muted} content={option.group ?? ''}
-			></text>
-		{/if}
-		<!-- pre: the two-column marker and group indent are spaces, which
-		     <text> would otherwise collapse to one, shifting the row. -->
-		<text
-			height={1}
-			whiteSpace="pre"
-			fg={start + i === index ? theme.accent : theme.text}
-			onMouseDown={(e) => {
-				if (e.button === MouseButton.LEFT) onchoose(option);
-			}}
-			>{(start + i === index ? '› ' : '  ') +
-				(grouped ? '  ' : '') +
-				box(option) +
-				option.label}{option.marker
-				? ' ' + option.marker
-				: ''}{option.description
-				? ' · ' + option.description
-				: ''}{#if option.hint}<span fg={theme.muted}
-					>{' ' + option.hint}</span
-				>{/if}</text
-		>
-	{:else}
-		<text fg={theme.warning} content={empty}></text>
-	{/each}
-	<text
-		fg={theme.muted}
-		onMouseDown={(e) => {
-			if (e.button === MouseButton.LEFT) onclose();
-		}}
-	>
-		↑/↓ browse · {ontoggle ? 'Space toggle · ' : ''}{can_complete
-			? 'Tab complete · '
-			: ''}Enter choose · Esc close{footer_legend
-			? ' · ' + footer_legend
-			: ''}
-	</text>
+	<SharedPicker
+		options={visible}
+		selected={index - start}
+		{theme}
+		{checked}
+		{grouped}
+		{empty}
+		footer={picker_footer({
+			toggle: !!ontoggle,
+			complete: can_complete,
+			legend: footer_legend,
+		})}
+		{onchoose}
+		{onclose}
+	/>
 </box>

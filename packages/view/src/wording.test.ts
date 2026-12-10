@@ -129,3 +129,15 @@ describe('key hints', () => {
 		}
 	});
 });
+
+describe('the command key hint', () => {
+	test('the page names "/ commands" only when it has commands to list', () => {
+		expect(key_hints('web', { idle: true, commands: true })).toBe(
+			'/ commands · ^Z undo · F2 settings',
+		);
+
+		expect(key_hints('web', { idle: true, commands: false })).toBe(
+			'^Z undo · F2 settings',
+		);
+	});
+});

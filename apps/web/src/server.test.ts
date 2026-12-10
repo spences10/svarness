@@ -14,7 +14,13 @@ import { afterEach, expect, test } from 'vite-plus/test';
 import { start_web, type WebTheme } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
-import type { Snapshot, Update, UsageSummary } from './wire/index.ts';
+import type {
+	CommandOutcome,
+	Snapshot,
+	Update,
+	UsageSummary,
+	WireCommand,
+} from './wire/index.ts';
 
 const theme = (name: string): WebTheme => ({
 	name,
@@ -100,6 +106,10 @@ async function open(
 		build_view?: (template: string) => Promise<string>;
 		shell?: CommandRunner;
 		agents?: AgentsPort;
+		commands?: {
+			list(): WireCommand[];
+			run(text: string): Promise<CommandOutcome>;
+		};
 	} = {},
 ) {
 	const { files, writer } = memory_writer(options.files);
@@ -128,6 +138,7 @@ async function open(
 		settings,
 		themes,
 		build_view: options.build_view,
+		commands: options.commands,
 		extensions: options.agents && [
 			{ id: 'agents', agents: () => options.agents },
 		],
@@ -405,6 +416,12 @@ test('actions are validated strictly', async () => {
 		{ action: 'unwatch', id: 1, extra: true },
 		{ action: 'pin' },
 		{ action: 'pin', id: 0 },
+		{ action: 'command' },
+		{ action: 'command', text: 5 },
+		{ action: 'command', text: 'check' },
+		{ action: 'command', text: '/check ' },
+		{ action: 'command', text: '/check', extra: true },
+		{ action: 'command', text: '/' + 'x'.repeat(100_000) },
 	];
 
 	for (const body of bad)
@@ -1060,4 +1077,74 @@ test('a send with an agent goes to the agent, a plain one to the coordinator', a
 		(await s.post({ action: 'agent_stop', name: 'x' })).status,
 	).toBe(404);
 	expect((await s.post({ action: 'agent_stop' })).status).toBe(400);
+});
+
+test('the page runs the commands the terminal lists, and only those', async () => {
+	const ran: string[] = [];
+
+	const list: WireCommand[] = [
+		{
+			id: 'check',
+			label: '/check',
+			description: 'Set the check',
+			args: true,
+		},
+		{ id: 'boom', label: '/boom', description: 'Fails', args: false },
+	];
+
+	const s = await open(scripted('ok'), {
+		commands: {
+			list: () => list,
+			async run(text) {
+				ran.push(text);
+
+				if (text === '/boom') throw new Error('It failed.');
+
+				return text === '/check'
+					? { kind: 'done' }
+					: { kind: 'message', notice: [[{ text: 'Check set.' }]] };
+			},
+		},
+	});
+
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.commands).toEqual(list);
+
+	const done = await s.post({ action: 'command', text: '/check' });
+	expect(done.status).toBe(200);
+	expect(await done.json()).toEqual({
+		ok: true,
+		outcome: { kind: 'done' },
+	});
+
+	const message = await s.post({
+		action: 'command',
+		text: '/check npm test',
+	});
+
+	expect(await message.json()).toEqual({
+		ok: true,
+		outcome: { kind: 'message', notice: [[{ text: 'Check set.' }]] },
+	});
+
+	const failed = await s.post({ action: 'command', text: '/boom' });
+	expect(failed.status).toBe(409);
+	expect(await failed.text()).toContain('It failed.');
+
+	const refused = await s.post({ action: 'command', text: '/model' });
+	expect(refused.status).toBe(409);
+	expect(await refused.text()).toContain('runs in the terminal');
+	expect(ran).toEqual(['/check', '/check npm test', '/boom']);
+});
+
+test('without commands from the terminal the page has none and the action is refused', async () => {
+	const s = await open(scripted('ok'));
+	const stream = sse(await s.get('/events'));
+	const state: Snapshot = JSON.parse((await stream.next()).data);
+	expect(state.commands).toEqual([]);
+
+	expect(
+		(await s.post({ action: 'command', text: '/check' })).status,
+	).toBe(409);
 });

@@ -66,7 +66,6 @@ export type AppServices = {
 	list_files(
 		directory: string,
 	): Promise<{ entries: string[]; omitted: boolean }>;
-	run_code(code: string): Promise<string>;
 	// The context files and skills the model gets. Absent in the offline demo.
 	agent_info?(): AgentInfo;
 	// The workspace's project trust, for /trust. Absent in the offline demo.

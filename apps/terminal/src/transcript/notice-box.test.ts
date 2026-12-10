@@ -1,4 +1,4 @@
-import type { StartupNotice } from '@svarness/app/notice';
+import type { StartupNotice } from '@svarness/view';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';

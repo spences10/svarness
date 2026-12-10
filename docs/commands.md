@@ -15,6 +15,19 @@ in order, as queued messages are: `/history`, `/resume`, `/new`,
 `/logout`. The picker marks them "after the reply". The rest run at
 once.
 
+The [browser twin](web.md) lists the commands that only print a
+message or change a setting or the session, and runs them in the
+terminal's process with the same code: `/check`, `/suggest`, `/tools`,
+`/new`, `/name`, `/undo`, `/compact`, `/usage`, `/observability`,
+`/skills`, `/context`, `/watch`, `/widgets`, `/unwatch` and `/pin`.
+The page shows the message; one that changes the conversation is
+queued while a reply runs, as above. Commands that open a panel or a
+picker (`/help`, `/settings`, `/theme`, `/history`, `/resume`,
+`/rewind`, `/model`, `/login`, `/logout`), ask a question (`/trust`),
+restart or start the app (`/reload`, `/web`), open an agent
+(`/agents`) and the extensions' commands run only in the terminal; the
+page refuses them.
+
 | Command          | Does                                                            | Page               |
 | ---------------- | --------------------------------------------------------------- | ------------------ |
 | `/help`          | Browse commands                                                 | this page          |
@@ -49,7 +62,6 @@ once.
 | `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout    | mcp                |
 | `/talk`          | Dictate into the composer; setup, on, off, forget, status       | talk               |
 | `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status | sandboxes          |
-| `/codemode`      | Run read-only workspace JavaScript, without a model             | this page          |
 
 ## /tools
 
@@ -65,18 +77,18 @@ files, system faults) is hidden and the model gets a generic failure.
 Source:
 [packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
-## /codemode
+## Codemode
 
-`/codemode return await tools.list({path:'.'})` runs JavaScript in a
-QuickJS VM with only `tools.read({path})` and `tools.list({path})`. No
-shell, writes, environment or network. Limits: 2 s of script time, 16
-MiB heap, 16 tool calls. `tools.read` returns the file text and
-`tools.list` one string with an entry per line. The model's `codemode`
-tool can also call the tools of connected MCP servers
-([mcp](mcp.md#codemode)); time spent waiting on them does not count
-toward the 2 s. When the model calls `codemode` and the run fails, the
-error message (limit, script error or bad `tools` call, at most 500
-characters) is the tool result. Source:
+The model's `codemode` tool runs JavaScript in a QuickJS VM with only
+`tools.read({path})` and `tools.list({path})`. No shell, writes,
+environment or network. Limits: 2 s of script time, 16 MiB heap, 16
+tool calls. `tools.read` returns the file text and `tools.list` one
+string with an entry per line. It can also call the tools of connected
+MCP servers ([mcp](mcp.md#codemode)); time spent waiting on them does
+not count toward the 2 s. When the run fails, the error message
+(limit, script error or bad `tools` call, at most 500 characters) is
+the tool result. It is a tool for the model: there is no slash command
+for it. Source:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Unknown commands

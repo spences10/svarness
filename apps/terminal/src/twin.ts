@@ -1,14 +1,24 @@
+import {
+	page_commands,
+	run_page_command,
+	type PageCommandDeps,
+} from '@svarness/app/commands/page-commands';
 import type { TwinLauncher } from '@svarness/app/twin';
 import type { Conversation } from '@svarness/core';
 import type { WebOptions } from '@svarness/web';
 import { version } from './version.ts';
 
 // What the twin follows: the terminal's settings and themes, and the
-// header's model name.
+// header's model name. `run` is what the commands the page runs need besides
+// the conversation and services: the app's own settings and models. Absent:
+// the page has no commands.
 export type TwinWeb = Pick<
 	WebOptions,
 	'settings' | 'themes' | 'extensions'
-> & { model_name?(): string };
+> & {
+	model_name?(): string;
+	run?: Pick<PageCommandDeps, 'settings' | 'models'>;
+};
 
 // Starts the browser twin for the live conversation, on first use.
 export const twin_launcher =
@@ -26,5 +36,10 @@ export const twin_launcher =
 				settings: web.settings,
 				themes: web.themes,
 				extensions: web.extensions,
+				commands: web.run && {
+					list: () => page_commands(chat),
+					run: (line) =>
+						run_page_command(line, { chat, services, ...web.run! }),
+				},
 			}),
 		);

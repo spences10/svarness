@@ -25,6 +25,7 @@ import {
 	type WebServices,
 } from './routes/index.ts';
 import {
+	command_response,
 	hide_saved_agent,
 	json,
 	read_action,
@@ -33,6 +34,7 @@ import {
 	route_response,
 	set_approval,
 	text,
+	undo_response,
 	view_agent,
 	view_response,
 } from './server-http.ts';
@@ -46,7 +48,12 @@ import {
 	view_hash_pattern,
 	ViewBundles,
 } from './views.ts';
-import type { Action, WebTheme } from './wire/index.ts';
+import type {
+	Action,
+	CommandOutcome,
+	WebTheme,
+	WireCommand,
+} from './wire/index.ts';
 
 export type { UsageSummary, WebTheme } from './wire/index.ts';
 
@@ -59,6 +66,13 @@ export type WebOptions = {
 	themes: readonly WebTheme[];
 	// Extensions' parts in the page, under /ext/<id>/.
 	extensions?: readonly WebExtension[];
+	// The slash commands the page may run, and how to run one in the
+	// terminal's process. Absent: the page has none.
+	commands?: {
+		list(): WireCommand[];
+		// A command that is refused or fails throws, with the sentence to show.
+		run(text: string): Promise<CommandOutcome>;
+	};
 	// Tests only: replaces the view bundler.
 	build_view?: (template: string) => Promise<string>;
 };
@@ -69,6 +83,7 @@ export async function start_web({
 	settings,
 	themes,
 	extensions = [],
+	commands,
 	build_view: builder = build_view,
 }: WebOptions): Promise<{ url: string; stop(): void }> {
 	const access = create_access();
@@ -86,6 +101,7 @@ export async function start_web({
 		themes,
 		services,
 		create_agents_view(team, () => viewing),
+		() => commands?.list() ?? [],
 	);
 
 	const sse = new EventStreams(read_state);
@@ -188,15 +204,11 @@ export async function start_web({
 				return json({ ok: true });
 			}
 
+			case 'command':
+				return command_response(commands, action.text);
+
 			case 'undo':
-				try {
-					return json({ ok: true, ...(await chat.undo()) });
-				} catch (error) {
-					return text(
-						error instanceof Error ? error.message : 'Undo failed.',
-						409,
-					);
-				}
+				return undo_response(chat);
 		}
 	}
 
