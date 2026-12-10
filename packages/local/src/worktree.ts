@@ -3,6 +3,11 @@ import { createHash } from 'node:crypto';
 import { mkdir, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
+import {
+	git_identity,
+	identity_args,
+	placeholder_note,
+} from './git-identity.ts';
 
 export type Worktree = {
 	/** The folder the agent works in. */
@@ -25,6 +30,8 @@ export type WorktreeResult = {
 	diffstat: string;
 	/** The commit it started from, which its diff is taken against. */
 	base: string;
+	/** What else the user should know, such as a placeholder author. */
+	note?: string;
 };
 
 export type Git = (...args: string[]) => Promise<string>;
@@ -117,21 +124,14 @@ async function close_worktree(
 	const inside = git_in(root);
 	await inside('add', '-A');
 
+	let note: string | undefined;
+
 	if ((await inside('status', '--porcelain')).trim()) {
-		const configured = await inside('config', 'user.email').then(
-			(email) => !!email.trim(),
-			() => false,
-		);
+		const identity = await git_identity(root);
+		note = placeholder_note(identity);
 
 		await inside(
-			...(configured
-				? []
-				: [
-						'-c',
-						'user.name=svarness',
-						'-c',
-						'user.email=svarness@localhost',
-					]),
+			...identity_args(identity),
 			'-c',
 			'commit.gpgsign=false',
 			'commit',
@@ -153,7 +153,14 @@ async function close_worktree(
 
 	if (!commits) await here('branch', '-D', branch);
 
-	return { branch, kept: commits > 0, commits, diffstat, base: head };
+	return {
+		branch,
+		kept: commits > 0,
+		commits,
+		diffstat,
+		base: head,
+		...(note && { note }),
+	};
 }
 
 /**

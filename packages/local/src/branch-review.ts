@@ -1,3 +1,8 @@
+import {
+	git_identity,
+	identity_args,
+	placeholder_note,
+} from './git-identity.ts';
 import { git_in, type Git } from './worktree.ts';
 
 /** What a review needs of a branch an agent left. */
@@ -144,21 +149,11 @@ export async function merge_branch(
 
 		if (reason) return { ok: false, reason };
 
-		const configured = await here('config', 'user.email').then(
-			(email) => !!email.trim(),
-			() => false,
-		);
+		const identity = await git_identity(cwd);
 
 		try {
 			await here(
-				...(configured
-					? []
-					: [
-							'-c',
-							'user.name=svarness',
-							'-c',
-							'user.email=svarness@localhost',
-						]),
+				...identity_args(identity),
 				'-c',
 				'commit.gpgsign=false',
 				'merge',
@@ -193,7 +188,12 @@ export async function merge_branch(
 
 		return {
 			ok: true,
-			text: `Merged ${branch} into ${into || 'the checkout'} at ${head}.`,
+			text: [
+				`Merged ${branch} into ${into || 'the checkout'} at ${head}.`,
+				placeholder_note(identity),
+			]
+				.filter(Boolean)
+				.join(' '),
 		};
 	} catch (error) {
 		return {
