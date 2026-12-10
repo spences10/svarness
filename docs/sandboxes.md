@@ -202,13 +202,15 @@ a single `svarness baseline` commit, when:
   too) matches the secrets denylist. Only paths are checked, never
   contents: a bundle carries every commit, so a secret committed in a
   file the denylist does not name goes in with the history;
-- the bundle is over 32 MiB (4 MiB on a provider without upload, which
-  moves 48 KB a command). This repository's 770 commits are 8.8 MB,
-  uploaded in 7 s (Daytona) to 20 s (Docker Cloud);
+- the repository's objects take over four times the cap, which is not
+  bundled to find out; or the bundle is over 32 MiB (4 MiB on a
+  provider without upload, which moves 48 KB a command). This
+  repository's 770 commits are 8.8 MB, uploaded in 7 s (Daytona) to 20
+  s (Docker Cloud);
 - the checkout is a shallow clone, or git cannot make the bundle.
 
 The agent's notes say which, for example "The repository's git history
-was not sent: 1 path that ever existed in it match the secrets
+was not sent: 1 path that ever existed in it matches the secrets
 denylist, and a bundle carries every commit." Other cases:
 
 - a detached HEAD: the history goes in at that commit, on no branch;
