@@ -1,11 +1,11 @@
-import { rejects } from 'node:assert/strict';
-import { expect, test } from 'vite-plus/test';
 import type {
 	ChatModel,
 	ConversationOptions,
 	WorkspaceWriter,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
+import { rejects } from 'node:assert/strict';
+import { expect, test } from 'vite-plus/test';
 import {
 	agent_options,
 	coordinator_tools,
@@ -510,16 +510,13 @@ test('a checkout that never closes does not hide the failure, and the outcome fo
 	team.dispose();
 });
 
-test('a message to a failed agent after the user merged its branch does not offer the review', async () => {
+test('a message to a failed agent after the user merged its branch does not offer the merge', async () => {
 	const branches = {
-		async diff() {
-			return 'diff';
+		async publish() {
+			return { ok: false as const, reason: 'no remote' };
 		},
 		async merge() {
 			return { ok: true as const, text: 'Merged agents/a.' };
-		},
-		async discard() {
-			return { ok: true as const, text: 'Deleted agents/a.' };
 		},
 	};
 
@@ -530,15 +527,13 @@ test('a message to a failed agent after the user merged its branch does not offe
 	const agent = await team.open(spec);
 
 	await until(() => results_of(team).length === 1);
-	expect(results_of(team)[0]).toContain(
-		'The user can Merge, Keep or Discard',
-	);
+	expect(results_of(team)[0]).toContain('asked whether to merge');
 	expect(() => team.send('a', 'go on')).toThrow(
-		'Merge, Keep or Discard',
+		'asked whether to merge',
 	);
 	await until(() => agent.branch_state?.phase === 'ready');
-	await team.decide('a', 'merge');
-	expect(agent.branch_state?.phase).toBe('merged');
+	team.branch_review('a')?.approve();
+	await until(() => agent.branch_state?.phase === 'merged');
 	expect(() => team.send('a', 'go on')).toThrow(
 		new Error('Agent a is failed.'),
 	);

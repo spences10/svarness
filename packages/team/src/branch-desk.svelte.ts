@@ -1,26 +1,26 @@
-import type { BranchReview, ReviewItem } from '@svarness/core';
+import type { ReviewItem } from '@svarness/core';
 import type { Agent } from './agent.svelte.ts';
 import {
 	branch_outcome_text,
-	type BranchChoice,
+	type BranchLanding,
+	type BranchOutcome,
 	type BranchPort,
 } from './branch-review.ts';
 
-// Where a branch's review stands once the user has chosen.
-const decided = {
-	merge: 'merged',
-	keep: 'kept',
-	discard: 'discarded',
-} as const;
+// A port that throws has refused, with what it threw as the reason.
+const tried = (outcome: Promise<BranchOutcome>) =>
+	outcome.catch((error): BranchOutcome => ({
+		ok: false,
+		reason: error instanceof Error ? error.message : String(error),
+	}));
 
 /**
- * The user's review of the branches the team's agents leave: loads the
- * diff when a branch arrives, applies the choice, and tells the
- * coordinator.
+ * Lands the branches the team's agents leave. A pull request is opened
+ * when one can be, and the user is only told. Otherwise the user is
+ * asked once whether to merge it. The coordinator is told the outcome.
  */
 export class BranchDesk {
 	readonly #port?: BranchPort;
-	readonly #agent: (name: string) => Agent;
 	readonly #tell: (text: string) => void;
 	readonly #open: () => boolean;
 
@@ -30,133 +30,109 @@ export class BranchDesk {
 	 */
 	constructor(
 		port: BranchPort | undefined,
-		agent: (name: string) => Agent,
 		tell: (text: string) => void,
 		open: () => boolean,
 	) {
 		this.#port = port;
-		this.#agent = agent;
 		this.#tell = tell;
 		this.#open = open;
 	}
 
-	/** The branch of an agent whose checkout is closed goes to the user. */
+	/** The branch of an agent whose checkout is closed is landed. */
 	async arrived(agent: Agent) {
 		const { result } = agent;
 
-		if (!this.#port || !result?.kept || !this.#open()) return;
+		if (
+			!this.#port ||
+			!result?.kept ||
+			!agent.prompt_branch ||
+			!this.#open()
+		)
+			return;
 		const asked_at = Date.now();
 
-		agent.branch_state = { phase: 'loading', diff: '', asked_at };
+		agent.branch_state = { phase: 'publishing', asked_at };
+		const published = await tried(this.#port.publish(result));
 
-		try {
-			const diff = await this.#port.diff(result);
+		if (published.ok)
+			this.#landed(agent, 'published', published.text);
+		// No pull request can do the reviewing: the user is asked.
+		else agent.branch_state = { phase: 'ready', asked_at };
+	}
 
-			agent.branch_state = { phase: 'ready', diff, asked_at };
-		} catch (error) {
-			agent.branch_state = {
-				phase: 'ready',
-				diff: '',
-				asked_at,
-				error: `The diff could not be read: ${
-					error instanceof Error ? error.message : String(error)
-				}`,
-			};
-		}
+	#landed(agent: Agent, landing: BranchLanding, detail = '') {
+		const { branch_state: state, result } = agent;
+
+		if (!state || !result) return;
+		agent.branch_state = {
+			...state,
+			phase: landing,
+			error: undefined,
+		};
+		agent.landed = detail;
+
+		if (this.#open())
+			this.#tell(
+				branch_outcome_text(agent.name, result, landing, detail),
+			);
 	}
 
 	/**
-	 * The review of an agent's kept branch while the user has not decided,
-	 * as the review panel shows it; undefined once decided or without one.
+	 * The question about an agent's branch while the user has not answered
+	 * it, as the review panel shows it; undefined otherwise.
 	 */
 	item(agent: Agent): ReviewItem | undefined {
 		const { branch_state: state, result } = agent;
 
 		if (
-			!state ||
 			!result ||
-			(state.phase !== 'loading' &&
-				state.phase !== 'ready' &&
-				state.phase !== 'busy')
+			(state?.phase !== 'ready' && state?.phase !== 'busy')
 		)
 			return undefined;
 
-		const act = (choice: BranchChoice) => () =>
-			void this.decide(agent.name, choice).catch(() => {});
-
-		const branch: BranchReview = {
-			branch: result.branch,
-			commits: result.commits,
-			diffstat: result.diffstat,
-			diff: state.diff,
-			loading: state.phase === 'loading',
-			busy: state.phase === 'busy',
-			error: state.error,
-			merge: act('merge'),
-			keep: act('keep'),
-			discard: act('discard'),
-		};
+		const act = (merge: boolean) => () =>
+			void this.#decide(agent, merge);
 
 		return {
 			agent: agent.name,
-			branch,
+			branch: {
+				branch: result.branch,
+				commits: result.commits,
+				diffstat: result.diffstat,
+				busy: state.phase === 'busy',
+				error: state.error,
+			},
 			asked_at: state.asked_at,
-			approve: act('merge'),
-			approve_all: act('merge'),
-			decline: act('keep'),
+			approve: act(true),
+			approve_all: act(true),
+			decline: act(false),
 		};
 	}
 
-	/**
-	 * The user's choice about an agent's branch: merge it into the
-	 * checkout, keep it, or delete it. A merge that is refused, because the
-	 * checkout has uncommitted changes to its files or the merge conflicts,
-	 * leaves the review open with the reason and the branch as it is.
-	 * Otherwise the coordinator is told the outcome by a message from the
-	 * system. Rejects when no branch of that agent waits to be decided.
-	 */
-	async decide(name: string, choice: BranchChoice) {
-		const agent = this.#agent(name);
+	// The user's answer: merge the branch into the checkout, or leave it.
+	// A merge that is refused, because the checkout has uncommitted
+	// changes to its files or the merge conflicts, leaves the question
+	// open with the reason and the branch as it is.
+	async #decide(agent: Agent, merge: boolean) {
 		const { result, branch_state: state } = agent;
 		const port = this.#port;
 
-		if (!result || !port || state?.phase !== 'ready')
-			throw new Error(`No branch of ${name} is ready for review.`);
+		if (!result || !port || state?.phase !== 'ready') return;
 
+		if (!merge) return this.#landed(agent, 'kept');
 		agent.branch_state = {
 			...state,
 			phase: 'busy',
 			error: undefined,
 		};
+		const outcome = await tried(port.merge(result));
 
-		const outcome =
-			choice === 'keep'
-				? { ok: true as const, text: '' }
-				: await port[choice](result).catch((error) => ({
-						ok: false as const,
-						reason:
-							error instanceof Error ? error.message : String(error),
-					}));
-
-		if (!outcome.ok) {
+		if (outcome.ok) this.#landed(agent, 'merged', outcome.text);
+		else
 			agent.branch_state = {
 				...state,
 				phase: 'ready',
 				error: outcome.reason,
 			};
-
-			return;
-		}
-
-		agent.branch_state = {
-			...state,
-			phase: decided[choice],
-			error: undefined,
-		};
-
-		if (this.#open())
-			this.#tell(
-				branch_outcome_text(name, result, choice, outcome.text),
-			);
 	}
 }

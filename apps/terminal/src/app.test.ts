@@ -7,25 +7,25 @@ import {
 } from '@svarness/core';
 import { create_local_sources, run_check } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
-import { ended_agent, themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
+import { ended_agent, themes } from '@svarness/view';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { png } from './test-image.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
-import { frame_with, retry_frame_waits } from './test-frames.ts';
+import { expect, test } from 'vite-plus/test';
+import which from 'which';
 import App from './app.svelte';
 import { history_options } from './commands.ts';
+import { create_demo } from './demo.ts';
 import { take_reload } from './reload.ts';
 import { revert_text } from './revert-text.ts';
-import { create_demo } from './demo.ts';
 import type { AppServices } from './services.ts';
 import { Settings } from './settings.svelte.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
-import which from 'which';
-import { readFile } from 'node:fs/promises';
+import { frame_with, retry_frame_waits } from './test-frames.ts';
+import { png } from './test-image.ts';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {
@@ -437,7 +437,7 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 			'Review because: Edit mode is Ask first',
 		);
 		expect(review).toContain('$ pnpm test');
-		expect(review).toContain('Enter run · A run all · Esc decline');
+		expect(review).toContain('[Enter Run] [A Run all] [Esc Decline]');
 		expect(ran).toEqual([]);
 		ui.mockInput.pressEnter();
 		await until(() => chat.phase === 'idle');

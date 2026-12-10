@@ -19,7 +19,7 @@ export const guardrails: Step = async (ctx) => {
 	);
 	await run('read', () => tools.read(notes, signal));
 	await say(
-		'Now a write to the same file. Writes inside the project follow the edit mode, but a write outside it goes to review even in auto mode. In a live session, F2 → Approvals lets you change Outside writes in Auto by reviewing a user policy change. Ask still reviews writes. Finished branch prompt is separate: switch it off to keep agent branches for later without merging or discarding them.\n\n',
+		'Now a write to the same file. Writes inside the project follow the edit mode, but a write outside it goes to review even in auto mode. In a live session, F2 → Approvals lets you change Outside writes in Auto by reviewing a user policy change. Ask still reviews writes. Finished branch is separate: the branch an agent leaves becomes a pull request, or you are asked once whether to merge it; switch it off to just keep the branch.\n\n',
 	);
 
 	const result = await run('edit_file', () =>

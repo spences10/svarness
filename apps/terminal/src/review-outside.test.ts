@@ -1,9 +1,14 @@
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import Review from './review.svelte';
 
-const chat = { approve() {}, approve_all() {}, decline() {} };
+const chat = {
+	asked_at: 0,
+	approve() {},
+	approve_all() {},
+	decline() {},
+};
 
 test('review labels a write outside the project, and only that one', async () => {
 	for (const [change, labelled] of [
@@ -30,7 +35,7 @@ test('review labels a write outside the project, and only that one', async () =>
 		const ui = await testRender(Review, {
 			width: 90,
 			height: 10,
-			props: { theme: themes[0], change, chat },
+			props: { theme: themes[0], review: { ...chat, change } },
 		});
 
 		try {

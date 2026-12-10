@@ -9,21 +9,20 @@ import {
 } from '@svarness/core';
 import {
 	agent_rows,
-	branch_diff_files,
 	splash_facts,
 	type AgentsPort,
 	type ApprovalKey,
 	type ApprovalValues,
 } from '@svarness/view';
-import { wire_messages } from './wire-messages.ts';
 import { create_wire_caches } from './wire-caches.ts';
+import { wire_queued, wire_widget } from './wire-map.ts';
+import { wire_messages } from './wire-messages.ts';
 import type {
 	WebTheme,
 	WireAgent,
 	WireBranch,
 	WireScalars,
 } from './wire.ts';
-import { wire_queued, wire_widget } from './wire-map.ts';
 
 // Only the fields the page follows.
 export type WireSettings = {
@@ -80,7 +79,7 @@ export type AgentsView = {
 		| {
 				key: string;
 				conversation: Conversation;
-				// Its kept branch, while the user has not decided it.
+				// The question about its branch, while the user has not answered it.
 				review?: ReviewItem;
 		  }
 		| undefined;
@@ -108,25 +107,13 @@ export function create_agents_view(
 	};
 }
 
-// The branch review the page shows: the open agent's, else the oldest review.
-function wire_branch(
+// The branch question the page shows: the open agent's, else the oldest review.
+const wire_branch = (
 	review: ReviewItem | undefined,
-): WireBranch | null {
-	const { branch, agent } = review ?? {};
-
-	if (!branch || !agent) return null;
-
-	return {
-		agent,
-		branch: branch.branch,
-		commits: branch.commits,
-		diffstat: branch.diffstat,
-		files: branch_diff_files(branch.diff),
-		loading: branch.loading,
-		busy: branch.busy,
-		error: branch.error ?? null,
-	};
-}
+): WireBranch | null =>
+	review?.branch
+		? { ...review.branch, error: review.branch.error ?? null }
+		: null;
 
 export function create_state_reader(
 	coordinator: Conversation,

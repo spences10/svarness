@@ -1,45 +1,64 @@
 <script lang="ts">
-	import type { FileChange, ReviewItem } from '@svarness/core';
+	import type { ReviewItem } from '@svarness/core';
+	import {
+		is_created,
+		review_view,
+		type Theme,
+	} from '@svarness/view';
+	import { diff_lines, line_color } from '@svarness/view/diff';
 	import { onKeyPress } from 'opentui-svelte';
 	import {
 		MouseButton,
 		type ScrollBoxRenderable,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { diff_lines, line_color } from '@svarness/view/diff';
-	import { review_note, type Theme } from '@svarness/view';
 	import { scroll_options } from './scroll-bar.ts';
 
+	// The one review screen: a file change, a command or tool call, or
+	// the question whether to merge a branch an agent left.
 	let {
-		change,
-		chat,
+		review,
 		theme,
 		active = true,
 	}: {
-		change: FileChange;
-		chat: Pick<ReviewItem, 'approve' | 'approve_all' | 'decline'>;
+		review: ReviewItem;
 		theme: Theme;
 		active?: boolean;
 	} = $props();
 
-	// The user's amended contents, if they edited the proposal.
-	let replacement = $derived(change.after);
-	let lines = $derived(diff_lines(change.before ?? '', replacement));
+	let change = $derived(review.change);
+
+	let view = $derived(
+		review_view({
+			...review,
+			change: change && { ...change, created: is_created(change) },
+		}),
+	);
+
+	// The user's amended contents, if they edited the proposed change.
+	let replacement = $derived(change?.after ?? '');
+
+	let lines = $derived(
+		change
+			? diff_lines(change.before ?? '', replacement)
+			: view.body.split('\n'),
+	);
+
 	let editing = $state(false);
 	let editor: TextareaRenderable;
 	let scroll: ScrollBoxRenderable;
 
 	const amended = () =>
-		replacement === change.after ? undefined : replacement;
+		change && replacement !== change.after ? replacement : undefined;
 
 	const actions = {
-		apply: () => chat.approve(amended()),
-		apply_all: () => chat.approve_all(amended()),
+		approve: () => review.approve(amended()),
+		approve_all: () => review.approve_all(amended()),
 		edit: () => {
 			if (editing) replacement = editor.plainText;
 			editing = !editing;
 		},
-		decline: () => chat.decline(),
+		decline: () => review.decline(),
 	};
 
 	onKeyPress((key) => {
@@ -50,13 +69,15 @@
 			if (key.name === 'escape') editing = false;
 			else if (key.ctrl && submit) actions.edit();
 			else return;
-		} else if (submit || key.name === 'y') actions.apply();
-		else if (key.name === 'a') actions.apply_all();
-		else if (key.name === 'e') actions.edit();
+		} else if (key.name === 'pageup') scroll.scrollBy(-1, 'viewport');
+		else if (key.name === 'pagedown') scroll.scrollBy(1, 'viewport');
+		else if (view.busy) return;
+		else if (submit || key.name === 'y') actions.approve();
+		else if (key.name === 'a' && view.approve_all)
+			actions.approve_all();
+		else if (key.name === 'e' && change) actions.edit();
 		else if (key.name === 'escape' || key.name === 'n')
 			actions.decline();
-		else if (key.name === 'pageup') scroll.scrollBy(-1, 'viewport');
-		else if (key.name === 'pagedown') scroll.scrollBy(1, 'viewport');
 		else return;
 		key.preventDefault();
 	});
@@ -65,6 +86,7 @@
 {#snippet action(label: string, color: string, fn: () => void)}
 	<text
 		fg={color}
+		selectable={false}
 		onMouseDown={(e) => {
 			if (active && e.button === MouseButton.LEFT) fn();
 		}}>{label}</text
@@ -72,11 +94,16 @@
 {/snippet}
 
 <text fg={theme.warning} flexShrink={0}
-	><b>{change.before === null ? 'Create' : 'Edit'}</b>
-	<span fg={theme.text}>{change.path}</span>{review_note(
-		change,
-	)}{replacement !== change.after ? ' (amended)' : ''}</text
+	><b>{view.title}</b>
+	<span fg={change ? theme.text : theme.muted}>{view.detail}</span
+	>{amended() === undefined ? '' : ' (amended)'}</text
 >
+{#each view.notes as note (note)}
+	<text fg={theme.muted} flexShrink={0} content={note}></text>
+{/each}
+{#if view.error}
+	<text fg={theme.danger} flexShrink={0} content={view.error}></text>
+{/if}
 {#if editing}
 	<box
 		border
@@ -122,19 +149,35 @@
 	>
 		<text whiteSpace="pre"
 			>{#each lines as line, row (row)}<span
-					fg={line_color(line, theme)}
+					fg={change ? line_color(line, theme) : theme.text}
 					>{line}{row + 1 < lines.length ? '\n' : ''}</span
 				>{/each}</text
 		>
 	</scrollbox>
 	<box flexDirection="row" flexWrap="wrap" gap={1} flexShrink={0}>
-		{@render action('[Enter Apply]', theme.success, actions.apply)}
-		{@render action(
-			'[A Apply all]',
-			theme.success,
-			actions.apply_all,
-		)}
-		{@render action('[E Edit]', theme.accent, actions.edit)}
-		{@render action('[Esc Decline]', theme.danger, actions.decline)}
+		{#if view.busy}
+			<text fg={theme.muted} content={view.busy}></text>
+		{:else}
+			{@render action(
+				`[Enter ${view.approve}]`,
+				theme.success,
+				actions.approve,
+			)}
+			{#if view.approve_all}
+				{@render action(
+					`[A ${view.approve_all}]`,
+					theme.success,
+					actions.approve_all,
+				)}
+			{/if}
+			{#if change}
+				{@render action('[E Edit]', theme.accent, actions.edit)}
+			{/if}
+			{@render action(
+				`[Esc ${view.decline}]`,
+				theme.danger,
+				actions.decline,
+			)}
+		{/if}
 	</box>
 {/if}

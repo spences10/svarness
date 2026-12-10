@@ -75,9 +75,8 @@ Defined in
 - An agent's final reply of each turn is posted to the coordinator as
   a `result`; a failed turn posts `Failed:` and the reason, then for
   an agent with a worktree or sandbox of its own what became of its
-  work once that is closed: the branch and its diffstat (with the
-  Merge, Keep or Discard review when it is on), that it made no
-  changes, or that the changes did not come back and the sandbox is
+  work once that is closed: the branch and its diffstat, that it made
+  no changes, or that the changes did not come back and the sandbox is
   kept for `/sandbox clean`
   ([packages/team/src/failure-text.ts](../packages/team/src/failure-text.ts)).
   The result waits for the checkout to close, at most 30 seconds
@@ -104,41 +103,44 @@ sets the conversation's `review_sources`;
 orders them by `asked_at`). The agent's status is `waiting for review`
 while one waits, and the agent resumes when it is decided.
 
-## Reviewing a branch
+## Landing a branch
 
-By default when a worktree or sandbox agent finishes with commits, its
-branch `agents/<name>` waits for the user in the review panel,
-labelled with the agent, and in that agent's view
-([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)).
-It shows the diff against the commit the branch started from
-(`WorkspaceResult.base`; without it, the merge base with the
-checkout).
+When a worktree or sandbox agent finishes with commits, svarness lands
+its branch `agents/<name>`
+([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)):
 
-To skip the coordinator's prompt, choose F2 → Approvals → Finished
-branch prompt → Keep without prompting. Nothing merges or deletes the
-kept branch. Open the agent's view for the same review. Even after the
-session closes, `git branch --list 'agents/*'` lists kept branches and
+1. It pushes the branch to the remote your current branch follows and
+   opens a pull request into that branch with `gh`
+   ([packages/local/src/branch-review.ts](../packages/local/src/branch-review.ts)).
+   You are not asked: the agents panel shows the pull request's URL on
+   the agent's row and the coordinator is told. Your checkout is not
+   touched.
+2. If no pull request can be opened (your branch follows no remote, or
+   `gh` is missing, not signed in or the remote is not GitHub),
+   nothing is pushed and the review panel asks once whether to merge
+   it, with its diffstat, labelled with the agent. The agent's view
+   asks the same.
+
+| Key       | Does                                     |
+| --------- | ---------------------------------------- |
+| Enter / Y | Merge into the checkout's current branch |
+| Esc / N   | Not now: the branch stays as it is       |
+
+The page has the same card with Merge and Not now; its actions are
+`approve` and `decline`
+([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
+
+To have neither, choose F2 → Approvals → Finished branch → Keep the
+branch. `git branch --list 'agents/*'` lists kept branches and
 `git diff HEAD...agents/<name>` shows the changes since the common
 ancestor with your checkout.
 
-| Key       | Does                                                               |
-| --------- | ------------------------------------------------------------------ |
-| Enter / Y | Merge into the checkout's current branch                           |
-| K         | Keep the branch as it is                                           |
-| D         | Delete the branch (the message names its commit, to bring it back) |
-| Esc       | Keeps it; in an agent's view returns to the coordinator, undecided |
-
-The page has Merge, Keep and Discard buttons and the keys Y, K and D;
-its actions are `merge`, `keep` and `discard`
-([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
-
-- Merge uses git
-  ([packages/local/src/branch-review.ts](../packages/local/src/branch-review.ts)),
-  fast-forwarding or making a merge commit as git decides. It refuses,
-  with the reason and the branch unchanged, when the checkout has
-  staged changes, uncommitted or untracked changes to a file the
-  branch changes, or is mid-merge. A conflict is aborted, leaving the
-  checkout as it was, and the review stays open with the files named.
+- Merge uses git, fast-forwarding or making a merge commit as git
+  decides. It refuses, with the reason and the branch unchanged, when
+  the checkout has staged changes, uncommitted or untracked changes to
+  a file the branch changes, or is mid-merge. A conflict is aborted,
+  leaving the checkout as it was, and the question stays open with the
+  files named.
 - Commits svarness makes for you, the merge commit and what an agent
   leaves uncommitted in its worktree, are by your
   `git config user.name` and `user.email`
@@ -147,12 +149,12 @@ its actions are `merge`, `keep` and `discard`
   `svarness@localhost`, and the result says so.
 - The user asked for the merge by pressing Merge, so there is no extra
   confirmation, in either edit mode ([edit-modes](edit-modes.md)).
-- After Merge, Keep or Discard the coordinator gets a `result` message
-  from `system` saying which and what git reported. A refused merge
-  tells nobody. An agent in a sandbox is the exception: its changes
-  and commands run at once in either edit mode and under every Shell
-  review setting (its conversation runs in auto mode with
-  `ReviewRules.sandbox`,
+- Once the branch has landed the coordinator gets a `result` message
+  from `system` saying how: the pull request's URL, what the merge
+  reported, or that it was left. A refused merge tells nobody. An
+  agent in a sandbox is the exception: its changes and commands run at
+  once in either edit mode and under every Shell review setting (its
+  conversation runs in auto mode with `ReviewRules.sandbox`,
   [packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)),
   and its `run_command`, `edit_file` and `write_file` descriptions say
   so. Coding rules still block what they match. Its work is reviewed

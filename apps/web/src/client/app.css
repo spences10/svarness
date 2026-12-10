@@ -565,11 +565,6 @@ pre {
 	gap: 0.5rem;
 	margin-top: 0.5rem;
 }
-.review .diff-file {
-	margin: 0.6rem 0 0.2rem;
-	font-size: 0.85rem;
-	overflow-wrap: anywhere;
-}
 .review .error {
 	color: var(--danger);
 }

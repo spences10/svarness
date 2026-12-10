@@ -1,7 +1,7 @@
 import { Conversation, type ReviewItem } from '@svarness/core';
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import ReviewPanel from './review-panel.svelte';
 
 const item = (agent: string, command: string, asked_at: number) =>
@@ -33,7 +33,6 @@ test('the review panel names the agent a command waits for, and how many wait be
 				theme: themes[0],
 				agents: {
 					open: (name: string) => void opened.push(name),
-					back() {},
 					viewed: undefined,
 					review: undefined,
 				},

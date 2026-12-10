@@ -9,16 +9,14 @@
 		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
-	import AgentsPanel from './agents-panel.svelte';
 	import AgentHistory from './agent-history.svelte';
+	import AgentsPanel from './agents-panel.svelte';
 	import Approvals from './approvals.svelte';
 	import {
 		is_image_file,
 		rejected_message,
 		type Held,
 	} from './attach.ts';
-	import BranchReview from './branch-review.svelte';
-	import CommandReview from './command-review.svelte';
 	import Composer from './composer.svelte';
 	import { set_app } from './context.ts';
 	import WidgetBox from './directives/widget-box.svelte';
@@ -92,12 +90,6 @@
 
 	const viewing_status = $derived(viewing_row?.status ?? 'finished');
 
-	const branch_keys = new Map<string, 'merge' | 'keep' | 'discard'>([
-		['y', 'merge'],
-		['k', 'keep'],
-		['d', 'discard'],
-	]);
-
 	// O opens the agent a waiting review belongs to, outside a text field.
 	function review_key(event: KeyboardEvent) {
 		if (
@@ -120,16 +112,6 @@
 
 		if (typing || event.ctrlKey || event.metaKey || event.altKey)
 			return;
-		const branch = session.pending_branch;
-		const choice = branch_keys.get(event.key);
-
-		// Y, K and D decide a kept branch, as in the terminal.
-		if (branch && choice && !branch.loading && !branch.busy) {
-			event.preventDefault();
-			void session.act({ action: choice });
-
-			return;
-		}
 
 		if (event.key !== 'o' || !agent) return;
 		event.preventDefault();
@@ -293,27 +275,13 @@
 						{session.peer_notice}
 					</p>
 				{/if}
-				{#if session.pending}
+				{#if session.pending || session.pending_branch || session.pending_command}
 					<Review
 						pending={session.pending}
+						run={session.pending ? null : session.pending_command}
+						branch={session.pending ? null : session.pending_branch}
 						label={session.review_label}
-						onapprove={(after) =>
-							session.act({ action: 'approve', after })}
-						onapprove_all={(after) =>
-							session.act({ action: 'approve_all', after })}
-						ondecline={() => session.act({ action: 'decline' })}
-					/>
-				{:else if session.pending_branch}
-					<BranchReview
-						branch={session.pending_branch}
-						label={session.review_label}
-						onact={(action) => session.act({ action })}
-					/>
-				{:else if session.pending_command}
-					<CommandReview
-						run={session.pending_command}
-						label={session.review_label}
-						onact={(action) => session.act({ action })}
+						onact={(action, after) => session.act({ action, after })}
 					/>
 				{/if}
 				{#if session.review_agent}

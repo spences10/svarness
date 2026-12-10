@@ -22,7 +22,7 @@ composer), attach images (drop or paste), undo the last turn (Ctrl+Z
 on an empty composer), see pinned widgets in a column beside the
 conversation, open the thinking block, review a pending change (Apply,
 Apply all, Edit, Decline) or command (Run, Run all, Decline), and open
-a kept agent branch (Merge, Keep, Discard; Y, K, D), and open a
+answer whether to merge an agent's branch (Merge, Not now), and open a
 command's output (an agent's change or command shows in the same
 panel, labelled with its name; see edit-modes), answer a list the
 model offers (see ask-user) or the project trust question (see trust),

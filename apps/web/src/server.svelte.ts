@@ -10,13 +10,13 @@ import { create_access } from './access.ts';
 import { build_client, stylesheet } from './build.ts';
 import { find_image, find_template } from './conversation-assets.ts';
 import { EventStreams } from './events.svelte.ts';
-import { listen, type Upgrade } from './node-http.ts';
 import {
 	agents_of,
 	extension_route,
 	max_frame,
 	type WebExtension,
 } from './extension-routes.ts';
+import { listen, type Upgrade } from './node-http.ts';
 import {
 	api_paths,
 	api_route,
@@ -27,15 +27,15 @@ import {
 } from './routes.ts';
 import {
 	hide_saved_agent,
-	view_agent,
-	resume_saved_session,
 	json,
+	read_action,
 	respond,
+	resume_saved_session,
 	route_response,
 	set_approval,
 	text,
+	view_agent,
 	view_response,
-	read_action,
 } from './server-http.ts';
 import { shell_html } from './shell.ts';
 import {
@@ -194,9 +194,6 @@ export async function start_web({
 				chat.toggle_mode();
 
 				return json({ ok: true, mode: chat.mode });
-			case 'merge':
-			case 'keep':
-			case 'discard':
 			case 'approve':
 			case 'approve_all':
 			case 'decline': {

@@ -8,10 +8,10 @@ import {
 	type WidgetSource,
 	type WorkspaceWriter,
 } from '@svarness/core';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { rejects } from 'node:assert/strict';
 import type { AgentsPort } from '@svarness/view';
+import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { start_web, type WebTheme } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
@@ -556,94 +556,58 @@ test("an agent's review shows with its name, and the page's actions decide it", 
 	await stream.close();
 });
 
-test('a kept branch shows split into files, and merge, keep and discard decide it', async () => {
+// The question about an agent's branch, as the team gives it.
+const branch_question = (agent: string, decided: string[]) => ({
+	agent,
+	branch: {
+		branch: `agents/${agent}`,
+		commits: 2,
+		diffstat: ' a.txt | 2 +-',
+		busy: false,
+	},
+	asked_at: 1,
+	approve: () => void decided.push('merge'),
+	approve_all: () => void decided.push('merge'),
+	decline: () => void decided.push('not now'),
+});
+
+test('a branch with no pull request asks whether to merge it, and approve and decline answer', async () => {
 	const s = await open(scripted('Idle'), { ask: true });
 	const decided: string[] = [];
 
-	const branch = {
-		branch: 'agents/scout',
-		commits: 2,
-		diffstat: ' a.txt | 2 +-',
-		diff: 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+new\n',
-		loading: false,
-		busy: false,
-		merge: () => void decided.push('merge'),
-		keep: () => void decided.push('keep'),
-		discard: () => void decided.push('discard'),
-	};
-
 	s.conversation.review_sources = () => [
-		{
-			agent: 'scout',
-			branch,
-			asked_at: 1,
-			approve() {},
-			approve_all() {},
-			decline() {},
-		},
+		branch_question('scout', decided),
 	];
 
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
 
 	expect(state.pending).toBeNull();
-	expect(state.pending_branch).toMatchObject({
-		agent: 'scout',
+	expect(state.pending_branch).toEqual({
 		branch: 'agents/scout',
 		commits: 2,
+		diffstat: ' a.txt | 2 +-',
+		busy: false,
 		error: null,
 	});
-	expect(state.pending_branch?.files).toEqual([
-		{
-			path: 'a.txt',
-			note: '',
-			lines: ['@@ -1 +1 @@', '- old', '+ new'],
-		},
-	]);
+	expect(state.review_agent).toBe('scout');
 
-	for (const action of ['merge', 'keep', 'discard'] as const)
+	for (const action of ['approve', 'decline'] as const)
 		expect((await s.post({ action })).status).toBe(200);
-	expect(decided).toEqual(['merge', 'keep', 'discard']);
-
-	branch.busy = true;
-	expect((await s.post({ action: 'merge' })).status).toBe(409);
-	expect(decided).toHaveLength(3);
+	expect(decided).toEqual(['merge', 'not now']);
+	// SAFETY: an action that is gone is what the test sends to see it refused.
+	expect((await s.post({ action: 'merge' } as never)).status).toBe(
+		400,
+	);
 	await stream.close();
 });
 
-test('merge with no branch waiting is refused', async () => {
-	const s = await open(scripted('Idle'), { ask: true });
-
-	expect((await s.post({ action: 'merge' })).status).toBe(409);
-	// SAFETY: an unknown field is what the test sends to see it refused.
-	expect(
-		(await s.post({ action: 'merge', extra: 1 } as never)).status,
-	).toBe(400);
-});
-
-test("an open agent's own branch is the review the page shows, and the actions decide it", async () => {
+test("an open agent's own branch is the question the page shows, and the actions answer it", async () => {
 	const agents = team_of('fixer');
 	const s = await open(scripted('coordinator'), { agents });
 	const decided: string[] = [];
 
-	agents.reviews.set('fixer', {
-		agent: 'fixer',
-		branch: {
-			branch: 'agents/fixer',
-			commits: 1,
-			diffstat: '',
-			diff: '',
-			loading: false,
-			busy: false,
-			merge: () => void decided.push('merge'),
-			keep: () => void decided.push('keep'),
-			discard: () => void decided.push('discard'),
-		},
-		asked_at: 1,
-		approve() {},
-		approve_all() {},
-		decline() {},
-	});
+	agents.reviews.set('fixer', branch_question('fixer', decided));
 
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
@@ -651,9 +615,9 @@ test("an open agent's own branch is the review the page shows, and the actions d
 	expect(state.pending_branch).toBeNull();
 	await s.post({ action: 'agent_view', name: 'fixer' });
 	await until(stream, state, (x) => x.viewing === 'fixer');
-	expect(state.pending_branch).toMatchObject({ agent: 'fixer' });
-	await s.post({ action: 'discard' });
-	expect(decided).toEqual(['discard']);
+	expect(state.pending_branch?.branch).toBe('agents/fixer');
+	await s.post({ action: 'decline' });
+	expect(decided).toEqual(['not now']);
 	await stream.close();
 });
 

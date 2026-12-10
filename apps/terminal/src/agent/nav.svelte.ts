@@ -1,12 +1,12 @@
 import type { Conversation } from '@svarness/core';
 import {
 	agent_finished_text,
-	agent_view_hint_text,
 	agent_panel_hint_text,
 	agent_rows,
 	agent_select_ended_hint_text,
 	agent_select_hint_text,
 	agent_unknown_text,
+	agent_view_hint_text,
 	clamp_selection,
 	messaging_agent_text,
 	step_selection,
@@ -65,7 +65,7 @@ export class AgentNav {
 		return name ? this.#team()?.agent(name) : undefined;
 	}
 
-	/** The kept branch of the agent being viewed, while the user has not decided it. */
+	/** The question about the viewed agent's branch, while the user has not answered it. */
 	get review() {
 		const name = this.#viewing;
 

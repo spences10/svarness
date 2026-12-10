@@ -1,6 +1,7 @@
 // What the server sends to the page and what the page may ask for. No
 // runtime dependencies, so the server and the client share it.
 import type {
+	BranchReview,
 	ChangeStatus,
 	CheckResult,
 	CommandRun,
@@ -19,14 +20,11 @@ export type {
 } from '@svarness/core';
 
 import type {
+	AgentArchive,
+	AgentRow,
 	ApprovalKey,
 	ApprovalValues,
 	SplashFact,
-} from '@svarness/view';
-import type {
-	AgentArchive,
-	AgentRow,
-	BranchFileDiff,
 	ThemeData,
 } from '@svarness/view';
 
@@ -57,17 +55,9 @@ export type WirePending = WireChange & {
 	after: string;
 };
 
-// The branch an agent left, waiting to be merged, kept or discarded; the
-// diff is split into files by the server.
-export type WireBranch = {
-	agent: string;
-	branch: string;
-	commits: number;
-	diffstat: string;
-	files: BranchFileDiff[];
-	loading: boolean;
-	busy: boolean;
-	// Why the diff is missing, or why the last merge or discard did not happen.
+// The branch an agent left that the user is asked whether to merge.
+export type WireBranch = Omit<BranchReview, 'error'> & {
+	// Why the last merge did not happen.
 	error: string | null;
 };
 
@@ -132,8 +122,8 @@ export type WireScalars = {
 	pending: WirePending | null;
 	// A shell command waiting for review.
 	pending_command: CommandRun | null;
-	// A kept branch waiting for the user: the oldest review when it is one,
-	// or the open agent's own.
+	// A branch the user is asked whether to merge: the oldest review when
+	// it is one, or the open agent's own.
 	pending_branch: WireBranch | null;
 	// The agent the shown review waits for; null for the coordinator's own.
 	review_agent: string | null;
@@ -214,8 +204,6 @@ export type Action =
 	| { action: 'agent_hide'; id: string }
 	// Opens a saved agent's session, as /history does in the terminal.
 	| { action: 'resume'; id: string }
-	// Of a kept branch: merge it into the checkout, keep it, or delete it.
-	| { action: 'merge' | 'keep' | 'discard' }
 	| { action: 'approve' | 'approve_all'; after?: string }
 	// unqueue: takes a queued item out, returning it to edit.
 	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
@@ -238,9 +226,6 @@ const action_flags: Record<Action['action'], true> = {
 	agent_stop: true,
 	agent_hide: true,
 	resume: true,
-	merge: true,
-	keep: true,
-	discard: true,
 	approve: true,
 	approve_all: true,
 	unwatch: true,

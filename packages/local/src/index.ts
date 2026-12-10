@@ -89,10 +89,9 @@ export {
 } from './read-failure.ts';
 
 export {
-	branch_diff,
-	create_branch_reviewer,
-	discard_branch,
+	create_branch_lander,
 	merge_branch,
+	publish_branch,
 	type BranchDone,
 	type ReviewedBranch,
 } from './branch-review.ts';

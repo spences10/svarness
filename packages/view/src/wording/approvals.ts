@@ -44,12 +44,12 @@ export const approval_fields = [
 	},
 	{
 		key: 'branch_prompt',
-		label: 'Finished branch prompt',
+		label: 'Finished branch',
 		kind: 'choice',
-		hint: "Off keeps the branch without merging or deleting it. Open the finished agent to review it later, or list kept branches with git branch --list 'agents/*'.",
+		hint: "When an agent finishes with a branch: open a pull request for it, or ask once whether to merge it when none can be opened. Keep the branch does neither; git branch --list 'agents/*' lists kept branches.",
 		options: [
-			{ value: 'on', label: 'Prompt' },
-			{ value: 'off', label: 'Keep without prompting' },
+			{ value: 'on', label: 'Pull request, else ask' },
+			{ value: 'off', label: 'Keep the branch' },
 		],
 	},
 	{

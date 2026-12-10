@@ -1,20 +1,20 @@
 // The tools of a team: the coordinator's agent_* tools, and post and
 // agent_read for each agent.
 import type { ExtraTool, JsonObject } from '@svarness/core';
+import * as v from 'valibot';
+import { agent_tools } from './agent-options.ts';
 import {
 	checked_tool,
 	string_parameter as string,
 } from './checked-tool.ts';
-import { peer_tool_names } from './peer-inbox.svelte.ts';
-import * as v from 'valibot';
-import { agent_tools } from './agent-options.ts';
 import {
 	coordinator,
 	delivered_text,
-	with_commands,
 	everyone,
+	with_commands,
 	type Mail,
 } from './mailbox.svelte.ts';
+import { peer_tool_names } from './peer-inbox.svelte.ts';
 import type { Team } from './team.svelte.ts';
 
 /** Tools only the coordinator has; an agent cannot start agents. */
@@ -142,7 +142,7 @@ function workspace_parameter(team: Team): JsonObject {
 			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; they follow your edit mode, and its extension tools are left out.',
 		sandboxes.length &&
 			`A sandbox provider id: ${team.sandbox_text} Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
-		'When an agent in a worktree or sandbox finishes with commits, its branch is kept for the user. Depending on their settings, they may review it now or later.',
+		'When an agent in a worktree or sandbox finishes with commits, svarness opens a pull request for its branch when it can, and otherwise asks the user whether to merge it; you are told which. Do not merge or push the branch yourself.',
 	];
 
 	return {

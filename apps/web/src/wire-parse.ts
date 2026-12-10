@@ -19,9 +19,6 @@ export const max_body =
 	max_text * 6;
 
 const no_args = new Set([
-	'merge',
-	'keep',
-	'discard',
 	'stop',
 	'continue',
 	'decline',

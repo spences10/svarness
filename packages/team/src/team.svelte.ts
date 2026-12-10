@@ -11,15 +11,15 @@ import {
 	type WorkspacePorts,
 } from './agent-options.ts';
 import { Agent, type AgentWorkspace } from './agent.svelte.ts';
-import { FailureNotices } from './failure-notices.ts';
-import { finished_text } from './failure-text.ts';
-import { hand_back_text } from './hand-back-notice.ts';
 import { BranchDesk } from './branch-desk.svelte.ts';
-import type { BranchChoice, BranchPort } from './branch-review.ts';
+import type { BranchPort } from './branch-review.ts';
 import {
 	CoordinatorInbox,
 	type CoordinatorPort,
 } from './coordinator-inbox.ts';
+import { FailureNotices } from './failure-notices.ts';
+import { finished_text } from './failure-text.ts';
+import { hand_back_text } from './hand-back-notice.ts';
 import {
 	coordinator,
 	delivered_text,
@@ -66,9 +66,9 @@ export type SandboxPlaces = {
 export type TeamOptions = {
 	/** Opens the checkout of an agent that asks for a worktree. */
 	open_workspace?: OpenWorkspace;
-	/** Reviews the branch of an agent that finishes with one. Absent: the branch is just kept. */
+	/** Lands the branch of an agent that finishes with one. Absent: the branch is just kept. */
 	branches?: BranchPort;
-	/** Sampled when the checkout closes; manual review stays available. */
+	/** Sampled when the checkout closes. False: the branch is just kept. */
 	branch_prompt?: () => boolean;
 	/** Opens the sandbox of an agent that asks for one. */
 	sandboxes?: SandboxPlaces;
@@ -131,7 +131,6 @@ export class Team {
 		this.#inbox = new CoordinatorInbox(options.coordinator);
 		this.#branches = new BranchDesk(
 			options.branches,
-			(name) => this.#named(name),
 			(text) => void notify_coordinator(this, text),
 			() => !this.#disposed,
 		);
@@ -147,8 +146,7 @@ export class Team {
 						auto: () => (parent.mode = 'auto'),
 					});
 
-					const branch =
-						agent.prompt_branch && this.branch_review(agent.name);
+					const branch = this.branch_review(agent.name);
 
 					return [
 						...(item ? [item] : []),
@@ -336,20 +334,11 @@ export class Team {
 		return agent;
 	}
 
-	/** Available in the agent view even when automatic prompts are off. */
+	/** The question about an agent's branch, while the user has not answered it. */
 	branch_review(name: string): ReviewItem | undefined {
 		const agent = this.agent(name);
 
 		return agent && this.#branches.item(agent);
-	}
-
-	/**
-	 * The user's choice about an agent's branch: merge it, keep it, or
-	 * delete it. A refused merge leaves the review open with the reason.
-	 * Otherwise the coordinator is told by a message from the system.
-	 */
-	decide(name: string, choice: BranchChoice) {
-		return this.#branches.decide(name, choice);
 	}
 
 	/**

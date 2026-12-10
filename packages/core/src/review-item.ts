@@ -3,8 +3,9 @@ import type { FileChange } from './contracts.ts';
 import type { Conversation } from './conversation.svelte.ts';
 
 /**
- * The branch an agent left, waiting for the user to merge it, keep it or
- * discard it. Nothing waits on it: the agent has finished.
+ * The branch an agent left that no pull request could be opened for: the
+ * user is asked whether to merge it. Nothing waits on it: the agent has
+ * finished.
  */
 export type BranchReview = {
 	/** `agents/<name>`. */
@@ -12,25 +13,17 @@ export type BranchReview = {
 	commits: number;
 	/** `git diff --stat` of its commits. */
 	diffstat: string;
-	/** `git diff` against the commit it started from; empty while loading. */
-	diff: string;
-	loading: boolean;
-	/** A merge or discard is under way. */
+	/** The merge is under way. */
 	busy: boolean;
-	/** Why the last merge or discard did not happen, or why the diff is missing. */
+	/** Why the last merge did not happen. */
 	error?: string;
-	/** Into the checkout's current branch; on a refusal the review stays. */
-	merge(): void;
-	/** Leaves the branch as it is. */
-	keep(): void;
-	discard(): void;
 };
 
 /**
  * One change, command or branch waiting for the user, from this
  * conversation or from an agent's. Exactly one of `change`, `run` and
- * `branch` is set. For a branch, `approve` and `approve_all` merge and
- * `decline` keeps it.
+ * `branch` is set. For a branch, `approve` and `approve_all` merge it
+ * into the checkout and `decline` leaves it; on a refused merge it stays.
  */
 export type ReviewItem = {
 	/** The agent it waits for; absent for the conversation's own. */

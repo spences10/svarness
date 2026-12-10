@@ -6,7 +6,7 @@ import {
 	type WorkspaceTools,
 } from '@svarness/core';
 import {
-	create_branch_reviewer,
+	create_branch_lander,
 	create_secret_mask,
 	create_worktree_opener,
 } from '@svarness/local';
@@ -20,6 +20,7 @@ import {
 	create_agent_sessions,
 	type AgentRecording,
 } from './agent-sessions.ts';
+import { prompt_for } from './box-agent.ts';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -33,7 +34,6 @@ import { sandbox_settings } from './sandbox-fields.ts';
 import type { AppServices } from './services.ts';
 import type { Settings } from './settings.svelte.ts';
 import { team_models } from './team-models.ts';
-import { prompt_for } from './box-agent.ts';
 import { ProjectTrust } from './trust.ts';
 import { caching_of, selection_of } from './turn-settings.ts';
 
@@ -198,7 +198,7 @@ export function open_live_model(
 				agent.context,
 			),
 			// Where the user reviews what a worktree or sandbox agent leaves.
-			branches: create_branch_reviewer(cwd),
+			branches: create_branch_lander(cwd),
 			branch_prompt: () => settings.branch_prompt === 'on',
 		},
 	};

@@ -19,7 +19,7 @@ export {
 
 export {
 	branch_outcome_text,
-	type BranchChoice,
+	type BranchLanding,
 	type BranchOutcome,
 	type BranchPort,
 } from './branch-review.ts';
@@ -32,10 +32,10 @@ export {
 	coordinator,
 	delivered_text,
 	everyone,
-	notify_coordinator,
-	system,
 	Mailbox,
+	notify_coordinator,
 	preview_chars,
+	system,
 	type Mail,
 	type MailKind,
 } from './mailbox.svelte.ts';

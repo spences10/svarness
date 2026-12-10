@@ -1,23 +1,22 @@
 import { MarkdownDocument } from '@svarness/markdown';
 import { directive_data_key, type DirectiveData } from '@svarness/ui';
-import { expect, test } from 'vite-plus/test';
+import { brand_text, key_hints, themes } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
+import { expect, test } from 'vite-plus/test';
 import type { WireMessage, WirePending } from '../wire.ts';
+import Composer from './composer.svelte';
 import { app_key } from './context.ts';
+import WidgetBox from './directives/widget-box.svelte';
 import Markdown from './markdown.svelte';
 import { box_style } from './primitives/style.ts';
-import Reply from './reply.svelte';
-import WidgetBox from './directives/widget-box.svelte';
-import Composer from './composer.svelte';
 import QueueList from './queue-list.svelte';
-import CommandReview from './command-review.svelte';
+import Reply from './reply.svelte';
 import Review from './review.svelte';
 import StatusLine from './status-line.svelte';
-import Transcript from './transcript.svelte';
-import Thinking from './thinking.svelte';
-import { brand_text, key_hints, themes } from '@svarness/view';
 import DetailsHost from './test/details-host.svelte';
+import Thinking from './thinking.svelte';
+import Transcript from './transcript.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
 const html = (
@@ -345,9 +344,7 @@ test('the review panel shows the diff and offers Apply, Apply all, Edit and Decl
 
 	const out = html(Review, {
 		pending,
-		onapprove() {},
-		onapprove_all() {},
-		ondecline() {},
+		onact() {},
 	});
 
 	expect(out).toContain('src/greet.ts');
@@ -440,7 +437,7 @@ test('a command that prints one file shows its output highlighted, with a number
 });
 
 test('the command review of a tool call names the tool and arguments, with no folder', () => {
-	const out = html(CommandReview, {
+	const out = html(Review, {
 		run: {
 			command: 'mcp__files__sum {"a":1}',
 			cwd: '',
@@ -461,7 +458,7 @@ test('the command review of a tool call names the tool and arguments, with no fo
 test('the command review shows the command, folder and reason, with Run, Run all and Decline', () => {
 	const acts: string[] = [];
 
-	const out = html(CommandReview, {
+	const out = html(Review, {
 		run: {
 			command: 'git push',
 			cwd: '/work',
@@ -481,6 +478,29 @@ test('the command review shows the command, folder and reason, with Run, Run all
 
 	for (const label of ['Run', 'Run all', 'Decline'])
 		expect(out).toContain(`>${label}</button>`);
+});
+
+test('the question about a branch shows its diffstat, with Merge and Not now and no "all"', () => {
+	const out = html(Review, {
+		branch: {
+			branch: 'agents/scout',
+			commits: 2,
+			diffstat: ' a.txt | 2 +-',
+			busy: false,
+			error: 'The merge conflicts in a.txt.',
+		},
+		onact() {},
+	});
+
+	expect(out).toContain('Merge agents/scout?');
+	expect(out).toContain('2 commits');
+	expect(out).toContain('a.txt | 2 +-');
+	expect(out).toContain('The merge conflicts in a.txt.');
+
+	for (const label of ['Merge', 'Not now'])
+		expect(out).toContain(`>${label}</button>`);
+	expect(out).not.toContain(' all</button>');
+	expect(out).not.toContain('>Edit</button>');
 });
 
 test('box props map cells to ch and lh, and borders to 1px lines', () => {

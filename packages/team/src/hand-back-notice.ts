@@ -5,7 +5,7 @@ import type { Mail } from './mailbox.svelte.ts';
  * What the coordinator is told when an agent's checkout has closed: the
  * branch and its diffstat, or that the changes did not come back and the
  * sandbox was kept. Not a branch the agent's own result post names, nor
- * one the user reviews (`prompt_branch`: they are told the outcome instead).
+ * one svarness lands (`prompt_branch`: the outcome is told instead).
  * Undefined when there is nothing to add.
  */
 export function hand_back_text(

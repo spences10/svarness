@@ -1,9 +1,9 @@
-import { expect, test } from 'vite-plus/test';
+import { themes, type Theme } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
+import { expect, test } from 'vite-plus/test';
 import Review from './review.svelte';
 import ThemeSelector from './theme-selector.svelte';
-import { themes, type Theme } from '@svarness/view';
 
 test('chooser starts at active theme; arrows browse, Enter applies, Escape cancels, click chooses a row', async () => {
 	const choices: Theme[] = [];
@@ -56,13 +56,18 @@ test('review differentiates removal, addition and approval actions with the sele
 		height: 16,
 		props: {
 			theme,
-			change: {
-				path: 'note',
-				before: 'old\n',
-				after: 'new\n',
-				status: 'pending',
+			review: {
+				change: {
+					path: 'note',
+					before: 'old\n',
+					after: 'new\n',
+					status: 'pending',
+				},
+				asked_at: 0,
+				approve() {},
+				approve_all() {},
+				decline() {},
 			},
-			chat: { approve() {}, approve_all() {}, decline() {} },
 		},
 	});
 

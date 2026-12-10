@@ -18,11 +18,7 @@ export {
 	type EndedAgent,
 } from './agents.ts';
 
-export {
-	branch_diff_files,
-	branch_diff_lines,
-	type BranchFileDiff,
-} from './branch-diff.ts';
+export { review_view, type ReviewView } from './review-view.ts';
 
 export {
 	change_label,
@@ -30,13 +26,13 @@ export {
 	command_label,
 	command_line,
 	command_one_line,
+	command_outcome,
+	command_tone,
 	cut_to,
+	is_created,
 	opens_failed,
 	output_line_count,
 	output_summary,
-	command_outcome,
-	command_tone,
-	is_created,
 	output_tail,
 	review_note,
 	type CommandTone,

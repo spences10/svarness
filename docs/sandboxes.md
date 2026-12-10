@@ -141,8 +141,8 @@ its network. For a configured image it gives the probe contents or
 says the image was not probed; it omits the provider's default image.
 It recommends the providers for untrusted code or their network
 policy. Extension tools and push or deploy steps stay on the host. The
-agent runs in auto mode; its returned branch is available for
-[review now or later](agents.md#reviewing-a-branch)
+agent runs in auto mode; its returned branch is
+[landed as a pull request or a merge question](agents.md#landing-a-branch)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
 ## Image probe

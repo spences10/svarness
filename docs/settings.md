@@ -62,34 +62,34 @@ Every prompt that can pause a turn has a switch here (also on the
 browser twin), so agents are not held up while you are away. A prompt
 you chose, such as Ask mode, stays until you change that choice.
 
-| Prompt                                          | Switch                                         |
-| ----------------------------------------------- | ---------------------------------------------- |
-| Edit review (Enter, A, E, Esc)                  | Edit mode: Auto-apply                          |
-| Edit review for a write outside the workspace   | Outside writes in Auto: Apply without asking   |
-| Command review                                  | Shell review, and Edit mode: Auto-apply        |
-| MCP and extension tool call review              | Tool call review: Run without asking           |
-| Finished-branch review (Merge, Keep, Discard)   | Finished branch prompt: Keep without prompting |
-| "Continue?" at the tool round limit             | Tool rounds per turn: Off                      |
-| Project trust question                          | Project trust: Always or Never                 |
-| `ask_user` question from the model              | Questions from the model: Do not ask           |
-| Clean-up panel for left-over sandboxes at start | Left-over sandbox prompt: Do not prompt        |
+| Prompt                                               | Switch                                       |
+| ---------------------------------------------------- | -------------------------------------------- |
+| Edit review (Enter, A, E, Esc)                       | Edit mode: Auto-apply                        |
+| Edit review for a write outside the workspace        | Outside writes in Auto: Apply without asking |
+| Command review                                       | Shell review, and Edit mode: Auto-apply      |
+| MCP and extension tool call review                   | Tool call review: Run without asking         |
+| Pull request or merge question for a finished branch | Finished branch: Keep the branch             |
+| "Continue?" at the tool round limit                  | Tool rounds per turn: Off                    |
+| Project trust question                               | Project trust: Always or Never               |
+| `ask_user` question from the model                   | Questions from the model: Do not ask         |
+| Clean-up panel for left-over sandboxes at start      | Left-over sandbox prompt: Do not prompt      |
 
 Changes to the guardrails policy files are always reviewed, and a
 project policy that requires review of outside writes locks that
 switch. An agent in a sandbox is not reviewed per action (see
 sandboxes). Reviews already waiting stay until decided.
 
-| Setting                  | Values                                              | Default          | Notes                                                                                                                                                   |
-| ------------------------ | --------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Edit mode                | Auto-apply, Ask first                               | Auto-apply       | Default for new launches; Shift+Tab is session-only                                                                                                     |
-| Outside writes in Auto   | Review first, Apply without asking                  | Review first     | Approvals: uses the user policy's `review_outside`. Ask still reviews each write; a project can require review. See [guardrails](guardrails.md).        |
-| Shell review             | Follow edit mode, Always review, Review destructive | Follow edit mode | See shell                                                                                                                                               |
-| Finished branch prompt   | Prompt, Keep without prompting                      | Prompt           | Approvals: whether to prompt when an agent finishes with a branch. See [reviewing a branch](agents.md#reviewing-a-branch).                              |
-| Tool rounds per turn     | 25, 50, 100, 250, 500 rounds, Off                   | 100 rounds       | Approvals: tool rounds before a turn pauses to ask "Continue?"; see queue. Off never pauses                                                             |
-| Tool call review         | Follow edit mode, Run without asking                | Follow edit mode | Approvals: MCP and other extension tool calls in Ask mode; tools that only read never wait. See [mcp](mcp.md#review).                                   |
-| Project trust            | Ask, Always, Never                                  | Ask              | Approvals: whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust                                                    |
-| Questions from the model | Ask me, Do not ask                                  | Ask me           | Approvals: off, the model is not offered `ask_user`. See [ask-user](ask-user.md).                                                                       |
-| Left-over sandbox prompt | Prompt, Do not prompt                               | Prompt           | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
+| Setting                  | Values                                              | Default                | Notes                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edit mode                | Auto-apply, Ask first                               | Auto-apply             | Default for new launches; Shift+Tab is session-only                                                                                                     |
+| Outside writes in Auto   | Review first, Apply without asking                  | Review first           | Approvals: uses the user policy's `review_outside`. Ask still reviews each write; a project can require review. See [guardrails](guardrails.md).        |
+| Shell review             | Follow edit mode, Always review, Review destructive | Follow edit mode       | See shell                                                                                                                                               |
+| Finished branch          | Pull request, else ask; Keep the branch             | Pull request, else ask | Approvals: what happens when an agent finishes with a branch. See [landing a branch](agents.md#landing-a-branch).                                       |
+| Tool rounds per turn     | 25, 50, 100, 250, 500 rounds, Off                   | 100 rounds             | Approvals: tool rounds before a turn pauses to ask "Continue?"; see queue. Off never pauses                                                             |
+| Tool call review         | Follow edit mode, Run without asking                | Follow edit mode       | Approvals: MCP and other extension tool calls in Ask mode; tools that only read never wait. See [mcp](mcp.md#review).                                   |
+| Project trust            | Ask, Always, Never                                  | Ask                    | Approvals: whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust                                                    |
+| Questions from the model | Ask me, Do not ask                                  | Ask me                 | Approvals: off, the model is not offered `ask_user`. See [ask-user](ask-user.md).                                                                       |
+| Left-over sandbox prompt | Prompt, Do not prompt                               | Prompt                 | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
 
 ### Turns and agents
 

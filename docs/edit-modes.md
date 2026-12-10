@@ -29,12 +29,12 @@ twin shows the same panel and label ([web](web.md)). An agent in a
 sandbox is not reviewed per change or command, in either mode; its
 work comes back as a branch ([sandboxes](sandboxes.md)).
 
-A branch an agent leaves (`agents/<name>`, see [agents](agents.md)) is
-offered for review by default when the agent finishes, in the same
-panel and in the agent's view: its diff against the commit it started
-from. The user pressing Merge is the request, so it merges without a
-further confirmation, whatever the edit mode. Merge, Keep or Discard
-are chosen with Enter, K and D.
+A branch an agent leaves (`agents/<name>`) becomes a pull request when
+one can be opened, and you are not asked. Otherwise the same panel
+asks once whether to merge it: Enter merges, Esc leaves the branch
+(see [agents](agents.md#landing-a-branch)). The user pressing Merge is
+the request, so it merges without a further confirmation, whatever the
+edit mode.
 
 Switch with Shift+Tab, `/mode`, `--ask` at launch, or the Edit mode
 setting (default for new launches; Shift+Tab is session-only).

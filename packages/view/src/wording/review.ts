@@ -26,25 +26,3 @@ export const review_label = (
 	]
 		.filter(Boolean)
 		.join(' · ');
-
-// A branch an agent left, waiting to be merged, kept or discarded.
-export const branch_review_title = (branch: string) =>
-	`Review branch ${branch}`;
-
-export const branch_commits_text = (commits: number) =>
-	`${commits} commit${commits === 1 ? '' : 's'}`;
-
-// Said under the title: where Merge goes and what the other two do.
-export const branch_review_help_text =
-	"Merge brings it into the checkout's current branch. Keep leaves the branch. Discard deletes it. F2 → Approvals controls future prompts.";
-
-export const branch_loading_text = 'Reading the diff…';
-
-export const branch_busy_text = 'Working…';
-
-export const branch_no_diff_text =
-	'The branch has no changes to show.';
-
-// The key hint under a branch review. In an agent's view Esc goes back.
-export const branch_review_hint = (agent_view: boolean) =>
-	`Enter merge · K keep · D discard · Esc ${agent_view ? 'back' : 'keep'}`;

@@ -1,7 +1,7 @@
 import type { Conversation, ReviewItem } from '@svarness/core';
 import {
-	agent_ended_text,
 	agent_ended_status_text,
+	agent_ended_text,
 	no_agents_text,
 } from './wording/index.ts';
 
@@ -15,6 +15,8 @@ export type AgentSource = {
 	readonly latest_status?: string;
 	/** The branch of its own checkout, if it has one. */
 	readonly branch?: string;
+	/** Where that branch landed: the pull request's URL, or what merging said. */
+	readonly landed?: string;
 	readonly finished: boolean;
 	/** Its session has ended: only its saved session is left, and Enter resumes it. */
 	readonly ended?: boolean;
@@ -58,7 +60,7 @@ export type AgentRow = {
 export const agent_row = (agent: AgentSource): AgentRow => ({
 	name: agent.name,
 	status: agent.status,
-	detail: agent.tool || agent.latest_status || '',
+	detail: agent.tool || agent.landed || agent.latest_status || '',
 	...(agent.branch && { branch: agent.branch }),
 	finished: agent.finished,
 	...(agent.ended && { ended: true }),

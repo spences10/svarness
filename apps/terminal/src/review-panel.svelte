@@ -1,24 +1,10 @@
 <script lang="ts" module>
 	import type { ReviewItem } from '@svarness/core';
-	import {
-		branch_review_hint,
-		review_open_agent_text,
-	} from '@svarness/view';
+	import { review_open_agent_text } from '@svarness/view';
 
-	// The key hint under the review panel.
-	export const review_hint = (
-		review: Pick<ReviewItem, 'change' | 'branch' | 'agent'>,
-		in_agent_view = false,
-	) => {
-		if (review.branch) return branch_review_hint(in_agent_view);
-
-		return (
-			(review.change
-				? 'Enter apply · A apply all · E edit · Esc decline'
-				: 'Enter run · A run all · Esc decline') +
-			(review.agent ? ` · ${review_open_agent_text}` : '')
-		);
-	};
+	// The key hint under the review: the one key its own row does not show.
+	export const review_hint = (review: Pick<ReviewItem, 'agent'>) =>
+		review.agent ? review_open_agent_text : '';
 </script>
 
 <script lang="ts">
@@ -26,8 +12,6 @@
 	import { review_label, type Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { AgentNav } from './agent/nav.svelte.ts';
-	import BranchReviewView from './branch-review.svelte';
-	import CommandReview from './command-review.svelte';
 	import Review from './review.svelte';
 
 	let {
@@ -39,9 +23,9 @@
 		chat: Conversation;
 		theme: Theme;
 		active?: boolean;
-		// O opens the agent the review waits for. While one is open, its
-		// kept branch is the review, and Esc goes back.
-		agents: Pick<AgentNav, 'open' | 'back' | 'viewed' | 'review'>;
+		// O opens the agent the review waits for. While one is open, the
+		// question about its branch is the review.
+		agents: Pick<AgentNav, 'open' | 'viewed' | 'review'>;
 	} = $props();
 
 	let reviews = $derived.by(() => {
@@ -69,22 +53,13 @@
 	);
 </script>
 
-<!-- A file change or a command waits for the user; never both at once. -->
+<!-- One change, command or branch waits for the user at a time. -->
 {#if label}
 	<text fg={theme.accent} flexShrink={0} content={label}></text>
 {/if}
 <!-- A new review starts afresh, with no edit carried over. -->
 {#key review?.change ?? review?.run ?? review?.branch?.branch}
-	{#if review?.branch}
-		<BranchReviewView
-			review={review.branch}
-			{theme}
-			{active}
-			onback={agents.viewed ? () => agents.back() : undefined}
-		/>
-	{:else if review?.change}
-		<Review change={review.change} chat={review} {theme} {active} />
-	{:else if review?.run}
-		<CommandReview run={review.run} chat={review} {theme} {active} />
+	{#if review}
+		<Review {review} {theme} {active} />
 	{/if}
 {/key}

@@ -32,8 +32,8 @@
 		takes_args,
 		type Choice,
 	} from './commands.ts';
-	import { composer_hint, set_draft, steer_key } from './composer.ts';
 	import ComposerBox from './composer-box.svelte';
+	import { composer_hint, set_draft, steer_key } from './composer.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_directive_data } from './directive-data.ts';
 	import {
@@ -705,7 +705,7 @@
 			messages={chat.messages}
 			hint={selection.copied ||
 				(review
-					? review_hint(review, !!agents.viewed)
+					? review_hint(review)
 					: agents.keys(
 							key_hint(idle, pinned.length > 0, !!chat.suggestion),
 						))}

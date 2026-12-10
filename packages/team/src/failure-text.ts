@@ -1,14 +1,13 @@
 import type { Agent } from './agent.svelte.ts';
 
-const awaiting = new Set(['loading', 'ready', 'busy']);
+const awaiting = new Set(['publishing', 'ready', 'busy']);
 
 /**
  * What can still be done about the work of an agent that has its own
  * checkout, from where its checkout stands: the branch its changes came
  * back on, that there are none, or that they did not come back and the
  * sandbox is kept. Empty for an agent working in the parent's checkout,
- * and once the user has decided about its branch (the coordinator was
- * told then). The `!result` case is only reached while the checkout is
+ * and once its branch has landed (the coordinator was told then). The `!result` case is only reached while the checkout is
  * still closing.
  */
 export function recovery_text(agent: Agent) {
@@ -32,7 +31,7 @@ export function recovery_text(agent: Agent) {
 		lines.push(
 			`Its changes are on branch ${branch} (${commits} commit${commits === 1 ? '' : 's'}):\n${diffstat}`,
 			agent.prompt_branch && branch_state
-				? 'The user can Merge, Keep or Discard the branch in the review panel.'
+				? 'A pull request is opened for it, or the user is asked whether to merge it.'
 				: `The branch is kept; nothing is merged. \`git diff HEAD...${branch}\` shows it.`,
 		);
 

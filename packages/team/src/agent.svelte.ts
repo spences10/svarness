@@ -3,6 +3,7 @@ import {
 	report_text,
 	type ConversationOptions,
 } from '@svarness/core';
+import type { BranchLanding } from './branch-review.ts';
 
 export type AgentStatus =
 	| 'queued'
@@ -39,18 +40,14 @@ export type AgentWorkspace = {
 	close(): Promise<WorkspaceResult>;
 };
 
-/** Where the user's review of a kept branch stands. */
+/**
+ * Where landing a kept branch stands: a pull request is being opened,
+ * the user is asked whether to merge it (`ready`, `busy` while merging),
+ * or it has landed.
+ */
 export type BranchState = {
-	phase:
-		| 'loading'
-		| 'ready'
-		| 'busy'
-		| 'merged'
-		| 'kept'
-		| 'discarded';
-	/** `git diff` against the commit the branch started from. */
-	diff: string;
-	/** Why the diff is missing, or why the last merge or discard did not happen. */
+	phase: 'publishing' | 'ready' | 'busy' | BranchLanding;
+	/** Why the last merge did not happen. */
 	error?: string;
 	/** When the branch arrived, to order it among the other reviews. */
 	asked_at: number;
@@ -81,9 +78,11 @@ export class Agent {
 	latest_status = $state<string>();
 	/** What its branch holds once its checkout is closed. */
 	result = $state<WorkspaceResult>();
-	/** The user's review of its kept branch; absent while it has none to review. */
+	/** Where landing its kept branch stands; absent while it has none to land. */
 	branch_state = $state<BranchState>();
-	/** Whether the user is asked about this branch (set once its checkout closes). */
+	/** Where the branch landed: the pull request's URL, or what merging said. */
+	landed = $state<string>();
+	/** Whether svarness lands this branch (set once its checkout closes). */
 	prompt_branch = true;
 	/** The user has sent a message since it finished: its panel row goes. */
 	dismissed = $state(false);

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import {
+	chmodSync,
+	mkdirSync,
 	mkdtempSync,
 	readFileSync,
 	realpathSync,
@@ -9,11 +10,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
-	branch_diff,
-	discard_branch,
 	merge_branch,
 	open_worktree,
+	publish_branch,
 } from './index.ts';
 
 let repo: string;
@@ -63,23 +64,6 @@ async function agent_branch(name = 'x') {
 
 const read = (name: string) => readFileSync(join(repo, name), 'utf8');
 const head = () => git(repo, 'rev-parse', 'HEAD').trim();
-
-test('the diff is against where the branch started, not the checkout now', async () => {
-	const reviewed = await agent_branch();
-
-	writeFileSync(join(repo, 'b.txt'), 'moved on\n');
-	git(repo, 'commit', '-qam', 'later');
-	const text = await branch_diff(repo, reviewed);
-
-	expect(text).toContain('-two');
-	expect(text).toContain('+TWO');
-	expect(text).toContain('c.txt');
-	expect(text).not.toContain('moved on');
-	// Without the recorded base, the merge base gives the same diff.
-	expect(await branch_diff(repo, { branch: reviewed.branch })).toBe(
-		text,
-	);
-});
 
 test('a clean merge brings the branch in and keeps it', async () => {
 	const reviewed = await agent_branch();
@@ -189,25 +173,72 @@ test('staged changes refuse the merge', async () => {
 	if (!outcome.ok) expect(outcome.reason).toContain('staged');
 });
 
-test('discard deletes the branch and says how to bring it back', async () => {
-	const reviewed = await agent_branch();
-	const outcome = await discard_branch(repo, reviewed);
-
-	expect(outcome.ok).toBe(true);
-
-	if (outcome.ok)
-		expect(outcome.text).toContain('git branch agents/x');
-	expect(git(repo, 'branch', '--list', 'agents/*')).toBe('');
-});
-
-test('only an agent branch is merged or deleted', async () => {
-	for (const act of [merge_branch, discard_branch]) {
+test('only an agent branch is merged or published', async () => {
+	for (const act of [merge_branch, publish_branch]) {
 		const outcome = await act(repo, { branch: 'main' });
 
 		expect(outcome.ok).toBe(false);
 	}
+});
 
-	expect(git(repo, 'branch', '--list', 'main')).toContain('main');
+// `main` follows a remote, and `gh` is a script that answers `answer`.
+function with_remote(answer: string) {
+	const remote = join(data, 'remote.git');
+	const bin = join(data, 'bin');
+
+	git(data, 'init', '-q', '--bare', remote);
+	git(repo, 'remote', 'add', 'origin', remote);
+	git(repo, 'push', '-q', '-u', 'origin', 'main');
+	mkdirSync(bin);
+	writeFileSync(join(bin, 'gh'), `#!/bin/sh\n${answer}\n`);
+	chmodSync(join(bin, 'gh'), 0o755);
+
+	const path = process.env.PATH;
+
+	process.env.PATH = `${bin}:${path}`;
+
+	return {
+		pushed: () => git(remote, 'branch', '--list', 'agents/*').trim(),
+		done: () => (process.env.PATH = path),
+	};
+}
+
+test('publishing pushes the branch and opens a pull request', async () => {
+	const reviewed = await agent_branch();
+	const remote = with_remote('echo https://example.test/pr/1');
+
+	try {
+		expect(await publish_branch(repo, reviewed)).toEqual({
+			ok: true,
+			text: 'https://example.test/pr/1',
+		});
+		expect(remote.pushed()).toBe('agents/x');
+		// The checkout is as it was.
+		expect(read('a.txt')).toBe('one\ntwo\nthree\n');
+	} finally {
+		remote.done();
+	}
+});
+
+test('nothing is pushed when gh cannot reach the repository, or no remote is followed', async () => {
+	const reviewed = await agent_branch();
+
+	expect(await publish_branch(repo, reviewed)).toEqual({
+		ok: false,
+		reason: 'The current branch follows no remote.',
+	});
+
+	const remote = with_remote('echo not signed in >&2; exit 1');
+
+	try {
+		expect(await publish_branch(repo, reviewed)).toEqual({
+			ok: false,
+			reason: 'not signed in',
+		});
+		expect(remote.pushed()).toBe('');
+	} finally {
+		remote.done();
+	}
 });
 
 test('a branch that is gone is refused', async () => {

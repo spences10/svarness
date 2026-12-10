@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import {
 	git_identity,
 	identity_args,
@@ -5,7 +6,7 @@ import {
 } from './git-identity.ts';
 import { git_in, type Git } from './worktree.ts';
 
-/** What a review needs of a branch an agent left. */
+/** What landing needs of a branch an agent left. */
 export type ReviewedBranch = {
 	/** `agents/<name>`. */
 	branch: string;
@@ -13,15 +14,12 @@ export type ReviewedBranch = {
 	base?: string;
 };
 
-/** The result of merging or discarding: what happened, or why not. */
+/** The result of publishing or merging: what happened, or why not. */
 export type BranchDone =
 	| { ok: true; text: string }
 	| { ok: false; reason: string };
 
-/** Characters of a diff kept; the rest is cut with a note. */
-export const max_diff_chars = 400_000;
-
-// Only a branch of an agent is ever merged or deleted here.
+// Only a branch of an agent is ever pushed or merged here.
 const agent_branch = /^agents\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 async function exists(here: Git, ref: string) {
@@ -31,7 +29,7 @@ async function exists(here: Git, ref: string) {
 	);
 }
 
-// Why the branch cannot be reviewed, if it cannot.
+// Why the branch cannot be landed, if it cannot.
 async function refusal(here: Git, { branch }: ReviewedBranch) {
 	if (!agent_branch.test(branch))
 		return `${branch} is not a branch an agent made.`;
@@ -55,34 +53,6 @@ const some_paths = (paths: string[]) =>
 		: paths.join(', ');
 
 const split_z = (text: string) => text.split('\0').filter(Boolean);
-
-/**
- * The branch's changes as `git diff` writes them, against the commit it
- * started from, so what the user sees is what the agent did and not what
- * the checkout has done since.
- */
-export async function branch_diff(
-	cwd: string,
-	reviewed: ReviewedBranch,
-): Promise<string> {
-	const here = git_in(cwd);
-	const refused = await refusal(here, reviewed);
-
-	if (refused) throw new Error(refused);
-
-	const text = await here(
-		'diff',
-		'--no-color',
-		'--no-ext-diff',
-		'--no-renames',
-		await base_of(here, reviewed),
-		reviewed.branch,
-	);
-
-	return text.length > max_diff_chars
-		? `${text.slice(0, max_diff_chars)}\n\\ The diff is cut here; git diff shows the rest.\n`
-		: text;
-}
 
 // Why a merge must not start, if it must not.
 async function merge_refusal(here: Git, reviewed: ReviewedBranch) {
@@ -203,8 +173,28 @@ export async function merge_branch(
 	}
 }
 
-/** Deletes the branch, and says which commit it was at so it can be restored. */
-export async function discard_branch(
+// `gh` in `cwd`, never waiting for an answer at a prompt.
+const gh = (cwd: string, ...args: string[]) =>
+	new Promise<string>((resolve, reject) => {
+		execFile(
+			'gh',
+			args,
+			{ cwd, env: { ...process.env, GH_PROMPT_DISABLED: '1' } },
+			(error, stdout, stderr) => {
+				if (error) reject(new Error(stderr.trim() || error.message));
+				else resolve(stdout.trim());
+			},
+		);
+	});
+
+/**
+ * Pushes the branch to the remote the checkout's current branch follows
+ * and opens a pull request into that branch with `gh`, so the review
+ * happens there and the checkout is not touched. Refuses, before anything
+ * is pushed, when the current branch follows no remote or `gh` cannot
+ * reach the repository (not installed, not signed in, not GitHub).
+ */
+export async function publish_branch(
 	cwd: string,
 	reviewed: ReviewedBranch,
 ): Promise<BranchDone> {
@@ -215,14 +205,32 @@ export async function discard_branch(
 		const reason = await refusal(here, reviewed);
 
 		if (reason) return { ok: false, reason };
-		const tip = (await here('rev-parse', '--short', branch)).trim();
+		const into = (await here('branch', '--show-current')).trim();
 
-		await here('branch', '-D', branch);
+		const remote = (
+			await here('config', `branch.${into}.remote`).catch(() => '')
+		).trim();
 
-		return {
-			ok: true,
-			text: `Deleted ${branch}, which was at ${tip}; git branch ${branch} ${tip} brings it back.`,
-		};
+		if (!remote)
+			return {
+				ok: false,
+				reason: 'The current branch follows no remote.',
+			};
+		await gh(cwd, 'repo', 'view', '--json', 'url');
+		await here('push', remote, `refs/heads/${branch}`);
+
+		const url = await gh(
+			cwd,
+			'pr',
+			'create',
+			'--fill',
+			'--head',
+			branch,
+			'--base',
+			into,
+		);
+
+		return { ok: true, text: url };
 	} catch (error) {
 		return {
 			ok: false,
@@ -231,12 +239,11 @@ export async function discard_branch(
 	}
 }
 
-/** The three things a review does with a branch, for the checkout at `cwd`. */
-export function create_branch_reviewer(cwd: string) {
+/** The two ways a finished branch lands, for the checkout at `cwd`. */
+export function create_branch_lander(cwd: string) {
 	return {
-		diff: (reviewed: ReviewedBranch) => branch_diff(cwd, reviewed),
+		publish: (reviewed: ReviewedBranch) =>
+			publish_branch(cwd, reviewed),
 		merge: (reviewed: ReviewedBranch) => merge_branch(cwd, reviewed),
-		discard: (reviewed: ReviewedBranch) =>
-			discard_branch(cwd, reviewed),
 	};
 }
