@@ -16,6 +16,8 @@ export * from './directive.ts';
 
 export * from './observability.ts';
 
+export * from './keys.ts';
+
 export * from './queue.ts';
 
 export * from './review.ts';

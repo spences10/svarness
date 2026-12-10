@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import { status_words } from '@svarness/view';
+import { key_hints, status_words } from '@svarness/view';
 import { now } from './clock.svelte.ts';
 import { string_width } from './string-width.ts';
 
@@ -43,21 +43,13 @@ export function clip_label(label: string, width: number): string {
 	return out + '…';
 }
 
-// The key line under the composer when nothing waits for review. A
-// suggested prompt names Tab first, since nothing else says Tab takes it.
-export function key_hint(
+// The key line under the composer when nothing waits for review; the
+// browser twin builds its own from the same list.
+export const key_hint = (
 	idle: boolean,
 	pins: boolean,
 	suggestion = false,
-) {
-	return (
-		(idle && suggestion ? 'Tab take suggestion · ' : '') +
-		(pins ? '^X unpin · ' : '') +
-		(idle
-			? '/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit'
-			: 'Enter queue · ^Enter steer · Esc stop · / commands · ^T thinking · F2 settings')
-	);
-}
+) => key_hints('terminal', { idle, pins, suggestion });
 
 // Tab in the composer: take the suggested prompt. It fills the composer and
 // never sends, and does nothing when there is no suggestion or the user has
