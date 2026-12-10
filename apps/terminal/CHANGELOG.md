@@ -1,5 +1,94 @@
 # svarness
 
+## 0.6.0
+
+### Minor Changes
+
+- 8da2930: Open an agent's session from history like any other
+  session, so you can prompt it and continue, in the terminal and the
+  browser twin. Replaces the read-only transcript view that could not
+  be left.
+- 09154c5: Hide ended agents from the panel and read their saved
+  transcripts under the coordinator in history.
+- 754c3e1: Manage approvals from F2 in either screen and keep finished
+  agent branches for later review.
+- 497c59f: Turn off every prompt that pauses a turn from F2 Approvals:
+  tool calls, questions, rounds, trust, sandboxes.
+- b4cec4c: The composer grows with the draft, up to a third of the
+  terminal, and its top border counts the lines out of view
+  (`↑ 12 more lines`) beside the status. Past three lines it numbers
+  them in a left gutter. The browser twin's composer grows the same
+  way and counts the lines on its border.
+- abf3d8c: Add settings to block images from being sent to the model
+  and to resize them to 2000 by 2000 pixels.
+- e46fa4e: Find live sessions in the same workspace and exchange
+  questions and replies by session ID.
+- 3539eeb: Customize your role across projects from settings or by
+  asking the agent, without replacing tool instructions.
+- 046e3af: Every model request of a session now sends the session id
+  to Pi, which uses it as OpenAI's prompt cache key and the Codex
+  session header, so later requests read the start of the prompt from
+  the provider's cache. A new Prompt cache setting (F2) sets how long
+  the provider keeps it: 5 minutes (default), 1 hour, or Off.
+- b7b50aa: Two settings choose how queued messages go out: steering
+  messages and Enter-queued messages, each all together or one at a
+  time.
+- b4ef728: `/reload` builds the app again in the terminal it is in and
+  reopens the session you were in, so the database, settings,
+  credentials, the guardrails policy and the extensions are opened
+  again without the process restarting. It waits for a running turn to
+  end and saves the session first. A callout says whether the
+  conversation was restored or a new one started. The browser twin
+  stops with the old app, and `/web` starts a new one. Code is not
+  reloaded, so a new version needs a restart.
+- a9bfe89: Settings (F2) gain Request timeout, Request retries, Max
+  reply length and HTTP proxy for model requests; each defaults to
+  Pi's own.
+- 4eb67a6: svarness now runs on Node 26.4+ through npx; Bun is no
+  longer needed.
+- 76a96d9: Show the svarness icon as a neon pixel-art splash in an
+  empty conversation, with a Splash setting.
+
+### Patch Changes
+
+- f9b57d5: Preserve browser drafts in Approvals, refresh project
+  policy on open, and find approval settings with F2 search.
+- 04f1edf: Show Approvals once in F2 and save Outside writes in Auto
+  without a review screen.
+- 579fde9: `/observability` opens at the totals and twin links,
+  highlights failures, and shows token counts in millions.
+- d880d5a: Show token counts of a billion or more with a B suffix.
+- 6d11504: Show token counts just under a thousand of a unit as 1.0M
+  or 1.0B, not 1000k or 1000M.
+- 1692c4c: Choose how many recent tokens a compaction keeps
+  unsummarised, in settings.
+- 41587c9: The composer's border cuts its title to fit, so a narrow
+  terminal keeps the status and `Esc to stop` instead of losing the
+  whole title.
+- dd13704: Store history and telemetry with Node's built-in SQLite;
+  existing databases open unchanged.
+- 036c584: Show the full error of each `/observability` failure over
+  up to three lines.
+- c6c7f55: `/observability` lists failing tools first and cuts long
+  tool names in the middle so MCP tools stay distinguishable.
+- 1074d29: Wrap /observability failure errors to the terminal width
+  and cover colour roles with tests.
+- 9813bb1: Distinguish remote sandboxes from local test runs when
+  agents choose a workspace.
+- 11955c3: Only offer to recover the current session’s sandboxes on
+  reload. `/sandbox clean` still lists workspace-wide leftovers.
+- 55f6f8b: Group the F2 settings into sections that fold with Enter
+  and jump with PageUp and PageDown.
+- 7f5c253: A teammate's result shows its written report with its
+  commands in one collapsed row, not raw markers.
+- 27b1280: The terminal's scroll box bars follow the theme: the thumb
+  is the theme's muted colour and the track the colour of the box it
+  scrolls, in place of OpenTUI's own greys.
+- 5b3f4a3: The browser twin's session trace now highlights a read tool
+  call's output by the file's language.
+- 7add646: Tool arguments in the browser's session trace use the
+  theme's JSON syntax colours.
+
 ## 0.5.0
 
 ### Minor Changes
