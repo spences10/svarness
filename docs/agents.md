@@ -278,7 +278,7 @@ agent is still live: `h` does not hide it.
 The page keeps its own choice of agent: the terminal's view and the
 page's are independent. Its actions are `agent_view`, `agent_hide`,
 `resume`, `agent_stop` and `send` with an `agent` name
-([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
+([apps/web/src/wire/index.ts](../apps/web/src/wire/index.ts)).
 
 ## Sessions and usage
 

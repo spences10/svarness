@@ -29,7 +29,7 @@
 	import { apply_theme } from './theme.ts';
 	import { parse_trace_route } from './trace/model.ts';
 	import TracePage from './trace/page.svelte';
-	import Transcript from './transcript.svelte';
+	import Transcript from './transcript/transcript.svelte';
 	import UsagePage from './usage-page.svelte';
 
 	const session = new Session();

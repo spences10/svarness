@@ -31,4 +31,4 @@ Source:
 [packages/model/src/reasoning-summary.ts](../packages/model/src/reasoning-summary.ts),
 [apps/terminal/src/thinking.ts](../apps/terminal/src/thinking.ts),
 [apps/terminal/src/thinking.svelte](../apps/terminal/src/thinking.svelte),
-[apps/web/src/client/thinking.svelte](../apps/web/src/client/thinking.svelte).
+[apps/web/src/client/transcript/thinking.svelte](../apps/web/src/client/transcript/thinking.svelte).

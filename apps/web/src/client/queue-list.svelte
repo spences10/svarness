@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { queue_when } from '@svarness/view';
-	import type { WireQueued } from '../wire.ts';
+	import type { WireQueued } from '../wire/index.ts';
 
 	let {
 		items,

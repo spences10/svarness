@@ -6,8 +6,8 @@
 		type MarkdownNode,
 	} from '@svarness/markdown';
 	import Code from './code.svelte';
-	import Directive from './directive.svelte';
-	import { link_href } from './link-href.ts';
+	import Directive from '../directive.svelte';
+	import { link_href } from '../link-href.ts';
 	import Markdown from './markdown.svelte';
 
 	let {

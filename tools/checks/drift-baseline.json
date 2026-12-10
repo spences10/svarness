@@ -3,7 +3,7 @@
 		"apps/web/src/client/composer.svelte": 1,
 		"apps/web/src/client/directives/widget-box.svelte": 2,
 		"apps/web/src/client/queue-list.svelte": 2,
-		"apps/web/src/client/transcript.svelte": 1
+		"apps/web/src/client/transcript/transcript.svelte": 1
 	},
 	"shared_text": {},
 	"declarations": {

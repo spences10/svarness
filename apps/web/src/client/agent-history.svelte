@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { get_app } from './context.ts';
 	import { untitled_session_text } from '@svarness/view';
-	import type { HistoryGroup } from '../wire.ts';
+	import type { HistoryGroup } from '../wire/index.ts';
 
 	const app = get_app();
 

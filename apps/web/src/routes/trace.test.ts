@@ -5,9 +5,9 @@ import {
 	type TraceSpanDetail,
 } from '@svarness/core';
 import { afterEach, expect, test } from 'vite-plus/test';
-import { start_web } from './server.svelte.ts';
-import { TestSettings } from './test-settings.svelte.ts';
-import type { WebServices } from './routes.ts';
+import { start_web } from '../server.svelte.ts';
+import { TestSettings } from '../test-settings.svelte.ts';
+import type { WebServices } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const running: { stop(): void }[] = [];

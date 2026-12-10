@@ -25,4 +25,4 @@ The site's `build` runs it first. Open
 site's dev or preview server to watch one.
 
 The snapshot types in `src/stage/types.ts` mirror `Snapshot` in
-`apps/web/src/wire.ts`, which `@svarness/web` does not export.
+`apps/web/src/wire/index.ts`, which `@svarness/web` does not export.

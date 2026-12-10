@@ -14,7 +14,7 @@
 		usage_unavailable,
 	} from '@svarness/view';
 	import type { ContextBreakdown } from '@svarness/core';
-	import ToolBars from './tool-bars.svelte';
+	import ToolBars from './transcript/tool-bars.svelte';
 
 	const app = get_app();
 	const scopes = usage_scopes;

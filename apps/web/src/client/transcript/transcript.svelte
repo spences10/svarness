@@ -5,11 +5,11 @@
 		WebTheme,
 		WireMessage,
 		WireScalars,
-	} from '../wire.ts';
+	} from '../../wire/index.ts';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
-	import Splash from './splash.svelte';
+	import Splash from '../splash.svelte';
 	import Thinking from './thinking.svelte';
 	import UserText from './user-text.svelte';
 

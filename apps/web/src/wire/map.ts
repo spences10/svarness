@@ -1,6 +1,6 @@
 // Conversation state as the page sees it.
 import type { Conversation, WidgetRecord } from '@svarness/core';
-import type { WireQueued } from './wire.ts';
+import type { WireQueued } from './index.ts';
 
 export const wire_widget = (
 	w: Conversation['widgets'][number],

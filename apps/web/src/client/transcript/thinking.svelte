@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { onMount } from 'svelte';
-	import type { WireThinking } from '../wire.ts';
+	import type { WireThinking } from '../../wire/index.ts';
 	import Markdown from './markdown.svelte';
 	import {
 		latest_line,

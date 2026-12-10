@@ -15,7 +15,7 @@ import {
 	extension_route,
 	max_frame,
 	type WebExtension,
-} from './extension-routes.ts';
+} from './routes/extension.ts';
 import { listen, type Upgrade } from './node-http.ts';
 import {
 	api_paths,
@@ -23,7 +23,7 @@ import {
 	send_route,
 	unqueue_route,
 	type WebServices,
-} from './routes.ts';
+} from './routes/index.ts';
 import {
 	hide_saved_agent,
 	json,
@@ -46,11 +46,11 @@ import {
 	view_hash_pattern,
 	ViewBundles,
 } from './views.ts';
-import type { Action, WebTheme } from './wire.ts';
+import type { Action, WebTheme } from './wire/index.ts';
 
-export type { UsageSummary, WebTheme } from './wire.ts';
+export type { UsageSummary, WebTheme } from './wire/index.ts';
 
-export type { WebExtension } from './extension-routes.ts';
+export type { WebExtension } from './routes/extension.ts';
 
 export type WebOptions = {
 	conversation: Conversation;

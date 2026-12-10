@@ -9,7 +9,7 @@
 		key_hints,
 	} from '@svarness/view';
 	import { onMount, tick } from 'svelte';
-	import type { UploadImage } from '../wire.ts';
+	import type { UploadImage } from '../wire/index.ts';
 	import {
 		finalize,
 		is_image_file,

@@ -4,18 +4,18 @@ import { brand_text, key_hints, themes } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
-import type { WireMessage } from '../wire.ts';
+import type { WireMessage } from '../wire/index.ts';
 import Composer from './composer.svelte';
 import { app_key } from './context.ts';
 import WidgetBox from './directives/widget-box.svelte';
-import Markdown from './markdown.svelte';
+import Markdown from './transcript/markdown.svelte';
 import { box_style } from './primitives/style.ts';
 import QueueList from './queue-list.svelte';
-import Reply from './reply.svelte';
+import Reply from './transcript/reply.svelte';
 import StatusLine from './status-line.svelte';
 import DetailsHost from './test/details-host.svelte';
-import Thinking from './thinking.svelte';
-import Transcript from './transcript.svelte';
+import Thinking from './transcript/thinking.svelte';
+import Transcript from './transcript/transcript.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
 const html = (

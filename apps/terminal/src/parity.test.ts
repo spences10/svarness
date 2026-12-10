@@ -39,7 +39,7 @@ test('every extension has the same halves in the terminal and the page', () => {
 });
 
 test('every core command says how the browser twin does it', () => {
-	const route_source = ['server.svelte.ts', 'routes.ts']
+	const route_source = ['server.svelte.ts', 'routes/index.ts']
 		.map((f) => readFileSync(join(web, f), 'utf8'))
 		.join('\n');
 

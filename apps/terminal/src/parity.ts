@@ -45,7 +45,7 @@ export type TwinWay =
 
 /**
  * Why core commands do not each declare a way the twin does them.
- * `actions` are the names in apps/web/src/wire.ts; `route_source` is the
+ * `actions` are the names in apps/web/src/wire/index.ts; `route_source` is the
  * text of the files that serve the page's routes.
  */
 export function command_twin_issues(

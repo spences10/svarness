@@ -41,7 +41,7 @@ spaces, `file://` URL.
   in the composer and transcript. Same types and 5 MB limit, at most 4
   per message, checked again by the server
   ([apps/web/src/client/attach.ts](../apps/web/src/client/attach.ts),
-  [apps/web/src/wire.ts](../apps/web/src/wire.ts)).
+  [apps/web/src/wire/index.ts](../apps/web/src/wire/index.ts)).
 - The demo (`svarness --demo`) answers an image with its type, size
   and dimensions. Its "Images" step puts `images/sample.png` in the
   workspace to attach.

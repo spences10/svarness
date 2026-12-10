@@ -336,7 +336,7 @@ export const effect_exempt: readonly {
 		reason: 'applies the theme to the document element',
 	},
 	{
-		path: 'apps/web/src/client/reply.svelte',
+		path: 'apps/web/src/client/transcript/reply.svelte',
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{

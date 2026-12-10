@@ -9,7 +9,7 @@
 	} from '@svarness/view';
 	import DayBars from './day-bars.svelte';
 	import SessionTable from './session-table.svelte';
-	import ToolBars from '../tool-bars.svelte';
+	import ToolBars from '../transcript/tool-bars.svelte';
 
 	let { data }: { data: ObservabilityOverview } = $props();
 

@@ -6,7 +6,7 @@
 		span_output_cut_text,
 		span_unfinished_text,
 	} from '@svarness/view';
-	import HighlightedCode from '../highlighted-code.svelte';
+	import HighlightedCode from '../transcript/highlighted-code.svelte';
 	import {
 		clock_text,
 		output_language,

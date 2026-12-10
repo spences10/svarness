@@ -19,7 +19,7 @@
 	import SkillView from './directives/skill-view.svelte';
 	import ViewFrame from './directives/view-frame.svelte';
 	import WidgetView from './directives/widget-view.svelte';
-	import Markdown from './markdown.svelte';
+	import Markdown from './transcript/markdown.svelte';
 	import { web_primitives } from './primitives/index.ts';
 
 	let {
