@@ -138,7 +138,8 @@ export const extension_report =
 	};
 
 // What the conversation takes from the extensions: their tools for each
-// turn, and the report after a turn that changed files.
+// turn, the report after a turn that changed files, and what the user's
+// own extensions do around every tool call.
 export const extension_ports = (slots: readonly ExtensionSlot[]) => ({
 	extra_tools: () => extension_tools(slots),
 	report: extension_report(slots),

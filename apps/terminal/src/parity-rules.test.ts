@@ -49,7 +49,7 @@ test('a terminal_only extension with a page half fails', () => {
 	);
 });
 
-const actions = ['undo', 'toggle_mode'];
+const actions = ['undo', 'stop'];
 const routes = "case '/api/usage':";
 
 test('declared actions, routes and reasons pass', () => {

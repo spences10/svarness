@@ -1,10 +1,10 @@
 import { Conversation } from '@svarness/core';
 import type { AgentSource, AgentsPort } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
+import { string_width } from '../string-width.ts';
+import { agent_line, window_start } from './line.ts';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
 import { agent_completion, agents_command } from './slash.ts';
-import { agent_line, window_start } from './line.ts';
-import { string_width } from '../string-width.ts';
 
 const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
 	name,
@@ -32,7 +32,7 @@ function fake(...names: string[]) {
 		conversation: new Conversation({
 			model: { reply: async () => {} },
 			writer: {
-				resolve: async (path) => ({ path, review: false }),
+				resolve: async (path) => ({ path }),
 				snapshot: async () => null,
 				write: async () => 'applied',
 				remove: async () => 'applied',
@@ -48,7 +48,6 @@ function fake(...names: string[]) {
 		user_sent: () => {
 			users++;
 		},
-		branch_review: () => undefined,
 	};
 
 	return {

@@ -1,40 +1,35 @@
 import { Conversation } from '@svarness/core';
 import { run_check } from '@svarness/local';
-import { expect, test } from 'vite-plus/test';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import { parse_argv, parse_launch } from './args.ts';
 import { create_demo, make_changelog, tour } from './demo.ts';
-import { readFile } from 'node:fs/promises';
 
-test('live chat starts in auto mode without a check; --ask and -- CHECK are optional', () => {
+test('live chat starts without a check; --workspace and -- CHECK are optional', () => {
 	expect(parse_launch([], '/project')).toEqual({
 		kind: 'live',
 		cwd: '/project',
-		ask: false,
+		approve: undefined,
 		check: undefined,
+		extensions: [],
 	});
 	expect(parse_launch(['--demo'], '/project')).toEqual({
 		kind: 'demo',
 	});
 	expect(
 		parse_launch(
-			[
-				'--workspace',
-				'repo',
-				'--ask',
-				'--',
-				'pnpm',
-				'test',
-				'a b.ts',
-			],
+			['--workspace', 'repo', '--', 'pnpm', 'test', 'a b.ts'],
 			'/project',
 		),
 	).toEqual({
 		kind: 'live',
 		cwd: '/project/repo',
-		ask: true,
+		approve: undefined,
 		check: ['pnpm', 'test', 'a b.ts'],
+		extensions: [],
 	});
+	expect(() => parse_launch(['--ask'], '/project')).toThrow('Usage');
 	expect(() => parse_launch(['a.ts'], '/project')).toThrow('Usage');
 	expect(() => parse_launch(['--'], '/project')).toThrow('Usage');
 });

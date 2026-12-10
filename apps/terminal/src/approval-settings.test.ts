@@ -1,23 +1,6 @@
-import { Conversation } from '@svarness/core';
-import {
-	create_workspace_tools,
-	policy_files,
-	policy_source,
-	rule_writer,
-} from '@svarness/local';
-import { until } from '@svarness/test-support';
 import { approval_fields, themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
-import {
-	mkdir,
-	mkdtemp,
-	readFile,
-	rm,
-	writeFile,
-} from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import SettingsPanel from './settings-panel.svelte';
 import { settings_rows } from './settings-rows.ts';
 import { Settings } from './settings.svelte.ts';
@@ -65,12 +48,7 @@ test('Approvals owns its fields; preferences survive reopening', async () => {
 	const approvals = approval_fields.map((f) => f.key);
 
 	expect(approvals).toEqual([
-		'edit_mode',
-		'review_outside',
-		'shell_review',
-		'tool_review',
 		'branch_prompt',
-		'tool_rounds',
 		'project_trust',
 		'ask_user',
 		'sandbox_prompt',
@@ -88,19 +66,28 @@ test('Approvals owns its fields; preferences survive reopening', async () => {
 	);
 	await settings.set_approval('branch_prompt', 'off');
 	expect(new Settings(store).branch_prompt).toBe('off');
-	await settings.set_approval('tool_review', 'off');
 	await settings.set_approval('ask_user', 'off');
 	await settings.set_approval('sandbox_prompt', 'off');
 	await settings.set_approval('project_trust', 'never');
-	await settings.set_approval('tool_rounds', 'off');
 	const again = new Settings(store);
-	expect(again.tool_review).toBe('off');
 	expect(again.ask_user).toBe('off');
 	expect(again.sandbox_prompt).toBe('off');
 	expect(again.project_trust).toBe('never');
-	expect(again.tool_rounds).toBe('off');
-	expect(again.rules.tools_unreviewed).toBe(true);
-	expect(new Settings().rules.tools_unreviewed).toBeUndefined();
+	expect(again.approval_values()).toEqual({
+		branch_prompt: 'off',
+		project_trust: 'never',
+		ask_user: 'off',
+		sandbox_prompt: 'off',
+	});
+
+	const refused = await settings
+		.set_approval('ask_user', 'sometimes')
+		.then(
+			() => '',
+			(e: Error) => e.message,
+		);
+
+	expect(refused).toBe('Unknown approval option.');
 });
 
 test('root F2 search finds each nested approval once by label', () => {
@@ -114,81 +101,5 @@ test('root F2 search finds each nested approval once by label', () => {
 		);
 
 		expect(found.map((row) => row.key)).toEqual([field.key]);
-	}
-});
-
-test('an outside-write choice made in F2 is saved with no review, and a model write to the policy file is still reviewed', async () => {
-	const dir = await mkdtemp(join(tmpdir(), 'approval-test-'));
-
-	try {
-		const root = join(dir, 'work');
-
-		const files = policy_files(root, {
-			XDG_CONFIG_HOME: join(dir, 'config'),
-		});
-
-		await mkdir(dirname(files.project), { recursive: true });
-		await mkdir(dirname(files.user), { recursive: true });
-		const original = '{"deny":["*.csv"]}';
-		await writeFile(files.user, original);
-		const settings = new Settings();
-		settings.policy = policy_source(files);
-
-		const tools = await create_workspace_tools(root, {
-			guardrails: () => settings.guardrails,
-		});
-
-		const writer = rule_writer(tools.writer, () => settings.policy());
-
-		const chat = new Conversation({
-			writer,
-			model: {
-				async reply(input) {
-					await input.on_change!({
-						path: join(dir, 'note'),
-						contents: input.messages.at(-1)!.text,
-					});
-				},
-			},
-		});
-
-		// A model write to the user policy file waits for review, and
-		// declining leaves the file alone.
-		const model_turn = chat.send('policy');
-		await until(() => !!chat.review);
-		chat.review!.decline();
-		await model_turn;
-		expect(await readFile(files.user, 'utf8')).toBe(original);
-		expect(chat.review).toBeUndefined();
-
-		// The same change from F2 is written at once: no review opens.
-		await settings.set_approval('review_outside', 'off');
-		expect(chat.review).toBeUndefined();
-		expect(JSON.parse(await readFile(files.user, 'utf8'))).toEqual({
-			deny: ['*.csv'],
-			review_outside: false,
-		});
-		expect(settings.review_outside).toBe('off');
-		const again = new Settings();
-		again.policy = policy_source(files);
-		expect(again.review_outside).toBe('off');
-		await chat.send('auto');
-		expect(await readFile(join(dir, 'note'), 'utf8')).toBe('auto');
-		await settings.set_approval('review_outside', 'on');
-		expect(settings.review_outside).toBe('on');
-		await writeFile(files.project, '{"review_outside":true}');
-		expect(settings.outside_lock).toContain('project');
-
-		const refused = await settings
-			.set_approval('review_outside', 'off')
-			.then(
-				() => '',
-				(e: Error) => e.message,
-			);
-
-		expect(refused).toContain('project');
-		chat.dispose();
-	} finally {
-		await rm(dir, { recursive: true, force: true });
 	}
 });

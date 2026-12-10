@@ -4,21 +4,6 @@ import type { Settings } from './settings.svelte.ts';
 // Commands that only read or write a setting, so the dispatch stays a table
 // of names rather than a body of logic.
 
-// /mode: switch between applying edits and reviewing them.
-export function mode_command(
-	chat: Pick<Conversation, 'mode' | 'toggle_mode'>,
-) {
-	chat.toggle_mode();
-
-	return {
-		kind: 'message' as const,
-		text:
-			chat.mode === 'auto'
-				? 'Auto mode · edits apply immediately.'
-				: 'Ask mode · each edit waits for your review.',
-	};
-}
-
 // /check: the command run after a turn that changed files, per workspace.
 export function check_command(
 	args: string,

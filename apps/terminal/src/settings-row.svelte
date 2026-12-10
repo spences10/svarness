@@ -1,8 +1,8 @@
 <script lang="ts">
+	import type { Theme } from '@svarness/view';
 	import { server_value, type McpServerRow } from './mcp-fields.ts';
 	import type { SettingsRow } from './settings-rows.ts';
 	import type { Field, Settings } from './settings.svelte.ts';
-	import type { Theme } from '@svarness/view';
 
 	// One row of the settings panel: its label and its value.
 	let {
@@ -31,15 +31,6 @@
 		if (state === 'connected') return theme.success;
 
 		return state === 'failed' ? theme.danger : theme.warning;
-	}
-
-	function choice_color() {
-		if (f.key === 'edit_mode')
-			return settings.edit_mode === 'auto'
-				? theme.success
-				: theme.warning;
-
-		return active ? theme.text : theme.muted;
 	}
 
 	function label_color() {
@@ -90,7 +81,10 @@
 	<box width={2} flexShrink={0}
 		><text fg={theme.accent} content={active ? '‹' : ''}></text></box
 	>
-	<text fg={choice_color()} content={settings.shown(f)}></text>
+	<text
+		fg={active ? theme.text : theme.muted}
+		content={settings.shown(f)}
+	></text>
 	{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
 {:else}
 	<box width={2} flexShrink={0}></box>

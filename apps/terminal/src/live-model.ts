@@ -1,13 +1,11 @@
 import { Questions } from '@svarness/ask-user';
 import {
 	Conversation,
-	masked_in,
 	type ConversationOptions,
 	type WorkspaceTools,
 } from '@svarness/core';
 import {
 	create_branch_lander,
-	create_secret_mask,
 	create_worktree_opener,
 } from '@svarness/local';
 import { stored_mcp_tokens } from '@svarness/mcp';
@@ -20,7 +18,8 @@ import {
 	create_agent_sessions,
 	type AgentRecording,
 } from './agent-sessions.ts';
-import { prompt_for } from './box-agent.ts';
+import { context_at } from './box-agent.ts';
+import { capabilities_summary } from './commands.ts';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -30,6 +29,7 @@ import {
 } from './extensions/index.ts';
 import { image_policy } from './image-fields.ts';
 import { command_options } from './local-ports.ts';
+import { merge_asker } from './merge-question.ts';
 import { sandbox_settings } from './sandbox-fields.ts';
 import type { AppServices } from './services.ts';
 import type { Settings } from './settings.svelte.ts';
@@ -56,18 +56,6 @@ type AgentSessionsSlot = {
 	session?: () => string | undefined;
 };
 
-// Tool output is masked while the setting is on, including the keys
-// stored for models and talk, read afresh at each tool result.
-const secret_mask = (
-	live: typeof import('@svarness/model'),
-	settings: Settings,
-	access: ModelAccess,
-) =>
-	create_secret_mask({
-		enabled: () => settings.mask_secrets === 'on',
-		known: () => known_secrets(live, access),
-	});
-
 // What the extensions read of the settings (F2), at each use.
 const extension_settings = (settings: Settings) => ({
 	sandbox: () => sandbox_settings(settings),
@@ -76,8 +64,9 @@ const extension_settings = (settings: Settings) => ({
 });
 
 // The folder's trust and the extensions that start with the session. The
-// app's questions (project trust) and the model's (ask_user) share one
-// channel, so only one waits at a time on both screens.
+// app's questions (project trust, merging an agent's branch) and the
+// model's (ask_user) share one channel, so only one waits at a time on
+// both screens.
 function start_session(
 	live: typeof import('@svarness/model'),
 	session: {
@@ -130,13 +119,11 @@ export function open_live_model(
 		() => settings.project_context === 'on',
 	);
 
-	const mask = secret_mask(live, settings, access);
-
 	const agent_sessions: AgentSessionsSlot = {};
 
 	// A model with this session's tools and context, for the given choice.
 	// An agent's own checkout or sandbox gives its read tools, and a
-	// sandbox's `place` its paths; the mask stays this session's.
+	// sandbox's `place` its paths.
 	const open = (
 		selection: () => Selection,
 		suggesting: () => boolean,
@@ -147,14 +134,11 @@ export function open_live_model(
 		place?: SandboxPlace,
 	) =>
 		live.create_live_model(
-			{
-				...own,
-				mask,
-				images: () => image_policy(settings),
-			},
+			{ ...own, images: () => image_policy(settings) },
 			selection,
 			Promise.resolve(access),
-			...prompt_for(place, agent.context, cwd),
+			capabilities_summary(),
+			place ? context_at(agent.context, place) : agent.context,
 			{
 				suggesting,
 				caching: () => caching_of(settings.prompt_cache, cache_key()),
@@ -168,7 +152,7 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	const { trust, extensions } = start_session(live, {
+	const { trust, extensions, questions } = start_session(live, {
 		cwd,
 		access,
 		settings,
@@ -194,20 +178,18 @@ export function open_live_model(
 			...team_models(open, settings, access),
 			limit: () => Number(settings.agent_limit),
 			open_workspace: create_worktree_opener(cwd, ports),
-			sandboxes: sandbox_setup_of(extensions)?.places(
-				ports,
-				agent.context,
-			),
-			// Where the user reviews what a worktree or sandbox agent leaves.
+			sandboxes: sandbox_setup_of(extensions)?.places(agent.context),
+			// How the branch a worktree or sandbox agent leaves lands.
 			branches: create_branch_lander(cwd),
 			branch_prompt: () => settings.branch_prompt === 'on',
+			ask_merge: merge_asker(questions),
 		},
 	};
 }
 
 // Adds to the session's own services what only a live session has: its
 // context files and skills, the size of what the last request sent, and
-// how many secrets were masked in tool output this session.
+// each agent's sandbox time in /usage.
 // The browser twin reads the same object, so it sees them too.
 export function bind_live_services(
 	{
@@ -227,12 +209,10 @@ export function bind_live_services(
 
 	services.usage = (scope) => {
 		const summary = usage(scope);
-		const masked = scope === 'session' ? masked_in(chat.messages) : 0;
 		const sandbox = sandbox_setup_of(opened.extensions);
 
 		return {
 			...summary,
-			...(masked && { masked }),
 			...(summary.agents && {
 				agents: summary.agents.map((agent) => {
 					const sandbox_ms = sandbox?.time_of(agent.name);
@@ -279,13 +259,13 @@ export function open_conversation(
 			opened.extensions,
 			{
 				parent,
-				mode: () => chat.mode,
 				coordinator: chat,
 				model_for: agents.model_for(opened.team.model_for),
 				limit: opened.team.limit,
 				open_workspace: opened.team.open_workspace,
 				branches: opened.team.branches,
 				branch_prompt: opened.team.branch_prompt,
+				ask_merge: opened.team.ask_merge,
 				sandboxes: opened.team.sandboxes,
 				on_turn_end: (agent) => agents.turn_ended(agent.name),
 			},

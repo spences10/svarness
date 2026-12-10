@@ -1,10 +1,4 @@
-import type { Mode, ReviewRules } from '@svarness/core';
-import {
-	default_hidden_env,
-	default_shell_allowlist,
-	merge_list,
-	parse_denylist,
-} from '@svarness/local';
+import { default_hidden_env, merge_list } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
 import {
@@ -23,7 +17,6 @@ import {
 	compaction_fields,
 	type CompactionChoice,
 } from './compaction-fields.ts';
-import { GuardrailSettings } from './guardrail-settings.svelte.ts';
 import {
 	image_fields,
 	type ImageSettingKey,
@@ -34,7 +27,6 @@ import {
 	type ModelCatalog,
 } from './model-catalog.ts';
 import { queue_fields, type QueueChoice } from './queue-fields.ts';
-import { SectionFolds } from './section-folds.svelte.ts';
 import {
 	request_fields,
 	type RequestChoice,
@@ -47,10 +39,10 @@ import {
 	type SandboxProbeView,
 	type SandboxText,
 } from './sandbox-fields.ts';
+import { SectionFolds } from './section-folds.svelte.ts';
 import {
 	parse_proxy,
 	request_settings,
-	shell_rule,
 	turn_options_of,
 } from './turn-settings.ts';
 
@@ -67,7 +59,6 @@ export type Field =
 				| 'context_sidecar'
 				| 'project_context'
 				| 'suggest'
-				| 'mask_secrets'
 				| 'auto_name'
 				| 'splash'
 				| 'tab_title'
@@ -90,12 +81,7 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key:
-				| 'check'
-				| 'shell_allow'
-				| 'shell_env'
-				| RequestText
-				| SandboxText;
+			key: 'check' | 'shell_env' | RequestText | SandboxText;
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -109,6 +95,13 @@ export type Field =
 			kind: 'pick';
 			placeholder: string;
 	  };
+
+// The entries of a comma-separated setting, trimmed, blanks dropped.
+const comma_list = (text: string) =>
+	text
+		.split(',')
+		.map((entry) => entry.trim())
+		.filter(Boolean);
 
 export const fields: readonly Field[] = [
 	{
@@ -211,7 +204,7 @@ export const fields: readonly Field[] = [
 	{
 		key: 'tab_title',
 		label: 'Tab title',
-		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a review or question waits for you, and ○ when idle.',
+		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },
@@ -256,24 +249,7 @@ export const fields: readonly Field[] = [
 		kind: 'choice',
 		options: thinking_levels,
 	},
-	{
-		key: 'mask_secrets',
-		label: 'Mask secrets',
-		hint: 'Replace likely secrets (API keys, tokens, passwords, private keys, your stored keys) in tool output with [REDACTED:…] before the model reads it. A safety net, not a sandbox.',
-		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
-	},
 	...image_fields,
-	{
-		key: 'shell_allow',
-		label: 'Shell allowlist',
-		hint: `With Always review: commands that may run unreviewed, comma-separated first words (pnpm test). Defaults: ${default_shell_allowlist.join(', ')}. !entry removes a default.`,
-		kind: 'text',
-		placeholder: 'defaults only',
-	},
 	{
 		key: 'shell_env',
 		label: 'Hidden env vars',
@@ -286,12 +262,10 @@ export const fields: readonly Field[] = [
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
-export class Settings extends GuardrailSettings {
+export class Settings {
 	theme = $state(themes[0].name);
-	edit_mode = $state<Mode>('auto');
 	check = $state('');
 	diff_lines = $state('12');
-	tool_rounds = $state('100');
 	steering_mode = $state('all');
 	follow_up_mode = $state('one-at-a-time');
 	agent_limit = $state('4');
@@ -316,42 +290,29 @@ export class Settings extends GuardrailSettings {
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');
-	mask_secrets = $state('on');
 	block_images = $state('off');
 	resize_images = $state('off');
 	branch_prompt = $state('on');
-	tool_review = $state('mode');
 	ask_user = $state('on');
 	sandbox_prompt = $state('on');
-	shell_review = $state('mode');
+	// The Approvals values, as the browser twin's page reads them.
 	approval_values(): ApprovalValues {
 		return {
-			edit_mode: this.edit_mode,
-			shell_review: this.shell_review,
-			review_outside: this.review_outside,
 			branch_prompt: this.branch_prompt,
-			tool_review: this.tool_review,
-			tool_rounds: this.tool_rounds,
 			project_trust: this.project_trust,
 			ask_user: this.ask_user,
 			sandbox_prompt: this.sandbox_prompt,
-			outside_lock: this.outside_lock,
 		};
 	}
+	// Saves an Approvals choice the browser twin sent; throws for a value
+	// the field does not offer.
 	async set_approval(key: ApprovalKey, value: string) {
 		if (!approval_field(key)?.options.some((o) => o.value === value))
 			throw new Error('Unknown approval option.');
-
-		if (key !== 'review_outside') return this.set(key, value);
-
-		if (this.outside_lock) throw new Error(this.outside_lock);
-
-		if (value !== this.review_outside)
-			this.set_review_outside(value === 'on');
+		this.set(key, value);
 	}
 	// The folded sections of the panel's first screen.
 	folds = new SectionFolds();
-	shell_allow = $state('');
 	shell_env = $state('');
 	sandbox_providers = $state('');
 	sandbox_images = $state('');
@@ -366,25 +327,11 @@ export class Settings extends GuardrailSettings {
 	sandbox?: SandboxProbeView;
 	// The MCP panel's servers; set by a live session. Absent in the demo.
 	mcp?: McpServersView;
-	// The lists commands are checked against, defaults included.
-	shell_lists = $derived({
-		allow: merge_list(
-			default_shell_allowlist,
-			parse_denylist(this.shell_allow),
-		),
-		hidden: merge_list(
-			default_hidden_env,
-			parse_denylist(this.shell_env),
-		),
-	});
-	// What the model is told about reviews beyond the edit mode.
-	get rules(): ReviewRules {
-		return {
-			outside_writes: this.review_outside === 'on',
-			commands: shell_rule(this.shell_review),
-			...(this.tool_review === 'off' && { tools_unreviewed: true }),
-		};
-	}
+	// The variable name globs removed before a command runs, defaults
+	// included.
+	hidden_env = $derived(
+		merge_list(default_hidden_env, comma_list(this.shell_env)),
+	);
 	// Conversation options read at each turn, so they follow these settings.
 	turn_options = turn_options_of(this);
 	requests = () => request_settings(this);
@@ -407,13 +354,11 @@ export class Settings extends GuardrailSettings {
 		workspace = '',
 		catalog?: ModelCatalog,
 	) {
-		super();
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
 
 		for (const field of fields) {
-			if (field.key === 'review_outside') continue;
 			const saved = store?.getSetting(this.#key(field.key));
 
 			if (saved === undefined) continue;
@@ -423,7 +368,7 @@ export class Settings extends GuardrailSettings {
 				!field.options.some((o) => o.value === saved)
 			)
 				continue;
-			this.#assign(field.key, saved);
+			this[field.key] = saved;
 		}
 	}
 
@@ -436,16 +381,6 @@ export class Settings extends GuardrailSettings {
 		return key === 'check' ? `check:${this.#workspace}` : key;
 	}
 
-	#assign(key: Field['key'], value: string) {
-		if (key === 'review_outside')
-			throw new Error(
-				'Use set_approval: this one is in the user policy file.',
-			);
-
-		if (key === 'edit_mode') this.edit_mode = value as Mode;
-		else this[key] = value;
-	}
-
 	set(key: Field['key'], value: string) {
 		if (key === 'check') parse_argv(value); // throws on unfinished quotes
 
@@ -456,7 +391,7 @@ export class Settings extends GuardrailSettings {
 		// Model ids belong to one provider.
 		if (key === 'provider' && value !== this.provider)
 			this.set('model', '');
-		this.#assign(key, value);
+		this[key] = value;
 		this.#store?.setSetting(this.#key(key), value || undefined);
 	}
 

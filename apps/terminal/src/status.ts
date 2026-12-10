@@ -6,23 +6,17 @@ import { string_width } from './string-width.ts';
 // The words in the composer's title: what the app is doing right now.
 // `clock` is read only while a turn runs, to show how long it has gone.
 export function status_text(
-	chat: Pick<
-		Conversation,
-		'activity' | 'phase' | 'round_limit' | 'run_started_at'
-	>,
+	chat: Pick<Conversation, 'activity' | 'phase' | 'run_started_at'>,
 	busy: string,
-	reviewing: boolean,
 	clock: () => number = now,
 ) {
 	return status_words({
 		phase: chat.phase,
 		activity: chat.activity,
-		round_limit: chat.round_limit,
 		elapsed_ms:
 			chat.run_started_at === undefined
 				? undefined
 				: clock() - chat.run_started_at,
-		reviewing,
 		busy,
 	});
 }
@@ -43,7 +37,7 @@ export function clip_label(label: string, width: number): string {
 	return out + '…';
 }
 
-// The key line under the composer when nothing waits for review; the
+// The key line under the composer; the
 // browser twin builds its own from the same list.
 export const key_hint = (
 	idle: boolean,

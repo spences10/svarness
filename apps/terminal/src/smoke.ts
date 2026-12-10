@@ -1,5 +1,5 @@
 // `svarness --smoke`: a check that an installed package works, without a
-// terminal. Deliberately left out of --help. It runs tour steps 1, 3, 4, 5 and 10 of
+// terminal. Deliberately left out of --help. It runs tour steps 1, 3, 4, 5 and 9 of
 // the offline demo through the real app in OpenTUI's test renderer
 // (components, pins, thinking, an edit and its check, a model-written view compiled at run
 // time), then builds the browser twin's client and a view frame. Prints an OK
@@ -10,17 +10,17 @@ import { Conversation } from '@svarness/core';
 import { create_local_sources, run_check } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
+import { pinned_widgets_text } from '@svarness/view';
 import { build_client, stylesheet } from '@svarness/web/build';
 import { build_view } from '@svarness/web/views';
+import { readFile } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
 import { create_demo, tour_view } from './demo.ts';
 import { Settings } from './settings.svelte.ts';
 import { view_cache } from './views.ts';
-import { pinned_widgets_text } from '@svarness/view';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { readFile } from 'node:fs/promises';
 
 async function until(
 	ready: () => boolean,
@@ -68,7 +68,6 @@ export async function smoke() {
 			writer: demo.tools.writer,
 			checker: (argv, signal) => run_check(demo.cwd, argv, signal),
 			check: () => demo.check,
-			mode: 'auto',
 			sources: create_local_sources({
 				cwd: demo.cwd,
 				read: demo.tools.read,
@@ -77,8 +76,6 @@ export async function smoke() {
 			views: { run: demo.tools.view_script },
 			context: () => context,
 		});
-
-		demo.bind(chat);
 
 		const ui = await testRender(App, {
 			width: 100,
@@ -148,9 +145,9 @@ export async function smoke() {
 				throw new Error('greet.ts was not edited');
 			console.log('OK step 5: edit applied, check passed');
 
-			await ask('10');
+			await ask('9');
 			await shows('workspace-files', 'files under 100 lines');
-			console.log(`OK step 10: view compiled into ${view_cache()}`);
+			console.log(`OK step 9: view compiled into ${view_cache()}`);
 		} finally {
 			ui.renderer.destroy();
 			chat.dispose();

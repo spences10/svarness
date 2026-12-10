@@ -24,12 +24,7 @@ export const tour = [
 		title: 'Thinking',
 		phrase: 'show your thinking',
 	},
-	{
-		key: 'auto',
-		title: 'Edit in auto mode',
-		phrase: 'fix the greeting',
-	},
-	{ key: 'ask', title: 'Ask mode review', phrase: 'review an edit' },
+	{ key: 'edit', title: 'Edit a file', phrase: 'fix the greeting' },
 	{ key: 'undo', title: 'Undo, rewind and branch', phrase: 'undo' },
 	{ key: 'images', title: 'Images', phrase: 'attach an image' },
 	{
@@ -38,11 +33,6 @@ export const tour = [
 		phrase: 'context sidecar',
 	},
 	{ key: 'view', title: 'Model-written view', phrase: 'make a view' },
-	{
-		key: 'guardrails',
-		title: 'Guardrails',
-		phrase: 'outside the project',
-	},
 	{ key: 'shell', title: 'Shell commands', phrase: 'run a command' },
 	{ key: 'web', title: 'Browser twin', phrase: 'browser twin' },
 	{ key: 'usage', title: 'Usage', phrase: 'usage' },
@@ -62,8 +52,7 @@ export const step_words: readonly [StepKey, RegExp][] = [
 	['components', /\b(components?|markdown|showcase|show me)\b/i],
 	['widget', /^watch\b|\bwidgets?\b/i],
 	['thinking', /\b(thinking|thought|reasoning)\b/i],
-	['auto', /^(edit|change|fix|update)\b|\bauto mode\b/i],
-	['ask', /\b(ask mode|review)\b/i],
+	['edit', /^(edit|change|fix|update)\b/i],
 	['undo', /\b(undo|rewind|branch(ing)?)\b/i],
 	[
 		'images',
@@ -71,7 +60,6 @@ export const step_words: readonly [StepKey, RegExp][] = [
 	],
 	['context', /\b(context|sidecar|changelog)\b/i],
 	['view', /\bviews?\b/i],
-	['guardrails', /\b(guardrails?|outside|denylist|secrets?)\b/i],
 	['shell', /\b(shell|commands?|run_command)\b/i],
 	['web', /\b(browser|web|twin)\b/i],
 	['usage', /\busage\b/i],

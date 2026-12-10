@@ -58,12 +58,10 @@ export const track_messages = (messages: typeof source) =>
 // Ctrl+O answers for this card only.
 const is_newest = (run: CommandRun) => newest_run(source()) === run;
 
-// The newest card that has left review, in the newest reply that has one.
+// The newest card with output, in the newest reply that has one.
 function newest_run(messages: readonly ChatMessage[]) {
 	for (const message of messages.toReversed()) {
-		const run = message.commands?.findLast(
-			(c) => c.status !== 'pending' && c.output,
-		);
+		const run = message.commands?.findLast((c) => c.output);
 
 		if (run) return run;
 	}

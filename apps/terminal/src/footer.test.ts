@@ -14,7 +14,7 @@ import { Settings } from './settings.svelte.ts';
 import { frame_with, retry_frame_waits } from './test-frames.ts';
 
 const theme = themes[0];
-const hint = '/ commands · ⇧Tab mode · ^T thinking · F2 settings';
+const hint = '/ commands · ^T thinking · F2 settings';
 
 const request = (over: Partial<RequestRecord>): RequestRecord => ({
 	started_at: 0,

@@ -1,12 +1,12 @@
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
 import { until } from '@svarness/test-support';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { commands_now } from './commands.ts';
 import type { AppServices } from './services.ts';
 import { retry_frame_waits } from './test-frames.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 // A model whose replies wait for release(). `step` runs the next tool step
 // of the current reply: it asks for steering and records what it got.
@@ -352,48 +352,6 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 			s.includes('Started a new workspace session.'),
 		);
 		expect(chat.queue.items).toEqual([]);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
-});
-
-// A model that pauses at its round limit, then writes what was answered.
-const pausing: ChatModel = {
-	async reply(input) {
-		input.on_event({ type: 'text', delta: 'Reading' });
-		const go = await input.on_round_limit!();
-		input.signal.throwIfAborted();
-		input.on_event({ type: 'text', delta: go ? ' · went on' : '' });
-	},
-};
-
-test('at the tool round limit Enter continues the turn and Esc stops it', async () => {
-	const chat = new Conversation({ model: pausing, rounds: () => 3 });
-	const ui = await mount(chat);
-	const keys = ui.mockInput;
-
-	try {
-		await keys.typeText('dig');
-		keys.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('Continue for another 3 rounds?'),
-		);
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) => s.includes('went on') && chat.phase === 'idle',
-		);
-
-		await keys.typeText('again');
-		keys.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('Continue for another 3 rounds?'),
-		);
-		keys.pressEscape();
-		await ui.waitForFrame(
-			(s) => s.includes('Stopped.') && chat.phase === 'idle',
-		);
-		expect(chat.messages.at(-1)?.text).toBe('Reading\n\n_Stopped._');
 	} finally {
 		await ui.dispose();
 		chat.dispose();

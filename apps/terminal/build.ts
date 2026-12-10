@@ -9,7 +9,6 @@
 // - dist/cli.js: the bin, a plain Node launcher (cli.js). It checks the Node
 //   version and starts main.js with the flags OpenTUI needs; see cli.js.
 // - dist/docs/: the user docs pages, read by the svarness_docs tool.
-// - dist/guardrails.default.json: the default guardrails policy.
 // - dist/web/: the browser twin's client, its stylesheet and the view frame
 //   runtime, built ahead of time; the web server reads them from here.
 //
@@ -111,8 +110,7 @@ const svelte_terminal: Plugin[] = [
 // `.sql` files imported as text (`import sql from './x.sql'`) are inlined as
 // strings. Ones read at run time with
 // `readFileSync(new URL('./x.sql', import.meta.url))` are rewritten and copied
-// into dist/sql/ (sql-assets.ts); other files read next to main.js are listed
-// in `copied_assets` below.
+// into dist/sql/ (sql-assets.ts).
 const sql_as_text: Plugin = {
 	name: 'sql-as-text',
 	enforce: 'pre',
@@ -124,14 +122,6 @@ const sql_as_text: Plugin = {
 		return `export default ${JSON.stringify(await readFile(path, 'utf8'))};`;
 	},
 };
-
-// Files read next to main.js at run time: [source, name in dist/].
-const copied_assets: [string, string][] = [
-	[
-		join(here, '../../packages/local/src/guardrails.default.json'),
-		'guardrails.default.json',
-	],
-];
 
 const is_external = (id: string) =>
 	external_packages.some(
@@ -175,11 +165,6 @@ await writeFile(join(web, 'app.css'), await stylesheet());
 await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
 
 await chmod(join(dist, 'cli.js'), 0o755);
-
-// The files main.js reads from next to itself, such as the default guardrails
-// policy (packages/local/src/policy.ts).
-for (const [source, name] of copied_assets)
-	await copyFile(source, join(dist, name));
 
 for (const [name, source] of sql.found) {
 	await mkdir(dirname(join(dist, name)), { recursive: true });

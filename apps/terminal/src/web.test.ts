@@ -4,8 +4,8 @@ import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
+import { expect, test } from 'vite-plus/test';
 import { run_command } from './commands.ts';
 import { track_ended_agents } from './ended-agents.svelte.ts';
 import { bind_session_services } from './session-services.svelte.ts';
@@ -150,21 +150,14 @@ test('the page changes the same approval preferences and rejects other keys', as
 				body: JSON.stringify({ action: 'set_approval', key, value }),
 			});
 
-		expect((await set('edit_mode', 'ask')).status).toBe(200);
-		expect(chat.mode).toBe('ask');
-		expect(settings.edit_mode).toBe('ask');
 		expect((await set('branch_prompt', 'off')).status).toBe(200);
 		expect(settings.branch_prompt).toBe('off');
 		expect((await set('branch_prompt', 'merge')).status).toBe(400);
-		expect((await set('tool_review', 'off')).status).toBe(200);
-		expect(settings.tool_review).toBe('off');
 		expect((await set('ask_user', 'off')).status).toBe(200);
 		expect(settings.ask_user).toBe('off');
-		expect((await set('tool_rounds', '25')).status).toBe(200);
 		expect((await set('project_trust', 'maybe')).status).toBe(400);
-		expect((await set('shell_allow', '*')).status).toBe(400);
-		expect((await set('review_outside', 'off')).status).toBe(409);
-		expect(settings.review_outside).toBe('on');
+		expect((await set('shell_env', '*')).status).toBe(400);
+		expect((await set('edit_mode', 'ask')).status).toBe(400);
 	} finally {
 		session.dispose();
 		chat.dispose();

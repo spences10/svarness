@@ -1,13 +1,13 @@
 import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
-import { expect, test } from 'vite-plus/test';
+import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { settings_rows } from './settings-rows.ts';
 import { settings_sections } from './settings-sections.ts';
 import { Settings } from './settings.svelte.ts';
 import { gated_context } from './turn-settings.ts';
-import { themes } from '@svarness/view';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
 	const data = new Map<string, string>();
@@ -25,29 +25,17 @@ function memory(): SettingsStore & { data: Map<string, string> } {
 test('settings load saved values, ignore unknown choices and keep check per workspace', () => {
 	const store = memory();
 	store.data.set('theme', 'No such theme');
-	store.data.set('edit_mode', 'ask');
+	store.data.set('branch_prompt', 'off');
 	store.data.set('check:/a', 'pnpm test');
 	const a = new Settings(store, '/a');
 	expect(a.theme).toBe(themes[0].name);
-	expect(a.edit_mode).toBe('ask');
+	expect(a.branch_prompt).toBe('off');
 	expect(a.check_argv).toEqual(['pnpm', 'test']);
 	expect(new Settings(store, '/b').check_argv).toBeUndefined();
 	a.set('check', '');
 	expect(store.data.has('check:/a')).toBe(false);
 	expect(() => a.set('check', 'pnpm "x')).toThrow('Unfinished');
 	expect(a.check).toBe('');
-});
-
-test('tool rounds Off round-trips and means unlimited', () => {
-	const store = memory();
-	const settings = new Settings(store, '/a');
-	expect(settings.turn_options.rounds()).toBe(100);
-	settings.set('tool_rounds', 'off');
-	expect(store.data.get('tool_rounds')).toBe('off');
-
-	const again = new Settings(store, '/a');
-	expect(again.tool_rounds).toBe('off');
-	expect(again.turn_options.rounds()).toBe(Infinity);
 });
 
 test('Keep when compacting round-trips and reaches the compaction settings', () => {
@@ -123,34 +111,16 @@ test('queue delivery settings default to Pi-style follow-ups and joined steering
 	});
 });
 
-test('shell settings default to following the edit mode and feed the review rules', () => {
+test('Hidden env vars adds to the default list, and !entry removes a default', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');
 
-	expect(settings.rules).toEqual({
-		outside_writes: true,
-		commands: undefined,
-	});
-	expect(settings.shell_lists.allow).toContain('git status');
-	expect(settings.shell_lists.hidden).toContain('*TOKEN*');
+	expect(settings.hidden_env).toContain('*TOKEN*');
 
-	settings.set('shell_review', 'always');
-	settings.set('shell_allow', 'pnpm test, !ls');
-	settings.set('shell_env', '*_DSN');
-	expect(settings.rules).toEqual({
-		outside_writes: true,
-		commands: 'always',
-	});
-	expect(settings.shell_lists.allow).toContain('pnpm test');
-	expect(settings.shell_lists.allow).not.toContain('ls');
-	expect(settings.shell_lists.hidden).toContain('*_DSN');
-	expect(store.data.get('shell_review')).toBe('always');
-
-	settings.set('shell_review', 'destructive');
-	expect(settings.rules.commands).toBe('destructive');
-	expect(new Settings(store, '/a').rules.commands).toBe(
-		'destructive',
-	);
+	settings.set('shell_env', '*_DSN, !*TOKEN*');
+	expect(settings.hidden_env).toContain('*_DSN');
+	expect(settings.hidden_env).not.toContain('*TOKEN*');
+	expect(new Settings(store, '/a').hidden_env).toContain('*_DSN');
 });
 
 test('F2 opens settings; arrows change choices and Enter edits text fields', async () => {
@@ -188,10 +158,10 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 		keys.pressKey('\x1b[6~');
 		await ui.waitForFrame((s) => s.includes('› ▾ Approvals'));
 		keys.pressArrow('down');
-		await ui.waitForFrame((s) => s.includes('› Edit mode'));
+		await ui.waitForFrame((s) => s.includes('› Finished branch'));
 		keys.pressArrow('right');
-		await ui.waitForFrame((s) => s.includes('Ask first'));
-		expect(chat.mode).toBe('ask');
+		await ui.waitForFrame((s) => s.includes('Keep the branch'));
+		expect(settings.branch_prompt).toBe('off');
 		await keys.typeText('check');
 		await ui.waitForFrame((s) => s.includes('› Check command'));
 		keys.pressEnter();

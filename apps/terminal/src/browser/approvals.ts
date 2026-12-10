@@ -1,13 +1,13 @@
 // Chromium regression for a connected browser twin: F2 must not discard the
-// draft or keep the old project policy until the user reloads the page.
+// draft, and an Approvals choice made in the page is saved at once.
 import { Conversation } from '@svarness/core';
-import { policy_files, policy_source } from '@svarness/local';
-import { themes } from '@svarness/view';
+import {
+	approval_field,
+	approval_title,
+	themes,
+} from '@svarness/view';
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { sample_image } from '../demo/images.ts';
 import { Settings } from '../settings.svelte.ts';
@@ -35,15 +35,7 @@ async function paste_image(page: Page) {
 	await page.getByRole('img', { name: 'sample.png' }).waitFor();
 }
 
-const dir = await mkdtemp(join(tmpdir(), 'browser-approvals-'));
-
-const policy_paths = policy_files(dir, {
-	XDG_CONFIG_HOME: join(dir, 'config'),
-});
-
 const settings = new Settings();
-
-settings.policy = policy_source(policy_paths);
 
 const chat = new Conversation({ model: { async reply() {} } });
 
@@ -62,10 +54,6 @@ const web = await start_web({
 });
 
 try {
-	await mkdir(dirname(policy_paths.user), { recursive: true });
-	await writeFile(policy_paths.user, '{"review_outside":false}');
-	await mkdir(dirname(policy_paths.project), { recursive: true });
-	await writeFile(policy_paths.project, '{"review_outside":true}');
 	const browser = await chromium.launch();
 
 	try {
@@ -81,23 +69,25 @@ try {
 		assert.match(draft, /Draft for later/);
 		assert.match(draft, /\[Image #1\]/);
 		await page.keyboard.press('F2');
-		const outside = page.getByLabel('Outside writes in Auto');
-		await page.getByText('Required by project policy.').waitFor();
-		assert.equal(await outside.inputValue(), 'on');
-		assert.ok(await outside.isDisabled());
+
+		const branch = page.getByLabel(
+			approval_field('branch_prompt')!.label,
+		);
+
+		await page
+			.getByRole('heading', { name: approval_title })
+			.waitFor();
+		assert.equal(await branch.inputValue(), 'on');
 		await page.keyboard.press('Escape');
 		assert.equal(await message.inputValue(), draft);
-		await rm(policy_paths.project);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.keyboard.press('F2');
-		await page
-			.getByRole('heading', { name: 'Settings · Approvals' })
-			.waitFor();
-		await outside
+		await branch.selectOption('off');
+		await branch
 			.locator('option:checked')
-			.filter({ hasText: 'Apply without asking' })
+			.filter({ hasText: 'Keep the branch' })
 			.waitFor({ state: 'attached' });
-		assert.ok(await outside.isEnabled());
+		assert.equal(settings.branch_prompt, 'off');
 		await page.keyboard.press('Escape');
 		await page.getByRole('img', { name: 'sample.png' }).waitFor();
 		await message.press('Enter');
@@ -116,5 +106,4 @@ try {
 } finally {
 	web.stop();
 	chat.dispose();
-	await rm(dir, { recursive: true, force: true });
 }

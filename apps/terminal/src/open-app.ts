@@ -6,10 +6,6 @@ import type { ContextStore } from '@svarness/core';
 import {
 	create_workspace_tools,
 	describe_command,
-	policy_files,
-	policy_source,
-	rule_writer,
-	user_policy_path,
 } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
@@ -33,10 +29,9 @@ import {
 	open_live_model,
 } from './live-model.ts';
 import { local_ports, local_sources } from './local-ports.ts';
+import { header_label } from './model-choices.ts';
 import { log_redactor, prune_events } from './observe.ts';
 import { open_session_stores } from './open-stores.ts';
-import { move_policy_settings } from './policy-settings.ts';
-import { header_label } from './model-choices.ts';
 import { history_recall } from './recall.ts';
 import { reopen_session } from './reload.ts';
 import Reloading from './reloading.svelte';
@@ -113,25 +108,16 @@ export type OpenApp = {
 };
 
 // What to say at startup: that /reload carried the session over, and any
-// credential file or policy file problem.
-function startup_message(
+// credential file problem.
+const startup_message = (
 	carried: boolean | undefined,
 	access: ModelAccess | undefined,
-	settings: Pick<Settings, 'policy'>,
-) {
-	const policy = settings.policy().error;
-
-	const text = [
-		access?.auth_error &&
-			`${access.auth_error} Environment API keys still work.`,
-		policy &&
-			`Guardrails policy not loaded, so the model's tools are off: ${policy} /guardrails shows it.`,
-	]
-		.filter(Boolean)
-		.join(' ');
-
-	return { restored: carried, text };
-}
+) => ({
+	restored: carried,
+	text: access?.auth_error
+		? `${access.auth_error} Environment API keys still work.`
+		: '',
+});
 
 // Retention is best effort.
 function purge_old_context(stores: SessionStores, workspace: string) {
@@ -153,10 +139,7 @@ function open_state(
 	live: typeof import('@svarness/model') | undefined,
 	check: string[] | undefined,
 ) {
-	const store = open_settings(db);
-
-	move_policy_settings(store, user_policy_path());
-	const settings = new Settings(store, workspace, access);
+	const settings = new Settings(open_settings(db), workspace, access);
 
 	const stores = open_session_stores(
 		db,
@@ -169,22 +152,6 @@ function open_state(
 	purge_old_context(stores, workspace);
 
 	return { settings, stores };
-}
-
-// The model's file tools, following the guardrails policy files for `cwd`.
-// The offline demo has its own tools and keeps the shipped policy.
-function open_tools(cwd: string, settings: Settings) {
-	settings.policy = policy_source(policy_files(cwd));
-
-	return create_workspace_tools(cwd, {
-		guardrails: () => settings.guardrails,
-	}).then(
-		// Coding rules are checked before each change.
-		(tools) => ({
-			...tools,
-			writer: rule_writer(tools.writer, () => settings.policy()),
-		}),
-	);
 }
 
 type Built = {
@@ -234,7 +201,6 @@ function start_app({
 			model: input.demo?.model ?? live!.model,
 			writer: tools.writer,
 			...local_ports(input.cwd, settings),
-			mode: input.flags?.ask ? 'ask' : settings.edit_mode,
 			...settings.turn_options,
 			context: gated_context(settings, () => sidecar?.()),
 			sources,
@@ -246,8 +212,6 @@ function start_app({
 		},
 		{ stores, workspace, session: () => current?.() },
 	);
-
-	input.demo?.bind(conversation);
 
 	const session = bind_session_services(
 		conversation,
@@ -286,7 +250,7 @@ function start_app({
 		mode: run_label,
 		models: access,
 		extensions: slots,
-		startup_notice: startup_message(carried, access, settings),
+		startup_notice: startup_message(carried, access),
 		welcome: input.demo?.welcome,
 		earlier_prompts: () =>
 			stores.history.prompts(
@@ -350,7 +314,7 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 		);
 
 		const tools =
-			input.demo?.tools ?? (await open_tools(input.cwd, settings));
+			input.demo?.tools ?? (await create_workspace_tools(input.cwd));
 
 		const live =
 			input.live &&

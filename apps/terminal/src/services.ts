@@ -74,7 +74,7 @@ export type AppServices = {
 	// What filled the last request's context, scaled to its real size. Absent
 	// in the offline demo, and before the first request.
 	context_breakdown?(): ContextBreakdown | undefined;
-	// A workspace file's text for the browser twin; the denylist applies.
+	// A workspace file's text for the browser twin.
 	read_file(path: string): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
 	web(): Promise<string>;

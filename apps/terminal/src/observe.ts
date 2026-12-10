@@ -4,8 +4,9 @@ import type { Redact } from '@svarness/observability';
 import { known_secrets } from './live-model.ts';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// Masks what the observability log stores. Always on, whatever the
-// mask_secrets setting says: the log is kept, not shown to the model. The
+// Masks what the observability log stores: the log is kept on disk, so
+// likely secrets and the stored keys are left out of it. The model still
+// reads tool output as it is. The
 // stored keys are read afresh at each call; the offline demo has none.
 export const log_redactor =
 	(

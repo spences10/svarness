@@ -7,8 +7,8 @@ import {
 import { open_history } from '@svarness/history';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { open_telemetry } from '@svarness/telemetry';
 import { Team } from '@svarness/team';
+import { open_telemetry } from '@svarness/telemetry';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { create_agent_sessions } from './agent-sessions.ts';
@@ -91,7 +91,6 @@ function open() {
 
 	const team = new Team({
 		parent: { model: model(1000) },
-		mode: () => 'auto',
 		model_for: agents.model_for(() => model(2000)),
 		on_turn_end: (agent) => agents.turn_ended(agent.name),
 	});

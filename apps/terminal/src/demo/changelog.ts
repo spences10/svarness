@@ -17,7 +17,7 @@ export function make_changelog(versions = 130) {
 		'a long diff line pushed the scrollbar off screen',
 		'a failed check kept showing the previous output',
 		'the file picker skipped folders with spaces in the name',
-		'ask mode applied the edit before the review closed',
+		'a queued message was sent twice after a stop',
 		'the usage line showed a stale count after resume',
 		'tab completion replaced the wrong command',
 		'a chart with one row drew an empty bar',
@@ -26,7 +26,7 @@ export function make_changelog(versions = 130) {
 	const changed = [
 		'check output keeps the last 40 lines',
 		'settings are saved after every change',
-		'the review panel opens on the first changed line',
+		'the settings panel opens on the last changed row',
 		'directives render while their body is still streaming',
 		'file reads accept larger files',
 		'the status bar shows the check command',

@@ -14,7 +14,7 @@ export const settings_sections = [
 	{
 		id: 'approvals',
 		title: 'Approvals',
-		hint: 'Which actions wait for your review, and which prompts pause a turn.',
+		hint: 'What svarness asks you about before it goes on.',
 		keys: approval_fields.map((f) => f.key),
 	},
 	{
@@ -57,9 +57,9 @@ export const settings_sections = [
 	},
 	{
 		id: 'shell',
-		title: 'Shell and secrets',
-		hint: 'Commands that run unreviewed, hidden variables and masking.',
-		keys: ['shell_allow', 'shell_env', 'mask_secrets'],
+		title: 'Shell',
+		hint: 'Environment variables hidden from the commands the model runs.',
+		keys: ['shell_env'],
 	},
 	{
 		id: 'sandboxes',

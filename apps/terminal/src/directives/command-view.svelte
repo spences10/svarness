@@ -11,6 +11,7 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
+	import CodeRow from '../code-row.svelte';
 	import {
 		fit_command,
 		flip,
@@ -18,9 +19,8 @@
 		live_lines,
 		output_toggle,
 	} from '../command-fold.svelte.ts';
-	import CodeRow from '../code-row.svelte';
-	import { clip_unbroken } from '../markdown-text.ts';
 	import { text_room, use_dimensions } from '../dimensions.ts';
+	import { clip_unbroken } from '../markdown-text.ts';
 	import { reply_parts } from './context.ts';
 
 	let {
@@ -74,8 +74,7 @@
 	);
 </script>
 
-<!-- A pending command is shown in the review panel until it is decided. -->
-{#if run && run.status !== 'pending'}
+{#if run}
 	<box
 		marginTop={1}
 		border={['left']}

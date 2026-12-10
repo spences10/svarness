@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import Change from '../change.svelte';
 	import type { Theme } from '@svarness/view';
+	import Change from '../change.svelte';
 	import { reply_parts } from './context.ts';
 
 	let {
@@ -21,7 +21,6 @@
 	);
 </script>
 
-<!-- A pending change is shown in the review panel until it is decided. -->
-{#if change && change.status !== 'pending'}
+{#if change}
 	<Change {change} {theme} max_lines={parts?.diff_lines()} />
 {/if}

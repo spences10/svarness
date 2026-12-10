@@ -101,5 +101,5 @@ export function parse_launch(args: string[], cwd: string): Launch {
 
 	return demo
 		? { kind: 'demo' }
-		: { kind: 'live', cwd, ask, approve, check };
+		: { kind: 'live', cwd, approve, check, extensions };
 }
