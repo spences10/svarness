@@ -1,7 +1,7 @@
 <script lang="ts">
+	import type { HistoryFlow } from '@svarness/app/history-flow.svelte';
 	import type { Theme } from '@svarness/view';
 	import CommandPicker from './composer/command-picker.svelte';
-	import type { HistoryFlow } from './history-flow.svelte.ts';
 
 	let {
 		history,

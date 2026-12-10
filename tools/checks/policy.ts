@@ -142,6 +142,30 @@ export const package_policy = {
 		packages: ['@svarness/model'],
 	},
 
+	// What the app does, with no renderer: settings, commands, status and
+	// session handling that the terminal draws and the browser twin calls.
+	'@svarness/app': {
+		packages: [
+			'@svarness/ask-user',
+			'@svarness/context',
+			'@svarness/core',
+			'@svarness/history',
+			'@svarness/local',
+			'@svarness/markdown',
+			'@svarness/mcp',
+			'@svarness/model',
+			'@svarness/observability',
+			'@svarness/sandbox',
+			'@svarness/settings',
+			'@svarness/sqlite',
+			'@svarness/team',
+			'@svarness/talk',
+			'@svarness/telemetry',
+			'@svarness/test-support',
+			'@svarness/view',
+		],
+	},
+
 	// Apps stay thin: they wire packages together.
 	// The browser twin of the terminal, started by the terminal.
 	'@svarness/web': {
@@ -171,6 +195,7 @@ export const package_policy = {
 	// The published terminal app.
 	svarness: {
 		packages: [
+			'@svarness/app',
 			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
@@ -278,18 +303,22 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'backgroundColor',
 	'flexGrow',
 	'flexShrink',
+	'alignItems',
+	'justifyContent',
 	// The component names a view's template uses as tags
 	// (packages/ui/src/primitives.ts)
 	'Box',
 	'Text',
 	'Span',
 	'Link',
-	'Markdown',
+	'Image',
+	'Pixels',
+	'Directive',
 	// opentui's selection and key event (apps/terminal/src/app.svelte)
 	'getSelectedText',
 	'preventDefault',
-	// opentui's textarea edit buffer (apps/terminal/src/composer.ts and
-	// apps/terminal/src/status.ts)
+	// opentui's textarea edit buffer (packages/app/src/composer.ts and
+	// packages/app/src/status.ts)
 	'plainText',
 	'setText',
 	'cursorOffset',
@@ -360,7 +389,7 @@ export const effect_exempt: readonly {
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{
-		path: 'apps/terminal/src/session-services.svelte.ts',
+		path: 'packages/app/src/session-services.svelte.ts',
 		reason: 'saves each completed turn, outside any component',
 	},
 	{
@@ -369,7 +398,7 @@ export const effect_exempt: readonly {
 			'writes the terminal tab title, which Svelte does not track',
 	},
 	{
-		path: 'apps/terminal/src/usage-source.svelte.ts',
+		path: 'packages/app/src/usage-source.svelte.ts',
 		reason:
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
 	},

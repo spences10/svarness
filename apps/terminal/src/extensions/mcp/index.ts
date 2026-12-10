@@ -1,26 +1,22 @@
+import { mcp_commands } from '@svarness/app/extensions/commands';
+import { mcp_command } from '@svarness/app/extensions/mcp/commands';
+import { McpSlot } from '@svarness/app/extensions/mcp/servers.svelte';
+import { open_url } from '@svarness/app/system';
 import { mcp_auth_path, McpSession } from '@svarness/mcp';
 import { dirname, join } from 'node:path';
-import { open_url } from '../../system.ts';
 import { extension_panel, type Extension } from '../extension.ts';
-import { mcp_command } from './commands.ts';
 import LoginPanel from './login-panel.svelte';
-import { McpSlot } from './servers.svelte.ts';
 
-export { McpServers, McpSlot } from './servers.svelte.ts';
+export {
+	McpServers,
+	McpSlot,
+} from '@svarness/app/extensions/mcp/servers.svelte';
 
 // MCP servers from ~/.config/svarness/mcp.json and .svarness/mcp.json,
 // connected in the background; their tools go to the model.
 export const mcp: Extension<McpSlot> = {
 	id: 'mcp',
-	commands: [
-		{
-			id: 'mcp',
-			label: '/mcp',
-			description:
-				'MCP servers · list, reconnect, enable, disable, login, logout',
-			takes_args: true,
-		},
-	],
+	commands: mcp_commands,
 	start(live) {
 		const session = new McpSession({
 			cwd: live.cwd,

@@ -5,6 +5,8 @@
 // time), then builds the browser twin's client and a view frame. Prints an OK
 // line per step and exits 0, or throws. Run it with SVARNESS_DB_PATH=:memory:
 // to leave no database behind.
+import { create_demo, tour_view } from '@svarness/app/demo';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import { create_local_sources, run_check } from '@svarness/local';
@@ -18,8 +20,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
-import { create_demo, tour_view } from './demo.ts';
-import { Settings } from './settings/settings.svelte.ts';
 import { view_cache } from './views.ts';
 
 async function until(

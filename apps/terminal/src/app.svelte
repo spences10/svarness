@@ -1,40 +1,62 @@
 <script lang="ts">
-	import type { ImageAttachment } from '@svarness/core';
-	import { describe_command } from '@svarness/local';
-	import QueueList from '@svarness/ui/queue-list.svelte';
-	import { queue_rows, themes, type Theme } from '@svarness/view';
-	import { getRenderer, onKeyPress } from 'opentui-svelte';
-	import type { TextareaRenderable } from 'opentui-svelte/core';
-	import { onDestroy, untrack, type ComponentProps } from 'svelte';
-	import AgentMarker from './agent/marker.svelte';
-	import { AgentNav } from './agent/nav.svelte.ts';
-	import AgentsPanel from './agent/panel.svelte';
-	import { agent_completion } from './agent/slash.ts';
-	import type { AppProps } from './app-props.ts';
-	import {
-		attach_images,
-		chip_line,
-		finalize,
-		find_image_paths,
-		remove_chip_before,
-		restore_attachments,
-		type Attachment,
-	} from './composer/attachments.ts';
-	import {
-		output_key,
-		track_messages,
-	} from './transcript/command-fold.svelte.ts';
-	import CommandPicker from './composer/command-picker.svelte';
+	import { AgentNav } from '@svarness/app/agent/nav.svelte';
+	import { agent_completion } from '@svarness/app/agent/slash';
 	import {
 		command_of,
 		commands_now,
-		opens_panel,
-		run_command,
 		takes_args,
 		type Choice,
-	} from './commands/commands.ts';
+	} from '@svarness/app/commands/commands';
+	import { rewind_flow } from '@svarness/app/commands/rewind-flow';
+	import {
+		opens_panel,
+		run_command,
+	} from '@svarness/app/commands/run';
+	import type { RewindAction } from '@svarness/app/commands/session-commands';
+	import { composer_hint, steer_key } from '@svarness/app/composer';
+	import { chip_line } from '@svarness/app/composer/attachments';
+	import { Composer } from '@svarness/app/composer/controller.svelte';
+	import {
+		EscapeTap,
+		key_action,
+	} from '@svarness/app/composer/key-plan';
+	import {
+		PromptHistory,
+		session_prompts,
+	} from '@svarness/app/composer/prompt-history';
+	import { Feedback } from '@svarness/app/feedback.svelte';
+	import { HistoryFlow } from '@svarness/app/history-flow.svelte';
+	import { header_label } from '@svarness/app/model-choices';
+	import { PickFlow } from '@svarness/app/pick-panel/pick-flow.svelte';
+	import { Settings } from '@svarness/app/settings/settings.svelte';
+	import {
+		key_hint,
+		status_text,
+		tab_key,
+	} from '@svarness/app/status';
+	import { completion_at } from '@svarness/app/watch-completion';
+	import {
+		newest_in_reply,
+		pin_layout,
+	} from '@svarness/app/widgets/pins';
+	import { describe_command } from '@svarness/local';
+	import QueueList from '@svarness/ui/queue-list.svelte';
+	import {
+		output_key,
+		queue_rows,
+		themes,
+		track_messages,
+		type Theme,
+	} from '@svarness/view';
+	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import type { TextareaRenderable } from 'opentui-svelte/core';
+	import { onDestroy, untrack } from 'svelte';
+	import AgentMarker from './agent/marker.svelte';
+	import AgentsPanel from './agent/panel.svelte';
+	import type { AppProps } from './app-props.ts';
 	import ComposerBox from './composer/box.svelte';
-	import { composer_hint, set_draft, steer_key } from './composer.ts';
+	import CommandPicker from './composer/command-picker.svelte';
+	import MentionPicker from './composer/mention-picker.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import {
@@ -46,39 +68,19 @@
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
-	import { HistoryFlow } from './history-flow.svelte.ts';
 	import HistoryPanel from './history-panel.svelte';
-	import JumpPill from './transcript/jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
-	import MentionPicker from './composer/mention-picker.svelte';
-	import { insert_mention, mention_at } from './composer/mentions.ts';
-	import { header_label } from './model-choices.ts';
-	import NoticeBox from './transcript/notice-box.svelte';
-	import { PickFlow } from './pick-panel/pick-flow.svelte.ts';
-	import {
-		PromptHistory,
-		session_prompts,
-	} from './composer/prompt-history.ts';
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { SelectionCopy } from './selection-copy.svelte.ts';
-	import {
-		rewind_to,
-		type RewindAction,
-	} from './commands/session-commands.ts';
 	import SettingsPanel from './settings/panel.svelte';
-	import { Settings } from './settings/settings.svelte.ts';
-	import { key_hint, status_text, tab_key } from './status.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
+	import JumpPill from './transcript/jump-pill.svelte';
+	import NoticeBox from './transcript/notice-box.svelte';
 	import Transcript from './transcript/transcript.svelte';
-	import {
-		apply_completion,
-		completion_at,
-	} from './watch-completion.ts';
 	import PinnedColumn from './widgets/pinned-column.svelte';
 	import PinnedStrip from './widgets/pinned-strip.svelte';
-	import { newest_in_reply, pin_layout } from './widgets/pins.ts';
 
 	let {
 		conversation: chat,
@@ -123,8 +125,8 @@
 		settings: () => settings,
 		models: () => models,
 		show: (next) => (panel = next),
-		report: (message) => (command_error = message),
-		notice: (text) => (notice = text),
+		report: (message) => (feedback.error = message),
+		notice: (text) => (feedback.notice = text),
 		logout: (id) => void command('/logout ' + id, ''),
 	});
 
@@ -135,8 +137,7 @@
 
 	let header = $derived(header_label(models, settings, mode));
 
-	let busy = $state('');
-	let notice = $state<ComponentProps<typeof NoticeBox>['notice']>();
+	const feedback = new Feedback();
 
 	const selection = new SelectionCopy(
 		getRenderer(),
@@ -163,75 +164,43 @@
 		selection.dispose();
 	});
 
-	let command_error = $state('');
-	let draft = $state('');
-	let dismissed = $state('');
-	let caret = $state(0);
-
-	// Images attached to the draft; a chip token in the draft stands for each.
-	let attachments = $state.raw<Attachment[]>([]);
-	let next_image = 1;
-
-	let chips = $derived(
-		attachments.filter((a) => draft.includes(a.token)),
-	);
-
 	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
 		() => agents_port(() => extensions, services),
 		() => scroll.bottom(),
 		(id) => services?.resume_session(id),
-		(message) => (command_error = message),
+		(message) => (feedback.error = message),
 	);
 
 	let idle = $derived(chat.phase === 'idle');
-	let ready = $derived(!busy && idle);
+	let ready = $derived(!feedback.busy && idle);
 	let listed = $derived(commands_now(idle));
-
-	let picking = $derived(
-		!busy && !panel && /^\/\S*$/.test(draft) && draft !== dismissed,
-	);
 
 	let shown = $derived(agents.conversation ?? chat);
 
 	track_messages(() => shown.messages);
-
-	let watching = $derived(
-		!busy && !panel && draft !== dismissed
-			? (completion_at(draft, chat.sources) ??
-					agent_completion(draft, agents.rows))
-			: undefined,
-	);
-
-	let mention = $derived(
-		!busy && !panel && draft !== dismissed
-			? mention_at(draft, caret)
-			: undefined,
-	);
-
-	let directory = $derived(mention?.directory);
-
-	let listing = $derived(
-		directory !== undefined
-			? services?.list_files(directory || '.')
-			: undefined,
-	);
 
 	const mounted = new MountedExtensions(
 		untrack(() => extensions),
 		{
 			composer: () => input,
 			theme: () => theme,
-			report: (message) => (command_error = message),
+			report: (message) => (feedback.error = message),
 			open_panel: (opened) => queued.open(opened),
 		},
 	);
 
 	let status = $derived(
-		mounted.title || agents.title || status_text(chat, busy),
+		mounted.title || agents.title || status_text(chat, feedback.busy),
 	);
 
-	sync_tab_title(() => ({ chat, settings, services, mounted, busy }));
+	sync_tab_title(() => ({
+		chat,
+		settings,
+		services,
+		mounted,
+		busy: feedback.busy,
+	}));
 
 	const dimensions = provide_dimensions();
 	const pinned = $derived(chat.pinned);
@@ -250,322 +219,147 @@
 	let input: TextareaRenderable;
 	const scroll = new ScrollWatch();
 
-	// The draft changed or the caret moved: read it, and what the box hides.
-	function sync_input() {
-		if (!input) return;
-		draft = input.plainText;
-		caret = input.editBuffer.cellOffsetToStringIndex(
-			input.cursorOffset,
-		);
-
-		if (draft !== dismissed) dismissed = '';
-	}
-
-	// ↑ on the first line / ↓ on the last line of the composer recall prompts.
-	function recall(direction: 'up' | 'down') {
-		if (!input) return false;
-		const text = input.plainText;
-
-		if (direction === 'up' && !text && chat.queue.items.length)
-			return edit_queued();
-
-		const next = prompts.recall(direction, text, caret);
-
-		if (next === undefined) return false;
-		set_draft(input, next);
-
-		return true;
-	}
-
-	// Takes the newest queued item back into the composer to edit.
-	function edit_queued(id?: number) {
-		const item = chat.queue.take(id);
-
-		if (item) fill(item.text, item.images);
-		back = item && { before: item.before };
-
-		return !!item;
-	}
-
-	// Where an item taken back to edit goes when it is queued again: its
-	// old place. Undefined for a new message (the end).
-	let back: { before?: number } | undefined;
-
-	function back_place() {
-		const before = back?.before;
-		back = undefined;
-
-		return before;
-	}
-
-	// Puts a message and its images in the composer to edit.
-	function fill(text: string, images: readonly ImageAttachment[]) {
-		attachments = restore_attachments(images);
-		next_image = images.length + 1;
-		set_draft(input, text);
-	}
-
-	function dismiss_picker() {
-		dismissed = draft;
-		input.focus();
-	}
-
-	function complete_command(option: Choice) {
-		input.clear();
-		input.insertText(option.label + ' ');
-		input.focus();
-	}
-
-	function complete_watch(option: Choice) {
-		if (!watching) return;
-		set_draft(input, apply_completion(draft, watching.query, option));
-		input.focus();
-	}
-
-	function choose_file(option: Choice) {
-		if (!mention) return;
-		const next = insert_mention(draft, mention, option.id);
-		set_draft(input, next.text, next.caret);
-
-		if (!option.id.endsWith('/')) dismissed = next.text;
-		input.focus();
-	}
-
-	function report(error: unknown) {
-		command_error =
-			error instanceof Error ? error.message : String(error);
-	}
+	const composer = new Composer({
+		input: () => input,
+		caret_index: () =>
+			input.editBuffer.cellOffsetToStringIndex(input.cursorOffset),
+		insert: (text) => input.insertText(text),
+		chat: () => chat,
+		agents,
+		feedback,
+		prompts,
+		cwd: () => cwd,
+		panel: () => !!panel,
+		watch: (text) =>
+			completion_at(text, chat.sources) ??
+			agent_completion(text, agents.rows),
+		list_files: (dir) => services?.list_files(dir),
+		run: command,
+		scroll_bottom: () => scroll.bottom(),
+	});
 
 	async function command(text: string, original: string) {
-		command_error = notice = '';
+		feedback.clear();
 
 		// It would change the conversation under the turn: run it after.
 		if (!idle && command_of(text)?.changes) {
-			chat.enqueue(text, [], 'command', back_place());
+			chat.enqueue(text, [], 'command', composer.back.take());
 
 			if (input.plainText === original) input.clear();
 
 			return;
 		}
 
-		busy = 'Running command';
+		await feedback.working(
+			'Running command',
+			async () => {
+				const result = await run_command(
+					text,
+					chat,
+					settings,
+					services,
+					models,
+					{ extensions: mounted, agents },
+				);
 
-		try {
-			const result = await run_command(
-				text,
-				chat,
-				settings,
-				services,
-				models,
-				{ extensions: mounted, agents },
-			);
+				if (input.isDestroyed) return;
 
-			if (input.isDestroyed) return;
+				if (input.plainText === original) input.clear();
 
-			if (input.plainText === original) input.clear();
-
-			if (opens_panel(result)) panel = result.kind;
-			else if (result.kind === 'open') panel = result.panel;
-			else if (result.kind === 'done') result.after?.();
-			else if (result.kind === 'pick')
-				pick.open({
-					kind: result.pick,
-					title: result.pick === 'model' ? 'Model' : 'Log out of',
-					options: result.options,
-					back: false,
-				});
-			else if (result.kind === 'history') {
-				history.sessions = result.options;
-				panel = 'history';
-			} else if (result.kind === 'message') {
-				notice = result.text;
-				await scroll.show_notice(result.text);
-			}
-		} catch (error) {
-			report(error);
-			dismissed = original;
-		} finally {
-			busy = '';
-		}
+				if (opens_panel(result)) panel = result.kind;
+				else if (result.kind === 'open') panel = result.panel;
+				else if (result.kind === 'done') result.after?.();
+				else if (result.kind === 'pick')
+					pick.open({
+						kind: result.pick,
+						title: result.pick === 'model' ? 'Model' : 'Log out of',
+						options: result.options,
+						back: false,
+					});
+				else if (result.kind === 'history') {
+					history.sessions = result.options;
+					panel = 'history';
+				} else if (result.kind === 'message') {
+					feedback.notice = result.text;
+					await scroll.show_notice(result.text);
+				}
+			},
+			() => (composer.dismissed = original),
+		);
 	}
 
 	function choose(option: Choice) {
 		const original = input.plainText;
 		panel = undefined;
 
-		if (takes_args(option.id)) complete_command(option);
+		if (takes_args(option.id)) composer.complete_command(option);
 		else void command(option.label, original);
 	}
 
 	// Put the turn's message back in the composer to edit and send again.
 	async function rewind(turn_index: number, action: RewindAction) {
 		panel = undefined;
-		command_error = notice = '';
-		busy = action === 'branch' ? 'Branching' : 'Rewinding';
+		await rewind_flow({
+			chat,
+			services,
+			feedback,
+			turn_index,
+			action,
+			alive: () => !input.isDestroyed,
+			restore: (draft, images) => {
+				composer.fill(draft, images);
+				scroll.bottom();
+			},
+		});
 
-		try {
-			const restored = await rewind_to(
-				chat,
-				services,
-				turn_index,
-				action,
-			);
-
-			notice = restored.notice;
-
-			if (input.isDestroyed) return;
-			fill(restored.draft, restored.images);
-			scroll.bottom();
-		} catch (error) {
-			report(error);
-		} finally {
-			busy = '';
-
-			if (!input.isDestroyed) input.focus();
-		}
+		if (!input.isDestroyed) input.focus();
 	}
 
 	// A panel that reports what it did, or why it failed.
 	function panel_closed(message?: string, failed?: boolean) {
 		panel = undefined;
 
-		if (failed) command_error = message ?? '';
-		else if (message) notice = message;
+		feedback.closed(message, failed);
 	}
 
-	let last_escape = 0;
-
-	function add_attachments(added: Attachment[]) {
-		attachments = [...attachments, ...added];
-		next_image += added.length;
-	}
-
-	// A pasted or dropped path to an image becomes a chip instead of text.
-	function on_paste(event: {
-		bytes: Uint8Array;
-		preventDefault(): void;
-	}) {
-		const text = new TextDecoder().decode(event.bytes);
-
-		if (!find_image_paths(text, cwd).length) return;
-		event.preventDefault();
-		void attach_images(text, cwd, next_image, chips).then((done) => {
-			if (input.isDestroyed) return;
-			add_attachments(done.attachments);
-			input.insertText(done.text);
-			notice = done.notice || notice;
-		});
-	}
-
-	// Backspace right after a chip removes the whole chip.
-	function remove_chip() {
-		if (!input) return false;
-		const removed = remove_chip_before(input.plainText, caret);
-
-		if (!removed) return false;
-		set_draft(input, removed.text, removed.caret);
-
-		return true;
-	}
-
-	// Enter while a turn runs queues the message; steer (Ctrl+Enter) adds it
-	// to the running turn at its next tool step.
-	async function submit(steer = false) {
-		if (panel || busy) return;
-		const original = input.plainText;
-		const text = original.trim();
-
-		if (!text) return;
-		prompts.reset();
-
-		if (text.startsWith('/')) return command(text, original);
-
-		// In an agent's view the composer sends to that agent.
-		if (agents.viewed) {
-			command_error = agents.send(text, () => input.clear()) ?? '';
-
-			return;
-		}
-
-		agents.user_sent();
-
-		const typed = find_image_paths(text, cwd).length
-			? await attach_images(text, cwd, next_image, chips)
-			: { text, attachments: [], notice: '' };
-
-		command_error = notice = typed.notice;
-
-		if (input.isDestroyed) return;
-		const held = [...attachments, ...typed.attachments];
-		const { text: final, images } = finalize(typed.text, held);
-		input.clear();
-		attachments = [];
-		next_image = 1;
-		scroll.bottom();
-
-		if (!idle || steer || back)
-			return void chat.enqueue(
-				final,
-				images,
-				steer ? 'steer' : 'message',
-				back_place(),
-			);
-		await chat.send(final, images);
-
-		if (chat.error && !input.isDestroyed && !input.plainText) {
-			attachments = held;
-			next_image = held.length + 1;
-			input.insertText(typed.text);
-		}
-	}
+	const escape_tap = new EscapeTap();
 
 	onKeyPress((key) => {
-		if (panel) return;
+		const action = key_action(key, {
+			panel: !!panel,
+			picker:
+				composer.completions.commands ||
+				!!composer.completions.listing,
+			taken: (k) => mounted.key(k) || agents.key(k, composer.draft),
+			tab: () => tab_key(chat, input),
+			steer: steer_key(key),
+			remove_chip: () => composer.remove_chip(),
+			recall: (d) => composer.recall(d),
+			scrolled: (k) => scroll.key(k) || output_key(k, chat),
+			ready,
+			idle,
+			draft: composer.draft,
+			pins: pinned.length > 0,
+		});
 
-		if (mounted.key(key)) key.preventDefault();
-		else if (agents.key(key, draft)) key.preventDefault();
-		else if (key.name === 'f6') panel = 'theme';
-		else if (key.name === 'f2') panel = 'settings';
-		else if (picking || listing) return;
-		else if (key.name === 'tab' && tab_key(chat, input))
-			key.preventDefault();
-		else if (steer_key(key)) void submit(true);
-		else if (
-			key.name === 'backspace' &&
-			!key.ctrl &&
-			!key.meta &&
-			remove_chip()
-		) {
-			// removed a chip
-		} else if (
-			(key.name === 'up' || key.name === 'down') &&
-			!key.ctrl &&
-			!key.meta &&
-			!key.shift &&
-			recall(key.name)
-		) {
-			// recalled a prompt
-		} else if (key.ctrl && key.name === 'z' && ready && !draft)
-			void command('/undo', '');
-		else if (key.ctrl && key.name === 't')
-			thinking_open = !thinking_open;
-		else if (key.ctrl && key.name === 'p')
+		if (action === 'pass') return;
+		else if (action === 'theme') panel = 'theme';
+		else if (action === 'settings') panel = 'settings';
+		else if (action === 'steer') void composer.submit(true);
+		else if (action === 'undo') void command('/undo', '');
+		else if (action === 'thinking') thinking_open = !thinking_open;
+		else if (action === 'pin')
 			chat.pin(newest_in_reply(chat.widgets));
-		else if (key.ctrl && key.name === 'x' && pinned.length)
-			unpin(pinned[pinned.length - 1].id);
-		else if (scroll.key(key) || output_key(key, chat))
-			key.preventDefault();
-		else if (key.name === 'escape' && !idle) chat.stop();
-		else if (key.name === 'escape') {
+		else if (action === 'unpin') unpin(pinned[pinned.length - 1].id);
+		else if (action === 'stop') chat.stop();
+		else if (action === 'escape') {
 			input.focus();
-			// Esc twice on an empty composer opens the rewind panel.
-			const at = now();
 
-			if (ready && !draft && at - last_escape < 800) {
-				last_escape = 0;
+			// Esc twice on an empty composer opens the rewind panel.
+			if (escape_tap.twice(now(), ready && !composer.draft))
 				void command('/rewind', '');
-			} else last_escape = at;
-		} else return;
+		}
+
 		key.preventDefault();
 	});
 </script>
@@ -603,7 +397,7 @@
 					{settings}
 				/>
 				<NoticeBox
-					{notice}
+					notice={feedback.notice}
 					{startup_notice}
 					{theme}
 					peer={agents.viewed ? '' : services?.peer_notice?.()}
@@ -619,51 +413,51 @@
 		{/if}
 		<JumpPill {theme} {scroll} />
 		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
-			{#if picking}
+			{#if composer.completions.commands}
 				<CommandPicker
 					title="Commands"
 					options={listed}
-					query={draft}
+					query={composer.draft}
 					{theme}
 					onchoose={choose}
-					oncomplete={complete_command}
-					onclose={dismiss_picker}
+					oncomplete={(o) => composer.complete_command(o)}
+					onclose={() => composer.dismiss_picker()}
 				/>
-			{:else if watching}
+			{:else if composer.completions.watching}
 				<CommandPicker
-					title={watching.title ?? '/watch'}
-					options={watching.options}
-					query={watching.query}
+					title={composer.completions.watching.title ?? '/watch'}
+					options={composer.completions.watching.options}
+					query={composer.completions.watching.query}
 					{theme}
-					onchoose={complete_watch}
-					oncomplete={complete_watch}
-					onclose={dismiss_picker}
+					onchoose={(o) => composer.complete_watch(o)}
+					oncomplete={(o) => composer.complete_watch(o)}
+					onclose={() => composer.dismiss_picker()}
 				/>
-			{:else if mention && listing}
+			{:else if composer.completions.mention && composer.completions.listing}
 				<MentionPicker
-					{listing}
-					directory={directory ?? ''}
-					query={mention.query}
+					listing={composer.completions.listing}
+					directory={composer.completions.directory ?? ''}
+					query={composer.completions.mention.query}
 					{theme}
-					onchoose={choose_file}
-					onclose={dismiss_picker}
+					onchoose={(o) => composer.choose_file(o)}
+					onclose={() => composer.dismiss_picker()}
 				/>
 			{/if}
-			{#if command_error}<text
+			{#if feedback.error}<text
 					fg={theme.danger}
-					content={command_error}
+					content={feedback.error}
 				></text>{/if}
 			<QueueList
 				items={queue_rows(chat.queue.items)}
 				{theme}
 				width={dimensions.width}
-				onedit={(id) => !draft && edit_queued(id)}
+				onedit={(id) => !composer.draft && composer.edit_queued(id)}
 				onremove={(id) => {
 					chat.queue.take(id);
 					input?.focus();
 				}}
 			/>
-			{#each chips as chip (chip.token)}
+			{#each composer.chips as chip (chip.token)}
 				<text fg={theme.accent} content={chip_line(chip)}></text>
 			{/each}
 			<ComposerBox
@@ -674,10 +468,10 @@
 				focused={!panel}
 				active={ready}
 				placeholder={composer_hint(idle, chat.suggestion)}
-				onchange={sync_input}
+				onchange={() => composer.sync()}
 				onready={(el) => (input = el)}
-				onsubmit={() => submit()}
-				onpaste={on_paste}
+				onsubmit={() => composer.submit()}
+				onpaste={(e) => composer.paste(e)}
 			/>
 			<AgentsPanel {agents} {theme} width={dimensions.width} />
 		</box>
@@ -746,11 +540,9 @@
 				<ThemeSelector
 					{theme}
 					onchoose={(chosen) => {
-						try {
-							settings.set('theme', chosen.name);
-						} catch (error) {
-							report(error);
-						}
+						feedback.attempt(() =>
+							settings.set('theme', chosen.name),
+						);
 						panel = undefined;
 					}}
 					onclose={() => panel_closed()}

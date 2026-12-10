@@ -1,10 +1,10 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { clip_label } from '@svarness/app/status';
 import { Conversation, type ChatModel } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { Settings } from './settings/settings.svelte.ts';
-import { clip_label } from './status.ts';
 import { retry_frame_waits } from './test/frames.ts';
 
 const model: ChatModel = {

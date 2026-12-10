@@ -1,6 +1,7 @@
+import { talk_commands } from '@svarness/app/extensions/commands';
+import { talk_command } from '@svarness/app/extensions/talk/commands';
 import { Talk } from '@svarness/talk';
 import { extension_panel, type Extension } from '../extension.ts';
-import { talk_command } from './commands.ts';
 import { Dictation } from './dictation.svelte.ts';
 import TalkPanel from './panel.svelte';
 import { talk_web } from './web.ts';
@@ -9,14 +10,7 @@ import { talk_web } from './web.ts';
 // terminal; hold Space in the browser twin too.
 export const talk: Extension<Talk> = {
 	id: 'talk',
-	commands: [
-		{
-			id: 'talk',
-			label: '/talk',
-			description:
-				'Dictate (hold Space) · setup, on, off, forget, status',
-		},
-	],
+	commands: talk_commands,
 	// Its keys sit beside the model credentials.
 	start: (live) => new Talk({ auth_path: live.auth_path }),
 	mount(host, talk) {

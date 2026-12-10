@@ -1,3 +1,21 @@
+import {
+	create_agent_sessions,
+	type AgentRecording,
+} from '@svarness/app/agent/sessions';
+import { team_models } from '@svarness/app/agent/team-models';
+import { context_at } from '@svarness/app/box-agent';
+import { capabilities_summary } from '@svarness/app/commands/commands';
+import { command_options } from '@svarness/app/local-ports';
+import { merge_asker } from '@svarness/app/merge-question';
+import type { AppServices } from '@svarness/app/services';
+import { image_policy } from '@svarness/app/settings/image-fields';
+import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
+import type { Settings } from '@svarness/app/settings/settings.svelte';
+import {
+	caching_of,
+	selection_of,
+} from '@svarness/app/settings/turn-settings';
+import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
 import {
 	Conversation,
@@ -8,18 +26,9 @@ import {
 	create_branch_lander,
 	create_worktree_opener,
 } from '@svarness/local';
-import { stored_mcp_tokens } from '@svarness/mcp';
 import type { ModelAccess, Selection } from '@svarness/model';
 import { observe_model } from '@svarness/observability';
-import { stored_sandbox_keys } from '@svarness/sandbox';
-import { talk_keys } from '@svarness/talk';
 import type { ReadTools, SandboxPlace } from '@svarness/team';
-import {
-	create_agent_sessions,
-	type AgentRecording,
-} from './agent/sessions.ts';
-import { context_at } from './box-agent.ts';
-import { capabilities_summary } from './commands/commands.ts';
 import {
 	bind_team,
 	mcp_servers_of,
@@ -27,30 +36,6 @@ import {
 	start_extensions,
 	team_of,
 } from './extensions/index.ts';
-import { image_policy } from './settings/image-fields.ts';
-import { command_options } from './local-ports.ts';
-import { merge_asker } from './merge-question.ts';
-import { sandbox_settings } from './settings/sandbox-fields.ts';
-import type { AppServices } from './services.ts';
-import type { Settings } from './settings/settings.svelte.ts';
-import { team_models } from './agent/team-models.ts';
-import { ProjectTrust } from './trust.ts';
-import {
-	caching_of,
-	selection_of,
-} from './settings/turn-settings.ts';
-
-// The keys stored for models, talk, sandboxes and MCP sign-ins, read
-// afresh at each use.
-export const known_secrets = (
-	live: typeof import('@svarness/model'),
-	access: Pick<ModelAccess, 'auth_path'>,
-) => [
-	...live.stored_secrets(access.auth_path),
-	...talk_keys(access.auth_path),
-	...stored_sandbox_keys(access.auth_path),
-	...stored_mcp_tokens(access.auth_path),
-];
 
 // Where open_conversation puts what saves the agents as sessions, and
 // the coordinator's session id, which its requests are cached under.

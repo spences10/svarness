@@ -1,7 +1,8 @@
+import { now } from '@svarness/app/clock.svelte';
+import type { AppServices } from '@svarness/app/services';
 import type { Conversation } from '@svarness/core';
 import { set_directive_data, set_primitives } from '@svarness/ui';
 import { terminal_primitives } from './primitives/index.ts';
-import type { AppServices } from './services.ts';
 
 // What the shared components need from the app: the terminal's drawing
 // primitives, and the data the components in a reply may read (they never
@@ -20,6 +21,7 @@ export function provide_ui_contexts(
 
 			return current.usage(scope);
 		},
+		now,
 		// Changes when a turn starts or finishes, so usage totals are re-read.
 		revision: () =>
 			chat().phase === 'idle' ? chat().messages.length : undefined,

@@ -2,6 +2,25 @@
 // conversation and services over them, drawn in the terminal. /reload opens
 // one again on the same renderer, so the terminal the reader is in stays.
 
+import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
+import type { parse_launch } from '@svarness/app/args';
+import type { create_demo } from '@svarness/app/demo';
+import {
+	local_ports,
+	local_sources,
+} from '@svarness/app/local-ports';
+import { header_label } from '@svarness/app/model-choices';
+import { log_redactor, prune_events } from '@svarness/app/observe';
+import { open_session_stores } from '@svarness/app/open-stores';
+import { history_recall } from '@svarness/app/recall';
+import { reopen_session } from '@svarness/app/reload';
+import {
+	bind_session_services,
+	type SessionStores,
+} from '@svarness/app/session-services.svelte';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { gated_context } from '@svarness/app/settings/turn-settings';
+import { create_usage_source } from '@svarness/app/usage-source.svelte';
 import type { ContextStore } from '@svarness/core';
 import {
 	create_workspace_tools,
@@ -14,9 +33,6 @@ import { themes } from '@svarness/view';
 import { render } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
-import type { parse_launch } from './args.ts';
-import type { create_demo } from './demo.ts';
-import { track_ended_agents } from './agent/ended-agents.svelte.ts';
 import {
 	connect_peers,
 	extension_ports,
@@ -28,20 +44,8 @@ import {
 	open_conversation,
 	open_live_model,
 } from './live-model.ts';
-import { local_ports, local_sources } from './local-ports.ts';
-import { header_label } from './model-choices.ts';
-import { log_redactor, prune_events } from './observe.ts';
-import { open_session_stores } from './open-stores.ts';
-import { history_recall } from './recall.ts';
-import { reopen_session } from './reload.ts';
 import Reloading from './reloading.svelte';
-import {
-	bind_session_services,
-	type SessionStores,
-} from './session-services.svelte.ts';
-import { Settings } from './settings/settings.svelte.ts';
-import { gated_context } from './settings/turn-settings.ts';
-import { create_usage_source } from './usage-source.svelte.ts';
+import { twin_launcher } from './twin.ts';
 
 // What the app is drawn into; /reload draws into the same one again.
 type Mounted = Awaited<ReturnType<typeof render>>;
@@ -218,12 +222,12 @@ function start_app({
 		stores,
 		workspace,
 		tools,
-		{
+		twin_launcher({
 			settings,
 			themes,
 			extensions: web_extensions(slots),
 			model_name: () => header_label(access, settings, run_label),
-		},
+		}),
 	);
 
 	sidecar = session.context;

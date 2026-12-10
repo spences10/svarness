@@ -1,14 +1,17 @@
+import {
+	fields,
+	Settings,
+} from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import { open_model_access, type ModelAccess } from '@svarness/model';
 import type { SettingsStore } from '@svarness/settings';
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import { retry_frame_waits } from './test/frames.ts';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { fields, Settings } from './settings/settings.svelte.ts';
+import { retry_frame_waits } from './test/frames.ts';
 
 // No real provider keys from the shell; nothing here reaches a network.
 for (const key of Object.keys(process.env))

@@ -1,3 +1,9 @@
+import { create_demo } from '@svarness/app/demo';
+import { history_options } from '@svarness/app/history-options';
+import { take_reload } from '@svarness/app/reload';
+import { revert_text } from '@svarness/app/revert-text';
+import type { AppServices } from '@svarness/app/services';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
 import {
 	Conversation,
@@ -18,12 +24,6 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import which from 'which';
 import App from './app.svelte';
-import { history_options } from './commands/commands.ts';
-import { create_demo } from './demo.ts';
-import { take_reload } from './reload.ts';
-import { revert_text } from './revert-text.ts';
-import type { AppServices } from './services.ts';
-import { Settings } from './settings/settings.svelte.ts';
 import { frame_with, retry_frame_waits } from './test/frames.ts';
 import { png } from './test/image.ts';
 

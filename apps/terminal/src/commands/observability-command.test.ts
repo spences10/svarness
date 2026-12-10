@@ -1,24 +1,28 @@
-import { Conversation, type ReplyEvent } from '@svarness/core';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
-import { expect, test } from 'vite-plus/test';
-import { run_command, command_of } from './commands.ts';
+import { command_of } from '@svarness/app/commands/commands';
 import {
 	notice_width,
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
-	table_name,
 	range_completion,
-} from './observability-command.ts';
+	table_name,
+} from '@svarness/app/commands/observability-command';
+import { run_command } from '@svarness/app/commands/run';
+import {
+	notice_parts,
+	type NoticeContent,
+} from '@svarness/app/notice';
+import type { AppServices } from '@svarness/app/services';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { string_width } from '@svarness/app/string-width';
+import { Conversation, type ReplyEvent } from '@svarness/core';
+import { open_observability } from '@svarness/observability';
+import { open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import NoticeBox from '../transcript/notice-box.svelte';
-import { notice_parts, type NoticeContent } from '../notice.ts';
-import type { AppServices } from '../services.ts';
-import { Settings } from '../settings/settings.svelte.ts';
-import { string_width } from '../string-width.ts';
 
 const now = Date.UTC(2026, 0, 10, 12);
 

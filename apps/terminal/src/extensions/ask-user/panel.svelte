@@ -1,9 +1,9 @@
 <script lang="ts">
+	import type { Choice } from '@svarness/app/commands/commands';
 	import type { Answer, Ask, Questions } from '@svarness/ask-user';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../composer/command-picker.svelte';
-	import type { Choice } from '../../commands/commands.ts';
 	import type { PanelProps } from '../extension.ts';
 
 	let {

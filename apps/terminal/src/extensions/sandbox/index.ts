@@ -1,22 +1,15 @@
+import { sandbox_commands } from '@svarness/app/extensions/commands';
+import { sandbox_command } from '@svarness/app/extensions/sandbox/commands';
+import { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
 import { extension_panel, type Extension } from '../extension.ts';
 import CleanPanel from './clean-panel.svelte';
-import { sandbox_command } from './commands.ts';
 import KeyPanel from './key-panel.svelte';
-import { SandboxSetup } from './setup.ts';
 
 // Sandbox providers' keys, what agents may use, and clean-up of the
 // sandboxes left by this session at start or the workspace on request.
 export const sandbox: Extension<SandboxSetup> = {
 	id: 'sandbox',
-	commands: [
-		{
-			id: 'sandbox',
-			label: '/sandbox',
-			description:
-				'Sandbox providers for agents · key, forget, clean, probe, status',
-			takes_args: true,
-		},
-	],
+	commands: sandbox_commands,
 	// Its keys sit beside the model credentials.
 	start: (live) => new SandboxSetup(live),
 	mount(host, setup) {

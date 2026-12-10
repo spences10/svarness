@@ -151,15 +151,18 @@ await build({
 	},
 });
 
-const web = join(dist, 'web');
+const web_dist = join(dist, 'web');
 
-await mkdir(web, { recursive: true });
+await mkdir(web_dist, { recursive: true });
 
-await writeFile(join(web, 'client.js'), await build_client());
+await writeFile(join(web_dist, 'client.js'), await build_client());
 
-await writeFile(join(web, 'frame.js'), await build_frame_runtime());
+await writeFile(
+	join(web_dist, 'frame.js'),
+	await build_frame_runtime(),
+);
 
-await writeFile(join(web, 'app.css'), await stylesheet());
+await writeFile(join(web_dist, 'app.css'), await stylesheet());
 
 // dist/cli.js: the Node launcher (cli.js).
 await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));

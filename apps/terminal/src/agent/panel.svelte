@@ -1,12 +1,16 @@
 <script lang="ts">
 	import {
+		agent_line,
+		panel_rows,
+		window_start,
+	} from '@svarness/app/agent/line';
+	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
+	import {
 		agents_title_text,
 		type AgentRow,
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { AgentNav } from './nav.svelte.ts';
-	import { agent_line, panel_rows, window_start } from './line.ts';
 
 	let {
 		agents,

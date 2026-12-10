@@ -1,17 +1,17 @@
 // Independent test process: stdin drives local user turns; only the Unix
 // channel carries letters between these conversations.
-import { createInterface } from 'node:readline';
+import { open_session_stores } from '@svarness/app/open-stores';
+import { bind_session_services } from '@svarness/app/session-services.svelte';
 import { Conversation } from '@svarness/core';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { open_database } from '@svarness/sqlite';
+import { createInterface } from 'node:readline';
 import * as v from 'valibot';
 import {
 	connect_peers,
 	extension_ports,
 	start_extensions,
 } from '../src/extensions/index.ts';
-import { open_session_stores } from '../src/open-stores.ts';
-import { bind_session_services } from '../src/session-services.svelte.ts';
 
 const cwd = process.argv[2];
 const db = open_database(':memory:');

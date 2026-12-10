@@ -1,3 +1,7 @@
+import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
+import { run_command } from '@svarness/app/commands/run';
+import { bind_session_services } from '@svarness/app/session-services.svelte';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
@@ -6,10 +10,7 @@ import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
-import { run_command } from './commands/commands.ts';
-import { track_ended_agents } from './agent/ended-agents.svelte.ts';
-import { bind_session_services } from './session-services.svelte.ts';
-import { Settings } from './settings/settings.svelte.ts';
+import { twin_launcher } from './twin.ts';
 
 const opened: string[] = [];
 
@@ -45,7 +46,7 @@ function open_session(with_web = true) {
 				return '';
 			},
 		},
-		with_web ? { settings, themes } : undefined,
+		with_web ? twin_launcher({ settings, themes }) : undefined,
 		{
 			open_url: async () => (opened.push('url'), true),
 			copy_text: async () => true,

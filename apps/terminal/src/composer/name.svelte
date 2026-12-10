@@ -1,8 +1,8 @@
 <script lang="ts">
+	import type { AppServices } from '@svarness/app/services';
+	import { name_label } from '@svarness/app/status';
 	import type { Theme } from '@svarness/view';
 	import { use_dimensions } from '../dimensions.ts';
-	import type { AppServices } from '../services.ts';
-	import { name_label } from '../status.ts';
 
 	// The session's name on the composer's top border, at the right. Sits
 	// inside the composer box, whose border row is one above its content.

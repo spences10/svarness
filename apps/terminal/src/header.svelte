@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { clip_label } from '@svarness/app/status';
+	import { string_width } from '@svarness/app/string-width';
 	import { brand_text, type Theme } from '@svarness/view';
 	import { use_dimensions } from './dimensions.ts';
-	import { clip_label } from './status.ts';
-	import { string_width } from './string-width.ts';
 
 	let {
 		theme,

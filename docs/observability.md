@@ -84,7 +84,7 @@ range) prints, from the same queries as the browser pages:
   or press Ctrl+End to reach the failures.
 
 Code:
-[observability-command.ts](../apps/terminal/src/commands/observability-command.ts).
+[observability-command.ts](../packages/app/src/commands/observability-command.ts).
 It says the log is unavailable when it is not recorded.
 
 `range` (`24h`, `7d` default, `30d`, `all`) applies to every view; the

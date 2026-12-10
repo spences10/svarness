@@ -1,10 +1,13 @@
+import {
+	merge_asker,
+	merge_question,
+} from '@svarness/app/merge-question';
 import { Questions } from '@svarness/ask-user';
 import { Conversation } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { extensions } from './extensions/index.ts';
-import { merge_asker, merge_question } from './merge-question.ts';
 import { retry_frame_waits } from './test/frames.ts';
 
 const branch = {

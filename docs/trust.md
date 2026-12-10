@@ -76,7 +76,7 @@ These load whatever the decision, because they do not start programs:
 ## Code
 
 - The decision and the question:
-  [apps/terminal/src/trust.ts](../apps/terminal/src/trust.ts).
+  [packages/app/src/trust.ts](../packages/app/src/trust.ts).
 - The saved decisions:
   [packages/model/src/trust.ts](../packages/model/src/trust.ts).
 - What a trusted project file may add:

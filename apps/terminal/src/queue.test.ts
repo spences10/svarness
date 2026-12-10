@@ -1,11 +1,11 @@
+import { commands_now } from '@svarness/app/commands/commands';
+import type { AppServices } from '@svarness/app/services';
 import { Conversation, type ChatModel } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { commands_now } from './commands/commands.ts';
-import type { AppServices } from './services.ts';
 import { retry_frame_waits } from './test/frames.ts';
 
 // A model whose replies wait for release(). `step` runs the next tool step

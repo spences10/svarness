@@ -1,0 +1,375 @@
+import type { open_context } from '@svarness/context';
+import {
+	transcript_text,
+	type ChatMessage,
+	type Conversation,
+	type PinnedWidget,
+	type Telemetry,
+} from '@svarness/core';
+import type { open_history } from '@svarness/history';
+import type { create_workspace_tools } from '@svarness/local';
+import type { open_observability } from '@svarness/observability';
+import type { open_telemetry } from '@svarness/telemetry';
+import { randomUUID } from 'node:crypto';
+import { untrack } from 'svelte';
+import { session_usage } from './agent/usage.ts';
+import { bind_side_requests } from './naming.ts';
+import type { AppServices } from './services.ts';
+import { observability_services } from './session-trace.ts';
+import { copy_text, open_url } from './system.ts';
+import { create_twin, type TwinLauncher } from './twin.ts';
+
+export type SessionStores = {
+	history: ReturnType<typeof open_history>;
+	telemetry: ReturnType<typeof open_telemetry>;
+	context: ReturnType<typeof open_context>;
+	// What tool calls and requests did. Absent: not recorded.
+	observability?: ReturnType<typeof open_observability>;
+	// Whether to name a session from its first exchange; absent: never.
+	auto_name?: () => boolean;
+};
+
+// Telemetry is keyed by this, not by a history row: the 0-based turn a
+// message belongs to is the count of user messages up to it, minus one.
+const turn_ordinal = (
+	messages: readonly ChatMessage[],
+	index: number,
+) =>
+	Math.max(
+		0,
+		messages.slice(0, index + 1).filter((m) => m.role === 'user')
+			.length - 1,
+	);
+
+// The telemetry of each turn, merged across its replies.
+function turn_telemetry(messages: readonly ChatMessage[]) {
+	const turns = new Map<number, Required<Telemetry>>();
+	messages.forEach((message, index) => {
+		if (message.role !== 'assistant' || !message.telemetry) return;
+		const turn = turn_ordinal(messages, index);
+
+		const merged = turns.get(turn) ?? {
+			requests: [],
+			tools: [],
+			commands: [],
+		};
+
+		merged.requests.push(...message.telemetry.requests);
+		merged.tools.push(...message.telemetry.tools);
+		merged.commands.push(...(message.telemetry.commands ?? []));
+		turns.set(turn, merged);
+	});
+
+	return turns;
+}
+
+// Writes a save's telemetry: the turns a rewritten suffix invalidated are
+// forgotten, then every turn is recorded again.
+export function save_telemetry(
+	telemetry: ReturnType<typeof open_telemetry>,
+	workspace: string,
+	id: string,
+	before: readonly ChatMessage[],
+	after: readonly ChatMessage[],
+) {
+	let same = 0;
+
+	while (
+		same < before.length &&
+		same < after.length &&
+		before[same].role === after[same].role &&
+		before[same].text === after[same].text
+	)
+		same++;
+
+	if (same < before.length)
+		telemetry.forget(
+			workspace,
+			id,
+			Math.min(
+				turn_ordinal(before, same),
+				same < after.length ? turn_ordinal(after, same) : Infinity,
+			),
+		);
+
+	for (const [turn, merged] of turn_telemetry(after))
+		telemetry.record(workspace, id, turn, merged);
+}
+
+// What is saved of the conversation, as plain data.
+export function snapshot_messages(chat: Conversation): ChatMessage[] {
+	return chat.messages.map((message) => ({
+		role: message.role,
+		// A user message's commands are kept apart from its text.
+		text:
+			message.role === 'user'
+				? message.text
+				: transcript_text(message),
+		changes: $state.snapshot(message.changes),
+		check: $state.snapshot(message.check),
+		// A widget's value changes on its own; saving waits for a turn to
+		// end, a session switch or exit, not every update.
+		widgets: untrack(() => $state.snapshot(message.widgets)),
+		views: $state.snapshot(message.views),
+		commands: $state.snapshot(message.commands),
+		telemetry: $state.snapshot(message.telemetry),
+		images: $state.snapshot(message.images),
+		thinking: $state.snapshot(message.thinking),
+		compaction: $state.snapshot(message.compaction),
+	}));
+}
+
+// The services that run a tool or open something outside the app.
+function tool_services(
+	tools: Pick<
+		Awaited<ReturnType<typeof create_workspace_tools>>,
+		'list_files' | 'codemode' | 'read'
+	>,
+	desktop: Pick<AppServices, 'open_url' | 'copy_text'>,
+	signal: AbortSignal,
+): Pick<
+	AppServices,
+	'list_files' | 'run_code' | 'read_file' | 'open_url' | 'copy_text'
+> {
+	return {
+		list_files: (dir) => tools.list_files(dir, signal),
+		run_code: (code) => tools.codemode(code, signal),
+		read_file: (path) => tools.read(path, signal),
+		open_url: (url) => desktop.open_url(url),
+		copy_text: (text) => desktop.copy_text(text),
+	};
+}
+
+// Saves a conversation-only fork of session `id` before turn `turn_index`
+// and returns its new id and that turn's text and images as a draft.
+function fork_session(
+	chat: Conversation,
+	history: SessionStores['history'],
+	workspace: string,
+	id: string,
+	turn_index: number,
+	flush: () => void,
+) {
+	chat.require_idle('changing sessions');
+	const turn = chat.turns[turn_index];
+
+	if (!turn) throw new Error(`No turn ${turn_index} to branch from.`);
+	flush();
+	const next = randomUUID();
+
+	history.branch(
+		workspace,
+		id,
+		turn_index,
+		next,
+		snapshot_messages(chat).slice(0, turn.at_message),
+	);
+
+	return {
+		id: next,
+		draft: turn.user_text,
+		images: $state.snapshot(turn.user_images),
+	};
+}
+
+// Only completed conversation turns go to disk. Hydration is deliberately not
+// a turn: it cannot re-run a tool or restore a pending approval.
+export function bind_session_services(
+	chat: Conversation,
+	{
+		history,
+		telemetry,
+		context,
+		observability,
+		auto_name,
+	}: SessionStores,
+	workspace: string,
+	tools: Pick<
+		Awaited<ReturnType<typeof create_workspace_tools>>,
+		'list_files' | 'codemode' | 'read'
+	>,
+	// Starts the browser twin. Absent: /web is unavailable.
+	web?: TwinLauncher,
+	// Opens URLs and copies text on the desktop; tests pass stubs.
+	desktop: {
+		open_url(url: string): Promise<boolean>;
+		copy_text(text: string): Promise<boolean>;
+	} = { open_url, copy_text },
+) {
+	const controller = new AbortController();
+	let id = $state<string>(randomUUID());
+	let saved = '';
+	let saved_messages: ChatMessage[] = [];
+	let saved_pins = '[]';
+	// Called after each save, such as to save agents that waited for it.
+	const saved_hooks: (() => void)[] = [];
+
+	// What the composer shows; follows every change of the title.
+	let name = $state('');
+
+	const show_name = () =>
+		(name = history.title(workspace, id)?.title ?? '');
+
+	const { namer, stop_recording } = bind_side_requests({
+		chat,
+		telemetry,
+		history,
+		workspace,
+		current: () => id,
+		enabled: () => auto_name?.() ?? false,
+		on_named: show_name,
+	});
+
+	const flush = () => {
+		if (chat.phase !== 'idle') return;
+		const messages = snapshot_messages(chat);
+
+		if (!messages.length) return;
+		const key = JSON.stringify(messages);
+		const pins = JSON.stringify(chat.pins());
+
+		if (key === saved && pins === saved_pins) return;
+
+		if (key === saved) {
+			history.save_pins(workspace, id, chat.pins());
+			saved_pins = pins;
+
+			return;
+		}
+
+		history.save(workspace, id, messages);
+		history.save_pins(workspace, id, chat.pins());
+		saved_pins = pins;
+		save_telemetry(
+			telemetry,
+			workspace,
+			id,
+			saved_messages,
+			messages,
+		);
+		saved = key;
+		saved_messages = messages;
+		saved_hooks.forEach((hook) => hook());
+	};
+
+	// Save each completed turn. Reading phase first means streaming deltas
+	// don't re-run this until the turn settles.
+	const stop_saving = $effect.root(() => {
+		$effect(() => {
+			if (chat.phase !== 'idle') return;
+			snapshot_messages(chat);
+			// A pin or unpin is saved too.
+			chat.pins();
+
+			// Do not throw into the reactive graph. If storage is busy, retry
+			// on the next completed turn, switch or exit.
+			try {
+				flush();
+				show_name();
+				namer.consider(chat.messages);
+			} catch {
+				/* surfaced if the explicit flush also fails */
+			}
+		});
+	});
+
+	function switch_to(
+		next: string,
+		messages: readonly ChatMessage[],
+		pins: readonly PinnedWidget[] = [],
+	) {
+		chat.require_idle('changing sessions');
+		flush();
+		namer.cancel();
+		chat.restore(messages, pins);
+		id = next;
+		show_name();
+
+		if (messages.length) namer.skip(next);
+		saved_messages = snapshot_messages(chat);
+		saved = JSON.stringify(saved_messages);
+		saved_pins = JSON.stringify(chat.pins());
+	}
+
+	const services: AppServices = {
+		list_sessions(query) {
+			flush();
+
+			return history.list(workspace, query);
+		},
+		resume_session(selected) {
+			flush();
+			const messages = history.load(workspace, selected);
+
+			if (!messages)
+				throw new Error(
+					'Session no longer available for this workspace.',
+				);
+			switch_to(
+				selected,
+				messages,
+				history.load_pins(workspace, selected),
+			);
+		},
+		new_session: () => switch_to(randomUUID(), []),
+		current_session: () => id,
+		session_name: () => name,
+		session_title: () => history.title(workspace, id),
+		// The name is written now, so the save on the next turn reads it back
+		// and keeps it instead of deriving a title again.
+		rename_session(title) {
+			const stored = history.set_title(
+				workspace,
+				id,
+				title,
+				'manual',
+			);
+
+			show_name();
+
+			return stored;
+		},
+		branch_session(turn_index) {
+			const { id: next, ...draft } = fork_session(
+				chat,
+				history,
+				workspace,
+				id,
+				turn_index,
+				flush,
+			);
+
+			switch_to(next, history.load(workspace, next) ?? []);
+
+			return draft;
+		},
+		...tool_services(tools, desktop, controller.signal),
+		web: () => twin.open(),
+		web_url: () => twin.url(),
+		...observability_services(observability, () => id),
+		usage: (scope) =>
+			session_usage(
+				{ history, telemetry },
+				workspace,
+				scope === 'session' ? id : undefined,
+				flush,
+			),
+	};
+
+	const twin = create_twin(chat, services, web);
+
+	return {
+		services,
+		on_saved: (hook: () => void) => void saved_hooks.push(hook),
+		// The sidecar for the current session; it changes on /new and resume.
+		context: () => context.store(workspace, id),
+		dispose() {
+			stop_saving();
+			stop_recording();
+			namer.cancel();
+			controller.abort();
+			twin.stop();
+			flush();
+		},
+	};
+}

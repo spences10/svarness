@@ -1,9 +1,9 @@
+import { settings_rows } from '@svarness/app/settings/rows';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { approval_fields, themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import SettingsPanel from './panel.svelte';
-import { settings_rows } from './rows.ts';
-import { Settings } from './settings.svelte.ts';
 
 for (const width of [52, 100])
 	test(`F2 Approvals lists every control at ${width} columns`, async () => {

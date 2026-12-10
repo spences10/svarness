@@ -1,8 +1,14 @@
 <script lang="ts">
+	import {
+		server_value,
+		type McpServerRow,
+	} from '@svarness/app/settings/mcp-fields';
+	import type { SettingsRow } from '@svarness/app/settings/rows';
+	import type {
+		Field,
+		Settings,
+	} from '@svarness/app/settings/settings.svelte';
 	import type { Theme } from '@svarness/view';
-	import { server_value, type McpServerRow } from './mcp-fields.ts';
-	import type { SettingsRow } from './rows.ts';
-	import type { Field, Settings } from './settings.svelte.ts';
 
 	// One row of the settings panel: its label and its value.
 	let {

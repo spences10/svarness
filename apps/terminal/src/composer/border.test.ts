@@ -1,12 +1,12 @@
+import type { AppServices } from '@svarness/app/services';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { name_label } from '@svarness/app/status';
+import { string_width } from '@svarness/app/string-width';
 import { Conversation } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
-import type { AppServices } from '../services.ts';
-import { Settings } from '../settings/settings.svelte.ts';
-import { name_label } from '../status.ts';
 import { frame_with, retry_frame_waits } from '../test/frames.ts';
-import { string_width } from '../string-width.ts';
 
 test('the label is padded, cut to the room the title leaves, and hidden without room', () => {
 	expect(name_label('', '', 80)).toBe('');

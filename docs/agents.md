@@ -33,7 +33,7 @@ Defined in
   of a provider you are signed in to (`/login` or an environment key).
   `thinking` is a level from [thinking](thinking.md). Unset, they
   follow the Provider, Model and Thinking settings
-  ([apps/terminal/src/agent/team-models.ts](../apps/terminal/src/agent/team-models.ts)).
+  ([packages/app/src/agent/team-models.ts](../packages/app/src/agent/team-models.ts)).
   `SVARNESS_MODEL` overrides both, as it does for the coordinator.
 - `workspace` is where the agent works. The schema lists only the
   places this session has:
@@ -141,7 +141,7 @@ ancestor with your checkout.
 `<workspace id>-<agent>`
 ([packages/sandbox/src/agent-workspace.ts](../packages/sandbox/src/agent-workspace.ts),
 opened by
-[apps/terminal/src/extensions/sandbox/setup.ts](../apps/terminal/src/extensions/sandbox/setup.ts)):
+[packages/app/src/extensions/sandbox/setup.ts](../packages/app/src/extensions/sandbox/setup.ts)):
 
 1. It refuses before opening one when branch `agents/<name>` exists or
    a sandbox of that name is left at the provider.
@@ -243,7 +243,7 @@ words are in
 
 A click on a row opens it (terminal and page). `/agents` lists the
 team; `/agents <name>` opens one, and Tab completes names
-([apps/terminal/src/agent/slash.ts](../apps/terminal/src/agent/slash.ts)).
+([packages/app/src/agent/slash.ts](../packages/app/src/agent/slash.ts)).
 The page's keys are in
 [apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
 

@@ -1,5 +1,7 @@
 // Chromium regression for a connected browser twin: F2 must not discard the
 // draft, and an Approvals choice made in the page is saved at once.
+import { sample_image } from '@svarness/app/demo/images';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import {
 	approval_field,
@@ -9,8 +11,6 @@ import {
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
-import { sample_image } from '../demo/images.ts';
-import { Settings } from '../settings/settings.svelte.ts';
 
 async function paste_image(page: Page) {
 	await page
@@ -39,7 +39,7 @@ const settings = new Settings();
 
 const chat = new Conversation({ model: { async reply() {} } });
 
-const web = await start_web({
+const twin = await start_web({
 	conversation: chat,
 	settings,
 	themes,
@@ -61,7 +61,7 @@ try {
 			viewport: { width: 390, height: 844 },
 		});
 
-		await page.goto(web.url);
+		await page.goto(twin.url);
 		const message = page.getByRole('textbox', { name: 'Message' });
 		await message.fill('Draft for later');
 		await paste_image(page);
@@ -104,6 +104,6 @@ try {
 		await browser.close();
 	}
 } finally {
-	web.stop();
+	twin.stop();
 	chat.dispose();
 }

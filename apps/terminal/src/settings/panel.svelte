@@ -1,31 +1,37 @@
 <script lang="ts">
-	import { read_role, role_path } from '@svarness/model';
-	import { image_report } from '@svarness/sandbox';
-	import { type Theme } from '@svarness/view';
-	import { onKeyPress } from 'opentui-svelte';
-	import { MouseButton } from 'opentui-svelte/core';
-	import { use_dimensions } from '../dimensions.ts';
-	import { mcp_row, no_servers } from './mcp-fields.ts';
-	import RoleEditor from '../role-editor.svelte';
 	import {
-		sandbox_fields,
-		sandbox_row,
-		sandbox_settings,
-	} from './sandbox-fields.ts';
-	import Row from './row.svelte';
+		mcp_row,
+		no_servers,
+	} from '@svarness/app/settings/mcp-fields';
 	import {
 		initial_section,
 		settings_key_hint,
 		settings_rows,
 		type SettingsRow,
 		type SettingsSection,
-	} from './rows.ts';
-	import { section_of, settings_sections } from './sections.ts';
+	} from '@svarness/app/settings/rows';
+	import {
+		sandbox_fields,
+		sandbox_row,
+		sandbox_settings,
+	} from '@svarness/app/settings/sandbox-fields';
+	import {
+		section_of,
+		settings_sections,
+	} from '@svarness/app/settings/sections';
 	import {
 		fields,
 		type Field,
 		type Settings,
-	} from './settings.svelte.ts';
+	} from '@svarness/app/settings/settings.svelte';
+	import { read_role, role_path } from '@svarness/model';
+	import { image_report } from '@svarness/sandbox';
+	import { type Theme } from '@svarness/view';
+	import { onKeyPress } from 'opentui-svelte';
+	import { MouseButton } from 'opentui-svelte/core';
+	import { use_dimensions } from '../dimensions.ts';
+	import RoleEditor from '../role-editor.svelte';
+	import Row from './row.svelte';
 
 	let {
 		settings,

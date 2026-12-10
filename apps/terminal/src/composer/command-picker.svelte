@@ -1,9 +1,9 @@
 <script lang="ts">
+	import type { Choice } from '@svarness/app/commands/commands';
+	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
-	import type { Choice } from '../commands/commands.ts';
 	import { use_dimensions } from '../dimensions.ts';
-	import type { Theme } from '@svarness/view';
 
 	let {
 		title,

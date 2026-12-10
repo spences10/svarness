@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { string_width } from './string-width.ts';
+	import { clip_label } from '@svarness/app/status';
+	import { string_width } from '@svarness/app/string-width';
 	import { context_meter, type ChatMessage } from '@svarness/core';
 	import { meter_text, type Theme } from '@svarness/view';
 	import { use_dimensions } from './dimensions.ts';
-	import { clip_label } from './status.ts';
 
 	let {
 		theme,
