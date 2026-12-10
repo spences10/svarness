@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is moving to 26.04, where `playwright install
+    # --with-deps` fails on font packages that no longer exist there.
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v7
