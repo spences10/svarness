@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import * as v from 'valibot';
 import { daytona_api, type DaytonaFetch } from './api.ts';
+import { daytona_exec } from './exec.ts';
 
 const reply: DaytonaFetch = async () =>
 	new Response(JSON.stringify({ ok: true }));
@@ -73,4 +74,34 @@ test('a command whose reply comes late still completes over the default sender',
 	} finally {
 		server.close();
 	}
+});
+
+// exec.ts must ask for the sender with no timeout, or a command that
+// runs longer than Node's 5 minutes is cut off.
+test('running a command goes through the sender with no timeout', async () => {
+	const sent: string[] = [];
+
+	const api = daytona_api({
+		api_key: 'key',
+		fetch: async (url) => {
+			sent.push(`fetch ${url.pathname}`);
+
+			return reply(url, {});
+		},
+		patient_fetch: async (url) => {
+			sent.push(`patient ${url.pathname}`);
+
+			return new Response(
+				JSON.stringify({ exitCode: 0, result: '' }),
+			);
+		},
+	});
+
+	await daytona_exec(
+		{ api, base: 'https://toolbox.example/proxy' },
+		undefined,
+		'sleep 600',
+	);
+
+	expect(sent).toEqual(['patient /proxy/process/execute']);
 });
