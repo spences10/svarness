@@ -15,7 +15,9 @@ A UI change is not done until it has been seen running. Tests and
   (`apps/terminal/src/*.test.ts`) for layout at fixed widths. Check a
   narrow and a wide terminal.
 - Browser twin: `/web` from the running terminal; use a new tab and
-  close it afterwards. Avoid triggering browser dialogs.
+  close it afterwards. Avoid triggering browser dialogs. Check it at
+  desktop widths only: the page works on the same machine, so nobody
+  opens it on a phone.
 - If you cannot run it, say so and add the check to the tracking issue
   for the user.
 
