@@ -107,7 +107,7 @@ model is simulated: files, edits, the check, widgets, views, the
 context sidecar and storage are real. It opens with a welcome that
 lists the steps; type a step's phrase, its number or `next`. Steps are
 defined in
-[apps/terminal/src/demo/tour.ts](apps/terminal/src/demo/tour.ts).
+[packages/app/src/demo/tour.ts](packages/app/src/demo/tour.ts).
 
 ## Reference
 

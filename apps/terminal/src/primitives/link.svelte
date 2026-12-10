@@ -4,4 +4,4 @@
 	let { href, fg, children }: LinkProps = $props();
 </script>
 
-<a {href} {fg} underline>{@render children?.()}</a>
+<a href={href || undefined} {fg} underline>{@render children?.()}</a>

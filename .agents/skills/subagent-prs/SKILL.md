@@ -32,7 +32,7 @@ work. The user reviews and merges on GitHub, then says so.
 - Things that need a human in a terminal or browser go on one tracking
   issue to check in a batch.
 - Say whether docs (`docs/*.md`) and the demo
-  (`apps/terminal/src/demo.ts`) cover the change.
+  (`packages/app/src/demo.ts`) cover the change.
 
 ## Merge order and rebases
 

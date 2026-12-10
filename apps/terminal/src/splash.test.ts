@@ -7,7 +7,7 @@ import {
 } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import Splash from './splash.svelte';
+import Splash from './test/splash-host.svelte';
 
 const theme = themes[0];
 

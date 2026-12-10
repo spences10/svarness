@@ -1,20 +1,20 @@
 <script lang="ts">
-	import type { Theme } from '@svarness/view';
-	import type {
-		LineNumberRenderable,
-		PasteEvent,
-		TextareaRenderable,
-	} from 'opentui-svelte/core';
 	import {
 		composer_box_height,
 		composer_frame,
 		composer_numbers_from,
 		composer_title,
 		hidden_lines,
-	} from '../composer.ts';
-	import ComposerName from './name.svelte';
+	} from '@svarness/app/composer';
+	import type { AppServices } from '@svarness/app/services';
+	import type { Theme } from '@svarness/view';
+	import type {
+		LineNumberRenderable,
+		PasteEvent,
+		TextareaRenderable,
+	} from 'opentui-svelte/core';
 	import { use_dimensions } from '../dimensions.ts';
-	import type { AppServices } from '../services.ts';
+	import ComposerName from './name.svelte';
 
 	// The message box. It grows with the draft up to a third of the terminal,
 	// numbers the lines past a few, and counts the ones it cannot show on its

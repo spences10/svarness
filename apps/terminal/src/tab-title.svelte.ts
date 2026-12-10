@@ -1,10 +1,10 @@
+import type { AppServices } from '@svarness/app/services';
+import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
 import { ticker } from '@svarness/ui';
 import { tab_state, tab_title } from '@svarness/view';
 import { getRenderer } from 'opentui-svelte';
 import type { MountedExtensions } from './extensions/index.ts';
-import type { AppServices } from './services.ts';
-import type { Settings } from './settings/settings.svelte.ts';
 
 type Chat = Pick<Conversation, 'phase'>;
 

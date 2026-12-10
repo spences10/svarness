@@ -1,15 +1,15 @@
+import { parse_launch, usage } from '@svarness/app/args';
+import { create_demo } from '@svarness/app/demo';
+import { until_stopped } from '@svarness/app/reload';
+import { set_link_root } from '@svarness/app/transcript/link-href';
+import { route_warnings } from '@svarness/app/warnings';
 import { realpath } from 'node:fs/promises';
-import { parse_launch, usage } from './args.ts';
-import { create_demo } from './demo.ts';
-import { set_link_root } from './transcript/markdown-text.ts';
 import {
 	type Cover,
 	draw_cover,
 	open_app,
 	type OpenApp,
 } from './open-app.ts';
-import { until_stopped } from './reload.ts';
-import { route_warnings } from './warnings.ts';
 
 // The app runs until the reader closes it: /reload stops the one it is in and
 // builds the next one in the same terminal, reopening the session it was in.

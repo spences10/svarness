@@ -1,11 +1,11 @@
 <script lang="ts">
+	import type { Choice } from '@svarness/app/commands/commands';
+	import { SecretEntry } from '@svarness/app/secret-entry.svelte';
 	import { destination, is_local, type Talk } from '@svarness/talk';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../composer/command-picker.svelte';
-	import type { Choice } from '../../commands/commands.ts';
-	import { SecretEntry } from '../../secret-entry.svelte.ts';
 
 	let {
 		talk,

@@ -5,8 +5,9 @@
 		WidgetRecord,
 	} from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import type { ThemeColors } from '@svarness/view';
+	import type { CodeColors } from '@svarness/view';
 	import { untrack } from 'svelte';
+	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { set_reply_parts } from './reply-parts.ts';
 
@@ -27,12 +28,12 @@
 			views?: readonly View[];
 		};
 		streaming: boolean;
-		theme: ThemeColors;
+		theme: CodeColors;
 		max_lines?: number;
 		onpin?: (id: number) => void;
 	} = $props();
 
-	const { Box, Markdown } = get_primitives();
+	const { Box } = get_primitives();
 
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();

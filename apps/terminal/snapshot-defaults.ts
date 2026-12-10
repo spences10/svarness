@@ -2,12 +2,12 @@
 // and fails on any difference; `--update` records the current values.
 // The snapshot holds values only, so a changed default is a visible line
 // in the pull request's diff for the reviewer.
-import { readFileSync, writeFileSync } from 'node:fs';
 import {
 	current_defaults,
 	default_changes,
 	type Defaults,
-} from './src/defaults.ts';
+} from '@svarness/app/defaults';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const snapshot = new URL(
 	'../../tools/checks/defaults-snapshot.json',

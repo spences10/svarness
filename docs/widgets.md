@@ -34,7 +34,7 @@ conversation, as the terminal does, below it on a narrow screen. A
 widget a reply started stays in that reply until pinned. Pins are
 saved with the session; resuming starts them again from their source
 and arguments. Source:
-[apps/terminal/src/widgets/pins.ts](../apps/terminal/src/widgets/pins.ts),
+[packages/app/src/widgets/pins.ts](../packages/app/src/widgets/pins.ts),
 [apps/terminal/src/widgets/pinned-column.svelte](../apps/terminal/src/widgets/pinned-column.svelte).
 
 ## Sources and limits
@@ -50,7 +50,7 @@ and arguments. Source:
 with it (`/watch git` is `git_status`) and `status` for `git_status`.
 In the terminal, Tab after `/watch ` completes source names, then the
 `key=` arguments the source takes. Source:
-[apps/terminal/src/watch-completion.ts](../apps/terminal/src/watch-completion.ts).
+[packages/app/src/watch-completion.ts](../packages/app/src/watch-completion.ts).
 
 Limits:
 

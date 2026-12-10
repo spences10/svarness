@@ -12,15 +12,6 @@ export function provide_dimensions(): TerminalDimensions {
 	return dimensions;
 }
 
-// Columns the composer's top border has for a title. The app pads the column
-// the composer sits in, two columns either side once the terminal is 64 wide
-// and one below; this takes the wider padding at every width, as
-// composer/name.svelte does, so the title and the name count the same columns.
-// opentui keeps a corner and a rule either side of a title and draws it with a
-// space at each end, so the box has to be six columns wider than the title or
-// it drops the title whole.
-export const composer_title_room = (width: number) => width - 10;
-
 // Columns for diff or output text inside a card: the terminal width less app
 // padding, scrollbar, left border and card padding.
 export const text_room = (dimensions: TerminalDimensions) =>

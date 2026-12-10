@@ -24,9 +24,9 @@ count; Enter or Left / Right turns it on or off and saves `enabled` in
 the `mcp.json` that defines it (see mcp). On the browser twin F2 opens
 the Approvals settings, the one section it has; the other settings
 live in the terminal. Fields:
-[apps/terminal/src/settings/settings.svelte.ts](../apps/terminal/src/settings/settings.svelte.ts),
+[packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
-[apps/terminal/src/settings/sections.ts](../apps/terminal/src/settings/sections.ts).
+[packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
 
 **Personal role** opens `$XDG_CONFIG_HOME/svarness/role.md` (default:
 `~/.config/svarness/role.md`). If missing, the editor shows the
@@ -156,5 +156,5 @@ Themes are defined in [packages/view](../packages/view/src/index.ts);
 `/theme` or F6 picks one, Esc cancels. The choice is saved. A scroll
 box's bar shares the palette: the thumb is `muted` and the track the
 colour of the box it scrolls, instead of OpenTUI's greys
-([apps/terminal/src/scroll-bar.ts](../apps/terminal/src/scroll-bar.ts)).
+([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.

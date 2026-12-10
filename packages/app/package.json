@@ -1,0 +1,35 @@
+{
+	"name": "@svarness/app",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"scripts": {},
+	"dependencies": {
+		"@svarness/ask-user": "workspace:*",
+		"@svarness/context": "workspace:*",
+		"@svarness/core": "workspace:*",
+		"@svarness/history": "workspace:*",
+		"@svarness/local": "workspace:*",
+		"@svarness/markdown": "workspace:*",
+		"@svarness/mcp": "workspace:*",
+		"@svarness/model": "workspace:*",
+		"@svarness/observability": "workspace:*",
+		"@svarness/sandbox": "workspace:*",
+		"@svarness/settings": "workspace:*",
+		"@svarness/sqlite": "workspace:*",
+		"@svarness/talk": "workspace:*",
+		"@svarness/team": "workspace:*",
+		"@svarness/telemetry": "workspace:*",
+		"@svarness/view": "workspace:*",
+		"string-width": "catalog:",
+		"svelte": "catalog:",
+		"valibot": "catalog:",
+		"which": "catalog:"
+	},
+	"devDependencies": {
+		"@svarness/test-support": "workspace:*",
+		"@types/which": "catalog:"
+	}
+}

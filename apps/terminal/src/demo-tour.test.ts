@@ -1,3 +1,10 @@
+import { create_demo } from '@svarness/app/demo';
+import {
+	numbered_step,
+	tour,
+	worded_step,
+} from '@svarness/app/demo/tour';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import {
 	create_command_runner,
@@ -10,9 +17,6 @@ import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { create_demo } from './demo.ts';
-import { numbered_step, tour, worded_step } from './demo/tour.ts';
-import { Settings } from './settings/settings.svelte.ts';
 import { retry_frame_waits } from './test/frames.ts';
 
 // The tour in the real app, with a real shell, over a model that is only

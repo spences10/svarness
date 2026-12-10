@@ -5,7 +5,9 @@
 		ticker,
 	} from '@svarness/ui';
 	import QueueList from '@svarness/ui/queue-list.svelte';
+	import WidgetBox from '@svarness/ui/widget-box.svelte';
 	import {
+		css_code_colors,
 		css_theme,
 		pinned_widgets_text,
 		status_words,
@@ -24,7 +26,6 @@
 	} from './attach.ts';
 	import Composer from './composer.svelte';
 	import { set_app } from './context.ts';
-	import WidgetBox from './directives/widget-box.svelte';
 	import { agent_nav } from './extensions/index.ts';
 	import { FileDrop } from './file-drop.svelte.ts';
 	import ObservabilityPage from './observability/page.svelte';
@@ -61,6 +62,7 @@
 	set_directive_data({
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
+		now: () => session.now,
 	});
 
 	// A live agent opens its conversation; an ended one resumes its saved
@@ -311,6 +313,7 @@
 					{#each pinned as widget (widget.id)}
 						<WidgetBox
 							{widget}
+							theme={css_code_colors}
 							onclose={() =>
 								session.act({ action: 'unwatch', id: widget.id })}
 						/>

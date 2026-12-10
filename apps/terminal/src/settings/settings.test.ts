@@ -1,13 +1,13 @@
+import { settings_rows } from '@svarness/app/settings/rows';
+import { settings_sections } from '@svarness/app/settings/sections';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
-import { settings_rows } from './rows.ts';
-import { settings_sections } from './sections.ts';
-import { Settings } from './settings.svelte.ts';
-import { gated_context } from './turn-settings.ts';
 
 function memory(): SettingsStore & { data: Map<string, string> } {
 	const data = new Map<string, string>();

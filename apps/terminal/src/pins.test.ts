@@ -1,14 +1,16 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import {
+	newest_in_reply,
+	pin_layout,
+} from '@svarness/app/widgets/pins';
 import {
 	Conversation,
 	type ChatModel,
 	type WidgetSource,
 } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { newest_in_reply } from './widgets/pins.ts';
-import { Settings } from './settings/settings.svelte.ts';
-import { pin_layout } from './widgets/pins.ts';
 
 const note: WidgetSource = {
 	name: 'note',

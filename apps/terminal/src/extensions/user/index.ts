@@ -1,3 +1,4 @@
+import { user_commands } from '@svarness/app/extensions/commands';
 import type { Questions } from '@svarness/ask-user';
 import type { ToolHooks } from '@svarness/core';
 import { dirname, join, resolve } from 'node:path';
@@ -95,13 +96,7 @@ export const project_extensions_folder = (cwd: string) =>
 // function that registers handlers and tools (docs/extensions.md).
 export const user: Extension<UserSlot> = {
 	id: 'user',
-	commands: [
-		{
-			id: 'extensions',
-			label: '/extensions',
-			description: 'List your own extensions and any that failed',
-		},
-	],
+	commands: user_commands,
 	start(live) {
 		const slot = new UserSlot(live.cwd, live.questions);
 		const project = project_extensions_folder(live.cwd);

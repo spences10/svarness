@@ -1,3 +1,5 @@
+import { set_draft } from '@svarness/app/composer';
+import type { ExtensionKey as Key } from '@svarness/app/extensions/types';
 import {
 	HoldSpace,
 	LiveTranscript,
@@ -6,12 +8,10 @@ import {
 	type Talk,
 } from '@svarness/talk';
 import type { Theme } from '@svarness/view';
+import { listening_text, transcribing_text } from '@svarness/view';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
-import { set_draft } from '../../composer.ts';
-import type { ExtensionKey as Key } from '../extension.ts';
 import { start_meter } from './meter.ts';
-import { listening_text, transcribing_text } from '@svarness/view';
 
 function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {
 	if (release) return 'release';

@@ -24,6 +24,8 @@
 		"@twinkleplop/sql": "catalog:",
 		"@twinkleplop/svelte": "catalog:",
 		"@twinkleplop/typescript": "catalog:",
-		"@twinkleplop/yaml": "catalog:"
+		"@twinkleplop/yaml": "catalog:",
+		"svelte": "catalog:",
+		"valibot": "catalog:"
 	}
 }

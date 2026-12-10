@@ -3,7 +3,7 @@
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { set_primitives } from '@svarness/ui';
 	import Details from '@svarness/ui/details.svelte';
-	import { css_theme } from '@svarness/view';
+	import { css_code_colors } from '@svarness/view';
 	import { web_primitives } from '../primitives/index.ts';
 	import ClickBox from './click-box.svelte';
 
@@ -12,4 +12,8 @@
 	set_primitives({ ...web_primitives(), Box: ClickBox });
 </script>
 
-<Details {node} args={{ summary: 'Full log' }} theme={css_theme} />
+<Details
+	{node}
+	args={{ summary: 'Full log' }}
+	theme={css_code_colors}
+/>

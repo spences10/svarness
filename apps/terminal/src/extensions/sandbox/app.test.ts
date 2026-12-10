@@ -1,13 +1,13 @@
+import { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
 import { Conversation, type ChatModel } from '@svarness/core';
-import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import { sandbox as sandbox_extension } from './index.ts';
+import { afterEach, expect, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
-import { SandboxSetup } from './setup.ts';
+import { sandbox as sandbox_extension } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 let dir: string;

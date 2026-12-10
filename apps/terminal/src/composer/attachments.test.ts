@@ -1,4 +1,13 @@
-import { expect, test } from 'vite-plus/test';
+import {
+	attach_images,
+	chip_line,
+	finalize,
+	find_image_paths,
+	image_dimensions,
+	load_image,
+	remove_chip_before,
+} from '@svarness/app/composer/attachments';
+import { image_mime, max_attachment_bytes } from '@svarness/core';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -9,16 +18,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { image_mime, max_attachment_bytes } from '@svarness/core';
-import {
-	attach_images,
-	chip_line,
-	find_image_paths,
-	finalize,
-	image_dimensions,
-	load_image,
-	remove_chip_before,
-} from './attachments.ts';
+import { expect, test } from 'vite-plus/test';
 import { png } from '../test/image.ts';
 
 function sandbox() {

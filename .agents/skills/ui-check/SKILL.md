@@ -43,5 +43,5 @@ A UI change is not done until it has been seen running. Tests and
   `packages/view/src/wording/`: `pnpm run check` fails on the same
   text written in both apps (`tools/checks/shared-text.ts`), but not
   on wording that already differs.
-- The demo tour (`apps/terminal/src/demo.ts`) and `docs/` mention the
+- The demo tour (`packages/app/src/demo.ts`) and `docs/` mention the
   new behaviour.

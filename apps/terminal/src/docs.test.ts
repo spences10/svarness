@@ -1,13 +1,16 @@
-import { expect, test } from 'vite-plus/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
 	capabilities_summary,
 	commands,
 	tools_help,
-} from './commands/commands.ts';
-import { fields, Settings } from './settings/settings.svelte.ts';
+} from '@svarness/app/commands/commands';
+import {
+	fields,
+	Settings,
+} from '@svarness/app/settings/settings.svelte';
 import { built_in_tool_names } from '@svarness/model';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 
 const docs = join(import.meta.dirname, '../../../docs');
 

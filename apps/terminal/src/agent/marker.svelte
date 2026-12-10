@@ -1,6 +1,6 @@
 <script lang="ts">
+	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import { viewing_agent_text, type Theme } from '@svarness/view';
-	import type { AgentNav } from './nav.svelte.ts';
 
 	let { agents, theme }: { agents: AgentNav; theme: Theme } =
 		$props();

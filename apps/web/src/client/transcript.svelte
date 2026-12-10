@@ -2,6 +2,7 @@
 	import { set_primitives } from '@svarness/ui';
 	import CompactionCard from '@svarness/ui/compaction-card.svelte';
 	import Messages from '@svarness/ui/messages.svelte';
+	import Splash from '@svarness/ui/splash.svelte';
 	import Thinking from '@svarness/ui/thinking.svelte';
 	import UserText from '@svarness/ui/user-text.svelte';
 	import { css_code_colors } from '@svarness/view';
@@ -11,7 +12,6 @@
 		WireScalars,
 	} from '../wire/index.ts';
 	import { web_primitives } from './primitives/index.ts';
-	import Splash from './splash.svelte';
 
 	let {
 		messages,
@@ -135,20 +135,14 @@
 						/>
 					{/if}
 				{/snippet}
-				{#snippet thumb(message, n)}
-					{@const hash = message.images?.[n]?.hash}
-					{#if hash}
-						<img
-							class="thumb"
-							src="/images/{hash}"
-							alt={message.images?.[n]?.name}
-							loading="lazy"
-						/>
-					{/if}
-				{/snippet}
 				{#snippet empty()}
 					{#if splash && theme}
-						<Splash {splash} {theme} />
+						<Splash
+							{theme}
+							width={40}
+							facts={splash.facts}
+							animate={splash.animate}
+						/>
 					{/if}
 				{/snippet}
 			</Messages>

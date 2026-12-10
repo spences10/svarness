@@ -89,4 +89,4 @@ arrives every ~10 ms instead of every 128 ms.
 
 Source: [packages/talk/src/talk.ts](../packages/talk/src/talk.ts),
 [apps/terminal/src/extensions/talk/dictation.svelte.ts](../apps/terminal/src/extensions/talk/dictation.svelte.ts),
-[apps/terminal/src/extensions/talk/commands.ts](../apps/terminal/src/extensions/talk/commands.ts).
+[packages/app/src/extensions/talk/commands.ts](../packages/app/src/extensions/talk/commands.ts).

@@ -1,7 +1,7 @@
+import type { StartupNotice } from '@svarness/app/notice';
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
-import type { StartupNotice } from '../notice.ts';
+import { expect, test } from 'vite-plus/test';
 import NoticeBox from './notice-box.svelte';
 
 async function notice_frame(

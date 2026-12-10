@@ -15,4 +15,4 @@ description: Refer to workspace files and folders from a chat message.
   and to omit the marker and quotes when calling tools.
 
 Source:
-[apps/terminal/src/composer/mentions.ts](../apps/terminal/src/composer/mentions.ts).
+[packages/app/src/composer/mentions.ts](../packages/app/src/composer/mentions.ts).

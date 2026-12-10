@@ -1,3 +1,4 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import {
 	Conversation,
 	type ChatMessage,
@@ -5,12 +6,11 @@ import {
 	type RequestRecord,
 } from '@svarness/core';
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import Footer from './footer.svelte';
-import { Settings } from './settings/settings.svelte.ts';
 import { frame_with, retry_frame_waits } from './test/frames.ts';
 
 const theme = themes[0];

@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { server_now } from '@svarness/app/extensions/mcp/commands';
 	import type { McpSession } from '@svarness/mcp';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onMount, untrack } from 'svelte';
-	import { server_now } from './commands.ts';
 
 	let {
 		session,

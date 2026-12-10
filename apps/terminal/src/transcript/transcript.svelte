@@ -1,14 +1,14 @@
 <script lang="ts">
+	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { ChatMessage, Conversation } from '@svarness/core';
 	import { set_primitives } from '@svarness/ui';
 	import CompactionCard from '@svarness/ui/compaction-card.svelte';
 	import Messages from '@svarness/ui/messages.svelte';
+	import Splash from '@svarness/ui/splash.svelte';
 	import Thinking from '@svarness/ui/thinking.svelte';
 	import UserText from '@svarness/ui/user-text.svelte';
 	import { splash_facts, type Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives/index.ts';
-	import type { Settings } from '../settings/settings.svelte.ts';
-	import Splash from '../splash.svelte';
 	import { version } from '../version.ts';
 
 	let {

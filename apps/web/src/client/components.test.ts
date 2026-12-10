@@ -1,20 +1,19 @@
 import { MarkdownDocument } from '@svarness/markdown';
 import { directive_data_key, type DirectiveData } from '@svarness/ui';
-import { brand_text, key_hints, themes } from '@svarness/view';
+import { brand_text, flip, key_hints, themes } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
 import type { WireMessage } from '../wire/index.ts';
 import Composer from './composer.svelte';
 import { app_key } from './context.ts';
-import WidgetBox from './directives/widget-box.svelte';
-import Markdown from './markdown.svelte';
 import { box_style } from './primitives/style.ts';
 import StatusLine from './status-line.svelte';
 import DetailsHost from './test/details-host.svelte';
-import QueueHost from './test/queue-host.svelte';
 import MarkdownHost from './test/markdown-host.svelte';
+import QueueHost from './test/queue-host.svelte';
 import ReplyHost from './test/reply-host.svelte';
+import WidgetHost from './test/widget-host.svelte';
 import Transcript from './transcript.svelte';
 
 // Server output without hydration markers, and with whitespace collapsed as a browser would.
@@ -39,7 +38,7 @@ const reply = (message: Partial<WireMessage> & { text: string }) =>
 			message: { role: 'assistant', ...message },
 			streaming: false,
 		},
-		new Map([
+		new Map<unknown, unknown>([
 			[
 				app_key,
 				{
@@ -48,6 +47,7 @@ const reply = (message: Partial<WireMessage> & { text: string }) =>
 					revision: () => 0,
 				},
 			],
+			[directive_data_key, { now: () => 10_000 }],
 		]),
 	);
 
@@ -56,13 +56,23 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 		'A **bold** and _soft_ word, `code`, ~~gone~~ and [site](https://example.com) or [bad](javascript:alert(1)).',
 	);
 
-	expect(out).toContain('<strong>bold</strong>');
-	expect(out).toContain('<em>soft</em>');
-	expect(out).toContain('<code class="inline">code</code>');
-	expect(out).toContain('<s>gone</s>');
+	expect(out).toContain('<span style="font-weight:700">bold</span>');
+	expect(out).toContain(
+		'<span style="font-style:italic">soft</span>',
+	);
+	expect(out).toContain(
+		'<span style="color:var(--code)">code</span>',
+	);
+	expect(out).toContain(
+		'<span style="text-decoration:line-through">gone</span>',
+	);
 	expect(out).toContain('href="https://example.com/"');
 	expect(out).toContain('rel="noopener noreferrer"');
-	expect(out).not.toContain('javascript:');
+	// A link shows where it goes, as in the terminal.
+	expect(out).toContain(
+		'<span style="color:var(--muted)"> (https://example.com)</span>',
+	);
+	expect(out).not.toContain('href="javascript:');
 	expect(out).toContain('bad');
 });
 
@@ -72,7 +82,7 @@ test('relative links point at the server file view, other schemes get no href', 
 	);
 
 	expect(out).toContain('href="/file?path=docs%2Fweb.md"');
-	expect(out).not.toContain('file:///');
+	expect(out).not.toContain('href="file:');
 	expect(out).not.toContain('href="#top"');
 });
 
@@ -97,15 +107,30 @@ test('block nodes: headings, lists, tasks, quotes, rules and tables', () => {
 		].join('\n'),
 	);
 
-	expect(out).toContain('<h2>Title</h2>');
-	expect(out).toContain('<ol');
-	expect(out).toContain('<ul');
-	expect(out).toMatch(/<input[^>]*type="checkbox"[^>]*checked/);
-	expect(out).toContain('<blockquote>');
-	expect(out).toContain('<hr');
-	expect(out).toContain('<table>');
-	expect(out).toContain('<th style="text-align: left;">a</th>');
-	expect(out).toContain('<td style="text-align: right;">2</td>');
+	// Headings, quotes and rules are drawn as the terminal draws them.
+	expect(out).toContain(
+		'<div style="color:var(--accent);font-weight:700;white-space:pre-wrap">Title</div>',
+	);
+	expect(out).toContain(
+		'width:3ch;flex-shrink:0"><div style="color:var(--accent)">1.</div>',
+	);
+	expect(out).toContain('<div style="color:var(--accent)">2.</div>');
+	expect(out).toContain('<div style="color:var(--accent)">[x]</div>');
+	expect(out).toContain('<div style="color:var(--accent)">[ ]</div>');
+	expect(out).toContain(
+		'padding-left:1ch;border-left:1px solid var(--muted)',
+	);
+	expect(out).toContain(
+		'border-top:1px solid var(--border);height:1lh',
+	);
+	expect(out).toContain('┌───┬───┐');
+	expect(out).toContain(
+		'│</span> <span style="font-weight:700">a</span> <span',
+	);
+	expect(out).toContain('└───┴───┘');
+	expect(out).not.toMatch(
+		/<(h2|ol|ul|li|table|blockquote|hr|input)\b/,
+	);
 });
 
 test('code fences are highlighted with theme classes, and text is escaped', () => {
@@ -151,7 +176,7 @@ test('directives render as DOM: callout, chart, tree, progress, details', () => 
 
 	expect(out).toContain('border-left:1px solid var(--warning)');
 	expect(out).toContain('Warning');
-	expect(out).toContain('<strong>gap</strong>');
+	expect(out).toContain('<span style="font-weight:700">gap</span>');
 	expect(out).toContain('core ');
 	expect(out).toContain(' 24');
 	expect(out).toContain('├─ ');
@@ -192,19 +217,16 @@ test('callout and chart come from @svarness/ui and draw cells as ch and lh', () 
 		].join('\n'),
 	);
 
-	const box =
-		'display:flex;flex-direction:column;box-sizing:border-box;min-width:0';
-
 	expect(out).toBe(
-		`<div class="md"><div style="${box};padding-right:1ch;padding-left:1ch;border-left:1px solid var(--warning);background:var(--surface);flex-shrink:0">` +
+		`${md}<div style="${box};padding-right:1ch;padding-left:1ch;border-left:1px solid var(--warning);background:var(--surface);flex-shrink:0">` +
 			'<div style="color:var(--warning);font-weight:700">Warning</div> ' +
-			'<div class="md"><p>Mind the <strong>gap</strong>.</p></div></div>' +
-			`<div style="${box};flex-shrink:0">` +
+			`${md}<div style="color:var(--text);white-space:pre-wrap">Mind the <span style="font-weight:700">gap</span>.</div></div></div></div></div>` +
+			`<div style="${box};margin-top:1lh;flex-shrink:0"><div style="${box};flex-shrink:0">` +
 			'<div style="color:var(--text);font-weight:700">Sales</div> ' +
 			'<div style="color:var(--text);white-space:pre">' +
 			'<span style="color:var(--muted)">kiwi </span><span style="color:var(--accent)">████████████████████</span> 10 ' +
 			'<span style="color:var(--muted)">fig </span><span style="color:var(--accent)">██████████░░░░░░░░░░</span> 5</div> ' +
-			'<div style="color:var(--muted)">1 row skipped (not a number)</div></div></div>',
+			'<div style="color:var(--muted)">1 row skipped (not a number)</div></div></div></div>',
 	);
 });
 
@@ -248,15 +270,19 @@ test('a reply shows its change, check and widget at their markers, and nothing f
 
 	expect(out).toContain('Edited');
 	expect(out).toContain('greet.ts');
-	expect(out).toContain('class="diff-del"');
-	expect(out).toContain('class="diff-add"');
+	expect(out).toContain(
+		'<span style="color:var(--danger)">- </span>',
+	);
+	expect(out).toContain(
+		'<span style="color:var(--success)">+ </span>',
+	);
 	expect(out).toContain('+1');
 	expect(out).toContain('Check failed');
 	expect(out).toContain('boom');
 	expect(out).toContain('live');
 	expect(out).toContain('· 6s');
-	// One change card only: the marker for a change that does not exist is empty.
-	expect(out.match(/class="card change/g)?.length).toBe(1);
+	// One change only: the marker for a change that does not exist is empty.
+	expect(out.match(/Edited/g)?.length).toBe(1);
 });
 
 test('a change card and a file widget highlight code by file extension, and the widget header stays compact', () => {
@@ -290,10 +316,16 @@ test('a change card and a file widget highlight code by file extension, and the 
 		],
 	});
 
-	expect(out).toContain('class="diff-add"');
-	expect(out).toContain('<span class="tok-keyword">const</span>');
-	expect(out).toContain('<span class="tok-keyword">export</span>');
-	expect(out).toContain('class="args"');
+	expect(out).toContain(
+		'<span style="color:var(--success)">+ </span>',
+	);
+	expect(out).toContain(
+		'<span style="color:var(--syntax-keyword)">const</span>',
+	);
+	expect(out).toContain(
+		'<span style="color:var(--syntax-keyword)">export</span>',
+	);
+	expect(out).toContain('file</span> greet.ts · ');
 	expect(out).not.toContain('updated');
 	expect(out).not.toContain('ago');
 });
@@ -328,14 +360,14 @@ test('a change a saved session left pending is still drawn, and an ended widget 
 		],
 	});
 
-	expect(out).toContain('class="card change tone-warning"');
+	expect(out).toContain('border-left:1px solid var(--warning)');
 	expect(out).toContain('ended');
 	expect(out).toContain('last value');
 	expect(out).toContain('main');
 	expect(out).toContain('a.ts');
 });
 
-test('a command shows as a card with collapsible output; one a saved session left pending is still drawn', () => {
+test('a command shows as a block with a click row for its output; one a saved session left pending is still drawn', () => {
 	const run = {
 		command: 'pnpm test',
 		cwd: '/work',
@@ -351,13 +383,14 @@ test('a command shows as a card with collapsible output; one a saved session lef
 		commands: [run, { ...run, command: 'make', status: 'pending' }],
 	});
 
-	expect(out).toContain('class="card command tone-danger"');
+	expect(out).toContain('border-left:1px solid var(--danger)');
 	expect(out).toContain('Failed');
 	expect(out).toContain('$ pnpm test');
 	expect(out).toContain('exit 1 · 1.0s');
-	expect(out).toContain('<details');
+	expect(out).toContain('role="button"');
+	expect(out).toContain('Output (1 line)');
 	expect(out).toContain('1 fail &lt;b>');
-	expect(out.match(/class="card command/g)?.length).toBe(2);
+	expect(out.match(/border-left:1px solid/g)?.length).toBe(2);
 	expect(out).toContain('$ make');
 });
 
@@ -375,16 +408,16 @@ test('a command card counts its output lines like the terminal, opens when it fa
 		commands: [run],
 	});
 
-	expect(passed).toContain('Output (3 lines)');
-	expect(passed).not.toMatch(/<details[^>]* open/);
+	expect(passed).toContain('▶ Output (3 lines)');
+	expect(passed).not.toContain('a\nb\nc');
 
 	const failed = reply({
 		text: '::command(index=0)',
 		commands: [{ ...run, exit_code: 1 }],
 	});
 
-	expect(failed).toMatch(/<details[^>]* open/);
-	expect(failed).toContain('Output (3 lines)');
+	expect(failed).toContain('▼ Output (3 lines)');
+	expect(failed).toContain('>a b c<');
 
 	const live = reply({
 		text: '::command(index=0)',
@@ -403,16 +436,28 @@ test('a command that prints one file shows its output highlighted, with a number
 		output: '     1\texport const a = 1;\n     2\t// <b>\n',
 	};
 
+	const piped = { ...run, command: 'cat a.ts | head' };
+
+	// A finished command is folded until it is opened.
+	flip(run);
+	flip(piped);
+
 	const out = reply({
 		text: '::command(index=0)\n\n::command(index=1)',
-		commands: [run, { ...run, command: 'cat a.ts | head' }],
+		commands: [run, piped],
 	});
 
-	expect(out).toContain('<span class="tok-keyword">export</span>');
-	expect(out).toContain('<span class="muted"> 1 </span>');
+	expect(out).toContain(
+		'<span style="color:var(--syntax-keyword)">export</span>',
+	);
+	expect(out).toContain(
+		'<span style="color:var(--muted)"> 1 </span>',
+	);
 	expect(out).toContain('&lt;b>');
 	// The piped command shows its output as one plain text.
-	expect(out).toContain('<pre class="output"> 1 export');
+	expect(out).toContain(
+		'<div style="color:var(--text);white-space:pre"> 1 export',
+	);
 });
 
 test('box props map cells to ch and lh, and borders to 1px lines', () => {
@@ -438,25 +483,28 @@ test('box props map cells to ch and lh, and borders to 1px lines', () => {
 const box =
 	'display:flex;flex-direction:column;box-sizing:border-box;min-width:0';
 
+// What the shared Markdown opens a reply with: its box and the first block's.
+const md = `<div style="${box};flex-shrink:0"><div style="${box};flex-shrink:0">`;
+
 test('tree, progress and usage come from @svarness/ui and draw cells as ch and lh', () => {
 	expect(
 		markdown(
 			':::tree(title=src)\n- lib/\n  - util.ts\n- main.ts\n:::',
 		),
 	).toBe(
-		`<div class="md"><div style="${box};flex-shrink:0">` +
+		`${md}<div style="${box};flex-shrink:0">` +
 			'<div style="color:var(--text);font-weight:700">src</div> ' +
 			'<div style="color:var(--text);white-space:pre">' +
 			'<span style="color:var(--border)">├─ </span><span style="color:var(--accent);font-weight:700">lib/</span> ' +
 			'<span style="color:var(--border)">│ └─ </span>util.ts ' +
-			'<span style="color:var(--border)">└─ </span>main.ts</div> </div></div>',
+			'<span style="color:var(--border)">└─ </span>main.ts</div> </div></div></div>',
 	);
 	expect(markdown('::progress(value=3, max=5, label="Steps")')).toBe(
-		'<div class="md"><div style="color:var(--text);white-space:pre">' +
+		`${md}<div style="color:var(--text);white-space:pre">` +
 			'<span style="color:var(--muted)">Steps </span><span style="color:var(--accent)">' +
 			'█'.repeat(12) +
 			'░'.repeat(8) +
-			'</span> 60%</div></div>',
+			'</span> 60%</div></div></div>',
 	);
 	expect(markdown('::progress(value=9, max=5)')).toContain(
 		'<span style="color:var(--success)">' +
@@ -482,17 +530,17 @@ test('usage reads the data context, says so when there is none, and waits for a 
 
 	const doc = (data?: DirectiveData) =>
 		html(
-			Markdown,
+			MarkdownHost,
 			{ node: MarkdownDocument.parse(source).root },
 			data && new Map([[directive_data_key, data]]),
 		);
 
 	expect(doc()).toBe(
-		'<div class="md"><div style="color:var(--muted)">Usage is not available.</div></div>',
+		`${md}<div style="color:var(--muted)">Usage is not available.</div></div></div>`,
 	);
 	expect(doc({ usage: () => usage })).toBe(
-		'<div class="md"><div style="color:var(--text)"><span style="color:var(--muted)">This workspace ·</span> ' +
-			'2 turns · 3 requests · 4 tool calls · 12k in / 800 out · $0.01 · 4.2s</div></div>',
+		`${md}<div style="color:var(--text)"><span style="color:var(--muted)">This workspace ·</span> ` +
+			'2 turns · 3 requests · 4 tool calls · 12k in / 800 out · $0.01 · 4.2s</div></div></div>',
 	);
 	// A promise has not settled when the page is first drawn.
 	expect(doc({ usage: () => Promise.resolve(usage) })).toContain(
@@ -506,9 +554,9 @@ test('details render collapsed as a button, and the click handler expands them',
 	);
 
 	expect(out).toBe(
-		`<div class="md"><div style="${box};flex-shrink:0">` +
+		`${md}<div style="${box};flex-shrink:0">` +
 			`<div style="${box};flex-shrink:0;cursor:pointer" role="button" tabindex="0">` +
-			'<div style="color:var(--accent)">▸ Full log<span style="color:var(--muted)"> (click to expand)</span></div></div> </div></div>',
+			'<div style="color:var(--accent)">▸ Full log<span style="color:var(--muted)"> (click to expand)</span></div></div> </div></div></div>',
 	);
 	// No DOM here: the host's Box calls the handler once while rendering.
 	const node = MarkdownDocument.parse('Long **text**').root;
@@ -516,7 +564,9 @@ test('details render collapsed as a button, and the click handler expands them',
 	expect(clicked).toContain('▾ Full log');
 	expect(clicked).toContain('(click to collapse)');
 	expect(clicked).toContain('data-clicked="yes"');
-	expect(clicked).toContain('<strong>text</strong>');
+	expect(clicked).toContain(
+		'<span style="font-weight:700">text</span>',
+	);
 	expect(clicked).not.toContain('(click to expand)');
 });
 
@@ -618,25 +668,20 @@ test('a pinned widget leaves its reply, and the pinned panel card has a working 
 	expect(moved).not.toContain('git_status');
 
 	const context = new Map<unknown, unknown>([
-		[
-			app_key,
-			{
-				now: () => 10_000,
-				usage: () => Promise.reject(new Error('no')),
-				revision: () => 0,
-			},
-		],
+		[directive_data_key, { now: () => 10_000 }],
 	]);
 
+	// The × is clickable text, as in the terminal.
 	const card = html(
-		WidgetBox,
+		WidgetHost,
 		{ widget: record, onclose() {} },
 		context,
 	);
 
-	expect(card).toContain('aria-label="Unpin widget"');
-	expect(html(WidgetBox, { widget: record }, context)).not.toContain(
-		'Unpin widget',
+	expect(card).toContain('role="button"');
+	expect(card).toContain('>×<');
+	expect(html(WidgetHost, { widget: record }, context)).not.toContain(
+		'×',
 	);
 });
 

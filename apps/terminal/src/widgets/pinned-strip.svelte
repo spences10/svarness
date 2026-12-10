@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		first_line,
+		pin_strip_rows,
+	} from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
 	import {
 		widget_args_text,
@@ -6,7 +10,6 @@
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
-	import { first_line, pin_strip_rows } from './pins.ts';
 
 	let {
 		widgets,

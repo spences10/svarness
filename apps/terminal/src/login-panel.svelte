@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { type Choice } from '@svarness/app/commands/commands';
+	import { provider_options } from '@svarness/app/model-choices';
+	import { SecretEntry } from '@svarness/app/secret-entry.svelte';
+	import type { ModelServices } from '@svarness/app/services';
 	import type {
 		AuthEvent,
 		AuthInteraction,
@@ -10,12 +14,6 @@
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './composer/command-picker.svelte';
-	import {
-		provider_options,
-		type Choice,
-	} from './commands/commands.ts';
-	import { SecretEntry } from './secret-entry.svelte.ts';
-	import type { ModelServices } from './services.ts';
 
 	let {
 		models,

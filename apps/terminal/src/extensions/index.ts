@@ -1,24 +1,26 @@
+import { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
+import type {
+	ExtensionCommand,
+	ExtensionKey,
+	ExtensionRun,
+	LiveContext,
+} from '@svarness/app/extensions/types';
+import type { AppServices } from '@svarness/app/services';
 import type { ChangeReporter, ExtraTool } from '@svarness/core';
 import { with_ended } from '@svarness/view';
 import type { WebExtension } from '@svarness/web';
 import { untrack } from 'svelte';
-import type { AppServices } from '../services.ts';
 import { agents, TeamSlot } from './agents/index.ts';
 import { ask_user } from './ask-user/index.ts';
 import type {
 	Extension,
-	ExtensionCommand,
 	ExtensionHost,
-	ExtensionKey,
 	ExtensionPanel,
-	ExtensionResult,
-	LiveContext,
 	MountedExtension,
 } from './extension.ts';
 import { lsp } from './lsp/index.ts';
 import { mcp, McpSlot } from './mcp/index.ts';
 import { sandbox } from './sandbox/index.ts';
-import { SandboxSetup } from './sandbox/setup.ts';
 import { talk } from './talk/index.ts';
 import { user, UserSlot } from './user/index.ts';
 
@@ -33,10 +35,6 @@ export const extensions: readonly Extension[] = [
 	talk,
 	user,
 ];
-
-// Every command the extensions add, for the picker, /help and the system prompt.
-export const extension_commands: readonly ExtensionCommand[] =
-	extensions.flatMap((f) => f.commands);
 
 export type { ExtensionPanel } from './extension.ts';
 
@@ -196,9 +194,7 @@ async function opened(
 }
 
 // An extension command's result, with a panel it opens already made.
-export type RunResult =
-	| Exclude<ExtensionResult, { kind: 'panel' }>
-	| { kind: 'open'; panel: ExtensionPanel };
+export type RunResult = ExtensionRun<ExtensionPanel>;
 
 // The extensions inside one running app. Made while the app component
 // starts, so extensions can use Svelte lifecycle hooks.

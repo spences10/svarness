@@ -1,12 +1,12 @@
-import { expect, test } from 'vite-plus/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { action_names } from '@svarness/web/wire';
+import { core_commands } from '@svarness/app/commands/commands';
 import {
 	command_twin_issues,
 	extension_half_issues,
-} from './parity.ts';
-import { core_commands } from './commands.ts';
+} from '@svarness/app/commands/parity';
+import { action_names } from '@svarness/web/wire';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import { extensions } from '../extensions/index.ts';
 
 const web = join(import.meta.dirname, '../../../web/src');

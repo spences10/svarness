@@ -35,6 +35,18 @@ export {
 	type CommandTone,
 } from './command.ts';
 
+export { clip_unbroken } from './clip-unbroken.ts';
+
+export {
+	fit_command,
+	flip,
+	is_open,
+	live_lines,
+	output_key,
+	output_toggle,
+	track_messages,
+} from './command-fold.svelte.ts';
+
 export {
 	source_output,
 	source_rows,
@@ -114,8 +126,14 @@ export {
 } from './user-message.ts';
 
 export {
+	check_widget_data,
+	file_widget_data,
 	git_tone,
+	git_widget_data,
 	widget_args_text,
+	widget_file_lines,
+	widget_git_entries,
+	widget_text_lines,
 	widget_tone,
 	type Tone,
 } from './widget.ts';
@@ -143,3 +161,26 @@ export * from './splash/index.ts';
 export * from './wording/index.ts';
 
 export * from './hash.ts';
+
+export {
+	cell_padding,
+	cell_pieces,
+	nodes_of,
+	table_layout,
+	table_rule,
+	wrap_pieces,
+	type CellColors,
+	type CellStyle,
+	type Piece,
+	type TableLayout,
+} from './markdown-cells.ts';
+
+export {
+	fit_widths,
+	has_scheme,
+	href_of,
+	link_target,
+	shown_text,
+	type LinkResolver,
+	type TextWidth,
+} from './markdown-text.ts';

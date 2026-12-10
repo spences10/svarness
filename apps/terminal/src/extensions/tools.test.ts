@@ -1,3 +1,4 @@
+import { extension_commands } from '@svarness/app/extensions/commands';
 import type { ExtraTool } from '@svarness/core';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { expect, test } from 'vite-plus/test';
@@ -155,4 +156,10 @@ test('the lsp extension offers its tools live, none offline, and stops its serve
 	);
 	expect(names(offline_extensions())).not.toContain('lsp_hover');
 	expect(extensions.map((e) => e.id)).toContain('lsp');
+});
+
+test('the picker lists exactly the commands the extensions declare', () => {
+	expect(extensions.flatMap((e) => e.commands)).toEqual(
+		extension_commands,
+	);
 });
