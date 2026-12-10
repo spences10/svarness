@@ -154,7 +154,7 @@ export function managed(
 			return sandbox;
 		},
 		list: () => provider.list(),
-		exists: provider.exists && ((name) => provider.exists!(name)),
+		exists: (name) => provider.exists(name),
 		async remove(name) {
 			limits.closed(name);
 			await provider.remove(name);

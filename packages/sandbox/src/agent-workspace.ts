@@ -183,11 +183,7 @@ export async function open_sandbox_workspace(
 			`The branch ${branch} already exists, kept from an earlier agent.`,
 		);
 
-	const left = provider.exists
-		? await provider.exists(name)
-		: (await provider.list()).some((s) => s.name === name);
-
-	if (left)
+	if (await provider.exists(name))
 		throw new Error(
 			`Sandbox ${name} of an earlier agent ${agent} is still at ${provider.id}. /sandbox clean brings its changes back and deletes it.`,
 		);

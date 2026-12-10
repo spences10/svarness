@@ -9,6 +9,7 @@ import {
 	readdir,
 	realpath,
 	rm,
+	stat,
 	writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -137,6 +138,11 @@ export function create_fake_provider(
 		open,
 		list: async () =>
 			(await readdir(base).catch(() => [])).map((name) => ({ name })),
+		exists: (name) =>
+			stat(join(base, name)).then(
+				() => true,
+				() => false,
+			),
 		remove: (name) =>
 			rm(join(base, name), { recursive: true, force: true }),
 	};

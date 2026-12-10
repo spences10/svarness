@@ -85,9 +85,9 @@ export type SandboxProvider = {
 	/**
 	 * Whether the sandbox `name` exists now. A provider whose `list` can
 	 * lag behind a create or delete (Daytona's) answers from the
-	 * sandbox itself; absent, callers read `list`.
+	 * sandbox itself.
 	 */
-	exists?(name: string): Promise<boolean>;
+	exists(name: string): Promise<boolean>;
 	/** Deletes a sandbox by name; nothing when it is already gone. */
 	remove(name: string): Promise<void>;
 };

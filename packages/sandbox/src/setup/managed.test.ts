@@ -36,6 +36,7 @@ function recording() {
 			} satisfies Sandbox;
 		},
 		list: async () => [],
+		exists: async () => false,
 		remove: async () => {},
 	};
 
