@@ -5,9 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ProbeResult } from '../probe/results.ts';
 import {
-	find_provider,
+	sandbox_providers,
 	type ProviderEntry,
 } from '../providers/index.ts';
+import {
+	create_offline_test_provider,
+	offline_test_entry,
+} from '../testing/offline-provider.ts';
 import { sandbox_text } from './describe.ts';
 import { SandboxLimits } from './managed.ts';
 import {
@@ -18,7 +22,7 @@ import {
 import type { SandboxSettings } from './settings.ts';
 import { left_over, sandbox_name } from './workspace.ts';
 
-const fake = find_provider('fake')!;
+const fake = offline_test_entry;
 
 // The offline provider, as if it took a key and could keep any network.
 const keyed: ProviderEntry = {
@@ -142,11 +146,11 @@ test('a provider with no image of its own is not offered without one', () => {
 test('a named list limits providers, and one needing no key must be named', () => {
 	const plan = sandbox_plan(
 		{ keyed: 'k1' },
-		{ ...settings, providers: ['fake'] },
+		{ ...settings, providers: ['offline-test'] },
 		[fake, keyed],
 	);
 
-	expect(plan.ready.map((r) => r.entry.id)).toEqual(['fake']);
+	expect(plan.ready.map((r) => r.entry.id)).toEqual(['offline-test']);
 	expect(plan.skipped.map((s) => s.reason)).toEqual([
 		'not in Sandbox providers (F2)',
 	]);
@@ -163,40 +167,58 @@ test('the model is told nothing when no provider is ready', () => {
 	);
 });
 
-test.each([false, true])(
-	'only remote providers are recommended for untrusted code (include fake: %s)',
-	(include_fake) => {
-		const providers = ['docker-cloud', 'daytona'];
+test('the selectable providers are all remote, and the model is told so', () => {
+	expect(sandbox_providers.map((entry) => entry.id)).toEqual([
+		'docker-cloud',
+		'daytona',
+	]);
 
-		if (include_fake) providers.push('fake');
+	const plan = sandbox_plan(
+		{ daytona: 'd', 'docker-cloud': 'c' },
+		{
+			...settings,
+			providers: ['docker-cloud', 'daytona'],
+			images: { 'docker-cloud': ['node:22'] },
+		},
+	);
 
+	const text = sandbox_text(plan.ready);
+
+	expect(text).toContain(
+		"daytona (Daytona; network: open (the provider's default access))",
+	);
+	expect(text).toContain(
+		"docker-cloud (Docker Cloud Sandboxes; network: open (the provider's default access); image node:22, not probed",
+	);
+	expect(text).toContain(
+		"Set workspace to docker-cloud or daytona for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.",
+	);
+	expect(text).not.toContain('trusted tests');
+});
+
+test.each(['fake', 'no-such-provider'])(
+	'a provider id that does not exist (%s) in the settings is never run and is reported',
+	(id) => {
 		const plan = sandbox_plan(
-			{ daytona: 'd', 'docker-cloud': 'c' },
-			{
-				...settings,
-				providers,
-				images: { 'docker-cloud': ['node:22'] },
-			},
+			{ daytona: 'd' },
+			{ ...settings, providers: [id] },
 		);
 
-		const text = sandbox_text(plan.ready);
-
-		expect(text).toContain(
-			"daytona (Daytona; network: open (the provider's default access))",
-		);
-		expect(text).toContain(
-			"docker-cloud (Docker Cloud Sandboxes; network: open (the provider's default access); image node:22, not probed",
-		);
-		expect(text).toContain(
-			"Set workspace to docker-cloud or daytona for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.",
-		);
-		expect(
-			text.includes(
-				'fake only for trusted tests or demos: its commands run on the host without filesystem isolation',
-			),
-		).toBe(include_fake);
+		expect(plan.ready).toEqual([]);
+		expect(plan.unknown).toEqual([id]);
+		expect(sandbox_text(plan.ready)).toBe('');
 	},
 );
+
+test('an id left in the settings does not stop the providers named beside it', () => {
+	const plan = sandbox_plan(
+		{ daytona: 'd' },
+		{ ...settings, providers: ['fake', 'daytona'] },
+	);
+
+	expect(plan.ready.map((r) => r.entry.id)).toEqual(['daytona']);
+	expect(plan.unknown).toEqual(['fake']);
+});
 
 const result = (over: Partial<ProbeResult> = {}): ProbeResult => ({
 	at: 1,
@@ -341,10 +363,8 @@ test('reload lists only inactive agent sandboxes labelled with its session', asy
 		{ name: sandbox_name('/work/b', 'outside'), session: 'one' },
 	];
 
-	const create = await fake.load();
-
 	const provider = {
-		...create({ folder: await folder() }),
+		...create_offline_test_provider({ folder: await folder() }),
 		list: async () => listed,
 	};
 

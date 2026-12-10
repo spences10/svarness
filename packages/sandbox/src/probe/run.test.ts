@@ -2,12 +2,15 @@ import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-	find_provider,
-	type ProviderEntry,
-	type ProviderOptions,
+import type {
+	ProviderEntry,
+	ProviderOptions,
 } from '../providers/index.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
+import {
+	create_offline_test_provider,
+	offline_test_entry,
+} from '../testing/offline-provider.ts';
 import type { SandboxProvider } from '../types.ts';
 import { read_probe_results } from './results.ts';
 import { probe_image, run_probes } from './run.ts';
@@ -25,7 +28,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true });
 });
 
-const fake = find_provider('fake')!;
+const fake = offline_test_entry;
 
 // A provider whose sandbox prints `stdout`, and records what became of it.
 function stub(
@@ -96,10 +99,13 @@ test('a probe in the offline provider finds git and tar, and deletes its sandbox
 	expect(found.missing).toEqual([]);
 	expect(found.contents).toContain('Tools:');
 
-	const create = await fake.load();
-
-	expect(await create({ folder: base }).list()).toEqual([]);
-});
+	expect(
+		await create_offline_test_provider({ folder: base }).list(),
+	).toEqual([]);
+	// The real probe script starts python3, node, java, gcc and other
+	// runtimes the machine has, about 0.3 s alone and many times that on
+	// a loaded CI runner, so it gets more than the default 5 s.
+}, 30_000);
 
 test('an image without git or tar is recorded with what it lacks', async () => {
 	const log: string[] = [];

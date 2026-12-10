@@ -1,7 +1,9 @@
-// An offline provider for tests and the demo: each sandbox is a folder
-// under `folder`, and its commands run on this machine with a bare
-// environment (no keys, no user Git config). Not isolation: nothing stops
-// a command leaving its folder.
+// An offline provider for tests only, imported as
+// `@svarness/sandbox/testing` and never from the registry in
+// providers/index.ts, so the app cannot select it. Each sandbox is a
+// folder under `folder`, and its commands run on this machine with a
+// bare environment (no keys, no user Git config). Not isolation: nothing
+// stops a command leaving its folder.
 import { spawn } from 'node:child_process';
 import {
 	mkdir,
@@ -13,16 +15,19 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
-import { shell_read_file } from '../../files.ts';
+import { shell_read_file } from '../files.ts';
 import type {
 	Sandbox,
 	SandboxProvider,
 	ShellOptions,
 	ShellResult,
-} from '../../types.ts';
-import type { ProviderOptions } from '../index.ts';
+} from '../types.ts';
+import type {
+	ProviderEntry,
+	ProviderOptions,
+} from '../providers/index.ts';
 
-export type FakeProviderOptions = ProviderOptions & {
+export type OfflineTestOptions = ProviderOptions & {
 	/**
 	 * `api`: the sandboxes have `upload` and `download`. `shell`: they do
 	 * not, so files move by shell commands, as on a shell-only provider.
@@ -30,7 +35,7 @@ export type FakeProviderOptions = ProviderOptions & {
 	transfer?: 'api' | 'shell';
 };
 
-function run_fake(
+function run_offline(
 	root: string,
 	home: string,
 	command: string,
@@ -98,8 +103,8 @@ function run_fake(
 	});
 }
 
-export function create_fake_provider(
-	options: FakeProviderOptions,
+export function create_offline_test_provider(
+	options: OfflineTestOptions,
 ): SandboxProvider {
 	const { folder: base, transfer = 'api' } = options;
 
@@ -115,7 +120,7 @@ export function create_fake_provider(
 			name,
 			root,
 			shell: (command, shell_options) =>
-				run_fake(root, home, command, shell_options),
+				run_offline(root, home, command, shell_options),
 			read_file: (path, max_bytes, signal) =>
 				shell_read_file(sandbox, path, max_bytes, signal),
 			stop: async () => {},
@@ -134,7 +139,7 @@ export function create_fake_provider(
 	}
 
 	return {
-		id: 'fake',
+		id: 'offline-test',
 		open,
 		list: async () =>
 			(await readdir(base).catch(() => [])).map((name) => ({ name })),
@@ -147,3 +152,18 @@ export function create_fake_provider(
 			rm(join(base, name), { recursive: true, force: true }),
 	};
 }
+
+/**
+ * The provider as a registry entry, as if it took a key and could keep
+ * any network, for tests that pass entries to the plan or the setup.
+ */
+export const offline_test_entry: ProviderEntry = {
+	id: 'offline-test',
+	label: 'Offline test provider',
+	needs: 'Nothing; tests only.',
+	image: 'image',
+	image_required: false,
+	networks: ['open'],
+	sizes: false,
+	load: async () => create_offline_test_provider,
+};

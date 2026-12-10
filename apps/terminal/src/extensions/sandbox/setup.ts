@@ -1,7 +1,6 @@
 import {
 	build_providers,
 	claim_owner,
-	find_provider,
 	forget_sandbox_key,
 	keyed_providers,
 	left_over,
@@ -22,6 +21,7 @@ import {
 	type LeftOver,
 	type LeftSandbox,
 	type ProbeRun,
+	type ProviderEntry,
 	type Recovered,
 	type SandboxPlan,
 	type SandboxPortsOptions,
@@ -52,6 +52,7 @@ export class SandboxSetup {
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
+	readonly providers: readonly ProviderEntry[];
 	// Whether start offers to clean up the sandboxes left over.
 	readonly prompt_left_over: () => boolean;
 
@@ -64,7 +65,11 @@ export class SandboxSetup {
 		sandbox_prompt?: () => boolean;
 		// Tests probe without a provider.
 		probe?: ProbeRun['probe'];
+		// The providers agents may use. Tests pass their own; the app
+		// uses the registry.
+		providers?: readonly ProviderEntry[];
 	}) {
+		this.providers = live.providers ?? sandbox_providers;
 		this.path = sandbox_keys_path(live.auth_path);
 		this.folder = join(dirname(live.auth_path), 'sandboxes');
 		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
@@ -78,6 +83,7 @@ export class SandboxSetup {
 			keys: () => this.keys(),
 			settings: () => this.#settings?.(),
 			probe: live.probe,
+			entries: this.providers,
 		});
 
 		const prefix = `${workspace_id(live.cwd)}-`;
@@ -126,7 +132,7 @@ export class SandboxSetup {
 	keys = () => read_sandbox_keys(this.path);
 
 	// Providers that take a key, for /sandbox key.
-	keyed_entries = () => sandbox_providers.filter((e) => e.key);
+	keyed_entries = () => this.providers.filter((e) => e.key);
 
 	// The sandbox settings (F2); undefined without them (tests).
 	settings = () => this.#settings?.();
@@ -140,7 +146,7 @@ export class SandboxSetup {
 			sandbox_plan(
 				this.keys(),
 				settings,
-				sandbox_providers,
+				this.providers,
 				this.probes.results,
 			)
 		);
@@ -216,7 +222,7 @@ export class SandboxSetup {
 
 	// Checks the key's shape, then stores it. Returns the provider's label.
 	save(id: string, key: string) {
-		const entry = find_provider(id);
+		const entry = this.providers.find((one) => one.id === id);
 
 		if (!entry?.key) throw new Error(`No sandbox provider ${id}.`);
 
@@ -247,7 +253,7 @@ export class SandboxSetup {
 			return { sandboxes: [], failed: [] };
 
 		return left_over(
-			await keyed_providers(keys, this.folder),
+			await keyed_providers(keys, this.folder, this.providers),
 			this.#cwd,
 			this.live(),
 			this.#in_other_window,

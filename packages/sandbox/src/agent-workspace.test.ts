@@ -14,13 +14,13 @@ import {
 	recover_sandbox,
 } from './agent-workspace.ts';
 import { run_git } from './git.ts';
-import { create_fake_provider } from './providers/fake/index.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { sandbox_name } from './setup/workspace.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');
 const folder = join(base, 'sandboxes');
-const provider = create_fake_provider({ folder });
+const provider = create_offline_test_provider({ folder });
 const signal = new AbortController().signal;
 
 // The shipped policy, with one coding rule on commands.
@@ -159,7 +159,7 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 
 	await rejects(
 		workspace.close(),
-		/did not come back, so sandbox .*-cy at fake is kept/,
+		/did not come back, so sandbox .*-cy at offline-test is kept/,
 	);
 	await workspace.close().catch(() => {});
 	expect(existsSync(sandbox_folder('cy'))).toBe(true);
@@ -201,7 +201,7 @@ test('no sandbox opens when the branch exists or an earlier one is left', async 
 	await rejects(open('eve'), /The branch agents\/eve already exists/);
 	await rejects(
 		open('dee'),
-		/still at fake\. \/sandbox clean brings its changes back/,
+		/still at offline-test\. \/sandbox clean brings its changes back/,
 	);
 	expect(existsSync(sandbox_folder('eve'))).toBe(false);
 });
@@ -217,7 +217,7 @@ test('a name is left or free by the sandbox itself, not by a lagging list', asyn
 
 	await rejects(
 		open_sandbox_workspace(repo, lagging, 'dee', options),
-		/still at fake/,
+		/still at offline-test/,
 	);
 
 	const fay = await open_sandbox_workspace(

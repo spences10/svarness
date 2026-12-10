@@ -19,7 +19,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_fake_provider } from './providers/fake/index.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { run_git } from './git.ts';
 import { hand_back, return_changes } from './hand-back.ts';
 import { hand_in, type HandIn } from './hand-in.ts';
@@ -121,7 +121,7 @@ describe('hand-in', () => {
 
 	beforeAll(async () => {
 		before = await user_state();
-		sandbox = await create_fake_provider({
+		sandbox = await create_offline_test_provider({
 			folder: join(base, 'sandboxes'),
 		}).open('alpha');
 		handed = await hand_in({ repo, sandbox, name: 'alpha', signal });
@@ -339,7 +339,7 @@ describe('hand-in', () => {
 });
 
 test('no changes: the branch is the base', async () => {
-	const sandbox = await create_fake_provider({
+	const sandbox = await create_offline_test_provider({
 		folder: join(base, 'shell'),
 		transfer: 'shell',
 	}).open('gamma');
@@ -389,7 +389,7 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 			'first',
 		]);
 
-		const sandbox = await create_fake_provider({
+		const sandbox = await create_offline_test_provider({
 			folder: join(base, 'bare-sandboxes'),
 		}).open('delta');
 

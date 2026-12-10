@@ -10,7 +10,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { create_fake_provider } from './providers/fake/index.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { create_sandbox_runner } from './runner.ts';
 import { create_sandbox_tools } from './tools.ts';
 
@@ -21,7 +21,7 @@ afterAll(() => rm(base, { recursive: true, force: true }));
 
 for (const transfer of ['api', 'shell'] as const) {
 	describe(`sandbox tools (${transfer} transfer)`, async () => {
-		const provider = create_fake_provider({
+		const provider = create_offline_test_provider({
 			folder: join(base, transfer),
 			transfer,
 		});

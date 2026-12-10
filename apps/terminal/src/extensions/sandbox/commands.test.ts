@@ -6,6 +6,7 @@ import {
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { offline_test_entry } from '@svarness/sandbox/testing';
 import { sandbox_command } from './commands.ts';
 import { SandboxSetup } from './setup.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -34,7 +35,10 @@ const probe = async (
 	note: null,
 });
 
-function setup(text: Partial<typeof stored> = {}) {
+function setup(
+	text: Partial<typeof stored> = {},
+	providers?: readonly ProviderEntry[],
+) {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-cmd-'));
 	roots.push(dir);
 
@@ -43,6 +47,7 @@ function setup(text: Partial<typeof stored> = {}) {
 		cwd: '/work',
 		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
 		probe,
+		providers,
 	});
 }
 
@@ -102,11 +107,28 @@ test('/sandbox forget removes the stored key', () => {
 });
 
 test('a network the provider cannot keep is shown as the reason', () => {
-	const s = setup({ providers: 'fake', network: 'none' });
+	const s = setup({ providers: 'offline-test', network: 'none' }, [
+		offline_test_entry,
+	]);
 
 	expect(text(sandbox_command('', s))).toContain(
-		'Offline (tests and demo) (fake) · cannot keep the Sandbox network setting (none)',
+		'Offline test provider (offline-test) · cannot keep the Sandbox network setting (none)',
 	);
+});
+
+test('a provider id that no longer exists in the settings is ignored and named', () => {
+	const s = setup({ providers: 'fake, daytona' });
+
+	s.save('daytona', 'dtn_secret');
+
+	const status = text(sandbox_command('', s));
+
+	expect(status).toContain('Daytona (daytona) · ready');
+	expect(status).toContain(
+		'Not a sandbox provider, so ignored in Sandbox providers (F2): fake. Providers: docker-cloud, daytona.',
+	);
+	expect(status).not.toContain('(fake)');
+	expect(s.plan()?.ready.map((r) => r.entry.id)).toEqual(['daytona']);
 });
 
 test('a provider with no default image is shown as needing one', () => {

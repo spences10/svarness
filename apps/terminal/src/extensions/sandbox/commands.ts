@@ -2,7 +2,6 @@ import {
 	image_report,
 	image_text,
 	network_text,
-	sandbox_providers,
 } from '@svarness/sandbox';
 import type { ExtensionResult } from '../extension.ts';
 import type { SandboxSetup } from './setup.ts';
@@ -16,7 +15,7 @@ export function sandbox_status_text(setup: SandboxSetup) {
 	const plan = setup.plan();
 	const keys = setup.keys();
 
-	const lines = sandbox_providers.flatMap((entry) => {
+	const lines = setup.providers.flatMap((entry) => {
 		const ready = plan?.ready.find((r) => r.entry.id === entry.id);
 
 		const skipped = plan?.skipped.find(
@@ -37,6 +36,12 @@ export function sandbox_status_text(setup: SandboxSetup) {
 		return [`${entry.label} (${entry.id}) · ${state}`];
 	});
 
+	const ignored = plan?.unknown.length
+		? [
+				`Not a sandbox provider, so ignored in Sandbox providers (F2): ${plan.unknown.join(', ')}. Providers: ${setup.providers.map((entry) => entry.id).join(', ')}.`,
+			]
+		: [];
+
 	const images = image_report(
 		setup.settings()?.images ?? {},
 		setup.probes.results,
@@ -45,6 +50,7 @@ export function sandbox_status_text(setup: SandboxSetup) {
 	return [
 		'Sandboxes · agents may run in these providers',
 		...lines,
+		...ignored,
 		...(images.length
 			? [
 					`Images${setup.probes.running ? ' (probing now)' : ''}:`,
