@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
+	import { reply_parts } from '@svarness/ui';
 	import {
 		theme_vars,
 		view_not_available_text,
 	} from '@svarness/view';
 	import { frame_height } from '../../frame/protocol.ts';
-	import { reply_parts } from '@svarness/ui';
 	import type { WireChange, WireView } from '../../wire/index.ts';
 	import { get_app } from '../context.ts';
 

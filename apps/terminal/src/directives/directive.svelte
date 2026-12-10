@@ -1,13 +1,13 @@
 <script lang="ts">
+	import { find_spec, validate } from '@svarness/directives';
+	import type { MarkdownNode } from '@svarness/markdown';
+	import { set_primitives } from '@svarness/ui';
+	import Markdown from '@svarness/ui/markdown.svelte';
+	import type { Theme } from '@svarness/view';
 	import {
 		unknown_directive_text,
 		wrong_directive_kind_text,
 	} from '@svarness/view';
-	import { find_spec, validate } from '@svarness/directives';
-	import { set_primitives } from '@svarness/ui';
-	import type { MarkdownNode } from '@svarness/markdown';
-	import Markdown from '../transcript/markdown.svelte';
-	import type { Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives/index.ts';
 	import { component_for } from './registry.ts';
 

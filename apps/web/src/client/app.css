@@ -90,17 +90,6 @@ svg text {
 .danger {
 	color: var(--danger);
 }
-.struck {
-	text-decoration: line-through;
-	color: var(--muted);
-}
-.added {
-	color: var(--success);
-}
-.removed {
-	color: var(--danger);
-}
-
 .app {
 	display: flex;
 	flex-direction: column;
@@ -156,11 +145,6 @@ svg text {
 	min-height: 0;
 	overflow-y: auto;
 }
-.widget .unpin {
-	float: right;
-	padding: 0 0.4rem;
-	line-height: 1.2;
-}
 .transcript-wrap {
 	flex: 1;
 	min-height: 0;
@@ -186,110 +170,7 @@ svg text {
 	flex: none;
 	background: var(--bg);
 }
-.splash {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 1rem;
-	margin-top: 12vh;
-}
-.splash canvas {
-	image-rendering: pixelated;
-	max-width: 100%;
-	height: auto;
-}
-.splash-facts {
-	margin: 0;
-	font-family: var(--mono, monospace);
-	white-space: pre;
-}
-.splash-facts div {
-	display: flex;
-	min-height: 1.4em;
-}
-.splash-facts dd {
-	margin: 0;
-}
-.thumb {
-	display: block;
-	max-width: 12rem;
-	max-height: 8rem;
-	border: 1px solid var(--border);
-	border-radius: 4px;
-	margin-top: 0.4rem;
-}
 
-.md > * + * {
-	margin-top: 0.75rem;
-}
-.md p,
-.md ul,
-.md ol {
-	margin: 0;
-}
-.md .tight > li > .md > * + * {
-	margin-top: 0;
-}
-.md h1,
-.md h2,
-.md h3,
-.md h4,
-.md h5,
-.md h6 {
-	margin: 0;
-	color: var(--heading);
-	font-size: 1em;
-}
-.md h1 {
-	font-size: 1.25em;
-}
-.md h2 {
-	font-size: 1.12em;
-}
-.md ul,
-.md ol {
-	padding-left: 1.5rem;
-}
-.md ul > li::marker,
-.md ol > li::marker {
-	color: var(--list);
-}
-.md li.task {
-	list-style: none;
-	margin-left: -1.2rem;
-}
-.md .run {
-	white-space: pre-wrap;
-}
-.md blockquote {
-	margin: 0;
-	padding-left: 0.8rem;
-	border-left: 3px solid var(--quote);
-	color: var(--muted);
-}
-.md hr {
-	border: 0;
-	border-top: 1px solid var(--border);
-	width: 100%;
-}
-code.inline {
-	color: var(--code);
-}
-.table-wrap {
-	overflow-x: auto;
-}
-table {
-	border-collapse: collapse;
-}
-th,
-td {
-	border: 1px solid var(--border);
-	padding: 0.2rem 0.6rem;
-	text-align: left;
-}
-th {
-	background: var(--surface);
-}
 pre {
 	margin: 0;
 	font: inherit;
@@ -363,112 +244,8 @@ pre {
 	flex-wrap: wrap;
 	gap: 0.6rem;
 }
-/* A widget header stays on one line: the name gives way with an ellipsis. */
-.widget > header {
-	flex-wrap: nowrap;
-	white-space: nowrap;
-}
-.widget > header .args {
-	flex: 0 1 auto;
-	min-width: 3ch;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.widget > header .age {
-	flex: none;
-}
-/* A command card's summary holds its header and the output fold. Closed,
-   the command is cut to one line with an ellipsis; open, it wraps whole. */
-.command > summary {
-	cursor: pointer;
-}
-.command > summary > header {
-	flex-wrap: nowrap;
-}
-.command > summary > header code {
-	min-width: 3ch;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.command[open] > summary > header {
-	flex-wrap: wrap;
-}
-.command[open] > summary > header code {
-	overflow: visible;
-	white-space: pre-wrap;
-}
 .card p {
 	margin: 0.2rem 0;
-}
-.tone-success {
-	border-color: var(--success);
-}
-.tone-success > header > strong,
-.tone-success > summary > header > strong {
-	color: var(--success);
-}
-.tone-warning {
-	border-color: var(--warning);
-}
-.tone-warning > header > strong,
-.tone-warning > summary > header > strong {
-	color: var(--warning);
-}
-.tone-danger {
-	border-color: var(--danger);
-}
-.tone-danger > header > strong,
-.tone-danger > summary > header > strong {
-	color: var(--danger);
-}
-.tone-muted {
-	border-color: var(--muted);
-}
-.tone-success .dot {
-	color: var(--success);
-}
-.tone-warning .dot {
-	color: var(--warning);
-}
-.tone-danger .dot {
-	color: var(--danger);
-}
-.diff {
-	overflow-x: auto;
-}
-.diff-add {
-	color: var(--success);
-	background: color-mix(in srgb, var(--success) 12%, transparent);
-}
-.diff-del {
-	color: var(--danger);
-	background: color-mix(in srgb, var(--danger) 12%, transparent);
-}
-.diff-hunk {
-	color: var(--accent);
-}
-.diff-note {
-	color: var(--warning);
-}
-.diff-more summary {
-	cursor: pointer;
-	color: var(--muted);
-}
-.output,
-.file {
-	overflow-x: auto;
-	max-height: 20rem;
-}
-.plain {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-}
-.widgets .card {
-	margin-top: 0;
-	margin-bottom: 0.75rem;
-	box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
 textarea {

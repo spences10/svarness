@@ -13,6 +13,9 @@ export type DirectiveData = {
 	// Reads something that changes when a turn finishes; a component that
 	// reads it re-reads its data then.
 	revision?(): unknown;
+	// The time in milliseconds; reading it inside an effect re-runs the
+	// effect as the clock ticks. Absent: the component keeps its own clock.
+	now?(): number;
 };
 
 export const directive_data_key = Symbol('directive-data');

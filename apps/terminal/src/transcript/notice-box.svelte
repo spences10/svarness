@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { set_primitives, set_view_theme } from '@svarness/ui';
-	import Callout from '@svarness/ui/view-callout.svelte';
-	import type { Theme } from '@svarness/view';
 	import {
 		notice_box_id,
 		notice_parts,
 		type NoticeContent,
 		type StartupNotice,
-	} from '../notice.ts';
+	} from '@svarness/app/notice';
+	import { set_primitives, set_view_theme } from '@svarness/ui';
+	import Callout from '@svarness/ui/view-callout.svelte';
+	import type { Theme } from '@svarness/view';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {

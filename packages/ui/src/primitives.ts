@@ -1,5 +1,5 @@
 import type { MarkdownNode } from '@svarness/markdown';
-import type { ThemeColors } from '@svarness/view';
+import type { CodeColors } from '@svarness/view';
 import {
 	getContext,
 	setContext,
@@ -43,6 +43,8 @@ export type BoxProps = {
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
+	alignItems?: 'flex-start' | 'center' | 'flex-end';
+	justifyContent?: 'flex-start' | 'center' | 'flex-end';
 	// Content wider than the box scrolls sideways on the page. The terminal
 	// has no sideways scroll and cuts it.
 	scroll_x?: boolean;
@@ -74,6 +76,7 @@ export type SpanProps = {
 	bg?: string;
 	bold?: boolean;
 	italic?: boolean;
+	strike?: boolean;
 	children?: Snippet;
 };
 
@@ -84,17 +87,61 @@ export type LinkProps = {
 	children?: Snippet;
 };
 
-// Renders a Markdown node with the app's own Markdown component. The theme
-// is only meaningful to the terminal; the web styles through CSS.
-export type MarkdownProps = {
+// Draws a directive node (::name or :::name) with the app's own component
+// for it. Markdown hands it every directive it meets. The theme is only
+// meaningful to the terminal; the web styles through CSS.
+export type DirectiveProps = {
 	node: MarkdownNode;
-	theme: ThemeColors;
+	theme: CodeColors;
 	streaming?: boolean;
-	gap?: number;
-	// The colour of plain text, when it is not the theme's.
+};
+
+// A picture. Where the app cannot show pixels (the terminal) it draws
+// `label`, the chip text such as `[Image #1] name.png`; the page draws the
+// picture the server keeps under `hash` and the label under it.
+export type ImageProps = {
+	// None for an image kept without its data.
+	hash?: string;
+	label: string;
 	fg?: string;
-	// Cells to fit tables and rules in. The web fits them with CSS.
-	width?: number;
+};
+
+// What a Pixels primitive draws and steps. A SplashScene is one.
+export type PixelSource = {
+	// The cells it fills and the pixels it is made of.
+	size: {
+		columns: number;
+		rows: number;
+		width: number;
+		height: number;
+	};
+	// RGBA, `size.width` by `size.height`. The same array each time.
+	render(): Uint8Array;
+	// Counts up each time the pixels change.
+	frame: number;
+	// Moves it on by `seconds`.
+	step(seconds: number): void;
+	// Nothing more will change.
+	done: boolean;
+};
+
+// A surface of RGBA pixels, `columns` cells across at most. The app says how
+// many pixels one cell holds (`cell`, in the pixels of the source) and
+// `source` makes the frames for that; it returns undefined when they will
+// not fit. Called again if the cell changes.
+// While `animate` the app steps the source from its own clock, until it is
+// done and `more` is false; once the source is done it calls `ontick` with
+// each step's seconds, so the caller can move its own parts on (the typed
+// lines). Without `animate` the finished frame is drawn once.
+export type PixelsProps = {
+	columns: number;
+	source: (cell: {
+		width: number;
+		height: number;
+	}) => PixelSource | undefined;
+	animate: boolean;
+	more?: boolean;
+	ontick?: (seconds: number) => void;
 };
 
 export type Primitives = {
@@ -102,9 +149,23 @@ export type Primitives = {
 	Text: Component<TextProps>;
 	Span: Component<SpanProps>;
 	Link: Component<LinkProps>;
-	Markdown: Component<MarkdownProps>;
+	Directive: Component<DirectiveProps>;
+	Image: Component<ImageProps>;
+	Pixels: Component<PixelsProps>;
+	// Whether the system asks for less motion; the terminal never does.
+	reduced_motion(): boolean;
 	// How many cells a string occupies.
 	text_width(text: string): number;
+	// Where a link in a reply goes: its URL, or for a workspace path the
+	// address the app opens it at. An empty string for a link that goes nowhere.
+	link_href(href: string): string;
+	// Call as a component starts. The function it returns gives the cells a
+	// card's text has to fit in; the page fits text with CSS and gives none.
+	text_room(): () => number | undefined;
+	// Call as a component starts. The function it returns gives the cells a
+	// block of a reply (a table) can fill when its parent does not say; the
+	// page lets blocks scroll sideways and gives none.
+	block_room(): () => number | undefined;
 };
 
 const primitives_key = Symbol('primitives');

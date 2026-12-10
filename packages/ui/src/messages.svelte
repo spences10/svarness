@@ -1,6 +1,6 @@
 <script
 	lang="ts"
-	generics="M extends { role: 'user' | 'assistant'; text: string; images?: readonly { name: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly unknown[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
+	generics="M extends { role: 'user' | 'assistant'; text: string; images?: readonly { name: string; hash?: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly unknown[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
 >
 	import {
 		type CheckResult,
@@ -12,7 +12,7 @@
 	import {
 		seconds,
 		usage_line,
-		type ThemeColors,
+		type CodeColors,
 	} from '@svarness/view';
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './command-history.svelte';
@@ -29,13 +29,12 @@
 		compaction,
 		user_text,
 		thinking,
-		thumb,
 		empty,
 	}: {
 		messages: readonly M[];
 		// A reply is streaming into the last message.
 		replying: boolean;
-		theme: ThemeColors & { user: string };
+		theme: CodeColors;
 		max_lines?: number;
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
@@ -44,13 +43,11 @@
 		compaction: Snippet<[M]>;
 		user_text: Snippet<[M]>;
 		thinking: Snippet<[M, boolean]>;
-		// An image's preview, where the app can show one.
-		thumb?: Snippet<[M, number]>;
 		// What an empty conversation shows before the welcome.
 		empty?: Snippet;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
+	const { Box, Text, Image } = get_primitives();
 </script>
 
 <!-- Each slot stays mounted as its assistant message streams. -->
@@ -73,8 +70,11 @@
 				<CommandHistory commands={message.commands} {theme} />
 			{/if}
 			{#each message.images ?? [] as image, n (n)}
-				{@render thumb?.(message, n)}
-				<Text fg={theme.muted} content={chip_label(n, image.name)} />
+				<Image
+					hash={image.hash}
+					fg={theme.muted}
+					label={chip_label(n, image.name)}
+				/>
 			{/each}
 		</Box>
 	{:else}

@@ -1,8 +1,8 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation, type ChatMessage } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
-import { Settings } from '../settings/settings.svelte.ts';
 
 const run = {
 	cwd: '/work',

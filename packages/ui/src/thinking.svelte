@@ -5,8 +5,9 @@
 		no_reasoning_text,
 		thinking_view,
 		waiting_text,
-		type ThemeColors,
+		type CodeColors,
 	} from '@svarness/view';
+	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { ticker } from './ticker.ts';
 
@@ -20,11 +21,11 @@
 		thinking: Thinking;
 		streaming: boolean;
 		open: boolean;
-		theme: ThemeColors;
+		theme: CodeColors;
 		width?: number;
 	} = $props();
 
-	const { Box, Text, Markdown } = get_primitives();
+	const { Box, Text } = get_primitives();
 
 	const active = $derived(streaming && thinking.ms === undefined);
 

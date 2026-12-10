@@ -1,22 +1,23 @@
 <script lang="ts">
-	import { string_width } from '../string-width.ts';
 	import {
 		inline_role,
 		plain_text,
 		type MarkdownChild,
 		type MarkdownNode,
 	} from '@svarness/markdown';
-	import Code from '@svarness/ui/code.svelte';
-	import Directive from '../directives/directive.svelte';
 	import {
-		link_href,
+		cell_padding,
+		href_of,
 		link_target,
-		shown_text,
-	} from './markdown-text.ts';
+		markup_colors,
+		nodes_of,
+		table_layout,
+		table_rule,
+		type CodeColors,
+	} from '@svarness/view';
+	import Code from './code.svelte';
 	import Markdown from './markdown.svelte';
-	import { markup_colors, type Theme } from '@svarness/view';
-	import { fit_widths } from './markdown-text.ts';
-	import { use_dimensions } from '../dimensions.ts';
+	import { get_primitives } from './primitives.ts';
 	import WrappedTable from './wrapped-table.svelte';
 
 	let {
@@ -28,19 +29,31 @@
 		width,
 	}: {
 		node: MarkdownNode;
-		theme: Theme;
+		theme: CodeColors;
 		streaming?: boolean;
+		// The colour of plain text, when it is not the theme's.
 		fg?: string;
 		gap?: number;
-		// Columns available to this block; defaults to the terminal minus the app padding.
+		// Cells available to this block, for fitting tables. Without it, the
+		// room the app gives a block of a reply; the page has none and lets
+		// a wide table scroll.
 		width?: number;
 	} = $props();
 
-	const dimensions = use_dimensions();
+	const {
+		Box,
+		Text,
+		Span,
+		Link,
+		Directive,
+		text_width,
+		link_href,
+		block_room,
+	} = get_primitives();
 
-	const available = $derived(
-		width ?? Math.max(10, dimensions.width - 5),
-	);
+	const room = block_room();
+
+	const available = $derived(width ?? room() ?? Infinity);
 
 	const colors = $derived(markup_colors(theme));
 
@@ -102,77 +115,8 @@
 		return out;
 	});
 
-	function nodes_of(parent: MarkdownNode, kind: string) {
-		return parent.children.filter(
-			(c): c is MarkdownNode =>
-				typeof c !== 'string' && c.kind === kind,
-		);
-	}
-
-	const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');
-
-	function table_layout(table: MarkdownNode) {
-		const head = nodes_of(table, 'table_header').map(cells_of);
-		const body = nodes_of(table, 'table_row').map(cells_of);
-
-		const columns = Math.max(
-			0,
-			...[...head, ...body].map((r) => r.length),
-		);
-
-		const widths = Array.from({ length: columns }, (_, c) =>
-			Math.max(
-				1,
-				...[...head, ...body].map((row) =>
-					row[c]
-						? string_width(
-								row[c].children
-									.map((x) => shown_text(x, row[c]))
-									.join(''),
-							)
-						: 0,
-				),
-			),
-		);
-
-		return {
-			head,
-			body,
-			widths: fit_widths(widths, available),
-			natural: widths,
-		};
-	}
-
-	function padding(
-		cell: MarkdownNode | undefined,
-		width: number,
-		align: unknown,
-	) {
-		const used = cell
-			? string_width(
-					cell.children.map((x) => shown_text(x, cell)).join(''),
-				)
-			: 0;
-
-		const spare = width - used;
-
-		let before = 0;
-
-		if (align === 'right') before = spare;
-		else if (align === 'center') before = Math.floor(spare / 2);
-
-		return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
-	}
-
 	const fits = (layout: { widths: number[]; natural: number[] }) =>
 		layout.widths.every((w, c) => w === layout.natural[c]);
-
-	const rule = (
-		left: string,
-		mid: string,
-		right: string,
-		widths: number[],
-	) => left + widths.map((w) => '─'.repeat(w + 2)).join(mid) + right;
 
 	function marker_text(
 		checked: unknown,
@@ -193,27 +137,29 @@
 	{#each items as child, i (typeof child === 'string' ? 's' + i : child.id)}
 		{#if typeof child === 'string'}{child}{:else}
 			{@const role = inline_role(child, parent)}
-			{#if role === 'strong'}<b
-					>{@render inline(child.children, child, flat)}</b
-				>{:else if role === 'emphasis'}<i
-					>{@render inline(child.children, child, flat)}</i
-				>{:else if role === 'strikethrough'}<span strikethrough
-					>{@render inline(child.children, child, flat)}</span
-				>{:else if role === 'code'}<span fg={colors.code}
-					>{plain_text(child)}</span
-				>{:else if role === 'link'}{@const href =
-					link_target(child)}<a
-					href={link_href(child) || undefined}
-					fg={colors.link}
-					underline>{@render inline(child.children, child, flat)}</a
-				>{#if href}<span fg={theme.muted}>{' (' + href + ')'}</span
-					>{/if}{:else if role === 'image'}<span fg={theme.muted}
-					>{'[image: ' + plain_text(child) + ']'}</span
-				>{:else if role === 'break' || role === 'soft_break'}{#if flat}{' '}{:else}<br
-					/>{/if}{:else if role === 'literal'}{plain_text(
+			{#if role === 'strong'}<Span bold
+					>{@render inline(child.children, child, flat)}</Span
+				>{:else if role === 'emphasis'}<Span italic
+					>{@render inline(child.children, child, flat)}</Span
+				>{:else if role === 'strikethrough'}<Span strike
+					>{@render inline(child.children, child, flat)}</Span
+				>{:else if role === 'code'}<Span fg={colors.code}
+					>{plain_text(child)}</Span
+				>{:else if role === 'link'}{@const target = link_target(
 					child,
-				)}{:else if child.kind === 'html_comment'}{:else if child.kind === 'footnote_reference'}<span
-					fg={theme.muted}>{'[^' + child.attrs.label + ']'}</span
+					link_href,
+				)}<Link href={link_href(href_of(child))} fg={colors.link}
+					>{@render inline(child.children, child, flat)}</Link
+				>{#if target}<Span fg={theme.muted}
+						>{' (' + target + ')'}</Span
+					>{/if}{:else if role === 'image'}<Span fg={theme.muted}
+					>{'[image: ' + plain_text(child) + ']'}</Span
+				>{:else if role === 'break' || role === 'soft_break'}{flat
+					? ' '
+					: '\n'}{:else if role === 'literal'}{plain_text(
+					child,
+				)}{:else if child.kind === 'html_comment'}{:else if child.kind === 'footnote_reference'}<Span
+					fg={theme.muted}>{'[^' + child.attrs.label + ']'}</Span
 				>{:else}{@render inline(child.children, child, flat)}{/if}
 		{/if}
 	{/each}
@@ -225,56 +171,59 @@
 	alignments: unknown[],
 	bold: boolean,
 )}
-	<text flexShrink={0} fg={theme.text} whiteSpace="pre"
-		><span fg={theme.border}>│</span
+	<Text fg={theme.text} pre
+		><Span fg={theme.border}>│</Span
 		>{#each widths as width, c (c)}{@const cell =
-				cells[c]}{@const pad = padding(
+				cells[c]}{@const pad = cell_padding(
 				cell,
 				width,
 				alignments[c],
-			)}{pad[0]}{#if cell}{#if bold}<b
-						>{@render inline(cell.children, cell, true)}</b
+				link_href,
+				text_width,
+			)}{pad[0]}{#if cell}{#if bold}<Span bold
+						>{@render inline(cell.children, cell, true)}</Span
 					>{:else}{@render inline(
 						cell.children,
 						cell,
 						true,
-					)}{/if}{/if}{pad[1]}<span fg={theme.border}>│</span
-			>{/each}</text
+					)}{/if}{/if}{pad[1]}<Span fg={theme.border}>│</Span
+			>{/each}</Text
 	>
 {/snippet}
 
 {#snippet table(n: MarkdownNode)}
-	{@const layout = table_layout(n)}
+	{@const layout = table_layout(n, available, link_href, text_width)}
 	{@const alignments = Array.isArray(n.attrs.alignments)
 		? n.attrs.alignments
 		: []}
 	{#if fits(layout)}
-		<box flexShrink={0}>
-			<text
+		<Box flexShrink={0} scroll_x>
+			<Text
 				fg={theme.border}
-				content={rule('┌', '┬', '┐', layout.widths)}
-			></text>
+				content={table_rule('┌', '┬', '┐', layout.widths)}
+			/>
 			{#each layout.head as cells, r (r)}
 				{@render table_row(cells, layout.widths, alignments, true)}
-				<text
+				<Text
 					fg={theme.border}
-					content={rule('├', '┼', '┤', layout.widths)}
-				></text>
+					content={table_rule('├', '┼', '┤', layout.widths)}
+				/>
 			{/each}
 			{#each layout.body as cells, r (r)}
 				{@render table_row(cells, layout.widths, alignments, false)}
 			{/each}
-			<text
+			<Text
 				fg={theme.border}
-				content={rule('└', '┴', '┘', layout.widths)}
-			></text>
-		</box>
+				content={table_rule('└', '┴', '┘', layout.widths)}
+			/>
+		</Box>
 	{:else}
 		<WrappedTable
 			head={layout.head}
 			body={layout.body}
 			widths={layout.widths}
-			{theme}
+			border={theme.border}
+			text={theme.text}
 			colors={{
 				code: colors.code,
 				link: colors.link,
@@ -299,15 +248,17 @@
 		: plain_width}
 	{#each items as item, i (item.id)}
 		{@const checked = item.attrs.checked}
-		<box
+		<Box
 			flexDirection="row"
 			flexShrink={0}
 			marginTop={i > 0 && !tight ? 1 : 0}
 		>
-			<text fg={colors.list} flexShrink={0} width={marker_width}
-				>{marker_text(checked, ordered, start + i)}</text
-			>
-			<box flexGrow={1} flexShrink={1}>
+			<Box flexShrink={0} width={marker_width}>
+				<Text fg={colors.list}
+					>{marker_text(checked, ordered, start + i)}</Text
+				>
+			</Box>
+			<Box flexGrow={1} flexShrink={1}>
 				<Markdown
 					node={item}
 					{theme}
@@ -316,22 +267,20 @@
 					gap={tight ? 0 : 1}
 					width={Math.max(10, available - marker_width)}
 				/>
-			</box>
-		</box>
+			</Box>
+		</Box>
 	{/each}
 {/snippet}
 
 {#snippet block(n: MarkdownNode)}
 	{#if n.kind === 'paragraph'}
-		<text flexShrink={0} fg={fg ?? theme.text}
-			>{@render inline(n.children, n)}</text
+		<Text fg={fg ?? theme.text} pre wrap
+			>{@render inline(n.children, n)}</Text
 		>
 	{:else if n.kind === 'heading'}
-		<text flexShrink={0} fg={colors.heading}
-			><b
-				>{#if n.extra > 2}{'#'.repeat(n.extra) +
-						' '}{/if}{@render inline(n.children, n)}</b
-			></text
+		<Text fg={colors.heading} bold pre wrap
+			>{#if n.extra > 2}{'#'.repeat(n.extra) +
+					' '}{/if}{@render inline(n.children, n)}</Text
 		>
 	{:else if n.kind === 'code_fence'}
 		<Code
@@ -341,7 +290,7 @@
 			streaming={streaming && !n.closed}
 		/>
 	{:else if n.kind === 'block_quote'}
-		<box
+		<Box
 			flexShrink={0}
 			border={['left']}
 			borderColor={colors.quote}
@@ -354,16 +303,16 @@
 				fg={theme.muted}
 				width={Math.max(10, available - 2)}
 			/>
-		</box>
+		</Box>
 	{:else if n.kind === 'list'}
-		<box flexShrink={0}>{@render list(n)}</box>
+		<Box flexShrink={0}>{@render list(n)}</Box>
 	{:else if n.kind === 'thematic_break'}
-		<box
+		<Box
 			flexShrink={0}
 			height={1}
 			border={['top']}
 			borderColor={colors.rule}
-		></box>
+		></Box>
 	{:else if n.kind === 'table'}
 		{@render table(n)}
 	{:else if n.kind === 'directive_leaf' || n.kind === 'directive_container'}
@@ -373,16 +322,16 @@
 	{/if}
 {/snippet}
 
-<box flexShrink={0}>
+<Box flexShrink={0}>
 	{#each groups as group, i (group.key)}
-		<box flexShrink={0} marginTop={i > 0 ? gap : 0}>
+		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{#if group.node}
 				{@render block(group.node)}
 			{:else if group.items}
-				<text flexShrink={0} fg={fg ?? theme.text}
-					>{@render inline(group.items, node)}</text
+				<Text fg={fg ?? theme.text} pre wrap
+					>{@render inline(group.items, node)}</Text
 				>
 			{/if}
-		</box>
+		</Box>
 	{/each}
-</box>
+</Box>

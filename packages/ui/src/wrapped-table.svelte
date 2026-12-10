@@ -1,27 +1,33 @@
 <script lang="ts">
 	import type { MarkdownNode } from '@svarness/markdown';
-	import type { Theme } from '@svarness/view';
 	import {
 		cell_pieces,
+		table_rule,
 		wrap_pieces,
 		type CellColors,
-		type CellStyle,
 		type Piece,
-	} from './markdown-cells.ts';
+	} from '@svarness/view';
+	import { get_primitives } from './primitives.ts';
 
 	let {
 		head,
 		body,
 		widths,
-		theme,
+		border,
+		text,
 		colors,
 	}: {
 		head: MarkdownNode[][];
 		body: MarkdownNode[][];
 		widths: number[];
-		theme: Theme;
+		// The colours of the grid and of cell text.
+		border: string;
+		text: string;
 		colors: CellColors;
 	} = $props();
+
+	const { Box, Text, Span, Link, text_width, link_href } =
+		get_primitives();
 
 	type Line =
 		| { kind: 'rule'; text: string }
@@ -32,14 +38,20 @@
 		  };
 
 	const rule = (left: string, mid: string, right: string) =>
-		left + widths.map((w) => '─'.repeat(w + 2)).join(mid) + right;
+		table_rule(left, mid, right, widths);
 
 	function row_lines(cells: MarkdownNode[], bold: boolean): Line[] {
 		const wrapped = widths.map((w, c) =>
 			cells[c]
 				? wrap_pieces(
-						cell_pieces(cells[c].children, cells[c], colors),
+						cell_pieces(
+							cells[c].children,
+							cells[c],
+							colors,
+							link_href,
+						),
 						w,
+						text_width,
 					)
 				: [{ pieces: [], used: 0 }],
 		);
@@ -73,39 +85,29 @@
 
 		return out;
 	});
-
-	function attributes(style: CellStyle, bold: boolean) {
-		return (
-			(bold || style.bold ? 1 : 0) |
-			(style.italic ? 4 : 0) |
-			(style.underline ? 8 : 0) |
-			(style.strike ? 128 : 0)
-		);
-	}
 </script>
 
-<box flexShrink={0}>
+<Box flexShrink={0} scroll_x>
 	{#each lines as line, i (i)}
 		{#if line.kind === 'rule'}
-			<text flexShrink={0} fg={theme.border} content={line.text}
-			></text>
+			<Text fg={border} content={line.text} />
 		{:else}
 			{@const bold = line.bold}
-			<text flexShrink={0} fg={theme.text} whiteSpace="pre"
-				><span fg={theme.border}>│</span
-				>{#each line.cells as cell, c (c)}{' '}{#each cell.pieces as piece, p (p)}{#if piece.style.href}<a
-								href={piece.style.href}
-								fg={piece.style.fg}
-								attributes={attributes(piece.style, bold)}
-								>{piece.text}</a
-							>{:else}<span
-								fg={piece.style.fg}
-								attributes={attributes(piece.style, bold)}
-								>{piece.text}</span
-							>{/if}{/each}{' '.repeat(
-						widths[c] - cell.used + 1,
-					)}<span fg={theme.border}>│</span>{/each}</text
+			<Text fg={text} pre
+				><Span fg={border}>│</Span
+				>{#each line.cells as cell, c (c)}{' '}{#each cell.pieces as piece, p (p)}<Span
+							fg={piece.style.href ? undefined : piece.style.fg}
+							bold={bold || piece.style.bold}
+							italic={piece.style.italic}
+							strike={piece.style.strike}
+							>{#if piece.style.href}<Link
+									href={piece.style.href}
+									fg={piece.style.fg}>{piece.text}</Link
+								>{:else}{piece.text}{/if}</Span
+						>{/each}{' '.repeat(widths[c] - cell.used + 1)}<Span
+						fg={border}>│</Span
+					>{/each}</Text
 			>
 		{/if}
 	{/each}
-</box>
+</Box>

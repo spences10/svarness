@@ -1,11 +1,11 @@
+import { string_width } from '@svarness/app/string-width';
+import { set_link_root } from '@svarness/app/transcript/link-href';
 import { MarkdownDocument } from '@svarness/markdown';
-import { expect, test } from 'vite-plus/test';
+import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
+import { expect, test } from 'vite-plus/test';
 import MarkdownHost from './markdown-host.svelte';
-import { set_link_root } from './markdown-text.ts';
-import { themes } from '@svarness/view';
-import { string_width } from '../string-width.ts';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();

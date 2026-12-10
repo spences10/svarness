@@ -1,15 +1,15 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { reply_parts } from '@svarness/ui';
-	import type { Theme } from '@svarness/view';
-	import WidgetBox from '../widgets/widget-box.svelte';
+	import type { CodeColors } from '@svarness/view';
+	import { reply_parts } from './reply-parts.ts';
+	import WidgetBox from './widget-box.svelte';
 
 	let {
 		node,
 		args,
 		theme,
-	}: { node: MarkdownNode; args: DirectiveArgs; theme: Theme } =
+	}: { node: MarkdownNode; args: DirectiveArgs; theme: CodeColors } =
 		$props();
 
 	const parts = reply_parts();

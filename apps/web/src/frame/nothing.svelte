@@ -1,1 +1,1 @@
-<!-- Views never render Markdown; the frame's Markdown primitive draws nothing. -->
+<!-- A view draws no directives, images or pixels; the frame leaves those primitives drawing nothing. -->

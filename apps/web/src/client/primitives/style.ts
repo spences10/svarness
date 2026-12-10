@@ -74,6 +74,11 @@ export function box_style(
 	if (props.flexShrink !== undefined)
 		css.push(`flex-shrink:${props.flexShrink}`);
 
+	if (props.alignItems) css.push(`align-items:${props.alignItems}`);
+
+	if (props.justifyContent)
+		css.push(`justify-content:${props.justifyContent}`);
+
 	if (props.scroll_x) css.push('overflow-x:auto');
 
 	return css.join(';');
@@ -85,6 +90,7 @@ export function text_style(props: {
 	bg?: string;
 	bold?: boolean;
 	italic?: boolean;
+	strike?: boolean;
 	pre?: boolean;
 	wrap?: boolean;
 }): string {
@@ -97,6 +103,8 @@ export function text_style(props: {
 	if (props.bold) css.push('font-weight:700');
 
 	if (props.italic) css.push('font-style:italic');
+
+	if (props.strike) css.push('text-decoration:line-through');
 
 	if (props.pre)
 		css.push(props.wrap ? 'white-space:pre-wrap' : 'white-space:pre');

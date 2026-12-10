@@ -18,15 +18,21 @@
 	}: { view_component: Component<{ data: unknown }>; data: unknown } =
 		$props();
 
-	// The page's DOM primitives, without Markdown: a view cannot use it, and
-	// leaving it out keeps the Markdown and directive code out of the frame.
+	// The page's DOM primitives, without directives: a view cannot use them, and
+	// leaving them out keeps the directive code out of the frame.
 	set_primitives({
 		Box,
 		Text,
 		Span,
 		Link,
-		Markdown: Nothing as Primitives['Markdown'],
+		Directive: Nothing as Primitives['Directive'],
+		Image: Nothing as Primitives['Image'],
+		Pixels: Nothing as Primitives['Pixels'],
+		reduced_motion: () => false,
 		text_width: (text) => Array.from(text).length,
+		link_href: () => '',
+		block_room: () => () => undefined,
+		text_room: () => () => undefined,
 	});
 
 	set_view_theme(() => css_theme);

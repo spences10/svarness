@@ -1,10 +1,10 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation, type ReplyInput } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
-import { Settings } from '../settings/settings.svelte.ts';
-import { readFile } from 'node:fs/promises';
 
 // A wall-clock comparison flakes when the machine is loaded, so it runs
 // only on request (`pnpm run test:perf`). The default suite checks the

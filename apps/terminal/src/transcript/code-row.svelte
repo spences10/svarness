@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { string_width } from '../string-width.ts';
+	import { string_width } from '@svarness/app/string-width';
 	import {
 		clip_segments,
 		token_color,

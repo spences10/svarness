@@ -1,3 +1,4 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import {
 	Conversation,
 	type ChatModel,
@@ -8,7 +9,6 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
-import { Settings } from '../settings/settings.svelte.ts';
 
 const lines = (count: number) =>
 	Array.from({ length: count }, (_, i) => `row ${i + 1}`).join('\n') +

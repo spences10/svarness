@@ -3,11 +3,12 @@ import {
 	type FileChange,
 	type WidgetSource,
 } from '@svarness/core';
+import { MarkdownDocument } from '@svarness/markdown';
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import Change from './change.svelte';
+import { expect, test } from 'vite-plus/test';
+import TestHost from '../directives/test-host.svelte';
 import { retry_frame_waits } from '../test/frames.ts';
 import PinnedColumn from '../widgets/pinned-column.svelte';
 
@@ -101,10 +102,23 @@ test('a diff at 40 columns truncates long lines, keeps indentation and highlight
 	};
 
 	const ui = retry_frame_waits(
-		await testRender(Change, {
+		await testRender(TestHost, {
 			width: 40,
 			height: 14,
-			props: { change, theme },
+			props: {
+				node: MarkdownDocument.parse('::change(index=0)\n').root,
+				theme,
+				parts: {
+					changes: () => [change],
+					command: () => undefined,
+					check: () => undefined,
+					widget: () => undefined,
+					view: () => undefined,
+					diff_lines: () => 12,
+					pin: () => {},
+					owns: () => true,
+				},
+			},
 		}),
 	);
 

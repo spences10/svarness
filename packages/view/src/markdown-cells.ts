@@ -4,14 +4,19 @@ import {
 	plain_text,
 	type MarkdownChild,
 } from '@svarness/markdown';
-import { link_href, link_target } from './markdown-text.ts';
-import { string_width } from '../string-width.ts';
+import {
+	fit_widths,
+	href_of,
+	link_target,
+	shown_text,
+	type LinkResolver,
+	type TextWidth,
+} from './markdown-text.ts';
 
 export type CellStyle = {
 	fg?: string;
 	bold?: boolean;
 	italic?: boolean;
-	underline?: boolean;
 	strike?: boolean;
 	href?: string;
 };
@@ -30,6 +35,7 @@ export function cell_pieces(
 	children: MarkdownChild[],
 	parent: MarkdownNode,
 	colors: CellColors,
+	resolve: LinkResolver,
 	style: CellStyle = {},
 	out: Piece[] = [],
 ): Piece[] {
@@ -44,6 +50,7 @@ export function cell_pieces(
 				child.children,
 				child,
 				colors,
+				resolve,
 				{ ...style, ...extra },
 				out,
 			);
@@ -67,11 +74,10 @@ export function cell_pieces(
 			case 'link': {
 				next({
 					fg: colors.link,
-					underline: true,
-					href: link_href(child) || undefined,
+					href: resolve(href_of(child)) || undefined,
 				});
 
-				const target = link_target(child);
+				const target = link_target(child, resolve);
 
 				if (target)
 					out.push({
@@ -114,6 +120,7 @@ type Char = { ch: string; style: CellStyle };
 export function wrap_pieces(
 	pieces: Piece[],
 	width: number,
+	text_width: TextWidth,
 ): { pieces: Piece[]; used: number }[] {
 	const words: Char[][] = [];
 	let word: Char[] = [];
@@ -132,7 +139,7 @@ export function wrap_pieces(
 	let line: Char[] = [];
 
 	const wide = (chars: Char[]) =>
-		string_width(chars.map((c) => c.ch).join(''));
+		text_width(chars.map((c) => c.ch).join(''));
 
 	const flush = () => {
 		lines.push(line);
@@ -186,3 +193,78 @@ export function wrap_pieces(
 		return { pieces: out, used: wide(chars) };
 	});
 }
+
+export function nodes_of(parent: MarkdownNode, kind: string) {
+	return parent.children.filter(
+		(c): c is MarkdownNode =>
+			typeof c !== 'string' && c.kind === kind,
+	);
+}
+
+const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');
+
+export type TableLayout = {
+	head: MarkdownNode[][];
+	body: MarkdownNode[][];
+	// Column widths fitted to the room, and as the text asks for them.
+	widths: number[];
+	natural: number[];
+};
+
+// The rows of a table and the width of each column in cells, fitted to `available`.
+export function table_layout(
+	table: MarkdownNode,
+	available: number,
+	resolve: LinkResolver,
+	text_width: TextWidth,
+): TableLayout {
+	const head = nodes_of(table, 'table_header').map(cells_of);
+	const body = nodes_of(table, 'table_row').map(cells_of);
+	const rows = [...head, ...body];
+	const columns = Math.max(0, ...rows.map((r) => r.length));
+
+	const natural = Array.from({ length: columns }, (_, c) =>
+		Math.max(
+			1,
+			...rows.map((row) =>
+				row[c] ? text_width(cell_text(row[c], resolve)) : 0,
+			),
+		),
+	);
+
+	return {
+		head,
+		body,
+		widths: fit_widths(natural, available),
+		natural,
+	};
+}
+
+const cell_text = (cell: MarkdownNode, resolve: LinkResolver) =>
+	cell.children.map((x) => shown_text(x, cell, resolve)).join('');
+
+// The spaces either side of a cell's text in a column `width` wide, by the column's alignment.
+export function cell_padding(
+	cell: MarkdownNode | undefined,
+	width: number,
+	align: unknown,
+	resolve: LinkResolver,
+	text_width: TextWidth,
+): [string, string] {
+	const used = cell ? text_width(cell_text(cell, resolve)) : 0;
+	const spare = width - used;
+	let before = 0;
+
+	if (align === 'right') before = spare;
+	else if (align === 'center') before = Math.floor(spare / 2);
+
+	return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
+}
+
+// A horizontal table rule: corners and joints around runs of ─.
+export const table_rule = (
+	left: string,
+	mid: string,
+	right: string,
+	widths: number[],
+) => left + widths.map((w) => '─'.repeat(w + 2)).join(mid) + right;

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Compaction } from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { compaction_label, type ThemeColors } from '@svarness/view';
+	import { compaction_label, type CodeColors } from '@svarness/view';
+	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -13,11 +14,11 @@
 		compaction: Compaction;
 		// Ctrl+T flips every card and thinking block; a click flips this one.
 		open: boolean;
-		theme: ThemeColors;
+		theme: CodeColors;
 		width?: number;
 	} = $props();
 
-	const { Box, Text, Markdown } = get_primitives();
+	const { Box, Text } = get_primitives();
 
 	let flipped = $state(false);
 	const shown = $derived(open !== flipped);
