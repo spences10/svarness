@@ -82,6 +82,12 @@ export type SandboxProvider = {
 	open(name: string, signal?: AbortSignal): Promise<Sandbox>;
 	/** svarness's sandboxes at this provider, for clean-up. */
 	list(): Promise<{ name: string; session?: string }[]>;
+	/**
+	 * Whether the sandbox `name` exists now. A provider whose `list` can
+	 * lag behind a create or delete (Daytona's) answers from the
+	 * sandbox itself; absent, callers read `list`.
+	 */
+	exists?(name: string): Promise<boolean>;
 	/** Deletes a sandbox by name; nothing when it is already gone. */
 	remove(name: string): Promise<void>;
 };

@@ -192,9 +192,18 @@ async function remove_remote(api: DaytonaApi, name: string) {
 	throw last;
 }
 
-/** svarness's sandboxes, following Daytona's pages. */
-async function list_names(api: DaytonaApi) {
-	const names: { name: string; session?: string }[] = [];
+/**
+ * svarness's sandboxes, following Daytona's pages. Daytona's list is
+ * eventually consistent: right after a create it can lack the new
+ * sandbox, and right after a delete it can still show it. So `known`
+ * (created here, not yet deleted here) are added, and every candidate
+ * is read by name, which is current, and dropped if it is gone.
+ */
+async function list_names(
+	api: DaytonaApi,
+	known: ReadonlySet<string>,
+) {
+	const names = new Set(known);
 	let cursor: string | undefined;
 
 	do {
@@ -215,8 +224,7 @@ async function list_names(api: DaytonaApi) {
 		for (const remote of items) {
 			const name = remote.labels?.[daytona_name_label];
 
-			if (name && !is_gone(remote))
-				names.push(listed_session(name, remote.labels));
+			if (name) names.add(name);
 		}
 
 		cursor = Array.isArray(page)
@@ -224,7 +232,15 @@ async function list_names(api: DaytonaApi) {
 			: (page.nextCursor ?? undefined);
 	} while (cursor);
 
-	return names;
+	const current = await Promise.all(
+		[...names].map((name) => find(api, name)),
+	);
+
+	return current.flatMap((remote) => {
+		const name = remote?.labels?.[daytona_name_label];
+
+		return name ? [listed_session(name, remote.labels)] : [];
+	});
 }
 
 /** The base URL of a sandbox's toolbox API. */
@@ -270,6 +286,7 @@ function as_sandbox(
 	remote: DaytonaRemote,
 	name: string,
 	root: string,
+	forget: (name: string) => void,
 ): Sandbox {
 	const { api, base } = toolbox;
 
@@ -306,7 +323,10 @@ function as_sandbox(
 				daytona_ignored_schema,
 			);
 		},
-		destroy: () => remove_remote(api, name),
+		destroy: async () => {
+			await remove_remote(api, name);
+			forget(name);
+		},
 	};
 
 	return sandbox;
@@ -317,6 +337,8 @@ export function create_daytona_provider(
 ): SandboxProvider {
 	const { poll_ms = 1000 } = options;
 	let client: DaytonaApi | undefined;
+	// Created here and not deleted here: Daytona's list may lack them.
+	const known = new Set<string>();
 
 	const api = () => {
 		if (!options.key)
@@ -360,11 +382,14 @@ export function create_daytona_provider(
 	return {
 		id: 'daytona',
 		async open(name, signal) {
-			const found = await find(api(), name);
+			const found =
+				(await find(api(), name)) ?? (await create(name, signal));
+
+			known.add(name);
 
 			const remote = await until_started(
 				api(),
-				found ?? (await create(name, signal)),
+				found,
 				poll_ms,
 				signal,
 			);
@@ -379,9 +404,15 @@ export function create_daytona_provider(
 				remote,
 				name,
 				await work_folder(toolbox, name, signal),
+				(gone) => known.delete(gone),
 			);
 		},
-		list: async () => list_names(api()),
-		remove: async (name) => remove_remote(api(), name),
+		list: async () => list_names(api(), known),
+		// Read by name, not from the list, which can lag.
+		exists: async (name) => (await find(api(), name)) !== null,
+		remove: async (name) => {
+			await remove_remote(api(), name);
+			known.delete(name);
+		},
 	};
 }

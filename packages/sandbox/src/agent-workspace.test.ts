@@ -206,6 +206,30 @@ test('no sandbox opens when the branch exists or an earlier one is left', async 
 	expect(existsSync(sandbox_folder('eve'))).toBe(false);
 });
 
+test('a name is left or free by the sandbox itself, not by a lagging list', async () => {
+	// A list that shows a deleted sandbox and misses a new one.
+	const lagging = {
+		...provider,
+		list: async () => [{ name: sandbox_name(repo, 'fay') }],
+		exists: async (name: string) =>
+			name === sandbox_name(repo, 'dee'),
+	};
+
+	await rejects(
+		open_sandbox_workspace(repo, lagging, 'dee', options),
+		/still at fake/,
+	);
+
+	const fay = await open_sandbox_workspace(
+		repo,
+		lagging,
+		'fay',
+		options,
+	);
+
+	await fay.close();
+});
+
 test('the agent is told what its image has, or that it was not probed', async () => {
 	const probed = await open_sandbox_workspace(
 		repo,
