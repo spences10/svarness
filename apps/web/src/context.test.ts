@@ -104,3 +104,26 @@ test('the page gets the session name with each state, empty before there is one'
 	);
 	chat.dispose();
 });
+
+test('the page gets the splash facts, still or not, and nothing while the setting is off', () => {
+	const chat = new Conversation({ model: { async reply() {} } });
+	const settings = new TestSettings();
+
+	const reader = create_state_reader(chat, settings, [], {
+		version: () => '1.2.3',
+	});
+
+	const { splash } = reader.read_state().scalars;
+
+	expect(splash?.animate).toBe(true);
+	expect(splash?.facts[0]).toEqual({
+		label: 'version',
+		value: 'svarness 1.2.3',
+	});
+	expect(splash?.facts.at(-1)?.value).toBe('svarness');
+	settings.splash = 'still';
+	expect(reader.read_state().scalars.splash?.animate).toBe(false);
+	settings.splash = 'off';
+	expect(reader.read_state().scalars.splash).toBeNull();
+	chat.dispose();
+});

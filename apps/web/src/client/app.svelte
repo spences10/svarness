@@ -278,7 +278,12 @@
 						)}
 					</p>
 				{/if}
-				<Transcript messages={session.messages} {busy} />
+				<Transcript
+					messages={session.messages}
+					{busy}
+					splash={session.splash}
+					theme={session.theme}
+				/>
 				{#if session.peer_notice}
 					<p
 						role="status"

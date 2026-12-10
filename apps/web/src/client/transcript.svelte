@@ -1,16 +1,29 @@
 <script lang="ts">
 	import { chip_label } from '@svarness/core/image-limits';
 	import { seconds } from '@svarness/view';
-	import type { WireMessage } from '../wire.ts';
+	import type {
+		WebTheme,
+		WireMessage,
+		WireScalars,
+	} from '../wire.ts';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import Reply from './reply.svelte';
+	import Splash from './splash.svelte';
 	import Thinking from './thinking.svelte';
 
 	let {
 		messages,
 		busy,
-	}: { messages: readonly WireMessage[]; busy: boolean } = $props();
+		splash = null,
+		theme,
+	}: {
+		messages: readonly WireMessage[];
+		busy: boolean;
+		// What an empty conversation shows; null while the setting is off.
+		splash?: WireScalars['splash'];
+		theme?: WebTheme;
+	} = $props();
 
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
@@ -133,9 +146,9 @@
 					</article>
 				{/if}
 			{:else}
-				<p class="empty muted">
-					Ask something, or type in the terminal. Both show here.
-				</p>
+				{#if splash && theme}
+					<Splash {splash} {theme} />
+				{/if}
 			{/each}
 		</div>
 	</div>

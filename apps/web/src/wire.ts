@@ -18,7 +18,11 @@ export type {
 	UsageSummary,
 } from '@svarness/core';
 
-import type { ApprovalKey, ApprovalValues } from '@svarness/view';
+import type {
+	ApprovalKey,
+	ApprovalValues,
+	SplashFact,
+} from '@svarness/view';
 import type {
 	AgentArchive,
 	AgentRow,
@@ -157,6 +161,9 @@ export type WireScalars = {
 		speed_ms: number;
 		project: string;
 	} | null;
+	// The sign and facts an empty conversation shows; null while the
+	// Splash setting is off.
+	splash: { animate: boolean; facts: SplashFact[] } | null;
 	// How full the context was at the last request. Null: no request yet, or
 	// the model's window is unknown.
 	meter: ContextMeter | null;

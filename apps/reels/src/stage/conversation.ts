@@ -26,6 +26,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	suggestion: '',
 	session_name: '',
 	tab_title: null,
+	splash: null,
 	meter: null,
 	agents: [],
 	viewing: null,
