@@ -114,6 +114,16 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
 - **Sandboxes at once**: the most open at the same time, across
   providers; one more fails to open with a message saying so. No cap
   (the default) leaves it to Agents at once.
+- **Sandbox user files**: Off (the default) copies nothing outside the
+  repository, and the prompt names none of it: the project's own
+  skills and instruction files are named by their paths in the
+  sandbox, the text of your instruction files outside the repository
+  is given without a path, and your own skills are left out. On copies
+  the skills and instruction files outside the repository that an
+  agent's prompt names into each new sandbox (below), which sends
+  those files, and any secret in them the denylist does not name, to
+  the provider. The coordinator's note for the agent then lists what
+  was copied by item and how many files and folders were left out.
 - **Sandbox longest life**: a sandbox is stopped this long after it
   opens, by svarness for every provider
   ([setup/managed.ts](../packages/sandbox/src/setup/managed.ts)), and
@@ -236,6 +246,20 @@ and it is not stored with the session's usage.
   matches
   ([packages/sandbox/src/hand-in.ts](../packages/sandbox/src/hand-in.ts),
   [guardrails](guardrails.md)).
+- **Your files outside the repository**: with Sandbox user files
+  turned on, the skills and instruction files the agent's prompt names
+  that are not in the repository (`~/.agents`, `AGENTS.md` in folders
+  above it) are copied in under `.svarness-user/` after the hand-in
+  ([user-context.ts](../packages/sandbox/src/user-context.ts)). A
+  symlink is followed to a regular file or folder. The secrets
+  denylist applies to the name and the resolved path; files over 1 MiB
+  (8 MiB in all), hard-linked files, devices and links that lead
+  nowhere are left out and counted. Only a file that arrived is named
+  in the prompt. The sandbox's git ignores the folder, and the
+  hand-back drops it on this machine whatever the agent did there
+  ([hand-back.ts](../packages/sandbox/src/hand-back.ts)), so it never
+  comes back on the agent's branch. The role file's text is in the
+  prompt; the file is not copied.
 - **Your git identity**: commits are by you. The hand-in copies your
   `git config user.name` and `user.email`, and nothing else of your
   git config, into the sandbox's repository, so a commit the agent
@@ -257,5 +281,9 @@ and it is not stored with the session's usage.
   until you review it; merge it only after reading the diff.
 - **Secrets the denylist does not match**: a key in a file the
   denylist does not name goes into the sandbox with the repository.
+- **Your files outside the repository**: with Sandbox user files
+  turned on, they go to the provider as well. A secret inside a skill
+  folder, in a file the denylist does not name (a `config.json`
+  holding a key), is copied.
 - **The provider**: the repository copy is on the provider's machines,
   under its terms.

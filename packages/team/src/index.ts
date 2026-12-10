@@ -13,6 +13,7 @@ export {
 	type AgentTool,
 	type ModelFor,
 	type ReadTools,
+	type SandboxPlace,
 	type WorkspacePorts,
 } from './agent-options.ts';
 

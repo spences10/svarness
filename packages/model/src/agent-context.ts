@@ -20,6 +20,10 @@ import {
 
 export type AgentContext = {
 	role_file?: string;
+	// The role's text when it was read for the model already, and whether
+	// its file is on the user's machine, out of the agent's reach.
+	role?: string;
+	role_remote?: boolean;
 	files: { path: string; content: string }[];
 	skills: Skill[];
 	warnings: string[];
@@ -131,7 +135,7 @@ export const file_block = ({
 	path,
 	content,
 }: AgentContext['files'][number]) =>
-	`<project_instructions path="${path}">\n${content}\n</project_instructions>`;
+	`<project_instructions${path ? ` path="${path}"` : ''}>\n${content}\n</project_instructions>`;
 
 // The skill list as the model reads it; empty when it cannot read files.
 export const skills_block = (

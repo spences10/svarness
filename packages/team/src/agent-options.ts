@@ -38,7 +38,17 @@ export type ModelFor = (agent: {
 	thinking?: string;
 	/** The read tools of its own checkout or sandbox. Absent: the parent's. */
 	tools?: ReadTools;
+	/** Set for a sandbox: where the repository is here and in the sandbox. */
+	place?: SandboxPlace;
 }) => ChatModel;
+
+/** Where the repository is on this machine and in a sandbox. */
+export type SandboxPlace = {
+	repo: string;
+	root: string;
+	/** The user's files that arrived in it, by their paths under the root. */
+	copied?: ReadonlySet<string>;
+};
 
 /** The tools a model reads the workspace with. */
 export type ReadTools = Pick<
@@ -53,6 +63,7 @@ export type WorkspacePorts = Pick<
 > & {
 	/** Read, list and codemode in the checkout, for the agent's model. */
 	tools?: ReadTools;
+	place?: SandboxPlace;
 	/**
 	 * The ports run in a sandbox, not on this machine: no change or
 	 * command waits for review, whatever the edit mode.
@@ -117,6 +128,7 @@ export function agent_options(
 					model: choices.model,
 					thinking: choices.thinking,
 					tools: workspace?.tools,
+					place: workspace?.sandbox ? workspace.place : undefined,
 				})
 			: parent.model,
 		// In a sandbox nothing waits for review, whatever the parent's mode.

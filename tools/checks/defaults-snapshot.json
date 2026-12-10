@@ -46,6 +46,7 @@
 		"sandbox_limit": "off",
 		"sandbox_life": "provider",
 		"sandbox_probe": "change",
+		"sandbox_user_files": "off",
 		"guardrails.review_outside": "true"
 	},
 	"lists": {

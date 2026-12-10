@@ -41,6 +41,7 @@ import {
 	type RequestText,
 } from './request-fields.ts';
 import {
+	default_sandbox_user_files,
 	sandbox_fields,
 	type SandboxChoice,
 	type SandboxProbeView,
@@ -360,11 +361,10 @@ export class Settings extends GuardrailSettings {
 	sandbox_limit = $state('off');
 	sandbox_life = $state('provider');
 	sandbox_probe = $state('change');
-	// What the Sandbox panel shows of the image probes; set once a live
-	// session has its sandbox setup (live-model.ts). Absent in the demo.
+	sandbox_user_files = $state(default_sandbox_user_files);
+	// The Sandbox panel's image probes; set by a live session. Absent in the demo.
 	sandbox?: SandboxProbeView;
-	// The MCP servers the MCP panel lists and turns on and off; set by a
-	// live session (live-model.ts). Absent in the demo.
+	// The MCP panel's servers; set by a live session. Absent in the demo.
 	mcp?: McpServersView;
 	// The lists commands are checked against, defaults included.
 	shell_lists = $derived({

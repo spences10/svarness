@@ -169,7 +169,18 @@ opened by
    commit it started from is kept as
    `refs/svarness/sandboxes/<sandbox>`.
 3. The agent's read tools, writer, shell, check and views run in the
-   sandbox.
+   sandbox. Its context is built for the sandbox
+   ([box-context.ts](../packages/model/src/box-context.ts)): the
+   instruction files and skills inside the repository are named by
+   their path under the sandbox's root, where step 2 put them; the
+   user's own (`~/.agents`, and instruction files in folders above the
+   repository) are copied, when Sandbox user files is on, into
+   `.svarness-user/` under the root, which the sandbox's git ignores,
+   so they are not in the agent's diff
+   ([user-context.ts](../packages/sandbox/src/user-context.ts)); the
+   role file and the guardrails policy files stay on this machine, and
+   the agent is told it cannot change them. A worktree agent gets the
+   paths of this checkout, which its read tools can read.
 4. When the agent is stopped (`agent_stop`) or the team shuts down,
    its changes come back as one commit on `agents/<name>`
    ([hand-back.ts](../packages/sandbox/src/hand-back.ts)); the sandbox

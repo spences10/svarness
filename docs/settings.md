@@ -135,16 +135,17 @@ sandboxes). Reviews already waiting stay until decided.
 
 The Sandbox row opens these; the MCP servers row is described above.
 
-| Setting              | Values                                              | Default                        | Notes                                                                                    |
-| -------------------- | --------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
-| Sandbox providers    | provider ids, comma separated                       | all with a key                 | Providers agents may run in (see sandboxes)                                              |
-| Sandbox images       | `provider=name`, comma separated; repeat a provider | none: Docker Cloud not offered | Images or snapshots per provider; the probe checks for git and tar (see sandboxes)       |
-| Sandbox size         | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default               | Providers with a size; Daytona uses its snapshot's                                       |
-| Sandbox network      | Open, None, Allowed sites                           | Open                           | A provider that cannot keep it is not offered (see sandboxes)                            |
-| Sandbox sites        | domains, comma separated                            | none                           | With Allowed sites                                                                       |
-| Sandboxes at once    | No cap, 1, 2, 4, 8 sandboxes                        | No cap                         | Across providers; No cap leaves it to Agents at once; each is billed while it runs       |
-| Sandbox longest life | Provider default, 1 hour, 4 hours, 24 hours         | Provider default               | Stopped this long after it opens; files stay until deleted (see sandboxes)               |
-| Sandbox probe        | Off, On change, Daily, Weekly                       | On change                      | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes) |
+| Setting              | Values                                              | Default                        | Notes                                                                                        |
+| -------------------- | --------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Sandbox providers    | provider ids, comma separated                       | all with a key                 | Providers agents may run in (see sandboxes)                                                  |
+| Sandbox images       | `provider=name`, comma separated; repeat a provider | none: Docker Cloud not offered | Images or snapshots per provider; the probe checks for git and tar (see sandboxes)           |
+| Sandbox size         | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default               | Providers with a size; Daytona uses its snapshot's                                           |
+| Sandbox network      | Open, None, Allowed sites                           | Open                           | A provider that cannot keep it is not offered (see sandboxes)                                |
+| Sandbox sites        | domains, comma separated                            | none                           | With Allowed sites                                                                           |
+| Sandboxes at once    | No cap, 1, 2, 4, 8 sandboxes                        | No cap                         | Across providers; No cap leaves it to Agents at once; each is billed while it runs           |
+| Sandbox longest life | Provider default, 1 hour, 4 hours, 24 hours         | Provider default               | Stopped this long after it opens; files stay until deleted (see sandboxes)                   |
+| Sandbox probe        | Off, On change, Daily, Weekly                       | On change                      | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes)     |
+| Sandbox user files   | On, Off                                             | Off                            | Copy your skills and instruction files outside the repository into a sandbox (see sandboxes) |
 
 ### Appearance
 
