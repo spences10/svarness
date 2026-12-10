@@ -2,6 +2,7 @@
 // cloud sandboxes. Each is named and labelled after its agent, so a
 // later run finds it again and clean-up lists only svarness's. Ported
 // from werker's docker-cloud/sandboxes.ts (MIT).
+import type { SandboxNetwork } from '../../types.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import type { DockerCloudApi, DockerJson } from './api.ts';
 import type { Remote } from './wire.ts';
@@ -34,7 +35,47 @@ export type CreateSettings = {
 	size: DockerCloudSize;
 	/** Docker stops the sandbox this long after it starts. */
 	longest_life_seconds: number;
+	/** Absent is `open`. */
+	network?: SandboxNetwork;
 };
+
+/**
+ * A lowercase DNS name of two or more labels, such as `example.com`:
+ * the form a real sandbox was measured to honour. Wildcards, ports,
+ * schemes, paths, IP addresses and CIDRs are refused, because they are
+ * not verified to mean the same on Docker as on Daytona and a
+ * restriction must never be sent wider than asked.
+ */
+const docker_site =
+	/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
+
+/**
+ * What Docker is sent for the Sandbox network setting. Open sends no
+ * policy, so the account's default applies. None and Allowed sites are
+ * a `denyAll` policy, with the sites as `allowNetworks`; an Allowed
+ * sites list that is empty is None. A site Docker cannot honour throws,
+ * so a sandbox is never made more open than the setting asks.
+ */
+export function network_policies(
+	network: SandboxNetwork = 'open',
+): DockerJson[] {
+	if (network === 'open') return [];
+
+	const sites = network === 'none' ? [] : network.allow;
+
+	const refused = sites.find((site) => !docker_site.test(site));
+
+	if (refused !== undefined)
+		throw new Error(
+			`Docker Cloud cannot keep "${refused}" in Sandbox sites: it takes only host names such as example.com, with no wildcard, port, scheme, path or IP address.`,
+		);
+
+	return [
+		sites.length
+			? { mode: 'denyAll', allowNetworks: [...sites] }
+			: { mode: 'denyAll' },
+	];
+}
 
 const create_timeout_ms = 600_000;
 const settle_timeout_ms = 180_000;
@@ -123,8 +164,9 @@ function create_body(
 		);
 
 	const size = docker_cloud_sizes[settings.size];
+	const network_policy = network_policies(settings.network);
 
-	return {
+	const body = {
 		displayName: display_name(name),
 		imageRef: settings.image,
 		resources: { cpus: size.cpus, memoryMib: size.memory_mib },
@@ -140,6 +182,11 @@ function create_body(
 			},
 		},
 	};
+
+	// Open sends none: Docker's own default access applies.
+	return network_policy.length
+		? { ...body, networkPolicies: network_policy }
+		: body;
 }
 
 /**

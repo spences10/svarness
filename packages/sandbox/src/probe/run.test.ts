@@ -234,6 +234,21 @@ test('a probe sandbox that cannot be deleted is noted in the result, not passed 
 	);
 });
 
+test('a probe at Docker Cloud keeps the network at none', async () => {
+	const docker = find_provider('docker-cloud')!;
+	const seen: ProviderOptions[] = [];
+
+	await probe_image(
+		{
+			...stub('probe=done', [], { seen }),
+			networks: docker.networks,
+		},
+		{ folder: folder(), image: 'x' },
+	);
+	expect(docker.networks).toEqual(['open', 'none', 'allow']);
+	expect(seen[0].network).toBe('none');
+});
+
 test('a probe sandbox is given a short life, so it stops even if the delete fails', async () => {
 	const seen: ProviderOptions[] = [];
 

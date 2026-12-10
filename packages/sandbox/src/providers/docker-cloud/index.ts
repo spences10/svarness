@@ -45,7 +45,9 @@ const docker_sizes = {
  * `tar`, which the hand-in runs inside the sandbox.
  * `size` default: 1 CPU, 2 GiB. Docker stops
  * a sandbox `longest_life_ms` after it starts (default 24 h).
- * `network` is not sent: Docker's default access applies.
+ * `network`: open sends no policy, so Docker's default access applies;
+ * none and allowed sites are sent as a `denyAll` network policy on
+ * create (sandboxes.ts), and a site Docker cannot keep fails the open.
  */
 export type DockerCloudProviderOptions = ProviderOptions & {
 	/** Tests pass their own. Default: `fetch`. */
@@ -155,6 +157,7 @@ export function create_docker_cloud_provider(
 		image: options.image,
 		session: options.session,
 		size: docker_sizes[options.size ?? 'default'],
+		network: options.network,
 		longest_life_seconds: Math.ceil(
 			(options.longest_life_ms ?? default_longest_life_ms) / 1000,
 		),

@@ -4,6 +4,7 @@ import {
 	read_sandbox_file,
 	write_sandbox_file,
 } from '../../transfer.ts';
+import type { SandboxNetwork } from '../../types.ts';
 import type { Fetch } from './api.ts';
 import { create_docker_cloud_provider } from './index.ts';
 
@@ -257,6 +258,7 @@ const provider_for = (
 		key?: string;
 		image?: string;
 		longest_life_ms?: number;
+		network?: SandboxNetwork;
 	} = {
 		key,
 		image: 'node:22-alpine',
@@ -321,6 +323,83 @@ test('image and longest life are options', async () => {
 		timeouts: { timeout: '3600s', onTimeout: 'stop' },
 	});
 });
+
+const created_with = async (network?: SandboxNetwork) => {
+	const docker = fake_docker();
+
+	await provider_for(docker, {
+		key,
+		image: 'node:22',
+		network,
+	}).open('net');
+
+	return [...docker.stored.values()][0]?.body;
+};
+
+test("network open sends no policy, so Docker's default applies", async () => {
+	expect(await created_with()).not.toHaveProperty('networkPolicies');
+	expect(await created_with('open')).not.toHaveProperty(
+		'networkPolicies',
+	);
+});
+
+test('network none sends a denyAll policy with nothing allowed', async () => {
+	expect((await created_with('none'))?.networkPolicies).toEqual([
+		{ mode: 'denyAll' },
+	]);
+});
+
+test('allowed sites are sent as allowNetworks of a denyAll policy', async () => {
+	expect(
+		(
+			await created_with({
+				allow: ['example.com', 'registry.npmjs.org'],
+			})
+		)?.networkPolicies,
+	).toEqual([
+		{
+			mode: 'denyAll',
+			allowNetworks: ['example.com', 'registry.npmjs.org'],
+		},
+	]);
+});
+
+test('an empty allowed sites list is none', async () => {
+	expect(
+		(await created_with({ allow: [] }))?.networkPolicies,
+	).toEqual([{ mode: 'denyAll' }]);
+});
+
+test.each([
+	'*.npmjs.org',
+	'example.com:443',
+	'https://example.com',
+	'example.com/path',
+	'10.0.0.0/8',
+	'1.2.3.4',
+	'localhost',
+	'Example.com',
+	'',
+])(
+	'a site Docker cannot keep (%s) fails the open and makes nothing',
+	async (site) => {
+		const docker = fake_docker();
+
+		const refused = await provider_for(docker, {
+			key,
+			image: 'node:22',
+			network: { allow: ['example.com', site] },
+		})
+			.open('net')
+			.then(
+				() => '',
+				(cause: Error) => cause.message,
+			);
+
+		expect(refused).toContain(`Docker Cloud cannot keep "${site}"`);
+		expect(docker.stored.size).toBe(0);
+	},
+);
 
 test('a create with no image is refused, and makes nothing', async () => {
 	const docker = fake_docker();

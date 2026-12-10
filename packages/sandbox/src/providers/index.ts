@@ -76,7 +76,7 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		},
 		image: 'image',
 		image_required: true,
-		networks: ['open'],
+		networks: ['open', 'none', 'allow'],
 		sizes: true,
 		load: async () =>
 			(await import('./docker-cloud/index.ts'))
