@@ -11,7 +11,8 @@ import {
 	type WorkspacePorts,
 } from './agent-options.ts';
 import { Agent, type AgentWorkspace } from './agent.svelte.ts';
-import { agent_failure_text, finished_text } from './failure-text.ts';
+import { FailureNotices } from './failure-notices.ts';
+import { finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { BranchDesk } from './branch-desk.svelte.ts';
 import type { BranchChoice, BranchPort } from './branch-review.ts';
@@ -81,6 +82,8 @@ export type TeamOptions = {
 	coordinator?: CoordinatorPort;
 	/** Called when an agent's turn has ended, however it ended. */
 	on_turn_end?: (agent: Agent) => void;
+	/** How long a failed agent's result waits for its checkout to close (30 s). */
+	failure_wait_ms?: number;
 };
 
 /** What an agent posts; `to` defaults to the coordinator. */
@@ -113,12 +116,17 @@ export class Team {
 	#options: TeamOptions;
 	#inbox: CoordinatorInbox;
 	#branches: BranchDesk;
+	#failures: FailureNotices;
 	#disposed = false;
 
 	constructor(options: TeamOptions) {
 		this.#options = options;
+		this.#failures = new FailureNotices(
+			this.post.bind(this),
+			() => !this.#disposed,
+			options.failure_wait_ms,
+		);
 		this.#inbox = new CoordinatorInbox(options.coordinator);
-
 		this.#branches = new BranchDesk(
 			options.branches,
 			(name) => this.#named(name),
@@ -310,7 +318,10 @@ export class Team {
 				agent.prompt_branch =
 					!!this.#options.branches &&
 					(this.#options.branch_prompt?.() ?? true);
-				const text = hand_back_text(agent, this.mailbox.messages);
+
+				const text =
+					!this.#failures.awaiting(agent) &&
+					hand_back_text(agent, this.mailbox.messages);
 
 				if (text && !this.#disposed) notify_coordinator(this, text);
 				void this.#branches.arrived(agent);
@@ -346,7 +357,7 @@ export class Team {
 		if (!text.trim()) throw new Error('Nothing to send.');
 
 		if (!agent.deliver(text.trim()))
-			throw new Error(finished_text(agent, agent.prompt_branch));
+			throw new Error(finished_text(agent));
 		this.#start();
 	}
 
@@ -411,7 +422,9 @@ export class Team {
 			!this.agents.some(
 				(agent) =>
 					(!from || from.has(agent.name)) &&
-					(agent.active || agent.status === 'queued'),
+					(agent.active ||
+						agent.status === 'queued' ||
+						this.#failures.awaiting(agent)),
 			);
 
 		return this.#inbox.wait(from, idle, ms, signal);
@@ -479,16 +492,7 @@ export class Team {
 
 		if (this.#disposed) return;
 
-		if (agent.status === 'failed')
-			// Once its checkout is closed: what became of its work is part of it.
-			void agent.closed.then(
-				() =>
-					!this.#disposed &&
-					this.post(agent.name, {
-						kind: 'result',
-						text: agent_failure_text(agent, agent.prompt_branch),
-					}),
-			);
+		if (agent.status === 'failed') this.#failures.watch(agent);
 		else if (agent.status === 'idle' || agent.status === 'queued')
 			this.post(agent.name, { kind: 'result', ...agent.report });
 		this.#start();

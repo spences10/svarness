@@ -12,8 +12,6 @@ export function hand_back_text(
 	agent: Agent,
 	messages: readonly Mail[],
 ) {
-	// A failed agent's own result says what became of its work.
-	if (agent.status === 'failed') return undefined;
 	const { result, workspace_error: failure } = agent;
 
 	if (failure !== undefined)

@@ -75,10 +75,14 @@ Defined in
   changes, or that the changes did not come back and the sandbox is
   kept for `/sandbox clean`
   ([packages/team/src/failure-text.ts](../packages/team/src/failure-text.ts)).
-  A failed agent's checkout closes by itself, so there is no stop to
-  send, and `agent_send` to it gives the same account. The result's
-  text is the written reply, with no command markers. The commands the
-  agent ran travel beside it
+  The result waits for the checkout to close, at most 30 seconds
+  ([failure-notices.ts](../packages/team/src/failure-notices.ts)); if
+  it is still closing it says so, and the outcome follows as a message
+  from the system. `agent_wait` waits for it. A failed agent's
+  checkout closes by itself, so there is no stop to send, and
+  `agent_send` to it gives the same account. The result's text is the
+  written reply, with no command markers. The commands the agent ran
+  travel beside it
   ([packages/team/src/agent.svelte.ts](../packages/team/src/agent.svelte.ts)).
 
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
