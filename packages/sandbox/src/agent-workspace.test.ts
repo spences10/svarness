@@ -54,6 +54,14 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	const { ports } = workspace;
 
 	expect(workspace.branch).toBe('agents/ada');
+	expect(workspace.intro).toContain(
+		`You work in a sandbox at ${workspace.root}`,
+	);
+	expect(workspace.intro).toContain("not on the user's machine");
+	expect(workspace.intro).toContain(
+		'come back as branch agents/ada when the sandbox is closed',
+	);
+	expect(workspace.intro).toContain('you do not have to commit');
 	expect(ports.sandbox).toBe(true);
 	expect(await ports.tools.read('README.md', signal)).toContain(
 		'readme',

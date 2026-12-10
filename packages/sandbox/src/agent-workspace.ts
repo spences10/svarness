@@ -78,6 +78,8 @@ export type SandboxWorkspace = {
 		place: BoxPlace;
 	};
 	notes: string[];
+	/** What the agent is told with its task: where its tools run. */
+	intro: string;
 	/**
 	 * Brings the changes back as `branch`, then deletes the sandbox.
 	 * Rejects, keeping the sandbox, when the changes cannot come back.
@@ -241,6 +243,7 @@ export async function open_sandbox_workspace(
 		sandbox: name,
 		root: sandbox.root,
 		branch,
+		intro: `You work in a sandbox at ${sandbox.root}, not on the user's machine, and your tools run there: relative paths and commands start in the sandbox. Your changes come back as branch ${branch} when the sandbox is closed, and you do not have to commit: changes in the working tree come back too. Files the repository's .gitignore ignores, and the user's files copied in, do not come back.`,
 		ports: {
 			...create_sandbox_ports(sandbox),
 			place: { repo: top, root: sandbox.root, copied: user.copied },
