@@ -56,12 +56,11 @@ Each line links to the page that describes it.
 - Streaming Markdown with components (callouts, charts, trees,
   progress, details): [components](docs/components.md).
 - Image attachments: [images](docs/images.md).
-- Edits applied at once or reviewed first:
-  [edit modes](docs/edit-modes.md).
-- Shell commands the model can run, with review:
-  [shell](docs/shell.md).
-- A secrets denylist and outside-workspace write rules, set in policy
-  files: [guardrails](docs/guardrails.md).
+- File edits the model makes, applied at once as diffs:
+  [file edits](docs/file-edits.md).
+- Shell commands the model can run: [shell](docs/shell.md).
+- Your own extensions: tools, and handlers that can block or rewrite a
+  tool call: [extensions](docs/extensions.md#your-own-extensions).
 - A command run after every turn that changed files:
   [check](docs/check.md).
 - Undo, rewind and branch:
@@ -114,17 +113,19 @@ defined in
 
 - Keys: [docs/keys.md](docs/keys.md)
 - Commands: [docs/commands.md](docs/commands.md)
-- Settings (F2), including Approvals in both the terminal and browser,
-  personal role and themes: [docs/settings.md](docs/settings.md)
-- Guardrails: [docs/guardrails.md](docs/guardrails.md)
+- Settings (F2), including the prompt switches in both the terminal
+  and browser, personal role and themes:
+  [docs/settings.md](docs/settings.md)
 - Shell: [docs/shell.md](docs/shell.md)
 - All pages: [docs/](docs/)
 
 ## Safety
 
 Live chat sends conversation history and tool results to the model.
-Review rules, the denylist and their settings are in
-[guardrails](docs/guardrails.md) and [shell](docs/shell.md). The check
+svarness does not restrict the model's tools: they read and write any
+path your account can and run commands as you
+([shell](docs/shell.md)). To add a restriction, write an extension
+([extensions](docs/extensions.md#your-own-extensions)). The check
 command is not sandboxed: it inherits the process environment and runs
 as your account, so use a trusted project and check command.
 

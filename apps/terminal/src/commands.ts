@@ -1,18 +1,22 @@
 import type { Conversation } from '@svarness/core';
 import { built_in_tool_names } from '@svarness/model';
-import type { AgentNav } from './agent/nav.svelte.ts';
+import type { Action } from '@svarness/web/wire';
 import { context_text, skills_text } from './agent/commands.ts';
+import type { AgentNav } from './agent/nav.svelte.ts';
 import { agents_command } from './agent/slash.ts';
 import {
 	extension_commands,
 	type MountedExtensions,
 	type RunResult,
 } from './extensions/index.ts';
+import type { NoticeContent } from './notice.ts';
+import { observability_notice } from './observability-command.ts';
 import {
 	login_command,
 	logout_command,
 	model_command,
 } from './provider-commands.ts';
+import { reload_command } from './reload.ts';
 import type { AppServices, ModelServices } from './services.ts';
 import {
 	compact_command,
@@ -25,16 +29,10 @@ import {
 } from './session-commands.ts';
 import {
 	check_command,
-	mode_command,
 	suggest_command,
 } from './setting-commands.ts';
-import type { Action } from '@svarness/web/wire';
 import type { Settings } from './settings.svelte.ts';
-import { guardrails_text } from './guardrails-text.ts';
 import { trust_command } from './trust.ts';
-import type { NoticeContent } from './notice.ts';
-import { observability_notice } from './observability-command.ts';
-import { reload_command } from './reload.ts';
 import { usage_text } from './usage-text.ts';
 import {
 	pin_command,
@@ -86,7 +84,7 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'settings',
 		label: '/settings',
-		description: 'Theme, edit mode, check, provider, model… (F2)',
+		description: 'Theme, check, provider, model, approvals… (F2)',
 		web: { action: 'set_approval' },
 	},
 	{
@@ -94,12 +92,6 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/theme',
 		description: 'Choose a color theme',
 		web: only('the page follows the terminal theme'),
-	},
-	{
-		id: 'mode',
-		label: '/mode',
-		description: 'Toggle auto-apply / ask before each edit (⇧Tab)',
-		web: { action: 'toggle_mode' },
 	},
 	{
 		id: 'check',
@@ -119,13 +111,6 @@ export const core_commands: readonly CoreCommand[] = [
 		label: '/tools',
 		description: 'Show workspace tools and limits',
 		web: only('the page has no tools list'),
-	},
-	{
-		id: 'guardrails',
-		label: '/guardrails',
-		description:
-			'Show the guardrails policy and where each entry is from',
-		web: only('the page has no guardrails view'),
 	},
 	{
 		id: 'history',
@@ -326,10 +311,7 @@ export const tools_help = [
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes of its own; it can call the tools of connected MCP servers (docs/mcp.md).',
 	"Example: /codemode return await tools.list({path:'.'})",
-	'edit_file / write_file / run_command · Change files or run shell commands. The edit mode (⇧Tab), the guardrails policy (/guardrails) and Shell review (F2) decide which are reviewed first.',
-	'Names on the secrets denylist (/guardrails) are not read, listed or written by the file tools. See docs/guardrails.md.',
-	'Coding rules (/guardrails) stop a matching command or change before it runs and tell the model why. See docs/rules.md.',
-	'While Mask secrets (F2) is on, likely secrets in tool output reach the model as [REDACTED:…] markers. See docs/guardrails.md.',
+	'edit_file / write_file / run_command · Change files or run shell commands. Each change is written and each command runs at once; /undo reverts the file changes of the last turn.',
 ].join('\n');
 
 const app_panels = [
@@ -403,8 +385,6 @@ export async function run_command(
 		case 'logout':
 			return logout_command(args, models);
 
-		case 'mode':
-			return mode_command(chat);
 		case 'check':
 			return check_command(args, chat, settings);
 		case 'suggest':
@@ -412,8 +392,6 @@ export async function run_command(
 
 		case 'tools':
 			return { kind: 'message', text: tools_help };
-		case 'guardrails':
-			return message(guardrails_text(settings.policy()));
 		case 'history':
 		case 'resume':
 			return history_command(services);
@@ -482,5 +460,5 @@ export const capabilities_summary = (
 	'You run inside svarness, a terminal coding harness with a browser twin. ' +
 	'The user can type slash commands (' +
 	list.map((c) => c.label).join(' ') +
-	'), @ to mention workspace files, drag in image paths, press Shift+Tab to switch between auto and ask edit modes, and press F2 for settings. ' +
+	'), @ to mention workspace files, drag in image paths, and press F2 for settings. ' +
 	'You can suggest them when they fit, for example /watch to pin something live or /web to open the browser.';

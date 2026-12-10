@@ -28,7 +28,6 @@ const request = v.strictObject({
 });
 
 const chat = new Conversation({
-	mode: 'ask',
 	...extension_ports(slots),
 	model: {
 		async reply({ extra_tools, messages, signal, on_event }) {
@@ -80,7 +79,7 @@ try {
 				JSON.stringify({
 					notice: services.peer_notice?.(),
 					turns: chat.turns.length,
-					mode: chat.mode,
+					name: services.session_name?.(),
 					phase: chat.phase,
 				}),
 			);

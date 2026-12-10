@@ -171,9 +171,7 @@ async function close_worktree(
  *
  * The folder is `<data>/svarness/worktrees/<repo>-<hash>/<name>`, in the
  * user's data folder: outside the checkout, so git never lists it as
- * untracked and no `.gitignore` changes. It cannot sit inside `.git`:
- * the secrets denylist counts every folder above the workspace, and
- * denies `.git`.
+ * untracked and no `.gitignore` changes.
  *
  * Rejects when `cwd` is not in a git repository, the repository has no
  * commit, or the branch already exists (an earlier agent's, kept).

@@ -1,15 +1,14 @@
 // What a saved setting choice means for a turn.
 import type {
+	CompactionSettings,
+	ContextStore,
+	QueueModes,
+} from '@svarness/core';
+import type {
 	Caching,
 	RequestSettings,
 	Selection,
 } from '@svarness/model';
-import {
-	unlimited_rounds,
-	type CompactionSettings,
-	type ContextStore,
-	type QueueModes,
-} from '@svarness/core';
 import type { Settings } from './settings.svelte.ts';
 
 // When to compact by itself and how much recent text stays; Pi's default
@@ -26,19 +25,6 @@ export function compaction_settings(
 		...(keep !== 'pi' && { keep_recent_tokens: Number(keep) }),
 	};
 }
-
-// The tool rounds a saved choice stands for; Off is unlimited.
-export function round_count(choice: string): number {
-	if (choice === 'off') return unlimited_rounds;
-
-	return Number(choice) || 100;
-}
-
-// The Shell review choice as a review rule; Follow edit mode is none.
-export const shell_rule = (choice: string) =>
-	choice === 'always' || choice === 'destructive'
-		? choice
-		: undefined;
 
 // How the provider caches a request: under the session's id, for the length
 // a saved choice stands for; unknown is Pi's default, 5 minutes.
@@ -112,8 +98,6 @@ export const queue_modes = (choices: {
 // Conversation options read at each turn, so they follow the settings.
 export const turn_options_of = (settings: Settings) => ({
 	check: () => settings.check_argv,
-	rules: () => settings.rules,
-	rounds: () => round_count(settings.tool_rounds),
 	compaction: () =>
 		compaction_settings(
 			settings.compaction,

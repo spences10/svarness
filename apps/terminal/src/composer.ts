@@ -23,8 +23,7 @@ export const composer_min_lines = (height: number) =>
 	height >= 18 ? 2 : 1;
 
 // The most the composer grows to: a third of the terminal, so the transcript
-// keeps the rest. The review panel takes 58% only while the composer is
-// hidden.
+// keeps the rest.
 export const composer_max_lines = (height: number) =>
 	Math.max(composer_min_lines(height), Math.floor(height / 3));
 

@@ -130,12 +130,6 @@ svg text {
 .status .spacer {
 	flex: 1;
 }
-.status .mode {
-	color: var(--success);
-}
-.status .mode.ask {
-	color: var(--warning);
-}
 .body {
 	flex: 1;
 	min-height: 0;
@@ -434,7 +428,7 @@ pre {
 	background: transparent;
 }
 
-/* cards: changes, checks, widgets, review */
+/* cards: changes, checks, widgets */
 .card {
 	background: var(--surface);
 	border-left: 3px solid var(--border);
@@ -555,22 +549,6 @@ pre {
 	box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
-/* review */
-.review {
-	margin: 0;
-}
-.review footer {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin-top: 0.5rem;
-}
-.review .error {
-	color: var(--danger);
-}
-.review button:disabled {
-	opacity: 0.5;
-}
 textarea {
 	font: inherit;
 	color: var(--text);
@@ -732,10 +710,6 @@ textarea {
 	color: var(--muted);
 	font-size: 0.85em;
 }
-/* Opens the agent a waiting review belongs to. */
-.open-agent {
-	align-self: flex-start;
-}
 /* Over the transcript while an agent's conversation shows. */
 .viewing-agent {
 	flex: none;
@@ -760,6 +734,8 @@ textarea {
 	min-width: 0;
 }
 .ask-user legend {
+	/* A question may carry lines, such as a branch's diffstat. */
+	white-space: pre-line;
 	padding: 0;
 	margin-bottom: 0.4rem;
 	color: var(--accent);

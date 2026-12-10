@@ -44,7 +44,7 @@
 				title={restored
 					? 'Conversation restored.'
 					: 'New conversation started. No saved conversation was found.'}
-				text="Reload rereads settings, extensions and guardrails."
+				text="Reload rereads settings and extensions."
 			/>
 		{/if}
 		{#each lines as parts, l (l)}<text

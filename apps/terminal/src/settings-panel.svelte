@@ -1,20 +1,18 @@
 <script lang="ts">
-	import RoleEditor from './role-editor.svelte';
-	import Row from './settings-row.svelte';
 	import { read_role, role_path } from '@svarness/model';
+	import { image_report } from '@svarness/sandbox';
+	import { type Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from './dimensions.ts';
 	import { mcp_row, no_servers } from './mcp-fields.ts';
+	import RoleEditor from './role-editor.svelte';
 	import {
 		sandbox_fields,
 		sandbox_row,
 		sandbox_settings,
 	} from './sandbox-fields.ts';
-	import {
-		section_of,
-		settings_sections,
-	} from './settings-sections.ts';
+	import Row from './settings-row.svelte';
 	import {
 		initial_section,
 		settings_key_hint,
@@ -23,28 +21,27 @@
 		type SettingsSection,
 	} from './settings-rows.ts';
 	import {
+		section_of,
+		settings_sections,
+	} from './settings-sections.ts';
+	import {
 		fields,
 		type Field,
 		type Settings,
 	} from './settings.svelte.ts';
-	import { image_report } from '@svarness/sandbox';
-	import { type Theme } from '@svarness/view';
 
 	let {
 		settings,
 		theme,
-		onchange,
 		onpick,
 		onclose,
 		initial,
 	}: {
 		settings: Settings;
 		theme: Theme;
-		// Called after a value is saved, e.g. to apply it to the session.
-		onchange?: (key: Field['key']) => void;
 		// Opens the list for a provider or model field.
 		onpick?: (key: 'provider' | 'model') => void;
-		onclose: (show_review?: boolean) => void;
+		onclose: () => void;
 		// The field selected when the panel opens.
 		initial?: Field['key'];
 	} = $props();
@@ -169,7 +166,6 @@
 		try {
 			settings.set(key, value);
 			error = '';
-			onchange?.(key);
 
 			if (sandbox_fields.some((f) => f.key === key))
 				settings.sandbox?.probes.soon();
@@ -221,14 +217,7 @@
 		const next =
 			options[(at + step + options.length) % options.length];
 
-		if (field.key === 'review_outside') {
-			void settings
-				.set_approval(field.key, next.value)
-				.then(() => (error = ''))
-				.catch((e) => {
-					error = e.message;
-				});
-		} else save(field.key, next.value);
+		save(field.key, next.value);
 	}
 
 	function activate(index: number) {
@@ -344,10 +333,6 @@
 			fg={theme.muted}
 			content={field?.hint ?? (search ? 'No matches' : no_servers)}
 		></text>
-		{#if field?.key === 'review_outside' && settings.outside_lock}<text
-				fg={theme.warning}
-				content={settings.outside_lock}
-			></text>{/if}
 		{#each images as line (line)}
 			<text fg={theme.muted} content={line}></text>
 		{/each}

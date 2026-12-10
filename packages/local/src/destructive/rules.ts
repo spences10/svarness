@@ -1,6 +1,6 @@
 // Which rule, if any, says a command may destroy work Git cannot
-// restore. Used by Shell review's Review destructive level
-// (docs/shell.md). Ported from pi-confirm-destructive
+// restore. A library: nothing in svarness calls it; an extension can.
+// Ported from pi-confirm-destructive
 // (../my-pi/packages/pi-confirm-destructive/src/destructive/assessors.ts).
 import {
 	git_probe,
@@ -327,8 +327,11 @@ async function path_reason(
 	return undefined;
 }
 
-// Why the command may destroy work Git cannot restore, naming the rule
-// that matched; nothing when no rule matches. Runs in `cwd`.
+/**
+ * Why `command`, run in the folder `cwd`, may destroy work Git cannot
+ * restore, naming the rule that matched; undefined when no rule matches.
+ * Text matching and a few `git` calls: the command is not run.
+ */
 export async function destructive_reason(
 	command: string,
 	cwd: string,

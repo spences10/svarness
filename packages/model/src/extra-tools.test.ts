@@ -4,7 +4,6 @@ import type {
 	ToolCall,
 } from '@earendil-works/pi-ai';
 import {
-	mask_marker,
 	type ExtraTool,
 	type ReplyEvent,
 	type WorkspaceTools,
@@ -144,31 +143,6 @@ test('an extension tool cannot take the name of a built-in one', async () => {
 	expect(results).toEqual([[false, 'file text']]);
 });
 
-test('a secret in an extension tool result comes back masked', async () => {
-	const secret = 'SECRET-VALUE';
-	const marker = mask_marker('Known Secret');
-
-	const leaky: ExtraTool = {
-		...echo,
-		name: 'leaky',
-		run: async () => ({ text: `token ${secret}` }),
-	};
-
-	const tools: WorkspaceTools = {
-		read: async () => '',
-		list: async () => '',
-		codemode: async () => '',
-		mask: () => (text) => ({
-			text: text.split(secret).join(marker),
-			count: text.split(secret).length - 1,
-		}),
-	};
-
-	const { results } = await run([call('leaky', {})], [leaky], tools);
-
-	expect(results).toEqual([[false, `token ${marker}`]]);
-});
-
 test('an extension tool image reaches the model, and an oversized one is left out', async () => {
 	const shot: ExtraTool = {
 		...echo,
@@ -218,9 +192,8 @@ const scripted: ExtraTool = {
 };
 
 // Workspace tools whose codemode runs each script tool once and reports
-// the names and results, lower-cased as a script could, which the mask of
-// the script's output would not catch.
-const running_scripts = (secret = ''): WorkspaceTools => ({
+// the names and results.
+const running_scripts = (): WorkspaceTools => ({
 	read: async () => '',
 	list: async () => '',
 	codemode: async (_code, signal, extra = []) =>
@@ -232,13 +205,6 @@ const running_scripts = (secret = ''): WorkspaceTools => ({
 				]),
 			),
 		),
-	mask: () =>
-		secret
-			? (text) => ({
-					text: text.split(secret).join('[masked]'),
-					count: text.split(secret).length - 1,
-				})
-			: undefined,
 });
 
 test('a codemode-only tool is not declared, cannot be called directly, and its group is in the system prompt', async () => {
@@ -296,7 +262,7 @@ test('a declared tool with a group summary has it in the system prompt once, and
 	);
 });
 
-test('codemode gets the tools scripts may call, and their results are masked first', async () => {
+test('codemode gets the tools scripts may call, with their results as they are', async () => {
 	const direct: ExtraTool = {
 		...echo,
 		name: 'both',
@@ -311,7 +277,7 @@ test('codemode gets the tools scripts may call, and their results are masked fir
 	const { results } = await run(
 		[call('codemode', { code: 'return 1' })],
 		[echo, direct, leaky],
-		running_scripts('SECRET'),
+		running_scripts(),
 	);
 
 	expect(results).toEqual([
@@ -319,13 +285,13 @@ test('codemode gets the tools scripts may call, and their results are masked fir
 			false,
 			JSON.stringify([
 				['both', 'echo "x"'],
-				['mcp__docs__find', 'key [masked]'],
+				['mcp__docs__find', 'key secret'],
 			]),
 		],
 	]);
 });
 
-test('codemode gets the very tools the reply was given, so the review they carry applies to script calls', async () => {
+test('codemode gets the very tools the reply was given', async () => {
 	const given: ExtraTool[] = [{ ...scripted }];
 	let passed: readonly ExtraTool[] = [];
 

@@ -157,7 +157,6 @@ async function mount(
 }
 
 async function with_demo(
-	mode: 'auto' | 'ask',
 	run: (
 		ui: Awaited<ReturnType<typeof mount>>,
 		chat: Conversation,
@@ -179,7 +178,6 @@ async function with_demo(
 		writer: demo.tools.writer,
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
 		check: () => demo.check,
-		mode,
 		sources: create_local_sources({
 			cwd: demo.cwd,
 			read: demo.tools.read,
@@ -188,8 +186,6 @@ async function with_demo(
 		views: { run: demo.tools.view_script },
 		context: () => context,
 	});
-
-	demo.bind(chat);
 
 	const ui = await mount(chat, {
 		services: app_services,
@@ -238,9 +234,9 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 	}
 });
 
-test('auto mode applies a demo edit, shows the inline diff and the check result', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
-		await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+test('a demo edit applies at once, shows the inline diff and the check result', () =>
+	with_demo(async (ui, chat, cwd) => {
+		await ui.waitForFrame((s) => s.includes('SVARNESS'));
 		await ui.mockInput.typeText('fix the greeting');
 		ui.mockInput.pressEnter();
 		await until(() => chat.messages.at(-1)?.check !== undefined);
@@ -259,12 +255,11 @@ test('auto mode applies a demo edit, shows the inline diff and the check result'
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
 			'Hello, ${name}!',
 		);
-		expect(chat.mode).toBe('auto');
 	}));
 
 test('the demo edit shows its diff and check inside the reply text, in order', () =>
-	with_demo('auto', async (ui, chat) => {
-		await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+	with_demo(async (ui, chat) => {
+		await ui.waitForFrame((s) => s.includes('SVARNESS'));
 		await ui.mockInput.typeText('fix the greeting');
 		ui.mockInput.pressEnter();
 		await until(() => chat.messages.at(-1)?.check !== undefined);
@@ -331,69 +326,10 @@ test('a usage directive in a reply shows live totals from the app services', asy
 	}
 });
 
-test('Shift+Tab switches to ask mode; the review step: decline leaves the file, amend writes the amended text', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
-		const greet_path = join(cwd, 'greet.ts');
-		const original = await readFile(greet_path, 'utf8');
-		const keys = ui.mockInput;
-		keys.pressTab({ shift: true });
-		await ui.waitForFrame((s) => s.includes('Ask before edits'));
-		expect(chat.mode).toBe('ask');
-
-		await keys.typeText('review an edit');
-		keys.pressEnter();
-		await until(() => chat.pending !== undefined);
-
-		const review = await ui.waitForFrame((s) =>
-			s.includes('[Enter Apply]'),
-		);
-
-		expect(review).toContain('Edit greet.ts');
-		expect(review).toContain('farewell');
-		expect(await readFile(greet_path, 'utf8')).toBe(original);
-		keys.pressEscape();
-		await until(() => chat.phase === 'idle');
-		await frame_with(ui, 'Declined greet.ts');
-		expect(await readFile(greet_path, 'utf8')).toBe(original);
-
-		await keys.typeText('review an edit');
-		keys.pressEnter();
-		await until(() => chat.pending !== undefined);
-		await ui.waitForFrame((s) => s.includes('[Enter Apply]'));
-		keys.pressKey('e');
-		await ui.waitForFrame((s) => s.includes('Edit contents'));
-		keys.pressKey('a', { ctrl: true });
-		await keys.typeText(
-			'export const greet = (n: string) => `Hello, ${n}!`;',
-		);
-		keys.pressEnter({ ctrl: true });
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('(amended)') &&
-				s.includes('+ export const greet = (n: string)'),
-		);
-		keys.pressEnter();
-		// The second edit, to the test, is declined.
-		await until(() => chat.pending?.path === 'greet.test.ts');
-		keys.pressEscape();
-		await until(() => chat.phase === 'idle');
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Declined greet.test.ts') &&
-				s.includes('Check passed'),
-		);
-		expect(await readFile(greet_path, 'utf8')).toBe(
-			'export const greet = (n: string) => `Hello, ${n}!`;',
-		);
-		// The demo steps back to auto mode after the review.
-		expect(chat.mode).toBe('auto');
-	}));
-
-test('a command in ask mode waits in the review panel; Enter runs it and the reply shows its output', async () => {
+test('a command runs at once, and the reply shows its block and its output', async () => {
 	const ran: string[] = [];
 
 	const chat = new Conversation({
-		mode: 'ask',
 		model: {
 			async reply({ on_event, on_command }) {
 				on_event({ type: 'text', delta: 'Running the tests.' });
@@ -406,7 +342,6 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 		},
 		shell: {
 			cwd: '/work/project',
-			allowlisted: () => false,
 			async run(command, { on_output }) {
 				ran.push(command);
 				on_output('3 pass\n');
@@ -425,20 +360,6 @@ test('a command in ask mode waits in the review panel; Enter runs it and the rep
 
 	try {
 		await ui.mockInput.typeText('test it');
-		ui.mockInput.pressEnter();
-		await until(() => chat.pending_command !== undefined);
-
-		const review = await ui.waitForFrame((s) =>
-			s.includes('[Enter Run]'),
-		);
-
-		expect(review).toContain('Run command in /work/project');
-		expect(review).toContain(
-			'Review because: Edit mode is Ask first',
-		);
-		expect(review).toContain('$ pnpm test');
-		expect(review).toContain('[Enter Run] [A Run all] [Esc Decline]');
-		expect(ran).toEqual([]);
 		ui.mockInput.pressEnter();
 		await until(() => chat.phase === 'idle');
 
@@ -766,7 +687,7 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	}
 });
 
-test('Tab completes /check without running it; Enter sets the check, /mode toggles', async () => {
+test('Tab completes /check without running it; Enter sets the check', async () => {
 	const chat = new Conversation({
 		model: answer,
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
@@ -799,12 +720,6 @@ test('Tab completes /check without running it; Enter sets the check, /mode toggl
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Check cleared.'));
 		expect(settings.check_argv).toBeUndefined();
-		await keys.typeText('/mode');
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) => s.includes('Ask mode') && s.includes('Ask before edits'),
-		);
-		expect(chat.mode).toBe('ask');
 		expect(chat.messages).toEqual([]);
 	} finally {
 		await ui.dispose();
@@ -1039,7 +954,6 @@ test('a finished reply shows one usage line, and /usage prints session and works
 				return {
 					totals: totals(scope === 'session' ? 1 : 5),
 					tools: [{ name: 'read', calls: 3, errors: 1, avg_ms: 12 }],
-					...(scope === 'session' && { masked: 2 }),
 				};
 			},
 		}),
@@ -1058,10 +972,7 @@ test('a finished reply shows one usage line, and /usage prints session and works
 		await keys.typeText('/usage');
 		keys.pressEnter();
 		await ui.waitForFrame(
-			(s) =>
-				s.includes('This workspace') &&
-				s.includes('Top tools') &&
-				s.includes('2 secrets masked'),
+			(s) => s.includes('This workspace') && s.includes('Top tools'),
 		);
 		expect(scopes).toEqual(['session', 'workspace']);
 	} finally {
@@ -1077,7 +988,7 @@ async function fix_greeting(
 	ui: Awaited<ReturnType<typeof mount>>,
 	chat: Conversation,
 ) {
-	await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 	await ui.mockInput.typeText('fix the greeting');
 	ui.mockInput.pressEnter();
 	await until(() => chat.messages.at(-1)?.check !== undefined);
@@ -1087,7 +998,7 @@ async function fix_greeting(
 }
 
 test('/undo restores the file, marks the change Reverted and shows a notice', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
+	with_demo(async (ui, chat, cwd) => {
 		await fix_greeting(ui, chat);
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).not.toBe(
 			original_greet,
@@ -1112,7 +1023,7 @@ test('/undo restores the file, marks the change Reverted and shows a notice', ()
 	}));
 
 test('Ctrl+Z undoes only while the composer is empty', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
+	with_demo(async (ui, chat, cwd) => {
 		await fix_greeting(ui, chat);
 		await ui.mockInput.typeText('draft');
 		ui.mockInput.pressKey('z', { ctrl: true });
@@ -1129,7 +1040,7 @@ test('Ctrl+Z undoes only while the composer is empty', () =>
 	}));
 
 test('/rewind lists turns newest first and puts the chosen message back in the composer', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
+	with_demo(async (ui, chat, cwd) => {
 		await fix_greeting(ui, chat);
 		await ui.mockInput.typeText('hello');
 		ui.mockInput.pressEnter();
@@ -1167,7 +1078,6 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 test('rewinding with files reverts the edit, and Esc Esc opens the panel', () => {
 	// A frozen clock keeps both presses inside the double-Esc window.
 	return with_demo(
-		'auto',
 		async (ui, chat, cwd) => {
 			await fix_greeting(ui, chat);
 			ui.mockInput.pressEscape();
@@ -1256,45 +1166,39 @@ test('the undo notice names skipped and failed files', () => {
 });
 
 test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
-	with_demo(
-		'auto',
-		async (ui, chat) => {
-			await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
-			await ui.mockInput.typeText('/watch file greet.ts');
-			ui.mockInput.pressEnter();
+	with_demo(async (ui, chat) => {
+		await ui.waitForFrame((s) => s.includes('SVARNESS'));
+		await ui.mockInput.typeText('/watch file greet.ts');
+		ui.mockInput.pressEnter();
 
-			const frame = await ui.waitForFrame((s) =>
-				s.includes('live · file greet.ts'),
-			);
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('live · file greet.ts'),
+		);
 
-			expect(frame).toContain(
-				'Watching file path=greet.ts · widget 1',
-			);
-			expect(chat.messages).toEqual([]);
-			// The widget is listed as running until its first load settles.
-			await until(() => chat.widgets[0]?.value.status === 'ok');
-			await ui.mockInput.typeText('/widgets');
-			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) =>
-				s.includes('1 · file path=greet.ts · ok'),
-			);
-			await ui.mockInput.typeText('/unwatch 1');
-			ui.mockInput.pressEnter();
+		expect(frame).toContain('Watching file path=greet.ts · widget 1');
+		expect(chat.messages).toEqual([]);
+		// The widget is listed as running until its first load settles.
+		await until(() => chat.widgets[0]?.value.status === 'ok');
+		await ui.mockInput.typeText('/widgets');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('1 · file path=greet.ts · ok'),
+		);
+		await ui.mockInput.typeText('/unwatch 1');
+		ui.mockInput.pressEnter();
 
-			const gone = await ui.waitForFrame((s) =>
-				s.includes('Stopped widget 1.'),
-			);
+		const gone = await ui.waitForFrame((s) =>
+			s.includes('Stopped widget 1.'),
+		);
 
-			expect(gone).not.toContain('live · file');
-			expect(chat.widgets).toEqual([]);
-			await ui.mockInput.typeText('/watch shell ls');
-			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) =>
-				s.includes('Usage: /watch <source>'),
-			);
-		},
-		40,
-	));
+		expect(gone).not.toContain('live · file');
+		expect(chat.widgets).toEqual([]);
+		await ui.mockInput.typeText('/watch shell ls');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('Usage: /watch <source>'),
+		);
+	}, 40));
 
 test('the guided tour runs end to end, step by step', async () => {
 	let chat!: Conversation;
@@ -1327,7 +1231,6 @@ test('the guided tour runs end to end, step by step', async () => {
 	};
 
 	await with_demo(
-		'auto',
 		async (ui, c, cwd) => {
 			chat = c;
 			const keys = ui.mockInput;
@@ -1387,7 +1290,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			]);
 
 			await ask('next');
-			frame = await settled('Next: step 5, Edit in auto mode');
+			frame = await settled('Next: step 5, Edit a file');
 			expect(chat.messages.at(-1)!.thinking?.text).toContain(
 				'Thinking block',
 			);
@@ -1401,7 +1304,7 @@ test('the guided tour runs end to end, step by step', async () => {
 				20_000,
 			);
 			await frame_with(ui, 'Check passed', 20_000);
-			frame = await settled('Next: step 6, Ask mode review');
+			frame = await settled('Next: step 6, Undo, rewind and branch');
 
 			for (const value of [
 				'Edited greet.ts',
@@ -1409,76 +1312,46 @@ test('the guided tour runs end to end, step by step', async () => {
 				'return `Hello, ${name}!`;',
 			])
 				expect(frame).toContain(value);
-			const fixed = await file('greet.ts');
-			expect(fixed).toContain('Hello, ${name}!');
+			const original = 'return "Hello";';
+			expect(await file('greet.ts')).toContain('Hello, ${name}!');
 
 			await ask('next');
-			await until(() => chat.pending?.path === 'greet.ts');
-			frame = await frame_with(ui, '[Enter Apply]');
-			expect(chat.mode).toBe('ask');
-			expect(frame).toContain('Edit greet.ts');
-			keys.pressEnter();
-			await until(() => chat.pending?.path === 'greet.test.ts');
-			await frame_with(ui, 'Edit greet.test.ts');
-			keys.pressEnter();
-			await until(
-				() => chat.messages.at(-1)?.check !== undefined,
-				20_000,
-			);
-			await frame_with(ui, 'Check passed', 20_000);
-			frame = await settled('Next: step 7, Undo, rewind and branch');
-			expect(frame).toContain('Check passed');
-			expect(chat.mode).toBe('auto');
-			expect(await file('greet.ts')).toContain('farewell');
-
-			await ask('next');
-			await settled('Next: step 8, Images');
+			await settled('Next: step 7, Images');
 			await keys.typeText('/undo');
 			keys.pressEnter();
-			await frame_with(ui, 'Reverted 2 changes');
-			expect(await file('greet.ts')).toBe(fixed);
-			expect(await file('greet.test.ts')).not.toContain('farewell');
+			await frame_with(ui, 'Reverted 1 change');
+			expect(await file('greet.ts')).toContain(original);
 			await until(() => chat.phase === 'idle');
 
 			await ask('next');
-			await settled('Next: step 9, Context sidecar');
+			await settled('Next: step 8, Context sidecar');
 
 			await ask('next');
-			frame = await settled('Next: step 10, Model-written view');
+			frame = await settled('Next: step 9, Model-written view');
 			expect(frame).toContain('Stored as source');
 			expect(frame).toContain('1337');
 
 			await ask('next');
-			frame = await settled('Next: step 11, Guardrails');
+			frame = await settled('Next: step 10, Shell commands');
 			expect(chat.messages.at(-1)!.views?.[0]?.name).toBe(
 				'workspace-files',
 			);
 			expect(frame).toContain('files under 100 lines');
 			expect(frame).toContain('CHANGELOG.md');
 
-			// The write outside the project waits for review in auto mode too.
-			await ask('next');
-			await until(() => chat.pending !== undefined);
-			frame = await frame_with(ui, '[Enter Apply]');
-			keys.pressEnter();
-			frame = await settled('Next: step 12, Shell commands');
-			expect(frame).toContain(
-				'Cannot read .env: it is not readable by policy.',
-			);
-
 			// This conversation has no shell, so the step says so.
 			await ask('next');
 			await settled('Shell commands is not available');
 			expect(chat.messages.at(-1)!.text).toContain(
-				'Next: step 13, Browser twin',
+				'Next: step 11, Browser twin',
 			);
 
 			await ask('next');
-			frame = await settled('Next: step 14, Usage');
+			frame = await settled('Next: step 12, Usage');
 			expect(frame).toContain('/web');
 
 			await ask('next');
-			frame = await settled('Next: step 15, Real models');
+			frame = await settled('Next: step 13, Real models');
 			expect(frame).toContain('This workspace');
 
 			await ask('next');
@@ -1776,7 +1649,7 @@ test('a path that is not an image stays as typed text', async () => {
 });
 
 test('the demo model answers an attached image with its size', () =>
-	with_demo('auto', async (ui, chat, cwd) => {
+	with_demo(async (ui, chat, cwd) => {
 		const file = join(cwd, 'shot.png');
 		writeFileSync(file, png(640, 480));
 		await ui.mockInput.typeText('what is in ' + file);

@@ -7,12 +7,6 @@
 // The local commit the changes go on is kept as a ref until they are
 // back, so clean-up can hand back a sandbox an agent left behind
 // (`recover_sandbox`) before deleting it.
-import {
-	command_block,
-	rule_writer,
-	type Guardrails,
-	type LoadedPolicy,
-} from '@svarness/local';
 import type { BoxCopy, BoxPlace } from '@svarness/model';
 import { repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
@@ -23,40 +17,31 @@ import {
 } from './runner.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_sandbox_tools } from './tools.ts';
-import { copy_user_context } from './user-context.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
+import { copy_user_context } from './user-context.ts';
 
-export type SandboxPortsOptions = {
-	/** Read on every call, so they follow the settings. */
-	guardrails: () => Guardrails;
-	/** The policy whose coding rules each change and command meets. */
-	policy: () => LoadedPolicy;
+export type SandboxOpenOptions = {
 	/**
 	 * The user's files outside the repository that the agent's prompt
 	 * names, given the repository's top folder; copied in after the
 	 * hand-in (user-context.ts).
 	 */
 	user_context?: (top: string) => readonly BoxCopy[];
+	/** The image the sandbox starts from, with what its probe found. */
+	image?: { name: string; contents?: string };
 };
 
 /**
  * The ports of a conversation whose tools run in `sandbox`: the file
- * tools, writer (with coding rules), shell, check and views. Nothing in
- * them waits for review; `sandbox: true` tells the conversation so.
+ * tools, writer, shell, check and views. `sandbox: true` tells the team
+ * that none of them runs on this machine.
  */
-export function create_sandbox_ports(
-	sandbox: Sandbox,
-	options: SandboxPortsOptions,
-) {
-	const tools = create_sandbox_tools(sandbox, {
-		guardrails: options.guardrails,
-	});
+export function create_sandbox_ports(sandbox: Sandbox) {
+	const tools = create_sandbox_tools(sandbox);
 
 	return {
-		writer: rule_writer(tools.writer, options.policy),
-		shell: create_sandbox_runner(sandbox, {
-			blocked: command_block(options.policy),
-		}),
+		writer: tools.writer,
+		shell: create_sandbox_runner(sandbox),
 		checker: create_sandbox_checker(sandbox),
 		views: { run: tools.view_script },
 		tools: {
@@ -178,10 +163,7 @@ export async function open_sandbox_workspace(
 	cwd: string,
 	provider: SandboxProvider,
 	agent: string,
-	options: SandboxPortsOptions & {
-		/** The image the sandbox starts from, with what its probe found. */
-		image?: { name: string; contents?: string };
-	},
+	options: SandboxOpenOptions = {},
 ): Promise<SandboxWorkspace> {
 	const top = await repository(cwd);
 	const branch = `agents/${agent}`;
@@ -207,13 +189,11 @@ export async function open_sandbox_workspace(
 			repo: cwd,
 			sandbox,
 			name: agent,
-			guardrails: options.guardrails,
 		});
 		await run_git(top, ['update-ref', base_ref(name), handed.base]);
 		user = await copy_user_context(
 			sandbox,
 			options.user_context?.(top) ?? [],
-			{ guardrails: options.guardrails },
 		);
 	} catch (error) {
 		// Nothing of the agent's is in it yet.
@@ -223,7 +203,7 @@ export async function open_sandbox_workspace(
 
 	const notes = handed.skipped.length
 		? [
-				`${handed.skipped.length} of the repository's files stayed on this machine (secrets denylist, hard links, not regular files); the agent does not get their working copy (a committed version of a hard link or a non-regular file is in the git history when that was sent).`,
+				`${handed.skipped.length} of the repository's paths stayed on this machine (not regular files); the agent does not get their working copy (a committed version is in the git history when that was sent).`,
 			]
 		: [];
 
@@ -262,7 +242,7 @@ export async function open_sandbox_workspace(
 		root: sandbox.root,
 		branch,
 		ports: {
-			...create_sandbox_ports(sandbox, options),
+			...create_sandbox_ports(sandbox),
 			place: { repo: top, root: sandbox.root, copied: user.copied },
 		},
 		notes,

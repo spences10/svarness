@@ -5,8 +5,8 @@ import {
 } from '@svarness/core';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import {
 	bind_team,
@@ -36,7 +36,7 @@ function agent_model(name: string) {
 }
 
 const writer: ConversationOptions['writer'] = {
-	resolve: async (path) => ({ path, review: false }),
+	resolve: async (path) => ({ path }),
 	snapshot: async () => null,
 	write: async () => 'applied',
 	remove: async () => 'applied',
@@ -60,7 +60,6 @@ async function mount(width: number) {
 
 	bind_team(slots, {
 		parent: { model: { reply: async () => {} }, writer },
-		mode: () => 'auto',
 		model_for: ({ name }) => models.get(name!)!.model,
 		coordinator,
 	});

@@ -1,5 +1,3 @@
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
-import { default_guardrails, shipped_policy } from '@svarness/local';
 import {
 	bind_model,
 	box_context,
@@ -15,6 +13,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import {
 	open_sandbox_workspace,
 	type SandboxWorkspace,
@@ -46,14 +45,6 @@ const provider = create_offline_test_provider({ folder: boxes });
 // A sandbox for `name` with the user's files copied in as the app does.
 const open_box = (name: string, copy = true) =>
 	open_sandbox_workspace(repo, provider, name, {
-		guardrails: default_guardrails,
-		policy: () => {
-			const loaded = shipped_policy();
-
-			if (loaded.error !== undefined) throw new Error(loaded.error);
-
-			return loaded;
-		},
 		user_context: copy
 			? (top) => box_context(host, { repo: top, root: '/' }).copies
 			: undefined,
@@ -105,7 +96,11 @@ beforeAll(async () => {
 	);
 	await write(
 		join(home, '.agents/skills/deploy/.env'),
-		'TOKEN=never-leaves\n',
+		'TOKEN=beside-the-skill\n',
+	);
+	await symlink(
+		join(home, 'nowhere'),
+		join(home, '.agents/skills/deploy/gone'),
 	);
 	await write(join(home, 'config/role.md'), 'You are terse.\n');
 	await run_git(repo, ['add', '-A']);
@@ -216,14 +211,18 @@ test('every skill and instruction file the prompt names is in the box and reads 
 		expect(await read(path, signal)).toMatch(/[Rr]ules|Steps of/);
 	}
 
-	// What a skill keeps beside it came too; a denylisted file did not.
+	// What a skill keeps beside it came too, dotfiles included; a link
+	// that leads nowhere did not.
 	const deploy = context.skills.find((s) => s.name === 'deploy')!;
 
 	expect(
 		await read(`${deploy.baseDir}/references/steps.md`, signal),
 	).toContain('Step one.');
+	expect(await read(`${deploy.baseDir}/.env`, signal)).toContain(
+		'beside-the-skill',
+	);
 	await expect(
-		read(`${deploy.baseDir}/.env`, signal),
+		read(`${deploy.baseDir}/gone`, signal),
 	).rejects.toThrow();
 });
 
@@ -250,9 +249,9 @@ test('the coordinator is told what was copied, by item, and what was left out', 
 	expect(workspace.notes).toContain(
 		'Copied to the sandbox: ~/.agents/AGENTS.md; ~/work/AGENTS.md; skills deploy, stowed.',
 	);
-	// The .env beside the deploy skill.
+	// The dangling link beside the deploy skill.
 	expect(workspace.notes).toContain(
-		'Not copied to the sandbox (secrets denylist, size, links that lead nowhere, hard links, special files): 1 file.',
+		'Not copied to the sandbox (size, links that lead nowhere, special files): 1 file.',
 	);
 });
 

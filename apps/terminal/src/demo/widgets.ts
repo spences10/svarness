@@ -27,7 +27,7 @@ export const widget: Step = async (ctx) => {
 			'',
 			'Try: Ctrl+P pins the newest widget in the reply, or click `pin` on either. `/widgets` lists them, `/unwatch 1` stops one, and `/watch file README.md` starts your own, pinned straight away.',
 			'',
-			`Step ${num('auto')} edits \`greet.ts\`, so you will see both widgets change.`,
+			`Step ${num('edit')} edits \`greet.ts\`, so you will see both widgets change.`,
 			'',
 			next(),
 		].join('\n'),

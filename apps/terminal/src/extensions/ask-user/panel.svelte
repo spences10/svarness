@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Answer, Ask, Questions } from '@svarness/ask-user';
-	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../command-picker.svelte';
@@ -90,9 +89,24 @@
 		key.preventDefault();
 	});
 
-	const title = ` ${question.length > 72 ? question.slice(0, 71) + '…' : question} `;
+	// The title holds one line of 72 characters. A longer question, or one
+	// of several lines (merging a branch lists its files), shows whole above
+	// the choices.
+	const fits = !question.includes('\n') && question.length <= 72;
+	const title = fits ? ` ${question} ` : ' Question ';
 </script>
 
+{#if !fits}
+	<box
+		border
+		borderColor={theme.border}
+		backgroundColor={theme.surface}
+		paddingX={1}
+		flexShrink={0}
+	>
+		<text fg={theme.text} wrapMode="word" content={question}></text>
+	</box>
+{/if}
 {#if typing}
 	<box
 		{title}

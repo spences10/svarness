@@ -1,4 +1,4 @@
-import type { Mode, ReplyInput } from '@svarness/core';
+import type { ReplyInput } from '@svarness/core';
 import type { create_workspace_tools } from '@svarness/local';
 import type { StepKey } from './tour.ts';
 
@@ -13,8 +13,6 @@ export type StepContext = {
 	input: ReplyInput;
 	tools: Tools;
 	has_git: boolean;
-	// A folder next to the project, for the guardrails step.
-	outside: string;
 	say: Say;
 	// Streams reasoning, so the Thinking block shows. `pause` waits after it.
 	think: (text: string, pause?: number) => Promise<void>;
@@ -27,7 +25,6 @@ export type StepContext = {
 	// Where another step sits in the tour.
 	num: (key: StepKey) => number;
 	unavailable: (what: string) => Promise<void>;
-	set_mode: (mode: Mode) => void;
 };
 
 export type Step = (ctx: StepContext) => Promise<void>;

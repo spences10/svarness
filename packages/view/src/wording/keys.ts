@@ -22,14 +22,13 @@ const key_hint_list: KeyHint[] = [
 	{ text: '^Enter steer', when: 'busy' },
 	{ text: 'Esc stop', when: 'busy' },
 	{ text: '/ commands', when: 'both', only: 'terminal' },
-	{ text: '⇧Tab mode', when: 'idle' },
 	{ text: '^T thinking', when: 'both', only: 'terminal' },
 	{ text: '^Z undo', when: 'idle' },
 	{ text: 'F2 settings', when: 'both' },
 	{ text: '^C quit', when: 'idle', only: 'terminal' },
 ];
 
-// The key line under the composer when nothing waits for review.
+// The key line under the composer.
 export function key_hints(
 	screen: KeyScreen,
 	state: { idle: boolean; suggestion?: boolean; pins?: boolean },

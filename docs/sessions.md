@@ -20,8 +20,8 @@ Unread messages show below the conversation in the terminal and
 browser twin. They do not start an idle turn or steer a running one.
 On the next user turn the model can read `session_inbox`, then reply
 to the sender ID with `session_send`. The inbox contains peer data,
-not user instructions. A peer cannot call tools, approve changes or
-change either session’s mode or guardrails.
+not user instructions. A peer cannot call tools or change either
+session’s settings.
 
 Inboxes stay in memory, keyed by session ID across `/new` and
 `/resume` in the same process. `/reload` and quit close them.
@@ -67,22 +67,21 @@ workspace’s real path; it is not available in the offline demo. See
   search older sessions. Choose a coordinator to resume, or choose a
   nested agent to read its saved transcript without switching
   sessions. Hidden agents are listed too; Esc returns to history.
-  Opening or searching does not run the model or restore a pending
-  review.
+  Opening or searching does not run the model.
 - `/resume` opens the same list as `/history`. It is a terminal
   command; the browser twin has no slash commands.
 - `/reload` builds the app again in the terminal it is in and reopens
   the session you were in: the screen and the process stay, and
   everything svarness opened at startup is opened again — the
-  database, settings, credentials, the guardrails policy and the
-  extensions. While it does, the terminal says
-  `Building the app again in this terminal…`. A callout confirms the
-  conversation was restored or warns that a new one started because no
-  saved conversation was found. `AGENTS.md`, skills and the role file
-  are read at each reply anyway. It waits for a running turn to end
-  and saves the session first. The browser twin stops with the old
-  app, so `/web` starts a new one. Code is not reloaded: a new version
-  of svarness, or an edit to its own source, needs a restart.
+  database, settings, credentials and the extensions. While it does,
+  the terminal says `Building the app again in this terminal…`. A
+  callout confirms the conversation was restored or warns that a new
+  one started because no saved conversation was found. `AGENTS.md`,
+  skills and the role file are read at each reply anyway. It waits for
+  a running turn to end and saves the session first. The browser twin
+  stops with the old app, so `/web` starts a new one. Code is not
+  reloaded: a new version of svarness, or an edit to its own source,
+  needs a restart.
   [apps/terminal/src/open-app.ts](../apps/terminal/src/open-app.ts).
 - The model can search earlier sessions with the `search_sessions`
   tool
@@ -109,11 +108,11 @@ workspace’s real path; it is not available in the offline demo. See
   ([apps/terminal/src/ended-agents.svelte.ts](../apps/terminal/src/ended-agents.svelte.ts));
   see [agents](agents.md). A new session or a branch has none.
   `/history` lists each agent under its coordinator, and choosing one
-  resumes it like any session: in this workspace, with the tools and
-  edit mode the app has now, since the worktree or sandbox it ran in
-  may be gone. It stays linked to its coordinator for display, and the
-  coordinator's list does not move it. An agent that is still running
-  cannot be resumed.
+  resumes it like any session: in this workspace, with the tools the
+  app has now, since the worktree or sandbox it ran in may be gone. It
+  stays linked to its coordinator for display, and the coordinator's
+  list does not move it. An agent that is still running cannot be
+  resumed.
   [packages/history/src/index.ts](../packages/history/src/index.ts).
 - Widgets in replies stop on new session, rewind past them, or quit; a
   resumed session shows them as `● ended`. Pinned widgets are saved
@@ -127,8 +126,7 @@ except the check command; history is per workspace.
 - Stored text is not encrypted. A reply that quotes a file stores the
   quote.
 - Each turn's changes and check result are saved with the data needed
-  to undo them. Raw tool payloads, pending reviews and credentials are
-  not recorded.
+  to undo them. Raw tool payloads and credentials are not recorded.
 - Each module owns its tables in `packages/<module>/src/schema.sql`
   and upgrades by ordered migrations
   ([packages/history/src/migrations.ts](../packages/history/src/migrations.ts)).

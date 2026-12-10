@@ -1,7 +1,6 @@
 import {
 	chip_label,
 	type ChatModel,
-	type Mode,
 	type ReplyInput,
 } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
@@ -9,11 +8,12 @@ import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import which from 'which';
 import { format_size, image_dimensions } from './attachments.ts';
 import { make_changelog } from './demo/changelog.ts';
-import { ask, auto, undo } from './demo/edits.ts';
-import { guardrails, outside_notes } from './demo/guardrails.ts';
+import { edit, undo } from './demo/edits.ts';
 import { images, sample_image } from './demo/images.ts';
 import { providers } from './demo/providers.ts';
 import { shell } from './demo/shell.ts';
@@ -32,8 +32,6 @@ import {
 } from './demo/tour.ts';
 import { tour_view, view } from './demo/view.ts';
 import { pins, widget } from './demo/widgets.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
-import which from 'which';
 
 export { make_changelog, tour, tour_view, welcome };
 
@@ -43,13 +41,11 @@ const steps: readonly Step[] = [
 	widget,
 	pins,
 	thinking,
-	auto,
-	ask,
+	edit,
 	undo,
 	images,
 	sidecar,
 	view,
-	guardrails,
 	shell,
 	web,
 	usage,
@@ -90,9 +86,8 @@ async function git(cwd: string, ...args: string[]) {
 	}
 }
 
-// The scratch workspace, a folder beside it for the guardrails step, and
-// whether git could make a repository in the workspace.
-async function make_workspace(cwd: string, outside: string) {
+// The scratch workspace, and whether git could make a repository in it.
+async function make_workspace(cwd: string) {
 	const files: [string, string | Buffer][] = [
 		[
 			'README.md',
@@ -101,8 +96,6 @@ async function make_workspace(cwd: string, outside: string) {
 		['greet.ts', greet_source],
 		['greet.test.ts', greet_test],
 		['CHANGELOG.md', make_changelog()],
-		// Only here to be refused: the denylist covers it.
-		['.env', 'API_KEY=not-a-real-key\n'],
 		[sample_image.path, sample_image.data],
 	];
 
@@ -110,11 +103,6 @@ async function make_workspace(cwd: string, outside: string) {
 		await mkdir(dirname(join(cwd, name)), { recursive: true });
 		await writeFile(join(cwd, name), contents);
 	}
-
-	await writeFile(
-		join(outside, outside_notes.file),
-		outside_notes.text,
-	);
 
 	if (!which.sync('git', { nothrow: true })) return false;
 
@@ -202,26 +190,19 @@ function scripted_model(
 
 export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svarness-demo-'));
-	const outside = await mkdtemp(join(tmpdir(), 'svarness-outside-'));
-
-	const cleanup = async () => {
-		await rm(cwd, { recursive: true, force: true });
-		await rm(outside, { recursive: true, force: true });
-	};
+	const cleanup = () => rm(cwd, { recursive: true, force: true });
 
 	let tools: Tools;
 	let has_git = false;
 
 	try {
 		tools = await create_workspace_tools(cwd);
-		has_git = await make_workspace(cwd, outside);
+		has_git = await make_workspace(cwd);
 	} catch (error) {
 		await cleanup();
 		throw error;
 	}
 
-	// Set by bind(): the conversation the scripted model may switch modes on.
-	let chat: { mode: Mode } | undefined;
 	let last = 0;
 	let calls = 0;
 
@@ -281,7 +262,6 @@ export async function create_demo() {
 			input,
 			tools,
 			has_git,
-			outside,
 			say,
 			async think(text, pause = 0) {
 				await stream('thinking', text, on_event, signal);
@@ -298,9 +278,6 @@ export async function create_demo() {
 				say(
 					`${what} is not available in this launch, so this step cannot run. ${next_line(n)}`,
 				),
-			set_mode(mode) {
-				if (chat) chat.mode = mode;
-			},
 		};
 	}
 
@@ -384,14 +361,10 @@ export async function create_demo() {
 
 	return {
 		cwd,
-		outside,
 		check: ['node', '--test'],
 		model,
 		tools,
 		welcome: welcome,
-		bind(conversation: { mode: Mode }) {
-			chat = conversation;
-		},
 		cleanup,
 	};
 }

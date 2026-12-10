@@ -3,15 +3,6 @@
 // Stopping (Esc, the turn ending, the timeout) ends the whole group.
 import type { CommandResult, CommandRunner } from '@svarness/core';
 import { spawn } from 'node:child_process';
-import {
-	allowlisted,
-	default_shell_allowlist,
-	policy_command,
-} from './command-policy.ts';
-import { destructive_reason } from './destructive/rules.ts';
-import type { Guardrails } from './guardrails.ts';
-import { default_guardrails, type LoadedPolicy } from './policy.ts';
-import { command_block } from './rules.ts';
 import which from 'which';
 
 // Output kept for the model; the start is dropped first.
@@ -46,8 +37,8 @@ export const default_hidden_env: readonly string[] = [
 	'SVARNESS_*',
 ];
 
-// Always passed through, whatever the list says: agent sockets let an
-// approved `git push` or a signed commit work without exposing a key.
+// Always passed through, whatever the list says: agent sockets let a
+// `git push` or a signed commit work without exposing a key.
 export const kept_env: readonly string[] = [
 	'SSH_AUTH_SOCK',
 	'SSH_AGENT_PID',
@@ -202,12 +193,7 @@ export function run_shell(
 export type CommandRunnerOptions = {
 	// The real workspace root.
 	cwd: string;
-	// Read on every call, so they follow the settings.
-	guardrails?: () => Guardrails;
-	allowlist?: () => readonly string[];
-	// The policy whose coding rules a command is checked against.
-	// Absent: no rules.
-	policy?: () => LoadedPolicy;
+	// Read on every call, so it follows the settings.
 	hidden_env?: () => readonly string[];
 	env?: Readonly<Record<string, string | undefined>>;
 };
@@ -216,20 +202,10 @@ export function create_command_runner(
 	options: CommandRunnerOptions,
 ): CommandRunner {
 	const { cwd } = options;
-	const policy = options.guardrails ?? default_guardrails;
-
-	const allowlist =
-		options.allowlist ?? (() => default_shell_allowlist);
-
 	const hidden = options.hidden_env ?? (() => default_hidden_env);
 
 	return {
 		cwd,
-		allowlisted: (command) =>
-			allowlisted(command, allowlist(), cwd, policy()),
-		...(options.policy && { blocked: command_block(options.policy) }),
-		always_review: policy_command,
-		destructive: (command) => destructive_reason(command, cwd),
 		run: (command, { timeout_ms, signal, on_output }) =>
 			run_shell(cwd, command, {
 				timeout_ms,

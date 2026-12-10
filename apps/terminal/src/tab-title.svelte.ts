@@ -6,10 +6,7 @@ import type { MountedExtensions } from './extensions/index.ts';
 import type { AppServices } from './services.ts';
 import type { Settings } from './settings.svelte.ts';
 
-type Chat = Pick<
-	Conversation,
-	'phase' | 'pending' | 'pending_command' | 'round_limit'
->;
+type Chat = Pick<Conversation, 'phase'>;
 
 // Working, waiting for the user, or idle, as the tab title shows it.
 // `busy` is something the app itself runs, e.g. a slash command.
@@ -20,9 +17,7 @@ export function app_tab_state(
 ) {
 	return tab_state(
 		chat.phase !== 'idle' || !!busy,
-		!!(chat.pending ?? chat.pending_command) ||
-			!!chat.round_limit ||
-			extensions.waiting,
+		extensions.waiting,
 	);
 }
 

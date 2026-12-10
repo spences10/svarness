@@ -1,14 +1,9 @@
-import { describe, expect, test } from 'vite-plus/test';
 import type { CommandRun, CommandStatus } from '@svarness/core';
-import {
-	change_label,
-	command_label,
-	review_note,
-} from './command.ts';
+import { describe, expect, test } from 'vite-plus/test';
+import { change_label, command_label } from './command.ts';
 import { scope_label } from './format.ts';
-import { key_hints } from './wording/keys.ts';
 import { queue_when } from './queue.ts';
-import { mode_label, status_words } from './status.ts';
+import { status_words } from './status.ts';
 import { thinking_label } from './thinking.ts';
 import {
 	after_reply_text,
@@ -18,10 +13,10 @@ import {
 	command_status_labels,
 	hidden_lines_text,
 	next_tool_step_text,
-	review_label,
 	this_session_text,
 	this_workspace_text,
 } from './wording/index.ts';
+import { key_hints } from './wording/keys.ts';
 
 const run = (
 	status: CommandStatus,
@@ -36,9 +31,11 @@ const run = (
 
 describe('wording is what the logic shows', () => {
 	test('command labels', () => {
+		// As a session saved while commands were reviewed has them.
 		expect(command_label(run('pending'))).toBe(
 			command_status_labels.pending,
 		);
+		expect(command_label(run('declined'))).toBe('Declined');
 		expect(command_label(run('done', 0))).toBe(command_ran_label);
 		expect(command_label(run('done', 1))).toBe(command_failed_label);
 	});
@@ -48,30 +45,21 @@ describe('wording is what the logic shows', () => {
 		expect(change_label('applied', false)).toBe(
 			change_labels.applied,
 		);
-	});
-
-	test('review note', () => {
-		expect(review_note({ outside: true })).toBe(
-			' (outside the project · F2 → Approvals)',
-		);
-		expect(review_note({ reason: 'why' })).toBe(' (why)');
+		// As a session saved while changes were reviewed has them.
+		expect(change_label('declined', false)).toBe('Declined');
+		expect(change_label('blocked', true)).toBe('Blocked by a rule');
 	});
 
 	test('status words', () => {
-		const idle = { phase: 'idle', reviewing: false } as const;
+		const idle = { phase: 'idle' } as const;
 
 		expect(status_words(idle)).toBe('Ready');
-		expect(status_words({ ...idle, reviewing: true })).toBe(
-			'Review required',
-		);
 		expect(status_words({ ...idle, phase: 'replying' })).toBe(
 			'Replying… Esc to stop',
 		);
 		expect(
 			status_words({ ...idle, phase: 'checking', elapsed_ms: 4000 }),
 		).toBe('Running check… 4s · Esc to stop');
-		expect(mode_label(true)).toBe('Auto-apply edits');
-		expect(mode_label(false)).toBe('Ask before edits');
 	});
 
 	test('queue, thinking and usage scope', () => {
@@ -100,7 +88,7 @@ describe('key hints', () => {
 
 	test('the terminal names every key, in the order it always has', () => {
 		expect(key_hints('terminal', { idle: true })).toBe(
-			'/ commands · ⇧Tab mode · ^T thinking · ^Z undo · F2 settings · ^C quit',
+			'/ commands · ^T thinking · ^Z undo · F2 settings · ^C quit',
 		);
 
 		expect(
@@ -118,7 +106,7 @@ describe('key hints', () => {
 
 	test('the browser twin names the keys it has, worded and ordered as the terminal does', () => {
 		expect(key_hints('web', { idle: true })).toBe(
-			'⇧Tab mode · ^Z undo · F2 settings',
+			'^Z undo · F2 settings',
 		);
 
 		expect(key_hints('web', { idle: false })).toBe(
@@ -139,16 +127,5 @@ describe('key hints', () => {
 				from = at + 1;
 			}
 		}
-	});
-});
-
-describe('review label', () => {
-	test('names the agent and the reviews behind it', () => {
-		expect(review_label(undefined, 0)).toBe('');
-		expect(review_label(undefined, 2)).toBe('2 more waiting');
-		expect(review_label('scout', 0)).toBe('Agent scout');
-		expect(review_label('scout', 1)).toBe(
-			'Agent scout · 1 more waiting',
-		);
 	});
 });

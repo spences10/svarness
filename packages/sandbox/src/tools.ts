@@ -1,15 +1,12 @@
 // The model's file tools on a sandbox: the same `WorkspaceTools` and
 // `WorkspaceWriter` a Conversation takes for the user's machine
 // (packages/local/src/workspace-tools.ts), with the same limits, result
-// text and compare-and-swap writes. Paths outside the sandbox's root are
-// refused, and the secrets denylist still applies. Nothing here asks
-// for review: the sandbox is the boundary, and the agent's work is
-// reviewed once, as a branch (hand-back.ts).
-import type { SecretMask, WorkspaceTools } from '@svarness/core';
+// text and compare-and-swap writes. The file scripts reach the sandbox's
+// root only (files.ts), so a path outside it is refused.
+import type { WorkspaceTools } from '@svarness/core';
 import {
 	bounded_output,
 	coded,
-	default_guardrails,
 	for_model,
 	invalid_path_chars,
 	list_entries,
@@ -18,9 +15,7 @@ import {
 	run_codemode,
 	run_view_script,
 	TooLarge,
-	type Guardrails,
 } from '@svarness/local';
-import { posix } from 'node:path';
 import { list_script, run_script, ScriptFailure } from './files.ts';
 import {
 	sandbox_paths,
@@ -30,18 +25,10 @@ import {
 import type { Sandbox } from './types.ts';
 import { create_sandbox_writer } from './writer.ts';
 
-export type SandboxToolsOptions = {
-	// The policy, read on every call. Defaults to the shipped one.
-	guardrails?: () => Guardrails;
-	// The mask for every tool result the model reads (WorkspaceTools.mask).
-	mask?: () => SecretMask | undefined;
-};
-
 // A folder's visible entries, as the local list tool counts them.
 async function list_folder(
 	sandbox: Sandbox,
 	paths: SandboxPaths,
-	policy: () => Guardrails,
 	path: string,
 	signal: AbortSignal,
 ) {
@@ -54,21 +41,14 @@ async function list_folder(
 		signal,
 	);
 
-	const [dir = root, ...lines] = output.split('\n').filter(Boolean);
-
-	paths.allowed(dir);
+	const lines = output.split('\n').filter(Boolean).slice(1);
 	const entries: string[] = [];
 	let omitted = lines.length > list_inspected;
 
 	for (const line of lines.slice(0, list_inspected)) {
 		const name = line.slice(1);
 
-		if (
-			line[0] === 'o' ||
-			invalid_path_chars(name) ||
-			policy().denied(posix.join(dir, name), root)
-		)
-			continue;
+		if (line[0] === 'o' || invalid_path_chars(name)) continue;
 
 		if (entries.length === list_entries) {
 			omitted = true;
@@ -107,12 +87,8 @@ async function coded_failure<T>(run: () => Promise<T>) {
 	}
 }
 
-export function create_sandbox_tools(
-	sandbox: Sandbox,
-	options: SandboxToolsOptions = {},
-) {
-	const policy = options.guardrails ?? default_guardrails;
-	const paths = sandbox_paths(sandbox.root, policy);
+export function create_sandbox_tools(sandbox: Sandbox) {
+	const paths = sandbox_paths(sandbox.root);
 
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
 		read: (path, signal) =>
@@ -128,8 +104,6 @@ export function create_sandbox_tools(
 							signal,
 						);
 
-						paths.allowed(file.path);
-
 						return utf8_text(file.content);
 					}),
 				sandbox_path_forms,
@@ -141,7 +115,7 @@ export function create_sandbox_tools(
 				signal,
 				() =>
 					coded_failure(() =>
-						list_folder(sandbox, paths, policy, path, signal).catch(
+						list_folder(sandbox, paths, path, signal).catch(
 							(error) => {
 								throw error instanceof ScriptFailure &&
 									error.exit_code === 5
@@ -156,7 +130,6 @@ export function create_sandbox_tools(
 
 	return {
 		...files,
-		...(options.mask && { mask: options.mask }),
 		writer: create_sandbox_writer(sandbox, paths),
 		codemode: run_codemode.bind(undefined, files),
 		// Same limits as codemode; resolves to the script's JSON value.

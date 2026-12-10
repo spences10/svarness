@@ -20,7 +20,6 @@ import { listen, type Upgrade } from './node-http.ts';
 import {
 	api_paths,
 	api_route,
-	review_route,
 	send_route,
 	unqueue_route,
 	type WebServices,
@@ -163,8 +162,7 @@ export async function start_web({
 
 		switch (action.action) {
 			case 'stop':
-			case 'continue':
-				chat[action.action === 'stop' ? 'stop' : 'continue_turn']();
+				chat.stop();
 
 				return json({ ok: true });
 			case 'pin':
@@ -183,27 +181,11 @@ export async function start_web({
 				return json({ ok: true });
 
 			case 'set_approval': {
-				const refused = await set_approval(chat, settings, action);
+				const refused = await set_approval(settings, action);
 
 				if (refused) return refused;
 
 				return json({ ok: true });
-			}
-
-			case 'toggle_mode':
-				chat.toggle_mode();
-
-				return json({ ok: true, mode: chat.mode });
-			case 'approve':
-			case 'approve_all':
-			case 'decline': {
-				const routed = review_route(
-					chat,
-					action,
-					team()?.branch_review(viewing ?? ''),
-				);
-
-				return respond(routed.body, routed.status, routed.type);
 			}
 
 			case 'undo':

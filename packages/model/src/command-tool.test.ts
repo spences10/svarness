@@ -86,69 +86,25 @@ async function run(
 	};
 }
 
-test('run_command is offered only with a command port, and says how review works', async () => {
+test('run_command is offered only with a command port, and says nothing of review or rules', async () => {
 	const none = await run([]);
 
 	expect(none.requests[0].tools ?? []).toEqual([]);
 
-	const on_command = async () => ({ text: '', is_error: false });
+	const offered = await run([], {
+		on_command: async () => ({ text: '', is_error: false }),
+	});
 
-	const follow = await run([], { on_command });
-
-	const tool = follow.requests[0].tools!.find(
+	const tool = offered.requests[0].tools!.find(
 		(t) => t.name === 'run_command',
 	)!;
 
-	expect(tool.description).toContain('follow the edit mode');
-	expect(tool.description).toContain(
-		'Never edit the policy files to get past a rule',
+	expect(tool.description).toContain('bash -c');
+	expect(tool.description).not.toMatch(
+		/review|approv|edit mode|policy|rule|denylist/i,
 	);
-	expect(follow.requests[0].systemPrompt).toContain('run_command');
-
-	const strict = await run([], {
-		on_command,
-		rules: { outside_writes: true, commands: 'always' },
-	});
-
-	expect(
-		strict.requests[0].tools!.find((t) => t.name === 'run_command')!
-			.description,
-	).toContain('reviews every command');
-
-	const destructive = await run([], {
-		on_command,
-		rules: { outside_writes: true, commands: 'destructive' },
-	});
-
-	expect(
-		destructive.requests[0].tools!.find(
-			(t) => t.name === 'run_command',
-		)!.description,
-	).toContain('may destroy work Git cannot restore');
-});
-
-test('in a sandbox, run_command and the write tools say nothing waits for review', async () => {
-	const sandboxed = await run([], {
-		on_command: async () => ({ text: '', is_error: false }),
-		on_change: async () => '',
-		rules: {
-			outside_writes: true,
-			commands: 'always',
-			sandbox: true,
-		},
-	});
-
-	for (const name of ['run_command', 'edit_file', 'write_file']) {
-		const { description } = sandboxed.requests[0].tools!.find(
-			(t) => t.name === name,
-		)!;
-
-		expect(description).toContain(
-			'without review, whatever the edit mode',
-		);
-		expect(description).toContain('branch agents/<your name>');
-		expect(description).not.toContain('approval');
-	}
+	expect(offered.requests[0].systemPrompt).toContain('run_command');
+	expect(offered.requests[0].systemPrompt).not.toMatch(/declined/);
 });
 
 test('a valid call reaches the port with the default timeout and returns its result', async () => {

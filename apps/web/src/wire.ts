@@ -1,13 +1,11 @@
 // What the server sends to the page and what the page may ask for. No
 // runtime dependencies, so the server and the client share it.
 import type {
-	BranchReview,
 	ChangeStatus,
 	CheckResult,
 	CommandRun,
 	Compaction,
 	ContextMeter,
-	Mode,
 	QueueKind,
 	WidgetRecord,
 } from '@svarness/core';
@@ -43,22 +41,9 @@ export type WireChange = {
 	path: string;
 	status: ChangeStatus;
 	error?: string;
-	outside?: boolean;
-	reason?: string;
 	omitted?: boolean;
 	created: boolean;
 	diff: string[];
-};
-
-export type WirePending = WireChange & {
-	// The proposed text, for the Edit box.
-	after: string;
-};
-
-// The branch an agent left that the user is asked whether to merge.
-export type WireBranch = Omit<BranchReview, 'error'> & {
-	// Why the last merge did not happen.
-	error: string | null;
 };
 
 // A model-written view. The page fetches its bundle by hash, the template's
@@ -118,17 +103,6 @@ export type WireScalars = {
 	// When the running turn was sent; null while idle.
 	run_started_at: number | null;
 	error: string | null;
-	mode: Mode;
-	pending: WirePending | null;
-	// A shell command waiting for review.
-	pending_command: CommandRun | null;
-	// A branch the user is asked whether to merge: the oldest review when
-	// it is one, or the open agent's own.
-	pending_branch: WireBranch | null;
-	// The agent the shown review waits for; null for the coordinator's own.
-	review_agent: string | null;
-	// How many more reviews wait behind the one shown.
-	review_more: number;
 	approvals?: ApprovalValues;
 	widgets: WidgetRecord[];
 	theme: WebTheme;
@@ -137,9 +111,6 @@ export type WireScalars = {
 	model: string;
 	check: string;
 	queue: WireQueued[];
-	// Set while the turn waits at its tool round limit: the rounds that
-	// continue allows again. stop ends the turn.
-	round_limit: number | null;
 	// The prompt the user is most likely to send next, offered as ghost text
 	// in the composer. Empty when there is none.
 	suggestion: string;
@@ -204,17 +175,10 @@ export type Action =
 	| { action: 'agent_hide'; id: string }
 	// Opens a saved agent's session, as /history does in the terminal.
 	| { action: 'resume'; id: string }
-	| { action: 'approve' | 'approve_all'; after?: string }
 	// unqueue: takes a queued item out, returning it to edit.
 	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
 	| {
-			action:
-				| 'stop'
-				| 'continue'
-				| 'decline'
-				| 'toggle_mode'
-				| 'refresh_approvals'
-				| 'undo';
+			action: 'stop' | 'refresh_approvals' | 'undo';
 	  };
 
 // Every action name, listed once per Action so a new action must be added here.
@@ -226,15 +190,10 @@ const action_flags: Record<Action['action'], true> = {
 	agent_stop: true,
 	agent_hide: true,
 	resume: true,
-	approve: true,
-	approve_all: true,
 	unwatch: true,
 	pin: true,
 	unqueue: true,
 	stop: true,
-	continue: true,
-	decline: true,
-	toggle_mode: true,
 	undo: true,
 };
 

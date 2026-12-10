@@ -7,14 +7,6 @@ import { missing_error } from './file-checks.ts';
 export const coded = (code: string) =>
 	Object.assign(new Error(code), { code });
 
-// A path the guardrails refuse. The model's wording is made in
-// model_failure; a write reports this text to the user.
-export class Denied extends Error {
-	constructor() {
-		super('Path is on the secrets denylist.');
-	}
-}
-
 export class TooLarge extends Error {
 	readonly limit: number;
 
@@ -46,11 +38,6 @@ function model_failure(
 ) {
 	if (error instanceof ToolFailure) return error;
 	const path = shown(given);
-
-	if (error instanceof Denied)
-		return new ToolFailure(
-			`Cannot ${verb} ${path}: it is not readable by policy. Do not retry it or look for a way around; use another path or ask the user.`,
-		);
 
 	const code =
 		error instanceof Error && 'code' in error

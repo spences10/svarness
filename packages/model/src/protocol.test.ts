@@ -13,19 +13,15 @@ import type {
 } from '@svarness/core';
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
-import { expect, test } from 'vite-plus/test';
+import { rejects } from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { default_role, save_role } from './role-file.ts';
-import { rejects } from 'node:assert/strict';
+import { expect, test } from 'vite-plus/test';
 import { blocked_note } from './images.ts';
 import { create_live_model } from './index.ts';
-import {
-	bind_model,
-	consume_stream,
-	default_rounds,
-} from './protocol.ts';
+import { bind_model, consume_stream } from './protocol.ts';
+import { default_role, save_role } from './role-file.ts';
 
 const model_info = {
 	api: 'openai-responses',
@@ -246,7 +242,7 @@ test('change tools are offered only with on_change, and route edits and writes t
 
 				if (request.path === 'b.md') return 'Created b.md.';
 
-				return 'The user declined the change to c.md.';
+				return 'Writing c.md failed: disk full';
 			},
 		}),
 	);
@@ -277,7 +273,7 @@ test('change tools are offered only with on_change, and route edits and writes t
 	).toEqual([
 		['e', false, 'Updated a.ts.'],
 		['w', false, 'Created b.md.'],
-		['d', true, 'The user declined the change to c.md.'],
+		['d', true, 'Writing c.md failed: disk full'],
 	]);
 });
 
@@ -637,9 +633,8 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 	);
 });
 
-test('bounds rounds and calls and rejects ambiguous IDs before executing a batch', async () => {
-	let count = 0,
-		requests = 0;
+test('bounds the calls of a response and rejects ambiguous IDs before executing a batch', async () => {
+	let count = 0;
 
 	const files = {
 		...fixture(),
@@ -652,17 +647,6 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 
 	const next = (id: string) => tool_call(id, 'list', { path: '.' });
 
-	const loop = bind_model(
-		async () => asking(next(String(++requests))),
-		files,
-	);
-
-	// No one to ask: the limit fails the turn.
-	await rejects(loop.reply(input({ max_rounds: 24 })), {
-		message: /round limit/,
-	});
-	expect(count).toBe(24);
-
 	for (const batch of [
 		Array.from({ length: 65 }, (_, i) => next(String(i))),
 		[next('a'), next('a')],
@@ -670,97 +654,23 @@ test('bounds rounds and calls and rejects ambiguous IDs before executing a batch
 	]) {
 		const model = bind_model(async () => asking(...batch), files);
 		await rejects(model.reply(input()));
-		expect(count).toBe(24);
+		expect(count).toBe(0);
 	}
 });
 
-test('at the round limit the turn asks; continuing allows as many rounds again', async () => {
+test('a turn has no tool round limit: it runs until the model answers', async () => {
 	let rounds = 0;
-	const asked: number[] = [];
 
 	const model = bind_model(async () => {
 		rounds++;
 
-		return rounds <= 7
+		return rounds <= 150
 			? asking(tool_call(String(rounds), 'list', { path: '.' }))
 			: answer;
 	}, fixture());
 
-	await model.reply(
-		input({
-			max_rounds: 3,
-			on_round_limit: async () => {
-				asked.push(rounds);
-
-				return true;
-			},
-		}),
-	);
-
-	// Asked before running round 4 and round 7; the turn then finished.
-	expect(asked).toEqual([4, 7]);
-	expect(rounds).toBe(8);
-});
-
-test('with the limit off the turn runs past the default rounds without asking', async () => {
-	let rounds = 0;
-	let asked = 0;
-
-	const model = bind_model(async () => {
-		rounds++;
-
-		return rounds <= default_rounds + 20
-			? asking(tool_call(String(rounds), 'list', { path: '.' }))
-			: answer;
-	}, fixture());
-
-	await model.reply(
-		input({
-			max_rounds: Infinity,
-			on_round_limit: async () => {
-				asked++;
-
-				return true;
-			},
-		}),
-	);
-
-	expect(asked).toBe(0);
-	expect(rounds).toBe(default_rounds + 21);
-});
-
-test('stopping at the round limit ends the turn as stopped, without running more tools', async () => {
-	const controller = new AbortController();
-	let listed = 0;
-
-	const model = bind_model(
-		async () =>
-			asking(tool_call(String(Math.random()), 'list', { path: '.' })),
-		{
-			...fixture(),
-			async list() {
-				listed++;
-
-				return 'file';
-			},
-		},
-	);
-
-	await rejects(
-		model.reply(
-			input({
-				signal: controller.signal,
-				max_rounds: 2,
-				on_round_limit: async () => {
-					controller.abort(new Error('stopped'));
-
-					return false;
-				},
-			}),
-		),
-		{ message: 'stopped' },
-	);
-	expect(listed).toBe(2);
+	await model.reply(input());
+	expect(rounds).toBe(151);
 });
 
 test('cancellation during a tool prevents remaining tools and another provider request', async () => {
@@ -1290,45 +1200,30 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 	).toBe('First.\n\nSecond.');
 });
 
-test('change tool descriptions follow review_outside and say a rule can block a change', async () => {
-	const described = async (rules?: ReplyInput['rules']) => {
-		let request: Context | undefined;
+test('change tool descriptions say nothing of review, rules or policy files', async () => {
+	let request: Context | undefined;
 
-		const model = bind_model(async (build) => {
-			request = build(model_info);
+	const model = bind_model(async (build) => {
+		request = build(model_info);
 
-			return answer;
-		}, fixture());
+		return answer;
+	}, fixture());
 
-		await model.reply(
-			input({ rules, on_change: async () => 'Updated a.' }),
+	await model.reply(input({ on_change: async () => 'Updated a.' }));
+
+	const described = request!.tools!.filter(
+		(t) => t.name === 'edit_file' || t.name === 'write_file',
+	);
+
+	expect(described).toHaveLength(2);
+
+	for (const { description } of described)
+		expect(description).not.toMatch(
+			/review|approv|edit mode|policy|rule|guardrails/i,
 		);
-
-		return request!
-			.tools!.filter(
-				(t) => t.name === 'edit_file' || t.name === 'write_file',
-			)
-			.map((t) => t.description);
-	};
-
-	for (const text of await described())
-		expect(text).toContain("always need the user's approval");
-
-	for (const text of await described({ outside_writes: true }))
-		expect(text).toContain("always need the user's approval");
-
-	for (const text of await described({ outside_writes: false })) {
-		expect(text).toContain('follow the edit mode, like any other');
-		expect(text).not.toContain('outside the workspace always');
-	}
-
-	for (const text of await described())
-		for (const part of [
-			"Writes to the guardrails policy files (guardrails.json) always need the user's approval",
-			"A coding rule in the user's guardrails policy can block a change",
-			'Never edit the policy files to get past a rule',
-		])
-			expect(text).toContain(part);
+	expect(request!.systemPrompt).not.toMatch(
+		/declined|guardrails|REDACTED|coding rule/,
+	);
 });
 
 test('a steering message joins the turn after the tool results, before the next request', async () => {

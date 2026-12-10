@@ -12,8 +12,8 @@ Pi's own loaders (`loadProjectContextFiles`, `loadSkillsFromDir`,
 `formatSkillsForPrompt` from `@earendil-works/pi-coding-agent`). Code:
 [packages/model/src/agent-context.ts](../packages/model/src/agent-context.ts).
 Files are read from disk by svarness, not by the model's file tools,
-so the secrets denylist does not apply; only the locations below are
-read. They are read again at each reply, so edits count at once.
+so only the locations below are read. They are read again at each
+reply, so edits count at once.
 
 ## Where it reads
 
@@ -37,8 +37,8 @@ read. They are read again at each reply, so edits count at once.
   location (Pi's format). The bodies stay out of the prompt.
 - The model loads a skill by reading the `SKILL.md` path from the list
   with its `read` tool, as in Pi. `read` takes absolute and `~/`
-  paths, and the secrets denylist has no entry for `.agents`. Like Pi,
-  the skill list is left out when the model has no `read` tool.
+  paths. Like Pi, the skill list is left out when the model has no
+  `read` tool.
 - Reading a listed `SKILL.md` makes the reply show a "Skill loaded"
   marker, in the terminal and in `/web`. `/skills` marks the skills
   loaded this session from those markers.

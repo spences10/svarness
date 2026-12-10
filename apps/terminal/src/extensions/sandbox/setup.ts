@@ -1,3 +1,4 @@
+import { box_context, type AgentContext } from '@svarness/model';
 import {
 	build_providers,
 	claim_owner,
@@ -24,12 +25,10 @@ import {
 	type ProviderEntry,
 	type Recovered,
 	type SandboxPlan,
-	type SandboxPortsOptions,
 	type SandboxSettings,
 } from '@svarness/sandbox';
 import type { SandboxPlaces } from '@svarness/team';
 import { dirname, join } from 'node:path';
-import { box_context, type AgentContext } from '@svarness/model';
 import { Probes } from './probes.svelte.ts';
 
 /** What deleting left-over sandboxes did. */
@@ -157,7 +156,6 @@ export class SandboxSetup {
 	// them, and an agent's sandbox. A keys file that fails its checks
 	// offers none; /sandbox says why.
 	places(
-		ports: SandboxPortsOptions,
 		// The user's files outside the repository the agent's prompt names.
 		context?: () => AgentContext,
 	): SandboxPlaces {
@@ -206,7 +204,6 @@ export class SandboxSetup {
 						built.provider,
 						name,
 						{
-							...ports,
 							// Read at each open, so Sandbox user files applies to the next.
 							user_context: settings.user_files
 								? user_context

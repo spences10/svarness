@@ -1,10 +1,6 @@
-import { describe, expect, test } from 'vite-plus/test';
 import { Buffer } from 'node:buffer';
-import {
-	create_secret_mask,
-	known_value_forms,
-	redact_text,
-} from './index.ts';
+import { describe, expect, test } from 'vite-plus/test';
+import { known_value_forms, redact_text } from './index.ts';
 
 // Built from parts so this file holds nothing that looks like an issued key.
 const join = (...parts: string[]) => parts.join('');
@@ -186,25 +182,4 @@ describe('known values', () => {
 			count: 0,
 		});
 	});
-});
-
-test('the mask follows the setting and reads the known values each time', () => {
-	let enabled = true;
-	let known = ['first-stored-key'];
-
-	const mask = create_secret_mask({
-		enabled: () => enabled,
-		known: () => known,
-	});
-
-	expect(mask()?.('x first-stored-key')).toEqual({
-		text: 'x [REDACTED:Known Secret]',
-		count: 1,
-	});
-	known = ['second-stored-key'];
-	expect(mask()?.('first-stored-key second-stored-key').count).toBe(
-		1,
-	);
-	enabled = false;
-	expect(mask()).toBeUndefined();
 });

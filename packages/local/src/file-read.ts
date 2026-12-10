@@ -1,7 +1,6 @@
-// Reading a file through a pinned directory descriptor, with the limits and
-// checks the model's file tools share.
+// Reading a file with the limits the model's file tools share.
 import { constants } from 'node:fs';
-import { lstat, open, type FileHandle } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import {
 	has_control,
 	read_bytes,
@@ -9,51 +8,28 @@ import {
 } from './file-checks.ts';
 import { coded, TooLarge } from './read-failure.ts';
 
-// Node has no openat API. Walk from pinned directory descriptors so that replacing an
-// intermediate directory with a symlink between checks cannot redirect the next open.
-export function descriptor(dir: FileHandle) {
-	return (
-		(process.platform === 'linux' ? '/proc/self/fd/' : '/dev/fd/') +
-		dir.fd
-	);
-}
-
+// The UTF-8 text of the file at `path`, at most `limit` bytes of it.
+// Symlinks are followed.
 export async function read_file(
-	dir: FileHandle,
-	name: string,
+	path: string,
 	signal: AbortSignal,
 	limit = read_bytes,
-	// Read a file with several hard links. Never for writes.
-	hard_links = false,
 ) {
-	const path = `${descriptor(dir)}/${name}`;
-
-	// Reject devices, sockets and FIFOs without opening them. Recheck the opened file as well.
-	const kind = await lstat(path);
-
-	if (kind.isDirectory()) throw coded('EISDIR');
-
-	if (!kind.isFile())
-		throw new Error(
-			'Expected a regular file, not a symlink or special file.',
-		);
 	signal.throwIfAborted();
 
+	// Non-blocking, so opening a FIFO nobody writes to does not hang.
 	const file = await open(
 		path,
-		constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+		constants.O_RDONLY | constants.O_NONBLOCK,
 	);
 
 	try {
 		const info = await file.stat();
 
-		if (!info.isFile()) throw new Error('Expected a regular file.');
+		if (info.isDirectory()) throw coded('EISDIR');
 
-		// A public-looking name can otherwise be a hard link to a private or outside file.
-		if (info.nlink === 0 || (info.nlink > 1 && !hard_links))
-			throw new Error(
-				'Cannot read a file with multiple or removed links.',
-			);
+		// A device, socket or FIFO has no end to read to.
+		if (!info.isFile()) throw new Error('Expected a regular file.');
 
 		if (info.size > limit) throw new TooLarge(limit);
 		const buffer = Buffer.alloc(limit + 1);
@@ -95,19 +71,13 @@ export async function read_file(
 }
 
 // The text of a file that may exist: null when it does not.
-export async function file_text(
-	dir: FileHandle,
-	name: string,
-	signal: AbortSignal,
-) {
+export async function file_text(path: string, signal: AbortSignal) {
 	try {
-		await lstat(`${descriptor(dir)}/${name}`);
+		return await read_file(path, signal, write_bytes);
 	} catch (error) {
-		// SAFETY: lstat rejects with a NodeJS.ErrnoException.
+		// SAFETY: open rejects with a NodeJS.ErrnoException.
 		if ((error as NodeJS.ErrnoException).code === 'ENOENT')
 			return null;
 		throw error;
 	}
-
-	return read_file(dir, name, signal, write_bytes);
 }

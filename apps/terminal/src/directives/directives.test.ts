@@ -1,10 +1,10 @@
 import { Conversation } from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
-import { expect, test } from 'vite-plus/test';
+import type { DirectiveData } from '@svarness/ui';
+import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { themes } from '@svarness/view';
-import type { DirectiveData } from '@svarness/ui';
+import { expect, test } from 'vite-plus/test';
 import TestHost from './test-host.svelte';
 
 const theme = themes[0];
@@ -397,7 +397,7 @@ test('a change restored without its diff says so', async () => {
 	expect(text).not.toContain('+0');
 });
 
-test('a command shows its status, command and the end of its output; a pending one waits for review', async () => {
+test('a command shows its status, command and the end of its output; one saved while it waited for review is labelled', async () => {
 	const run = {
 		command: 'pnpm test',
 		cwd: '/work',
@@ -433,11 +433,12 @@ test('a command shows its status, command and the end of its output; a pending o
 			parts: parts('running'),
 		}),
 	).toContain('Running $ pnpm test');
+	// Only in a session saved while commands were reviewed.
 	expect(
 		await frame_of('::command(index=0)\n', {
 			parts: parts('pending'),
 		}),
-	).toBe('');
+	).toContain('Awaiting review $ pnpm test');
 });
 
 // Callout and chart are the shared @svarness/ui components; the web test in

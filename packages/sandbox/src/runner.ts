@@ -1,8 +1,5 @@
 // The model's shell commands in a sandbox: the `CommandRunner` a
-// Conversation takes, run in the sandbox's root. Nothing here asks for
-// review (no `always_review`, no `destructive`, every command counts as
-// allowlisted): commands cannot reach the user's machine, and the agent's
-// work is reviewed once, as a branch (hand-back.ts).
+// Conversation takes, run in the sandbox's root.
 import type { Checker, CommandRunner } from '@svarness/core';
 import {
 	describe_command,
@@ -11,11 +8,6 @@ import {
 import { quote } from './files.ts';
 import type { Sandbox } from './types.ts';
 
-export type SandboxRunnerOptions = {
-	// Why a coding rule stops the command (CommandRunner.blocked).
-	blocked?: (command: string) => string | undefined;
-};
-
 // bash when the sandbox has it, as on the user's machine; stdout and
 // stderr in one stream, in the order they were written.
 const shell_command = (command: string) =>
@@ -23,12 +15,9 @@ const shell_command = (command: string) =>
 
 export function create_sandbox_runner(
 	sandbox: Sandbox,
-	options: SandboxRunnerOptions = {},
 ): CommandRunner {
 	return {
 		cwd: sandbox.root,
-		allowlisted: () => true,
-		...(options.blocked && { blocked: options.blocked }),
 		async run(command, { timeout_ms, signal, on_output }) {
 			let streamed = false;
 

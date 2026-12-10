@@ -1,14 +1,12 @@
-import {
-	Conversation,
-	reviews_of,
-	type ChatModel,
-} from '@svarness/core';
+import { Conversation, type ChatModel } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import {
 	Team,
 	type BranchOutcome,
 	type BranchPort,
+	type MergeQuestion,
+	type TeamOptions,
 	type WorkspaceResult,
 } from './index.ts';
 
@@ -40,8 +38,8 @@ const result: WorkspaceResult = {
 	base: 'abc',
 };
 
-// A port whose publish and merge answer as the test sets them. With no
-// pull request to open, the user is asked.
+// A port whose publish and merge answer as the test sets them: no pull
+// request can be opened unless the test says so.
 function port() {
 	const calls: string[] = [];
 
@@ -69,10 +67,26 @@ function port() {
 	return { branches, calls, answers };
 }
 
+// The user's answer to the merge question, given by the test.
+function user() {
+	const questions: MergeQuestion[] = [];
+	const answer = Promise.withResolvers<boolean>();
+
+	const ask_merge = (question: MergeQuestion) => {
+		questions.push(question);
+
+		return answer.promise;
+	};
+
+	return { questions, answer, ask_merge };
+}
+
 // A team whose one worktree agent finished and left `result`.
 async function finished(
-	branches: BranchPort | undefined,
-	branch_prompt?: () => boolean,
+	options: Pick<
+		TeamOptions,
+		'branches' | 'branch_prompt' | 'ask_merge'
+	>,
 ) {
 	const parent = held();
 
@@ -81,10 +95,8 @@ async function finished(
 
 	const team = new Team({
 		parent: { model: parent.model },
-		mode: () => 'auto',
 		coordinator,
-		branches,
-		branch_prompt,
+		...options,
 		open_workspace: async () => ({
 			ports: {},
 			branch: 'agents/a',
@@ -107,18 +119,18 @@ async function finished(
 	return { team, agent, coordinator, lead };
 }
 
-const asked = (team: Team) => () =>
-	team.agent('a')?.branch_state?.phase === 'ready';
+const phase = (team: Team) => team.agent('a')?.branch_state?.phase;
 
 test('a pull request is opened when one can be, and nobody is asked', async () => {
 	const { branches, calls, answers } = port();
+	const { questions, ask_merge } = user();
 
 	answers.publish = { ok: true, text: 'https://example.test/pr/1' };
-	const { team, coordinator, agent } = await finished(branches);
+	const { team, agent } = await finished({ branches, ask_merge });
 
-	await until(() => agent.branch_state?.phase === 'published');
+	await until(() => phase(team) === 'published');
 	expect(calls).toEqual(['publish agents/a']);
-	expect(reviews_of(coordinator)).toEqual([]);
+	expect(questions).toEqual([]);
 	expect(agent.landed).toBe('https://example.test/pr/1');
 
 	const mail = team.mailbox.messages.at(-1);
@@ -130,36 +142,40 @@ test('a pull request is opened when one can be, and nobody is asked', async () =
 	team.dispose();
 });
 
-test('with no pull request the user is asked whether to merge, labelled with the agent', async () => {
-	const { branches } = port();
-	const { team, coordinator } = await finished(branches);
+test('with no pull request the user is asked once whether to merge, with the agent and the branch', async () => {
+	const { branches, calls } = port();
+	const { questions, ask_merge } = user();
+	const { team } = await finished({ branches, ask_merge });
 
-	await until(asked(team));
-	const [item] = reviews_of(coordinator);
-
-	expect(item?.agent).toBe('a');
-	expect(item?.branch).toEqual({
-		branch: 'agents/a',
-		commits: 2,
-		diffstat: ' a.txt | 2 +-',
-		busy: false,
-		error: undefined,
-	});
+	await until(() => phase(team) === 'asking');
+	expect(questions).toEqual([
+		{
+			agent: 'a',
+			branch: 'agents/a',
+			commits: 2,
+			diffstat: ' a.txt | 2 +-',
+		},
+	]);
+	// Nothing is merged before the answer.
+	expect(calls).toEqual(['publish agents/a']);
 	team.dispose();
 });
 
-test('merging tells the coordinator, from the system, and ends the question', async () => {
+test('a yes merges and tells the coordinator, from the system', async () => {
 	const { branches, calls } = port();
-	const { team, coordinator, lead } = await finished(branches);
+	const { answer, ask_merge } = user();
 
-	await until(asked(team));
-	reviews_of(coordinator)[0]?.approve();
-	await until(
-		() => team.agent('a')?.branch_state?.phase === 'merged',
-	);
+	const { team, agent, coordinator, lead } = await finished({
+		branches,
+		ask_merge,
+	});
 
-	expect(calls).toContain('merge agents/a');
-	expect(reviews_of(coordinator)).toEqual([]);
+	await until(() => phase(team) === 'asking');
+	answer.resolve(true);
+	await until(() => phase(team) === 'merged');
+
+	expect(calls).toEqual(['publish agents/a', 'merge agents/a']);
+	expect(agent.landed).toBe('Merged agents/a at 1234567.');
 
 	const mail = team.mailbox.messages.at(-1);
 
@@ -177,54 +193,83 @@ test('merging tells the coordinator, from the system, and ends the question', as
 	team.dispose();
 });
 
-test('a refused merge leaves the question open with the reason and tells nobody', async () => {
-	const { branches, answers } = port();
-	const { team } = await finished(branches);
+test('a no keeps the branch without merging, and the coordinator is told', async () => {
+	const { branches, calls } = port();
+	const { answer, ask_merge } = user();
+	const { team, agent } = await finished({ branches, ask_merge });
 
-	await until(asked(team));
-	const before = team.mailbox.messages.length;
+	await until(() => phase(team) === 'asking');
+	answer.resolve(false);
+	await until(() => phase(team) === 'kept');
+
+	expect(calls).toEqual(['publish agents/a']);
+	expect(agent.landed).toBe('');
+	expect(team.mailbox.messages.at(-1)?.text).toBe(
+		'agents/a (2 commits by agent a) was kept without merging it. Its changes are not in the checkout.',
+	);
+	team.dispose();
+});
+
+test('a refused merge keeps the branch with the reason, and the coordinator is told', async () => {
+	const { branches, answers } = port();
+	const { questions, answer, ask_merge } = user();
+	const { team, agent } = await finished({ branches, ask_merge });
 
 	answers.merge = {
 		ok: false,
 		reason: 'The merge conflicts in a.txt.',
 	};
-	team.branch_review('a')?.approve();
-	await until(() => !!team.branch_review('a')?.branch?.error);
+	await until(() => phase(team) === 'asking');
+	answer.resolve(true);
+	await until(() => phase(team) === 'kept');
 
-	expect(team.branch_review('a')?.branch).toMatchObject({
-		error: 'The merge conflicts in a.txt.',
-		busy: false,
+	expect(agent.landed).toBe('The merge conflicts in a.txt.');
+	expect(team.mailbox.messages.at(-1)).toMatchObject({
+		from: 'system',
+		to: 'coordinator',
+		text: 'agents/a (2 commits by agent a) was not merged: The merge conflicts in a.txt. The branch is kept, and its changes are not in the checkout.',
 	});
-	expect(team.mailbox.messages).toHaveLength(before);
+	// The user is not asked again.
+	expect(questions).toHaveLength(1);
+	team.dispose();
+});
 
-	// The user can leave it instead, and is asked once.
-	team.branch_review('a')?.decline();
+test('with nobody to ask, a branch with no pull request is kept', async () => {
+	const { branches, calls } = port();
+	const { team, agent } = await finished({ branches });
+
+	await until(() => phase(team) === 'kept');
+	expect(calls).toEqual(['publish agents/a']);
+	expect(agent.landed).toBe('');
 	expect(team.mailbox.messages.at(-1)?.text).toContain(
-		'without merging it',
+		'was kept without merging it',
 	);
-	expect(team.branch_review('a')).toBeUndefined();
 	team.dispose();
 });
 
 test('with the setting off the branch is just kept: no pull request, no question', async () => {
 	const { branches, calls } = port();
+	const { questions, ask_merge } = user();
 
-	const { team, coordinator, agent } = await finished(
+	const { team, agent } = await finished({
 		branches,
-		() => false,
-	);
+		ask_merge,
+		branch_prompt: () => false,
+	});
 
-	expect(reviews_of(coordinator)).toEqual([]);
 	expect(agent.result).toEqual(result);
-	expect(team.branch_review('a')).toBeUndefined();
+	expect(agent.branch_state).toBeUndefined();
 	expect(team.mailbox.messages.at(-1)?.text).toContain('agents/a');
 	expect(calls).toEqual([]);
+	expect(questions).toEqual([]);
 	team.dispose();
 });
 
 test('without a branch port nobody is asked', async () => {
-	const { team } = await finished(undefined);
+	const { questions, ask_merge } = user();
+	const { team, agent } = await finished({ ask_merge });
 
-	expect(team.branch_review('a')).toBeUndefined();
+	expect(agent.branch_state).toBeUndefined();
+	expect(questions).toEqual([]);
 	team.dispose();
 });

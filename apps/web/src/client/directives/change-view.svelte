@@ -16,7 +16,6 @@
 	);
 </script>
 
-<!-- A pending change is shown in the review panel until it is decided. -->
-{#if change && change.status !== 'pending'}
+{#if change}
 	<ChangeCard {change} />
 {/if}

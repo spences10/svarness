@@ -1,21 +1,16 @@
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
-import {
-	default_guardrails,
-	shipped_policy,
-	type LoadedPolicy,
-} from '@svarness/local';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import {
 	open_sandbox_workspace,
 	recover_sandbox,
 } from './agent-workspace.ts';
 import { run_git } from './git.ts';
-import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { sandbox_name } from './setup/workspace.ts';
+import { create_offline_test_provider } from './testing/offline-provider.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');
@@ -23,33 +18,8 @@ const folder = join(base, 'sandboxes');
 const provider = create_offline_test_provider({ folder });
 const signal = new AbortController().signal;
 
-// The shipped policy, with one coding rule on commands.
-const policy = (): LoadedPolicy => {
-	const loaded = shipped_policy();
-
-	if (loaded.error !== undefined) throw new Error(loaded.error);
-
-	return {
-		...loaded,
-		policy: {
-			...loaded.policy,
-			rules: [
-				{
-					name: 'no-curl',
-					target: 'command',
-					pattern: '^curl',
-					reason: 'no downloads',
-					source: 'default',
-				},
-			],
-		},
-	};
-};
-
-const options = { guardrails: default_guardrails, policy };
-
 const open = (agent: string) =>
-	open_sandbox_workspace(repo, provider, agent, options);
+	open_sandbox_workspace(repo, provider, agent);
 
 const sandbox_folder = (agent: string) =>
 	join(folder, sandbox_name(repo, agent));
@@ -73,7 +43,6 @@ beforeAll(async () => {
 	])
 		await run_git(repo, ['config', key, value]);
 	await writeFile(join(repo, 'README.md'), 'readme\n');
-	await writeFile(join(repo, '.env'), 'TOKEN=never-leaves\n');
 	await run_git(repo, ['add', 'README.md']);
 	await run_git(repo, ['commit', '-q', '-m', 'first']);
 });
@@ -86,16 +55,13 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 
 	expect(workspace.branch).toBe('agents/ada');
 	expect(ports.sandbox).toBe(true);
-	expect(workspace.notes[0]).toContain('1 of the repository');
-	// The denylisted file stayed here.
-	expect(existsSync(join(workspace.root, '.env'))).toBe(false);
 	expect(await ports.tools.read('README.md', signal)).toContain(
 		'readme',
 	);
 
 	const resolved = await ports.writer.resolve('src/new.ts', signal);
 
-	expect(resolved.review).toBe(false);
+	expect(resolved).toEqual({ path: 'src/new.ts' });
 	expect(
 		await ports.writer.write(resolved.path, null, 'new\n', signal),
 	).toBe('applied');
@@ -107,9 +73,6 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	});
 
 	expect(ran.exit_code).toBe(0);
-	expect(ports.shell.blocked?.('curl example.com')).toContain(
-		'no downloads',
-	);
 	expect(
 		(await ports.checker(['cat', 'src/new.ts'], signal)).output,
 	).toBe('new\n');
@@ -216,16 +179,11 @@ test('a name is left or free by the sandbox itself, not by a lagging list', asyn
 	};
 
 	await rejects(
-		open_sandbox_workspace(repo, lagging, 'dee', options),
+		open_sandbox_workspace(repo, lagging, 'dee'),
 		/still at offline-test/,
 	);
 
-	const fay = await open_sandbox_workspace(
-		repo,
-		lagging,
-		'fay',
-		options,
-	);
+	const fay = await open_sandbox_workspace(repo, lagging, 'fay');
 
 	await fay.close();
 });
@@ -236,7 +194,6 @@ test('the agent is told what its image has, or that it was not probed', async ()
 		provider,
 		'imgone',
 		{
-			...options,
 			image: {
 				name: 'node:22',
 				contents: 'Debian. Tools: git, tar.',
@@ -253,10 +210,7 @@ test('the agent is told what its image has, or that it was not probed', async ()
 		repo,
 		provider,
 		'imgtwo',
-		{
-			...options,
-			image: { name: 'node:20' },
-		},
+		{ image: { name: 'node:20' } },
 	);
 
 	expect(unknown.notes.at(-1)).toContain('node:20 was not probed');

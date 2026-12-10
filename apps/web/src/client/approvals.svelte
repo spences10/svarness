@@ -31,8 +31,6 @@
 				>{field.label}
 				<select
 					value={session.approvals[field.key]}
-					disabled={field.key === 'review_outside' &&
-						!!session.approvals.outside_lock}
 					onchange={(e) => void choose(field.key, e)}
 				>
 					{#each field.options as option (option.value)}<option
@@ -41,11 +39,6 @@
 				</select></label
 			>
 			<p>{field.hint}</p>
-			{#if field.key === 'review_outside' && session.approvals.outside_lock}<p
-					class="warning"
-				>
-					{session.approvals.outside_lock}
-				</p>{/if}
 		{/each}
 	{:else}<p>Approval settings are unavailable.</p>{/if}
 </main>

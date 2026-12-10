@@ -7,20 +7,14 @@ import {
 	type ChatModel,
 	type CommandRunner,
 	type ReplyInput,
-	type ReviewRules,
 } from './index.ts';
 
 // A runner that records what ran and streams a fixed output.
-function fake_runner(allow: string[] = []) {
+function fake_runner() {
 	const ran: string[] = [];
 
 	const runner: CommandRunner = {
 		cwd: '/work',
-		allowlisted: (command) => allow.includes(command),
-		destructive: async (command) =>
-			command.startsWith('rm ')
-				? 'rm deletes untracked files Git cannot restore'
-				: undefined,
 		async run(command, { on_output, signal }) {
 			ran.push(command);
 
@@ -73,28 +67,15 @@ function commanding(...commands: string[]) {
 
 const ticks = () => new Promise((r) => setTimeout(r, 5));
 
-function chat_for(
-	commands: string[],
-	options: {
-		mode?: 'auto' | 'ask';
-		rules?: ReviewRules;
-		allow?: string[];
-	} = {},
-) {
-	const { runner, ran } = fake_runner(options.allow);
+function chat_for(commands: string[]) {
+	const { runner, ran } = fake_runner();
 	const { model, results, inputs } = commanding(...commands);
-
-	const chat = new Conversation({
-		model,
-		shell: runner,
-		mode: options.mode,
-		rules: () => options.rules ?? { outside_writes: true },
-	});
+	const chat = new Conversation({ model, shell: runner });
 
 	return { chat, ran, results, inputs };
 }
 
-test('auto mode runs commands at once and shows them in the reply', async () => {
+test('commands run at once and show in the reply', async () => {
 	const { chat, ran, results } = chat_for(['ls', 'false']);
 
 	await chat.send('look');
@@ -113,137 +94,12 @@ test('auto mode runs commands at once and shows them in the reply', async () => 
 		['false', 'done', 1],
 	]);
 	expect(reply.commands?.[0].cwd).toBe('/work');
-	expect(reply.commands?.[0].reason).toBeUndefined();
 	expect(reply.text).toContain('::command(index=0)');
 	expect(reply.text).toContain('::command(index=1)');
 	expect(chat.can_run).toBe(true);
 });
 
-test('ask mode waits for review; approve runs, decline does not', async () => {
-	const { chat, ran, results } = chat_for(
-		['git push', 'rm -rf build'],
-		{
-			mode: 'ask',
-		},
-	);
-
-	const sent = chat.send('ship it');
-	await ticks();
-	expect(chat.pending_command?.command).toBe('git push');
-	expect(chat.pending_command?.reason).toBe('Edit mode is Ask first');
-	expect(ran).toEqual([]);
-	chat.approve();
-	await ticks();
-	expect(chat.pending_command?.command).toBe('rm -rf build');
-	chat.decline();
-	await sent;
-
-	expect(ran).toEqual(['git push']);
-	expect(results[1].is_error).toBe(true);
-	expect(results[1].text).toContain('declined');
-	expect(chat.messages[1].commands?.map((c) => c.status)).toEqual([
-		'done',
-		'declined',
-	]);
-	expect(chat.pending_command).toBeUndefined();
-});
-
-test('approve all runs the command and switches to auto', async () => {
-	const { chat, ran } = chat_for(['make', 'make test'], {
-		mode: 'ask',
-	});
-
-	const sent = chat.send('build');
-	await ticks();
-	chat.approve_all();
-	await sent;
-	expect(ran).toEqual(['make', 'make test']);
-	expect(chat.mode).toBe('auto');
-});
-
-test('Always review asks even in auto mode, except allowlisted commands', async () => {
-	const { chat, ran } = chat_for(['git status', 'git push'], {
-		rules: { outside_writes: true, commands: 'always' },
-		allow: ['git status'],
-	});
-
-	const sent = chat.send('status then push');
-	await ticks();
-	expect(ran).toEqual(['git status']);
-	expect(chat.pending_command?.command).toBe('git push');
-	expect(chat.pending_command?.reason).toBe(
-		'Shell review is Always review',
-	);
-	chat.decline();
-	await sent;
-	expect(ran).toEqual(['git status']);
-});
-
-test('the allowlist does not skip review in ask mode', async () => {
-	const { chat, ran } = chat_for(['git status'], {
-		mode: 'ask',
-		rules: { outside_writes: true, commands: 'always' },
-		allow: ['git status'],
-	});
-
-	const sent = chat.send('status');
-	await ticks();
-	expect(chat.pending_command?.command).toBe('git status');
-	chat.approve();
-	await sent;
-	expect(ran).toEqual(['git status']);
-});
-
-test('in a sandbox no command waits, whatever the mode and Shell review', async () => {
-	const { chat, ran } = chat_for(['git status', 'rm -rf build'], {
-		mode: 'ask',
-		rules: {
-			outside_writes: true,
-			commands: 'always',
-			sandbox: true,
-		},
-	});
-
-	await chat.send('status then delete');
-	expect(ran).toEqual(['git status', 'rm -rf build']);
-	expect(chat.pending_command).toBeUndefined();
-});
-
-test('Review destructive asks in auto mode only for flagged commands, naming the rule', async () => {
-	const { chat, ran } = chat_for(['ls', 'rm -rf build'], {
-		rules: { outside_writes: true, commands: 'destructive' },
-	});
-
-	const sent = chat.send('clean up');
-	await ticks();
-	expect(ran).toEqual(['ls']);
-	expect(chat.pending_command?.command).toBe('rm -rf build');
-	expect(chat.pending_command?.reason).toBe(
-		'Shell review is Review destructive: rm deletes untracked files Git cannot restore',
-	);
-	chat.decline();
-	await sent;
-	expect(ran).toEqual(['ls']);
-});
-
-test('without Review destructive, flagged commands run at once in auto mode', async () => {
-	const { chat, ran } = chat_for(['rm -rf build']);
-
-	await chat.send('clean up');
-	expect(ran).toEqual(['rm -rf build']);
-});
-
-test('stopping the turn declines a pending command and stops a running one', async () => {
-	const pending = chat_for(['ls'], { mode: 'ask' });
-	const sent = pending.chat.send('list');
-	await ticks();
-	pending.chat.stop();
-	await sent;
-	expect(pending.ran).toEqual([]);
-	expect(pending.chat.messages[1].commands?.[0].status).toBe(
-		'declined',
-	);
-
+test('stopping the turn stops a running command', async () => {
 	const running = chat_for(['hang']);
 	const busy = running.chat.send('wait');
 	await ticks();
@@ -327,7 +183,6 @@ test('live output reaches the reply while the command runs', async () => {
 
 	const runner: CommandRunner = {
 		cwd: '/work',
-		allowlisted: () => false,
 		async run(_, { on_output }) {
 			on_output('partial\n');
 			await new Promise<void>((r) => (release = r));
@@ -407,5 +262,37 @@ test('a user message with commands reaches the model as its text and a count, an
 	const chat = new Conversation({ model: { async reply() {} } });
 	chat.restore([message]);
 	expect(chat.messages[0].commands?.[0].command).toBe('secret-name');
+	chat.dispose();
+});
+
+test('a command saved as declined or blocked still loads and is noted', () => {
+	const chat = new Conversation({ model: { async reply() {} } });
+
+	chat.restore([
+		{ role: 'user', text: 'go' },
+		{
+			role: 'assistant',
+			text: '',
+			commands: [
+				{
+					command: 'git push',
+					cwd: '/work',
+					status: 'declined',
+					output: '',
+				},
+				{
+					command: 'rm -rf x',
+					cwd: '/work',
+					status: 'blocked',
+					output: '',
+				},
+			],
+		},
+	]);
+
+	const text = transcript_text(chat.messages[1]);
+
+	expect(text).toContain('Declined command `git push`.');
+	expect(text).toContain('Command `rm -rf x` was blocked by a rule.');
 	chat.dispose();
 });

@@ -37,7 +37,7 @@ for (const width of [36, 100]) {
 	});
 
 	test(`reload callouts at ${width} columns keep the outcome and startup warnings visible`, async () => {
-		const text = 'Guardrails policy not loaded.';
+		const text = 'The credential file is not used.';
 
 		for (const restored of [true, false]) {
 			const frame = await notice_frame({ restored, text }, width);
@@ -46,7 +46,7 @@ for (const width of [36, 100]) {
 					? 'Conversation restored.'
 					: 'No saved conversation was found.',
 			);
-			expect(frame).toContain('settings, extensions and guardrails.');
+			expect(frame).toContain('settings and extensions.');
 			expect(frame).toContain(text);
 		}
 	});

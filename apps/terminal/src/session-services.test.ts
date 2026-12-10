@@ -260,7 +260,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 		model,
 		writer: {
 			async resolve(path) {
-				return { path, review: false };
+				return { path };
 			},
 			async snapshot(path) {
 				return files[path] ?? null;
@@ -339,7 +339,7 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 		},
 		writer: {
 			async resolve(path) {
-				return { path, review: false };
+				return { path };
 			},
 			async snapshot(path) {
 				return files[path] ?? null;

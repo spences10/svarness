@@ -45,7 +45,7 @@ async function mount(
 		},
 	});
 
-	await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 
 	return { chat, ui };
 }

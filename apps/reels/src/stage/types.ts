@@ -47,8 +47,8 @@ export type Director = {
 	think(text: string): Promise<void>;
 	/** Streams reply text in, a few words at a time. */
 	reply(text: string): Promise<void>;
-	/** A file change in the reply; `review` waits in the panel first. */
-	change(change: ReelChange, review?: boolean): Promise<void>;
+	/** A file change in the reply. */
+	change(change: ReelChange): Promise<void>;
 	/** A shell command in the reply, its output arriving line by line. */
 	run(command: ReelCommand): Promise<void>;
 	/** A live widget in the reply; returns its id. */
@@ -59,8 +59,6 @@ export type Director = {
 	queue(text: string, kind?: QueueKind): Promise<void>;
 	/** Ends the reply and sends what was queued. */
 	finish(): Promise<void>;
-	/** Switches between auto-apply and ask (review each edit). */
-	mode(mode: 'auto' | 'ask'): void;
 	/** Clicks what `selector` finds, once it is drawn. */
 	click(selector: string): Promise<void>;
 	/** A caption over the reel, or none. */

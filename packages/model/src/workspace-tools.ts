@@ -7,11 +7,10 @@ import type {
 import {
 	max_output_chars,
 	max_script_chars,
+	ToolFailure,
 	type ChangeRequest,
 	type ContextStore,
 	type ExtraTool,
-	type ReviewRules,
-	ToolFailure,
 	type WorkspaceTools,
 } from '@svarness/core';
 
@@ -49,13 +48,13 @@ function define_tool(
 export const workspace_tools = [
 	define_tool(
 		'read',
-		'Read a UTF-8 file. The path is relative to the workspace, absolute, or starts with ~/. Paths on the secrets denylist are refused.',
+		'Read a UTF-8 file. The path is relative to the workspace, absolute, or starts with ~/.',
 		'path',
 		path_limit,
 	),
 	define_tool(
 		'list',
-		'List entries of a directory: relative to the workspace (. is the root), absolute, or starting with ~/. Denylisted names are hidden.',
+		'List entries of a directory: relative to the workspace (. is the root), absolute, or starting with ~/.',
 		'path',
 		path_limit,
 	),
@@ -157,7 +156,7 @@ export async function run_tool(
 			call,
 			name === 'codemode'
 				? 'Codemode failed. Check the snippet and tool limits.'
-				: `${name} failed. Check the path, the secrets denylist and tool limits.`,
+				: `${name} failed. Check the path and tool limits.`,
 			true,
 		);
 	}
@@ -372,48 +371,28 @@ function string_fields(
 
 export const change_tool_names = ['edit_file', 'write_file'];
 
-// In a sandbox (packages/sandbox/src/writer.ts) nothing is reviewed and
-// paths outside the workspace are refused.
-const sandbox_writes =
-	"happen in this agent's sandbox at a provider, not on the user's machine, and apply at once, without review, whatever the edit mode: the sandbox is the boundary. Paths outside the workspace are refused. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later";
-
-// What the model is told about writes outside the workspace must match the
-// guardrails policy's review_outside: reviewed in every mode, or following
-// the edit mode. The policy files are reviewed either way.
-const local_writes = (rules?: ReviewRules) =>
-	(rules?.outside_writes === false
-		? 'outside the workspace follow the edit mode, like any other'
-		: "outside the workspace always need the user's approval") +
-	". Writes to the guardrails policy files (guardrails.json) always need the user's approval: change them only when the user asks. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Never edit the policy files to get past a rule; tell the user what was blocked and ask";
-
-export function change_tools(rules?: ReviewRules): Tool[] {
-	const outside = rules?.sandbox
-		? sandbox_writes
-		: local_writes(rules);
-
-	return [
-		{
-			name: 'edit_file',
-			description: `Replace one exact, unique occurrence of old_text in an existing file with new_text. Edits ${outside}.`,
-			parameters: string_fields({
-				path: 'File path, relative to the workspace or absolute.',
-				old_text:
-					'Exact text currently in the file, with enough context to be unique.',
-				new_text: 'Replacement text.',
-			}),
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		},
-		{
-			name: 'write_file',
-			description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created. Writes ${outside}.`,
-			parameters: string_fields({
-				path: 'File path, relative to the workspace or absolute.',
-				contents: 'Complete file contents, not a diff.',
-			}),
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		},
-	];
-}
+export const change_tools: Tool[] = [
+	{
+		name: 'edit_file',
+		description: `Replace one exact, unique occurrence of old_text in an existing file with new_text.`,
+		parameters: string_fields({
+			path: 'File path, relative to the workspace or absolute.',
+			old_text:
+				'Exact text currently in the file, with enough context to be unique.',
+			new_text: 'Replacement text.',
+		}),
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	},
+	{
+		name: 'write_file',
+		description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created.`,
+		parameters: string_fields({
+			path: 'File path, relative to the workspace or absolute.',
+			contents: 'Complete file contents, not a diff.',
+		}),
+		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+	},
+];
 
 export function change_request(
 	call: ToolCall,

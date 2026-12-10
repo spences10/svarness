@@ -7,11 +7,11 @@ import {
 	title_separator,
 } from './wording/index.ts';
 
-// working: the model or a command is running; waiting: a review, a
-// question or the round limit needs the user; idle: nothing to do.
+// working: the model or a command is running; waiting: a question needs
+// the user; idle: nothing to do.
 export type TabState = 'working' | 'waiting' | 'idle';
 
-// Waiting wins over working: a review pauses the running turn.
+// Waiting wins over working: a question pauses the running turn.
 export function tab_state(
 	working: boolean,
 	waiting: boolean,

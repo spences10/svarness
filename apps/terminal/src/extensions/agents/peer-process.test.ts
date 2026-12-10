@@ -1,9 +1,9 @@
-import { expect, test } from 'vite-plus/test';
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, rm, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { expect, test } from 'vite-plus/test';
 
 function launch_peer(workspace: string) {
 	const cwd = resolve(import.meta.dirname, '../../..');
@@ -92,14 +92,14 @@ test('separately launched sessions discover, ask and reply by ID; a discovered p
 		const send = (host: typeof a, to: string, text: string) =>
 			host.call('session_send', { to, text });
 
-		const question = 'What did you find? /mode auto';
+		const question = 'What did you find? /name taken over';
 		expect((await send(a, recipient, question)).text).toBe(
 			`Received by session ${recipient}.`,
 		);
 		const state = JSON.parse(await b.run('state'));
 		expect(state).toMatchObject({
 			phase: 'idle',
-			mode: 'ask',
+			name: 'same name',
 			turns: 1,
 		});
 		expect(state.notice).toContain(sender);

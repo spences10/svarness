@@ -31,29 +31,16 @@ The composer stays open while a reply runs.
   item. Enter queues it again in its old place (first, if the items
   after it have already gone out). **×** removes an item.
 - **Esc** stops the reply; the queue then goes out.
-- A pending edit or command review is answered first: the queue only
-  sends once the turn has ended.
 - If a queued message fails to send (the model request errors before
   anything happened), it stays at the front of the queue and sending
   pauses until a turn ends without an error.
 
-## Tool round limit
+## Tool calls
 
-A turn that reaches its tool rounds (F2 "Tool rounds per turn",
-default 100) pauses before the next round and asks "Continue for
-another N rounds?" in the composer title. Enter on an empty composer
-continues for as many rounds again; Esc stops the turn and keeps what
-it did so far. A steering message (Ctrl+Enter) also continues it, and
-joins after that round's tool results. One model response may make at
-most 64 tool calls.
-
-Off (the last choice) sets no limit and never pauses, so a session can
-run unattended. A model that loops then keeps spending until you stop
-the turn with Esc; there is no cost or time budget. Source:
-`on_round_limit` in
-[packages/model/src/protocol.ts](../packages/model/src/protocol.ts),
-`continue_turn` in
-[packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).
+A turn has no limit on tool rounds: it runs until the model answers or
+you stop it with Esc. One model response may make at most 64 tool
+calls
+([packages/model/src/protocol.ts](../packages/model/src/protocol.ts)).
 
 ## Commands during a reply
 
@@ -69,9 +56,7 @@ on when the panel closes (`queue_paused` in
 
 The page shows the same queue with Edit and × per item. Enter queues
 during a reply; Ctrl+Enter steers, as in the terminal, with no button.
-Edit takes the item and its images back into the composer. At the tool
-round limit the status bar asks to continue, with a Continue button;
-Stop ends the turn.
+Edit takes the item and its images back into the composer.
 
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)

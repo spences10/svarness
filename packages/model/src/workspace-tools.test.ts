@@ -104,7 +104,7 @@ test('any other read or list exception stays hidden from the model', async () =>
 
 		expect(result.isError).toBe(true);
 		expect(text_of(result)).toBe(
-			`${name} failed. Check the path, the secrets denylist and tool limits.`,
+			`${name} failed. Check the path and tool limits.`,
 		);
 	}
 });

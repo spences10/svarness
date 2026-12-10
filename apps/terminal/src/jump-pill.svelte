@@ -5,15 +5,13 @@
 	let {
 		theme,
 		scroll,
-		hidden = false,
 	}: {
 		theme: Theme;
 		scroll: ScrollWatch;
-		hidden?: boolean;
 	} = $props();
 </script>
 
-{#if scroll.behind && !hidden}
+{#if scroll.behind}
 	<box flexDirection="row" justifyContent="center" flexShrink={0}>
 		<text
 			fg={theme.background}

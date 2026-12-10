@@ -1,18 +1,14 @@
 import type { WidgetSource, WidgetValue } from '@svarness/core';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
-import { basename, dirname, posix } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { describe_command, run_check } from './check.ts';
-import { default_guardrails } from './policy.ts';
 
 export type LocalSourceOptions = {
 	// The workspace root.
 	cwd: string;
-	// The workspace read path, with its guardrails policy.
+	// The read tool.
 	read: (path: string, signal: AbortSignal) => Promise<string>;
-	// True if the policy hides this workspace-relative path. Defaults to the
-	// default denylist.
-	denied?: (path: string) => boolean;
 	// The user's configured check command, read each time it runs. Never
 	// supplied by the model.
 	check?: () => readonly string[] | undefined;
@@ -96,38 +92,25 @@ function read_error(error: unknown) {
 		: message || 'Cannot read this file.';
 }
 
-// Default for callers without the workspace tools' policy.
-function default_denied(path: string) {
-	return default_guardrails().denied(
-		posix.join('/workspace', path),
-		'/workspace',
-	);
-}
-
 // Only plain workspace paths are watched; others are read once.
-function lexical_path(
-	path: string,
-	denied: (path: string) => boolean,
-) {
+function lexical_path(path: string) {
 	return (
 		!path.startsWith('/') &&
 		!path.startsWith('~') &&
 		!path.includes('\\') &&
 		!path.includes('\0') &&
-		path.split('/').every((part) => part !== '..') &&
-		!denied(path)
+		path.split('/').every((part) => part !== '..')
 	);
 }
 
 function file_source({
 	cwd,
 	read,
-	denied,
 }: LocalSourceOptions): WidgetSource {
 	return {
 		name: 'file',
 		description:
-			'A file, re-read whenever it changes (workspace files only). Same limits and denylist as the read tool.',
+			'A file, re-read whenever it changes (workspace files only). Same limits as the read tool.',
 		args: {
 			path: {
 				type: 'string',
@@ -174,7 +157,7 @@ function file_source({
 
 			await load();
 
-			if (!lexical_path(path, denied ?? default_denied)) return;
+			if (!lexical_path(path)) return;
 			const name = basename(path);
 			const reload = debounced(100, () => void load(), signal);
 
@@ -263,10 +246,7 @@ function capture(
 
 export type GitEntry = { status: string; path: string };
 
-export function parse_status(
-	output: string,
-	denied: (path: string) => boolean = default_denied,
-) {
+export function parse_status(output: string) {
 	const lines = output.split('\n').filter(Boolean);
 	let branch = '(unknown)';
 	const entries: GitEntry[] = [];
@@ -281,11 +261,10 @@ export function parse_status(
 			continue;
 		}
 
-		const path = line.slice(3);
-
-		// A rename shows both names.
-		if (path.split(' -> ').some(denied)) continue;
-		entries.push({ status: line.slice(0, 2).trim() || '?', path });
+		entries.push({
+			status: line.slice(0, 2).trim() || '?',
+			path: line.slice(3),
+		});
 	}
 
 	return { branch, entries };
@@ -301,10 +280,7 @@ const git_argv = [
 	'-b',
 ] as const;
 
-function git_source({
-	cwd,
-	denied,
-}: LocalSourceOptions): WidgetSource {
+function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 	return {
 		name: 'git_status',
 		description:
@@ -342,10 +318,7 @@ function git_source({
 							: 'git status failed.',
 					});
 
-				const { branch, entries } = parse_status(
-					result.stdout,
-					denied,
-				);
+				const { branch, entries } = parse_status(result.stdout);
 
 				const shown = entries
 					.slice(0, git_listed)

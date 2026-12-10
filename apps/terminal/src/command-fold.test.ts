@@ -4,9 +4,9 @@ import {
 	type CommandRunner,
 } from '@svarness/core';
 import { themes } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { Settings } from './settings.svelte.ts';
 
@@ -24,7 +24,6 @@ type Fake = {
 function runner(fakes: Record<string, Fake>): CommandRunner {
 	return {
 		cwd: '/work',
-		allowlisted: () => false,
 		async run(command, { on_output }) {
 			const fake = fakes[command];
 
@@ -67,7 +66,7 @@ async function show(
 		},
 	});
 
-	await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 
 	return { chat, ui };
 }

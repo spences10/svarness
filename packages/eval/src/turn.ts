@@ -34,31 +34,44 @@ export type TurnResult = {
 
 /**
  * The model with the loop's own events recording, and no side requests
- * (suggestions, naming, compaction). A turn that reaches its round
- * limit ends with an error instead of waiting for someone to continue.
+ * (suggestions, naming, compaction). An eval turn is given `rounds` tool
+ * rounds: a request for more ends it with an error, so a looping model
+ * does not run until the time limit.
  */
 function recording(
 	model: ChatModel,
 	requests: RequestReply[],
+	rounds: number,
 ): ChatModel {
 	return {
-		reply: (input) =>
-			model.reply({
+		reply: (input) => {
+			let asked = 0;
+
+			return model.reply({
 				...input,
-				on_round_limit: async () => false,
 				on_event: (event) => {
 					if (event.type === 'request') requests.push(event);
 
 					input.on_event(event);
+
+					if (
+						event.type === 'request' &&
+						event.stop_reason === 'toolUse' &&
+						++asked > rounds
+					)
+						throw new Error(
+							'Tool round limit reached for this turn.',
+						);
 				},
-			}),
+			});
+		},
 		breakdown: (messages) => model.breakdown?.(messages),
 	};
 }
 
 /**
- * One svarness turn with no UI: the prompt through the conversation loop
- * in auto edit mode, with the workspace tools and the shell in `dir`. A
+ * One svarness turn with no UI: the prompt through the conversation loop,
+ * with the workspace tools and the shell in `dir`. A
  * turn that fails is returned with its error, not thrown.
  */
 export async function headless_turn(
@@ -82,11 +95,10 @@ export async function headless_turn(
 				},
 			),
 			requests,
+			options.rounds,
 		),
 		writer: tools.writer,
 		shell: create_command_runner({ cwd: dir }),
-		mode: 'auto',
-		rounds: () => options.rounds,
 	});
 
 	const timer = setTimeout(

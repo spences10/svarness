@@ -1,16 +1,12 @@
 // The edit_file / write_file flow: resolve the path, record the change in
-// the reply, wait for review when one is due, then write it. Undo lives
-// here too.
-import type { Decision } from './command-run.ts';
+// the reply and write it. Undo lives here too.
 import type {
 	ChangeRequest,
 	ChatMessage,
 	FileChange,
-	Mode,
 	WorkspaceWriter,
 } from './contracts.ts';
 import { change_marker } from './markers.ts';
-import { rule_advice } from './command-run.ts';
 
 // A settings control builds its proposal from the same snapshot the writer checks.
 type FileRequest =
@@ -62,73 +58,23 @@ function change_text(
 	return after;
 }
 
-// What the model is told when a coding rule stops the change, which is
-// recorded as blocked and not written; undefined when no rule does.
-function refused(
-	writer: WorkspaceWriter,
-	reply: ChatMessage,
-	path: string,
-	before: string | null,
-	after: string,
-) {
-	const error = writer.blocked?.({ path, before, after });
-
-	if (!error) return undefined;
-	reply.changes ??= [];
-	reply.changes.push({
-		path,
-		before,
-		after,
-		status: 'blocked',
-		error,
-	});
-	reply.text += change_marker(reply.changes.length - 1);
-
-	return `Blocked by a rule: nothing was written to ${path}. ${error} ${rule_advice}`;
-}
-
-// A change as recorded in the reply: pending when it is to be reviewed.
-function proposal(
-	path: string,
-	before: string | null,
-	after: string,
-	reviewed: boolean,
-	reason?: string,
-): FileChange {
-	return {
-		path,
-		before,
-		after,
-		status: reviewed ? 'pending' : 'applying',
-		// resolve() returns absolute paths only outside the workspace.
-		...(path.startsWith('/') && { outside: true }),
-		...(reason && { reason }),
-		...(reviewed && { asked_at: Date.now() }),
-	};
-}
-
 export async function run_change({
 	writer,
 	reply,
 	request,
 	signal,
-	mode,
-	wait,
 }: {
 	writer: WorkspaceWriter;
 	reply: ChatMessage;
 	request: FileRequest;
 	signal: AbortSignal;
-	mode: Mode;
-	wait: () => Promise<Decision>;
 }): Promise<string> {
 	let path = request.path;
-	let before: string | null, review: boolean;
-	let reason: string | undefined;
+	let before: string | null;
 
 	try {
-		// From here on `path` is the resolved path: review and write agree.
-		({ path, review, reason } = await writer.resolve(path, signal));
+		// From here on `path` is the resolved path.
+		({ path } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
 		return `Cannot change ${path}: ${error instanceof Error ? error.message : String(error)}`;
@@ -139,52 +85,22 @@ export async function run_change({
 	if (after.error !== undefined) return after.error;
 	signal.throwIfAborted();
 
-	const blocked = refused(writer, reply, path, before, after.text);
-
-	if (blocked) return blocked;
-
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.changes ??= [];
-	// The policy can require review (writes outside the workspace) even in auto mode.
-	reply.changes.push(
-		proposal(
-			path,
-			before,
-			after.text,
-			review || mode === 'ask',
-			reason,
-		),
-	);
+	reply.changes.push({
+		path,
+		before,
+		after: after.text,
+		status: 'applying',
+	});
 	const change: FileChange = reply.changes.at(-1)!;
 	reply.text += change_marker(reply.changes.length - 1);
-	let amended = false;
-
-	if (change.status === 'pending') {
-		const decision = await wait();
-
-		if (!decision.approve) {
-			change.status = 'declined';
-			signal.throwIfAborted();
-
-			return `The user declined the change to ${path}. Nothing was written. Ask what they want instead of retrying the same change.`;
-		}
-
-		if (
-			decision.after !== undefined &&
-			decision.after !== after.text
-		) {
-			change.after = decision.after;
-			amended = true;
-		}
-
-		change.status = 'applying';
-	}
 
 	try {
 		const outcome = await writer.write(
 			path,
 			before,
-			change.after,
+			after.text,
 			signal,
 		);
 
@@ -200,12 +116,7 @@ export async function run_change({
 		return `Writing ${path} failed: ${change.error}`;
 	}
 
-	return (
-		(before === null ? `Created ${path}.` : `Updated ${path}.`) +
-		(amended
-			? ' The user amended the contents before applying; read the file for the final text.'
-			: '')
-	);
+	return before === null ? `Created ${path}.` : `Updated ${path}.`;
 }
 
 // Puts a change back. A file that changed since is skipped, not overwritten.

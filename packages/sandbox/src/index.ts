@@ -15,15 +15,11 @@ export {
 	write_sandbox_file,
 } from './transfer.ts';
 
-export {
-	create_sandbox_tools,
-	type SandboxToolsOptions,
-} from './tools.ts';
+export { create_sandbox_tools } from './tools.ts';
 
 export {
 	create_sandbox_checker,
 	create_sandbox_runner,
-	type SandboxRunnerOptions,
 } from './runner.ts';
 
 export {
@@ -87,8 +83,8 @@ export {
 export { claim_owner, other_owner } from './setup/owners.ts';
 
 export {
-	network_text,
 	image_text,
+	network_text,
 	sandbox_text,
 } from './setup/describe.ts';
 
@@ -130,7 +126,7 @@ export {
 	open_sandbox_workspace,
 	recover_sandbox,
 	type Recovered,
-	type SandboxPortsOptions,
+	type SandboxOpenOptions,
 	type SandboxResult,
 	type SandboxWorkspace,
 } from './agent-workspace.ts';

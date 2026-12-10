@@ -16,20 +16,14 @@ Handler: `onKeyPress` in
 | `@` / `/`                     | Browse workspace files / slash commands                                          |
 | Tab in a picker               | Complete the highlighted entry without sending                                   |
 | Tab on an empty composer      | Take the suggested next prompt into the composer; never sends                    |
-| Shift+Tab                     | Toggle auto-apply / ask before each edit (this session only)                     |
 | Up / Down in the composer     | Recall earlier prompts (this session, then the workspace)                        |
 | Up (empty composer, queue)    | Take the newest queued item back to edit                                         |
 | Backspace after `[Image #n]`  | Remove that image attachment                                                     |
 | Hold Space (Talk on)          | Dictate at the caret; release to stop, Esc cancels (see talk)                    |
-| Enter at the round limit      | Continue the turn for as many tool rounds again (empty composer)                 |
-| Esc while replying            | Stop the turn; declines a pending edit or command; queue sends                   |
+| Esc while replying            | Stop the turn; queue sends                                                       |
 | Ctrl+Z (empty composer)       | `/undo`                                                                          |
 | Esc Esc (empty composer)      | `/rewind` (within 800 ms)                                                        |
-| Enter / A / E / Esc           | In review: apply / apply all from now / edit contents / decline                  |
-| Enter / A / Esc               | In command review: run / run and switch to auto / decline                        |
 | F2 (browser twin)             | Open Approvals; F2 or Esc returns to chat                                        |
-| Enter / Esc                   | Asked whether to merge an agent's branch: merge / not now                        |
-| O (review of an agent)        | Open that agent's conversation; Esc returns to the review                        |
 | Down (empty composer, agents) | Select the first row of the agents panel                                         |
 | Up / Down in the panel        | Move the selection; Up on the first row returns to the composer                  |
 | Enter in the panel            | Open the selected agent's conversation; an ended agent's session resumes         |
@@ -55,6 +49,5 @@ in the browser twin's composer.
 
 In the browser twin, Enter sends (queues during a reply), Ctrl+Enter
 steers and Shift+Enter adds a line; Tab on an empty composer takes the
-suggested next prompt. Esc stops a reply, Shift+Tab switches the edit
-mode, Ctrl+Z on an empty composer undoes the last turn, and Enter on
-an empty composer continues past the round limit (see web and queue).
+suggested next prompt. Esc stops a reply and Ctrl+Z on an empty
+composer undoes the last turn.

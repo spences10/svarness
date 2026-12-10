@@ -65,13 +65,6 @@ export class AgentNav {
 		return name ? this.#team()?.agent(name) : undefined;
 	}
 
-	/** The question about the viewed agent's branch, while the user has not answered it. */
-	get review() {
-		const name = this.#viewing;
-
-		return name ? this.#team()?.branch_review(name) : undefined;
-	}
-
 	/** The conversation to show, undefined for the coordinator's own. */
 	get conversation(): Conversation | undefined {
 		return this.viewed?.conversation;
@@ -168,7 +161,7 @@ export class AgentNav {
 	}
 
 	/**
-	 * A key press while no panel or review is open. True when it was used:
+	 * A key press while no panel is open. True when it was used:
 	 * ↓ on an empty composer takes the first row; then ↑↓ move, Enter opens,
 	 * x stops, Esc leaves. In an agent's view Esc returns to the coordinator.
 	 */

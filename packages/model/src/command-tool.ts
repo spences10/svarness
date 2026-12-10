@@ -8,44 +8,12 @@ import {
 	max_script_chars,
 	type ContextStore,
 	type ReplyInput,
-	type ReviewRules,
 } from '@svarness/core';
 import { bounded_result, tool_result } from './workspace-tools.ts';
 
 export const command_tool_name = 'run_command';
 export const default_timeout_seconds = 120;
 export const max_timeout_seconds = 600;
-
-// In a sandbox: what the model is told matches the sandbox runner
-// (packages/sandbox/src/runner.ts), which reviews nothing.
-const sandbox_description =
-	"Run a shell command with bash -c in the workspace root, inside this agent's sandbox at a provider, not on the user's machine: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Commands run at once, without review, whatever the edit mode: the sandbox is the boundary. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later.";
-
-// What the model is told must match the Shell review setting.
-export function command_tool(rules?: ReviewRules): Tool {
-	if (rules?.sandbox)
-		return {
-			name: command_tool_name,
-			description: sandbox_description,
-			parameters,
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		};
-
-	const review = {
-		always:
-			'The user reviews every command before it runs, except plain commands on their allowlist.',
-		destructive:
-			'Commands follow the edit mode (auto runs them at once, ask shows the user each command to approve first), except that the user also reviews in auto mode commands that may destroy work Git cannot restore: deleting or overwriting untracked, ignored or uncommitted files, git clean, hard resets, force pushes, branch and stash deletion, and database, cloud and disk deletes.',
-		mode: 'Commands follow the edit mode: auto runs them at once, ask shows the user each command to approve first.',
-	}[rules?.commands ?? 'mode'];
-
-	return {
-		name: command_tool_name,
-		description: `Run a shell command with bash -c in the workspace root: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. Background jobs are stopped when the command ends. Secret-looking environment variables are removed. The secrets denylist for read and list does not apply to commands; do not print secrets. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Never edit the policy files to get past a rule; tell the user what was blocked and ask. A command that names a policy file always needs the user's approval. ${review}`,
-		parameters,
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	};
-}
 
 // One object, so the argument validator is compiled once.
 const parameters: Tool['parameters'] = {
@@ -68,13 +36,21 @@ const parameters: Tool['parameters'] = {
 	additionalProperties: false,
 };
 
+export const command_tool: Tool = {
+	name: command_tool_name,
+	description:
+		'Run a shell command with bash -c in the workspace root: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. Background jobs are stopped when the command ends. Secret-looking environment variables are removed.',
+	parameters,
+	constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+};
+
 type CommandArgs = { command: string; timeout_seconds?: number };
 
 // The arguments checked against the schema, or nothing when they fail.
 function parse_args(call: ToolCall): CommandArgs | undefined {
 	try {
 		const args: CommandArgs = validateToolArguments(
-			command_tool(),
+			command_tool,
 			call,
 		);
 

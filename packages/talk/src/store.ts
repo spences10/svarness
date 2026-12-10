@@ -51,7 +51,7 @@ export function write_talk_file(path: string, file: TalkFile) {
 	});
 }
 
-// The speech providers' keys, so tool output can be masked. Reads without
+// The speech providers' keys, so the stored event log can mask them. Reads without
 // creating or fixing the file; a missing one holds none.
 export function talk_keys(auth_path: string): string[] {
 	let json: string;

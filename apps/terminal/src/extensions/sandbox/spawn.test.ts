@@ -1,28 +1,27 @@
 // agent_spawn with a sandbox workspace, end to end with the offline
-// provider: the repository goes in, the agent's tools run there without
-// review in ask mode, and stopping it brings its changes back on a branch
+// provider: the repository goes in, the agent's tools run there and not on
+// the parent's ports, and stopping it brings its changes back on a branch
 // before the sandbox is deleted.
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
-import { rejects } from 'node:assert/strict';
 import type {
 	ChatModel,
 	CommandRunner,
 	ReplyInput,
 	WorkspaceWriter,
 } from '@svarness/core';
-import { default_guardrails, shipped_policy } from '@svarness/local';
 import {
 	claim_owner,
 	parse_sandbox_settings,
 } from '@svarness/sandbox';
-import { coordinator_tools, Team } from '@svarness/team';
 import { offline_test_entry } from '@svarness/sandbox/testing';
+import { coordinator_tools, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
+import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { SandboxSetup } from './setup.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-spawn-'));
@@ -64,7 +63,6 @@ const parent_writer: WorkspaceWriter = {
 
 const parent_shell: CommandRunner = {
 	cwd: repo,
-	allowlisted: () => false,
 	run: refused,
 };
 
@@ -105,7 +103,7 @@ beforeAll(async () => {
 
 afterAll(() => rm(base, { recursive: true, force: true }));
 
-test('an agent spawned in a sandbox works there without review and comes back on a branch', async () => {
+test('an agent spawned in a sandbox works there and comes back on a branch', async () => {
 	const agent_model = working();
 
 	const team = new Team({
@@ -113,13 +111,8 @@ test('an agent spawned in a sandbox works there without review and comes back on
 			model: agent_model.model,
 			writer: parent_writer,
 			shell: parent_shell,
-			rules: () => ({ outside_writes: true, commands: 'always' }),
 		},
-		mode: () => 'ask',
-		sandboxes: setup.places({
-			guardrails: default_guardrails,
-			policy: shipped_policy,
-		}),
+		sandboxes: setup.places(),
 	});
 
 	setup.live = () => team.live_sandboxes();
@@ -136,11 +129,10 @@ test('an agent spawned in a sandbox works there without review and comes back on
 	for (const fact of [
 		'Sandbox providers an agent can run in: offline-test',
 		'for untrusted code',
-		'denylisted files stay out',
+		'sandbox provider keys stay out',
 		'Extension tools stay on the host',
 		'Leave push or deploy steps on the host',
-		'auto mode even if the session is in ask mode',
-		'reviews changes on agents/<name>',
+		'Its changes come back as branch agents/<name>',
 	]) {
 		expect(spawn.parameters).toHaveProperty(
 			'properties.workspace.description',
@@ -154,15 +146,14 @@ test('an agent spawned in a sandbox works there without review and comes back on
 	);
 
 	expect(started.text).toContain(
-		'in a offline-test sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch agents/ada when it is stopped',
+		'in a offline-test sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch agents/ada when it is stopped',
 	);
 	const agent = team.agent('ada')!;
 
 	await until(() => agent.status === 'idle');
-	// Ask mode, Always review: nothing waited, and the model was told so.
+	// Its file change and its command ran in the sandbox.
 	expect(agent_model.results[0]).toContain('a.txt');
 	expect(agent_model.results[1]).toContain('Exit code 0');
-	expect(agent_model.inputs[0].rules?.sandbox).toBe(true);
 	expect(git('branch', '--list', 'agents/*')).toBe('');
 
 	const sandboxes = join(base, 'config', 'sandboxes');
@@ -223,11 +214,7 @@ test('an agent spawned in a sandbox works there without review and comes back on
 test('a provider that is not ready is refused, and none is offered without one', async () => {
 	const team = new Team({
 		parent: { model: working().model },
-		mode: () => 'auto',
-		sandboxes: setup.places({
-			guardrails: default_guardrails,
-			policy: shipped_policy,
-		}),
+		sandboxes: setup.places(),
 	});
 
 	await rejects(
@@ -237,7 +224,6 @@ test('a provider that is not ready is refused, and none is offered without one',
 
 	const bare = new Team({
 		parent: { model: working().model },
-		mode: () => 'auto',
 	});
 
 	const spawn = coordinator_tools(bare).find(

@@ -19,51 +19,9 @@ export {
 	type LocalSourceOptions,
 } from './widgets.ts';
 
-export {
-	guardrails_from,
-	inside,
-	parse_denylist,
-	type Guardrails,
-	type GuardrailsLists,
-} from './guardrails.ts';
+export { redact_text, type Redacted } from './redact/index.ts';
 
-export {
-	create_guardrails,
-	default_guardrails,
-	default_policy_path,
-	load_policy,
-	merge_layers,
-	policy_files,
-	policy_guardrails,
-	policy_source,
-	project_policy_path,
-	read_layer,
-	shipped_policy,
-	update_user_layer,
-	user_policy_path,
-	type LoadedPolicy,
-	type Policy,
-	type PolicyFiles,
-	type PolicyLayer,
-	type PolicySource,
-	type Sourced,
-} from './policy.ts';
-
-export {
-	change_rule,
-	command_block,
-	command_rule,
-	rule_targets,
-	rule_writer,
-	type CodingRule,
-	type SourcedRule,
-} from './rules.ts';
-
-export {
-	create_secret_mask,
-	redact_text,
-	type SecretMaskOptions,
-} from './redact/index.ts';
+export { destructive_reason } from './destructive/rules.ts';
 
 export {
 	create_workspace_tools,
@@ -73,6 +31,7 @@ export {
 export {
 	file_error,
 	has_control,
+	inside,
 	invalid_path_chars,
 	list_entries,
 	list_inspected,
@@ -81,12 +40,7 @@ export {
 	write_bytes,
 } from './file-checks.ts';
 
-export {
-	coded,
-	Denied,
-	for_model,
-	TooLarge,
-} from './read-failure.ts';
+export { coded, for_model, TooLarge } from './read-failure.ts';
 
 export {
 	create_branch_lander,
@@ -112,12 +66,6 @@ export {
 	type WorkspacePortsOptions,
 	type WorktreeWorkspace,
 } from './workspace-ports.ts';
-
-export {
-	allowlisted,
-	default_shell_allowlist,
-	policy_command,
-} from './command-policy.ts';
 
 export {
 	command_env,

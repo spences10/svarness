@@ -5,6 +5,7 @@ import {
 	expect,
 	test,
 } from 'vite-plus/test';
+import { execFileSync } from 'node:child_process';
 import {
 	link,
 	lstat,
@@ -27,10 +28,11 @@ import { create_sandbox_runner } from './runner.ts';
 import { create_sandbox_tools } from './tools.ts';
 import type { Sandbox } from './types.ts';
 
-const secret = 'sk-hand-in-must-never-leave';
+const env_text = 'KEY=in-the-repository\n';
+const outside_text = 'outside the repository, never sent';
 const base = await mkdtemp(join(tmpdir(), 'svarness-hand-in-'));
 const repo = join(base, 'repo');
-const outside = join(base, 'outside-secret.txt');
+const outside = join(base, 'outside.txt');
 const signal = new AbortController().signal;
 
 // Longer than a tar header holds, and not ASCII.
@@ -85,9 +87,10 @@ beforeAll(async () => {
 	await write('README.md', 'readme\n');
 	await write('src/app.ts', 'export {};\n');
 	await write('src/old.ts', 'old\n');
-	// Tracked but denylisted, in subfolders.
-	await write('config/.env', `KEY=${secret}\n`);
-	await write('keys/server.pem', secret);
+	await write('was-file.txt', 'a file in HEAD\n');
+	// Tracked dotfiles and keys go in like any other file.
+	await write('config/.env', env_text);
+	await write('keys/server.pem', 'pem\n');
 	await run_git(repo, ['add', '-A']);
 	await run_git(repo, ['commit', '-q', '-m', 'first']);
 
@@ -97,19 +100,20 @@ beforeAll(async () => {
 	await write(long_name, 'long\n');
 	await rm(join(repo, 'src/old.ts'));
 	await run_git(repo, ['add', 'notes.md']);
-	// Untracked secrets, at the top and in subfolders.
-	await write('.env', `TOKEN=${secret}\n`);
-	await write('deep/er/.env.local', secret);
-	await write('deep/secrets/token.txt', secret);
-	await write('deep/id_ed25519', secret);
+	// Untracked dotfiles, at the top and in a subfolder.
+	await write('.env', env_text);
+	await write('deep/er/.env.local', 'local\n');
 	// Ignored.
 	await write('dist/out.js', 'built\n');
-	// Symlinks to secrets, in the repository and outside it.
-	await writeFile(outside, secret);
+	// Symlinks, to a file in the repository and to one outside it.
+	await writeFile(outside, outside_text);
 	await symlink('.env', join(repo, 'env-link'));
 	await symlink(outside, join(repo, 'deep/outside-link'));
-	// A second name for a denylisted file.
-	await link(join(repo, '.env'), join(repo, 'innocent.txt'));
+	// A second name for a file.
+	await link(join(repo, '.env'), join(repo, 'twice.txt'));
+	// A tracked path that is no longer a regular file.
+	await rm(join(repo, 'was-file.txt'));
+	execFileSync('mkfifo', [join(repo, 'was-file.txt')]);
 });
 
 afterAll(() => rm(base, { recursive: true, force: true }));
@@ -136,26 +140,33 @@ describe('hand-in', () => {
 			if (key.startsWith('.git/')) files.delete(key);
 
 		expect(Object.fromEntries(files)).toEqual({
+			'.env': env_text,
 			'.gitignore': 'dist/\n',
 			'README.md': 'readme, edited\n',
+			'config/.env': env_text,
+			'deep/er/.env.local': 'local\n',
+			'keys/server.pem': 'pem\n',
 			'notes.md': 'notes\n',
 			[long_name]: 'long\n',
 			'src/app.ts': 'export {};\n',
+			'twice.txt': env_text,
+			'was-file.txt': 'a file in HEAD\n',
 			'env-link': '-> .env',
 			'deep/outside-link': `-> ${outside}`,
 		});
-		expect(handed.files).toBe(7);
+		// With the history sent, only what differs from HEAD is uploaded.
+		expect(handed.history.sent).toBe(true);
+		expect(handed.files).toBe(8);
 	});
 
-	test('no secret reaches the sandbox, by any path', async () => {
+	test('a symlink goes in as a symlink: what it points at outside the repository stays', async () => {
 		const everything = await walk(join(sandbox.root, '..'));
 
 		for (const [path, text] of everything)
-			if (!text.startsWith('-> '))
-				expect({ path, leaked: text.includes(secret) }).toEqual({
-					path,
-					leaked: false,
-				});
+			expect({ path, sent: text.includes(outside_text) }).toEqual({
+				path,
+				sent: false,
+			});
 
 		// Git's objects are compressed: read them back.
 		const objects = await sandbox.shell(
@@ -163,20 +174,12 @@ describe('hand-in', () => {
 		);
 
 		expect(objects.stdout).toContain('readme, edited');
-		expect(objects.stdout).not.toContain(secret);
+		expect(objects.stdout).not.toContain(outside_text);
 	});
 
 	test('says what stayed behind and why', () => {
-		expect(
-			handed.skipped.toSorted((a, b) => a.path.localeCompare(b.path)),
-		).toEqual([
-			{ path: '.env', reason: 'denylist' },
-			{ path: 'config/.env', reason: 'denylist' },
-			{ path: 'deep/er/.env.local', reason: 'denylist' },
-			{ path: 'deep/id_ed25519', reason: 'denylist' },
-			{ path: 'deep/secrets/token.txt', reason: 'denylist' },
-			{ path: 'innocent.txt', reason: 'hard link' },
-			{ path: 'keys/server.pem', reason: 'denylist' },
+		expect(handed.skipped).toEqual([
+			{ path: 'was-file.txt', reason: 'not a file' },
 		]);
 	});
 
@@ -212,7 +215,7 @@ describe('hand-in', () => {
 		expect(own.stdout.trim()).toBe('test@example.com');
 	});
 
-	test('the base commits the uncommitted changes, secrets left as in HEAD', async () => {
+	test('the base commits the uncommitted changes, a path that stayed left as in HEAD', async () => {
 		expect(handed.base).not.toBe(before.head.trim());
 
 		const tree = await run_git(repo, [
@@ -225,14 +228,18 @@ describe('hand-in', () => {
 
 		expect(tree.split('\0').filter(Boolean).sort()).toEqual(
 			[
+				'.env',
 				'.gitignore',
 				'README.md',
 				'config/.env',
+				'deep/er/.env.local',
 				'deep/outside-link',
 				'env-link',
 				'keys/server.pem',
 				'notes.md',
 				'src/app.ts',
+				'twice.txt',
+				'was-file.txt',
 				long_name,
 			].sort(),
 		);

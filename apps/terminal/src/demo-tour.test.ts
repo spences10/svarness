@@ -5,25 +5,23 @@ import {
 	run_check,
 } from '@svarness/local';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { create_demo } from './demo.ts';
 import { numbered_step, tour, worded_step } from './demo/tour.ts';
 import { Settings } from './settings.svelte.ts';
 import { retry_frame_waits } from './test-frames.ts';
-import { readFile } from 'node:fs/promises';
 
 // The tour in the real app, with a real shell, over a model that is only
 // scripted.
 async function with_tour(
-	mode: 'auto' | 'ask',
 	run: (
 		ui: Awaited<ReturnType<typeof testRender>>,
 		chat: Conversation,
 		cwd: string,
-		outside: string,
 	) => Promise<void>,
 	width = 84,
 ) {
@@ -34,7 +32,6 @@ async function with_tour(
 		writer: demo.tools.writer,
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
 		check: () => demo.check,
-		mode,
 		sources: create_local_sources({
 			cwd: demo.cwd,
 			read: demo.tools.read,
@@ -42,8 +39,6 @@ async function with_tour(
 		}),
 		shell: create_command_runner({ cwd: demo.cwd }),
 	});
-
-	demo.bind(chat);
 
 	const ui = retry_frame_waits(
 		await testRender(App, {
@@ -61,7 +56,7 @@ async function with_tour(
 	);
 
 	try {
-		await run(ui, chat, demo.cwd, demo.outside);
+		await run(ui, chat, demo.cwd);
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -84,9 +79,9 @@ const idle = (chat: Conversation) =>
 test('steps past nine are matched by number, "step N" and phrase', () => {
 	expect(tour.length).toBeGreaterThan(9);
 	expect(numbered_step('12')).toBe(12);
-	expect(numbered_step('Step 15.')).toBe(15);
+	expect(numbered_step('Step 13.')).toBe(13);
 	expect(numbered_step('step 10)')).toBe(10);
-	expect(numbered_step('16')).toBeUndefined();
+	expect(numbered_step('14')).toBeUndefined();
 	expect(numbered_step('0')).toBeUndefined();
 	expect(numbered_step('1 2')).toBeUndefined();
 
@@ -99,7 +94,7 @@ test('steps past nine are matched by number, "step N" and phrase', () => {
 test(
 	'next walks from step eight to step ten',
 	() =>
-		with_tour('auto', async (ui, chat) => {
+		with_tour(async (ui, chat) => {
 			await ask(ui, chat, '8');
 			await idle(chat);
 
@@ -117,7 +112,7 @@ test(
 test(
 	'step 3 pins two widgets and leaves a third in the reply',
 	() =>
-		with_tour('auto', async (ui, chat) => {
+		with_tour(async (ui, chat) => {
 			await ask(ui, chat, 'pin the widgets');
 			await idle(chat);
 
@@ -150,25 +145,21 @@ test(
 test(
 	'step 3 shows the pins in a column on a wide terminal',
 	() =>
-		with_tour(
-			'auto',
-			async (ui, chat) => {
-				await ask(ui, chat, '3');
-				await idle(chat);
-				expect(chat.pinned).toHaveLength(2);
-				await ui.waitForFrame(
-					(s) => s.includes('README.md') && s.includes('×'),
-				);
-			},
-			120,
-		),
+		with_tour(async (ui, chat) => {
+			await ask(ui, chat, '3');
+			await idle(chat);
+			expect(chat.pinned).toHaveLength(2);
+			await ui.waitForFrame(
+				(s) => s.includes('README.md') && s.includes('×'),
+			);
+		}, 120),
 	30_000,
 );
 
 test(
 	'step 4 streams thinking: a timer, then a block Ctrl+T opens',
 	() =>
-		with_tour('auto', async (ui, chat) => {
+		with_tour(async (ui, chat) => {
 			await ask(ui, chat, 'show your thinking');
 			await ui.waitForFrame((s) => s.includes('Thinking… '));
 			await idle(chat);
@@ -194,9 +185,9 @@ test(
 );
 
 test(
-	'step 8 puts a real image in the workspace, and the model reads its header',
+	'step 7 puts a real image in the workspace, and the model reads its header',
 	() =>
-		with_tour('auto', async (ui, chat, cwd) => {
+		with_tour(async (ui, chat, cwd) => {
 			await ask(ui, chat, 'attach an image');
 			await idle(chat);
 			await ui.waitForFrame((s) => s.includes('images/sample.png'));
@@ -218,58 +209,33 @@ test(
 );
 
 test(
-	'step 11 reviews an outside write in auto mode, then refuses the denylisted file',
+	'step 5 writes the edit at once, and step 6 says how to undo it',
 	() =>
-		with_tour('auto', async (ui, chat, _cwd, outside) => {
-			const notes = join(outside, 'notes.txt');
-			await ask(ui, chat, 'outside the project');
-			await until(() => chat.pending?.path === notes);
-			expect(chat.mode).toBe('auto');
-
-			const review = await ui.waitForFrame((s) =>
-				s.includes('[Enter Apply]'),
-			);
-
-			expect(review).toContain('(outside the project');
-			ui.mockInput.pressEnter();
+		with_tour(async (ui, chat, cwd) => {
+			await ask(ui, chat, 'fix the greeting');
 			await idle(chat);
 
-			expect(await readFile(notes, 'utf8')).toContain(
-				'Added by the tour.',
+			expect(
+				chat.messages.at(-1)!.changes?.map((c) => c.status),
+			).toEqual(['applied']);
+			expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
+				'Hello, ${name}!',
 			);
+			await ui.waitForFrame((s) => s.includes('Edited greet.ts'));
 
-			const frame = await ui.waitForFrame((s) =>
-				s.includes('Cannot read .env: it is not readable by policy.'),
+			await ask(ui, chat, 'next');
+			await idle(chat);
+			expect(chat.messages.at(-1)!.text).toContain(
+				'I can undo step 5 for you',
 			);
-
-			// The listing in the reply leaves .env out.
-			expect(chat.messages.at(-1)!.text).toContain('greet.ts');
-			expect(frame).not.toContain('API_KEY');
 		}),
 	30_000,
 );
 
 test(
-	'step 11 leaves the outside file alone when the review is declined',
+	'step 10 runs a command at once and shows its block',
 	() =>
-		with_tour('auto', async (ui, chat, _cwd, outside) => {
-			await ask(ui, chat, '11');
-			await until(() => chat.pending !== undefined);
-			ui.mockInput.pressEscape();
-			await idle(chat);
-
-			expect(await readFile(join(outside, 'notes.txt'), 'utf8')).toBe(
-				'Notes kept outside the project folder.\n',
-			);
-			await ui.waitForFrame((s) => s.includes('declined'));
-		}),
-	30_000,
-);
-
-test(
-	'step 12 runs a command, shows its block, and waits for review in ask mode',
-	() =>
-		with_tour('auto', async (ui, chat) => {
+		with_tour(async (ui, chat) => {
 			await ask(ui, chat, 'run a command');
 			await idle(chat);
 
@@ -281,29 +247,17 @@ test(
 			expect(chat.messages.at(-1)!.commands?.[0]?.status).toBe(
 				'done',
 			);
-
-			chat.mode = 'ask';
-			await ask(ui, chat, '12');
-			await until(() => chat.pending_command !== undefined);
-
-			const review = await ui.waitForFrame((s) =>
-				s.includes('[Enter Run]'),
-			);
-
-			expect(review).toContain('Run command in');
-			ui.mockInput.pressEnter();
-			await idle(chat);
-			expect(chat.messages.at(-1)!.commands?.[0]?.status).toBe(
-				'done',
+			expect(chat.messages.at(-1)!.text).toContain(
+				'A command runs at once',
 			);
 		}),
 	30_000,
 );
 
 test(
-	'step 15 points at /login, /model and the Thinking setting',
+	'step 13 points at /login, /model and the Thinking setting',
 	() =>
-		with_tour('auto', async (ui, chat) => {
+		with_tour(async (ui, chat) => {
 			await ask(ui, chat, 'use a real model');
 			await idle(chat);
 
@@ -320,7 +274,7 @@ test(
 test(
 	'the next tour step is suggested, and Tab takes it without sending',
 	() =>
-		with_tour('auto', async (ui, chat) => {
+		with_tour(async (ui, chat) => {
 			await ask(ui, chat, '1');
 			await idle(chat);
 			await until(() => chat.suggestion === tour[1].phrase);

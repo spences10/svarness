@@ -3,11 +3,15 @@ import {
 	run_change,
 	type RevertSummary,
 } from './change-run.ts';
+import { run_command } from './command-run.ts';
 import {
-	await_decision,
-	run_command,
-	type Decision,
-} from './command-run.ts';
+	model_message,
+	once_per_request,
+	plan_compaction,
+	sent_messages,
+	write_compaction,
+	type CompactionSettings,
+} from './compaction.ts';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -18,11 +22,10 @@ import type {
 	CommandRunner,
 	ContextStore,
 	ImageAttachment,
-	Mode,
 	PinnedWidget,
 	RecallPort,
 	ReplyEvent,
-	ReviewRules,
+	ToolHooks,
 	ViewRunner,
 	WidgetRecord,
 	WidgetSource,
@@ -34,21 +37,16 @@ import { reply_tools, type ExtraTool } from './extra-tools.ts';
 import { skill_marker, widget_marker } from './markers.ts';
 import { MessageQueue, type QueueKind } from './queue.svelte.ts';
 import { record_telemetry } from './reply-telemetry.ts';
-import { reviews_of, type ReviewItem } from './review-item.ts';
-import { round_limit } from './round-limit.ts';
-import { end_thinking } from './thinking-time.ts';
 import { SideRequests } from './side-requests.ts';
 import { empty_reply, joined_message, new_user } from './steering.ts';
 import { Suggestion } from './suggest.svelte.ts';
-import {
-	type CompactionSettings,
-	model_message,
-	once_per_request,
-	plan_compaction,
-	sent_messages,
-	write_compaction,
-} from './compaction.ts';
+import { end_thinking } from './thinking-time.ts';
 import { anchored } from './transcript.ts';
+import {
+	applied_paths,
+	run_turn_checks,
+	type ChangeReporter,
+} from './turn-checks.ts';
 import { build_turns } from './turns.ts';
 import { view_port } from './view-run.ts';
 import {
@@ -56,11 +54,6 @@ import {
 	restart_pins,
 	widget_port,
 } from './widget-port.ts';
-import {
-	applied_paths,
-	run_turn_checks,
-	type ChangeReporter,
-} from './turn-checks.ts';
 import { Widget } from './widget.svelte.ts';
 
 const error_text = (error: unknown) =>
@@ -74,34 +67,11 @@ export class Conversation {
 	// Name of the workspace tool currently running, if any.
 	activity = $state<string>();
 	error = $state<string>();
-	mode = $state<Mode>('auto');
-	// The command waiting for approve()/decline().
-	pending_command = $derived(
-		this.messages
-			.at(-1)
-			?.commands?.find((c) => c.status === 'pending'),
-	);
-	// The change waiting for approve()/decline() in ask mode.
-	pending = $derived(
-		this.messages
-			.at(-1)
-			?.changes?.find((c) => c.status === 'pending'),
-	);
-	// Where other conversations' changes and commands waiting for review
-	// come from (a team's agents); set by whoever owns them.
-	review_sources?: () => ReviewItem[];
-	// The oldest change or command waiting for the user, here or in an agent.
-	get review() {
-		return reviews_of(this)[0];
-	}
 	// When the running turn was sent; undefined while idle. It spans retries,
 	// tool rounds and steering, and ends where the turn settles.
 	run_started_at = $state<number>();
 	// One entry per user message, with what its replies changed and kept.
 	turns = $derived(build_turns(this.messages));
-	// Set while the turn waits at its tool round limit: the rounds that
-	// continue_turn() allows again. stop() ends the turn instead.
-	round_limit = $state<number>();
 	// Live widgets of this session, newest last.
 	widgets = $state.raw<Widget[]>([]);
 	// What the user sent while a turn ran; it goes out when the turn ends.
@@ -121,24 +91,20 @@ export class Conversation {
 	#check: () => readonly string[] | undefined;
 	#report?: ChangeReporter;
 	#context: () => ContextStore | undefined;
-	#rules: () => ReviewRules | undefined;
-	#mode_source?: () => Mode;
 	#turn?: AbortController;
-	#decide?: (decision: Decision) => void;
 	#disposed = false;
 	#draining = false;
 	#suggestion: Suggestion;
 	// Requests beside the conversation, which usage listens to.
 	readonly side: SideRequests;
-	#rounds: () => number | undefined;
 	#compaction: () => CompactionSettings | undefined;
 	#compaction_due = once_per_request();
-	#resume?: (go: boolean) => void;
 	#sources: WidgetSource[];
 	#views?: ViewRunner;
 	#recall?: RecallPort;
 	#shell?: CommandRunner;
 	#extra: () => readonly ExtraTool[];
+	#hooks: () => ToolHooks | undefined;
 	#next_widget = 1;
 	// The reply record of each widget a reply started.
 	#records = new Map<number, WidgetRecord>();
@@ -159,18 +125,15 @@ export class Conversation {
 		this.#writer = options.writer;
 		this.#checker = options.checker;
 		this.queue = new MessageQueue(options.queue_modes);
-		this.mode = options.mode ?? 'auto';
-		this.#mode_source = options.mode_source;
 		this.#check = options.check ?? (() => undefined);
 		this.#report = options.report;
 		this.#context = options.context ?? (() => undefined);
-		this.#rules = options.rules ?? (() => undefined);
 		this.#sources = options.sources ?? [];
 		this.#views = options.views;
 		this.#recall = options.recall;
 		this.#shell = options.shell;
 		this.#extra = options.extra_tools ?? (() => []);
-		this.#rounds = options.rounds ?? (() => undefined);
+		this.#hooks = options.hooks ?? (() => undefined);
 		this.#compaction = options.compaction ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_check = !!options.checker;
@@ -210,7 +173,7 @@ export class Conversation {
 				on_event: (event) => {
 					if (live()) this.#on_event(reply, event);
 				},
-				rules: this.#rules(),
+				hooks: this.#hooks(),
 				// A steering message starts a new reply after it.
 				steer: () => {
 					const user = live() && this.#steering(reply);
@@ -220,10 +183,6 @@ export class Conversation {
 
 					return [user];
 				},
-				...round_limit(this.#rounds(), signal, (limit, resume) => {
-					this.round_limit = limit;
-					this.#resume = resume;
-				}),
 				...this.#ports(() => reply, live, signal),
 			});
 		} catch (error) {
@@ -305,11 +264,6 @@ export class Conversation {
 		void this.#drain();
 	}
 
-	// Continues a turn paused at its tool round limit.
-	continue_turn() {
-		this.#resume?.(true);
-	}
-
 	// What the model may do in this reply, beyond reading.
 	#ports(
 		at: () => ChatMessage,
@@ -317,8 +271,6 @@ export class Conversation {
 		signal: AbortSignal,
 	) {
 		const running = () => this.#reply;
-		const wait = () => this.#wait(signal);
-		const mode = () => this.#mode_source?.() ?? this.mode;
 
 		return {
 			on_change: this.#writer
@@ -328,8 +280,6 @@ export class Conversation {
 							reply: at(),
 							request,
 							signal,
-							mode: mode(),
-							wait,
 						})
 				: undefined,
 			on_command: this.#shell
@@ -339,9 +289,6 @@ export class Conversation {
 							reply: at(),
 							request,
 							signal,
-							mode: mode(),
-							rules: this.#rules(),
-							wait,
 						})
 				: undefined,
 			widgets: this.#sources.length
@@ -351,24 +298,8 @@ export class Conversation {
 				? view_port(this.#views, at, [live, running], signal)
 				: undefined,
 			recall: this.#recall,
-			extra_tools: reply_tools(this.#extra(), at, live, {
-				rules: this.#rules(),
-				mode,
-				wait,
-			}),
+			extra_tools: reply_tools(this.#extra(), at, live),
 		};
-	}
-
-	// Resolves when the user approves or declines; a stopped turn declines.
-	async #wait(signal: AbortSignal) {
-		const decision = await await_decision(
-			signal,
-			(decide) => (this.#decide = decide),
-		);
-
-		this.#decide = undefined;
-
-		return decision;
 	}
 
 	#on_event(reply: ChatMessage, event: ReplyEvent) {
@@ -438,8 +369,6 @@ export class Conversation {
 		);
 
 		if (this.phase === 'idle') void this.#drain();
-		// A steering message also continues a turn paused at its limit.
-		else if (steer) this.continue_turn();
 
 		return item;
 	}
@@ -623,26 +552,7 @@ export class Conversation {
 				this.unwatch(widget.id);
 	}
 
-	approve(after?: string) {
-		this.#decide?.({ approve: true, after });
-	}
-
-	// Approve the pending change and stop asking for the rest of the session.
-	// Writes the policy always reviews (outside the workspace) still ask.
-	approve_all(after?: string) {
-		this.mode = 'auto';
-		this.approve(after);
-	}
-
-	decline() {
-		this.#decide?.({ approve: false });
-	}
-
-	toggle_mode() {
-		this.mode = this.mode === 'auto' ? 'ask' : 'auto';
-	}
-
-	// Abort the reply in progress, declining any pending change.
+	// Abort the reply in progress.
 	stop() {
 		this.#turn?.abort();
 	}

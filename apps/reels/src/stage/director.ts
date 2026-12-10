@@ -113,24 +113,8 @@ async function stream(
 		}));
 }
 
-/** Adds a change to the reply, through the review panel if asked. */
-async function add_change(
-	chat: Conversation,
-	change: ReelChange,
-	review: boolean,
-	sleep: (ms: number) => Promise<void>,
-) {
-	if (review) {
-		chat.show({
-			pending: {
-				...wire_change(change, 'pending'),
-				after: change.after,
-			},
-		});
-		await sleep(2600);
-		chat.show({ pending: null });
-	}
-
+/** Adds an applied change to the reply. */
+async function add_change(chat: Conversation, change: ReelChange) {
 	chat.edit_reply((reply) => {
 		const changes = [
 			...(reply.changes ?? []),
@@ -305,8 +289,7 @@ export function create_director(
 		queue: (text) => send(text),
 		think: (text) => stream(chat, text, sleep, 'thinking'),
 		reply: (text) => stream(chat, text, sleep, 'text'),
-		change: (change, review = false) =>
-			add_change(chat, change, review, sleep),
+		change: (change) => add_change(chat, change),
 		run: (command) => add_command(chat, command, sleep),
 
 		widget: (widget) => add_widget(chat, next_widget++, widget),
@@ -329,7 +312,6 @@ export function create_director(
 			await sleep(300);
 		},
 
-		mode: (mode) => chat.show({ mode }),
 		title: (text) => camera.title(text),
 
 		async look(selector, zoom) {

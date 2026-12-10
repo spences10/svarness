@@ -127,12 +127,6 @@
 						<dt>Time</dt>
 						<dd>{seconds(t.duration_ms)}</dd>
 					</div>
-					{#if usage.masked}
-						<div>
-							<dt>Secrets masked</dt>
-							<dd>{usage.masked}</dd>
-						</div>
-					{/if}
 				</dl>
 				{#if usage.side}
 					<h3>Side requests</h3>

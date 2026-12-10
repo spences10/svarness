@@ -33,7 +33,7 @@ test('clicking the Thinking header toggles it without selecting text, and waitin
 	});
 
 	try {
-		await ui.waitForFrame((s) => s.includes('Auto-apply edits'));
+		await ui.waitForFrame((s) => s.includes('SVARNESS'));
 		await ui.mockInput.typeText('why');
 		ui.mockInput.pressEnter();
 

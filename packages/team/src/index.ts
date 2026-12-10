@@ -22,6 +22,7 @@ export {
 	type BranchLanding,
 	type BranchOutcome,
 	type BranchPort,
+	type MergeQuestion,
 } from './branch-review.ts';
 
 export { PeerInbox } from './peer-inbox.svelte.ts';

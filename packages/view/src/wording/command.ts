@@ -1,7 +1,8 @@
 // How a shell command or a file change is worded in both apps.
 import type { ChangeStatus } from '@svarness/core';
 
-// The heading word of a command, by its status.
+// The heading word of a command, by its status. Pending, declined and
+// blocked are only in sessions saved while commands were reviewed.
 export const command_status_labels = {
 	pending: 'Awaiting review',
 	running: 'Running',
@@ -27,7 +28,8 @@ export const output_line_nouns = {
 	other: 'lines',
 } as const;
 
-// The heading word of a file change.
+// The heading word of a file change. Pending, declined and blocked are
+// only in sessions saved while changes were reviewed.
 export const change_labels: Record<ChangeStatus, string> = {
 	pending: 'Awaiting review',
 	applying: 'Writing',

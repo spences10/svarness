@@ -21,24 +21,25 @@ export type {
 	CommandStatus,
 	ContextStore,
 	FileChange,
+	HookedCall,
 	ImageAttachment,
-	Mode,
+	ImagePolicy,
+	NameInput,
 	PinnedWidget,
-	ReplyEvent,
 	RecallHit,
 	RecallPort,
+	ReplyEvent,
 	ReplyInput,
 	RequestRecord,
-	ReviewRules,
-	NameInput,
 	SideKind,
 	SideRecorder,
 	SideRequest,
-	SuggestInput,
 	SteerMessage,
+	SuggestInput,
 	Telemetry,
 	Thinking,
 	ToolDetail,
+	ToolHooks,
 	ToolRecord,
 	ViewPort,
 	ViewRecord,
@@ -50,7 +51,6 @@ export type {
 	WidgetSourceInfo,
 	WidgetStatus,
 	WidgetValue,
-	ImagePolicy,
 	WorkspaceTools,
 	WorkspaceWriter,
 } from './contracts.ts';
@@ -112,17 +112,7 @@ export {
 
 export { run_change, type RevertSummary } from './change-run.ts';
 
-export {
-	review_item,
-	reviews_of,
-	type BranchReview,
-	type ReviewItem,
-	type ReviewOptions,
-} from './review-item.ts';
-
 export { build_turns, type Turn } from './turns.ts';
-
-export { unlimited_rounds } from './round-limit.ts';
 
 export type { SideRequests } from './side-requests.ts';
 
@@ -144,13 +134,6 @@ export {
 export { max_output_chars, max_script_chars } from './limits.ts';
 
 export { ToolFailure } from './tool-failure.ts';
-
-export {
-	marker_count,
-	mask_marker,
-	masked_in,
-	type SecretMask,
-} from './masking.ts';
 
 export {
 	is_observability_range,
@@ -175,9 +158,9 @@ export {
 	usage_scopes,
 	usage_unavailable,
 	type AgentUsage,
+	type SideUsage,
 	type ToolUsage,
 	type UsageScope,
-	type SideUsage,
 	type UsageSummary,
 	type UsageTotals,
 } from './usage.ts';
@@ -203,9 +186,9 @@ export {
 } from './image-limits.ts';
 
 export type {
+	SessionTrace,
 	TracePrompt,
 	TraceRun,
-	SessionTrace,
 	TraceSpan,
 	TraceSpanDetail,
 	TraceSpanKind,

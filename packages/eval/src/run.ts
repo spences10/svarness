@@ -148,7 +148,7 @@ const request_totals = (requests: readonly RequestReply[]) => ({
 
 /**
  * One attempt: copy the fixture to a fresh directory, run the prompt
- * through the conversation loop in auto edit mode, then run every check
+ * through the conversation loop, then run every check
  * there. A turn that throws is recorded and its checks still run, so
  * this does not reject for a model or provider failure.
  */

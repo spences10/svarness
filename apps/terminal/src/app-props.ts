@@ -7,6 +7,8 @@ import type { Settings } from './settings.svelte.ts';
 // What main.ts and the tests give the app component.
 export type AppProps = {
 	conversation: Conversation;
+	// What kind of run this is (Live, Offline demo): the header shows it
+	// until a model is chosen.
 	mode: string;
 	services?: AppServices;
 	// Providers, models and sign-ins; absent in the offline demo.

@@ -33,6 +33,7 @@
 		"LICENSE"
 	],
 	"type": "module",
+	"types": "./dist/extension.d.ts",
 	"publishConfig": {
 		"access": "public"
 	},

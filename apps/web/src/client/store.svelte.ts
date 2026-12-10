@@ -1,9 +1,6 @@
-import { review_label } from '@svarness/view';
 import type {
-	CommandRun,
 	ContextBreakdown,
 	ContextMeter,
-	Mode,
 	SessionTrace,
 	TraceSpanDetail,
 	WidgetRecord,
@@ -18,9 +15,7 @@ import type {
 	UsageSummary,
 	WebTheme,
 	WireAgent,
-	WireBranch,
 	WireMessage,
-	WirePending,
 	WireQueued,
 	WireScalars,
 } from '../wire.ts';
@@ -48,18 +43,11 @@ export class Session {
 	activity = $state<string | null>(null);
 	run_started_at = $state<number | null>(null);
 	error = $state<string | null>(null);
-	mode = $state<Mode>('auto');
-	pending = $state.raw<WirePending | null>(null);
-	pending_command = $state.raw<CommandRun | null>(null);
-	pending_branch = $state.raw<WireBranch | null>(null);
-	review_agent = $state<string | null>(null);
-	review_more = $state(0);
 	approvals = $state.raw<WireScalars['approvals']>();
 	widgets = $state.raw<WidgetRecord[]>([]);
 	theme = $state.raw<WebTheme>(empty_theme);
 	check = $state('');
 	queue = $state.raw<WireQueued[]>([]);
-	round_limit = $state<number | null>(null);
 	suggestion = $state('');
 	session_name = $state('');
 	peer_notice = $state('');
@@ -76,14 +64,6 @@ export class Session {
 	now = $state(Date.now());
 	// Counts turns that finished, so usage views re-read.
 	revision = $state(0);
-
-	// The agent the shown review waits for, and how many wait behind it.
-	get review_label() {
-		return review_label(
-			this.review_agent ?? undefined,
-			this.review_more,
-		);
-	}
 
 	#source?: EventSource;
 	#clock?: ReturnType<typeof setInterval>;
@@ -124,18 +104,11 @@ export class Session {
 		this.activity = state.activity;
 		this.run_started_at = state.run_started_at ?? null;
 		this.error = state.error;
-		this.mode = state.mode;
-		this.pending = state.pending;
-		this.pending_command = state.pending_command;
-		this.pending_branch = state.pending_branch ?? null;
-		this.review_agent = state.review_agent ?? null;
-		this.review_more = state.review_more ?? 0;
 		this.widgets = state.widgets;
 		this.theme = state.theme;
 		this.check = state.check;
 		this.approvals = state.approvals;
 		this.queue = state.queue ?? [];
-		this.round_limit = state.round_limit ?? null;
 		this.suggestion = state.suggestion ?? '';
 		this.session_name = state.session_name ?? '';
 		this.peer_notice = state.peer_notice ?? '';

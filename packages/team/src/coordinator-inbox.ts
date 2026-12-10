@@ -4,7 +4,7 @@ import { delivered_text, type Mail } from './mailbox.svelte.ts';
 /** What the team needs of the coordinator's conversation. */
 export type CoordinatorPort = Pick<
 	Conversation,
-	'phase' | 'queue' | 'enqueue' | 'review_sources' | 'mode'
+	'phase' | 'queue' | 'enqueue'
 >;
 
 type Waiter = {

@@ -7,16 +7,16 @@ import {
 } from './links.ts';
 
 const repository = 'https://github.com/spences10/svarness/blob/main';
-const published = new Set(['guardrails', 'shell']);
+const published = new Set(['file-edits', 'shell']);
 
 describe('doc_href', () => {
 	it.each([
-		['guardrails.md', '/docs/guardrails'],
+		['file-edits.md', '/docs/file-edits'],
 		['./shell.md#review', '/docs/shell#review'],
 		['releases.md', `${repository}/docs/releases.md`],
 		[
-			'../packages/local/src/guardrails.ts',
-			`${repository}/packages/local/src/guardrails.ts`,
+			'../packages/local/src/file-edits.ts',
+			`${repository}/packages/local/src/file-edits.ts`,
 		],
 		['../README.md#safety', `${repository}/README.md#safety`],
 		[
@@ -24,7 +24,7 @@ describe('doc_href', () => {
 			`${repository}/apps/terminal/src/directives`,
 		],
 	])('%s leads to %s', (written, href) => {
-		expect(doc_href(written, 'edit-modes', published)).toBe(href);
+		expect(doc_href(written, 'queue', published)).toBe(href);
 	});
 
 	it.each(['#review', 'https://example.com/a.md', 'mailto:a@b.c'])(
@@ -39,10 +39,10 @@ describe('docs_linked_from', () => {
 	it('lists each doc once, and no other link', () => {
 		expect(
 			docs_linked_from(
-				'[a](shell.md) [b](./guardrails.md#x) [a](shell.md#y) [c](../README.md) [w](https://x.y/z.md)',
+				'[a](shell.md) [b](./file-edits.md#x) [a](shell.md#y) [c](../README.md) [w](https://x.y/z.md)',
 				'queue',
 			),
-		).toEqual(['shell', 'guardrails']);
+		).toEqual(['shell', 'file-edits']);
 	});
 
 	it('does not read links in a code fence', () => {
@@ -56,12 +56,12 @@ describe('with_absolute_links', () => {
 	it('makes every relative link absolute', () => {
 		expect(
 			with_absolute_links(
-				'[g](guardrails.md#x) [r](../README.md) [h](#h)',
+				'[g](file-edits.md#x) [r](../README.md) [h](#h)',
 				'shell',
 				published,
 			),
 		).toBe(
-			`[g](https://svarness.com/docs/guardrails#x) [r](${repository}/README.md) [h](#h)`,
+			`[g](https://svarness.com/docs/file-edits#x) [r](${repository}/README.md) [h](#h)`,
 		);
 	});
 });

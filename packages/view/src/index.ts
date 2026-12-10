@@ -18,8 +18,6 @@ export {
 	type EndedAgent,
 } from './agents.ts';
 
-export { review_view, type ReviewView } from './review-view.ts';
-
 export {
 	change_label,
 	command_detail,
@@ -34,7 +32,6 @@ export {
 	output_line_count,
 	output_summary,
 	output_tail,
-	review_note,
 	type CommandTone,
 } from './command.ts';
 
@@ -129,11 +126,7 @@ export {
 	type DiffRow,
 } from './code-lines.ts';
 
-export {
-	mode_label,
-	status_words,
-	type StatusInput,
-} from './status.ts';
+export { status_words, type StatusInput } from './status.ts';
 
 export {
 	spinner_frames,

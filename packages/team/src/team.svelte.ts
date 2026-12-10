@@ -1,9 +1,4 @@
-import {
-	review_item,
-	type ConversationOptions,
-	type Mode,
-	type ReviewItem,
-} from '@svarness/core';
+import type { ConversationOptions } from '@svarness/core';
 import {
 	agent_options,
 	type AgentChoices,
@@ -12,7 +7,7 @@ import {
 } from './agent-options.ts';
 import { Agent, type AgentWorkspace } from './agent.svelte.ts';
 import { BranchDesk } from './branch-desk.svelte.ts';
-import type { BranchPort } from './branch-review.ts';
+import type { BranchPort, MergeQuestion } from './branch-review.ts';
 import {
 	CoordinatorInbox,
 	type CoordinatorPort,
@@ -40,7 +35,7 @@ export type AgentPlace = 'here' | 'worktree' | (string & {});
 
 /** An agent's own checkout, as the app opens it. */
 export type OpenedWorkspace = AgentWorkspace & {
-	/** The ports rooted in the checkout, with the parent's guardrails. */
+	/** The ports rooted in the checkout. */
 	ports: WorkspacePorts;
 	/** What the coordinator should know, such as changes left behind. */
 	notes?: readonly string[];
@@ -70,12 +65,15 @@ export type TeamOptions = {
 	branches?: BranchPort;
 	/** Sampled when the checkout closes. False: the branch is just kept. */
 	branch_prompt?: () => boolean;
+	/**
+	 * Asks the user whether to merge a branch no pull request could be
+	 * opened for; true merges it. Absent: the branch is kept.
+	 */
+	ask_merge?: (branch: MergeQuestion) => Promise<boolean>;
 	/** Opens the sandbox of an agent that asks for one. */
 	sandboxes?: SandboxPlaces;
 	/** The parent's ports, as its own conversation was built from. */
 	parent: ConversationOptions;
-	/** The parent's edit mode now; agents follow it and cannot loosen it. */
-	mode: () => Mode;
 	/** The model of each agent. Absent: the parent's, and none can be chosen. */
 	model_for?: ModelFor;
 	/** Agents that run at once, read when one starts. Default 4. */
@@ -133,26 +131,8 @@ export class Team {
 			options.branches,
 			(text) => void notify_coordinator(this, text),
 			() => !this.#disposed,
+			options.ask_merge,
 		);
-		const parent = options.coordinator;
-
-		// An agent's change or command waits in the parent's review panel;
-		// approving all switches the parent's mode, which the team follows.
-		if (parent)
-			parent.review_sources = () =>
-				this.agents.flatMap((agent) => {
-					const item = review_item(agent.conversation, {
-						agent: agent.name,
-						auto: () => (parent.mode = 'auto'),
-					});
-
-					const branch = this.branch_review(agent.name);
-
-					return [
-						...(item ? [item] : []),
-						...(branch ? [branch] : []),
-					];
-				});
 	}
 
 	/** Agents running now, which count against the limit. */
@@ -290,7 +270,6 @@ export class Team {
 
 		const options = agent_options(
 			this.#options.parent,
-			this.#options.mode,
 			{ ...spec, name },
 			this.#options.model_for,
 			workspace?.ports,
@@ -332,13 +311,6 @@ export class Team {
 		this.#start();
 
 		return agent;
-	}
-
-	/** The question about an agent's branch, while the user has not answered it. */
-	branch_review(name: string): ReviewItem | undefined {
-		const agent = this.agent(name);
-
-		return agent && this.#branches.item(agent);
 	}
 
 	/**
@@ -444,9 +416,6 @@ export class Team {
 	/** Stops every agent and frees their conversations. */
 	dispose() {
 		this.#disposed = true;
-
-		if (this.#options.coordinator)
-			this.#options.coordinator.review_sources = undefined;
 
 		for (const agent of this.agents) agent.dispose();
 		this.#inbox.dispose();

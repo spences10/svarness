@@ -1,24 +1,20 @@
 // Hand-in: the repository goes into the sandbox as the user has it, its
 // tracked files and the untracked ones Git does not ignore, uncommitted
-// changes included, minus every path the secrets denylist matches
-// (packages/local/src/guardrails.ts, docs/guardrails.md). The sandbox
-// commits what arrived as its baseline; hand-back diffs against it.
+// changes included. The sandbox commits what arrived as its baseline;
+// hand-back diffs against it.
 //
 // The sandbox's repository has the host's git history when it can be
 // sent (hand-in-history.ts), and the baseline is a child of the real
 // HEAD. Otherwise it is a new repository with one baseline commit.
 //
-// Only bytes read and checked here are uploaded: a regular file opened
-// without following symlinks, inside the repository by its real path,
-// not hard-linked (except where the policy allows hard-link reads). A
-// symlink goes in as a symlink, never as what it points at.
+// A regular file goes in as its bytes, read without following symlinks
+// from inside the repository by its real path. A symlink goes in as a
+// symlink, never as what it points at.
 import {
-	default_guardrails,
 	git_identity,
 	identity_args,
 	inside,
 	placeholder_note,
-	type Guardrails,
 } from '@svarness/local';
 import { constants } from 'node:fs';
 import {
@@ -32,7 +28,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { quote } from './files.ts';
-import { run_git, repository_top, sandbox_git } from './git.ts';
+import { repository_top, run_git, sandbox_git } from './git.ts';
 import {
 	changed_paths,
 	history_note,
@@ -47,10 +43,7 @@ import type { Sandbox } from './types.ts';
 /** The baseline in the sandbox, so clean-up can hand a left-over one back. */
 export const baseline_ref = 'refs/svarness/baseline';
 
-export type Skipped = {
-	path: string;
-	reason: 'denylist' | 'hard link' | 'not a file';
-};
+export type Skipped = { path: string; reason: 'not a file' };
 
 export type HandIn = {
 	/** The local commit the agent's changes go on: HEAD, or a commit of
@@ -75,15 +68,13 @@ export type HandInInput = {
 	sandbox: Sandbox;
 	/** The agent's name, for the commit message. */
 	name: string;
-	/** The policy whose denylist applies. Defaults to the shipped one. */
-	guardrails?: () => Guardrails;
 	signal?: AbortSignal;
 };
 
 type Collected = {
 	entries: TarEntry[];
 	skipped: Skipped[];
-	// Tracked paths deleted from the checkout, not denylisted.
+	// Tracked paths deleted from the checkout.
 	deleted: string[];
 };
 
@@ -101,11 +92,8 @@ const skip = (reason: Skipped['reason']): Found => ({
 async function collect_one(
 	top: string,
 	path: string,
-	policy: Guardrails,
 ): Promise<Found> {
 	const file = join(top, path);
-
-	if (policy.denied(file, top)) return skip('denylist');
 	const info = await lstat(file).catch(() => undefined);
 
 	if (!info) return { kind: 'deleted' };
@@ -133,9 +121,6 @@ async function collect_one(
 
 		if (!opened.isFile()) return skip('not a file');
 
-		if (opened.nlink > 1 && !policy.read_hard_link(file))
-			return skip('hard link');
-
 		return {
 			kind: 'entry',
 			entry: {
@@ -152,7 +137,6 @@ async function collect_one(
 async function collect(
 	top: string,
 	paths: readonly string[],
-	policy: Guardrails,
 	signal?: AbortSignal,
 ): Promise<Collected> {
 	const collected: Collected = {
@@ -163,7 +147,7 @@ async function collect(
 
 	for (const path of paths) {
 		signal?.throwIfAborted();
-		const found = await collect_one(top, path, policy);
+		const found = await collect_one(top, path);
 
 		if (found.kind === 'deleted') collected.deleted.push(path);
 		else if (found.kind === 'skipped')
@@ -176,8 +160,8 @@ async function collect(
 
 /**
  * A commit of HEAD plus the uncommitted changes that went in, made with
- * a temporary index; HEAD itself when nothing changed. Denylisted paths
- * keep HEAD's version.
+ * a temporary index; HEAD itself when nothing changed. Paths that did
+ * not go in keep HEAD's version.
  */
 async function base_commit(
 	top: string,
@@ -310,7 +294,6 @@ async function commit_baseline(
 
 export async function hand_in(input: HandInInput): Promise<HandIn> {
 	const { sandbox, signal } = input;
-	const policy = (input.guardrails ?? default_guardrails)();
 	const top = await realpath(await repository_top(input.repo));
 
 	const head = await head_commit(top);
@@ -341,14 +324,12 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 	const { entries, skipped, deleted } = await collect(
 		top,
 		paths,
-		policy,
 		signal,
 	);
 
 	const history = await plan_history({
 		top,
 		head,
-		policy,
 		upload: sandbox.upload !== undefined,
 		signal,
 	});

@@ -2,31 +2,28 @@
 // the runner on the user's machine.
 
 export type CommandStatus =
-	| 'pending'
 	| 'running'
 	| 'done'
-	| 'declined'
-	// A coding rule stopped it (`blocked` below); `error` says which.
-	| 'blocked'
 	| 'failed'
 	| 'timed_out'
-	| 'stopped';
+	| 'stopped'
+	// Only in sessions saved while commands were reviewed: nothing sets
+	// these now.
+	| 'pending'
+	| 'declined'
+	| 'blocked';
 
-// One shell command the model ran (or asked to run) during a reply.
+// One shell command the model ran during a reply.
 export type CommandRun = {
 	command: string;
 	// The folder it runs in; empty for a tool call.
 	cwd: string;
-	// The extension tool being called, when this is a tool call and not a
-	// shell command: `command` is then its name and arguments.
+	// Only in sessions saved while tool calls were reviewed: the extension
+	// tool that was called. `command` is then its name and arguments.
 	tool?: string;
 	status: CommandStatus;
-	// Why it waits for review. Absent when it ran without one.
-	reason?: string;
-	// When it began waiting for review (ms since the epoch).
-	asked_at?: number;
-	// Absent until it ends; null when a signal ended it. A tool call has 0
-	// when it worked and 1 when it reported an error.
+	// Absent until it ends; null when a signal ended it. A saved tool call
+	// has 0 when it worked and 1 when it reported an error.
 	exit_code?: number | null;
 	// The last 16 KB of stdout and stderr, as they arrived.
 	output: string;
@@ -55,17 +52,6 @@ export type CommandResult = {
 export type CommandRunner = {
 	// The folder commands run in.
 	cwd: string;
-	// True if the command may skip the Always review rule: a plain
-	// command on the user's allowlist.
-	allowlisted(command: string): boolean;
-	// Why the command is reviewed in every edit mode, such as naming a
-	// guardrails policy file; nothing when it follows the edit mode.
-	always_review?(command: string): string | undefined;
-	// Why a coding rule stops the command; nothing when none does.
-	blocked?(command: string): string | undefined;
-	// Why the command may destroy work Git cannot restore, naming the
-	// rule that matched; nothing when none does. Absent: never.
-	destructive?(command: string): Promise<string | undefined>;
 	run(
 		command: string,
 		options: {

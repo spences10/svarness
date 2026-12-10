@@ -3,16 +3,10 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import {
-	mask_marker,
-	type RecallHit,
-	type RecallPort,
-	type WorkspaceTools,
-} from '@svarness/core';
+import type { RecallHit, RecallPort } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { bind_model } from './protocol.ts';
 import { recall_line, run_recall } from './recall-tool.ts';
-import { run_call } from './tool-dispatch.ts';
 
 const call = (query: string | number): ToolCall => ({
 	type: 'toolCall',
@@ -145,40 +139,4 @@ test('the tool and its prompt line are offered only with a recall port', async (
 		'search_sessions',
 	]);
 	expect(withit.systemPrompt).toContain('search_sessions');
-});
-
-test('an excerpt with a secret in an earlier message comes back masked', async () => {
-	const secret = 'SECRET-VALUE';
-	const marker = mask_marker('Known Secret');
-
-	const port: RecallPort = {
-		search: () => [{ ...hit, excerpt: `key ${secret} here` }],
-	};
-
-	const tools: WorkspaceTools = {
-		read: async () => '',
-		list: async () => '',
-		codemode: async () => '',
-		mask: () => (text) => ({
-			text: text.split(secret).join(marker),
-			count: text.split(secret).length - 1,
-		}),
-	};
-
-	const { result, masked } = await run_call(
-		call('join'),
-		{
-			messages: [],
-			signal: new AbortController().signal,
-			on_event: () => {},
-			recall: port,
-		},
-		() => {},
-		tools,
-	);
-
-	const out = text(result);
-	expect(out).not.toContain(secret);
-	expect(out).toContain(marker);
-	expect(masked).toBe(1);
 });

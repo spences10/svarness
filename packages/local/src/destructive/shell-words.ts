@@ -1,7 +1,7 @@
 // What a shell command line runs: each simple command with its
 // arguments, across pipelines, separators, substitutions, heredocs and
 // wrappers (`sudo`, `env`, `xargs`, `sh -c`, `find -exec`). A reading of
-// intent for review, not a shell parser: aliases, functions and names
+// intent, not a shell parser: aliases, functions and names
 // built at run time are not seen. Ported from pi-confirm-destructive
 // (../my-pi/packages/pi-confirm-destructive/src/destructive/shell.ts).
 import { basename } from 'node:path';

@@ -45,19 +45,21 @@ describe('docs', () => {
 		expect(doc_slugs).not.toContain('releases');
 	});
 
+	// releases.md and extensions.md have no description, so they are not
+	// published; the docs that link them reach them on GitHub.
 	it('only link docs that exist', () => {
 		for (const slug of doc_slugs)
 			for (const target of doc_targets(slug))
 				expect(
-					[...doc_slugs, 'releases'],
+					[...doc_slugs, 'releases', 'extensions'],
 					`${slug} links to ${target}`,
 				).toContain(target);
 	});
 
 	it('know their headings', () => {
 		expect(doc_headings('queue')).toContainEqual({
-			id: 'tool-round-limit',
-			text: 'Tool round limit',
+			id: 'commands-during-a-reply',
+			text: 'Commands during a reply',
 			depth: 2,
 		});
 	});

@@ -1,15 +1,11 @@
+import type { ExtraTool, ReplyInput } from '@svarness/core';
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
-import type {
-	ExtraTool,
-	ReplyInput,
-	WorkspaceTools,
-} from '@svarness/core';
 import { agent_prompt, type AgentContext } from './agent-context.ts';
-import { default_role, read_role } from './role-file.ts';
 import { docs_tool_name } from './docs-tool.ts';
 import { recall_tool_name } from './recall-tool.ts';
+import { default_role, read_role } from './role-file.ts';
 
 // Which tools this reply offers, so the system prompt names only those.
 export type PromptParts = {
@@ -26,8 +22,6 @@ export type PromptParts = {
 	recall: boolean;
 	capabilities?: string;
 	docs: boolean;
-	// Mask secrets is on: tool output carries [REDACTED:…] markers.
-	masking?: boolean;
 	// Groups of tools only codemode scripts call, such as MCP servers.
 	script_groups?: readonly ScriptGroup[];
 	// Groups of tools declared to the model that say what they are for.
@@ -106,10 +100,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'File changes',
 			text: parts.change
-				? "When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it. If a change is declined, do not retry it unprompted. If a coding rule blocks a call, the rule is the user's: never edit the guardrails policy files to get past it; say what was blocked and ask the user. Change those files only when the user asks." +
-					(parts.masking
-						? ' Mask secrets is on: a write whose new text adds [REDACTED:…] markers is refused, because they would replace the real values; edit around them.'
-						: '')
+				? 'When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it.'
 				: 'You cannot change files.',
 		},
 		{
@@ -129,7 +120,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'Commands',
 			text: parts.command
-				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files. If a command is declined, do not retry it unprompted.'
+				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files.'
 				: '',
 		},
 	];
@@ -212,13 +203,11 @@ export function reply_parts(
 	input: ReplyInput,
 	app: { tools: boolean; capabilities?: string; docs: boolean },
 	loaded?: AgentContext,
-	tools?: Pick<WorkspaceTools, 'mask'>,
 ): PromptParts {
 	const scripted = script_groups(input.extra_tools ?? []);
 
 	return {
 		...app,
-		masking: !!tools?.mask?.(),
 		role_file: loaded?.role_file,
 		role_remote: loaded?.role_remote,
 		role:

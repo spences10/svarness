@@ -44,11 +44,11 @@ pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mo
 Each run copies the case's fixture to a fresh temp directory and sends
 the prompt through the conversation loop in `packages/core` with the
 model from `packages/model`, the workspace tools and shell from
-`packages/local`, in auto edit mode and with no UI
-(`packages/eval/src/run.ts`). Commands the model runs there are real
-commands run as you. Then each check runs in that directory. A turn
-that throws, or runs past the round limit or time limit, is recorded
-in the run's `error` and its checks still run on what it left.
+`packages/local`, with no UI (`packages/eval/src/run.ts`). Commands
+the model runs there are real commands run as you. Then each check
+runs in that directory. A turn that throws, or runs past the round
+count or time limit, is recorded in the run's `error` and its checks
+still run on what it left.
 
 Runs go one at a time, models in the order given.
 

@@ -59,7 +59,6 @@
 		session_prompts,
 	} from './prompt-history.ts';
 	import QueueList from './queue-list.svelte';
-	import ReviewPanel, { review_hint } from './review-panel.svelte';
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { SelectionCopy } from './selection-copy.svelte.ts';
@@ -185,7 +184,6 @@
 		(message) => (command_error = message),
 	);
 
-	let review = $derived(agents.viewed ? agents.review : chat.review);
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!busy && idle);
 	let listed = $derived(commands_now(idle));
@@ -230,9 +228,7 @@
 	);
 
 	let status = $derived(
-		mounted.title ||
-			agents.title ||
-			status_text(chat, busy, !!review),
+		mounted.title || agents.title || status_text(chat, busy),
 	);
 
 	sync_tab_title(() => ({ chat, settings, services, mounted, busy }));
@@ -479,8 +475,7 @@
 		const original = input.plainText;
 		const text = original.trim();
 
-		if (!text)
-			return agents.viewed ? undefined : void chat.continue_turn();
+		if (!text) return;
 		prompts.reset();
 
 		if (text.startsWith('/')) return command(text, original);
@@ -527,12 +522,11 @@
 	onKeyPress((key) => {
 		if (panel) return;
 
-		if (!review && mounted.key(key)) key.preventDefault();
-		else if (!review && agents.key(key, draft)) key.preventDefault();
+		if (mounted.key(key)) key.preventDefault();
+		else if (agents.key(key, draft)) key.preventDefault();
 		else if (key.name === 'f6') panel = 'theme';
 		else if (key.name === 'f2') panel = 'settings';
-		else if (key.name === 'tab' && key.shift) chat.toggle_mode();
-		else if (review || picking || listing) return;
+		else if (picking || listing) return;
 		else if (key.name === 'tab' && tab_key(chat, input))
 			key.preventDefault();
 		else if (steer_key(key)) void submit(true);
@@ -584,7 +578,6 @@
 	>
 		<Header
 			{theme}
-			auto={chat.mode === 'auto'}
 			check={settings.check_argv
 				? describe_command(settings.check_argv)
 				: undefined}
@@ -624,20 +617,8 @@
 		{#if !pins_beside && pinned.length}
 			<PinnedStrip widgets={pinned} {theme} onclose={unpin} />
 		{/if}
-		<JumpPill {theme} {scroll} hidden={!!review} />
-		{#if review}
-			<box
-				height={Math.max(5, Math.floor(dimensions.height * 0.58))}
-				flexShrink={0}
-			>
-				<ReviewPanel {chat} {theme} active={!panel} {agents} />
-			</box>
-		{/if}
-		<box
-			visible={!review}
-			flexShrink={0}
-			marginTop={composer_gap(dimensions.height)}
-		>
+		<JumpPill {theme} {scroll} />
+		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
 			{#if picking}
 				<CommandPicker
 					title="Commands"
@@ -690,7 +671,7 @@
 				{theme}
 				{status}
 				terminal_height={dimensions.height}
-				focused={!panel && !review}
+				focused={!panel}
 				active={ready}
 				placeholder={composer_hint(idle, chat.suggestion)}
 				onchange={sync_input}
@@ -704,11 +685,9 @@
 			{theme}
 			messages={chat.messages}
 			hint={selection.copied ||
-				(review
-					? review_hint(review)
-					: agents.keys(
-							key_hint(idle, pinned.length > 0, !!chat.suggestion),
-						))}
+				agents.keys(
+					key_hint(idle, pinned.length > 0, !!chat.suggestion),
+				)}
 		/>
 	</box>
 	{#if panel}
@@ -754,13 +733,7 @@
 					{theme}
 					initial={pick.settings_focus}
 					onpick={(key) => pick.from_settings(key)}
-					onchange={(key) => {
-						if (key === 'edit_mode') chat.mode = settings.edit_mode;
-					}}
-					onclose={(show_review) => {
-						if (show_review) agents.back();
-						pick.close_settings();
-					}}
+					onclose={() => pick.close_settings()}
 				/>
 			{:else if panel === 'rewind'}
 				<RewindPanel

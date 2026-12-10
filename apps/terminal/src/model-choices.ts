@@ -63,15 +63,16 @@ export function model_label(
 	);
 }
 
-// The header: the chosen model, or the edit mode before one is chosen.
+// The header: the chosen model, or `run` (Live, Offline demo) before one
+// is chosen.
 export function header_label(
 	models: ModelServices | undefined,
 	settings: { provider: string; model: string },
-	mode: string,
+	run: string,
 ): string {
 	return models && settings.model
 		? model_label(models, settings.provider, settings.model)
-		: mode;
+		: run;
 }
 
 // Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.

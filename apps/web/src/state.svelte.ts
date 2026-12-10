@@ -1,12 +1,7 @@
 // The conversation as the page sees it. The caches live as long as the
 // reader does, so a streaming reply does not recompute a diff or rehash an
 // image on every update.
-import {
-	context_meter,
-	reviews_of,
-	type Conversation,
-	type ReviewItem,
-} from '@svarness/core';
+import { context_meter, type Conversation } from '@svarness/core';
 import {
 	agent_rows,
 	splash_facts,
@@ -17,12 +12,7 @@ import {
 import { create_wire_caches } from './wire-caches.ts';
 import { wire_queued, wire_widget } from './wire-map.ts';
 import { wire_messages } from './wire-messages.ts';
-import type {
-	WebTheme,
-	WireAgent,
-	WireBranch,
-	WireScalars,
-} from './wire.ts';
+import type { WebTheme, WireAgent, WireScalars } from './wire.ts';
 
 // Only the fields the page follows.
 export type WireSettings = {
@@ -75,14 +65,7 @@ export type WireState = ReturnType<
 // conversation the page shows now, if any.
 export type AgentsView = {
 	rows(): WireAgent[];
-	viewed():
-		| {
-				key: string;
-				conversation: Conversation;
-				// The question about its branch, while the user has not answered it.
-				review?: ReviewItem;
-		  }
-		| undefined;
+	viewed(): { key: string; conversation: Conversation } | undefined;
 };
 
 /** The team as the page reads it, and the agent it has open now. */
@@ -100,20 +83,11 @@ export function create_agents_view(
 				agent?.conversation && {
 					key: agent.saved_id ?? agent.name,
 					conversation: agent.conversation,
-					review: team()?.branch_review(agent.name),
 				}
 			);
 		},
 	};
 }
-
-// The branch question the page shows: the open agent's, else the oldest review.
-const wire_branch = (
-	review: ReviewItem | undefined,
-): WireBranch | null =>
-	review?.branch
-		? { ...review.branch, error: review.branch.error ?? null }
-		: null;
 
 export function create_state_reader(
 	coordinator: Conversation,
@@ -128,12 +102,11 @@ export function create_state_reader(
 	team?: AgentsView,
 ) {
 	const caches = create_wire_caches();
-	const { image_hash, wire_change } = caches;
+	const { image_hash } = caches;
 
 	function read_state() {
 		const viewed = team?.viewed();
 		const chat = viewed?.conversation ?? coordinator;
-		const [first, ...behind] = reviews_of(coordinator);
 
 		const messages = wire_messages(
 			$state.snapshot(chat.messages),
@@ -145,20 +118,6 @@ export function create_state_reader(
 			activity: chat.activity ?? null,
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
-			mode: coordinator.mode,
-			// Reviews, the queue and pins belong to the coordinator; its
-			// actions would act on the wrong conversation from an agent's view.
-			pending:
-				!viewed && first?.change
-					? {
-							...wire_change(first.change),
-							after: first.change.after,
-						}
-					: null,
-			pending_command: (!viewed && first?.run) || null,
-			pending_branch: wire_branch(viewed ? viewed.review : first),
-			review_agent: (!viewed && first?.agent) || null,
-			review_more: viewed ? 0 : behind.length,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),
 			theme:
 				themes.find((t) => t.name === settings.theme) ?? themes[0],
@@ -166,7 +125,6 @@ export function create_state_reader(
 			check: settings.check,
 			approvals: settings.approval_values?.(),
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),
-			round_limit: chat.round_limit ?? null,
 			suggestion: viewed ? '' : chat.suggestion,
 			session_name: names?.session_name?.() ?? '',
 			peer_notice: viewed ? undefined : names?.peer_notice?.(),

@@ -15,7 +15,6 @@ export function usage_text(services: AppServices) {
 			const {
 				totals: t,
 				tools,
-				masked,
 				side,
 				agents,
 			} = services.usage(scope);
@@ -34,9 +33,6 @@ export function usage_text(services: AppServices) {
 				` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
 				(t.cost_usd ? ` · ${money(t.cost_usd)}` : '') +
 				` · ${seconds(t.duration_ms)}` +
-				(masked
-					? ` · ${masked} ${masked === 1 ? 'secret' : 'secrets'} masked`
-					: '') +
 				(side ? `\n  Side requests · ${side_usage_text(side)}` : '') +
 				(agents
 					? agents

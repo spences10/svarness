@@ -1,6 +1,6 @@
 import type { Agent } from './agent.svelte.ts';
 
-const awaiting = new Set(['publishing', 'ready', 'busy']);
+const awaiting = new Set(['publishing', 'asking', 'merging']);
 
 /**
  * What can still be done about the work of an agent that has its own

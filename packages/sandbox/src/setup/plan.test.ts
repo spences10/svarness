@@ -192,7 +192,7 @@ test('the selectable providers are all remote, and the model is told so', () => 
 		"docker-cloud (Docker Cloud Sandboxes; network: open (the provider's default access); image node:22, not probed",
 	);
 	expect(text).toContain(
-		"Set workspace to docker-cloud or daytona for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys and denylisted files stay out.",
+		"Set workspace to docker-cloud or daytona for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys stay out.",
 	);
 	expect(text).not.toContain('trusted tests');
 });

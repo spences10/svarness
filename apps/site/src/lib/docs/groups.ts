@@ -28,13 +28,11 @@ export const doc_groups: readonly {
 		],
 	},
 	{
-		title: 'Changes and safety',
+		title: 'Changes',
 		slugs: [
-			'edit-modes',
+			'file-edits',
 			'shell',
-			'guardrails',
 			'sandboxes',
-			'rules',
 			'check',
 			'lsp',
 			'mcp',

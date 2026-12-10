@@ -20,6 +20,7 @@ import { mcp, McpSlot } from './mcp/index.ts';
 import { sandbox } from './sandbox/index.ts';
 import { SandboxSetup } from './sandbox/setup.ts';
 import { talk } from './talk/index.ts';
+import { user, UserSlot } from './user/index.ts';
 
 // Every extension the terminal app has. Adding one is a folder under
 // extensions/ and a line here; the app and commands.ts read only this file.
@@ -30,6 +31,7 @@ export const extensions: readonly Extension[] = [
 	mcp,
 	sandbox,
 	talk,
+	user,
 ];
 
 // Every command the extensions add, for the picker, /help and the system prompt.
@@ -136,10 +138,15 @@ export const extension_report =
 	};
 
 // What the conversation takes from the extensions: their tools for each
-// turn, and the report after a turn that changed files.
+// turn, the report after a turn that changed files, and what the user's
+// own extensions do around every tool call.
 export const extension_ports = (slots: readonly ExtensionSlot[]) => ({
 	extra_tools: () => extension_tools(slots),
 	report: extension_report(slots),
+	hooks: () =>
+		slots
+			.map(({ state }) => state)
+			.find((state) => state instanceof UserSlot)?.hooks,
 });
 
 const slot_tools = ({ extension, state }: ExtensionSlot) =>

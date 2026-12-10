@@ -114,7 +114,7 @@ const read_tool = (team: Team) =>
  */
 const place_text = (agent: { branch?: string; sandbox?: string }) => {
 	if (agent.sandbox) {
-		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
+		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
 	}
 
 	if (agent.branch)
@@ -137,9 +137,9 @@ function workspace_parameter(team: Team): JsonObject {
 	if (places.length < 2) return {};
 
 	const described = [
-		'here (default): this checkout; its changes and commands follow your edit mode.',
+		'here (default): this checkout.',
 		team.worktrees &&
-			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; they follow your edit mode, and its extension tools are left out.',
+			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; its extension tools are left out.',
 		sandboxes.length &&
 			`A sandbox provider id: ${team.sandbox_text} Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
 		'When an agent in a worktree or sandbox finishes with commits, svarness opens a pull request for its branch when it can, and otherwise asks the user whether to merge it; you are told which. Do not merge or push the branch yourself.',
@@ -157,7 +157,7 @@ function workspace_parameter(team: Team): JsonObject {
 const spawn_tool = (team: Team, choices: string | undefined) =>
 	checked_tool(
 		'agent_spawn',
-		`Start an agent: a separate conversation that works on a task in the background, with this session's tools and guardrails, and its edit mode unless it runs in a sandbox. Returns at once. Its final reply of each turn comes back to you as a result message, and it may post questions; you receive them as messages, or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
+		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Its final reply of each turn comes back to you as a result message, and it may post questions; you receive them as messages, or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
 		{
 			properties: {
 				name: string('A short unique name, e.g. tests or docs.'),
