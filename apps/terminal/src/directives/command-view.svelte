@@ -6,6 +6,8 @@
 		command_label,
 		command_tone,
 		output_tail,
+		source_output,
+		source_rows,
 		type Theme,
 	} from '@svarness/view';
 	import { MouseButton } from 'opentui-svelte/core';
@@ -16,6 +18,7 @@
 		live_lines,
 		output_toggle,
 	} from '../command-fold.svelte.ts';
+	import CodeRow from '../code-row.svelte';
 	import { clip_unbroken } from '../markdown-text.ts';
 	import { text_room, use_dimensions } from '../dimensions.ts';
 	import { reply_parts } from './context.ts';
@@ -59,6 +62,16 @@
 	);
 
 	const shown = $derived(open || live);
+
+	// Output that is one source file, coloured by its language: the same
+	// last lines, cut from the whole text so comments still colour.
+	const source = $derived(run ? source_output(run) : undefined);
+
+	const rows = $derived(
+		run && source
+			? source_rows(run.output, source).slice(tail.hidden)
+			: [],
+	);
 </script>
 
 <!-- A pending command is shown in the review panel until it is decided. -->
@@ -93,7 +106,14 @@
 		{#if shown && tail.hidden}<text fg={theme.muted}
 				>… {tail.hidden} earlier lines</text
 			>{/if}
-		{#if shown && tail.lines.length}<text
+		{#if shown && source && rows.length}
+			{#each rows as row, i (i)}<CodeRow
+					segments={row.segments}
+					{theme}
+					{width}
+					gutter={row.gutter}
+				/>{/each}
+		{:else if shown && tail.lines.length}<text
 				fg={theme.text}
 				whiteSpace="pre"
 				content={tail.lines

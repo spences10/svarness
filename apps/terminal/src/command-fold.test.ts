@@ -3,8 +3,10 @@ import {
 	type ChatModel,
 	type CommandRunner,
 } from '@svarness/core';
+import { themes } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import App from './app.svelte';
 import { Settings } from './settings.svelte.ts';
 
@@ -233,3 +235,51 @@ test('only the newest command card names Ctrl+O', async () => {
 		chat.dispose();
 	}
 });
+
+// The colours of "export" in the opened output of one command.
+async function export_colours(command: string, width: number) {
+	const { chat, ui } = await show(
+		[command],
+		{
+			[command]: {
+				output: 'export const answer = 42;\nreturn answer;\n',
+				exit_code: 0,
+			},
+		},
+		width,
+	);
+
+	try {
+		await ask(ui);
+		await ui.waitForFrame((s) => s.includes('▶ Output (2 lines)'));
+		ui.mockInput.pressKey('o', { ctrl: true });
+		await ui.waitForFrame((s) => s.includes('export const'));
+		await ui.renderOnce();
+
+		return ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans)
+			.filter((s) => s.text.trim() === 'export')
+			.map((s) => s.fg.toInts().join());
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+}
+
+test.each([40, 90])(
+	'the output of cat on one file is coloured by its language, and other output stays plain, at %i columns',
+	async (width) => {
+		const keyword = RGBA.fromHex(themes[0].syntax.keyword)
+			.toInts()
+			.join();
+
+		expect(await export_colours('cat src/a.ts', width)).toContain(
+			keyword,
+		);
+
+		expect(
+			await export_colours('echo src/a.ts', width),
+		).not.toContain(keyword);
+	},
+);
