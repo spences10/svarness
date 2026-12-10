@@ -9,9 +9,11 @@ Type `/` in the composer to filter. Tab completes without running;
 Enter runs. Registry and handlers:
 [apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
 
-While a reply runs, the commands marked "after the reply" in the
-picker (those with `changes: true` in the registry) are queued and run
-when the turn ends; the rest run at once (see queue).
+While a reply runs, these commands wait until it ends and are then run
+in order, as queued messages are: `/history`, `/resume`, `/new`,
+`/name`, `/reload`, `/undo`, `/rewind`, `/compact`, `/login` and
+`/logout`. The picker marks them "after the reply". The rest run at
+once.
 
 | Command          | Does                                                            | Page               |
 | ---------------- | --------------------------------------------------------------- | ------------------ |

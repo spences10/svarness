@@ -57,15 +57,12 @@ the turn with Esc; there is no cost or time budget. Source:
 
 ## Commands during a reply
 
-The command picker opens and Tab-completes during a reply. A command
-with `changes: true` in the registry,
-[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts),
-changes the conversation or session. It is queued like a message, can
-be edited or removed the same way, and runs in its place in the queue
-once the turn ends. The picker marks these "after the reply" while a
-turn runs. Every other command runs at once. While a panel opened by a
-queued command is up, the rest of the queue waits; it goes on when the
-panel closes (`queue_paused` in
+The command picker opens and Tab-completes during a reply. Commands
+that change the conversation or session are queued like a message, can
+be edited or removed the same way, and run in their place in the queue
+once the turn ends; [commands](commands.md) lists them. While a panel
+opened by a queued command is up, the rest of the queue waits; it goes
+on when the panel closes (`queue_paused` in
 [apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte)).
 
 ## Browser twin
