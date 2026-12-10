@@ -99,9 +99,10 @@ svarness itself restricts nothing: no approvals, no file rules, no
 sandbox around the model's tools. To add a restriction, or any other
 behaviour, write an extension of your own, as in Pi. Code:
 [apps/terminal/src/extensions/user/](../apps/terminal/src/extensions/user/index.ts)
-(`index.ts`, `registry.ts`, `load.ts`); the test
-[user.test.ts](../apps/terminal/src/extensions/user/user.test.ts) is a
-worked example.
+(`index.ts`, `registry.ts`, `load.ts`). Two examples to copy are in
+[examples/](../apps/terminal/src/extensions/user/examples/):
+`confirm-destructive.ts` asks before a command that may destroy work,
+and `redact.ts` masks likely secrets in every tool result.
 
 Where they load from:
 
@@ -116,11 +117,20 @@ A file is `.ts`, `.mts`, `.js` or `.mjs`, or a folder with an
 `index.ts` or `index.js`. Its default export is a function that gets
 the API:
 
-| Call                         | What it does                                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `on('tool_call', handler)`   | Runs before any tool, built-in ones included. Return `{ block: true, reason }` to stop the call; the model reads it. |
-| `on('tool_result', handler)` | Runs after a tool. Return `{ text }` to replace what the model reads.                                                |
-| `register_tool(tool)`        | Adds a tool the model may call, an `ExtraTool` (see above).                                                          |
+| Call                                | What it does                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `on('tool_call', handler)`          | Runs before any tool, built-in ones included. Return `{ block: true, reason }` to stop the call; the model reads it. |
+| `on('tool_result', handler)`        | Runs after a tool. Return `{ text }` to replace what the model reads.                                                |
+| `register_tool(tool)`               | Adds a tool the model may call: `name`, `description`, `parameters` (JSON Schema) and `run(args, signal)`.           |
+| `helpers.text(value)`               | An argument as text: the value when it is a string, otherwise `''`.                                                  |
+| `helpers.redact(text)`              | The text with likely secrets replaced by `[REDACTED:…]`.                                                             |
+| `helpers.destructive(command, cwd)` | Resolves to why a shell command may destroy work Git cannot restore, or undefined.                                   |
+
+The types are the types of the `svarness` package
+([api.ts](../apps/terminal/src/extensions/user/api.ts)), so a
+TypeScript file imports them with `import type`. Node drops that line
+when it loads the file, so nothing needs installing to run it; your
+editor shows the types where it can resolve `svarness`.
 
 A handler gets the call (`name`, `input`; a result also has `text` and
 `is_error`) and a context: `cwd`, `signal` (aborts when the turn is
@@ -132,10 +142,12 @@ under the composer. The first handler that blocks wins; each
 
 ```ts
 // ~/.config/svarness/extensions/confirm-rm.ts
-export default function (svarness) {
+import type { ExtensionApi } from 'svarness';
+
+export default function (svarness: ExtensionApi) {
 	svarness.on('tool_call', async (call, ctx) => {
 		if (call.name !== 'run_command') return;
-		const command = String(call.input.command);
+		const command = svarness.helpers.text(call.input.command);
 
 		if (
 			command.startsWith('rm ') &&

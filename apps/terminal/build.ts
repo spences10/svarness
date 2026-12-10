@@ -166,6 +166,14 @@ await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
 
 await chmod(join(dist, 'cli.js'), 0o755);
 
+// dist/extension.d.ts: the package's types, which an extension file of
+// the user's own imports. The source imports nothing and declares only
+// types, so it is a declaration file as it stands.
+await copyFile(
+	join(here, 'src/extensions/user/api.ts'),
+	join(dist, 'extension.d.ts'),
+);
+
 for (const [name, source] of sql.found) {
 	await mkdir(dirname(join(dist, name)), { recursive: true });
 	await copyFile(source, join(dist, name));

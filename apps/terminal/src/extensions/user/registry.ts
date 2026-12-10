@@ -1,66 +1,18 @@
-// What a user's own extension file is given, and what svarness keeps of
-// it: the handlers and tools every loaded file registered, as the hooks
-// and tools a conversation takes. An extension is a TypeScript or
-// JavaScript file whose default export is a function taking this API, as
-// in Pi (docs/extensions.md).
-import type {
-	ExtraTool,
-	HookedCall,
-	ToolHooks,
-} from '@svarness/core';
+// What svarness keeps of the user's own extension files: the handlers
+// and tools every loaded file registered, as the hooks and tools a
+// conversation takes. api.ts has the API a file is given.
+import type { ExtraTool, ToolHooks } from '@svarness/core';
+import * as v from 'valibot';
 import { destructive_reason, redact_text } from '@svarness/local';
-
-// What a handler gets besides the event.
-export type UserContext = {
-	// The workspace folder.
-	cwd: string;
-	// Aborts when the turn is stopped.
-	signal: AbortSignal;
-	ui: {
-		// Asks the user yes or no, on both screens. False when they say no,
-		// dismiss it, or the turn stops.
-		confirm(question: string, detail?: string): Promise<boolean>;
-		// Shows a line under the composer.
-		notify(text: string): void;
-	};
-};
-
-type Maybe<T> = T | void | Promise<T | void>;
-
-export type ToolCallHandler = (
-	call: HookedCall,
-	ctx: UserContext,
-) => Maybe<{ block: true; reason?: string }>;
-
-export type ToolResultHandler = (
-	result: HookedCall & { text: string; is_error: boolean },
-	ctx: UserContext,
-) => Maybe<{ text: string }>;
-
-export type UserExtensionApi = {
-	// Before any tool runs, built-in ones included: `{ block: true }` stops
-	// the call and the model reads the reason.
-	on(event: 'tool_call', handler: ToolCallHandler): void;
-	// After a tool ran: `{ text }` is what the model reads instead.
-	on(event: 'tool_result', handler: ToolResultHandler): void;
-	// A tool the model may call.
-	register_tool(tool: ExtraTool): void;
-	// Detectors svarness ships and does not use itself, for an extension
-	// that wants them (examples/ beside this file).
-	helpers: {
-		// The text with likely secrets replaced by [REDACTED:…] markers.
-		redact(text: string): string;
-		// Why a shell command may destroy work Git cannot restore, when run
-		// in `cwd`; undefined when it is not destructive.
-		destructive(
-			command: string,
-			cwd: string,
-		): Promise<string | undefined>;
-	};
-};
+import type {
+	ExtensionApi,
+	ExtensionContext,
+	ToolCallHandler,
+	ToolResultHandler,
+} from './api.ts';
 
 // What `ui` needs from the app; the rest of the context is the registry's.
-export type UserUi = UserContext['ui'];
+export type UserUi = ExtensionContext['ui'];
 
 const default_reason = 'Blocked by an extension.';
 
@@ -74,7 +26,7 @@ export class UserExtensions {
 	readonly #results: ToolResultHandler[] = [];
 
 	// The API one file registers with.
-	api(): UserExtensionApi {
+	api(): ExtensionApi {
 		return {
 			on: (event: string, handler: never) => {
 				if (event === 'tool_call') this.#calls.push(handler);
@@ -83,6 +35,7 @@ export class UserExtensions {
 			},
 			register_tool: (tool) => void this.tools.push(tool),
 			helpers: {
+				text: (value) => (v.is(v.string(), value) ? value : ''),
 				redact: (text) => redact_text(text).text,
 				destructive: (command, cwd) =>
 					destructive_reason(command, cwd),
@@ -96,7 +49,7 @@ export class UserExtensions {
 	// before it left.
 	hooks(
 		ready: () => Promise<void>,
-		context: (signal: AbortSignal) => UserContext,
+		context: (signal: AbortSignal) => ExtensionContext,
 	): ToolHooks {
 		return {
 			before: async (call, signal) => {

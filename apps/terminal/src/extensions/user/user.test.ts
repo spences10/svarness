@@ -3,6 +3,7 @@ import type { HookedCall } from '@svarness/core';
 import {
 	mkdirSync,
 	mkdtempSync,
+	readFileSync,
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
@@ -188,8 +189,8 @@ test('the shipped examples load and do what they say', async () => {
 		cwd,
 		questions,
 		extension_files: [
-			join(examples, 'confirm-destructive.js'),
-			join(examples, 'redact.js'),
+			join(examples, 'confirm-destructive.ts'),
+			join(examples, 'redact.ts'),
 		],
 	});
 
@@ -232,4 +233,14 @@ test('the shipped examples load and do what they say', async () => {
 			signal(),
 		),
 	).not.toContain(token);
+});
+
+test('the published types import nothing, so the build can ship the file as it is', () => {
+	const source = readFileSync(
+		join(import.meta.dirname, 'api.ts'),
+		'utf8',
+	);
+
+	expect(source).not.toMatch(/^\s*import\b/m);
+	expect(source).not.toMatch(/^export (?!type\b)/m);
 });
