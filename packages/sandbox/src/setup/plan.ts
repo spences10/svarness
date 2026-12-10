@@ -33,6 +33,11 @@ export type SkippedProvider = {
 export type SandboxPlan = {
 	ready: ReadyProvider[];
 	skipped: SkippedProvider[];
+	/**
+	 * Ids named in Sandbox providers that are not a provider, such as
+	 * one that was removed. Never run; `/sandbox` says so.
+	 */
+	unknown: string[];
 };
 
 const network_kind = (network: SandboxNetwork): NetworkKind =>
@@ -101,7 +106,17 @@ export function sandbox_plan(
 	entries: readonly ProviderEntry[] = sandbox_providers,
 	results: ProbeResults = {},
 ): SandboxPlan {
-	const plan: SandboxPlan = { ready: [], skipped: [] };
+	const plan: SandboxPlan = {
+		ready: [],
+		skipped: [],
+		unknown:
+			settings.providers === 'keyed'
+				? []
+				: settings.providers.filter(
+						(id) => !entries.some((entry) => entry.id === id),
+					),
+	};
+
 	const kind = network_kind(settings.network);
 
 	for (const entry of entries) {

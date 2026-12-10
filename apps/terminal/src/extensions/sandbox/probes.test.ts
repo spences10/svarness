@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vite-plus/test';
 import { parse_sandbox_settings } from '@svarness/sandbox';
+import { offline_test_entry } from '@svarness/sandbox/testing';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,8 +13,8 @@ afterEach(() => {
 });
 
 const text = {
-	providers: 'fake',
-	images: 'fake=a, fake=b',
+	providers: 'offline-test',
+	images: 'offline-test=a, offline-test=b',
 	size: 'default',
 	network: 'open',
 	sites: '',
@@ -36,6 +37,7 @@ test('a request made while probing goes round again with the settings then', asy
 		folder: dir,
 		keys: () => ({}),
 		settings: () => parse_sandbox_settings(stored),
+		entries: [offline_test_entry],
 		probe: async (_entry, { image }) => {
 			seen.push(image);
 			await gate;
@@ -52,11 +54,18 @@ test('a request made while probing goes round again with the settings then', asy
 	const first = probes.run();
 
 	expect(probes.running).toBe(true);
-	stored = { ...text, images: 'fake=a, fake=b, fake=c' };
+	stored = {
+		...text,
+		images: 'offline-test=a, offline-test=b, offline-test=c',
+	};
 	expect(await probes.run()).toBe(0);
 	release();
 	expect(await first).toBe(3);
 	expect(seen).toEqual(['a', 'b', 'c']);
 	expect(probes.running).toBe(false);
-	expect(Object.keys(probes.results.fake)).toEqual(['a', 'b', 'c']);
+	expect(Object.keys(probes.results['offline-test'])).toEqual([
+		'a',
+		'b',
+		'c',
+	]);
 });

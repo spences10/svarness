@@ -114,12 +114,7 @@ const read_tool = (team: Team) =>
  */
 const place_text = (agent: { branch?: string; sandbox?: string }) => {
 	if (agent.sandbox) {
-		const place =
-			agent.sandbox === 'fake'
-				? ' in a fake sandbox on this machine, without filesystem isolation'
-				: ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it`;
-
-		return `${place}. Changes come back on branch ${agent.branch} when it is stopped`;
+		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
 	}
 
 	if (agent.branch)

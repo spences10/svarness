@@ -16,6 +16,7 @@ import {
 	parse_sandbox_settings,
 } from '@svarness/sandbox';
 import { coordinator_tools, Team } from '@svarness/team';
+import { offline_test_entry } from '@svarness/sandbox/testing';
 import { until } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -32,7 +33,7 @@ const git = (...args: string[]) =>
 	execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
 
 const stored = {
-	providers: 'fake',
+	providers: 'offline-test',
 	images: '',
 	size: 'default',
 	network: 'open',
@@ -46,6 +47,7 @@ const setup = new SandboxSetup({
 	auth_path: join(base, 'config', 'auth.json'),
 	cwd: repo,
 	sandbox: () => parse_sandbox_settings(stored),
+	providers: [offline_test_entry],
 });
 
 // The parent's own ports; an agent in a sandbox must not touch them.
@@ -128,13 +130,13 @@ test('an agent spawned in a sandbox works there without review and comes back on
 
 	expect(spawn.parameters).toHaveProperty(
 		'properties.workspace.enum',
-		['here', 'fake'],
+		['here', 'offline-test'],
 	);
 
 	for (const fact of [
-		'Sandbox providers an agent can run in: fake',
-		'fake only for trusted tests or demos',
-		'commands run on the host without filesystem isolation',
+		'Sandbox providers an agent can run in: offline-test',
+		'for untrusted code',
+		'denylisted files stay out',
 		'Extension tools stay on the host',
 		'Leave push or deploy steps on the host',
 		'auto mode even if the session is in ask mode',
@@ -146,23 +148,13 @@ test('an agent spawned in a sandbox works there without review and comes back on
 		);
 	}
 
-	for (const claim of [
-		'for untrusted code',
-		'denylisted files stay out',
-	]) {
-		expect(spawn.parameters).not.toHaveProperty(
-			'properties.workspace.description',
-			expect.stringContaining(claim),
-		);
-	}
-
 	const started = await spawn.run(
-		{ name: 'ada', task: 'write a and b', workspace: 'fake' },
+		{ name: 'ada', task: 'write a and b', workspace: 'offline-test' },
 		signal,
 	);
 
 	expect(started.text).toContain(
-		'in a fake sandbox on this machine, without filesystem isolation. Changes come back on branch agents/ada when it is stopped',
+		'in a offline-test sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch agents/ada when it is stopped',
 	);
 	const agent = team.agent('ada')!;
 
@@ -196,7 +188,12 @@ test('an agent spawned in a sandbox works there without review and comes back on
 	expect(
 		(
 			await other.remove([
-				{ provider: 'fake', label: 'Fake', name, agent: 'ada' },
+				{
+					provider: 'offline-test',
+					label: 'Offline test provider',
+					name,
+					agent: 'ada',
+				},
 			])
 		).kept[0].error,
 	).toContain('another svarness window');
@@ -235,7 +232,7 @@ test('a provider that is not ready is refused, and none is offered without one',
 
 	await rejects(
 		team.open({ name: 'bo', task: 't', workspace: 'daytona' }),
-		/No sandbox provider daytona is ready\. Ready: fake\./,
+		/No sandbox provider daytona is ready\. Ready: offline-test\./,
 	);
 
 	const bare = new Team({

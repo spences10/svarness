@@ -62,17 +62,6 @@ export type ProviderEntry = {
 
 export const sandbox_providers: readonly ProviderEntry[] = [
 	{
-		id: 'fake',
-		label: 'Offline (tests and demo)',
-		needs: 'Nothing; commands run on this machine, not isolated.',
-		image: 'image',
-		image_required: false,
-		networks: ['open'],
-		sizes: false,
-		load: async () =>
-			(await import('./fake/index.ts')).create_fake_provider,
-	},
-	{
 		id: 'docker-cloud',
 		label: 'Docker Cloud Sandboxes',
 		needs:

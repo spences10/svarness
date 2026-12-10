@@ -3,6 +3,7 @@ import {
 	run_probes,
 	type ProbeResults,
 	type ProbeRun,
+	type ProviderEntry,
 	type SandboxKeys,
 	type SandboxSettings,
 } from '@svarness/sandbox';
@@ -13,6 +14,7 @@ type ProbeDeps = {
 	keys: () => SandboxKeys;
 	settings: () => SandboxSettings | undefined;
 	probe?: ProbeRun['probe'];
+	entries?: readonly ProviderEntry[];
 };
 
 // Probing the sandbox images (packages/sandbox/src/probe/) in the
@@ -67,6 +69,7 @@ export class Probes {
 					folder: this.#deps.folder,
 					force: forced,
 					probe: this.#deps.probe,
+					entries: this.#deps.entries,
 					on_result: () => (this.#saved += 1),
 				});
 			}
