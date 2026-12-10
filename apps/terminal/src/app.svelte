@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { ImageAttachment } from '@svarness/core';
 	import { describe_command } from '@svarness/local';
-	import { themes, type Theme } from '@svarness/view';
+	import QueueList from '@svarness/ui/queue-list.svelte';
+	import { queue_rows, themes, type Theme } from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack, type ComponentProps } from 'svelte';
@@ -35,7 +36,7 @@
 	import ComposerBox from './composer-box.svelte';
 	import { composer_hint, set_draft, steer_key } from './composer.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
-	import { provide_directive_data } from './directive-data.ts';
+	import { provide_ui_contexts } from './directive-data.ts';
 	import {
 		agents_port,
 		MountedExtensions,
@@ -58,7 +59,6 @@
 		PromptHistory,
 		session_prompts,
 	} from './prompt-history.ts';
-	import QueueList from './queue-list.svelte';
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { SelectionCopy } from './selection-copy.svelte.ts';
@@ -98,7 +98,7 @@
 		session_prompts(chat.messages, earlier_prompts),
 	);
 
-	provide_directive_data(
+	provide_ui_contexts(
 		() => chat,
 		() => services,
 	);
@@ -654,7 +654,7 @@
 					content={command_error}
 				></text>{/if}
 			<QueueList
-				items={chat.queue.items}
+				items={queue_rows(chat.queue.items)}
 				{theme}
 				width={dimensions.width}
 				onedit={(id) => !draft && edit_queued(id)}

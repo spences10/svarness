@@ -6,7 +6,7 @@
 		type MarkdownChild,
 		type MarkdownNode,
 	} from '@svarness/markdown';
-	import Code from './code.svelte';
+	import Code from '@svarness/ui/code.svelte';
 	import Directive from './directives/directive.svelte';
 	import {
 		link_href,

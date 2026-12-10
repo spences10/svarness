@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { reply_parts } from '../context.ts';
+	import { reply_parts } from '@svarness/ui';
+	import type { WireChange, WireView } from '../../wire.ts';
 	import ChangeCard from './change-card.svelte';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();
 
-	const parts = reply_parts();
+	const parts = reply_parts<WireChange, WireView>();
 
 	const change = $derived(
 		parts?.owns(node.id)

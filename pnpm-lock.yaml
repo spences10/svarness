@@ -868,6 +868,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@svarness/core':
+        specifier: workspace:*
+        version: link:../core
       '@svarness/directives':
         specifier: workspace:*
         version: link:../directives

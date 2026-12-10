@@ -1,9 +1,8 @@
 <script lang="ts">
 	import type { Compaction } from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { compaction_label, type Theme } from '@svarness/view';
-	import { MouseButton } from 'opentui-svelte/core';
-	import Markdown from './markdown.svelte';
+	import { compaction_label, type ThemeColors } from '@svarness/view';
+	import { get_primitives } from './primitives.ts';
 
 	let {
 		compaction,
@@ -14,9 +13,11 @@
 		compaction: Compaction;
 		// Ctrl+T flips every card and thinking block; a click flips this one.
 		open: boolean;
-		theme: Theme;
+		theme: ThemeColors;
 		width?: number;
 	} = $props();
+
+	const { Box, Text, Markdown } = get_primitives();
 
 	let flipped = $state(false);
 	const shown = $derived(open !== flipped);
@@ -27,22 +28,19 @@
 </script>
 
 <!-- Above the first kept message: the turns before it reach the model as this summary. -->
-<box
+<Box
 	marginTop={1}
 	paddingX={1}
 	border={['left']}
 	borderColor={theme.muted}
 	flexShrink={0}
 >
-	<text
+	<Text
 		fg={theme.muted}
-		selectable={false}
 		content={`${shown ? '▾' : '▸'} ${compaction_label(compaction)}${shown ? '' : ' · click to read the summary'}`}
-		onMouseDown={(e) => {
-			if (e.button === MouseButton.LEFT) flipped = !flipped;
-		}}
-	></text>
+		onclick={() => (flipped = !flipped)}
+	/>
 	{#if doc}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
 	{/if}
-</box>
+</Box>

@@ -1,14 +1,14 @@
 import Callout from '@svarness/ui/callout.svelte';
 import Chart from '@svarness/ui/chart.svelte';
+import CheckView from '@svarness/ui/check-view.svelte';
 import Details from '@svarness/ui/details.svelte';
 import Progress from '@svarness/ui/progress.svelte';
+import SkillView from '@svarness/ui/skill-view.svelte';
 import Tree from '@svarness/ui/tree.svelte';
 import Usage from '@svarness/ui/usage.svelte';
 import type { Component } from 'svelte';
 import ChangeView from './change-view.svelte';
-import CheckView from './check-view.svelte';
 import CommandView from './command-view.svelte';
-import SkillView from './skill-view.svelte';
 import ViewHost from './view-host.svelte';
 import WidgetView from './widget-view.svelte';
 

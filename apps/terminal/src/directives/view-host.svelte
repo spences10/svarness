@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { view_not_available_text } from '@svarness/view';
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { set_view_theme } from '@svarness/ui';
+	import { reply_parts } from '@svarness/ui';
 	import type { Theme } from '@svarness/view';
+	import { view_not_available_text } from '@svarness/view';
 	import { load_view } from '../views.ts';
-	import { reply_parts } from './context.ts';
 
 	let {
 		node,

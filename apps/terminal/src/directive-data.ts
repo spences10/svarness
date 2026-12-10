@@ -1,13 +1,17 @@
 import type { Conversation } from '@svarness/core';
-import { set_directive_data } from '@svarness/ui';
+import { set_directive_data, set_primitives } from '@svarness/ui';
+import { terminal_primitives } from './primitives/index.ts';
 import type { AppServices } from './services.ts';
 
-// Data the components in a reply may read; they never touch services or
-// stores. Called while the app component starts.
-export function provide_directive_data(
+// What the shared components need from the app: the terminal's drawing
+// primitives, and the data the components in a reply may read (they never
+// touch services or stores). Called while the app component starts.
+export function provide_ui_contexts(
 	chat: () => Pick<Conversation, 'phase' | 'messages'>,
 	services: () => AppServices | undefined,
 ) {
+	set_primitives(terminal_primitives());
+
 	set_directive_data({
 		usage(scope) {
 			const current = services();

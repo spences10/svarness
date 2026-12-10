@@ -1,15 +1,14 @@
 <script lang="ts">
 	import type { Thinking } from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { MouseButton } from 'opentui-svelte/core';
 	import {
 		no_reasoning_text,
+		thinking_view,
 		waiting_text,
-		type Theme,
+		type ThemeColors,
 	} from '@svarness/view';
-	import { now } from './clock.svelte.ts';
-	import Markdown from './markdown.svelte';
-	import { thinking_view } from './thinking.ts';
+	import { get_primitives } from './primitives.ts';
+	import { ticker } from './ticker.ts';
 
 	let {
 		thinking,
@@ -21,17 +20,27 @@
 		thinking: Thinking;
 		streaming: boolean;
 		open: boolean;
-		theme: Theme;
+		theme: ThemeColors;
 		width?: number;
 	} = $props();
 
+	const { Box, Text, Markdown } = get_primitives();
+
 	const active = $derived(streaming && thinking.ms === undefined);
 
+	// Ticks once a second, only while an effect reads it.
+	const tick = ticker(1000);
+
 	// The clock only ticks while a reply is still thinking.
-	const elapsed = $derived(
-		thinking.ms ??
-			(active ? Math.max(0, now() - thinking.started_at) : 0),
-	);
+	const elapsed = $derived.by(() => {
+		if (thinking.ms !== undefined) return thinking.ms;
+
+		if (!active) return 0;
+
+		tick();
+
+		return Math.max(0, Date.now() - thinking.started_at);
+	});
 
 	// Clicking the header flips this block; Ctrl+T flips `open` for every block.
 	let flipped = $state(false);
@@ -49,22 +58,19 @@
 </script>
 
 {#if view.visible}
-	<box marginTop={1} flexShrink={0} paddingLeft={1}>
-		<text
+	<Box marginTop={1} flexShrink={0} paddingLeft={1}>
+		<Text
 			fg={theme.muted}
 			content={view.header}
-			selectable={false}
-			onMouseDown={(e) => {
-				if (e.button === MouseButton.LEFT) flipped = !flipped;
-			}}
-		></text>
+			onclick={() => (flipped = !flipped)}
+		/>
 		{#if doc}
 			<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
 		{:else if shown && view.empty}
-			<text
+			<Text
 				fg={theme.muted}
 				content={active ? waiting_text : no_reasoning_text}
-			></text>
+			/>
 		{/if}
-	</box>
+	</Box>
 {/if}

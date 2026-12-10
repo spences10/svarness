@@ -4,23 +4,13 @@
 	"type": "module",
 	"exports": {
 		".": "./src/primitives.ts",
-		"./callout.svelte": "./src/callout.svelte",
-		"./chart.svelte": "./src/chart.svelte",
-		"./tree.svelte": "./src/tree.svelte",
-		"./progress.svelte": "./src/progress.svelte",
-		"./details.svelte": "./src/details.svelte",
-		"./usage.svelte": "./src/usage.svelte",
-		"./view-callout.svelte": "./src/view-callout.svelte",
-		"./view-chart.svelte": "./src/view-chart.svelte",
-		"./view-tree.svelte": "./src/view-tree.svelte",
-		"./view-progress.svelte": "./src/view-progress.svelte",
-		"./view-link.svelte": "./src/view-link.svelte",
-		"./view-cut.svelte": "./src/view-cut.svelte"
+		"./*.svelte": "./src/*.svelte"
 	},
 	"scripts": {
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
+		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/view": "workspace:*",

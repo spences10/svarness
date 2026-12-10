@@ -54,9 +54,12 @@ on when the panel closes (`queue_paused` in
 
 ## Browser twin
 
-The page shows the same queue with Edit and × per item. Enter queues
-during a reply; Ctrl+Enter steers, as in the terminal, with no button.
-Edit takes the item and its images back into the composer.
+The page shows the same queue, drawn by the same component
+([packages/ui/src/queue-list.svelte](../packages/ui/src/queue-list.svelte)):
+a click on an item's text takes it and its images back into the
+composer, and × removes it. Enter queues during a reply; Ctrl+Enter
+steers, as in the terminal, with no button. The page has no ↑ key for
+the last item.
 
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)

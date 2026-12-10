@@ -4,8 +4,10 @@
 	import { set_primitives } from '@svarness/ui';
 	import Callout from '@svarness/ui/callout.svelte';
 	import Chart from '@svarness/ui/chart.svelte';
+	import CheckView from '@svarness/ui/check-view.svelte';
 	import Details from '@svarness/ui/details.svelte';
 	import Progress from '@svarness/ui/progress.svelte';
+	import SkillView from '@svarness/ui/skill-view.svelte';
 	import Tree from '@svarness/ui/tree.svelte';
 	import Usage from '@svarness/ui/usage.svelte';
 	import {
@@ -14,9 +16,7 @@
 		wrong_directive_kind_text,
 	} from '@svarness/view';
 	import ChangeView from './directives/change-view.svelte';
-	import CheckView from './directives/check-view.svelte';
 	import CommandView from './directives/command-view.svelte';
-	import SkillView from './directives/skill-view.svelte';
 	import ViewFrame from './directives/view-frame.svelte';
 	import WidgetView from './directives/widget-view.svelte';
 	import Markdown from './markdown.svelte';
@@ -79,11 +79,11 @@
 	{:else if name === 'change'}
 		<ChangeView {node} args={checked.args} />
 	{:else if name === 'check'}
-		<CheckView {node} />
+		<CheckView {node} theme={css_theme} />
 	{:else if name === 'command'}
 		<CommandView {node} args={checked.args} />
 	{:else if name === 'skill'}
-		<SkillView args={checked.args} />
+		<SkillView args={checked.args} theme={css_theme} />
 	{:else if name === 'widget'}
 		<WidgetView {node} args={checked.args} />
 	{:else if name === 'view'}

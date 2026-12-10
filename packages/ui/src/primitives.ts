@@ -9,6 +9,8 @@ import {
 
 export * from './data.ts';
 
+export * from './reply-parts.ts';
+
 export { set_view_theme, view_theme } from './views.ts';
 
 export { ticker } from './ticker.ts';
@@ -41,6 +43,9 @@ export type BoxProps = {
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
+	// Content wider than the box scrolls sideways on the page. The terminal
+	// has no sideways scroll and cuts it.
+	scroll_x?: boolean;
 	// Makes the box clickable: a left click in the terminal; a click or
 	// Enter/Space on the page.
 	onclick?: () => void;
@@ -48,13 +53,17 @@ export type BoxProps = {
 };
 
 // A block of text. `pre` keeps spaces and newlines; otherwise whitespace
-// collapses. Give it `content` or children (text, Span and Link).
+// collapses. `pre` text runs past the edge unless `wrap` breaks it at words.
+// Give it `content` or children (text, Span and Link).
 export type TextProps = {
 	fg?: string;
 	bg?: string;
 	bold?: boolean;
 	italic?: boolean;
 	pre?: boolean;
+	wrap?: boolean;
+	// Makes the text clickable, as a Box's onclick does.
+	onclick?: () => void;
 	content?: string;
 	children?: Snippet;
 };
@@ -82,6 +91,10 @@ export type MarkdownProps = {
 	theme: ThemeColors;
 	streaming?: boolean;
 	gap?: number;
+	// The colour of plain text, when it is not the theme's.
+	fg?: string;
+	// Cells to fit tables and rules in. The web fits them with CSS.
+	width?: number;
 };
 
 export type Primitives = {

@@ -1,23 +1,24 @@
 <script lang="ts">
+	import type { CommandRun } from '@svarness/core';
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import type { CommandRun } from '@svarness/core';
+	import { reply_parts } from '@svarness/ui';
 	import {
 		command_detail,
-		command_line,
 		command_label,
+		command_line,
 		command_tone,
 		opens_failed,
 		output_summary,
 		source_output,
 		source_rows,
 	} from '@svarness/view';
-	import { reply_parts } from '../context.ts';
+	import type { WireChange, WireView } from '../../wire.ts';
 
 	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
 		$props();
 
-	const parts = reply_parts();
+	const parts = reply_parts<WireChange, WireView>();
 
 	const run = $derived(
 		parts?.owns(node.id)
