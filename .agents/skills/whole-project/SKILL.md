@@ -52,8 +52,9 @@ with what you would do instead.
 - **Both screens.** A feature in the terminal has its browser-twin
   counterpart, and the other way round
   (`.agents/skills/ui-check/SKILL.md`). A core command declares its
-  twin way in `commands.ts`, and `apps/terminal/src/parity.test.ts`
-  fails without it (`docs/extensions.md`).
+  twin way in `commands.ts`, and
+  `apps/terminal/src/commands/parity.test.ts` fails without it
+  (`docs/extensions.md`).
 - **Follow it to the edges.** Find what lists or describes the thing
   you changed and update it: `docs/*.md`
   (`apps/terminal/src/docs.test.ts` checks commands, settings and

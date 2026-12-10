@@ -88,7 +88,7 @@ export default defineConfig({
 				// keys. Name the type or use satisfies, then remove the file
 				// from this list.
 				files: [
-					'apps/terminal/src/attachments.ts',
+					'apps/terminal/src/composer/attachments.ts',
 					'apps/terminal/src/session-services.test.ts',
 					'apps/web/src/client/attach.ts',
 					'apps/web/src/server.svelte.ts',
@@ -109,10 +109,10 @@ export default defineConfig({
 				// remove the file from this list.
 				files: [
 					'packages/ui/src/code.svelte',
-					'apps/terminal/src/markdown.svelte',
+					'apps/terminal/src/transcript/markdown.svelte',
 					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
-					'apps/terminal/src/markdown-text.ts',
+					'apps/terminal/src/transcript/markdown-text.ts',
 					'apps/web/src/client/markdown.svelte',
 					'apps/web/src/client/primitives/style.ts',
 					'apps/web/src/frame/protocol.ts',
@@ -151,7 +151,7 @@ export default defineConfig({
 				files: [
 					'apps/terminal/src/app.svelte',
 					'apps/terminal/src/login-panel.svelte',
-					'apps/terminal/src/markdown.svelte',
+					'apps/terminal/src/transcript/markdown.svelte',
 					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/view-host.svelte',
 					'apps/web/src/client/markdown.svelte',
@@ -223,7 +223,7 @@ export default defineConfig({
 					'apps/terminal/src/directives/directive.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
 					'apps/terminal/src/primitives/index.ts',
-					'apps/terminal/src/settings.svelte.ts',
+					'apps/terminal/src/settings/settings.svelte.ts',
 					'apps/terminal/src/views.ts',
 					'apps/terminal/src/web.test.ts',
 					'apps/terminal/src/widgets/check-widget.svelte',

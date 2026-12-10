@@ -4,7 +4,7 @@
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from './dimensions.ts';
-	import type { RewindAction } from './session-commands.ts';
+	import type { RewindAction } from './commands/session-commands.ts';
 
 	let {
 		turns,

@@ -7,7 +7,7 @@
 	} from '@svarness/ui';
 	import { set_reply_parts, type ReplyParts } from '@svarness/ui';
 	import type { Theme } from '@svarness/view';
-	import Markdown from '../markdown.svelte';
+	import Markdown from '../transcript/markdown.svelte';
 
 	let {
 		node,

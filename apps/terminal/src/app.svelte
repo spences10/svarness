@@ -19,12 +19,12 @@
 		remove_chip_before,
 		restore_attachments,
 		type Attachment,
-	} from './attachments.ts';
+	} from './composer/attachments.ts';
 	import {
 		output_key,
 		track_messages,
-	} from './command-fold.svelte.ts';
-	import CommandPicker from './command-picker.svelte';
+	} from './transcript/command-fold.svelte.ts';
+	import CommandPicker from './composer/command-picker.svelte';
 	import {
 		command_of,
 		commands_now,
@@ -32,8 +32,8 @@
 		run_command,
 		takes_args,
 		type Choice,
-	} from './commands.ts';
-	import ComposerBox from './composer-box.svelte';
+	} from './commands/commands.ts';
+	import ComposerBox from './composer/box.svelte';
 	import { composer_hint, set_draft, steer_key } from './composer.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
@@ -48,30 +48,30 @@
 	import Header from './header.svelte';
 	import { HistoryFlow } from './history-flow.svelte.ts';
 	import HistoryPanel from './history-panel.svelte';
-	import JumpPill from './jump-pill.svelte';
+	import JumpPill from './transcript/jump-pill.svelte';
 	import LoginPanel from './login-panel.svelte';
-	import MentionPicker from './mention-picker.svelte';
-	import { insert_mention, mention_at } from './mentions.ts';
+	import MentionPicker from './composer/mention-picker.svelte';
+	import { insert_mention, mention_at } from './composer/mentions.ts';
 	import { header_label } from './model-choices.ts';
-	import NoticeBox from './notice-box.svelte';
+	import NoticeBox from './transcript/notice-box.svelte';
 	import { PickFlow } from './pick-panel/pick-flow.svelte.ts';
 	import {
 		PromptHistory,
 		session_prompts,
-	} from './prompt-history.ts';
+	} from './composer/prompt-history.ts';
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { SelectionCopy } from './selection-copy.svelte.ts';
 	import {
 		rewind_to,
 		type RewindAction,
-	} from './session-commands.ts';
-	import SettingsPanel from './settings-panel.svelte';
-	import { Settings } from './settings.svelte.ts';
+	} from './commands/session-commands.ts';
+	import SettingsPanel from './settings/panel.svelte';
+	import { Settings } from './settings/settings.svelte.ts';
 	import { key_hint, status_text, tab_key } from './status.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
-	import Transcript from './transcript.svelte';
+	import Transcript from './transcript/transcript.svelte';
 	import {
 		apply_completion,
 		completion_at,

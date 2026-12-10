@@ -7,7 +7,7 @@ description: Every slash command, what it does and where it lives.
 
 Type `/` in the composer to filter. Tab completes without running;
 Enter runs. Registry and handlers:
-[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts).
+[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts).
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,

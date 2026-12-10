@@ -7,7 +7,7 @@ import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import { newest_in_reply } from './widgets/pins.ts';
-import { Settings } from './settings.svelte.ts';
+import { Settings } from './settings/settings.svelte.ts';
 import { pin_layout } from './widgets/pins.ts';
 
 const note: WidgetSource = {

@@ -15,7 +15,7 @@ export function provide_dimensions(): TerminalDimensions {
 // Columns the composer's top border has for a title. The app pads the column
 // the composer sits in, two columns either side once the terminal is 64 wide
 // and one below; this takes the wider padding at every width, as
-// composer-name.svelte does, so the title and the name count the same columns.
+// composer/name.svelte does, so the title and the name count the same columns.
 // opentui keeps a corner and a rule either side of a title and draws it with a
 // space at each end, so the box has to be six columns wider than the title or
 // it drops the title whole.

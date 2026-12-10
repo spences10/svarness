@@ -3,8 +3,8 @@
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
 	import { untrack } from 'svelte';
-	import CommandPicker from '../../command-picker.svelte';
-	import type { Choice } from '../../commands.ts';
+	import CommandPicker from '../../composer/command-picker.svelte';
+	import type { Choice } from '../../commands/commands.ts';
 	import { SecretEntry } from '../../secret-entry.svelte.ts';
 	import type { SandboxSetup } from './setup.ts';
 

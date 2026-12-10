@@ -119,13 +119,13 @@ test('an exported name in two files of one package is a finding', () => {
 				[
 					at(
 						'TwinWay',
-						'apps/terminal/src/commands.ts',
+						'apps/terminal/src/commands/commands.ts',
 						'svarness',
 						true,
 					),
 					at(
 						'TwinWay',
-						'apps/terminal/src/parity.ts',
+						'apps/terminal/src/commands/parity.ts',
 						'svarness',
 						true,
 					),
@@ -134,8 +134,8 @@ test('an exported name in two files of one package is a finding', () => {
 			),
 		),
 		[
-			'TwinWay @ apps/terminal/src/commands.ts',
-			'TwinWay @ apps/terminal/src/parity.ts',
+			'TwinWay @ apps/terminal/src/commands/commands.ts',
+			'TwinWay @ apps/terminal/src/commands/parity.ts',
 		],
 	);
 });

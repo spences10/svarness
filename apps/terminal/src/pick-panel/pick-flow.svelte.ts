@@ -1,7 +1,7 @@
-import type { Choice } from '../commands.ts';
+import type { Choice } from '../commands/commands.ts';
 import { choose_model, model_options } from '../model-choices.ts';
 import type { ModelServices } from '../services.ts';
-import type { Settings } from '../settings.svelte.ts';
+import type { Settings } from '../settings/settings.svelte.ts';
 import { settings_pick } from './settings-pick.ts';
 
 // A list to pick from; back returns to the settings panel.

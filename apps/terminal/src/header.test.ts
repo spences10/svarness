@@ -2,7 +2,7 @@ import { brand_text, themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import Header from './header.svelte';
-import { retry_frame_waits } from './test-frames.ts';
+import { retry_frame_waits } from './test/frames.ts';
 
 async function row(width: number, label: string, check?: string) {
 	const ui = retry_frame_waits(

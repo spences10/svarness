@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
-import { retry_frame_waits } from '../../test-frames.ts';
+import { retry_frame_waits } from '../../test/frames.ts';
 import { mcp as mcp_extension } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };

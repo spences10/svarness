@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { parse_launch, usage } from './args.ts';
 import { create_demo } from './demo.ts';
-import { set_link_root } from './markdown-text.ts';
+import { set_link_root } from './transcript/markdown-text.ts';
 import {
 	type Cover,
 	draw_cover,

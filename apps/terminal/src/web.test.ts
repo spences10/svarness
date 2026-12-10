@@ -6,10 +6,10 @@ import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
-import { run_command } from './commands.ts';
-import { track_ended_agents } from './ended-agents.svelte.ts';
+import { run_command } from './commands/commands.ts';
+import { track_ended_agents } from './agent/ended-agents.svelte.ts';
 import { bind_session_services } from './session-services.svelte.ts';
-import { Settings } from './settings.svelte.ts';
+import { Settings } from './settings/settings.svelte.ts';
 
 const opened: string[] = [];
 

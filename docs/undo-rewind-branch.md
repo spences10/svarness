@@ -36,6 +36,6 @@ whose diff was over 256 KiB cannot be reverted. Undo and rewind wait
 for an idle session.
 
 Source: `revert_text` in
-[apps/terminal/src/commands.ts](../apps/terminal/src/commands.ts),
+[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts),
 [apps/terminal/src/rewind-panel.svelte](../apps/terminal/src/rewind-panel.svelte),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).

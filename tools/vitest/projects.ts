@@ -78,7 +78,7 @@ export const projects: TestProjectInlineConfiguration[] = [
 			name: 'apps/terminal',
 			root: 'apps/terminal',
 			include: ['src/**/*.test.ts'],
-			setupFiles: [...setup, './src/test-env.ts'],
+			setupFiles: [...setup, './src/test/env.ts'],
 			server: { deps: { inline: ['opentui-svelte'] } },
 			pool: 'forks',
 			execArgv: terminal_flags,

@@ -18,14 +18,14 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import which from 'which';
 import App from './app.svelte';
-import { history_options } from './commands.ts';
+import { history_options } from './commands/commands.ts';
 import { create_demo } from './demo.ts';
 import { take_reload } from './reload.ts';
 import { revert_text } from './revert-text.ts';
 import type { AppServices } from './services.ts';
-import { Settings } from './settings.svelte.ts';
-import { frame_with, retry_frame_waits } from './test-frames.ts';
-import { png } from './test-image.ts';
+import { Settings } from './settings/settings.svelte.ts';
+import { frame_with, retry_frame_waits } from './test/frames.ts';
+import { png } from './test/image.ts';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {

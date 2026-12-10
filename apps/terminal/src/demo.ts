@@ -11,7 +11,10 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import which from 'which';
-import { format_size, image_dimensions } from './attachments.ts';
+import {
+	format_size,
+	image_dimensions,
+} from './composer/attachments.ts';
 import { make_changelog } from './demo/changelog.ts';
 import { edit, undo } from './demo/edits.ts';
 import { images, sample_image } from './demo/images.ts';

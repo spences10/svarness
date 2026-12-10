@@ -5,7 +5,7 @@
 		path_language,
 		type Theme,
 	} from '@svarness/view';
-	import CodeRow from '../code-row.svelte';
+	import CodeRow from '../transcript/code-row.svelte';
 
 	let {
 		value,

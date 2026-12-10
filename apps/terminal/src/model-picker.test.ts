@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import App from './app.svelte';
 import { model_label, model_options } from './model-choices.ts';
-import { Settings } from './settings.svelte.ts';
-import { retry_frame_waits } from './test-frames.ts';
+import { Settings } from './settings/settings.svelte.ts';
+import { retry_frame_waits } from './test/frames.ts';
 
 for (const key of Object.keys(process.env))
 	if (/_API_KEY$|_TOKEN$/.test(key)) delete process.env[key];

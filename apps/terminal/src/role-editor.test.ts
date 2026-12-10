@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { default_role, read_role, role_path } from '@svarness/model';
 import { themes } from '@svarness/view';
-import SettingsPanel from './settings-panel.svelte';
-import { Settings } from './settings.svelte.ts';
+import SettingsPanel from './settings/panel.svelte';
+import { Settings } from './settings/settings.svelte.ts';
 
 for (const width of [52, 100])
 	test(`personal role opens, cancels, creates and edits at ${width} columns`, async () => {

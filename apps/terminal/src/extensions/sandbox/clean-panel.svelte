@@ -2,8 +2,8 @@
 	import type { LeftOver, LeftSandbox } from '@svarness/sandbox';
 	import type { Theme } from '@svarness/view';
 	import { onMount, untrack } from 'svelte';
-	import CommandPicker from '../../command-picker.svelte';
-	import type { Choice } from '../../commands.ts';
+	import CommandPicker from '../../composer/command-picker.svelte';
+	import type { Choice } from '../../commands/commands.ts';
 	import type { SandboxSetup } from './setup.ts';
 
 	let {

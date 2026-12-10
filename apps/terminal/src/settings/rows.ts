@@ -1,0 +1,155 @@
+// The rows of the settings panel (panel.svelte): which show in
+// each of its panels and under a filter, and the key hint for one.
+import {
+	mcp_row,
+	server_row,
+	type McpServerRow,
+} from './mcp-fields.ts';
+import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
+import { settings_sections } from './sections.ts';
+import {
+	fields,
+	type Field,
+	type Settings,
+} from './settings.svelte.ts';
+
+const role_row = {
+	kind: 'file',
+	key: 'role',
+	label: 'Personal role',
+	hint: 'Open your role.md. You can also ask the agent to change your role.',
+} as const;
+
+// The heading of a section of the first screen. Enter or Left / Right
+// folds it; its rows stay out of the list while it is folded.
+export type SectionRow = {
+	kind: 'heading';
+	key: string;
+	label: string;
+	hint: string;
+	id: string;
+	count: number;
+};
+
+export type SettingsRow =
+	| SectionRow
+	| typeof role_row
+	| Field
+	| typeof sandbox_row
+	| typeof mcp_row
+	| McpServerRow;
+
+export type SettingsSection = 'sandbox' | 'mcp' | undefined;
+
+export function initial_section(key?: Field['key']): SettingsSection {
+	return sandbox_fields.some((f) => f.key === key)
+		? 'sandbox'
+		: undefined;
+}
+
+// The sandbox fields and the MCP servers sit behind one row each, in a
+// panel of their own.
+const general: readonly SettingsRow[] = [
+	...fields.filter((f) => !sandbox_fields.includes(f)),
+	role_row,
+	mcp_row,
+	sandbox_row,
+];
+
+// The rows of a panel that match `search` (lowercase; empty for all). A
+// search in the general panel also finds the sandbox fields.
+// Model fields need the catalogue; thinking only shows for models that reason.
+export function settings_rows(
+	settings: Settings,
+	section: SettingsSection,
+	search: string,
+): SettingsRow[] {
+	const matching = (() => {
+		if (section === 'mcp')
+			return (settings.mcp?.list ?? []).map(server_row);
+
+		if (section) return sandbox_fields;
+
+		return search ? [...general, ...sandbox_fields] : general;
+	})();
+
+	const rows = matching.filter((f) => {
+		if (search && !f.label.toLowerCase().includes(search))
+			return false;
+
+		if (
+			f.kind === 'heading' ||
+			f.kind === 'group' ||
+			f.kind === 'server' ||
+			f.kind === 'file'
+		)
+			return true;
+
+		return f.kind === 'pick'
+			? !!settings.catalog
+			: f.key !== 'thinking' || settings.choices(f).length > 0;
+	});
+
+	return section || search ? rows : with_headings(rows, settings);
+}
+
+// The rows of the first screen under a heading per section, less the
+// rows of a folded one.
+function with_headings(
+	rows: SettingsRow[],
+	settings: Settings,
+): SettingsRow[] {
+	return settings_sections.flatMap<SettingsRow>((s) => {
+		const own = s.keys.flatMap((key) =>
+			rows.filter((r) => r.key === key),
+		);
+
+		if (!own.length) return [];
+		const folded = settings.folds.has(s.id);
+
+		return [
+			{
+				kind: 'heading',
+				key: `section:${s.id}`,
+				label: (folded ? '▸ ' : '▾ ') + s.title,
+				hint: s.hint,
+				id: s.id,
+				count: own.length,
+			},
+			...(folded ? [] : own),
+		];
+	});
+}
+
+// The keys line under the panel for the selected row.
+export function settings_key_hint(
+	row: SettingsRow | undefined,
+	state: {
+		editing: boolean;
+		filter: string;
+		section: SettingsSection;
+	},
+) {
+	if (state.editing) return 'Enter save · Esc cancel';
+
+	if (state.filter)
+		return '↑↓ move · Enter choose · Esc clear filter';
+
+	if (row?.kind === 'heading')
+		return '↑↓ move · Enter or ←→ fold · PgUp/PgDn section · Esc close';
+
+	if (row?.kind === 'group' || row?.kind === 'file')
+		return '↑↓ move · Enter open · PgUp/PgDn section · Esc close';
+	const leave = state.section ? 'Esc back to settings' : 'Esc close';
+
+	if (!row) return leave;
+
+	if (row.kind === 'server')
+		return `↑↓ move · Enter or ←→ on/off · ${leave}`;
+
+	const jump = state.section ? '' : ' · PgUp/PgDn section';
+
+	return row.kind === 'text'
+		? `↑↓ move · Enter edit${jump} · ${leave}`
+		: `↑↓ move · ←→ change${jump} · ${leave}`;
+}

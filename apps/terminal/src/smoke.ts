@@ -19,7 +19,7 @@ import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
 import { create_demo, tour_view } from './demo.ts';
-import { Settings } from './settings.svelte.ts';
+import { Settings } from './settings/settings.svelte.ts';
 import { view_cache } from './views.ts';
 
 async function until(

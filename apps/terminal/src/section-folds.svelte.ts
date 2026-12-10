@@ -1,5 +1,5 @@
 // Which sections of the settings panel's first screen are folded
-// (settings-sections.ts). Kept for the run, so the panel opens as left.
+// (settings/sections.ts). Kept for the run, so the panel opens as left.
 export class SectionFolds {
 	#ids = $state<string[]>([]);
 

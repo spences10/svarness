@@ -10,7 +10,7 @@ import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 import { sample_image } from '../demo/images.ts';
-import { Settings } from '../settings.svelte.ts';
+import { Settings } from '../settings/settings.svelte.ts';
 
 async function paste_image(page: Page) {
 	await page
