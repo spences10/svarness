@@ -11,6 +11,7 @@ import {
 	type WorkspacePorts,
 } from './agent-options.ts';
 import { Agent, type AgentWorkspace } from './agent.svelte.ts';
+import { agent_failure_text, finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { BranchDesk } from './branch-desk.svelte.ts';
 import type { BranchChoice, BranchPort } from './branch-review.ts';
@@ -306,8 +307,12 @@ export class Team {
 
 		if (workspace)
 			void agent.closed.then(() => {
-				agent.prompt_branch = this.#options.branch_prompt?.() ?? true;
-				this.#hand_back_notice(agent);
+				agent.prompt_branch =
+					!!this.#options.branches &&
+					(this.#options.branch_prompt?.() ?? true);
+				const text = hand_back_text(agent, this.mailbox.messages);
+
+				if (text && !this.#disposed) notify_coordinator(this, text);
 				void this.#branches.arrived(agent);
 			});
 		this.#start();
@@ -341,7 +346,7 @@ export class Team {
 		if (!text.trim()) throw new Error('Nothing to send.');
 
 		if (!agent.deliver(text.trim()))
-			throw new Error(`Agent ${name} is ${agent.status}.`);
+			throw new Error(finished_text(agent, agent.prompt_branch));
 		this.#start();
 	}
 
@@ -464,18 +469,6 @@ export class Team {
 		this.#inbox.recheck();
 	}
 
-	#hand_back_notice(agent: Agent) {
-		if (this.#disposed) return;
-
-		const text = hand_back_text(
-			agent,
-			this.mailbox.messages,
-			!!this.#options.branches && agent.prompt_branch,
-		);
-
-		if (text) notify_coordinator(this, text);
-	}
-
 	// A turn's final reply goes to the coordinator as the agent's result.
 	#ran(agent: Agent) {
 		try {
@@ -487,10 +480,15 @@ export class Team {
 		if (this.#disposed) return;
 
 		if (agent.status === 'failed')
-			this.post(agent.name, {
-				kind: 'result',
-				text: `Failed: ${agent.error}`,
-			});
+			// Once its checkout is closed: what became of its work is part of it.
+			void agent.closed.then(
+				() =>
+					!this.#disposed &&
+					this.post(agent.name, {
+						kind: 'result',
+						text: agent_failure_text(agent, agent.prompt_branch),
+					}),
+			);
 		else if (agent.status === 'idle' || agent.status === 'queued')
 			this.post(agent.name, { kind: 'result', ...agent.report });
 		this.#start();

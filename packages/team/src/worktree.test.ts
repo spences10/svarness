@@ -343,3 +343,101 @@ test('a failed hand-back tells the coordinator the sandbox was kept', async () =
 	]);
 	team.dispose();
 });
+
+// A team whose agent's model fails at once, in a checkout `close` settles.
+function failing(
+	close: ReturnType<typeof checkout>['opened']['close'],
+) {
+	const own = checkout();
+
+	own.opened.close = close;
+
+	return new Team({
+		parent: {
+			model: {
+				async reply() {
+					throw new Error('Model request failed');
+				},
+			},
+			writer: writer_of(),
+		},
+		mode: () => 'auto',
+		open_workspace: async () => own.opened,
+	});
+}
+
+const results_of = (team: Team) =>
+	team.mailbox.messages
+		.filter((mail) => mail.kind === 'result')
+		.map((mail) => `${mail.from}: ${mail.text}`);
+
+test('an agent that fails says its changes are on a branch', async () => {
+	const team = failing(async () => ({
+		branch: 'agents/a',
+		kept: true,
+		commits: 1,
+		diffstat: ' a.txt | 1 +',
+	}));
+
+	await team.open(spec);
+	await until(() => results_of(team).length > 0);
+	expect(results_of(team)).toEqual([
+		'a: Failed: Model request failed\nIts changes are on branch agents/a (1 commit):\n a.txt | 1 +\nThe branch is kept; nothing is merged. `git diff HEAD...agents/a` shows it.',
+	]);
+	team.dispose();
+});
+
+test('an agent that fails with a surviving sandbox says it is kept', async () => {
+	const team = failing(async () => {
+		throw new Error(
+			'The changes of agent a did not come back, so sandbox s at daytona is kept: no route. /sandbox clean tries again.',
+		);
+	});
+
+	await team.open(spec);
+	await until(() => results_of(team).length > 0);
+	expect(results_of(team)).toEqual([
+		'a: Failed: Model request failed\nIts changes did not come back. The changes of agent a did not come back, so sandbox s at daytona is kept: no route. /sandbox clean tries again.',
+	]);
+	expect(system_texts(team)).toEqual([]);
+	expect(() => team.send('a', 'go on')).toThrow(
+		'Agent a is failed. Its changes did not come back.',
+	);
+	team.dispose();
+});
+
+test('an agent that fails with no changes says there is nothing to recover', async () => {
+	const team = failing(async () => ({
+		branch: 'agents/a',
+		kept: false,
+		commits: 0,
+		diffstat: '',
+	}));
+
+	await team.open(spec);
+	await until(() => results_of(team).length > 0);
+	expect(results_of(team)).toEqual([
+		'a: Failed: Model request failed\nIt made no changes, so there is nothing to recover.',
+	]);
+	team.dispose();
+});
+
+test('an agent without a checkout of its own fails with the reason only', async () => {
+	const team = new Team({
+		parent: {
+			model: {
+				async reply() {
+					throw new Error('Model request failed');
+				},
+			},
+		},
+		mode: () => 'auto',
+	});
+
+	team.spawn({ name: 'a', task: 't' });
+	await until(() => results_of(team).length > 0);
+	expect(results_of(team)).toEqual([
+		'a: Failed: Model request failed',
+	]);
+	team.dispose();
+});
