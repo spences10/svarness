@@ -292,6 +292,8 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'eventType',
 	// The process result of a command (packages/core/src/contracts.ts)
 	'exitCode',
+	// opentype.js 2's variable font API (scripts/logo-kit.ts)
+	'getTransform',
 	// Daytona's REST API (packages/sandbox/src/providers/daytona/)
 	'autoStopInterval',
 	'networkBlockAll',
