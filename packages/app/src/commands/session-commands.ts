@@ -1,6 +1,6 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
-import { compaction_label } from '@svarness/view';
+import { compaction_label, type RewindChoice } from '@svarness/view';
 import { history_options } from '../history-options.ts';
 import { revert_text } from '../revert-text.ts';
 import type { AppServices } from '../services.ts';
@@ -97,7 +97,6 @@ export function name_command(args: string, services?: AppServices) {
 }
 
 // What the rewind panel offers at a turn.
-export type RewindAction = 'files' | 'conversation' | 'branch';
 
 // /rewind: the panel of turns to go back to, or why there is nothing there.
 export function rewind_command(
@@ -114,7 +113,7 @@ export async function rewind_to(
 	chat: Conversation,
 	services: AppServices | undefined,
 	turn_index: number,
-	action: RewindAction,
+	action: RewindChoice,
 ): Promise<{
 	draft: string;
 	images: ImageAttachment[];

@@ -38,7 +38,7 @@ in that baseline and in `tools/checks/drift-policy.ts`.
   settings and policies that actually apply (for example, "always
   needs approval" when a setting can turn the review off).
 - **Docs versus code:** `docs/*.md`, the README and the demo tour
-  (`apps/terminal/src/demo/`) describing commands, keys, settings,
+  (`packages/app/src/demo/`) describing commands, keys, settings,
   defaults or lists that the code has changed. A list copied into a
   doc (denylist, allowlist, env patterns) instead of pointing to its
   file.

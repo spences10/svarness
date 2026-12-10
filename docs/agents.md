@@ -202,6 +202,17 @@ time
   read-only and runs nothing. The coordinator's model is told the
   count, such as `54 commands run, 2 failed`, not the list.
 
+- In the conversation, a delivered message shows as one row, in the
+  terminal and the browser twin alike, such as
+  `▸ Result from agent fix-review-223 · 14 commands run · 3 changes (click to expand)`,
+  `▸ From the system: agents/observability-250 was merged`. A click
+  opens the agent's text, with the commands behind the row above; in
+  the terminal Ctrl+T opens every one. A question from an agent is not
+  collapsed: its text shows under its row, since you answer it. The
+  row is drawn from the message's header
+  ([packages/view/src/team-message.ts](../packages/view/src/team-message.ts));
+  the model still reads the whole message.
+
 The mailbox is kept in memory for the session; it is not saved yet.
 
 ## The agents panel

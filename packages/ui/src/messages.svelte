@@ -10,6 +10,7 @@
 	} from '@svarness/core';
 	import { chip_label } from '@svarness/core/image-limits';
 	import {
+		parse_team_message,
 		seconds,
 		usage_line,
 		type CodeColors,
@@ -18,6 +19,7 @@
 	import CommandHistory from './command-history.svelte';
 	import { get_primitives } from './primitives.ts';
 	import Reply from './reply.svelte';
+	import TeamMessage from './team-message.svelte';
 
 	let {
 		messages,
@@ -25,6 +27,7 @@
 		theme,
 		max_lines = Infinity,
 		welcome,
+		open = false,
 		onpin = () => {},
 		compaction,
 		user_text,
@@ -38,6 +41,8 @@
 		max_lines?: number;
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
+		// Ctrl+T in the terminal: open every team message.
+		open?: boolean;
 		onpin?: (id: number) => void;
 		// Each app draws these four itself, from the message.
 		compaction: Snippet<[M]>;
@@ -65,9 +70,24 @@
 			backgroundColor={theme.surface}
 			flexShrink={0}
 		>
-			{@render user_text(message)}
-			{#if message.commands?.length}
-				<CommandHistory commands={message.commands} {theme} />
+			{@const team = parse_team_message(message.text)}
+			{#if team}
+				<!-- A teammate's report: one row; the text and commands open behind it. -->
+				<TeamMessage
+					message={team}
+					commands={message.commands}
+					{theme}
+					{open}
+				>
+					{#snippet body(text: string)}
+						{@render user_text({ ...message, text })}
+					{/snippet}
+				</TeamMessage>
+			{:else}
+				{@render user_text(message)}
+				{#if message.commands?.length}
+					<CommandHistory commands={message.commands} {theme} />
+				{/if}
 			{/if}
 			{#each message.images ?? [] as image, n (n)}
 				<Image

@@ -28,6 +28,8 @@ export * from './status.ts';
 
 export * from './tab-title.ts';
 
+export * from './team-message.ts';
+
 export * from './thinking.ts';
 
 export * from './trace.ts';

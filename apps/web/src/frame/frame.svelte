@@ -28,11 +28,15 @@
 		Directive: Nothing as Primitives['Directive'],
 		Image: Nothing as Primitives['Image'],
 		Pixels: Nothing as Primitives['Pixels'],
+		Scroll: Nothing as Primitives['Scroll'],
+		Input: Nothing as Primitives['Input'],
 		reduced_motion: () => false,
 		text_width: (text) => Array.from(text).length,
 		link_href: () => '',
 		block_room: () => () => undefined,
 		text_room: () => () => undefined,
+		// A view takes no keys.
+		on_key: () => {},
 	});
 
 	set_view_theme(() => css_theme);

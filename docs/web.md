@@ -12,6 +12,14 @@ machine. It stops working when you exit. F2 or the Approvals link
 opens the same [approval settings](settings.md) as F2 → Approvals in
 the terminal.
 
+The page draws Markdown with the same component as the terminal, so
+each piece carries an ARIA role: headings (with their level), lists
+and list items, tables with rows, column headers and cells, block
+quotes, rules, inline code and task boxes (a checkbox with its state).
+Grid lines, list numbers and bullets, and the `#` before deep headings
+are hidden from assistive technology. Rows that open and close say
+whether they are open. Nobody has tested this with a screen reader.
+
 From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views, compaction cards), send
 messages (Enter sends, Shift+Enter adds a line; there is no Send
@@ -82,9 +90,15 @@ Security:
   includes commands that change settings (`/check` sets the command
   run after edits, `/suggest`), the session (`/new`, `/name`,
   `/compact`, `/undo`) or widgets. Anyone holding the link can run
-  them, as they can already send a message or change approvals. A
-  command the list lacks, or one that opens a panel or picker, is
-  refused.
+  them, as they can already send a message or change approvals. Text
+  that starts with `/` is always a command and is never sent to the
+  model: one the list lacks is refused, as an unknown command or as
+  one that runs only in the terminal.
+- Another action applies a choice from a list such as `/model` opens,
+  and `resume` switches sessions. So the page can change the model and
+  the theme, remove a provider's stored login (`/logout`) and switch
+  to another saved session. Each choice must be a row the terminal
+  would list; there is no approval step.
 - Views run in `<iframe sandbox="allow-scripts">` with an opaque
   origin and a strict CSP: no fetch, images, fonts, frames or forms.
 

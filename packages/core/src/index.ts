@@ -193,3 +193,5 @@ export type {
 	TraceSpanDetail,
 	TraceSpanKind,
 } from './trace.ts';
+
+export { team_header, team_header_pattern } from './team-header.ts';

@@ -63,6 +63,7 @@
 				<Text
 					fg={theme.danger}
 					onclick={() => onremove(item.id)}
+					pre
 					content="× "
 				/>
 				<Text

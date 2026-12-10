@@ -1,6 +1,7 @@
 import { type Choice } from '../commands/commands.ts';
 import { model_options, provider_options } from '../model-choices.ts';
 import type { ModelServices } from '../services.ts';
+import { pick_titles } from './pick-titles.ts';
 
 // A list to pick from for a row of the settings panel.
 export type SettingsPick = {
@@ -33,5 +34,10 @@ export async function settings_pick(
 			'No provider is set up. Choose a provider first, or /login.',
 		);
 
-	return { kind: 'model', title: 'Model', options, back: true };
+	return {
+		kind: 'model',
+		title: pick_titles.model,
+		options,
+		back: true,
+	};
 }

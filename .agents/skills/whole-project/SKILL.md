@@ -59,7 +59,7 @@ with what you would do instead.
   you changed and update it: `docs/*.md`
   (`apps/terminal/src/docs.test.ts` checks commands, settings and
   their defaults, and `/tools`), the README, the demo tour
-  (`apps/terminal/src/demo/`), the system prompt's capability text,
+  (`packages/app/src/demo/`), the system prompt's capability text,
   settings, tests and the changeset.
 
 Caring about the whole is not a licence to widen the task: a problem
@@ -71,6 +71,7 @@ on the way past.
 - Read the diff as the person who maintains it next. Remove what is
   not needed.
 - Run `pnpm run check`, `pnpm run test` and `pnpm run build`. For UI,
-  look at it in the terminal and in `/web`, at a narrow and a wide
-  width.
+  look at it in the terminal, at a narrow and a wide width, and in
+  `/web` at desktop widths (the page is only used on the same machine,
+  not on a phone).
 - Say what was not done or not checked.

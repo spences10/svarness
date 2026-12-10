@@ -4,7 +4,6 @@ import {
 	completed_command,
 	is_command_start,
 	matching_options,
-	named_command,
 	picker_start,
 	step_picker,
 } from './command-picker.ts';
@@ -73,13 +72,6 @@ test('a draft starts a command name only while it is / and no space', () => {
 	expect(is_command_start('/model ')).toBe(false);
 	expect(is_command_start('hi /')).toBe(false);
 	expect(is_command_start('')).toBe(false);
-});
-
-test('a draft names a command by its first word, and an unlisted one is none', () => {
-	expect(named_command(commands, '/model gpt')?.id).toBe('model');
-	expect(named_command(commands, ' /help')?.id).toBe('help');
-	expect(named_command(commands, '/nope')).toBeUndefined();
-	expect(named_command(commands, 'say /help')).toBeUndefined();
 });
 
 test('the footer names the keys the picker has', () => {

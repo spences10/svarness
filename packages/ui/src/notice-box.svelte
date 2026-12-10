@@ -22,7 +22,7 @@
 </script>
 
 {#if lines.length}
-	<Box marginTop={margin_top} flexShrink={0}>
+	<Box marginTop={margin_top} flexShrink={0} scroll_x>
 		{#each lines as parts, l (l)}
 			<Text fg={theme.text} pre>
 				{#each parts as part, i (i)}{#if part.href}<Link

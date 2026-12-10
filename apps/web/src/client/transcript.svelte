@@ -11,6 +11,7 @@
 		WireMessage,
 		WireScalars,
 	} from '../wire/index.ts';
+	import { get_app } from './context.ts';
 	import { web_primitives } from './primitives/index.ts';
 
 	let {
@@ -25,6 +26,9 @@
 		splash?: WireScalars['splash'];
 		theme?: WebTheme;
 	} = $props();
+
+	// Read while the component starts: a context cannot be read in a click.
+	const app = get_app();
 
 	set_primitives(web_primitives());
 
@@ -107,7 +111,12 @@
 		}}
 	>
 		<div class="log" {@attach follow}>
-			<Messages {messages} replying={busy} theme={css_code_colors}>
+			<Messages
+				{messages}
+				replying={busy}
+				theme={css_code_colors}
+				onpin={(id) => app.pin?.(id)}
+			>
 				{#snippet compaction(message)}
 					{#if message.compaction}
 						<CompactionCard

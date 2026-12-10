@@ -12,7 +12,6 @@
 		opens_panel,
 		run_command,
 	} from '@svarness/app/commands/run';
-	import type { RewindAction } from '@svarness/app/commands/session-commands';
 	import { composer_hint, steer_key } from '@svarness/app/composer';
 	import { chip_line } from '@svarness/app/composer/attachments';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
@@ -46,6 +45,7 @@
 		queue_rows,
 		themes,
 		track_messages,
+		type RewindChoice,
 		type Theme,
 	} from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
@@ -272,7 +272,7 @@
 				else if (result.kind === 'pick')
 					pick.open({
 						kind: result.pick,
-						title: result.pick === 'model' ? 'Model' : 'Log out of',
+						title: result.title,
 						options: result.options,
 						back: false,
 					});
@@ -297,7 +297,7 @@
 	}
 
 	// Put the turn's message back in the composer to edit and send again.
-	async function rewind(turn_index: number, action: RewindAction) {
+	async function rewind(turn_index: number, action: RewindChoice) {
 		panel = undefined;
 		await rewind_flow({
 			chat,

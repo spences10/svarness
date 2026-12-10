@@ -143,7 +143,8 @@ svg text {
 	flex: none;
 	width: clamp(18rem, 28%, 36rem);
 	min-height: 0;
-	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
 }
 .transcript-wrap {
 	flex: 1;
@@ -568,7 +569,6 @@ textarea {
 	}
 	.widgets {
 		width: auto;
-		overflow: visible;
 	}
 	.transcript-wrap {
 		flex: none;

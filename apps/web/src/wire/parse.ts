@@ -104,6 +104,28 @@ function parse_command(
 	return { ok: true, action: { action: 'command', text } };
 }
 
+// A choice of a picker: the picker's name and the id of the row.
+function parse_pick(record: Record<string, unknown>): ParsedAction {
+	const bad = extra(record, ['action', 'pick', 'id']);
+
+	if (bad) return { ok: false, error: `Unknown field "${bad}".` };
+	const { pick, id } = record;
+
+	if (
+		typeof pick !== 'string' ||
+		!/^[a-z][a-z-]{0,31}$/.test(pick) ||
+		typeof id !== 'string' ||
+		!id ||
+		id.length > max_name
+	)
+		return {
+			ok: false,
+			error: 'Expected a picker name and a row id.',
+		};
+
+	return { ok: true, action: { action: 'pick', pick, id } };
+}
+
 // Opening an agent's conversation, or stopping the agent.
 function parse_agent_action(
 	name: 'agent_view' | 'agent_stop',
@@ -134,6 +156,8 @@ export function parse_action(body: unknown): ParsedAction {
 	if (name === 'send') return parse_send(record);
 
 	if (name === 'command') return parse_command(record);
+
+	if (name === 'pick') return parse_pick(record);
 
 	if (name === 'set_approval') {
 		const field =

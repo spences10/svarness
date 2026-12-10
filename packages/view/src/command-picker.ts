@@ -64,15 +64,3 @@ export const completed_command = (option: {
 // Whether a draft is the start of a command name: a / and no space yet.
 export const is_command_start = (draft: string) =>
 	/^\/\S*$/.test(draft);
-
-// The listed command a draft names, as the first word.
-export function named_command<T extends { label: string }>(
-	commands: readonly T[],
-	draft: string,
-): T | undefined {
-	const word = draft.trim().split(/\s/)[0];
-
-	return word.startsWith('/')
-		? commands.find((command) => command.label === word)
-		: undefined;
-}

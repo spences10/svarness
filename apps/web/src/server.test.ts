@@ -109,6 +109,7 @@ async function open(
 		commands?: {
 			list(): WireCommand[];
 			run(text: string): Promise<CommandOutcome>;
+			pick(pick: string, id: string): Promise<CommandOutcome>;
 		};
 	} = {},
 ) {
@@ -422,6 +423,14 @@ test('actions are validated strictly', async () => {
 		{ action: 'command', text: '/check ' },
 		{ action: 'command', text: '/check', extra: true },
 		{ action: 'command', text: '/' + 'x'.repeat(100_000) },
+		{ action: 'pick' },
+		{ action: 'pick', pick: 'model' },
+		{ action: 'pick', id: 'a/b' },
+		{ action: 'pick', pick: 5, id: 'a' },
+		{ action: 'pick', pick: 'model', id: '' },
+		{ action: 'pick', pick: 'Model!', id: 'a' },
+		{ action: 'pick', pick: 'model', id: 'a', extra: true },
+		{ action: 'pick', pick: 'model', id: 'x'.repeat(300) },
 	];
 
 	for (const body of bad)
@@ -1095,6 +1104,20 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	const s = await open(scripted('ok'), {
 		commands: {
 			list: () => list,
+			async pick(pick, id) {
+				ran.push(`${pick}:${id}`);
+
+				if (id === 'bad') throw new Error('Not a row.');
+
+				return pick === 'model'
+					? {
+							kind: 'pick',
+							pick: 'logout',
+							title: 'Next',
+							options: [{ id: 'z', label: 'Z', description: '' }],
+						}
+					: { kind: 'message', notice: [[{ text: 'Chosen.' }]] };
+			},
 			async run(text) {
 				ran.push(text);
 
@@ -1136,6 +1159,37 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	expect(refused.status).toBe(409);
 	expect(await refused.text()).toContain('runs in the terminal');
 	expect(ran).toEqual(['/check', '/check npm test', '/boom']);
+
+	const chosen = await s.post({
+		action: 'pick',
+		pick: 'theme',
+		id: 'dark',
+	});
+
+	expect(await chosen.json()).toEqual({
+		ok: true,
+		outcome: { kind: 'message', notice: [[{ text: 'Chosen.' }]] },
+	});
+
+	const second = await s.post({
+		action: 'pick',
+		pick: 'model',
+		id: 'a/b',
+	});
+
+	expect((await second.json()).outcome).toMatchObject({
+		kind: 'pick',
+		title: 'Next',
+	});
+
+	const refused_row = await s.post({
+		action: 'pick',
+		pick: 'model',
+		id: 'bad',
+	});
+
+	expect(refused_row.status).toBe(409);
+	expect(await refused_row.text()).toContain('Not a row.');
 });
 
 test('without commands from the terminal the page has none and the action is refused', async () => {
@@ -1146,5 +1200,10 @@ test('without commands from the terminal the page has none and the action is ref
 
 	expect(
 		(await s.post({ action: 'command', text: '/check' })).status,
+	).toBe(409);
+
+	expect(
+		(await s.post({ action: 'pick', pick: 'model', id: 'a/b' }))
+			.status,
 	).toBe(409);
 });

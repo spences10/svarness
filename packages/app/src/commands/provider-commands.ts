@@ -1,4 +1,5 @@
 import { model_options } from '../model-choices.ts';
+import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { ModelServices } from '../services.ts';
 
 const no_provider =
@@ -16,7 +17,12 @@ export async function model_command(models?: ModelServices) {
 	const options = await model_options(need(models));
 
 	return options.length
-		? { kind: 'pick' as const, pick: 'model' as const, options }
+		? {
+				kind: 'pick' as const,
+				pick: 'model' as const,
+				title: pick_titles.model,
+				options,
+			}
 		: { kind: 'message' as const, text: no_provider };
 }
 
@@ -46,7 +52,12 @@ export async function logout_command(
 		}));
 
 		return options.length
-			? { kind: 'pick' as const, pick: 'logout' as const, options }
+			? {
+					kind: 'pick' as const,
+					pick: 'logout' as const,
+					title: pick_titles.logout,
+					options,
+				}
 			: {
 					kind: 'message' as const,
 					text: 'No stored credentials. Environment keys are not stored here; unset them in your shell.',

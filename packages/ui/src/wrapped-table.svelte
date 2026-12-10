@@ -87,26 +87,27 @@
 	});
 </script>
 
-<Box flexShrink={0} scroll_x>
+<Box flexShrink={0} scroll_x role="table">
 	{#each lines as line, i (i)}
 		{#if line.kind === 'rule'}
-			<Text fg={border} content={line.text} />
+			<Text decorative fg={border} content={line.text} />
 		{:else}
 			{@const bold = line.bold}
-			<Text fg={text} pre
-				><Span fg={border}>│</Span
-				>{#each line.cells as cell, c (c)}{' '}{#each cell.pieces as piece, p (p)}<Span
-							fg={piece.style.href ? undefined : piece.style.fg}
-							bold={bold || piece.style.bold}
-							italic={piece.style.italic}
-							strike={piece.style.strike}
-							>{#if piece.style.href}<Link
-									href={piece.style.href}
-									fg={piece.style.fg}>{piece.text}</Link
-								>{:else}{piece.text}{/if}</Span
-						>{/each}{' '.repeat(widths[c] - cell.used + 1)}<Span
-						fg={border}>│</Span
-					>{/each}</Text
+			<Text fg={text} pre role="row"
+				><Span decorative fg={border}>│</Span
+				>{#each line.cells as cell, c (c)}<Span
+						role={bold ? 'columnheader' : 'cell'}
+						>{' '}{#each cell.pieces as piece, p (p)}<Span
+								fg={piece.style.href ? undefined : piece.style.fg}
+								bold={bold || piece.style.bold}
+								italic={piece.style.italic}
+								strike={piece.style.strike}
+								>{#if piece.style.href}<Link
+										href={piece.style.href}
+										fg={piece.style.fg}>{piece.text}</Link
+									>{:else}{piece.text}{/if}</Span
+							>{/each}{' '.repeat(widths[c] - cell.used + 1)}</Span
+					><Span decorative fg={border}>│</Span>{/each}</Text
 			>
 		{/if}
 	{/each}

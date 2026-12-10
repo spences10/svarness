@@ -7,7 +7,7 @@ import type { ThemeColors } from '@svarness/view';
 // The app's boxes pass them as `scrollbarOptions`; the log's box is set by
 // `ScrollWatch.attach`, which already holds it.
 export function scroll_options(
-	theme: ThemeColors,
+	theme: Pick<ThemeColors, 'muted' | 'surface'>,
 	track: string = theme.surface,
 ) {
 	return {

@@ -1,5 +1,7 @@
 import {
+	apply_page_pick,
 	page_commands,
+	page_refusal,
 	run_page_command,
 	type PageCommandDeps,
 } from '@svarness/app/commands/page-commands';
@@ -38,8 +40,15 @@ export const twin_launcher =
 				extensions: web.extensions,
 				commands: web.run && {
 					list: () => page_commands(chat),
+					refusal: page_refusal,
 					run: (line) =>
 						run_page_command(line, { chat, services, ...web.run! }),
+					pick: (pick, id) =>
+						apply_page_pick(pick, id, {
+							chat,
+							services,
+							...web.run!,
+						}),
 				},
 			}),
 		);
