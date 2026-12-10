@@ -165,9 +165,12 @@ opened by
    a sandbox of that name is left at the provider.
 2. The repository goes in as you have it, uncommitted changes
    included, without the files the secrets denylist matches
-   ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). The local
-   commit it started from is kept as
-   `refs/svarness/sandboxes/<sandbox>`.
+   ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). The sandbox's
+   repository has your git history up to HEAD and the default branch,
+   with your uncommitted changes as one commit on top, unless the
+   history is withheld ([sandboxes](sandboxes.md#git-history)); the
+   agent's notes say which. The local commit it started from is kept
+   as `refs/svarness/sandboxes/<sandbox>`.
 3. The agent's read tools, writer, shell, check and views run in the
    sandbox. Its context is built for the sandbox
    ([box-context.ts](../packages/model/src/box-context.ts)): the

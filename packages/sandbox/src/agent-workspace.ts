@@ -223,11 +223,12 @@ export async function open_sandbox_workspace(
 
 	const notes = handed.skipped.length
 		? [
-				`${handed.skipped.length} of the repository's files stayed on this machine (secrets denylist, hard links, not regular files); the agent cannot see them.`,
+				`${handed.skipped.length} of the repository's files stayed on this machine (secrets denylist, hard links, not regular files); the agent does not get their working copy (a committed version of a hard link or a non-regular file is in the git history when that was sent).`,
 			]
 		: [];
 
 	if (handed.note) notes.push(handed.note);
+	notes.push(handed.history.note);
 
 	notes.push(...user.notes);
 

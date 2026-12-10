@@ -4,6 +4,10 @@
 // (packages/local/src/guardrails.ts, docs/guardrails.md). The sandbox
 // commits what arrived as its baseline; hand-back diffs against it.
 //
+// The sandbox's repository has the host's git history when it can be
+// sent (hand-in-history.ts), and the baseline is a child of the real
+// HEAD. Otherwise it is a new repository with one baseline commit.
+//
 // Only bytes read and checked here are uploaded: a regular file opened
 // without following symlinks, inside the repository by its real path,
 // not hard-linked (except where the policy allows hard-link reads). A
@@ -29,6 +33,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { quote } from './files.ts';
 import { run_git, repository_top, sandbox_git } from './git.ts';
+import {
+	changed_paths,
+	history_note,
+	plan_history,
+	remove_paths,
+	send_history,
+} from './hand-in-history.ts';
 import { tar_archive, type TarEntry } from './tar.ts';
 import { write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
@@ -51,6 +62,9 @@ export type HandIn = {
 	files: number;
 	/** Paths Git lists that stayed on this machine, and why. */
 	skipped: Skipped[];
+	/** Whether the sandbox has the repository's git history, and what
+	 * the agent is told about it. */
+	history: { sent: boolean; note: string };
 	/** Set when the user has no git identity and a placeholder is used. */
 	note?: string;
 };
@@ -238,14 +252,68 @@ async function sandbox_run(
 	return result.stdout;
 }
 
+async function head_commit(top: string) {
+	return run_git(top, [
+		'rev-parse',
+		'--verify',
+		'HEAD^{commit}',
+	]).then(
+		(sha) => sha.trim(),
+		() => {
+			throw new Error(
+				'This repository has no commits yet. A sandbox needs one to hand the agent’s changes back onto: make a first commit.',
+			);
+		},
+	);
+}
+
+// The files that arrived, committed as the baseline. With history,
+// nothing changed means the baseline is HEAD itself.
+async function commit_baseline(
+	sandbox: Sandbox,
+	entries: readonly TarEntry[],
+	with_history: boolean,
+	signal?: AbortSignal,
+) {
+	const archive = `${sandbox.root}/.git/svarness-hand-in.tar`;
+	const unpack = entries.length || !with_history;
+
+	if (unpack)
+		await write_sandbox_file(
+			sandbox,
+			archive,
+			tar_archive(entries),
+			signal,
+		);
+
+	const baseline = await sandbox_run(
+		sandbox,
+		[
+			...(unpack
+				? [
+						'tar -xf .git/svarness-hand-in.tar',
+						'rm -f .git/svarness-hand-in.tar',
+					]
+				: []),
+			`${sandbox_git} add -A -f`,
+			with_history
+				? `{ git diff --cached --quiet || ${sandbox_git} commit -q --no-verify -m 'svarness baseline'; }`
+				: `${sandbox_git} commit -q --no-verify --allow-empty -m 'svarness baseline'`,
+			`git update-ref ${baseline_ref} HEAD`,
+			'git rev-parse HEAD',
+		].join(' && '),
+		signal,
+	);
+
+	return baseline.trim();
+}
+
 export async function hand_in(input: HandInInput): Promise<HandIn> {
 	const { sandbox, signal } = input;
 	const policy = (input.guardrails ?? default_guardrails)();
 	const top = await realpath(await repository_top(input.repo));
 
-	const head = (
-		await run_git(top, ['rev-parse', '--verify', 'HEAD^{commit}'])
-	).trim();
+	const head = await head_commit(top);
 
 	const listed = await run_git(top, [
 		'ls-files',
@@ -255,7 +323,20 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		'--exclude-standard',
 	]);
 
-	const paths = [...new Set(listed.split('\0').filter(Boolean))];
+	// HEAD's paths too, so a deletion the user staged is a deletion.
+	const in_head = await run_git(top, [
+		'ls-tree',
+		'-r',
+		'-z',
+		'--name-only',
+		head,
+	]);
+
+	const paths = [
+		...new Set(
+			[...listed.split('\0'), ...in_head.split('\0')].filter(Boolean),
+		),
+	];
 
 	const { entries, skipped, deleted } = await collect(
 		top,
@@ -263,6 +344,14 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		policy,
 		signal,
 	);
+
+	const history = await plan_history({
+		top,
+		head,
+		policy,
+		upload: sandbox.upload !== undefined,
+		signal,
+	});
 
 	const base = await base_commit(
 		top,
@@ -285,33 +374,35 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		].join(' && '),
 		signal,
 	);
-	const archive = `${sandbox.root}/.git/svarness-hand-in.tar`;
 
-	await write_sandbox_file(
-		sandbox,
-		archive,
-		tar_archive(entries),
-		signal,
-	);
+	// With history, only what differs from HEAD goes up, and what the
+	// user deleted or changed the type of is cleared first.
+	const changes = history.sent
+		? await changed_paths(top, head, base)
+		: undefined;
 
-	const baseline = await sandbox_run(
+	if (history.sent && changes) {
+		await send_history(sandbox, history, signal);
+		await remove_paths(sandbox, changes.cleared, signal);
+	}
+
+	const sending = changes
+		? entries.filter((entry) => changes.present.has(entry.path))
+		: entries;
+
+	const baseline = await commit_baseline(
 		sandbox,
-		[
-			'tar -xf .git/svarness-hand-in.tar',
-			'rm -f .git/svarness-hand-in.tar',
-			`${sandbox_git} add -A -f`,
-			`${sandbox_git} commit -q --no-verify --allow-empty -m 'svarness baseline'`,
-			`git update-ref ${baseline_ref} HEAD`,
-			'git rev-parse HEAD',
-		].join(' && '),
+		sending,
+		history.sent,
 		signal,
 	);
 
 	return {
 		base,
-		baseline: baseline.trim(),
-		files: entries.length,
+		baseline,
+		files: sending.length,
 		skipped,
+		history: { sent: history.sent, note: history_note(history) },
 		...(placeholder_note(identity) && {
 			note: placeholder_note(identity),
 		}),

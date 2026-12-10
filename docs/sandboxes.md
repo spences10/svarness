@@ -191,6 +191,48 @@ provider bills the sandbox for the seconds it runs.
 - Results show per image in the Sandbox panel (F2) and in `/sandbox`:
   passed with its contents line, or why it is not used.
 
+## Git history
+
+The sandbox's repository has the history of your repository, so
+`git log`, `git blame` and `git diff main...HEAD` work there
+([hand-in-history.ts](../packages/sandbox/src/hand-in-history.ts)).
+The hand-in makes a `git bundle` of HEAD and the default branch (from
+`origin/HEAD`, else `main` or `master`, local or `origin`'s copy),
+uploads it over the file channel, and creates the repository from it,
+checked out at your HEAD. No remote and no credential go in: the agent
+cannot push or fetch. Your uncommitted and untracked changes go in on
+top, as before, and are one commit, `svarness baseline`, a child of
+your HEAD; with no changes the baseline is HEAD. Hand-back still diffs
+against the baseline and returns one commit.
+
+The history is withheld, and the repository goes in as a new one with
+a single `svarness baseline` commit, when:
+
+- any path that ever existed in the history to be sent (deleted ones
+  too) matches the secrets denylist. Only paths are checked, never
+  contents: a bundle carries every commit, so a secret committed in a
+  file the denylist does not name goes in with the history;
+- the repository's objects take over four times the cap, which is not
+  bundled to find out; or the bundle is over 32 MiB (4 MiB on a
+  provider without upload, which moves 48 KB a command). This
+  repository's 770 commits are 8.8 MB, uploaded in 7 s (Daytona) to 20
+  s (Docker Cloud);
+- the checkout is a shallow clone, or git cannot make the bundle.
+
+The agent's notes say which, for example "The repository's git history
+was not sent: 1 path that ever existed in it matches the secrets
+denylist, and a bundle carries every commit." Other cases:
+
+- a detached HEAD: the history goes in at that commit, on no branch;
+- HEAD on the default branch: only that branch goes in;
+- no default branch here: HEAD's history only, and the notes do not
+  name one;
+- no commits yet: the hand-in refuses, as a branch needs a commit to
+  hand back onto;
+- submodules and Git LFS: not broken, and the notes say what is
+  missing (a submodule's files; LFS contents, as the history holds
+  pointers).
+
 ## Clean-up
 
 Each sandbox's name starts with an id of the workspace's path (eight
