@@ -1,5 +1,4 @@
 // Responses and request helpers of the browser twin's server.
-import type { Conversation } from '@svarness/core';
 import { agent_ended_text } from '@svarness/view';
 import type { agents_of } from './extension-routes.ts';
 import type { WebOptions } from './server.svelte.ts';
@@ -105,7 +104,6 @@ export async function view_response(
 
 // Returns the refusal, or nothing once the setting is saved.
 export async function set_approval(
-	chat: Conversation,
 	settings: WebOptions['settings'],
 	action: Extract<Action, { action: 'set_approval' }>,
 ) {
@@ -120,12 +118,6 @@ export async function set_approval(
 			409,
 		);
 	}
-
-	if (
-		action.key === 'edit_mode' &&
-		(action.value === 'auto' || action.value === 'ask')
-	)
-		chat.mode = action.value;
 }
 
 // Opens a saved session in the conversation the page shares with the terminal.

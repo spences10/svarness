@@ -28,7 +28,6 @@
 		next = $bindable(1),
 		busy,
 		status,
-		waiting = false,
 		suggestion,
 		session_name,
 		panel_hint = '',
@@ -43,8 +42,6 @@
 		// What the app is doing, on the left of the top border as in the
 		// terminal (status_words); "Ready" shows nothing.
 		status: string;
-		// The turn waits at its round limit: Enter on an empty draft continues.
-		waiting?: boolean;
 		// Ghost text the user can take with Tab. Empty when there is none.
 		suggestion: string;
 		// The session's name; empty before it has one.
@@ -58,9 +55,7 @@
 		) => Promise<boolean>;
 		onerror: (message: string) => void;
 		// The terminal's keys for the turn and the session, sent as actions.
-		onkey: (
-			key: 'stop' | 'continue' | 'toggle_mode' | 'undo',
-		) => void;
+		onkey: (key: 'stop' | 'undo') => void;
 	} = $props();
 
 	let box: HTMLTextAreaElement | undefined;
@@ -128,23 +123,13 @@
 		key_hints('web', { idle: !busy, suggestion: !!suggestion }),
 	);
 
-	// Esc, Shift+Tab, Ctrl+Z and Enter on an empty draft act on the turn
-	// and session, as in the terminal. True when the key was used.
+	// Esc and Ctrl+Z act on the turn and session, as in the terminal. True when the key was used.
 	function turn_key(event: KeyboardEvent): boolean {
 		const empty = !text.trim();
 
-		if (event.key === 'Escape' && (busy || waiting)) onkey('stop');
-		else if (event.key === 'Tab' && event.shiftKey)
-			onkey('toggle_mode');
+		if (event.key === 'Escape' && busy) onkey('stop');
 		else if (event.key === 'z' && event.ctrlKey && empty && !busy)
 			onkey('undo');
-		else if (
-			event.key === 'Enter' &&
-			!event.shiftKey &&
-			empty &&
-			waiting
-		)
-			onkey('continue');
 		else return false;
 
 		return true;

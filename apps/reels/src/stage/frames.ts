@@ -19,7 +19,6 @@ export const reel_names = [
 	'showreel',
 	'components',
 	'thinking',
-	'review',
 	'shell',
 	'widgets',
 	'queue',

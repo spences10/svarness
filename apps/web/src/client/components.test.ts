@@ -4,7 +4,7 @@ import { brand_text, key_hints, themes } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
-import type { WireMessage, WirePending } from '../wire.ts';
+import type { WireMessage } from '../wire.ts';
 import Composer from './composer.svelte';
 import { app_key } from './context.ts';
 import WidgetBox from './directives/widget-box.svelte';
@@ -12,7 +12,6 @@ import Markdown from './markdown.svelte';
 import { box_style } from './primitives/style.ts';
 import QueueList from './queue-list.svelte';
 import Reply from './reply.svelte';
-import Review from './review.svelte';
 import StatusLine from './status-line.svelte';
 import DetailsHost from './test/details-host.svelte';
 import Thinking from './thinking.svelte';
@@ -296,7 +295,7 @@ test('a change card and a file widget highlight code by file extension, and the 
 	expect(out).not.toContain('ago');
 });
 
-test('a pending change is left to the review panel, and an ended widget says so', () => {
+test('a change a saved session left pending is still drawn, and an ended widget says so', () => {
 	const out = reply({
 		text: '::change(index=0)\n\n::widget(id=2)',
 		changes: [
@@ -326,37 +325,14 @@ test('a pending change is left to the review panel, and an ended widget says so'
 		],
 	});
 
-	expect(out).not.toContain('Awaiting review');
+	expect(out).toContain('class="card change tone-warning"');
 	expect(out).toContain('ended');
 	expect(out).toContain('last value');
 	expect(out).toContain('main');
 	expect(out).toContain('a.ts');
 });
 
-test('the review panel shows the diff and offers Apply, Apply all, Edit and Decline', () => {
-	const pending: WirePending = {
-		path: 'src/greet.ts',
-		status: 'pending',
-		created: false,
-		diff: ['@@ -1 +1 @@', '- old line', '+ new line'],
-		after: 'new line\n',
-	};
-
-	const out = html(Review, {
-		pending,
-		onact() {},
-	});
-
-	expect(out).toContain('src/greet.ts');
-	expect(out).toContain('class="diff-add"');
-	expect(out).toContain('class="diff-del"');
-
-	for (const label of ['Apply', 'Apply all', 'Edit', 'Decline'])
-		expect(out).toContain(`>${label}</button>`);
-	expect(out).not.toContain('<textarea');
-});
-
-test('a command shows as a card with collapsible output; a pending one is left to review', () => {
+test('a command shows as a card with collapsible output; one a saved session left pending is still drawn', () => {
 	const run = {
 		command: 'pnpm test',
 		cwd: '/work',
@@ -378,8 +354,8 @@ test('a command shows as a card with collapsible output; a pending one is left t
 	expect(out).toContain('exit 1 · 1.0s');
 	expect(out).toContain('<details');
 	expect(out).toContain('1 fail &lt;b>');
-	expect(out.match(/class="card command/g)?.length).toBe(1);
-	expect(out).not.toContain('make');
+	expect(out.match(/class="card command/g)?.length).toBe(2);
+	expect(out).toContain('$ make');
 });
 
 test('a command card counts its output lines like the terminal, opens when it failed and folds when it passed', () => {
@@ -434,73 +410,6 @@ test('a command that prints one file shows its output highlighted, with a number
 	expect(out).toContain('&lt;b>');
 	// The piped command shows its output as one plain text.
 	expect(out).toContain('<pre class="output"> 1 export');
-});
-
-test('the command review of a tool call names the tool and arguments, with no folder', () => {
-	const out = html(Review, {
-		run: {
-			command: 'mcp__files__sum {"a":1}',
-			cwd: '',
-			tool: 'mcp__files__sum',
-			status: 'pending',
-			reason: 'MCP server files does not mark sum read-only',
-			output: '',
-		},
-		onact: () => {},
-	});
-
-	expect(out).toContain('Call tool');
-	expect(out).toContain('mcp__files__sum {"a":1}');
-	expect(out).not.toContain('$ ');
-	expect(out).not.toContain('Run command');
-});
-
-test('the command review shows the command, folder and reason, with Run, Run all and Decline', () => {
-	const acts: string[] = [];
-
-	const out = html(Review, {
-		run: {
-			command: 'git push',
-			cwd: '/work',
-			status: 'pending',
-			reason: 'Shell review is Always review',
-			output: '',
-		},
-		onact: (action: string) => acts.push(action),
-	});
-
-	expect(out).toContain('Run command');
-	expect(out).toContain('in /work');
-	expect(out).toContain(
-		'Review because: Shell review is Always review',
-	);
-	expect(out).toContain('$ git push');
-
-	for (const label of ['Run', 'Run all', 'Decline'])
-		expect(out).toContain(`>${label}</button>`);
-});
-
-test('the question about a branch shows its diffstat, with Merge and Not now and no "all"', () => {
-	const out = html(Review, {
-		branch: {
-			branch: 'agents/scout',
-			commits: 2,
-			diffstat: ' a.txt | 2 +-',
-			busy: false,
-			error: 'The merge conflicts in a.txt.',
-		},
-		onact() {},
-	});
-
-	expect(out).toContain('Merge agents/scout?');
-	expect(out).toContain('2 commits');
-	expect(out).toContain('a.txt | 2 +-');
-	expect(out).toContain('The merge conflicts in a.txt.');
-
-	for (const label of ['Merge', 'Not now'])
-		expect(out).toContain(`>${label}</button>`);
-	expect(out).not.toContain(' all</button>');
-	expect(out).not.toContain('>Edit</button>');
 });
 
 test('box props map cells to ch and lh, and borders to 1px lines', () => {
@@ -768,7 +677,7 @@ test('the composer frame shows the status on the left of its top border, the nam
 	// Ready shows no title, as in the terminal.
 	expect(named).not.toContain('frame-title');
 	expect(named).toContain(key_hints('web', { idle: true }));
-	expect(named).toContain('⇧Tab mode · ^Z undo · F2 settings');
+	expect(named).toContain('^Z undo · F2 settings');
 	expect(named).not.toContain('^C quit');
 	expect(named).not.toContain('/ commands');
 	expect(
@@ -916,34 +825,12 @@ test('a finished reply shows how long it took; the streaming one does not', () =
 	expect(running).not.toContain('Took 0.5s');
 });
 
-test('the header names the edit mode as the terminal does, with no buttons', () => {
-	const props = {
-		error: null,
-		notice: '',
-		connected: true,
-		route: 'chat',
-	};
-
-	const auto = html(StatusLine, { ...props, mode: 'auto' });
-
-	expect(auto).toContain('Auto-apply edits');
-	expect(auto).not.toContain('<button');
-	expect(html(StatusLine, { ...props, mode: 'ask' })).toContain(
-		'Ask before edits',
-	);
-	expect(
-		html(StatusLine, { ...props, mode: 'auto', connected: false }),
-	).toContain('Disconnected');
-	expect(auto).toContain(`>${brand_text}<`);
-});
-
 test('the header shows the model name as the terminal does, and the page links stay', () => {
 	const props = {
 		error: null,
 		notice: '',
 		connected: true,
 		route: 'chat',
-		mode: 'auto',
 	};
 
 	const out = html(StatusLine, {
@@ -1072,4 +959,22 @@ test('a long message of your own shows its first lines and a line that opens the
 		out.indexOf('<summary>'),
 	);
 	expect(bubble('a\nb')).not.toContain('<details');
+});
+
+test('the header shows the brand and no edit mode, and says when the page is disconnected', () => {
+	const props = {
+		error: null,
+		notice: '',
+		connected: true,
+		route: 'chat',
+	};
+
+	const out = html(StatusLine, props);
+
+	expect(out).toContain(`>${brand_text}<`);
+	expect(out).not.toContain('class="mode"');
+	expect(out).not.toContain('<button');
+	expect(html(StatusLine, { ...props, connected: false })).toContain(
+		'Disconnected',
+	);
 });

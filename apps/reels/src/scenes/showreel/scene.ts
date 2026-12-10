@@ -48,7 +48,7 @@ export const scene: Scene = {
 		await director.look(null);
 
 		director.title(
-			'Commands run like edits: at once, or after you approve.',
+			'Commands run at once, and their output folds into the reply.',
 		);
 
 		// Look while it runs: a finished command folds its output away.

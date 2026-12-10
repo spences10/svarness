@@ -38,8 +38,7 @@
 	{#if run.error}<p class="danger">{run.error}</p>{/if}
 {/snippet}
 
-<!-- A pending command is shown in the review card until it is decided. -->
-{#if run && run.status !== 'pending'}
+{#if run}
 	{#if run.output}
 		<!-- Open or closed, the command and its output go together, as in the
 			terminal: a closed card cuts the command to one line. -->

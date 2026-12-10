@@ -1,13 +1,11 @@
 import {
 	check_image,
 	is_usage_scope,
-	reviews_of,
 	usage_scopes,
 	usage_unavailable,
 	type Conversation,
 	type ImageAttachment,
 	type ObservabilityReports,
-	type ReviewItem,
 	type UsageScope,
 } from '@svarness/core';
 import type { EndedAgent } from '@svarness/view';
@@ -47,7 +45,7 @@ export type WebServices = TraceServices &
 		model_name?(): string;
 		// The svarness version, for the splash.
 		version?(): string;
-		// A workspace file's text, through the same read tool (and denylist) the model uses.
+		// A workspace file's text, through the same read tool the model uses.
 		read_file(path: string): Promise<string>;
 		// What filled the last request's context. Absent in the offline demo.
 		context_breakdown?(): ContextBreakdown | undefined;
@@ -90,7 +88,7 @@ export function usage_route(
 }
 
 // GET /file?path=: a workspace file as plain text, read through the model's read
-// tool, so the guardrails denylist applies. Read-only; nothing is rendered or run.
+// tool. Read-only; nothing is rendered or run.
 export async function file_route(
 	services: Pick<WebServices, 'read_file'>,
 	path: string | null,
@@ -219,29 +217,5 @@ export function unqueue_route(
 				data,
 			})),
 		}),
-	};
-}
-
-// POST /action approve, approve_all and decline: act on the review the
-// page shows: the open agent's branch (`viewed`), else the oldest review,
-// the coordinator's own or an agent's.
-export function review_route(
-	chat: Conversation,
-	action: Action,
-	viewed?: ReviewItem,
-): Routed {
-	const review = viewed || reviews_of(chat)[0];
-
-	if (!review) return fail('Nothing is waiting for review.', 409);
-
-	if (action.action === 'approve') review.approve(action.after);
-	else if (action.action === 'approve_all')
-		review.approve_all(action.after);
-	else review.decline();
-
-	return {
-		status: 200,
-		type: 'application/json',
-		body: '{"ok":true}',
 	};
 }

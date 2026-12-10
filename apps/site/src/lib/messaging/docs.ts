@@ -1,7 +1,7 @@
 export const docs_copy = {
 	title: 'Docs',
 	description:
-		'How svarness works: commands, keys, edit modes, guardrails, widgets, views, the browser twin and more.',
+		'How svarness works: commands, keys, file edits, shell, widgets, views, the browser twin and more.',
 	nav_label: 'Docs',
 	open_menu: 'Docs menu',
 	filter: 'Filter docs',

@@ -2,7 +2,6 @@
 	import { set_directive_data, ticker } from '@svarness/ui';
 	import {
 		pinned_widgets_text,
-		review_open_agent_text,
 		status_words,
 		tab_state,
 		tab_title,
@@ -25,7 +24,6 @@
 	import ObservabilityPage from './observability/page.svelte';
 	import { is_observability_hash } from './observability/report.ts';
 	import QueueList from './queue-list.svelte';
-	import Review from './review.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte.ts';
 	import { apply_theme } from './theme.ts';
@@ -90,8 +88,8 @@
 
 	const viewing_status = $derived(viewing_row?.status ?? 'finished');
 
-	// O opens the agent a waiting review belongs to, outside a text field.
-	function review_key(event: KeyboardEvent) {
+	// F2 opens the settings page and Escape leaves it.
+	function page_key(event: KeyboardEvent) {
 		if (
 			event.key === 'F2' ||
 			(route === 'approvals' && event.key === 'Escape')
@@ -102,21 +100,6 @@
 
 			return;
 		}
-
-		if (route !== 'chat') return;
-		const agent = session.review_agent;
-
-		const typing =
-			event.target instanceof HTMLElement &&
-			!!event.target.closest('textarea, input');
-
-		if (typing || event.ctrlKey || event.metaKey || event.altKey)
-			return;
-
-		if (event.key !== 'o' || !agent) return;
-		event.preventDefault();
-		void session.act({ action: 'agent_view', name: agent });
-		composer?.focus();
 	}
 
 	let hash = $state(location.hash);
@@ -144,12 +127,10 @@
 		status_words({
 			phase: session.phase,
 			activity: session.activity,
-			round_limit: session.round_limit,
 			elapsed_ms:
 				session.run_started_at === null
 					? undefined
 					: session.now - session.run_started_at,
-			reviewing: !!(session.pending || session.pending_command),
 		}),
 	);
 
@@ -181,12 +162,7 @@
 	});
 
 	const tab = $derived(
-		tab_state(
-			busy,
-			!!(session.pending || session.pending_command) ||
-				!!session.round_limit ||
-				!!composer?.waiting_for_user(),
-		),
+		tab_state(busy, !!composer?.waiting_for_user()),
 	);
 
 	const tick = $derived(ticker(session.tab_title?.speed_ms ?? 1000));
@@ -221,7 +197,7 @@
 </svelte:head>
 
 <svelte:window
-	onkeydown={review_key}
+	onkeydown={page_key}
 	onhashchange={() => (hash = location.hash)}
 	ondragenter={files.enter}
 	ondragover={files.over}
@@ -232,7 +208,6 @@
 
 <div class="app">
 	<StatusLine
-		mode={session.mode}
 		error={session.error}
 		notice={session.notice}
 		connected={session.connected}
@@ -275,25 +250,6 @@
 						{session.peer_notice}
 					</p>
 				{/if}
-				{#if session.pending || session.pending_branch || session.pending_command}
-					<Review
-						pending={session.pending}
-						run={session.pending ? null : session.pending_command}
-						branch={session.pending ? null : session.pending_branch}
-						label={session.review_label}
-						onact={(action, after) => session.act({ action, after })}
-					/>
-				{/if}
-				{#if session.review_agent}
-					<button
-						type="button"
-						class="open-agent"
-						aria-keyshortcuts="o"
-						onclick={() =>
-							review_key(new KeyboardEvent('keydown', { key: 'o' }))}
-						>{review_open_agent_text} {session.review_agent}</button
-					>
-				{/if}
 				<QueueList
 					items={session.queue}
 					onedit={async (id) => {
@@ -314,7 +270,6 @@
 					bind:next={next_chip}
 					busy={busy && !session.viewing}
 					{status}
-					waiting={!!session.round_limit && !session.viewing}
 					suggestion={session.suggestion}
 					session_name={session.session_name}
 					onkey={(action) =>

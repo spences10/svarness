@@ -3,7 +3,6 @@ import {
 	type ChangeRequest,
 	type ChatModel,
 	type CommandRunner,
-	type ReviewItem,
 	type ViewRunner,
 	type WidgetSource,
 	type WorkspaceWriter,
@@ -52,7 +51,7 @@ const usage: UsageSummary = {
 function memory_writer(files: Record<string, string> = {}) {
 	const writer: WorkspaceWriter = {
 		async resolve(path) {
-			return { path, review: false };
+			return { path };
 		},
 		async snapshot(path) {
 			return files[path] ?? null;
@@ -95,13 +94,11 @@ afterEach(() => {
 async function open(
 	model: ChatModel,
 	options: {
-		ask?: boolean;
 		files?: Record<string, string>;
 		views?: ViewRunner;
 		sources?: WidgetSource[];
 		build_view?: (template: string) => Promise<string>;
 		shell?: CommandRunner;
-		rounds?: () => number;
 		agents?: AgentsPort;
 	} = {},
 ) {
@@ -110,11 +107,9 @@ async function open(
 	const conversation = new Conversation({
 		model,
 		writer,
-		mode: options.ask ? 'ask' : 'auto',
 		views: options.views,
 		sources: options.sources,
 		shell: options.shell,
-		rounds: options.rounds,
 	});
 
 	const settings = new TestSettings();
@@ -324,8 +319,6 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(state.messages).toEqual([]);
 	expect(state).toMatchObject({
 		phase: 'idle',
-		mode: 'auto',
-		pending: null,
 		widgets: [],
 		check: 'pnpm test',
 	});
@@ -400,10 +393,11 @@ test('actions are validated strictly', async () => {
 		{ action: 'unqueue' },
 		{ action: 'unqueue', id: 0 },
 		{ action: 'stop', text: 'hi' },
-		{ action: 'approve', after: 5 },
-		{ action: 'approve_all', after: ['x'] },
-		{ action: 'decline', after: 'x' },
-		{ action: 'toggle_mode', mode: 'ask' },
+		{ action: 'approve' },
+		{ action: 'approve_all' },
+		{ action: 'decline' },
+		{ action: 'toggle_mode' },
+		{ action: 'continue' },
 		{ action: 'unwatch' },
 		{ action: 'unwatch', id: '1' },
 		{ action: 'unwatch', id: 0 },
@@ -424,19 +418,12 @@ test('actions are validated strictly', async () => {
 	expect(wrong_type.status).toBe(415);
 
 	const cross_origin = await s.post(
-		{ action: 'toggle_mode' },
+		{ action: 'stop' },
 		{ origin: 'http://evil.example' },
 	);
 
 	expect(cross_origin.status).toBe(403);
-	expect(s.conversation.mode).toBe('auto');
-
-	expect((await s.post({ action: 'toggle_mode' })).status).toBe(200);
-	expect(s.conversation.mode).toBe('ask');
 	expect((await s.post({ action: 'stop' })).status).toBe(200);
-	// Nothing is waiting for review.
-	expect((await s.post({ action: 'approve' })).status).toBe(409);
-	expect((await s.post({ action: 'decline' })).status).toBe(409);
 	const undone = await s.post({ action: 'undo' });
 	expect(undone.status).toBe(200);
 	expect(await undone.json()).toMatchObject({ reverted: 0 });
@@ -451,39 +438,30 @@ test('actions are validated strictly', async () => {
 	).toBe(405);
 });
 
-test('a change waits for review, and approve can amend it', async () => {
+test('a change applies at once and undo reverts it', async () => {
 	const s = await open(
 		scripted('Editing', {
 			path: 'greet.ts',
 			contents: 'export const hi = 1;\n',
 		}),
-		{ ask: true },
 	);
 
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
-	expect(state.mode).toBe('ask');
 	await s.post({ action: 'send', text: 'make it' });
-	await until(stream, state, (x) => x.pending !== null);
-	expect(state.pending).toMatchObject({
+	await until(
+		stream,
+		state,
+		(x) => x.phase === 'idle' && x.messages.length > 1,
+	);
+	expect(s.files['greet.ts']).toBe('export const hi = 1;\n');
+	const change = state.messages.at(-1)!.changes![0];
+	expect(change).toMatchObject({
 		path: 'greet.ts',
-		status: 'pending',
-		created: true,
-		after: 'export const hi = 1;\n',
-	});
-	expect(state.pending!.diff).toContain('+ export const hi = 1;');
-
-	const approved = await s.post({
-		action: 'approve',
-		after: 'export const hi = 2;\n',
-	});
-
-	expect(approved.status).toBe(200);
-	await until(stream, state, (x) => x.phase === 'idle' && !x.pending);
-	expect(s.files['greet.ts']).toBe('export const hi = 2;\n');
-	expect(state.messages.at(-1)!.changes![0]).toMatchObject({
 		status: 'applied',
+		created: true,
 	});
+	expect(change.diff).toContain('+ export const hi = 1;');
 	expect(state.messages.at(-1)!.text).toContain('::change(index=0)');
 
 	const undone = await s.post({ action: 'undo' });
@@ -495,133 +473,7 @@ test('a change waits for review, and approve can amend it', async () => {
 	await stream.close();
 });
 
-test('decline refuses the change', async () => {
-	const s = await open(
-		scripted('Editing', { path: 'a.ts', contents: 'x\n' }),
-		{ ask: true },
-	);
-
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-	await s.post({ action: 'send', text: 'go' });
-	await until(stream, state, (x) => x.pending !== null);
-	expect((await s.post({ action: 'decline' })).status).toBe(200);
-	await until(stream, state, (x) => x.phase === 'idle');
-	expect(s.files['a.ts']).toBeUndefined();
-	expect(state.messages.at(-1)!.changes![0].status).toBe('declined');
-	await stream.close();
-});
-
-test("an agent's review shows with its name, and the page's actions decide it", async () => {
-	const s = await open(scripted('Idle'), { ask: true });
-	const decided: string[] = [];
-
-	const run = {
-		command: 'pnpm test',
-		cwd: '/work',
-		status: 'pending' as const,
-		output: '',
-	};
-
-	s.conversation.review_sources = () => [
-		{
-			agent: 'scout',
-			run,
-			asked_at: 1,
-			approve: () => decided.push('approve'),
-			approve_all: () => decided.push('approve_all'),
-			decline: () => decided.push('decline'),
-		},
-		{
-			agent: 'mapper',
-			run,
-			asked_at: 2,
-			approve: () => {},
-			approve_all: () => {},
-			decline: () => {},
-		},
-	];
-
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-
-	expect(state.pending_command).toMatchObject({
-		command: 'pnpm test',
-	});
-	expect(state.review_agent).toBe('scout');
-	expect(state.review_more).toBe(1);
-	expect((await s.post({ action: 'approve_all' })).status).toBe(200);
-	expect((await s.post({ action: 'decline' })).status).toBe(200);
-	expect(decided).toEqual(['approve_all', 'decline']);
-	await stream.close();
-});
-
-// The question about an agent's branch, as the team gives it.
-const branch_question = (agent: string, decided: string[]) => ({
-	agent,
-	branch: {
-		branch: `agents/${agent}`,
-		commits: 2,
-		diffstat: ' a.txt | 2 +-',
-		busy: false,
-	},
-	asked_at: 1,
-	approve: () => void decided.push('merge'),
-	approve_all: () => void decided.push('merge'),
-	decline: () => void decided.push('not now'),
-});
-
-test('a branch with no pull request asks whether to merge it, and approve and decline answer', async () => {
-	const s = await open(scripted('Idle'), { ask: true });
-	const decided: string[] = [];
-
-	s.conversation.review_sources = () => [
-		branch_question('scout', decided),
-	];
-
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-
-	expect(state.pending).toBeNull();
-	expect(state.pending_branch).toEqual({
-		branch: 'agents/scout',
-		commits: 2,
-		diffstat: ' a.txt | 2 +-',
-		busy: false,
-		error: null,
-	});
-	expect(state.review_agent).toBe('scout');
-
-	for (const action of ['approve', 'decline'] as const)
-		expect((await s.post({ action })).status).toBe(200);
-	expect(decided).toEqual(['merge', 'not now']);
-	// SAFETY: an action that is gone is what the test sends to see it refused.
-	expect((await s.post({ action: 'merge' } as never)).status).toBe(
-		400,
-	);
-	await stream.close();
-});
-
-test("an open agent's own branch is the question the page shows, and the actions answer it", async () => {
-	const agents = team_of('fixer');
-	const s = await open(scripted('coordinator'), { agents });
-	const decided: string[] = [];
-
-	agents.reviews.set('fixer', branch_question('fixer', decided));
-
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-
-	expect(state.pending_branch).toBeNull();
-	await s.post({ action: 'agent_view', name: 'fixer' });
-	await until(stream, state, (x) => x.viewing === 'fixer');
-	expect(state.pending_branch?.branch).toBe('agents/fixer');
-	await s.post({ action: 'decline' });
-	expect(decided).toEqual(['not now']);
-	await stream.close();
-});
-
-test('a command waits for review on the page, runs on approve and is sent with its output', async () => {
+test('a command runs at once and is sent with its output', async () => {
 	const ran: string[] = [];
 
 	const s = await open(
@@ -635,10 +487,8 @@ test('a command waits for review on the page, runs on approve and is sent with i
 			},
 		},
 		{
-			ask: true,
 			shell: {
 				cwd: '/work',
-				allowlisted: () => false,
 				async run(command) {
 					ran.push(command);
 
@@ -655,20 +505,13 @@ test('a command waits for review on the page, runs on approve and is sent with i
 
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
-	expect(state.pending_command).toBeNull();
 	await s.post({ action: 'send', text: 'test' });
-	await until(stream, state, (x) => x.pending_command !== null);
-	expect(state.pending_command).toMatchObject({
-		command: 'pnpm test',
-		cwd: '/work',
-		status: 'pending',
-		reason: 'Edit mode is Ask first',
-	});
-	expect(ran).toEqual([]);
-	expect((await s.post({ action: 'approve' })).status).toBe(200);
-	await until(stream, state, (x) => x.phase === 'idle');
+	await until(
+		stream,
+		state,
+		(x) => x.phase === 'idle' && x.messages.length > 1,
+	);
 	expect(ran).toEqual(['pnpm test']);
-	expect(state.pending_command).toBeNull();
 	expect(state.messages.at(-1)!.commands![0]).toMatchObject({
 		status: 'done',
 		exit_code: 0,
@@ -1086,43 +929,11 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	await stream.close();
 });
 
-test('a turn at its tool round limit shows the prompt, and continue goes on', async () => {
-	const answers: boolean[] = [];
-
-	const s = await open(
-		{
-			async reply(input) {
-				answers.push(await input.on_round_limit!());
-				input.on_event({ type: 'text', delta: 'done' });
-			},
-		},
-		{ rounds: () => 7 },
-	);
-
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-	expect(state.round_limit).toBeNull();
-	await s.post({ action: 'send', text: 'dig' });
-	await until(stream, state, (x) => x.round_limit === 7);
-	expect(
-		(await s.post({ action: 'continue', extra: 1 })).status,
-	).toBe(400);
-	expect((await s.post({ action: 'continue' })).status).toBe(200);
-	await until(
-		stream,
-		state,
-		(x) => x.phase === 'idle' && x.round_limit === null,
-	);
-	expect(answers).toEqual([true]);
-	await stream.close();
-});
-
 // A team of one agent whose conversation the test drives.
 function team_of(...names: string[]): AgentsPort & {
 	sent: string[];
 	stopped: string[];
 	users: number;
-	reviews: Map<string, ReviewItem>;
 } {
 	const agents = names.map((name) => ({
 		name,
@@ -1143,8 +954,6 @@ function team_of(...names: string[]): AgentsPort & {
 		sent,
 		stopped,
 		users: 0,
-		reviews: new Map<string, ReviewItem>(),
-		branch_review: (name: string) => port.reviews.get(name),
 		listed: agents,
 		agent: (name: string) => agents.find((a) => a.name === name),
 		send(name: string, text: string) {

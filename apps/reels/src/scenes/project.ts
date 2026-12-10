@@ -58,7 +58,6 @@ export const git_status = {
 export const look = {
 	thinking: '.thinking',
 	change: '.card.change',
-	review: '.card.review',
 	command: '.card.command',
 	queue: '.queue',
 	composer: '.composer-box',

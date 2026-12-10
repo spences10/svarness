@@ -9,7 +9,6 @@ import { approval_field } from '@svarness/view';
 import type { Action, UploadImage } from './wire.ts';
 
 export const max_text = 100_000;
-export const max_after = 1_000_000;
 export const max_name = 255;
 
 // Room for max_images base64 images at the size limit, plus the text (a
@@ -18,14 +17,7 @@ export const max_body =
 	Math.ceil((max_images * max_attachment_bytes * 4) / 3) +
 	max_text * 6;
 
-const no_args = new Set([
-	'stop',
-	'continue',
-	'decline',
-	'toggle_mode',
-	'refresh_approvals',
-	'undo',
-]);
+const no_args = new Set(['stop', 'refresh_approvals', 'undo']);
 
 type ParsedAction =
 	| { ok: true; action: Action }
@@ -170,21 +162,6 @@ export function parse_action(body: unknown): ParsedAction {
 			return { ok: false, error: 'id must be a positive integer.' };
 
 		return { ok: true, action: { action: name, id } };
-	}
-
-	if (name === 'approve' || name === 'approve_all') {
-		const bad = extra(record, ['action', 'after']);
-
-		if (bad) return { ok: false, error: `Unknown field "${bad}".` };
-		const { after } = record;
-
-		if (after !== undefined && typeof after !== 'string')
-			return { ok: false, error: 'after must be a string.' };
-
-		if (typeof after === 'string' && after.length > max_after)
-			return { ok: false, error: 'after is too long.' };
-
-		return { ok: true, action: { action: name, after } };
 	}
 
 	if (typeof name === 'string' && no_args.has(name)) {

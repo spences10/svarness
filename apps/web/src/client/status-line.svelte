@@ -1,17 +1,14 @@
 <script lang="ts">
-	import type { ContextMeter, Mode } from '@svarness/core';
+	import type { ContextMeter } from '@svarness/core';
 	import {
 		approvals_label,
 		brand_text,
 		meter_text,
-		mode_label,
 	} from '@svarness/view';
 
-	// The page header, as the terminal's: the name, the edit mode and the
-	// context meter. What the app is doing sits on the composer's border,
+	// The page header, as the terminal's: the name and the context meter. What the app is doing sits on the composer's border,
 	// and its keys under it, as in the terminal.
 	let {
-		mode,
 		error,
 		notice,
 		connected,
@@ -19,7 +16,6 @@
 		meter = null,
 		model = '',
 	}: {
-		mode: Mode;
 		error: string | null;
 		notice: string;
 		connected: boolean;
@@ -39,9 +35,6 @@
 
 <header class="status">
 	<strong class="brand">{brand_text}</strong>
-	<span class="mode" class:ask={mode !== 'auto'}
-		>{mode_label(mode === 'auto')}</span
-	>
 	{#if !connected}<span class="danger">Disconnected</span>{/if}
 	<span class="spacer"></span>
 	{#if meter}<a

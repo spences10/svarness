@@ -4,7 +4,6 @@
 	import InstallLine from '#lib/components/landing/install-line.svelte';
 	import '#lib/components/landing/mock.css';
 	import ComponentsMock from '#lib/components/landing/mocks/components.svelte';
-	import GuardrailsMock from '#lib/components/landing/mocks/guardrails.svelte';
 	import ModelsMock from '#lib/components/landing/mocks/models.svelte';
 	import QueueMock from '#lib/components/landing/mocks/queue.svelte';
 	import ThinkingMock from '#lib/components/landing/mocks/thinking.svelte';
@@ -41,8 +40,6 @@
 		<WebMock />
 	{:else if id === 'models'}
 		<ModelsMock />
-	{:else if id === 'guardrails'}
-		<GuardrailsMock />
 	{:else if id === 'queue'}
 		<QueueMock />
 	{:else if id === 'widgets'}

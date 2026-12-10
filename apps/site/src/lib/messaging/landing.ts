@@ -26,9 +26,9 @@ export const landing_copy = {
 		},
 		{
 			id: 'web',
-			reel: 'review',
+			reel: 'shell',
 			title: 'A browser twin of the session',
-			body: '/web opens the same conversation in a local page. Read, send, queue, review changes and watch pinned widgets there while the terminal stays in charge. It listens on 127.0.0.1 behind a random token.',
+			body: '/web opens the same conversation in a local page. Read, send, queue and watch pinned widgets there while the terminal stays in charge. It listens on 127.0.0.1 behind a random token.',
 			doc: 'web',
 		},
 		{
@@ -37,13 +37,6 @@ export const landing_copy = {
 			title: 'Bring your own model',
 			body: 'Any provider in the pi-ai catalogue. /login stores a key, or signs in where the provider allows it, and /model picks the model. A provider’s API key in the environment works too.',
 			doc: 'providers',
-		},
-		{
-			id: 'guardrails',
-			reel: 'shell',
-			title: 'Shell and guardrails',
-			body: 'The model edits files and runs commands. Auto mode applies edits at once; ask mode shows each one first, and commands follow the same rule or always wait for review. Writes outside the workspace are reviewed, and the file tools never touch a secrets denylist.',
-			doc: 'guardrails',
 		},
 		{
 			id: 'queue',
