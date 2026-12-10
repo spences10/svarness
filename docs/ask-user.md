@@ -43,9 +43,12 @@ history, a picker) is open, the question waits until it closes.
 The reply shows the question and the answer as a quote. The model gets
 the chosen labels and any typed text.
 
-The project trust question (see trust) uses the same panel and form,
-so only one question waits at a time. While it waits, a question from
-the model fails and the model is told why.
+The project trust question (see trust) and the question whether to
+merge an agent's branch (see [agents](agents.md#landing-a-branch)) use
+the same panel and form, so only one question waits at a time. While
+one waits, a question from the model fails and the model is told why;
+the merge question and an extension's `ui.confirm` wait their turn
+instead.
 
 ## Code
 

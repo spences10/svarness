@@ -56,9 +56,7 @@ Limits:
 
 - No model-supplied commands. `git_status` runs one fixed
   `git status`; `check` runs only what `/check` set.
-- `file` reads through the same guardrails as `read` (see guardrails);
-  only workspace files are watched for changes. Denylisted names never
-  appear in `git_status`.
+- Only workspace files are watched for changes.
 - Text the model reads is at most 16 KiB. `file` keeps 200 lines (the
   terminal draws 40); `check` keeps the last 40.
 - Changes under `.git` (except `HEAD`, `index`) and `node_modules` do

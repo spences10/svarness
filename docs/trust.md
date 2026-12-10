@@ -8,14 +8,16 @@ description:
 # Project trust
 
 A trusted folder may load its own files that start programs. Today
-that is one file: MCP servers added by
-`<workspace>/.svarness/mcp.json` (see mcp). Until the folder is
-trusted, that file may only set `enabled` and `timeout` on servers
-from your user file.
+that is two things: MCP servers added by
+`<workspace>/.svarness/mcp.json` (see mcp), and the extension files in
+`<workspace>/.svarness/extensions/` (see
+[extensions](extensions.md#your-own-extensions); `/extensions` lists
+what loaded). Until the folder is trusted, `mcp.json` may only set
+`enabled` and `timeout` on servers from your user file, and no project
+extension loads.
 
-Trust does not limit what the model's tools do; the edit mode, the
-guardrails and the sandbox do that. It decides which project files
-load.
+Trust does not limit what the model's tools do. It decides which
+project files load.
 
 ## The decision
 
@@ -35,10 +37,11 @@ real folder path. The file is read and written with Pi's
 
 ## The question
 
-When the session starts, `.svarness/mcp.json` adds servers and nothing
-has decided yet, svarness asks once. The question shows in the
-terminal and in the browser twin, the same way as a question from the
-model (see ask-user); either answers it.
+When the session starts, `.svarness/mcp.json` adds servers or
+`.svarness/extensions/` holds extensions and nothing has decided yet,
+svarness asks once. The question shows in the terminal and in the
+browser twin, the same way as a question from the model (see
+ask-user); either answers it.
 
 | Choice                  | Effect                                          |
 | ----------------------- | ----------------------------------------------- |
@@ -50,8 +53,8 @@ model (see ask-user); either answers it.
 
 There is no parent choice when the parent is the filesystem root. Once
 the answer trusts the folder, the MCP servers reload with the project
-servers added; a later answer that takes trust away reloads them
-without.
+servers added and the project extensions load; a later answer that
+takes trust away reloads them without.
 
 ## /trust
 
@@ -62,9 +65,6 @@ question again. If another question is waiting, answer it first.
 
 These load whatever the decision, because they do not start programs:
 
-- `.svarness/guardrails.json` only adds denylist entries and rules and
-  can turn on review outside the workspace (see guardrails). A rule
-  stops a command or change; it does not run one.
 - `AGENTS.md`, `CLAUDE.md` and `.agents/skills` are text sent to the
   model. The Project context setting (F2) turns them off (see skills).
 - The language servers are fixed commands in

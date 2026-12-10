@@ -83,8 +83,8 @@ later; the servers reload when the answer changes which load.
 
 Entries are checked by `validateMcpServerConfig` from
 `@earendil-works/pi-mcp`. A stdio server runs the configured command
-with your user's rights when the app starts; the guardrails and
-sandbox do not apply to it.
+with your user's rights when the app starts; the sandbox does not
+apply to it.
 
 ## Tools
 
@@ -132,8 +132,7 @@ The model's `codemode` tool can call every tool with `direct`,
 `codemode` or `deferred` exposure as
 `await tools.mcp__<server>__<tool>({...})`. The call resolves to the
 result text, with one `[image <type>: not passed to scripts]` line per
-image, and secrets masked before the script sees it while Mask secrets
-is on. A tool error rejects with that text. `ALL_TOOLS` lists every
+image. A tool error rejects with that text. `ALL_TOOLS` lists every
 tool the script can call and `await describeTool(name)` returns a
 tool's description and TypeScript declaration. The call limit and
 deadline are in [commands](commands.md#codemode); time spent waiting
@@ -161,30 +160,11 @@ three tools are declared when one of the servers with resources has
 Listing and reading are retried once after an HTTP 408, 429 or 5xx;
 tool calls are not.
 
-## Review
+## Calls
 
-In ask mode ([edit-modes](edit-modes.md)) each MCP tool call waits for
-review in the review panel, like a shell command: Enter runs it, A
-runs it and switches to auto, Esc declines. The panel shows the tool
-name, the arguments and why it is reviewed. Auto mode runs calls at
-once. Agents follow the session's mode, as they do for commands
-([agents](agents.md)). A call a codemode script makes is reviewed the
-same way; a declined call rejects in the script.
-
-A tool whose server sets the `readOnlyHint` annotation to `true` runs
-without review in ask mode, as the file read tools do. The hint is the
-server's own claim, which the server you configured can get wrong.
-Tools with the hint absent or `false` are reviewed. The
-`destructiveHint` annotation is not read. The rule is the `review`
-function of the tool in
-[packages/mcp/src/tools.ts](../packages/mcp/src/tools.ts); the flow is
-[packages/core/src/tool-review.ts](../packages/core/src/tool-review.ts).
-
-The Tool call review setting (F2 Approvals) set to Run without asking
-runs these calls without review in ask mode too; edits and shell
-commands still follow their own settings.
-
-The resource tools only read and are not reviewed.
+Every MCP tool call runs at once. To stop or ask before one, add an
+extension that handles `tool_call` (see
+[extensions](extensions.md#your-own-extensions)).
 
 ## Sign-in
 
@@ -205,7 +185,6 @@ server's name keeps its own sign-in. The file follows the same rules
 [packages/mcp/src/oauth-store.ts](../packages/mcp/src/oauth-store.ts)).
 They are refreshed when they expire; a refresh takes the lock file
 `mcp-auth.json.lock` so two svarness processes do not refresh at once.
-Tool output is masked for them ([guardrails](guardrails.md)).
 
 A server whose `headers` set `Authorization` does not use OAuth; an
 entry with both `Authorization` and `oauth` is invalid. The `oauth`

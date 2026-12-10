@@ -9,11 +9,10 @@ description:
 
 The model in a live session (the coordinator) can start agents with
 `agent_spawn`. Each agent is a second conversation in the same
-process, built from the session's tools, edit mode and guardrails
-([packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts));
-an agent in a sandbox does not follow the edit mode (below). Agents
-run in the background and report through the team's mailbox. The tools
-come from the agents extension
+process, built from the session's tools and settings
+([packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)).
+Agents run in the background and report through the team's mailbox.
+The tools come from the agents extension
 ([apps/terminal/src/extensions/agents/](../apps/terminal/src/extensions/agents/index.ts));
 the offline demo has none.
 
@@ -40,7 +39,7 @@ Defined in
   places this session has:
   - `here` (default): this checkout.
   - `worktree`: a git worktree of its own on branch `agents/<name>`,
-    opened with this checkout's guardrails and shell settings
+    opened with this checkout's shell settings
     ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
   - a sandbox provider id, e.g. `daytona`: its tools run in a sandbox
     at that provider ([sandboxes](sandboxes.md)). Only providers that
@@ -57,10 +56,7 @@ Defined in
 - An agent in a worktree or sandbox reads, writes and runs commands
   there, not in this checkout, and has no extension tools other than
   `post` and `agent_read`.
-- A worktree agent is told the folder of its worktree with its task.
-  This checkout and the worktree are the same project in two folders,
-  so a write into this checkout is refused with the same path in the
-  worktree and you are not asked
+- A worktree agent is told the folder of its worktree with its task
   ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
@@ -92,17 +88,6 @@ Defined in
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 `agent_stop`, so they cannot start agents of their own.
 
-## Review
-
-An agent's file changes and shell commands follow the session's edit
-mode, which the agent cannot loosen ([edit-modes](edit-modes.md)). In
-ask mode they wait in the session's review panel, named by the agent
-([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts)
-sets the conversation's `review_sources`;
-[packages/core/src/review-item.ts](../packages/core/src/review-item.ts)
-orders them by `asked_at`). The agent's status is `waiting for review`
-while one waits, and the agent resumes when it is decided.
-
 ## Landing a branch
 
 When a worktree or sandbox agent finishes with commits, svarness lands
@@ -117,18 +102,13 @@ its branch `agents/<name>`
    touched.
 2. If no pull request can be opened (your branch follows no remote, or
    `gh` is missing, not signed in or the remote is not GitHub),
-   nothing is pushed and the review panel asks once whether to merge
-   it, with its diffstat, labelled with the agent. The agent's view
-   asks the same.
-
-| Key       | Does                                     |
-| --------- | ---------------------------------------- |
-| Enter / Y | Merge into the checkout's current branch |
-| Esc / N   | Not now: the branch stays as it is       |
-
-The page has the same card with Merge and Not now; its actions are
-`approve` and `decline`
-([apps/web/src/wire.ts](../apps/web/src/wire.ts)).
+   nothing is pushed and you are asked once whether to merge it, with
+   its diffstat, labelled with the agent. The question is on the same
+   channel as `ask_user` and project trust (see
+   [ask-user](ask-user.md)), in the terminal and in the browser twin,
+   and waits its turn if another question is open. The choices are
+   Merge, which merges into the checkout's current branch, and Not
+   now, which leaves the branch as it is.
 
 To have neither, choose F2 → Approvals → Finished branch → Keep the
 branch. `git branch --list 'agents/*'` lists kept branches and
@@ -139,26 +119,20 @@ ancestor with your checkout.
   decides. It refuses, with the reason and the branch unchanged, when
   the checkout has staged changes, uncommitted or untracked changes to
   a file the branch changes, or is mid-merge. A conflict is aborted,
-  leaving the checkout as it was, and the question stays open with the
-  files named.
+  leaving the checkout as it was. A refused merge keeps the branch,
+  shows the reason on the agent's row (`agent.landed`) and tells the
+  coordinator.
 - Commits svarness makes for you, the merge commit and what an agent
   leaves uncommitted in its worktree, are by your
   `git config user.name` and `user.email`
   ([packages/local/src/git-identity.ts](../packages/local/src/git-identity.ts)).
   Only a part you have not set becomes `svarness` or
   `svarness@localhost`, and the result says so.
-- The user asked for the merge by pressing Merge, so there is no extra
-  confirmation, in either edit mode ([edit-modes](edit-modes.md)).
 - Once the branch has landed the coordinator gets a `result` message
   from `system` saying how: the pull request's URL, what the merge
-  reported, or that it was left. A refused merge tells nobody. An
-  agent in a sandbox is the exception: its changes and commands run at
-  once in either edit mode and under every Shell review setting (its
-  conversation runs in auto mode with `ReviewRules.sandbox`,
-  [packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)),
-  and its `run_command`, `edit_file` and `write_file` descriptions say
-  so. Coding rules still block what they match. Its work is reviewed
-  once, as the branch it comes back on.
+  reported, why it was refused, or that it was left. An agent in a
+  sandbox runs its changes and commands at once like any other; its
+  work comes back as a branch.
 
 ## Sandboxes
 
@@ -170,8 +144,7 @@ opened by
 
 1. It refuses before opening one when branch `agents/<name>` exists or
    a sandbox of that name is left at the provider.
-2. The repository goes in as you have it, uncommitted changes
-   included, without the files the secrets denylist matches
+2. The repository goes in as you have it, uncommitted changes included
    ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). The sandbox's
    repository has your git history up to HEAD and the default branch,
    with your uncommitted changes as one commit on top, unless the
@@ -188,9 +161,8 @@ opened by
    `.svarness-user/` under the root, which the sandbox's git ignores,
    so they are not in the agent's diff
    ([user-context.ts](../packages/sandbox/src/user-context.ts)); the
-   role file and the guardrails policy files stay on this machine, and
-   the agent is told it cannot change them. A worktree agent gets the
-   paths of this checkout, which its read tools can read.
+   role file stays on this machine. A worktree agent gets the paths of
+   this checkout, which its read tools can read.
 4. When the agent is stopped (`agent_stop`) or the team shuts down,
    its changes come back as one commit on `agents/<name>`
    ([hand-back.ts](../packages/sandbox/src/hand-back.ts)); the sandbox
@@ -216,8 +188,7 @@ time
   - to an `agent_wait` call waiting on the sender, as its result;
   - otherwise into the recipient's queue: while it replies, as
     steering that joins the turn after the current tool calls (see
-    [queue](queue.md)); when idle, as a message that starts a turn. A
-    message does not continue a turn paused at its tool round limit.
+    [queue](queue.md)); when idle, as a message that starts a turn.
   - `agent_wait` takes back a message still waiting in the
     coordinator's queue.
 - What is delivered names the sender, says it is not from the user and
@@ -268,18 +239,12 @@ words are in
 | `x`                  | Stops the selected agent                                         |
 | Esc                  | Leaves the panel; in an agent's view, returns to the coordinator |
 | Any other key        | Leaves the panel and is typed                                    |
-| `o` in a review      | Opens the agent the review waits for (terminal and page)         |
 
 A click on a row opens it (terminal and page). `/agents` lists the
 team; `/agents <name>` opens one, and Tab completes names
 ([apps/terminal/src/agent/slash.ts](../apps/terminal/src/agent/slash.ts)).
 The page's keys are in
 [apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
-
-A review that waits for an agent names it above the change or command
-(see [edit-modes](edit-modes.md)); `o` opens that agent's view, which
-hides the review panel so the composer can send to the agent. Esc
-returns to the coordinator and the review is shown again.
 
 ### An agent's view
 
@@ -291,9 +256,9 @@ reads `To agent <name>`. In the view:
   joins its turn at the next tool call, when it is idle it starts a
   turn. A finished agent refuses with the reason. Text only: images
   are not sent.
-- The coordinator's queue, review panel, pins, undo (Ctrl+Z) and round
-  limit are not shown or reachable from the view. In the page they are
-  left out of the state while an agent is open
+- The coordinator's queue, pins and undo (Ctrl+Z) are not shown or
+  reachable from the view. In the page they are left out of the state
+  while an agent is open
   ([apps/web/src/state.svelte.ts](../apps/web/src/state.svelte.ts)).
 - Select the agent's row (Down) and press `x` to stop it.
 - Esc returns to the coordinator's conversation. The coordinator keeps

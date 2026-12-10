@@ -105,13 +105,10 @@ are written.
 
 ## Redaction and size
 
-Every stored string is masked before it is written, with the same
-rules that mask tool output
-([packages/local/src/redact](../packages/local/src/redact/index.ts)),
-plus the keys stored for models and talk. Unlike tool output, the log
-is masked whatever the `mask_secrets` setting says. The masking is a
-safety net, not a guarantee: arguments and results can hold other
-private text.
+Every stored string is masked before it is written, with the rules in
+[packages/local/src/redact](../packages/local/src/redact/index.ts),
+plus the keys stored for models and talk. The masking is a safety net,
+not a guarantee: arguments and results can hold other private text.
 
 A payload is at most 32,000 characters (`max_payload_chars` in
 [payload.ts](../packages/observability/src/payload.ts)). Arguments are

@@ -20,11 +20,9 @@ once.
 | `/help`          | Browse commands                                                 | this page          |
 | `/settings`      | Open settings (F2)                                              | settings           |
 | `/theme`         | Choose a color theme (F6)                                       | settings           |
-| `/mode`          | Toggle auto-apply / ask before each edit (Shift+Tab)            | edit-modes         |
 | `/check`         | Set the check run after edits; empty clears                     | check              |
 | `/suggest`       | Next-prompt suggestion: on, off, or empty to show it            | settings           |
 | `/tools`         | Show workspace tools and limits                                 | this page          |
-| `/guardrails`    | Show the guardrails policy and where each entry is from         | guardrails         |
 | `/history`       | Resume a saved session in this workspace                        | sessions           |
 | `/resume`        | Same as `/history`                                              | sessions           |
 | `/new`           | Start a fresh workspace session                                 | sessions           |
@@ -38,6 +36,7 @@ once.
 | `/skills`        | List agent skills and which were loaded                         | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files            | skills             |
 | `/trust`         | Decide whether this folder may start its own MCP servers        | trust              |
+| `/extensions`    | List your own extensions and any that failed                    | trust              |
 | `/watch`         | Pin a live widget; Tab lists the sources                        | widgets            |
 | `/widgets`       | List live widgets                                               | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)              | widgets            |
@@ -55,16 +54,15 @@ once.
 ## /tools
 
 Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`,
-`run_command` (see `tools_help` in commands.ts). File access follows
-the guardrails page (secrets denylist, outside-workspace review);
-commands follow the shell page. `read` takes single-link UTF-8 text
-files up to 1 MiB; `list` returns at most 100 entries. When `read` or
-`list` fails, the model gets a message naming the path as it wrote it
-and what to do next for: not found, a directory (read) or not a
-directory (list), a path the policy refuses (no reason given), a file
-over 1 MiB, and a malformed path. Any other error (binary data, hard
-links, special files, system faults) is hidden and the model gets a
-generic failure. Source:
+`run_command` (see `tools_help` in commands.ts). File tools read and
+write any path the process can; commands follow the shell page. `read`
+takes single-link UTF-8 text files up to 1 MiB; `list` returns at most
+100 entries. When `read` or `list` fails, the model gets a message
+naming the path as it wrote it and what to do next for: not found, a
+directory (read) or not a directory (list), a file over 1 MiB, and a
+malformed path. Any other error (binary data, hard links, special
+files, system faults) is hidden and the model gets a generic failure.
+Source:
 [packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
 ## /codemode
@@ -77,8 +75,8 @@ MiB heap, 16 tool calls. `tools.read` returns the file text and
 tool can also call the tools of connected MCP servers
 ([mcp](mcp.md#codemode)); time spent waiting on them does not count
 toward the 2 s. When the model calls `codemode` and the run fails, the
-error message (limit, script error or bad `tools` call, secrets
-masked, at most 500 characters) is the tool result. Source:
+error message (limit, script error or bad `tools` call, at most 500
+characters) is the tool result. Source:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Unknown commands

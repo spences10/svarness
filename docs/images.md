@@ -32,7 +32,6 @@ spaces, `file://` URL.
   On by default there and Off here, which keeps sending images at full
   size
   ([packages/model/src/images.ts](../packages/model/src/images.ts)).
-- The model's own file tools follow the guardrails page.
 - Rewinding to a message puts its images back as chips (images kept
   without data are left out): `restore_attachments` in
   [apps/terminal/src/attachments.ts](../apps/terminal/src/attachments.ts).

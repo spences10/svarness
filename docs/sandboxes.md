@@ -63,8 +63,6 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
 - A key is typed or pasted as dots and is not shown again. It goes
   only into the provider's own API requests, never into a sandbox, the
   conversation or an error message.
-- While Mask secrets (F2) is on, stored sandbox keys in tool output
-  are masked (see [guardrails](guardrails.md)).
 - The browser twin has no `/sandbox` and no settings panel: keys are
   entered, sandboxes deleted and images probed in the terminal.
 
@@ -121,9 +119,9 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   is given without a path, and your own skills are left out. On copies
   the skills and instruction files outside the repository that an
   agent's prompt names into each new sandbox (below), which sends
-  those files, and any secret in them the denylist does not name, to
-  the provider. The coordinator's note for the agent then lists what
-  was copied by item and how many files and folders were left out.
+  those files, and any secret in them, to the provider. The
+  coordinator's note for the agent then lists what was copied by item
+  and how many files and folders were left out.
 - **Sandbox longest life**: a sandbox is stopped this long after it
   opens, by svarness for every provider
   ([setup/managed.ts](../packages/sandbox/src/setup/managed.ts)), and
@@ -141,7 +139,7 @@ its network. For a configured image it gives the probe contents or
 says the image was not probed; it omits the provider's default image.
 It recommends the providers for untrusted code or their network
 policy. Extension tools and push or deploy steps stay on the host. The
-agent runs in auto mode; its returned branch is
+Its returned branch is
 [landed as a pull request or a merge question](agents.md#landing-a-branch)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 
@@ -208,10 +206,6 @@ against the baseline and returns one commit.
 The history is withheld, and the repository goes in as a new one with
 a single `svarness baseline` commit, when:
 
-- any path that ever existed in the history to be sent (deleted ones
-  too) matches the secrets denylist. Only paths are checked, never
-  contents: a bundle carries every commit, so a secret committed in a
-  file the denylist does not name goes in with the history;
 - the repository's objects take over four times the cap, which is not
   bundled to find out; or the bundle is over 32 MiB (4 MiB on a
   provider without upload, which moves 48 KB a command). This
@@ -219,9 +213,7 @@ a single `svarness baseline` commit, when:
   s (Docker Cloud);
 - the checkout is a shallow clone, or git cannot make the bundle.
 
-The agent's notes say which, for example "The repository's git history
-was not sent: 1 path that ever existed in it matches the secrets
-denylist, and a bundle carries every commit." Other cases:
+The agent's notes say which. Other cases:
 
 - a detached HEAD: the history goes in at that commit, on no branch;
 - HEAD on the default branch: only that branch goes in;
@@ -284,21 +276,19 @@ and it is not stored with the session's usage.
   provider, not here. It cannot read your home folder, other
   repositories, or the environment svarness runs with.
 - **Your keys**: model keys and sandbox keys never enter the sandbox.
-  The repository goes in without the files the secrets denylist
-  matches
-  ([packages/sandbox/src/hand-in.ts](../packages/sandbox/src/hand-in.ts),
-  [guardrails](guardrails.md)).
+  The repository goes in as it is, so a secret in a file of it goes in
+  too
+  ([packages/sandbox/src/hand-in.ts](../packages/sandbox/src/hand-in.ts)).
 - **Your files outside the repository**: with Sandbox user files
   turned on, the skills and instruction files the agent's prompt names
   that are not in the repository (`~/.agents`, `AGENTS.md` in folders
   above it) are copied in under `.svarness-user/` after the hand-in
   ([user-context.ts](../packages/sandbox/src/user-context.ts)). A
-  symlink is followed to a regular file or folder. The secrets
-  denylist applies to the name and the resolved path; files over 1 MiB
-  (8 MiB in all), hard-linked files, devices and links that lead
-  nowhere are left out and counted. Only a file that arrived is named
-  in the prompt. The sandbox's git ignores the folder, and the
-  hand-back drops it on this machine whatever the agent did there
+  symlink is followed to a regular file or folder. Files over 1 MiB (8
+  MiB in all), hard-linked files, devices and links that lead nowhere
+  are left out and counted. Only a file that arrived is named in the
+  prompt. The sandbox's git ignores the folder, and the hand-back
+  drops it on this machine whatever the agent did there
   ([hand-back.ts](../packages/sandbox/src/hand-back.ts)), so it never
   comes back on the agent's branch. The role file's text is in the
   prompt; the file is not copied.
@@ -318,14 +308,14 @@ and it is not stored with the session's usage.
   provider allows, so it can send anything in the repository copy
   anywhere. Choose None or Allowed sites where the provider supports
   them.
-- **The branch that comes back**: an agent in a sandbox is not
-  reviewed per action, in either edit mode. Its branch is unreviewed
-  until you review it; merge it only after reading the diff.
-- **Secrets the denylist does not match**: a key in a file the
-  denylist does not name goes into the sandbox with the repository.
+- **The branch that comes back**: an agent in a sandbox runs its
+  actions at once. Its branch is unreviewed until you review it; merge
+  it only after reading the diff.
+- **Secrets in the repository**: a key in a file of the repository
+  goes into the sandbox with it, and into its history unless that is
+  withheld.
 - **Your files outside the repository**: with Sandbox user files
   turned on, they go to the provider as well. A secret inside a skill
-  folder, in a file the denylist does not name (a `config.json`
-  holding a key), is copied.
+  folder (a `config.json` holding a key) is copied.
 - **The provider**: the repository copy is on the provider's machines,
   under its terms.
