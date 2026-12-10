@@ -42,7 +42,7 @@ export type SandboxSettingsText = {
 	life: string;
 	/** `off`, `change`, `daily` or `weekly`. */
 	probe: string;
-	/** `on` or `off`. */
+	/** `on` or `off`; absent is off. */
 	user_files?: string;
 };
 
@@ -113,6 +113,6 @@ export function parse_sandbox_settings(
 		limit: Number(text.limit) || Infinity,
 		probe: probe_schedules.find((p) => p === text.probe) ?? 'change',
 		longest_life_ms: Number(text.life) * hour_ms || undefined,
-		user_files: text.user_files !== 'off',
+		user_files: text.user_files === 'on',
 	};
 }

@@ -114,12 +114,16 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
 - **Sandboxes at once**: the most open at the same time, across
   providers; one more fails to open with a message saying so. No cap
   (the default) leaves it to Agents at once.
-- **Sandbox user files**: On (the default) copies the skills and
-  instruction files outside the repository that an agent's prompt
-  names into each new sandbox (below); Off copies none, and the prompt
-  names none of them (an instruction file's text stays, without a
-  path). The coordinator's note for the agent lists what was copied by
-  item and how many files and folders were left out.
+- **Sandbox user files**: Off (the default) copies nothing outside the
+  repository, and the prompt names none of it: the project's own
+  skills and instruction files are named by their paths in the
+  sandbox, the text of your instruction files outside the repository
+  is given without a path, and your own skills are left out. On copies
+  the skills and instruction files outside the repository that an
+  agent's prompt names into each new sandbox (below), which sends
+  those files, and any secret in them the denylist does not name, to
+  the provider. The coordinator's note for the agent then lists what
+  was copied by item and how many files and folders were left out.
 - **Sandbox longest life**: a sandbox is stopped this long after it
   opens, by svarness for every provider
   ([setup/managed.ts](../packages/sandbox/src/setup/managed.ts)), and
@@ -242,10 +246,10 @@ and it is not stored with the session's usage.
   matches
   ([packages/sandbox/src/hand-in.ts](../packages/sandbox/src/hand-in.ts),
   [guardrails](guardrails.md)).
-- **Your files outside the repository**: with Sandbox user files On,
-  the skills and instruction files the agent's prompt names that are
-  not in the repository (`~/.agents`, `AGENTS.md` in folders above it)
-  are copied in under `.svarness-user/` after the hand-in
+- **Your files outside the repository**: with Sandbox user files
+  turned on, the skills and instruction files the agent's prompt names
+  that are not in the repository (`~/.agents`, `AGENTS.md` in folders
+  above it) are copied in under `.svarness-user/` after the hand-in
   ([user-context.ts](../packages/sandbox/src/user-context.ts)). A
   symlink is followed to a regular file or folder. The secrets
   denylist applies to the name and the resolved path; files over 1 MiB
@@ -277,9 +281,9 @@ and it is not stored with the session's usage.
   until you review it; merge it only after reading the diff.
 - **Secrets the denylist does not match**: a key in a file the
   denylist does not name goes into the sandbox with the repository.
-- **Your files outside the repository**: with Sandbox user files On,
-  they go to the provider as well. A secret inside a skill folder, in
-  a file the denylist does not name (a `config.json` holding a key),
-  is copied.
+- **Your files outside the repository**: with Sandbox user files
+  turned on, they go to the provider as well. A secret inside a skill
+  folder, in a file the denylist does not name (a `config.json`
+  holding a key), is copied.
 - **The provider**: the repository copy is on the provider's machines,
   under its terms.

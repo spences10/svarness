@@ -24,7 +24,7 @@ test('the stored text becomes the settings providers are built with', () => {
 		limit: Infinity,
 		probe: 'change',
 		longest_life_ms: undefined,
-		user_files: true,
+		user_files: false,
 	});
 
 	expect(
@@ -47,7 +47,7 @@ test('the stored text becomes the settings providers are built with', () => {
 		limit: 8,
 		probe: 'weekly',
 		longest_life_ms: 24 * 60 * 60 * 1000,
-		user_files: true,
+		user_files: false,
 	});
 });
 
@@ -85,7 +85,8 @@ test('images are provider=name, and anything else is refused', () => {
 	expect(() => parse_sandbox_images('daytona=')).toThrow();
 });
 
-test('Sandbox user files is off only when it says off', () => {
+test('Sandbox user files is on only when it says on', () => {
+	expect(parse_sandbox_settings(text).user_files).toBe(false);
 	expect(
 		parse_sandbox_settings({ ...text, user_files: 'off' }).user_files,
 	).toBe(false);

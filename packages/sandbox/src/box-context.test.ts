@@ -296,7 +296,7 @@ test('a skill added after the sandbox opened is not named, and an instruction fi
 	await rm(join(home, '.agents/skills/late'), { recursive: true });
 });
 
-test('with no user files copied, no outside path is named and nothing is missing', async () => {
+test('by default (Sandbox user files off) nothing outside the repository is copied, no outside path is named and nothing is missing', async () => {
 	const bare = await open_box('dee', false);
 
 	try {
@@ -304,6 +304,8 @@ test('with no user files copied, no outside path is named and nothing is missing
 		const prompt = await prompt_of(() => context);
 
 		expect(prompt).not.toContain('.svarness-user');
+		expect(bare.notes.join(' ')).not.toContain('Copied');
+		expect(prompt).not.toContain(home);
 		expect(prompt).toContain('My own rules.');
 		expect(prompt).not.toContain('<name>deploy</name>');
 		expect(prompt).toContain('<name>release</name>');

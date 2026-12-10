@@ -115,7 +115,7 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_user_files',
 		label: 'Sandbox user files',
-		hint: 'Copy your skills and instruction files from outside the repository (~/.agents, and AGENTS.md in folders above it) into a sandbox, so the agent can read what its prompt names. They go to the provider; the secrets denylist applies, but a key in a file it does not name is copied. Off: only the repository goes in.',
+		hint: 'On copies your skills and instruction files from outside the repository (~/.agents, and AGENTS.md in folders above it) into a sandbox, so the agent can read what its prompt names. They go to the provider; the secrets denylist applies, but a key in a file it does not name is copied. Off (the default): only the repository goes in.',
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },
@@ -133,7 +133,7 @@ export const sandbox_row = {
 } as const;
 
 // The one default of Sandbox user files.
-export const default_sandbox_user_files = 'on';
+export const default_sandbox_user_files = 'off';
 
 // What building the sandbox providers takes from the settings.
 export const sandbox_settings = (

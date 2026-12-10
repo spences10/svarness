@@ -145,7 +145,7 @@ The Sandbox row opens these; the MCP servers row is described above.
 | Sandboxes at once    | No cap, 1, 2, 4, 8 sandboxes                        | No cap                         | Across providers; No cap leaves it to Agents at once; each is billed while it runs           |
 | Sandbox longest life | Provider default, 1 hour, 4 hours, 24 hours         | Provider default               | Stopped this long after it opens; files stay until deleted (see sandboxes)                   |
 | Sandbox probe        | Off, On change, Daily, Weekly                       | On change                      | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes)     |
-| Sandbox user files   | On, Off                                             | On                             | Copy your skills and instruction files outside the repository into a sandbox (see sandboxes) |
+| Sandbox user files   | On, Off                                             | Off                            | Copy your skills and instruction files outside the repository into a sandbox (see sandboxes) |
 
 ### Appearance
 
