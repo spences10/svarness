@@ -112,7 +112,7 @@ test('a spawn says the agent works in a sandbox, why, and where its changes go',
 
 	// The place, the reason to pick it, and where its work comes back.
 	expect(result.text).toContain(
-		'in a daytona sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch agents/a when it is stopped.',
+		'in a daytona sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch agents/a when it is stopped.',
 	);
 	team.stop_all();
 	team.dispose();

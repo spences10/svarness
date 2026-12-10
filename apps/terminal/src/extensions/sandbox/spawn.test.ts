@@ -146,7 +146,7 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	);
 
 	expect(started.text).toContain(
-		'in a offline-test sandbox, for untrusted code or a network policy. Your keys and the denylisted files never enter it. Changes come back on branch agents/ada when it is stopped',
+		'in a offline-test sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch agents/ada when it is stopped',
 	);
 	const agent = team.agent('ada')!;
 
