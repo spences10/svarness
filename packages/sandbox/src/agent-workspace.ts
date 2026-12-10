@@ -22,6 +22,7 @@ import {
 } from './runner.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_sandbox_tools } from './tools.ts';
+import { copy_user_context, type UserCopy } from './user-context.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
 
 export type SandboxPortsOptions = {
@@ -29,6 +30,12 @@ export type SandboxPortsOptions = {
 	guardrails: () => Guardrails;
 	/** The policy whose coding rules each change and command meets. */
 	policy: () => LoadedPolicy;
+	/**
+	 * The user's files outside the repository that the agent's prompt
+	 * names, given the repository's top folder; copied in after the
+	 * hand-in (user-context.ts).
+	 */
+	user_context?: (top: string) => readonly UserCopy[];
 };
 
 /**
@@ -80,7 +87,10 @@ export type SandboxWorkspace = {
 	/** The repository's folder in the sandbox. */
 	root: string;
 	branch: string;
-	ports: ReturnType<typeof create_sandbox_ports>;
+	ports: ReturnType<typeof create_sandbox_ports> & {
+		/** Where the repository is here and in the sandbox. */
+		place: { repo: string; root: string };
+	};
 	notes: string[];
 	/**
 	 * Brings the changes back as `branch`, then deletes the sandbox.
@@ -189,6 +199,7 @@ export async function open_sandbox_workspace(
 		);
 	const sandbox = await provider.open(name);
 	let handed: HandIn;
+	let left_out: string[];
 
 	try {
 		handed = await hand_in({
@@ -198,6 +209,11 @@ export async function open_sandbox_workspace(
 			guardrails: options.guardrails,
 		});
 		await run_git(top, ['update-ref', base_ref(name), handed.base]);
+		left_out = await copy_user_context(
+			sandbox,
+			options.user_context?.(top) ?? [],
+			{ guardrails: options.guardrails },
+		);
 	} catch (error) {
 		// Nothing of the agent's is in it yet.
 		await sandbox.destroy().catch(() => {});
@@ -211,6 +227,11 @@ export async function open_sandbox_workspace(
 		: [];
 
 	if (handed.note) notes.push(handed.note);
+
+	if (left_out.length)
+		notes.push(
+			`${left_out.length} of the user's own skill or instruction files were not copied into the sandbox (secrets denylist or size).`,
+		);
 
 	if (options.image)
 		notes.push(
@@ -241,7 +262,10 @@ export async function open_sandbox_workspace(
 		sandbox: name,
 		root: sandbox.root,
 		branch,
-		ports: create_sandbox_ports(sandbox, options),
+		ports: {
+			...create_sandbox_ports(sandbox, options),
+			place: { repo: top, root: sandbox.root },
+		},
 		notes,
 		close: () => (closing ??= close()),
 	};

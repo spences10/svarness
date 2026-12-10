@@ -15,6 +15,8 @@ import { recall_tool_name } from './recall-tool.ts';
 export type PromptParts = {
 	role?: string;
 	role_file?: string;
+	// The role is a file on the user's machine that this agent cannot edit.
+	role_remote?: boolean;
 	tools: boolean;
 	change: boolean;
 	command: boolean;
@@ -118,6 +120,13 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 					: '',
 		},
 		{
+			name: 'Role file (remote)',
+			text:
+				parts.role_remote && parts.role
+					? " Your personal role is a file on the user's machine, which you cannot edit from here; if they ask to change it, tell them to edit it themselves. "
+					: '',
+		},
+		{
 			name: 'Commands',
 			text: parts.command
 				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files. If a command is declined, do not retry it unprompted.'
@@ -211,7 +220,10 @@ export function reply_parts(
 		...app,
 		masking: !!tools?.mask?.(),
 		role_file: loaded?.role_file,
-		role: loaded?.role_file && read_role(loaded.role_file),
+		role_remote: loaded?.role_remote,
+		role:
+			loaded?.role ??
+			(loaded?.role_file ? read_role(loaded.role_file) : undefined),
 		change: !!input.on_change,
 		command: !!input.on_command,
 		context: !!input.context,

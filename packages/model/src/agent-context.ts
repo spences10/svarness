@@ -20,6 +20,10 @@ import {
 
 export type AgentContext = {
 	role_file?: string;
+	// The role's text when it was read for the model already, and whether
+	// its file is on the user's machine, out of the agent's reach.
+	role?: string;
+	role_remote?: boolean;
 	files: { path: string; content: string }[];
 	skills: Skill[];
 	warnings: string[];
