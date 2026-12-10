@@ -31,6 +31,9 @@ test('in the fake sandbox, every tool says it runs on the user machine, not isol
 		);
 		expect(text).not.toContain('at a provider');
 		expect(text).not.toContain('the sandbox is the boundary');
+		expect(text).toContain(
+			"nothing isolates it from the user's machine, so a command here can touch what the user's own commands can",
+		);
 		expect(text).toContain('without review, whatever the edit mode');
 		expect(text).toContain('branch agents/<your name>');
 	}

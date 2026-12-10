@@ -381,7 +381,7 @@ export const sandbox_place = (rules: ReviewRules) =>
 				where:
 					"this agent's fake sandbox, a separate copy of the repository on the user's machine, not isolated from it",
 				boundary:
-					"nothing isolates it from the user's machine, so only the review of its branch protects the user",
+					"nothing isolates it from the user's machine, so a command here can touch what the user's own commands can",
 			}
 		: {
 				where:
