@@ -58,12 +58,16 @@ export type WorkspacePorts = Pick<
 	 * command waits for review, whatever the edit mode.
 	 */
 	sandbox?: boolean;
+	/** With `sandbox`: its commands run on this machine (the fake provider). */
+	on_host?: boolean;
 };
 
 const sandbox_rules =
-	(parent: ConversationOptions) => (): ReviewRules => ({
+	(parent: ConversationOptions, on_host?: boolean) =>
+	(): ReviewRules => ({
 		...(parent.rules?.() ?? { outside_writes: true }),
 		sandbox: true,
+		on_host,
 	});
 
 /**
@@ -128,7 +132,9 @@ export function agent_options(
 		views: keep.has('views') ? base.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,
 		// The sandbox is the boundary; its work is reviewed as a branch.
-		...(workspace?.sandbox && { rules: sandbox_rules(parent) }),
+		...(workspace?.sandbox && {
+			rules: sandbox_rules(parent, workspace.on_host),
+		}),
 		// Extension tools such as LSP read the parent's checkout, and there
 		// is no way yet to root them in another, so a worktree or sandbox
 		// agent has none.

@@ -10,7 +10,11 @@ import {
 	type ReplyInput,
 	type ReviewRules,
 } from '@svarness/core';
-import { bounded_result, tool_result } from './workspace-tools.ts';
+import {
+	bounded_result,
+	sandbox_place,
+	tool_result,
+} from './workspace-tools.ts';
 
 export const command_tool_name = 'run_command';
 export const default_timeout_seconds = 120;
@@ -18,15 +22,15 @@ export const max_timeout_seconds = 600;
 
 // In a sandbox: what the model is told matches the sandbox runner
 // (packages/sandbox/src/runner.ts), which reviews nothing.
-const sandbox_description =
-	"Run a shell command with bash -c in the workspace root, inside this agent's sandbox at a provider, not on the user's machine: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Commands run at once, without review, whatever the edit mode: the sandbox is the boundary. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later.";
+const sandbox_description = (rules: ReviewRules) =>
+	`Run a shell command with bash -c in the workspace root, inside ${sandbox_place(rules).where}: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. A coding rule in the user's guardrails policy can block a command before it runs; the result names the rule and its reason. Commands run at once, without review, whatever the edit mode: ${sandbox_place(rules).boundary}. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later.`;
 
 // What the model is told must match the Shell review setting.
 export function command_tool(rules?: ReviewRules): Tool {
 	if (rules?.sandbox)
 		return {
 			name: command_tool_name,
-			description: sandbox_description,
+			description: sandbox_description(rules),
 			parameters,
 			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 		};

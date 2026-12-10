@@ -97,8 +97,11 @@ its network. For a configured image it gives the probe contents or
 says the image was not probed; it omits the provider's default image.
 It recommends remote providers for untrusted code or their network
 policy, not `fake`: its commands run on the host without filesystem
-isolation. Extension tools and push or deploy steps stay on the host.
-The agent runs in auto mode; its returned branch is available for
+isolation. An agent in `fake` is told the same: its tool descriptions
+say it runs on the user's machine, not at a provider
+([packages/model/src/workspace-tools.ts](../packages/model/src/workspace-tools.ts)).
+Extension tools and push or deploy steps stay on the host. The agent
+runs in auto mode; its returned branch is available for
 [review now or later](agents.md#reviewing-a-branch)
 ([setup/describe.ts](../packages/sandbox/src/setup/describe.ts)).
 

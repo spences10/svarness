@@ -57,6 +57,7 @@ export function create_sandbox_ports(
 			codemode: tools.codemode,
 		},
 		sandbox: true,
+		on_host: sandbox.on_host === true,
 	};
 }
 

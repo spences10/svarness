@@ -113,6 +113,7 @@ export function create_fake_provider(
 		const sandbox: Sandbox = {
 			name,
 			root,
+			on_host: true,
 			shell: (command, shell_options) =>
 				run_fake(root, home, command, shell_options),
 			read_file: (path, max_bytes, signal) =>

@@ -175,6 +175,23 @@ test("a sandbox replaces every port, leaves none of the parent's, and turns revi
 	expect(options.extra_tools?.()).toEqual([]);
 });
 
+test('a sandbox that runs on this machine passes that on in the rules', () => {
+	const own = checkout();
+
+	const options = agent_options(
+		{ model: held().model, writer: writer_of() },
+		() => 'ask',
+		{ name: 'a' },
+		undefined,
+		{ ...own.opened.ports, sandbox: true, on_host: true },
+	);
+
+	expect(options.rules?.()).toMatchObject({
+		sandbox: true,
+		on_host: true,
+	});
+});
+
 test('a worktree is closed once its stopped agent has ended its turn', async () => {
 	const { team, closed, parent_model } = make();
 	const agent = await team.open(spec);

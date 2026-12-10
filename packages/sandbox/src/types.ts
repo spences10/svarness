@@ -41,6 +41,11 @@ export type Sandbox = {
 	 * Commands run here; the file tools reach nothing outside it.
 	 */
 	readonly root: string;
+	/**
+	 * Its commands run on this machine, not at a provider: the offline
+	 * fake provider. What an agent in it is told depends on this.
+	 */
+	readonly on_host?: boolean;
 	/** Runs `command` with `sh -c` in `root`, with no stdin. */
 	shell(
 		command: string,

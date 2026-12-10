@@ -86,6 +86,7 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 
 	expect(workspace.branch).toBe('agents/ada');
 	expect(ports.sandbox).toBe(true);
+	expect(ports.on_host).toBe(true);
 	expect(workspace.notes[0]).toContain('1 of the repository');
 	// The denylisted file stayed here.
 	expect(existsSync(join(workspace.root, '.env'))).toBe(false);

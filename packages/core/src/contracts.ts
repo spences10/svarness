@@ -350,6 +350,9 @@ export type ReviewRules = {
 	// nothing does. The team runs such an agent in auto mode, so changes
 	// do not wait either; its work is reviewed once, as a branch.
 	sandbox?: boolean;
+	// With `sandbox`: the sandbox is the offline fake one, whose commands
+	// run on the user's machine, so the descriptions must not say they do not.
+	on_host?: boolean;
 };
 
 // A message from an earlier session that matched a search.

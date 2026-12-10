@@ -370,12 +370,31 @@ function string_fields(
 	};
 }
 
+/**
+ * Where an agent in a sandbox is told its tools run. The one place that
+ * says so: a remote provider is off the user's machine, the offline fake
+ * provider (`on_host`) is not isolated from it.
+ */
+export const sandbox_place = (rules: ReviewRules) =>
+	rules.on_host
+		? {
+				where:
+					"this agent's fake sandbox, a separate copy of the repository on the user's machine, not isolated from it",
+				boundary:
+					"nothing isolates it from the user's machine, so only the review of its branch protects the user",
+			}
+		: {
+				where:
+					"this agent's sandbox at a provider, not on the user's machine",
+				boundary: 'the sandbox is the boundary',
+			};
+
 export const change_tool_names = ['edit_file', 'write_file'];
 
 // In a sandbox (packages/sandbox/src/writer.ts) nothing is reviewed and
 // paths outside the workspace are refused.
-const sandbox_writes =
-	"happen in this agent's sandbox at a provider, not on the user's machine, and apply at once, without review, whatever the edit mode: the sandbox is the boundary. Paths outside the workspace are refused. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later";
+const sandbox_writes = (rules: ReviewRules) =>
+	`happen in ${sandbox_place(rules).where}, and apply at once, without review, whatever the edit mode: ${sandbox_place(rules).boundary}. Paths outside the workspace are refused. A coding rule in the user's guardrails policy can block a change; the result names the rule and its reason. Your changes go back to the user as branch agents/<your name>, which they can review when you finish or later`;
 
 // What the model is told about writes outside the workspace must match the
 // guardrails policy's review_outside: reviewed in every mode, or following
@@ -388,7 +407,7 @@ const local_writes = (rules?: ReviewRules) =>
 
 export function change_tools(rules?: ReviewRules): Tool[] {
 	const outside = rules?.sandbox
-		? sandbox_writes
+		? sandbox_writes(rules)
 		: local_writes(rules);
 
 	return [
