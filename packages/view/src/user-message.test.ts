@@ -109,6 +109,13 @@ test('CRLF input is shown with plain line breaks', () => {
 	);
 });
 
+test('a lone carriage return is shown as a mark, never passed on or turned into a line break', () => {
+	const blocks = split_message('a\rb\r\nc\r\r');
+
+	expect(text_of(blocks)).toBe('a␍b\nc␍␍');
+	expect(JSON.stringify(blocks)).not.toContain('\\r');
+});
+
 test('a 10,000 line paste splits and caps quickly', () => {
 	const lines = Array.from(
 		{ length: 10_000 },

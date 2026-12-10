@@ -36,7 +36,7 @@ Handler: `onKeyPress` in
 | h on an ended row             | Hide it from the panel; keep its saved session in history                          |
 | x in the panel                | Stop the selected agent                                                            |
 | Esc in the panel              | Leave the panel; in an agent's view, return to the coordinator                     |
-| Ctrl+T                        | Open or close every thinking block and compaction summary                          |
+| Ctrl+T                        | Open or close every thinking block, compaction summary and long message of yours   |
 | Ctrl+O                        | Open or close the output of the newest command                                     |
 | Ctrl+P                        | Pin the newest live widget still in its reply                                      |
 | Ctrl+X                        | Unpin the newest pinned widget                                                     |

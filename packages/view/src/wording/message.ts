@@ -5,3 +5,6 @@ import { output_line_nouns } from './command.ts';
 
 export const more_lines_text = (count: number) =>
 	`${count} more ${count === 1 ? output_line_nouns.one : output_line_nouns.other}`;
+
+// Beside the closed line, the ways to open it.
+export const more_lines_hint = ' · click or ^T';

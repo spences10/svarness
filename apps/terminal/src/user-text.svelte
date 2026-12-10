@@ -2,6 +2,7 @@
 	import {
 		cap_message,
 		markup_colors,
+		more_lines_hint,
 		more_lines_text,
 		split_message,
 		type MessageBlock,
@@ -13,8 +14,15 @@
 	let {
 		text,
 		theme,
+		open,
 		max_lines = Infinity,
-	}: { text: string; theme: Theme; max_lines?: number } = $props();
+	}: {
+		text: string;
+		theme: Theme;
+		// Ctrl+T flips every long message and thinking block; a click flips one.
+		open: boolean;
+		max_lines?: number;
+	} = $props();
 
 	// As typed: fences and code spans are code, everything else is text. A
 	// long message shows its first lines, like an inline diff.
@@ -24,13 +32,15 @@
 
 	const colors = $derived(markup_colors(theme));
 
-	let open = $state(false);
+	let flipped = $state(false);
+	const shown = $derived(open !== flipped);
 </script>
 
 {#snippet blocks(list: MessageBlock[])}
 	{#each list as block, i (i)}
 		{#if block.kind === 'fence'}
-			<Code code={block.code} info={block.info} {theme} />
+			<!-- Code drops one closing newline; one more keeps a typed blank line. -->
+			<Code code={block.code + '\n'} info={block.info} {theme} />
 		{:else}
 			<text fg={theme.user} whiteSpace="pre" wrapMode="word"
 				>{#each block.pieces as piece, j (j)}{#if piece.code}<span
@@ -45,11 +55,13 @@
 {#if capped.hidden}
 	<text
 		fg={theme.muted}
-		content={(open ? '▼ ' : '▶ ') + more_lines_text(capped.hidden)}
+		content={(shown ? '▼ ' : '▶ ') +
+			more_lines_text(capped.hidden) +
+			(shown ? '' : more_lines_hint)}
 		selectable={false}
 		onMouseDown={(e) => {
-			if (e.button === MouseButton.LEFT) open = !open;
+			if (e.button === MouseButton.LEFT) flipped = !flipped;
 		}}
 	></text>
-	{#if open}{@render blocks(capped.rest)}{/if}
+	{#if shown}{@render blocks(capped.rest)}{/if}
 {/if}

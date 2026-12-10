@@ -15,8 +15,9 @@ description:
   Expanded, the reasoning renders as markdown. A finished block that
   took under a second and said nothing is hidden.
 - Click the header (chevron) to open or close one block; Ctrl+T opens
-  or closes them all in the terminal. The browser twin has the same
-  block (click the header).
+  or closes them all in the terminal, and the folded rest of a long
+  message of your own with them. The browser twin has the same block
+  (click the header).
 - Summaries: pi-ai asks OpenAI Responses and Codex models for an
   `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
   `concise` or `detailed` to ask for another one, and

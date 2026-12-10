@@ -1024,6 +1024,19 @@ test('your message shows fences and inline code as code and the rest as typed', 
 	expect(shown_text(out)).toContain('::widget(id=1)');
 });
 
+test('a blank line before a fence, at the end of a message, and inside a fence is kept', () => {
+	const out = bubble('a\n\n```\nx\n\n```\n\nb\n');
+
+	// The last newline of a pre-wrap paragraph collapses, so each carries one more.
+	expect(out).toContain('<p class="typed">a\n\n</p>');
+	expect(out).toContain('<p class="typed">\nb\n\n</p>');
+	// Inside the fence: "x", then the typed blank line (a <pre> collapses
+	// its last newline, so two newlines after x show one empty line).
+	expect(out).toContain('<code>x\n\n</code>');
+	expect(bubble('```\nx\n```')).toContain('<code>x</code>');
+	expect(bubble('a\rb')).toContain('a␍b');
+});
+
 test('a long message of your own shows its first lines and a line that opens the rest', () => {
 	const text = Array.from({ length: 50 }, (_, i) => `row ${i}`).join(
 		'\n',

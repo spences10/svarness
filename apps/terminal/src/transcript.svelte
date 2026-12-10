@@ -72,7 +72,12 @@
 			backgroundColor={theme.surface}
 			flexShrink={0}
 		>
-			<UserText text={message.text} {theme} {max_lines} />
+			<UserText
+				text={message.text}
+				{theme}
+				open={thinking_open}
+				{max_lines}
+			/>
 			{#if message.commands?.length}
 				<CommandHistory
 					commands={message.commands}

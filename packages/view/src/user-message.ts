@@ -8,7 +8,12 @@
 // A fence is three or more backticks at the start of a line (up to three
 // spaces of indentation), closed by a line of at least as many, or by the end
 // of the message. A code span is a run of backticks closed by a run of the
-// same length on the same line. CRLF is shown as LF.
+// same length on the same line. CRLF is shown as LF; a lone CR, which a
+// terminal would act on (progress bars redraw a line with it), is shown as a
+// visible mark and never passed on.
+
+// What a lone carriage return is shown as.
+export const carriage_return_mark = '␍';
 
 export type MessagePiece = { text: string; code: boolean };
 
@@ -105,7 +110,11 @@ function merge_plain(pieces: MessagePiece[]): MessagePiece[] {
 }
 
 export function split_message(text: string): MessageBlock[] {
-	const lines = text.replace(/\r\n?/g, '\n').split('\n');
+	const lines = text
+		.replace(/\r\n/g, '\n')
+		.replace(/\r/g, carriage_return_mark)
+		.split('\n');
+
 	const blocks: MessageBlock[] = [];
 	let plain: string[] = [];
 

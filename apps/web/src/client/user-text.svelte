@@ -21,11 +21,18 @@
 {#snippet blocks(list: MessageBlock[])}
 	{#each list as block, i (i)}
 		{#if block.kind === 'fence'}
-			<Code code={block.code} info={block.info} />
+			<!-- Code drops one closing newline, and a <pre> does not draw a last empty
+				line, so a typed blank line at the end needs two more. -->
+			<Code
+				code={block.code +
+					(block.code.endsWith('\n') ? '\n\n' : '\n')}
+				info={block.info}
+			/>
 		{:else}
-			<!-- Whitespace inside is shown (pre-wrap), so it stays on one line. -->
+			<!-- Whitespace inside is shown (pre-wrap), so it stays on one line. A last
+				newline would collapse, so a blank line at the end gets one more. -->
 			<!-- prettier-ignore -->
-			<p class="typed">{#each block.pieces as piece, j (j)}{#if piece.code}<code class="inline">{piece.text}</code>{:else}{piece.text}{/if}{/each}</p>
+			<p class="typed">{#each block.pieces as piece, j (j)}{#if piece.code}<code class="inline">{piece.text}</code>{:else}{piece.text}{#if piece.text.endsWith('\n') && j === block.pieces.length - 1}{'\n'}{/if}{/if}{/each}</p>
 		{/if}
 	{/each}
 {/snippet}

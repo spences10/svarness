@@ -139,6 +139,77 @@ for (const width of [50, 110])
 		expect(closed).toContain('▶ 19 more lines');
 	});
 
+test('a blank line at the end of a fence is kept, and a lone carriage return is a mark', async () => {
+	const frame = await frame_of('```\nfirst\n\n```\nafter\na\rb', 80);
+	const lines = frame.split('\n').map((l) => l.trimEnd());
+	const first = lines.findIndex((l) => l.includes('first'));
+
+	// "first", the typed empty line inside the fence, then "after".
+	expect(lines[first + 1].replace(/[│\s]/g, '')).toBe('');
+	expect(lines.findIndex((l) => l.includes('after'))).toBe(first + 2);
+	expect(frame).toContain('a␍b');
+	expect(frame).not.toContain('\r');
+});
+
+test('Ctrl+T opens and closes the fold of every long message, and a click flips one', async () => {
+	const rows = (name: string) =>
+		Array.from({ length: 20 }, (_, i) => `${name}${i}`).join('\n');
+
+	const chat = new Conversation({ model: { async reply() {} } });
+
+	chat.restore([
+		{ role: 'user', text: rows('aa') },
+		{ role: 'assistant', text: 'between' },
+		{ role: 'user', text: rows('bb') },
+	]);
+
+	const ui = await testRender(App, {
+		width: 80,
+		height: 80,
+		kittyKeyboard: true,
+		props: {
+			conversation: chat,
+			mode: 'Offline fixture',
+			settings: new Settings(),
+		},
+	});
+
+	try {
+		const closed = await ui.waitForFrame((s) => s.includes('bb11'));
+
+		expect(closed).not.toContain('aa12');
+		expect(closed).not.toContain('bb12');
+		expect(
+			closed.match(/▶ 8 more lines · click or \^T/g),
+		).toHaveLength(2);
+
+		ui.mockInput.pressKey('t', { ctrl: true });
+
+		const open = await ui.waitForFrame((s) => s.includes('bb19'));
+
+		expect(open).toContain('aa19');
+		expect(open.match(/▼ 8 more lines/g)).toHaveLength(2);
+		expect(open).not.toContain('click or ^T');
+
+		ui.mockInput.pressKey('t', { ctrl: true });
+		await ui.waitForFrame((s) => !s.includes('bb19'));
+
+		// A click flips only the message it is on.
+		const lines = closed.split('\n');
+		const at = lines.findIndex((l) => l.includes('more lines'));
+
+		await ui.mockMouse.click(lines[at].indexOf('▶'), at);
+
+		const one = await ui.waitForFrame((s) => s.includes('aa19'));
+
+		expect(one).not.toContain('bb19');
+		expect(one.match(/▶ 8 more lines/g)).toHaveLength(1);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('a message within the cap has no line that opens it', async () => {
 	const frame = await frame_of('a\nb\nc', 80);
 
