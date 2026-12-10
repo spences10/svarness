@@ -125,6 +125,34 @@ async function history_paths(
 const bundle_failure = (message: string) =>
 	message.split('\n')[0]?.trim() ?? '';
 
+// The bundle of `revs` through a temporary file, or why it is too big.
+async function make_bundle(
+	top: string,
+	revs: readonly string[],
+	limit: number,
+	signal?: AbortSignal,
+): Promise<{ bundle: Uint8Array } | { reason: string }> {
+	const folder = await mkdtemp(join(tmpdir(), 'svarness-history-'));
+
+	try {
+		const file = join(folder, 'history.bundle');
+
+		await run_git(top, ['bundle', 'create', '-q', file, ...revs], {
+			signal,
+		});
+		const { size } = await stat(file);
+
+		if (size > limit)
+			return {
+				reason: `its history is ${(size / 1024 / 1024).toFixed(1)} MB as a bundle, over the ${limit / 1024 / 1024} MB limit`,
+			};
+
+		return { bundle: new Uint8Array(await readFile(file)) };
+	} finally {
+		await rm(folder, { recursive: true, force: true });
+	}
+}
+
 /**
  * The history to send, or why none goes. `top` is the real path of the
  * repository, `head` its HEAD commit.
@@ -190,43 +218,21 @@ export async function plan_history(input: {
 				reason: `${denied.length === 1 ? '1 path that ever existed in it matches' : `${denied.length} paths that ever existed in it match`} the secrets denylist, and a bundle carries every commit`,
 			};
 
-		const folder = await mkdtemp(join(tmpdir(), 'svarness-history-'));
+		const made = await make_bundle(top, revs, limit, signal);
 
-		try {
-			const file = join(folder, 'history.bundle');
+		if ('reason' in made) return { sent: false, reason: made.reason };
 
-			await run_git(top, ['bundle', 'create', '-q', file, ...revs], {
-				signal,
-			});
-
-			const limit = input.upload
-				? max_bundle_bytes
-				: max_shell_bundle_bytes;
-
-			const { size } = await stat(file);
-
-			if (size > limit)
-				return {
-					sent: false,
-					reason: `its history is ${(size / 1024 / 1024).toFixed(1)} MB as a bundle, over the ${limit / 1024 / 1024} MB limit`,
-				};
-
-			const commits = Number(
+		return {
+			sent: true,
+			bundle: made.bundle,
+			head,
+			branch,
+			default: other,
+			commits: Number(
 				(await run_git(top, ['rev-list', '--count', ...revs])).trim(),
-			);
-
-			return {
-				sent: true,
-				bundle: new Uint8Array(await readFile(file)),
-				head,
-				branch,
-				default: other,
-				commits,
-				caveats: await caveats(top, head),
-			};
-		} finally {
-			await rm(folder, { recursive: true, force: true });
-		}
+			),
+			caveats: await caveats(top, head),
+		};
 	} catch (error) {
 		if (signal?.aborted) throw error;
 
