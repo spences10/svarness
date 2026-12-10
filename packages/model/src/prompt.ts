@@ -124,8 +124,11 @@ const max_summary_chars = 250;
 
 function group_line({ name, summary }: ScriptGroup) {
 	const text =
-		summary.length > max_summary_chars
-			? `${summary.slice(0, max_summary_chars - 1).trimEnd()}…`
+		Array.from(summary).length > max_summary_chars
+			? `${Array.from(summary)
+					.slice(0, max_summary_chars - 1)
+					.join('')
+					.trimEnd()}…`
 			: summary;
 
 	return text ? `- ${name}: ${text}` : `- ${name}`;
@@ -137,12 +140,12 @@ function declared_groups_text(groups: readonly ScriptGroup[]) {
 	return `These tool groups are declared to you; what each is for:\n${groups.map(group_line).join('\n')}\n`;
 }
 
-// The groups whose tools are not declared to the model, by name, each with
+// The groups with tools not declared to the model, by name, each with
 // its line when it has one.
 function script_groups_text(groups: readonly ScriptGroup[]) {
 	const lines = groups.map(group_line);
 
-	return `These tool groups are not declared to you; call their tools from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n${lines.join('\n')}\n`;
+	return `These tool groups have tools not declared to you; call those from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n${lines.join('\n')}\n`;
 }
 
 // The groups of the tools only codemode scripts call, once each.

@@ -116,11 +116,12 @@ listed in the system prompt by its namespace (`mcp__<server>`) and one
 line: the first line of `description`, else of the instructions the
 server sent when it connected, cut at 250 characters. For a server
 with `codemode` or `deferred` tools the list says how to call them
-from codemode. A server whose tools are all `direct` is listed under
-"These tool groups are declared to you; what each is for", only when
-it has such a line, so the model learns what the server is for without
-its tools' descriptions being repeated. The line appears once the
-server is connected, so the system prompt changes then.
+from codemode. A server with both kinds of tool is listed only there.
+A server whose tools are all `direct` is listed under "These tool
+groups are declared to you; what each is for", only when it has such a
+line, so the model learns what the server is for without its tools'
+descriptions being repeated. The line appears once the server is
+connected, so the system prompt changes then.
 
 The default is `direct`; Pi's is `codemode`
 ([packages/mcp/src/exposure.ts](../packages/mcp/src/exposure.ts)).
