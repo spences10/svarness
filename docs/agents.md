@@ -68,9 +68,21 @@ Defined in
   is `coordinator` (default), another agent's name, or `all`.
 - `agent_read({ id })`, as above.
 - An agent's final reply of each turn is posted to the coordinator as
-  a `result`; a failed turn posts `Failed:` and the reason. The
-  result's text is the written reply, with no command markers. The
-  commands the agent ran travel beside it
+  a `result`; a failed turn posts `Failed:` and the reason, then for
+  an agent with a worktree or sandbox of its own what became of its
+  work once that is closed: the branch and its diffstat (with the
+  Merge, Keep or Discard review when it is on), that it made no
+  changes, or that the changes did not come back and the sandbox is
+  kept for `/sandbox clean`
+  ([packages/team/src/failure-text.ts](../packages/team/src/failure-text.ts)).
+  The result waits for the checkout to close, at most 30 seconds
+  ([failure-notices.ts](../packages/team/src/failure-notices.ts)); if
+  it is still closing it says so, and the outcome follows as a message
+  from the system. `agent_wait` waits for it. A failed agent's
+  checkout closes by itself, so there is no stop to send, and
+  `agent_send` to it gives the same account. The result's text is the
+  written reply, with no command markers. The commands the agent ran
+  travel beside it
   ([packages/team/src/agent.svelte.ts](../packages/team/src/agent.svelte.ts)).
 
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or

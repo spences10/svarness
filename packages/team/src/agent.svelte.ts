@@ -83,7 +83,7 @@ export class Agent {
 	result = $state<WorkspaceResult>();
 	/** The user's review of its kept branch; absent while it has none to review. */
 	branch_state = $state<BranchState>();
-	/** Whether this branch also appears in the coordinator's review queue. */
+	/** Whether the user is asked about this branch (set once its checkout closes). */
 	prompt_branch = true;
 	/** The user has sent a message since it finished: its panel row goes. */
 	dismissed = $state(false);
