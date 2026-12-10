@@ -59,6 +59,7 @@ function stub(
 			};
 		},
 		list: async () => [],
+		exists: async () => false,
 		remove: async () => {},
 	};
 

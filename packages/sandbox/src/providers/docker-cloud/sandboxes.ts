@@ -72,6 +72,14 @@ async function find(api: DockerCloudApi, name: string) {
 	);
 }
 
+/** Whether the sandbox `name` exists and is not being deleted. */
+export async function sandbox_exists(
+	api: DockerCloudApi,
+	name: string,
+) {
+	return (await find(api, name)) !== null;
+}
+
 /** Waits until the sandbox is running or stopped, not on its way. */
 async function settled(
 	api: DockerCloudApi,

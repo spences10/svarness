@@ -192,9 +192,20 @@ async function remove_remote(api: DaytonaApi, name: string) {
 	throw last;
 }
 
-/** svarness's sandboxes, following Daytona's pages. */
+/** How many by-name reads `list_names` has in flight. */
+const verify_at_once = 5;
+
+/**
+ * svarness's sandboxes, following Daytona's pages. Daytona's list is
+ * eventually consistent: right after a delete it can still show the
+ * sandbox. So each listed sandbox is read by name, which is current,
+ * and dropped if it is gone. A read that fails keeps the listed
+ * sandbox: a false "present" is safe, a false "gone" would hide a paid
+ * sandbox from clean-up. A sandbox created moments ago may be missing
+ * from the list; `exists` answers for one name.
+ */
 async function list_names(api: DaytonaApi) {
-	const names: { name: string; session?: string }[] = [];
+	const listed: DaytonaRemote[] = [];
 	let cursor: string | undefined;
 
 	do {
@@ -212,19 +223,42 @@ async function list_names(api: DaytonaApi) {
 
 		const items = Array.isArray(page) ? page : page.items;
 
-		for (const remote of items) {
-			const name = remote.labels?.[daytona_name_label];
-
-			if (name && !is_gone(remote))
-				names.push(listed_session(name, remote.labels));
-		}
+		for (const remote of items)
+			if (remote.labels?.[daytona_name_label]) listed.push(remote);
 
 		cursor = Array.isArray(page)
 			? undefined
 			: (page.nextCursor ?? undefined);
 	} while (cursor);
 
-	return names;
+	const names = Array.from<{ name: string; session?: string } | null>(
+		{
+			length: listed.length,
+		},
+	).fill(null);
+
+	let next = 0;
+
+	const worker = async () => {
+		while (next < listed.length) {
+			const at = next++;
+			const remote = listed[at]!;
+			const name = remote.labels![daytona_name_label]!;
+
+			const current = await find(api, name).then(
+				(found) => found,
+				() => (is_gone(remote) ? null : remote),
+			);
+
+			if (current) names[at] = listed_session(name, current.labels);
+		}
+	};
+
+	await Promise.all(
+		Array.from({ length: verify_at_once }, () => worker()),
+	);
+
+	return names.filter((entry) => entry !== null);
 }
 
 /** The base URL of a sandbox's toolbox API. */
@@ -382,6 +416,8 @@ export function create_daytona_provider(
 			);
 		},
 		list: async () => list_names(api()),
+		// Read by name, not from the list, which can lag.
+		exists: async (name) => (await find(api(), name)) !== null,
 		remove: async (name) => remove_remote(api(), name),
 	};
 }

@@ -92,6 +92,11 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   Cloud stops a sandbox 24 hours after it starts, Daytona after 15
   idle minutes. Its files stay until it is deleted.
 
+Daytona's list of sandboxes can lag behind a create or delete, so
+svarness checks a Daytona sandbox by name (whether a name is taken,
+and each sandbox `/sandbox clean` offers) and does not trust the list
+alone.
+
 The `agent_spawn` workspace description lists each ready provider and
 its network. For a configured image it gives the probe contents or
 says the image was not probed; it omits the provider's default image.

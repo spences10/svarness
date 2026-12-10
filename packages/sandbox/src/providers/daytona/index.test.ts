@@ -61,6 +61,8 @@ function fake_daytona() {
 	const created: Created[] = [];
 	const calls: string[] = [];
 	let next = 1;
+	// Daytona's list is eventually consistent: while set, it shows this.
+	let frozen: Remote[] | undefined;
 
 	const by = (id_or_name: string) =>
 		[...remotes.values()].find(
@@ -153,10 +155,11 @@ function fake_daytona() {
 				JSON.parse(url.searchParams.get('labels') ?? '{}'),
 			);
 
-			const items = [...remotes.values()].filter((remote) =>
-				Object.entries(wanted).every(
-					([k, v]) => remote.labels[k] === v,
-				),
+			const items = (frozen ?? [...remotes.values()]).filter(
+				(remote) =>
+					Object.entries(wanted).every(
+						([k, v]) => remote.labels[k] === v,
+					),
 			);
 
 			// Two pages: the cursor is followed.
@@ -196,7 +199,16 @@ function fake_daytona() {
 	const send: DaytonaFetch = (url, init) =>
 		handle(new Request(url, init));
 
-	return { remotes, created, calls, fetch: send };
+	return {
+		remotes,
+		created,
+		calls,
+		fetch: send,
+		/** From now on the list keeps showing what it shows now. */
+		freeze: () => {
+			frozen = [...remotes.values()];
+		},
+	};
 }
 
 /** The message a promise rejects with; empty when it resolves. */
@@ -344,6 +356,67 @@ test('list follows pages and remove deletes by name', async () => {
 
 	await grace.destroy();
 	expect([...daytona.remotes.keys()]).toEqual(['other']);
+});
+
+test('exists reads the sandbox by name, so a list lagging behind a create does not matter', async () => {
+	const daytona = fake_daytona();
+
+	daytona.freeze();
+	await provider_for(daytona).open('ada');
+
+	const fresh = provider_for(daytona);
+
+	expect(await fresh.list()).toEqual([]);
+	expect(await fresh.exists('ada')).toBe(true);
+	expect(await fresh.exists('grace')).toBe(false);
+});
+
+test('a list that lags behind a delete no longer lists the sandbox', async () => {
+	const daytona = fake_daytona();
+	const provider = provider_for(daytona);
+	const ada = await provider.open('ada');
+
+	await provider.open('grace');
+	daytona.freeze();
+	await ada.destroy();
+	await provider.remove('grace');
+
+	expect(await provider.list()).toEqual([]);
+	expect(await provider.exists('ada')).toBe(false);
+	expect(await provider.exists('grace')).toBe(false);
+});
+
+test.each([500, 429])(
+	'a by-name read that fails with %i keeps the listed sandbox and does not fail the list',
+	async (status) => {
+		const daytona = fake_daytona();
+		const provider = provider_for(daytona);
+
+		await provider.open('ada');
+		await provider.open('grace');
+
+		const failing: DaytonaFetch = (url, init) =>
+			url.pathname.endsWith('/sandbox/svarness-ada') &&
+			init.method === 'GET'
+				? Promise.resolve(
+						Response.json({ message: 'no' }, { status }),
+					)
+				: daytona.fetch(url, init);
+
+		expect(
+			await provider_for(daytona, { fetch: failing }).list(),
+		).toEqual([{ name: 'ada' }, { name: 'grace' }]);
+	},
+);
+
+test('a sandbox another window deleted is not listed while the list lags', async () => {
+	const daytona = fake_daytona();
+
+	await provider_for(daytona).open('ada');
+	daytona.freeze();
+	daytona.remotes.clear();
+
+	expect(await provider_for(daytona).list()).toEqual([]);
 });
 
 test('without a key every call says so and nothing is sent', async () => {

@@ -15,6 +15,7 @@ import { run_in_sandbox, upload } from './exec.ts';
 import {
 	ensure_running,
 	listed_sandboxes,
+	sandbox_exists,
 	remove_sandbox,
 	stop_sandbox,
 	type DockerCloudSize,
@@ -185,6 +186,7 @@ export function create_docker_cloud_provider(
 		id: 'docker-cloud',
 		open,
 		list: () => listed_sandboxes(api),
+		exists: (name) => sandbox_exists(api, name),
 		remove: (name) => remove_sandbox(api, name, poll_ms),
 	};
 }
