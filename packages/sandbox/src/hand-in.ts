@@ -10,7 +10,10 @@
 // symlink goes in as a symlink, never as what it points at.
 import {
 	default_guardrails,
+	git_identity,
+	identity_args,
 	inside,
+	placeholder_note,
 	type Guardrails,
 } from '@svarness/local';
 import { constants } from 'node:fs';
@@ -24,6 +27,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { quote } from './files.ts';
 import { run_git, repository_top, sandbox_git } from './git.ts';
 import { tar_archive, type TarEntry } from './tar.ts';
 import { write_sandbox_file } from './transfer.ts';
@@ -47,6 +51,8 @@ export type HandIn = {
 	files: number;
 	/** Paths Git lists that stayed on this machine, and why. */
 	skipped: Skipped[];
+	/** Set when the user has no git identity and a placeholder is used. */
+	note?: string;
 };
 
 export type HandInInput = {
@@ -201,6 +207,7 @@ async function base_commit(
 			await run_git(
 				top,
 				[
+					...identity_args(await git_identity(top)),
 					'commit-tree',
 					tree,
 					'-p',
@@ -265,7 +272,19 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		signal,
 	);
 
-	await sandbox_run(sandbox, 'git init -q', signal);
+	// Only the user's name and email go in: commits made in the sandbox
+	// are by them, and nothing else of their git config.
+	const identity = await git_identity(top);
+
+	await sandbox_run(
+		sandbox,
+		[
+			'git init -q',
+			`git config user.name ${quote(identity.name)}`,
+			`git config user.email ${quote(identity.email)}`,
+		].join(' && '),
+		signal,
+	);
 	const archive = `${sandbox.root}/.git/svarness-hand-in.tar`;
 
 	await write_sandbox_file(
@@ -293,5 +312,8 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		baseline: baseline.trim(),
 		files: entries.length,
 		skipped,
+		...(placeholder_note(identity) && {
+			note: placeholder_note(identity),
+		}),
 	};
 }

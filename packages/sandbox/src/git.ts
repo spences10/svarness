@@ -3,9 +3,11 @@
 // temporary index, and refs are written with plumbing.
 import { spawn } from 'node:child_process';
 
-// Commits made in the sandbox: a fixed identity, no signing, no hooks.
+// Commits made in the sandbox: no signing, no hooks. Who they are by is
+// the sandbox repository's user.name and user.email, which the hand-in
+// sets from the user's own (git_identity in @svarness/local).
 export const sandbox_git =
-	'git -c user.name=svarness -c user.email=svarness@localhost -c commit.gpgsign=false -c core.hooksPath=/dev/null';
+	'git -c commit.gpgsign=false -c core.hooksPath=/dev/null';
 
 export type GitOptions = {
 	input?: Uint8Array | string;

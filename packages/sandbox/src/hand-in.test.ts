@@ -187,6 +187,31 @@ describe('hand-in', () => {
 		expect(handed.baseline).toMatch(/^[0-9a-f]{40}$/);
 	});
 
+	test('commits in the sandbox are by the user, and only name and email go in', async () => {
+		const config = await sandbox.shell(
+			'git config --local --list | grep -E "^user\\." | sort',
+		);
+
+		expect(config.stdout).toBe(
+			'user.email=test@example.com\nuser.name=Test\n',
+		);
+
+		const baseline = await sandbox.shell(
+			'git log -1 --format="%an <%ae> / %cn <%ce>" HEAD',
+		);
+
+		expect(baseline.stdout.trim()).toBe(
+			'Test <test@example.com> / Test <test@example.com>',
+		);
+
+		// What an agent's own `git commit` in the sandbox would use.
+		const own = await sandbox.shell(
+			'git commit -q --allow-empty -m x && git log -1 --format=%ae && git reset -q --hard HEAD^',
+		);
+
+		expect(own.stdout.trim()).toBe('test@example.com');
+	});
+
 	test('the base commits the uncommitted changes, secrets left as in HEAD', async () => {
 		expect(handed.base).not.toBe(before.head.trim());
 
@@ -248,6 +273,16 @@ describe('hand-in', () => {
 
 			expect(back.branch).toBe('agents/alpha');
 			expect(back.changed).toBe(true);
+			expect(
+				(
+					await run_git(repo, [
+						'log',
+						'-1',
+						'--format=%an <%ae> / %cn <%ce>',
+						'agents/alpha',
+					])
+				).trim(),
+			).toBe('Test <test@example.com> / Test <test@example.com>');
 			expect(
 				(await run_git(repo, ['rev-parse', 'agents/alpha^'])).trim(),
 			).toBe(handed.base);
@@ -329,4 +364,50 @@ test('no changes: the branch is the base', async () => {
 		commit: handed.base,
 		changed: false,
 	});
+});
+
+test('without a git identity the placeholder is used, and the hand-in says so', async () => {
+	const saved = { ...process.env };
+	const bare = join(base, 'bare');
+
+	process.env.GIT_CONFIG_GLOBAL = '/dev/null';
+	process.env.GIT_CONFIG_NOSYSTEM = '1';
+
+	try {
+		await mkdir(bare);
+		await run_git(bare, ['init', '-q', '-b', 'main']);
+		await writeFile(join(bare, 'a.txt'), 'a\n');
+		await run_git(bare, ['add', '-A']);
+		await run_git(bare, [
+			'-c',
+			'user.name=Setup',
+			'-c',
+			'user.email=setup@example.com',
+			'commit',
+			'-q',
+			'-m',
+			'first',
+		]);
+
+		const sandbox = await create_fake_provider({
+			folder: join(base, 'bare-sandboxes'),
+		}).open('delta');
+
+		const handed = await hand_in({
+			repo: bare,
+			sandbox,
+			name: 'delta',
+			signal,
+		});
+
+		expect(handed.note).toMatch(/svarness@localhost/);
+
+		const baseline = await sandbox.shell(
+			'git log -1 --format=%ae HEAD',
+		);
+
+		expect(baseline.stdout.trim()).toBe('svarness@localhost');
+	} finally {
+		process.env = saved;
+	}
 });

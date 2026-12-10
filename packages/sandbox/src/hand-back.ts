@@ -4,6 +4,7 @@
 // touched: the patch is applied to a temporary index and the branch is
 // written with plumbing. Files the repository's .gitignore ignores do
 // not come back.
+import { git_identity, identity_args } from '@svarness/local';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -85,6 +86,7 @@ async function commit_patch(
 			await run_git(
 				top,
 				[
+					...identity_args(await git_identity(top)),
 					'commit-tree',
 					tree,
 					'-p',
