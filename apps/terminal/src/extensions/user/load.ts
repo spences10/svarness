@@ -68,7 +68,9 @@ export async function load_extensions(
 				await import(module_url(file)),
 			);
 
-			await loaded.default(into.api());
+			await into.register(async (api) => {
+				await loaded.default(api);
+			});
 			into.loaded.push(file);
 		} catch (error) {
 			into.failed.push({

@@ -84,6 +84,8 @@ export type Extension<State = unknown> = {
 	// Tools the model may call, read at the start of each turn. `state` is
 	// undefined in the offline demo, where an extension offers none.
 	tools?(state: State | undefined): readonly ExtraTool[];
+	// Names this extension owns even while those tools are unavailable.
+	owns_tool?(name: string): boolean;
 	// After a turn that applied file changes: markdown for the reply about the
 	// changed files (paths), or undefined for nothing to say. Runs after the
 	// check command. `state` is undefined in the offline demo, where it is

@@ -1,4 +1,8 @@
-import { ask_user_tool, Questions } from '@svarness/ask-user';
+import {
+	ask_user_name,
+	ask_user_tool,
+	Questions,
+} from '@svarness/ask-user';
 import { createSubscriber } from 'svelte/reactivity';
 import {
 	extension_panel,
@@ -24,6 +28,7 @@ export const ask_user: Extension<AskState> = {
 		enabled: live.ask_user ?? (() => true),
 	}),
 	// Read at the start of each turn: off, the model is not offered it.
+	owns_tool: (name) => name === ask_user_name,
 	tools: (state) =>
 		state?.enabled() ? [ask_user_tool(state.questions)] : [],
 	mount(host, state) {
