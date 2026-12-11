@@ -33,6 +33,29 @@ function memory(): SettingsStore & { data: Map<string, string> } {
 	};
 }
 
+// A fold brings its rows in over a few timer ticks, which the render
+// passes of waitForFrame do not wait for: this waits in real time.
+async function after_fold(
+	ui: Awaited<ReturnType<typeof testRender>>,
+	done: (frame: string) => boolean,
+) {
+	for (let tries = 0; tries < 100; tries++) {
+		await ui.renderOnce();
+
+		const frame = ui.captureCharFrame();
+
+		if (done(frame)) return frame;
+		await new Promise((resolve) => setTimeout(resolve, 10));
+	}
+
+	throw new Error('The fold did not finish.');
+}
+
+// The MCP servers row, the last of its section; the section's hint names
+// the servers too, after one space.
+const mcp_row_shown = (frame: string) =>
+	frame.includes('  MCP servers');
+
 test('settings load saved values, ignore unknown choices and keep check per workspace', () => {
 	const store = memory();
 	store.data.set('theme', 'No such theme');
@@ -158,10 +181,13 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 	try {
 		keys.pressKey('F2');
 		await ui.waitForFrame(
-			(s) => s.includes('Settings') && s.includes('› ▾ Model'),
+			(s) => s.includes('Settings') && s.includes('› ▸ Model'),
 		);
 		// PageUp from the first heading wraps to the last section.
 		keys.pressKey('\x1b[5~');
+		await ui.waitForFrame((s) => s.includes('› ▸ Appearance'));
+		// Sections open folded; Enter unfolds the one selected.
+		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('› ▾ Appearance'));
 		keys.pressArrow('down');
 		await ui.waitForFrame((s) => s.includes('› Theme'));
@@ -170,6 +196,8 @@ test('F2 opens settings; arrows change choices and Enter edits text fields', asy
 		expect(store.data.get('theme')).toBe(themes[1].name);
 		keys.pressKey('\x1b[6~');
 		keys.pressKey('\x1b[6~');
+		await ui.waitForFrame((s) => s.includes('› ▸ Approvals'));
+		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('› ▾ Approvals'));
 		keys.pressArrow('down');
 		await ui.waitForFrame((s) => s.includes('› Finished branch'));
@@ -247,10 +275,17 @@ test('at 24 rows the settings title and the selected last row stay on screen', a
 		ui.mockInput.pressKey('F2');
 
 		const first = await ui.waitForFrame((s) =>
-			s.includes('› ▾ Model'),
+			s.includes('› ▸ Model'),
 		);
 
 		expect(first).toContain('Settings');
+		// Unfold the last section, then Up from the first heading wraps to
+		// its last row.
+		ui.mockInput.pressKey('\x1b[5~');
+		ui.mockInput.pressEnter();
+		await after_fold(ui, (s) => s.includes('Spinner speed'));
+		ui.mockInput.pressKey('\x1b[6~');
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 		ui.mockInput.pressArrow('up');
 
 		const last = await ui.waitForFrame((s) =>
@@ -259,7 +294,7 @@ test('at 24 rows the settings title and the selected last row stay on screen', a
 
 		expect(last).toContain('Settings');
 		expect(last).toContain('Esc close');
-		expect(last).not.toContain('▾ Model');
+		expect(last).not.toContain('▸ Model');
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -376,7 +411,7 @@ for (const width of [66, 100]) {
 
 		try {
 			keys.pressKey('F2');
-			await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+			await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 			// The sandbox rows are not in the general list.
 			expect(ui.captureCharFrame()).not.toContain(
 				'Sandbox providers',
@@ -384,6 +419,8 @@ for (const width of [66, 100]) {
 			// PageUp twice from the first heading: Sandboxes and MCP.
 			keys.pressKey('\x1b[5~');
 			keys.pressKey('\x1b[5~');
+			keys.pressEnter();
+			await after_fold(ui, mcp_row_shown);
 			keys.pressArrow('down');
 			await ui.waitForFrame((s) => s.includes('› Sandbox'));
 			keys.pressEnter();
@@ -470,9 +507,11 @@ test('the Sandbox panel shows each image with what its probe found', async () =>
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 		keys.pressKey('\x1b[5~');
 		keys.pressKey('\x1b[5~');
+		keys.pressEnter();
+		await after_fold(ui, mcp_row_shown);
 		keys.pressArrow('down');
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Settings · Sandbox'));
@@ -533,10 +572,12 @@ test('the MCP servers panel lists each server and turns it on and off', async ()
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 		// MCP servers follows Sandbox in its section.
 		keys.pressKey('\x1b[5~');
 		keys.pressKey('\x1b[5~');
+		keys.pressEnter();
+		await after_fold(ui, mcp_row_shown);
 		keys.pressArrow('down');
 		keys.pressArrow('down');
 		await ui.waitForFrame((s) => s.includes('› MCP servers'));
@@ -579,7 +620,7 @@ test('typing in settings filters the rows, sandbox fields included', async () =>
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 		await keys.typeText('network');
 		await ui.waitForFrame((s) => s.includes('› Sandbox network'));
 		expect(ui.captureCharFrame()).not.toContain('Theme');
@@ -587,7 +628,7 @@ test('typing in settings filters the rows, sandbox fields included', async () =>
 		await ui.waitForFrame(() => settings.sandbox_network === 'none');
 		// Esc clears the filter, then closes.
 		keys.pressEscape();
-		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 		await keys.typeText('zzz');
 		await ui.waitForFrame((s) => s.includes('No matches'));
 		keys.pressEscape();
@@ -617,15 +658,32 @@ test('every row of the first screen is in one section, and a section lists only 
 
 	expect(new Set(keys).size).toBe(keys.length);
 
-	const placed = rows.filter((r) => r.kind !== 'heading');
+	// One section is open at a time: unfold each to read its rows.
+	const placed = settings_sections.flatMap((s) => {
+		settings.folds.set(s.id, false);
+
+		return settings_rows(settings, undefined, '').filter(
+			(r) => r.kind !== 'heading',
+		);
+	});
 
 	expect(placed.map((r) => r.key).sort()).toEqual([...keys].sort());
 });
 
-test('a folded section hides its rows and search ignores folding', () => {
+test('sections start folded, unfolding one folds the one that was open, and search ignores folding', () => {
 	const settings = new Settings(memory(), '/w');
 
-	settings.folds.set('appearance', true);
+	const keys = () =>
+		settings_rows(settings, undefined, '').map((r) => r.key);
+
+	expect(keys()).toEqual(
+		settings_sections.map((s) => `section:${s.id}`),
+	);
+	settings.folds.set('appearance', false);
+	expect(keys()).toContain('theme');
+	settings.folds.set('shell', false);
+	expect(keys()).toContain('shell_env');
+	expect(keys()).not.toContain('theme');
 
 	const rows = settings_rows(settings, undefined, '');
 
@@ -640,7 +698,7 @@ test('a folded section hides its rows and search ignores folding', () => {
 	expect(found.map((r) => r.key)).toEqual(['theme']);
 });
 
-test('Enter folds a section, PageDown jumps to the next, and the fold is kept', async () => {
+test('Enter unfolds a section and folds the one that was open, PageDown jumps to the next, and the fold is kept', async () => {
 	const settings = new Settings(memory(), '/w');
 
 	const chat = new Conversation({
@@ -659,28 +717,50 @@ test('Enter folds a section, PageDown jumps to the next, and the fold is kept', 
 
 	try {
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▾ Model'));
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
 		keys.pressKey('\x1b[6~');
-		await ui.waitForFrame((s) => s.includes('› ▾ Approvals'));
+		await ui.waitForFrame((s) => s.includes('› ▸ Approvals'));
 		keys.pressKey('\x1b[6~');
-		await ui.waitForFrame((s) => s.includes('› ▾ Turns and agents'));
-		expect(ui.captureCharFrame()).toContain('Agents at once');
+		await ui.waitForFrame((s) => s.includes('› ▸ Turns and agents'));
+		expect(ui.captureCharFrame()).not.toContain('Agents at once');
 		keys.pressEnter();
 
-		const folded = await ui.waitForFrame((s) =>
-			s.includes('› ▸ Turns and agents'),
+		// The rows come a few at a time: the last one ends the unfold.
+		const open = await after_fold(
+			ui,
+			(s) =>
+				s.includes('› ▾ Turns and agents') &&
+				s.includes('Name sessions'),
 		);
 
-		expect(folded).not.toContain('Agents at once');
-		expect(settings.folds.has('turns')).toBe(true);
+		expect(open).toContain('Agents at once');
+		expect(settings.folds.has('turns')).toBe(false);
+		keys.pressArrow('left');
+		await after_fold(
+			ui,
+			(s) =>
+				s.includes('› ▸ Turns and agents') &&
+				!s.includes('Agents at once'),
+		);
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes('› ▾ Turns and agents'));
-		keys.pressArrow('left');
-		await ui.waitForFrame((s) => s.includes('› ▸ Turns and agents'));
+		// Unfolding Approvals, above it, folds it; the selection stays on
+		// the Approvals heading while the rows below it change.
+		keys.pressKey('\x1b[5~');
+		await ui.waitForFrame((s) => s.includes('› ▸ Approvals'));
+		keys.pressEnter();
+		await after_fold(
+			ui,
+			(s) =>
+				s.includes('› ▾ Approvals') &&
+				s.includes('▸ Turns and agents') &&
+				!s.includes('Agents at once'),
+		);
+		expect(settings.folds.has('turns')).toBe(true);
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('Settings'));
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('▸ Turns and agents'));
+		await ui.waitForFrame((s) => s.includes('▾ Approvals'));
 	} finally {
 		await ui.dispose();
 		chat.dispose();

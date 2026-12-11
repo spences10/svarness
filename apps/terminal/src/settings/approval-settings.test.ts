@@ -14,6 +14,8 @@ for (const width of [52, 100])
 				settings: new Settings(),
 				theme: themes[0],
 				onclose() {},
+				// Sections open folded; a row asked for opens its section.
+				initial: approval_fields[0].key,
 			},
 		});
 
@@ -53,6 +55,8 @@ test('Approvals owns its fields; preferences survive reopening', async () => {
 		'ask_user',
 		'sandbox_prompt',
 	]);
+	settings.folds.set('approvals', false);
+
 	const general = settings_rows(settings, undefined, '');
 	const heading = general.find((f) => f.key === 'section:approvals');
 	expect(heading).toMatchObject({ count: approvals.length });

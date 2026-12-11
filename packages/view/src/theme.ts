@@ -34,6 +34,19 @@ export type ThemeColors = Pick<
 	| 'danger'
 >;
 
+/**
+ * The colours of a panel over the app in the terminal: the app's
+ * background inside its rounded line, and the surface colour for what is
+ * picked out in it. A terminal colours whole cells, so a panel filled with
+ * another colour than what is behind it has square corners outside the
+ * rounded ones.
+ */
+export const panel_theme = (theme: Theme): Theme => ({
+	...theme,
+	surface: theme.background,
+	background: theme.surface,
+});
+
 export const css_theme: ThemeColors = {
 	surface: 'var(--surface)',
 	text: 'var(--text)',
@@ -179,6 +192,10 @@ export const themes: readonly Theme[] = [
 export type ThemeData = Omit<Theme, 'syntax'> & {
 	syntax: Readonly<Record<string, string>>;
 };
+
+/** The theme with this name, or the first one. */
+export const theme_named = (name: string) =>
+	themes.find((theme) => theme.name === name) ?? themes[0];
 
 // The theme as CSS custom properties; the page follows the terminal.
 export function theme_vars(theme: ThemeData): Record<string, string> {

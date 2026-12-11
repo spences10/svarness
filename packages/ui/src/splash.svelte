@@ -18,7 +18,14 @@
 	}: {
 		theme: Pick<
 			ThemeData,
-			'background' | 'muted' | 'accent' | 'success' | 'warning'
+			| 'background'
+			| 'surface'
+			| 'border'
+			| 'muted'
+			| 'accent'
+			| 'success'
+			| 'warning'
+			| 'syntax'
 		>;
 		// Cells the sign may be across.
 		width: number;
@@ -59,10 +66,7 @@
 		source={(cell) => {
 			const size = splash_size(width, cell);
 
-			return (
-				size &&
-				new SplashScene(size, theme.background, { animate: moves })
-			);
+			return size && new SplashScene(size, theme, { animate: moves });
 		}}
 	/>
 	<Box marginTop={1}>

@@ -4,6 +4,7 @@
 // three characters aside, and they spring back; the frame stays put. It
 // draws at any pixel size: the terminal sends it as an image where it can
 // and as blocks where it can't.
+import { is_light, type ThemeData } from '../theme.ts';
 import { rgb, type Rgb } from './color.ts';
 import {
 	icon_colors,
@@ -12,6 +13,7 @@ import {
 	icon_parts,
 	icon_tile,
 	type IconPart,
+	type IconTheme,
 } from './icon.ts';
 import { light_layer, type LightLayer, type Point } from './light.ts';
 import {
@@ -114,6 +116,10 @@ export class SplashScene {
 	// Counts up each time the pixels change.
 	frame = 0;
 	#background: Rgb;
+	// The colour of the tile's fill.
+	#fill: Rgb;
+	// On a light theme the sign is ink, not light: see add_glow.
+	#ink: boolean;
 	#layers: LightLayer[];
 	// The tile's inside: 1 where its fill shows.
 	#tile: Uint8Array;
@@ -128,11 +134,15 @@ export class SplashScene {
 
 	constructor(
 		size: SplashSize,
-		background: string,
+		theme: IconTheme & Pick<ThemeData, 'background'>,
 		options: { animate?: boolean } = {},
 	) {
+		const colors = icon_colors(theme);
+
 		this.size = size;
-		this.#background = rgb(background);
+		this.#background = rgb(theme.background);
+		this.#fill = rgb(colors.tile);
+		this.#ink = is_light(theme.background);
 		this.#pixels = new Uint8Array(size.width * size.height * 4);
 		const scale = size.tile / icon_tile.side;
 		// The tile sits in the middle of its cells.
@@ -148,7 +158,7 @@ export class SplashScene {
 			light_layer(
 				part.paths.map((path) => path.map(place)),
 				{
-					color: rgb(icon_colors[part.color]),
+					color: rgb(colors[part.color]),
 					// Never thinner than a pixel and a half, or it breaks up.
 					thickness:
 						part.thickness && Math.max(part.thickness * scale, 1.5),
@@ -256,10 +266,10 @@ export class SplashScene {
 
 		// Glow first, so every part's own pixels sit on top of all of it.
 		this.#layers.forEach((layer, i) =>
-			add_glow(light, width, layer, levels[i], shifts[i]),
+			add_glow(light, width, layer, levels[i], shifts[i], this.#ink),
 		);
 		this.#layers.forEach((layer, i) =>
-			add_core(light, width, layer, levels[i], shifts[i]),
+			add_core(light, width, layer, levels[i], shifts[i], this.#ink),
 		);
 
 		for (let p = 0, i = 0; i < light.length; p += 4, i += 3) {
@@ -277,7 +287,7 @@ export class SplashScene {
 	// The background, with the tile filled in as bright as its frame.
 	#ground(frame_level: number) {
 		const light = new Float32Array(this.#tile.length * 3);
-		const tile = rgb(icon_colors.tile);
+		const tile = this.#fill;
 
 		for (let i = 0; i < this.#tile.length; i++) {
 			const amount = this.#tile[i] * frame_level;
@@ -318,14 +328,16 @@ function each_pixel(
 	}
 }
 
-// Adds a part's glow as light: it brightens what is there, never past
-// full, so it shows on a dark theme and fades away on a light one.
+// Adds a part's glow. On a dark theme it is light: it brightens what is
+// there, never past full. Light cannot show on a light theme, so there
+// (`ink`) the glow is the part's colour soaked into what is round it.
 function add_glow(
 	light: Float32Array,
 	width: number,
 	layer: LightLayer,
 	level: number,
 	shift: Shift,
+	ink: boolean,
 ) {
 	if (level === 0) return;
 	each_pixel(light, width, layer, shift, (at, to) => {
@@ -334,22 +346,26 @@ function add_glow(
 		if (glow === 0) return;
 
 		for (let c = 0; c < 3; c++)
-			light[to + c] += (1 - light[to + c]) * layer.color[c] * glow;
+			light[to + c] += ink
+				? (layer.color[c] - light[to + c]) * glow
+				: (1 - light[to + c]) * layer.color[c] * glow;
 	});
 }
 
-// Puts a part's own pixels over what is there, whiter deep inside.
+// Puts a part's own pixels over what is there, whiter deep inside; as ink
+// (add_glow) they are the part's colour throughout.
 function add_core(
 	light: Float32Array,
 	width: number,
 	layer: LightLayer,
 	level: number,
 	shift: Shift,
+	ink: boolean,
 ) {
 	if (level === 0) return;
 	each_pixel(light, width, layer, shift, (at, to) => {
 		if (!layer.core[at]) return;
-		const white = layer.heat[at] * heat * level;
+		const white = ink ? 0 : layer.heat[at] * heat * level;
 
 		for (let c = 0; c < 3; c++) {
 			const color = layer.color[c] + (1 - layer.color[c]) * white;

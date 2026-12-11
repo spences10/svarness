@@ -1,20 +1,26 @@
 <script lang="ts">
+	import { theme_named, themes, type Theme } from '@svarness/view';
 	import {
 		MouseButton,
 		type KeyEvent,
 		type MouseEvent,
 	} from 'opentui-svelte/core';
-	import { themes, type Theme } from '@svarness/view';
+	import { untrack } from 'svelte';
 
 	let {
 		theme,
-		onchoose,
+		onpick,
 		onclose,
 	}: {
 		theme: Theme;
-		onchoose: (theme: Theme) => void;
+		// The theme to show now: each one browsed to, and on Esc the one
+		// the chooser opened with.
+		onpick: (theme: Theme) => void;
 		onclose: () => void;
 	} = $props();
+
+	// The theme to go back to on Esc.
+	const before = untrack(() => theme.name);
 
 	const options = themes.map(({ name }) => ({
 		name,
@@ -31,14 +37,20 @@
 		// Each native select option occupies one row, with all rows visible.
 		const choice = themes[event.y - event.currentTarget.y];
 
-		if (choice) onchoose(choice);
+		if (!choice) return;
+		onpick(choice);
+		onclose();
 	}
 
-	function cancel(key: KeyEvent) {
-		if (key.name === 'escape') {
-			key.preventDefault();
-			onclose();
-		}
+	function cancel() {
+		if (theme.name !== before) onpick(theme_named(before));
+		onclose();
+	}
+
+	function escape(key: KeyEvent) {
+		if (key.name !== 'escape') return;
+		key.preventDefault();
+		cancel();
 	}
 </script>
 
@@ -52,7 +64,9 @@
 	paddingX={1}
 	flexShrink={0}
 >
-	<text fg={theme.muted}>↑/↓ browse · Enter or click to apply</text>
+	<text fg={theme.muted}
+		>↑/↓ try a theme · Enter or click keeps it</text
+	>
 	<select
 		focused
 		{options}
@@ -67,14 +81,15 @@
 		focusedTextColor={theme.text}
 		selectedBackgroundColor={theme.accent}
 		selectedTextColor={theme.background}
-		onSelect={(index) => onchoose(themes[index])}
+		onChange={(index) => onpick(themes[index])}
+		onSelect={() => onclose()}
 		onMouseDown={click_row}
-		onKeyDown={cancel}
+		onKeyDown={escape}
 	></select>
 	<text
 		fg={theme.muted}
 		onMouseDown={(event) => {
-			if (event.button === MouseButton.LEFT) onclose();
+			if (event.button === MouseButton.LEFT) cancel();
 		}}>[Esc Cancel]</text
 	>
 </box>

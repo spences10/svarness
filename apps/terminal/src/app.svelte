@@ -36,10 +36,10 @@
 	import { describe_command } from '@svarness/local';
 	import {
 		output_key,
-		themes,
+		panel_theme,
+		theme_named,
 		track_messages,
 		type RewindChoice,
-		type Theme,
 	} from '@svarness/view';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
@@ -95,9 +95,8 @@
 		() => services,
 	);
 
-	let theme = $derived<Theme>(
-		themes.find((t) => t.name === settings.theme) ?? themes[0],
-	);
+	let theme = $derived(theme_named(settings.theme));
+	let framed = $derived(panel_theme(theme));
 
 	let panel = $state.raw<
 		| 'theme'
@@ -417,7 +416,7 @@
 					title="Commands"
 					options={listed}
 					query={composer.draft}
-					{theme}
+					theme={framed}
 					onchoose={choose}
 					oncomplete={(o) => composer.complete_command(o)}
 					onclose={() => composer.dismiss_picker()}
@@ -427,7 +426,7 @@
 					title={composer.completions.watching.title ?? '/watch'}
 					options={composer.completions.watching.options}
 					query={composer.completions.watching.query}
-					{theme}
+					theme={framed}
 					onchoose={(o) => composer.complete_watch(o)}
 					oncomplete={(o) => composer.complete_watch(o)}
 					onclose={() => composer.dismiss_picker()}
@@ -437,7 +436,7 @@
 					listing={composer.completions.listing}
 					directory={composer.completions.directory ?? ''}
 					query={composer.completions.mention.query}
-					{theme}
+					theme={framed}
 					onchoose={(o) => composer.choose_file(o)}
 					onclose={() => composer.dismiss_picker()}
 				/>
@@ -486,6 +485,7 @@
 				queued.next();
 			}}
 		>
+			{@const theme = framed}
 			{#if !panel && agents.picking}
 				<AgentsPanel {agents} {theme} {feedback} />
 			{:else if panel === 'login' && models}
@@ -527,12 +527,10 @@
 			{:else if panel === 'theme'}
 				<ThemeSelector
 					{theme}
-					onchoose={(chosen) => {
+					onpick={(chosen) =>
 						feedback.attempt(() =>
 							settings.set('theme', chosen.name),
-						);
-						panel = undefined;
-					}}
+						)}
 					onclose={() => panel_closed()}
 				/>
 			{:else if panel === 'history'}

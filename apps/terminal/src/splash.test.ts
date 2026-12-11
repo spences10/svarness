@@ -21,7 +21,7 @@ const scene = (animate: boolean) => {
 
 	if (!size) throw new Error('100 columns should fit the sign');
 
-	return new SplashScene(size, theme.background, { animate });
+	return new SplashScene(size, theme, { animate });
 };
 
 test('the sign is a square of whole cells, and needs room for its tile', () => {

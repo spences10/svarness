@@ -7,6 +7,7 @@
 		initial_section,
 		settings_key_hint,
 		settings_rows,
+		type SectionRow,
 		type SettingsRow,
 		type SettingsSection,
 	} from '@svarness/app/settings/rows';
@@ -30,7 +31,9 @@
 	import { type Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
+	import { onDestroy } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import PanelFrame from '../primitives/panel-frame.svelte';
 	import RoleEditor from '../role-editor.svelte';
 	import Row from './row.svelte';
 
@@ -130,18 +133,36 @@
 		Math.max(3, dimensions.height - (hint_lines + 8 + image_rows)),
 	);
 
-	// The window follows the selection so the title and hints stay on screen.
-	let first = $derived(
-		Math.max(
+	// The window follows the selection so the title and hints stay on
+	// screen. On the heading of an unfolded section it reaches down to the
+	// section's rows as well, as far as the heading stays in it.
+	let first = $derived.by(() => {
+		const at = Math.min(selected, shown.length - 1);
+
+		const rows =
+			field?.kind === 'heading' && !settings.folds.has(field.id)
+				? Math.min(field.count, count - 1)
+				: 0;
+
+		return Math.max(
 			0,
-			Math.min(
-				Math.min(selected, shown.length - 1) - count + 1,
-				shown.length - count,
-			),
-		),
-	);
+			Math.min(at + rows - count + 1, shown.length - count),
+		);
+	});
 
 	let visible = $derived(shown.slice(first, first + count));
+
+	// Rows kept for the list whatever shows in it: every heading and the
+	// largest section, since one section is open at a time. The panel is in
+	// the middle of the screen, so a list that changed height would move
+	// the whole panel.
+	let reserved = $derived.by(() => {
+		const heads = settings_rows(settings, undefined, '').flatMap(
+			(r) => (r.kind === 'heading' ? [r.count] : []),
+		);
+
+		return Math.min(count, heads.length + Math.max(0, ...heads));
+	});
 
 	const label_width =
 		Math.max(
@@ -183,10 +204,41 @@
 		}
 	}
 
-	function fold(folded: boolean) {
-		if (field?.kind === 'heading')
-			settings.folds.set(field.id, folded);
+	// The row with this key stays the selected one while rows above it
+	// come and go.
+	function stay(key: string) {
+		const at = shown.findIndex((r) => r.key === key);
+
+		if (at >= 0) selected = at;
 	}
+
+	let unfolding: ReturnType<typeof setInterval> | undefined;
+
+	// Folds or unfolds a section, a row every few milliseconds.
+	function turn(head: SectionRow, folded: boolean) {
+		const sizes = new Map(
+			shown.flatMap((r) =>
+				r.kind === 'heading' ? [[r.id, r.count] as const] : [],
+			),
+		);
+
+		settings.folds.turn(head.id, folded, (id) => sizes.get(id) ?? 0);
+		stay(head.key);
+		clearInterval(unfolding);
+
+		unfolding = setInterval(() => {
+			const key = field?.key;
+
+			if (!settings.folds.step()) clearInterval(unfolding);
+
+			if (key) stay(key);
+		}, 20);
+	}
+
+	onDestroy(() => {
+		clearInterval(unfolding);
+		settings.folds.settle();
+	});
 
 	// Moves the selection to the heading of the next or previous section.
 	function jump(step: 1 | -1) {
@@ -205,7 +257,7 @@
 	}
 
 	function cycle(step: number) {
-		if (field?.kind === 'heading') return fold(step < 0);
+		if (field?.kind === 'heading') return turn(field, step < 0);
 
 		if (field?.kind === 'server')
 			void settings.mcp?.toggle(field.label);
@@ -231,7 +283,7 @@
 		if (!field) return;
 
 		if (field.kind === 'heading')
-			settings.folds.set(field.id, !settings.folds.has(field.id));
+			turn(field, !settings.folds.has(field.id));
 		else if (field.kind === 'file') {
 			try {
 				const path = role_path();
@@ -278,21 +330,14 @@
 {#if role}
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
-	<box
+	<PanelFrame
 		title={{
 			sandbox: ' Settings · Sandbox ',
 			mcp: ' Settings · MCP servers ',
 			none: ' Settings ',
 		}[section ?? 'none']}
-		titleColor={theme.accent}
-		border
-		borderStyle="rounded"
-		borderColor={theme.accent}
-		backgroundColor={theme.surface}
-		paddingX={2}
-		paddingY={1}
+		{theme}
 		width={64}
-		flexShrink={0}
 	>
 		<input
 			focused={!editing}
@@ -334,7 +379,8 @@
 			</box>
 		{/each}
 		<text
-			marginTop={1}
+			marginTop={1 + Math.max(0, reserved - visible.length)}
+			minHeight={Math.min(hint_lines, 3)}
 			fg={theme.muted}
 			content={(field && row_hint(field, settings.database)) ||
 				(search ? 'No matches' : no_servers)}
@@ -350,5 +396,5 @@
 		<text marginTop={1} fg={theme.muted}
 			>{settings_key_hint(field, { editing, filter, section })}</text
 		>
-	</box>
+	</PanelFrame>
 {/if}
