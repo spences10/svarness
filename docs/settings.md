@@ -9,21 +9,24 @@ F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Approvals, Turns and agents, Context and compaction, Requests
 and caching, Observability log, Storage, Shell, Sandboxes and MCP,
 Appearance (the tables below). Up / Down move, Left / Right change a
-choice, Enter edits text, Esc closes. On a heading, Enter or Left /
-Right folds or unfolds its section, and PageUp / PageDown jump to the
-previous or next heading; a click on a heading folds it too. Folds
-last until the app exits. Typing filters the rows by label across all
-sections, folded ones and the Approvals and Sandbox fields included,
-without headings (Space types a space; Esc clears the filter first).
-The Approvals section holds the prompt settings listed below as rows.
-Choices save immediately. The Sandbox row opens a panel of the sandbox
-fields (Sandbox providers to Sandbox probe below), titled Settings ·
-Sandbox, with each image's probe result; Esc goes back. The MCP
-servers row opens Settings · MCP servers: each server with its state
-and tool count; Enter or Left / Right turns it on or off and saves
-`enabled` in the `mcp.json` that defines it (see mcp). On the browser
-twin F2 opens the Approvals settings, the one section it has; the
-other settings live in the terminal. Fields:
+choice, Enter edits text, Esc closes. The sections start folded, and
+one is open at a time: on a heading, Enter or Left / Right folds or
+unfolds its section, unfolding one folds the one that was open, and
+PageUp / PageDown jump to the previous or next heading; a click on a
+heading folds it too. The rows of a section come and go a row at a
+time. The open section stays open until the app exits. Typing filters
+the rows by label across all sections, folded ones and the Approvals
+and Sandbox fields included, without headings (Space types a space;
+Esc clears the filter first). The Approvals section holds the prompt
+settings listed below as rows. Choices save immediately. The Sandbox
+row opens a panel of the sandbox fields (Sandbox providers to Sandbox
+probe below), titled Settings · Sandbox, with each image's probe
+result; Esc goes back. The MCP servers row opens Settings · MCP
+servers: each server with its state and tool count; Enter or Left /
+Right turns it on or off and saves `enabled` in the `mcp.json` that
+defines it (see mcp). On the browser twin F2 opens the Approvals
+settings, the one section it has; the other settings live in the
+terminal. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).

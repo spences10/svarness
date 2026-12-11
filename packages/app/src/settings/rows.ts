@@ -21,7 +21,8 @@ const role_row = {
 } as const;
 
 // The heading of a section of the first screen. Enter or Left / Right
-// folds it; its rows stay out of the list while it is folded.
+// folds it; its rows stay out of the list while it is folded. Unfolding
+// one folds the one that was open (section-folds.svelte.ts).
 export type SectionRow = {
 	kind: 'heading';
 	key: string;
@@ -116,7 +117,7 @@ function with_headings(
 				id: s.id,
 				count: own.length,
 			},
-			...(folded ? [] : own),
+			...own.slice(0, settings.folds.shown(s.id, own.length)),
 		];
 	});
 }
