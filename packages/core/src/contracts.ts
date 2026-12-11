@@ -426,8 +426,38 @@ export type NameInput = {
 	record?: SideRecorder;
 };
 
+// What became of a turn after its reply ended. The observability log keeps
+// these; telemetry forgets a rewound turn.
+export type TurnOutcome =
+	// The check command ran after the turn. `aborted` is a check stopped
+	// with the turn; any other end without exit code 0 is `failed`.
+	| {
+			type: 'check';
+			command: string;
+			status: 'passed' | 'failed' | 'aborted';
+			exit_code: number | null;
+			started_at: number;
+			ended_at: number;
+			// What the command printed, as run: the log masks and caps it.
+			output: string;
+	  }
+	// A turn's file changes were undone (`undo`), or the turn was dropped
+	// by a rewind (`rewind`; `files` says whether its changes were reverted
+	// too). The counts are the whole operation's.
+	| {
+			type: 'revert';
+			kind: 'undo' | 'rewind';
+			files: boolean;
+			reverted: number;
+			stale: number;
+			failed: number;
+	  };
+
 export type ChatModel = {
 	reply(input: ReplyInput): Promise<void>;
+	// Records what became of the turn with this ordinal (user messages
+	// before it) once its reply ended. Absent: not recorded.
+	outcome?(turn_ordinal: number, outcome: TurnOutcome): void;
 	// Absent: the app offers no suggestion at all.
 	suggest?(input: SuggestInput): Promise<string | undefined>;
 	// Absent: sessions are not named automatically.

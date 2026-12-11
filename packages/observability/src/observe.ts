@@ -21,6 +21,14 @@ export function observe_model(
 
 	return {
 		...model,
+		outcome(turn_ordinal, outcome) {
+			store.record_outcome(
+				{ workspace, session_id: session() ?? '' },
+				turn_ordinal,
+				outcome,
+			);
+			model.outcome?.(turn_ordinal, outcome);
+		},
 		async reply(input) {
 			const where = { workspace, session_id: session() ?? '' };
 

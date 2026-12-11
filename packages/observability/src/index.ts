@@ -2,6 +2,7 @@ import type { ReplyEvent } from '@svarness/core';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';
+import { outcome_recorder } from './outcomes.ts';
 import type { Redact } from './payload.ts';
 import { observability_queries } from './queries.ts';
 import { pruner } from './retention.ts';
@@ -20,6 +21,10 @@ const observability_schema = read_sql(
 
 const eval_runs = read_sql(
 	new URL('./migrations/002-eval-runs.sql', import.meta.url),
+);
+
+const turn_outcomes = read_sql(
+	new URL('./migrations/003-turn-outcomes.sql', import.meta.url),
 );
 
 export type { EvalLabel } from './rows.ts';
@@ -58,6 +63,25 @@ export type ObservabilityOptions = {
 	now?: () => number;
 };
 
+// The row for an event, or undefined when it is not recorded or cannot be
+// made: the reply goes on, and the error is reported.
+function recorded_columns(
+	event: ReplyEvent,
+	redact: Redact,
+	now: () => number,
+	on_error?: (message: string) => void,
+): EventColumns | undefined {
+	try {
+		return event_columns(event, redact, now());
+	} catch (error) {
+		on_error?.(
+			error instanceof Error ? error.message : String(error),
+		);
+
+		return undefined;
+	}
+}
+
 export function open_observability(
 	db: Database,
 	{
@@ -68,8 +92,9 @@ export function open_observability(
 		now = Date.now,
 	}: ObservabilityOptions,
 ) {
-	apply_schema(db, 'observability', 2, observability_schema, [
+	apply_schema(db, 'observability', 3, observability_schema, [
 		{ version: 2, sql: eval_runs },
+		{ version: 3, sql: turn_outcomes },
 	]);
 
 	const write_label = label_writer(db, now);
@@ -96,23 +121,19 @@ export function open_observability(
 		}
 	}
 
-	function columns_of(event: ReplyEvent): EventColumns | undefined {
-		try {
-			return event_columns(event, redact, now());
-		} catch (error) {
-			on_error?.(
-				error instanceof Error ? error.message : String(error),
-			);
-
-			return undefined;
-		}
-	}
+	const record_outcome = outcome_recorder(
+		db,
+		redact,
+		now,
+		flush,
+		on_error,
+	);
 
 	return {
 		...observability_queries(db),
 		// Buffers the event; a finished tool call writes everything held.
 		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
-			const columns = columns_of(event);
+			const columns = recorded_columns(event, redact, now, on_error);
 
 			if (!columns) return;
 			const key = `${where.workspace}\0${where.session_id}\0${turn_ordinal}`;
@@ -131,6 +152,9 @@ export function open_observability(
 				flush();
 		},
 		flush,
+		// What became of a turn after its reply ended: the check's result, or
+		// that it was undone or rewound (see outcome_recorder).
+		record_outcome,
 		// Names the session as one attempt of an eval run. Labels are not
 		// secret: the runner writes them from its own arguments.
 		label_eval_run(eval_label: EvalLabel) {

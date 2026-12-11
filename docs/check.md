@@ -17,6 +17,9 @@ arguments clears it.
 - A failing check does not undo the edits. The result shows in the
   reply and the model is told.
 - Stored per workspace.
+- The result of each run is kept in the
+  [observability log](observability.md#what-is-recorded), with whether
+  the turn passed.
 - The `check` widget re-runs it on workspace changes (see widgets).
 
 Source: [packages/local/src/check.ts](../packages/local/src/check.ts),

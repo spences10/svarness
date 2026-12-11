@@ -29,6 +29,7 @@ export type {
 	RecallHit,
 	RecallPort,
 	ReplyEvent,
+	TurnOutcome,
 	ReplyInput,
 	RequestRecord,
 	SideKind,

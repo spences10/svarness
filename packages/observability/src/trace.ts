@@ -20,7 +20,7 @@ type Row = {
 	turn_id: string;
 	turn_ordinal: number;
 	ts: number;
-	type: 'tool_start' | 'tool_end' | 'request';
+	type: 'tool_start' | 'tool_end' | 'request' | 'check' | 'revert';
 	provider: string | null;
 	model: string | null;
 	call_id: string | null;
@@ -34,11 +34,14 @@ type Row = {
 	cache_read_tokens: number | null;
 	cache_write_tokens: number | null;
 	cost_usd: number | null;
+	// For a revert row, what it recorded.
+	revert_kind: 'undo' | 'rewind' | null;
 };
 
 const columns = `id, workspace, turn_id, turn_ordinal, ts, type, provider, model, call_id,
 	tool_name, is_error, error_text, exit_code, duration_ms, input_tokens,
-	output_tokens, cache_read_tokens, cache_write_tokens, cost_usd`;
+	output_tokens, cache_read_tokens, cache_write_tokens, cost_usd,
+	CASE WHEN type = 'revert' THEN json_extract(payload_json, '$.kind') END AS revert_kind`;
 
 function request_span(row: Row): TraceSpan {
 	return {
@@ -58,6 +61,30 @@ function request_span(row: Row): TraceSpan {
 		cache_read_tokens: row.cache_read_tokens,
 		cache_write_tokens: row.cache_write_tokens,
 		cost_usd: row.cost_usd,
+		child_sessions: [],
+	};
+}
+
+// The check command that ran after the turn. A stopped check has no
+// verdict, so it is not drawn as failed.
+function check_span(row: Row): TraceSpan {
+	return {
+		id: row.id,
+		kind: 'check',
+		name: 'check',
+		started_at: row.ts - (row.duration_ms ?? 0),
+		ended_at: row.ts,
+		duration_ms: row.duration_ms,
+		failed: row.is_error === 1,
+		error_text: row.error_text,
+		exit_code: row.exit_code,
+		provider: null,
+		model: null,
+		input_tokens: null,
+		output_tokens: null,
+		cache_read_tokens: null,
+		cache_write_tokens: null,
+		cost_usd: null,
 		child_sessions: [],
 	};
 }
@@ -108,6 +135,7 @@ function run_of(turn_id: string, rows: readonly Row[]): TraceRun {
 
 	for (const row of rows) {
 		if (row.type === 'request') spans.push(request_span(row));
+		else if (row.type === 'check') spans.push(check_span(row));
 		else if (row.type === 'tool_start' && row.call_id)
 			spans.push(tool_span(row, ends.get(row.call_id)));
 		// An end whose start was never written.
@@ -140,6 +168,8 @@ function run_of(turn_id: string, rows: readonly Row[]): TraceRun {
 		requests: spans.filter((s) => s.kind === 'request').length,
 		tools: spans.filter((s) => s.kind === 'tool').length,
 		failures: spans.filter((s) => s.failed).length,
+		reverted:
+			rows.findLast((r) => r.type === 'revert')?.revert_kind ?? null,
 		input_tokens,
 		output_tokens,
 		cost_usd,
@@ -222,6 +252,7 @@ const payload_schema = v.object({
 		),
 	),
 	output: v.optional(v.string()),
+	command: v.optional(v.string()),
 	stop_reason: v.optional(v.string()),
 });
 
@@ -233,6 +264,14 @@ function stored_of(json: string) {
 	} catch {
 		return {};
 	}
+}
+
+function detail_span(row: Row, end: Row | undefined) {
+	if (row.type === 'request') return request_span(row);
+
+	if (row.type === 'check') return check_span(row);
+
+	return tool_span(row.type === 'tool_start' ? row : undefined, end);
 }
 
 // One span of a session by `TraceSpan.id`, or undefined when the session has
@@ -249,7 +288,8 @@ export function span_detail(
 		)
 		.get(id, session_id);
 
-	if (!row) return undefined;
+	// A revert is not a span.
+	if (!row || row.type === 'revert') return undefined;
 
 	const partner =
 		row.type === 'tool_start' && row.call_id
@@ -264,17 +304,14 @@ export function span_detail(
 	const end = row.type === 'tool_end' ? row : (partner ?? undefined);
 	const stored = stored_of((end ?? row).payload_json);
 
-	const span =
-		row.type === 'request'
-			? request_span(row)
-			: tool_span(row.type === 'tool_start' ? row : undefined, end);
+	const span = detail_span(row, end);
 
 	return {
 		...span,
 		turn_id: row.turn_id,
 		turn_ordinal: row.turn_ordinal,
 		call_id: row.call_id,
-		arguments: stored.arguments ?? null,
+		arguments: stored.arguments ?? stored.command ?? null,
 		output: stored.output ?? null,
 		stop_reason: stored.stop_reason ?? null,
 		truncated: (end ?? row).truncated === 1,
