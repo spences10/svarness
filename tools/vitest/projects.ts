@@ -27,6 +27,7 @@ const packages = [
 	'packages/core',
 	'packages/directives',
 	'packages/eval',
+	'packages/eval-case',
 	'packages/history',
 	'packages/http',
 	'packages/local',

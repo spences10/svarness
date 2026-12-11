@@ -1,6 +1,7 @@
 // `svarness eval`: the part of the eval runner the published package
 // ships (run and compare, on your own project). `improve` is not here:
 // it edits this repository and stays in cli.ts.
+import { cases_folder } from '@svarness/eval-case';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -35,7 +36,7 @@ export function bundled_checks_dir(
 }
 
 const project_defaults = (setting: string) => ({
-	cases: (workspace: string) => join(workspace, '.svarness', 'evals'),
+	cases: cases_folder,
 	results: (workspace: string) =>
 		join(workspace, '.svarness', 'eval-results'),
 	tokens: (workspace: string) => {

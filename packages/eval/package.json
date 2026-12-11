@@ -9,6 +9,7 @@
 	"scripts": {},
 	"dependencies": {
 		"@svarness/core": "workspace:*",
+		"@svarness/eval-case": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"@svarness/observability": "workspace:*",

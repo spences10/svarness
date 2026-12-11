@@ -102,12 +102,17 @@ export const package_policy = {
 		],
 	},
 
+	// The eval case format (`case.json`) and the writing of a case from
+	// a session: no runner, so the app can use it.
+	'@svarness/eval-case': { packages: [] },
+
 	// Evals for harness changes: runs the real loop headless against
 	// fixture repos or commits. The published app includes `svarness
 	// eval run|compare` (src/command.ts); `improve` is repository-only.
 	'@svarness/eval': {
 		packages: [
 			'@svarness/core',
+			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/model',
 			'@svarness/observability',
@@ -150,6 +155,7 @@ export const package_policy = {
 			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
+			'@svarness/eval-case',
 			'@svarness/history',
 			'@svarness/local',
 			'@svarness/markdown',

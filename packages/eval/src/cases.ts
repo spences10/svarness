@@ -1,31 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { argv_schema, case_schema } from '@svarness/eval-case';
 import * as v from 'valibot';
-
-const argv_schema = v.pipe(v.array(v.string()), v.minLength(1));
-
-// A commit-ish, not an option for git.
-const commit_schema = v.pipe(v.string(), v.regex(/^[^-\s]\S*$/));
-
-const case_schema = v.object({
-	prompt: v.pipe(v.string(), v.minLength(1)),
-	base: v.optional(
-		v.object({
-			commit: commit_schema,
-			patch: v.optional(v.pipe(v.string(), v.minLength(1))),
-		}),
-	),
-	setup: v.optional(v.array(argv_schema), []),
-	checks: v.pipe(
-		v.array(
-			v.object({
-				name: v.pipe(v.string(), v.minLength(1)),
-				argv: argv_schema,
-			}),
-		),
-		v.minLength(1),
-	),
-});
 
 export type EvalCheck = { name: string; argv: readonly string[] };
 

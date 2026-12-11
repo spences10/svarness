@@ -10,6 +10,7 @@
 		"@svarness/ask-user": "workspace:*",
 		"@svarness/context": "workspace:*",
 		"@svarness/core": "workspace:*",
+		"@svarness/eval-case": "workspace:*",
 		"@svarness/history": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/markdown": "workspace:*",
