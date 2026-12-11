@@ -243,7 +243,10 @@ with.
 
 - `case.json`: `prompt` is that turn's message, `base.commit` is the
   repository's `HEAD` now, `base.patch` is `start.patch`, and `checks`
-  is the `/check` command as one check named after it.
+  is the `/check` command as one check named after it. A case only
+  measures something if that check fails at the start state and passes
+  after the work; the command runs nothing, so it does not verify
+  this.
 - `start.patch` is what differed from `HEAD` when the turn began, as a
   patch `git apply` accepts at the repository's root: tracked changes
   and untracked files that are not ignored, with every change the
@@ -251,7 +254,10 @@ with.
   text before it (`start_patch` in
   `packages/eval-case/src/start-patch.ts`). The tree is built in a
   temporary index file, so the working tree and your index are not
-  touched; git does write the blobs to its object database. No
+  touched; git does write the blobs to its object database. Untracked
+  files that are not ignored are copied into `start.patch` in full,
+  such as a `.env` that is not in `.gitignore`; the result names them,
+  and you should read the patch before committing the case. No
   `start.patch` is written when the tree matched `HEAD`. A workspace
   below the repository's root works: the patch's paths are from the
   root, and a run applies it there and works in the workspace's

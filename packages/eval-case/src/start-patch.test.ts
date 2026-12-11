@@ -247,3 +247,33 @@ test('it refuses a change whose text was too large to keep', async () => {
 		]),
 	).rejects.toThrow('256 KiB');
 });
+
+test('untracked files that are not ignored are named; a file the turn created is not', async () => {
+	const root = await repo({
+		'a.txt': 'a\n',
+		'.gitignore': 'skip.txt\n',
+	});
+
+	await put(root, {
+		'.env': 'SECRET=1\n',
+		'skip.txt': 'ignored\n',
+		'made.txt': 'by the turn\n',
+		'pkg/note.txt': 'n\n',
+		'.svarness/evals/x/case.json': '{}\n',
+	});
+
+	const result = await start_patch(root, [
+		{ path: 'made.txt', before: null },
+	]);
+
+	expect(result.untracked.toSorted()).toEqual([
+		'.env',
+		'pkg/note.txt',
+	]);
+});
+
+test('no untracked files gives an empty list', async () => {
+	const root = await repo({ 'a.txt': 'a\n' });
+
+	expect((await start_patch(root, [])).untracked).toEqual([]);
+});

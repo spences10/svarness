@@ -263,3 +263,20 @@ test('a name is made from text', () => {
 
 	expect(case_name_of('a'.repeat(80)).length).toBeLessThanOrEqual(48);
 });
+
+test('it names the untracked files copied into start.patch, and prints no line when there are none', async () => {
+	const root = await project();
+	await writeFile(join(root, 'a.txt'), 'new\n');
+	const chat = session(['Change it', [change('old\n', 'new\n')]]);
+
+	expect(
+		(await eval_command('save plain', chat, no_check, at(root))).text,
+	).not.toContain('Untracked files');
+
+	await writeFile(join(root, '.env'), 'SECRET=1\n');
+
+	expect(
+		(await eval_command('save with-env', chat, no_check, at(root)))
+			.text,
+	).toContain('Untracked files copied into start.patch: .env.');
+});

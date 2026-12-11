@@ -20,6 +20,10 @@ export type StartPatch = {
 	files: number;
 	// Recorded paths outside the repository, left out of the patch.
 	outside: string[];
+	// Paths from the repository's root that were untracked and not
+	// ignored, and are copied into the patch in full. Not the files the
+	// turn created.
+	untracked: string[];
 };
 
 const forward = (path: string) => path.split(sep).join('/');
@@ -144,25 +148,30 @@ export async function start_patch(
 	}
 
 	const kept = relative(top, cases_folder(real));
+
+	const skip = kept.startsWith('..')
+		? []
+		: [`:(exclude,top,literal)${forward(kept)}`];
+
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-start-'));
 	const env = { GIT_INDEX_FILE: join(dir, 'index') };
 
 	try {
+		const others = await git_output(top, [
+			'ls-files',
+			'-o',
+			'--exclude-standard',
+			'-z',
+			'--',
+			':/',
+			...skip,
+		]);
+
 		await git_output(top, ['read-tree', commit], { env });
 
-		await git_output(
-			top,
-			[
-				'add',
-				'-A',
-				'--',
-				':/',
-				...(kept.startsWith('..')
-					? []
-					: [`:(exclude,top,literal)${forward(kept)}`]),
-			],
-			{ env },
-		);
+		await git_output(top, ['add', '-A', '--', ':/', ...skip], {
+			env,
+		});
 
 		for (const [rel, before] of starts)
 			await set_start_text(top, rel, before, env);
@@ -188,6 +197,10 @@ export async function start_patch(
 			files: (patch.toString('latin1').match(/^diff --git /gm) ?? [])
 				.length,
 			outside,
+			untracked: others
+				.toString()
+				.split('\0')
+				.filter((path) => path && starts.get(path) !== null),
 		};
 	} finally {
 		await rm(dir, { recursive: true, force: true });

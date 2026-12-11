@@ -28,6 +28,8 @@ export const case_name_of = (text: string) =>
 const was_written = (status: string) =>
 	status === 'applied' || status === 'reverted';
 
+const untracked_shown = 8;
+
 const no_check_note = `No check is set, so case.json has "checks": [] and svarness eval run rejects it until you add one: { "name": "...", "argv": [...] } (or set /check and save again as another name). --case runs the others meanwhile.`;
 
 /**
@@ -62,10 +64,8 @@ export async function eval_command(
 		.flatMap((m) => m.changes ?? [])
 		.filter((c) => was_written(c.status));
 
-	const { commit, patch, files, outside } = await start_patch(
-		services.workspace,
-		changes,
-	);
+	const { commit, patch, files, outside, untracked } =
+		await start_patch(services.workspace, changes);
 
 	const name =
 		rest[0] ??
@@ -103,6 +103,8 @@ export async function eval_command(
 				'The prompt is the message text; its attached images are not saved.',
 			commands &&
 				`${commands} shell command${commands === 1 ? '' : 's'} ran in this turn and after: files they changed are not recorded, so start.patch still holds them.`,
+			untracked.length &&
+				`Untracked files copied into start.patch: ${untracked.slice(0, untracked_shown).join(', ')}${untracked.length > untracked_shown ? `, +${untracked.length - untracked_shown} more` : ''}. Read it before committing the case.`,
 			outside.length &&
 				`Left out, outside the repository: ${outside.join(', ')}.`,
 			`Run it: svarness eval run --case ${name} --model <provider/model>`,
