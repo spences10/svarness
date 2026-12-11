@@ -42,7 +42,8 @@
 		"sandbox_probe": "change",
 		"sandbox_user_files": "off",
 		"retention_days": "14",
-		"retention_events": "100000"
+		"retention_events": "100000",
+		"database_path": ""
 	},
 	"lists": {
 		"hidden_env": [

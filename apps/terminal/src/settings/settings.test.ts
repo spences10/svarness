@@ -4,10 +4,15 @@ import {
 	fields,
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
+import { database_view } from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
+import { database_location } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
@@ -281,6 +286,53 @@ test('the observability retention settings default to 14 days and 100,000 events
 	const again = new Settings(store, '/a');
 	expect(again.retention_days).toBe('0');
 	expect(again.retention_events).toBe('1000000');
+});
+
+test('the Database file setting saves to config.json, not the database, and shows the source', () => {
+	const config = mkdtempSync(join(tmpdir(), 'svarness-db-setting-'));
+	const env = { XDG_CONFIG_HOME: config };
+	const settings = new Settings(memory(), '/a');
+	const row = fields.find((f) => f.key === 'database_path')!;
+	const previous = process.env.XDG_CONFIG_HOME;
+	process.env.XDG_CONFIG_HOME = config;
+
+	try {
+		settings.use_database(
+			database_view({ path: '/state/state.db', source: 'default' }),
+		);
+		expect(settings.shown(row)).toBe('default');
+		expect(settings.hint_of(row)).toContain(
+			'In use: /state/state.db, from the default.',
+		);
+
+		settings.set('database_path', '/data/svarness.db');
+		expect(settings.shown(row)).toBe('/data/svarness.db');
+		expect(database_location(env)).toEqual({
+			path: '/data/svarness.db',
+			source: 'saved',
+		});
+		expect(() =>
+			settings.set('database_path', 'relative.db'),
+		).toThrow('absolute path');
+
+		settings.set('database_path', '');
+		expect(database_location(env).source).toBe('default');
+	} finally {
+		if (previous === undefined) delete process.env.XDG_CONFIG_HOME;
+		else process.env.XDG_CONFIG_HOME = previous;
+		rmSync(config, { recursive: true, force: true });
+	}
+});
+
+test('the Database file row names an environment override', () => {
+	const settings = new Settings(memory(), '/a');
+	settings.use_database(
+		database_view({ path: '/tmp/x.db', source: 'environment' }),
+	);
+	const row = fields.find((f) => f.key === 'database_path')!;
+	expect(settings.hint_of(row)).toContain(
+		'In use: /tmp/x.db, from the SVARNESS_DB_PATH environment variable.',
+	);
 });
 
 for (const width of [66, 100]) {

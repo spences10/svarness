@@ -10,6 +10,7 @@ import {
 	local_sources,
 } from '@svarness/app/local-ports';
 import { header_label } from '@svarness/app/model-choices';
+import { database_view } from '@svarness/app/settings/storage-fields';
 import { log_redactor, prune_events } from '@svarness/app/observe';
 import { open_session_stores } from '@svarness/app/open-stores';
 import { history_recall } from '@svarness/app/recall';
@@ -28,7 +29,7 @@ import {
 } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { database_location, open_database } from '@svarness/sqlite';
 import { themes } from '@svarness/view';
 import { render } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
@@ -316,7 +317,8 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 
 		if (access) opened.push(() => access.close());
 
-		const db = open_database();
+		const location = database_location();
+		const db = open_database(location.path);
 		const workspace = input.demo ? 'offline-demo' : input.cwd;
 
 		opened.push(() => db.close());
@@ -328,6 +330,8 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 			input.live,
 			input.flags?.check ?? input.demo?.check,
 		);
+
+		settings.use_database(database_view(location));
 
 		const tools =
 			input.demo?.tools ?? (await create_workspace_tools(input.cwd));

@@ -12,9 +12,11 @@ test('open_database creates a private file under XDG_STATE_HOME with foreign key
 	const previous = [
 		process.env.XDG_STATE_HOME,
 		process.env.SVARNESS_DB_PATH,
+		process.env.XDG_CONFIG_HOME,
 	];
 
 	process.env.XDG_STATE_HOME = state;
+	process.env.XDG_CONFIG_HOME = state;
 	delete process.env.SVARNESS_DB_PATH;
 
 	try {
@@ -33,6 +35,9 @@ test('open_database creates a private file under XDG_STATE_HOME with foreign key
 		if (previous[1] === undefined)
 			delete process.env.SVARNESS_DB_PATH;
 		else process.env.SVARNESS_DB_PATH = previous[1];
+
+		if (previous[2] === undefined) delete process.env.XDG_CONFIG_HOME;
+		else process.env.XDG_CONFIG_HOME = previous[2];
 		rmSync(state, { recursive: true, force: true });
 	}
 });

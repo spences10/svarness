@@ -363,10 +363,10 @@ keys in the credential file (`packages/eval/src/observe.ts`). The
 terminal's recording wrapper, `observe_model`, is shared from that
 package.
 
-- Default: svarness's `state.db`, so the events sit beside your own
-  sessions and any view over the log shows eval runs. `--db file`
-  writes to that file instead, for a run you want to keep apart; the
-  file is created with the same schema.
+- Default: the database svarness uses (see sessions, Storage), so the
+  events sit beside your own sessions and any view over the log shows
+  eval runs. `--db file` writes to that file instead, for a run you
+  want to keep apart; the file is created with the same schema.
 - Labels go in the `eval_runs` table, one row per attempt keyed by
   `session_id`: `eval_run_id` (one per `run` command), `suite`,
   `case_name`, `attempt` and `model`. A table, not event columns,

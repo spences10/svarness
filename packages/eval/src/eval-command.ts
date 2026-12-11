@@ -53,7 +53,7 @@ export const run_help = (command: string) => `Options for run:
   --timeout     seconds per turn and per check (default ${default_run_options.timeout_ms / 1000})
   --thinking    thinking level for every model
   --suite       suite label on the run's events (default: the cases directory's name)
-  --db          database file for the run's events (default: svarness's state.db)
+  --db          database file for the run's events (default: the database svarness uses)
   --keep        keep each run's temp directory
   --approve, --no-approve
                 trust the project's cases for this run, or not`;

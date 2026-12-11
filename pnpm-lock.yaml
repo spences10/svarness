@@ -903,7 +903,11 @@ importers:
         specifier: workspace:*
         version: link:../sqlite
 
-  packages/sqlite: {}
+  packages/sqlite:
+    dependencies:
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
 
   packages/talk:
     dependencies:

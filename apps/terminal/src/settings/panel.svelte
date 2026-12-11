@@ -113,7 +113,7 @@
 
 	const hint_lines = Math.max(
 		...[...fields, sandbox_row, mcp_row, ...settings_sections].map(
-			(f) => Math.ceil(f.hint.length / hint_room),
+			(f) => Math.ceil(settings.hint_of(f).length / hint_room),
 		),
 	);
 
@@ -334,7 +334,8 @@
 		<text
 			marginTop={1}
 			fg={theme.muted}
-			content={field?.hint ?? (search ? 'No matches' : no_servers)}
+			content={(field && settings.hint_of(field)) ||
+				(search ? 'No matches' : no_servers)}
 		></text>
 		{#each images as line (line)}
 			<text fg={theme.muted} content={line}></text>

@@ -24,7 +24,7 @@ Options for improve (svarness proposes a harness change and gates it):
   --rounds      proposals to try before giving up (default 5)
   --base        the ref changes start_dir from (default main)
   --local       keep a passing change on its branch; open no pull request
-  --db          database file for the events (default: svarness's state.db)
+  --db          database file for the events (default: the one svarness uses)
 
 Real runs call your model providers and bill your account.`;
 

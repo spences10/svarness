@@ -63,6 +63,12 @@ export const settings_sections = [
 		keys: ['retention_days', 'retention_events'],
 	},
 	{
+		id: 'storage',
+		title: 'Storage',
+		hint: 'Where svarness keeps its database.',
+		keys: ['database_path'],
+	},
+	{
 		id: 'shell',
 		title: 'Shell',
 		hint: 'Environment variables hidden from the commands the model runs.',

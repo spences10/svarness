@@ -7,13 +7,13 @@ import {
 	openSync,
 	readFileSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import {
 	DatabaseSync,
 	type SQLInputValue,
 	type StatementSync,
 } from 'node:sqlite';
+import { database_location } from './location.ts';
 
 // What a statement takes: a list of positional values, or one object of
 // named ones ($name).
@@ -151,16 +151,20 @@ function wrap_database(
 	};
 }
 
-// Where svarness keeps its files: ${XDG_STATE_HOME:-~/.local/state}/svarness.
-export const state_dir = () =>
-	join(
-		process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'),
-		'svarness',
-	);
+export {
+	absolute_database_path,
+	config_file,
+	database_location,
+	save_database_path,
+	saved_database_path,
+	state_dir,
+	type DatabaseLocation,
+	type DatabaseSource,
+} from './location.ts';
 
 function database_path(path: string | undefined) {
 	if (path === ':memory:') return path;
-	const file = resolve(path ?? join(state_dir(), 'state.db'));
+	const file = resolve(path ?? database_location().path);
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 
 	// SQLite's creation mode depends on the caller's umask. Create privately before opening it.
@@ -185,7 +189,7 @@ function database_path(path: string | undefined) {
 }
 
 export function open_database(
-	path = process.env.SVARNESS_DB_PATH || undefined,
+	path = database_location().path,
 ): Database {
 	const file = database_path(path);
 	const db = wrap_database(new DatabaseSync(file), file);

@@ -118,11 +118,22 @@ workspace’s real path; it is not available in the offline demo. See
   resumed session shows them as `● ended`. Pinned widgets are saved
   and restart, pinned, on resume.
 
-Storage: `node:sqlite` at
-`${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`. Override with
-`SVARNESS_DB_PATH` (`:memory:` for ephemeral). Settings are global
-except the workspace check command and the
-[session model selection](providers.md); history is per workspace.
+Storage: `node:sqlite`. The file is the first of these that is set
+([packages/sqlite/src/location.ts](../packages/sqlite/src/location.ts)):
+
+1. `SVARNESS_DB_PATH` (`:memory:` for ephemeral);
+2. `database_path` in `$XDG_CONFIG_HOME/svarness/config.json`
+   (`~/.config/svarness/config.json`), which the Database file row in
+   F2 settings writes;
+3. `${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`.
+
+F2 shows the path in use and which of the three it came from. A change
+takes effect on `/reload` or the next start. The existing file is not
+moved or copied, so the new path starts empty unless the file is
+copied there first. `svarness eval --db` follows the same order when
+it is not given. Settings are global except the workspace check
+command and the [session model selection](providers.md); history is
+per workspace.
 
 - Stored text is not encrypted. A reply that quotes a file stores the
   quote.
