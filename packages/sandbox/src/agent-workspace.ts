@@ -72,6 +72,8 @@ export type SandboxWorkspace = {
 	sandbox: string;
 	/** The repository's folder in the sandbox. */
 	root: string;
+	/** What the agent is told with its task. */
+	intro: string;
 	branch: string;
 	ports: ReturnType<typeof create_sandbox_ports> & {
 		/** Where the repository is here and in the sandbox. */
@@ -240,6 +242,7 @@ export async function open_sandbox_workspace(
 	return {
 		sandbox: name,
 		root: sandbox.root,
+		intro: `Your tools run in a sandbox at ${sandbox.root}, not in the user's checkout. Relative paths and commands start there. Any repository changes left when you are stopped come back as one commit on ${branch}, even if you have not committed them.`,
 		branch,
 		ports: {
 			...create_sandbox_ports(sandbox),

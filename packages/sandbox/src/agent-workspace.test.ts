@@ -54,6 +54,14 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	const { ports } = workspace;
 
 	expect(workspace.branch).toBe('agents/ada');
+	expect(workspace.intro).toContain(`sandbox at ${workspace.root}`);
+	expect(workspace.intro).toContain(
+		'Relative paths and commands start there',
+	);
+	expect(workspace.intro).toContain('when you are stopped');
+	expect(workspace.intro).toContain(
+		`one commit on ${workspace.branch}`,
+	);
 	expect(ports.sandbox).toBe(true);
 	expect(await ports.tools.read('README.md', signal)).toContain(
 		'readme',
