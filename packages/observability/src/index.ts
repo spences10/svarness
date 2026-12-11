@@ -36,7 +36,8 @@ export type ObservabilityStore = ReturnType<
 	typeof open_observability
 >;
 
-// Events older than this are pruned at startup; 0 keeps them by age.
+// Events older than this many days are pruned at startup; 0 means no age
+// limit.
 export const retention_days = 14;
 
 // Only the newest events up to this many are kept.
