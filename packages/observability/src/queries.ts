@@ -76,7 +76,7 @@ function tool_stats(rows: readonly ToolRow[]): ObservabilityTool[] {
 
 const session_columns = `
 	session_id, workspace,
-	count(DISTINCT turn_id) AS turns,
+	count(DISTINCT CASE WHEN type NOT IN ('check', 'revert') THEN turn_id END) AS turns,
 	coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
 	coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,
 	coalesce(sum(input_tokens), 0) AS input_tokens,
@@ -124,7 +124,7 @@ function totals(
 			`SELECT
 				coalesce(sum(cost_usd), 0) AS cost_usd,
 				count(DISTINCT session_id) AS sessions,
-				count(DISTINCT turn_id) AS turns,
+				count(DISTINCT CASE WHEN type NOT IN ('check', 'revert') THEN turn_id END) AS turns,
 				coalesce(sum(type = 'request'), 0) AS requests,
 				coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
 				coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,

@@ -68,7 +68,11 @@ Views:
   tools and errors, tokens and cost, `check_outcome` (`failed` when
   the turn's check failed, `passed` when it passed, `none` when it did
   not run or was aborted) and `reverted` (1 when the run's changes
-  were undone or the run was rewound, else 0).
+  were undone or the run was rewound, else 0). `started_at` and
+  `ended_at` come from the run's requests and tool calls only, so a
+  later check or undo does not move it to another day; `events` counts
+  every row of the run. A run with only check or revert rows left (its
+  events pruned) has no row.
 
 ```sh
 sqlite3 ~/.local/state/svarness/state.db \

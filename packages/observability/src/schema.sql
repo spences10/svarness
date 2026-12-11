@@ -4,7 +4,7 @@
 --
 -- A check is the check command's result after the run's turn; a revert says
 -- the run's file changes were undone, or the run was rewound. Kept in step
--- with migrations/003-turn-outcomes.sql.
+-- with migrations/003-turn-outcomes.sql and 004-turn-span-times.sql.
 --
 -- turn_id names one run of a turn. A rewind and resend reuses a
 -- turn_ordinal, so (session_id, turn_ordinal) alone can hold two runs.
@@ -59,12 +59,16 @@ WHERE type = 'tool_end';
 -- what they cost. check_outcome is 'failed' when the turn's check failed,
 -- 'passed' when it passed, 'none' when it did not run or was stopped.
 -- reverted is 1 when the run's changes were undone or the run was rewound.
+-- started_at and ended_at come from the run's requests and tool calls only:
+-- a check or a revert is stamped when it happened, which can be days after
+-- the run. A run whose requests and tool calls are all pruned is left out.
+-- events counts every row of the run, check and revert included.
 CREATE VIEW turn_spans AS
 SELECT
     workspace, session_id, turn_id,
     min(turn_ordinal) AS turn_ordinal,
-    min(coalesce(ts - duration_ms, ts)) AS started_at,
-    max(ts) AS ended_at,
+    min(CASE WHEN type NOT IN ('check', 'revert') THEN coalesce(ts - duration_ms, ts) END) AS started_at,
+    max(CASE WHEN type NOT IN ('check', 'revert') THEN ts END) AS ended_at,
     count(*) AS events,
     sum(type = 'request') AS requests,
     sum(type = 'tool_end') AS tools,
@@ -80,7 +84,8 @@ SELECT
     END AS check_outcome,
     max(type = 'revert') AS reverted
 FROM events
-GROUP BY workspace, session_id, turn_id;
+GROUP BY workspace, session_id, turn_id
+HAVING max(type NOT IN ('check', 'revert')) = 1;
 
 -- Labels for a session that is an eval attempt (packages/eval). Events keep
 -- their own columns; a session with a row here joins to its events by
