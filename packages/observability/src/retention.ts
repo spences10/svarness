@@ -7,8 +7,8 @@ const event_count = (db: Database) =>
 		.prepare<{ n: number }, []>('SELECT count(*) AS n FROM events')
 		.get()!.n;
 
-// Deletes events older than `days`, then all but the newest `events`.
-// Returns how many rows went.
+// Deletes events older than `days` (none when `days` is 0), then all but
+// the newest `events`. Returns how many rows went.
 export function pruner(
 	db: Database,
 	days: number,
@@ -29,8 +29,11 @@ export function pruner(
 		const before = event_count(db);
 
 		db.transaction(() => {
-			drop_old.run(now() - days * day_ms);
-			drop_labels.run(now() - days * day_ms);
+			if (days > 0) {
+				drop_old.run(now() - days * day_ms);
+				drop_labels.run(now() - days * day_ms);
+			}
+
 			drop_excess.run(events);
 		})();
 
