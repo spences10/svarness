@@ -198,6 +198,7 @@ function session_identity(
 	);
 
 	return {
+		workspace,
 		current_session,
 		agent_parent: () => agent?.parent,
 		saved_agent_name: () => agent?.name,
