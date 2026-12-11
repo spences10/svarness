@@ -36,3 +36,7 @@ export const span_output_cut_text =
 	'The log cut this record at its size limit.';
 
 export const trace_rerun_text = 'Run again after a rewind';
+
+export const trace_undone_text = 'Changes undone';
+
+export const trace_rewound_text = 'Rewound';

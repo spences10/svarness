@@ -37,7 +37,11 @@ const span = (
 	...extra,
 });
 
-const run = (turn_id: string, spans: TraceSpan[]) => ({
+const run = (
+	turn_id: string,
+	spans: TraceSpan[],
+	reverted: 'undo' | 'rewind' | null = null,
+) => ({
 	turn_id,
 	started_at: spans[0].started_at,
 	ended_at: spans.at(-1)!.ended_at ?? 0,
@@ -45,6 +49,7 @@ const run = (turn_id: string, spans: TraceSpan[]) => ({
 	requests: 0,
 	tools: spans.length,
 	failures: spans.filter((s) => s.failed).length,
+	reverted,
 	input_tokens: 0,
 	output_tokens: 0,
 	cost_usd: 0,
@@ -96,6 +101,60 @@ test('a prompt run again after a rewind says so', () => {
 
 	expect(out).toContain('Prompt 4');
 	expect(out).toContain('Run again after a rewind');
+});
+
+test('a check span is drawn like a tool, red when it failed, and a reverted run says how', () => {
+	const out = html(TraceTimeline, {
+		prompt: {
+			ordinal: 0,
+			runs: [
+				run(
+					'a',
+					[
+						span(1),
+						span(2, { kind: 'check', name: 'check', failed: true }),
+					],
+					'undo',
+				),
+				run('b', [span(5)], 'rewind'),
+			],
+		},
+		session: undefined,
+		selected: undefined,
+		failures_only: false,
+	});
+
+	expect(out).toMatch(/class="trace-span check failed"/);
+	expect(out).toContain('✗ check');
+	expect(out).toContain('Changes undone');
+	// The second run was also run again, and was rewound.
+	expect(out).toContain('Rewound · Run again after a rewind');
+});
+
+test('a check span shows its command and exit code', () => {
+	const detail: TraceSpanDetail = {
+		...span(1, {
+			kind: 'check',
+			name: 'check',
+			failed: true,
+			exit_code: 1,
+			error_text: 'boom',
+		}),
+		turn_id: 't',
+		turn_ordinal: 0,
+		call_id: null,
+		arguments: 'pnpm test',
+		output: 'boom',
+		stop_reason: null,
+		truncated: false,
+	};
+
+	const out = html(TraceDetail, { span: detail });
+
+	expect(out).toContain('check command');
+	expect(out).toContain('Command');
+	expect(out).toContain('pnpm test');
+	expect(out).toContain('Exit code');
 });
 
 test('a span shows its error, arguments, exit code, tokens, cost and output', () => {

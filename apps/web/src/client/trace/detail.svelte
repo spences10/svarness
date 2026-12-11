@@ -21,6 +21,12 @@
 		output_language(span.name, span.arguments),
 	);
 
+	const kind_text = {
+		tool: 'tool call',
+		request: 'model request',
+		check: 'check command',
+	};
+
 	const tokens = $derived(
 		span.input_tokens === null
 			? ''
@@ -31,9 +37,7 @@
 <article class="trace-detail" aria-label="Span {span.name}">
 	<h2 class:danger={span.failed}>
 		{span.failed ? '✗ ' : ''}{span.name}
-		<span class="muted"
-			>{span.kind === 'tool' ? 'tool call' : 'model request'}</span
-		>
+		<span class="muted">{kind_text[span.kind]}</span>
 	</h2>
 	<dl class="totals">
 		<div>
@@ -83,10 +87,10 @@
 		<pre class="trace-text danger">{span.error_text}</pre>
 	{/if}
 	{#if span.arguments}
-		<h3>Arguments</h3>
+		<h3>{span.kind === 'check' ? 'Command' : 'Arguments'}</h3>
 		<pre class="trace-text"><HighlightedCode
 				code={span.arguments}
-				language="json"
+				language={span.kind === 'check' ? undefined : 'json'}
 			/></pre>
 	{/if}
 	{#if span.output !== null && span.output !== span.error_text}

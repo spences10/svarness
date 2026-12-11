@@ -1,10 +1,12 @@
 <script lang="ts">
-	import type { TracePrompt } from '@svarness/core';
+	import type { TracePrompt, TraceRun } from '@svarness/core';
 	import {
 		compact,
 		money,
 		trace_hash,
 		trace_rerun_text,
+		trace_rewound_text,
+		trace_undone_text,
 	} from '@svarness/view';
 	import { time_bar, clock_text, span_time_text } from './model.ts';
 
@@ -22,6 +24,17 @@
 		selected: number | undefined;
 		failures_only: boolean;
 	} = $props();
+
+	const reverted_text = {
+		undo: trace_undone_text,
+		rewind: trace_rewound_text,
+	};
+
+	// What to say about a run: how it was taken back, and that it ran again.
+	const notes = (reverted: TraceRun['reverted'], again: boolean) =>
+		[reverted && reverted_text[reverted], again && trace_rerun_text]
+			.filter(Boolean)
+			.join(' · ');
 
 	const from = $derived(
 		Math.min(...prompt.runs.map((run) => run.started_at)),
@@ -58,8 +71,13 @@
 						run.output_tokens,
 					)} out{run.cost_usd ? ` · ${money(run.cost_usd)}` : ''}
 				</span>
-				{#if prompt.runs.length > 1 && index > 0}
-					<span class="warning">{trace_rerun_text}</span>
+				{#if notes(run.reverted, prompt.runs.length > 1 && index > 0)}
+					<span class="warning"
+						>{notes(
+							run.reverted,
+							prompt.runs.length > 1 && index > 0,
+						)}</span
+					>
 				{/if}
 			</p>
 			<div class="trace-track turn" aria-hidden="true">

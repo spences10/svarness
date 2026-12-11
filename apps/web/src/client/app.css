@@ -790,6 +790,9 @@ textarea {
 .trace-span.request .trace-bar {
 	background: var(--user);
 }
+.trace-span.check .trace-bar {
+	background: var(--warning);
+}
 .trace-span.failed {
 	color: var(--danger);
 }
