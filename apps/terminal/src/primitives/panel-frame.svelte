@@ -3,9 +3,8 @@
 	import type { Snippet } from 'svelte';
 
 	// The frame of a panel over the app: a rounded line with the title in
-	// it, filled with the app's own background so the line is all that
-	// marks it. A terminal colours whole cells, so a fill of another colour
-	// shows as square corners outside the rounded ones.
+	// it, filled with the theme's surface colour. The app gives its panels
+	// panel_theme, whose surface is the app's own background.
 	let {
 		title,
 		theme,
@@ -25,7 +24,7 @@
 	border
 	borderStyle="rounded"
 	borderColor={theme.accent}
-	backgroundColor={theme.background}
+	backgroundColor={theme.surface}
 	paddingX={2}
 	paddingY={1}
 	{width}
