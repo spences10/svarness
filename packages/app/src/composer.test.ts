@@ -78,8 +78,12 @@ describe('composer_hint', () => {
 		expect(composer_hint(true, '')).toContain('Ask a question');
 	});
 
-	test('shows the queue hint while a turn runs', () => {
-		expect(composer_hint(false, 'add an index')).toContain(
+	test('names what Enter does while a turn runs, by the setting', () => {
+		expect(composer_hint(false, 'add an index')).toStartWith(
+			'Enter steers',
+		);
+
+		expect(composer_hint(false, '', true)).toStartWith(
 			'Enter queues',
 		);
 	});

@@ -11,8 +11,8 @@ Handler: `onKeyPress` in
 | Key                          | Action                                                                           |
 | ---------------------------- | -------------------------------------------------------------------------------- |
 | Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                                |
-| Enter while replying         | Queue the message for after the turn (see queue)                                 |
-| Ctrl+Enter while replying    | Steer: add the message to the turn at its next tool step                         |
+| Enter while replying         | Steer: add the message to the turn at its next tool step (see queue)             |
+| Ctrl+Enter while replying    | Queue the message for after the turn; a setting swaps the two                    |
 | `@` / `/`                    | Browse workspace files / slash commands                                          |
 | Tab in a picker              | Complete the highlighted entry without sending                                   |
 | Tab on an empty composer     | Take the suggested next prompt into the composer; never sends                    |
@@ -43,12 +43,13 @@ Handler: `onKeyPress` in
 | Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
 
 Ctrl+Enter needs the kitty keyboard protocol (kitty, WezTerm, Ghostty,
-foot, recent iTerm2); Alt+Enter also steers, for terminals without it.
+foot, recent iTerm2); Alt+Enter does the same, for terminals without
+it.
 
 The agents panel's keys are in [agents](agents.md). The same keys work
 in the browser twin's composer.
 
-In the browser twin, Enter sends (queues during a reply), Ctrl+Enter
-steers and Shift+Enter adds a line; Tab on an empty composer takes the
+In the browser twin, Enter sends (steers during a reply), Ctrl+Enter
+queues and Shift+Enter adds a line; Tab on an empty composer takes the
 suggested next prompt. Esc stops a reply and Ctrl+Z on an empty
 composer undoes the last turn.

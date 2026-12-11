@@ -13,6 +13,8 @@ type KeyHint = {
 	only?: KeyScreen;
 	// Shown only while there is a suggestion or a pin to act on.
 	needs?: 'suggestion' | 'pins';
+	// Shown only while Enter during a reply does this; absent: either.
+	enter?: 'steers' | 'queues';
 	// The page names it only while the terminal has sent it commands to list.
 	needs_commands?: boolean;
 };
@@ -20,8 +22,10 @@ type KeyHint = {
 const key_hint_list: KeyHint[] = [
 	{ text: 'Tab take suggestion', when: 'idle', needs: 'suggestion' },
 	{ text: '^X unpin', when: 'both', only: 'terminal', needs: 'pins' },
-	{ text: 'Enter queue', when: 'busy' },
-	{ text: '^Enter steer', when: 'busy' },
+	{ text: 'Enter steer', when: 'busy', enter: 'steers' },
+	{ text: '^Enter queue', when: 'busy', enter: 'steers' },
+	{ text: 'Enter queue', when: 'busy', enter: 'queues' },
+	{ text: '^Enter steer', when: 'busy', enter: 'queues' },
 	{ text: 'Esc stop', when: 'busy' },
 	{ text: '/ commands', when: 'both', needs_commands: true },
 	{ text: '^T thinking', when: 'both', only: 'terminal' },
@@ -39,6 +43,8 @@ export function key_hints(
 		pins?: boolean;
 		// The page has commands to list; the terminal always has.
 		commands?: boolean;
+		// The "Enter during a reply" setting is Queue, not Steer.
+		enter_queues?: boolean;
 	},
 ): string {
 	const shown = (hint: KeyHint) =>
@@ -46,6 +52,8 @@ export function key_hints(
 		(hint.when === 'both' ||
 			hint.when === (state.idle ? 'idle' : 'busy')) &&
 		(!hint.needs || !!state[hint.needs]) &&
+		(!hint.enter ||
+			hint.enter === (state.enter_queues ? 'queues' : 'steers')) &&
 		(!hint.needs_commands ||
 			screen === 'terminal' ||
 			!!state.commands);

@@ -26,6 +26,7 @@ export type WireSettings = {
 	set_approval?(key: ApprovalKey, value: string): Promise<void>;
 	readonly theme: string;
 	readonly check: string;
+	readonly enter_reply: string;
 	readonly splash: string;
 	readonly tab_title: string;
 	readonly title_spinner: string;
@@ -134,6 +135,7 @@ export function create_state_reader(
 			approvals: settings.approval_values?.(),
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),
 			suggestion: viewed ? '' : chat.suggestion,
+			enter_queues: settings.enter_reply === 'queue',
 			session_name: names?.session_name?.() ?? '',
 			agent_parent: names?.agent_parent?.(),
 			saved_agent_name: names?.saved_agent_name?.(),

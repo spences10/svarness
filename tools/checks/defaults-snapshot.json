@@ -29,6 +29,7 @@
 		"block_images": "off",
 		"resize_images": "off",
 		"shell_env": "",
+		"enter_reply": "steer",
 		"steering_mode": "all",
 		"follow_up_mode": "one-at-a-time",
 		"sandbox_providers": "",

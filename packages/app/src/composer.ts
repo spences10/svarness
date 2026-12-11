@@ -7,8 +7,13 @@ import { clip_label } from './status.ts';
 export function composer_hint(
 	idle: boolean,
 	suggestion: string,
+	// The "Enter during a reply" setting is Queue, not Steer.
+	enter_queues = false,
 ): string {
-	if (!idle) return 'Enter queues · ^Enter steers this turn…';
+	if (!idle)
+		return enter_queues
+			? 'Enter queues · ^Enter steers this turn…'
+			: 'Enter steers this turn · ^Enter queues…';
 
 	return suggestion || 'Ask a question · @ file · / command…';
 }
@@ -76,10 +81,11 @@ export function composer_title(
 	return clip_label(parts.join(' · '), composer_title_room(width));
 }
 
-// Ctrl+Enter steers. Alt+Enter does too, unadvertised: a terminal without the
+// Ctrl+Enter, the key that does the other of steer and queue from Enter.
+// Alt+Enter counts too, unadvertised: a terminal without the
 // kitty keyboard protocol sends Ctrl+Enter as plain Enter, but still tells
 // Alt+Enter apart.
-export function steer_key(key: {
+export function ctrl_enter_key(key: {
 	name: string;
 	ctrl: boolean;
 	meta: boolean;

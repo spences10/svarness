@@ -278,6 +278,7 @@ export class Settings {
 	theme = $state(themes[0].name);
 	check = $state('');
 	diff_lines = $state('12');
+	enter_reply = $state('steer');
 	steering_mode = $state('all');
 	follow_up_mode = $state('one-at-a-time');
 	agent_limit = $state('4');

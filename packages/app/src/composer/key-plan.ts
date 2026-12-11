@@ -17,7 +17,7 @@ export type KeyPlanContext<K extends PlanKey = PlanKey> = {
 	taken: (key: K) => boolean;
 	tab: () => boolean;
 	// Ctrl or Alt with Enter.
-	steer: boolean;
+	ctrl_enter: boolean;
 	remove_chip: () => boolean;
 	recall: (direction: 'up' | 'down') => boolean;
 	// Runs the transcript's scroll and output keys.
@@ -33,7 +33,7 @@ export type KeyAction =
 	| 'handled'
 	| 'theme'
 	| 'settings'
-	| 'steer'
+	| 'ctrl_enter'
 	| 'undo'
 	| 'thinking'
 	| 'pin'
@@ -59,7 +59,7 @@ export function key_action<K extends PlanKey>(
 
 	if (key.name === 'tab' && c.tab()) return 'handled';
 
-	if (c.steer) return 'steer';
+	if (c.ctrl_enter) return 'ctrl_enter';
 
 	if (key.name === 'backspace' && plain && c.remove_chip())
 		return 'handled';

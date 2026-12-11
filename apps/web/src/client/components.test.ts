@@ -796,10 +796,10 @@ test('the composer frame shows the status on the left of its top border, the nam
 	expect(running).toContain(
 		'<span class="frame-title" role="status">Replying… 1m 15s · Esc to stop</span>',
 	);
-	expect(running).toContain('Enter queue · ^Enter steer · Esc stop');
+	expect(running).toContain('Enter steer · ^Enter queue · Esc stop');
 });
 
-test('while a turn runs the composer names Ctrl+Enter with no Steer button, and queued items show as clickable rows', () => {
+test('while a turn runs the composer names what Enter and Ctrl+Enter do with no Steer button, and queued items show as clickable rows', () => {
 	const busy = html(Composer, {
 		busy: true,
 		onsend: () => Promise.resolve(true),
@@ -807,7 +807,18 @@ test('while a turn runs the composer names Ctrl+Enter with no Steer button, and 
 	});
 
 	expect(busy).not.toContain('>Steer<');
-	expect(busy).toContain('Ctrl+Enter steers this turn');
+	expect(busy).toContain(
+		'Enter steers this turn · Ctrl+Enter queues',
+	);
+
+	expect(
+		html(Composer, {
+			busy: true,
+			enter_queues: true,
+			onsend: () => Promise.resolve(true),
+			onerror: () => {},
+		}),
+	).toContain('Ctrl+Enter steers this turn');
 
 	const out = html(QueueHost, {
 		items: [

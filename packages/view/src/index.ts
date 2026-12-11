@@ -131,7 +131,7 @@ export {
 	type UsageTotals,
 } from '@svarness/core';
 
-export { queue_rows, queue_when } from './queue.ts';
+export { queue_rows, queue_when, steers } from './queue.ts';
 
 export {
 	format_elapsed,

@@ -52,6 +52,7 @@ export class Session {
 	check = $state('');
 	queue = $state.raw<WireQueued[]>([]);
 	suggestion = $state('');
+	enter_queues = $state(false);
 	session_name = $state('');
 	agent_parent = $state<string>();
 	saved_agent_name = $state<string>();
@@ -122,6 +123,7 @@ export class Session {
 		this.approvals = state.approvals;
 		this.queue = state.queue ?? [];
 		this.suggestion = state.suggestion ?? '';
+		this.enter_queues = state.enter_queues ?? false;
 		this.session_name = state.session_name ?? '';
 		this.agent_parent = state.agent_parent;
 		this.saved_agent_name = state.saved_agent_name;

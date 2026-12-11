@@ -9,6 +9,7 @@
 		hidden_lines_text,
 		key_hints,
 		picker_footer,
+		steers,
 	} from '@svarness/view';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import type {
@@ -29,6 +30,7 @@
 		busy,
 		status,
 		suggestion,
+		enter_queues = false,
 		session_name,
 		agent_name = null,
 		agent_key,
@@ -50,6 +52,8 @@
 		status: string;
 		// Ghost text the user can take with Tab. Empty when there is none.
 		suggestion: string;
+		// The "Enter during a reply" setting is Queue, not Steer.
+		enter_queues?: boolean;
 		// The session's name; empty before it has one.
 		session_name: string;
 		agent_name?: string | null;
@@ -117,6 +121,7 @@
 		key_hints('web', {
 			idle: !busy,
 			suggestion: !!suggestion,
+			enter_queues,
 			commands: commands.length > 0,
 		}),
 	);
@@ -186,8 +191,10 @@
 		};
 	});
 
-	// While a turn runs the terminal queues it.
-	async function send(steer = false) {
+	// While a turn runs the terminal queues it, or steers the turn with it:
+	// Enter does what the setting chose, Ctrl+Enter the other.
+	async function send(ctrl_enter = false) {
+		const steer = steers(ctrl_enter, enter_queues);
 		const value = draft.text.trim();
 
 		if (!value) return;
@@ -233,12 +240,18 @@
 			.replace(/ {2,}/gu, ' ');
 	}
 
+	const busy_keys = $derived(
+		enter_queues
+			? `Enter queues for ${after_reply_text} · Ctrl+Enter steers this turn`
+			: `Enter steers this turn · Ctrl+Enter queues for ${after_reply_text}`,
+	);
+
 	// The ghost text stands in for the placeholder, so the two never overlap.
 	const placeholder = $derived.by(() => {
 		if (suggestion) return '';
 
 		const keys = busy
-			? `Enter queues for ${after_reply_text} · Ctrl+Enter steers this turn`
+			? busy_keys
 			: 'Message · Enter sends, Shift+Enter adds a line · drop or paste an image';
 
 		return [keys, ...extensions.hints].join(' · ');

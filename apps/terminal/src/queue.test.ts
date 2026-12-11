@@ -1,5 +1,6 @@
 import { commands_now } from '@svarness/app/commands/commands';
 import type { AppServices } from '@svarness/app/services';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation, type ChatModel } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -44,18 +45,27 @@ function held() {
 	};
 }
 
-async function mount(chat: Conversation, services?: AppServices) {
+async function mount(
+	chat: Conversation,
+	services?: AppServices,
+	settings?: Settings,
+) {
 	const ui = await testRender(App, {
 		width: 96,
 		height: 24,
 		kittyKeyboard: true,
-		props: { conversation: chat, mode: 'Offline fixture', services },
+		props: {
+			conversation: chat,
+			mode: 'Offline fixture',
+			services,
+			settings,
+		},
 	});
 
 	return retry_frame_waits(ui);
 }
 
-test('Enter while replying queues in order; ↑ edits the newest, × removes one', async () => {
+test('Ctrl+Enter while replying queues in order; ↑ edits the newest, × removes one', async () => {
 	const fake = held();
 	const chat = new Conversation({ model: fake.model });
 	const ui = await mount(chat);
@@ -66,16 +76,16 @@ test('Enter while replying queues in order; ↑ edits the newest, × removes one
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Reply 1'));
 		await keys.typeText('second');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await keys.typeText('third');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await keys.typeText('fourth');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame(
 			(s) =>
 				s.includes('after the reply · second') &&
 				s.includes('after the reply · fourth') &&
-				s.includes('Enter queue'),
+				s.includes('^Enter queue'),
 		);
 
 		// ↑ on the empty composer takes the newest back to edit.
@@ -84,7 +94,7 @@ test('Enter while replying queues in order; ↑ edits the newest, × removes one
 			(s) => !s.includes('after the reply · fourth'),
 		);
 		await keys.typeText(' edited');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 
 		// × removes the third.
 		const frame = await ui.waitForFrame((s) =>
@@ -111,7 +121,7 @@ test('Enter while replying queues in order; ↑ edits the newest, × removes one
 	}
 });
 
-test('Ctrl+Enter steers into the turn at its next tool step, or waits for the next turn', async () => {
+test('Enter while replying steers into the turn at its next tool step, or waits for the next turn', async () => {
 	const fake = held();
 	const chat = new Conversation({ model: fake.model });
 	const ui = await mount(chat);
@@ -122,7 +132,7 @@ test('Ctrl+Enter steers into the turn at its next tool step, or waits for the ne
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Reply 1'));
 		await keys.typeText('check tests too');
-		keys.pressEnter({ ctrl: true });
+		keys.pressEnter();
 		await ui.waitForFrame((s) =>
 			s.includes('next tool step · check tests too'),
 		);
@@ -142,7 +152,7 @@ test('Ctrl+Enter steers into the turn at its next tool step, or waits for the ne
 
 		// No tool step follows: the steering message waits for the next turn.
 		await keys.typeText('late');
-		keys.pressEnter({ ctrl: true });
+		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('next tool step · late'));
 		fake.release();
 		await until(() => fake.sent.length === 2);
@@ -154,7 +164,7 @@ test('Ctrl+Enter steers into the turn at its next tool step, or waits for the ne
 	}
 });
 
-test('Alt+Enter still steers, for terminals without the kitty protocol', async () => {
+test('Alt+Enter does what Ctrl+Enter does, for terminals without the kitty protocol', async () => {
 	const fake = held();
 	const chat = new Conversation({ model: fake.model });
 	const ui = await mount(chat);
@@ -167,11 +177,48 @@ test('Alt+Enter still steers, for terminals without the kitty protocol', async (
 		await keys.typeText('and this');
 		keys.pressEnter({ meta: true });
 		await ui.waitForFrame((s) =>
-			s.includes('next tool step · and this'),
+			s.includes('after the reply · and this'),
+		);
+		fake.step();
+		expect(fake.steered).toEqual([]);
+		fake.release();
+		await until(() => fake.sent.length === 2);
+		expect(fake.sent).toEqual(['look', 'and this']);
+		fake.release();
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('with Enter during a reply set to Queue, Enter queues and Ctrl+Enter steers', async () => {
+	const fake = held();
+	const chat = new Conversation({ model: fake.model });
+	const settings = new Settings();
+	settings.set('enter_reply', 'queue');
+	const ui = await mount(chat, undefined, settings);
+	const keys = ui.mockInput;
+
+	try {
+		await keys.typeText('look');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Reply 1'));
+		await keys.typeText('later');
+		keys.pressEnter();
+		await keys.typeText('now');
+		keys.pressEnter({ ctrl: true });
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('after the reply · later') &&
+				s.includes('next tool step · now') &&
+				s.includes('Enter queue · ^Enter steer'),
 		);
 		fake.step();
 		await until(() => fake.steered.length === 1);
-		expect(fake.steered).toEqual(['and this']);
+		expect(fake.steered).toEqual(['now']);
+		fake.release();
+		await until(() => fake.sent.length === 2);
+		expect(fake.sent).toEqual(['look', 'later']);
 		fake.release();
 	} finally {
 		await ui.dispose();
@@ -192,7 +239,7 @@ test('a queued item clicked to edit goes back to its place when queued again', a
 
 		for (const text of ['second', 'third', 'fourth']) {
 			await keys.typeText(text);
-			keys.pressEnter();
+			keys.pressEnter({ ctrl: true });
 		}
 
 		const frame = await ui.waitForFrame((s) =>
@@ -204,7 +251,7 @@ test('a queued item clicked to edit goes back to its place when queued again', a
 		await ui.mockMouse.click(rows[row].indexOf('third'), row);
 		await ui.waitForFrame((s) => !s.includes('reply · third'));
 		await keys.typeText(' edited');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame((s) => s.includes('· third edited'));
 		expect(chat.queue.items.map((i) => i.text)).toEqual([
 			'second',
@@ -215,7 +262,7 @@ test('a queued item clicked to edit goes back to its place when queued again', a
 		// Up takes the newest; it goes back to the end.
 		keys.pressArrow('up');
 		await ui.waitForFrame((s) => !s.includes('reply · fourth'));
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame((s) => s.includes('reply · fourth'));
 		expect(chat.queue.items.map((i) => i.text)).toEqual([
 			'second',
@@ -245,7 +292,7 @@ test('a queued command whose panel opens holds the rest of the queue until the p
 			s.includes('after the reply · /rewind'),
 		);
 		await keys.typeText('next');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame((s) =>
 			s.includes('after the reply · next'),
 		);
@@ -279,7 +326,7 @@ test('Esc stops the reply and the queue goes out', async () => {
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Reply 1'));
 		await keys.typeText('next');
-		keys.pressEnter();
+		keys.pressEnter({ ctrl: true });
 		await ui.waitForFrame((s) =>
 			s.includes('after the reply · next'),
 		);

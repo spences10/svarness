@@ -23,7 +23,7 @@ whether they are open. Nobody has tested this with a screen reader.
 From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views, compaction cards), send
 messages (Enter sends, Shift+Enter adds a line; there is no Send
-button; during a reply Enter queues and Ctrl+Enter steers, see queue),
+button; during a reply Enter steers and Ctrl+Enter queues, see queue),
 edit or remove queued messages, type `/` to pick and run the slash
 commands that print a message or change a setting (see commands; Up
 and Down move, Tab completes, Enter runs, Esc closes, and the message
