@@ -56,6 +56,12 @@ export const settings_sections = [
 		],
 	},
 	{
+		id: 'observability',
+		title: 'Observability log',
+		hint: 'How long the event log keeps its history.',
+		keys: ['retention_days', 'retention_events'],
+	},
+	{
 		id: 'shell',
 		title: 'Shell',
 		hint: 'Environment variables hidden from the commands the model runs.',

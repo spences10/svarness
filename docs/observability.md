@@ -124,17 +124,22 @@ fails the held events are dropped and the reply goes on.
 
 ## Retention
 
-At startup, events older than 14 days are deleted, then all but the
-newest 100,000 (`retention_days` and `retention_events` in
-[index.ts](../packages/observability/src/index.ts)). These are
-constants, not settings.
+At startup, events older than the **Keep events for** setting (14 days
+by default) are deleted, then all but the newest **Most events kept**
+(100,000 by default); see [settings](settings.md#observability-log).
+No limit for days skips the age step. The defaults are
+`retention_days` and `retention_events` in
+[index.ts](../packages/observability/src/index.ts); the terminal
+passes the settings to `open_observability` through
+[open-stores.ts](../packages/app/src/open-stores.ts). The eval runner
+does not read the settings yet and uses the defaults.
 
 ## Eval runs
 
 Eval attempts (`packages/eval`) write the same events. The `eval_runs`
 table labels their sessions with the eval run ID, suite, case, attempt
 and model; see [evals](evals.md#trace-a-run). Its rows are deleted
-with the age limit above.
+with the age limit above (not when it is No limit).
 
 ## Session trace in the browser twin
 
