@@ -32,6 +32,8 @@ import type {
 } from '@svarness/core';
 
 export type AppServices = {
+	// The workspace folder the session runs in.
+	workspace: string;
 	list_sessions(query?: string): readonly {
 		id: string;
 		title: string;

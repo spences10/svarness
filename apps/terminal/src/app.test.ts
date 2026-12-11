@@ -76,6 +76,7 @@ for (const width of [48, 120])
 
 function services(overrides: Partial<AppServices> = {}): AppServices {
 	return {
+		workspace: '/work',
 		list_sessions: () => [],
 		resume_session() {},
 		new_session() {},

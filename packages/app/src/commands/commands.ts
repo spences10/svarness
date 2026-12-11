@@ -6,7 +6,8 @@ export type Choice = {
 	id: string;
 	label: string;
 	description: string;
-	// Changes the conversation or session, so it waits for the turn to end.
+	// Changes or reads the conversation as it stands, so it waits for the
+	// turn to end.
 	changes?: boolean;
 	// Optional picker details, used by model_options.
 	group?: string;
@@ -121,6 +122,14 @@ export const core_commands: readonly CoreCommand[] = [
 		web: { action: 'command' },
 	},
 	{
+		id: 'eval',
+		label: '/eval',
+		description:
+			'Turn the latest turn that changed files into an eval case · save',
+		changes: true,
+		web: { action: 'command' },
+	},
+	{
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
@@ -222,7 +231,7 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	['check', 'watch', 'pin', 'unwatch', 'name'].includes(id) ||
+	['check', 'watch', 'pin', 'unwatch', 'name', 'eval'].includes(id) ||
 	extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.

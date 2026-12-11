@@ -635,6 +635,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/eval-case':
+        specifier: workspace:*
+        version: link:../eval-case
       '@svarness/history':
         specifier: workspace:*
         version: link:../history
@@ -732,6 +735,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/eval-case':
+        specifier: workspace:*
+        version: link:../eval-case
       '@svarness/local':
         specifier: workspace:*
         version: link:../local
@@ -751,6 +757,12 @@ importers:
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
+
+  packages/eval-case:
+    dependencies:
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
 
   packages/history:
     dependencies:

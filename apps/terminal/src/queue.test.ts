@@ -301,6 +301,7 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 	let fresh = 0;
 
 	const ui = await mount(chat, {
+		workspace: '/work',
 		list_sessions: () => [],
 		resume_session() {},
 		new_session() {
@@ -371,6 +372,7 @@ test('commands that change the conversation are flagged and marked while a turn 
 		'undo',
 		'rewind',
 		'compact',
+		'eval',
 		'login',
 		'logout',
 	]);
