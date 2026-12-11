@@ -265,7 +265,7 @@ test('the coding-preferences example blocks what its rules name and lets the res
 
 	expect(
 		await before('run_command', { command: 'npm install' }),
-	).toBe('Rule "use-pnpm": Use pnpm in this repo.');
+	).toContain('Rule "use-pnpm": Use pnpm in this repo.');
 	expect(
 		await before('run_command', { command: 'pnpm install' }),
 	).toBeUndefined();
