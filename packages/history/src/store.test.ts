@@ -9,6 +9,8 @@ import { max_image_bytes, open_history } from './index.ts';
 
 // Takes a current database back to the shape it had before migration 006.
 function drop_agents(db: Database) {
+	for (const column of ['provider', 'model', 'thinking'])
+		db.exec(`ALTER TABLE sessions DROP COLUMN ${column}`);
 	db.exec('DROP TRIGGER sessions_agents_delete');
 	db.exec('DROP INDEX sessions_agents');
 	db.exec('ALTER TABLE sessions DROP COLUMN panel_hidden');

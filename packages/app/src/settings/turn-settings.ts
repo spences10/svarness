@@ -4,11 +4,7 @@ import type {
 	ContextStore,
 	QueueModes,
 } from '@svarness/core';
-import type {
-	Caching,
-	RequestSettings,
-	Selection,
-} from '@svarness/model';
+import type { Caching, RequestSettings } from '@svarness/model';
 import type { Settings } from './settings.svelte.ts';
 
 // When to compact by itself and how much recent text stays; Pi's default
@@ -46,15 +42,6 @@ export const gated_context =
 	) =>
 	() =>
 		settings.context_sidecar === 'on' ? source() : undefined;
-
-// The provider, model and thinking level the settings choose.
-export const selection_of = (
-	settings: Pick<Settings, 'provider' | 'model' | 'thinking'>,
-): Selection => ({
-	provider: settings.provider,
-	model: settings.model,
-	thinking: settings.thinking,
-});
 
 // A number of Request timeout, Request retries or Max reply length; the
 // choice "pi" leaves it to the provider's own default.

@@ -104,6 +104,10 @@ test('/login stores an API key without ever drawing it; /model and /logout use i
 		);
 		keys.pressEnter();
 		await frame((s) => s.includes(`Model · openai/${id}`));
+		expect(store.data.has('model')).toBe(false);
+		await keys.typeText('/model default');
+		keys.pressEnter();
+		await frame((s) => s.includes('Default for new sessions'));
 		expect(store.data.get('provider')).toBe('openai');
 		expect(store.data.get('model')).toBe(id);
 
@@ -152,7 +156,8 @@ test('thinking levels follow the chosen model, and changing provider clears the 
 		...reasoning.thinking,
 	]);
 	settings.set('thinking', 'high');
-	expect(new Settings(store, '/w', access).thinking).toBe('high');
+	expect(settings.thinking).toBe('high');
+	expect(new Settings(store, '/w', access).thinking).toBe('off');
 	settings.set('provider', 'anthropic');
 	expect(settings.model).toBe('');
 	expect(store.data.has('model')).toBe(false);

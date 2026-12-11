@@ -30,7 +30,8 @@ npx svarness@latest --help
 ```
 
 The workspace is the current directory; pass `--workspace DIR` to work
-elsewhere. Add a provider with `/login` and pick a model with `/model`
+elsewhere. Add a provider with `/login`, pick this session's model
+with `/model`, and save it for new sessions with `/model default`
 ([providers](docs/providers.md)).
 
 From source

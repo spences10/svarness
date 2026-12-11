@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatModel } from '@svarness/core';
+import type { SavedModel } from '@svarness/history';
 import { observe_model } from '@svarness/observability';
 import type { Agent, ModelFor } from '@svarness/team';
 import { randomUUID } from 'node:crypto';
@@ -16,6 +17,17 @@ export type AgentRecording = {
 	session: () => string | undefined;
 };
 
+type RecordedAgent = {
+	id: string;
+	coordinator?: string;
+	selection?: SavedModel;
+};
+
+type OpenAgentModel = (
+	agent: Parameters<ModelFor>[0],
+	session: () => string,
+) => { model: ChatModel; selection: SavedModel };
+
 // The agents of one team as sessions of their own: each has an id, its
 // requests and tool calls are logged under it, and its transcript and
 // telemetry are saved when a turn ends, linked to the coordinator's
@@ -27,10 +39,7 @@ export function create_agent_sessions(
 	// The team's agents, by name.
 	find: (name: string) => Agent | undefined,
 ) {
-	const entries = new Map<
-		string,
-		{ id: string; coordinator?: string }
-	>();
+	const entries = new Map<string, RecordedAgent>();
 
 	// What each agent's telemetry was last saved from.
 	const saved = new Map<string, ChatMessage[]>();
@@ -68,6 +77,12 @@ export function create_agent_sessions(
 				messages,
 				agent?.call,
 			);
+
+			if (found.selection) {
+				stores.history.selection.save(workspace, id, found.selection);
+				delete found.selection;
+			}
+
 			save_telemetry(
 				stores.telemetry,
 				workspace,
@@ -92,23 +107,20 @@ export function create_agent_sessions(
 	return {
 		// The agents' models, each recorded under the agent's own session.
 		model_for:
-			(
-				open: (
-					agent: Parameters<ModelFor>[0],
-					session: () => string,
-				) => ChatModel,
-			): ModelFor =>
-			(agent) =>
-				observe_model(
-					open(agent, () => entry(agent.name).id),
-					stores,
-					{
-						workspace,
-						session: () => entry(agent.name).id,
-						messages: () =>
-							find(agent.name)?.conversation.messages ?? [],
-					},
-				),
+			(open: OpenAgentModel): ModelFor =>
+			(agent) => {
+				const found = entry(agent.name);
+				const session_id = () => found.id;
+				const { model, selection } = open(agent, session_id);
+				found.selection = selection;
+
+				return observe_model(model, stores, {
+					workspace,
+					session: session_id,
+					messages: () =>
+						find(agent.name)?.conversation.messages ?? [],
+				});
+			},
 		// An agent's turn has ended.
 		turn_ended(name: string) {
 			waiting.add(name);

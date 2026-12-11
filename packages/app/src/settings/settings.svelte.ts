@@ -17,6 +17,10 @@ import {
 	thinking_levels,
 	type ModelCatalog,
 } from '../model-catalog.ts';
+import {
+	SessionModel,
+	is_model_field,
+} from './session-model.svelte.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
 import {
 	compaction_fields,
@@ -231,21 +235,21 @@ export const fields: readonly Field[] = [
 	{
 		key: 'provider',
 		label: 'Provider',
-		hint: 'Where requests go. /login adds a key or sign-in; environment keys also work.',
+		hint: 'Where this session sends requests. /login adds a key or sign-in; environment keys also work.',
 		kind: 'pick',
 		placeholder: 'first set up',
 	},
 	{
 		key: 'model',
 		label: 'Model',
-		hint: 'Models that can call tools. SVARNESS_MODEL=provider/model overrides it.',
+		hint: 'Model for this session. /model default saves it for new sessions. SVARNESS_MODEL overrides it.',
 		kind: 'pick',
 		placeholder: 'choose one',
 	},
 	{
 		key: 'thinking',
 		label: 'Thinking',
-		hint: 'How much the model reasons before answering. Higher is slower and costs more.',
+		hint: 'How much the model reasons in this session. Higher is slower and costs more.',
 		kind: 'choice',
 		options: thinking_levels,
 	},
@@ -276,9 +280,17 @@ export class Settings {
 	request_retries = $state('pi');
 	max_reply = $state('pi');
 	http_proxy = $state('');
-	provider = $state('');
-	model = $state('');
-	thinking = $state('off');
+	readonly session_model: SessionModel;
+	readonly model_override?: { provider: string; model: string };
+	get provider() {
+		return this.session_model.value.provider;
+	}
+	get model() {
+		return this.session_model.value.model;
+	}
+	get thinking() {
+		return this.session_model.value.thinking;
+	}
 	context_sidecar = $state('on');
 	project_context = $state('on');
 	// Read at startup and by /trust; a saved decision for the folder wins.
@@ -353,12 +365,16 @@ export class Settings {
 		store?: SettingsStore,
 		workspace = '',
 		catalog?: ModelCatalog,
+		model_override?: { provider: string; model: string },
 	) {
+		this.session_model = new SessionModel(store);
+		this.model_override = model_override;
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
 
 		for (const field of fields) {
+			if (is_model_field(field.key)) continue;
 			const saved = store?.getSetting(this.#key(field.key));
 
 			if (saved === undefined) continue;
@@ -388,9 +404,8 @@ export class Settings {
 
 		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
 
-		// Model ids belong to one provider.
-		if (key === 'provider' && value !== this.provider)
-			this.set('model', '');
+		if (is_model_field(key))
+			return this.session_model.select({ [key]: value });
 		this[key] = value;
 		this.#store?.setSetting(this.#key(key), value || undefined);
 	}

@@ -39,7 +39,9 @@ Role section changes, not tool guidance or project instructions. See
 
 ### Model
 
-The Personal role row (below) is also in this section.
+Provider, Model and Thinking apply to the current session. See
+[providers](providers.md) for saving a default for new sessions.
+Personal role is shared.
 
 | Setting  | Values                                           | Default      | Notes                                                 |
 | -------- | ------------------------------------------------ | ------------ | ----------------------------------------------------- |

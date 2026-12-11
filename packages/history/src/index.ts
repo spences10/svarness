@@ -18,6 +18,7 @@ import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { migrations } from './migrations.ts';
+import { open_model_selection } from './model-selection.ts';
 import { open_pins } from './pins.ts';
 import { open_search, type SessionSummary } from './search.ts';
 import { open_titles, title_of, type Title } from './titles.ts';
@@ -27,6 +28,8 @@ const history_schema = read_sql(
 );
 
 export type { AgentSummary } from './agents.ts';
+
+export type { SavedModel } from './model-selection.ts';
 
 export type { MessageHit } from './search.ts';
 
@@ -262,7 +265,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 8, history_schema, migrations);
+	apply_schema(db, 'history', 9, history_schema, migrations);
 
 	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
@@ -279,8 +282,8 @@ export function open_history(db: Database) {
 	);
 
 	const add_branch = db.prepare(
-		`INSERT INTO sessions (workspace, id, title, updated, parent_id, parent_turn)
-		VALUES (?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO sessions (workspace, id, title, updated, parent_id, parent_turn, provider, model, thinking)
+		SELECT workspace, ?, ?, ?, id, ?, provider, model, thinking FROM sessions WHERE workspace = ? AND id = ?`,
 	);
 
 	const rows = db.prepare<StoredMessage, [string, string]>(`
@@ -390,7 +393,7 @@ export function open_history(db: Database) {
 			if (!Number.isInteger(turn) || turn < 0)
 				throw new Error('Invalid turn to branch from.');
 			const title = messages.length ? title_of(messages) : 'Untitled';
-			add_branch.run(workspace, id, title, Date.now(), from, turn);
+			add_branch.run(id, title, Date.now(), turn, workspace, from);
 			save(workspace, id, messages);
 		},
 	);
@@ -399,8 +402,8 @@ export function open_history(db: Database) {
 
 	return {
 		save,
-		// An agent's transcript as a session linked to its coordinator's; not
-		// in `list`.
+		selection: open_model_selection(db),
+		// An agent's transcript is linked to its coordinator and excluded from list.
 		save_agent: agents.save,
 		hide_agent: agents.hide,
 		agents: agents.list,

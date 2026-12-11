@@ -11,10 +11,7 @@ import type { AppServices } from '@svarness/app/services';
 import { image_policy } from '@svarness/app/settings/image-fields';
 import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
-import {
-	caching_of,
-	selection_of,
-} from '@svarness/app/settings/turn-settings';
+import { caching_of } from '@svarness/app/settings/turn-settings';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
 import {
@@ -135,7 +132,7 @@ export function open_live_model(
 		);
 
 	const model = open(
-		() => selection_of(settings),
+		() => settings.session_model.value,
 		// Read at each ask, so turning it off stops the next request.
 		() => settings.suggest === 'on',
 	);

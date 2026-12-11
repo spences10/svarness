@@ -67,12 +67,13 @@ export function model_label(
 // is chosen.
 export function header_label(
 	models: ModelServices | undefined,
-	settings: { provider: string; model: string },
+	settings: Settings,
 	run: string,
 ): string {
-	return models && settings.model
-		? model_label(models, settings.provider, settings.model)
-		: run;
+	const { provider, model } =
+		settings.model_override ?? settings.session_model.value;
+
+	return models && model ? model_label(models, provider, model) : run;
 }
 
 // Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.
@@ -115,8 +116,10 @@ export async function provider_options(
 // Sets provider and model from a `provider/model` choice id.
 export function choose_model(settings: Settings, id: string) {
 	const at = id.indexOf('/');
-	settings.set('provider', id.slice(0, at));
-	settings.set('model', id.slice(at + 1));
+	settings.session_model.select({
+		provider: id.slice(0, at),
+		model: id.slice(at + 1),
+	});
 
 	return `Model · ${id}`;
 }

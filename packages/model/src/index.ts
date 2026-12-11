@@ -17,9 +17,7 @@ import {
 import { side_methods } from './side-request.ts';
 
 // SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
-export function env_selection(
-	value = process.env.SVARNESS_MODEL,
-): Selection | undefined {
+export function env_selection(value = process.env.SVARNESS_MODEL) {
 	const match = value && /^([^/\s]+)\/(\S+)$/.exec(value.trim());
 
 	return match ? { provider: match[1], model: match[2] } : undefined;

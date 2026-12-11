@@ -108,7 +108,7 @@ export async function run_command<Panel = never>(
 		case 'settings':
 			return { kind: 'settings' };
 		case 'model':
-			return model_command(models);
+			return model_command(args.trim(), settings, models);
 		case 'login':
 			return login_command(models);
 		case 'logout':

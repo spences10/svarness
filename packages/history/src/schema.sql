@@ -24,6 +24,9 @@ CREATE TABLE sessions (
     -- Appended by migration 007.
     agent_call TEXT,
     panel_hidden INTEGER NOT NULL DEFAULT 0,
+    provider TEXT,
+    model TEXT,
+    thinking TEXT,
     PRIMARY KEY (workspace, id)
 );
 
