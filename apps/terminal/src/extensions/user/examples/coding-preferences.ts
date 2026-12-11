@@ -28,7 +28,7 @@ const rules: Rule[] = [
 	},
 	{
 		name: 'no-new-effect',
-		tools: ['write', 'edit'],
+		tools: ['write_file', 'edit_file'],
 		target: 'content',
 		pattern: '\\$effect\\(',
 		only_paths: '\\.svelte$',
@@ -47,12 +47,7 @@ export default function (svarness: ExtensionApi) {
 
 		if (rule.target === 'path') return [text(input.path)];
 
-		const edits = Array.isArray(input.edits) ? input.edits : [];
-
-		return [
-			text(input.content),
-			...edits.map((edit) => text(Object(edit).newText)),
-		];
+		return [text(input.contents), text(input.new_text)];
 	}
 
 	svarness.on('tool_call', (call) => {
