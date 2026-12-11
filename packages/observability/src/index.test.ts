@@ -350,6 +350,56 @@ test('prune drops events past the age limit', () => {
 	expect(rows(db)).toHaveLength(0);
 });
 
+test('a longer age limit keeps events a shorter one drops', () => {
+	const day = 24 * 60 * 60 * 1000;
+	const clock = 400 * day;
+
+	for (const [days, kept] of [
+		[7, 1],
+		[90, 2],
+		[365, 3],
+	] as const) {
+		const { db, store } = open({ days, now: () => clock });
+
+		for (const [i, age] of [1, 30, 200].entries())
+			store.record(
+				where,
+				i,
+				tool_end({
+					call_id: `c${i}`,
+					started_at: clock - age * day,
+					ended_at: clock - age * day,
+				}),
+			);
+		store.prune();
+		expect(rows(db)).toHaveLength(kept);
+	}
+});
+
+test('0 days keeps events of any age until the count limit', () => {
+	const day = 24 * 60 * 60 * 1000;
+	const clock = 5000 * day;
+
+	const { db, store } = open({
+		days: 0,
+		events: 2,
+		now: () => clock,
+	});
+
+	for (let i = 0; i < 3; i++)
+		store.record(
+			where,
+			i,
+			tool_end({
+				call_id: `c${i}`,
+				started_at: i,
+				ended_at: i,
+			}),
+		);
+	expect(store.prune()).toBe(1);
+	expect(rows(db).map((r) => r.call_id)).toEqual(['c1', 'c2']);
+});
+
 test('prune keeps only the newest events past the count limit', () => {
 	const { db, store } = open({ events: 3 });
 

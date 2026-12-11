@@ -39,7 +39,9 @@
 		"sandbox_limit": "off",
 		"sandbox_life": "provider",
 		"sandbox_probe": "change",
-		"sandbox_user_files": "off"
+		"sandbox_user_files": "off",
+		"retention_days": "14",
+		"retention_events": "100000"
 	},
 	"lists": {
 		"hidden_env": [

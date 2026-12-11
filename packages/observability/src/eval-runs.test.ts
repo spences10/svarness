@@ -76,6 +76,29 @@ test('a new database and an upgraded one have the same eval_runs columns', () =>
 	]);
 });
 
+test('eval labels stay when the age limit is 0 days', () => {
+	let time = 1_000_000_000_000;
+	const db = open_database(':memory:');
+
+	const store = open_observability(db, {
+		redact,
+		now: () => time,
+		days: 0,
+	});
+
+	store.label_eval_run({
+		...label,
+		session_id: 'a',
+		eval_run_id: 'r',
+	});
+	time += 400 * 24 * 60 * 60 * 1000;
+	store.prune();
+
+	expect(
+		db.prepare('SELECT session_id FROM eval_runs').values(),
+	).toEqual([['a']]);
+});
+
 test('eval labels are pruned with the age limit', () => {
 	let time = 1_000_000_000_000;
 	const db = open_database(':memory:');

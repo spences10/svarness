@@ -156,6 +156,10 @@ function open_state(
 		db,
 		() => settings.auto_name === 'on',
 		log_redactor(live, access),
+		{
+			days: Number(settings.retention_days),
+			events: Number(settings.retention_events),
+		},
 	);
 
 	if (check) settings.set('check', describe_command(check));

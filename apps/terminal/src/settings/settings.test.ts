@@ -1,6 +1,9 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { settings_sections } from '@svarness/app/settings/sections';
-import { Settings } from '@svarness/app/settings/settings.svelte';
+import {
+	fields,
+	Settings,
+} from '@svarness/app/settings/settings.svelte';
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
@@ -259,6 +262,22 @@ test('Name sessions is on by default and saves when turned off', () => {
 	settings.set('auto_name', 'off');
 	expect(store.data.get('auto_name')).toBe('off');
 	expect(new Settings(store, '/a').auto_name).toBe('off');
+});
+
+test('the observability retention settings default to 14 days and 100,000 events and save', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.retention_days).toBe('14');
+	expect(settings.retention_events).toBe('100000');
+	settings.set('retention_days', '0');
+	settings.set('retention_events', '1000000');
+	expect(
+		settings.shown(fields.find((f) => f.key === 'retention_days')!),
+	).toBe('No limit');
+
+	const again = new Settings(store, '/a');
+	expect(again.retention_days).toBe('0');
+	expect(again.retention_events).toBe('1000000');
 });
 
 for (const width of [66, 100]) {

@@ -7,23 +7,23 @@ description: The settings panel, its fields and the theme selector.
 
 F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Approvals, Turns and agents, Context and compaction, Requests
-and caching, Shell, Sandboxes and MCP, Appearance (the tables below).
-Up / Down move, Left / Right change a choice, Enter edits text, Esc
-closes. On a heading, Enter or Left / Right folds or unfolds its
-section, and PageUp / PageDown jump to the previous or next heading; a
-click on a heading folds it too. Folds last until the app exits.
-Typing filters the rows by label across all sections, folded ones and
-the Approvals and Sandbox fields included, without headings (Space
-types a space; Esc clears the filter first). The Approvals section
-holds the prompt settings listed below as rows. Choices save
-immediately. The Sandbox row opens a panel of the sandbox fields
-(Sandbox providers to Sandbox probe below), titled Settings · Sandbox,
-with each image's probe result; Esc goes back. The MCP servers row
-opens Settings · MCP servers: each server with its state and tool
-count; Enter or Left / Right turns it on or off and saves `enabled` in
-the `mcp.json` that defines it (see mcp). On the browser twin F2 opens
-the Approvals settings, the one section it has; the other settings
-live in the terminal. Fields:
+and caching, Observability log, Shell, Sandboxes and MCP, Appearance
+(the tables below). Up / Down move, Left / Right change a choice,
+Enter edits text, Esc closes. On a heading, Enter or Left / Right
+folds or unfolds its section, and PageUp / PageDown jump to the
+previous or next heading; a click on a heading folds it too. Folds
+last until the app exits. Typing filters the rows by label across all
+sections, folded ones and the Approvals and Sandbox fields included,
+without headings (Space types a space; Esc clears the filter first).
+The Approvals section holds the prompt settings listed below as rows.
+Choices save immediately. The Sandbox row opens a panel of the sandbox
+fields (Sandbox providers to Sandbox probe below), titled Settings ·
+Sandbox, with each image's probe result; Esc goes back. The MCP
+servers row opens Settings · MCP servers: each server with its state
+and tool count; Enter or Left / Right turns it on or off and saves
+`enabled` in the `mcp.json` that defines it (see mcp). On the browser
+twin F2 opens the Approvals settings, the one section it has; the
+other settings live in the terminal. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -102,6 +102,13 @@ browser twin), so agents are not held up while you are away.
 | HTTP proxy       | http:// or https:// URL                             | none                       | Model requests go through it; blank uses `HTTP_PROXY` and `HTTPS_PROXY`; a password in the URL is saved with the settings                    |
 | Block images     | On, Off                                             | Off                        | Send no images to the model; each becomes a note (see images)                                                                                |
 | Resize images    | On, Off                                             | Off                        | Shrink images to fit 2000 by 2000 pixels before sending, as Pi's `images.autoResize` does (see images)                                       |
+
+### Observability log
+
+| Setting          | Values                                 | Default | Notes                                                                                            |
+| ---------------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| Keep events for  | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability) |
+| Most events kept | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                    |
 
 ### Shell
 

@@ -30,6 +30,12 @@ import {
 	image_fields,
 	type ImageSettingKey,
 } from './image-fields.ts';
+import {
+	default_retention_days,
+	default_retention_events,
+	observability_fields,
+	type ObservabilityChoice,
+} from './observability-fields.ts';
 import type { McpServersView } from './mcp-fields.ts';
 import { queue_fields, type QueueChoice } from './queue-fields.ts';
 import {
@@ -70,7 +76,8 @@ export type Field =
 				| 'spinner_speed'
 				| RequestChoice
 				| SandboxChoice
-				| ImageSettingKey;
+				| ImageSettingKey
+				| ObservabilityChoice;
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -263,6 +270,7 @@ export const fields: readonly Field[] = [
 	},
 	...queue_fields,
 	...sandbox_fields,
+	...observability_fields,
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
@@ -302,6 +310,8 @@ export class Settings {
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');
+	retention_days = $state(default_retention_days);
+	retention_events = $state(default_retention_events);
 	block_images = $state('off');
 	resize_images = $state('off');
 	branch_prompt = $state('on');
