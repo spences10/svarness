@@ -527,12 +527,10 @@
 			{:else if panel === 'theme'}
 				<ThemeSelector
 					{theme}
-					onchoose={(chosen) => {
+					onpick={(chosen) =>
 						feedback.attempt(() =>
 							settings.set('theme', chosen.name),
-						);
-						panel = undefined;
-					}}
+						)}
 					onclose={() => panel_closed()}
 				/>
 			{:else if panel === 'history'}
