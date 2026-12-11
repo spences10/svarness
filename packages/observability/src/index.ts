@@ -5,7 +5,7 @@ import { event_columns, type EventColumns } from './columns.ts';
 import { outcome_recorder } from './outcomes.ts';
 import type { Redact } from './payload.ts';
 import { observability_queries } from './queries.ts';
-import { pruner } from './retention.ts';
+import { event_count, pruner } from './retention.ts';
 import {
 	label_writer,
 	row_writer,
@@ -131,6 +131,8 @@ export function open_observability(
 
 	return {
 		...observability_queries(db),
+		// How many events are stored.
+		event_total: () => event_count(db),
 		// Buffers the event; a finished tool call writes everything held.
 		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
 			const columns = recorded_columns(event, redact, now, on_error);

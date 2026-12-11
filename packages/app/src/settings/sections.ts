@@ -65,8 +65,8 @@ export const settings_sections = [
 	{
 		id: 'storage',
 		title: 'Storage',
-		hint: 'Where svarness keeps its database.',
-		keys: ['database_path'],
+		hint: 'Where the database is, and how long sessions are kept.',
+		keys: ['database_path', 'session_days', 'undo_days'],
 	},
 	{
 		id: 'shell',

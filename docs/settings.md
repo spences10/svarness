@@ -113,9 +113,11 @@ browser twin), so agents are not held up while you are away.
 
 ### Storage
 
-| Setting       | Values           | Default | Notes                                                                                                                                                                                             |
-| ------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database file | An absolute path | default | Saved as `database_path` in `config.json` beside `auth.json`, not in the database. The row shows the path in use and its source; a change applies from `/reload` or the next start (see sessions) |
+| Setting            | Values                         | Default | Notes                                                                                                                                                                                             |
+| ------------------ | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database file      | An absolute path               | default | Saved as `database_path` in `config.json` beside `auth.json`, not in the database. The row shows the path in use and its source; a change applies from `/reload` or the next start (see sessions) |
+| Keep sessions for  | 30, 90, 180, 365 days, Forever | Forever | Sessions not saved for this long are deleted at startup, with their turns, messages and usage rows; Forever deletes nothing (see sessions)                                                        |
+| Keep undo data for | 7, 30, 90, 180 days, Forever   | Forever | The file contents a turn kept for `/undo` and diffs are dropped from sessions not saved for this long; the session stays (see sessions)                                                           |
 
 ### Shell
 

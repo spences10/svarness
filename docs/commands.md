@@ -19,57 +19,59 @@ The [browser twin](web.md) lists the commands that only print a
 message or change a setting or the session, and runs them in the
 terminal's process with the same code: `/check`, `/suggest`, `/tools`,
 `/new`, `/name`, `/undo`, `/eval`, `/compact`, `/usage`,
-`/observability`, `/skills`, `/context`, `/watch`, `/widgets`,
-`/unwatch` and `/pin`. The page shows the message; one that changes
-the conversation is queued while a reply runs, as above. `/model`,
-`/logout`, `/history`, `/resume` and `/theme` answer with a list
-instead: the page opens the same picker above the composer, what you
-type filters it, Up and Down move, Enter chooses and Esc closes. The
-choice is applied in the terminal's process with the code the terminal
-runs when you choose a row: a model sets the provider and model, a
-stored login is removed (after the reply, while one runs), a theme
-sets the Theme setting and the page follows, and a session is resumed
-with the page's resume action. `/help` in the page opens the `/`
-picker. Commands that open a panel (`/settings`, `/rewind`, `/login`),
-ask a question (`/trust`), restart or start the app (`/reload`,
-`/web`) and the extensions' commands run only in the terminal. The
-page opens its own [agents picker](agents.md) for `/agents`.
+`/observability`, `/storage`, `/skills`, `/context`, `/watch`,
+`/widgets`, `/unwatch` and `/pin`. The page shows the message; one
+that changes the conversation is queued while a reply runs, as above.
+`/model`, `/logout`, `/history`, `/resume` and `/theme` answer with a
+list instead: the page opens the same picker above the composer, what
+you type filters it, Up and Down move, Enter chooses and Esc closes.
+The choice is applied in the terminal's process with the code the
+terminal runs when you choose a row: a model sets the provider and
+model, a stored login is removed (after the reply, while one runs), a
+theme sets the Theme setting and the page follows, and a session is
+resumed with the page's resume action. `/help` in the page opens the
+`/` picker. Commands that open a panel (`/settings`, `/rewind`,
+`/login`), ask a question (`/trust`), restart or start the app
+(`/reload`, `/web`) and the extensions' commands run only in the
+terminal. The page opens its own [agents picker](agents.md) for
+`/agents`.
 
-| Command          | Does                                                                 | Page               |
-| ---------------- | -------------------------------------------------------------------- | ------------------ |
-| `/help`          | Browse commands                                                      | this page          |
-| `/settings`      | Open settings (F2)                                                   | settings           |
-| `/theme`         | Choose a color theme (F6)                                            | settings           |
-| `/check`         | Set the check run after edits; empty clears                          | check              |
-| `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                 | settings           |
-| `/tools`         | Show workspace tools and limits                                      | this page          |
-| `/history`       | Resume a saved session in this workspace                             | sessions           |
-| `/resume`        | Same as `/history`                                                   | sessions           |
-| `/new`           | Start a fresh workspace session                                      | sessions           |
-| `/name`          | Name this session; empty shows the current name                      | sessions           |
-| `/reload`        | Build the app again in place, reopening this session                 | sessions           |
-| `/undo`          | Revert the last turn's file changes (Ctrl+Z)                         | undo-rewind-branch |
-| `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                      | undo-rewind-branch |
-| `/eval`          | Save the latest turn that changed files as an eval case: `save`      | evals              |
-| `/compact`       | Summarise older turns to free context; text is focus                 | compaction         |
-| `/usage`         | Show model and tool usage                                            | usage              |
-| `/observability` | Show the tool and request log: 24h, 7d, 30d, all                     | observability      |
-| `/skills`        | List agent skills and which were loaded                              | skills             |
-| `/context`       | Show what fills the context, and its AGENTS.md files                 | skills             |
-| `/trust`         | Decide whether this folder may start its own MCP servers             | trust              |
-| `/extensions`    | List your own extensions and any that failed                         | trust              |
-| `/watch`         | Pin a live widget; Tab lists the sources                             | widgets            |
-| `/widgets`       | List live widgets                                                    | widgets            |
-| `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                   | widgets            |
-| `/pin`           | Move a live widget from a reply to the pinned area                   | widgets            |
-| `/agents`        | Browse agents, or open one by name                                   | agents             |
-| `/web`           | Open this session in your browser                                    | web                |
-| `/model`         | Choose the session model; `/model default` saves it for new sessions | providers          |
-| `/login`         | Add an API key or sign in to a provider                              | providers          |
-| `/logout`        | Remove stored provider credentials                                   | providers          |
-| `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout         | mcp                |
-| `/talk`          | Dictate into the composer; setup, on, off, forget, status            | talk               |
-| `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status      | sandboxes          |
+| Command          | Does                                                                  | Page               |
+| ---------------- | --------------------------------------------------------------------- | ------------------ |
+| `/help`          | Browse commands                                                       | this page          |
+| `/settings`      | Open settings (F2)                                                    | settings           |
+| `/theme`         | Choose a color theme (F6)                                             | settings           |
+| `/check`         | Set the check run after edits; empty clears                           | check              |
+| `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                  | settings           |
+| `/tools`         | Show workspace tools and limits                                       | this page          |
+| `/history`       | Resume a saved session in this workspace                              | sessions           |
+| `/resume`        | Same as `/history`                                                    | sessions           |
+| `/new`           | Start a fresh workspace session                                       | sessions           |
+| `/name`          | Name this session; empty shows the current name                       | sessions           |
+| `/reload`        | Build the app again in place, reopening this session                  | sessions           |
+| `/undo`          | Revert the last turn's file changes (Ctrl+Z)                          | undo-rewind-branch |
+| `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                       | undo-rewind-branch |
+| `/eval`          | Save the latest turn that changed files as an eval case: `save`       | evals              |
+| `/compact`       | Summarise older turns to free context; text is focus                  | compaction         |
+| `/usage`         | Show model and tool usage                                             | usage              |
+| `/observability` | Show the tool and request log: 24h, 7d, 30d, all                      | observability      |
+| `/storage`       | Show the database file, its size and row counts; `compact` shrinks it | sessions           |
+| `/skills`        | List agent skills and which were loaded                               | skills             |
+| `/context`       | Show what fills the context, and its AGENTS.md files                  | skills             |
+| `/trust`         | Decide whether this folder may start its own MCP servers              | trust              |
+| `/extensions`    | List your own extensions and any that failed                          | trust              |
+| `/watch`         | Pin a live widget; Tab lists the sources                              | widgets            |
+| `/widgets`       | List live widgets                                                     | widgets            |
+| `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                    | widgets            |
+| `/pin`           | Move a live widget from a reply to the pinned area                    | widgets            |
+| `/agents`        | Browse agents, or open one by name                                    | agents             |
+| `/web`           | Open this session in your browser                                     | web                |
+| `/model`         | Choose the session model; `/model default` saves it for new sessions  | providers          |
+| `/login`         | Add an API key or sign in to a provider                               | providers          |
+| `/logout`        | Remove stored provider credentials                                    | providers          |
+| `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout          | mcp                |
+| `/talk`          | Dictate into the composer; setup, on, off, forget, status             | talk               |
+| `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status       | sandboxes          |
 
 ## /tools
 

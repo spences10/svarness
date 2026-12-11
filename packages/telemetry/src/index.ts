@@ -92,6 +92,17 @@ export function open_telemetry(db: Database) {
 					.map((t) => ({ ...t, avg_ms: Math.round(t.avg_ms) })),
 			};
 		},
+		// Drops every row of a session: its turns' requests, tool calls and
+		// commands, and its side requests.
+		remove_session(workspace: string, session_id: string): void {
+			turns.forget(workspace, session_id, 0);
+			side.remove(workspace, session_id);
+		},
+		// How many rows there are of each kind.
+		counts: () => ({
+			...turns.counts(),
+			side_requests: side.count(),
+		}),
 		// Drops the telemetry of turns from_turn_ordinal and later.
 		forget(
 			workspace: string,

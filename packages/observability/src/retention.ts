@@ -2,7 +2,7 @@ import type { Database } from '@svarness/sqlite';
 
 const day_ms = 24 * 60 * 60 * 1000;
 
-const event_count = (db: Database) =>
+export const event_count = (db: Database) =>
 	db
 		.prepare<{ n: number }, []>('SELECT count(*) AS n FROM events')
 		.get()!.n;

@@ -43,7 +43,9 @@
 		"sandbox_user_files": "off",
 		"retention_days": "14",
 		"retention_events": "100000",
-		"database_path": ""
+		"database_path": "",
+		"session_days": "0",
+		"undo_days": "0"
 	},
 	"lists": {
 		"hidden_env": [

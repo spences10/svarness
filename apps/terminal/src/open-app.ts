@@ -14,6 +14,11 @@ import { database_view } from '@svarness/app/settings/storage-fields';
 import { log_redactor, prune_events } from '@svarness/app/observe';
 import { open_session_stores } from '@svarness/app/open-stores';
 import { history_recall } from '@svarness/app/recall';
+import {
+	prune_old_sessions,
+	storage_services,
+	type StorageServices,
+} from '@svarness/app/storage';
 import { reopen_session } from '@svarness/app/reload';
 import {
 	bind_session_services,
@@ -145,6 +150,7 @@ function open_state(
 	access: ModelAccess | undefined,
 	live: typeof import('@svarness/model') | undefined,
 	check: string[] | undefined,
+	resume: string | undefined,
 ) {
 	const settings = new Settings(
 		open_settings(db),
@@ -167,6 +173,17 @@ function open_state(
 
 	purge_old_context(stores, workspace);
 
+	// The session /reload reopens is in use, however long ago it was saved.
+	prune_old_sessions(
+		db,
+		stores,
+		{
+			session_days: Number(settings.session_days),
+			undo_days: Number(settings.undo_days),
+		},
+		resume ? [{ workspace, id: resume }] : [],
+	);
+
 	return { settings, stores };
 }
 
@@ -178,6 +195,7 @@ type Built = {
 	stores: SessionStores;
 	live: ReturnType<typeof open_live_model> | undefined;
 	access: ModelAccess | undefined;
+	storage: StorageServices;
 };
 
 // Ended agents come from history; a running agent shows its live status.
@@ -204,6 +222,7 @@ function start_app({
 	stores,
 	live,
 	access,
+	storage,
 }: Built) {
 	let sidecar: (() => ContextStore) | undefined;
 	let current: (() => string) | undefined;
@@ -243,6 +262,7 @@ function start_app({
 		}),
 	);
 
+	session.services.storage = storage;
 	sidecar = session.context;
 	current = () => session.services.current_session();
 
@@ -329,6 +349,7 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 			access,
 			input.live,
 			input.flags?.check ?? input.demo?.check,
+			input.resume,
 		);
 
 		settings.use_database(database_view(location));
@@ -355,6 +376,7 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 			stores,
 			live,
 			access,
+			storage: storage_services(db, location, stores),
 		});
 
 		opened.push(() => app.close());

@@ -37,9 +37,9 @@ import {
 	type ObservabilityChoice,
 } from './observability-fields.ts';
 import {
-	database_hint,
 	storage_fields,
 	type DatabaseView,
+	type StorageChoice,
 	type StorageText,
 } from './storage-fields.ts';
 import type { McpServersView } from './mcp-fields.ts';
@@ -83,7 +83,8 @@ export type Field =
 				| RequestChoice
 				| SandboxChoice
 				| ImageSettingKey
-				| ObservabilityChoice;
+				| ObservabilityChoice
+				| StorageChoice;
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -328,6 +329,9 @@ export class Settings {
 	// The saved database path, or empty for the default. It is kept in
 	// config.json, not in the database (storage-fields.ts).
 	database_path = $state('');
+	// Days since a session was used before it is deleted; 0 keeps it for ever.
+	session_days = $state('0');
+	undo_days = $state('0');
 	block_images = $state('off');
 	resize_images = $state('off');
 	branch_prompt = $state('on');
@@ -364,7 +368,7 @@ export class Settings {
 	// The Sandbox panel's image probes; set by a live session. Absent in the demo.
 	sandbox?: SandboxProbeView;
 	// The database this app opened; set by a live session. Absent in the demo.
-	#database?: DatabaseView;
+	database?: DatabaseView;
 	// The MCP panel's servers; set by a live session. Absent in the demo.
 	mcp?: McpServersView;
 	// The variable name globs removed before a command runs, defaults
@@ -387,16 +391,8 @@ export class Settings {
 
 	// Tells the panel which database is open and what path is saved for it.
 	use_database(view: DatabaseView) {
-		this.#database = view;
+		this.database = view;
 		this.database_path = view.saved ?? '';
-	}
-
-	// The text under a row: its hint, and for the database file the path in
-	// use and where it came from.
-	hint_of(row: { key?: string; hint: string }) {
-		return row.key === 'database_path'
-			? row.hint + database_hint(this.#database)
-			: row.hint;
 	}
 
 	#store?: SettingsStore;
@@ -448,7 +444,7 @@ export class Settings {
 
 		if (key === 'database_path') {
 			this.database_path =
-				this.#database?.save(value.trim() || undefined) ?? '';
+				this.database?.save(value.trim() || undefined) ?? '';
 
 			return;
 		}

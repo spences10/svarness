@@ -9,6 +9,8 @@ import type { Field } from './settings.svelte.ts';
 
 export type StorageText = 'database_path';
 
+export type StorageChoice = 'session_days' | 'undo_days';
+
 // The database in use and the saved path kept beside it. The path is not a
 // row of the database it names, so it is read from and saved to config.json
 // (packages/sqlite/src/location.ts).
@@ -42,8 +44,12 @@ const source_label: Record<DatabaseSource, string> = {
 	default: 'the default',
 };
 
+const days_options = (days: string[]) =>
+	days.map((n) => ({ value: n, label: `${n} days` }));
+
 // The rows of the settings panel for where svarness keeps its data. Read
 // before the database opens, so a change takes effect on /reload or restart.
+// The two day limits are read at startup (open-app.ts), by prune_sessions.
 export const storage_fields: readonly Field[] = [
 	{
 		key: 'database_path',
@@ -52,14 +58,37 @@ export const storage_fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'default',
 	},
+	{
+		key: 'session_days',
+		label: 'Keep sessions for',
+		hint: 'Sessions not used for this long are deleted at startup, with their turns, messages and usage rows. Never the open session, one with a pinned widget, or one whose agent was used inside the limit. Forever deletes nothing. Run /storage compact to shrink the file afterwards.',
+		kind: 'choice',
+		options: [
+			...days_options(['30', '90', '180', '365']),
+			{ value: '0', label: 'Forever' },
+		],
+	},
+	{
+		key: 'undo_days',
+		label: 'Keep undo data for',
+		hint: "A turn's saved file contents, which /undo and diffs read, are dropped at startup from sessions not used for this long; the session stays. Forever keeps them as long as the session.",
+		kind: 'choice',
+		options: [
+			...days_options(['7', '30', '90', '180']),
+			{ value: '0', label: 'Forever' },
+		],
+	},
 ];
 
-// What the panel shows under a row: the database in use and where its
-// path came from, after the row's own hint.
-export function database_hint(view: DatabaseView | undefined) {
-	if (!view) return '';
+// What the panel shows under a row: its hint, and for the database file the
+// path in use and where it came from.
+export function row_hint(
+	row: { key?: string; hint: string },
+	view: DatabaseView | undefined,
+) {
+	if (row.key !== 'database_path' || !view) return row.hint;
 
 	const { path, source } = view.location;
 
-	return ` In use: ${path}, from ${source_label[source]}.`;
+	return `${row.hint} In use: ${path}, from ${source_label[source]}.`;
 }

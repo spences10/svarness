@@ -3,6 +3,7 @@ import {
 	constants,
 	fchmodSync,
 	fstatSync,
+	statSync,
 	mkdirSync,
 	openSync,
 	readFileSync,
@@ -274,3 +275,30 @@ export function apply_schema(
 // read_sql(new URL("./schema.sql", import.meta.url)).
 export const read_sql = (url: URL): string =>
 	readFileSync(url, 'utf8');
+
+// The bytes the database takes on disk: the file and its write-ahead log.
+// Zero for an in-memory database.
+export function database_bytes(db: Database): number {
+	if (db.filename === ':memory:' || db.filename === '') return 0;
+
+	return [db.filename, `${db.filename}-wal`].reduce((sum, file) => {
+		try {
+			return sum + statSync(file).size;
+		} catch {
+			return sum;
+		}
+	}, 0);
+}
+
+// Rewrites the file without its free pages, so deleted rows give their disk
+// space back. Takes the write lock and copies the whole file: it waits up to
+// the busy timeout for other svarness sessions, then throws. Returns the
+// bytes on disk before and after.
+export function compact_database(db: Database) {
+	const before = database_bytes(db);
+	db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+	db.exec('VACUUM');
+	db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+
+	return { before, after: database_bytes(db) };
+}

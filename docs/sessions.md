@@ -135,6 +135,25 @@ it is not given. Settings are global except the workspace check
 command and the [session model selection](providers.md); history is
 per workspace.
 
+- Retention: by default no session is ever deleted. F2 settings,
+  Storage, hold two limits, `session_days` and `undo_days`, counted in
+  days since a session was last saved. At startup
+  ([packages/app/src/storage.ts](../packages/app/src/storage.ts)): a
+  session past `session_days` is deleted with its agents, turns,
+  messages and its usage rows (requests, tool calls, commands, side
+  requests); undo data past `undo_days` is dropped from the session's
+  messages, which then show those changes as too large to keep. The
+  limit is global, not per workspace. Never deleted: the session
+  `/reload` reopens, one with a pinned widget, or one whose agent was
+  saved inside the limit. A session open in another svarness window is
+  kept only while it is saved inside the limit. The observability log
+  has its own limits ([observability](observability.md)); its events
+  are not removed with a session.
+- Deleting rows does not shrink the file. `/storage` shows the
+  database path, its size on disk and the row count of each kind;
+  `/storage compact` runs `VACUUM`, which rewrites the whole file and
+  waits up to five seconds for other svarness windows. Nothing
+  compacts the file by itself.
 - Stored text is not encrypted. A reply that quotes a file stores the
   quote.
 - Each turn's changes and check result are saved with the data needed

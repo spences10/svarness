@@ -106,8 +106,20 @@ export function turn_store(db: Database) {
 		},
 	);
 
+	const count = (table: string) =>
+		db
+			.prepare<{ n: number }, []>(
+				`SELECT count(*) AS n FROM ${table}`,
+			)
+			.get()!.n;
+
 	return {
 		record: write,
 		forget: drop,
+		counts: () => ({
+			requests: count('model_requests'),
+			tools: count('tool_calls'),
+			commands: count('command_runs'),
+		}),
 	};
 }

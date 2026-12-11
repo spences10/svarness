@@ -4,7 +4,10 @@ import {
 	fields,
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
-import { database_view } from '@svarness/app/settings/storage-fields';
+import {
+	database_view,
+	row_hint,
+} from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation, type ContextStore } from '@svarness/core';
 import type { SettingsStore } from '@svarness/settings';
@@ -301,7 +304,7 @@ test('the Database file setting saves to config.json, not the database, and show
 			database_view({ path: '/state/state.db', source: 'default' }),
 		);
 		expect(settings.shown(row)).toBe('default');
-		expect(settings.hint_of(row)).toContain(
+		expect(row_hint(row, settings.database)).toContain(
 			'In use: /state/state.db, from the default.',
 		);
 
@@ -324,13 +327,31 @@ test('the Database file setting saves to config.json, not the database, and show
 	}
 });
 
+test('the session limits default to keeping everything and save', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	const days = fields.find((f) => f.key === 'session_days')!;
+	const undo = fields.find((f) => f.key === 'undo_days')!;
+	expect(settings.session_days).toBe('0');
+	expect(settings.undo_days).toBe('0');
+	expect(settings.shown(days)).toBe('Forever');
+	expect(settings.shown(undo)).toBe('Forever');
+	settings.set('session_days', '90');
+	settings.set('undo_days', '30');
+	expect(settings.shown(days)).toBe('90 days');
+
+	const again = new Settings(store, '/a');
+	expect(again.session_days).toBe('90');
+	expect(again.undo_days).toBe('30');
+});
+
 test('the Database file row names an environment override', () => {
 	const settings = new Settings(memory(), '/a');
 	settings.use_database(
 		database_view({ path: '/tmp/x.db', source: 'environment' }),
 	);
 	const row = fields.find((f) => f.key === 'database_path')!;
-	expect(settings.hint_of(row)).toContain(
+	expect(row_hint(row, settings.database)).toContain(
 		'In use: /tmp/x.db, from the SVARNESS_DB_PATH environment variable.',
 	);
 });
