@@ -21,6 +21,7 @@
 	// top border, beside the status and the session name.
 	let {
 		services,
+		agent_name,
 		theme,
 		status,
 		terminal_height,
@@ -33,6 +34,7 @@
 		onpaste,
 	}: {
 		services?: Pick<AppServices, 'session_name'>;
+		agent_name?: string;
 		theme: Theme;
 		// What the app is doing, on the left of the top border; "Ready" shows
 		// nothing.
@@ -127,7 +129,12 @@
 	{height}
 	paddingX={1}
 >
-	<ComposerName {services} {title} {theme} />
+	<ComposerName
+		name={agent_name ?? services?.session_name?.() ?? ''}
+		tinted={!!agent_name}
+		{title}
+		{theme}
+	/>
 	<line-number
 		flexGrow={1}
 		minHeight={0}

@@ -7,7 +7,7 @@ description: Every slash command, what it does and where it lives.
 
 Type `/` in the composer to filter. Tab completes without running;
 Enter runs. Registry and handlers:
-[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts).
+[packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts).
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
@@ -31,9 +31,9 @@ row: a model sets the provider and model, a stored login is removed
 the page follows, and a session is resumed with the page's resume
 action. `/help` in the page opens the `/` picker. Commands that open a
 panel (`/settings`, `/rewind`, `/login`), ask a question (`/trust`),
-restart or start the app (`/reload`, `/web`), open an agent
-(`/agents`) and the extensions' commands run only in the terminal; the
-page refuses them.
+restart or start the app (`/reload`, `/web`) and the extensions'
+commands run only in the terminal. The page opens its own
+[agents picker](agents.md) for `/agents`.
 
 | Command          | Does                                                            | Page               |
 | ---------------- | --------------------------------------------------------------- | ------------------ |
@@ -61,7 +61,7 @@ page refuses them.
 | `/widgets`       | List live widgets                                               | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)              | widgets            |
 | `/pin`           | Move a live widget from a reply to the pinned area              | widgets            |
-| `/agents`        | List the agents, or open one by name (↓ in the composer)        | agents             |
+| `/agents`        | Browse agents, or open one by name                              | agents             |
 | `/web`           | Open this session in your browser                               | web                |
 | `/model`         | Choose the provider and model                                   | providers          |
 | `/login`         | Add an API key or sign in to a provider                         | providers          |
