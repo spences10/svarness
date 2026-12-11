@@ -154,7 +154,8 @@ opened by
    agent's notes say which. The local commit it started from is kept
    as `refs/svarness/sandboxes/<sandbox>`.
 3. The agent's read tools, writer, shell, check and views run in the
-   sandbox. Its context is built for the sandbox
+   sandbox. With its task it gets the sandbox root and the branch its
+   changes come back on. Its context is built for the sandbox
    ([box-context.ts](../packages/model/src/box-context.ts)): the
    instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
@@ -218,10 +219,12 @@ The mailbox is kept in memory for the session; it is not saved yet.
 
 ## The agents panel
 
-Under the composer, in the terminal and the browser twin, one row per
-agent: name, status, the workspace tool it is running or else its
-latest `status` post, and its branch when it has one. The rows come
-from `Team.listed`
+`/agents` opens a centered picker like rewind, hiding the transcript
+and composer until you choose or cancel. With the picker closed, only
+a status count and the command appear in the footer. The picker shows
+each agent's name, status, current tool or latest update, and branch.
+Agents waiting for user input appear first. The rows come from
+`Team.listed`
 ([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
 through `agent_row`
 ([packages/view/src/agents.ts](../packages/view/src/agents.ts)); the
@@ -237,33 +240,31 @@ words are in
   hides the ended one. `with_ended` builds this port from the team and
   the ended agents
   ([packages/view/src/agents.ts](../packages/view/src/agents.ts)).
-- The terminal shows four rows at once and follows the selection
-  ([apps/terminal/src/agent/panel.svelte](../apps/terminal/src/agent/panel.svelte));
-  the page lists them all, scrolling after nine rem
-  ([apps/web/src/client/agents-panel.svelte](../apps/web/src/client/agents-panel.svelte)).
+
+From a live or resumed agent, `/agents` highlights
+`Back to parent session` above the agent rows. Press Enter or click
+the row to return without opening `/history`. Esc dismisses the picker
+without switching sessions.
 
 ### Keys
 
-| Key                  | Does                                                             |
-| -------------------- | ---------------------------------------------------------------- |
-| Down, empty composer | Selects the first row                                            |
-| Up / Down            | Moves the selection; Up on the first row leaves the panel        |
-| Enter                | Opens the selected agent's conversation                          |
-| `x`                  | Stops the selected agent                                         |
-| Esc                  | Leaves the panel; in an agent's view, returns to the coordinator |
-| Any other key        | Leaves the panel and is typed                                    |
+| Key       | Does                                                         |
+| --------- | ------------------------------------------------------------ |
+| Up / Down | Moves the selection inside the picker                        |
+| Enter     | Opens the selected agent's conversation                      |
+| `x`       | Stops the selected agent                                     |
+| Esc       | Returns to the agent's row; from the picker, returns to chat |
 
-A click on a row opens it (terminal and page). `/agents` lists the
-team; `/agents <name>` opens one, and Tab completes names
+A click on a row opens it (terminal and page). `/agents <name>` opens
+an agent directly; Tab completes names in the terminal
 ([packages/app/src/agent/slash.ts](../packages/app/src/agent/slash.ts)).
 The page's keys are in
 [apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
 
 ### An agent's view
 
-The transcript shows that agent's conversation with the same reply
-rendering, and a line over it says whose it is. The composer's title
-reads `To agent <name>`. In the view:
+The transcript shows the agent's conversation. The agent's name has a
+tinted background on the composer's top border. In the view:
 
 - Enter sends to the agent with `Team.send`: while it runs the text
   joins its turn at the next tool call, when it is idle it starts a
@@ -273,8 +274,8 @@ reads `To agent <name>`. In the view:
   reachable from the view. In the page they are left out of the state
   while an agent is open
   ([apps/web/src/state.svelte.ts](../apps/web/src/state.svelte.ts)).
-- Select the agent's row (Down) and press `x` to stop it.
-- Esc returns to the coordinator's conversation. The coordinator keeps
+- Esc returns to the agent's row in the picker. Press `x` there to
+  stop the agent, or Esc to close the picker. The coordinator keeps
   running while an agent's view is open.
 
 An ended agent has no live conversation, so Enter on its row (or

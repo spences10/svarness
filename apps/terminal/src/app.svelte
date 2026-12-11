@@ -13,7 +13,7 @@
 		run_command,
 	} from '@svarness/app/commands/run';
 	import { composer_hint, steer_key } from '@svarness/app/composer';
-	import { chip_line } from '@svarness/app/composer/attachments';
+	import ComposerExtras from './composer/extras.svelte';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
 	import {
 		EscapeTap,
@@ -39,10 +39,8 @@
 		pin_layout,
 	} from '@svarness/app/widgets/pins';
 	import { describe_command } from '@svarness/local';
-	import QueueList from '@svarness/ui/queue-list.svelte';
 	import {
 		output_key,
-		queue_rows,
 		themes,
 		track_messages,
 		type RewindChoice,
@@ -51,7 +49,6 @@
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
-	import AgentMarker from './agent/marker.svelte';
 	import AgentsPanel from './agent/panel.svelte';
 	import type { AppProps } from './app-props.ts';
 	import ComposerBox from './composer/box.svelte';
@@ -96,10 +93,6 @@
 		extensions = offline_extensions(),
 	}: AppProps = $props();
 
-	const prompts = new PromptHistory(() =>
-		session_prompts(chat.messages, earlier_prompts),
-	);
-
 	provide_ui_contexts(
 		() => chat,
 		() => services,
@@ -135,8 +128,6 @@
 		close: panel_closed,
 	});
 
-	let header = $derived(header_label(models, settings, mode));
-
 	const feedback = new Feedback();
 
 	const selection = new SelectionCopy(
@@ -155,7 +146,7 @@
 
 	untrack(() => {
 		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
-		chat.queue_paused = () => hold && !!panel;
+		chat.queue_paused = () => hold && (!!panel || agents.picking);
 	});
 
 	onDestroy(() => {
@@ -167,8 +158,11 @@
 	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
 		() => agents_port(() => extensions, services),
-		() => scroll.bottom(),
-		(id) => services?.resume_session(id),
+		() => {
+			composer.switch_recipient();
+			scroll.bottom();
+		},
+		() => services,
 		(message) => (feedback.error = message),
 	);
 
@@ -191,7 +185,9 @@
 	);
 
 	let status = $derived(
-		mounted.title || agents.title || status_text(chat, feedback.busy),
+		mounted.title ||
+			agents.viewed?.status ||
+			status_text(chat, feedback.busy),
 	);
 
 	sync_tab_title(() => ({
@@ -227,9 +223,14 @@
 		chat: () => chat,
 		agents,
 		feedback,
-		prompts,
+		prompts: new PromptHistory(() =>
+			session_prompts(
+				shown.messages,
+				agents.viewed ? undefined : earlier_prompts,
+			),
+		),
 		cwd: () => cwd,
-		panel: () => !!panel,
+		panel: () => !!panel || agents.picking,
 		watch: (text) =>
 			completion_at(text, chat.sources) ??
 			agent_completion(text, agents.rows),
@@ -326,12 +327,13 @@
 
 	onKeyPress((key) => {
 		const action = key_action(key, {
-			panel: !!panel,
-			picker:
-				composer.completions.commands ||
-				!!composer.completions.listing,
-			taken: (k) => mounted.key(k) || agents.key(k, composer.draft),
-			tab: () => tab_key(chat, input),
+			panel: !!panel || agents.picking,
+			picker: composer.completions.visible,
+			taken: (k) =>
+				mounted.key(k) ||
+				(!composer.completions.visible &&
+					agents.key(k, composer.draft)),
+			tab: () => tab_key(shown, input),
 			steer: steer_key(key),
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
@@ -375,9 +377,8 @@
 			check={settings.check_argv
 				? describe_command(settings.check_argv)
 				: undefined}
-			label={header}
+			label={header_label(models, settings, mode)}
 		/>
-		<AgentMarker {agents} {theme} />
 		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
 			<scrollbox
 				flexGrow={1}
@@ -443,48 +444,43 @@
 					onclose={() => composer.dismiss_picker()}
 				/>
 			{/if}
-			{#if feedback.error}<text
-					fg={theme.danger}
-					content={feedback.error}
-				></text>{/if}
-			<QueueList
-				items={queue_rows(chat.queue.items)}
+			<ComposerExtras
 				{theme}
-				width={dimensions.width}
-				onedit={(id) => !composer.draft && composer.edit_queued(id)}
+				error={feedback.error}
+				chips={composer.chips}
+				queue={agents.viewed ? undefined : chat.queue}
+				onedit={(id) => composer.edit_queued(id)}
 				onremove={(id) => {
+					if (agents.picking) return;
 					chat.queue.take(id);
 					input?.focus();
 				}}
 			/>
-			{#each composer.chips as chip (chip.token)}
-				<text fg={theme.accent} content={chip_line(chip)}></text>
-			{/each}
 			<ComposerBox
 				{services}
 				{theme}
 				{status}
 				terminal_height={dimensions.height}
-				focused={!panel}
+				agent_name={agents.viewed?.name ??
+					services?.saved_agent_name?.()}
+				focused={!panel && !agents.picking}
 				active={ready}
-				placeholder={composer_hint(idle, chat.suggestion)}
+				placeholder={composer_hint(idle, shown.suggestion)}
 				onchange={() => composer.sync()}
 				onready={(el) => (input = el)}
 				onsubmit={() => composer.submit()}
 				onpaste={(e) => composer.paste(e)}
 			/>
-			<AgentsPanel {agents} {theme} width={dimensions.width} />
 		</box>
 		<Footer
 			{theme}
-			messages={chat.messages}
-			hint={selection.copied ||
-				agents.keys(
-					key_hint(idle, pinned.length > 0, !!chat.suggestion),
-				)}
+			{agents}
+			messages={shown.messages}
+			copied={selection.copied}
+			hint={key_hint(idle, pinned.length > 0, !!chat.suggestion)}
 		/>
 	</box>
-	{#if panel}
+	{#if panel || agents.picking}
 		<box
 			{@attach () => () => {
 				hold = false;
@@ -500,7 +496,9 @@
 			alignItems="center"
 			justifyContent="center"
 		>
-			{#if panel === 'login' && models}
+			{#if !panel && agents.picking}
+				<AgentsPanel {agents} {theme} {feedback} />
+			{:else if panel === 'login' && models}
 				<LoginPanel
 					{models}
 					{theme}

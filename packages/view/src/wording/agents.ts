@@ -1,5 +1,4 @@
-// The agents panel and an agent's view, as both screens word them. The
-// keys they name work in both.
+import type { AgentRow } from '../agents.ts';
 
 export const agents_title_text = 'Agents';
 export const untitled_session_text = 'Untitled session';
@@ -7,32 +6,39 @@ export const untitled_session_text = 'Untitled session';
 export const no_agents_text =
 	'No agents yet. The model starts them with agent_spawn.';
 
-// The panel's key line while it has the keys.
-export const agent_select_hint_text =
-	'↑↓ choose · Enter open · x stop · Esc back to the composer';
+export const agent_back_hint_text = 'Esc cancel';
+export const agent_parent_text = 'Back to parent session';
 
-// Named in the key line while agents are listed.
-export const agent_panel_hint_text = '↓ agents';
+export const agent_parent_hint_text = `Enter return to parent · ${agent_back_hint_text}`;
 
-// The key line while an agent's conversation shows.
+export const agent_select_hint_text = (finished: boolean) =>
+	'↑↓ choose · Enter open · ' +
+	(finished ? '' : 'x stop · ') +
+	agent_back_hint_text;
+
+export const agent_select_ended_hint_text = `↑↓ choose · Enter resume · h hide · ${agent_back_hint_text}`;
+
 export const agent_view_hint_text =
-	'Enter sends to the agent · ↓ agents · Esc coordinator · ^C quit';
+	'Enter sends to the agent · Esc agents';
 
-// What an agent of a session that has ended shows as its status.
 export const agent_ended_status_text = 'ended';
+export const needs_input_text = 'needs input';
 
-// The key line while the panel has the keys and an ended agent is chosen:
-// Enter resumes its session; no x, an ended agent cannot be stopped.
-export const agent_select_ended_hint_text =
-	'↑↓ choose · Enter resume · h hide · Esc back to the composer';
+/** A short tally beside the command; an empty team takes no space. */
+export function agents_status_text(rows: readonly AgentRow[]) {
+	if (!rows.length) return '';
+	const counts = new Map<string, number>();
 
-// The marker over the transcript while an agent's conversation shows.
-export const viewing_agent_text = (name: string, status: string) =>
-	`Agent ${name} · ${status} · Esc returns to the coordinator`;
+	for (const row of rows)
+		counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
 
-// The composer's title while the composer sends to an agent.
-export const messaging_agent_text = (name: string, status: string) =>
-	`To agent ${name} · ${status}`;
+	const totals = Array.from(
+		counts,
+		([status, count]) => count + ' ' + status,
+	);
+
+	return 'Agents: ' + totals.join(' · ') + ' · /agents';
+}
 
 export const agent_unknown_text = (name: string) =>
 	`There is no agent named ${name}.`;
@@ -42,8 +48,5 @@ export const agent_finished_text = (name: string, status: string) =>
 
 export const agent_ended_text = (name: string) =>
 	`Agent ${name} ended with its session; resume its session to continue it.`;
-
-export const agent_opened_text = (name: string) =>
-	`Opened agent ${name}.`;
 
 export const agents_usage_text = 'Usage: /agents [name]';

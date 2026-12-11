@@ -340,84 +340,78 @@ textarea {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-/* The agents panel under the composer: one row per agent. */
+.composer .frame-name.agent-name {
+	color: var(--bg);
+	background: var(--accent);
+	font-weight: bold;
+}
+.agents-status {
+	border: none;
+	padding: 0;
+	background: transparent;
+	color: var(--accent);
+}
+.agents-status:hover {
+	text-decoration: underline;
+}
 .agents {
-	flex: none;
-	margin: 0;
+	width: min(72ch, calc(100vw - 2rem));
+	margin: auto;
+	border: 1px solid var(--accent);
+	border-radius: 0.4rem;
+	padding: 1rem 2ch;
+	background: var(--surface);
+	color: var(--text);
+}
+.agents::backdrop {
+	background: var(--bg);
 }
 .agents h2 {
 	margin: 0 0 0.2rem;
 	font-size: 0.8rem;
 	font-weight: normal;
-	color: var(--muted);
+	color: var(--accent);
 }
 .agents ul {
 	list-style: none;
 	margin: 0;
 	padding: 0;
-	max-height: 9rem;
+	max-height: 45vh;
 	overflow-y: auto;
-}
-.agents li {
-	border-left: 3px solid var(--border);
-}
-.agents li.viewing {
-	border-left-color: var(--accent);
-}
-.agents li.selected {
-	background: var(--surface);
-	border-left-color: var(--accent);
+	margin-block: 0.4rem;
 }
 .agents li.finished {
 	color: var(--muted);
+}
+.agents li.selected {
+	color: var(--accent);
 }
 .agents li button {
 	all: unset;
 	box-sizing: border-box;
 	width: 100%;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0 0.75rem;
+	display: block;
+	overflow-wrap: anywhere;
 	padding: 0.15rem 0.4rem;
 	cursor: pointer;
 	color: inherit;
 }
+.agents li button::before {
+	content: '';
+	display: inline-block;
+	width: 2ch;
+	color: var(--accent);
+}
+.agents li.selected button::before {
+	content: '›' / '';
+}
 .agents li button:focus-visible {
 	outline: 1px solid var(--accent);
 }
-.agents .name {
-	font-weight: 600;
-	color: var(--text);
-}
-.agents li.finished .name {
-	color: inherit;
-}
-.agents .state {
-	color: var(--accent);
-}
-.agents li.finished .state {
-	color: var(--muted);
-}
-.agents .detail {
-	flex: 1 1 8rem;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.agents .branch {
-	color: var(--muted);
-	font-size: 0.85em;
-}
-/* Over the transcript while an agent's conversation shows. */
-.viewing-agent {
-	flex: none;
+.agents-hint {
 	margin: 0;
-	padding: 0.25rem 0.75rem;
-	border-left: 3px solid var(--accent);
-	background: var(--surface);
-	color: var(--text);
+	font-size: 0.85em;
+	color: var(--muted);
 }
 /* ask_user's question above the composer. */
 .ask-user {

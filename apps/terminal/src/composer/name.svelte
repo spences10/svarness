@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { AppServices } from '@svarness/app/services';
 	import { name_label } from '@svarness/app/status';
 	import type { Theme } from '@svarness/view';
 	import { use_dimensions } from '../dimensions.ts';
@@ -7,11 +6,13 @@
 	// The session's name on the composer's top border, at the right. Sits
 	// inside the composer box, whose border row is one above its content.
 	let {
-		services,
+		name,
+		tinted,
 		title,
 		theme,
 	}: {
-		services?: Pick<AppServices, 'session_name'>;
+		name: string;
+		tinted: boolean;
 		// The text on the left of the same border, cut to the room the border
 		// has: the status, and the lines the composer hides.
 		title: string;
@@ -20,19 +21,14 @@
 
 	const dimensions = use_dimensions();
 
-	const label = $derived(
-		name_label(
-			services?.session_name?.() ?? '',
-			title,
-			dimensions.width,
-		),
-	);
+	const label = $derived(name_label(name, title, dimensions.width));
 </script>
 
 {#if label}<text
 		position="absolute"
 		top={-1}
 		right={1}
-		fg={theme.muted}
+		fg={tinted ? theme.background : theme.muted}
+		bg={tinted ? theme.accent : undefined}
 		content={label}
 	></text>{/if}

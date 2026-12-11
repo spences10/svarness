@@ -1,14 +1,12 @@
 import {
 	agent_completions,
-	agent_opened_text,
-	agents_list_text,
 	agents_usage_text,
 	type AgentRow,
 } from '@svarness/view';
 import type { Choice } from '../commands/commands.ts';
 import type { AgentNav } from './nav.svelte.ts';
 
-// /agents: lists the team; with a name, opens that agent's conversation.
+// /agents opens the picker; a name goes straight to that conversation.
 export function agents_command(args: string, nav?: AgentNav) {
 	if (!nav) throw new Error('Agents are unavailable.');
 
@@ -16,17 +14,10 @@ export function agents_command(args: string, nav?: AgentNav) {
 
 	if (/\s/.test(name)) throw new Error(agents_usage_text);
 
-	if (!name)
-		return {
-			kind: 'message',
-			text: agents_list_text(nav.rows),
-		} as const;
-
-	nav.open(name);
-
+	// Switch after the command leaves the composer, not while it is a draft.
 	return {
-		kind: 'message',
-		text: agent_opened_text(name),
+		kind: 'done',
+		after: () => (name ? nav.open(name) : nav.show_picker()),
 	} as const;
 }
 

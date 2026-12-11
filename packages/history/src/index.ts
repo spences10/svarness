@@ -403,8 +403,9 @@ export function open_history(db: Database) {
 	return {
 		save,
 		selection: open_model_selection(db),
-		// An agent's transcript is linked to its coordinator and excluded from list.
+		// Agent sessions belong to their coordinator and do not appear in `list`.
 		save_agent: agents.save,
+		saved_agent: agents.identity,
 		hide_agent: agents.hide,
 		agents: agents.list,
 		// Deletes a session with its agents. True when it existed.
@@ -436,15 +437,7 @@ export function open_history(db: Database) {
 			}
 		},
 		// A new session that starts from `messages`, remembering where it came from.
-		branch(
-			workspace: string,
-			from_session_id: string,
-			turn_index: number,
-			new_id: string,
-			messages: readonly ChatMessage[],
-		): void {
-			fork(workspace, from_session_id, turn_index, new_id, messages);
-		},
+		branch: fork,
 		list(workspace: string, query = ''): SessionSummary[] {
 			const needle = query.trim();
 

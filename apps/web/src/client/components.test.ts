@@ -765,6 +765,17 @@ test('the composer frame shows the status on the left of its top border, the nam
 
 	expect(named).toContain('class="frame-name"');
 	expect(named).toContain('>modular-app-features</span>');
+
+	const agent = html(Composer, {
+		...props,
+		session_name: 'main',
+		agent_name: 'fixer',
+	});
+
+	expect(agent).toContain(
+		'class="frame-name agent-name" title="fixer">fixer</span>',
+	);
+	expect(agent).not.toContain('>main</span>');
 	// Ready shows no title, as in the terminal.
 	expect(named).not.toContain('frame-title');
 	expect(named).toContain(key_hints('web', { idle: true }));

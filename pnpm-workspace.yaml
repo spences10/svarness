@@ -43,20 +43,20 @@ catalog:
   '@types/opentype.js': ^1.3.10
   '@types/which': ^3.0.4
   '@types/ws': ^8.18.1
-  es-module-lexer: ^2.3.2
+  es-module-lexer: ^3.0.0
   mdsvex: ^1.1.0
   opentui-svelte: 0.0.2
   opentype.js: ^2.0.0
   playwright: ^1.65.2
   schema-dts: 2.1.0
-  string-width: 7.2.0
+  string-width: 9.0.0
   svead: 0.2.0
   svelte: 5.60.2
   svelte-check: ^4.7.9
   typescript: ^7.0.2
   valibot: ^1.6.0
-  vite: 'npm:@voidzero-dev/vite-plus-core@8.4.0'
-  vite-plus: 1.9.0
+  vite: 'npm:@voidzero-dev/vite-plus-core@8.4.2000'
+  vite-plus: 1.10.0
   vitest: 5.1.2
   which: ^7.0.0
   ws: ^8.23.1

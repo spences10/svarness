@@ -1,8 +1,5 @@
 <script lang="ts">
-	import {
-		chip_token,
-		max_images,
-	} from '@svarness/core/image-limits';
+	import { BrowserDraft } from './browser-draft.svelte.ts';
 	import CommandPicker from '@svarness/ui/command-picker.svelte';
 	import {
 		after_reply_text,
@@ -13,13 +10,13 @@
 		key_hints,
 		picker_footer,
 	} from '@svarness/view';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import type {
 		UploadImage,
 		WireCommand,
 		WirePick,
 	} from '../wire/index.ts';
-	import { attachable, finalize, type Held } from './attach.ts';
+	import { finalize, type Held } from './attach.ts';
 	import ChosenListView from './chosen-list.svelte';
 	import {
 		client_extensions,
@@ -28,13 +25,14 @@
 	import { textarea_hidden } from './textarea-hidden.ts';
 
 	let {
-		text = $bindable(''),
-		held = $bindable<Held[]>([]),
-		next = $bindable(1),
+		draft = new BrowserDraft(),
 		busy,
 		status,
 		suggestion,
 		session_name,
+		agent_name = null,
+		agent_key,
+		footer,
 		panel_hint = '',
 		commands = [],
 		pick = null,
@@ -45,9 +43,7 @@
 		onerror,
 		onkey,
 	}: {
-		text?: string;
-		held?: Held[];
-		next?: number;
+		draft?: BrowserDraft;
 		busy: boolean;
 		// What the app is doing, on the left of the top border as in the
 		// terminal (status_words); "Ready" shows nothing.
@@ -56,6 +52,9 @@
 		suggestion: string;
 		// The session's name; empty before it has one.
 		session_name: string;
+		agent_name?: string | null;
+		agent_key?: (event: KeyboardEvent) => boolean;
+		footer?: Snippet;
 		panel_hint?: string;
 		// The slash commands the page may run now; none, no picker.
 		commands?: readonly WireCommand[];
@@ -82,7 +81,7 @@
 	let hidden = $state({ count: 0, above: false });
 
 	async function set_draft(next: string, caret: number) {
-		text = next;
+		draft.text = next;
 		await tick();
 		box?.setSelectionRange(caret, caret);
 		measure();
@@ -93,8 +92,9 @@
 	}
 
 	const extensions = new MountedClientExtensions(client_extensions, {
-		text: () => text,
-		caret: () => box?.selectionStart ?? text.length,
+		agent_key: (event) => agent_key?.(event) ?? false,
+		text: () => draft.text,
+		caret: () => box?.selectionStart ?? draft.text.length,
 		set: (next, caret) => void set_draft(next, caret),
 		report: (message) => onerror(message),
 	});
@@ -122,7 +122,7 @@
 	);
 
 	const picking = new CommandPicking({
-		draft: () => text,
+		draft: () => draft.text,
 		commands: () => commands,
 	});
 
@@ -138,7 +138,7 @@
 
 	async function run(value: string) {
 		if (value === '/help') complete('/');
-		else if (await oncommand(value)) text = '';
+		else await draft.submit(() => oncommand(value));
 		box?.focus();
 	}
 
@@ -155,7 +155,7 @@
 
 	// Esc and Ctrl+Z act on the turn and session, as in the terminal. True when the key was used.
 	function turn_key(event: KeyboardEvent): boolean {
-		const empty = !text.trim();
+		const empty = !draft.text.trim();
 
 		if (event.key === 'Escape' && busy) onkey('stop');
 		else if (event.key === 'z' && event.ctrlKey && empty && !busy)
@@ -188,20 +188,18 @@
 
 	// While a turn runs the terminal queues it.
 	async function send(steer = false) {
-		const value = text.trim();
+		const value = draft.text.trim();
 
 		if (!value) return;
 
 		// Text that starts with / is a command, as in the terminal: it is never
 		// sent to the model. One the page cannot run is refused with why.
 		if (value.startsWith('/')) return run(value);
-		const final = finalize(value, held);
-
-		if (await onsend(final.text, final.images, steer)) {
-			text = '';
-			held = [];
-			next = 1;
-		}
+		const final = finalize(value, draft.held);
+		await draft.submit(
+			() => onsend(final.text, final.images, steer),
+			true,
+		);
 	}
 
 	// Tab takes the ghost text, with the caret after it so the user can carry
@@ -212,27 +210,15 @@
 
 	// Attaches the image files among `files`; says why for the others.
 	export async function add_files(files: readonly File[]) {
-		for (const file of files) {
-			const got = await attachable(file, held.length);
+		const origin = draft;
 
-			if ('error' in got) {
-				onerror(got.error);
+		await origin.attach(
+			files,
+			() => (draft === origin ? box : undefined),
+			onerror,
+		);
 
-				if (got.stop) break;
-				continue;
-			}
-
-			// Another file may have filled the last slot while this one read.
-			if (held.length >= max_images) break;
-			const token = chip_token(next++);
-			held.push({ ...got.image, token });
-			const at = box?.selectionEnd ?? text.length;
-			const before = text.slice(0, at);
-			const gap = before && !/\s$/u.test(before) ? ' ' : '';
-			text = before + gap + token + ' ' + text.slice(at);
-		}
-
-		box?.focus();
+		if (draft === origin) box?.focus();
 	}
 
 	export const focus = () => box?.focus();
@@ -240,24 +226,11 @@
 	// True while an extension waits for the user, e.g. a question.
 	export const waiting_for_user = () => extensions.waiting;
 
-	// Puts a queued message and its images back to edit.
-	export function edit(
-		draft: string,
-		images: readonly UploadImage[],
-	) {
-		held = images.map((image, i) => ({
-			...image,
-			token: chip_token(i + 1),
-			url: `data:${image.mime};base64,${image.data}`,
-		}));
-		next = images.length + 1;
-		void set_draft(draft, draft.length);
-		box?.focus();
-	}
-
 	function remove(held_image: Held) {
-		held = held.filter((h) => h !== held_image);
-		text = text.replace(held_image.token, '').replace(/ {2,}/gu, ' ');
+		draft.held = draft.held.filter((h) => h !== held_image);
+		draft.text = draft.text
+			.replace(held_image.token, '')
+			.replace(/ {2,}/gu, ' ');
 	}
 
 	// The ghost text stands in for the placeholder, so the two never overlap.
@@ -273,9 +246,9 @@
 </script>
 
 <div class="composer-box">
-	{#if held.length}
+	{#if draft.held.length}
 		<ul class="attachments" aria-label="Attached images">
-			{#each held as image (image.token)}
+			{#each draft.held as image (image.token)}
 				<li>
 					<img src={image.url} alt={image.name} />
 					<span>{image.token} {image.name}</span>
@@ -294,7 +267,7 @@
 	<ChosenListView
 		bind:this={chosen}
 		{pick}
-		bind:text
+		bind:text={draft.text}
 		apply={onpick}
 		close={onpickclose}
 		focus={() => box?.focus()}
@@ -321,12 +294,14 @@
 			{#if title}
 				<span class="frame-title" role="status">{title}</span>
 			{/if}
-			{#if session_name}
-				<span class="frame-name" title={session_name}
-					>{session_name}</span
+			{#if agent_name || session_name}
+				<span
+					class={['frame-name', { 'agent-name': !!agent_name }]}
+					title={agent_name ?? session_name}
+					>{agent_name ?? session_name}</span
 				>
 			{/if}
-			{#if !text && suggestion}
+			{#if !draft.text && suggestion}
 				<div class="ghost" aria-hidden="true">
 					{suggestion}<span class="ghost-key"
 						>{' · Tab takes it'}</span
@@ -335,7 +310,7 @@
 			{/if}
 			<textarea
 				bind:this={box}
-				bind:value={text}
+				bind:value={draft.text}
 				rows="2"
 				{placeholder}
 				aria-label="Message"
@@ -374,7 +349,7 @@
 					if (
 						event.key === 'Tab' &&
 						!event.shiftKey &&
-						!text &&
+						!draft.text &&
 						suggestion
 					) {
 						// Ghost text is showing; Tab takes it. Enter still sends.
@@ -384,5 +359,5 @@
 				}}></textarea>
 		</div>
 	</form>
-	<p class="key-line">{panel_hint || key_line}</p>
+	<p class="key-line">{@render footer?.()}{panel_hint || key_line}</p>
 </div>

@@ -97,7 +97,7 @@ test('h survives resume without hiding a sibling or removing the agent from reca
 		with_ended(undefined, () => services.ended_agents!()),
 	);
 
-	nav.key(key('down'), '');
+	nav.show_picker();
 	expect(nav.key(key('h'), '')).toBe(true);
 	expect(nav.rows).toEqual([]);
 	services.resume_session('other');
@@ -121,10 +121,13 @@ test('Enter on an ended row resumes its session, and x does nothing', () => {
 	const nav = new AgentNav(
 		() => with_ended(undefined, () => ended),
 		() => {},
-		(id) => {
-			if (refuse) throw new Error('Agent reviewer is still running.');
-			resumed.push(id);
-		},
+		() => ({
+			resume_session(id) {
+				if (refuse)
+					throw new Error('Agent reviewer is still running.');
+				resumed.push(id);
+			},
+		}),
 		(message) => void failed.push(message),
 	);
 
@@ -139,9 +142,9 @@ test('Enter on an ended row resumes its session, and x does nothing', () => {
 		},
 	]);
 
-	nav.key(key('down'), '');
-	expect(nav.keys('rest')).not.toContain('x stop');
-	expect(nav.keys('rest')).toContain('Enter resume');
+	nav.show_picker();
+	expect(nav.hint).not.toContain('x stop');
+	expect(nav.hint).toContain('Enter resume');
 	// x does nothing, and is not typed into the composer.
 	expect(nav.key(key('x'), '')).toBe(true);
 

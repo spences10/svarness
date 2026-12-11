@@ -33,6 +33,13 @@
 			"rangeStrategy": "pin"
 		},
 		{
+			"description": "Keep the typescript6 catalog on TypeScript 6: svelte-check and tools/checks need its compiler API. The main catalog's TypeScript 7 is not matched",
+			"matchManagers": ["npm"],
+			"matchPackageNames": ["typescript"],
+			"matchCurrentVersion": "<7",
+			"allowedVersions": "<7"
+		},
+		{
 			"description": "Group GitHub Actions updates",
 			"matchManagers": ["github-actions"],
 			"groupName": "GitHub Actions",

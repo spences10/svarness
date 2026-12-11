@@ -16,7 +16,7 @@ export const client_extensions: readonly ClientExtension[] = [
 	talk,
 ];
 
-export { agent_nav, type AgentActions } from './agents/index.ts';
+export { PageAgents } from './agents/index.ts';
 
 // The extensions inside one composer.
 export class MountedClientExtensions {

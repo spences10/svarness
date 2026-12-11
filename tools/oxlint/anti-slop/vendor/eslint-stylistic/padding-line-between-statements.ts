@@ -167,6 +167,17 @@ function isCJSRequire(node: ASTNode): boolean {
 	return false;
 }
 
+// oxlint 1.97.0 throws here inside `declare module`, `declare global` and
+// `namespace` blocks (oxc-project/oxc#30960). None of those is a block
+// statement, so no node is the same answer.
+function node_at(sourceCode: SourceCode, offset: number) {
+	try {
+		return sourceCode.getNodeByRangeIndex(offset);
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Checks whether the given node is a block-like statement.
  * This checks the last token of the node is the closing brace of a block.
@@ -200,7 +211,7 @@ function isBlockLikeStatement(
 	);
 	const belongingNode =
 		lastToken && isClosingBraceToken(lastToken)
-			? sourceCode.getNodeByRangeIndex(lastToken.range[0])
+			? node_at(sourceCode, lastToken.range[0])
 			: null;
 
 	return (

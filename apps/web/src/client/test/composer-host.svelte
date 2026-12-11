@@ -4,10 +4,16 @@
 	import type { ComponentProps } from 'svelte';
 	import Composer from '../composer.svelte';
 	import { web_primitives } from '../primitives/index.ts';
+	import { BrowserDraft } from '../browser-draft.svelte.ts';
 
-	let props: ComponentProps<typeof Composer> = $props();
+	let {
+		text = '',
+		...props
+	}: ComponentProps<typeof Composer> & { text?: string } = $props();
+
+	const draft = $derived(Object.assign(new BrowserDraft(), { text }));
 
 	set_primitives(web_primitives());
 </script>
 
-<Composer {...props} />
+<Composer {draft} {...props} />

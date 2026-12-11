@@ -34,9 +34,11 @@ export function open_agents(
 		WHERE workspace = ? AND agent_of = ? AND id = ?`);
 
 	const link = db.prepare<
-		{ agent_of: string | null },
+		{ agent_of: string | null; agent_name: string | null },
 		[string, string]
-	>('SELECT agent_of FROM sessions WHERE workspace = ? AND id = ?');
+	>(
+		'SELECT agent_of, agent_name FROM sessions WHERE workspace = ? AND id = ?',
+	);
 
 	const add = db.prepare(
 		`INSERT INTO sessions (workspace, id, title, updated, agent_of, agent_name, agent_call)
@@ -89,6 +91,13 @@ export function open_agents(
 				save(workspace, id, messages);
 			},
 		),
+		identity: (workspace: string, id: string) => {
+			const row = link.get(workspace, id);
+
+			return row?.agent_of && row.agent_name
+				? { parent: row.agent_of, name: row.agent_name }
+				: undefined;
+		},
 		// The agents of a session, oldest first.
 		list: (workspace: string, coordinator: string) =>
 			of_session.all(workspace, coordinator),

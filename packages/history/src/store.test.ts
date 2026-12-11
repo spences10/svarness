@@ -798,6 +798,12 @@ test('agents are listed under their coordinator, not in the recent sessions or t
 		expect.objectContaining({ id: 'a2', name: 'tester' }),
 	]);
 	expect(history.agents('other', 'c')).toEqual([]);
+	expect(history.saved_agent('w', 'a1')).toEqual({
+		parent: 'c',
+		name: 'reviewer',
+	});
+	expect(history.saved_agent('w', 'c')).toBeUndefined();
+	expect(history.saved_agent('other', 'a1')).toBeUndefined();
 	expect(history.load('w', 'a1')).toEqual([
 		{ role: 'user', text: 'check the zebra module' },
 		{ role: 'assistant', text: 'zebra looks fine' },

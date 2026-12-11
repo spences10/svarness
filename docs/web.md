@@ -33,11 +33,10 @@ composer), see pinned widgets in a column beside the conversation,
 open the thinking block, open a command's output, answer a list the
 model offers (see ask-user), the project trust question (see trust) or
 whether to merge an agent's branch (Merge, Not now), dictate (hold
-Space; see talk), and see the agents panel under the composer, open an
-agent's conversation (↓ at an empty composer, Enter; click a row) and
-send to it or stop it (see agents). History (`#/history`) lists saved
-agent sessions under their coordinators, including hidden agents.
-Opening one resumes it as the session, like `/history` in the
+Space; see talk), and open the [agent picker](agents.md) with
+`/agents` or by clicking the team status. History (`#/history`) lists
+saved agent sessions under their coordinators, including hidden
+agents. Opening one resumes it as the session, like `/history` in the
 terminal, and returns to the chat. `#/usage` shows totals and a
 tool-time chart; `#/observability` shows overview, session and tool
 views of the observability log; `#/session` shows a session trace (see

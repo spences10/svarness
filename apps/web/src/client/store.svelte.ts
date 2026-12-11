@@ -53,6 +53,8 @@ export class Session {
 	queue = $state.raw<WireQueued[]>([]);
 	suggestion = $state('');
 	session_name = $state('');
+	agent_parent = $state<string>();
+	saved_agent_name = $state<string>();
 	peer_notice = $state('');
 	tab_title = $state.raw<WireScalars['tab_title']>(null);
 	splash = $state.raw<WireScalars['splash']>(null);
@@ -121,6 +123,8 @@ export class Session {
 		this.queue = state.queue ?? [];
 		this.suggestion = state.suggestion ?? '';
 		this.session_name = state.session_name ?? '';
+		this.agent_parent = state.agent_parent;
+		this.saved_agent_name = state.saved_agent_name;
 		this.peer_notice = state.peer_notice ?? '';
 		this.tab_title = state.tab_title ?? null;
 		this.splash = state.splash ?? null;

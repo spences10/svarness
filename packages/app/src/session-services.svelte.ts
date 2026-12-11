@@ -188,6 +188,22 @@ function saved_transcript(
 	return messages;
 }
 
+function session_identity(
+	history: SessionStores['history'],
+	workspace: string,
+	current_session: () => string,
+) {
+	const agent = $derived(
+		history.saved_agent(workspace, current_session()),
+	);
+
+	return {
+		current_session,
+		agent_parent: () => agent?.parent,
+		saved_agent_name: () => agent?.name,
+	};
+}
+
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
@@ -327,11 +343,9 @@ export function bind_session_services(
 			);
 		},
 		new_session: () => switch_to(randomUUID(), [], [], false),
-		current_session: () => id,
+		...session_identity(history, workspace, () => id),
 		session_name: () => name,
 		session_title: () => history.title(workspace, id),
-		// The name is written now, so the save on the next turn reads it back
-		// and keeps it instead of deriving a title again.
 		rename_session(title) {
 			const stored = history.set_title(
 				workspace,

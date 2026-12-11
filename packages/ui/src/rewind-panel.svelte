@@ -7,6 +7,7 @@
 		type ThemeColors,
 	} from '@svarness/view';
 	import { get_primitives } from './primitives.ts';
+	import PickerFrame from './picker-frame.svelte';
 
 	let {
 		turns,
@@ -67,18 +68,7 @@
 	});
 </script>
 
-<Box
-	title=" Rewind "
-	titleColor={theme.accent}
-	border
-	rounded
-	borderColor={theme.accent}
-	backgroundColor={theme.surface}
-	paddingX={2}
-	paddingY={1}
-	width={72}
-	flexShrink={0}
->
+<PickerFrame title="Rewind" {theme}>
 	{#each ordered.slice(start, start + rows) as turn, i (turn.index)}
 		{@const active = start + i === selected}
 		<Text
@@ -111,4 +101,4 @@
 		onclick={onclose}
 		content="↑/↓ select · Esc cancel"
 	/>
-</Box>
+</PickerFrame>

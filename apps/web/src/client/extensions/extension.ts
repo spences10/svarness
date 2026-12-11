@@ -5,6 +5,7 @@ import type { Component } from 'svelte';
 
 // What the composer lends an extension.
 export type ComposerHost = {
+	agent_key?: (event: KeyboardEvent) => boolean;
 	text: () => string;
 	caret: () => number;
 	// Replaces the draft and puts the caret at `caret`.

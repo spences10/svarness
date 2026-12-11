@@ -1,45 +1,70 @@
 <script lang="ts">
+	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
 	import { context_meter, type ChatMessage } from '@svarness/core';
-	import { meter_text, type Theme } from '@svarness/view';
+	import {
+		agents_status_text,
+		meter_text,
+		type Theme,
+	} from '@svarness/view';
 	import { use_dimensions } from './dimensions.ts';
+	import Box from './primitives/box.svelte';
+	import Text from './primitives/text.svelte';
 
 	let {
 		theme,
 		hint,
 		messages,
+		agents,
+		copied,
 	}: {
 		theme: Theme;
-		// The key line, or the copy notice.
 		hint: string;
 		messages: readonly ChatMessage[];
+		agents?: AgentNav;
+		copied?: string;
 	} = $props();
 
 	const dimensions = use_dimensions();
-
-	// How full the context was at the last request. Absent: nothing shows.
 	const meter = $derived(context_meter(messages));
 	const shown = $derived(meter ? meter_text(meter) : '');
 
-	// The meter keeps its place; the hints give up columns first, cut to
-	// what is left after the padding and a gap.
 	const room = $derived(
 		dimensions.width - string_width(shown) - (shown ? 5 : 4),
 	);
+
+	const status = $derived(
+		agents && !agents.viewed && !agents.picking && !copied
+			? agents_status_text(agents.rows)
+			: '',
+	);
+
+	const rest = $derived(copied || (agents?.keys(hint) ?? hint));
+
+	const keys = $derived(
+		clip_label(
+			(status && rest ? ' · ' : '') + rest,
+			room - string_width(status),
+		),
+	);
 </script>
 
-<box
-	flexDirection="row"
-	height={1}
-	flexShrink={0}
-	justifyContent="space-between"
->
-	<text fg={theme.muted} content={clip_label(hint, room)}></text>
+<Box flexDirection="row" height={1} flexShrink={0}>
+	<Box flexDirection="row" flexGrow={1}>
+		{#if status}
+			<Text
+				fg={theme.accent}
+				content={clip_label(status, room)}
+				onclick={() => agents?.show_picker()}
+			/>
+		{/if}
+		<Text fg={theme.muted} content={keys} />
+	</Box>
 	{#if shown}
-		<text
+		<Text
 			fg={meter?.warn ? theme.warning : theme.muted}
 			content={shown}
-		></text>
+		/>
 	{/if}
-</box>
+</Box>

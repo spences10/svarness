@@ -9,7 +9,7 @@ import {
 	remove_chip_before,
 } from './attachments.ts';
 import { Completions } from './completions.svelte.ts';
-import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
+import { RecipientDrafts } from './recipient-drafts.svelte.ts';
 import { insert_mention } from './mentions.ts';
 import type { PromptHistory } from './prompt-history.ts';
 
@@ -21,21 +21,27 @@ export type ComposerInput = {
 	cursorOffset: number;
 	editBuffer: { stringIndexToCellOffset(index: number): number };
 	replaceText(text: string): void;
+	setText(text: string): void;
 	clear(): void;
 	focus(): void;
 };
 
-export type ComposerDeps<W extends { query: string }, L> = {
+export type ComposerEditor = {
 	input: () => ComposerInput;
+	// Where the caret is in the draft, in characters (the box counts cells).
+	caret_index: () => number;
+	insert: (text: string) => void;
+};
+
+export type ComposerDeps<
+	W extends { query: string },
+	L,
+> = ComposerEditor & {
 	chat: () => Conversation;
 	agents: AgentNav;
 	feedback: Feedback;
 	prompts: PromptHistory;
 	cwd: () => string;
-	// Where the caret is in the draft, in characters (the box counts cells).
-	caret_index: () => number;
-	// Types `text` at the caret.
-	insert: (text: string) => void;
 	// A panel is up: the composer does not send.
 	panel: () => boolean;
 	// What the draft completes to for `/watch` and agent names.
@@ -54,14 +60,20 @@ export class Composer<W extends { query: string }, L> {
 	caret = $state(0);
 	// The draft a picker was dismissed on; it stays closed until it changes.
 	dismissed = $state('');
-	readonly attached = new DraftImages();
-	readonly back = new RequeuePlace();
+	readonly #recipients: RecipientDrafts;
+	get attached() {
+		return this.#recipients.current.attached;
+	}
+	get back() {
+		return this.#recipients.current.back;
+	}
 	readonly completions: Completions<W, L>;
 	readonly chips = $derived(this.attached.chips(this.draft));
 	readonly #deps: ComposerDeps<W, L>;
 
 	constructor(deps: ComposerDeps<W, L>) {
 		this.#deps = deps;
+		this.#recipients = new RecipientDrafts(deps);
 
 		this.completions = new Completions({
 			draft: () => this.draft,
@@ -75,6 +87,15 @@ export class Composer<W extends { query: string }, L> {
 
 	get #input() {
 		return this.#deps.input();
+	}
+
+	switch_recipient() {
+		if (!this.#recipients.switch_to(this.#deps.agents.conversation))
+			return false;
+		this.#deps.prompts.reset();
+		this.sync();
+
+		return true;
 	}
 
 	// The draft changed or the caret moved: read it, and what the box hides.
@@ -98,6 +119,7 @@ export class Composer<W extends { query: string }, L> {
 		if (
 			direction === 'up' &&
 			!text &&
+			!this.#deps.agents.viewed &&
 			this.#deps.chat().queue.items.length
 		)
 			return this.edit_queued();
@@ -116,6 +138,8 @@ export class Composer<W extends { query: string }, L> {
 
 	// Takes the newest queued item back into the composer to edit.
 	edit_queued(id?: number) {
+		if (this.#deps.panel() || this.#deps.agents.viewed || this.draft)
+			return false;
 		const item = this.#deps.chat().queue.take(id);
 
 		if (item) this.fill(item.text, item.images);
@@ -166,20 +190,22 @@ export class Composer<W extends { query: string }, L> {
 
 	// A pasted or dropped path to an image becomes a chip instead of text.
 	paste(event: { bytes: Uint8Array; preventDefault(): void }) {
+		if (this.#deps.panel()) return event.preventDefault();
 		const text = new TextDecoder().decode(event.bytes);
 		const { feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 
 		if (!find_image_paths(text, cwd).length) return;
 		event.preventDefault();
-		void this.attached.attach(text, cwd, this.draft).then((done) => {
-			const input = this.#input;
-
-			if (input.isDestroyed) return;
-			this.attached.add(done.attachments);
-			this.#deps.insert(done.text);
-			feedback.notice = done.notice || feedback.notice;
-		});
+		const recipient = this.#recipients.current;
+		void recipient.attached
+			.attach(text, cwd, this.draft)
+			.then((done) => {
+				if (this.#input.isDestroyed) return;
+				recipient.attached.add(done.attachments);
+				recipient.insert(done.text);
+				feedback.notice = done.notice || feedback.notice;
+			});
 	}
 
 	// Backspace right after a chip removes the whole chip.
@@ -204,6 +230,10 @@ export class Composer<W extends { query: string }, L> {
 		const input = this.#input;
 
 		if (this.#deps.panel() || feedback.busy) return;
+
+		// The browser twin may have dismissed a finished agent since we last
+		// navigated. Restore the coordinator draft, never send the agent's.
+		if (this.switch_recipient()) return;
 		const original = input.plainText;
 		const text = original.trim();
 
@@ -221,29 +251,37 @@ export class Composer<W extends { query: string }, L> {
 
 		agents.user_sent();
 
+		const recipient = this.#recipients.current;
+
 		const typed = find_image_paths(text, cwd).length
-			? await this.attached.attach(text, cwd, this.draft)
-			: this.attached.plain(text);
+			? await recipient.attached.attach(text, cwd, this.draft)
+			: recipient.attached.plain(text);
 
 		feedback.error = feedback.notice = typed.notice;
 
 		if (input.isDestroyed) return;
-		const { held, text: final, images } = this.attached.take(typed);
-		input.clear();
+
+		const {
+			held,
+			text: final,
+			images,
+		} = recipient.attached.take(typed);
+
+		recipient.clear();
 		this.#deps.scroll_bottom();
 
-		if (chat.phase !== 'idle' || steer || this.back.pending)
+		if (chat.phase !== 'idle' || steer || recipient.back.pending)
 			return void chat.enqueue(
 				final,
 				images,
 				steer ? 'steer' : 'message',
-				this.back.take(),
+				recipient.back.take(),
 			);
 		await chat.send(final, images);
 
-		if (chat.error && !input.isDestroyed && !input.plainText) {
-			this.attached.put_back(held);
-			this.#deps.insert(typed.text);
+		if (chat.error && !input.isDestroyed && !recipient.text) {
+			recipient.attached.put_back(held);
+			recipient.insert(typed.text);
 		}
 	}
 }

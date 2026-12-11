@@ -1,110 +1,116 @@
 import {
-	agent_panel_hint_text,
-	agent_select_ended_hint_text,
-	agent_select_hint_text,
-	clamp_selection,
-	step_selection,
-	type AgentRow,
+	AgentPicker,
+	agents_usage_text,
+	keystroke_from_dom,
 } from '@svarness/view';
+import type { Action } from '../../../wire/index.ts';
+import { BrowserDraft } from '../../browser-draft.svelte.ts';
+import type { Session } from '../../store.svelte.ts';
 
-// What the page does for the agents panel's keys. Set by the page, which
-// owns the session the rows and the actions come from.
-export type AgentActions = {
-	rows(): readonly AgentRow[];
-	// The agent being viewed; null for the coordinator.
-	viewing(): string | null;
-	open(name: string): void;
-	stop(name: string): void;
-	hide?(saved_id: string): void;
-	back(): void;
-};
+type AgentSession = Pick<
+	Session,
+	'agents' | 'viewing' | 'agent_parent' | 'act' | 'command' | 'flash'
+>;
 
-const modifiers = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+// The picker belongs to the page; only opening a conversation, stopping
+// an agent, and resuming or hiding a saved session need the terminal.
+export class PageAgents {
+	readonly picker: AgentPicker;
+	readonly #session: AgentSession;
+	#parent_action?: Action;
+	readonly #drafts = new Map<string | null, BrowserDraft>();
 
-// The panel's selection, and the keys that move it: ↓ on an empty draft
-// takes the first row, ↑↓ move, Enter opens, x stops, Esc leaves; in an
-// agent's view Esc returns to the coordinator (docs/keys.md).
-export class PanelKeys {
-	// The row the keys act on; undefined while the composer has them.
-	#selected = $state<number>();
-	#actions?: AgentActions;
-
-	bind(actions: AgentActions) {
-		this.#actions = actions;
+	constructor(session: AgentSession) {
+		this.#session = session;
+		this.picker = new AgentPicker(() => session.agents);
 	}
 
-	// The selected row, kept inside the rows left.
-	get selected() {
-		return clamp_selection(
-			this.#actions?.rows().length ?? 0,
-			this.#selected,
+	get draft() {
+		const id = this.#session.viewing;
+		const existing = this.#drafts.get(id);
+
+		if (existing) return existing;
+		const draft = new BrowserDraft();
+		this.#drafts.set(id, draft);
+
+		return draft;
+	}
+
+	show() {
+		const { viewing, agent_parent } = this.#session;
+		this.#parent_action = undefined;
+
+		if (viewing) this.#parent_action = { action: 'agent_view' };
+		else if (agent_parent)
+			this.#parent_action = { action: 'resume', id: agent_parent };
+		this.picker.show(undefined, !!this.#parent_action);
+
+		return Promise.resolve(true);
+	}
+
+	// Escape leaves the live chat first, highlighting its row on the coordinator.
+	async #leave_agent(name: string) {
+		if (!(await this.#session.act({ action: 'agent_view' }))) return;
+		this.#parent_action = undefined;
+		this.picker.show(name, true);
+	}
+
+	parent() {
+		return this.#choose(this.#parent_action);
+	}
+
+	async #choose(action?: Action) {
+		if (action && !(await this.#session.act(action))) return false;
+		this.picker.close();
+
+		return true;
+	}
+
+	open(id: string) {
+		const row = this.#session.agents.find(
+			(row) => row.saved_id === id || row.name === id,
+		);
+
+		return this.#choose(
+			row?.ended && row.saved_id
+				? { action: 'resume', id: row.saved_id }
+				: { action: 'agent_view', name: id },
 		);
 	}
 
-	get hint() {
-		if (!this.#actions?.rows().length) return '';
+	command(text: string) {
+		const [command, name, extra] = text.trim().split(/\s+/u);
 
-		if (this.selected === undefined) return agent_panel_hint_text;
+		if (command !== '/agents') return this.#session.command(text);
 
-		return this.#actions.rows()[this.selected]?.ended
-			? agent_select_ended_hint_text
-			: agent_select_hint_text;
+		if (extra) {
+			this.#session.flash(agents_usage_text);
+
+			return Promise.resolve(false);
+		}
+
+		return name ? this.open(name) : this.show();
 	}
 
-	// True when the key was used, so it is not typed.
-	key(event: KeyboardEvent, draft: string) {
-		const actions = this.#actions;
-		const rows = actions?.rows() ?? [];
+	key(event: KeyboardEvent) {
+		if (event.isComposing || event.defaultPrevented) return false;
+		const key = keystroke_from_dom(event);
 
-		if (!actions || event.type !== 'keydown' || event.isComposing)
-			return false;
-		const selected = this.selected;
-		const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+		if (!key || key.ctrl || key.alt || key.shift) return false;
 
-		if (selected === undefined) {
-			if (event.key === 'Escape' && actions.viewing() !== null) {
-				actions.back();
+		if (this.picker.active)
+			return this.picker.key(key.name, {
+				parent: () => void this.parent(),
+				open: (id) => void this.open(id),
+				stop: (name) =>
+					void this.#session.act({ action: 'agent_stop', name }),
+				hide: (id) =>
+					void this.#session.act({ action: 'agent_hide', id }),
+			});
 
-				return true;
-			}
-
-			if (event.key !== 'ArrowDown' || draft || !plain) return false;
-			this.#selected = step_selection(rows.length, undefined, 'down');
-
-			return this.#selected !== undefined;
-		}
-
-		const row = rows[selected];
-
-		if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-			this.#selected = step_selection(
-				rows.length,
-				selected,
-				event.key === 'ArrowDown' ? 'down' : 'up',
-			);
-		else if (event.key === 'Enter' && row) {
-			this.#selected = undefined;
-			actions.open(row.saved_id ?? row.name);
-		} else if (
-			event.key === 'h' &&
-			plain &&
-			row?.ended &&
-			row.saved_id
-		) {
-			actions.hide?.(row.saved_id);
-		} else if (event.key === 'x' && plain && !event.shiftKey && row) {
-			// An ended agent has nothing to stop; the key does nothing.
-			if (!row.ended) actions.stop(row.name);
-		} else if (event.key === 'Escape') this.#selected = undefined;
-		else {
-			// Anything but a modifier is typing: the composer takes the keys back.
-			if (!modifiers.has(event.key)) this.#selected = undefined;
-
-			return false;
-		}
+		if (key.name !== 'escape' || !this.#session.viewing) return false;
+		void this.#leave_agent(this.#session.viewing);
 
 		return true;
 	}
 }
-
-export const agent_nav = new PanelKeys();
