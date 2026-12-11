@@ -1,8 +1,9 @@
 // The splash scene: the svarness icon as a neon sign in pixel art. The
 // tile's frame lights first, then `›`, `s` and `_`, each flickering as it
-// catches, and the sign holds still. It draws at any pixel size: the
-// terminal sends it as an image where it can and as blocks where it
-// can't.
+// catches, and the sign holds still. A pointer moved over it pushes the
+// three characters aside, and they spring back; the frame stays put. It
+// draws at any pixel size: the terminal sends it as an image where it can
+// and as blocks where it can't.
 import { rgb, type Rgb } from './color.ts';
 import {
 	icon_colors,
@@ -13,6 +14,12 @@ import {
 	type IconPart,
 } from './icon.ts';
 import { light_layer, type LightLayer, type Point } from './light.ts';
+import {
+	nudge_away,
+	nudge_home,
+	nudge_still,
+	type Nudge,
+} from './nudge.ts';
 
 // Pixels in one terminal cell.
 export type CellSize = { width: number; height: number };
@@ -91,6 +98,16 @@ function brightness(part: IconPart, index: number, time: number) {
 // How much whiter a part burns deep inside.
 const heat = 0.3;
 
+// The pointer's push, as parts of the tile's side: how near a character
+// it has to be, how fast it sends it (a second), and how far the
+// character can go.
+const push_reach = 0.6;
+const push_kick = 1.5;
+const push_limit = 0.07;
+
+// A part's layer moved by whole pixels, so its edges stay crisp.
+type Shift = { x: number; y: number };
+
 export class SplashScene {
 	readonly size: SplashSize;
 	time = 0;
@@ -101,8 +118,13 @@ export class SplashScene {
 	// The tile's inside: 1 where its fill shows.
 	#tile: Uint8Array;
 	#pixels: Uint8Array;
-	// The brightnesses the pixels were last drawn from.
+	// The brightnesses and places the pixels were last drawn from.
 	#drawn_from = '';
+	// Where each part is from its place; the frame's never changes.
+	#nudges: Nudge[] = icon_parts.map(nudge_still);
+	// Each part's middle, at its place.
+	#middles: Point[];
+	#moving = false;
 
 	constructor(
 		size: SplashSize,
@@ -136,6 +158,16 @@ export class SplashScene {
 				size.height,
 			),
 		);
+		this.#middles = icon_parts.map((part) => {
+			const points = part.paths.flat().map(place);
+			const xs = points.map(([x]) => x);
+			const ys = points.map(([, y]) => y);
+
+			return [
+				(Math.min(...xs) + Math.max(...xs)) / 2,
+				(Math.min(...ys) + Math.max(...ys)) / 2,
+			];
+		});
 		this.#tile = this.#fill_tile(left, top, scale);
 
 		if (options.animate === false) this.time = icon_lit_by;
@@ -163,13 +195,43 @@ export class SplashScene {
 		return filled;
 	}
 
-	// True once every part is lit, so the caller can stop ticking.
+	// True once every part is lit and in its place, so the caller can
+	// stop ticking.
 	get done() {
-		return this.time >= icon_lit_by;
+		return this.time >= icon_lit_by && !this.#moving;
+	}
+
+	// The pointer is at this pixel: the characters near it move away.
+	stir(x: number, y: number) {
+		const { tile } = this.size;
+
+		// The frame, the first part, stays where it is.
+		for (let i = 1; i < this.#nudges.length; i++) {
+			const nudge = this.#nudges[i];
+			const [middle_x, middle_y] = this.#middles[i];
+
+			nudge_away(
+				nudge,
+				middle_x + nudge.x - x,
+				middle_y + nudge.y - y,
+				tile * push_reach,
+				tile * push_kick,
+			);
+			this.#moving ||= nudge.vx !== 0 || nudge.vy !== 0;
+		}
 	}
 
 	step(seconds: number) {
-		this.time += Math.min(seconds, 0.1);
+		const dt = Math.min(seconds, 0.1);
+
+		this.time += dt;
+
+		if (!this.#moving) return;
+		const limit = this.size.tile * push_limit;
+
+		this.#moving = this.#nudges
+			.map((nudge) => nudge_home(nudge, dt, limit))
+			.some(Boolean);
 	}
 
 	// The current moment as RGBA pixels. The same array each time, and
@@ -179,18 +241,25 @@ export class SplashScene {
 			brightness(part, i, this.time),
 		);
 
-		if (levels.join() === this.#drawn_from) return this.#pixels;
-		this.#drawn_from = levels.join();
+		const shifts = this.#nudges.map((nudge): Shift => ({
+			x: Math.round(nudge.x),
+			y: Math.round(nudge.y),
+		}));
+
+		const drawn_from = JSON.stringify([levels, shifts]);
+
+		if (drawn_from === this.#drawn_from) return this.#pixels;
+		this.#drawn_from = drawn_from;
 		this.frame++;
 		const light = this.#ground(levels[0]);
 		const { width } = this.size;
 
 		// Glow first, so every part's own pixels sit on top of all of it.
 		this.#layers.forEach((layer, i) =>
-			add_glow(light, width, layer, levels[i]),
+			add_glow(light, width, layer, levels[i], shifts[i]),
 		);
 		this.#layers.forEach((layer, i) =>
-			add_core(light, width, layer, levels[i]),
+			add_core(light, width, layer, levels[i], shifts[i]),
 		);
 
 		for (let p = 0, i = 0; i < light.length; p += 4, i += 3) {
@@ -223,19 +292,30 @@ export class SplashScene {
 	}
 }
 
-// Visits the layer's pixels: `at` is the pixel's place in the layer,
-// `to` its place in the canvas's light.
+// Visits the layer's pixels, moved by `shift`, that land on the canvas:
+// `at` is the pixel's place in the layer, `to` its place in the canvas's
+// light.
 function each_pixel(
-	layer: LightLayer,
+	light: Float32Array,
 	width: number,
+	layer: LightLayer,
+	shift: Shift,
 	visit: (at: number, to: number) => void,
 ) {
-	for (let y = 0; y < layer.height; y++)
-		for (let x = 0; x < layer.width; x++)
-			visit(
-				y * layer.width + x,
-				((layer.top + y) * width + layer.left + x) * 3,
-			);
+	const height = light.length / 3 / width;
+
+	for (let y = 0; y < layer.height; y++) {
+		const row = layer.top + y + shift.y;
+
+		if (row < 0 || row >= height) continue;
+
+		for (let x = 0; x < layer.width; x++) {
+			const column = layer.left + x + shift.x;
+
+			if (column < 0 || column >= width) continue;
+			visit(y * layer.width + x, (row * width + column) * 3);
+		}
+	}
 }
 
 // Adds a part's glow as light: it brightens what is there, never past
@@ -245,9 +325,10 @@ function add_glow(
 	width: number,
 	layer: LightLayer,
 	level: number,
+	shift: Shift,
 ) {
 	if (level === 0) return;
-	each_pixel(layer, width, (at, to) => {
+	each_pixel(light, width, layer, shift, (at, to) => {
 		const glow = layer.halo[at] * level;
 
 		if (glow === 0) return;
@@ -263,9 +344,10 @@ function add_core(
 	width: number,
 	layer: LightLayer,
 	level: number,
+	shift: Shift,
 ) {
 	if (level === 0) return;
-	each_pixel(layer, width, (at, to) => {
+	each_pixel(light, width, layer, shift, (at, to) => {
 		if (!layer.core[at]) return;
 		const white = layer.heat[at] * heat * level;
 
