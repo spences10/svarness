@@ -17,6 +17,7 @@ import {
 	user_extensions_folder,
 } from './index.ts';
 import { extension_files } from './load.ts';
+import { blocked_reason } from './registry.ts';
 
 let home: string;
 let cwd: string;
@@ -67,7 +68,12 @@ const signal = () => new AbortController().signal;
 test('a file in the user folder loads, and its handlers block, ask and rewrite', async () => {
 	const questions = new Questions();
 
-	write(join(user_extensions_folder(auth_path()), 'guard.ts'), guard);
+	const guard_file = join(
+		user_extensions_folder(auth_path()),
+		'guard.ts',
+	);
+
+	write(guard_file, guard);
 
 	const slot = user.start!({
 		auth_path: auth_path(),
@@ -79,7 +85,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 		slot.hooks.before!({ name, input }, signal());
 
 	expect(await before('read', { path: '.env' })).toBe(
-		'No reading .env.',
+		blocked_reason('No reading .env.', guard_file),
 	);
 	expect(await before('read', { path: 'a.md' })).toBeUndefined();
 	expect(user.tools!(slot).map((tool) => tool.name)).toEqual([
@@ -96,7 +102,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 
 	// The user is asked on the shared question channel; No blocks it.
 	for (const [picked, blocked] of [
-		['No', 'Blocked by an extension.'],
+		['No', blocked_reason('Blocked by an extension.', guard_file)],
 		['Yes', undefined],
 	] as const) {
 		const stop = questions.listen(() => {
@@ -221,7 +227,12 @@ test('the shipped examples load and do what they say', async () => {
 			{ name: 'run_command', input: { command: 'git clean -fd' } },
 			signal(),
 		),
-	).toBe('The user declined this command.');
+	).toBe(
+		blocked_reason(
+			'The user declined this command.',
+			join(examples, 'confirm-destructive.ts'),
+		),
+	);
 	stop();
 	expect(asked[0]).toContain('git clean -fd');
 
@@ -259,10 +270,10 @@ test('an edited file loads as edited the next time, in the same process (/reload
 		`export default (svarness) => svarness.on('tool_call', () => ({ block: true, reason: '${word}' }));`;
 
 	write(file, saying('first'));
-	expect(await reason()).toBe('first');
+	expect(await reason()).toBe(blocked_reason('first', file));
 
 	write(file, saying('second'));
 	// A later time, whatever the file system's clock resolution.
 	utimesSync(file, new Date(), new Date(Date.now() + 5000));
-	expect(await reason()).toBe('second');
+	expect(await reason()).toBe(blocked_reason('second', file));
 });

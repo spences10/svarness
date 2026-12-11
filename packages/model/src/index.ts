@@ -162,6 +162,8 @@ export {
 	type Request,
 } from './protocol.ts';
 
+export type { ExtensionsInfo } from './extensions-prompt.ts';
+
 export { built_in_tool_names } from './tools/dispatch.ts';
 
 export { mask, redact } from './secrets.ts';

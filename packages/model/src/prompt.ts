@@ -3,6 +3,7 @@ import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
 import { agent_prompt, type AgentContext } from './agent-context.ts';
+import { extensions_text } from './extensions-prompt.ts';
 import { docs_tool_name } from './tools/docs.ts';
 import { recall_tool_name } from './tools/recall.ts';
 import { default_role, read_role } from './role-file.ts';
@@ -26,6 +27,8 @@ export type PromptParts = {
 	script_groups?: readonly ScriptGroup[];
 	// Groups of tools declared to the model that say what they are for.
 	declared_groups?: readonly ScriptGroup[];
+	// The user's own extensions, already written out.
+	extensions?: string;
 	// Project instructions and the skill list, already written out.
 	agent?: string;
 };
@@ -115,6 +118,13 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 			text:
 				parts.role_remote && parts.role
 					? " Your personal role is a file on the user's machine, which you cannot edit from here; if they ask to change it, tell them to edit it themselves. "
+					: '',
+		},
+		{
+			name: 'Extensions',
+			text:
+				parts.change && parts.extensions
+					? parts.extensions + ' '
 					: '',
 		},
 		{
@@ -224,6 +234,7 @@ export function reply_parts(
 			input.extra_tools ?? [],
 			scripted,
 		),
+		extensions: extensions_text(loaded?.extensions, app),
 		agent: loaded && agent_prompt(loaded, app.tools),
 	};
 }

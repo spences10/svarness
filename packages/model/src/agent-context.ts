@@ -8,6 +8,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type { AgentInfo } from '@svarness/core';
 import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ExtensionsInfo } from './extensions-prompt.ts';
 import { role_path } from './role-file.ts';
 import { homedir } from 'node:os';
 import {
@@ -24,6 +25,8 @@ export type AgentContext = {
 	// its file is on the user's machine, out of the agent's reach.
 	role?: string;
 	role_remote?: boolean;
+	// The user's own extensions, when the app has them (docs/extensions.md).
+	extensions?: ExtensionsInfo;
 	files: { path: string; content: string }[];
 	skills: Skill[];
 	warnings: string[];
@@ -115,10 +118,13 @@ export function create_agent_source(
 	cwd: string,
 	project: () => boolean,
 	home = homedir(),
+	// Read at each reply: the folders extensions load from and what loaded.
+	extensions?: () => ExtensionsInfo | undefined,
 ) {
 	const context = () => ({
 		...load_agent_context({ cwd, home, project: project() }),
 		role_file: role_path(),
+		extensions: extensions?.(),
 	});
 
 	return { context, info: () => agent_info(context()) };

@@ -90,6 +90,13 @@ export const sandbox_setup_of = (slots: readonly ExtensionSlot[]) =>
 		.map(({ state }) => state)
 		.find((state) => state instanceof SandboxSetup);
 
+// What the model is told of the user's own extensions.
+export const user_extensions_of = (slots: readonly ExtensionSlot[]) =>
+	slots
+		.map(({ state }) => state)
+		.find((state) => state instanceof UserSlot)
+		?.info();
+
 // The MCP servers the settings panel (F2) lists and turns on and off.
 export const mcp_servers_of = (slots: readonly ExtensionSlot[]) =>
 	slots

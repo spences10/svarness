@@ -165,6 +165,30 @@ installed, and the other files still load. `/reload` picks up changes.
 
 An extension of your own cannot add slash commands or panels yet.
 
+### Ask the agent to change one
+
+Say "fix this guardrail" or "amend this coding preference". The system
+prompt names the folders extensions load from and the file of each one
+that loaded or failed
+([packages/model/src/extensions-prompt.ts](../packages/model/src/extensions-prompt.ts)),
+so the agent finds the file and changes it with `edit_file` or
+`write_file`; those write any path the process may, the extension
+folder included. There is no approval step for that write beyond your
+edit mode.
+
+- A line under the composer names the file that changed.
+- The running session keeps the version it loaded. `/reload` applies
+  the change, as it rebuilds the whole app and is yours to run.
+- The agent's tool result says whether the edited file still loads,
+  and the error when it does not.
+- A call an extension blocks comes back to the agent with the
+  extension's file in the reason. The agent says which extension
+  blocked it and asks, rather than editing the file to get past it;
+  that part is an instruction in the prompt, not something svarness
+  enforces.
+- An agent that works in a sandbox is not told about extensions, as
+  they are files on your machine.
+
 ## Boundaries
 
 Files outside an extension folder reach it only through its
