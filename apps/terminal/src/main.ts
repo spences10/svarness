@@ -3,6 +3,9 @@ import { create_demo } from '@svarness/app/demo';
 import { until_stopped } from '@svarness/app/reload';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { route_warnings } from '@svarness/app/warnings';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_settings } from '@svarness/settings';
+import { open_database } from '@svarness/sqlite';
 import { realpath } from 'node:fs/promises';
 import {
 	type Cover,
@@ -10,6 +13,24 @@ import {
 	open_app,
 	type OpenApp,
 } from './open-app.ts';
+
+// `svarness eval`: no UI. The Project trust setting decides for a folder
+// nothing else has.
+async function run_eval_command(args: string[]) {
+	const cwd = process.env.INIT_CWD || process.cwd();
+	using db = open_database();
+
+	const settings = new Settings(
+		open_settings(db),
+		await realpath(cwd),
+	);
+
+	return (await import('@svarness/eval/command')).eval_main(
+		args,
+		cwd,
+		settings.project_trust,
+	);
+}
 
 // The app runs until the reader closes it: /reload stops the one it is in and
 // builds the next one in the same terminal, reopening the session it was in.
@@ -20,6 +41,8 @@ async function main() {
 	);
 
 	if (launch.kind === 'help') return console.log(usage);
+
+	if (launch.kind === 'eval') return run_eval_command(launch.args);
 
 	if (launch.kind === 'smoke')
 		return (await import('./smoke.ts')).smoke();

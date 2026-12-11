@@ -9,6 +9,8 @@
 // - dist/cli.js: the bin, a plain Node launcher (cli.js). It checks the Node
 //   version and starts main.js with the flags OpenTUI needs; see cli.js.
 // - dist/docs/: the user docs pages, read by the svarness_docs tool.
+// - dist/eval-checks/: the shared check scripts of `svarness eval`, which a
+//   case's `{checks}` names (packages/eval/checks).
 // - dist/web/: the browser twin's client, its stylesheet and the view frame
 //   runtime, built ahead of time; the web server reads them from here.
 //
@@ -168,6 +170,17 @@ await writeFile(join(web_dist, 'app.css'), await stylesheet());
 await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
 
 await chmod(join(dist, 'cli.js'), 0o755);
+
+// dist/eval-checks/: the scripts `{checks}` stands for in an eval case.
+const eval_checks = join(here, '../..', 'packages/eval/checks');
+
+await mkdir(join(dist, 'eval-checks'), { recursive: true });
+
+for (const file of await readdir(eval_checks))
+	await copyFile(
+		join(eval_checks, file),
+		join(dist, 'eval-checks', file),
+	);
 
 // dist/extension.d.ts: the package's types, which an extension file of
 // the user's own imports. The source imports nothing and declares only

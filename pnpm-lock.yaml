@@ -502,6 +502,9 @@ importers:
       '@svarness/directives':
         specifier: workspace:*
         version: link:../../packages/directives
+      '@svarness/eval':
+        specifier: workspace:*
+        version: link:../../packages/eval
       '@svarness/history':
         specifier: workspace:*
         version: link:../../packages/history

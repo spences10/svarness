@@ -3,7 +3,11 @@
 // The decision is asked once per folder, in a question both screens show,
 // and saved by folder; the closest saved parent decides for a folder below.
 import type { AskOption, Questions } from '@svarness/ask-user';
-import type { TrustStore } from '@svarness/model';
+import {
+	decide_trust,
+	type TrustDecision,
+	type TrustStore,
+} from '@svarness/model';
 import { dirname } from 'node:path';
 
 export type TrustOptions = {
@@ -22,9 +26,6 @@ type TrustChoice = AskOption & {
 	// Saves the decision; absent for this session only.
 	save?: () => void;
 };
-
-// Trusted or not (undefined: not decided), and what decided it.
-type TrustDecision = { trusted?: boolean; from: string };
 
 const why_default =
 	'Project MCP servers load only in a trusted folder.';
@@ -47,47 +48,24 @@ export class ProjectTrust {
 		return this.#decision().trusted;
 	}
 
-	// The decision and where it came from.
+	// The decision and where it came from: this session's answer first,
+	// then what `decide_trust` reads.
 	#decision(): TrustDecision {
-		const { override, setting } = this.#options;
-
 		if (this.#answer !== undefined)
 			return {
 				trusted: this.#answer,
 				from: 'your answer this session',
 			};
 
-		if (override !== undefined)
-			return {
-				trusted: override,
-				from: override ? '--approve' : '--no-approve',
-			};
-		const saved = this.#saved();
+		const { cwd, store, override, setting } = this.#options;
 
-		if (saved)
-			return {
-				trusted: saved.trusted,
-				from: `saved for ${saved.path}`,
-			};
-
-		if (setting() === 'always')
-			return { trusted: true, from: 'Project trust: Always (F2)' };
-
-		if (setting() === 'never')
-			return { trusted: false, from: 'Project trust: Never (F2)' };
-
-		return { from: 'not decided yet' };
-	}
-
-	#saved() {
-		try {
-			return this.#options.store.saved(this.#options.cwd);
-		} catch (error) {
-			this.#error =
-				error instanceof Error ? error.message : String(error);
-
-			return undefined;
-		}
+		return decide_trust({
+			cwd,
+			store,
+			override,
+			setting: setting(),
+			on_error: (message) => (this.#error = message),
+		});
 	}
 
 	// What /trust says before it asks.
