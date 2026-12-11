@@ -165,6 +165,18 @@ function check_tool_names(slots: ExtensionSlot[]) {
 			owners.set(name, slot.extension.id);
 		}
 
+	for (const { state } of slots) {
+		if (!(state instanceof UserSlot)) continue;
+		const others = slots.filter((slot) => slot.state !== state);
+
+		state.found.extension_owns = (name) =>
+			others.some(
+				(slot) =>
+					slot.extension.owns_tool?.(name) ||
+					slot_tools(slot).some((tool) => tool.name === name),
+			);
+	}
+
 	return slots;
 }
 

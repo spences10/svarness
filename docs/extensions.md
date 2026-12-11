@@ -7,7 +7,7 @@ tags: [extensions, contributing]
 
 The core is what the app always has, in
 [apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte) and
-[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts):
+[packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts):
 sessions, the model, settings and the composer. An extension plugs
 into the core through one contract.
 
@@ -159,8 +159,9 @@ export default function (svarness: ExtensionApi) {
 ```
 
 `/extensions` lists what loaded and what failed, with the reason.
-`/reload` picks up changes. A file that fails to load does not stop
-the others.
+`register_tool` throws if a built-in or another registration owns the
+name. A file that fails to load leaves none of its tools or hooks
+installed, and the other files still load. `/reload` picks up changes.
 
 An extension of your own cannot add slash commands or panels yet.
 
@@ -181,7 +182,7 @@ fails when:
   (the `id:` in its `index.ts`) in `apps/web/src/client/extensions/`,
   or a page half has no terminal extension;
 - a core command in `core_commands`
-  ([apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts))
+  ([packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts))
   has no `web` field. It is a web action name from
   [apps/web/src/wire/index.ts](../apps/web/src/wire/index.ts)
   (`action_names`), a page route (`{ route }`), or

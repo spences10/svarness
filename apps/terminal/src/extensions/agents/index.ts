@@ -1,6 +1,7 @@
 import { connect_session_peers } from '@svarness/app/extensions/agents/session-peers';
 import type { AppServices } from '@svarness/app/services';
 import {
+	coordinator_tool_names,
 	coordinator_tools,
 	Team,
 	type TeamOptions,
@@ -33,6 +34,7 @@ export const agents: Extension<TeamSlot> = {
 	id: 'agents',
 	commands: [],
 	start: () => new TeamSlot(),
+	owns_tool: (name) => coordinator_tool_names.has(name),
 	tools: (slot) => [
 		...(slot?.team ? coordinator_tools(slot.team, slot.models) : []),
 		...(slot?.peers?.tools() ?? []),
