@@ -56,9 +56,7 @@
 		"within": 2
 	},
 	"raw_tags": {
-		"apps/terminal/src/agent/marker.svelte": 1,
-		"apps/terminal/src/agent/panel.svelte": 4,
-		"apps/terminal/src/app.svelte": 8,
+		"apps/terminal/src/app.svelte": 6,
 		"apps/terminal/src/composer/box.svelte": 3,
 		"apps/terminal/src/composer/command-picker.svelte": 1,
 		"apps/terminal/src/composer/name.svelte": 1,
@@ -68,7 +66,6 @@
 		"apps/terminal/src/extensions/mcp/login-panel.svelte": 7,
 		"apps/terminal/src/extensions/sandbox/key-panel.svelte": 6,
 		"apps/terminal/src/extensions/talk/panel.svelte": 10,
-		"apps/terminal/src/footer.svelte": 3,
 		"apps/terminal/src/header.svelte": 4,
 		"apps/terminal/src/login-panel.svelte": 7,
 		"apps/terminal/src/reloading.svelte": 2,
@@ -81,7 +78,7 @@
 		"apps/terminal/src/transcript/notice-box.svelte": 3,
 		"apps/terminal/src/widgets/pinned-strip.svelte": 7,
 		"apps/web/src/client/agent-history.svelte": 11,
-		"apps/web/src/client/agents-panel.svelte": 9,
+		"apps/web/src/client/agents-panel.svelte": 7,
 		"apps/web/src/client/app.svelte": 8,
 		"apps/web/src/client/approvals.svelte": 7,
 		"apps/web/src/client/composer.svelte": 14,

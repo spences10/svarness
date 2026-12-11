@@ -5,7 +5,9 @@ import {
 } from '@svarness/core';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { until } from '@svarness/test-support';
+import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import {
@@ -15,24 +17,19 @@ import {
 } from '../extensions/index.ts';
 import { retry_frame_waits } from '../test/frames.ts';
 
-// A model that answers as `name`, and ends each reply when released.
-function agent_model(name: string) {
-	const ends: (() => void)[] = [];
-
-	const model: ChatModel = {
+// A model that stays on its turn until the team stops it.
+function agent_model(name: string): ChatModel {
+	return {
 		reply(input) {
 			input.on_event({ type: 'text', delta: `${name} says hi` });
 
-			return new Promise<void>((resolve, reject) => {
-				ends.push(resolve);
+			return new Promise<void>((_, reject) => {
 				input.signal.addEventListener('abort', () =>
 					reject(input.signal.reason),
 				);
 			});
 		},
 	};
-
-	return { model, release: () => ends.shift()?.() };
 }
 
 const writer: ConversationOptions['writer'] = {
@@ -43,11 +40,6 @@ const writer: ConversationOptions['writer'] = {
 };
 
 async function mount(width: number) {
-	const models = new Map([
-		['fixer', agent_model('fixer')],
-		['docs', agent_model('docs')],
-	]);
-
 	const coordinator = new Conversation({
 		model: { reply: async () => {} },
 		writer,
@@ -60,7 +52,7 @@ async function mount(width: number) {
 
 	bind_team(slots, {
 		parent: { model: { reply: async () => {} }, writer },
-		model_for: ({ name }) => models.get(name!)!.model,
+		model_for: ({ name }) => agent_model(name!),
 		coordinator,
 	});
 
@@ -77,72 +69,127 @@ async function mount(width: number) {
 		}),
 	);
 
-	return { ui, team: team_of(slots)!, coordinator, models };
+	return { ui, team: team_of(slots)!, coordinator };
 }
 
-test('the panel lists agents; Down, Enter opens one, a message goes to it, Esc returns', async () => {
-	const { ui, team, coordinator, models } = await mount(96);
+for (const width of [40, 96]) {
+	test(`the agent picker preserves each recipient's draft at ${width} columns`, async () => {
+		const { ui, team, coordinator } = await mount(width);
+		const keys = ui.mockInput;
 
-	try {
-		team.spawn({ name: 'fixer', task: 'fix it' });
-		team.spawn({ name: 'docs', task: 'write docs' });
-		team.post('fixer', { kind: 'status', text: 'reading the tests' });
+		try {
+			team.spawn({ name: 'fixer', task: 'fix it' });
+			team.spawn({ name: 'docs', task: 'write docs' });
+			await keys.typeText('main draft');
 
-		const listed = await ui.waitForFrame(
-			(s) => s.includes('Agents') && s.includes('reading the tests'),
-		);
+			const closed = await ui.waitForFrame(
+				(s) => s.includes('2 running') && s.includes('main draft'),
+			);
 
-		expect(listed).toContain('fixer · running');
-		expect(listed).toContain('docs · running');
-		expect(listed).toContain('↓ agents');
+			expect(closed).not.toContain('fixer · running');
+			const lines = closed.split('\n');
 
-		ui.mockInput.pressArrow('down');
-		await ui.waitForFrame((s) => s.includes('› fixer'));
-		ui.mockInput.pressArrow('down');
-		await ui.waitForFrame((s) => s.includes('› docs'));
-		ui.mockInput.pressEnter();
+			const footer = lines.findIndex((line) =>
+				line.includes('2 running'),
+			);
 
-		const viewing = await ui.waitForFrame(
-			(s) =>
-				s.includes('Agent docs · running · Esc returns') &&
-				s.includes('write docs') &&
+			await ui.mockMouse.click(
+				lines[footer].indexOf('2 running'),
+				footer,
+			);
+			await ui.waitForFrame((s) => s.includes('› fixer'));
+			team.post('fixer', {
+				kind: 'status',
+				text: 'reading tests before building',
+			});
+
+			const listed = await ui.waitForFrame((s) =>
+				s.includes('building'),
+			);
+
+			expect(listed).toContain('Enter open');
+			expect(listed).toContain('Esc cancel');
+			expect(listed).not.toContain('main draft');
+
+			const heading = listed
+				.split('\n')
+				.findIndex((line) => line.includes('Agents'));
+
+			expect(heading).toBeGreaterThan(0);
+			expect(heading).toBeLessThan(12);
+			keys.pressArrow('down');
+			await ui.waitForFrame((s) => s.includes('› docs'));
+			await keys.typeText('z');
+			keys.pressEnter();
+
+			const opened = await ui.waitForFrame((s) =>
 				s.includes('docs says hi'),
-		);
+			);
 
-		expect(viewing).toContain('To agent docs · running');
-		expect(viewing).toContain('● docs');
+			expect(opened).not.toContain('main draft');
+			expect(opened).not.toContain('To agent');
 
-		await ui.mockInput.typeText('and the readme');
-		ui.mockInput.pressEnter();
-		await until(
-			() => team.agent('docs')!.conversation.queue.items.length === 1,
-		);
-		expect(coordinator.messages).toEqual([]);
+			const badge = ui
+				.captureSpans()
+				.lines.flatMap((line) => line.spans)
+				.find((s) => s.text.trim() === 'docs');
 
-		models.get('docs')!.release();
-		ui.mockInput.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('Esc returns'));
-	} finally {
-		await ui.dispose();
-		team.dispose();
-		coordinator.dispose();
-	}
-});
+			expect(badge?.bg.toInts()).toEqual(
+				RGBA.fromHex(themes[0].accent).toInts(),
+			);
+			await keys.typeText('agent draft');
+			keys.pressEscape();
+			await ui.waitForFrame(
+				(s) => s.includes('› docs') && !s.includes('main draft'),
+			);
+			keys.pressEscape();
+			await ui.waitForFrame(
+				(s) => !s.includes('› docs') && s.includes('main draft'),
+			);
+			keys.pressEnter();
+			await until(() =>
+				coordinator.messages.some(
+					(m) => m.role === 'user' && m.text === 'main draft',
+				),
+			);
+			await keys.typeText('/agents docs');
+			keys.pressEnter();
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('agent draft') && s.includes('docs says hi'),
+			);
+			keys.pressEnter();
+			await until(
+				() =>
+					team.agent('docs')!.conversation.queue.items[0]?.text ===
+					'agent draft',
+			);
+		} finally {
+			await ui.dispose();
+			team.dispose();
+			coordinator.dispose();
+		}
+	});
+}
 
 test('a narrow panel keeps the name and status; x stops the selected agent', async () => {
 	const { ui, team, coordinator } = await mount(40);
 
 	try {
+		await ui.mockInput.typeText('/agents');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame(
+			(s) => s.includes('No agents yet') && s.includes('Esc cancel'),
+		);
 		team.spawn({ name: 'fixer', task: 'fix it' });
-		await ui.waitForFrame((s) => s.includes('fixer · running'));
-
-		ui.mockInput.pressArrow('down');
-		await ui.waitForFrame((s) => s.includes('› fixer'));
+		await ui.waitForFrame((s) => s.includes('› fixer · running'));
 		await ui.mockInput.typeText('x');
 		await until(() => team.agent('fixer')!.status === 'stopped');
 		// The row stays until the user's next message.
 		await ui.waitForFrame((s) => s.includes('fixer · stopped'));
 
+		ui.mockInput.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('› fixer'));
 		await ui.mockInput.typeText('next');
 		ui.mockInput.pressEnter();
 		await ui.waitForFrame((s) => !s.includes('fixer · stopped'));

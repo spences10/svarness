@@ -399,9 +399,9 @@ export function open_history(db: Database) {
 
 	return {
 		save,
-		// An agent's transcript as a session linked to its coordinator's; not
-		// in `list`.
+		// Agent sessions belong to their coordinator and do not appear in `list`.
 		save_agent: agents.save,
+		saved_agent: agents.identity,
 		hide_agent: agents.hide,
 		agents: agents.list,
 		// Deletes a session with its agents. True when it existed.

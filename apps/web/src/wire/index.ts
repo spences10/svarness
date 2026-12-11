@@ -165,6 +165,9 @@ export type WireScalars = {
 	// The session's name, shown at the top right of the composer. Empty
 	// before the session has a title.
 	session_name: string;
+	// The parent session's id when the terminal has resumed a saved agent.
+	agent_parent?: string;
+	saved_agent_name?: string;
 	peer_notice?: string;
 	// What the browser tab's title needs besides the state; null while the
 	// Tab title setting is off.

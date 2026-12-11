@@ -37,6 +37,9 @@ export type WebServices = TraceServices &
 		usage(scope: UsageScope): UsageSummary;
 		// The current session's title, or ''. Reactive in the terminal.
 		session_name?(): string;
+		// The parent session's id while a saved agent session is resumed.
+		agent_parent?(): string | undefined;
+		saved_agent_name?(): string | undefined;
 		peer_notice?(): string;
 		// The chosen model's name, for the header: the terminal's label.
 		model_name?(): string;

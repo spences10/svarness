@@ -100,6 +100,8 @@ export function create_state_reader(
 	themes: readonly WebTheme[],
 	names?: {
 		session_name?(): string;
+		agent_parent?(): string | undefined;
+		saved_agent_name?(): string | undefined;
 		peer_notice?(): string;
 		version?(): string;
 		model_name?(): string;
@@ -133,6 +135,8 @@ export function create_state_reader(
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),
 			suggestion: viewed ? '' : chat.suggestion,
 			session_name: names?.session_name?.() ?? '',
+			agent_parent: names?.agent_parent?.(),
+			saved_agent_name: names?.saved_agent_name?.(),
 			peer_notice: viewed ? undefined : names?.peer_notice?.(),
 			tab_title: wire_tab_title(settings),
 			splash: wire_splash(settings, names?.version?.() ?? ''),

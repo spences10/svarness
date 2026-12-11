@@ -21,6 +21,10 @@ export class Completions<W, L> {
 	directory: string | undefined;
 	listing: L | undefined;
 
+	get visible() {
+		return this.commands || !!this.watching || !!this.listing;
+	}
+
 	// The deriveds are set here so they can read `from`.
 	constructor(from: CompletionSources<W, L>) {
 		const open = $derived(

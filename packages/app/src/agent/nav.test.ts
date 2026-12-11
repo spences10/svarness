@@ -59,7 +59,7 @@ function fake(...names: string[]) {
 	};
 }
 
-test('Down on an empty composer selects, Enter opens, Esc returns', () => {
+test('only the open menu takes arrows; Esc retraces the conversation and menu', () => {
 	const team = fake('a', 'b');
 	let changes = 0;
 
@@ -72,7 +72,8 @@ test('Down on an empty composer selects, Enter opens, Esc returns', () => {
 	expect(nav.key(key('down'), 'hello')).toBe(false);
 	expect(nav.selected).toBeUndefined();
 
-	expect(nav.key(key('down'), '')).toBe(true);
+	expect(nav.key(key('down'), '')).toBe(false);
+	nav.show_picker();
 	expect(nav.selected).toBe(0);
 	expect(nav.key(key('down'), '')).toBe(true);
 	expect(nav.selected).toBe(1);
@@ -84,31 +85,30 @@ test('Down on an empty composer selects, Enter opens, Esc returns', () => {
 	expect(nav.selected).toBeUndefined();
 	expect(nav.conversation).toBe(team.agents[1]!.conversation);
 	expect(changes).toBe(1);
-	expect(nav.title).toBe('To agent b · running');
 
 	expect(nav.key(key('escape'), '')).toBe(true);
 	expect(nav.viewed).toBeUndefined();
 	expect(changes).toBe(2);
-	// Not in a view and not selecting: Esc is the app's.
+	expect(nav.selected).toBe(1);
+	expect(nav.key(key('escape'), '')).toBe(true);
+	expect(nav.picking).toBe(false);
 	expect(nav.key(key('escape'), '')).toBe(false);
 });
 
-test('x stops the selected agent; other keys give the composer the keys back', () => {
+test('x stops only the selected agent; arrows and typing stay in the menu', () => {
 	const team = fake('a', 'b');
 	const nav = new AgentNav(() => team.port);
-	nav.key(key('down'), '');
+	nav.show_picker();
 	nav.key(key('down'), '');
 
 	expect(nav.key(key('x'), '')).toBe(true);
 	expect(team.stopped).toEqual(['b']);
 
-	expect(nav.key(key('q'), '')).toBe(false);
-	expect(nav.selected).toBeUndefined();
-
-	// Up on the first row leaves the panel.
-	nav.key(key('down'), '');
+	expect(nav.key(key('q'), '')).toBe(true);
+	expect(nav.selected).toBe(1);
+	nav.key(key('up'), '');
 	expect(nav.key(key('up'), '')).toBe(true);
-	expect(nav.selected).toBeUndefined();
+	expect(nav.selected).toBe(0);
 });
 
 test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the agent", () => {
@@ -116,8 +116,7 @@ test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the ag
 	const nav = new AgentNav(() => team.port);
 	nav.open('a');
 
-	// A draft keeps Esc for the picker, and undo is never the agent's.
-	expect(nav.key(key('escape'), '/ag')).toBe(false);
+	// Undo never reaches the coordinator from an empty agent draft.
 	expect(nav.key(key('z', { ctrl: true }), '')).toBe(true);
 	expect(nav.viewed?.name).toBe('a');
 
@@ -141,7 +140,7 @@ test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the ag
 test('the selection stays on a row when the list shrinks', () => {
 	const team = fake('a', 'b', 'c');
 	const nav = new AgentNav(() => team.port);
-	nav.key(key('down'), '');
+	nav.show_picker();
 	nav.key(key('down'), '');
 	nav.key(key('down'), '');
 	expect(nav.selected).toBe(2);
@@ -150,32 +149,50 @@ test('the selection stays on a row when the list shrinks', () => {
 	expect(nav.selected).toBe(1);
 });
 
+test('opening an empty menu permits escape; live updates never move focus to another agent', () => {
+	const team = fake('a', 'b');
+	const nav = new AgentNav(() => team.port);
+	nav.show_picker();
+	team.agents[1]!.tool = 'ask_user';
+	expect(nav.rows[0].name).toBe('b');
+	expect(nav.selected).toBe(1);
+	team.agents.splice(0);
+	expect(nav.picking).toBe(true);
+	expect(nav.selected).toBeUndefined();
+	expect(nav.hint).toBe('Esc cancel');
+	expect(nav.key(key('return'), '')).toBe(true);
+	expect(nav.key(key('escape'), '')).toBe(true);
+	expect(nav.picking).toBe(false);
+	expect(nav.keys('rest')).toBe('rest');
+});
+
 test('the key line names the panel keys while it has them', () => {
 	const team = fake('a');
 	const nav = new AgentNav(() => team.port);
 
-	expect(nav.keys('rest')).toBe('↓ agents · rest');
-	nav.key(key('down'), '');
-	expect(nav.keys('rest')).toContain('Enter open');
+	expect(nav.keys('rest')).toBe('rest');
+	nav.show_picker();
+	expect(nav.hint).toContain('Enter open');
+	expect(nav.keys('rest')).toBe('');
 	nav.open('a');
-	expect(nav.keys('rest')).toContain('Esc coordinator');
+	expect(nav.keys('rest')).toContain('Esc agents');
 	expect(new AgentNav(() => undefined).keys('rest')).toBe('rest');
 });
 
-test('/agents lists, opens by name and completes names', () => {
+test('/agents opens the menu, opens by name and completes names', () => {
 	const team = fake('fixer', 'docs');
 	team.agents[0]!.tool = 'read';
 	const nav = new AgentNav(() => team.port);
 
-	expect(agents_command('', nav).text).toBe(
-		'fixer · running · read\ndocs · running',
-	);
-	expect(agents_command(' docs ', nav).text).toBe(
-		'Opened agent docs.',
-	);
+	agents_command('', nav).after();
+	expect(nav.picking).toBe(true);
+	agents_command(' docs ', nav).after();
+	expect(nav.picking).toBe(false);
 	expect(nav.viewed?.name).toBe('docs');
 	expect(() => agents_command('a b', nav)).toThrow('Usage');
-	expect(() => agents_command('x', nav)).toThrow('no agent named x');
+	expect(() => agents_command('x', nav).after()).toThrow(
+		'no agent named x',
+	);
 
 	const { options } = agent_completion('/agents f', nav.rows)!;
 	expect(options.map((o) => o.id)).toEqual(['fixer']);
@@ -192,12 +209,11 @@ test('a panel row fits its width and the window follows the selection', () => {
 		finished: false,
 	};
 
-	expect(agent_line(row, 80, false, false)).toBe(
+	expect(agent_line(row, 80, false)).toBe(
 		'  fixer · running · read · ⎇ agents/fixer',
 	);
-	expect(agent_line(row, 80, true, false).startsWith('›')).toBe(true);
-	expect(agent_line(row, 80, false, true).startsWith('●')).toBe(true);
-	expect(string_width(agent_line(row, 20, false, false))).toBe(20);
+	expect(agent_line(row, 80, true).startsWith('›')).toBe(true);
+	expect(string_width(agent_line(row, 20, false))).toBe(20);
 
 	expect(window_start(10, undefined)).toBe(0);
 	expect(window_start(10, 3)).toBe(0);

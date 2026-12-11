@@ -68,14 +68,11 @@ export function track_ended_agents(
 				.map((a) => ({ id: a.id, name: a.name, status: status(a) })),
 	};
 	services.resume_session = (id) => {
-		const agent = history
-			.list(workspace)
-			.flatMap((s) => history.agents(workspace, s.id))
-			.find((a) => a.id === id);
+		const agent = history.saved_agent(workspace, id);
 
 		// A running agent keeps saving its own transcript, so leaving the
 		// session it works for would let two writers share one session.
-		if (agent && live?.(agent.id, agent.name))
+		if (agent && live?.(id, agent.name))
 			throw new Error(`Agent ${agent.name} is still running.`);
 		resume(id);
 		ended = load_ended_agents(

@@ -8,25 +8,22 @@
 	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
 	import {
+		agents_status_text,
+		agent_view_hint_text,
 		css_code_colors,
 		css_theme,
 		status_words,
 		tab_state,
 		tab_title,
-		viewing_agent_text,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import AgentHistory from './agent-history.svelte';
 	import AgentsPanel from './agents-panel.svelte';
 	import Approvals from './approvals.svelte';
-	import {
-		is_image_file,
-		rejected_message,
-		type Held,
-	} from './attach.ts';
+	import { is_image_file, rejected_message } from './attach.ts';
 	import Composer from './composer.svelte';
 	import { set_app } from './context.ts';
-	import { agent_nav } from './extensions/index.ts';
+	import { PageAgents } from './extensions/index.ts';
 	import { FileDrop } from './file-drop.svelte.ts';
 	import ObservabilityPage from './observability/page.svelte';
 	import { is_observability_hash } from './observability/report.ts';
@@ -65,29 +62,15 @@
 		now: () => session.now,
 	});
 
-	// A live agent opens its conversation; an ended one resumes its saved
-	// session as the conversation, as /history does.
-	function open_agent(id: string) {
-		const row = session.agents.find(
-			(a) => (a.saved_id ?? a.name) === id,
-		);
+	const agents = new PageAgents(session);
 
-		void session.act(
-			row?.ended
-				? { action: 'resume', id }
-				: { action: 'agent_view', name: id },
-		);
-	}
+	const agent_status = $derived(
+		!session.viewing &&
+			!agents.picker.active &&
+			agents_status_text(session.agents),
+	);
 
-	// The agents panel's keys act through the same actions the rows do.
-	agent_nav.bind({
-		rows: () => session.agents,
-		viewing: () => session.viewing,
-		open: open_agent,
-		stop: (name) => void session.act({ action: 'agent_stop', name }),
-		hide: (id) => void session.act({ action: 'agent_hide', id }),
-		back: () => void session.act({ action: 'agent_view' }),
-	});
+	const draft = $derived(agents.draft);
 
 	// A finished agent's row may be gone from the panel; its view stays.
 	const viewing_row = $derived(
@@ -96,10 +79,14 @@
 		),
 	);
 
-	const viewing_status = $derived(viewing_row?.status ?? 'finished');
-
 	// F2 opens the settings page and Escape leaves it.
 	function page_key(event: KeyboardEvent) {
+		if (route === 'chat' && agents.key(event)) {
+			event.preventDefault();
+
+			return;
+		}
+
 		if (
 			event.key === 'F2' ||
 			(route === 'approvals' && event.key === 'Escape')
@@ -143,14 +130,6 @@
 					: session.now - session.run_started_at,
 		}),
 	);
-
-	// The draft and its image chips outlive the chat route.
-	let draft = $state('');
-	let attachments = $state<Held[]>([]);
-	let next_chip = $state(1);
-
-	// The queued item being edited goes back in front of this one.
-	let before: number | undefined;
 
 	// A widget shows inside its reply until it is pinned here.
 	const pinned = $derived(session.widgets.filter((w) => w.pinned));
@@ -238,14 +217,6 @@
 	{:else}
 		<div class="body">
 			<main class="column">
-				{#if session.viewing}
-					<p class="viewing-agent" role="status">
-						{viewing_agent_text(
-							viewing_row?.name ?? session.viewing,
-							viewing_status,
-						)}
-					</p>
-				{/if}
 				<Transcript
 					messages={session.messages}
 					{busy}
@@ -272,23 +243,24 @@
 					theme={css_theme}
 					edit_key=""
 					onedit={async (id) => {
+						const origin = draft;
 						const item = await session.unqueue(id);
 						if (!item) return;
-						composer?.edit(item.text, item.images);
-						before = item.before;
+						origin.restore(item);
+						if (origin === draft) composer?.focus();
 					}}
 					onremove={(id) => void session.unqueue(id)}
 				/>
 				<Composer
 					bind:this={composer}
-					panel_hint={agent_nav.selected === undefined
-						? ''
-						: agent_nav.hint}
-					bind:text={draft}
-					bind:held={attachments}
-					bind:next={next_chip}
+					panel_hint={session.viewing ? agent_view_hint_text : ''}
+					agent_name={viewing_row?.name ??
+						session.viewing ??
+						session.saved_agent_name}
+					agent_key={(event) => agents.key(event)}
+					{draft}
 					commands={session.commands}
-					oncommand={(text) => session.command(text)}
+					oncommand={(text) => agents.command(text)}
 					pick={session.pick}
 					onpick={(id) => session.choose(id)}
 					onpickclose={() => (session.pick = null)}
@@ -301,23 +273,32 @@
 							? undefined
 							: session.act({ action })}
 					onsend={(text, images, steer) =>
-						session
-							.act({
-								action: 'send',
-								text,
-								...(images.length && { images }),
-								...(steer && { steer }),
-								...(before && { before }),
-								...(session.viewing && { agent: session.viewing }),
-							})
-							.finally(() => (before = undefined))}
+						session.act({
+							action: 'send',
+							text,
+							...(images.length && { images }),
+							...(steer && { steer }),
+							...(draft.before && { before: draft.before }),
+							...(session.viewing && { agent: session.viewing }),
+						})}
 					onerror={(message) => session.flash(message)}
-				/>
+				>
+					{#snippet footer()}
+						{#if agent_status}<button
+								class="agents-status"
+								type="button"
+								aria-keyshortcuts="Enter"
+								aria-haspopup="dialog"
+								onclick={() => void agents.show()}
+								>{agent_status}</button
+							> ·
+						{/if}
+					{/snippet}
+				</Composer>
 				<AgentsPanel
 					rows={session.agents}
-					selected={agent_nav.selected}
-					viewing={session.viewing}
-					onopen={open_agent}
+					{agents}
+					focus={() => composer?.focus()}
 				/>
 			</main>
 			{#if pinned.length}

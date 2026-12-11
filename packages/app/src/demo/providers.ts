@@ -12,6 +12,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 			'- `/model` picks a provider and model from those with credentials. The Provider and Model settings (F2) do the same.',
 			`- The Thinking setting (F2) sets how much a reasoning model reasons, from Off to Max. Step ${num('thinking')} showed the block it fills.`,
 			'- Provider API key environment variables, such as `OPENAI_API_KEY`, also work.',
+			'- `/agents` opens the team picker. Enter opens a conversation. From an agent, choose `Back to parent session` in the picker to return.',
 			'- Open two live sessions in one workspace and ask one to message the other. An idle recipient shows the message without starting a turn.',
 			'- Personal role (F2) edits the role shared across projects. You can also ask the agent to change it.',
 			'- A real model is given your `AGENTS.md` and `.agents/skills`; `/skills` and `/context` list them (docs: skills).',

@@ -1,15 +1,14 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
 export { bar, sparkline } from './bars.ts';
 
+export { AgentPicker } from './agent-picker.svelte.ts';
+
 export {
 	agent_completions,
 	agent_row,
 	agent_row_text,
 	agent_rows,
-	agents_list_text,
-	clamp_selection,
 	ended_agent,
-	step_selection,
 	with_ended,
 	type AgentArchive,
 	type AgentRow,

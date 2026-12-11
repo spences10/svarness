@@ -2,7 +2,7 @@ import type { Conversation } from '@svarness/core';
 import {
 	agent_ended_status_text,
 	agent_ended_text,
-	no_agents_text,
+	needs_input_text,
 } from './wording/index.ts';
 
 // What both screens read of an agent: the team's Agent has these.
@@ -17,6 +17,7 @@ export type AgentSource = {
 	readonly branch?: string;
 	/** Where that branch landed: the pull request's URL, or what merging said. */
 	readonly landed?: string;
+	readonly branch_state?: { phase: string };
 	readonly finished: boolean;
 	/** Its session has ended: only its saved session is left, and Enter resumes it. */
 	readonly ended?: boolean;
@@ -57,7 +58,11 @@ export type AgentRow = {
 
 export const agent_row = (agent: AgentSource): AgentRow => ({
 	name: agent.name,
-	status: agent.status,
+	status:
+		agent.tool === 'ask_user' ||
+		agent.branch_state?.phase === 'asking'
+			? needs_input_text
+			: agent.status,
 	detail: agent.tool || agent.landed || agent.latest_status || '',
 	...(agent.branch && { branch: agent.branch }),
 	finished: agent.finished,
@@ -67,36 +72,16 @@ export const agent_row = (agent: AgentSource): AgentRow => ({
 
 export const agent_rows = (
 	agents: readonly AgentSource[],
-): AgentRow[] => agents.map(agent_row);
+): AgentRow[] =>
+	agents
+		.map(agent_row)
+		.sort(
+			(a, b) =>
+				Number(b.status === needs_input_text) -
+				Number(a.status === needs_input_text),
+		);
 
-/**
- * The row ↑ or ↓ selects. From no selection ↓ takes the first row; ↑ on
- * the first row leaves the panel (undefined); ↓ stops at the last.
- */
-export function step_selection(
-	count: number,
-	selected: number | undefined,
-	key: 'up' | 'down',
-): number | undefined {
-	if (!count) return undefined;
-
-	if (selected === undefined) return key === 'down' ? 0 : undefined;
-
-	const next = selected + (key === 'down' ? 1 : -1);
-
-	return next < 0 ? undefined : Math.min(next, count - 1);
-}
-
-/** A selection kept inside the rows left, after the list shrank. */
-export const clamp_selection = (
-	count: number,
-	selected: number | undefined,
-) =>
-	selected === undefined || !count
-		? undefined
-		: Math.min(selected, count - 1);
-
-/** One row as text: the /agents list and a screen reader's label. */
+/** One row as text for a screen reader's label. */
 export const agent_row_text = (row: AgentRow) =>
 	[
 		row.name,
@@ -106,10 +91,6 @@ export const agent_row_text = (row: AgentRow) =>
 	]
 		.filter(Boolean)
 		.join(' · ');
-
-/** The team as /agents lists it. */
-export const agents_list_text = (rows: readonly AgentRow[]) =>
-	rows.length ? rows.map(agent_row_text).join('\n') : no_agents_text;
 
 /** Agent names that start with what the user typed after /agents. */
 export const agent_completions = (

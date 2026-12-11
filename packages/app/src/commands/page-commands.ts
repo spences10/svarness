@@ -89,7 +89,7 @@ const ids = new Set(
 // mounts, which the page does not reach.
 export function page_commands(chat: Pick<Conversation, 'phase'>) {
 	return commands_now(chat.phase === 'idle')
-		.filter((c) => ids.has(c.id))
+		.filter((c) => ids.has(c.id) || c.id === 'agents')
 		.map((c): PageCommand => ({
 			id: c.id,
 			label: c.label,

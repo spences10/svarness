@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import which from 'which';
 import App from './app.svelte';
@@ -1721,13 +1722,13 @@ for (const width of [40, 120]) {
 		});
 
 		try {
-			const listed = await ui.waitForFrame((s) =>
-				s.includes('reviewer · ended'),
+			const closed = await ui.waitForFrame((s) =>
+				s.includes('1 ended'),
 			);
 
-			expect(listed).toContain('↓ agents');
-
-			ui.mockInput.pressArrow('down');
+			expect(closed).not.toContain('reviewer · ended');
+			await ui.mockInput.typeText('/agents');
+			ui.mockInput.pressEnter();
 
 			const chosen = await ui.waitForFrame((s) =>
 				s.includes('› reviewer'),
@@ -1744,6 +1745,51 @@ for (const width of [40, 120]) {
 		}
 	});
 }
+
+test('a resumed agent shows its name on the composer and returns to its parent only on Enter', async () => {
+	const chat = new Conversation({ model: answer });
+	const resumed: string[] = [];
+
+	const ui = await mount(chat, {
+		services: services({
+			session_name: () => 'Long task title',
+			saved_agent_name: () => 'scout',
+			agent_parent: () => 'parent',
+			resume_session: (id) => void resumed.push(id),
+		}),
+	});
+
+	try {
+		const open = async () => {
+			await ui.mockInput.typeText('/agents');
+			ui.mockInput.pressEnter();
+			await frame_with(ui, '› Back to parent session');
+		};
+
+		const frame = await frame_with(ui, 'scout');
+		expect(frame).not.toContain('Long task title');
+
+		const badge = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans)
+			.find((span) => span.text.trim() === 'scout');
+
+		expect(badge?.bg.toInts()).toEqual(
+			RGBA.fromHex(themes[0].accent).toInts(),
+		);
+		await open();
+		ui.mockInput.pressEscape();
+		await frame_with(ui, 'scout');
+		expect(resumed).toEqual([]);
+		await open();
+		ui.mockInput.pressEnter();
+		await until(() => resumed.length > 0);
+		expect(resumed).toEqual(['parent']);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
 
 test('/reload asks main() to build the app again, reopening this session', async () => {
 	const chat = new Conversation({ model: answer });

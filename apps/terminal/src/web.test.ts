@@ -241,6 +241,8 @@ test('the twin hides a panel row, lists both parents’ agents and resumes one a
 			(await post({ action: 'resume', id: 'two-child' })).status,
 		).toBe(200);
 		expect(services.current_session()).toBe('two-child');
+		expect(services.saved_agent_name?.()).toBe('scout');
+		expect(services.agent_parent?.()).toBe('two');
 		expect(chat.messages.map((m) => m.text)).toEqual([
 			'Task for two',
 		]);

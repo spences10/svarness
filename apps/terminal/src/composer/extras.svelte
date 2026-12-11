@@ -1,0 +1,43 @@
+<script lang="ts">
+	import {
+		chip_line,
+		type Attachment,
+	} from '@svarness/app/composer/attachments';
+	import type { Conversation } from '@svarness/core';
+	import QueueList from '@svarness/ui/queue-list.svelte';
+	import { queue_rows, type Theme } from '@svarness/view';
+	import { use_dimensions } from '../dimensions.ts';
+	import Text from '../primitives/text.svelte';
+
+	let {
+		theme,
+		error,
+		chips,
+		queue,
+		onedit,
+		onremove,
+	}: {
+		theme: Theme;
+		error: string;
+		chips: readonly Attachment[];
+		queue?: Conversation['queue'];
+		onedit: (id: number) => void;
+		onremove: (id: number) => void;
+	} = $props();
+
+	const dimensions = use_dimensions();
+</script>
+
+{#if error}<Text fg={theme.danger} content={error} />{/if}
+{#if queue}
+	<QueueList
+		items={queue_rows(queue.items)}
+		{theme}
+		width={dimensions.width}
+		{onedit}
+		{onremove}
+	/>
+{/if}
+{#each chips as chip (chip.token)}
+	<Text fg={theme.accent} content={chip_line(chip)} />
+{/each}
