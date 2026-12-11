@@ -1,5 +1,6 @@
 import { Questions } from '@svarness/ask-user';
 import type { HookedCall } from '@svarness/core';
+import { built_in_tool_names } from '@svarness/model';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -234,6 +235,69 @@ test('the shipped examples load and do what they say', async () => {
 			signal(),
 		),
 	).not.toContain(token);
+});
+
+test('the coding-preferences example blocks what its rules name and lets the rest through', async () => {
+	const slot = user.start!({
+		auth_path: auth_path(),
+		cwd,
+		extension_files: [
+			join(import.meta.dirname, 'examples', 'coding-preferences.ts'),
+		],
+	});
+
+	await slot.ready;
+	expect(slot.found.failed).toEqual([]);
+
+	const before = (name: string, input: HookedCall['input']) =>
+		slot.hooks.before!({ name, input }, signal());
+
+	expect(
+		await before('run_command', { command: 'npm install' }),
+	).toBe('Rule "use-pnpm": Use pnpm in this repo.');
+	expect(
+		await before('run_command', { command: 'pnpm install' }),
+	).toBeUndefined();
+
+	const effect = '$effect(() => {});';
+
+	expect(
+		await before('write_file', {
+			path: 'a.svelte',
+			contents: effect,
+		}),
+	).toContain('no-new-effect');
+	expect(
+		await before('edit_file', {
+			path: 'a.svelte',
+			old_text: 'a',
+			new_text: effect,
+		}),
+	).toContain('no-new-effect');
+
+	// Removing a violation is allowed: only the new text is checked.
+	expect(
+		await before('edit_file', {
+			path: 'a.svelte',
+			old_text: effect,
+			new_text: '',
+		}),
+	).toBeUndefined();
+
+	// The rule is limited to .svelte files.
+	expect(
+		await before('write_file', { path: 'a.ts', contents: effect }),
+	).toBeUndefined();
+	expect(await before('read', { path: 'a.svelte' })).toBeUndefined();
+
+	// The example's tool names are real, so a rename breaks this test.
+	expect(built_in_tool_names).toEqual(
+		expect.arrayContaining([
+			'run_command',
+			'write_file',
+			'edit_file',
+		]),
+	);
 });
 
 test('the published types import nothing, so the build can ship the file as it is', () => {

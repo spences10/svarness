@@ -99,10 +99,16 @@ svarness itself restricts nothing: no approvals, no file rules, no
 sandbox around the model's tools. To add a restriction, or any other
 behaviour, write an extension of your own, as in Pi. Code:
 [apps/terminal/src/extensions/user/](../apps/terminal/src/extensions/user/index.ts)
-(`index.ts`, `registry.ts`, `load.ts`). Two examples to copy are in
+(`index.ts`, `registry.ts`, `load.ts`). Three examples to copy are in
 [examples/](../apps/terminal/src/extensions/user/examples/):
 `confirm-destructive.ts` asks before a command that may destroy work,
-and `redact.ts` masks likely secrets in every tool result.
+`redact.ts` masks likely secrets in every tool result, and
+`coding-preferences.ts` blocks commands and new file text that match a
+list of rules you edit at the top of the file.
+
+The `guardrails.json` files of versions 0.4.0 and 0.5.0
+(`~/.config/svarness/guardrails.json` and a project's
+`.svarness/guardrails.json`) are not read; extensions replaced them.
 
 Where they load from:
 
