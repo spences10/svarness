@@ -9,7 +9,7 @@ import {
 // An event as the row stores it, before its place in the log is known.
 export type EventColumns = {
 	ts: number;
-	type: 'tool_start' | 'tool_end' | 'request';
+	type: 'tool_start' | 'tool_end' | 'request' | 'check' | 'revert';
 	provider: string | null;
 	model: string | null;
 	payload_json: string;
@@ -27,23 +27,25 @@ export type EventColumns = {
 	cost_usd: number | null;
 };
 
-const no_values: Omit<EventColumns, 'ts' | 'type' | 'payload_json'> =
-	{
-		provider: null,
-		model: null,
-		truncated: 0,
-		call_id: null,
-		tool_name: null,
-		is_error: null,
-		error_text: null,
-		exit_code: null,
-		duration_ms: null,
-		input_tokens: null,
-		output_tokens: null,
-		cache_read_tokens: null,
-		cache_write_tokens: null,
-		cost_usd: null,
-	};
+export const no_values: Omit<
+	EventColumns,
+	'ts' | 'type' | 'payload_json'
+> = {
+	provider: null,
+	model: null,
+	truncated: 0,
+	call_id: null,
+	tool_name: null,
+	is_error: null,
+	error_text: null,
+	exit_code: null,
+	duration_ms: null,
+	input_tokens: null,
+	output_tokens: null,
+	cache_read_tokens: null,
+	cache_write_tokens: null,
+	cost_usd: null,
+};
 
 // run_command's result starts with "Exit code N." (packages/core/src/command-run.ts).
 const exit_line = /(?:^|\n)Exit code (-?\d+)\./;

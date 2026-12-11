@@ -56,6 +56,7 @@ const trace = (session_id: string): SessionTrace => ({
 					requests: 0,
 					tools: 1,
 					failures: 1,
+					reverted: null,
 					input_tokens: 0,
 					output_tokens: 0,
 					cost_usd: 0,

@@ -48,6 +48,7 @@ const trace = (...prompts: TraceSpan[][]): SessionTrace => ({
 				requests: 0,
 				tools: spans.length,
 				failures: 0,
+				reverted: null,
 				input_tokens: 0,
 				output_tokens: 0,
 				cost_usd: 0,

@@ -78,3 +78,18 @@ export function label_writer(db: Database, now: () => number) {
 			now(),
 		);
 }
+
+// The newest run of a turn recorded for a prompt, and the sequence its next
+// row takes. A rewound prompt sent again has two runs; the newest is the
+// one that is current.
+export function run_finder(db: Database) {
+	const find = db.prepare<
+		{ turn_id: string; next: number },
+		[string, string, number]
+	>(`SELECT turn_id, max(sequence) + 1 AS next FROM events
+		WHERE workspace = ? AND session_id = ? AND turn_ordinal = ?
+		GROUP BY turn_id ORDER BY max(id) DESC LIMIT 1`);
+
+	return (where: Where, turn_ordinal: number) =>
+		find.get(where.workspace, where.session_id, turn_ordinal);
+}

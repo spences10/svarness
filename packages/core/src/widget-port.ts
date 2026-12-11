@@ -1,10 +1,12 @@
 import type {
+	ChatMessage,
 	PinnedWidget,
 	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
 } from './contracts.ts';
 import type { Conversation } from './conversation.svelte.ts';
+import { widget_marker } from './markers.ts';
 import { args_text } from './transcript.ts';
 import type { Widget } from './widget.svelte.ts';
 
@@ -124,4 +126,25 @@ export function restart_pins(
 			/* the source is gone */
 		}
 	}
+}
+
+// Shows a widget in `reply` with its marker, and returns the record the
+// widget's updates write to.
+export function add_reply_widget(
+	reply: ChatMessage,
+	widget: Widget,
+): WidgetRecord | undefined {
+	reply.widgets ??= [];
+	reply.widgets.push({
+		id: widget.id,
+		source: widget.source,
+		args: { ...widget.args },
+		value: widget.value,
+		updated_at: widget.updated_at,
+		live: widget.live,
+	});
+	reply.text += widget_marker(widget.id);
+
+	// Read back the proxy, so later updates reach the message.
+	return reply.widgets.at(-1);
 }

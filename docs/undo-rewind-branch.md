@@ -35,6 +35,11 @@ is skipped and reported, for example
 whose diff was over 256 KiB cannot be reverted. Undo and rewind wait
 for an idle session.
 
+The observability log records an undo, and each turn a rewind drops,
+as a `revert` event
+([observability](observability.md#what-is-recorded)); a branch writes
+nothing.
+
 Source: `revert_text` in
 [apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts),
 [apps/terminal/src/rewind-panel.svelte](../apps/terminal/src/rewind-panel.svelte),

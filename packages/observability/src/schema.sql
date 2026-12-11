@@ -2,6 +2,10 @@
 -- failed turn can be diagnosed. One row per event. No foreign keys: the log
 -- does not depend on any other module's tables, and a rewind keeps it.
 --
+-- A check is the check command's result after the run's turn; a revert says
+-- the run's file changes were undone, or the run was rewound. Kept in step
+-- with migrations/003-turn-outcomes.sql.
+--
 -- turn_id names one run of a turn. A rewind and resend reuses a
 -- turn_ordinal, so (session_id, turn_ordinal) alone can hold two runs.
 CREATE TABLE events (
@@ -13,7 +17,9 @@ CREATE TABLE events (
     sequence INTEGER NOT NULL CHECK (sequence >= 0),
     -- When the event happened, in ms since the epoch.
     ts INTEGER NOT NULL,
-    type TEXT NOT NULL CHECK (type IN ('tool_start', 'tool_end', 'request')),
+    type TEXT NOT NULL CHECK (
+        type IN ('tool_start', 'tool_end', 'request', 'check', 'revert')
+    ),
     provider TEXT,
     model TEXT,
     -- Redacted and capped JSON; truncated is 1 when the cap cut it.
@@ -50,7 +56,9 @@ FROM events
 WHERE type = 'tool_end';
 
 -- One row per run of a turn: its span, its requests and tool calls, and
--- what they cost.
+-- what they cost. check_outcome is 'failed' when the turn's check failed,
+-- 'passed' when it passed, 'none' when it did not run or was stopped.
+-- reverted is 1 when the run's changes were undone or the run was rewound.
 CREATE VIEW turn_spans AS
 SELECT
     workspace, session_id, turn_id,
@@ -64,7 +72,13 @@ SELECT
     sum(type = 'request' AND is_error = 1) AS request_errors,
     coalesce(sum(input_tokens), 0) AS input_tokens,
     coalesce(sum(output_tokens), 0) AS output_tokens,
-    coalesce(sum(cost_usd), 0) AS cost_usd
+    coalesce(sum(cost_usd), 0) AS cost_usd,
+    CASE
+        WHEN sum(type = 'check' AND is_error = 1) > 0 THEN 'failed'
+        WHEN sum(type = 'check' AND is_error = 0) > 0 THEN 'passed'
+        ELSE 'none'
+    END AS check_outcome,
+    max(type = 'revert') AS reverted
 FROM events
 GROUP BY workspace, session_id, turn_id;
 

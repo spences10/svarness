@@ -34,7 +34,7 @@ import type {
 } from './contracts.ts';
 import type { ConversationOptions } from './conversation-options.ts';
 import { reply_tools, type ExtraTool } from './extra-tools.ts';
-import { skill_marker, widget_marker } from './markers.ts';
+import { skill_marker } from './markers.ts';
 import { MessageQueue, type QueueKind } from './queue.svelte.ts';
 import { record_telemetry } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
@@ -47,9 +47,11 @@ import {
 	run_turn_checks,
 	type ChangeReporter,
 } from './turn-checks.ts';
+import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
 import { view_port } from './view-run.ts';
 import {
+	add_reply_widget,
 	checked_source,
 	restart_pins,
 	widget_port,
@@ -214,6 +216,8 @@ export class Conversation {
 				check: this.#check,
 				checker: this.#checker,
 				report: this.#report,
+				on_check: (o) =>
+					this.#model.outcome?.(this.turns.length - 1, o),
 			},
 			applied_paths(replies),
 			reply,
@@ -484,20 +488,9 @@ export class Conversation {
 		this.widgets = [...this.widgets, widget];
 
 		if (reply) {
-			reply.widgets ??= [];
-			reply.widgets.push({
-				id,
-				source,
-				args: { ...args },
-				value: widget.value,
-				updated_at: widget.updated_at,
-				live: widget.live,
-			});
-			// Read back the proxy, so later updates reach the message.
-			record = reply.widgets.at(-1);
+			record = add_reply_widget(reply, widget);
 
 			if (record) this.#records.set(id, record);
-			reply.text += widget_marker(id);
 		}
 
 		return widget;
@@ -562,8 +555,12 @@ export class Conversation {
 	async undo(): Promise<RevertSummary> {
 		this.require_idle('undoing');
 		const turn = this.turns.findLast((t) => t.changes_applied);
+		const summary = await this.#revert_from(turn?.at_message);
 
-		return this.#revert_from(turn?.at_message);
+		if (turn && !this.#disposed)
+			report_revert(this.#model, [turn], 'undo', true, summary);
+
+		return summary;
 	}
 
 	// Drop turn `turn_index` and everything after it, optionally reverting
@@ -590,6 +587,8 @@ export class Conversation {
 		);
 
 		if (!this.#disposed) {
+			const dropped = this.turns.slice(turn_index);
+			report_revert(this.#model, dropped, 'rewind', files, summary);
 			this.error = undefined;
 			this.messages.splice(turn.at_message);
 			this.#prune();

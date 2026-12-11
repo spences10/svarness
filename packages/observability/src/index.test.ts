@@ -78,7 +78,7 @@ test('creates the tables and views, and records the schema version', () => {
 			db,
 			"SELECT version FROM schema_versions WHERE module = 'observability'",
 		),
-	).toEqual([{ version: 2 }]);
+	).toEqual([{ version: 3 }]);
 });
 
 test('opening twice keeps the rows', () => {

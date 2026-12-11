@@ -2,14 +2,15 @@
 // twin shows it. Types only, like the usage summary: the log's package
 // builds them and the page reads them.
 
-export type TraceSpanKind = 'request' | 'tool';
+export type TraceSpanKind = 'request' | 'tool' | 'check';
 
-// A model request or a tool call. No payload: `span_detail` reads that.
+// A model request, a tool call, or the check command that ran after the
+// turn. No payload: `span_detail` reads that.
 export type TraceSpan = {
 	// Stable while a call runs and after it ends: the id of its first row.
 	id: number;
 	kind: TraceSpanKind;
-	// The tool's name, or the model's.
+	// The tool's name, the model's, or `check`.
 	name: string;
 	started_at: number;
 	// Null for a tool call that has not ended: running, or never finished.
@@ -39,6 +40,9 @@ export type TraceRun = {
 	requests: number;
 	tools: number;
 	failures: number;
+	// How the run's changes were taken back: `undo` reverted its file
+	// changes, `rewind` dropped the turn. Null: not reverted.
+	reverted: 'undo' | 'rewind' | null;
 	input_tokens: number;
 	output_tokens: number;
 	cost_usd: number;
@@ -72,9 +76,10 @@ export type TraceSpanDetail = TraceSpan & {
 	turn_id: string;
 	turn_ordinal: number;
 	call_id: string | null;
-	// The tool's arguments as text: the JSON the model sent, indented.
+	// The tool's arguments as text: the JSON the model sent, indented. For
+	// a check, its command.
 	arguments: string | null;
-	// The tool's result text.
+	// The tool's result text, or what the check command printed.
 	output: string | null;
 	// A request's stored record: stop reason.
 	stop_reason: string | null;

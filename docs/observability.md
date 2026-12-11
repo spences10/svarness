@@ -23,6 +23,28 @@ One row per event, for the terminal and the browser twin alike:
   start and end time. For `run_command` the exit code is read from the
   `Exit code N.` line the result starts with.
 - `request`: provider, model, stop reason, tokens, cost, error.
+- `check`: the check command's result after a turn that changed files
+  ([check](check.md)): the command, status, exit code, start and end
+  time, and its output, redacted and capped like a tool result.
+  `status` is `passed` (exit code 0), `failed` (any other end,
+  including a command that could not start or was killed, with no exit
+  code) or `aborted` (stopped with the turn; no verdict, `is_error`
+  null). It is written to the run of the turn it ran after, even
+  though the check runs after the reply ends.
+- `revert`: a turn's changes were taken back
+  ([undo, rewind and branch](undo-rewind-branch.md)). Its payload has
+  `kind` (`undo`: the file changes of one turn were reverted, written
+  when at least one was; `rewind`: the turn was dropped, one row for
+  each dropped turn), `files` (whether a rewind also reverted the
+  files) and the counts `reverted`, `stale` and `failed`, which are
+  the whole operation's. A branch changes nothing and writes no row.
+  Telemetry forgets a rewound turn; this log keeps it.
+
+Both go to the newest run of the turn's prompt (`turn_ordinal`). A
+prompt that has no run in the log (an older session, or events already
+pruned) gets no `check` or `revert` row. They are written for the
+terminal, the browser twin and agents alike, by
+[outcomes.ts](../packages/observability/src/outcomes.ts).
 
 Not recorded: the text and thinking of the reply (sessions keep them),
 side requests (suggestions, names, summaries), and the messages sent
@@ -43,7 +65,10 @@ Views:
 - `tool_spans`: finished tool calls with start, end and duration. A
   `tool_start` with no `tool_end` for its `call_id` never finished.
 - `turn_spans`: one row per run of a turn, with counts of requests,
-  tools and errors, tokens and cost.
+  tools and errors, tokens and cost, `check_outcome` (`failed` when
+  the turn's check failed, `passed` when it passed, `none` when it did
+  not run or was aborted) and `reverted` (1 when the run's changes
+  were undone or the run was rewound, else 0).
 
 ```sh
 sqlite3 ~/.local/state/svarness/state.db \
@@ -146,10 +171,14 @@ its trace, and each failure on the tools page to its span.
 
 - Each prompt (a turn ordinal) is a block of runs. A run is one
   `turn_id`: a row for the turn, then its model requests and tool
-  calls as bars on one time axis, in start order. A turn rewound and
-  sent again is a second run of the same prompt. A steering message
-  sent during a reply starts the next ordinal, so the reply's events
-  before and after it are two prompts.
+  calls (and its check) as bars on one time axis, in start order. A
+  turn rewound and sent again is a second run of the same prompt. A
+  steering message sent during a reply starts the next ordinal, so the
+  reply's events before and after it are two prompts.
+- A check is a span named `check`, drawn after the turn's other spans;
+  selecting it shows the command, exit code and output. A failed check
+  is red like a failed tool; an aborted one is not. A run whose
+  changes were undone, or that was rewound, is labelled in its row.
 - A failed span is red with a `✗`. `f` (or the checkbox) shows failed
   spans only; `n` selects the next failed span, wrapping.
 - Selecting a span shows its start, time, exit code, model, stop
