@@ -45,32 +45,32 @@ left of the composer's top border, the session name on its right, and
 the keys on a line under it; the header names the model, as the
 terminal's does. Both build the key line from one list, in one order:
 the twin leaves out the keys it does not have (`^T thinking`,
-`^C quit`, `^X unpin`). The header's links to Usage, History and Trace
-(and Approvals, F2) are the twin's way to the pages the terminal opens
-with `/usage`, `/history` and F2; the terminal has no links. Your own
-message shows as you typed it in both apps, except that backtick
-fences and code spans are drawn as code; nothing else in it is read as
-Markdown, so it can start no directive or link. Copying it gives the
-text as displayed, without the backticks of a code span or the fence
-lines. A long message shows its first lines and a line that counts the
-rest and opens it: in the terminal as many lines as the Inline diff
-setting (Ctrl+T or a click opens it), in the twin 40 lines, as for
-diffs, with no setting. An empty conversation shows the same splash as
-the terminal, following the Splash [setting](settings.md). The
-composer grows with the draft, up to a third of the window, and its
-top border counts the lines that are out of view; the terminal also
-numbers them in a gutter, which the twin leaves out because a plain
-textarea cannot line numbers up past a wrapped line. The composer
-stays pinned at the bottom and the transcript follows new output;
-scroll up to stop following, then use "Jump to bottom" (or Ctrl+End)
-to resume. The terminal's scroll keys work wherever focus is: Page
-Up/Down scroll the transcript, Ctrl+Home goes to the top. It follows
-the terminal theme. When a turn settles with nothing queued, both
-composers offer the prompt the model expects next as dim text over an
-empty composer; Tab takes it into the composer and Enter still sends.
-See commands. Relative links in replies open a read-only text view of
-that workspace file (`/file?path=`), read through the same tool the
-model uses.
+`^C ^C quit`, `^X unpin`). The header's links to Usage, History and
+Trace (and Approvals, F2) are the twin's way to the pages the terminal
+opens with `/usage`, `/history` and F2; the terminal has no links.
+Your own message shows as you typed it in both apps, except that
+backtick fences and code spans are drawn as code; nothing else in it
+is read as Markdown, so it can start no directive or link. Copying it
+gives the text as displayed, without the backticks of a code span or
+the fence lines. A long message shows its first lines and a line that
+counts the rest and opens it: in the terminal as many lines as the
+Inline diff setting (Ctrl+T or a click opens it), in the twin 40
+lines, as for diffs, with no setting. An empty conversation shows the
+same splash as the terminal, following the Splash
+[setting](settings.md). The composer grows with the draft, up to a
+third of the window, and its top border counts the lines that are out
+of view; the terminal also numbers them in a gutter, which the twin
+leaves out because a plain textarea cannot line numbers up past a
+wrapped line. The composer stays pinned at the bottom and the
+transcript follows new output; scroll up to stop following, then use
+"Jump to bottom" (or Ctrl+End) to resume. The terminal's scroll keys
+work wherever focus is: Page Up/Down scroll the transcript, Ctrl+Home
+goes to the top. It follows the terminal theme. When a turn settles
+with nothing queued, both composers offer the prompt the model expects
+next as dim text over an empty composer; Tab takes it into the
+composer and Enter still sends. See commands. Relative links in
+replies open a read-only text view of that workspace file
+(`/file?path=`), read through the same tool the model uses.
 
 Security:
 

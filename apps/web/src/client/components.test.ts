@@ -780,7 +780,7 @@ test('the composer frame shows the status on the left of its top border, the nam
 	expect(named).not.toContain('frame-title');
 	expect(named).toContain(key_hints('web', { idle: true }));
 	expect(named).toContain('^Z undo · F2 settings');
-	expect(named).not.toContain('^C quit');
+	expect(named).not.toContain('^C ^C quit');
 	expect(named).not.toContain('/ commands');
 	expect(
 		html(Composer, { ...props, session_name: '' }),

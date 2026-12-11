@@ -88,7 +88,7 @@ describe('key hints', () => {
 
 	test('the terminal names every key, in the order it always has', () => {
 		expect(key_hints('terminal', { idle: true })).toBe(
-			'/ commands · ^T thinking · ^Z undo · F2 settings · ^C quit',
+			'/ commands · ^T thinking · ^Z undo · F2 settings · ^C ^C quit',
 		);
 
 		expect(

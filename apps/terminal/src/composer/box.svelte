@@ -8,6 +8,7 @@
 	} from '@svarness/app/composer';
 	import type { AppServices } from '@svarness/app/services';
 	import type { Theme } from '@svarness/view';
+	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		LineNumberRenderable,
 		PasteEvent,
@@ -118,6 +119,16 @@
 		measure();
 		onchange();
 	}
+
+	// Ctrl+C empties the draft. The footer answers the same press: it says
+	// to press again to quit.
+	onKeyPress((key) => {
+		if (!focused || !key.ctrl || key.shift || key.meta) return;
+
+		if (key.name !== 'c' || !input?.plainText) return;
+		input.clear();
+		changed();
+	});
 </script>
 
 <box
