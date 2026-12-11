@@ -1793,6 +1793,29 @@ test('a resumed agent shows its name on the composer and returns to its parent o
 	}
 });
 
+test('a panel floats over the conversation, and a click outside it is Esc', async () => {
+	const chat = new Conversation({ model: answer });
+	const ui = await mount(chat, { services: services() });
+
+	try {
+		await ui.mockInput.typeText('a half-written thought');
+		await frame_with(ui, 'a half-written thought');
+		ui.mockInput.pressKey('F6');
+
+		const open = await frame_with(ui, themes[1].name);
+
+		// The app is still there round the panel.
+		expect(open).toContain('a half-written thought');
+		await ui.mockMouse.click(0, 0);
+		await ui.waitForFrame((frame) => !frame.includes(themes[1].name));
+		await ui.mockInput.typeText('!');
+		await frame_with(ui, 'a half-written thought!');
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('Ctrl+C clears the draft and says to press again; the second press quits', async () => {
 	const chat = new Conversation({ model: answer });
 	const ui = await mount(chat, { services: services() });

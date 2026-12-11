@@ -364,7 +364,7 @@ textarea {
 	color: var(--text);
 }
 .agents::backdrop {
-	background: var(--bg);
+	background: transparent;
 }
 .agents h2 {
 	margin: 0 0 0.2rem;

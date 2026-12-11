@@ -219,12 +219,12 @@ The mailbox is kept in memory for the session; it is not saved yet.
 
 ## The agents panel
 
-`/agents` opens a centered picker like rewind, hiding the transcript
-and composer until you choose or cancel. With the picker closed, only
-a status count and the command appear in the footer. The picker shows
-each agent's name, status, current tool or latest update, and branch.
-Agents waiting for user input appear first. The rows come from
-`Team.listed`
+`/agents` opens a centered picker like rewind, over the conversation,
+which stays in view round it, until you choose or cancel. With the
+picker closed, only a status count and the command appear in the
+footer. The picker shows each agent's name, status, current tool or
+latest update, and branch. Agents waiting for user input appear first.
+The rows come from `Team.listed`
 ([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
 through `agent_row`
 ([packages/view/src/agents.ts](../packages/view/src/agents.ts)); the
