@@ -163,8 +163,11 @@ export type PixelSource = {
 	frame: number;
 	// Moves it on by `seconds`.
 	step(seconds: number): void;
-	// Nothing more will change.
+	// Nothing more will change, until it is stirred.
 	done: boolean;
+	// The pointer is over it, at this pixel of `size`. The source may move
+	// and stop being done; it is stepped again until it is.
+	stir?(x: number, y: number): void;
 };
 
 // A surface of RGBA pixels, `columns` cells across at most. The app says how
@@ -174,7 +177,8 @@ export type PixelSource = {
 // While `animate` the app steps the source from its own clock, until it is
 // done and `more` is false; once the source is done it calls `ontick` with
 // each step's seconds, so the caller can move its own parts on (the typed
-// lines). Without `animate` the finished frame is drawn once.
+// lines). While `animate`, the pointer moving over it stirs the source.
+// Without `animate` the finished frame is drawn once.
 export type PixelsProps = {
 	columns: number;
 	source: (cell: {

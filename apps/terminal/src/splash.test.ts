@@ -7,6 +7,7 @@ import {
 } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
+import PixelsHost from './test/pixels-host.svelte';
 import Splash from './test/splash-host.svelte';
 
 const theme = themes[0];
@@ -71,6 +72,83 @@ test('a lit sign is not redrawn: the frame count stays put', () => {
 	still.step(1);
 	still.render();
 	expect(still.frame).toBe(frame);
+});
+
+// The rows above the characters and their glow: the frame alone.
+const frame_band = (lit: SplashScene, pixels: Uint8Array) => {
+	const { width, height, tile } = lit.size;
+	const rows = Math.floor((height - tile) / 2 + tile * 0.1);
+
+	return pixels.slice(0, rows * width * 4);
+};
+
+test('the pointer pushes the characters aside, the frame stays, and the sign comes back as it was', () => {
+	const lit = scene(false);
+	const still = lit.render().slice();
+	const { width, height } = lit.size;
+
+	// On the `s`, a little left of its middle.
+	lit.stir(width * 0.47, height * 0.5);
+	expect(lit.done).toBe(false);
+	lit.step(1 / 24);
+	lit.step(1 / 24);
+	const pushed = lit.render().slice();
+
+	expect(pushed).not.toEqual(still);
+	expect(frame_band(lit, pushed)).toEqual(frame_band(lit, still));
+
+	for (let steps = 0; !lit.done; steps++) {
+		if (steps > 240) throw new Error('the sign never came to rest');
+		lit.step(1 / 24);
+	}
+
+	expect(lit.render()).toEqual(still);
+});
+
+test('a pointer in the corner, away from the characters, moves nothing', () => {
+	const lit = scene(false);
+
+	lit.render();
+	const { frame } = lit;
+
+	lit.stir(0, 0);
+	expect(lit.done).toBe(true);
+	lit.step(1 / 24);
+	lit.render();
+	expect(lit.frame).toBe(frame);
+});
+
+test('the mouse over the picture stirs its source at that pixel, unless it is not animated', async () => {
+	const stirs: [number, number][] = [];
+
+	// 10 cells by 5, each 2 pixels across and 4 down.
+	const source = () => ({
+		size: { columns: 10, rows: 5, width: 20, height: 20 },
+		render: () => new Uint8Array(20 * 20 * 4),
+		frame: 0,
+		step() {},
+		done: true,
+		stir: (x: number, y: number) => void stirs.push([x, y]),
+	});
+
+	for (const animate of [true, false]) {
+		const ui = await testRender(PixelsHost, {
+			width: 40,
+			height: 10,
+			props: { columns: 10, animate, source },
+		});
+
+		try {
+			await ui.renderOnce();
+			await ui.mockMouse.moveTo(3, 2);
+			await ui.renderOnce();
+		} finally {
+			await ui.dispose();
+		}
+	}
+
+	// The middle of cell 3, 2, and nothing from the still picture.
+	expect(stirs).toEqual([[7, 10]]);
 });
 
 test('without images the splash draws the sign as blocks, with the facts under it', async () => {

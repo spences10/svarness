@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { NativeImage, type OptimizedBuffer } from '@opentui/core';
+	import {
+		NativeImage,
+		type MouseEvent,
+		type OptimizedBuffer,
+	} from '@opentui/core';
 	import type { PixelSource, PixelsProps } from '@svarness/ui';
 	import {
 		art_cell,
@@ -42,18 +46,46 @@
 
 	const size = $derived(frames?.size);
 
+	// The pointer has stirred the source and it has not come to rest. The
+	// source's `done` is not reactive, so this says when to look again.
+	let stirred = $state(false);
+
 	// Stops once the source is done and nothing else moves, so an idle
 	// picture costs nothing.
-	const moving = $derived(animate && (!frames?.done || more));
+	const moving = $derived(
+		animate && (stirred || !frames?.done || more),
+	);
+
+	// The source that has been done once: the caller's own parts keep
+	// their clock from then on, even while a stir moves it again.
+	let finished: PixelSource | undefined;
 
 	onAnimationTick(
 		() => (moving ? 24 : undefined),
 		(delta) => {
-			if (frames && !frames.done) frames.step(delta / 1000);
-			else ontick?.(delta / 1000);
+			const seconds = delta / 1000;
+
+			if (frames?.done) finished = frames;
+			else frames?.step(seconds);
+
+			if (!frames || finished === frames) ontick?.(seconds);
+
+			if (frames?.done) stirred = false;
 			renderer.requestRender();
 		},
 	);
+
+	// The pointer over the picture, as a pixel of the source.
+	function stir(this: { x: number; y: number }, event: MouseEvent) {
+		if (!animate || !frames?.stir) return;
+		const { width, height, columns, rows } = frames.size;
+
+		frames.stir(
+			((event.x - this.x + 0.5) * width) / columns,
+			((event.y - this.y + 0.5) * height) / rows,
+		);
+		stirred = !frames.done;
+	}
 
 	// The image on screen and the source frame it shows. The same image is
 	// drawn again until the source changes: a new one each draw makes the
@@ -141,6 +173,10 @@
 </script>
 
 {#if size}
-	<box width={size.columns} height={size.rows} renderAfter={draw}
+	<box
+		width={size.columns}
+		height={size.rows}
+		renderAfter={draw}
+		onMouseMove={stir}
 	></box>
 {/if}

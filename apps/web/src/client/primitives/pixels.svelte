@@ -35,20 +35,48 @@
 
 		if (!animate) return;
 		let last = performance.now();
+		// The frame asked for, or 0 while nothing moves.
+		let id = 0;
+		// Done once: the caller's own parts keep their clock from then on,
+		// even while a stir moves the source again.
+		let finished = false;
 
-		let id = requestAnimationFrame(function tick(now) {
+		const tick = (now: number) => {
 			const seconds = (now - last) / 1000;
 
 			last = now;
 
-			if (current.done) ontick?.(seconds);
+			if (current.done) finished = true;
 			else current.step(seconds);
+
+			if (finished) ontick?.(seconds);
 			paint();
+			id = !current.done || more ? requestAnimationFrame(tick) : 0;
+		};
 
-			if (!current.done || more) id = requestAnimationFrame(tick);
-		});
+		id = requestAnimationFrame(tick);
 
-		return () => cancelAnimationFrame(id);
+		// The pointer over the canvas, as a pixel of the source.
+		const stir = (event: PointerEvent) => {
+			const box = canvas.getBoundingClientRect();
+
+			current.stir?.(
+				((event.clientX - box.left) / box.width) * current.size.width,
+				((event.clientY - box.top) / box.height) *
+					current.size.height,
+			);
+
+			if (id || current.done) return;
+			last = performance.now();
+			id = requestAnimationFrame(tick);
+		};
+
+		canvas.addEventListener('pointermove', stir);
+
+		return () => {
+			canvas.removeEventListener('pointermove', stir);
+			cancelAnimationFrame(id);
+		};
 	}
 </script>
 
