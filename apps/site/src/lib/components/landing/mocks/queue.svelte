@@ -19,8 +19,8 @@
 	<div class="m-box composer">
 		<span>keep the old name as an alias</span>
 		<span class="m-muted keys">
-			<span class="m-key">Enter</span> queue
-			<span class="m-key">Ctrl+Enter</span> steer
+			<span class="m-key">Enter</span> steer
+			<span class="m-key">Ctrl+Enter</span> queue
 		</span>
 	</div>
 </Pane>

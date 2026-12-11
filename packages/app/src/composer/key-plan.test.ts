@@ -10,7 +10,7 @@ const base: KeyPlanContext = {
 	picker: false,
 	taken: () => false,
 	tab: () => false,
-	steer: false,
+	ctrl_enter: false,
 	remove_chip: () => false,
 	recall: () => false,
 	scrolled: () => false,
@@ -64,8 +64,8 @@ test('ctrl keys', () => {
 		key_action({ name: 'x', ctrl: true }, { ...base, pins: true }),
 	).toBe('unpin');
 	expect(
-		key_action({ name: 'return' }, { ...base, steer: true }),
-	).toBe('steer');
+		key_action({ name: 'return' }, { ...base, ctrl_enter: true }),
+	).toBe('ctrl_enter');
 });
 
 test('escape stops a running turn, otherwise it is the escape action', () => {

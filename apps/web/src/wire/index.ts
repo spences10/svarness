@@ -162,6 +162,9 @@ export type WireScalars = {
 	// The prompt the user is most likely to send next, offered as ghost text
 	// in the composer. Empty when there is none.
 	suggestion: string;
+	// During a reply Enter queues and Ctrl+Enter steers; false, the other
+	// way round (the "Enter during a reply" setting).
+	enter_queues: boolean;
 	// The session's name, shown at the top right of the composer. Empty
 	// before the session has a title.
 	session_name: string;

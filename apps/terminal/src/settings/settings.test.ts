@@ -93,9 +93,12 @@ test('the HTTP proxy must be an http or https URL', () => {
 	expect(settings.http_proxy).toBe('');
 });
 
-test('queue delivery settings default to Pi-style follow-ups and joined steering, and round-trip', () => {
+test('Enter during a reply defaults to Steer, queue delivery to Pi-style follow-ups and joined steering, and they round-trip', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');
+	expect(settings.enter_reply).toBe('steer');
+	settings.set('enter_reply', 'queue');
+	expect(new Settings(store, '/a').enter_reply).toBe('queue');
 	expect(settings.turn_options.queue_modes()).toEqual({
 		steering: 'all',
 		follow_up: 'one-at-a-time',

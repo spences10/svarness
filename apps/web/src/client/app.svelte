@@ -267,6 +267,7 @@
 					busy={busy && !session.viewing}
 					{status}
 					suggestion={session.suggestion}
+					enter_queues={session.enter_queues}
 					session_name={session.session_name}
 					onkey={(action) =>
 						action === 'undo' && session.viewing

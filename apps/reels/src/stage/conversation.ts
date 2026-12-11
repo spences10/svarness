@@ -17,6 +17,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	check: '',
 	queue: [],
 	suggestion: '',
+	enter_queues: false,
 	session_name: '',
 	tab_title: null,
 	splash: null,

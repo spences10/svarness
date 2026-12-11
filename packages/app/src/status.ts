@@ -43,7 +43,8 @@ export const key_hint = (
 	idle: boolean,
 	pins: boolean,
 	suggestion = false,
-) => key_hints('terminal', { idle, pins, suggestion });
+	enter_queues = false,
+) => key_hints('terminal', { idle, pins, suggestion, enter_queues });
 
 // Tab in the composer: take the suggested prompt. It fills the composer and
 // never sends, and does nothing when there is no suggestion or the user has

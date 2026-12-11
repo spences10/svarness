@@ -12,7 +12,7 @@
 		opens_panel,
 		run_command,
 	} from '@svarness/app/commands/run';
-	import { composer_hint, steer_key } from '@svarness/app/composer';
+	import { ctrl_enter_key } from '@svarness/app/composer';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
 	import {
 		EscapeTap,
@@ -27,11 +27,7 @@
 	import { header_label } from '@svarness/app/model-choices';
 	import { PickFlow } from '@svarness/app/pick-panel/pick-flow.svelte';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
-	import {
-		key_hint,
-		status_text,
-		tab_key,
-	} from '@svarness/app/status';
+	import { status_text, tab_key } from '@svarness/app/status';
 	import { completion_at } from '@svarness/app/watch-completion';
 	import {
 		newest_in_reply,
@@ -238,6 +234,7 @@
 		list_files: (dir) => services?.list_files(dir),
 		run: command,
 		scroll_bottom: () => scroll.bottom(),
+		enter_queues: () => settings.enter_reply === 'queue',
 	});
 
 	async function command(text: string, original: string) {
@@ -335,7 +332,7 @@
 				(!composer.completions.visible &&
 					agents.key(k, composer.draft)),
 			tab: () => tab_key(shown, input),
-			steer: steer_key(key),
+			ctrl_enter: ctrl_enter_key(key),
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
 			scrolled: (k) => scroll.key(k) || output_key(k, chat),
@@ -348,7 +345,7 @@
 		if (action === 'pass') return;
 		else if (action === 'theme') panel = 'theme';
 		else if (action === 'settings') panel = 'settings';
-		else if (action === 'steer') void composer.submit(true);
+		else if (action === 'ctrl_enter') void composer.submit(true);
 		else if (action === 'undo') void command('/undo', '');
 		else if (action === 'thinking') thinking_open = !thinking_open;
 		else if (action === 'pin')
@@ -466,7 +463,7 @@
 					services?.saved_agent_name?.()}
 				focused={!panel && !agents.picking}
 				active={ready}
-				placeholder={composer_hint(idle, shown.suggestion)}
+				placeholder={composer.hint(idle, shown.suggestion)}
 				onchange={() => composer.sync()}
 				onready={(el) => (input = el)}
 				onsubmit={() => composer.submit()}
@@ -478,7 +475,7 @@
 			{agents}
 			messages={shown.messages}
 			copied={selection.copied}
-			hint={key_hint(idle, pinned.length > 0, !!chat.suggestion)}
+			hint={composer.keys(idle, pinned.length > 0)}
 		/>
 	</box>
 	{#if panel || agents.picking}

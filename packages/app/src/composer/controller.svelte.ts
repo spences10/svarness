@@ -1,8 +1,10 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
+import { steers } from '@svarness/view';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
-import { set_draft } from '../composer.ts';
+import { composer_hint, set_draft } from '../composer.ts';
 import type { Feedback } from '../feedback.svelte.ts';
+import { key_hint } from '../status.ts';
 import { apply_completion } from '../watch-completion.ts';
 import {
 	find_image_paths,
@@ -50,6 +52,8 @@ export type ComposerDeps<
 	// Runs a slash command; `original` is the text it came from.
 	run: (text: string, original: string) => Promise<void>;
 	scroll_bottom: () => void;
+	// The "Enter during a reply" setting is Queue, not Steer.
+	enter_queues: () => boolean;
 };
 
 // The composer's behaviour: the draft and its caret, the images attached to
@@ -87,6 +91,21 @@ export class Composer<W extends { query: string }, L> {
 
 	get #input() {
 		return this.#deps.input();
+	}
+
+	// The placeholder, or the suggested prompt in its place.
+	hint(idle: boolean, suggestion: string) {
+		return composer_hint(idle, suggestion, this.#deps.enter_queues());
+	}
+
+	// The key line under the composer.
+	keys(idle: boolean, pins: boolean) {
+		return key_hint(
+			idle,
+			pins,
+			!!this.#deps.chat().suggestion,
+			this.#deps.enter_queues(),
+		);
 	}
 
 	switch_recipient() {
@@ -223,7 +242,7 @@ export class Composer<W extends { query: string }, L> {
 
 	// Enter while a turn runs queues the message; steer (Ctrl+Enter) adds it
 	// to the running turn at its next tool step.
-	async submit(steer = false) {
+	async submit(ctrl_enter = false) {
 		const { chat: get_chat, agents, feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 		const chat = get_chat();
@@ -270,11 +289,13 @@ export class Composer<W extends { query: string }, L> {
 		recipient.clear();
 		this.#deps.scroll_bottom();
 
-		if (chat.phase !== 'idle' || steer || recipient.back.pending)
+		if (chat.phase !== 'idle' || ctrl_enter || recipient.back.pending)
 			return void chat.enqueue(
 				final,
 				images,
-				steer ? 'steer' : 'message',
+				steers(ctrl_enter, this.#deps.enter_queues())
+					? 'steer'
+					: 'message',
 				recipient.back.take(),
 			);
 		await chat.send(final, images);

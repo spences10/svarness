@@ -7,17 +7,20 @@ description: Send messages and commands while the model is replying.
 
 The composer stays open while a reply runs.
 
-- **Enter** queues the message, with its image attachments. Queued
-  items show above the composer and are sent in order when the turn
-  ends.
-- **Ctrl+Enter** steers: the message joins the running turn at its
-  next tool step, as a user message after the tool results and before
-  the next model request. The transcript shows it as a user message
-  with a new reply after it. If the turn makes no further tool call,
-  the message stays queued and goes out after the turn. While idle,
+- **Enter** steers: the message, with its image attachments, joins the
+  running turn at its next tool step, as a user message after the tool
+  results and before the next model request. The transcript shows it
+  as a user message with a new reply after it. If the turn makes no
+  further tool call, the message stays queued and goes out after the
+  turn.
+- **Ctrl+Enter** queues the message. Queued items show above the
+  composer and are sent in order when the turn ends. While idle,
   Ctrl+Enter sends like Enter.
-- Two settings (F2) choose how waiting messages go out, as in Pi's
-  `steeringMode` and `followUpMode`. **Steering delivery**: All
+- The setting **Enter during a reply** (F2) swaps the two: with Queue,
+  Enter queues and Ctrl+Enter steers. The key line under the composer
+  names what each does.
+- Two more settings (F2) choose how waiting messages go out, as in
+  Pi's `steeringMode` and `followUpMode`. **Steering delivery**: All
   together (default) joins every steering message waiting into one
   user message at the tool step; One at a time sends the oldest at
   each step and the rest at later steps. **Queue delivery**: One at a
@@ -57,9 +60,9 @@ on when the panel closes (`queue_paused` in
 The page shows the same queue, drawn by the same component
 ([packages/ui/src/queue-list.svelte](../packages/ui/src/queue-list.svelte)):
 a click on an item's text takes it and its images back into the
-composer, and × removes it. Enter queues during a reply; Ctrl+Enter
-steers, as in the terminal, with no button. The page has no ↑ key for
-the last item.
+composer, and × removes it. Enter and Ctrl+Enter steer and queue as in
+the terminal, by the same setting, with no button. The page has no ↑
+key for the last item.
 
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)

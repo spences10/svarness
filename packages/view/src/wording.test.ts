@@ -2,7 +2,7 @@ import type { CommandRun, CommandStatus } from '@svarness/core';
 import { describe, expect, test } from 'vite-plus/test';
 import { change_label, command_label } from './command.ts';
 import { scope_label } from './format.ts';
-import { queue_when } from './queue.ts';
+import { queue_when, steers } from './queue.ts';
 import { status_words } from './status.ts';
 import { thinking_label } from './thinking.ts';
 import {
@@ -65,6 +65,13 @@ describe('wording is what the logic shows', () => {
 	test('queue, thinking and usage scope', () => {
 		expect(queue_when('steer')).toBe(next_tool_step_text);
 		expect(queue_when('message')).toBe(after_reply_text);
+	});
+
+	test('Enter steers and Ctrl+Enter queues, or the other way round when the setting is Queue', () => {
+		expect(steers(false, false)).toBe(true);
+		expect(steers(true, false)).toBe(false);
+		expect(steers(false, true)).toBe(false);
+		expect(steers(true, true)).toBe(true);
 		expect(thinking_label(true, 4000)).toBe('Thinking… 4s');
 		expect(thinking_label(false, 4000)).toBe('Thought for 4s');
 		expect(scope_label('session')).toBe(this_session_text);
@@ -100,6 +107,12 @@ describe('key hints', () => {
 		).toStartWith('Tab take suggestion · ^X unpin · / commands');
 
 		expect(key_hints('terminal', { idle: false })).toBe(
+			'Enter steer · ^Enter queue · Esc stop · / commands · ^T thinking · F2 settings',
+		);
+
+		expect(
+			key_hints('terminal', { idle: false, enter_queues: true }),
+		).toBe(
 			'Enter queue · ^Enter steer · Esc stop · / commands · ^T thinking · F2 settings',
 		);
 	});
@@ -110,8 +123,12 @@ describe('key hints', () => {
 		);
 
 		expect(key_hints('web', { idle: false })).toBe(
-			'Enter queue · ^Enter steer · Esc stop · F2 settings',
+			'Enter steer · ^Enter queue · Esc stop · F2 settings',
 		);
+
+		expect(
+			key_hints('web', { idle: false, enter_queues: true }),
+		).toBe('Enter queue · ^Enter steer · Esc stop · F2 settings');
 
 		for (const state of states) {
 			const terminal = key_hints('terminal', state).split(' · ');
