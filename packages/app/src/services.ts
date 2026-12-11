@@ -59,6 +59,9 @@ export type AppServices = {
 		images: ImageAttachment[];
 	};
 	resume_session(id: string): void;
+	// The saved agent session's coordinator, not the source of a branch.
+	agent_parent?(): string | undefined;
+	saved_agent_name?(): string | undefined;
 	// The resumed session's agents, ended and read-only. Absent in the demo.
 	ended_agents?(): readonly EndedAgent[];
 	agent_archive?: AgentArchive;

@@ -197,6 +197,7 @@ export function bind_session_services(
 ) {
 	const controller = new AbortController();
 	let id = $state<string>(randomUUID());
+	const agent = $derived(history.saved_agent(workspace, id));
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
@@ -314,8 +315,8 @@ export function bind_session_services(
 		current_session: () => id,
 		session_name: () => name,
 		session_title: () => history.title(workspace, id),
-		// The name is written now, so the save on the next turn reads it back
-		// and keeps it instead of deriving a title again.
+		agent_parent: () => agent?.parent,
+		saved_agent_name: () => agent?.name,
 		rename_session(title) {
 			const stored = history.set_title(
 				workspace,
