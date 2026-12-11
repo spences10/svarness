@@ -385,3 +385,117 @@ test('a conversation records its check, undo and rewind through the observed mod
 		[1, 'rewind'],
 	]);
 });
+
+const day_ms = 86_400_000;
+const monday = Date.UTC(2026, 0, 5, 12);
+
+// A turn on Monday, then what happens to it later; the clock is the time of
+// the undo or rewind.
+function monday_turn() {
+	const db = open_database(':memory:');
+	let clock = monday;
+	const store = open_observability(db, { redact, now: () => clock });
+
+	store.record(where, 0, {
+		type: 'request',
+		provider: 'p',
+		model: 'm',
+		started_at: monday - 4000,
+		ended_at: monday,
+		stop_reason: 'stop',
+		input_tokens: 1,
+		output_tokens: 1,
+		cache_read_tokens: 0,
+		cache_write_tokens: 0,
+		cost_usd: 0.1,
+	});
+	store.end_turn();
+
+	return {
+		db,
+		store,
+		at: (time: number) => {
+			clock = time;
+		},
+	};
+}
+
+test('an undo two days later leaves the turn on its own day', () => {
+	const { db, store, at } = monday_turn();
+	at(monday + 2 * day_ms);
+	store.record_outcome(where, 0, revert('undo'));
+
+	expect(
+		rows(
+			db,
+			'SELECT started_at, ended_at, events, reverted FROM turn_spans',
+		),
+	).toEqual([
+		{
+			started_at: monday - 4000,
+			ended_at: monday,
+			events: 2,
+			reverted: 1,
+		},
+	]);
+
+	const range = { from: 0, to: monday + 10 * day_ms };
+
+	expect(store.overview(range).days).toMatchObject([
+		{ day: '2026-01-05', turns: 1 },
+		// the day of the undo has no turn
+	]);
+
+	// A range that ends on Tuesday still holds the turn, and one that
+	// starts on Wednesday does not.
+	expect(
+		store.overview({ from: 0, to: monday + day_ms }).totals.turns,
+	).toBe(1);
+	expect(
+		store.overview({ from: monday + 2 * day_ms - 1, to: range.to })
+			.totals.turns,
+	).toBe(0);
+});
+
+test('a check that ends after the last request does not move ended_at', () => {
+	const { db, store } = monday_turn();
+
+	store.record_outcome(
+		where,
+		0,
+		check({
+			started_at: monday + 3 * day_ms,
+			ended_at: monday + 3 * day_ms + 1000,
+		}),
+	);
+
+	expect(
+		rows(
+			db,
+			'SELECT started_at, ended_at, check_outcome FROM turn_spans',
+		),
+	).toEqual([
+		{
+			started_at: monday - 4000,
+			ended_at: monday,
+			check_outcome: 'failed',
+		},
+	]);
+});
+
+test('a turn with only a revert left is not in turn_spans, the totals or the trace', () => {
+	const { db, store, at } = monday_turn();
+	at(monday + 2 * day_ms);
+	store.record_outcome(where, 0, revert('undo'));
+	// Pruning by age drops the turn's request and keeps the young revert.
+	db.exec("DELETE FROM events WHERE type = 'request'");
+
+	expect(rows(db, 'SELECT * FROM turn_spans')).toEqual([]);
+
+	const range = { from: 0, to: monday + 10 * day_ms };
+	const overview = store.overview(range);
+
+	expect(overview.days).toEqual([]);
+	expect(overview.totals.turns).toBe(0);
+	expect(session_trace(db, 's1').prompts).toEqual([]);
+});

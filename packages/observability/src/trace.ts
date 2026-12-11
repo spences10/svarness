@@ -205,6 +205,9 @@ export function session_trace(
 	const by_prompt = new Map<number, TraceRun[]>();
 
 	for (const [turn_id, held] of by_run) {
+		// Only a revert is left, the run's own events having been pruned.
+		if (held.every((r) => r.type === 'revert')) continue;
+
 		const ordinal = held[0].turn_ordinal;
 		const runs = by_prompt.get(ordinal) ?? [];
 		runs.push(run_of(turn_id, held));

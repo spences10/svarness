@@ -27,6 +27,10 @@ const turn_outcomes = read_sql(
 	new URL('./migrations/003-turn-outcomes.sql', import.meta.url),
 );
 
+const turn_span_times = read_sql(
+	new URL('./migrations/004-turn-span-times.sql', import.meta.url),
+);
+
 export type { EvalLabel } from './rows.ts';
 
 export { observe_model, type ObservedScope } from './observe.ts';
@@ -92,9 +96,10 @@ export function open_observability(
 		now = Date.now,
 	}: ObservabilityOptions,
 ) {
-	apply_schema(db, 'observability', 3, observability_schema, [
+	apply_schema(db, 'observability', 4, observability_schema, [
 		{ version: 2, sql: eval_runs },
 		{ version: 3, sql: turn_outcomes },
+		{ version: 4, sql: turn_span_times },
 	]);
 
 	const write_label = label_writer(db, now);

@@ -1,4 +1,8 @@
-import { open_database, type Database } from '@svarness/sqlite';
+import {
+	open_database,
+	read_sql,
+	type Database,
+} from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_observability } from './index.ts';
 
@@ -74,6 +78,11 @@ const shape = (db: Database) => ({
 			"SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name",
 		)
 		.values(),
+	view_sql: db
+		.prepare(
+			"SELECT name, sql FROM sqlite_master WHERE type = 'view' ORDER BY name",
+		)
+		.values(),
 	view_columns: db
 		.prepare('SELECT name FROM pragma_table_info(?)')
 		.values('turn_spans'),
@@ -100,7 +109,7 @@ test('a version 2 database upgrades with its rows and ids kept', () => {
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
-	).toEqual([[3]]);
+	).toEqual([[4]]);
 
 	expect(
 		db.prepare('SELECT tool_name, ended_at FROM tool_spans').values(),
@@ -144,7 +153,7 @@ test('an upgraded database has the same tables, indexes and views as a new one',
 	expect(shape(fresh).view_columns.flat()).toContain('reverted');
 });
 
-test('a database of version 1 reaches version 3 in one open', () => {
+test('a database of version 1 reaches version 4 in one open', () => {
 	const db = open_database(':memory:');
 	db.exec(
 		version_2.replace(
@@ -161,7 +170,7 @@ test('a database of version 1 reaches version 3 in one open', () => {
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
-	).toEqual([[3]]);
+	).toEqual([[4]]);
 });
 
 test('opening an upgraded database again changes nothing', () => {
@@ -170,4 +179,62 @@ test('opening an upgraded database again changes nothing', () => {
 	const before = shape(db);
 	open_observability(db, { redact });
 	expect(shape(db)).toEqual(before);
+});
+
+// A database as version 3 shipped it: turn_spans takes its times from every
+// row of the run, and the log holds a turn, then a check and an undo days
+// later.
+function version_3_database() {
+	const db = old_database();
+	db.exec(
+		read_sql(
+			new URL('./migrations/003-turn-outcomes.sql', import.meta.url),
+		),
+	);
+	db.exec(
+		"UPDATE schema_versions SET version = 3 WHERE module = 'observability'",
+	);
+	db.exec(`INSERT INTO events
+		(workspace, session_id, turn_id, turn_ordinal, sequence, ts, type, payload_json, is_error)
+		VALUES
+		('/w', 's', 't1', 0, 2, 900000000, 'check', '{}', 0),
+		('/w', 's', 't1', 0, 3, 900000500, 'revert', '{}', NULL),
+		('/w', 's', 't2', 1, 0, 900000600, 'revert', '{}', NULL)`);
+
+	return db;
+}
+
+const turn_times = (db: Database) =>
+	db
+		.prepare(
+			'SELECT turn_id, started_at, ended_at, events, check_outcome, reverted FROM turn_spans ORDER BY turn_id',
+		)
+		.values();
+
+test('version 3 becomes version 4 with its rows kept and turn times from the turn alone', () => {
+	const db = version_3_database();
+
+	// Before: the check and the undo stretch the turn.
+	expect(turn_times(db)).toEqual([
+		['t1', 50, 900000500, 4, 'passed', 1],
+		['t2', 900000600, 900000600, 1, 'none', 1],
+	]);
+
+	open_observability(db, { redact });
+
+	expect(db.prepare('SELECT count(*) FROM events').values()).toEqual([
+		[5],
+	]);
+	expect(turn_times(db)).toEqual([['t1', 50, 200, 4, 'passed', 1]]);
+	expect(
+		db
+			.prepare(
+				"SELECT version FROM schema_versions WHERE module = 'observability'",
+			)
+			.values(),
+	).toEqual([[4]]);
+
+	const fresh = open_database(':memory:');
+	open_observability(fresh, { redact });
+	expect(shape(db)).toEqual(shape(fresh));
 });
