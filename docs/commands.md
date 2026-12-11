@@ -11,29 +11,29 @@ Enter runs. Registry and handlers:
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
-`/name`, `/reload`, `/undo`, `/rewind`, `/compact`, `/login` and
-`/logout`. The picker marks them "after the reply". The rest run at
-once.
+`/name`, `/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login`
+and `/logout`. The picker marks them "after the reply". The rest run
+at once.
 
 The [browser twin](web.md) lists the commands that only print a
 message or change a setting or the session, and runs them in the
 terminal's process with the same code: `/check`, `/suggest`, `/tools`,
-`/new`, `/name`, `/undo`, `/compact`, `/usage`, `/observability`,
-`/skills`, `/context`, `/watch`, `/widgets`, `/unwatch` and `/pin`.
-The page shows the message; one that changes the conversation is
-queued while a reply runs, as above. `/model`, `/logout`, `/history`,
-`/resume` and `/theme` answer with a list instead: the page opens the
-same picker above the composer, what you type filters it, Up and Down
-move, Enter chooses and Esc closes. The choice is applied in the
-terminal's process with the code the terminal runs when you choose a
-row: a model sets the provider and model, a stored login is removed
-(after the reply, while one runs), a theme sets the Theme setting and
-the page follows, and a session is resumed with the page's resume
-action. `/help` in the page opens the `/` picker. Commands that open a
-panel (`/settings`, `/rewind`, `/login`), ask a question (`/trust`),
-restart or start the app (`/reload`, `/web`) and the extensions'
-commands run only in the terminal. The page opens its own
-[agents picker](agents.md) for `/agents`.
+`/new`, `/name`, `/undo`, `/eval`, `/compact`, `/usage`,
+`/observability`, `/skills`, `/context`, `/watch`, `/widgets`,
+`/unwatch` and `/pin`. The page shows the message; one that changes
+the conversation is queued while a reply runs, as above. `/model`,
+`/logout`, `/history`, `/resume` and `/theme` answer with a list
+instead: the page opens the same picker above the composer, what you
+type filters it, Up and Down move, Enter chooses and Esc closes. The
+choice is applied in the terminal's process with the code the terminal
+runs when you choose a row: a model sets the provider and model, a
+stored login is removed (after the reply, while one runs), a theme
+sets the Theme setting and the page follows, and a session is resumed
+with the page's resume action. `/help` in the page opens the `/`
+picker. Commands that open a panel (`/settings`, `/rewind`, `/login`),
+ask a question (`/trust`), restart or start the app (`/reload`,
+`/web`) and the extensions' commands run only in the terminal. The
+page opens its own [agents picker](agents.md) for `/agents`.
 
 | Command          | Does                                                                 | Page               |
 | ---------------- | -------------------------------------------------------------------- | ------------------ |
@@ -50,6 +50,7 @@ commands run only in the terminal. The page opens its own
 | `/reload`        | Build the app again in place, reopening this session                 | sessions           |
 | `/undo`          | Revert the last turn's file changes (Ctrl+Z)                         | undo-rewind-branch |
 | `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                      | undo-rewind-branch |
+| `/eval`          | Save the latest turn that changed files as an eval case: `save`      | evals              |
 | `/compact`       | Summarise older turns to free context; text is focus                 | compaction         |
 | `/usage`         | Show model and tool usage                                            | usage              |
 | `/observability` | Show the tool and request log: 24h, 7d, 30d, all                     | observability      |
