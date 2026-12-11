@@ -77,9 +77,11 @@ export async function draw_cover(
 // It also reports key repeat and release, which hold-to-talk needs.
 // Images (the splash) are sent compressed: a frame is about a fortieth
 // of the size, so the splash's animation keeps its pace.
+// Ctrl+C is the app's: the first press says to press again (footer.svelte).
 const terminal_options = {
 	useKittyKeyboard: { events: true },
 	kittyImageTransport: 'zlib',
+	exitOnCtrlC: false,
 } as const;
 
 // The command-line choices of a live session.

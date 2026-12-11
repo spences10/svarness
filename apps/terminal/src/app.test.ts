@@ -138,6 +138,8 @@ async function mount(
 		width,
 		height,
 		kittyKeyboard: true,
+		// As the app is opened (open-app.ts): Ctrl+C is the app's.
+		exitOnCtrlC: false,
 		props: {
 			conversation,
 			mode: 'Offline fixture',
@@ -1787,6 +1789,27 @@ test('a resumed agent shows its name on the composer and returns to its parent o
 		expect(resumed).toEqual(['parent']);
 	} finally {
 		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('Ctrl+C clears the draft and says to press again; the second press quits', async () => {
+	const chat = new Conversation({ model: answer });
+	const ui = await mount(chat, { services: services() });
+
+	try {
+		await ui.mockInput.typeText('a half-written thought');
+		await frame_with(ui, 'a half-written thought');
+		ui.mockInput.pressKey('c', { ctrl: true });
+
+		const hinted = await frame_with(ui, 'Press Ctrl+C again to quit');
+
+		expect(hinted).not.toContain('a half-written thought');
+		expect(ui.renderer.isDestroyed).toBe(false);
+		ui.mockInput.pressKey('c', { ctrl: true });
+		await until(() => ui.renderer.isDestroyed);
+	} finally {
+		if (!ui.renderer.isDestroyed) await ui.dispose();
 		chat.dispose();
 	}
 });

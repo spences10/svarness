@@ -39,7 +39,7 @@ Handler: `onKeyPress` in
 | PgUp / PgDn                  | Scroll                                                                           |
 | Ctrl+End                     | Jump to the end of the log and follow new output                                 |
 | Ctrl+Home                    | Jump to the top of the log                                                       |
-| Ctrl+C                       | Quit                                                                             |
+| Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
 
 Ctrl+Enter needs the kitty keyboard protocol (kitty, WezTerm, Ghostty,
 foot, recent iTerm2); Alt+Enter also steers, for terminals without it.

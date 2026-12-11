@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
+	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
 	import { context_meter, type ChatMessage } from '@svarness/core';
@@ -8,6 +9,8 @@
 		meter_text,
 		type Theme,
 	} from '@svarness/view';
+	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';
 	import Box from './primitives/box.svelte';
 	import Text from './primitives/text.svelte';
@@ -26,6 +29,24 @@
 		copied?: string;
 	} = $props();
 
+	const renderer = getRenderer();
+	const quit = new QuitKey();
+
+	onDestroy(() => quit.dispose());
+
+	// Ctrl+C quits on the second press; with Shift it copies a selection.
+	// The composer answers the first press too: it empties the draft.
+	onKeyPress((key) => {
+		if (!key.ctrl || key.shift || key.meta || key.name !== 'c')
+			return;
+		key.preventDefault();
+
+		if (quit.press()) renderer.destroy();
+	});
+
+	// What takes the key line's place for a moment.
+	const notice = $derived(quit.hint || copied);
+
 	const dimensions = use_dimensions();
 	const meter = $derived(context_meter(messages));
 	const shown = $derived(meter ? meter_text(meter) : '');
@@ -35,12 +56,12 @@
 	);
 
 	const status = $derived(
-		agents && !agents.viewed && !agents.picking && !copied
+		agents && !agents.viewed && !agents.picking && !notice
 			? agents_status_text(agents.rows)
 			: '',
 	);
 
-	const rest = $derived(copied || (agents?.keys(hint) ?? hint));
+	const rest = $derived(notice || (agents?.keys(hint) ?? hint));
 
 	const keys = $derived(
 		clip_label(

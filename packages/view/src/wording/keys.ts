@@ -27,7 +27,7 @@ const key_hint_list: KeyHint[] = [
 	{ text: '^T thinking', when: 'both', only: 'terminal' },
 	{ text: '^Z undo', when: 'idle' },
 	{ text: 'F2 settings', when: 'both' },
-	{ text: '^C quit', when: 'idle', only: 'terminal' },
+	{ text: '^C ^C quit', when: 'idle', only: 'terminal' },
 ];
 
 // The key line under the composer.
@@ -54,3 +54,6 @@ export function key_hints(
 		.flatMap((hint) => (shown(hint) ? [hint.text] : []))
 		.join(' · ');
 }
+
+// What the first Ctrl+C says in the terminal, while a second one quits.
+export const quit_again_text = 'Press Ctrl+C again to quit';

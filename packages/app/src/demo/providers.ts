@@ -6,7 +6,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 		[
 			'Everything so far used a scripted model. A real one is the same app with a provider behind it.',
 			'',
-			'To leave the demo: press Ctrl+C, then start `svarness` without `--demo` in your project (`npx svarness`). In that session:',
+			'To leave the demo: press Ctrl+C twice, then start `svarness` without `--demo` in your project (`npx svarness`). In that session:',
 			'',
 			'- `/login` stores an API key, or signs in where the provider offers it. Keys are masked as you type.',
 			'- `/model` picks a provider and model from those with credentials. The session remembers the choice. Use /model default to start new sessions with it.',
