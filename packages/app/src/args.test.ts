@@ -138,3 +138,9 @@ test('--demo and --help combine with the default --workspace from pnpm run start
 		),
 	).toMatchObject({ cwd: '/repo/sub' });
 });
+
+test('eval hands everything after it on, with no UI', () => {
+	expect(
+		parse_launch(['eval', 'run', '--model', 'a/b'], '/project'),
+	).toEqual({ kind: 'eval', args: ['run', '--model', 'a/b'] });
+});

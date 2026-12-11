@@ -10,8 +10,9 @@ description:
 `packages/eval` measures a harness change. The model stays fixed, the
 harness changes, and each side is judged over repeated runs: which
 checks passed, whether the whole task passed, and what it cost in
-tokens and dollars. It is a developer tool: the published `svarness`
-package does not depend on it.
+tokens and dollars. `svarness eval run` and `svarness eval compare`
+work on your own project from an installed `svarness` (see Run on your
+own project); `improve` is for this repository only.
 
 **Real runs call your model providers and bill your account.** Each
 run is a full tool loop with several model requests, and there is one
@@ -32,10 +33,14 @@ pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mo
 - `--attempts N`: attempts per case and model, default 3.
 - `--case name`: run only this case; repeat for several.
 - `--cases dir`: a different directory of cases, default
-  `packages/eval/cases/tuning`. `--cases packages/eval/cases/held-out`
-  runs the held-out suite (see Suites).
+  `packages/eval/cases/tuning` (`.svarness/evals` for
+  `svarness eval`). `--cases packages/eval/cases/held-out` runs the
+  held-out suite (see Suites).
 - `--out file`: results file, default `eval-results/<time>.json`
-  (git-ignored).
+  (git-ignored; `.svarness/eval-results/<time>.json` for
+  `svarness eval`).
+- `--workspace dir`: the project folder, default where the command
+  started. A `base` case is checked out from its git repository.
 - `--rounds N` and `--timeout seconds`: limits for one turn, defaults
   in `packages/eval/src/run.ts` and `cli.ts`.
 - `--thinking level`: the thinking level for every model.
@@ -51,6 +56,36 @@ count or time limit, is recorded in the run's `error` and its checks
 still run on what it left.
 
 Runs go one at a time, models in the order given.
+
+## Run on your own project
+
+```sh
+svarness eval run --model <provider>/<model>
+svarness eval compare .svarness/eval-results/a.json .svarness/eval-results/b.json
+```
+
+No UI starts. The command is `packages/eval/src/command.ts`; `run` and
+`compare` take the options above, except that the defaults point at
+the project (the folder it was started in, or `--workspace dir`):
+
+- Cases: `.svarness/evals/`, one folder per case, laid out as in Add a
+  case. `--cases dir` names another.
+- Results: `.svarness/eval-results/<time>.json`. Git-ignore that
+  folder.
+- `{checks}` in a check's argv is the shared scripts, shipped in the
+  package as `dist/eval-checks/`; `{bin}` is the project's
+  `node_modules/.bin`.
+- Each attempt runs in a temp directory, from a `fixture/` folder or
+  from a commit of the project (see Add a case, `base`).
+
+A case's `setup` and `checks` are commands that run as you. Cases in
+the project's own folder follow the folder's trust, as
+`.svarness/mcp.json` does ([trust](trust.md)): they run when
+`--approve` is given, or when the folder is saved as trusted (answer
+`/trust` in svarness there), and not with `--no-approve`. Cases from a
+directory outside the project, named by `--cases`, need no decision.
+The Project trust setting (F2) is not read here. `--approve` and
+`--no-approve` are the same flags the terminal takes.
 
 ## Suites
 
@@ -76,13 +111,16 @@ against it.
 ## Add a case
 
 A case is a folder in `packages/eval/cases/tuning` or
-`packages/eval/cases/held-out`:
+`packages/eval/cases/held-out`, or in `.svarness/evals/` of your
+project:
 
 ```
 cases/<name>/
 	case.json
-	fixture/        the files the model starts from
+	fixture/        the files the model starts from (or "base" in case.json)
 	checks/         optional: scripts the checks run, out of the model's sight
+	start.patch     optional: with "base", applied after checkout
+cases/defaults.json optional: setup every case runs first
 ```
 
 `case.json`:
@@ -98,6 +136,32 @@ cases/<name>/
 }
 ```
 
+- `base` replaces `fixture/` for a project that is too large to copy
+  into every case and already has its history in git:
+
+  ```json
+  {
+  	"prompt": "…",
+  	"base": { "commit": "<sha>", "patch": "start.patch" },
+  	"checks": [{ "name": "tests pass", "argv": ["pnpm", "test"] }]
+  }
+  ```
+
+  `commit` is required: the attempt's directory is a detached
+  `git worktree` of the workspace's repository at that commit, removed
+  afterwards unless `--keep`. `patch` is optional: a file in the case
+  folder, applied with `git apply` after checkout, for work that was
+  not committed when the case was saved. A case has exactly one of
+  `fixture/` and `base`; both or neither fails to load. A commit the
+  repository does not have fails that case with an `error`, and the
+  other cases run. The events name the project folder as the workspace
+  (`prepare_workspace` in `packages/eval/src/run.ts`).
+
+- `defaults.json` in the cases directory holds
+  `{ "setup": [argv...] }` run before each case's own `setup`, for
+  what every case needs, such as
+  `["pnpm", "install", "--frozen-lockfile"]` (`load_cases` in
+  `packages/eval/src/cases.ts`).
 - Each check is one criterion: an argv list (no shell, like `/check`)
   run in the temp directory; exit code 0 passes. Prefer checks that
   cannot be met by editing the test: a second check that the tests are
@@ -141,7 +205,8 @@ cases/<name>/
   runner passes it to each check as that check's own environment
   (`env` in `run_check`, `packages/local/src/check.ts`), not through
   `process.env`.
-- The fixture is never modified; it is copied for every attempt.
+- The fixture is never modified; it is copied for every attempt. A
+  `base` case's worktree is made for every attempt too.
 - Fixtures sit under `packages/`, so they are formatted with the code
   and name identifiers in `snake_case`. They are not linted, and the
   root `tsconfig.json` leaves them out of its type check, because a
@@ -253,8 +318,8 @@ package.
 - Each attempt has its own `session_id` (a UUID), stored in the run's
   record in the results file. Results files from before this have no
   `session_id`; `compare` reads them as before.
-- The run's workspace in the log is the case's fixture directory, not
-  the temp directory.
+- The run's workspace in the log is the case's fixture directory (the
+  project folder for a `base` case), not the temp directory.
 
 ```sh
 sqlite3 ~/.local/state/svarness/state.db \

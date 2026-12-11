@@ -103,7 +103,8 @@ export const package_policy = {
 	},
 
 	// Evals for harness changes: runs the real loop headless against
-	// fixture repos. A dev tool; the published app does not include it.
+	// fixture repos or commits. The published app includes `svarness
+	// eval run|compare` (src/command.ts); `improve` is repository-only.
 	'@svarness/eval': {
 		packages: [
 			'@svarness/core',
@@ -200,6 +201,7 @@ export const package_policy = {
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/eval',
 			'@svarness/history',
 			'@svarness/local',
 			'@svarness/lsp',

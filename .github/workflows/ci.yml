@@ -63,3 +63,5 @@ jobs:
           npx svarness --help 2> "$install_dir/stderr.txt" > /dev/null
           test ! -s "$install_dir/stderr.txt"
           npx svarness --smoke
+          npx svarness eval --help | grep -q 'svarness eval run'
+          test -f node_modules/svarness/dist/eval-checks/file-text.js

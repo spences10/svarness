@@ -4,6 +4,8 @@ export const usage = `Usage:
   svarness [--workspace DIR] [--approve | --no-approve]
            [-e FILE]... [-- CHECK [ARG...]]
   svarness --demo                 offline guided tour
+  svarness eval run|compare ...   measure models on your project's eval
+                                  cases (svarness eval --help)
 
 The assistant reads and edits files and runs commands in the workspace.
 Edits apply immediately and show as diffs; /undo reverts a turn's edits.
@@ -17,6 +19,8 @@ type Launch =
 	| { kind: 'demo' }
 	| { kind: 'help' }
 	| { kind: 'smoke' }
+	// `svarness eval ...`: no UI; the arguments after `eval`.
+	| { kind: 'eval'; args: string[] }
 	| {
 			kind: 'live';
 			cwd: string;
@@ -69,6 +73,9 @@ export function parse_argv(spec: string): string[] {
 }
 
 export function parse_launch(args: string[], cwd: string): Launch {
+	if (args[0] === 'eval')
+		return { kind: 'eval', args: args.slice(1) };
+
 	let demo = false;
 	let check: string[] | undefined;
 	let approve: boolean | undefined;

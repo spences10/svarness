@@ -21,6 +21,12 @@ async function main() {
 
 	if (launch.kind === 'help') return console.log(usage);
 
+	if (launch.kind === 'eval')
+		return (await import('@svarness/eval/command')).eval_main(
+			launch.args,
+			process.env.INIT_CWD || process.cwd(),
+		);
+
 	if (launch.kind === 'smoke')
 		return (await import('./smoke.ts')).smoke();
 
