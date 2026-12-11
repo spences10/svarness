@@ -174,8 +174,11 @@ page title.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
 Themes are defined in [packages/view](../packages/view/src/index.ts);
-`/theme` or F6 picks one, Esc cancels. The choice is saved. A scroll
-box's bar shares the palette: the thumb is `muted` and the track the
-colour of the box it scrolls, instead of OpenTUI's greys
+`/theme` or F6 picks one, Esc cancels. The choice is saved. The
+splash's icon is lit in the theme's colours (Neon Afterglow's are the
+icon's own); on a light theme its glow is the colour soaked into what
+is round it, since light does not show there. A scroll box's bar
+shares the palette: the thumb is `muted` and the track the colour of
+the box it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.

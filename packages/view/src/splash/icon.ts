@@ -2,16 +2,24 @@
 // square 512 across. The three characters are the icon's own outlines
 // (JetBrains Mono ExtraBold, made by scripts/make-logo.ts), copied from
 // that file so the splash needs no font; copy them again if it changes.
+import type { ThemeData } from '../theme.ts';
 import type { Point } from './light.ts';
 
-// The icon's own colours, as in scripts/make-logo.ts.
-export const icon_colors = {
-	tile: '#19103a',
-	frame: '#9d4dff',
-	chevron: '#00eaff',
-	letter: '#ff00cc',
-	cursor: '#ccff00',
-} as const;
+// The colours of a theme the icon is lit in.
+export type IconTheme = Pick<
+	ThemeData,
+	'surface' | 'border' | 'accent' | 'success' | 'syntax'
+>;
+
+// The icon's colours in a theme. Neon Afterglow gives the icon's own, as
+// in scripts/make-logo.ts.
+export const icon_colors = (theme: IconTheme) => ({
+	tile: theme.surface,
+	frame: theme.border,
+	chevron: theme.syntax.function ?? theme.accent,
+	letter: theme.accent,
+	cursor: theme.success,
+});
 
 // The tile's rounded square, and how thick its frame is.
 export const icon_tile = { side: 512, radius: 97.28, frame: 6.144 };
@@ -61,7 +69,7 @@ function outline(path: string): Point[][] {
 
 // One lit part of the icon.
 export type IconPart = {
-	color: Exclude<keyof typeof icon_colors, 'tile'>;
+	color: Exclude<keyof ReturnType<typeof icon_colors>, 'tile'>;
 	paths: Point[][];
 	// A line this thick along the paths; without it, the paths are
 	// outlines and filled in.
