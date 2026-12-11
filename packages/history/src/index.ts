@@ -31,6 +31,13 @@ export type { AgentSummary } from './agents.ts';
 
 export type { SavedModel } from './model-selection.ts';
 
+export {
+	expired_sessions,
+	history_counts,
+	trim_undo_data,
+	type SessionRef,
+} from './retention.ts';
+
 export type { MessageHit } from './search.ts';
 
 export type { TitleSource } from './titles.ts';

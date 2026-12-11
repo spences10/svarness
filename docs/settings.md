@@ -7,10 +7,10 @@ description: The settings panel, its fields and the theme selector.
 
 F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Approvals, Turns and agents, Context and compaction, Requests
-and caching, Observability log, Shell, Sandboxes and MCP, Appearance
-(the tables below). Up / Down move, Left / Right change a choice,
-Enter edits text, Esc closes. On a heading, Enter or Left / Right
-folds or unfolds its section, and PageUp / PageDown jump to the
+and caching, Observability log, Storage, Shell, Sandboxes and MCP,
+Appearance (the tables below). Up / Down move, Left / Right change a
+choice, Enter edits text, Esc closes. On a heading, Enter or Left /
+Right folds or unfolds its section, and PageUp / PageDown jump to the
 previous or next heading; a click on a heading folds it too. Folds
 last until the app exits. Typing filters the rows by label across all
 sections, folded ones and the Approvals and Sandbox fields included,
@@ -110,6 +110,14 @@ browser twin), so agents are not held up while you are away.
 | ---------------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
 | Keep events for  | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability) |
 | Most events kept | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                    |
+
+### Storage
+
+| Setting            | Values                         | Default | Notes                                                                                                                                                                                             |
+| ------------------ | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database file      | An absolute path               | default | Saved as `database_path` in `config.json` beside `auth.json`, not in the database. The row shows the path in use and its source; a change applies from `/reload` or the next start (see sessions) |
+| Keep sessions for  | 30, 90, 180, 365 days, Forever | Forever | Sessions not saved for this long are deleted at startup, with their turns, messages and usage rows; Forever deletes nothing (see sessions)                                                        |
+| Keep undo data for | 7, 30, 90, 180 days, Forever   | Forever | The file contents a turn kept for `/undo` and diffs are dropped from sessions not saved for this long; the session stays (see sessions)                                                           |
 
 ### Shell
 

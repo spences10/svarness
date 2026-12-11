@@ -63,6 +63,12 @@ export const settings_sections = [
 		keys: ['retention_days', 'retention_events'],
 	},
 	{
+		id: 'storage',
+		title: 'Storage',
+		hint: 'Where the database is, and how long sessions are kept.',
+		keys: ['database_path', 'session_days', 'undo_days'],
+	},
+	{
 		id: 'shell',
 		title: 'Shell',
 		hint: 'Environment variables hidden from the commands the model runs.',

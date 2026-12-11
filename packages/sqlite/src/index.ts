@@ -3,17 +3,18 @@ import {
 	constants,
 	fchmodSync,
 	fstatSync,
+	statSync,
 	mkdirSync,
 	openSync,
 	readFileSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import {
 	DatabaseSync,
 	type SQLInputValue,
 	type StatementSync,
 } from 'node:sqlite';
+import { database_location } from './location.ts';
 
 // What a statement takes: a list of positional values, or one object of
 // named ones ($name).
@@ -151,16 +152,20 @@ function wrap_database(
 	};
 }
 
-// Where svarness keeps its files: ${XDG_STATE_HOME:-~/.local/state}/svarness.
-export const state_dir = () =>
-	join(
-		process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'),
-		'svarness',
-	);
+export {
+	absolute_database_path,
+	config_file,
+	database_location,
+	save_database_path,
+	saved_database_path,
+	state_dir,
+	type DatabaseLocation,
+	type DatabaseSource,
+} from './location.ts';
 
 function database_path(path: string | undefined) {
 	if (path === ':memory:') return path;
-	const file = resolve(path ?? join(state_dir(), 'state.db'));
+	const file = resolve(path ?? database_location().path);
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 
 	// SQLite's creation mode depends on the caller's umask. Create privately before opening it.
@@ -185,7 +190,7 @@ function database_path(path: string | undefined) {
 }
 
 export function open_database(
-	path = process.env.SVARNESS_DB_PATH || undefined,
+	path = database_location().path,
 ): Database {
 	const file = database_path(path);
 	const db = wrap_database(new DatabaseSync(file), file);
@@ -270,3 +275,30 @@ export function apply_schema(
 // read_sql(new URL("./schema.sql", import.meta.url)).
 export const read_sql = (url: URL): string =>
 	readFileSync(url, 'utf8');
+
+// The bytes the database takes on disk: the file and its write-ahead log.
+// Zero for an in-memory database.
+export function database_bytes(db: Database): number {
+	if (db.filename === ':memory:' || db.filename === '') return 0;
+
+	return [db.filename, `${db.filename}-wal`].reduce((sum, file) => {
+		try {
+			return sum + statSync(file).size;
+		} catch {
+			return sum;
+		}
+	}, 0);
+}
+
+// Rewrites the file without its free pages, so deleted rows give their disk
+// space back. Takes the write lock and copies the whole file: it waits up to
+// the busy timeout for other svarness sessions, then throws. Returns the
+// bytes on disk before and after.
+export function compact_database(db: Database) {
+	const before = database_bytes(db);
+	db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+	db.exec('VACUUM');
+	db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+
+	return { before, after: database_bytes(db) };
+}

@@ -20,6 +20,14 @@ export function side_store(db: Database) {
 		FROM side_requests WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)
 		GROUP BY kind ORDER BY kind`);
 
+	const remove = db.prepare(
+		'DELETE FROM side_requests WHERE workspace = ? AND session_id = ?',
+	);
+
+	const count = db.prepare<{ n: number }, []>(
+		'SELECT count(*) AS n FROM side_requests',
+	);
+
 	return {
 		add(workspace: string, session_id: string, r: SideRequest) {
 			add.run(
@@ -39,6 +47,9 @@ export function side_store(db: Database) {
 				r.error ?? null,
 			);
 		},
+		remove: (workspace: string, session_id: string) =>
+			remove.run(workspace, session_id),
+		count: () => count.get()!.n,
 		usage: (workspace: string, scope: string | null) =>
 			by_kind.all(workspace, scope),
 		fold: (totals: UsageTotals, kinds: SideUsage[]): UsageTotals => ({

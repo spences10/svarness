@@ -36,6 +36,12 @@ import {
 	observability_fields,
 	type ObservabilityChoice,
 } from './observability-fields.ts';
+import {
+	storage_fields,
+	type DatabaseView,
+	type StorageChoice,
+	type StorageText,
+} from './storage-fields.ts';
 import type { McpServersView } from './mcp-fields.ts';
 import { queue_fields, type QueueChoice } from './queue-fields.ts';
 import {
@@ -77,7 +83,8 @@ export type Field =
 				| RequestChoice
 				| SandboxChoice
 				| ImageSettingKey
-				| ObservabilityChoice;
+				| ObservabilityChoice
+				| StorageChoice;
 			label: string;
 			hint: string;
 			kind: 'choice';
@@ -92,7 +99,12 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key: 'check' | 'shell_env' | RequestText | SandboxText;
+			key:
+				| 'check'
+				| 'shell_env'
+				| RequestText
+				| SandboxText
+				| StorageText;
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -271,6 +283,7 @@ export const fields: readonly Field[] = [
 	...queue_fields,
 	...sandbox_fields,
 	...observability_fields,
+	...storage_fields,
 ];
 
 // Preferences, saved as they change. The check command is per workspace.
@@ -313,6 +326,12 @@ export class Settings {
 	spinner_speed = $state('1000');
 	retention_days = $state(default_retention_days);
 	retention_events = $state(default_retention_events);
+	// The saved database path, or empty for the default. It is kept in
+	// config.json, not in the database (storage-fields.ts).
+	database_path = $state('');
+	// Days since a session was used before it is deleted; 0 keeps it for ever.
+	session_days = $state('0');
+	undo_days = $state('0');
 	block_images = $state('off');
 	resize_images = $state('off');
 	branch_prompt = $state('on');
@@ -348,6 +367,8 @@ export class Settings {
 	sandbox_user_files = $state(default_sandbox_user_files);
 	// The Sandbox panel's image probes; set by a live session. Absent in the demo.
 	sandbox?: SandboxProbeView;
+	// The database this app opened; set by a live session. Absent in the demo.
+	database?: DatabaseView;
 	// The MCP panel's servers; set by a live session. Absent in the demo.
 	mcp?: McpServersView;
 	// The variable name globs removed before a command runs, defaults
@@ -367,6 +388,12 @@ export class Settings {
 			return undefined;
 		}
 	});
+
+	// Tells the panel which database is open and what path is saved for it.
+	use_database(view: DatabaseView) {
+		this.database = view;
+		this.database_path = view.saved ?? '';
+	}
 
 	#store?: SettingsStore;
 	#workspace: string;
@@ -414,6 +441,13 @@ export class Settings {
 		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
 
 		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
+
+		if (key === 'database_path') {
+			this.database_path =
+				this.database?.save(value.trim() || undefined) ?? '';
+
+			return;
+		}
 
 		if (is_model_field(key))
 			return this.session_model.select({ [key]: value });

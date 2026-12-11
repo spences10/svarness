@@ -26,6 +26,7 @@ import {
 	undo_command,
 	web_command,
 } from './session-commands.ts';
+import { storage_notice } from './storage-command.ts';
 import {
 	check_command,
 	suggest_command,
@@ -147,6 +148,8 @@ export async function run_command<Panel = never>(
 			return message(
 				observability_notice(needed(services, 'Observability'), args),
 			);
+		case 'storage':
+			return message(storage_notice(services, args));
 		case 'skills':
 			return message(
 				skills_text(services?.agent_info?.(), chat.messages),

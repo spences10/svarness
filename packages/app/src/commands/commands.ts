@@ -142,6 +142,13 @@ export const core_commands: readonly CoreCommand[] = [
 		web: { action: 'command' },
 	},
 	{
+		id: 'storage',
+		label: '/storage',
+		description:
+			'Show the database file, its size and row counts; compact shrinks it',
+		web: { action: 'command' },
+	},
+	{
 		id: 'skills',
 		label: '/skills',
 		description: 'List agent skills and which were loaded',

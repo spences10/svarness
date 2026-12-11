@@ -24,6 +24,7 @@
 		type Field,
 		type Settings,
 	} from '@svarness/app/settings/settings.svelte';
+	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { read_role, role_path } from '@svarness/model';
 	import { image_report } from '@svarness/sandbox';
 	import { type Theme } from '@svarness/view';
@@ -113,7 +114,8 @@
 
 	const hint_lines = Math.max(
 		...[...fields, sandbox_row, mcp_row, ...settings_sections].map(
-			(f) => Math.ceil(f.hint.length / hint_room),
+			(f) =>
+				Math.ceil(row_hint(f, settings.database).length / hint_room),
 		),
 	);
 
@@ -334,7 +336,8 @@
 		<text
 			marginTop={1}
 			fg={theme.muted}
-			content={field?.hint ?? (search ? 'No matches' : no_servers)}
+			content={(field && row_hint(field, settings.database)) ||
+				(search ? 'No matches' : no_servers)}
 		></text>
 		{#each images as line (line)}
 			<text fg={theme.muted} content={line}></text>

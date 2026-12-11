@@ -1,6 +1,7 @@
 import type { TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
 import type { AgentArchive, EndedAgent } from '@svarness/view';
+import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
 // Providers, models and sign-ins from pi's model layer. Secrets never
@@ -88,6 +89,9 @@ export type AppServices = {
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;
 	usage(scope: UsageScope): UsageSummary;
+	// The database's size and row counts, and compacting it, for /storage.
+	// Absent in the offline demo.
+	storage?: StorageServices;
 	// Aggregates over the observability log, for the browser twin and the
 	// terminal's own views. Absent when it is not recorded.
 	observability?: ObservabilityReports;
