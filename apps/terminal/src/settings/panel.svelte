@@ -349,8 +349,8 @@
 			}}
 			textColor={theme.text}
 			focusedTextColor={theme.text}
-			backgroundColor={theme.surface}
-			focusedBackgroundColor={theme.surface}
+			backgroundColor={theme.background}
+			focusedBackgroundColor={theme.background}
 			placeholderColor={theme.muted}
 			cursorColor={theme.accent}
 		/>
@@ -360,7 +360,7 @@
 			<box
 				flexDirection="row"
 				height={1}
-				backgroundColor={active ? theme.background : theme.surface}
+				backgroundColor={active ? theme.surface : theme.background}
 				onMouseDown={(e) => {
 					if (e.button === MouseButton.LEFT) activate(i);
 				}}

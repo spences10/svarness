@@ -2,5 +2,5 @@
 'svarness': patch
 ---
 
-The settings panel's fill stays inside its rounded border, so its
-corners are no longer square.
+Panels over the conversation take the app's background inside their
+rounded border, so their corners are no longer square.

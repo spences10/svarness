@@ -63,8 +63,8 @@
 		placeholder={f.placeholder}
 		textColor={theme.text}
 		focusedTextColor={theme.text}
-		backgroundColor={theme.background}
-		focusedBackgroundColor={theme.background}
+		backgroundColor={theme.surface}
+		focusedBackgroundColor={theme.surface}
 		placeholderColor={theme.muted}
 		cursorColor={theme.accent}
 		onSubmit={(value) => {
