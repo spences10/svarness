@@ -73,6 +73,9 @@ test('choosing a model sets provider and model as the terminal does, and refuses
 	);
 
 	expect(outcome.kind).toBe('message');
+	expect(
+		await run_page_command('/model default', deps),
+	).toMatchObject({ kind: 'message' });
 	expect([settings.provider, settings.model]).toEqual([
 		'openai',
 		'gpt-x',

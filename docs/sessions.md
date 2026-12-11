@@ -121,7 +121,8 @@ workspace’s real path; it is not available in the offline demo. See
 Storage: `node:sqlite` at
 `${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`. Override with
 `SVARNESS_DB_PATH` (`:memory:` for ephemeral). Settings are global
-except the check command; history is per workspace.
+except the workspace check command and the
+[session model selection](providers.md); history is per workspace.
 
 - Stored text is not encrypted. A reply that quotes a file stores the
   quote.

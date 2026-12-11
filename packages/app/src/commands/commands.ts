@@ -191,7 +191,8 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'model',
 		label: '/model',
-		description: 'Choose the provider and model',
+		description:
+			'Choose a session model; /model default saves it for new sessions',
 		web: { action: 'command' },
 	},
 	{

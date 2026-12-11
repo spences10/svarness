@@ -16,7 +16,13 @@ Live mode works with any provider in pi-ai's catalogue.
   `/logout <provider>`. Environment keys are not stored; unset them in
   your shell.
 - `/model`: pick a provider and model from those with credentials.
-  Same as the Provider and Model settings (F2).
+  Like Provider, Model and Thinking in F2, the choice belongs to the
+  current session. Resuming restores it, and branching copies it. The
+  terminal and its browser twin share that session.
+- `/model default`: save this session’s provider, model and thinking
+  level for new sessions. Other open sessions keep their own
+  selection. Sessions saved before model choices were recorded start
+  with the default on first resume.
 - A provider's API key environment variable (for example
   `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) also works, for CI and
   scripts.

@@ -91,7 +91,10 @@ function open() {
 
 	const team = new Team({
 		parent: { model: model(1000) },
-		model_for: agents.model_for(() => model(2000)),
+		model_for: agents.model_for(() => ({
+			model: model(2000),
+			selection: { provider: 'p', model: 'm', thinking: 'low' },
+		})),
 		on_turn_end: (agent) => agents.turn_ended(agent.name),
 	});
 
@@ -137,6 +140,9 @@ test('an agent that ends before its coordinator is saved is saved when the coord
 
 		const [saved] = s.stores.history.agents('/project', coordinator);
 		expect(saved.name).toBe('scout');
+		expect(
+			s.stores.history.selection.load('/project', saved.id),
+		).toEqual({ provider: 'p', model: 'm', thinking: 'low' });
 		expect(saved.call).toBe('call_7');
 		expect(saved.id).toBe(s.agents.session_of('scout'));
 		expect(s.agents.saved_status(saved.id, 'scout')).toBe('idle');

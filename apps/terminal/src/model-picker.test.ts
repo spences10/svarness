@@ -44,11 +44,11 @@ function settings_store() {
 	};
 }
 
-async function mount(settings: Settings) {
+async function mount(settings: Settings, width = 100) {
 	const chat = new Conversation({ model: { async reply() {} } });
 
 	const ui = await testRender(App, {
-		width: 100,
+		width,
 		height: 40,
 		kittyKeyboard: true,
 		props: {
@@ -154,23 +154,36 @@ test('/model groups under provider headings only with two providers', async () =
 	}
 });
 
-test('the header shows the display name of the chosen model', async () => {
-	process.env.OPENAI_API_KEY = 'sk-test';
-	const m = access.models('openai')[0];
-	const settings = new Settings(settings_store(), '/w', access);
-	settings.set('provider', 'openai');
-	settings.set('model', m.id);
-	const ctx = await mount(settings);
+test.each([60, 100])(
+	'the header shows the effective model at %i columns',
+	async (width) => {
+		process.env.OPENAI_API_KEY = 'sk-test';
+		const m = access.models('openai')[0];
 
-	try {
-		const frame = await ctx.ui.waitForFrame((s) =>
-			s.includes('SVARNESS'),
+		const override =
+			width === 60 ? { provider: 'openai', model: m.id } : undefined;
+
+		const settings = new Settings(
+			settings_store(),
+			'/w',
+			access,
+			override,
 		);
 
-		expect(frame).toContain(m.name.slice(0, 20));
-		expect(frame).not.toContain(`openai/${m.id}`);
-	} finally {
-		await ctx.ui.dispose();
-		ctx.chat.dispose();
-	}
-});
+		settings.set('provider', 'openai');
+		settings.set('model', override ? 'saved-other' : m.id);
+		const ctx = await mount(settings, width);
+
+		try {
+			const frame = await ctx.ui.waitForFrame((s) =>
+				s.includes('SVARNESS'),
+			);
+
+			expect(frame).toContain(m.name.slice(0, 20));
+			expect(frame).not.toContain(`openai/${m.id}`);
+		} finally {
+			await ctx.ui.dispose();
+			ctx.chat.dispose();
+		}
+	},
+);

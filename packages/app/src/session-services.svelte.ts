@@ -12,6 +12,7 @@ import type { open_observability } from '@svarness/observability';
 import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
+import type { SessionModel } from './settings/session-model.svelte.ts';
 import { session_usage } from './agent/usage.ts';
 import { bind_side_requests } from './naming.ts';
 import type { AppServices } from './services.ts';
@@ -20,6 +21,7 @@ import { copy_text, open_url } from './system.ts';
 import { create_twin, type TwinLauncher } from './twin.ts';
 
 export type SessionStores = {
+	session_model?: SessionModel;
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;
@@ -171,6 +173,21 @@ function fork_session(
 	};
 }
 
+function saved_transcript(
+	history: SessionStores['history'],
+	workspace: string,
+	id: string,
+) {
+	const messages = history.load(workspace, id);
+
+	if (!messages)
+		throw new Error(
+			'Session no longer available for this workspace.',
+		);
+
+	return messages;
+}
+
 function session_identity(
 	history: SessionStores['history'],
 	workspace: string,
@@ -197,6 +214,7 @@ export function bind_session_services(
 		context,
 		observability,
 		auto_name,
+		session_model,
 	}: SessionStores,
 	workspace: string,
 	tools: Pick<
@@ -212,11 +230,12 @@ export function bind_session_services(
 	} = { open_url, copy_text },
 ) {
 	const controller = new AbortController();
-	let id = $state<string>(randomUUID());
+	const initial_id = randomUUID();
+	let id = $state<string>(initial_id);
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
-	// Called after each save, such as to save agents that waited for it.
+	session_model?.enter(history, workspace, initial_id);
 	const saved_hooks: (() => void)[] = [];
 
 	// What the composer shows; follows every change of the title.
@@ -253,6 +272,7 @@ export function bind_session_services(
 		}
 
 		history.save(workspace, id, messages);
+		session_model?.persist();
 		history.save_pins(workspace, id, chat.pins());
 		saved_pins = pins;
 		save_telemetry(
@@ -292,11 +312,13 @@ export function bind_session_services(
 		next: string,
 		messages: readonly ChatMessage[],
 		pins: readonly PinnedWidget[] = [],
+		resume = true,
 	) {
 		chat.require_idle('changing sessions');
 		flush();
 		namer.cancel();
 		chat.restore(messages, pins);
+		session_model?.enter(history, workspace, next, resume);
 		id = next;
 		show_name();
 
@@ -314,19 +336,13 @@ export function bind_session_services(
 		},
 		resume_session(selected) {
 			flush();
-			const messages = history.load(workspace, selected);
-
-			if (!messages)
-				throw new Error(
-					'Session no longer available for this workspace.',
-				);
 			switch_to(
 				selected,
-				messages,
+				saved_transcript(history, workspace, selected),
 				history.load_pins(workspace, selected),
 			);
 		},
-		new_session: () => switch_to(randomUUID(), []),
+		new_session: () => switch_to(randomUUID(), [], [], false),
 		...session_identity(history, workspace, () => id),
 		session_name: () => name,
 		session_title: () => history.title(workspace, id),
@@ -338,6 +354,7 @@ export function bind_session_services(
 				'manual',
 			);
 
+			session_model?.persist();
 			show_name();
 
 			return stored;

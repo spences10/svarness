@@ -143,7 +143,12 @@ function open_state(
 	live: typeof import('@svarness/model') | undefined,
 	check: string[] | undefined,
 ) {
-	const settings = new Settings(open_settings(db), workspace, access);
+	const settings = new Settings(
+		open_settings(db),
+		workspace,
+		access,
+		live?.env_selection(),
+	);
 
 	const stores = open_session_stores(
 		db,
@@ -219,7 +224,7 @@ function start_app({
 
 	const session = bind_session_services(
 		conversation,
-		stores,
+		{ ...stores, session_model: settings.session_model },
 		workspace,
 		tools,
 		twin_launcher({

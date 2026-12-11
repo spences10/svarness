@@ -9,7 +9,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 			'To leave the demo: press Ctrl+C, then start `svarness` without `--demo` in your project (`npx svarness`). In that session:',
 			'',
 			'- `/login` stores an API key, or signs in where the provider offers it. Keys are masked as you type.',
-			'- `/model` picks a provider and model from those with credentials. The Provider and Model settings (F2) do the same.',
+			'- `/model` picks a provider and model from those with credentials. The session remembers the choice. Use /model default to start new sessions with it.',
 			`- The Thinking setting (F2) sets how much a reasoning model reasons, from Off to Max. Step ${num('thinking')} showed the block it fills.`,
 			'- Provider API key environment variables, such as `OPENAI_API_KEY`, also work.',
 			'- `/agents` opens the team picker. Enter opens a conversation. From an agent, choose `Back to parent session` in the picker to return.',

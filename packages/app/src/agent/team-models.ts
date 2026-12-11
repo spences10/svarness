@@ -23,7 +23,7 @@ const levels: readonly string[] = thinking_levels.map((l) => l.value);
 /**
  * Each agent's own model, and what agent_spawn tells the model it may
  * choose: models of the providers the user has signed in to. Unchosen
- * parts follow the settings, as the coordinator's model does.
+ * parts inherit the coordinator's selection when the agent starts.
  */
 export function team_models(
 	open: Open,
@@ -73,12 +73,14 @@ export function team_models(
 				`No thinking level ${thinking}. Levels: ${levels.join(', ')}.`,
 			);
 
-		return open(
-			() => ({
-				provider: chosen?.provider ?? settings.provider,
-				model: chosen?.model ?? settings.model,
-				thinking: thinking ?? settings.thinking,
-			}),
+		const selection = {
+			provider: chosen?.provider ?? settings.provider,
+			model: chosen?.model ?? settings.model,
+			thinking: thinking ?? settings.thinking,
+		};
+
+		const chat_model = open(
+			() => selection,
 			// Next-prompt suggestions are for the user, not for agents.
 			() => false,
 			// Its worktree's or sandbox's, so it reads where it writes.
@@ -86,6 +88,8 @@ export function team_models(
 			session,
 			place,
 		);
+
+		return { model: chat_model, selection };
 	};
 
 	const describe = () => {

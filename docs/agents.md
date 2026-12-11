@@ -32,7 +32,8 @@ Defined in
 - `model` is `provider/model`, or a model id of the current provider,
   of a provider you are signed in to (`/login` or an environment key).
   `thinking` is a level from [thinking](thinking.md). Unset, they
-  follow the Provider, Model and Thinking settings
+  inherit the coordinator's selection when their model is created and
+  keep it for later requests
   ([packages/app/src/agent/team-models.ts](../packages/app/src/agent/team-models.ts)).
   `SVARNESS_MODEL` overrides both, as it does for the coordinator.
 - `workspace` is where the agent works. The schema lists only the

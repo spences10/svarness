@@ -1,5 +1,6 @@
 import { model_options } from '../model-choices.ts';
 import { pick_titles } from '../pick-panel/pick-titles.ts';
+import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelServices } from '../services.ts';
 
 const no_provider =
@@ -13,8 +14,24 @@ function need(models?: ModelServices) {
 }
 
 // /model: the providers that are ready, then the rest.
-export async function model_command(models?: ModelServices) {
-	const options = await model_options(need(models));
+export async function model_command(
+	args: string,
+	settings: Settings,
+	models?: ModelServices,
+) {
+	const access = need(models);
+
+	if (args === 'default')
+		return {
+			kind: 'message' as const,
+			text: settings.session_model.save_default(),
+		};
+
+	if (args)
+		throw new Error(
+			'Use /model to choose, or /model default to save the current selection.',
+		);
+	const options = await model_options(access);
 
 	return options.length
 		? {

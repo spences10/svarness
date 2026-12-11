@@ -7,7 +7,7 @@ import { team_models } from './team-models.ts';
 const model: ChatModel = { async reply() {} };
 
 function make() {
-	const opened: Selection[] = [];
+	const opened: (() => Selection)[] = [];
 
 	const settings = {
 		provider: 'openai',
@@ -17,7 +17,7 @@ function make() {
 
 	const models = team_models(
 		(selection) => {
-			opened.push(selection());
+			opened.push(selection);
 
 			return model;
 		},
@@ -37,8 +37,8 @@ function make() {
 	return { models, opened, settings };
 }
 
-test('an unchosen model follows the settings; a chosen one is used', async () => {
-	const { models, opened } = make();
+test('agents keep their inherited or explicit model and thinking after a coordinator switch', async () => {
+	const { models, opened, settings } = make();
 
 	await until(() => models.describe().includes('(openai)'));
 	models.model_for({ name: 'a' });
@@ -48,7 +48,12 @@ test('an unchosen model follows the settings; a chosen one is used', async () =>
 		thinking: 'high',
 	});
 	models.model_for({ name: 'c', model: 'big' });
-	expect(opened).toEqual([
+	Object.assign(settings, {
+		provider: 'other',
+		model: 'x',
+		thinking: 'high',
+	});
+	expect(opened.map((read) => read())).toEqual([
 		{ provider: 'openai', model: 'small', thinking: 'low' },
 		{ provider: 'openai', model: 'big', thinking: 'high' },
 		{ provider: 'openai', model: 'big', thinking: 'low' },

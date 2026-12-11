@@ -39,4 +39,10 @@ export const migrations: Migration[] = [
 	{ version: 6, sql: session_agents },
 	{ version: 7, sql: agent_call },
 	{ version: 8, sql: panel_hidden },
+	{
+		version: 9,
+		sql: read_sql(
+			new URL('./migrations/009-model.sql', import.meta.url),
+		),
+	},
 ];

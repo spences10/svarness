@@ -6,6 +6,9 @@ import {
 	type WidgetSource,
 } from '@svarness/core';
 import { open_history } from '@svarness/history';
+import { open_settings } from '@svarness/settings';
+import { Settings } from './settings/settings.svelte.ts';
+import { choose_model } from './model-choices.ts';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -36,6 +39,95 @@ const tools = {
 		return 'local result';
 	},
 };
+
+function launch_models(file: string) {
+	const stores = open_stores(file);
+	const settings = new Settings(open_settings(stores.db));
+	const requests: (typeof settings.session_model.value)[] = [];
+
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				requests.push(settings.session_model.value);
+				on_event({ type: 'text', delta: 'answer' });
+			},
+		},
+	});
+
+	const session = bind_session_services(
+		chat,
+		{ ...stores, session_model: settings.session_model },
+		'/project',
+		tools,
+	);
+
+	return {
+		settings,
+		services: session.services,
+		requests,
+		chat,
+		close() {
+			session.dispose();
+			chat.dispose();
+			stores.db.close();
+		},
+	};
+}
+
+test('restarting restores each session’s next request, not the most recently saved default', async () => {
+	const dir = await mkdtemp(
+		join(tmpdir(), 'svarness-model-session-'),
+	);
+
+	const file = join(dir, 'state.sqlite');
+	const first = launch_models(file);
+	const other = launch_models(file);
+	const a = first.services.current_session();
+	const b = other.services.current_session();
+	const a_model = { provider: 'first', model: 'a', thinking: 'low' };
+
+	const b_model = {
+		provider: 'second',
+		model: 'b',
+		thinking: 'high',
+	};
+
+	try {
+		try {
+			choose_model(first.settings, 'first/a');
+			first.settings.set('thinking', 'low');
+			choose_model(other.settings, 'second/b');
+			other.settings.set('thinking', 'high');
+			other.settings.session_model.save_default();
+			await first.chat.send('still A');
+			expect(first.requests).toEqual([a_model]);
+			// The second session is switched away from before its first turn.
+			other.services.new_session();
+			expect(other.settings.session_model.value).toEqual(b_model);
+		} finally {
+			first.close();
+			other.close();
+		}
+
+		const reopened = launch_models(file);
+
+		try {
+			reopened.services.resume_session(a);
+			await reopened.chat.send('resumed A');
+			reopened.services.branch_session(0);
+			expect(reopened.settings.session_model.value).toEqual(a_model);
+			reopened.services.resume_session(b);
+			await reopened.chat.send('resumed B');
+			reopened.services.new_session();
+			await reopened.chat.send('new default');
+			expect(reopened.requests).toEqual([a_model, b_model, b_model]);
+		} finally {
+			reopened.close();
+		}
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
 
 test('a new launch reloads the theme and can resume completed turns, without replaying tools', async () => {
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-history-test-'));
