@@ -4,7 +4,7 @@ import type { ObservabilityStore } from '@svarness/observability';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import type { EvalCase } from './cases.ts';
+import type { CaseStart, EvalCase } from './cases.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
 import { headless_turn, type RequestReply } from './turn.ts';
 
@@ -34,41 +34,54 @@ export type RunOptions = {
 	keep?: boolean;
 	// Where temp directories go. Default: the system's.
 	tmp?: string;
+	// The project's folder, whose git repository a `base` case is checked
+	// out from. Also the workspace the events name for such a case.
+	repo?: string;
+	// What `{checks}` and `{bin}` in a check's argv stand for.
+	tokens?: CheckTokens;
 };
+
+export type CheckTokens = { checks: string; bin: string };
 
 export const default_run_options: RunOptions = {
 	rounds: 30,
 	timeout_ms: 600_000,
 };
 
-// Shared check scripts, for `{checks}` in a check's argv.
-const checks_dir = resolve(import.meta.dirname, '..', 'checks');
-
-// The repo's own binaries (tsc, vp), for `{bin}` in a check's argv:
-// checks run in a temp copy with no node_modules of its own.
-const bin_dir = resolve(
-	import.meta.dirname,
-	'..',
-	'..',
-	'..',
-	'node_modules',
-	'.bin',
-);
+// This repository's shared check scripts and own binaries (tsc, vp),
+// for `{checks}` and `{bin}` in a check's argv: checks run in a temp
+// copy with no node_modules of its own.
+export const repo_tokens: CheckTokens = {
+	checks: resolve(import.meta.dirname, '..', 'checks'),
+	bin: resolve(
+		import.meta.dirname,
+		'..',
+		'..',
+		'..',
+		'node_modules',
+		'.bin',
+	),
+};
 
 // Names the file holding the turn's final reply, for the checks.
 const reply_env = 'SVARNESS_EVAL_REPLY';
 
-const expand_tokens = (arg: string, eval_case: EvalCase) =>
+const expand_tokens = (
+	arg: string,
+	eval_case: EvalCase,
+	tokens: CheckTokens,
+) =>
 	arg
 		.replaceAll('{case}', eval_case.dir)
-		.replaceAll('{checks}', checks_dir)
-		.replaceAll('{bin}', bin_dir);
+		.replaceAll('{checks}', tokens.checks)
+		.replaceAll('{bin}', tokens.bin);
 
 async function run_checks(
 	dir: string,
 	eval_case: EvalCase,
 	timeout_ms: number,
 	env: Readonly<Record<string, string>>,
+	tokens: CheckTokens,
 ): Promise<CheckOutcome[]> {
 	const outcomes: CheckOutcome[] = [];
 
@@ -76,7 +89,7 @@ async function run_checks(
 		try {
 			const result = await run_check(
 				dir,
-				argv.map((arg) => expand_tokens(arg, eval_case)),
+				argv.map((arg) => expand_tokens(arg, eval_case, tokens)),
 				AbortSignal.timeout(timeout_ms),
 				env,
 			);
@@ -95,26 +108,74 @@ async function run_checks(
 	return outcomes;
 }
 
-/** Copies the fixture to `dir` and runs the case's setup commands there. */
+async function must_run(
+	dir: string,
+	argv: readonly string[],
+	timeout_ms: number,
+	what: string,
+) {
+	const result = await run_check(
+		dir,
+		argv,
+		AbortSignal.timeout(timeout_ms),
+	);
+
+	if (result.exitCode !== 0)
+		throw new Error(`${what}: ${result.command}\n${result.output}`);
+}
+
+/**
+ * A detached worktree of the project's repository at the case's commit,
+ * with the case's patch applied. A commit the repository does not have
+ * fails here, so only this case's attempt errors.
+ */
+async function check_out_base(
+	dir: string,
+	start: Extract<CaseStart, { kind: 'base' }>,
+	repo: string | undefined,
+	timeout_ms: number,
+) {
+	if (!repo) throw new Error('A base case needs a project folder.');
+
+	await must_run(
+		repo,
+		['git', 'worktree', 'add', '-q', '--detach', dir, start.commit],
+		timeout_ms,
+		'Checkout failed',
+	);
+
+	if (start.patch)
+		await must_run(
+			dir,
+			['git', 'apply', start.patch],
+			timeout_ms,
+			'Patch failed',
+		);
+}
+
+/**
+ * Makes `dir` from the case's start (the fixture copied, or the commit
+ * checked out) and runs the case's setup commands there.
+ */
 async function prepare_workspace(
 	dir: string,
 	eval_case: EvalCase,
-	timeout_ms: number,
+	options: RunOptions,
 ) {
-	await cp(eval_case.fixture, dir, { recursive: true });
+	const { start } = eval_case;
 
-	for (const argv of eval_case.setup) {
-		const result = await run_check(
+	if (start.kind === 'fixture')
+		await cp(start.dir, dir, { recursive: true });
+	else
+		await check_out_base(
 			dir,
-			argv,
-			AbortSignal.timeout(timeout_ms),
+			start,
+			options.repo,
+			options.timeout_ms,
 		);
 
-		if (result.exitCode !== 0)
-			throw new Error(
-				`Setup failed: ${result.command}\n${result.output}`,
-			);
-	}
+	for (const argv of eval_case.setup)
+		await must_run(dir, argv, options.timeout_ms, 'Setup failed');
 }
 
 /** The checks, with the turn's reply in a file they find by variable. */
@@ -123,12 +184,17 @@ async function run_checks_on_turn(
 	eval_case: EvalCase,
 	timeout_ms: number,
 	reply: { path: string; text: string },
+	tokens: CheckTokens,
 ) {
 	await writeFile(reply.path, reply.text);
 
-	return run_checks(dir, eval_case, timeout_ms, {
-		[reply_env]: reply.path,
-	});
+	return run_checks(
+		dir,
+		eval_case,
+		timeout_ms,
+		{ [reply_env]: reply.path },
+		tokens,
+	);
 }
 
 const total = (
@@ -146,8 +212,20 @@ const request_totals = (requests: readonly RequestReply[]) => ({
 	cost_usd: total(requests, (r) => r.cost_usd),
 });
 
+/** Unregisters the worktree from the repository; a no-op when it never was made. */
+async function remove_worktree(repo: string, dir: string) {
+	await run_check(repo, [
+		'git',
+		'worktree',
+		'remove',
+		'--force',
+		dir,
+	]).catch(() => undefined);
+}
+
 /**
- * One attempt: copy the fixture to a fresh directory, run the prompt
+ * One attempt: copy the fixture (or check out the base commit) to a
+ * fresh directory, run the prompt
  * through the conversation loop, then run every check
  * there. A turn that throws is recorded and its checks still run, so
  * this does not reject for a model or provider failure.
@@ -173,7 +251,7 @@ export async function run_attempt(
 	let error: string | undefined;
 
 	try {
-		await prepare_workspace(dir, eval_case, options.timeout_ms);
+		await prepare_workspace(dir, eval_case, options);
 		const { observation } = options;
 
 		observation?.store.label_eval_run({
@@ -191,7 +269,10 @@ export async function run_attempt(
 			session_id,
 			...(observation && { store: observation.store }),
 			// Stable across attempts; the temp directory is not.
-			workspace_label: eval_case.fixture,
+			workspace_label:
+				eval_case.start.kind === 'fixture'
+					? eval_case.start.dir
+					: (options.repo ?? eval_case.dir),
 		});
 
 		requests.push(...turn.requests);
@@ -209,6 +290,7 @@ export async function run_attempt(
 			eval_case,
 			options.timeout_ms,
 			{ path: reply_path, text: reply },
+			options.tokens ?? repo_tokens,
 		);
 
 		return {
@@ -224,6 +306,9 @@ export async function run_attempt(
 		};
 	} finally {
 		if (!options.keep) {
+			if (eval_case.start.kind === 'base' && options.repo)
+				await remove_worktree(options.repo, dir);
+
 			await rm(root, { recursive: true, force: true });
 		}
 	}

@@ -124,9 +124,21 @@ test('runs in a fresh directory and never touches the fixture', async () => {
 	const scratch = await mkdtemp(join(tmpdir(), 'eval-fixture-copy-'));
 
 	try {
-		const before = await readFile(join(eval_case.fixture, 'slug.ts'));
-		const copy = { ...eval_case, fixture: join(scratch, 'fixture') };
-		await cp(eval_case.fixture, copy.fixture, { recursive: true });
+		if (eval_case.start.kind !== 'fixture')
+			throw new Error('Expected a fixture case.');
+
+		const before = await readFile(
+			join(eval_case.start.dir, 'slug.ts'),
+		);
+
+		const fixture = join(scratch, 'fixture');
+
+		const copy: EvalCase = {
+			...eval_case,
+			start: { kind: 'fixture', dir: fixture },
+		};
+
+		await cp(eval_case.start.dir, fixture, { recursive: true });
 
 		const root = await mkdtemp(join(tmpdir(), 'eval-root-'));
 
@@ -139,7 +151,7 @@ test('runs in a fresh directory and never touches the fixture', async () => {
 			);
 
 			// The model changed its copy, not the fixture, and the copy is gone.
-			expect(await readFile(join(copy.fixture, 'slug.ts'))).toEqual(
+			expect(await readFile(join(fixture, 'slug.ts'))).toEqual(
 				before,
 			);
 			expect(await readdir(root)).toEqual([]);
