@@ -31,6 +31,7 @@
 	import { onKeyPress } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { use_dimensions } from '../dimensions.ts';
+	import PanelFrame from '../primitives/panel-frame.svelte';
 	import RoleEditor from '../role-editor.svelte';
 	import Row from './row.svelte';
 
@@ -278,21 +279,14 @@
 {#if role}
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
-	<box
+	<PanelFrame
 		title={{
 			sandbox: ' Settings · Sandbox ',
 			mcp: ' Settings · MCP servers ',
 			none: ' Settings ',
 		}[section ?? 'none']}
-		titleColor={theme.accent}
-		border
-		borderStyle="rounded"
-		borderColor={theme.accent}
-		backgroundColor={theme.surface}
-		paddingX={2}
-		paddingY={1}
+		{theme}
 		width={64}
-		flexShrink={0}
 	>
 		<input
 			focused={!editing}
@@ -350,5 +344,5 @@
 		<text marginTop={1} fg={theme.muted}
 			>{settings_key_hint(field, { editing, filter, section })}</text
 		>
-	</box>
+	</PanelFrame>
 {/if}
