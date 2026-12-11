@@ -25,7 +25,11 @@ test('the page lists the core commands declared for it, in the terminal order', 
 	const chat = new Conversation({ model: idle_model });
 
 	const declared = core_commands
-		.filter((c) => 'action' in c.web && c.web.action === 'command')
+		.filter(
+			(c) =>
+				'action' in c.web &&
+				['command', 'agent_view'].includes(c.web.action),
+		)
 		.map((c) => c.id);
 
 	const listed = page_commands(chat);

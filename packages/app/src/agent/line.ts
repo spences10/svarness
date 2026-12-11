@@ -11,21 +11,14 @@ export const window_start = (
 	size = panel_rows,
 ) => Math.max(0, Math.min((selected ?? 0) - size + 1, count - size));
 
-const row_mark = (selected: boolean, opened: boolean) => {
-	if (selected) return '›';
-
-	return opened ? '●' : ' ';
-};
-
-// One panel row in `width` columns: › selected, ● opened, then name,
+// One panel row in `width` columns: › selected, then name,
 // status, the tool or latest status, and the branch. The tail is cut first.
 export function agent_line(
 	row: AgentRow,
 	width: number,
 	selected: boolean,
-	opened: boolean,
 ) {
-	const mark = row_mark(selected, opened);
+	const mark = selected ? '›' : ' ';
 
 	const parts = [
 		row.name,

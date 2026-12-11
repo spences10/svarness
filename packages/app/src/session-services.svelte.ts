@@ -171,6 +171,22 @@ function fork_session(
 	};
 }
 
+function session_identity(
+	history: SessionStores['history'],
+	workspace: string,
+	current_session: () => string,
+) {
+	const agent = $derived(
+		history.saved_agent(workspace, current_session()),
+	);
+
+	return {
+		current_session,
+		agent_parent: () => agent?.parent,
+		saved_agent_name: () => agent?.name,
+	};
+}
+
 // Only completed conversation turns go to disk. Hydration is deliberately not
 // a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
@@ -197,7 +213,6 @@ export function bind_session_services(
 ) {
 	const controller = new AbortController();
 	let id = $state<string>(randomUUID());
-	const agent = $derived(history.saved_agent(workspace, id));
 	let saved = '';
 	let saved_messages: ChatMessage[] = [];
 	let saved_pins = '[]';
@@ -312,11 +327,9 @@ export function bind_session_services(
 			);
 		},
 		new_session: () => switch_to(randomUUID(), []),
-		current_session: () => id,
+		...session_identity(history, workspace, () => id),
 		session_name: () => name,
 		session_title: () => history.title(workspace, id),
-		agent_parent: () => agent?.parent,
-		saved_agent_name: () => agent?.name,
 		rename_session(title) {
 			const stored = history.set_title(
 				workspace,

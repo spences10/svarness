@@ -179,8 +179,7 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'agents',
 		label: '/agents',
-		description:
-			'List the agents, or open one by name (↓ in the composer)',
+		description: 'Browse agents, or open one by name',
 		web: { action: 'agent_view' },
 	},
 	{
@@ -222,9 +221,8 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	['check', 'watch', 'pin', 'unwatch', 'name', 'agents'].includes(
-		id,
-	) || extension_commands.some((c) => c.id === id && c.takes_args);
+	['check', 'watch', 'pin', 'unwatch', 'name'].includes(id) ||
+	extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.
 export const commands_now = (idle: boolean): readonly Choice[] =>

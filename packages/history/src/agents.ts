@@ -91,7 +91,7 @@ export function open_agents(
 				save(workspace, id, messages);
 			},
 		),
-		identity(workspace: string, id: string) {
+		identity: (workspace: string, id: string) => {
 			const row = link.get(workspace, id);
 
 			return row?.agent_of && row.agent_name
