@@ -23,7 +23,11 @@ import {
 	create_branch_lander,
 	create_worktree_opener,
 } from '@svarness/local';
-import type { ModelAccess, Selection } from '@svarness/model';
+import type {
+	ExtensionsInfo,
+	ModelAccess,
+	Selection,
+} from '@svarness/model';
 import { observe_model } from '@svarness/observability';
 import type { ReadTools, SandboxPlace } from '@svarness/team';
 import {
@@ -32,6 +36,7 @@ import {
 	sandbox_setup_of,
 	start_extensions,
 	team_of,
+	user_extensions_of,
 } from './extensions/index.ts';
 
 // Where open_conversation puts what saves the agents as sessions, and
@@ -99,9 +104,15 @@ export function open_live_model(
 	// or not, for this run; -e names extension files to load.
 	flags?: { approve?: boolean; extensions?: readonly string[] },
 ) {
+	// Set once the session's extensions have started, below.
+	let user_extensions: () => ExtensionsInfo | undefined = () =>
+		undefined;
+
 	const agent = live.create_agent_source(
 		cwd,
 		() => settings.project_context === 'on',
+		undefined,
+		() => user_extensions(),
 	);
 
 	const agent_sessions: AgentSessionsSlot = {};
@@ -144,6 +155,8 @@ export function open_live_model(
 		flags,
 		id: () => agent_sessions.session?.(),
 	});
+
+	user_extensions = () => user_extensions_of(extensions);
 
 	// The Sandbox panel (F2) shows its image probes.
 	settings.sandbox = sandbox_setup_of(extensions);

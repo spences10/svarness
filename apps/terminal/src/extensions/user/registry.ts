@@ -17,7 +17,14 @@ export type UserUi = ExtensionContext['ui'];
 
 const default_reason = 'Blocked by an extension.';
 
+// A blocked call's reason, naming the file the block came from, so the
+// model can say which extension it was.
+export const blocked_reason = (reason: string, file: string) =>
+	`${reason} (blocked by the extension ${file})`;
+
 type FileRegistrations = {
+	// The extension file these came from.
+	file: string;
 	tools: ExtraTool[];
 	calls: ToolCallHandler[];
 	results: ToolResultHandler[];
@@ -36,8 +43,12 @@ export class UserExtensions {
 	readonly failed: { file: string; error: string }[] = [];
 
 	// Publish a file's tools and hooks together, only after it loads.
-	async register(setup: (api: ExtensionApi) => void | Promise<void>) {
+	async register(
+		setup: (api: ExtensionApi) => void | Promise<void>,
+		source = '',
+	) {
 		const file: FileRegistrations = {
+			file: source,
 			tools: [],
 			calls: [],
 			results: [],
@@ -83,13 +94,16 @@ export class UserExtensions {
 			before: async (call, signal) => {
 				await ready();
 
-				for (const handler of this.#files.flatMap(
-					(file) => file.calls,
-				)) {
-					const answer = await handler(call, context(signal));
+				for (const { file, calls } of this.#files)
+					for (const handler of calls) {
+						const answer = await handler(call, context(signal));
 
-					if (answer?.block) return answer.reason ?? default_reason;
-				}
+						if (answer?.block)
+							return blocked_reason(
+								answer.reason ?? default_reason,
+								file,
+							);
+					}
 
 				return undefined;
 			},

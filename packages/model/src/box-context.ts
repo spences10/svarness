@@ -12,6 +12,8 @@
 //   ignores and the hand-back drops, so it never comes back;
 // - a file that was not copied is not named: an instruction file keeps
 //   its text without a path, a skill is left out;
+// - the user's extensions are not mentioned: they are files on the user's
+//   machine, out of the sandbox's reach;
 // - the role file stays on the user's machine: its text is kept, its path
 //   is not given, and the prompt says it cannot be edited from there.
 import { createHash } from 'node:crypto';
@@ -63,6 +65,15 @@ const inside = (parent: string, path: string) => {
 
 /** A sandboxed agent's context, and the files it needs copied in. */
 export type BoxContext = { context: AgentContext; copies: BoxCopy[] };
+
+// What stays on the user's machine, out of the sandbox's reach: the role
+// file (its text is kept, its path is not) and the user's extensions.
+const host_only = (context: AgentContext): Partial<AgentContext> => ({
+	role_file: undefined,
+	role: context.role_file ? read_role(context.role_file) : undefined,
+	role_remote: !!context.role_file,
+	extensions: undefined,
+});
 
 /**
  * The context the sandboxed agent is given, and the files outside the
@@ -160,11 +171,7 @@ export function box_context(
 			warnings: [],
 			cwd: place.root,
 			home: place.root,
-			role_file: undefined,
-			role: context.role_file
-				? read_role(context.role_file)
-				: undefined,
-			role_remote: !!context.role_file,
+			...host_only(context),
 		},
 	};
 }

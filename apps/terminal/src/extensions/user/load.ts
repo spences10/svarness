@@ -4,7 +4,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as v from 'valibot';
-import type { UserExtensions } from './registry.ts';
+import { UserExtensions } from './registry.ts';
 
 const script = /\.(ts|mts|js|mjs)$/;
 
@@ -51,6 +51,27 @@ function module_url(file: string) {
 	return changed === first ? href : `${href}#${changed}`;
 }
 
+// Loads one file into `into`. Undefined when it loaded; otherwise why not.
+async function try_load(
+	into: UserExtensions,
+	file: string,
+): Promise<string | undefined> {
+	try {
+		const loaded = v.parse(
+			extension_module,
+			await import(module_url(file)),
+		);
+
+		await into.register(async (api) => {
+			await loaded.default(api);
+		}, file);
+
+		return undefined;
+	} catch (error) {
+		return error instanceof Error ? error.message : String(error);
+	}
+}
+
 /**
  * Loads each file and calls its default export with the API. A file that
  * fails is recorded with the reason, and the others still load.
@@ -62,21 +83,16 @@ export async function load_extensions(
 	for (const file of files) {
 		if (into.loaded.includes(file)) continue;
 
-		try {
-			const loaded = v.parse(
-				extension_module,
-				await import(module_url(file)),
-			);
+		const error = await try_load(into, file);
 
-			await into.register(async (api) => {
-				await loaded.default(api);
-			});
-			into.loaded.push(file);
-		} catch (error) {
-			into.failed.push({
-				file,
-				error: error instanceof Error ? error.message : String(error),
-			});
-		}
+		if (error === undefined) into.loaded.push(file);
+		else into.failed.push({ file, error });
 	}
 }
+
+/**
+ * Whether a file as it is now would load, tried into a scratch registry
+ * that nothing reads. Undefined when it would; otherwise why not.
+ */
+export const load_error = (file: string) =>
+	try_load(new UserExtensions(), file);
