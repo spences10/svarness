@@ -49,7 +49,7 @@ catalog:
   opentype.js: ^2.0.0
   playwright: ^1.65.2
   schema-dts: 2.1.0
-  string-width: 7.2.0
+  string-width: 9.0.0
   svead: 0.2.0
   svelte: 5.60.2
   svelte-check: ^4.7.9
