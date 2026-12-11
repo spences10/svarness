@@ -45,6 +45,10 @@ pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mo
   in `packages/eval/src/run.ts` and `cli.ts`.
 - `--thinking level`: the thinking level for every model.
 - `--keep`: keep each run's temp directory to see what the model left.
+  A `base` case's directory is a git worktree registered in the
+  project's repository, so a kept one stays listed there; each kept
+  path is printed with `git worktree remove --force <path>` to remove
+  it (`git worktree prune` after deleting the folder by hand).
 
 Each run copies the case's fixture to a fresh temp directory and sends
 the prompt through the conversation loop in `packages/core` with the
@@ -79,13 +83,13 @@ the project (the folder it was started in, or `--workspace dir`):
   from a commit of the project (see Add a case, `base`).
 
 A case's `setup` and `checks` are commands that run as you. Cases in
-the project's own folder follow the folder's trust, as
-`.svarness/mcp.json` does ([trust](trust.md)): they run when
-`--approve` is given, or when the folder is saved as trusted (answer
-`/trust` in svarness there), and not with `--no-approve`. Cases from a
-directory outside the project, named by `--cases`, need no decision.
-The Project trust setting (F2) is not read here. `--approve` and
-`--no-approve` are the same flags the terminal takes.
+the project's own folder follow the folder's trust exactly as
+`.svarness/mcp.json` does ([trust](trust.md)), through `decide_trust`
+in `packages/model/src/trust.ts`: `--approve` or `--no-approve`, then
+a saved decision for the folder or its closest parent (`/trust`), then
+the Project trust setting (F2). Undecided means the command stops and
+says so, as it has no question to ask. Cases from a directory outside
+the project, named by `--cases`, need no decision.
 
 ## Suites
 

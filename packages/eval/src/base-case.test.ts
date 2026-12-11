@@ -293,3 +293,58 @@ test('defaults.json setup runs before each case setup', async () => {
 	expect(record.error).toBeUndefined();
 	expect(record.passed).toBe(true);
 });
+
+test('a project in a subfolder of the repository runs its turn, setup and checks in that subfolder', async () => {
+	const root = join(scratch, 'mono');
+	await mkdir(join(root, 'apps', 'site'), { recursive: true });
+	git(root, 'init', '-q');
+	await writeFile(join(root, 'apps', 'site', 'answer.txt'), 'old\n');
+	await writeFile(join(root, 'top.txt'), 'top\n');
+	git(root, 'add', '.');
+	git(root, 'commit', '-qm', 'first');
+	const commit = git(root, 'rev-parse', 'HEAD');
+
+	const cases = await cases_dir({
+		sub: {
+			prompt: 'Say new.',
+			base: { commit },
+			setup: [
+				[
+					process.execPath,
+					'-e',
+					"require('node:fs').writeFileSync('setup.txt','x')",
+				],
+			],
+			checks: [
+				says('new'),
+				{
+					name: 'set up in the subfolder',
+					argv: [
+						process.execPath,
+						'-e',
+						"require('node:fs').statSync('setup.txt')",
+					],
+				},
+				{
+					name: 'repository root is above',
+					argv: [
+						process.execPath,
+						'-e',
+						"require('node:fs').statSync('../../top.txt')",
+					],
+				},
+			],
+		},
+	});
+
+	const [eval_case] = await load_cases(cases);
+
+	const record = await run_attempt(eval_case!, 1, writer('new'), {
+		...options,
+		repo: join(root, 'apps', 'site'),
+	});
+
+	expect(record.error).toBeUndefined();
+	expect(record.passed).toBe(true);
+	expect(git(root, 'worktree', 'list').split('\n')).toHaveLength(1);
+});

@@ -32,6 +32,9 @@ export type RunOptions = {
 	timeout_ms: number;
 	// Keep the temp directory, for looking at what the model left.
 	keep?: boolean;
+	// Hears each kept attempt: its directory, and the worktree it is in
+	// when that is registered in the project's repository.
+	kept?: (kept: { dir: string; worktree?: string }) => void;
 	// Where temp directories go. Default: the system's.
 	tmp?: string;
 	// The project's folder, whose git repository a `base` case is checked
@@ -126,56 +129,79 @@ async function must_run(
 
 /**
  * A detached worktree of the project's repository at the case's commit,
- * with the case's patch applied. A commit the repository does not have
- * fails here, so only this case's attempt errors.
+ * with the case's patch applied. Returns the project's folder in it:
+ * the worktree's root, or the same subfolder the workspace is in below
+ * the repository's root. A commit the repository does not have fails
+ * here, so only this case's attempt errors.
  */
 async function check_out_base(
-	dir: string,
+	tree: string,
 	start: Extract<CaseStart, { kind: 'base' }>,
 	repo: string | undefined,
 	timeout_ms: number,
 ) {
 	if (!repo) throw new Error('A base case needs a project folder.');
 
+	const prefix = await run_check(
+		repo,
+		['git', 'rev-parse', '--show-prefix'],
+		AbortSignal.timeout(timeout_ms),
+	);
+
 	await must_run(
 		repo,
-		['git', 'worktree', 'add', '-q', '--detach', dir, start.commit],
+		['git', 'worktree', 'add', '-q', '--detach', tree, start.commit],
 		timeout_ms,
 		'Checkout failed',
 	);
 
+	// A patch from `git diff` names paths from the repository's root.
 	if (start.patch)
 		await must_run(
-			dir,
+			tree,
 			['git', 'apply', start.patch],
 			timeout_ms,
 			'Patch failed',
 		);
+
+	return join(tree, prefix.output.trim());
 }
 
 /**
- * Makes `dir` from the case's start (the fixture copied, or the commit
- * checked out) and runs the case's setup commands there.
+ * Makes the attempt's directory from the case's start (the fixture
+ * copied into `root/workspace`, or the commit checked out into
+ * `root/tree`), runs the case's setup commands there, and returns it.
+ * `made` hears the worktree the moment it exists, so it is removed even
+ * when a later step fails.
  */
 async function prepare_workspace(
-	dir: string,
+	root: string,
 	eval_case: EvalCase,
 	options: RunOptions,
+	made: (dir: string, worktree?: string) => void,
 ) {
 	const { start } = eval_case;
+	let dir = join(root, 'workspace');
 
-	if (start.kind === 'fixture')
+	if (start.kind === 'fixture') {
 		await cp(start.dir, dir, { recursive: true });
-	else
-		await check_out_base(
-			dir,
+		made(dir);
+	} else {
+		const tree = join(root, 'tree');
+		made(tree, tree);
+		dir = await check_out_base(
+			tree,
 			start,
 			options.repo,
 			options.timeout_ms,
 		);
+		made(dir, tree);
+	}
 
 	for (const argv of eval_case.setup)
 		await must_run(dir, argv, options.timeout_ms, 'Setup failed');
+
+	return dir;
 }
 
 /** The checks, with the turn's reply in a file they find by variable. */
@@ -242,7 +268,9 @@ export async function run_attempt(
 
 	// The reply file sits beside the workspace, not in it, so checks on
 	// the files do not see it.
-	const dir = join(root, 'workspace');
+	let dir = join(root, 'workspace');
+	// The worktree of a `base` case, registered in the project's repository.
+	let worktree: string | undefined;
 	const reply_path = join(root, 'reply.txt');
 	let reply = '';
 	const started = Date.now();
@@ -251,7 +279,15 @@ export async function run_attempt(
 	let error: string | undefined;
 
 	try {
-		await prepare_workspace(dir, eval_case, options);
+		dir = await prepare_workspace(
+			root,
+			eval_case,
+			options,
+			(made, tree) => {
+				dir = made;
+				worktree = tree;
+			},
+		);
 		const { observation } = options;
 
 		observation?.store.label_eval_run({
@@ -305,9 +341,10 @@ export async function run_attempt(
 			...(error !== undefined && { error }),
 		};
 	} finally {
-		if (!options.keep) {
-			if (eval_case.start.kind === 'base' && options.repo)
-				await remove_worktree(options.repo, dir);
+		if (options.keep) options.kept?.({ dir, worktree });
+		else {
+			if (worktree && options.repo)
+				await remove_worktree(options.repo, worktree);
 
 			await rm(root, { recursive: true, force: true });
 		}
