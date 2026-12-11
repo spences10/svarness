@@ -35,8 +35,9 @@ export type EvalDefaults = {
 	// The results directory, from the project folder.
 	results(workspace: string): string;
 	tokens(workspace: string): CheckTokens;
-	// True when cases inside the project follow the folder's trust.
-	trust: boolean;
+	// How cases inside the project follow the folder's trust, or undefined
+	// when they do not.
+	trust?: { setting: string };
 	// The models to run; real ones from their names unless a test says.
 	sources?: typeof live_sources;
 };
@@ -112,6 +113,7 @@ async function run_target(
 		const problem = cases_trust_problem({
 			workspace,
 			cases: cases_dir,
+			setting: defaults.trust.setting,
 			store: open_trust_store(default_auth_path()),
 			...((values.approve || values['no-approve']) && {
 				override: values.approve,
@@ -200,6 +202,12 @@ export async function run_eval(
 			timeout_ms: Number(values.timeout) * 1000,
 		}),
 		keep: values.keep,
+		kept: ({ dir, worktree }: { dir: string; worktree?: string }) =>
+			console.error(
+				worktree
+					? `Kept ${dir}; remove its worktree with: git -C ${workspace} worktree remove --force ${worktree}`
+					: `Kept ${dir}`,
+			),
 	};
 
 	const runs = await run_all(

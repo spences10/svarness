@@ -1,5 +1,5 @@
-import { relative, isAbsolute } from 'node:path';
-import type { TrustStore } from '@svarness/model';
+import { decide_trust, type TrustStore } from '@svarness/model';
+import { isAbsolute, relative } from 'node:path';
 
 export type CasesTrustInput = {
 	// The project folder, a real path.
@@ -7,6 +7,8 @@ export type CasesTrustInput = {
 	cases: string;
 	// --approve (true) or --no-approve (false), for this run.
 	override?: boolean;
+	// The Project trust setting: ask, always or never.
+	setting: string;
 	store: TrustStore;
 };
 
@@ -18,22 +20,35 @@ const in_project = (workspace: string, path: string) => {
 
 /**
  * Why a cases directory may not run, or undefined when it may. Cases
- * in_project the project are project files that start programs (`setup` and
- * `checks` run as you), so they follow the folder's trust decision as
- * `.svarness/mcp.json` does: `--approve` or `--no-approve`, then a
- * saved decision (`/trust`). A directory outside the project is one
- * the command line named, so it needs no decision.
+ * inside the project are project files that start programs (`setup` and
+ * `checks` run as you), so they follow the folder's trust exactly as
+ * `.svarness/mcp.json` does (`decide_trust` in `@svarness/model`): the
+ * command line, then a saved decision for the folder or a parent, then
+ * the Project trust setting. A directory outside the project is one the
+ * command line named, so it needs no decision.
  */
 export function cases_trust_problem(
 	input: CasesTrustInput,
 ): string | undefined {
-	const { workspace, cases, override, store } = input;
+	const { workspace, cases, override, setting, store } = input;
 
 	if (!in_project(workspace, cases)) return undefined;
 
-	const trusted = override ?? store.saved(workspace)?.trusted;
+	const { trusted, from } = decide_trust({
+		cwd: workspace,
+		store,
+		setting,
+		override,
+	});
 
 	if (trusted) return undefined;
 
-	return `${cases} holds commands that run as you, and ${workspace} is ${trusted === false ? 'not trusted' : 'not trusted yet'}. ${trusted === false ? 'Remove --no-approve or run /trust in svarness here' : 'Run svarness here and answer /trust, or pass --approve for this run'} (docs/trust.md).`;
+	const state = trusted === false ? 'not trusted' : 'not trusted yet';
+
+	const fix =
+		trusted === false
+			? 'Change it with /trust in svarness here, the Project trust setting, or --approve for this run'
+			: 'Run svarness here and answer /trust, set Project trust to Always, or pass --approve for this run';
+
+	return `${cases} holds commands that run as you, and ${workspace} is ${state} (${from}). ${fix} (docs/trust.md).`;
 }

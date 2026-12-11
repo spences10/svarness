@@ -33,7 +33,6 @@ const repo_defaults = {
 	cases: () => join(import.meta.dirname, '..', 'cases', 'tuning'),
 	results: (workspace: string) => join(workspace, 'eval-results'),
 	tokens: () => repo_tokens,
-	trust: false,
 };
 
 const [command, ...rest] = process.argv.slice(2);

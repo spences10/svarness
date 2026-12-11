@@ -174,7 +174,10 @@ export type {
 } from '@earendil-works/pi-ai';
 
 export {
+	decide_trust,
 	open_trust_store,
 	type SavedTrust,
+	type TrustDecision,
+	type TrustInput,
 	type TrustStore,
 } from './trust.ts';

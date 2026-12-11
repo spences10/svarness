@@ -18,8 +18,9 @@ extension loads.
 
 `svarness eval run` applies the same decision to the cases in
 `<workspace>/.svarness/evals/`, which run commands as you (see
-[evals](evals.md#run-on-your-own-project)); it has no question, so an
-undecided folder needs `--approve` or a saved answer from `/trust`.
+[evals](evals.md#run-on-your-own-project)); it decides by steps 2 to 4
+below, and has no question, so an undecided folder needs `--approve`,
+a saved answer from `/trust` or the setting.
 
 Trust does not limit what the model's tools do. It decides which
 project files load.
@@ -83,6 +84,9 @@ These load whatever the decision, because they do not start programs:
 - The decision and the question:
   [packages/app/src/trust.ts](../packages/app/src/trust.ts).
 - The saved decisions:
+  [packages/model/src/trust.ts](../packages/model/src/trust.ts).
+- The decision without a question (steps 2 to 4), shared with eval:
+  `decide_trust` in
   [packages/model/src/trust.ts](../packages/model/src/trust.ts).
 - The eval cases' check:
   [packages/eval/src/eval-trust.ts](../packages/eval/src/eval-trust.ts).

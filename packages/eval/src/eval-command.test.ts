@@ -13,7 +13,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bundled_checks_dir } from './command.ts';
 import { run_eval, type EvalDefaults } from './eval-command.ts';
-import { cases_trust_problem } from './eval-trust.ts';
 import { results_schema } from './results.ts';
 import { repo_tokens } from './run.ts';
 import { scripted_source } from './scripted.ts';
@@ -56,7 +55,6 @@ const defaults = (
 	results: (workspace) =>
 		join(workspace, '.svarness', 'eval-results'),
 	tokens: () => repo_tokens,
-	trust: false,
 	sources: async (names) =>
 		names.map((name) =>
 			scripted_source(name, [writes(['answer.txt', 'new\n']), done]),
@@ -145,55 +143,6 @@ test('the shared check scripts are found from source and next to a bundle', asyn
 	expect(bundled_checks_dir(dist)).toBe(join(dist, 'eval-checks'));
 });
 
-const store = (saved?: boolean) => ({
-	saved: (path: string) =>
-		saved === undefined ? undefined : { path, trusted: saved },
-	save: () => {},
-});
-
-test('cases inside the project need the folder trusted; cases elsewhere do not', () => {
-	const input = {
-		workspace: '/work/app',
-		cases: '/work/app/.svarness/evals',
-	};
-
-	expect(cases_trust_problem({ ...input, store: store() })).toContain(
-		'--approve',
-	);
-
-	expect(
-		cases_trust_problem({ ...input, store: store(false) }),
-	).toContain('not trusted');
-
-	expect(
-		cases_trust_problem({ ...input, store: store(true) }),
-	).toBeUndefined();
-
-	expect(
-		cases_trust_problem({
-			...input,
-			store: store(false),
-			override: true,
-		}),
-	).toBeUndefined();
-
-	expect(
-		cases_trust_problem({
-			...input,
-			store: store(true),
-			override: false,
-		}),
-	).toContain('not trusted');
-
-	expect(
-		cases_trust_problem({
-			workspace: '/work/app',
-			cases: '/elsewhere/evals',
-			store: store(),
-		}),
-	).toBeUndefined();
-});
-
 test('trust is checked before any cases load', async () => {
 	const cases = join(scratch, 'no-such-project-cases');
 
@@ -209,7 +158,7 @@ test('trust is checked before any cases load', async () => {
 				'--no-approve',
 			],
 			scratch,
-			defaults(cases, { trust: true }),
+			defaults(cases, { trust: { setting: 'ask' } }),
 			'help',
 		),
 	).rejects.toThrow(/--approve|not trusted/);

@@ -34,7 +34,7 @@ export function bundled_checks_dir(
 	);
 }
 
-const project_defaults = {
+const project_defaults = (setting: string) => ({
 	cases: (workspace: string) => join(workspace, '.svarness', 'evals'),
 	results: (workspace: string) =>
 		join(workspace, '.svarness', 'eval-results'),
@@ -46,17 +46,27 @@ const project_defaults = {
 
 		return { checks, bin: join(workspace, 'node_modules', '.bin') };
 	},
-	trust: true,
-};
+	trust: { setting },
+});
 
 /** Runs `svarness eval <args>`; rejects with what to print. */
-export async function eval_main(args: string[], start: string) {
+export async function eval_main(
+	args: string[],
+	start: string,
+	// The Project trust setting (ask, always, never), read by the caller.
+	trust_setting: string,
+) {
 	const [command, ...rest] = args;
 
 	if (command === '--help' || command === '-h')
 		console.log(eval_usage);
 	else if (command === 'run')
-		await run_eval(rest, start, project_defaults, eval_usage);
+		await run_eval(
+			rest,
+			start,
+			project_defaults(trust_setting),
+			eval_usage,
+		);
 	else if (command === 'compare')
 		await compare_command(rest, start, eval_usage);
 	else throw new Error(eval_usage);
