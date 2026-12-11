@@ -283,8 +283,8 @@ catalogs:
       specifier: ^8.18.1
       version: 8.18.2
     es-module-lexer:
-      specifier: ^2.3.2
-      version: 2.3.2
+      specifier: ^3.0.0
+      version: 3.0.5
     mdsvex:
       specifier: ^1.1.0
       version: 1.2.0
@@ -600,7 +600,7 @@ importers:
         version: link:../../packages/views
       es-module-lexer:
         specifier: 'catalog:'
-        version: 2.3.2
+        version: 3.0.5
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
@@ -1034,7 +1034,7 @@ importers:
     dependencies:
       es-module-lexer:
         specifier: 'catalog:'
-        version: 2.3.2
+        version: 3.0.5
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
@@ -2439,6 +2439,9 @@ packages:
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
+
+  es-module-lexer@3.0.5:
+    resolution: {integrity: sha512-RNq2lKJw53c7z9QRHeiKeA6Ez0oikOqiBGdmxQhKDxEiOX1g5QJR4IoFVwicn8uCZcRWNrXC3NZaJihgK7aEbg==}
 
   esm-env@1.2.2:
     resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
@@ -4708,6 +4711,8 @@ snapshots:
   es-module-lexer@1.7.0: {}
 
   es-module-lexer@2.3.2: {}
+
+  es-module-lexer@3.0.5: {}
 
   esm-env@1.2.2: {}
 
