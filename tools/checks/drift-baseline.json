@@ -56,7 +56,7 @@
 		"within": 2
 	},
 	"raw_tags": {
-		"apps/terminal/src/app.svelte": 6,
+		"apps/terminal/src/app.svelte": 5,
 		"apps/terminal/src/composer/box.svelte": 3,
 		"apps/terminal/src/composer/command-picker.svelte": 1,
 		"apps/terminal/src/composer/name.svelte": 1,

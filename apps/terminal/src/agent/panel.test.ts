@@ -109,7 +109,8 @@ for (const width of [40, 96]) {
 
 			expect(listed).toContain('Enter open');
 			expect(listed).toContain('Esc cancel');
-			expect(listed).not.toContain('main draft');
+			// The picker floats over the app: the draft shows behind it.
+			expect(listed).toContain('main draft');
 
 			const heading = listed
 				.split('\n')
@@ -140,7 +141,7 @@ for (const width of [40, 96]) {
 			await keys.typeText('agent draft');
 			keys.pressEscape();
 			await ui.waitForFrame(
-				(s) => s.includes('› docs') && !s.includes('main draft'),
+				(s) => s.includes('› docs') && s.includes('main draft'),
 			);
 			keys.pressEscape();
 			await ui.waitForFrame(

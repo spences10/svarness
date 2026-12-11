@@ -13,7 +13,6 @@
 		run_command,
 	} from '@svarness/app/commands/run';
 	import { composer_hint, steer_key } from '@svarness/app/composer';
-	import ComposerExtras from './composer/extras.svelte';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
 	import {
 		EscapeTap,
@@ -53,6 +52,7 @@
 	import type { AppProps } from './app-props.ts';
 	import ComposerBox from './composer/box.svelte';
 	import CommandPicker from './composer/command-picker.svelte';
+	import ComposerExtras from './composer/extras.svelte';
 	import MentionPicker from './composer/mention-picker.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
@@ -67,6 +67,7 @@
 	import Header from './header.svelte';
 	import HistoryPanel from './history-panel.svelte';
 	import LoginPanel from './login-panel.svelte';
+	import PanelLayer from './primitives/panel-layer.svelte';
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { SelectionCopy } from './selection-copy.svelte.ts';
@@ -481,20 +482,12 @@
 		/>
 	</box>
 	{#if panel || agents.picking}
-		<box
-			{@attach () => () => {
+		<PanelLayer
+			onclosed={() => {
 				hold = false;
 				chat.resume_queue();
 				queued.next();
 			}}
-			position="absolute"
-			top={0}
-			left={0}
-			width="100%"
-			height="100%"
-			backgroundColor={theme.background}
-			alignItems="center"
-			justifyContent="center"
 		>
 			{#if !panel && agents.picking}
 				<AgentsPanel {agents} {theme} {feedback} />
@@ -556,6 +549,6 @@
 					onclose={() => panel_closed()}
 				/>
 			{/if}
-		</box>
+		</PanelLayer>
 	{/if}
 </box>
