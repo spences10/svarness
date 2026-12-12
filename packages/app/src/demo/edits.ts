@@ -39,7 +39,7 @@ export const undo: Step = async ({ say, head, next, num }) => {
 			'- `/rewind` or Esc Esc lists turns. Enter rewinds the conversation and files, `c` only the conversation, `b` branches into a new session. Rewind to the first turn and the session stays in `/history` with an empty conversation.',
 			'- `/history` shows branches and agent sessions, including agents hidden with `h`; Enter on an agent resumes it as a session.',
 			'',
-			`I can undo step ${num('edit')} for you: \`greet.ts\` goes back to the plain greeting, and a file you changed since is skipped.`,
+			`I can undo step ${num('edit')} for you: \`greet.ts\` goes back to the plain greeting unless you edited it. Both screens list skipped and failed files.`,
 			'',
 			'Try: type `/undo` now, then look at `greet.ts` in the widget. Then `/rewind` to see the turn list.',
 			'',

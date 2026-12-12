@@ -1083,6 +1083,17 @@ test('Ctrl+Z undoes only while the composer is empty', () =>
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toBe(
 			original_greet,
 		);
+
+		chat.undo = async () => ({
+			reverted: 1,
+			stale: ['a.ts'],
+			failed: ['b.ts'],
+		});
+		ui.mockInput.pressKey('z', { ctrl: true });
+		await frame_with(
+			ui,
+			'Reverted 1 change · 1 skipped: a.ts changed since · 1 failed: b.ts',
+		);
 	}));
 
 test('/rewind lists turns newest first and puts the chosen message back in the composer', () =>

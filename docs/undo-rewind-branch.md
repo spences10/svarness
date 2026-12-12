@@ -13,7 +13,8 @@ made it. Undoing a new file removes it.
 - `/undo` (Ctrl+Z with an empty composer) reverts the file changes of
   the latest turn that has any. Run again to go back another turn. The
   conversation text stays; changes show as `Reverted` and the next
-  request tells the model.
+  request tells the model. The terminal and browser both name skipped
+  and failed files.
 - `/rewind` (Esc Esc with an empty composer) lists turns, newest
   first. Up / Down to choose, then Enter rewinds conversation and
   files of that turn and later, `c` rewinds the conversation only, `b`

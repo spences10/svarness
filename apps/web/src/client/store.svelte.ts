@@ -161,10 +161,10 @@ export class Session {
 		this.#notice_timer = setTimeout(() => (this.notice = ''), 5000);
 	}
 
-	// True when the terminal accepted the action.
-	async act(action: Action): Promise<boolean> {
-		if (action.action === 'send') this.command_notice = null;
-
+	async #post<T>(
+		action: Action,
+		read: (response: Response) => T | Promise<T>,
+	): Promise<T | undefined> {
 		try {
 			const response = await fetch('/action', {
 				method: 'POST',
@@ -172,94 +172,76 @@ export class Session {
 				body: JSON.stringify(action),
 			});
 
-			if (!response.ok) {
-				this.flash((await response.text()).trim() || 'Not accepted.');
-
-				return false;
-			}
-
-			return true;
-		} catch {
-			this.flash('Could not reach the terminal.');
-
-			return false;
-		}
-	}
-
-	// The list a command asked the page to choose from, until chosen or closed.
-	pick = $state.raw<WirePick | null>(null);
-
-	// Runs a slash command in the terminal. True when it ran (or queued);
-	// what it said shows as `command_notice`, and a refusal flashes.
-	command(text: string, before?: number): Promise<boolean> {
-		return this.#outcome({ action: 'command', text, before });
-	}
-
-	// Applies a row of the open list. Sessions are resumed by the resume
-	// action, as the history page does.
-	async choose(id: string): Promise<boolean> {
-		const open = this.pick;
-
-		if (!open) return false;
-		this.pick = null;
-
-		if (open.pick === 'history') {
-			this.command_notice = null;
-
-			return this.act({ action: 'resume', id });
-		}
-
-		return this.#outcome({ action: 'pick', pick: open.pick, id });
-	}
-
-	async #outcome(action: Action): Promise<boolean> {
-		this.command_notice = null;
-		this.pick = null;
-
-		try {
-			const response = await fetch('/action', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(action),
-			});
-
-			if (!response.ok) {
-				this.flash((await response.text()).trim() || 'Not accepted.');
-
-				return false;
-			}
-
-			const { outcome }: { outcome: CommandOutcome } =
-				await response.json();
-
-			if (outcome.kind === 'message')
-				this.command_notice = outcome.notice;
-			else if (outcome.kind === 'pick') this.pick = outcome;
-
-			return true;
-		} catch {
-			this.flash('Could not reach the terminal.');
-
-			return false;
-		}
-	}
-
-	// Takes a queued item out; its text and images, to edit.
-	async unqueue(id: number): Promise<WireTaken | undefined> {
-		try {
-			const response = await fetch('/action', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ action: 'unqueue', id }),
-			});
-
-			if (response.ok) return response.json();
+			if (response.ok) return await read(response);
 			this.flash((await response.text()).trim() || 'Not accepted.');
 		} catch {
 			this.flash('Could not reach the terminal.');
 		}
 
 		return undefined;
+	}
+
+	// The list a command asked the page to choose from, until chosen or closed.
+	pick = $state.raw<WirePick | null>(null);
+
+	// True when the terminal accepted the action. Only commands have a
+	// notice or a picker to display; ordinary actions need just the status.
+	async act(action: Action): Promise<boolean> {
+		const command =
+			action.action === 'command' ||
+			action.action === 'pick' ||
+			action.action === 'undo';
+
+		if (command || action.action === 'send')
+			this.command_notice = null;
+
+		if (!command)
+			return (await this.#post(action, () => true)) ?? false;
+		this.pick = null;
+
+		const result = await this.#post<{ outcome?: CommandOutcome }>(
+			action,
+			(response) => response.json(),
+		);
+
+		if (!result) return false;
+		const { outcome } = result;
+
+		// Only a commandless twin's raw undo summary lacks an outcome.
+		if (!outcome) return action.action === 'undo';
+
+		if (outcome.kind === 'message')
+			this.command_notice = outcome.notice;
+		else if (outcome.kind === 'pick') this.pick = outcome;
+
+		return true;
+	}
+
+	command(text: string, before?: number): Promise<boolean> {
+		return this.act({ action: 'command', text, before });
+	}
+
+	// Sessions are resumed by the resume action, as the history page does.
+	async choose(id: string): Promise<boolean> {
+		const open = this.pick;
+
+		if (!open) return false;
+
+		if (open.pick !== 'history')
+			return this.act({ action: 'pick', pick: open.pick, id });
+
+		this.pick = null;
+		this.command_notice = null;
+
+		return this.act({ action: 'resume', id });
+	}
+
+	// Takes a queued item out; its text and images, to edit.
+	unqueue(id: number) {
+		return this.#post<WireTaken>(
+			{ action: 'unqueue', id },
+			(response) => response.json(),
+		);
 	}
 
 	async usage(scope: UsageScope): Promise<UsageSummary> {

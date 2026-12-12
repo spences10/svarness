@@ -211,9 +211,8 @@ export type Action =
 	| { action: 'resume'; id: string }
 	// unqueue: takes a queued item out, returning it to edit.
 	| { action: 'unwatch' | 'pin' | 'unqueue'; id: number }
-	| {
-			action: 'stop' | 'refresh_approvals' | 'undo';
-	  };
+	| { action: 'undo' }
+	| { action: 'stop' | 'refresh_approvals' };
 
 // Every action name, listed once per Action so a new action must be added here.
 const action_flags: Record<Action['action'], true> = {

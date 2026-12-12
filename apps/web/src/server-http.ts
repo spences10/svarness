@@ -206,72 +206,50 @@ export function hide_saved_agent(
 	return json({ ok: true });
 }
 
-// Runs a slash command the terminal lists for the page. A command that is
-// not listed, or that throws, is a 409 with the sentence to show.
-export async function command_response(
+// Ctrl+Z and /undo use the same command list, refusals and notices. Only a
+// twin started without commands returns the conversation's raw undo summary.
+export async function command_action(
+	chat: Conversation,
 	commands: WebOptions['commands'],
-	line: string,
-	before?: number,
+	action: Extract<Action, { action: 'command' | 'pick' | 'undo' }>,
 ) {
-	const { label } = slash_parts(line);
-
-	// The server holds the page to the list; the terminal says why not.
-	if (!commands?.list().some((c) => c.label === label))
-		return text(
-			commands?.refusal?.(line) ??
-				`${label} runs in the terminal, not in the page.`,
-			409,
-		);
-
 	try {
-		return json({
-			ok: true,
-			outcome: await commands.run(line, before),
-		});
+		if (action.action === 'undo' && !commands)
+			return json({ ok: true, ...(await chat.undo()) });
+
+		let outcome;
+
+		if (action.action === 'pick') {
+			if (!commands) return text('The page has no commands.', 409);
+			outcome = await commands.pick(action.pick, action.id);
+		} else {
+			const { text: line, before } =
+				action.action === 'undo'
+					? { text: '/undo', before: undefined }
+					: action;
+
+			const { label } = slash_parts(line);
+
+			if (!commands?.list().some((c) => c.label === label))
+				return text(
+					commands?.refusal?.(line) ??
+						`${label} runs in the terminal, not in the page.`,
+					409,
+				);
+			outcome = await commands.run(line, before);
+		}
+
+		return json({ ok: true, outcome });
 	} catch (error) {
+		const failure = {
+			command: 'Command failed.',
+			pick: 'Choice failed.',
+			undo: 'Undo failed.',
+		};
+
 		return text(
-			error instanceof Error ? error.message : 'Command failed.',
+			error instanceof Error ? error.message : failure[action.action],
 			409,
 		);
 	}
 }
-
-// Applies a choice of a picker a command opened. Without commands from the
-// terminal there is nothing to choose from; a refusal is a 409.
-async function pick_response(
-	commands: WebOptions['commands'],
-	pick: string,
-	id: string,
-) {
-	if (!commands) return text('The page has no commands.', 409);
-
-	try {
-		return json({ ok: true, outcome: await commands.pick(pick, id) });
-	} catch (error) {
-		return text(
-			error instanceof Error ? error.message : 'Choice failed.',
-			409,
-		);
-	}
-}
-
-// Reverts the last turn's file changes; a failure is a 409 with its message.
-export async function undo_response(chat: Conversation) {
-	try {
-		return json({ ok: true, ...(await chat.undo()) });
-	} catch (error) {
-		return text(
-			error instanceof Error ? error.message : 'Undo failed.',
-			409,
-		);
-	}
-}
-
-// A slash command, or the choice of a list one opened.
-export const command_action = (
-	commands: WebOptions['commands'],
-	action: Extract<Action, { action: 'command' | 'pick' }>,
-) =>
-	action.action === 'command'
-		? command_response(commands, action.text, action.before)
-		: pick_response(commands, action.pick, action.id);
