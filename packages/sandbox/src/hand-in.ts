@@ -12,21 +12,13 @@
 // symlink, never as what it points at.
 import {
 	git_identity,
-	identity_args,
 	inside,
 	placeholder_note,
 } from '@svarness/local';
 import { constants } from 'node:fs';
-import {
-	lstat,
-	mkdtemp,
-	open,
-	readlink,
-	realpath,
-	rm,
-} from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { lstat, open, readlink, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
+import { commit_index, commit_of } from './commits.ts';
 import { quote } from './files.ts';
 import { repository_top, run_git, sandbox_git } from './git.ts';
 import {
@@ -37,7 +29,7 @@ import {
 	send_history,
 } from './hand-in-history.ts';
 import { tar_archive, type TarEntry } from './tar.ts';
-import { write_sandbox_file } from './transfer.ts';
+import { shell_step, write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
 /** The baseline in the sandbox, so clean-up can hand a left-over one back. */
@@ -163,21 +155,21 @@ async function collect(
  * a temporary index; HEAD itself when nothing changed. Paths that did
  * not go in keep HEAD's version.
  */
-async function base_commit(
+function base_commit(
 	top: string,
 	head: string,
 	paths: readonly string[],
 	name: string,
 	signal?: AbortSignal,
 ) {
-	const folder = await mkdtemp(join(tmpdir(), 'svarness-hand-in-'));
-	const env = { GIT_INDEX_FILE: join(folder, 'index') };
+	return commit_index(
+		top,
+		head,
+		`Uncommitted changes handed to agent ${name}`,
+		async (env) => {
+			// An empty pathspec list would add the whole checkout.
+			if (!paths.length) return;
 
-	try {
-		await run_git(top, ['read-tree', head], { env, signal });
-
-		// An empty pathspec list would add the whole checkout.
-		if (paths.length)
 			await run_git(
 				top,
 				[
@@ -193,61 +185,8 @@ async function base_commit(
 					signal,
 				},
 			);
-		const tree = (await run_git(top, ['write-tree'], { env })).trim();
-
-		const head_tree = (
-			await run_git(top, ['rev-parse', `${head}^{tree}`])
-		).trim();
-
-		if (tree === head_tree) return head;
-
-		return (
-			await run_git(
-				top,
-				[
-					...identity_args(await git_identity(top)),
-					'commit-tree',
-					tree,
-					'-p',
-					head,
-					'-m',
-					`Uncommitted changes handed to agent ${name}`,
-				],
-				{ signal },
-			)
-		).trim();
-	} finally {
-		await rm(folder, { recursive: true, force: true });
-	}
-}
-
-async function sandbox_run(
-	sandbox: Sandbox,
-	command: string,
-	signal?: AbortSignal,
-) {
-	const result = await sandbox.shell(command, { signal });
-
-	if (result.exit_code !== 0)
-		throw new Error(
-			`The sandbox could not take the repository (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
-		);
-
-	return result.stdout;
-}
-
-async function head_commit(top: string) {
-	return run_git(top, [
-		'rev-parse',
-		'--verify',
-		'HEAD^{commit}',
-	]).then(
-		(sha) => sha.trim(),
-		() => {
-			throw new Error(
-				'This repository has no commits yet. A sandbox needs one to hand the agent’s changes back onto: make a first commit.',
-			);
 		},
+		signal,
 	);
 }
 
@@ -270,7 +209,7 @@ async function commit_baseline(
 			signal,
 		);
 
-	const baseline = await sandbox_run(
+	const baseline = await shell_step(
 		sandbox,
 		[
 			...(unpack
@@ -287,9 +226,21 @@ async function commit_baseline(
 			'git rev-parse HEAD',
 		].join(' && '),
 		signal,
+		'take the repository',
 	);
 
 	return baseline.trim();
+}
+
+async function head_commit(top: string) {
+	const head = await commit_of(top, 'HEAD');
+
+	if (!head)
+		throw new Error(
+			'This repository has no commits yet. A sandbox needs one to hand the agent’s changes back onto: make a first commit.',
+		);
+
+	return head;
 }
 
 export async function hand_in(input: HandInInput): Promise<HandIn> {
@@ -346,7 +297,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 	// are by them, and nothing else of their git config.
 	const identity = await git_identity(top);
 
-	await sandbox_run(
+	await shell_step(
 		sandbox,
 		[
 			'git init -q',
@@ -354,6 +305,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 			`git config user.email ${quote(identity.email)}`,
 		].join(' && '),
 		signal,
+		'take the repository',
 	);
 
 	// With history, only what differs from HEAD goes up, and what the

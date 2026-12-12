@@ -8,6 +8,7 @@
 // back, so clean-up can hand back a sandbox an agent left behind
 // (`recover_sandbox`) before deleting it.
 import type { BoxCopy, BoxPlace } from '@svarness/model';
+import { commit_of } from './commits.ts';
 import { repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
@@ -100,22 +101,15 @@ function recovery_refs(provider: string, name: string) {
 }
 
 async function ref_commit(top: string, ref: string) {
-	try {
-		return (
-			await run_git(top, [
-				'rev-parse',
-				'--verify',
-				'--quiet',
-				`${ref}^{commit}`,
-			])
-		).trim();
-	} catch {
-		// A failed lookup can mean a broken ref. Before treating it as
-		// absent, ask Git to verify that there really is no such ref.
-		await run_git(top, ['update-ref', '--stdin'], {
-			input: `verify ${JSON.stringify(ref)}\n`,
-		});
-	}
+	const commit = await commit_of(top, ref);
+
+	if (commit) return commit;
+
+	// A failed lookup can mean a broken ref. Before treating it as
+	// absent, ask Git to verify that there really is no such ref.
+	await run_git(top, ['update-ref', '--stdin'], {
+		input: `verify ${JSON.stringify(ref)}\n`,
+	});
 }
 
 async function repository(cwd: string) {
