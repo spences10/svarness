@@ -6,6 +6,7 @@
 		type Ask,
 		type Questions,
 	} from '@svarness/ask-user';
+	import { get_primitives } from '@svarness/ui';
 	import { answer_length_hint } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
@@ -59,7 +60,12 @@
 		questions.answer(ask.id, answer);
 	}
 
-	let error = $state('');
+	const { Box, Text, Input } = get_primitives();
+	let text = $state('');
+
+	const error = $derived(
+		answer_length_hint(text.trim().length, max_text),
+	);
 
 	function toggle(option: Choice) {
 		const next = new Set(ticked);
@@ -70,7 +76,7 @@
 
 	function choose(option: Choice) {
 		if (option === other) {
-			error = '';
+			text = '';
 			typing = true;
 		} else if (!ask.multiple)
 			finish({ kind: 'answered', picked: [option.label] });
@@ -81,7 +87,7 @@
 			});
 	}
 
-	function typed(text: string) {
+	function typed() {
 		const words = text.trim();
 
 		if (words)
@@ -107,18 +113,18 @@
 </script>
 
 {#if !fits}
-	<box
+	<Box
 		border
 		borderColor={theme.border}
 		backgroundColor={theme.surface}
 		paddingX={1}
 		flexShrink={0}
 	>
-		<text fg={theme.text} wrapMode="word" content={question}></text>
-	</box>
+		<Text pre wrap fg={theme.text} content={question} />
+	</Box>
 {/if}
 {#if typing}
-	<box
+	<Box
 		{title}
 		titleColor={theme.accent}
 		border
@@ -128,22 +134,22 @@
 		flexShrink={0}
 	>
 		<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
-		<input
+		<Input
 			focused
-			maxLength={Number.MAX_SAFE_INTEGER}
-			onInput={(text) =>
-				(error = answer_length_hint(text.trim().length, max_text))}
+			value={text}
+			max_length={Number.MAX_SAFE_INTEGER}
+			oninput={(value) => (text = value)}
 			placeholder="Your answer…"
-			textColor={theme.text}
-			focusedTextColor={theme.text}
-			focusedBackgroundColor={theme.surface}
-			onSubmit={typed}
+			fg={theme.text}
+			bg={theme.surface}
+			onsubmit={typed}
 		/>
-		<text
+		<Text
+			wrap
 			fg={error ? theme.danger : theme.muted}
 			content={`${error || 'Enter answer'} · Esc back to the list`}
-		></text>
-	</box>
+		/>
+	</Box>
 {:else}
 	<CommandPicker
 		{title}

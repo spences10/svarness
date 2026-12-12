@@ -42,6 +42,15 @@ export type SettingsRow =
 
 export type SettingsSection = 'sandbox' | 'mcp' | undefined;
 
+const widest_label = Math.max(
+	...fields.map((f) => f.label.length),
+	...settings_sections.map((s) => s.title.length + 2),
+);
+
+// Leave four cells for the row markers and eight for the value.
+export const settings_label_width = (room: number) =>
+	Math.min(widest_label + 2, Math.max(1, room - 12));
+
 export function initial_section(key?: Field['key']): SettingsSection {
 	return sandbox_fields.some((f) => f.key === key)
 		? 'sandbox'

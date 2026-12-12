@@ -42,7 +42,7 @@ function memory(): SettingsStore & { data: Map<string, string> } {
 	};
 }
 
-async function mount(settings: Settings) {
+async function mount(settings: Settings, models = access) {
 	const chat = new Conversation({ model: { async reply() {} } });
 
 	const ui = await testRender(App, {
@@ -53,7 +53,7 @@ async function mount(settings: Settings) {
 			conversation: chat,
 			mode: 'Live',
 			settings,
-			models: access,
+			models,
 		},
 	});
 
@@ -61,6 +61,59 @@ async function mount(settings: Settings) {
 
 	return { ui, chat, keys: ui.mockInput };
 }
+
+test('/login preserves instruction lines and redacts a provider error', async () => {
+	const { ui, keys } = await mount(
+		new Settings(memory(), '/w', access),
+		{
+			...access,
+			async login(_provider, _type, interaction) {
+				interaction.notify({
+					type: 'info',
+					message: 'Follow these steps:',
+					links: [{ url: 'https://example.test/login' }],
+				});
+
+				const key = await interaction.prompt({
+					type: 'secret',
+					message: 'Enter key:',
+				});
+
+				throw new Error(`Rejected ${key}`);
+			},
+		},
+	);
+
+	try {
+		await keys.typeText('/login');
+		keys.pressEnter();
+		await ui.waitForFrame((s) =>
+			s.includes('Log in · choose a provider'),
+		);
+		await keys.typeText('OpenAI');
+		await ui.waitForFrame((s) => s.includes('› OpenAI ·'));
+		keys.pressEnter();
+
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('Enter key:'),
+		);
+
+		expect(frame).toMatch(
+			/Follow these steps:.*\n.*https:\/\/example\.test\/login/,
+		);
+		await keys.pasteBracketedText('test-secret');
+		keys.pressEnter();
+
+		const failure = await ui.waitForFrame((s) =>
+			s.includes('Rejected'),
+		);
+
+		expect(failure).not.toContain('test-secret');
+		expect(failure).toContain('••••');
+	} finally {
+		ui.renderer.destroy();
+	}
+});
 
 test('/login stores an API key without ever drawing it; /model and /logout use it', async () => {
 	const store = memory();

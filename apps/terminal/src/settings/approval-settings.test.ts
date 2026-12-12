@@ -34,6 +34,30 @@ for (const width of [52, 100])
 		}
 	});
 
+test('a narrow settings panel keeps the selected value beside a clipped label', async () => {
+	const ui = await testRender(SettingsPanel, {
+		width: 34,
+		height: 25,
+		props: {
+			settings: new Settings(),
+			theme: themes[0],
+			onclose() {},
+			initial: 'ask_user',
+		},
+	});
+
+	try {
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('Questions'),
+		);
+
+		expect(frame).toMatch(/› Questions.*….*‹ Ask me ›/);
+		expect(frame).toContain('Esc close');
+	} finally {
+		await ui.dispose();
+	}
+});
+
 test('Approvals owns its fields; preferences survive reopening', async () => {
 	const data = new Map<string, string>();
 

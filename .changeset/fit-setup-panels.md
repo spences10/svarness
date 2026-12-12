@@ -2,5 +2,5 @@
 'svarness': patch
 ---
 
-Login, talk setup and settings panels fit narrow terminals. Typed and
-pasted keys stay masked.
+Keep settings values visible in narrow terminals, login instructions
+on separate lines and pasted keys masked.

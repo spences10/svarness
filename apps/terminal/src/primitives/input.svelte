@@ -12,6 +12,7 @@
 		oninput,
 		onsubmit,
 		placeholder,
+		max_length,
 		masked,
 		focused,
 		fg,
@@ -59,6 +60,7 @@
 		{focused}
 		{value}
 		{placeholder}
+		maxLength={max_length}
 		onInput={oninput}
 		onSubmit={onsubmit ? () => onsubmit() : undefined}
 		textColor={fg}

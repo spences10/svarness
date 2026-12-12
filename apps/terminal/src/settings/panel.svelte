@@ -6,6 +6,7 @@
 	import {
 		initial_section,
 		settings_key_hint,
+		settings_label_width,
 		settings_rows,
 		type SectionRow,
 		type SettingsRow,
@@ -111,22 +112,21 @@
 		shown[Math.min(selected, shown.length - 1)],
 	);
 
-	// Rows left for fields: the terminal less the border, padding, the
-	// filter line, the longest field hint (wrapped to the panel width), the
-	// key hint, their gaps and one line for an error. Reserved for the longest hint so the
-	// window does not jump as the selection moves.
-	const hint_room = 56;
+	// Reserve the longest hint so moving the selection doesn't shift the panel.
+	const width = $derived(Math.min(64, dimensions.width));
+	const room = $derived(Math.max(1, width - 6)); // border and padding
 
-	const hint_lines = Math.max(
+	const longest = Math.max(
 		...[...fields, sandbox_row, mcp_row, ...settings_sections].map(
-			(f) =>
-				Math.ceil(row_hint(f, settings.database).length / hint_room),
+			(f) => row_hint(f, settings.database).length,
 		),
 	);
 
+	const hint_lines = $derived(Math.ceil(longest / room));
+
 	let image_rows = $derived(
 		images.reduce(
-			(sum, line) => sum + Math.ceil(line.length / hint_room),
+			(sum, line) => sum + Math.ceil(line.length / room),
 			0,
 		),
 	);
@@ -166,11 +166,7 @@
 		return Math.min(count, heads.length + Math.max(0, ...heads));
 	});
 
-	const label_width =
-		Math.max(
-			...fields.map((f) => f.label.length),
-			...settings_sections.map((s) => s.title.length + 2),
-		) + 2;
+	const label_width = $derived(settings_label_width(room));
 
 	function enter(group: NonNullable<SettingsSection>) {
 		outer = filter ? 0 : selected;
@@ -339,7 +335,7 @@
 			none: 'Settings',
 		}[section ?? 'none']}
 		{theme}
-		width={64}
+		{width}
 	>
 		<Input
 			focused={!editing}

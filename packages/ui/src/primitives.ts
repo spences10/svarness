@@ -225,6 +225,8 @@ export type InputProps = {
 	oninput: (value: string) => void;
 	onsubmit?: () => void;
 	placeholder?: string;
+	// Override the renderer's input limit for plain text.
+	max_length?: number;
 	masked?: boolean;
 	focused?: boolean;
 	fg?: string;

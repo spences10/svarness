@@ -205,11 +205,16 @@
 {:else}
 	<PickerFrame title={`Log in · ${name}`} {theme}>
 		{#each lines as line, i (i)}
-			<Text wrap fg={theme.text} content={line} />
+			<Text pre wrap fg={theme.text} content={line} />
 		{/each}
 		{#if pending}
 			<Box marginTop={1}>
-				<Text wrap fg={theme.text} content={pending.prompt.message} />
+				<Text
+					pre
+					wrap
+					fg={theme.text}
+					content={pending.prompt.message}
+				/>
 				<Input
 					focused
 					masked={secret}
