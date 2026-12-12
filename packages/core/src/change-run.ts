@@ -6,6 +6,7 @@ import type {
 	FileChange,
 	WorkspaceWriter,
 } from './contracts.ts';
+import { write_text_error } from './file-text.ts';
 import { change_marker } from './markers.ts';
 
 // A settings control builds its proposal from the same snapshot the writer checks.
@@ -84,6 +85,11 @@ export async function run_change({
 
 	if (after.error !== undefined) return after.error;
 	signal.throwIfAborted();
+
+	// An edit can fit on its own but make the complete file too large.
+	const problem = write_text_error(after.text);
+
+	if (problem) return `Cannot change ${path}: ${problem}`;
 
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.changes ??= [];

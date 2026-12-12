@@ -13,6 +13,8 @@ created). Each write applies at once.
 Click the summary to see each diff inline. The file tools read and
 write any path the operating system lets the svarness process use.
 
+- The file before and after an edit or write must be UTF-8 text of at
+  most 256 KiB. Both tools reject binary data, including embedded NUL.
 - Writes are compare-and-swap: if the file changed on disk since the
   model's snapshot, nothing is written and the model is told to
   re-read.
@@ -27,4 +29,5 @@ To stop or ask before a call, add an extension that handles
 
 Source:
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts),
-[packages/core/src/change-run.ts](../packages/core/src/change-run.ts).
+[packages/core/src/change-run.ts](../packages/core/src/change-run.ts),
+[packages/core/src/file-text.ts](../packages/core/src/file-text.ts).

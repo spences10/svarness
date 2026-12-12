@@ -1,11 +1,8 @@
 // Reading a file with the limits the model's file tools share.
+import { utf8_text, write_bytes } from '@svarness/core';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
-import {
-	has_control,
-	read_bytes,
-	write_bytes,
-} from './file-checks.ts';
+import { read_bytes } from './file-checks.ts';
 import { coded, TooLarge } from './read-failure.ts';
 
 // The UTF-8 text of the file at `path`, at most `limit` bytes of it.
@@ -53,18 +50,7 @@ export async function read_file(
 
 		if (count > limit) throw new TooLarge(limit);
 
-		try {
-			const value = new TextDecoder('utf-8', {
-				fatal: true,
-				ignoreBOM: true,
-			}).decode(buffer.subarray(0, count));
-
-			if (has_control(value, true)) throw new Error();
-
-			return value;
-		} catch {
-			throw new Error('Expected UTF-8 text, not binary data.');
-		}
+		return utf8_text(buffer.subarray(0, count));
 	} finally {
 		await file.close();
 	}

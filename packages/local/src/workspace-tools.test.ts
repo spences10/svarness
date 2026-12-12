@@ -183,6 +183,40 @@ test('writer writes dotfiles, hard-linked files and files outside the workspace'
 	expect(await path_exists(outside)).toBe(false);
 });
 
+test('writer can snapshot and undo a multibyte file at exactly 256 KiB', async () => {
+	const { writer } = tools;
+	const text = '\uFEFF\t\n\f\r' + '界'.repeat(87_379);
+
+	expect(Buffer.byteLength(text)).toBe(262_144);
+	expect(await writer.write('a', null, text, signal)).toBe('applied');
+	expect(await writer.snapshot('a', signal)).toBe(text);
+	expect(await writer.remove('a', text, signal)).toBe('applied');
+});
+
+test('writer refuses unsnapshotable text before creating folders or replacing files', async () => {
+	const { writer } = tools;
+	const over = '🌍'.repeat(65_536) + 'x';
+
+	await rejects(
+		writer.write('new/big', null, over, signal),
+		/Size limit/,
+	);
+	expect(await path_exists(join(root, 'new'))).toBe(false);
+
+	for (const text of ['a\0b', '\x0b', '\x1b', '\x7f', '\ud800'])
+		await rejects(
+			writer.write('src/hello.txt', 'hello, 🌍!\n', text, signal),
+			/UTF-8/,
+		);
+	expect(await writer.snapshot('src/hello.txt', signal)).toBe(
+		'hello, 🌍!\n',
+	);
+
+	await writeFile(join(root, 'big'), over);
+	await rejects(writer.snapshot('big', signal), /Size limit/);
+	expect(await tools.read('big', signal)).toBe(over);
+});
+
 test('writer refuses folders, oversized contents and a cancelled write', async () => {
 	const { writer } = tools;
 

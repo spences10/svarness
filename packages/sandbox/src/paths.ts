@@ -3,7 +3,6 @@
 import { ToolFailure } from '@svarness/core';
 import {
 	file_error,
-	has_control,
 	inside,
 	invalid_path_chars,
 } from '@svarness/local';
@@ -46,20 +45,4 @@ export function sandbox_paths(root: string) {
 	}
 
 	return { root, locate, file_path };
-}
-
-/** The text of a file, or why the file tools refuse it. */
-export function utf8_text(content: Uint8Array) {
-	try {
-		const value = new TextDecoder('utf-8', {
-			fatal: true,
-			ignoreBOM: true,
-		}).decode(content);
-
-		if (has_control(value, true)) throw new Error();
-
-		return value;
-	} catch {
-		throw new Error('Expected UTF-8 text, not binary data.');
-	}
 }

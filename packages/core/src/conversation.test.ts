@@ -143,6 +143,24 @@ test('edits and writes apply at once, reporting results to the model', async () 
 	);
 });
 
+test('an edit cannot push the complete file past the snapshot limit', async () => {
+	const before = 'x'.repeat(262_142) + '!';
+	const { writer, writes } = memory_writer({ a: before });
+
+	const model = scripted('', {
+		path: 'a',
+		old_text: '!',
+		new_text: '界',
+	});
+
+	const chat = new Conversation({ model, writer });
+
+	await chat.send('edit');
+	expect(model.results[0]).toContain('Size limit');
+	expect(writes).toEqual([]);
+	expect(chat.messages.at(-1)?.changes).toBeUndefined();
+});
+
 test('an ambiguous old_text is rejected without writing', async () => {
 	const { writes, writer } = memory_writer({ 'a.ts': 'x x' });
 

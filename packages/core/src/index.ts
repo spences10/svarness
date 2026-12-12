@@ -122,6 +122,13 @@ export {
 
 export { run_change, type RevertSummary } from './change-run.ts';
 
+export {
+	has_control,
+	utf8_text,
+	write_bytes,
+	write_text_error,
+} from './file-text.ts';
+
 export { build_turns, type Turn } from './turns.ts';
 
 export type { SideRequests } from './side-requests.ts';

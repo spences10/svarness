@@ -1,4 +1,5 @@
 import {
+	has_control,
 	peer_text_limit,
 	type PeerChannel,
 	type PeerLetter,
@@ -11,7 +12,6 @@ import {
 	type ServerResponse,
 } from 'node:http';
 import * as v from 'valibot';
-import { has_control } from './file-checks.ts';
 import {
 	peer_identity,
 	peer_id,
