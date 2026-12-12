@@ -88,6 +88,7 @@ export type AppServices = {
 	// Desktop helpers; false when no opener/clipboard tool is available.
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;
+	read_clipboard(): Promise<string | undefined>;
 	usage(scope: UsageScope): UsageSummary;
 	// The database's size and row counts, and compacting it, for /storage.
 	// Absent in the offline demo.

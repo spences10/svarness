@@ -23,7 +23,9 @@ Handler: `onKeyPress` in
 | Esc while replying           | Stop the turn; queue sends                                                       |
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
-| Click outside a panel        | Esc: settings, pickers and the other panels float over the conversation          |
+| Drag to select text          | Copy the selection to the clipboard                                              |
+| Right-click                  | Paste clipboard text into the focused input without sending                      |
+| Left-click outside a panel   | Esc: settings, pickers and the other panels float over the conversation          |
 | F2 (browser twin)            | Open Approvals and Activity; F2 or Esc returns to chat                           |
 | `/agents`                    | Open the agent picker                                                            |
 | Up / Down in the panel       | Move the selection without opening a conversation                                |
@@ -41,6 +43,13 @@ Handler: `onKeyPress` in
 | Ctrl+End                     | Jump to the end of the log and follow new output                                 |
 | Ctrl+Home                    | Jump to the top of the log                                                       |
 | Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
+
+Right-click reads text from the desktop running svarness via
+`pbpaste`, `wl-paste`, `xclip` or `xsel`. For a remote session, use
+the terminal’s paste shortcut to paste from the local machine.
+Sources:
+[clipboard.svelte.ts](../apps/terminal/src/clipboard.svelte.ts),
+[system.ts](../packages/app/src/system.ts).
 
 Ctrl+Enter needs the kitty keyboard protocol (kitty, WezTerm, Ghostty,
 foot, recent iTerm2); Alt+Enter does the same, for terminals without

@@ -40,11 +40,12 @@
 		track_messages,
 		type RewindChoice,
 	} from '@svarness/view';
-	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
 	import AgentsPanel from './agent/panel.svelte';
-	import type { AppProps } from './app-props.ts';
+	import type { AppPanel, AppProps } from './app-props.ts';
+	import { use_clipboard } from './clipboard.svelte.ts';
 	import ComposerBox from './composer/box.svelte';
 	import CommandPicker from './composer/command-picker.svelte';
 	import ComposerExtras from './composer/extras.svelte';
@@ -55,7 +56,6 @@
 		agents_port,
 		MountedExtensions,
 		offline_extensions,
-		type ExtensionPanel,
 	} from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
 	import Footer from './footer.svelte';
@@ -65,7 +65,6 @@
 	import PanelLayer from './primitives/panel-layer.svelte';
 	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
-	import { SelectionCopy } from './selection-copy.svelte.ts';
 	import SettingsPanel from './settings/panel.svelte';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
@@ -89,25 +88,14 @@
 		extensions = offline_extensions(),
 	}: AppProps = $props();
 
-	provide_ui_contexts(
-		() => chat,
-		() => services,
-	);
+	const get_services = () => services;
+
+	provide_ui_contexts(() => chat, get_services);
 
 	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
 
-	let panel = $state.raw<
-		| 'theme'
-		| 'history'
-		| 'help'
-		| 'settings'
-		| 'rewind'
-		| 'login'
-		| 'pick'
-		// A panel an extension opened.
-		| ExtensionPanel
-	>();
+	let panel = $state.raw<AppPanel>();
 
 	const pick = new PickFlow({
 		settings: () => settings,
@@ -119,16 +107,11 @@
 	});
 
 	const history = new HistoryFlow({
-		services: () => services,
+		services: get_services,
 		close: panel_closed,
 	});
 
 	const feedback = new Feedback();
-
-	const selection = new SelectionCopy(
-		getRenderer(),
-		async (text) => (await services?.copy_text(text)) ?? false,
-	);
 
 	// Queued slash commands run here; the queue waits while the panel one
 	// opened is up, and goes on when it closes.
@@ -147,7 +130,6 @@
 	onDestroy(() => {
 		mounted.dispose();
 		chat.run_queued_command = chat.queue_paused = undefined;
-		selection.dispose();
 	});
 
 	// The agents the panel lists, and whose conversation the log shows.
@@ -157,7 +139,7 @@
 			composer.switch_recipient();
 			scroll.bottom();
 		},
-		() => services,
+		get_services,
 		(message) => (feedback.error = message),
 	);
 
@@ -166,6 +148,12 @@
 	let listed = $derived(commands_now(idle));
 
 	let shown = $derived(agents.conversation ?? chat);
+
+	const clipboard = use_clipboard(get_services, () => ({
+		panel: panel ?? agents.picking,
+		shown,
+		input,
+	}));
 
 	track_messages(() => shown.messages);
 
@@ -362,7 +350,11 @@
 	});
 </script>
 
-<box height="100%" backgroundColor={theme.background}>
+<box
+	height="100%"
+	backgroundColor={theme.background}
+	onMouseDown={clipboard.paste}
+>
 	<box
 		width="100%"
 		height="100%"
@@ -472,7 +464,7 @@
 			{theme}
 			{agents}
 			messages={shown.messages}
-			copied={selection.copied}
+			clipboard_notice={clipboard.notice}
 			hint={composer.keys(idle, pinned.length > 0)}
 		/>
 	</box>

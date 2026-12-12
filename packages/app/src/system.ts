@@ -1,5 +1,5 @@
-// Desktop integration: open a URL and copy text. argv only, never a shell.
-import { spawn } from 'node:child_process';
+// Desktop integration: URLs and clipboard. argv only, never a shell.
+import { execFile, spawn } from 'node:child_process';
 import which from 'which';
 
 function first_available(candidates: string[][]) {
@@ -54,4 +54,31 @@ export async function copy_text(text: string): Promise<boolean> {
 				]);
 
 	return copier ? run(copier, text) : false;
+}
+
+// Read just text, preserving any trailing newline the user copied.
+export async function read_clipboard(): Promise<string | undefined> {
+	const reader =
+		process.platform === 'darwin'
+			? ['pbpaste']
+			: first_available([
+					...(process.env.WAYLAND_DISPLAY
+						? [['wl-paste', '--no-newline', '--type', 'text']]
+						: []),
+					['xclip', '-selection', 'clipboard', '-out'],
+					['xsel', '--clipboard', '--output'],
+				]);
+
+	if (!reader) return;
+
+	return new Promise((resolve) => {
+		execFile(
+			reader[0]!,
+			reader.slice(1),
+			{ timeout: 3000 },
+			(error, text) => {
+				resolve(error ? undefined : text);
+			},
+		);
+	});
 }

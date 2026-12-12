@@ -50,6 +50,7 @@ function open_session(with_web = true) {
 		{
 			open_url: async () => (opened.push('url'), true),
 			copy_text: async () => true,
+			read_clipboard: async () => undefined,
 		},
 	);
 
