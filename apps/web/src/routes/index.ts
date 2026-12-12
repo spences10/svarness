@@ -21,15 +21,14 @@ import type {
 	UsageSummary,
 } from '../wire/index.ts';
 
-export type Routed = { status: number; type: string; body: string };
+import {
+	plain_text_type,
+	route_error,
+	route_json,
+	type Routed,
+} from './response.ts';
 
-const plain = 'text/plain; charset=utf-8';
-
-const fail = (message: string, status: number): Routed => ({
-	status,
-	type: plain,
-	body: message + '\n',
-});
+export type { Routed } from './response.ts';
 
 // What the page may ask the terminal's services for.
 export type WebServices = TraceServices &
@@ -59,11 +58,7 @@ export type WebServices = TraceServices &
 
 // GET /api/context: the breakdown, or null before the first request.
 export function context_route(services: WebServices): Routed {
-	return {
-		status: 200,
-		type: 'application/json',
-		body: JSON.stringify(services.context_breakdown?.() ?? null),
-	};
+	return route_json(services.context_breakdown?.() ?? null);
 }
 
 // GET /api/usage?scope=session|workspace
@@ -74,16 +69,15 @@ export function usage_route(
 	const chosen = scope ?? 'session';
 
 	if (!is_usage_scope(chosen))
-		return fail(`scope must be ${usage_scopes.join(' or ')}.`, 400);
+		return route_error(
+			`scope must be ${usage_scopes.join(' or ')}.`,
+			400,
+		);
 
 	try {
-		return {
-			status: 200,
-			type: 'application/json',
-			body: JSON.stringify(services.usage(chosen)),
-		};
+		return route_json(services.usage(chosen));
 	} catch {
-		return fail(usage_unavailable, 503);
+		return route_error(usage_unavailable, 503);
 	}
 }
 
@@ -93,16 +87,16 @@ export async function file_route(
 	services: Pick<WebServices, 'read_file'>,
 	path: string | null,
 ): Promise<Routed> {
-	if (!path) return fail('path is required.', 400);
+	if (!path) return route_error('path is required.', 400);
 
 	try {
 		return {
 			status: 200,
-			type: plain,
+			type: plain_text_type,
 			body: await services.read_file(path),
 		};
 	} catch (error) {
-		return fail(
+		return route_error(
 			error instanceof Error
 				? error.message
 				: 'Cannot read this file.',
@@ -148,7 +142,7 @@ export async function api_route(
 	if (url.pathname === '/api/usage')
 		return usage_route(services, get('scope'));
 
-	return fail('Not found.', 404);
+	return route_error('Not found.', 404);
 }
 
 export function cookie_value(header: string | null, name: string) {
@@ -172,7 +166,7 @@ export function send_route(
 	for (const upload of action.images ?? []) {
 		const checked = check_image(upload);
 
-		if (!checked.ok) return fail(checked.error, 400);
+		if (!checked.ok) return route_error(checked.error, 400);
 		images.push(checked.image);
 	}
 
@@ -187,11 +181,7 @@ export function send_route(
 			action.before,
 		);
 
-	return {
-		status: 202,
-		type: 'application/json',
-		body: JSON.stringify({ ok: true, queued: chat.phase !== 'idle' }),
-	};
+	return route_json({ ok: true, queued: chat.phase !== 'idle' }, 202);
 }
 
 // POST /action unqueue: takes a queued item out and returns its text and
@@ -202,20 +192,21 @@ export function unqueue_route(
 ): Routed {
 	const item = chat.queue.take(id);
 
-	if (!item) return fail(`Nothing queued as ${id}.`, 409);
+	if (!item) return route_error(`Nothing queued as ${id}.`, 409);
 
-	return {
-		status: 200,
-		type: 'application/json',
-		body: JSON.stringify({
-			ok: true,
-			text: item.text,
-			before: item.before,
-			images: item.images.map(({ name, mime, data }) => ({
-				name,
-				mime,
-				data,
-			})),
-		}),
+	const draft = {
+		ok: true,
+		text: item.text,
+		images: item.images.map(({ name, mime, data }) => ({
+			name,
+			mime,
+			data,
+		})),
 	};
+
+	return route_json(
+		item.before === undefined
+			? draft
+			: { ...draft, before: item.before },
+	);
 }

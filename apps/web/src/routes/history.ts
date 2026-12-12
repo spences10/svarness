@@ -1,6 +1,6 @@
 import type { AgentArchive } from '@svarness/view';
 import type { HistoryGroup } from '../wire/index.ts';
-import type { Routed } from './index.ts';
+import { route_json, type Routed } from './response.ts';
 
 export type ArchiveServices = {
 	agent_archive?: AgentArchive;
@@ -23,9 +23,5 @@ export function archive_route(
 				agents: services.agent_archive?.list(id) ?? [],
 			})) ?? [];
 
-	return {
-		status: 200,
-		type: 'application/json',
-		body: JSON.stringify(groups),
-	};
+	return route_json(groups);
 }
