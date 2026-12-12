@@ -30,7 +30,6 @@ export {
 
 export {
 	file_error,
-	inside,
 	invalid_path_chars,
 	list_entries,
 	list_inspected,

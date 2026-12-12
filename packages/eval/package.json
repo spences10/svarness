@@ -14,6 +14,7 @@
 		"@svarness/model": "workspace:*",
 		"@svarness/observability": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
+		"@svarness/workspace-host": "workspace:*",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

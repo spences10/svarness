@@ -18,13 +18,11 @@
 //   is not given, and the prompt says it cannot be edited from there.
 import { createHash } from 'node:crypto';
 import type { Skill } from '@earendil-works/pi-coding-agent';
+import { posix, relative, join, basename } from 'node:path';
 import {
-	posix,
-	relative,
-	isAbsolute,
-	join,
-	basename,
-} from 'node:path';
+	relative_inside,
+	to_posix,
+} from '@svarness/workspace-host/paths';
 import { read_role } from './role-file.ts';
 import type { AgentContext } from './agent-context.ts';
 
@@ -57,12 +55,6 @@ export type BoxCopy = {
 	skill?: boolean;
 };
 
-const inside = (parent: string, path: string) => {
-	const rel = relative(parent, path);
-
-	return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-};
-
 /** A sandboxed agent's context, and the files it needs copied in. */
 export type BoxContext = { context: AgentContext; copies: BoxCopy[] };
 
@@ -91,50 +83,52 @@ export function box_context(
 
 	const arrived = (main: string) => place.copied?.has(main) ?? true;
 
-	// `~/…` for what is under the user's home.
-	const shown = (path: string) =>
-		inside(context.home, path)
-			? join('~', relative(context.home, path))
-			: path;
-
 	const files = context.files.map((file) => {
-		if (inside(place.repo, file.path))
-			return {
-				...file,
-				path: in_box(relative(place.repo, file.path)),
-			};
+		const repo_path = relative_inside(place.repo, file.path);
+
+		if (repo_path !== undefined)
+			return { ...file, path: in_box(to_posix(repo_path)) };
 
 		// Keyed by the host path, not by a count, so the key stays the
 		// same when another instruction file appears or goes.
-		const to = inside(user, file.path)
-			? posix.join(user_folder, relative(user, file.path))
-			: posix.join(
-					user_folder,
-					'parents',
-					createHash('sha256')
-						.update(file.path)
-						.digest('hex')
-						.slice(0, 12),
-					basename(file.path),
-				);
+		const user_path = relative_inside(user, file.path);
 
+		const to =
+			user_path !== undefined
+				? posix.join(user_folder, to_posix(user_path))
+				: posix.join(
+						user_folder,
+						'parents',
+						createHash('sha256')
+							.update(file.path)
+							.digest('hex')
+							.slice(0, 12),
+						basename(file.path),
+					);
+
+		const home_path = relative_inside(context.home, file.path);
 		copies.push({
 			from: file.path,
 			to,
 			main: to,
-			label: shown(file.path),
+			label:
+				home_path === undefined ? file.path : join('~', home_path),
 		});
 
 		return { ...file, path: arrived(to) ? in_box(to) : '' };
 	});
 
 	const skills = context.skills.flatMap((skill): Skill[] => {
-		if (inside(place.repo, skill.filePath))
+		const repo_path = relative_inside(place.repo, skill.filePath);
+
+		if (repo_path !== undefined)
 			return [
 				{
 					...skill,
-					filePath: in_box(relative(place.repo, skill.filePath)),
-					baseDir: in_box(relative(place.repo, skill.baseDir)),
+					filePath: in_box(to_posix(repo_path)),
+					baseDir: in_box(
+						to_posix(relative(place.repo, skill.baseDir)),
+					),
 				},
 			];
 

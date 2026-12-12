@@ -9,8 +9,8 @@ import {
 	type ClientOptions,
 	type LspClientLike,
 } from './client.ts';
+import { inside } from '@svarness/workspace-host/paths';
 import {
-	inside,
 	language_id_of,
 	language_of,
 	server_for,

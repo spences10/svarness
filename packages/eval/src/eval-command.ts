@@ -2,6 +2,10 @@ import { default_auth_path, open_trust_store } from '@svarness/model';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import {
+	inside,
+	relative_inside,
+} from '@svarness/workspace-host/paths';
+import {
 	mkdir,
 	readFile,
 	realpath,
@@ -101,15 +105,22 @@ async function run_target(
 	start: string,
 	defaults: EvalDefaults,
 ) {
-	const workspace = await realpath(
-		from_start(start, values.workspace ?? '.'),
-	);
+	const named = from_start(start, values.workspace ?? '.');
+	const workspace = await realpath(named);
 
-	const cases_dir = values.cases
+	let cases_dir = values.cases
 		? from_start(start, values.cases)
 		: defaults.cases(workspace);
 
 	if (defaults.trust) {
+		// A link in the project still needs trust. Resolve external names
+		// before both checking and loading, in case they link back in.
+		const rel = relative_inside(named, cases_dir);
+
+		if (rel !== undefined) cases_dir = join(workspace, rel);
+		else if (!inside(workspace, cases_dir))
+			cases_dir = await realpath(cases_dir);
+
 		const problem = cases_trust_problem({
 			workspace,
 			cases: cases_dir,

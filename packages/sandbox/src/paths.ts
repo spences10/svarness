@@ -1,11 +1,8 @@
 // Paths the model names for the sandbox file tools: inside the sandbox's
 // root, which is all its file scripts reach (files.ts).
 import { ToolFailure } from '@svarness/core';
-import {
-	file_error,
-	inside,
-	invalid_path_chars,
-} from '@svarness/local';
+import { file_error, invalid_path_chars } from '@svarness/local';
+import { inside } from '@svarness/workspace-host/paths';
 import { posix } from 'node:path';
 import { outside_error } from './files.ts';
 
@@ -21,7 +18,8 @@ export function sandbox_paths(root: string) {
 			);
 		const absolute = posix.resolve(root, path);
 
-		if (!inside(absolute, root)) throw new ToolFailure(outside_error);
+		if (!inside(root, absolute, posix))
+			throw new ToolFailure(outside_error);
 
 		return absolute;
 	}

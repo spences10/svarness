@@ -88,8 +88,10 @@ the project's own folder follow the folder's trust exactly as
 in `packages/model/src/trust.ts`: `--approve` or `--no-approve`, then
 a saved decision for the folder or its closest parent (`/trust`), then
 the Project trust setting (F2). Undecided means the command stops and
-says so, as it has no question to ask. Cases from a directory outside
-the project, named by `--cases`, need no decision.
+says so, as it has no question to ask. `--cases` needs that decision
+if the directory names the project root or a folder under it, before
+or after resolving symlinks (`packages/eval/src/eval-command.ts`).
+Other directories need no decision.
 
 ## Suites
 

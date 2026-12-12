@@ -44,6 +44,7 @@ const packages = [
 	'packages/telemetry',
 	'packages/view',
 	'packages/views',
+	'packages/workspace-host',
 	'apps/reels',
 ];
 

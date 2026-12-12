@@ -1,6 +1,7 @@
 // Which language server handles a file, and where its workspace starts.
 import { existsSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
+import { relative_inside } from '@svarness/workspace-host/paths';
 
 export type ServerConfig = {
 	language: string;
@@ -94,21 +95,12 @@ export const language_id_of = (file: string) =>
 export const server_for = (language: string) =>
 	servers.find((server) => server.language === language);
 
-// Whether a path is inside a directory.
-export function inside(directory: string, path: string) {
-	const from = relative(directory, path);
-
-	return (
-		from === '' || (!from.startsWith('..') && !from.startsWith('/'))
-	);
-}
-
 // The nearest folder above the file with a project marker, kept inside the
 // workspace; the workspace itself when none has one.
 export function workspace_root(file: string, cwd: string) {
 	for (
 		let directory = dirname(resolve(file));
-		inside(cwd, directory) && directory !== cwd;
+		relative_inside(cwd, directory);
 		directory = dirname(directory)
 	)
 		if (workspace_markers.some((m) => existsSync(join(directory, m))))

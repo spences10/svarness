@@ -7,6 +7,7 @@
 	},
 	"scripts": {},
 	"dependencies": {
+		"@svarness/workspace-host": "workspace:*",
 		"valibot": "catalog:"
 	}
 }
