@@ -13,7 +13,7 @@ export { frames };
 /** Below this width the page shows the tall reel, as on a phone. */
 export const tall_below_px = 640;
 
-const stills = import.meta.glob<string>('./reels/*.webp', {
+export const stills = import.meta.glob<string>('./reels/*.webp', {
 	eager: true,
 	import: 'default',
 	query: '?url',

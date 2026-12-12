@@ -37,52 +37,28 @@ async function webp(page: Page, png: Buffer) {
 	return Buffer.from(bytes);
 }
 
-const stage = await serve_stage(5241);
-const browser = await chromium.launch();
+await using stage = await serve_stage(5241);
+await using browser = await chromium.launch();
 const encoder = await browser.newPage();
 
 mkdirSync(to, { recursive: true });
 
-try {
-	for (const shape of shapes)
-		for (const theme of theme_slugs) {
-			const page = await browser.newPage({ viewport: frames[shape] });
+for (const shape of shapes)
+	for (const theme of theme_slugs) {
+		await using page = await browser.newPage({
+			viewport: frames[shape],
+		});
 
-			for (const scene of scenes) {
-				await page.goto('about:blank');
+		for (const scene of scenes) {
+			await stage.play(page, scene, shape, theme, true);
+			await page.waitForTimeout(400);
 
-				const ended = page
-					.waitForEvent('console', {
-						predicate: (message) =>
-							message.text() === `reel-ended:${scene}`,
-						timeout: 20_000,
-					})
-					.catch(() => {
-						throw new Error(`${scene} did not end.`);
-					});
+			const png = await page.screenshot();
 
-				await page.goto(stage.url(scene, shape, theme, true));
-				await ended;
-				// End on the newest text, as a reader who watched it would.
-				await page.evaluate(() => {
-					const scroller = document.querySelector('.transcript-wrap');
-
-					scroller?.scrollTo({ top: scroller.scrollHeight });
-				});
-				await page.waitForTimeout(400);
-
-				const png = await page.screenshot();
-
-				writeFileSync(
-					`${to}${scene}-${shape}-${theme}.webp`,
-					await webp(encoder, png),
-				);
-				console.log(`${scene} ${shape} ${theme}`);
-			}
-
-			await page.close();
+			writeFileSync(
+				`${to}${scene}-${shape}-${theme}.webp`,
+				await webp(encoder, png),
+			);
+			console.log(`${scene} ${shape} ${theme}`);
 		}
-} finally {
-	await browser.close();
-	await stage.stop();
-}
+	}
