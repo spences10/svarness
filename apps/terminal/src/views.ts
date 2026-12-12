@@ -1,18 +1,12 @@
 import { state_dir } from '@svarness/sqlite';
-import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/view-callout.svelte';
-import Chart from '@svarness/ui/view-chart.svelte';
-import Cut from '@svarness/ui/view-cut.svelte';
-import Link from '@svarness/ui/view-link.svelte';
-import Progress from '@svarness/ui/view-progress.svelte';
-import Tree from '@svarness/ui/view-tree.svelte';
-import { component_source, validate_template } from '@svarness/views';
+import * as library from '@svarness/ui/view-components';
+import { component_source } from '@svarness/views';
 import {
 	link_view,
 	view_modules,
 	type ViewModules,
 } from '@svarness/views/link';
-import * as runtime from '@svarness/views/runtime';
+import { view_library } from '@svarness/views/runtime';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -24,7 +18,6 @@ import 'svelte/internal/disclose-version';
 import 'svelte/internal/flags/custom-renderer';
 import * as svelte_client from 'svelte/internal/client';
 import { VERSION } from 'svelte/compiler';
-import { invalid_view_template_text } from '@svarness/view';
 
 export type ViewComponent = Component<{ data: unknown }>;
 
@@ -36,14 +29,7 @@ const modules: ViewModules = {
 	'svelte/internal/client': svelte_client,
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/flags/custom-renderer': {},
-	'@svarness/ui': ui,
-	'@svarness/ui/view-callout.svelte': { default: Callout },
-	'@svarness/ui/view-chart.svelte': { default: Chart },
-	'@svarness/ui/view-tree.svelte': { default: Tree },
-	'@svarness/ui/view-progress.svelte': { default: Progress },
-	'@svarness/ui/view-link.svelte': { default: Link },
-	'@svarness/ui/view-cut.svelte': { default: Cut },
-	'@svarness/views/runtime': runtime,
+	[view_library]: library,
 };
 
 (globalThis as Record<symbol, unknown>)[view_modules] = modules;
@@ -59,20 +45,10 @@ const loaded = new Map<string, Promise<ViewComponent>>();
 // for OpenTUI, writes the module under a content hash and imports it. The file
 // is rewritten whenever its contents differ, so a stale or edited file in the
 // cache is never imported as is.
-export function load_view(template: string): Promise<ViewComponent> {
-	const checked = validate_template(template);
-
-	if (!checked.ok)
-		return Promise.reject(
-			new Error(invalid_view_template_text(checked.errors[0])),
-		);
-	let source: string;
-
-	try {
-		source = component_source(template);
-	} catch (error) {
-		return Promise.reject(error);
-	}
+export async function load_view(
+	template: string,
+): Promise<ViewComponent> {
+	const source = component_source(template);
 
 	const hash = createHash('sha256')
 		.update(`${VERSION}\0${renderer_module}\0${source}`)

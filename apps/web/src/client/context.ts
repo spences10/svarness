@@ -13,8 +13,6 @@ import type {
 // Components receive data through contexts the app sets; they import no stores.
 
 export type AppData = {
-	// The clock the "updated Xs ago" headers read.
-	now(): number;
 	usage(scope: UsageScope): Promise<UsageSummary>;
 	// What filled the last request's context. Absent: the page shows none.
 	context?(): Promise<ContextBreakdown | null>;
@@ -42,7 +40,6 @@ export const set_app = (data: AppData) => setContext(app_key, data);
 
 export const get_app = () =>
 	getContext<AppData | undefined>(app_key) ?? {
-		now: () => Date.now(),
 		usage: () => Promise.reject(new Error('unavailable')),
 		revision: () => 0,
 	};

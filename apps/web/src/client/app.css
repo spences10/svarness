@@ -1,21 +1,3 @@
-:root {
-	--bg: #101724;
-	--surface: #1b2638;
-	--text: #eef3fa;
-	--muted: #adbad0;
-	--accent: #96c6ff;
-	--border: #74859e;
-	--success: #89dec1;
-	--warning: #f4c979;
-	--danger: #ffacac;
-	--user: #d4b7ff;
-	--heading: var(--accent);
-	--link: var(--accent);
-	--list: var(--accent);
-	--quote: var(--muted);
-	--code: var(--warning);
-	--mono: monospace;
-}
 * {
 	box-sizing: border-box;
 }

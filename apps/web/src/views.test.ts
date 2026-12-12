@@ -50,30 +50,35 @@ test('the frame document carries a CSP that allows only its own script', () => {
 	expect(csp).toContain("frame-ancestors 'self'");
 });
 
-test('bundles are cached by hash, least recently used first out, failures dropped', async () => {
+test('bundles are cached by template, least recently used first out, failures dropped', async () => {
 	const built: string[] = [];
+	const template = (key: string | number) => `<Text>${key}</Text>`;
 
-	const bundles = new ViewBundles(async (template) => {
-		built.push(template);
+	const calls = (key: string | number) =>
+		built.filter((source) => source.includes(template(key)));
 
-		if (template === 'bad') throw new Error('no');
+	const bundles = new ViewBundles(async (source) => {
+		built.push(source);
 
-		return template;
+		if (source.includes(template('bad'))) throw new Error('no');
+
+		return source;
 	});
 
-	for (let i = 0; i < 33; i++) await bundles.get(`h${i}`, `t${i}`);
+	for (let i = 0; i < 33; i++) await bundles.get(template(i));
 	expect(bundles.size).toBe(32);
-	await bundles.get('h1', 't1');
-	expect(built.filter((t) => t === 't1')).toHaveLength(1);
-	await bundles.get('h0', 't0');
-	expect(built.filter((t) => t === 't0')).toHaveLength(2);
-	await rejects(bundles.get('hb', 'bad'), /no/);
+	await bundles.get(template(1));
+	expect(calls(1)).toHaveLength(1);
+	await bundles.get(template(0));
+	expect(calls(0)).toHaveLength(2);
+	await rejects(bundles.get(template('bad')), /no/);
 	await setTimeout(0);
-	await bundles.get('hb', 'bad').catch(() => {});
-	expect(built.filter((t) => t === 'bad')).toHaveLength(2);
+	await rejects(bundles.get(template('bad')), /no/);
+	expect(calls('bad')).toHaveLength(2);
 });
 
 test('build_view refuses an invalid template before compiling', async () => {
+	await rejects(build_view('<Cut />'), /<Cut> is not allowed/);
 	await rejects(
 		build_view('<script>alert(1)</script>'),
 		/Invalid view template/,

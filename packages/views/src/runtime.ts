@@ -1,6 +1,9 @@
 // Helpers a compiled view imports. They run with host privileges, so they take
 // data and never call into it.
 
+// The host links this specifier to its already-loaded UI components.
+export const view_library = '@svarness/ui/view-components';
+
 // Most items one {#each} renders.
 export const max_items = 200;
 

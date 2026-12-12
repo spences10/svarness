@@ -4,15 +4,9 @@
 // the same <script> and hands over its component (see ../views.ts). It then
 // waits for the page to send the data, renders the view and reports its
 // height.
-import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/view-callout.svelte';
-import Chart from '@svarness/ui/view-chart.svelte';
-import Cut from '@svarness/ui/view-cut.svelte';
-import Link from '@svarness/ui/view-link.svelte';
-import Progress from '@svarness/ui/view-progress.svelte';
-import Tree from '@svarness/ui/view-tree.svelte';
+import * as library from '@svarness/ui/view-components';
 import { view_modules } from '@svarness/views/link';
-import * as runtime from '@svarness/views/runtime';
+import { view_library } from '@svarness/views/runtime';
 import { mount, unmount, type Component } from 'svelte';
 import 'svelte/internal/disclose-version';
 import 'svelte/internal/init-operations';
@@ -28,14 +22,7 @@ const modules: Record<
 	'svelte/internal/client': svelte_client,
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/init-operations': {},
-	'@svarness/ui': ui,
-	'@svarness/ui/view-callout.svelte': { default: Callout },
-	'@svarness/ui/view-chart.svelte': { default: Chart },
-	'@svarness/ui/view-tree.svelte': { default: Tree },
-	'@svarness/ui/view-progress.svelte': { default: Progress },
-	'@svarness/ui/view-link.svelte': { default: Link },
-	'@svarness/ui/view-cut.svelte': { default: Cut },
-	'@svarness/views/runtime': runtime,
+	[view_library]: library,
 };
 
 (globalThis as Record<symbol, unknown>)[view_modules] = modules;

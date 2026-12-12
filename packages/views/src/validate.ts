@@ -1,4 +1,4 @@
-import { parse } from 'svelte/compiler';
+import { parse, type AST } from 'svelte/compiler';
 
 // A view template is a small Svelte fragment that only lays out data. It is
 // validated against an allowlist before it is compiled, so rendering it can
@@ -40,33 +40,28 @@ const style_props: Props = ['fg', 'bg', 'bold', 'italic'];
 // none: no children.
 type Content = 'block' | 'inline' | 'text' | 'none';
 
-export const view_components: Record<
-	string,
-	{ content: Content; props: Props }
-> = {
-	Box: { content: 'block', props: box_props },
+const leaf = (...props: string[]) =>
+	({ parent: 'block', content: 'none', props }) as const;
+
+export const view_components = {
+	Box: { parent: 'block', content: 'block', props: box_props },
 	Text: {
+		parent: 'block',
 		content: 'inline',
 		props: [...style_props, 'pre', 'content'],
 	},
-	Span: { content: 'text', props: style_props },
-	Link: { content: 'text', props: ['href', 'fg'] },
-	Callout: { content: 'none', props: ['kind', 'title', 'text'] },
-	Chart: { content: 'none', props: ['title', 'type', 'rows'] },
-	Tree: { content: 'none', props: ['title', 'paths'] },
-	Progress: { content: 'none', props: ['value', 'max', 'label'] },
-};
+	Span: { parent: 'inline', content: 'text', props: style_props },
+	Link: { parent: 'inline', content: 'text', props: ['href', 'fg'] },
+	Callout: leaf('kind', 'title', 'text'),
+	Chart: leaf('title', 'type', 'rows'),
+	Tree: leaf('title', 'paths'),
+	Progress: leaf('value', 'max', 'label'),
+} as const;
 
-const block_children = new Set([
-	'Box',
-	'Text',
-	'Callout',
-	'Chart',
-	'Tree',
-	'Progress',
-]);
+type ComponentName = keyof typeof view_components;
 
-const inline_children = new Set(['Span', 'Link']);
+const known_component = (name: string): name is ComponentName =>
+	Object.hasOwn(view_components, name);
 
 export const view_methods = new Set([
 	'toFixed',
@@ -129,11 +124,11 @@ const unary_operators = new Set(['!', '-', '+', '~', 'typeof']);
 const logical_operators = new Set(['&&', '||', '??']);
 
 export type Validation =
-	| { ok: true }
+	| { ok: true; root: AST.Root; each_ranges: Walk['each_ranges'] }
 	| { ok: false; errors: string[] };
 
 // Estree and Svelte template nodes, read structurally.
-export type Node = {
+type Node = {
 	type: string;
 	start: number;
 	end: number;
@@ -150,8 +145,8 @@ type Walk = {
 	errors: string[];
 	// Compiled form: every {#each} expression is wrapped in `__list(...)`.
 	wrapped: boolean;
-	// Byte ranges of each {#each} expression, for wrapping.
-	each_ranges: [number, number][];
+	// Each expression's source range in document order, for wrapping.
+	each_ranges: { start: number; end: number; depth: number }[];
 };
 
 function check_expression(
@@ -345,9 +340,18 @@ function check_call(node: Node, scope: Scope, walk: Walk) {
 }
 
 // In compiled form an {#each} expression is `__list(<expr>, <cap>)`.
-function check_each_expression(node: Node, scope: Scope, walk: Walk) {
+function check_each_expression(
+	node: Node,
+	scope: Scope,
+	walk: Walk,
+	depth: number,
+) {
 	if (!walk.wrapped) {
-		walk.each_ranges.push([node.start, node.end]);
+		walk.each_ranges.push({
+			start: node.start,
+			end: node.end,
+			depth,
+		});
 
 		return check_expression(node, scope, walk);
 	}
@@ -363,7 +367,7 @@ function check_each_expression(node: Node, scope: Scope, walk: Walk) {
 }
 
 function check_attribute(
-	component: string,
+	component: ComponentName,
 	attribute: Node,
 	scope: Scope,
 	walk: Walk,
@@ -387,9 +391,11 @@ function check_attribute(
 	if (/^on/i.test(name))
 		return fail(`event handler "${name}" is not allowed.`);
 
-	if (!view_components[component].props.includes(name))
+	const props: Props = view_components[component].props;
+
+	if (!props.includes(name))
 		return fail(
-			`unknown prop "${name}". Allowed: ${view_components[component].props.join(', ')}.`,
+			`unknown prop "${name}". Allowed: ${props.join(', ')}.`,
 		);
 	const value = attribute.value as true | Node | Node[];
 
@@ -489,7 +495,7 @@ function check_node(
 				return fail(
 					`{#each} may be nested at most ${max_each_depth} deep.`,
 				);
-			check_each_expression(node.expression, scope, walk);
+			check_each_expression(node.expression, scope, walk, each_depth);
 			const names = new Set(scope.names);
 			const indexes = new Set(scope.indexes);
 
@@ -524,22 +530,13 @@ function check_node(
 		case 'Component': {
 			const name = node.name as string;
 
-			const spec = Object.hasOwn(view_components, name)
-				? view_components[name]
-				: undefined;
-
-			if (!spec)
+			if (!known_component(name))
 				return fail(
 					`<${name}> is not allowed. Use ${Object.keys(view_components).join(', ')}.`,
 				);
+			const spec = view_components[name];
 
-			let allowed = false;
-
-			if (content === 'block') allowed = block_children.has(name);
-			else if (content === 'inline')
-				allowed = inline_children.has(name);
-
-			if (!allowed)
+			if (content !== spec.parent)
 				return fail(
 					content === 'block'
 						? `<${name}> must be inside <Text>.`
@@ -591,29 +588,22 @@ function check_node(
 	}
 }
 
-type Parsed = {
-	root: Node;
-	errors: string[];
-	each_ranges: [number, number][];
-};
-
 export function parse_checked(
 	source: string,
 	wrapped: boolean,
-): Parsed {
+): Validation {
 	const walk: Walk = { errors: [], wrapped, each_ranges: [] };
-	let root: Node;
+	let root: AST.Root;
 
 	try {
-		root = parse(source, { modern: true }) as unknown as Node;
+		root = parse(source, { modern: true });
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message.split('\n')[0] : '';
 
 		return {
-			root: { type: 'Root', start: 0, end: 0 },
+			ok: false,
 			errors: [`Template does not parse: ${message}`],
-			each_ranges: [],
 		};
 	}
 
@@ -628,7 +618,7 @@ export function parse_checked(
 	if (root.options)
 		walk.errors.push('<svelte:options> is not allowed.');
 	check_fragment(
-		root.fragment?.nodes ?? [],
+		root.fragment.nodes,
 		'block',
 		{ names: new Set(), indexes: new Set() },
 		walk,
@@ -636,30 +626,29 @@ export function parse_checked(
 		0,
 	);
 
-	return { root, errors: walk.errors, each_ranges: walk.each_ranges };
+	return walk.errors.length
+		? { ok: false, errors: [...new Set(walk.errors)].slice(0, 20) }
+		: { ok: true, root, each_ranges: walk.each_ranges };
 }
 
-export function size_errors(source: unknown): string[] {
+// Only the original template is subject to the byte limit.
+export function validate_template(source: string): Validation {
 	if (typeof source !== 'string')
-		return ['Template must be a string.'];
+		return { ok: false, errors: ['Template must be a string.'] };
 
 	if (new TextEncoder().encode(source).length > max_template_bytes)
-		return [`Template is larger than ${max_template_bytes} bytes.`];
+		return {
+			ok: false,
+			errors: [
+				`Template is larger than ${max_template_bytes} bytes.`,
+			],
+		};
 
 	if (source.includes('\0'))
-		return ['Template contains a NUL character.'];
+		return {
+			ok: false,
+			errors: ['Template contains a NUL character.'],
+		};
 
-	return [];
-}
-
-// Whether `source` is a template a view may render.
-export function validate_template(source: string): Validation {
-	const sized = size_errors(source);
-
-	if (sized.length) return { ok: false, errors: sized };
-	const { errors } = parse_checked(source, false);
-
-	return errors.length
-		? { ok: false, errors: [...new Set(errors)].slice(0, 20) }
-		: { ok: true };
+	return parse_checked(source, false);
 }

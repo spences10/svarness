@@ -1,6 +1,7 @@
 // Builds the browser client and the view frame runtime with Vite (rolldown) and
 // a small Svelte plugin. Nothing here is imported by the page; it only runs in
 // the terminal process, and only when the build is not prebuilt (see below).
+import { themes, theme_vars } from '@svarness/view';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -136,10 +137,19 @@ export const build_frame_runtime = (): Promise<string> =>
 				...svelte_client_plugins,
 			]);
 
-export const stylesheet = (): Promise<string> =>
-	typeof SVARNESS_PREBUILT !== 'undefined'
-		? prebuilt('app.css')
-		: readFile(
-				fileURLToPath(new URL('./client/app.css', import.meta.url)),
-				'utf8',
-			);
+export async function stylesheet() {
+	if (typeof SVARNESS_PREBUILT !== 'undefined')
+		return prebuilt('app.css');
+
+	// Paint with the client's initial theme before its script runs.
+	const vars = Object.entries(theme_vars(themes[0]))
+		.map(([name, value]) => `${name}: ${value};`)
+		.join('\n');
+
+	const css = await readFile(
+		new URL('./client/app.css', import.meta.url),
+		'utf8',
+	);
+
+	return `:root {\n${vars}\n}\n${css}`;
+}

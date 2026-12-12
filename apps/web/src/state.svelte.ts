@@ -9,6 +9,7 @@ import {
 	type ApprovalKey,
 	type ApprovalValues,
 } from '@svarness/view';
+import { untrack } from 'svelte';
 import { create_wire_caches } from './wire/caches.ts';
 import type {
 	WebTheme,
@@ -112,11 +113,13 @@ export function create_state_reader(
 	commands?: (viewing: boolean) => WireCommand[],
 ) {
 	const caches = create_wire_caches();
-	const { image_hash } = caches;
+
+	const active = () =>
+		team?.viewed() ?? { key: null, conversation: coordinator };
 
 	function read_state() {
-		const viewed = team?.viewed();
-		const chat = viewed?.conversation ?? coordinator;
+		const { key: viewing, conversation: chat } = active();
+		const viewed = viewing !== null;
 
 		// Assign keys before snapshotting loses the conversation's object identities.
 		const messages = $state.snapshot(
@@ -145,12 +148,17 @@ export function create_state_reader(
 			splash: wire_splash(settings, names?.version?.() ?? ''),
 			meter: context_meter(chat.messages) ?? null,
 			agents: team?.rows() ?? [],
-			viewing: viewed?.key ?? null,
-			commands: commands?.(!!viewed) ?? [],
+			viewing,
+			commands: commands?.(viewed) ?? [],
 		};
 
 		return { messages, scalars };
 	}
 
-	return { read_state, image_hash };
+	return {
+		read_state,
+		// Asset requests read the current transcript without subscribing to it.
+		messages: () => untrack(() => active().conversation.messages),
+		image_hash: caches.image_hash,
+	};
 }

@@ -1,4 +1,4 @@
-import { parse, type AST } from 'svelte/compiler';
+import type { AST } from 'svelte/compiler';
 import { view_shape } from './plan.ts';
 import { plan_view, type Read, type ViewData } from './runtime.ts';
 
@@ -81,12 +81,9 @@ function read_data(
 // Only for a template validate_template accepted. A block whose list or
 // condition is not a plain read of the data is left out, so the answer can
 // miss a cut but never invents one.
-export function view_is_cut(
-	template: string,
-	data: ViewData,
-): boolean {
+export function view_is_cut(root: AST.Root, data: ViewData): boolean {
 	const shape = view_shape(
-		parse(template, { modern: true }).fragment.nodes,
+		root.fragment.nodes,
 		(expression, names): Read =>
 			(_data, ...values) => {
 				const scope = {

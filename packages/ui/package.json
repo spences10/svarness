@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/primitives.ts",
+		"./view-components": "./src/view-components.ts",
 		"./*.svelte": "./src/*.svelte"
 	},
 	"scripts": {

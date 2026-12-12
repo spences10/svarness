@@ -8,10 +8,12 @@ import {
 } from '@svarness/core';
 import { memory_writer } from '@svarness/core/test';
 import { until } from '@svarness/test-support';
-import type { AgentsPort } from '@svarness/view';
+import { theme_vars, themes, type AgentsPort } from '@svarness/view';
+import { component_source } from '@svarness/views';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
 import { afterEach, expect, test } from 'vite-plus/test';
+import { Session } from './client/store.svelte.ts';
 import { start_web, type WebOptions } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
@@ -61,7 +63,7 @@ async function open(
 		files?: Record<string, string>;
 		views?: ViewRunner;
 		sources?: WidgetSource[];
-		build_view?: (template: string) => Promise<string>;
+		build_view?: (source: string) => Promise<string>;
 		shell?: CommandRunner;
 		agents?: AgentsPort;
 		commands?: WebOptions['commands'];
@@ -280,7 +282,15 @@ test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no C
 	// The cookie alone opens the other routes.
 	const css = await s.get('/app.css');
 	expect(css.status).toBe(200);
-	expect(await css.text()).toContain('--accent');
+	expect(html).toContain('<link rel="stylesheet" href="/app.css">');
+	const first_paint = await css.text();
+	expect(first_paint).toStartWith(':root {');
+	const initial = new Session().theme;
+	expect(initial).toEqual(themes[0]);
+
+	for (const [key, value] of Object.entries(theme_vars(initial)))
+		expect(first_paint).toContain(`${key}: ${value};`);
+
 	const js = await s.get('/app.js');
 	expect(js.status).toBe(200);
 	expect(js.headers.get('content-type')).toContain('javascript');
@@ -303,6 +313,9 @@ test('events start with a snapshot, then deliver an update after a send', async 
 		check: 'pnpm test',
 	});
 	expect(state.theme.name).toBe('Midnight');
+	const client = new Session();
+	client.apply_snapshot(state);
+	expect(client.theme).toBe(state.theme);
 
 	const sent = await s.post({ action: 'send', text: 'Hi' });
 	expect(sent.status).toBe(202);
@@ -578,8 +591,8 @@ function stub_builder() {
 
 	return {
 		built,
-		build_view: async (template: string) => {
-			built.push(template);
+		build_view: async (source: string) => {
+			built.push(source);
 
 			return '(()=>{})();';
 		},
@@ -632,9 +645,10 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 	const js = await s.get(`/views/${hash}.js`);
 	expect(js.status).toBe(200);
 	expect(js.headers.get('content-type')).toContain('javascript');
-	// Cached by hash: a second request does not build again.
-	await s.get(`/views/${hash}.js`);
-	expect(stub.built).toEqual([view_source]);
+	// Both routes reuse the checked bundle.
+	expect((await s.get(`/views/${hash}.js`)).status).toBe(200);
+	expect((await s.get(`/views/${hash}.html`)).status).toBe(200);
+	expect(stub.built).toEqual([component_source(view_source)]);
 });
 
 test('a template that fails validation is refused and never built, even if stored', async () => {
@@ -996,6 +1010,60 @@ test('the page lists agents and shows the one it opens', async () => {
 	expect((await s.post({ action: 'agent_view' })).status).toBe(200);
 	await stream.wait((x) => x.viewing === null);
 	expect(state.messages[0]!.text).toBe('hello');
+	await stream.close();
+});
+
+test('view bundles, frames and images follow only the open conversation', async () => {
+	const agents = team_of('fixer');
+	const stub = stub_builder();
+	const s = await open(viewing(), { agents, views: runner, ...stub });
+	const agent = agents.listed[0].conversation!;
+	const template = '<Text>Agent</Text>';
+
+	const image = (bytes: Buffer) => ({
+		...upload(bytes),
+		bytes: bytes.length,
+	});
+
+	await agent.send('task');
+	// Seed the transcript directly. The agent still takes text only.
+	agent.messages[0].images = [image(png_bytes(1))];
+	agent.messages[1].views = [{ name: 'Agent', template, data: null }];
+	await s.conversation.send('hello', [image(png_bytes())]);
+
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
+
+	const assets = () => {
+		const view = `/views/${state.messages[1].views![0].hash}`;
+
+		return [
+			`${view}.js`,
+			`${view}.html`,
+			`/images/${state.messages[0].images![0].hash}`,
+		];
+	};
+
+	const check = async (paths: string[], status: number) => {
+		for (const path of paths) {
+			const response = await s.get(path);
+			expect(response.status, path).toBe(status);
+			expect(response.headers.get('cache-control')).toBe('no-store');
+		}
+	};
+
+	const parent = assets();
+	await check(parent, 200);
+	await s.post({ action: 'agent_view', name: 'fixer' });
+	await stream.wait((x) => x.viewing === 'fixer');
+	const child = assets();
+	await check(parent, 404);
+	await check(child, 200);
+
+	await s.post({ action: 'agent_view' });
+	await check(child, 404);
+	await check(parent, 200);
+	expect(stub.built).toHaveLength(2);
 	await stream.close();
 });
 

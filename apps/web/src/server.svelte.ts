@@ -43,11 +43,7 @@ import {
 	create_agents_view,
 	create_state_reader,
 } from './state.svelte.ts';
-import {
-	build_view,
-	view_hash_pattern,
-	ViewBundles,
-} from './views.ts';
+import { view_hash_pattern, ViewBundles } from './views.ts';
 import type { CommandOutcome, WireCommand } from './wire/index.ts';
 
 export type { UsageSummary, WebTheme } from './wire/index.ts';
@@ -73,7 +69,7 @@ export type WebOptions = {
 		pick(pick: string, id: string): Promise<CommandOutcome>;
 	};
 	// Tests only: replaces the view bundler.
-	build_view?: (template: string) => Promise<string>;
+	build_view?: (source: string) => Promise<string>;
 };
 
 export async function start_web({
@@ -82,7 +78,7 @@ export async function start_web({
 	settings,
 	extensions = [],
 	commands,
-	build_view: builder = build_view,
+	build_view: builder,
 }: WebOptions): Promise<{ url: string; stop(): void }> {
 	const access = create_access();
 	let stopped = false;
@@ -95,7 +91,7 @@ export async function start_web({
 
 	const agents = create_agents_view(team, () => viewing);
 
-	const { read_state, image_hash } = create_state_reader(
+	const { read_state, messages, image_hash } = create_state_reader(
 		chat,
 		settings,
 		services,
@@ -200,12 +196,12 @@ export async function start_web({
 		if (!match || !view_hash_pattern.test(match[1]))
 			return text('Not found.', 404);
 
-		const template = find_template(() => chat.messages, match[1]);
+		const template = find_template(messages(), match[1]);
 
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
 
-		return view_response(bundles, match[1], match[2], template);
+		return view_response(bundles, match[2], template);
 	}
 
 	// ---- images ----
@@ -216,20 +212,13 @@ export async function start_web({
 
 		if (!match) return text('Not found.', 404);
 
-		const image = find_image(
-			() => chat.messages,
-			image_hash,
-			match[1],
-		);
+		const image = find_image(messages(), image_hash, match[1]);
 
 		if (image)
 			return respond(
 				Buffer.from(image.data, 'base64'),
 				200,
 				image.mime,
-				{
-					'cache-control': 'private, max-age=31536000, immutable',
-				},
 			);
 
 		return text('No such image in this conversation.', 404);

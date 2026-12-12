@@ -104,6 +104,9 @@ Security:
   the theme, remove a provider's stored login (`/logout`) and switch
   to another saved session. Each choice must be a row the terminal
   would list; there is no approval step.
+- The server looks up views and images only in the conversation the
+  page shows, including when you open an agent
+  ([state.svelte.ts](../apps/web/src/state.svelte.ts)).
 - Views run in `<iframe sandbox="allow-scripts">` with an opaque
   origin and a strict CSP: no fetch, images, fonts, frames or forms.
 

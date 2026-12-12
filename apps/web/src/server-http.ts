@@ -5,11 +5,7 @@ import type { find_template } from './conversation-assets.ts';
 import type { agents_of } from './routes/extension.ts';
 import type { send_route } from './routes/index.ts';
 import type { WebOptions } from './server.svelte.ts';
-import {
-	frame_document,
-	template_error,
-	type ViewBundles,
-} from './views.ts';
+import { frame_document, type ViewBundles } from './views.ts';
 import type { Action } from './wire/index.ts';
 import { max_body, parse_action } from './wire/parse.ts';
 
@@ -74,18 +70,13 @@ export function route_response({
 
 export async function view_response(
 	bundles: ViewBundles,
-	hash: string,
 	kind: string,
 	template: NonNullable<ReturnType<typeof find_template>>,
 ) {
-	// Never trust that a stored template was checked.
-	const invalid = template_error(template);
-
-	if (invalid) return text(invalid.slice(0, 300), 422);
 	let bundle: string;
 
 	try {
-		bundle = await bundles.get(hash, template);
+		bundle = await bundles.get(template);
 	} catch (error) {
 		return text(
 			(error instanceof Error ? error.message : 'View build failed.')

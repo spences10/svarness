@@ -6,7 +6,6 @@ import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
 import type { WireChange, WireMessage } from '../wire/index.ts';
 import Composer from './composer.svelte';
-import { app_key } from './context.ts';
 import { box_style } from './primitives/style.ts';
 import StatusLine from './status-line.svelte';
 import ComposerHost from './test/composer-host.svelte';
@@ -42,17 +41,7 @@ const reply = (message: Partial<WireMessage> & { text: string }) =>
 			message: { role: 'assistant', ...message },
 			streaming: false,
 		},
-		new Map<unknown, unknown>([
-			[
-				app_key,
-				{
-					now: () => 10_000,
-					usage: () => Promise.reject(new Error('no')),
-					revision: () => 0,
-				},
-			],
-			[directive_data_key, { now: () => 10_000 }],
-		]),
+		new Map([[directive_data_key, { now: () => 10_000 }]]),
 	);
 
 test('inline nodes become elements, and unsafe links lose their href', () => {

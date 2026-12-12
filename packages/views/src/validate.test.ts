@@ -1,4 +1,4 @@
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { parse } from 'svelte/compiler';
 import { view_example } from './prompt.ts';
 import { component_source } from './component.ts';
@@ -10,6 +10,8 @@ import {
 	take,
 } from './runtime.ts';
 import { max_template_bytes, validate_template } from './validate.ts';
+
+vi.mock('svelte/compiler', { spy: true });
 
 const accepted: [string, string][] = [
 	['empty', ''],
@@ -288,7 +290,7 @@ const rejected: [string, string, RegExp][] = [
 ];
 
 test.each(accepted)('accepts %s', (_, template) => {
-	expect(validate_template(template)).toEqual({ ok: true });
+	expect(validate_template(template).ok).toBe(true);
 });
 
 test.each(rejected)('rejects %s', (_, template, error) => {
@@ -300,9 +302,15 @@ test.each(rejected)('rejects %s', (_, template, error) => {
 });
 
 test('component_source prepends the fixed script and guards each lists', () => {
-	const source = component_source(
-		'{#each data.a as x}{#each x.b as y}<Text>{y}</Text>{/each}{/each}',
-	);
+	const template =
+		'{#each data.a as x}{#each x.b as y}<Text>{y}</Text>{/each}{/each}';
+
+	vi.mocked(parse).mockClear();
+	const source = component_source(template);
+	expect(vi.mocked(parse).mock.calls.map(([text]) => text)).toEqual([
+		template,
+		source.slice(0, source.indexOf('\n<Cut')),
+	]);
 
 	expect(source.startsWith('<script>\n')).toBe(true);
 	expect(source).toContain(
@@ -311,10 +319,18 @@ test('component_source prepends the fixed script and guards each lists', () => {
 	const root = parse(source, { modern: true });
 	expect(root.module).toBeFalsy();
 	expect(root.css).toBeFalsy();
-	expect(root.instance?.content.body.length).toBe(13);
+	expect(root.instance?.content.body.length).toBe(6);
 	expect(source.trimEnd().endsWith('<Cut cut={__plan.cut} />')).toBe(
 		true,
 	);
+});
+
+test('a valid fragment that breaks the generated script is refused', () => {
+	const template =
+		'{#if data.text === "</script>"}<Text>x</Text>{/if}';
+
+	expect(validate_template(template).ok).toBe(true);
+	expect(() => component_source(template)).toThrow('wrapping failed');
 });
 
 test('a template cannot reach the wrapper names', () => {

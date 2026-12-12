@@ -4,6 +4,15 @@ import { expect, test } from 'vite-plus/test';
 import Host from '../test/view-test-host.svelte';
 import { load_view } from '../views.ts';
 
+test('the terminal rejects untrusted templates before loading a module', async () => {
+	await expect(load_view('<Cut />')).rejects.toThrow(
+		'<Cut> is not allowed',
+	);
+	await expect(
+		load_view('<Text>{globalThis}</Text>'),
+	).rejects.toThrow('Unknown name');
+});
+
 test('view drawings keep text literal and ignore malformed data', async () => {
 	const view = await load_view(`<Box>
 		<Callout kind={data.kind} title={data.title} text={data.text} />
