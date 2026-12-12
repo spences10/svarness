@@ -5,14 +5,15 @@
 // written with plumbing. Files the repository's .gitignore ignores do
 // not come back, nor does the user's folder (`user_folder`) of files
 // copied in (user-context.ts), whatever the sandbox's own git says.
-import { git_identity, identity_args } from '@svarness/local';
 import { user_folder } from '@svarness/model';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { run_git, repository_top, sandbox_git } from './git.ts';
+import {
+	commit_index,
+	repository_top,
+	run_git,
+	sandbox_git,
+} from './git.ts';
 import type { HandIn } from './hand-in.ts';
-import { read_sandbox_file } from './transfer.ts';
+import { read_sandbox_file, shell_step } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
 /** The largest patch hand-back accepts. */
@@ -43,18 +44,15 @@ async function download_patch(
 ) {
 	const file = '.git/svarness-hand-back.patch';
 
-	const result = await sandbox.shell(
+	await shell_step(
+		sandbox,
 		[
 			`${sandbox_git} add -A`,
 			`${sandbox_git} -c diff.noprefix=false diff --cached --binary --full-index --no-renames --no-color --no-ext-diff ${baseline} > ${file}`,
 		].join(' && '),
-		{ signal },
+		signal,
+		'make the diff',
 	);
-
-	if (result.exit_code !== 0)
-		throw new Error(
-			`The sandbox could not make the diff (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
-		);
 
 	return read_sandbox_file(
 		sandbox,
@@ -65,64 +63,40 @@ async function download_patch(
 }
 
 // The base with the patch applied, as a new commit.
-async function commit_patch(
+function commit_patch(
 	top: string,
 	base: string,
 	patch: Uint8Array,
 	name: string,
 	signal?: AbortSignal,
 ) {
-	const folder = await mkdtemp(join(tmpdir(), 'svarness-hand-back-'));
-	const env = { GIT_INDEX_FILE: join(folder, 'index') };
-
-	try {
-		await run_git(top, ['read-tree', base], { env, signal });
-		await run_git(top, ['apply', '--cached', '--binary', '-'], {
-			env,
-			input: patch,
-			signal,
-		});
-		// The user's files copied in are not the agent's work: dropped here,
-		// where nothing in the sandbox can keep them.
-		await run_git(
-			top,
-			[
-				'rm',
-				'-r',
-				'-q',
-				'--cached',
-				'--ignore-unmatch',
-				'--',
-				user_folder,
-			],
-			{ env, signal },
-		);
-		const tree = (await run_git(top, ['write-tree'], { env })).trim();
-
-		const base_tree = (
-			await run_git(top, ['rev-parse', `${base}^{tree}`])
-		).trim();
-
-		if (tree === base_tree) return base;
-
-		return (
+	return commit_index(
+		top,
+		base,
+		`Changes from agent ${name}`,
+		async (env) => {
+			await run_git(top, ['apply', '--cached', '--binary', '-'], {
+				env,
+				input: patch,
+				signal,
+			});
+			// Drop the user's files here, where the sandbox cannot keep them.
 			await run_git(
 				top,
 				[
-					...identity_args(await git_identity(top)),
-					'commit-tree',
-					tree,
-					'-p',
-					base,
-					'-m',
-					`Changes from agent ${name}`,
+					'rm',
+					'-r',
+					'-q',
+					'--cached',
+					'--ignore-unmatch',
+					'--',
+					user_folder,
 				],
-				{ signal },
-			)
-		).trim();
-	} finally {
-		await rm(folder, { recursive: true, force: true });
-	}
+				{ env, signal },
+			);
+		},
+		signal,
+	);
 }
 
 /** Brings the agent's changes back as branch `agents/<name>`. */

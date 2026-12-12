@@ -16,7 +16,7 @@ import { lstat, open, readdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { quote } from './files.ts';
 import { tar_archive, type TarEntry } from './tar.ts';
-import { write_sandbox_file } from './transfer.ts';
+import { shell_step, write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
 /** Most one file and all the files together may hold. */
@@ -140,20 +140,17 @@ export async function copy_user_context(
 		options.signal,
 	);
 
-	const result = await sandbox.shell(
+	await shell_step(
+		sandbox,
 		[
 			'tar -xf .git/svarness-user-context.tar',
 			'rm -f .git/svarness-user-context.tar',
 			'mkdir -p .git/info',
 			`echo ${quote(`/${user_folder}/`)} >> .git/info/exclude`,
 		].join(' && '),
-		{ signal: options.signal },
+		options.signal,
+		"take the user's skills and instructions",
 	);
-
-	if (result.exit_code !== 0)
-		throw new Error(
-			`The sandbox could not take the user's skills and instructions (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
-		);
 
 	return done();
 }
