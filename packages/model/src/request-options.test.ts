@@ -1,23 +1,15 @@
 import {
 	fauxAssistantMessage,
-	fauxProvider,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { open_model_access } from './access.ts';
-import { create_live_model } from './index.ts';
-import { request_options } from './request-options.ts';
-
-const roots: string[] = [];
-
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
+import {
+	request_options,
+	type RequestSettings,
+} from './request-options.ts';
+import { faux_model } from './test/live-model.ts';
 
 test('nothing set passes nothing, so the provider defaults stand', () => {
 	expect(request_options({}, { maxTokens: 4000 })).toEqual({});
@@ -97,42 +89,21 @@ test('model requests go through the proxy when one is set and straight out when 
 });
 
 // A live reply on a fake provider, with the options its stream saw.
-async function seen_options(
-	requests: NonNullable<
-		Parameters<typeof create_live_model>[5]
-	>['requests'],
-) {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-request-'));
-	roots.push(dir);
-
-	const access = await open_model_access({
-		auth_path: join(dir, 'svarness', 'auth.json'),
-	});
-
-	const faux = fauxProvider({
-		provider: 'fake',
-		models: [{ id: 'plain', reasoning: false }],
-	});
-
+async function seen_options(requests?: () => RequestSettings) {
 	let options: SimpleStreamOptions | undefined;
 
-	faux.setResponses([
-		(_context, stream_options) => {
-			options = stream_options;
+	const model = await faux_model(
+		[
+			(_context, stream_options) => {
+				options = stream_options;
 
-			return fauxAssistantMessage('ok');
-		},
-	]);
-	access.register(faux.provider);
-
-	await create_live_model(
-		undefined,
-		() => ({ provider: 'fake', model: 'plain' }),
-		Promise.resolve(access),
-		undefined,
-		undefined,
+				return fauxAssistantMessage('ok');
+			},
+		],
 		{ requests },
-	).reply({
+	);
+
+	await model.reply({
 		messages: [{ role: 'user', text: 'hi' }],
 		signal: new AbortController().signal,
 		on_event() {},

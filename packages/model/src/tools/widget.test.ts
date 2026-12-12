@@ -1,55 +1,9 @@
-import type {
-	AssistantMessage,
-	Context,
-	ToolCall,
-} from '@earendil-works/pi-ai';
-import type { ReplyEvent, WidgetPort } from '@svarness/core';
+import type { WidgetPort } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { bind_model } from '../protocol.ts';
-
-const info = {
-	api: 'openai-responses',
-	provider: 'openai',
-	id: 'test',
-} as const;
-
-const usage = {
-	input: 0,
-	output: 0,
-	cacheRead: 0,
-	cacheWrite: 0,
-	totalTokens: 0,
-	cost: {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		total: 0,
-	},
-};
-
-const answer: AssistantMessage = {
-	role: 'assistant',
-	api: info.api,
-	provider: info.provider,
-	model: info.id,
-	content: [{ type: 'text', text: 'Done.' }],
-	stopReason: 'stop',
-	timestamp: 0,
-	usage,
-};
-
-const call = (
-	id: string,
-	name: string,
-	args: ToolCall['arguments'],
-): ToolCall => ({ type: 'toolCall', id, name, arguments: args });
-
-const asking = (...calls: ToolCall[]): AssistantMessage => ({
-	...answer,
-	stopReason: 'toolUse',
-	content: calls,
-});
+import {
+	tool_call as call,
+	tool_reply as run,
+} from '../test/tool-reply.ts';
 
 function port() {
 	const log: string[] = [];
@@ -96,33 +50,6 @@ function port() {
 	return { widgets, log };
 }
 
-async function run(calls: ToolCall[], widgets?: WidgetPort) {
-	const requests: Context[] = [];
-	const events: ReplyEvent[] = [];
-
-	const model = bind_model(async (build) => {
-		requests.push(build(info));
-
-		return requests.length === 1 ? asking(...calls) : answer;
-	});
-
-	await model.reply({
-		messages: [],
-		signal: new AbortController().signal,
-		on_event: (event) => events.push(event),
-		widgets,
-	});
-
-	const results = (requests[1]?.messages ?? [])
-		.filter((m) => m.role === 'toolResult')
-		.map((m) => [
-			m.isError,
-			m.content[0].type === 'text' ? m.content[0].text : '',
-		]);
-
-	return { requests, events, results };
-}
-
 test('widget tools are offered only with widgets, and describe the sources', async () => {
 	const none = await run([
 		call('a', 'watch', { source: 'file', args: {} }),
@@ -136,10 +63,9 @@ test('widget tools are offered only with widgets, and describe the sources', asy
 
 	const { widgets } = port();
 
-	const offered = await run(
-		[call('a', 'read_widget', { id: 1 })],
+	const offered = await run([call('a', 'read_widget', { id: 1 })], {
 		widgets,
-	);
+	});
 
 	const tools = offered.requests[0].tools!;
 	expect(tools.map((t) => t.name)).toEqual([
@@ -170,7 +96,7 @@ test('watch, read_widget and unwatch run through the port and report telemetry',
 			call('3', 'pin', { id: 1 }),
 			call('4', 'unwatch', { id: 1 }),
 		],
-		widgets,
+		{ widgets },
 	);
 
 	expect(log).toEqual([
@@ -212,7 +138,7 @@ test('invalid widget arguments and unknown sources are tool errors that never re
 		call('11', 'watch', { source: 'shell', args: { cmd: 'ls' } }),
 	];
 
-	const { results } = await run(bad, widgets);
+	const { results } = await run(bad, { widgets });
 	expect(log).toEqual([]);
 	expect(results.every(([is_error]) => is_error)).toBe(true);
 	expect(results[10][1]).toBe(
@@ -222,7 +148,12 @@ test('invalid widget arguments and unknown sources are tool errors that never re
 });
 
 test('a failing port call becomes a tool error with its own short message', async () => {
-	const { widgets } = port();
+	const widgets = {
+		...port().widgets,
+		read() {
+			throw new Error('No live widget 4.');
+		},
+	};
 
 	const { results } = await run(
 		[
@@ -232,12 +163,7 @@ test('a failing port call becomes a tool error with its own short message', asyn
 				args: { path: 'x' },
 			}),
 		],
-		{
-			...widgets,
-			read() {
-				throw new Error('No live widget 4.');
-			},
-		},
+		{ widgets },
 	);
 
 	expect(results[0]).toEqual([true, 'Cannot watch boom.']);
@@ -245,12 +171,7 @@ test('a failing port call becomes a tool error with its own short message', asyn
 
 	const { results: read } = await run(
 		[call('1', 'read_widget', { id: 4 })],
-		{
-			...widgets,
-			read() {
-				throw new Error('No live widget 4.');
-			},
-		},
+		{ widgets },
 	);
 
 	expect(read).toEqual([[true, 'No live widget 4.']]);
