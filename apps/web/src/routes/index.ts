@@ -8,6 +8,7 @@ import {
 	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
+import { image_upload } from '@svarness/core/image-limits';
 import type { EndedAgent } from '@svarness/view';
 import { archive_route, type ArchiveServices } from './history.ts';
 import {
@@ -197,11 +198,7 @@ export function unqueue_route(
 	const draft = {
 		ok: true,
 		text: item.text,
-		images: item.images.map(({ name, mime, data }) => ({
-			name,
-			mime,
-			data,
-		})),
+		images: item.images.map(image_upload),
 	};
 
 	return route_json(

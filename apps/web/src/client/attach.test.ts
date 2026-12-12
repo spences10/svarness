@@ -1,5 +1,9 @@
 import { expect, test } from 'vite-plus/test';
-import { finalize, reject_reason, type Held } from './attach.ts';
+import {
+	finalize_uploads,
+	reject_reason,
+	type Held,
+} from './attach.ts';
 
 const held = (n: number): Held => ({
 	name: `${n}.png`,
@@ -9,8 +13,8 @@ const held = (n: number): Held => ({
 	token: `[Image #${n}]`,
 });
 
-test('finalize drops removed chips and renumbers in reading order', () => {
-	const result = finalize(
+test('finalize_uploads drops removed chips and renumbers in reading order', () => {
+	const result = finalize_uploads(
 		'b [Image #3] then a [Image #1] and [Image #2]',
 		[held(1), held(2), held(3)],
 	);
@@ -23,7 +27,17 @@ test('finalize drops removed chips and renumbers in reading order', () => {
 		'1.png',
 		'2.png',
 	]);
-	const removed = finalize('only [Image #2]', [held(1), held(2)]);
+	expect(result.images[0]).toStrictEqual({
+		name: '3.png',
+		mime: 'image/png',
+		data: 'AAAA',
+	});
+
+	const removed = finalize_uploads('only [Image #2]', [
+		held(1),
+		held(2),
+	]);
+
 	expect(removed.text).toBe('only [Image #1]');
 	expect(removed.images.map((i) => i.name)).toEqual(['2.png']);
 });

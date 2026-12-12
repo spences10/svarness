@@ -10,6 +10,7 @@ import {
 	renumber_chips,
 	type ImageAttachment,
 } from '@svarness/core';
+import { image_upload } from '@svarness/core/image-limits';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
@@ -233,11 +234,9 @@ export function finalize(
 
 	return {
 		text: renumbered,
-		images: kept.map(({ name, mime, data, bytes }) => ({
-			name,
-			mime,
-			data,
-			bytes,
+		images: kept.map((image) => ({
+			...image_upload(image),
+			bytes: image.bytes,
 		})),
 	};
 }

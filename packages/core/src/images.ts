@@ -1,7 +1,11 @@
 // The limits and checks for image attachments, shared by the terminal's path
 // attach and the browser twin's upload so both accept the same files.
 import type { ImageAttachment } from './contracts.ts';
-import { image_mimes, max_attachment_bytes } from './image-limits.ts';
+import {
+	image_mimes,
+	max_attachment_bytes,
+	type ImageUpload,
+} from './image-limits.ts';
 
 // The mime type the bytes really have, from their magic numbers.
 export function image_mime(bytes: Uint8Array): string | undefined {
@@ -28,11 +32,9 @@ export function image_mime(bytes: Uint8Array): string | undefined {
 
 // Checks an uploaded image: a known type, base64 data within the size limit,
 // and bytes that are the type claimed. Returns the attachment or the reason.
-export function check_image(upload: {
-	name: string;
-	mime: string;
-	data: string;
-}):
+export function check_image(
+	upload: ImageUpload,
+):
 	| { ok: true; image: ImageAttachment }
 	| { ok: false; error: string } {
 	const { name, mime, data } = upload;

@@ -17,7 +17,7 @@
 		WireCommand,
 		WirePick,
 	} from '../wire/index.ts';
-	import { finalize, type Held } from './attach.ts';
+	import { finalize_uploads, type Held } from './attach.ts';
 	import ChosenListView from './chosen-list.svelte';
 	import {
 		client_extensions,
@@ -207,7 +207,7 @@
 		// Text that starts with / is a command, as in the terminal: it is never
 		// sent to the model. One the page cannot run is refused with why.
 		if (value.startsWith('/')) return run(value);
-		const final = finalize(value, draft.held);
+		const final = finalize_uploads(value, draft.held);
 		await draft.submit(
 			() => onsend(final.text, final.images, steer),
 			true,

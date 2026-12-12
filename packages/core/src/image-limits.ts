@@ -1,6 +1,20 @@
 // Image limits and the `[Image #n]` chips in a draft. No runtime built-ins, so
 // the browser twin imports this module as @svarness/core/image-limits.
 
+import type { ImageAttachment } from './contracts.ts';
+
+// Only the image itself travels between composers. The server measures it.
+export type ImageUpload = Pick<
+	ImageAttachment,
+	'name' | 'mime' | 'data'
+>;
+
+export const image_upload = ({
+	name,
+	mime,
+	data,
+}: ImageUpload): ImageUpload => ({ name, mime, data });
+
 export const max_attachment_bytes = 5 * 1024 * 1024;
 
 // Most images one message carries.

@@ -179,7 +179,12 @@ test('finalize drops removed chips and renumbers in order', () => {
 		'3.png',
 		'1.png',
 	]);
-	expect(result.images[0]).not.toHaveProperty('path');
+	expect(result.images[0]).toStrictEqual({
+		name: '3.png',
+		mime: 'image/png',
+		data: '3',
+		bytes: 3,
+	});
 });
 
 test('a chip is removed whole by backspace right after it', () => {
