@@ -232,8 +232,10 @@ export function bind_session_services(
 	const controller = new AbortController();
 	const initial_id = randomUUID();
 	let id = $state<string>(initial_id);
-	let saved = '';
+	// Start with the same snapshot as /new. An untouched chat stays off
+	// disk, but rewinding a saved chat to zero messages is a change.
 	let saved_messages: ChatMessage[] = [];
+	let saved = JSON.stringify(saved_messages);
 	let saved_pins = '[]';
 	session_model?.enter(history, workspace, initial_id);
 	const saved_hooks: (() => void)[] = [];
@@ -257,8 +259,6 @@ export function bind_session_services(
 	const flush = () => {
 		if (chat.phase !== 'idle') return;
 		const messages = snapshot_messages(chat);
-
-		if (!messages.length) return;
 		const key = JSON.stringify(messages);
 		const pins = JSON.stringify(chat.pins());
 

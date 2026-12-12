@@ -40,6 +40,16 @@ const tools = {
 	},
 };
 
+const request = {
+	started_at: 1,
+	ended_at: 2,
+	input_tokens: 10,
+	output_tokens: 5,
+	cache_read_tokens: 0,
+	cache_write_tokens: 0,
+	cost_usd: 0.5,
+};
+
 function launch_models(file: string) {
 	const stores = open_stores(file);
 	const settings = new Settings(open_settings(stores.db));
@@ -50,6 +60,7 @@ function launch_models(file: string) {
 			async reply({ on_event }) {
 				requests.push(settings.session_model.value);
 				on_event({ type: 'text', delta: 'answer' });
+				on_event({ type: 'request', ...request });
 			},
 		},
 	});
@@ -63,6 +74,7 @@ function launch_models(file: string) {
 
 	return {
 		settings,
+		stores,
 		services: session.services,
 		requests,
 		chat,
@@ -121,6 +133,57 @@ test('restarting restores each session’s next request, not the most recently s
 			reopened.services.new_session();
 			await reopened.chat.send('new default');
 			expect(reopened.requests).toEqual([a_model, b_model, b_model]);
+		} finally {
+			reopened.close();
+		}
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test('rewinding the first turn leaves an empty session across switches and restarts', async () => {
+	const dir = await mkdtemp(join(tmpdir(), 'svarness-rewind-'));
+	const file = join(dir, 'state.sqlite');
+	const first = launch_models(file);
+	const id = first.services.current_session();
+
+	try {
+		try {
+			choose_model(first.settings, 'first/a');
+			await first.chat.send('discarded');
+			expect(first.services.list_sessions('discarded')).toHaveLength(
+				1,
+			);
+			await first.chat.rewind(0, { files: false });
+			first.services.new_session();
+			expect(first.services.list_sessions('discarded')).toEqual([]);
+			expect(first.services.list_sessions()).toMatchObject([
+				{ id, title: 'Untitled' },
+			]);
+			first.services.resume_session(id);
+			expect(first.chat.messages).toEqual([]);
+			await first.chat.send('also discarded');
+			await first.chat.rewind(0, { files: false });
+		} finally {
+			first.close();
+		}
+
+		const reopened = launch_models(file);
+
+		try {
+			reopened.services.resume_session(id);
+			expect(reopened.chat.messages).toEqual([]);
+			expect(reopened.services.usage('workspace').totals.turns).toBe(
+				0,
+			);
+			expect(reopened.services.list_sessions('answer')).toEqual([]);
+			await reopened.chat.send('replacement');
+			expect(reopened.requests).toMatchObject([
+				{ provider: 'first', model: 'a' },
+			]);
+			expect(reopened.services.list_sessions()).toMatchObject([
+				{ id, title: 'replacement' },
+			]);
 		} finally {
 			reopened.close();
 		}
@@ -283,6 +346,64 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 		session.dispose();
 		stores.db.close();
 		chat.dispose();
+	}
+});
+
+test('a full rewind keeps session names, side requests and linked agents, dropping only the rewound turns’ usage', async () => {
+	const app = launch_models(':memory:');
+	const { history, telemetry } = app.stores;
+	const { chat, services } = app;
+	const id = services.current_session();
+	const workspace = '/project';
+
+	try {
+		services.rename_session('review');
+		await chat.send('coordinator task');
+		history.save_agent(
+			workspace,
+			id,
+			'a',
+			'helper',
+			[{ role: 'user', text: 'agent task' }],
+			'call',
+		);
+
+		telemetry.record(workspace, 'a', 0, {
+			requests: [request],
+			tools: [],
+		});
+		telemetry.record_side(workspace, id, {
+			...request,
+			kind: 'naming',
+		});
+		expect(services.usage('session').totals.turns).toBe(2);
+
+		await chat.rewind(0, { files: false });
+		expect(services.usage('session')).toMatchObject({
+			totals: { turns: 1, requests: 1, cost_usd: 1 },
+			agents: [{ name: 'helper', turns: 1 }],
+			side: [{ kind: 'naming', requests: 1 }],
+		});
+		expect(services.list_sessions()).toMatchObject([
+			{ id, title: 'review' },
+		]);
+		services.resume_session('a');
+		expect(chat.messages[0].text).toBe('agent task');
+		await chat.rewind(0, { files: false });
+		services.resume_session(id);
+		expect(history.load(workspace, 'a')).toEqual([]);
+		expect(history.agents(workspace, id)).toMatchObject([
+			{ id: 'a', name: 'helper', call: 'call' },
+		]);
+
+		for (const scope of ['session', 'workspace'] as const)
+			expect(services.usage(scope).totals).toMatchObject({
+				turns: 0,
+				requests: 0,
+				cost_usd: 0.5,
+			});
+	} finally {
+		app.close();
 	}
 });
 
