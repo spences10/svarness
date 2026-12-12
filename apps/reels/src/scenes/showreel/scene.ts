@@ -8,9 +8,9 @@ import {
 	greet_after,
 	greet_before,
 	look,
+	run_tests,
 	test_after,
 	test_before,
-	test_output,
 } from '../project.ts';
 
 export const scene: Scene = {
@@ -28,7 +28,7 @@ export const scene: Scene = {
 			'greet.ts exports one function. I will add **farewell** beside it, extend the test, then run it.',
 		);
 
-		await director.look(look.thinking, 1.5);
+		await director.look(look.header, 1.5);
 		await thought;
 		await director.look(null);
 
@@ -43,7 +43,8 @@ export const scene: Scene = {
 			before: test_before,
 			after: test_after,
 		});
-		await director.look(look.change, 1.3);
+		await director.click(look.header);
+		await director.look(look.expanded, 1.3);
 		await director.wait(1400);
 		await director.look(null);
 
@@ -51,17 +52,7 @@ export const scene: Scene = {
 			'Commands run at once, and their output folds into the reply.',
 		);
 
-		// Look while it runs: a finished command folds its output away.
-		const running = director.run({
-			command: 'pnpm test',
-			output: test_output,
-		});
-
-		await director.wait(200);
-		await director.look(look.command, 1.3);
-		await running;
-		await director.wait(800);
-		await director.look(null);
+		await run_tests(director, 'open');
 		director.title(null);
 
 		await director.reply(

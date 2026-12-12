@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themes } from '@svarness/view';
+import type { Page } from 'playwright';
 import { reel_names } from './src/stage/frames.ts';
 
 export const built = fileURLToPath(
@@ -58,17 +59,43 @@ export async function serve_stage(port: number) {
 	await new Promise<void>((done) => server.listen(port, done));
 
 	return {
-		url: (
+		async play(
+			page: Page,
 			scene: string,
 			shape: string,
 			theme: string,
 			still = false,
-		) =>
-			`http://localhost:${port}/reels/build/index.html?scene=${scene}&shape=${shape}&theme=${theme}${still ? '&still' : ''}`,
-		stop: () =>
-			new Promise<void>((done) => {
-				server.close(() => done());
-				server.closeAllConnections();
-			}),
+		) {
+			const url = `http://localhost:${port}/reels/build/index.html?scene=${scene}&shape=${shape}&theme=${theme}${still ? '&still' : ''}`;
+			const controller = new AbortController();
+			const fail = (error: Error) => controller.abort(error);
+
+			page.on('pageerror', fail);
+
+			try {
+				const [message] = await Promise.all([
+					page.waitForEvent('console', {
+						signal: controller.signal,
+						timeout: still ? 20_000 : 90_000,
+						predicate: (log) =>
+							log.type() === 'error' ||
+							log.text() === `reel-ended:${scene}`,
+					}),
+					page.goto(url),
+				]);
+
+				if (message.type() === 'error')
+					throw new Error(message.text());
+			} catch (cause) {
+				throw new Error(
+					`${scene} (${shape}, ${theme}) did not end.`,
+					{ cause: controller.signal.reason ?? cause },
+				);
+			} finally {
+				page.off('pageerror', fail);
+				controller.abort();
+			}
+		},
+		[Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
 	};
 }

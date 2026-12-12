@@ -9,7 +9,7 @@ import type { ThemeData } from '@svarness/view';
 import { diff_lines } from '@svarness/view/diff';
 import type { WireChange } from '@svarness/web/wire';
 import { create_camera } from './camera.ts';
-import { create_clock } from './clock.ts';
+import { create_clock, timer } from './clock.ts';
 import {
 	create_conversation,
 	type Conversation,
@@ -24,44 +24,62 @@ import type {
 	Shape,
 } from './types.ts';
 
-const pause = (ms: number) =>
-	new Promise<void>((done) => setTimeout(done, ms));
+const target_ms = 3000;
 
-/** Waits until the page has drawn `selector`. */
-async function drawn<T extends Element>(selector: string) {
-	for (;;) {
+/** DOM readiness uses real time, even when a still skips the scene clock. */
+export async function drawn<T extends Element>(selector: string) {
+	const deadline = Date.now() + target_ms;
+
+	do {
 		const found = document.querySelector<T>(selector);
 
 		if (found) return found;
-		await pause(50);
-	}
+		await timer(50);
+	} while (Date.now() < deadline);
+
+	throw new Error(`Reel target not found: ${selector}`);
 }
 
-/** Sets the composer's text the way typing does, so Svelte hears it. */
-function type_value(field: HTMLTextAreaElement, value: string) {
-	field.value = value;
-	field.dispatchEvent(new Event('input', { bubbles: true }));
-}
+/** Type, press Enter (Ctrl+Enter for the queue), and wait for the page's send action. */
+function composer(sleep: Director['wait'], still: boolean) {
+	let sent: (() => void) | undefined;
 
-const press_enter = (field: HTMLTextAreaElement) =>
-	field.dispatchEvent(
-		new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-	);
+	async function send(text: string, ctrl = false) {
+		const field = await drawn<HTMLTextAreaElement>(
+			'.composer textarea',
+		);
 
-/** Types `text` into the composer, a key at a time. */
-async function type_out(
-	text: string,
-	sleep: (ms: number) => Promise<void>,
-	still: boolean,
-) {
-	const field = await drawn<HTMLTextAreaElement>('textarea');
+		for (
+			let end = still ? text.length : 1;
+			end <= text.length;
+			end++
+		) {
+			field.value = text.slice(0, end);
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			await sleep(pace.key_ms);
+		}
 
-	for (let end = still ? text.length : 1; end <= text.length; end++) {
-		type_value(field, text.slice(0, end));
-		await sleep(pace.key_ms);
+		const delivery = Promise.withResolvers<void>();
+
+		const timeout = setTimeout(
+			() => delivery.reject(new Error('Reel composer did not send')),
+			target_ms,
+		);
+
+		sent = delivery.resolve;
+
+		try {
+			const key = { key: 'Enter', bubbles: true, ctrlKey: ctrl };
+
+			field.dispatchEvent(new KeyboardEvent('keydown', key));
+			await delivery.promise;
+		} finally {
+			clearTimeout(timeout);
+			sent = undefined;
+		}
 	}
 
-	return field;
+	return { send, delivered: () => sent?.() };
 }
 
 /** A change as the page sees it, its diff made the server's way. */
@@ -255,7 +273,7 @@ export function create_director(
 
 	const { sleep, controls } = create_clock(still);
 
-	let sent: ((text: string) => void) | undefined;
+	const { send, delivered } = composer(sleep, still);
 	let next_widget = 1;
 	let next_queued = 1;
 
@@ -263,30 +281,20 @@ export function create_director(
 	function on_action(action: PageAction) {
 		if (action.action !== 'send' || !action.text) return;
 
-		if (chat.state.phase === 'replying') {
+		if (chat.state.phase === 'replying')
 			add_to_queue(chat, action.text, action.steer, next_queued++);
-			sent?.(action.text);
-
-			return;
+		else {
+			chat.add({ role: 'user', text: action.text });
+			chat.show({ phase: 'replying' });
 		}
 
-		chat.add({ role: 'user', text: action.text });
-		chat.show({ phase: 'replying' });
-		sent?.(action.text);
-	}
-
-	async function send(text: string) {
-		const field = await type_out(text, sleep, still);
-		const delivered = new Promise<string>((done) => (sent = done));
-
-		press_enter(field);
-		await delivered;
+		delivered();
 	}
 
 	const director: Director = {
 		shape,
 		ask: send,
-		queue: (text) => send(text),
+		queue: (text, kind) => send(text, kind !== 'steer'),
 		think: (text) => stream(chat, text, sleep, 'thinking'),
 		reply: (text) => stream(chat, text, sleep, 'text'),
 		change: (change) => add_change(chat, change),
@@ -315,11 +323,7 @@ export function create_director(
 		title: (text) => camera.title(text),
 
 		async look(selector, zoom) {
-			// What it aims at may be drawn a moment after it was started.
-			if (selector)
-				await Promise.race([drawn(selector), pause(3000)]);
-
-			camera.look(selector, zoom);
+			camera.look(selector ? await drawn(selector) : null, zoom);
 			await sleep(camera.move_ms);
 		},
 

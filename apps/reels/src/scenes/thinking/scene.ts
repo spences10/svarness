@@ -17,8 +17,8 @@ export const scene: Scene = {
 			].join('\n'),
 		);
 
-		await director.click(`${look.thinking} summary`);
-		await director.look(look.thinking, 1.5);
+		await director.click(look.header);
+		await director.look(look.expanded, 1.5);
 		await thought;
 		await director.wait(1200);
 		await director.look(null);

@@ -84,14 +84,9 @@ export function create_camera(still: boolean) {
 	const caption = add_caption();
 
 	return {
-		/** Moves onto what `selector` finds; `null` shows the whole page. */
-		look(selector: string | null, zoom = 1.6) {
+		/** Moves onto the target; `null` shows the whole page. */
+		look(target: Element | null, zoom = 1.6) {
 			const frame = { width: innerWidth, height: innerHeight };
-
-			// The last match: the newest card of its kind.
-			const target = selector
-				? [...document.querySelectorAll(selector)].at(-1)
-				: null;
 
 			// Bring it into its scroll box first, as a reader would. Only
 			// the stage's own boxes scroll (keep-to-itself.ts).
@@ -101,7 +96,7 @@ export function create_camera(still: boolean) {
 				body.style.transform = '';
 
 				// Back to the newest text, so the page follows it again.
-				const scroller = document.querySelector('.transcript-wrap');
+				const scroller = document.querySelector('.transcript');
 
 				scroller?.scrollTo({ top: scroller.scrollHeight });
 
