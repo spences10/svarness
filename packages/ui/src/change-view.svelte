@@ -14,6 +14,7 @@
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
+	import { reveal_rows } from './reveal-rows.svelte.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();
@@ -41,6 +42,25 @@
 
 	// The Inline diff setting, or what the page sets.
 	const limit = $derived(parts?.diff_lines() ?? 12);
+
+	const foldable = $derived(
+		parts?.compact?.() &&
+			(change?.status === 'applying' ||
+				change?.status === 'applied') &&
+			!change.error &&
+			!change.omitted &&
+			lines.length > 0,
+	);
+
+	let flipped = $state(false);
+	const open = $derived(!foldable || parts?.open?.() !== flipped);
+
+	const reveal = reveal_rows(
+		() => open,
+		() => Math.min(lines.length, limit),
+	);
+
+	const count = $derived(reveal());
 
 	// Longer code ends in an ellipsis where the app knows its room.
 	const shown = $derived(
@@ -81,15 +101,17 @@
 
 {#if change}
 	<Box
-		marginTop={1}
 		border={['left']}
 		borderColor={color}
 		paddingX={1}
 		flexShrink={0}
 		backgroundColor={theme.surface}
 	>
-		<Text fg={color}
-			><Span bold
+		<Text
+			fg={color}
+			onclick={foldable ? () => (flipped = !flipped) : undefined}
+			expanded={foldable ? open : undefined}
+			>{#if foldable}{open ? '▾ ' : '▸ '}{/if}<Span bold
 				>{change_label(change.status, is_created(change))}</Span
 			>
 			<Span
@@ -107,9 +129,9 @@
 			/>{/if}
 		{#if change.omitted}
 			<Text fg={theme.muted} content={diff_not_saved_text} />
-		{:else if change.status !== 'declined' && change.status !== 'reverted'}
+		{:else if count && change.status !== 'declined' && change.status !== 'reverted'}
 			<Box flexShrink={0} scroll_x>
-				{#each shown as row, i (i)}
+				{#each shown.slice(0, count) as row, i (i)}
 					<Text fg={theme.text} pre
 						><Span fg={line_color(row.marker || lines[i], theme)}
 							>{row.marker}</Span

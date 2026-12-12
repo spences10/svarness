@@ -10,8 +10,9 @@ link (it also tries to open it). The terminal stays the source of
 truth; the page calls the same methods. Use the link on the same
 machine. It stops working when you exit. F2 or the Approvals link
 opens [Approvals and Activity](settings.md). Activity applies to both
-screens. Click an activity summary to open it in place or press Ctrl+O
-for the newest command's output.
+screens. Click a command for its output or an edited file for its
+diff. Ctrl+O toggles the newest command output. The rows open and
+close without animation when the browser requests reduced motion.
 
 The page draws Markdown with the same component as the terminal, so
 each piece carries an ARIA role: headings (with their level), lists

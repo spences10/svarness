@@ -23,7 +23,7 @@ export const shell: Step = async (ctx) => {
 
 	await say(
 		[
-			'Click a running command to see its output, or a summary to see finished commands. Ctrl+O toggles the newest output. F2 → Activity → Expanded keeps command cards visible.',
+			'Each command stays in place as it finishes. Click it for output, or press Ctrl+O for the newest output.',
 			'',
 			'- A command runs at once, as you, with your network access. Esc stops the turn.',
 			'- Hidden env vars (F2) lists the variables taken out of its environment, such as tokens and keys.',

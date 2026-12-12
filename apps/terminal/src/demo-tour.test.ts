@@ -132,15 +132,8 @@ test(
 				s.includes('Next: step 11'),
 			);
 
-			expect(closed).toContain('▸ 1 command');
+			expect(closed).toMatch(/Ran \$ (git status --short|ls) exit 0/);
 			expect(closed).toContain('A command runs at once');
-			ui.mockInput.pressKey('t', { ctrl: true });
-
-			const frame = await ui.waitForFrame((s) =>
-				s.includes('exit 0'),
-			);
-
-			expect(frame).toMatch(/\$ (git status --short|ls)/);
 		}),
 	30_000,
 );

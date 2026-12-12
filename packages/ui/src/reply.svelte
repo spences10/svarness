@@ -44,9 +44,7 @@
 		untrack(() => doc.sync(current, done));
 	});
 
-	const activity = $derived(
-		reply_activity(doc.blocks, message, compact),
-	);
+	const activity = $derived(reply_activity(doc.blocks, compact));
 
 	set_reply_parts({
 		changes: () => message.changes,

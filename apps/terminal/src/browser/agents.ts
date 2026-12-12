@@ -77,7 +77,7 @@ async function stream_command(page: Page) {
 		],
 	});
 
-	const live = page.getByText('▼ Output (live)');
+	const live = page.getByText('Output (live)');
 	const output = page.getByText('second', { exact: true });
 
 	const command = page.getByRole('button', {
@@ -93,6 +93,7 @@ async function stream_command(page: Page) {
 		await page.getByText('first', { exact: true }).count(),
 		0,
 	);
+	const row = await command.elementHandle();
 	await command.click();
 	await live.waitFor();
 	await page.keyboard.press('Control+o');
@@ -110,9 +111,10 @@ async function stream_command(page: Page) {
 	run.exit_code = 0;
 	chat.phase = 'idle';
 	chat.run_started_at = undefined;
-	await page.getByText('▸ 1 command', { exact: true }).waitFor();
-	assert.equal(await command.count(), 0);
-	await page.getByText('▼ Output (1 line)').waitFor();
+	await page.getByText('Output (1 line)').waitFor();
+	assert.ok(await row.evaluate((el) => el.isConnected));
+	assert.match(await row.innerText(), /▾ Ran \$ build exit 0/);
+	assert.equal(await output.count(), 1);
 
 	// Only the reply key should distinguish the writer's transcript.
 	browser_team[1].conversation.messages.push({
@@ -120,7 +122,17 @@ async function stream_command(page: Page) {
 		commands: [{ ...run }],
 	});
 
-	return output;
+	// The writer's copy starts closed, independently of the parent's.
+	return async () => {
+		const closed = page.getByRole('button', {
+			name: /▸ Ran \$ build/,
+		});
+
+		await closed.waitFor();
+		assert.equal(await output.count(), 0);
+		await closed.click();
+		await output.waitFor();
+	};
 }
 
 try {
@@ -163,7 +175,7 @@ try {
 	await box.press('ArrowDown');
 	assert.equal(await menu.count(), 0);
 
-	const output = await stream_command(page);
+	const check_writer_output = await stream_command(page);
 	await box.fill('main draft');
 	await page.getByRole('button', { name: /2 idle/ }).click();
 	await menu.waitFor();
@@ -178,11 +190,7 @@ try {
 		'rgba(0, 0, 0, 0)',
 	);
 
-	const summary = page.getByText('▸ 1 command', { exact: true });
-	await summary.waitFor();
-	assert.equal(await output.count(), 0);
-	await summary.click();
-	await page.getByText('▶ Output (1 line)').waitFor();
+	await check_writer_output();
 
 	assert.equal(await box.inputValue(), '');
 	await submit('agent reply');

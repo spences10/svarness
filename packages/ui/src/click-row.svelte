@@ -10,13 +10,9 @@
 		open = false,
 		brief = false,
 		flipped = $bindable(false),
-		oncollapse,
-		collapsed,
 		children,
 	}: {
-		collapsed?: Snippet;
 		flipped?: boolean;
-		oncollapse?: () => void;
 		// Activity rows use the chevron alone, without a hint or inset.
 		brief?: boolean;
 		summary: string;
@@ -35,7 +31,6 @@
 	const shown = () => open !== flipped;
 
 	function toggle() {
-		if (shown()) oncollapse?.();
 		flipped = !flipped;
 	}
 </script>
@@ -48,7 +43,7 @@
 		expanded={shown()}
 		wrap
 	/>
-	{#if shown()}{@render children?.()}{:else}{@render collapsed?.()}{/if}
+	{#if shown()}{@render children?.()}{/if}
 {:else}
 	<Box flexShrink={0}>
 		<Box flexShrink={0} onclick={toggle} expanded={shown()}>

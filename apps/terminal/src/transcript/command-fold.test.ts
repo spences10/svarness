@@ -67,27 +67,19 @@ test.each([44, 110])(
 		await ask(ui);
 
 		const closed = await ui.frame('Done.');
-		const summary = '▸ 3 commands · 1 failed';
-		expect(closed).toContain(summary);
-		expect(closed).toContain('boom');
-		expect(closed).not.toContain('Ran $');
-
-		await click_on(ui, closed, summary);
-		const details = await ui.frame('Ran $ last');
-		expect(details).toContain('Ran $ first');
-		expect(details.indexOf('Ran $ first')).toBeLessThan(
-			details.indexOf('boom'),
+		expect(closed).toMatch(
+			/▸ Ran \$ first.*▾ Failed \$ bad.*boom.*▸ Ran \$ last/s,
 		);
-		expect(details.indexOf('boom')).toBeLessThan(
-			details.indexOf('Ran $ last'),
-		);
-
+		expect(closed).not.toMatch(/\bone\b/);
+		await click_on(ui, closed, 'Ran $ first');
+		const details = await ui.frame('▾ Ran $ first');
+		expect(details).toContain('one');
+		expect(details).not.toContain('two');
 		ui.ctrl('o');
-		const output = await ui.frame('▼ Output (1 line) · ^O');
-		await click_on(ui, output, '3 commands');
-		const again = await ui.gone('Ran $');
-		expect(again).toContain('boom');
-		expect(again).toContain('Done.');
+		const output = await ui.frame('▾ Ran $ last');
+		expect(output).toContain('two');
+		expect(output).toContain('boom');
+		expect(output).toContain('one');
 	},
 );
 
@@ -114,19 +106,19 @@ test.each([44, 110])(
 			],
 		});
 
-		const summary = '2 commands';
+		const header = 'Ran $ second';
 
 		const row = (frame: string) =>
-			frame.split('\n').findIndex((line) => line.includes(summary));
+			frame.split('\n').findIndex((line) => line.includes(header));
 
 		const before = await ui.frame('Done.');
-		expect(before).toMatch(/Intro.*2 commands.*After.*1 command/s);
-		await click_on(ui, before, summary);
-		const opened = await ui.frame('Ran $ second');
+		expect(before).toMatch(/Intro.*first.*second.*After.*third/s);
+		await click_on(ui, before, header);
+		const opened = await ui.frame('Output (1 line)');
 		expect(row(opened)).toBe(row(before));
-		expect(opened).not.toContain('Ran $ third');
-		await click_on(ui, opened, summary);
-		expect(row(await ui.gone('Ran $ second'))).toBe(row(before));
+		expect(opened).toContain('▸ Ran $ first');
+		await click_on(ui, opened, header);
+		expect(row(await ui.gone('Output (1 line)'))).toBe(row(before));
 	},
 );
 
@@ -137,24 +129,25 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 
 	await ask(ui);
 
-	const closed = await ui.frame('▶ Output (30 lines) · ^O');
-	expect(closed).toContain('Ran $ ls exit 0');
+	const header = '▸ Ran $ ls exit 0';
+	const closed = await ui.frame(header);
 	expect(closed).not.toContain('row 30');
 
-	await click_on(ui, closed, '▶ Output');
+	await click_on(ui, closed, header);
+	const opening = await ui.frame('Output (30 lines)');
+	expect(opening).not.toContain('row 30');
 	const open = await ui.frame('row 30');
-	expect(open).toContain('▼ Output (30 lines) · ^O');
+	expect(open).toContain('▾ Ran $ ls');
 	expect(open).toContain('earlier lines');
 
-	await click_on(ui, open, '▼ Output');
-	await ui.gone('row 30');
-
+	await click_on(ui, open, '▾ Ran');
+	await ui.frame(header);
 	ui.ctrl('o');
 	await ui.frame('row 30');
 	ui.ctrl('o');
-	const again = await ui.gone('row 30');
-	expect(again).toContain('▶ Output (30 lines) · ^O');
-	expect(again).not.toContain('^O output');
+	const again = await ui.gone('Output (30 lines)');
+	expect(again).toContain(header);
+	expect(again).not.toContain('row 30');
 });
 
 test('a failed command opens with its error in view, and Ctrl+O closes it', async () => {
@@ -166,7 +159,7 @@ test('a failed command opens with its error in view, and Ctrl+O closes it', asyn
 
 	const open = await ui.frame('error: boom');
 	expect(open).toContain('Failed $ make exit 2');
-	expect(open).toContain('▼ Output (2 lines) · ^O');
+	expect(open).toContain('Output (2 lines)');
 
 	ui.ctrl('o');
 	await ui.gone('error: boom');
@@ -193,7 +186,7 @@ test.each([44, 110])(
 			await ask(ui);
 			const live = await ui.frame('▸ Running $ build');
 			expect(live).toMatch(
-				/▸ 1 command.*▸ Running \$ build[^\n]*… · \^O.*╭[^\n]*Working… \d+s/s,
+				/▸ Ran \$ lint.*▸ Running \$ build[^\n]*… · \^O.*╭[^\n]*Working… \d+s/s,
 			);
 			expect(live.match(/\$ build/g)).toHaveLength(1);
 			expect(live).not.toContain('echo last');
@@ -205,8 +198,15 @@ test.each([44, 110])(
 			await ui.gone('compiling');
 			finish();
 
-			const done = await ui.frame('▸ 2 commands');
-			expect(done).not.toContain('$ build');
+			const done = await ui.frame('▸ Ran $ build');
+
+			const row = (frame: string) =>
+				frame
+					.split('\n')
+					.findIndex((line) => line.includes('$ build'));
+
+			expect(row(done)).toBe(row(live));
+			expect(done.match(/\$ build/g)).toHaveLength(1);
 		} finally {
 			finish();
 		}
@@ -230,13 +230,13 @@ test('Ctrl+O keeps a running command open when it fails', async () => {
 	});
 	await ui.frame('▸ Running $ build');
 	ui.ctrl('o');
-	await ui.frame('▼ Output (live)');
+	await ui.frame('Output (live)');
 
 	const run = ui.chat.messages[0].commands![0];
 	run.status = 'done';
 	run.exit_code = 1;
 	const frame = await ui.frame('Failed $ build');
-	expect(frame).toContain('▼ Output (1 line)');
+	expect(frame).toContain('Output (1 line)');
 	expect(frame).toContain('build error');
 });
 
@@ -256,7 +256,7 @@ test('a running command keeps its output folded through completion', async () =>
 		expect(live).not.toContain('earlier lines');
 		finish();
 
-		const done = await ui.frame('▶ Output (10 lines) · ^O');
+		const done = await ui.frame('▸ Ran $ build exit 0');
 		expect(done).not.toContain('row 10');
 	} finally {
 		finish();
@@ -288,9 +288,9 @@ test('only the newest command card names Ctrl+O', async () => {
 
 	await ask(ui);
 
-	const frame = await ui.frame('▶ Output (1 line)');
-	expect(frame).toMatch(/▶ Output \(2 lines\) +\n/);
-	expect(frame).toContain('▶ Output (1 line) · ^O');
+	const frame = await ui.frame('Ran $ two');
+	expect(frame).toContain('Ran $ one');
+	expect(frame).toMatch(/Ran \$ two[^\n]* · \^O/);
 	expect(frame.match(/\^O/g)).toHaveLength(1);
 });
 
@@ -307,7 +307,7 @@ async function export_colours(command: string, width: number) {
 	);
 
 	await ask(ui);
-	await ui.frame('▶ Output (2 lines)');
+	await ui.frame('Ran $');
 	ui.ctrl('o');
 	await ui.frame('export const');
 	await ui.renderOnce();

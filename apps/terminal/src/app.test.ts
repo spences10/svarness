@@ -271,7 +271,7 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 test('a demo edit applies at once, shows the inline diff and the check result', () =>
 	with_demo(async (ui, chat, cwd) => {
 		const frame = await fix_greeting(ui, chat);
-		const summary = '▸ 1 edit';
+		const summary = '▸ Edited greet.ts';
 		expect(frame).toContain(summary);
 		expect(frame.split('Edited greet.ts')).toHaveLength(2);
 		expect(frame).toMatch(
@@ -282,8 +282,8 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 		const rows = frame.split('\n');
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
-		const details = await frame_with(ui, 'return "Hello";');
-		expect(details.split('\n')[row]).toContain('▾ 1 edit');
+		const details = await frame_with(ui, 'return `Hello, ${name}!`;');
+		expect(details.split('\n')[row]).toContain('▾ Edited greet.ts');
 		// The anchored diff pushes the check below the viewport.
 		ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End
 		expect(await frame_with(ui, 'Check passed')).toContain(
@@ -389,13 +389,18 @@ test('a command runs at once, and the reply shows its block and its output', asy
 		);
 
 		expect(ran).toEqual(['pnpm test']);
-		expect(done).toContain('▸ 1 command');
-		expect(done).not.toContain('Ran $ pnpm test');
+		expect(done).toContain('▸ Ran $ pnpm test');
+		expect(done).not.toContain('3 pass');
 		ui.mockInput.pressKey('o', { ctrl: true });
 		const output = await ui.waitForFrame((s) => s.includes('3 pass'));
 		expect(output).toContain('Ran $ pnpm test exit 0');
 		ui.mockInput.pressKey('o', { ctrl: true });
-		await ui.waitForFrame((s) => !s.includes('Ran $ pnpm test'));
+
+		const closed = await ui.waitForFrame(
+			(s) => !s.includes('3 pass'),
+		);
+
+		expect(closed).toContain('▸ Ran $ pnpm test');
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -1375,9 +1380,10 @@ test('the guided tour runs end to end, step by step', async () => {
 			);
 			await frame_with(ui, 'Check passed', 20_000);
 			frame = await settled('Next: step 6, Undo, rewind and branch');
-			expect(frame).toContain('▸ 1 edit');
+			expect(frame).toContain('▸ Edited greet.ts');
 			keys.pressKey('t', { ctrl: true });
-			frame = await frame_with(ui, '▾ 1 edit');
+			frame = await frame_with(ui, 'return `Hello, ${name}!`;');
+			expect(frame).toContain('▾ Edited greet.ts');
 
 			for (const value of [
 				'Edited greet.ts',

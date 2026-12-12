@@ -30,17 +30,13 @@ extension that handles `tool_call` (see
 - Output: stdout and stderr together, the last 1 MiB kept. Results
   over 16 KB go to the context sidecar with a receipt; without the
   sidecar the model gets the last 16 KB.
-- Click a running command in the reply to see the full command and
-  live output. The composer shows `Working…` and the elapsed time.
-  [Compact activity](settings.md#appearance) groups adjacent completed
-  commands, edits, reads and skills. Click a summary to see details in
-  order. Read paths appear only in the live session, not on resume.
-  Failed commands open with output visible.
-- Click `▶ Output` to toggle a finished command's output. Ctrl+O
-  toggles the running command or the newest output, even inside a
-  closed summary. The terminal shows the last Inline diff lines;
-  sessions keep the last 16 KB
-  ([command-view.svelte](../packages/ui/src/command-view.svelte)).
+- Each command updates in place as it finishes. Click its row to show
+  the full command and output. Failed commands open automatically. The
+  composer shows `Working…` and the elapsed time. Read paths appear
+  only in the live session, not on resume.
+- Ctrl+O toggles the running command or the newest output. The
+  terminal shows the last Inline diff lines; sessions keep the last 16
+  KB ([command-view.svelte](../packages/ui/src/command-view.svelte)).
 - Output that is one source file is coloured by the file's language,
   in the terminal and the browser twin: `cat`, `head` or `tail` of one
   file (options `-n`, `-b`, `-s` for `cat`; a line count for `head`

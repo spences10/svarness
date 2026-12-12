@@ -3,13 +3,10 @@
 	import {
 		clip_segments,
 		clip_unbroken,
-		command_detail,
-		command_label,
-		command_line,
 		command_tone,
-		fit_command,
 		flip,
 		is_open,
+		output_summary,
 		output_tail,
 		output_toggle,
 		source_output,
@@ -20,6 +17,7 @@
 	} from '@svarness/view';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
+	import { reveal_rows } from './reveal-rows.svelte.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();
@@ -28,8 +26,28 @@
 	const parts = reply_parts();
 	const room = text_room();
 	const run = $derived(parts?.command(Number(args.index)));
+	const open = $derived(!!run && is_open(run));
 
-	// The browser scrolls wide lines; the terminal clips to the card.
+	const tail = $derived(
+		output_tail(run?.output ?? '', parts?.diff_lines() ?? 12),
+	);
+
+	const reveal = reveal_rows(
+		() => open,
+		() => tail.lines.length,
+	);
+
+	const count = $derived(reveal());
+
+	// Highlight the full file once, not once per frame of the reveal.
+	const highlighted = $derived.by(() => {
+		if (!run) return;
+		const source = source_output(run);
+
+		if (source)
+			return source_rows(run.output, source).slice(tail.hidden);
+	});
+
 	function segments(row: SourceRow) {
 		const cells = room();
 
@@ -39,66 +57,47 @@
 		return clip_segments(row.segments, width, text_width);
 	}
 
-	function plain(lines: string[]) {
+	const plain = $derived.by(() => {
 		const cells = room();
 
-		if (cells === undefined) return lines.join('\n');
+		if (cells === undefined) return tail.lines;
 
-		return lines
-			.map((line) => clip_unbroken(line, cells, text_width))
-			.join('\n');
-	}
+		return tail.lines.map((line) =>
+			clip_unbroken(line, cells, text_width),
+		);
+	});
 </script>
 
 {#if run}
 	{@const color = theme[command_tone(run)]}
-	{@const open = is_open(run)}
 	<Box
-		marginTop={1}
 		border={['left']}
 		borderColor={color}
 		paddingX={1}
 		flexShrink={0}
 		backgroundColor={theme.surface}
 	>
-		{@const live = run.status === 'running'}
-		{#if !live || open}
-			<Box flexShrink={0} scroll_x>
-				<Text fg={color} pre={open} wrap={open}
-					><Span bold>{command_label(run)}</Span>
-					<Span fg={theme.text}
-						>{open
-							? command_line(run)
-							: fit_command(run, room())}</Span
-					>
-					<Span fg={theme.muted}>{command_detail(run)}</Span></Text
-				>
-			</Box>
-		{/if}
+		<Text
+			fg={color}
+			pre={open}
+			wrap={open}
+			content={output_toggle(run, open, room())}
+			expanded={open}
+			onclick={() => flip(run)}
+		/>
 		{#if run.error}<Text fg={theme.danger} content={run.error} />{/if}
-		{#if live || run.output}
-			<Text
-				fg={live && !open ? color : theme.muted}
-				content={output_toggle(run, open, room())}
-				expanded={open}
-				onclick={() => flip(run)}
-			/>
-			{#if open && run.output}
-				{@const tail = output_tail(
-					run.output,
-					parts?.diff_lines() ?? 12,
-				)}
-				{@const source = source_output(run)}
-				{#if tail.hidden}
-					<Text
-						fg={theme.muted}
-						content={`… ${tail.hidden} earlier lines`}
-					/>
-				{/if}
+		{#if count}
+			<Text fg={theme.muted} content={output_summary(run)} />
+			{#if tail.hidden}
+				<Text
+					fg={theme.muted}
+					content={`… ${tail.hidden} earlier lines`}
+				/>
+			{/if}
+			{#if run.output}
 				<Box flexShrink={0} scroll_x>
-					{#if source}
-						<!-- Highlight the whole file before taking its tail so comments still colour. -->
-						{#each source_rows(run.output, source).slice(tail.hidden) as row, i (i)}
+					{#if highlighted}
+						{#each highlighted.slice(0, count) as row, i (i)}
 							<Text fg={theme.text} pre
 								><Span fg={theme.muted}>{row.gutter}</Span
 								>{#each segments(row) as segment, j (j)}<Span
@@ -108,7 +107,11 @@
 							>
 						{/each}
 					{:else}
-						<Text fg={theme.text} pre content={plain(tail.lines)} />
+						<Text
+							fg={theme.text}
+							pre
+							content={plain.slice(0, count).join('\n')}
+						/>
 					{/if}
 				</Box>
 			{/if}

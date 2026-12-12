@@ -2,10 +2,11 @@
 import type { ChatMessage, CommandRun } from '@svarness/core';
 import { fromStore, writable } from 'svelte/store';
 import {
+	command_detail,
 	command_label,
+	command_line,
 	fit_command,
 	opens_failed,
-	output_summary,
 } from './command.ts';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
@@ -26,11 +27,9 @@ function fold_for(run: CommandRun) {
 	return fold;
 }
 
-// A live row can open before it has output. When it finishes silently
-// there's no output toggle left, so don't pin an empty card in the group.
+// A click also reveals the full command when there is no output.
 export const is_open = (run: CommandRun) =>
-	(run.status === 'running' || !!run.output) &&
-	(fold_for(run).current ?? opens_failed(run));
+	fold_for(run).current ?? opens_failed(run);
 
 export function flip(run: CommandRun) {
 	fold_for(run).current = !is_open(run);
@@ -49,22 +48,18 @@ export function carry_command_folds(
 	});
 }
 
-// While running, the command itself opens the output. Keep long scripts
-// short even on wide screens; opening the row shows the full command.
+// The same row opens the output before and after the command finishes.
 export function output_toggle(
 	run: CommandRun,
 	open: boolean,
 	room = Infinity,
 ) {
 	const key = newest_run(source()) === run ? ' · ^O' : '';
+	const width = Math.min(room, 80) - 2 - key.length;
+	const command = open ? command_line(run) : fit_command(run, width);
+	const detail = command_detail(run);
 
-	if (!open && run.status === 'running') {
-		const width = Math.min(room, 80) - 2 - key.length;
-
-		return `▸ ${command_label(run)} ${fit_command(run, width)}${key}`;
-	}
-
-	return `${open ? '▼' : '▶'} ${output_summary(run)}${key}`;
+	return `${open ? '▾' : '▸'} ${command_label(run)} ${command}${detail && ` ${detail}`}${key}`;
 }
 
 // The conversation's messages, read where the cards are drawn.

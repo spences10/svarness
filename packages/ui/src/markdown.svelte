@@ -8,7 +8,6 @@
 	} from '@svarness/markdown';
 	import {
 		cell_padding,
-		flip,
 		href_of,
 		link_target,
 		markup_colors,
@@ -315,21 +314,7 @@
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{@const fold = 'fold' in group && group.fold}
 			{#if fold && fold.summary}
-				<ClickRow
-					summary={fold.summary}
-					{theme}
-					{open}
-					brief
-					oncollapse={() => fold.opened?.forEach(flip)}
-				>
-					{#snippet collapsed()}
-						{#if fold.paths}<Text
-								fg={theme.success}
-								content={fold.paths}
-								wrap
-							/>{/if}
-						{#if fold.visible}{@render blocks(fold.visible)}{/if}
-					{/snippet}
+				<ClickRow summary={fold.summary} {theme} {open} brief>
 					{@render blocks(fold.parts)}
 				</ClickRow>
 			{:else if fold}

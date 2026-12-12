@@ -96,14 +96,12 @@ test.each([44, 110])(
 
 		await click_on(ui, closed, 'Diagnostics');
 		const details = await ui.frame('type error');
-		expect(details).toContain('▸ 1 skill loaded');
+		expect(details).toContain('Skill loaded');
 		expect(details).toContain('validation incomplete');
-		await click_on(ui, details, '1 skill loaded');
-		await ui.frame('Skill loaded');
 
 		ui.ctrl('t');
 		const toggled = await ui.gone('type error');
-		expect(toggled).not.toContain('Skill loaded');
+		expect(toggled).toContain('Skill loaded');
 		ui.ctrl('t');
 		await ui.waitForFrame(
 			(s) => s.includes('type error') && s.includes('Skill loaded'),
@@ -114,7 +112,7 @@ test.each([44, 110])(
 			{ role: 'assistant', text: text.replace('Done.', 'Restored.') },
 		]);
 		const restored = await ui.frame('Restored.');
-		expect(restored).not.toContain('Skill loaded');
+		expect(restored).toContain('Skill loaded');
 		expect(restored).not.toContain('type error');
 	},
 );

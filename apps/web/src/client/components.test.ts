@@ -451,7 +451,7 @@ const passed_run = {
 	ended_at: 2000,
 };
 
-test('compact replies fold only routine receipts, keeping paths, errors, checks and prose', () => {
+test('compact replies keep tool rows in order and hide only the details', () => {
 	const change: WireChange = {
 		path: 'a.ts',
 		created: false,
@@ -490,18 +490,13 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 
 	const closed = transcript(message);
 
-	expect(closed).toContain('1 skill loaded');
-	expect(closed).toContain('2 commands · 2 edits · 1 failed');
-	expect(closed.indexOf('1 skill loaded')).toBeLessThan(
-		closed.indexOf('Before.'),
-	);
-	expect(closed.indexOf('Before.')).toBeLessThan(
-		closed.indexOf('2 commands'),
+	expect(closed).toMatch(
+		/Skill loaded.*Before\..*Ran \$ pnpm run lint.*Edited.*Failed \$ make/s,
 	);
 	expect(closed).toContain('aria-expanded="false"');
 
 	for (const text of [
-		'Edited a.ts',
+		'a.ts',
 		'example',
 		'Before.',
 		'After.',
@@ -512,19 +507,14 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 
 	const full = transcript(message, false);
 
-	for (const text of ['Skill loaded', '$ pnpm run lint']) {
-		expect(closed).not.toContain(text);
-		expect(full).toContain(text);
-	}
-
 	expect(closed).not.toContain('>changed<');
 	expect(full).toContain('Check passed');
 	expect(full).toContain('boom');
 	expect(full.match(/>changed</g)).toHaveLength(2);
-	expect(full).not.toContain('2 edits');
+	expect(full.match(/Ran \$ pnpm run lint/g)).toHaveLength(1);
 });
 
-test('read paths are plain text, grouped where they occurred, with failures visible', () => {
+test('read paths and failures stay visible where they occurred', () => {
 	const text = '::command(index=0)';
 
 	const message = {
@@ -537,10 +527,7 @@ test('read paths are plain text, grouped where they occurred, with failures visi
 	};
 
 	const compact = transcript(message);
-	expect(compact).toContain('▸ 1 command · 2 reads · 1 failed');
-	expect(compact).not.toContain('before.ts');
-	expect(compact).toContain('Read failed missing.ts');
-	expect(transcript(message, false)).toMatch(
+	expect(compact).toMatch(
 		/Read before.ts.*pnpm run lint.*Read failed missing.ts.*Done\./s,
 	);
 });
@@ -583,7 +570,7 @@ test('a command card counts its output lines like the terminal, opens when it fa
 		commands: [run],
 	});
 
-	expect(passed).toContain('▶ Output (3 lines)');
+	expect(passed).toContain('▸ Ran $ pnpm test exit 0');
 	expect(passed).not.toContain('a\nb\nc');
 
 	const failed = reply({
@@ -591,7 +578,7 @@ test('a command card counts its output lines like the terminal, opens when it fa
 		commands: [{ ...run, exit_code: 1 }],
 	});
 
-	expect(failed).toContain('▼ Output (3 lines)');
+	expect(failed).toContain('Output (3 lines)');
 	expect(failed).toContain('>a b c<');
 
 	const live = reply({

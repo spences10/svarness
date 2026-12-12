@@ -2,7 +2,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation, type ChatMessage } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import App from '../app.svelte';
-import { frame_with } from '../test/frames.ts';
+import { retry_frame_waits } from '../test/frames.ts';
 
 export async function click_on(
 	ui: Awaited<ReturnType<typeof testRender>>,
@@ -44,10 +44,12 @@ export async function render_transcript({
 		props: { conversation: chat, mode: 'Offline fixture', settings },
 	});
 
+	retry_frame_waits(ui);
+
 	return {
 		...ui,
 		chat,
-		frame: (text: string) => frame_with(ui, text),
+		frame: (text: string) => ui.waitForFrame((s) => s.includes(text)),
 		gone: (text: string) => ui.waitForFrame((s) => !s.includes(text)),
 		ctrl: (key: string) => ui.mockInput.pressKey(key, { ctrl: true }),
 		async [Symbol.asyncDispose]() {

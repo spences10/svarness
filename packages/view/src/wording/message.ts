@@ -13,7 +13,7 @@ export const activity_field = {
 	key: 'activity_display',
 	label: 'Activity',
 	kind: 'choice',
-	hint: 'Fold reads, skills, finished commands, diffs and diagnostics, or show them inline. Failures and edited paths stay visible.',
+	hint: 'Show diffs, checks and diagnostics in full or open them individually. Commands, reads and skills stay visible.',
 	options: [
 		{ value: 'compact', label: 'Compact' },
 		{ value: 'expanded', label: 'Expanded' },
@@ -22,24 +22,3 @@ export const activity_field = {
 
 export const read_label = (path: string, failed: boolean) =>
 	`${failed ? 'Read failed' : 'Read'} ${path}`;
-
-export function activity_counts(counts: {
-	commands: number;
-	edits: number;
-	reads: number;
-	skills: number;
-	failed: number;
-}) {
-	const count = (n: number, noun: string) =>
-		n && `${n} ${noun}${n === 1 ? '' : 's'}`;
-
-	return [
-		count(counts.commands, 'command'),
-		count(counts.edits, 'edit'),
-		count(counts.reads, 'read'),
-		counts.skills && `${count(counts.skills, 'skill')} loaded`,
-		counts.failed && `${counts.failed} failed`,
-	]
-		.filter(Boolean)
-		.join(' · ');
-}

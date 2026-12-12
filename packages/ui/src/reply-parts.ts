@@ -47,7 +47,7 @@ export type ReplyParts<Change = FileChange, View = ViewRecord> = {
 	command(index: number): CommandRun | undefined;
 	read?(index: number): { path: string; failed: boolean } | undefined;
 	check(): CheckResult | undefined;
-	// Independent details follow Activity and Ctrl+T, not the group click.
+	// Detail defaults follow Activity and Ctrl+T.
 	compact?(): boolean;
 	open?(): boolean;
 	widget(id: number): WidgetRecord | undefined;
