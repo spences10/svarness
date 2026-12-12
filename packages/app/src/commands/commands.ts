@@ -241,18 +241,27 @@ export const takes_args = (id: string) =>
 	['check', 'watch', 'pin', 'unwatch', 'name', 'eval'].includes(id) ||
 	extension_commands.some((c) => c.id === id && c.takes_args);
 
-// While a turn runs, commands that change the conversation say they wait.
-export const commands_now = (idle: boolean): readonly Choice[] =>
-	idle
-		? commands
-		: commands.map((c) =>
-				c.changes
-					? {
-							...c,
-							description: c.description + ' · after the reply',
-						}
-					: c,
-			);
+// Only navigation targets an open agent. All other commands, including
+// extensions, belong to the coordinator.
+export const targets_agent = (command?: Choice) =>
+	command?.id === 'agents';
+
+const navigation = core_commands.filter(targets_agent);
+
+export function commands_now(
+	idle: boolean,
+	viewing = false,
+): readonly Choice[] {
+	if (viewing) return navigation;
+
+	if (idle) return commands;
+
+	return commands.map((c) =>
+		c.changes
+			? { ...c, description: c.description + ' · after the reply' }
+			: c,
+	);
+}
 
 export const tools_help = [
 	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,

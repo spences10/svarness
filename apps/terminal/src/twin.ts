@@ -35,7 +35,7 @@ export const twin_launcher =
 				settings: web.settings,
 				extensions: web.extensions,
 				commands: web.run && {
-					list: () => page_commands(chat),
+					list: (viewing) => page_commands(chat, viewing),
 					refusal: page_refusal,
 					run: (line) =>
 						run_page_command(line, { chat, services, ...web.run! }),

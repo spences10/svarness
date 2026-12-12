@@ -1,6 +1,7 @@
 import {
 	AgentPicker,
 	agents_usage_text,
+	coordinator_only_text,
 	keystroke_from_dom,
 } from '@svarness/view';
 import type { Action } from '../../../wire/index.ts';
@@ -81,7 +82,12 @@ export class PageAgents {
 	command(text: string) {
 		const [command, name, extra] = text.trim().split(/\s+/u);
 
-		if (command !== '/agents') return this.#session.command(text);
+		if (command !== '/agents') {
+			if (!this.#session.viewing) return this.#session.command(text);
+			this.#session.flash(coordinator_only_text);
+
+			return Promise.resolve(false);
+		}
 
 		if (extra) {
 			this.#session.flash(agents_usage_text);

@@ -11,11 +11,10 @@ import type { AgentsPort } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
 import { afterEach, expect, test } from 'vite-plus/test';
-import { start_web } from './server.svelte.ts';
+import { start_web, type WebOptions } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
 import type {
-	CommandOutcome,
 	Snapshot,
 	Update,
 	UsageSummary,
@@ -64,11 +63,7 @@ async function open(
 		build_view?: (template: string) => Promise<string>;
 		shell?: CommandRunner;
 		agents?: AgentsPort;
-		commands?: {
-			list(): WireCommand[];
-			run(text: string): Promise<CommandOutcome>;
-			pick(pick: string, id: string): Promise<CommandOutcome>;
-		};
+		commands?: WebOptions['commands'];
 	} = {},
 ) {
 	const files = options.files ?? {};
@@ -1080,8 +1075,9 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	];
 
 	const s = await open(scripted('ok'), {
+		agents: team_of('fixer'),
 		commands: {
-			list: () => list,
+			list: (viewing) => (viewing ? [] : list),
 			async pick(pick, id) {
 				ran.push(`${pick}:${id}`);
 
@@ -1111,6 +1107,29 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	const stream = sse(await s.get('/events'));
 	const state: Snapshot = JSON.parse((await stream.next()).data);
 	expect(state.commands).toEqual(list);
+
+	await s.post({ action: 'agent_view', name: 'fixer' });
+	await until(stream, state, (x) => x.viewing === 'fixer');
+	expect(state.commands).toEqual([]);
+
+	for (const action of [
+		{ action: 'command', text: '/check' },
+		{ action: 'command', text: '/undo' },
+		{ action: 'send', text: 'wrong recipient' },
+		{ action: 'stop' },
+		{ action: 'pick', pick: 'theme', id: 'dark' },
+		{ action: 'undo' },
+		{ action: 'pin', id: 1 },
+		{ action: 'unwatch', id: 1 },
+		{ action: 'unqueue', id: 1 },
+	]) {
+		const denied = await s.post(action);
+		expect(denied.status).toBe(409);
+		expect(await denied.text()).toContain('/agents');
+	}
+
+	expect(ran).toEqual([]);
+	await s.post({ action: 'agent_view' });
 
 	const done = await s.post({ action: 'command', text: '/check' });
 	expect(done.status).toBe(200);

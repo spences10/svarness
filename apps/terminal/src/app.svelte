@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { AgentNav } from '@svarness/app/agent/nav.svelte';
-	import { agent_completion } from '@svarness/app/agent/slash';
 	import {
 		command_of,
 		commands_now,
@@ -123,7 +122,7 @@
 	);
 
 	untrack(() => {
-		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
+		chat.run_queued_command = (t) => ((hold = true), command(t));
 		chat.queue_paused = () => hold && (!!panel || agents.picking);
 	});
 
@@ -145,7 +144,7 @@
 
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
-	let listed = $derived(commands_now(idle));
+	let listed = $derived(commands_now(idle, !!agents.viewed));
 
 	let shown = $derived(agents.conversation ?? chat);
 
@@ -182,7 +181,7 @@
 	}));
 
 	const dimensions = provide_dimensions();
-	const pinned = $derived(chat.pinned);
+	const pinned = $derived(agents.viewed ? [] : chat.pinned);
 
 	const pins_beside = $derived(
 		pin_layout(dimensions.width) === 'column',
@@ -214,17 +213,18 @@
 		),
 		cwd: () => cwd,
 		panel: () => !!panel || agents.picking,
-		watch: (text) =>
-			completion_at(text, chat.sources) ??
-			agent_completion(text, agents.rows),
+		watch: (text) => completion_at(text, chat.sources, agents),
 		list_files: (dir) => services?.list_files(dir),
 		run: command,
 		scroll_bottom: () => scroll.bottom(),
 		enter_queues: () => settings.enter_reply === 'queue',
 	});
 
-	async function command(text: string, original: string) {
+	// A command draining from the coordinator queue has no composer draft.
+	async function command(text: string, original?: string) {
 		feedback.clear();
+
+		if (original !== undefined && !agents.accepts(text)) return;
 
 		// It would change the conversation under the turn: run it after.
 		if (!idle && command_of(text)?.changes) {
@@ -269,7 +269,7 @@
 					await scroll.show_notice(result.text);
 				}
 			},
-			() => (composer.dismissed = original),
+			() => (composer.dismissed = original ?? ''),
 		);
 	}
 

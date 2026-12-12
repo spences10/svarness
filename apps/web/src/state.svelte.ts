@@ -109,7 +109,7 @@ export function create_state_reader(
 		model_name?(): string;
 	},
 	team?: AgentsView,
-	commands?: () => WireCommand[],
+	commands?: (viewing: boolean) => WireCommand[],
 ) {
 	const caches = create_wire_caches();
 	const { image_hash } = caches;
@@ -146,7 +146,7 @@ export function create_state_reader(
 			meter: context_meter(chat.messages) ?? null,
 			agents: team?.rows() ?? [],
 			viewing: viewed?.key ?? null,
-			commands: viewed ? [] : (commands?.() ?? []),
+			commands: commands?.(!!viewed) ?? [],
 		};
 
 		return { messages, scalars };

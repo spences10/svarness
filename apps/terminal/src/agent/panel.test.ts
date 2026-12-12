@@ -43,6 +43,14 @@ async function mount(width: number) {
 	const coordinator = new Conversation({
 		model: { reply: async () => {} },
 		writer,
+		sources: [
+			{
+				name: 'privatepin',
+				description: 'Test pin',
+				args: {},
+				start() {},
+			},
+		],
 	});
 
 	const slots = start_extensions({
@@ -172,6 +180,43 @@ for (const width of [40, 96]) {
 		}
 	});
 }
+
+test('an agent hides coordinator pins and refuses typed commands outside the picker', async () => {
+	const { ui, team, coordinator } = await mount(120);
+	const keys = ui.mockInput;
+
+	try {
+		team.spawn({ name: 'fixer', task: 'fix it' });
+		coordinator.watch('privatepin');
+		await ui.waitForFrame((s) => s.includes('privatepin'));
+		await keys.typeText('/agents fixer');
+		keys.pressEnter();
+
+		const opened = await ui.waitForFrame((s) =>
+			s.includes('fixer says hi'),
+		);
+
+		expect(opened).not.toContain('privatepin');
+		keys.pressKey('x', { ctrl: true });
+		await keys.typeText('/undo ');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Use /agents'));
+		expect(coordinator.pinned).toHaveLength(1);
+		keys.pressEscape();
+		await ui.waitForFrame((s) => s.includes('› fixer'));
+		keys.pressEscape();
+		await ui.waitForFrame(
+			(s) => !s.includes('› fixer') && s.includes('privatepin'),
+		);
+		await keys.typeText('/undo');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Nothing to undo.'));
+	} finally {
+		await ui.dispose();
+		team.dispose();
+		coordinator.dispose();
+	}
+});
 
 test('a narrow panel keeps the name and status; x stops the selected agent', async () => {
 	const { ui, team, coordinator } = await mount(40);

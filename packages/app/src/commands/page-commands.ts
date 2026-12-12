@@ -9,6 +9,7 @@ import {
 	commands_now,
 	core_commands,
 	takes_args,
+	targets_agent,
 	type Choice,
 } from './commands.ts';
 import { logout_command } from './provider-commands.ts';
@@ -83,9 +84,12 @@ const ids = new Set(
 // The commands the page may run now, in the order of the terminal's list.
 // Extension commands are not in it: they run against the parts the terminal
 // mounts, which the page does not reach.
-export function page_commands(chat: Pick<Conversation, 'phase'>) {
-	return commands_now(chat.phase === 'idle')
-		.filter((c) => ids.has(c.id) || c.id === 'agents')
+export function page_commands(
+	chat: Pick<Conversation, 'phase'>,
+	viewing = false,
+) {
+	return commands_now(chat.phase === 'idle', viewing)
+		.filter((c) => ids.has(c.id) || targets_agent(c))
 		.map((c): PageCommand => ({
 			id: c.id,
 			label: c.label,

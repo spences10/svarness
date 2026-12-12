@@ -50,3 +50,6 @@ export const agent_ended_text = (name: string) =>
 	`Agent ${name} ended with its session; resume its session to continue it.`;
 
 export const agents_usage_text = 'Usage: /agents [name]';
+
+export const coordinator_only_text =
+	'Use /agents to return to the parent session first.';
