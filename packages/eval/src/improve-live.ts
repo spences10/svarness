@@ -144,7 +144,7 @@ async function run_suite(
 		'results.json',
 	);
 
-	const argv = ['node', 'packages/eval/src/cli.ts', 'run'];
+	const argv = ['pnpm', 'run', 'eval', 'run'];
 	const cases = `packages/eval/cases/${suite}`;
 	const flags = ['--model', model, '--cases', cases, '--out', out];
 
