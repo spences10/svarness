@@ -62,13 +62,12 @@ function user() {
 	return { questions, answer, ask_merge };
 }
 
-// A team whose one worktree agent finished and left `result`.
-async function finished(
-	options: Pick<
-		TeamOptions,
-		'branches' | 'branch_prompt' | 'ask_merge'
-	>,
-) {
+type ReviewOptions = Pick<
+	TeamOptions,
+	'branches' | 'branch_prompt' | 'ask_merge'
+>;
+
+async function working(options: ReviewOptions) {
 	const parent = held();
 
 	const lead = held();
@@ -94,21 +93,36 @@ async function finished(
 	});
 
 	await until(() => parent.turns.length === 1);
-	team.finish('a');
-	await agent.closed;
 
-	return { team, agent, coordinator, lead };
+	return { team, agent, coordinator, lead, parent };
+}
+
+async function stopped(options: ReviewOptions) {
+	const run = await working(options);
+
+	run.team.stop('a');
+	await run.agent.closed;
+
+	return run;
 }
 
 const phase = (team: Team) => team.agent('a')?.branch_state?.phase;
 
-test('a pull request is opened when one can be, and nobody is asked', async () => {
+test('a pull request opens without asking only after the idle agent is stopped', async () => {
 	const { branches, calls, answers } = port();
 	const { questions, ask_merge } = user();
 
 	answers.publish = { ok: true, text: 'https://example.test/pr/1' };
-	const { team, agent } = await finished({ branches, ask_merge });
 
+	const { team, agent, parent } = await working({
+		branches,
+		ask_merge,
+	});
+
+	parent.turns[0]!.end();
+	await until(() => agent.status === 'idle');
+	expect(calls).toEqual([]);
+	team.stop('a');
 	await until(() => phase(team) === 'published');
 	expect(calls).toEqual(['publish agents/a']);
 	expect(questions).toEqual([]);
@@ -126,7 +140,7 @@ test('a pull request is opened when one can be, and nobody is asked', async () =
 test('with no pull request the user is asked once whether to merge, with the agent and the branch', async () => {
 	const { branches, calls } = port();
 	const { questions, ask_merge } = user();
-	const { team } = await finished({ branches, ask_merge });
+	const { team } = await stopped({ branches, ask_merge });
 
 	await until(() => phase(team) === 'asking');
 	expect(questions).toEqual([
@@ -146,7 +160,7 @@ test('a yes merges and tells the coordinator, from the system', async () => {
 	const { branches, calls } = port();
 	const { answer, ask_merge } = user();
 
-	const { team, agent, coordinator, lead } = await finished({
+	const { team, agent, coordinator, lead } = await stopped({
 		branches,
 		ask_merge,
 	});
@@ -177,7 +191,7 @@ test('a yes merges and tells the coordinator, from the system', async () => {
 test('a no keeps the branch without merging, and the coordinator is told', async () => {
 	const { branches, calls } = port();
 	const { answer, ask_merge } = user();
-	const { team, agent } = await finished({ branches, ask_merge });
+	const { team, agent } = await stopped({ branches, ask_merge });
 
 	await until(() => phase(team) === 'asking');
 	answer.resolve(false);
@@ -194,7 +208,7 @@ test('a no keeps the branch without merging, and the coordinator is told', async
 test('a refused merge keeps the branch with the reason, and the coordinator is told', async () => {
 	const { branches, answers } = port();
 	const { questions, answer, ask_merge } = user();
-	const { team, agent } = await finished({ branches, ask_merge });
+	const { team, agent } = await stopped({ branches, ask_merge });
 
 	answers.merge = {
 		ok: false,
@@ -217,7 +231,7 @@ test('a refused merge keeps the branch with the reason, and the coordinator is t
 
 test('with nobody to ask, a branch with no pull request is kept', async () => {
 	const { branches, calls } = port();
-	const { team, agent } = await finished({ branches });
+	const { team, agent } = await stopped({ branches });
 
 	await until(() => phase(team) === 'kept');
 	expect(calls).toEqual(['publish agents/a']);
@@ -232,7 +246,7 @@ test('with the setting off the branch is just kept: no pull request, no question
 	const { branches, calls } = port();
 	const { questions, ask_merge } = user();
 
-	const { team, agent } = await finished({
+	const { team, agent } = await stopped({
 		branches,
 		ask_merge,
 		branch_prompt: () => false,
@@ -248,7 +262,7 @@ test('with the setting off the branch is just kept: no pull request, no question
 
 test('without a branch port nobody is asked', async () => {
 	const { questions, ask_merge } = user();
-	const { team, agent } = await finished({ ask_merge });
+	const { team, agent } = await stopped({ ask_merge });
 
 	expect(agent.branch_state).toBeUndefined();
 	expect(questions).toEqual([]);

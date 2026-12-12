@@ -300,20 +300,6 @@ test('dispose stops every agent and refuses new ones', async () => {
 	);
 });
 
-test('finish marks an agent done and starts a queued one', async () => {
-	const { team, parent_model } = make({}, 1);
-	const a = team.spawn({ name: 'a', task: 'a' });
-	const b = team.spawn({ name: 'b', task: 'b' });
-
-	await until(() => parent_model.turns.length === 1);
-	parent_model.turns[0]!.end();
-	await until(() => a.status === 'idle');
-	await until(() => b.status === 'running');
-	team.finish('a');
-	expect(a.status).toBe('done');
-	team.dispose();
-});
-
 test('finished agents leave the panel at the next user message', async () => {
 	const { team, parent_model } = make();
 	const idle = team.spawn({ name: 'idle', task: 'a' });
