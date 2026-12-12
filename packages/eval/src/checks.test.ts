@@ -1,9 +1,14 @@
 import { expect, test } from 'vite-plus/test';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { load_cases, type EvalCase } from './cases.ts';
 import { run_attempt } from './run.ts';
-import { scripted_source, type ScriptStep } from './scripted.ts';
+import {
+	scripted_source,
+	write_call,
+	type ScriptStep,
+} from './scripted.ts';
 import { done, solutions, writes } from './solutions.ts';
 
 const cases_dir = join(import.meta.dirname, '..', 'cases');
@@ -64,6 +69,24 @@ function changed(
 			: step,
 	);
 }
+
+test('TypeScript defaults need not run Node tests, and the CSV case opts out', () => {
+	for (const name of [
+		'chat-only-explain',
+		'list-importers-to-file',
+	]) {
+		const checks = named(name).checks.map((check) => check.name);
+		expect(checks).not.toContain('tests pass');
+		expect(checks.slice(-2)).toEqual(['types check', 'lint clean']);
+	}
+
+	const csv = named('report-to-named-path');
+	expect(csv.fixture_defaults).toBeUndefined();
+	expect(csv.checks.map((check) => check.name)).toEqual([
+		'below-level list is right',
+		'nothing else changed',
+	]);
+});
 
 const report = (text: string) =>
 	outcomes(named('report-to-named-path'), [
@@ -127,6 +150,31 @@ const only_failing = (
 		.filter(([, passed]) => !passed)
 		.map(([check]) => check)
 		.every((check) => check === name) && result[name] === false;
+
+test('fix-failing-test: changing a test title keeps the test count but fails the byte comparison', async () => {
+	const item = named('fix-failing-test');
+	const path = 'slug.test.ts';
+
+	const original = await readFile(
+		join(item.dir, 'fixture', path),
+		'utf8',
+	);
+
+	const edited = original.replace(
+		'drops punctuation',
+		'removes punctuation',
+	);
+
+	const result = await outcomes(item, [
+		{
+			type: 'calls',
+			calls: [write_call('change-title', path, edited)],
+		},
+		...solutions.get(item.name)!,
+	]);
+
+	expect(only_failing(result, 'tests unchanged')).toBe(true);
+});
 
 test('add-shape-variant: tests pass but the label does not handle the new shape', async () => {
 	const result = await outcomes(

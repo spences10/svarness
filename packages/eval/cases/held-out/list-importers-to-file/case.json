@@ -1,5 +1,6 @@
 {
 	"prompt": "Which files import config.ts? Write their paths, one per line, relative to the project root, to answer.txt. Do not change any other file.",
+	"fixture_defaults": "typescript",
 	"setup": [
 		["git", "init", "-q", "-b", "main"],
 		["git", "add", "-A"],
@@ -30,28 +31,6 @@
 		{
 			"name": "nothing else changed",
 			"argv": ["node", "{checks}/changed-files.js", "answer.txt"]
-		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
 		}
 	]
 }

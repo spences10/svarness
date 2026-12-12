@@ -184,6 +184,14 @@ async function prepare_workspace(
 	let dir = join(root, 'workspace');
 
 	if (start.kind === 'fixture') {
+		// Copy defaults first so the case's own files take precedence.
+		if (eval_case.fixture_defaults)
+			await cp(
+				join((options.tokens ?? repo_tokens).checks, 'typescript'),
+				dir,
+				{ recursive: true },
+			);
+
 		await cp(start.dir, dir, { recursive: true });
 		made(dir);
 	} else {
