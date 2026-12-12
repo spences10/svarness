@@ -16,7 +16,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	expect,
+	test,
+	vi,
+} from 'vite-plus/test';
 import {
 	create_local_sources,
 	create_workspace_tools,
@@ -133,6 +139,37 @@ test('file reads as the read tool does: symlinks resolved, a folder that appears
 	await mkdir(join(root, 'new/dir'), { recursive: true });
 	await writeFile(join(root, 'new/dir/f.txt'), 'hi');
 	await wait_for(late, (v) => v.text === 'hi');
+});
+
+test('each file watcher publishes only changes, including errors', async (ctx) => {
+	vi.useFakeTimers();
+	ctx.onTestFinished(() => void vi.useRealTimers());
+	const read = vi.fn(async () => 'missing');
+	const [file] = create_local_sources({ cwd: root, read });
+	// A missing parent selects polling, so every refresh is deterministic.
+	const args = { path: 'absent/a.txt' };
+	const first = new AbortController();
+	const second = new AbortController();
+	const statuses: string[] = [];
+	const emit = (value: WidgetValue) => statuses.push(value.status);
+	await file.start(
+		args,
+		(value) => {
+			emit(value);
+			first.abort();
+		},
+		first.signal,
+	);
+	await file.start(args, emit, second.signal);
+	expect(statuses).toEqual(['ok', 'ok']);
+	await vi.advanceTimersByTimeAsync(1000);
+	read.mockRejectedValue(new Error('Not found: a.txt'));
+	await vi.advanceTimersByTimeAsync(2000);
+	read.mockResolvedValue('missing');
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(statuses).toEqual(['ok', 'ok', 'error', 'ok']);
+	second.abort();
+	expect(vi.getTimerCount()).toBe(0);
 });
 
 test('stopping a file widget closes its watcher', async () => {

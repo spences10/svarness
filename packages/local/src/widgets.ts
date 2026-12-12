@@ -103,6 +103,18 @@ function lexical_path(path: string) {
 	);
 }
 
+function publish_changes(emit: (value: WidgetValue) => void) {
+	let last = '';
+
+	return (value: WidgetValue) => {
+		const key = JSON.stringify(value);
+
+		if (key === last) return;
+		last = key;
+		emit(value);
+	};
+}
+
 function file_source({
 	cwd,
 	read,
@@ -121,15 +133,7 @@ function file_source({
 		},
 		async start({ path }, emit, signal) {
 			let generation = 0;
-			let last = '';
-
-			const publish = (value: WidgetValue) => {
-				const key = JSON.stringify(value);
-
-				if (key === last || signal.aborted) return;
-				last = key;
-				emit(value);
-			};
+			const publish = publish_changes(emit);
 
 			const load = async () => {
 				const mine = ++generation;
@@ -148,16 +152,15 @@ function file_source({
 						},
 					};
 				} catch (error) {
-					if (signal.aborted) return;
 					value = { status: 'error', text: read_error(error) };
 				}
 
-				if (mine === generation) publish(value);
+				if (!signal.aborted && mine === generation) publish(value);
 			};
 
 			await load();
 
-			if (!lexical_path(path)) return;
+			if (signal.aborted || !lexical_path(path)) return;
 			const name = basename(path);
 			const reload = debounced(100, () => void load(), signal);
 
@@ -288,15 +291,7 @@ function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 		args: {},
 		async start(_args, emit, signal) {
 			let generation = 0;
-			let last = '';
-
-			const publish = (value: WidgetValue) => {
-				const key = JSON.stringify(value);
-
-				if (key === last || signal.aborted) return;
-				last = key;
-				emit(value);
-			};
+			const publish = publish_changes(emit);
 
 			const load = async () => {
 				const mine = ++generation;
