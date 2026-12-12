@@ -13,6 +13,13 @@ import {
 	type Settings,
 } from './settings.svelte.ts';
 
+const default_row = {
+	kind: 'action',
+	key: 'model_default',
+	label: 'Save as default',
+	hint: 'Save this session’s provider, model and thinking level for new sessions.',
+} as const;
+
 const role_row = {
 	kind: 'file',
 	key: 'role',
@@ -35,6 +42,7 @@ export type SectionRow = {
 export type SettingsRow =
 	| SectionRow
 	| typeof role_row
+	| typeof default_row
 	| Field
 	| typeof sandbox_row
 	| typeof mcp_row
@@ -61,6 +69,7 @@ export function initial_section(key?: Field['key']): SettingsSection {
 // panel of their own.
 const general: readonly SettingsRow[] = [
 	...fields.filter((f) => !sandbox_fields.includes(f)),
+	default_row,
 	role_row,
 	mcp_row,
 	sandbox_row,
@@ -95,7 +104,7 @@ export function settings_rows(
 		)
 			return true;
 
-		return f.kind === 'pick'
+		return f.kind === 'pick' || f.kind === 'action'
 			? !!settings.catalog
 			: f.key !== 'thinking' || settings.choices(f).length > 0;
 	});
@@ -147,6 +156,9 @@ export function settings_key_hint(
 
 	if (row?.kind === 'heading')
 		return '↑↓ move · Enter or ←→ fold · PgUp/PgDn section · Esc close';
+
+	if (row?.kind === 'action')
+		return '↑↓ move · Enter save · Esc close';
 
 	if (row?.kind === 'group' || row?.kind === 'file')
 		return '↑↓ move · Enter open · PgUp/PgDn section · Esc close';

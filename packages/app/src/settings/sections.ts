@@ -9,7 +9,7 @@ export const settings_sections = [
 		id: 'model',
 		title: 'Model',
 		hint: 'Provider, model, thinking level and your role.',
-		keys: ['provider', 'model', 'thinking', 'role'],
+		keys: ['provider', 'model', 'thinking', 'model_default', 'role'],
 	},
 	{
 		id: 'approvals',

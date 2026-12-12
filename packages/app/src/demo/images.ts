@@ -14,7 +14,7 @@ export const images: Step = async ({ say, head, next }) => {
 	await head();
 	await say(
 		[
-			'Messages can carry images. Drag a file into the terminal, or paste or type its path. I made one for you: `images/sample.png`, inside the workspace.',
+			'Messages can carry images. Drag a file into the terminal, type its path or right-click to paste the path from the clipboard. I made one for you: `images/sample.png`, inside the workspace.',
 			'',
 			'- The path turns into a chip such as `[Image #1]`, listed above the composer with its name and size. Backspace right after a chip removes it.',
 			`- Files must be \`.png\`, \`.jpg\`, \`.jpeg\`, \`.gif\` or \`.webp\`, at most ${max_attachment_label}, and the file contents must match the type.`,

@@ -20,13 +20,13 @@
 		hint,
 		messages,
 		agents,
-		copied,
+		clipboard_notice,
 	}: {
 		theme: Theme;
 		hint: string;
 		messages: readonly ChatMessage[];
 		agents?: AgentNav;
-		copied?: string;
+		clipboard_notice?: string;
 	} = $props();
 
 	const renderer = getRenderer();
@@ -45,7 +45,7 @@
 	});
 
 	// What takes the key line's place for a moment.
-	const notice = $derived(quit.hint || copied);
+	const notice = $derived(quit.hint || clipboard_notice);
 
 	const dimensions = use_dimensions();
 	const meter = $derived(context_meter(messages));

@@ -154,6 +154,45 @@ test('/model groups under provider headings only with two providers', async () =
 	}
 });
 
+test.each([48, 120])(
+	'F2 saves the session model and thinking for new sessions at %i columns',
+	async (width) => {
+		const store = settings_store();
+		const settings = new Settings(store, '/w', access);
+		const other = new Settings(store, '/other', access);
+		const { ui, keys, chat } = await mount(settings, width);
+
+		try {
+			await ui.renderOnce();
+			keys.pressKey('F2');
+			await ui.waitForFrame((s) => s.includes('Settings'));
+			await keys.typeText('default');
+			await ui.waitForFrame((s) => s.includes('› Save as default'));
+			keys.pressEnter();
+			await ui.waitForFrame((s) => s.includes('Choose a model'));
+			expect(store.getSetting('model')).toBeUndefined();
+
+			const choice = {
+				provider: 'openai',
+				model: 'test-model',
+				thinking: 'high',
+			} as const;
+
+			settings.session_model.select(choice);
+			expect(store.getSetting('model')).toBeUndefined();
+			keys.pressEnter();
+			await ui.waitForFrame((s) =>
+				s.includes('Default for new sessions'),
+			);
+			expect(new Settings(store).session_model.value).toEqual(choice);
+			expect(other.model).toBe('');
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
 test.each([60, 100])(
 	'the header shows the effective model at %i columns',
 	async (width) => {

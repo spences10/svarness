@@ -32,8 +32,8 @@ npx svarness@latest --help
 
 The workspace is the current directory; pass `--workspace DIR` to work
 elsewhere. Add a provider with `/login`, pick this session's model
-with `/model`, and save it for new sessions with `/model default`
-([providers](docs/providers.md)).
+with `/model`, and save it for new sessions with `/model default` or
+F2 → Model → Save as default ([providers](docs/providers.md)).
 
 From source
 ([github.com/spences10/svarness](https://github.com/spences10/svarness)),

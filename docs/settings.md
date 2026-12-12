@@ -41,8 +41,10 @@ Role section changes, not tool guidance or project instructions. See
 
 ### Model
 
-Provider, Model and Thinking apply to the current session. See
-[providers](providers.md) for saving a default for new sessions.
+Provider, Model and Thinking apply to the current session. Select
+_Save as default_ and press Enter to use all three for new sessions.
+This runs the same save as [`/model default`](providers.md) in
+[session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
 Personal role is shared.
 
 | Setting  | Values                                           | Default      | Notes                                                 |

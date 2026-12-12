@@ -364,6 +364,7 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 		web: async () => 'http://127.0.0.1:1/?token=test',
 		open_url: async () => false,
 		copy_text: async () => true,
+		read_clipboard: async () => undefined,
 		usage: () => {
 			throw new Error('unused');
 		},

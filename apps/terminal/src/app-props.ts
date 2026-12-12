@@ -1,11 +1,24 @@
-import type { StartupNotice } from '@svarness/view';
 import type {
 	AppServices,
 	ModelServices,
 } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
-import type { ExtensionSlot } from './extensions/index.ts';
+import type { StartupNotice } from '@svarness/view';
+import type {
+	ExtensionPanel,
+	ExtensionSlot,
+} from './extensions/index.ts';
+
+export type AppPanel =
+	| 'theme'
+	| 'history'
+	| 'help'
+	| 'settings'
+	| 'rewind'
+	| 'login'
+	| 'pick'
+	| ExtensionPanel;
 
 // What main.ts and the tests give the app component.
 export type AppProps = {

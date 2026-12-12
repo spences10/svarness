@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
-import { RGBA } from 'opentui-svelte/core';
+import { MouseButton, RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import which from 'which';
 import App from './app.svelte';
@@ -95,6 +95,7 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		},
 		open_url: async () => false,
 		copy_text: async () => true,
+		read_clipboard: async () => undefined,
 		usage: () => ({
 			totals: {
 				turns: 0,
@@ -156,6 +157,38 @@ async function mount(
 
 	return ui;
 }
+
+test('right-click pastes once at the caret without sending or opening a panel', async () => {
+	const chat = new Conversation({ model: answer });
+	let reads = 0;
+
+	const ui = await mount(chat, {
+		services: services({
+			async read_clipboard() {
+				reads++;
+
+				return 'one\ntwo';
+			},
+		}),
+	});
+
+	try {
+		await ui.renderOnce();
+		await ui.mockInput.typeText('ab');
+		ui.mockInput.pressArrow('left');
+		await ui.renderOnce();
+		await ui.mockMouse.click(4, 3, MouseButton.LEFT);
+		expect(reads).toBe(0);
+		await ui.mockMouse.click(4, 3, MouseButton.RIGHT);
+		const frame = await frame_with(ui, 'twob');
+		expect(frame).toContain('aone');
+		expect(reads).toBe(1);
+		expect(chat.messages).toHaveLength(0);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
 
 async function with_demo(
 	run: (

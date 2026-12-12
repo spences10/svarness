@@ -12,12 +12,12 @@ import type { open_observability } from '@svarness/observability';
 import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
-import type { SessionModel } from './settings/session-model.svelte.ts';
 import { session_usage } from './agent/usage.ts';
 import { bind_side_requests } from './naming.ts';
 import type { AppServices } from './services.ts';
 import { observability_services } from './session-trace.ts';
-import { copy_text, open_url } from './system.ts';
+import type { SessionModel } from './settings/session-model.svelte.ts';
+import { copy_text, open_url, read_clipboard } from './system.ts';
 import { create_twin, type TwinLauncher } from './twin.ts';
 
 export type SessionStores = {
@@ -122,23 +122,24 @@ export function snapshot_messages(chat: Conversation): ChatMessage[] {
 	}));
 }
 
+type Desktop = Pick<
+	AppServices,
+	'open_url' | 'copy_text' | 'read_clipboard'
+>;
+
 // The services that run a tool or open something outside the app.
 function tool_services(
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
 		'list_files' | 'read'
 	>,
-	desktop: Pick<AppServices, 'open_url' | 'copy_text'>,
+	desktop: Desktop,
 	signal: AbortSignal,
-): Pick<
-	AppServices,
-	'list_files' | 'read_file' | 'open_url' | 'copy_text'
-> {
+): Desktop & Pick<AppServices, 'list_files' | 'read_file'> {
 	return {
 		list_files: (dir) => tools.list_files(dir, signal),
 		read_file: (path) => tools.read(path, signal),
-		open_url: (url) => desktop.open_url(url),
-		copy_text: (text) => desktop.copy_text(text),
+		...desktop,
 	};
 }
 
@@ -225,11 +226,8 @@ export function bind_session_services(
 	>,
 	// Starts the browser twin. Absent: /web is unavailable.
 	web?: TwinLauncher,
-	// Opens URLs and copies text on the desktop; tests pass stubs.
-	desktop: {
-		open_url(url: string): Promise<boolean>;
-		copy_text(text: string): Promise<boolean>;
-	} = { open_url, copy_text },
+	// Opens URLs and accesses the desktop clipboard; tests pass stubs.
+	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
 	const controller = new AbortController();
 	const initial_id = randomUUID();
