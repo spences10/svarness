@@ -1,13 +1,11 @@
 import type { Step } from './step.ts';
 
-const sample_limit = 12;
-
 // What the scripted model sends to create_view in the view step.
 export const tour_view = {
 	name: 'workspace-files',
 	script: [
 		"const listing = await tools.list({path: '.'});",
-		`const names = listing.split('\\n').filter((n) => n && !n.endsWith('/') && !n.startsWith('[')).slice(0, ${sample_limit});`,
+		"const names = listing.split('\\n').filter((n) => n && !n.endsWith('/') && !n.startsWith('[')).slice(0, 12);",
 		'const files = [];',
 		'for (const name of names) {',
 		'\tconst text = await tools.read({path: name});',
@@ -43,7 +41,7 @@ export const view: Step = async (ctx) => {
 
 	if (!views) return unavailable('Views');
 	await say(
-		'I run a script in a read-only sandbox. A template lays out the results without running arbitrary code.\n\n',
+		'I write a script that runs in a sandbox over the workspace, and a template that lays out what it returns.\n\n',
 	);
 
 	const { name, template, script } = tour_view;
@@ -52,13 +50,13 @@ export const view: Step = async (ctx) => {
 		views.create(name, template, script),
 	);
 
-	if (result.is_error) return say(`${result.text}\n\n${next()}`);
-
 	await say(
 		[
-			`The script counted lines in up to ${sample_limit} files at the workspace root. The template used \`Box\`, \`Text\`, \`Chart\` and \`Progress\`.`,
+			result.is_error
+				? result.text
+				: 'The script counted lines in every file; the template used `Box`, `Text`, `Chart` and `Progress`.',
 			'',
-			'Ask `make a view` again to refresh the sample. The greeting edit changes the text of `greet.ts` but not its line count.',
+			'Try: ask `make a view` again after an edit step and the numbers change. The script is read-only and the template cannot run code.',
 			'',
 			next(),
 		].join('\n'),

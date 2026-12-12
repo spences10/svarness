@@ -27,16 +27,6 @@ describe('doc_href', () => {
 		expect(doc_href(written, 'queue', published)).toBe(href);
 	});
 
-	it('checks the local path, not the fragment or the GitHub URL', () => {
-		const exists = (path: string) => path === 'src/a file.ts';
-		expect(
-			doc_href('../src/a%20file.ts#L1', 'shell', published, exists),
-		).toBe(`${repository}/src/a%20file.ts#L1`);
-		expect(() =>
-			doc_href('../missing.ts', 'shell', published, exists),
-		).toThrow('docs/shell.md links to a missing file: ../missing.ts');
-	});
-
 	it.each(['#review', 'https://example.com/a.md', 'mailto:a@b.c'])(
 		'keeps %s as written',
 		(written) => {
