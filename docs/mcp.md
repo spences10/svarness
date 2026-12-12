@@ -32,7 +32,8 @@ Any other project entry adds a server, or replaces the user's server
 of that name, and needs project trust (see trust). Until the folder is
 trusted such entries are skipped and listed in `/mcp`, and when
 nothing has decided yet svarness asks once at start. `/trust` decides
-later; the servers reload when the answer changes which load.
+later. Revoking trust also removes project overrides that set
+`exposure` or `toolExposure`, restoring the user's entry.
 
 ```json
 {
@@ -216,13 +217,13 @@ entries that were skipped.
 | `/mcp login <server>`     | Opens the sign-in panel, then connects.                  |
 | `/mcp logout <server>`    | Removes the stored tokens; an enabled server reconnects. |
 
-Enable and disable save the choice, as Pi's `/mcp` does: `enabled` is
-set in the `mcp.json` that decides the server (the project file when
-it has an entry for it, otherwise the user file). On is the default,
-so a full entry loses the key; an override keeps it. Other content is
-kept and the file keeps its indentation. The MCP servers row in
-settings (F2) does the same: it lists each server with its state and
-tool count, and Enter or Left / Right turns it on or off.
+Enable and disable save `enabled` in the project file if its entry
+loaded, including an override on a user server. A skipped project
+entry leaves the user file in control. On is the default, so a full
+entry loses the key; an override keeps it. Other content is kept and
+the file keeps its indentation. The MCP servers row in settings (F2)
+does the same: it lists each server with its state and tool count, and
+Enter or Left / Right turns it on or off.
 
 ## Not supported yet
 

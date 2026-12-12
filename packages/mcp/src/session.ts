@@ -162,8 +162,19 @@ export class McpSession {
 		).then(() => undefined));
 	}
 
-	// Closes every server and starts again from the config files, for when
-	// the folder's trust changes.
+	// A trust change can admit a skipped entry or revoke an accepted one,
+	// including an override on a server defined in the user file.
+	async reload_for_trust(): Promise<void> {
+		if (
+			this.#untrusted.length > 0 ||
+			[...this.#servers.values()].some(
+				({ server }) => server.entry.requires_trust,
+			)
+		)
+			await this.restart();
+	}
+
+	// Closes every server and starts again from the config files.
 	async restart(): Promise<void> {
 		await this.stop();
 		await this.#started;
@@ -305,7 +316,7 @@ export class McpSession {
 	// (save_mcp_enabled). Resolves to that file's path.
 	async set_enabled(name: string, enabled: boolean) {
 		const live = this.#live(name);
-		const path = save_mcp_enabled(this.#options.files, name, enabled);
+		const path = save_mcp_enabled(live.server, enabled);
 
 		if (enabled) await this.reconnect(name);
 		else {
