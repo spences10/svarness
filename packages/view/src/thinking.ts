@@ -19,13 +19,6 @@ export const thinking_label = (active: boolean, ms: number) =>
 	(active ? thinking_active_prefix : thinking_done_prefix) +
 	format_elapsed(ms);
 
-// The last non-empty line of the reasoning, on one line, without its inline markdown.
-export function latest_line(text: string) {
-	return inline_plain(
-		text.split('\n').findLast((line) => line.trim()) ?? '',
-	);
-}
-
 // What the Thinking block shows. Collapsed: one line with the time and the
 // latest line of reasoning, without its inline markdown. A finished block that thought for under a second
 // and said nothing is not worth a line.

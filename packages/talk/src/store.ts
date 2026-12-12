@@ -19,8 +19,6 @@ const file_schema = v.object({
 	providers: v.fallback(v.record(v.string(), choice_schema), {}),
 });
 
-export type ProviderChoice = v.InferOutput<typeof choice_schema>;
-
 export type TalkFile = v.InferOutput<typeof file_schema>;
 
 const empty = (): TalkFile => ({ enabled: false, providers: {} });

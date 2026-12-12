@@ -8,7 +8,7 @@ import type { SessionStores } from './session-services.svelte.ts';
 
 // The keys stored for models, talk, sandboxes and MCP sign-ins, read
 // afresh at each use.
-export const known_secrets = (
+const known_secrets = (
 	live: typeof import('@svarness/model'),
 	access: Pick<ModelAccess, 'auth_path'>,
 ) => [
@@ -42,6 +42,3 @@ export function prune_events(stores: SessionStores) {
 		/* ignore */
 	}
 }
-
-// Recording the model's events moved to packages/observability.
-export { observe_model } from '@svarness/observability';
