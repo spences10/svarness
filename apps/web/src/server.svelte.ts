@@ -51,7 +51,6 @@ import {
 import type {
 	Action,
 	CommandOutcome,
-	WebTheme,
 	WireCommand,
 } from './wire/index.ts';
 
@@ -63,7 +62,6 @@ export type WebOptions = {
 	conversation: Conversation;
 	services: WebServices;
 	settings: Parameters<typeof create_state_reader>[1];
-	themes: readonly WebTheme[];
 	// Extensions' parts in the page, under /ext/<id>/.
 	extensions?: readonly WebExtension[];
 	// The slash commands the page may run, and how to run one in the
@@ -86,7 +84,6 @@ export async function start_web({
 	conversation: chat,
 	services,
 	settings,
-	themes,
 	extensions = [],
 	commands,
 	build_view: builder = build_view,
@@ -103,7 +100,6 @@ export async function start_web({
 	const { read_state, image_hash } = create_state_reader(
 		chat,
 		settings,
-		themes,
 		services,
 		create_agents_view(team, () => viewing),
 		() => commands?.list() ?? [],

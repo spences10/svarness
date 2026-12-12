@@ -98,7 +98,6 @@ async function open(extra: Partial<WebServices> = {}) {
 			...extra,
 		},
 		settings: new TestSettings(),
-		themes: [],
 	});
 
 	running.push(web, { stop: () => conversation.dispose() });

@@ -37,7 +37,6 @@
 	import {
 		output_key,
 		panel_theme,
-		theme_named,
 		track_messages,
 		type RewindChoice,
 	} from '@svarness/view';
@@ -95,7 +94,7 @@
 		() => services,
 	);
 
-	let theme = $derived(theme_named(settings.theme));
+	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
 
 	let panel = $state.raw<

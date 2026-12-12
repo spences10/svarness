@@ -48,7 +48,7 @@ test('/api/context sends the breakdown, or null when there is none yet', async (
 
 test('the page gets the meter with each state, and none before a request', () => {
 	const chat = new Conversation({ model: { async reply() {} } });
-	const reader = create_state_reader(chat, new TestSettings(), []);
+	const reader = create_state_reader(chat, new TestSettings());
 
 	expect(reader.read_state().scalars.meter).toBeNull();
 
@@ -89,7 +89,7 @@ test('the page gets the session name with each state, empty before there is one'
 	let name = '';
 	let mail = '';
 
-	const reader = create_state_reader(chat, new TestSettings(), [], {
+	const reader = create_state_reader(chat, new TestSettings(), {
 		session_name: () => name,
 		peer_notice: () => mail,
 	});
@@ -110,7 +110,7 @@ test('the page gets the header model name with each state, empty when the termin
 	let model = 'DeepSeek V4.1 Flash';
 	const settings = new TestSettings();
 
-	const reader = create_state_reader(chat, settings, [], {
+	const reader = create_state_reader(chat, settings, {
 		model_name: () => model,
 	});
 
@@ -121,8 +121,7 @@ test('the page gets the header model name with each state, empty when the termin
 	expect(reader.read_state().scalars.model).toBe('Other model');
 
 	expect(
-		create_state_reader(chat, settings, []).read_state().scalars
-			.model,
+		create_state_reader(chat, settings).read_state().scalars.model,
 	).toBe('');
 	chat.dispose();
 });
@@ -131,7 +130,7 @@ test('the page gets the splash facts, still or not, and nothing while the settin
 	const chat = new Conversation({ model: { async reply() {} } });
 	const settings = new TestSettings();
 
-	const reader = create_state_reader(chat, settings, [], {
+	const reader = create_state_reader(chat, settings, {
 		version: () => '1.2.3',
 	});
 

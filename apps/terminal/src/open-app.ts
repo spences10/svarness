@@ -10,22 +10,22 @@ import {
 	local_sources,
 } from '@svarness/app/local-ports';
 import { header_label } from '@svarness/app/model-choices';
-import { database_view } from '@svarness/app/settings/storage-fields';
 import { log_redactor, prune_events } from '@svarness/app/observe';
 import { open_session_stores } from '@svarness/app/open-stores';
 import { history_recall } from '@svarness/app/recall';
-import {
-	prune_old_sessions,
-	storage_services,
-	type StorageServices,
-} from '@svarness/app/storage';
 import { reopen_session } from '@svarness/app/reload';
 import {
 	bind_session_services,
 	type SessionStores,
 } from '@svarness/app/session-services.svelte';
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { database_view } from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
+import {
+	prune_old_sessions,
+	storage_services,
+	type StorageServices,
+} from '@svarness/app/storage';
 import { create_usage_source } from '@svarness/app/usage-source.svelte';
 import type { ContextStore } from '@svarness/core';
 import {
@@ -35,7 +35,6 @@ import {
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { database_location, open_database } from '@svarness/sqlite';
-import { themes } from '@svarness/view';
 import { render } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
@@ -255,7 +254,6 @@ function start_app({
 		tools,
 		twin_launcher({
 			settings,
-			themes,
 			extensions: web_extensions(slots),
 			run: { settings, models: access },
 			model_name: () => header_label(access, settings, run_label),
