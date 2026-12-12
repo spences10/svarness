@@ -66,12 +66,9 @@ export async function run_change({
 		({ path } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
-		signal.throwIfAborted();
-
 		return failed_tool(`Cannot change ${path}: ${error_text(error)}`);
 	}
 
-	signal.throwIfAborted();
 	const proposed = new_text(request, before, path);
 
 	if ('is_error' in proposed) return proposed;
@@ -81,6 +78,7 @@ export async function run_change({
 		return failed_tool(
 			`No change: ${path} already has that content.`,
 		);
+	signal.throwIfAborted();
 
 	// An edit can fit on its own but make the complete file too large.
 	const problem = write_text_error(after);
@@ -101,8 +99,6 @@ export async function run_change({
 		change.error = error_text(error);
 
 		return failed_tool(`Writing ${path} failed: ${change.error}`);
-	} finally {
-		signal.throwIfAborted();
 	}
 
 	if (change.status === 'stale')

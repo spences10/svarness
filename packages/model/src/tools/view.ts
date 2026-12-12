@@ -84,7 +84,6 @@ function view_args(
 export async function run_view(
 	call: ToolCall,
 	views: ViewPort,
-	signal: AbortSignal,
 	on_tool?: (name: string) => void,
 ) {
 	const args = view_args(call);
@@ -102,8 +101,6 @@ export async function run_view(
 
 		return tool_result(call, text, is_error);
 	} catch (error) {
-		signal.throwIfAborted();
-
 		return tool_result(
 			call,
 			error instanceof Error && error.message

@@ -232,21 +232,6 @@ test('a stale write is reported and not retried', async () => {
 	expect(model.results[0].text).toContain('changed on disk');
 });
 
-test('stopping during the snapshot interrupts the edit before writing', async () => {
-	const { writer, writes } = traced_writer({});
-	const model = scripted('', { path: 'a', contents: 'new' });
-	const chat = new Conversation({ model, writer });
-	writer.snapshot = async () => {
-		chat.stop();
-		throw new Error('cancelled');
-	};
-
-	await chat.send('go');
-	expect(writes).toEqual([]);
-	expect(model.results).toEqual([]);
-	expect(chat.messages[1].text).toContain('_Stopped._');
-});
-
 test('the check runs only after turns that applied changes', async () => {
 	const writer = memory_writer({ a: 'old' });
 

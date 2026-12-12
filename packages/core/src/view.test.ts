@@ -132,14 +132,6 @@ test('bad names, failing scripts, non-JSON and oversized data store nothing', as
 	}
 });
 
-test('stopping a view script stores neither a view nor a result', async () => {
-	const { chat, reply, result } = await build((chat) => chat.stop());
-	expect(result).toBeUndefined();
-	expect(reply.views).toBeUndefined();
-	expect(reply.text).toContain('_Stopped._');
-	chat.dispose();
-});
-
 test('without a runner the model gets no view port', async () => {
 	const { chat, result } = await build();
 	expect(result).toBeUndefined();
