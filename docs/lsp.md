@@ -59,7 +59,10 @@ an empty list for the file's current text. Each change of the text
 gets a new document version, and diagnostics for an earlier version
 are dropped. If nothing arrives within `wait_ms` (default 1500) the
 file is reported as `validation incomplete`, counted apart in the
-summary, and never treated as a pass.
+summary, and never treated as a pass. This applies whether the server
+publishes diagnostics or answers a request. A JSON-RPC error on that
+request counts as `failed`
+([client.ts](../packages/lsp/src/client.ts)).
 
 ## After a turn that changed files
 

@@ -2,6 +2,7 @@
 // stdio and decides its diagnostics from words in the document text:
 //   ERROR   one error diagnostic
 //   SILENT  nothing is sent at all
+//   REJECT  a JSON-RPC error on pull
 //   STALE   a diagnostic for the previous version first, then a clean list
 // FAKE_PULL=1 offers pull diagnostics instead of pushing them.
 type Incoming = {
@@ -24,6 +25,7 @@ type Outgoing = {
 	method?: string;
 	params?: unknown;
 	result?: unknown;
+	error?: { code: number; message: string };
 };
 
 const send = (message: Outgoing) => {
@@ -119,12 +121,16 @@ function handle({ id, method, params }: Incoming) {
 	else if (id !== undefined) {
 		const document = documents.get(uri);
 
-		// SILENT documents never answer a pull request either.
-		if (
-			method === 'textDocument/diagnostic' &&
-			document?.text.includes('SILENT')
-		)
-			return;
+		if (method === 'textDocument/diagnostic') {
+			if (document?.text.includes('SILENT')) return;
+
+			if (document?.text.includes('REJECT'))
+				return send({
+					id,
+					error: { code: -32603, message: 'timed out' },
+				});
+		}
+
 		send({ id, result: result_of(method ?? '', document) });
 	}
 }
