@@ -1,4 +1,6 @@
 import type { WidgetSourceInfo } from '@svarness/core';
+import type { AgentNav } from './agent/nav.svelte.ts';
+import { agent_completion } from './agent/slash.ts';
 import type { Choice } from './commands/commands.ts';
 import { range_completion } from './commands/observability-command.ts';
 import { storage_completion } from './commands/storage-command.ts';
@@ -91,15 +93,22 @@ export function apply_completion(
 	return head + option.id + (option.id.endsWith('=') ? '' : ' ');
 }
 
-// What Tab completes after a command: the sources after `/watch `, the
-// ranges after `/observability `, `compact` after `/storage `.
-export const completion_at = (
+// In an agent's composer only agent names can be completed.
+export function completion_at(
 	draft: string,
 	sources: readonly WidgetSourceInfo[],
-) =>
-	watch_completion(draft, sources) ??
-	range_completion(draft) ??
-	storage_completion(draft);
+	agents: AgentNav,
+) {
+	const names = agent_completion(draft, agents.rows);
+
+	if (agents.viewed || names) return names;
+
+	return (
+		watch_completion(draft, sources) ??
+		range_completion(draft) ??
+		storage_completion(draft)
+	);
+}
 
 // A source may be a short name: `git` is `git_status`.
 // `file greet.ts`, `file path="my file.ts"`, `usage scope=workspace`. A value

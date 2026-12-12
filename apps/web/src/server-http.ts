@@ -1,6 +1,6 @@
 // Responses and request helpers of the browser twin's server.
 import type { Conversation } from '@svarness/core';
-import { agent_ended_text } from '@svarness/view';
+import { agent_ended_text, agent_unknown_text } from '@svarness/view';
 import type { find_template } from './conversation-assets.ts';
 import type { agents_of } from './routes/extension.ts';
 import type { send_route } from './routes/index.ts';
@@ -150,16 +150,47 @@ export function resume_saved_session(
 	return json({ ok: true });
 }
 
-// Opens a live agent's conversation. An ended one has none: its saved
-// session is resumed instead.
-export function view_agent(
+// Agent actions never run against the coordinator. An ended agent has no
+// live conversation: its saved session is resumed instead.
+export function agent_action(
 	port: ReturnType<typeof agents_of>,
-	name: string,
-	open: (name: string) => void,
+	action: Extract<
+		Action,
+		{ action: 'agent_view' | 'agent_stop' | 'send' }
+	>,
+	open: (name?: string) => void,
 ) {
-	if (port?.agent(name)?.ended)
-		return text(agent_ended_text(name), 409);
-	open(name);
+	const name = action.action === 'send' ? action.agent : action.name;
+
+	if (action.action === 'agent_view' && !name) {
+		open();
+
+		return json({ ok: true });
+	}
+
+	const agent = name && port?.agent(name);
+
+	if (!port || !name || !agent)
+		return text(agent_unknown_text(name ?? ''), 404);
+
+	try {
+		if (action.action === 'send') {
+			if (action.images?.length)
+				return text('Agents take text only.', 400);
+			port.send(name, action.text);
+
+			return json({ ok: true, queued: false }, 202);
+		}
+
+		if (action.action === 'agent_stop') port.stop(name);
+		else if (agent.ended) return text(agent_ended_text(name), 409);
+		else open(name);
+	} catch (error) {
+		return text(
+			error instanceof Error ? error.message : 'Not accepted.',
+			409,
+		);
+	}
 
 	return json({ ok: true });
 }

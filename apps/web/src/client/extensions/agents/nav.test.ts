@@ -60,6 +60,10 @@ test('only opting in takes the arrow keys; Enter opens, Escape returns to the sa
 	expect(agents.draft.text).toBe('main draft');
 	await agents.command('/agents b');
 	expect(agents.draft.text).toBe('agent draft');
+	expect(await agents.command('/undo')).toBe(false);
+	expect(session.flash).toHaveBeenCalledWith(
+		expect.stringContaining('/agents'),
+	);
 	expect(session.command).not.toHaveBeenCalled();
 });
 

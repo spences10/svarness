@@ -118,6 +118,7 @@ test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the ag
 
 	// Undo never reaches the coordinator from an empty agent draft.
 	expect(nav.key(key('z', { ctrl: true }), '')).toBe(true);
+	expect(nav.key(key('p', { ctrl: true }), 'draft')).toBe(true);
 	expect(nav.viewed?.name).toBe('a');
 
 	let cleared = false;

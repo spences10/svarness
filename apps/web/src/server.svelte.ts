@@ -3,7 +3,7 @@
 // calls the same methods the terminal does. Keep this free of DOM imports.
 import type { Conversation } from '@svarness/core';
 import {
-	agent_unknown_text,
+	coordinator_only_text,
 	no_live_widget_text,
 } from '@svarness/view';
 import { create_access } from './access.ts';
@@ -25,6 +25,7 @@ import {
 	type WebServices,
 } from './routes/index.ts';
 import {
+	agent_action,
 	command_action,
 	hide_saved_agent,
 	json,
@@ -35,7 +36,6 @@ import {
 	settings_response,
 	text,
 	undo_response,
-	view_agent,
 	view_response,
 } from './server-http.ts';
 import { shell_html } from './shell.ts';
@@ -48,11 +48,7 @@ import {
 	view_hash_pattern,
 	ViewBundles,
 } from './views.ts';
-import type {
-	Action,
-	CommandOutcome,
-	WireCommand,
-} from './wire/index.ts';
+import type { CommandOutcome, WireCommand } from './wire/index.ts';
 
 export type { UsageSummary, WebTheme } from './wire/index.ts';
 
@@ -67,7 +63,7 @@ export type WebOptions = {
 	// The slash commands the page may run, and how to run one in the
 	// terminal's process. Absent: the page has none.
 	commands?: {
-		list(): WireCommand[];
+		list(viewing?: boolean): WireCommand[];
 		// Why a line that names no listed command is refused.
 		refusal?(line: string): string;
 		// A command that is refused or fails throws, with the sentence to show.
@@ -97,56 +93,20 @@ export async function start_web({
 	const team = () =>
 		agents_of(extensions, () => services.ended_agents?.() ?? []);
 
+	const agents = create_agents_view(team, () => viewing);
+
 	const { read_state, image_hash } = create_state_reader(
 		chat,
 		settings,
 		services,
-		create_agents_view(team, () => viewing),
-		() => commands?.list() ?? [],
+		agents,
+		(viewing) => commands?.list(viewing) ?? [],
 	);
 
 	const sse = new EventStreams(read_state);
 
 	// ---- actions ----
-	// Opening an agent, stopping it, and sending to it.
-	function act_agent(
-		action: Extract<
-			Action,
-			{ action: 'agent_view' | 'agent_stop' | 'send' }
-		>,
-	) {
-		const name =
-			action.action === 'send' ? action.agent : action.name;
-
-		if (action.action === 'agent_view' && !name) {
-			viewing = undefined;
-
-			return json({ ok: true });
-		}
-
-		if (!name || !team()?.agent(name))
-			return text(agent_unknown_text(name ?? ''), 404);
-
-		if (action.action === 'agent_view')
-			return view_agent(team(), name, (open) => (viewing = open));
-
-		if (action.action === 'send' && action.images?.length)
-			return text('Agents take text only.', 400);
-
-		try {
-			if (action.action === 'send') team()?.send(name, action.text);
-			else team()?.stop(name);
-		} catch (error) {
-			return text(
-				error instanceof Error ? error.message : 'Not accepted.',
-				409,
-			);
-		}
-
-		return action.action === 'send'
-			? json({ ok: true, queued: false }, 202)
-			: json({ ok: true });
-	}
+	const select = (name?: string) => (viewing = name);
 
 	async function act(req: Request) {
 		const action = await read_action(req);
@@ -154,28 +114,33 @@ export async function start_web({
 		if (action instanceof Response) return action;
 
 		if (action.action === 'agent_hide')
-			return hide_saved_agent(
-				team(),
-				action.id,
-				viewing,
-				() => (viewing = undefined),
-			);
+			return hide_saved_agent(team(), action.id, viewing, select);
 
 		if (action.action === 'resume')
-			return resume_saved_session(
-				services,
-				action.id,
-				() => (viewing = undefined),
-			);
+			return resume_saved_session(services, action.id, select);
 
 		if (
 			action.action === 'agent_view' ||
 			action.action === 'agent_stop' ||
 			(action.action === 'send' && action.agent)
 		)
-			return act_agent(action);
+			return agent_action(team(), action, select);
 
-		if (action.action === 'send') team()?.user_sent();
+		if (action.action === 'refresh_approvals') {
+			settings.policy_changed?.();
+
+			return json({ ok: true });
+		}
+
+		if (
+			action.action === 'set_activity' ||
+			action.action === 'set_approval'
+		)
+			return settings_response(settings, action);
+
+		// The remaining actions all target the coordinator. /agents is
+		// handled by the page itself and reaches us as agent_view or resume.
+		if (agents.viewed()) return text(coordinator_only_text, 409);
 
 		switch (action.action) {
 			case 'stop':
@@ -189,17 +154,11 @@ export async function start_web({
 
 				return json({ ok: true });
 			case 'send':
+				team()?.user_sent();
+
 				return route_response(send_route(chat, action));
 			case 'unqueue':
 				return route_response(unqueue_route(chat, action));
-			case 'refresh_approvals':
-				settings.policy_changed?.();
-
-				return json({ ok: true });
-
-			case 'set_activity':
-			case 'set_approval':
-				return settings_response(settings, action);
 
 			case 'command':
 			case 'pick':

@@ -5,9 +5,10 @@ import {
 	agent_rows,
 	agent_unknown_text,
 	agent_view_hint_text,
+	coordinator_only_text,
 	type AgentsPort,
 } from '@svarness/view';
-
+import { command_of, targets_agent } from '../commands/commands.ts';
 import type { AppServices } from '../services.ts';
 
 type NavSession = Pick<
@@ -76,6 +77,13 @@ export class AgentNav {
 
 	get conversation(): Conversation | undefined {
 		return this.viewed?.conversation;
+	}
+
+	accepts(text: string) {
+		if (!this.viewed || targets_agent(command_of(text))) return true;
+		this.#failed(coordinator_only_text);
+
+		return false;
 	}
 
 	keys(rest: string) {
@@ -195,7 +203,9 @@ export class AgentNav {
 			return true;
 		}
 
-		// An empty agent composer must never undo a coordinator turn.
-		return key.ctrl && key.name === 'z' && !draft;
+		// Neither pin nor undo a coordinator turn from an agent's composer.
+		return (
+			key.ctrl && (key.name === 'p' || (key.name === 'z' && !draft))
+		);
 	}
 }
