@@ -1,5 +1,10 @@
-import { expect, test } from 'vite-plus/test';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { expect, test, vi } from 'vite-plus/test';
+import {
+	mkdirSync,
+	readdirSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { scratch_dir } from '../test/scratch.ts';
 import {
@@ -7,12 +12,9 @@ import {
 	tool_call,
 	tool_text as text,
 } from '../test/tool-reply.ts';
-import {
-	bundled_docs_dir,
-	list_docs,
-	read_doc,
-	run_docs,
-} from './docs.ts';
+import { bundled_docs_dir, list_docs, run_docs } from './docs.ts';
+
+vi.mock(import('node:fs'), { spy: true });
 
 const call = (page: string | number) =>
 	tool_call('c1', 'svarness_docs', { page });
@@ -41,54 +43,65 @@ function fixture() {
 test('the bundled docs are found from source and have descriptions', () => {
 	const dir = bundled_docs_dir();
 	expect(dir).toBeDefined();
-	const pages = list_docs(dir!);
+	const { pages } = list_docs(dir!);
 	expect(pages.length).toBeGreaterThan(10);
 	expect(pages.map((p) => p.page)).not.toContain('releases');
 
 	for (const p of pages) expect(p.description).toBeTruthy();
 });
 
-test('lists pages that have a description, with titles', () => {
+function lookup(page: string) {
 	const { dir } = fixture();
-	const result = run_docs(call(''), dir);
+	vi.mocked(readdirSync).mockClear();
+	const result = run_docs(call(page), dir);
+	expect(readdirSync).toHaveBeenCalledExactlyOnceWith(dir);
+
+	return result;
+}
+
+test('lists only described pages inside the docs directory', () => {
+	const result = lookup('');
 	expect(result.isError).toBe(false);
-	expect(text(result)).toContain(
-		'widgets · Widgets: Pin live values.',
-	);
-	expect(text(result)).not.toContain('notes');
+	expect(text(result)).toBe('widgets · Widgets: Pin live values.');
 });
 
-test('reads a page without its front matter', () => {
-	const { dir } = fixture();
-
-	for (const page of ['widgets', 'widgets.md']) {
-		const result = run_docs(call(page), dir);
+test.each(['widgets', 'widgets.md'])(
+	'reads %s without its front matter',
+	(page) => {
+		const result = lookup(page);
 		expect(result.isError).toBe(false);
 		expect(text(result)).toBe('# Widgets\nBody.\n');
-	}
+	},
+);
+
+test.each([
+	'../secret',
+	'../secret.md',
+	'/etc/passwd',
+	'..',
+	'sub/page',
+	'link',
+	'notes',
+	'missing',
+	'WIDGETS',
+])('rejects %s and names only available pages', (page) => {
+	const result = lookup(page);
+	expect(result.isError).toBe(true);
+	expect(text(result)).toBe(
+		`No docs page "${page}". Pages: widgets.`,
+	);
 });
 
-test('refuses names outside the docs directory', () => {
+test('limits the page body after removing the front matter', () => {
 	const { dir } = fixture();
-
-	for (const page of [
-		'../secret',
-		'../secret.md',
-		'/etc/passwd',
-		'..',
-		'sub/page',
-		'link',
-		'notes',
-		'missing',
-		'WIDGETS',
-	]) {
-		const result = run_docs(call(page), dir);
-		expect(result.isError).toBe(true);
-		expect(text(result)).not.toContain('SECRET');
-	}
-
-	expect(read_doc(dir, '../secret')).toBeUndefined();
-	expect(read_doc(dir, 'link')).toBeUndefined();
+	const body = 'x'.repeat(32_768);
+	writeFileSync(
+		join(dir, 'long.md'),
+		`---\ndescription: Long page.\n---\n${body}extra`,
+	);
+	expect(text(run_docs(call('long'), dir))).toBe(
+		`${body}\n[truncated]`,
+	);
 });
 
 test('rejects bad arguments and a missing docs directory', () => {
