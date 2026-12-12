@@ -3,7 +3,13 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
+import {
+	afterAll,
+	beforeAll,
+	expect,
+	test,
+	vi,
+} from 'vite-plus/test';
 import {
 	open_sandbox_workspace,
 	recover_sandbox,
@@ -58,6 +64,21 @@ beforeAll(async () => {
 });
 
 afterAll(() => rm(base, { recursive: true, force: true }));
+
+test('host Git ignores an inherited index but uses an explicit one', async (ctx) => {
+	ctx.onTestFinished(() => void vi.unstubAllEnvs());
+	const env = { GIT_INDEX_FILE: join(base, 'empty-index') };
+	vi.stubEnv('GIT_INDEX_FILE', env.GIT_INDEX_FILE);
+	expect(await run_git(repo, ['ls-files'])).toBe('README.md\n');
+	expect(await run_git(repo, ['ls-files'], { env })).toBe('');
+});
+
+test('host Git preserves cancellation instead of reporting a command failure', async () => {
+	await rejects(
+		run_git(repo, ['status'], { signal: AbortSignal.abort() }),
+		{ name: 'AbortError' },
+	);
+});
 
 test('an agent works in its sandbox, and its changes come back on a branch before it is deleted', async () => {
 	const workspace = await open('ada');

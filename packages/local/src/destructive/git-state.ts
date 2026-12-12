@@ -7,7 +7,7 @@ import {
 	relative_inside,
 	to_posix,
 } from '@svarness/workspace-host/paths';
-import { execFile } from 'node:child_process';
+import { git_output } from '@svarness/workspace-host/git';
 import { lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
@@ -47,26 +47,24 @@ export const max_checked_paths = 64;
 const expands = /[*?[\]$`{}()!\\]|^~/;
 
 function git(cwd: string, args: readonly string[]) {
-	return new Promise<string | undefined>((done) => {
-		execFile(
-			'git',
-			[
-				'--no-optional-locks',
-				'--literal-pathspecs',
-				'-c',
-				'core.fsmonitor=false',
-				'-C',
-				cwd,
-				...args,
-			],
-			{
-				timeout: timeout_ms,
-				maxBuffer: max_buffer,
-				env: { ...process.env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
-			},
-			(error, stdout) => done(error ? undefined : stdout),
-		);
-	});
+	return git_output(
+		cwd,
+		[
+			'--no-optional-locks',
+			'--literal-pathspecs',
+			'-c',
+			'core.fsmonitor=false',
+			...args,
+		],
+		{
+			timeout_ms,
+			max_buffer,
+			env: { LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
+		},
+	).then(
+		(out) => out.toString(),
+		() => undefined,
+	);
 }
 
 const real = (path: string) => {

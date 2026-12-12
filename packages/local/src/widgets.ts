@@ -1,4 +1,5 @@
 import type { WidgetSource, WidgetValue } from '@svarness/core';
+import { git_env } from '@svarness/workspace-host/git';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { basename, dirname } from 'node:path';
@@ -213,12 +214,7 @@ function capture(
 		const child = spawn(argv[0], argv.slice(1), {
 			cwd,
 			stdio: ['ignore', 'pipe', 'pipe'],
-			env: {
-				...process.env,
-				LC_ALL: 'C',
-				GIT_OPTIONAL_LOCKS: '0',
-				GIT_TERMINAL_PROMPT: '0',
-			},
+			env: git_env({ LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' }),
 		});
 
 		const stop = () => child.kill('SIGKILL');

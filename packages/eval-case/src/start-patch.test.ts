@@ -1,3 +1,4 @@
+import { git_output } from '@svarness/workspace-host/git';
 import { execFileSync } from 'node:child_process';
 import {
 	chmod,
@@ -90,6 +91,24 @@ async function start_of(root: string, commit: string, patch: Buffer) {
 
 	return files;
 }
+
+test('Git preserves binary input and output above the default execFile cap', async () => {
+	const root = await repo({ 'a.txt': 'one\n' });
+	const input = Buffer.alloc(1_048_577, 0xff);
+	input[0] = 0;
+
+	const hash = await git_output(
+		root,
+		['hash-object', '-w', '--stdin'],
+		{ input },
+	);
+
+	const args = ['cat-file', 'blob', hash.toString().trim()];
+	expect((await git_output(root, args)).equals(input)).toBe(true);
+	await expect(
+		git_output(root, args, { max_buffer: 32 }),
+	).rejects.toThrow(/maxBuffer/);
+});
 
 test('a clean tree gives the text before the turn and leaves the repository alone', async () => {
 	const root = await repo({ 'a.txt': 'one\n', 'b.txt': 'b\n' });

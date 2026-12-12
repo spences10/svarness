@@ -5,8 +5,8 @@ import {
 	relative_inside,
 	to_posix,
 } from '@svarness/workspace-host/paths';
+import { git_output } from '@svarness/workspace-host/git';
 import { cases_folder } from './case-schema.ts';
-import { git_output } from './git.ts';
 
 /** A file write a session recorded: the text before it (null: none). */
 export type RecordedChange = {

@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { git_output } from '@svarness/workspace-host/git';
 import { createHash } from 'node:crypto';
 import { mkdir, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -40,37 +40,10 @@ export type Git = (...args: string[]) => Promise<string>;
 
 export function git_in(cwd: string): Git {
 	return (...args) =>
-		new Promise((resolve, reject) => {
-			execFile(
-				'git',
-				args,
-				{ cwd, maxBuffer: 16_777_216, env: git_env() },
-				(error, stdout, stderr) => {
-					if (error)
-						reject(new Error(stderr.trim() || error.message));
-					else resolve(stdout);
-				},
-			);
-		});
-}
-
-// Git's own variables would point it at another repository.
-const repository_vars = new Set([
-	'GIT_DIR',
-	'GIT_WORK_TREE',
-	'GIT_INDEX_FILE',
-	'GIT_COMMON_DIR',
-]);
-
-function git_env() {
-	return {
-		...Object.fromEntries(
-			Object.entries(process.env).filter(
-				([key]) => !repository_vars.has(key),
-			),
-		),
-		GIT_TERMINAL_PROMPT: '0',
-	};
+		git_output(cwd, args, {
+			max_buffer: 16_777_216,
+			failure: (stderr, error) => stderr || error.message,
+		}).then((out) => out.toString());
 }
 
 const name_pattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;

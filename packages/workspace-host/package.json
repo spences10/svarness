@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		"./env": "./src/env.ts",
+		"./git": "./src/git.ts",
 		"./paths": "./src/paths.ts"
 	}
 }
