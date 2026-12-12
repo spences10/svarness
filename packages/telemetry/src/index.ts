@@ -53,23 +53,8 @@ export function open_telemetry(db: Database) {
 		SELECT name, count(*) AS calls, sum(is_error) AS errors,
 			avg(ended_at - started_at) AS avg_ms
 		FROM tool_calls
-		WHERE workspace = ?1
-			AND (?2 IS NULL OR session_id IN (SELECT value FROM json_each(?2)))
+		WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)
 		GROUP BY name ORDER BY calls DESC, name LIMIT 5`);
-
-	// Group all selected calls before the cutoff and round only the final average.
-	function top_tools(
-		workspace: string,
-		session_ids?: readonly string[],
-	) {
-		const scope =
-			session_ids === undefined ? null : JSON.stringify(session_ids);
-
-		return usage_tools.all(workspace, scope).map((t) => ({
-			...t,
-			avg_ms: Math.round(t.avg_ms),
-		}));
-	}
 
 	function totals_with_side(workspace: string, session_id?: string) {
 		const scope = session_id ?? null;
@@ -82,7 +67,6 @@ export function open_telemetry(db: Database) {
 	}
 
 	return {
-		top_tools,
 		totals_with_side,
 		// Idempotent: rows already stored for a turn are kept as they are.
 		record(
@@ -107,10 +91,9 @@ export function open_telemetry(db: Database) {
 		usage(workspace: string, session_id?: string): UsageSummary {
 			return {
 				...totals_with_side(workspace, session_id),
-				tools: top_tools(
-					workspace,
-					session_id === undefined ? undefined : [session_id],
-				),
+				tools: usage_tools
+					.all(workspace, session_id ?? null)
+					.map((t) => ({ ...t, avg_ms: Math.round(t.avg_ms) })),
 			};
 		},
 		// Drops every row of a session: its turns' requests, tool calls and

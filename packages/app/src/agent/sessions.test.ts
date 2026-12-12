@@ -218,9 +218,9 @@ test('a session’s usage includes its agents, a line each', async () => {
 		expect(session.side).toMatchObject([
 			{ kind: 'naming', requests: 1 },
 		]);
+		// The ranking is the coordinator's own calls, not its agents'.
 		expect(session.tools).toEqual([
-			{ name: 'read_file', calls: 3, errors: 1, avg_ms: 9 },
-			{ name: 'list', calls: 1, errors: 1, avg_ms: 20 },
+			{ name: 'read_file', calls: 1, errors: 0, avg_ms: 4 },
 		]);
 
 		// The workspace sums the agent once, as a session of its own.
@@ -228,7 +228,8 @@ test('a session’s usage includes its agents, a line each', async () => {
 		expect(workspace.totals.input_tokens).toBe(3100);
 		expect(workspace.totals.tools).toBe(5);
 		expect(workspace.tools).toEqual([
-			...session.tools,
+			{ name: 'read_file', calls: 3, errors: 1, avg_ms: 9 },
+			{ name: 'list', calls: 1, errors: 1, avg_ms: 20 },
 			{ name: 'other', calls: 1, errors: 1, avg_ms: 20 },
 		]);
 		expect(workspace.agents).toBeUndefined();

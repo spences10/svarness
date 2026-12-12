@@ -38,9 +38,8 @@ attribute their requests to one reply.
 
 See it:
 
-- `/usage`: totals, side requests by kind, a line per agent and the
-  five most-called tools for this session and workspace. Session
-  rankings count calls from the coordinator and its agents together.
+- `/usage`: totals, side requests by kind, a line per agent and
+  most-used tools for this session and workspace.
 - A one-line summary after each finished reply, ending in how long it
   took (first request or tool start to last end, the span /usage
   sums).
