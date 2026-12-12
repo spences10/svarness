@@ -12,7 +12,7 @@ import { theme_vars, themes, type AgentsPort } from '@svarness/view';
 import { component_source } from '@svarness/views';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
-import { afterEach, expect, test } from 'vite-plus/test';
+import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { Session } from './client/store.svelte.ts';
 import { start_web, type WebOptions } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
@@ -848,6 +848,41 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 	expect(
 		(await s.post({ action: 'unwatch', id: pinned.id })).status,
 	).toBe(409);
+});
+
+test('Ctrl+Z during a reply is refused, not queued, even with commands', async () => {
+	let release!: () => void;
+	const run = vi.fn();
+
+	const s = await open(
+		{
+			reply: () =>
+				new Promise<void>((resolve) => (release = resolve)),
+		},
+		{
+			commands: {
+				list: () => [
+					{
+						id: 'undo',
+						label: '/undo',
+						description: 'Undo',
+						args: false,
+					},
+				],
+				run,
+				pick: vi.fn(),
+			},
+		},
+	);
+
+	const stream = await sse(await s.get('/events'));
+	await s.post({ action: 'send', text: 'start' });
+	await stream.wait((x) => x.phase === 'replying');
+	const refused = await s.post({ action: 'undo' });
+	expect(refused.status).toBe(409);
+	expect(await refused.text()).toContain('Finish the current turn');
+	expect(run).not.toHaveBeenCalled();
+	release();
 });
 
 test('a send during a turn is queued or steered, shown, and can be taken back to edit', async () => {

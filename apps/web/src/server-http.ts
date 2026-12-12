@@ -214,6 +214,9 @@ export async function command_action(
 	action: Extract<Action, { action: 'command' | 'pick' | 'undo' }>,
 ) {
 	try {
+		// Ctrl+Z never queues behind a running reply: /undo would.
+		if (action.action === 'undo') chat.require_idle('undoing');
+
 		if (action.action === 'undo' && !commands)
 			return json({ ok: true, ...(await chat.undo()) });
 
