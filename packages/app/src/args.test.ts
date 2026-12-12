@@ -81,6 +81,7 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 		const reply = chat.messages.at(-1)!;
 		expect(reply.changes?.map((c) => c.status)).toEqual(['applied']);
 		expect(reply.check?.exitCode).toBe(0);
+		expect(reply.telemetry?.tools.at(-1)?.is_error).toBe(false);
 		expect(
 			await readFile(join(demo.cwd, 'greet.ts'), 'utf8'),
 		).toContain('Hello, ${name}!');
@@ -112,6 +113,11 @@ test('demo lists the tour on help and tour, and the changelog is over the sideca
 
 		await chat.send('make a file called a.md');
 		expect(chat.messages.at(-1)!.text).toContain('Created a.md');
+		await chat.send('make a file called a.md');
+		expect(chat.messages.at(-1)!.text).toContain('No change');
+		expect(chat.messages.at(-1)!.telemetry?.tools[0].is_error).toBe(
+			true,
+		);
 		expect(make_changelog().length).toBeGreaterThan(40_000);
 		expect(
 			(await readFile(join(demo.cwd, 'CHANGELOG.md'), 'utf8')).length,

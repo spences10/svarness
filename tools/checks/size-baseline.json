@@ -2,7 +2,7 @@
 	"apps/terminal/src/app.svelte": 540,
 	"apps/terminal/src/smoke.ts#smoke": 117,
 	"apps/web/src/server.svelte.ts#start_web": 238,
-	"packages/app/src/demo.ts#create_demo": 180,
+	"packages/app/src/demo.ts#create_demo": 179,
 	"packages/app/src/session-services.svelte.ts#bind_session_services": 194,
 	"packages/core/src/conversation.svelte.ts": 655,
 	"packages/history/src/index.ts#open_history": 202,

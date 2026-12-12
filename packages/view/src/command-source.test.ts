@@ -54,9 +54,14 @@ test('a failed, running, tool or cut output stays plain', () => {
 	const base = ran('cat a.ts');
 
 	expect(source_output({ ...base, exit_code: 1 })).toBeUndefined();
-	expect(
-		source_output({ ...base, status: 'running' }),
-	).toBeUndefined();
+
+	for (const status of [
+		'running',
+		'stopped',
+		'timed_out',
+		'failed',
+	] as const)
+		expect(source_output({ ...base, status })).toBeUndefined();
 	expect(source_output({ ...base, tool: 'cat' })).toBeUndefined();
 	expect(source_output({ ...base, output: '' })).toBeUndefined();
 	expect(source_output({ ...base, output: 'a\0b' })).toBeUndefined();

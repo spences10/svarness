@@ -2,56 +2,57 @@ import { expect, test } from 'vite-plus/test';
 import {
 	Conversation,
 	transcript_text,
-	type ChatModel,
+	type ToolOutcome,
 	type ViewRunner,
 } from './index.ts';
 
 const lines_template = '<Text>{data.lines} lines</Text>';
+const lines = () => ({ lines: 3 });
 
-// A model that builds one view with the given template, then says after.
-function building(template = lines_template, name = 'Lines') {
-	const results: string[] = [];
-
-	const model: ChatModel = {
-		async reply({ on_event, views }) {
-			on_event({ type: 'text', delta: 'Here.' });
-
-			if (views)
-				results.push(await views.create(name, template, 'return x'));
-			on_event({ type: 'text', delta: ' After.' });
-		},
-	};
-
-	return { model, results };
-}
-
-function runner(value: unknown = { lines: 3 }) {
+// A model that builds one view with the given script result, then says after.
+async function build(
+	run?: (chat: Conversation) => object | void,
+	template = lines_template,
+	name = 'Lines',
+) {
 	const scripts: string[] = [];
 
-	const views: ViewRunner = {
+	const runner: ViewRunner | undefined = run && {
 		async run(script) {
 			scripts.push(script);
 
-			return value;
+			return run(chat);
 		},
 	};
 
-	return { views, scripts };
+	let result: ToolOutcome | undefined;
+
+	const chat = new Conversation({
+		views: runner,
+		model: {
+			async reply({ on_event, views }) {
+				on_event({ type: 'text', delta: 'Here.' });
+				result = await views?.create(name, template, 'return x');
+				on_event({ type: 'text', delta: ' After.' });
+			},
+		},
+	});
+
+	await chat.send('go');
+
+	return { chat, reply: chat.messages[1], result, scripts };
 }
 
 test('create_view runs the script, stores the view and appends a marker', async () => {
-	const { model, results } = building();
-	const { views, scripts } = runner();
-	const chat = new Conversation({ model, views });
-	await chat.send('go');
-	const reply = chat.messages[1];
+	const { chat, reply, result, scripts } = await build(lines);
 	expect(scripts).toEqual(['return x']);
 	expect(reply.text).toBe('Here.\n\n::view(index=0)\n\n After.');
 	expect(reply.views).toEqual([
 		{ name: 'Lines', template: lines_template, data: { lines: 3 } },
 	]);
-	expect(results[0]).toStartWith('Showing view "Lines"');
-	expect(results[0]).toContain('{"lines":3}');
+	expect(result?.is_error).toBe(false);
+	expect(result?.text).toStartWith('Showing view "Lines"');
+	expect(result?.text).toContain('{"lines":3}');
 	expect(transcript_text(reply)).toBe(
 		'Here.\n\n_View "Lines" (template + data recorded)_\n\n After.',
 	);
@@ -70,79 +71,83 @@ test('a view that would be cut is still shown, and the model is told to make it 
 	] as const;
 
 	for (const [groups, cut] of cases) {
-		const { model, results } = building(template);
+		const { chat, reply, result } = await build(
+			() => ({
+				groups: Array.from({ length: groups }, () => group),
+			}),
+			template,
+		);
 
-		const { views } = runner({
-			groups: Array.from({ length: groups }, () => group),
-		});
+		expect(reply.views).toHaveLength(1);
+		expect(result?.is_error).toBe(false);
+		expect(result?.text).toStartWith('Showing view "Lines"');
+		expect(result?.text.includes('The view was cut')).toBe(cut);
 
-		const chat = new Conversation({ model, views });
-		await chat.send('go');
-		expect(chat.messages[1].views).toHaveLength(1);
-		expect(results[0]).toStartWith('Showing view "Lines"');
-		expect(results[0].includes('The view was cut')).toBe(cut);
-
-		if (cut) expect(results[0]).toContain('smaller view');
+		if (cut) expect(result?.text).toContain('smaller view');
 		chat.dispose();
 	}
 });
 
 test('a rejected template returns the errors, runs nothing and stores nothing', async () => {
-	const { model, results } = building('<Text>{globalThis}</Text>');
-	const { views, scripts } = runner();
-	const chat = new Conversation({ model, views });
-	await chat.send('go');
+	const { chat, reply, result, scripts } = await build(
+		lines,
+		'<Text>{globalThis}</Text>',
+	);
+
 	expect(scripts).toEqual([]);
-	expect(chat.messages[1].views).toBeUndefined();
-	expect(chat.messages[1].text).toBe('Here. After.');
-	expect(results[0]).toStartWith('Template rejected');
-	expect(results[0]).toContain('Unknown name "globalThis"');
+	expect(reply.views).toBeUndefined();
+	expect(reply.text).toBe('Here. After.');
+	expect(result?.is_error).toBe(true);
+	expect(result?.text).toStartWith('Template rejected');
+	expect(result?.text).toContain('Unknown name "globalThis"');
 	chat.dispose();
 });
 
 test('bad names, failing scripts, non-JSON and oversized data store nothing', async () => {
-	const cases: [ViewRunner, string, RegExp][] = [
-		[runner().views, 'bad\nname', /Invalid view name/],
+	const cases: [() => object | void, string, RegExp][] = [
+		[lines, 'bad\nname', /Invalid view name/],
 		[
-			{
-				run: async () => {
-					throw new Error('boom');
-				},
+			() => {
+				throw new Error('boom');
 			},
 			'Lines',
 			/script failed.*boom/,
 		],
-		[{ run: async () => undefined }, 'Lines', /JSON value/],
-		[runner(() => 1).views, 'Lines', /JSON value/],
-		[
-			runner({ s: 'x'.repeat(70_000) }).views,
-			'Lines',
-			/limit is 65536/,
-		],
+		[() => undefined, 'Lines', /JSON value/],
+		[() => () => 1, 'Lines', /JSON value/],
+		[() => ({ s: 'x'.repeat(70_000) }), 'Lines', /limit is 65536/],
 	];
 
-	for (const [views, name, error] of cases) {
-		const { model, results } = building(lines_template, name);
-		const chat = new Conversation({ model, views });
-		await chat.send('go');
-		expect(results[0]).toMatch(error);
-		expect(chat.messages[1].views).toBeUndefined();
+	for (const [run, name, error] of cases) {
+		const { chat, reply, result } = await build(
+			run,
+			lines_template,
+			name,
+		);
+
+		expect(result?.is_error).toBe(true);
+		expect(result?.text).toMatch(error);
+		expect(reply.views).toBeUndefined();
 		chat.dispose();
 	}
 });
 
+test('stopping a view script stores neither a view nor a result', async () => {
+	const { chat, reply, result } = await build((chat) => chat.stop());
+	expect(result).toBeUndefined();
+	expect(reply.views).toBeUndefined();
+	expect(reply.text).toContain('_Stopped._');
+	chat.dispose();
+});
+
 test('without a runner the model gets no view port', async () => {
-	const { model, results } = building();
-	const chat = new Conversation({ model });
-	await chat.send('go');
-	expect(results).toEqual([]);
+	const { chat, result } = await build();
+	expect(result).toBeUndefined();
 	chat.dispose();
 });
 
 test('restore brings the marker back where the note was', async () => {
-	const { model } = building();
-	const chat = new Conversation({ model, views: runner().views });
-	await chat.send('go');
+	const { chat } = await build(lines);
 
 	const saved = chat.messages.map((m) => ({
 		role: m.role,

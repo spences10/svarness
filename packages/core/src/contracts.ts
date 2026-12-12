@@ -280,17 +280,16 @@ export type ReplyEvent =
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 
+export type ToolOutcome = { text: string; is_error: boolean };
+
 export type ReplyInput = {
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
-	// Resolves to the result text the model sees. Absent: no write tools.
-	on_change?: (request: ChangeRequest) => Promise<string>;
-	// Present: the model can run shell commands. Resolves to the full result
-	// text; the model layer bounds it.
-	on_command?: (
-		request: CommandRequest,
-	) => Promise<{ text: string; is_error: boolean }>;
+	// Absent: no write tools.
+	on_change?: (request: ChangeRequest) => Promise<ToolOutcome>;
+	// Present: the model can run shell commands. The model layer bounds the text.
+	on_command?: (request: CommandRequest) => Promise<ToolOutcome>;
 	// Present: oversized tool output is stored here instead of failing.
 	context?: ContextStore;
 	// Present: the model can pin and read live widgets.
@@ -326,7 +325,7 @@ export type ToolHooks = {
 	// After it ran: text to give the model in place of the result's.
 	after?(
 		call: HookedCall,
-		result: { text: string; is_error: boolean },
+		result: ToolOutcome,
 		signal: AbortSignal,
 	): Promise<string | undefined>;
 };
@@ -366,13 +365,12 @@ export type RecallPort = {
 
 // What the model may do with views during a reply.
 export type ViewPort = {
-	// Validates the template, runs the script and shows the view. Resolves to
-	// a result text for the model: what was shown, or why nothing was.
+	// What was shown, or why nothing was.
 	create(
 		name: string,
 		template: string,
 		script: string,
-	): Promise<string>;
+	): Promise<ToolOutcome>;
 };
 
 // Runs a view script in a sandbox and resolves to its JSON return value.

@@ -6,6 +6,7 @@ import type {
 	CommandResult,
 	CommandRun,
 	CommandRunner,
+	ToolOutcome,
 } from './contracts.ts';
 import { max_output_chars } from './limits.ts';
 
@@ -40,8 +41,9 @@ export function command_note(run: CommandRun) {
 }
 
 // Whether a command did not finish cleanly: any end but exit code 0.
-export const command_failed = (run: CommandRun) =>
-	run.status !== 'done' || run.exit_code !== 0;
+export const command_failed = (
+	run: Pick<CommandRun, 'status' | 'exit_code'>,
+) => run.status !== 'done' || run.exit_code !== 0;
 
 // "54 commands run, 2 failed": the count a collapsed history shows, and
 // what a model is told in place of the commands. Empty for none.
@@ -80,7 +82,7 @@ export async function run_command({
 	reply,
 	request,
 	signal,
-}: CommandFlow): Promise<{ text: string; is_error: boolean }> {
+}: CommandFlow): Promise<ToolOutcome> {
 	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.commands ??= [];
 	reply.commands.push({
@@ -93,6 +95,7 @@ export async function run_command({
 	const run = reply.commands.at(-1)!;
 	reply.text += command_marker(reply.commands.length - 1);
 
+	let text: string;
 	let shown = '';
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -117,24 +120,19 @@ export async function run_command({
 
 		if (signal.aborted) run.status = 'stopped';
 
-		return {
-			text: result_text(run, result),
-			is_error: run.status !== 'done' || run.exit_code !== 0,
-		};
+		text = result_text(run, result);
 	} catch (error) {
 		run.status = signal.aborted ? 'stopped' : 'failed';
 		run.error =
 			error instanceof Error ? error.message : String(error);
-
-		return {
-			text: `Running the command failed: ${run.error}`,
-			is_error: true,
-		};
+		text = `Running the command failed: ${run.error}`;
 	} finally {
 		clearTimeout(timer);
 		record(reply, run);
 		signal.throwIfAborted();
 	}
+
+	return { text, is_error: command_failed(run) };
 }
 
 // Telemetry keeps the command and how it ended, never its output.

@@ -238,11 +238,10 @@ test('change tools are offered only with on_change, and route edits and writes t
 			async on_change(request) {
 				changes.push(request);
 
-				if (request.path === 'a.ts') return 'Updated a.ts.';
+				if (request.path === 'c.md')
+					return { text: 'Updated c.md failed.', is_error: true };
 
-				if (request.path === 'b.md') return 'Created b.md.';
-
-				return 'Writing c.md failed: disk full';
+				return { text: `Saved ${request.path}.`, is_error: false };
 			},
 		}),
 	);
@@ -271,9 +270,9 @@ test('change tools are offered only with on_change, and route edits and writes t
 			m.content[0].type === 'text' && m.content[0].text,
 		]),
 	).toEqual([
-		['e', false, 'Updated a.ts.'],
-		['w', false, 'Created b.md.'],
-		['d', true, 'Writing c.md failed: disk full'],
+		['e', false, 'Saved a.ts.'],
+		['w', false, 'Saved b.md.'],
+		['d', true, 'Updated c.md failed.'],
 	]);
 });
 
@@ -330,7 +329,7 @@ test('invalid change arguments become error results without calling on_change', 
 			async on_change() {
 				calls++;
 
-				return 'Created a.';
+				return { text: 'Created a.', is_error: false };
 			},
 		}),
 	);
@@ -1224,7 +1223,12 @@ test('change tool descriptions say nothing of review, rules or policy files', as
 		return answer;
 	}, fixture());
 
-	await model.reply(input({ on_change: async () => 'Updated a.' }));
+	const on_change = async () => ({
+		text: 'Updated a.',
+		is_error: false,
+	});
+
+	await model.reply(input({ on_change }));
 
 	const described = request!.tools!.filter(
 		(t) => t.name === 'edit_file' || t.name === 'write_file',

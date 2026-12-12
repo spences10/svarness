@@ -4,6 +4,7 @@ import { max_template_bytes } from '@svarness/views';
 import { tool_result } from './workspace.ts';
 
 const name_limit = 64;
+const view_fields = ['name', 'template', 'script'];
 
 export const view_tools: Tool[] = [
 	{
@@ -26,47 +27,43 @@ export const view_tools: Tool[] = [
 					description: `Codemode async function body that returns the JSON data, at most ${max_script_chars} characters.`,
 				},
 			},
-			required: ['name', 'template', 'script'],
+			required: view_fields,
 			additionalProperties: false,
 		},
 		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 	},
 ];
 
-// What is wrong with the arguments, or undefined when they are usable.
-function argument_problem(call: ToolCall) {
+// The checked arguments to create, or the problem to report to the model.
+function view_args(
+	call: ToolCall,
+): Parameters<ViewPort['create']> | string {
 	const args = call.arguments;
 
 	if (call.argumentsError !== undefined || !args)
 		return 'the arguments were not valid JSON; send name, template and script as strings.';
 
 	const extra = Object.keys(args).filter(
-		(key) => !['name', 'template', 'script'].includes(key),
+		(key) => !view_fields.includes(key),
 	);
 
 	if (extra.length)
 		return `unknown argument ${extra.map((key) => `"${key}"`).join(', ')}; send only name, template and script.`;
 
-	const { name, template, script } = args;
+	const values: Record<string, string> = {};
 
-	for (const [key, value] of Object.entries({
-		name,
-		template,
-		script,
-	})) {
+	for (const key of view_fields) {
+		const value = args[key];
+
 		if (typeof value !== 'string')
 			return `${key} is required and must be a string.`;
 
 		if (value.includes('\0'))
 			return `${key} contains a NUL character.`;
+		values[key] = value;
 	}
 
-	if (
-		typeof name !== 'string' ||
-		typeof template !== 'string' ||
-		typeof script !== 'string'
-	)
-		return 'name, template and script must be strings.';
+	const { name, template, script } = values;
 
 	if (!name.trim()) return 'name is empty.';
 
@@ -80,39 +77,33 @@ function argument_problem(call: ToolCall) {
 
 	if (script.length > max_script_chars)
 		return `script is ${script.length} characters; the limit is ${max_script_chars}.`;
+
+	return [name, template, script];
 }
 
 export async function run_view(
 	call: ToolCall,
 	views: ViewPort,
+	signal: AbortSignal,
 	on_tool?: (name: string) => void,
 ) {
-	const args = call.arguments;
-	const { name, template, script } = args ?? {};
-	const problem = argument_problem(call);
+	const args = view_args(call);
 
-	if (
-		problem ||
-		typeof name !== 'string' ||
-		typeof template !== 'string' ||
-		typeof script !== 'string'
-	)
+	if (typeof args === 'string')
 		return tool_result(
 			call,
-			`Invalid create_view arguments: ${problem ?? 'name, template and script must be strings.'} Nothing was shown.`,
+			`Invalid create_view arguments: ${args} Nothing was shown.`,
 			true,
 		);
 	on_tool?.(call.name);
 
 	try {
-		const outcome = await views.create(name, template, script);
+		const { text, is_error } = await views.create(...args);
 
-		return tool_result(
-			call,
-			outcome,
-			!outcome.startsWith('Showing view'),
-		);
+		return tool_result(call, text, is_error);
 	} catch (error) {
+		signal.throwIfAborted();
+
 		return tool_result(
 			call,
 			error instanceof Error && error.message
