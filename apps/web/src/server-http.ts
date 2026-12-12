@@ -1,6 +1,10 @@
 // Responses and request helpers of the browser twin's server.
 import type { Conversation } from '@svarness/core';
-import { agent_ended_text, agent_unknown_text } from '@svarness/view';
+import {
+	agent_ended_text,
+	agent_unknown_text,
+	slash_parts,
+} from '@svarness/view';
 import type { find_template } from './conversation-assets.ts';
 import type { agents_of } from './routes/extension.ts';
 import type { send_route } from './routes/index.ts';
@@ -216,8 +220,9 @@ export function hide_saved_agent(
 export async function command_response(
 	commands: WebOptions['commands'],
 	line: string,
+	before?: number,
 ) {
-	const label = line.split(/\s/)[0];
+	const { label } = slash_parts(line);
 
 	// The server holds the page to the list; the terminal says why not.
 	if (!commands?.list().some((c) => c.label === label))
@@ -228,7 +233,10 @@ export async function command_response(
 		);
 
 	try {
-		return json({ ok: true, outcome: await commands.run(line) });
+		return json({
+			ok: true,
+			outcome: await commands.run(line, before),
+		});
 	} catch (error) {
 		return text(
 			error instanceof Error ? error.message : 'Command failed.',
@@ -274,5 +282,5 @@ export const command_action = (
 	action: Extract<Action, { action: 'command' | 'pick' }>,
 ) =>
 	action.action === 'command'
-		? command_response(commands, action.text)
+		? command_response(commands, action.text, action.before)
 		: pick_response(commands, action.pick, action.id);

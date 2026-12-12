@@ -395,6 +395,9 @@ test('actions are validated strictly', async () => {
 		{ action: 'command', text: 'check' },
 		{ action: 'command', text: '/check ' },
 		{ action: 'command', text: '/check', extra: true },
+		{ action: 'command', text: '/new', before: 0 },
+		{ action: 'command', text: '/new', before: '1' },
+		{ action: 'command', text: '/new', steer: true },
 		{ action: 'command', text: '/' + 'x'.repeat(100_000) },
 		{ action: 'pick' },
 		{ action: 'pick', pick: 'model' },
@@ -1079,8 +1082,10 @@ test('the page runs the commands the terminal lists, and only those', async () =
 						}
 					: { kind: 'message', notice: [[{ text: 'Chosen.' }]] };
 			},
-			async run(text) {
+			async run(text, before) {
 				ran.push(text);
+
+				if (text === '/check npm test') expect(before).toBe(7);
 
 				if (text === '/boom') throw new Error('It failed.');
 
@@ -1128,6 +1133,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	const message = await s.post({
 		action: 'command',
 		text: '/check npm test',
+		before: 7,
 	});
 
 	expect(await message.json()).toEqual({

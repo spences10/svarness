@@ -1,6 +1,7 @@
+import { RequeuePlace } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
 import type { Attachment } from './attachments.ts';
-import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
+import { DraftImages } from './draft-images.svelte.ts';
 
 const chip = (n: number): Attachment => ({
 	token: `[Image #${n}]`,

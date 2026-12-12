@@ -143,7 +143,15 @@ export {
 	type UsageTotals,
 } from '@svarness/core';
 
-export { queue_rows, queue_when, steers } from './queue.ts';
+export {
+	can_edit_queued,
+	queue_rows,
+	queue_when,
+	RequeuePlace,
+	steers,
+} from './queue.ts';
+
+export { slash_parts } from './slash.ts';
 
 export { thinking_view } from './thinking.ts';
 

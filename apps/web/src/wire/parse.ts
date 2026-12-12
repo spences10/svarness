@@ -27,25 +27,29 @@ type ParsedAction =
 const extra = (record: Record<string, unknown>, allowed: string[]) =>
 	Object.keys(record).find((k) => !allowed.includes(k));
 
-// A send: text, and optionally images, a place in the queue or an agent.
-function parse_send(record: Record<string, unknown>): ParsedAction {
-	const bad = extra(record, [
-		'action',
-		'text',
-		'images',
-		'steer',
-		'before',
-		'agent',
-	]);
+// Both a message and a command can go back to their place in the queue.
+function parse_submission(
+	record: Record<string, unknown>,
+): ParsedAction {
+	const command = record.action === 'command';
+	const allowed = ['action', 'text', 'before'];
+
+	if (!command) allowed.push('images', 'steer', 'agent');
+	const bad = extra(record, allowed);
 
 	if (bad) return { ok: false, error: `Unknown field "${bad}".` };
 	const { text, images, steer, before, agent } = record;
 
 	if (
-		agent !== undefined &&
-		(typeof agent !== 'string' || !agent_name(agent))
+		command &&
+		(typeof text !== 'string' ||
+			!text.startsWith('/') ||
+			text !== text.trim())
 	)
-		return { ok: false, error: 'agent must be a name.' };
+		return {
+			ok: false,
+			error: 'text must be a command starting with /.',
+		};
 
 	if (typeof text !== 'string' || !text.trim())
 		return { ok: false, error: 'text must be a non-empty string.' };
@@ -53,14 +57,28 @@ function parse_send(record: Record<string, unknown>): ParsedAction {
 	if (text.length > max_text)
 		return { ok: false, error: 'text is too long.' };
 
-	if (steer !== undefined && typeof steer !== 'boolean')
-		return { ok: false, error: 'steer must be a boolean.' };
-
 	if (before !== undefined && !positive_id(before))
 		return {
 			ok: false,
 			error: 'before must be a positive integer.',
 		};
+	const place = typeof before === 'number' ? { before } : {};
+
+	if (command)
+		return {
+			ok: true,
+			action: { action: 'command', text, ...place },
+		};
+
+	if (
+		agent !== undefined &&
+		(typeof agent !== 'string' || !agent_name(agent))
+	)
+		return { ok: false, error: 'agent must be a name.' };
+
+	if (steer !== undefined && typeof steer !== 'boolean')
+		return { ok: false, error: 'steer must be a boolean.' };
+
 	const uploads = parse_images(images);
 
 	if (typeof uploads === 'string')
@@ -73,35 +91,10 @@ function parse_send(record: Record<string, unknown>): ParsedAction {
 			text,
 			...(uploads && { images: uploads }),
 			...(steer && { steer }),
-			...(typeof before === 'number' && { before }),
+			...place,
 			...(typeof agent === 'string' && { agent }),
 		},
 	};
-}
-
-// A slash command: its text starts with / and is trimmed.
-function parse_command(
-	record: Record<string, unknown>,
-): ParsedAction {
-	const bad = extra(record, ['action', 'text']);
-
-	if (bad) return { ok: false, error: `Unknown field "${bad}".` };
-	const { text } = record;
-
-	if (
-		typeof text !== 'string' ||
-		!text.startsWith('/') ||
-		text !== text.trim()
-	)
-		return {
-			ok: false,
-			error: 'text must be a command starting with /.',
-		};
-
-	if (text.length > max_text)
-		return { ok: false, error: 'text is too long.' };
-
-	return { ok: true, action: { action: 'command', text } };
 }
 
 // A choice of a picker: the picker's name and the id of the row.
@@ -153,9 +146,8 @@ export function parse_action(body: unknown): ParsedAction {
 	const record = body as Record<string, unknown>;
 	const name = record.action;
 
-	if (name === 'send') return parse_send(record);
-
-	if (name === 'command') return parse_command(record);
+	if (name === 'send' || name === 'command')
+		return parse_submission(record);
 
 	if (name === 'pick') return parse_pick(record);
 

@@ -67,7 +67,7 @@ export type WebOptions = {
 		// Why a line that names no listed command is refused.
 		refusal?(line: string): string;
 		// A command that is refused or fails throws, with the sentence to show.
-		run(text: string): Promise<CommandOutcome>;
+		run(text: string, before?: number): Promise<CommandOutcome>;
 		// Applies the row `id` of the picker `pick`, which a command opened;
 		// a choice that is refused or fails throws, with the sentence to show.
 		pick(pick: string, id: string): Promise<CommandOutcome>;

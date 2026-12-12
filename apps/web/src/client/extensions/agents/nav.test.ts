@@ -144,5 +144,71 @@ test('a rejected open stays in the picker; other commands still go to the server
 	expect(await agents.command('/agents a b')).toBe(false);
 	expect(session.flash).toHaveBeenCalled();
 	await agents.command('/tools');
-	expect(session.command).toHaveBeenCalledWith('/tools');
+	expect(session.command).toHaveBeenCalledWith('/tools', undefined);
+});
+
+test('a late take returns images to the originating draft and will not replace held images', async () => {
+	const { session, agents } = setup();
+	const draft = agents.draft;
+	const image = { name: 'a.png', mime: 'image/png', data: 'AA==' };
+
+	const queue = {
+		flash: session.flash,
+		unqueue: vi.fn(async () => ({
+			text: '[Image #1]',
+			images: [image],
+		})),
+	};
+
+	const take = draft.edit_queued(queue, 1);
+	session.viewing = 'a';
+	agents.draft.text = 'agent draft';
+	await take;
+	expect(agents.draft.text).toBe('agent draft');
+	expect(draft.held[0]).toMatchObject(image);
+	draft.text = '';
+	await draft.edit_queued(queue, 2);
+	expect(queue.unqueue).toHaveBeenCalledTimes(1);
+});
+
+test('a take protects new typing and a failed command keeps its place for retry', async () => {
+	const { session, agents } = setup();
+	const draft = agents.draft;
+
+	const queue = {
+		flash: session.flash,
+		unqueue: vi.fn(async () => ({
+			text: '/new',
+			images: [],
+			before: 7,
+		})),
+	};
+
+	draft.text = 'draft';
+	await draft.edit_queued(queue, 1);
+	expect(draft.text).toBe('draft');
+	expect(queue.unqueue).not.toHaveBeenCalled();
+	draft.text = '';
+	const take = draft.edit_queued(queue, 1);
+	void draft.edit_queued(queue, 2);
+	draft.text = 'typed during the request';
+	await take;
+	expect(queue.unqueue).toHaveBeenCalledTimes(1);
+	expect(draft.text).toBe('typed during the request');
+	expect(draft.back.pending).toBe(false);
+	expect(session.command).not.toHaveBeenCalled();
+
+	await draft.submit(async () => true, true);
+	expect(draft.text).toBe('/new');
+	const send = () => draft.submit(() => agents.command(draft.text));
+	session.command.mockResolvedValueOnce(false);
+	await send();
+	expect(draft.back.before).toBe(7);
+	const submitted = send();
+	expect(draft.back.pending).toBe(false);
+	draft.text = 'next message';
+	await submitted;
+	expect(session.command).toHaveBeenLastCalledWith('/new', 7);
+	expect(draft.text).toBe('next message');
+	expect(draft.back.pending).toBe(false);
 });

@@ -248,7 +248,15 @@ test('a queued item clicked to edit goes back to its place when queued again', a
 
 		const rows = frame.split('\n');
 		const row = rows.findIndex((r) => r.includes('· third'));
-		await ui.mockMouse.click(rows[row].indexOf('third'), row);
+
+		const edit = () =>
+			ui.mockMouse.click(rows[row].indexOf('third'), row);
+
+		await keys.typeText('x');
+		await edit();
+		expect(chat.queue.items).toHaveLength(3);
+		keys.pressBackspace();
+		await edit();
 		await ui.waitForFrame((s) => !s.includes('reply · third'));
 		await keys.typeText(' edited');
 		keys.pressEnter({ ctrl: true });

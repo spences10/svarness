@@ -1,4 +1,5 @@
 import { built_in_tool_names } from '@svarness/model';
+import { slash_parts } from '@svarness/view';
 import { extension_commands } from '../extensions/commands.ts';
 import type { TwinWay } from './parity.ts';
 
@@ -232,9 +233,16 @@ export const commands: readonly Choice[] = [
 	...extension_commands,
 ];
 
+export function parse_command(text: string) {
+	const { label, args } = slash_parts(text);
+	const command = commands.find((c) => c.label === label);
+
+	return { text, label, name: label.slice(1), args, command };
+}
+
 // The command a slash text names, if any.
 export const command_of = (text: string) =>
-	commands.find((c) => c.label === text.trim().split(/\s/)[0]);
+	parse_command(text).command;
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>

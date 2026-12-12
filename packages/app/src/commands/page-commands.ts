@@ -8,11 +8,11 @@ import {
 	command_of,
 	commands_now,
 	core_commands,
+	parse_command,
 	takes_args,
 	targets_agent,
 	type Choice,
 } from './commands.ts';
-import { logout_command } from './provider-commands.ts';
 import { run_command } from './run.ts';
 
 // A command the browser page may run. The page's own type of it is
@@ -65,16 +65,6 @@ export type PageCommandDeps = {
 	models?: ModelServices;
 };
 
-// Commands that open a list when typed bare: listing is no change, so it
-// is not queued behind a reply; applying the choice is.
-const lists = new Set([
-	'model',
-	'logout',
-	'history',
-	'resume',
-	'theme',
-]);
-
 const ids = new Set(
 	core_commands
 		.filter((c) => 'action' in c.web && c.web.action === 'command')
@@ -101,9 +91,9 @@ export function page_commands(
 // Why the page may not run this line: it names no command, or one only the
 // terminal has.
 export function page_refusal(text: string) {
-	const label = text.trim().split(/\s/)[0];
+	const { label, command } = parse_command(text);
 
-	return command_of(text)
+	return command
 		? `${label} runs in the terminal, not in the page.`
 		: `Unknown command ${label}. Type /help to browse.`;
 }
@@ -114,6 +104,7 @@ export function page_refusal(text: string) {
 export async function run_page_command(
 	text: string,
 	deps: PageCommandDeps,
+	before?: number,
 ): Promise<PageOutcome> {
 	const { chat, settings, services, models } = deps;
 	const command = command_of(text);
@@ -121,26 +112,16 @@ export async function run_page_command(
 	if (!command || !ids.has(command.id))
 		throw new Error(page_refusal(text));
 
-	const [, , args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
-		text.trim(),
-	)!;
-
-	const lists_only = lists.has(command.id) && !args.trim();
-
-	// It would change the conversation under the turn: run it after.
-	if (chat.phase !== 'idle' && command.changes && !lists_only) {
-		chat.enqueue(text, [], 'command');
-
-		return { kind: 'queued' };
-	}
-
 	const result = await run_command(
 		text,
 		chat,
 		settings,
 		services,
 		models,
+		{ page: true, before },
 	);
+
+	if (result.kind === 'queued') return result;
 
 	if (result.kind === 'message')
 		return { kind: 'message', notice: notice_parts(result.text) };
@@ -226,7 +207,7 @@ export async function apply_page_pick(
 	id: string,
 	deps: PageCommandDeps,
 ): Promise<PageOutcome> {
-	const { chat, settings, models } = deps;
+	const { settings, models } = deps;
 
 	if (pick === 'model') {
 		if (!models)
@@ -240,18 +221,8 @@ export async function apply_page_pick(
 		return message(choose_model(settings, id));
 	}
 
-	if (pick === 'logout') {
-		// Credentials change under the turn: it runs after, as /logout does.
-		if (chat.phase !== 'idle') {
-			chat.enqueue(`/logout ${id}`, [], 'command');
-
-			return { kind: 'queued' };
-		}
-
-		const result = await logout_command(id, models);
-
-		return message(String(result.text));
-	}
+	if (pick === 'logout')
+		return run_page_command(`/logout ${id}`, deps);
 
 	if (pick === 'theme') {
 		if (!settings.palettes.some((t) => t.name === id))

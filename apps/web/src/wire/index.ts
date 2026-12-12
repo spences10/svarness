@@ -216,6 +216,13 @@ export type UploadImage = {
 	data: string;
 };
 
+// A row taken back for editing, with the id of the following row if any.
+export type WireTaken = {
+	text: string;
+	images: UploadImage[];
+	before?: number;
+};
+
 export type Action =
 	| { action: 'set_activity'; value: string }
 	| { action: 'set_approval'; key: ApprovalKey; value: string }
@@ -235,7 +242,7 @@ export type Action =
 	// Shows an agent's conversation; no name returns to the coordinator's.
 	| { action: 'agent_view'; name?: string }
 	// Runs a slash command in the terminal's process: `text` starts with /.
-	| { action: 'command'; text: string }
+	| { action: 'command'; text: string; before?: number }
 	// Applies a choice of a picker a command opened, as the terminal does when
 	// the row is chosen; answers with what a command gives.
 	| { action: 'pick'; pick: string; id: string }
