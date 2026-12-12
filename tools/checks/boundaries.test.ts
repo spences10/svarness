@@ -237,6 +237,14 @@ test('does not scan dependencies or generated output', () => {
 	expect(inspect_boundaries(root).issues).toEqual([]);
 });
 
+test('a preload is not a test file', () => {
+	const root = fixture({
+		'packages/core/src/svelte-preload.ts': "import 'node:fs';",
+	});
+
+	expect(messages(root)[0]).toMatch(/runtime-agnostic/);
+});
+
 test('allows test utilities in otherwise runtime-agnostic packages', () => {
 	const root = fixture({
 		'packages/directives/src/request.test.ts':
@@ -311,8 +319,10 @@ test('keeps the Pi packages inside the model package and the app', () => {
 	expect(found).toHaveLength(2);
 });
 
-test('flags $effect in Svelte UI only', () => {
+test('checks $effect in the web app but not the app or core packages', () => {
 	const root = fixture({
+		'packages/app/package.json': '{"name":"@svarness/app"}',
+		'packages/app/src/state.svelte.ts': '$effect(() => {});',
 		'apps/web/src/page.svelte':
 			'<script lang="ts">\n$effect(() => {});\n</script>',
 		'packages/core/src/index.ts': '$effect(() => {});',

@@ -29,7 +29,7 @@ import {
 	package_of,
 } from './externals.ts';
 import { file_name_issues } from './filenames.ts';
-import { all_files, source_files } from './files.ts';
+import { all_files, is_test_file, source_files } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
@@ -55,10 +55,6 @@ import {
 	nested_ternary_lines,
 	nested_ternary_message,
 } from './ternaries.ts';
-
-/** Tests, and the preload that compiles rune modules for them. */
-const test_support =
-	/(\.(test|spec)\.[jt]sx?|(^|\/)svelte-preload\.ts)$/;
 
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
@@ -287,7 +283,7 @@ function check_imports(
 		if (
 			policy?.runtime_agnostic &&
 			is_runtime_builtin(specifier) &&
-			!test_support.test(file)
+			!is_test_file(file)
 		) {
 			report(
 				line,
@@ -376,14 +372,14 @@ function inspect_file(
 
 	if (
 		in_composer_scope(name) &&
-		!test_support.test(name) &&
+		!is_test_file(name) &&
 		!composer_button_exempt.some((entry) => entry.path === name)
 	) {
 		for (const line of button_lines(text))
 			report(line, no_button_message);
 	}
 
-	if (!test_support.test(name))
+	if (!is_test_file(name))
 		collect_drift(
 			{ file: name, owner: context.found.manifest.name, text },
 			into.drift,

@@ -1,6 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 
+export const is_test_file = (path: string) =>
+	/\.(test|spec)\.[jt]sx?$/.test(path);
+
 const ignored = new Set([
 	'node_modules',
 	'.git',

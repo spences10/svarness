@@ -1,14 +1,13 @@
 import ts from 'typescript6';
 import { line_of, script_regions } from './source.ts';
 
-/** Svelte UI checked for runes; other packages are not Svelte UI. */
 const runes_scopes: readonly string[] = [
 	'apps/web/src/',
 	'apps/terminal/src/',
 	'packages/ui/src/',
 ];
 
-/** Whether a repository-relative path is Svelte UI checked for runes. */
+/** Whether the effect check covers this repository-relative path. */
 export const in_runes_scope = (path: string) =>
 	runes_scopes.some((scope) => path.startsWith(scope));
 
