@@ -1,6 +1,6 @@
 import ts from 'typescript6';
 import type { DriftFinding } from './drift.ts';
-import { line_of, script_regions } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 export type Declared = {
 	name: string;
@@ -44,10 +44,10 @@ const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;
  * declare nothing. In a component only `<script module>` is a module;
  * its instance script belongs to each instance.
  */
-export function top_level_names(
-	file: string,
-	source: string,
-): Declared[] {
+export function top_level_names({
+	file,
+	scripts,
+}: ParsedSource): Declared[] {
 	if (
 		file.endsWith('.d.ts') ||
 		sveltekit_route.test(file) ||
@@ -55,9 +55,7 @@ export function top_level_names(
 	)
 		return [];
 
-	const modules = script_regions(file, source).filter(
-		(region) => !region.instance,
-	);
+	const modules = scripts.filter((region) => !region.instance);
 
 	return modules.flatMap((region) =>
 		region.parsed.statements.flatMap((statement) => {
@@ -73,7 +71,7 @@ export function top_level_names(
 
 			return declared_names(statement).map((name) => ({
 				name: name.getText(region.parsed),
-				line: line_of(source, region, name),
+				line: region.line_of(name),
 				exported,
 			}));
 		}),

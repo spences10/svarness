@@ -1,7 +1,7 @@
 import ts from 'typescript6';
 import { is_test_file } from './files.ts';
 import { size_exempt, size_limits } from './policy.ts';
-import { line_of, script_regions } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 /** A file, function or top-level block longer than its limit. */
 export type Oversized = {
@@ -107,7 +107,11 @@ export function line_count(source: string) {
  * long function is measured too, under `outer.inner`. Test files are
  * not measured; `size_exempt` files are measured for functions only.
  */
-export function oversized(path: string, source: string): Oversized[] {
+export function oversized({
+	file: path,
+	text: source,
+	scripts,
+}: ParsedSource): Oversized[] {
 	if (is_test_file(path)) return [];
 	const found = new Map<string, Oversized>();
 
@@ -129,7 +133,7 @@ export function oversized(path: string, source: string): Oversized[] {
 		});
 	};
 
-	for (const region of script_regions(path, source)) {
+	for (const region of scripts) {
 		const length = (node: ts.Node) =>
 			node.getText(region.parsed).split('\n').length;
 
@@ -139,7 +143,7 @@ export function oversized(path: string, source: string): Oversized[] {
 			if (is_function(node)) {
 				const name = function_name(node);
 				scope = outer ? `${outer}.${name}` : name;
-				add(scope, line_of(source, region, node), length(node));
+				add(scope, region.line_of(node), length(node));
 			}
 
 			ts.forEachChild(node, (child) => {
@@ -151,11 +155,7 @@ export function oversized(path: string, source: string): Oversized[] {
 			const block = block_names.get(statement.kind);
 
 			if (block)
-				add(
-					block,
-					line_of(source, region, statement),
-					length(statement),
-				);
+				add(block, region.line_of(statement), length(statement));
 			visit(statement, '');
 		}
 	}

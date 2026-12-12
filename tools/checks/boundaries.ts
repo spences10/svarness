@@ -50,7 +50,7 @@ import {
 	type Oversized,
 	type SizeBaseline,
 } from './size.ts';
-import { collect_imports } from './source.ts';
+import { parse_source, type SourceImport } from './source.ts';
 import {
 	nested_ternary_lines,
 	nested_ternary_message,
@@ -252,7 +252,7 @@ function workspace_import_issues(
 function check_imports(
 	context: PackageContext,
 	file: string,
-	imports: { specifier: string; line: number }[],
+	imports: SourceImport[],
 	report: Report,
 ) {
 	const { policy, found } = context;
@@ -341,10 +341,10 @@ function inspect_file(
 	};
 
 	const text = readFileSync(file, 'utf8');
-	let imports;
+	let input;
 
 	try {
-		imports = collect_imports(file, text);
+		input = parse_source(name, text);
 	} catch (error) {
 		report(1, `Could not parse imports: ${String(error)}`);
 
@@ -352,13 +352,13 @@ function inspect_file(
 	}
 
 	if (!vendored_paths.some((prefix) => name.startsWith(prefix))) {
-		for (const issue of naming_issues(file, text))
+		for (const issue of naming_issues(input))
 			report(issue.line, issue.message);
 
-		for (const line of nested_ternary_lines(file, text))
+		for (const line of nested_ternary_lines(input))
 			report(line, nested_ternary_message);
 
-		into.too_long.push(...oversized(name, text));
+		into.too_long.push(...oversized(input));
 		into.owned.push(name);
 	}
 
@@ -366,7 +366,7 @@ function inspect_file(
 		in_runes_scope(name) &&
 		!effect_exempt.some((entry) => entry.path === name)
 	) {
-		for (const line of effect_lines(file, text))
+		for (const line of effect_lines(input))
 			report(line, no_effect_message);
 	}
 
@@ -380,12 +380,9 @@ function inspect_file(
 	}
 
 	if (!is_test_file(name))
-		collect_drift(
-			{ file: name, owner: context.found.manifest.name, text },
-			into.drift,
-		);
+		collect_drift(input, context.found.manifest.name, into.drift);
 
-	check_imports(context, file, imports, report);
+	check_imports(context, file, input.imports, report);
 }
 
 export function inspect_boundaries(

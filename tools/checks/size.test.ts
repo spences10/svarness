@@ -4,10 +4,14 @@ import { size_limits } from './policy.ts';
 import {
 	line_count,
 	lowered,
-	oversized,
+	oversized as measure,
 	size_issues,
 	type Oversized,
 } from './size.ts';
+import { parse_source } from './source.ts';
+
+const oversized = (path: string, text: string) =>
+	measure(parse_source(path, text));
 
 const file = 'packages/core/src/example.ts';
 const body = (lines: number) => '\tvalue += 1;\n'.repeat(lines);

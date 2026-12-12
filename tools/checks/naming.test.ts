@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vite-plus/test';
 import { naming_issues } from './naming.ts';
+import { parse_source } from './source.ts';
 
 const check = (text: string, file = 'packages/core/src/example.ts') =>
-	naming_issues(file, text);
+	naming_issues(parse_source(file, text));
 
 test('allows snake_case names, PascalCase types and library names unchanged', () => {
 	assert.deepEqual(
@@ -84,19 +85,16 @@ test('keeps PascalCase for components bound in Svelte only', () => {
 	const source = 'const { Box } = get_primitives();';
 
 	assert.deepEqual(
-		naming_issues(
-			'Chart.svelte',
-			`<script lang="ts">\n${source}\n</script>`,
-		),
+		check(`<script lang="ts">\n${source}\n</script>`, 'Chart.svelte'),
 		[],
 	);
 
-	assert.equal(naming_issues('chart.ts', source).length, 1);
+	assert.equal(check(source, 'chart.ts').length, 1);
 });
 
 test('does not check names declared with declare', () => {
 	assert.deepEqual(
-		naming_issues('build.ts', 'declare const BUILD_FLAG: boolean;'),
+		check('declare const BUILD_FLAG: boolean;', 'build.ts'),
 		[],
 	);
 });

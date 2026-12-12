@@ -6,8 +6,12 @@ import {
 	in_composer_scope,
 	unnamed_button_lines,
 } from './buttons.ts';
+import { parse_source } from './source.ts';
 
 const page = 'apps/web/src/client/review.svelte';
+
+const unnamed = (text: string) =>
+	unnamed_button_lines(parse_source(page, text));
 
 test('every browser-twin component is in scope for button keys', () => {
 	assert.ok(in_button_key_scope(page));
@@ -24,15 +28,13 @@ test('every browser-twin component is in scope for button keys', () => {
 
 test('a button without aria-keyshortcuts is reported at its line', () => {
 	assert.deepEqual(
-		unnamed_button_lines(
-			page,
+		unnamed(
 			'<div>\n\t<button type="button">Approve</button>\n</div>\n{#if open}<button\n>x</button>{/if}',
 		),
 		[2, 4],
 	);
 	assert.deepEqual(
-		unnamed_button_lines(
-			page,
+		unnamed(
 			'<button aria-keyshortcuts>Go</button><button aria-keyshortcuts="">Go</button>',
 		),
 		[1, 1],
@@ -41,8 +43,7 @@ test('a button without aria-keyshortcuts is reported at its line', () => {
 
 test('a button naming its key, static or bound, passes', () => {
 	assert.deepEqual(
-		unnamed_button_lines(
-			page,
+		unnamed(
 			'<script>let key = "Enter";</script><button aria-keyshortcuts="Enter">Approve</button><button aria-keyshortcuts={key}>Go</button><p>button</p>',
 		),
 		[],

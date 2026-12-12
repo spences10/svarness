@@ -264,12 +264,24 @@ test('allows packages that are not runtime-agnostic to use the runtime', () => {
 	expect(inspect_boundaries(root).issues).toEqual([]);
 });
 
-test('reports Svelte parse failures instead of silently skipping a file', () => {
-	const root = fixture({
-		'apps/web/src/broken.svelte': '<script>import {',
-	});
+test('reparses changed files between runs and reports parse failures', () => {
+	const file = 'apps/web/src/client/example.svelte';
+	const root = fixture({ [file]: '<button>Go</button>' });
 
+	expect(
+		inspect_boundaries(root).drift.map((item) => item.check),
+	).toEqual(['button_keys', 'raw_tags']);
+	writeFileSync(join(root, file), '<script>import {');
 	expect(messages(root)[0]).toMatch(/Could not parse imports/);
+	writeFileSync(
+		join(root, file),
+		`<script>import '@svarness/missing';</script>`,
+	);
+	const result = inspect_boundaries(root);
+	expect(result.drift).toEqual([]);
+	expect(result.issues[0]?.message).toBe(
+		'Unknown package @svarness/missing.',
+	);
 });
 
 test('requires every package to have a boundary policy', () => {

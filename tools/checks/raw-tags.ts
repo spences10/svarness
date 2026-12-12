@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { markup_nodes } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 /**
  * Each app is one app with a thin view layer (docs/web.md): shared
@@ -33,11 +33,8 @@ const raw_element = v.looseObject({
 });
 
 /** 1-based lines of each raw renderer element in a component's markup. */
-export function raw_tag_lines(
-	file: string,
-	source: string,
-): number[] {
-	return markup_nodes(file, source).flatMap(({ node, line }) =>
+export function raw_tag_lines({ markup }: ParsedSource): number[] {
+	return markup.flatMap(({ node, line }) =>
 		v.is(raw_element, node) ? [line] : [],
 	);
 }

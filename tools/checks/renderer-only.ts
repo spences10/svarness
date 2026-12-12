@@ -1,6 +1,6 @@
 import ts from 'typescript6';
 import { is_runtime_builtin } from './externals.ts';
-import { collect_imports } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 /**
  * An app holds renderer code, startup and host wiring; logic with no
@@ -97,47 +97,32 @@ export function renderer_only_app(path: string) {
 }
 
 /** Names the file refers to as values or types, not as properties. */
-function used_names(parsed: ts.SourceFile) {
-	const names = new Set<string>();
+function uses_global(node: ts.Node, globals: ReadonlySet<string>) {
+	const parent = node.parent;
 
-	const visit = (node: ts.Node) => {
-		const parent = node.parent;
-
-		if (
-			ts.isIdentifier(node) &&
-			!(
-				ts.isPropertyAccessExpression(parent) && parent.name === node
-			) &&
-			!(ts.isQualifiedName(parent) && parent.right === node) &&
-			!(ts.isPropertyAssignment(parent) && parent.name === node) &&
-			!(ts.isPropertySignature(parent) && parent.name === node)
-		)
-			names.add(node.text);
-
-		ts.forEachChild(node, visit);
-	};
-
-	visit(parsed);
-
-	return names;
+	return (
+		ts.isIdentifier(node) &&
+		globals.has(node.text) &&
+		!(
+			ts.isPropertyAccessExpression(parent) && parent.name === node
+		) &&
+		!(ts.isQualifiedName(parent) && parent.right === node) &&
+		!(ts.isPropertyAssignment(parent) && parent.name === node) &&
+		!(ts.isPropertySignature(parent) && parent.name === node)
+	);
 }
 
 /** Whether a file imports or names anything of its app's renderer or host. */
 export function touches_renderer(
-	file: string,
-	source: string,
+	{ scripts, imports }: ParsedSource,
 	app: string,
 ) {
 	const scope = app_scopes.find((entry) => entry.app === app);
 
 	if (!scope) return true;
 
-	const imports = collect_imports(file, source).map(
-		(entry) => entry.specifier,
-	);
-
 	const imported = imports.some(
-		(specifier) =>
+		({ specifier }) =>
 			specifier.endsWith('.svelte') ||
 			(app === 'terminal' &&
 				(is_runtime_builtin(specifier) ||
@@ -147,15 +132,9 @@ export function touches_renderer(
 
 	if (imported) return true;
 
-	const names = used_names(
-		ts.createSourceFile(
-			file,
-			source,
-			ts.ScriptTarget.Latest,
-			true,
-			ts.ScriptKind.TS,
-		),
-	);
+	const globals = new Set(scope.globals);
 
-	return scope.globals.some((name) => names.has(name));
+	return scripts.some(({ nodes }) =>
+		nodes.some((node) => uses_global(node, globals)),
+	);
 }
