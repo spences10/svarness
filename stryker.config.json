@@ -1,0 +1,20 @@
+{
+	"mutate": ["packages/app/src/composer/key-plan.ts"],
+	"testRunner": "command",
+	"commandRunner": {
+		"command": "vp test run packages/app/src/composer/key-plan.test.ts"
+	},
+	"coverageAnalysis": "off",
+	"reporters": ["clear-text"],
+	"concurrency": 2,
+	"ignorePatterns": [
+		".claude",
+		".env*",
+		".svelte-kit",
+		"dist",
+		"eval-results"
+	],
+	"symlinkNodeModules": false,
+	"buildCommand": "pnpm install --offline --frozen-lockfile --ignore-scripts",
+	"cleanTempDir": "always"
+}

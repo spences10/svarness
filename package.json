@@ -24,6 +24,7 @@
 		"check:defaults:update": "pnpm --filter svarness exec node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register snapshot-defaults.ts --update && vp fmt tools/checks/defaults-snapshot.json",
 		"check:drift:record": "node tools/checks/run.ts --record-drift && vp fmt tools/checks/drift-baseline.json",
 		"check:drift:lower": "node tools/checks/run.ts --lower-drift && vp fmt tools/checks/drift-baseline.json",
+		"test:mutation": "pnpm --package=@stryker-mutator/core@10.1.1 --package=typescript@6.0.3 dlx stryker run",
 		"test:perf": "pnpm --filter svarness run test:perf",
 		"test:boundaries": "vp test run --project tools/checks",
 		"changeset": "changeset",
