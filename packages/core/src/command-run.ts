@@ -78,7 +78,7 @@ export type CommandFlow = {
 	signal: AbortSignal;
 };
 
-export async function run_command({
+export async function run_shell_command({
 	runner,
 	reply,
 	request,

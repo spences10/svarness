@@ -61,7 +61,7 @@ function check_binding(name: ts.BindingName, context: Context) {
 }
 
 // Owned type/class members; object-literal keys often feed library APIs.
-function check_member(node: ts.Node, report: Report) {
+function check_member_name(node: ts.Node, report: Report) {
 	if (
 		!(
 			ts.isPropertySignature(node) ||
@@ -206,8 +206,8 @@ function check_export(node: ts.ExportDeclaration, context: Context) {
 	}
 }
 
-function check_node(node: ts.Node, context: Context) {
-	check_member(node, context.report);
+function check_node_names(node: ts.Node, context: Context) {
+	check_member_name(node, context.report);
 	check_declaration(node, context);
 
 	if (ts.isImportDeclaration(node)) check_import(node, context);
@@ -233,7 +233,7 @@ export function naming_issues({
 				issues.push({ line: line_of(node), message }),
 		};
 
-		for (const node of nodes) check_node(node, context);
+		for (const node of nodes) check_node_names(node, context);
 	}
 
 	return issues;

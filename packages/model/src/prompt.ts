@@ -209,7 +209,7 @@ export function system_prompt(parts: PromptParts) {
 
 // The prompt parts a reply is built from: what its input offers, what the
 // app can do, and the project context it loaded.
-export function reply_parts(
+export function reply_prompt_parts(
 	input: ReplyInput,
 	app: { tools: boolean; capabilities?: string; docs: boolean },
 	loaded?: AgentContext,

@@ -86,7 +86,7 @@ const workspace_markers = [
 const extension_of = (file: string) => extname(file).toLowerCase();
 
 // The language of a file, or undefined when no server handles it.
-export const language_of = (file: string) =>
+export const file_language = (file: string) =>
 	server_languages.get(extension_of(file));
 
 export const language_id_of = (file: string) =>

@@ -28,7 +28,7 @@ const text_files = import.meta.glob<DocumentText>('$repo/docs/*.md', {
 	eager: true,
 });
 
-const source_files = import.meta.glob<string>('$repo/docs/*.md', {
+const markdown_files = import.meta.glob<string>('$repo/docs/*.md', {
 	query: '?raw',
 	import: 'default',
 	eager: true,
@@ -46,13 +46,13 @@ const by_slug = <T>(files: Record<string, T>) =>
 		]),
 	);
 
-const sources = by_slug(source_files);
+const sources = by_slug(markdown_files);
 const texts = by_slug(text_files);
 
 /** A doc's markdown, front matter included, or undefined. */
 export const doc_source = (slug: string) => sources.get(slug);
 
-const front_matter = v.object({
+const front_matter_schema = v.object({
 	title: v.pipe(v.string(), v.minLength(1)),
 	description: v.optional(v.string()),
 });
@@ -63,7 +63,7 @@ const front_matter = v.object({
  */
 const doc_meta = new Map(
 	[...by_slug(metadata_files)].flatMap(([slug, metadata]) => {
-		const result = v.safeParse(front_matter, metadata);
+		const result = v.safeParse(front_matter_schema, metadata);
 
 		if (!result.success)
 			throw new Error(

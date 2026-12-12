@@ -247,19 +247,19 @@ const picture = svg(
 	'svarness: A coding harness built with Svelte',
 );
 
-const out = process.argv[2] ?? 'assets';
+const assets_dir = process.argv[2] ?? 'assets';
 
-mkdirSync(out, { recursive: true });
+mkdirSync(assets_dir, { recursive: true });
 
 for (const [name, width] of [
 	['readme-hero.png', 2560],
 	['social-preview.png', 1280],
 ] as const)
 	writeFileSync(
-		join(out, name),
+		join(assets_dir, name),
 		new Resvg(picture, { fitTo: { mode: 'width', value: width } })
 			.render()
 			.asPng(),
 	);
 
-console.log(`wrote 2 PNGs to ${out}`);
+console.log(`wrote 2 PNGs to ${assets_dir}`);

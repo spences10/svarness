@@ -37,7 +37,7 @@ import {
 	change_tool_names,
 	change_tools,
 	context_tools,
-	run_change,
+	run_change_call,
 	run_context,
 	run_tool,
 	tool_result,
@@ -142,7 +142,7 @@ async function dispatch(
 		return run_widget(call, widgets, on_tool);
 
 	if (on_change && change_tool_names.includes(call.name))
-		return run_change(call, on_change, on_tool);
+		return run_change_call(call, on_change, on_tool);
 
 	if (on_command && call.name === command_tool_name)
 		return run_command_call(call, on_command, on_tool, context);

@@ -195,15 +195,15 @@ for (const [name, source] of sql.found) {
 // dist/docs/: the user docs the model reads with its svarness_docs tool. The
 // tool resolves them next to main.js. These pages are for contributors.
 const contributor_pages = ['releases.md', 'extensions.md'];
-const docs = join(dist, 'docs');
+const docs_dir = join(dist, 'docs');
 
-await mkdir(docs, { recursive: true });
+await mkdir(docs_dir, { recursive: true });
 
 for (const file of await readdir(join(here, '../..', 'docs')))
 	if (file.endsWith('.md') && !contributor_pages.includes(file))
 		await copyFile(
 			join(here, '../..', 'docs', file),
-			join(docs, file),
+			join(docs_dir, file),
 		);
 
 // npm packs README and LICENSE only from the package's own folder. The

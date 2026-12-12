@@ -8,7 +8,7 @@ function first_available(candidates: string[][]) {
 	);
 }
 
-function run(argv: string[], input?: string) {
+function run_desktop_tool(argv: string[], input?: string) {
 	return new Promise<boolean>((resolve) => {
 		const child = spawn(argv[0]!, argv.slice(1), {
 			stdio: [
@@ -40,7 +40,7 @@ export async function open_url(url: string): Promise<boolean> {
 	else if (process.platform !== 'win32')
 		opener = first_available([['xdg-open'], ['gio', 'open']]);
 
-	return opener ? run([...opener, url]) : false;
+	return opener ? run_desktop_tool([...opener, url]) : false;
 }
 
 export async function copy_text(text: string): Promise<boolean> {
@@ -53,7 +53,7 @@ export async function copy_text(text: string): Promise<boolean> {
 					['xsel', '--clipboard', '--input'],
 				]);
 
-	return copier ? run(copier, text) : false;
+	return copier ? run_desktop_tool(copier, text) : false;
 }
 
 // Read just text, preserving any trailing newline the user copied.

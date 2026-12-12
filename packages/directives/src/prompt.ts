@@ -1,6 +1,6 @@
 import { specs, type DirectiveSpec } from './specs.ts';
 
-function line(spec: DirectiveSpec) {
+function directive_line(spec: DirectiveSpec) {
 	const args = Object.entries(spec.args).map(([key, arg]) => {
 		let shown = 'text';
 
@@ -26,6 +26,6 @@ export const directives_prompt =
 	'Components only show data: never put code or HTML in them. Use them when they make the answer clearer, not on every reply. Directives:\n' +
 	specs
 		.filter((spec) => !spec.internal)
-		.map(line)
+		.map(directive_line)
 		.join('\n') +
 	'\nNever write ::change, ::check, ::widget, ::skill or ::view; the app inserts them where edits, checks, watched widgets, loaded skills and views happen.';

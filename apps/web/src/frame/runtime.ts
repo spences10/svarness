@@ -15,7 +15,7 @@ import Frame from './frame.svelte';
 import { frame_modules, frame_start } from './modules.ts';
 import { parse_render, type SizeMessage } from './protocol.ts';
 
-const modules: Record<
+const frame_imports: Record<
 	(typeof frame_modules)[number],
 	Record<string, unknown>
 > = {
@@ -25,7 +25,7 @@ const modules: Record<
 	[view_library]: library,
 };
 
-(globalThis as Record<symbol, unknown>)[view_modules] = modules;
+(globalThis as Record<symbol, unknown>)[view_modules] = frame_imports;
 
 function start(view_component: Component<{ data: unknown }>) {
 	let current: ReturnType<typeof mount> | undefined;

@@ -19,11 +19,11 @@ export type InlineRole =
 	| 'transparent'
 	| 'other';
 
-const blank = (child: string | MarkdownNode) =>
+const whitespace_child = (child: string | MarkdownNode) =>
 	typeof child === 'string' && !child.trim();
 
 function sole_child(node: MarkdownNode, kind: string) {
-	const kids = node.children.filter((c) => !blank(c));
+	const kids = node.children.filter((c) => !whitespace_child(c));
 	const only = kids.length === 1 ? kids[0] : undefined;
 
 	return typeof only === 'object' && only.kind === kind;

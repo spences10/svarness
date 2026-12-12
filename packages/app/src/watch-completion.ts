@@ -6,7 +6,7 @@ import { range_completion } from './commands/observability-command.ts';
 import { storage_completion } from './commands/storage-command.ts';
 
 // Short names that do not start the source name.
-const aliases = new Map([['status', 'git_status']]);
+const source_aliases = new Map([['status', 'git_status']]);
 
 // A source by exact name, alias, or the one source whose name starts with the
 // text (`git` is `git_status`). Several matches resolve to none.
@@ -18,7 +18,7 @@ export function find_source<T extends { name: string }>(
 	const exact = sources.find((s) => s.name === name);
 
 	if (exact) return exact;
-	const alias = aliases.get(name);
+	const alias = source_aliases.get(name);
 	const aliased = alias && sources.find((s) => s.name === alias);
 
 	if (aliased) return aliased;

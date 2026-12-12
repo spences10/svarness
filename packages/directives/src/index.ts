@@ -14,5 +14,6 @@ export { tree_lines, type TreeEntry, type TreeLine } from './tree.ts';
 export {
 	validate,
 	type DirectiveArgs,
-	type Validation,
+	type DirectiveValidation,
+	type DirectiveValidation as Validation,
 } from './validate.ts';
