@@ -1,3 +1,10 @@
+type TranscriptDraft = {
+	text(): string;
+	caret(): number;
+	// Replaces the draft and puts the caret at `caret`.
+	set(text: string, caret: number): void;
+};
+
 // Puts transcripts into a draft at the caret as they arrive. Only the
 // current, unconfirmed phrase is replaced when the service revises it;
 // text the user typed or edited is never overwritten.
@@ -5,19 +12,21 @@ export class LiveTranscript {
 	#preview?: { before: string; words: string; after: string };
 	#edited = false;
 
-	readonly #draft: {
-		text(): string;
-		caret(): number;
-		// Replaces the draft and puts the caret at `caret`.
-		set(text: string, caret: number): void;
-	};
+	readonly #draft: TranscriptDraft;
 
-	constructor(draft: {
-		text(): string;
-		caret(): number;
-		set(text: string, caret: number): void;
-	}) {
+	// Take back only spaces typed before the hold was recognised.
+	constructor(draft: TranscriptDraft, typed = 0) {
 		this.#draft = draft;
+
+		if (!typed) return;
+		const text = draft.text();
+		const caret = draft.caret();
+		let from = caret;
+
+		while (from > caret - typed && text[from - 1] === ' ') from--;
+
+		if (from < caret)
+			draft.set(text.slice(0, from) + text.slice(caret), from);
 	}
 
 	update(words_in: string, final: boolean) {

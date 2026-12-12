@@ -33,6 +33,14 @@ describe('with repeat and release events', () => {
 		expect(calls).toEqual(['start 2', 'stop']);
 	});
 
+	test('a released repeat ends the hold', () => {
+		const { hold, calls, space } = setup();
+		space('press', 0);
+		expect(hold.key(false, true)).toBe(true);
+		expect(hold.key(true, true)).toBe(true);
+		expect(calls).toEqual(['start 1', 'stop']);
+	});
+
 	test('a tap is a space', () => {
 		const { calls, space } = setup();
 

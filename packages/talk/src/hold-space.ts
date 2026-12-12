@@ -63,6 +63,15 @@ export class HoldSpace {
 		return !['idle', 'pending'].includes(this.#state.name);
 	}
 
+	key(release: boolean, repeat: boolean) {
+		const down = repeat ? 'repeat' : 'press';
+
+		return this.space({
+			kind: release ? 'release' : down,
+			at: Date.now(),
+		});
+	}
+
 	// A Space event. Returns true when the event is consumed, so the space
 	// is not typed.
 	space(event: SpaceEvent): boolean {

@@ -1,12 +1,12 @@
 import type { ClientExtension } from '../extension.ts';
-import { Dictation } from './dictation.svelte.ts';
+import { BrowserDictation } from './dictation.svelte.ts';
 
 // Talk in the page: hold Space, as in the terminal. Its server half is the
 // terminal's talk extension (apps/terminal/src/extensions/talk/web.ts).
 export const talk: ClientExtension = {
 	id: 'talk',
 	mount(host) {
-		const dictation = new Dictation(host);
+		const dictation = new BrowserDictation(host);
 
 		return {
 			start: () => void dictation.refresh(),
