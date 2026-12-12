@@ -7,21 +7,6 @@ import type {
 import type { Caching, RequestSettings } from '@svarness/model';
 import type { Settings } from './settings.svelte.ts';
 
-// When to compact by itself and how much recent text stays; Pi's default
-// fills in what a choice leaves out.
-export function compaction_settings(
-	choice: string,
-	keep = 'pi',
-): CompactionSettings {
-	if (choice === 'off') return { enabled: false };
-
-	return {
-		enabled: true,
-		...(choice !== 'pi' && { reserve_tokens: Number(choice) }),
-		...(keep !== 'pi' && { keep_recent_tokens: Number(keep) }),
-	};
-}
-
 // How the provider caches a request: under the session's id, for the length
 // a saved choice stands for; unknown is Pi's default, 5 minutes.
 export function caching_of(
@@ -43,10 +28,23 @@ export const gated_context =
 	() =>
 		settings.context_sidecar === 'on' ? source() : undefined;
 
-// A number of Request timeout, Request retries or Max reply length; the
-// choice "pi" leaves it to the provider's own default.
+// The choice "pi" leaves the number at its default.
 const optional_number = (choice: string) =>
 	choice === 'pi' ? undefined : Number(choice);
+
+// The threshold is automatic only; /compact uses the same retention.
+export function compaction_settings(
+	choice: string,
+	keep = 'pi',
+): CompactionSettings {
+	const enabled = choice !== 'off';
+
+	return {
+		enabled,
+		reserve_tokens: enabled ? optional_number(choice) : undefined,
+		keep_recent_tokens: optional_number(keep),
+	};
+}
 
 // How model requests are made, from the saved choices.
 export const request_settings = (choices: {

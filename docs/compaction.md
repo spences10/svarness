@@ -14,9 +14,9 @@ transcript, `/history`, search and `/rewind` still have every turn.
 - **Automatic:** after a turn, once fewer tokens of the model's window
   are left than the Compact automatically setting (F2), the
   conversation compacts before the next message goes. The default is
-  Pi's `DEFAULT_COMPACTION_SETTINGS`: 16,384 tokens left. Off turns it
-  off.
-- **`/compact [focus]`:** compacts now. Text after the command tells
+  Pi's `DEFAULT_COMPACTION_SETTINGS`: 16,384 tokens left.
+- **`/compact [focus]`:** compacts now. It uses Keep when compacting
+  even when automatic compaction is off. Text after the command tells
   the summary what to focus on.
 
 What happens:

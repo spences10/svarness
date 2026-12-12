@@ -86,17 +86,19 @@ test('Keep when compacting round-trips and reaches the compaction settings', () 
 	expect(settings.turn_options.compaction()).toEqual({
 		enabled: true,
 	});
+	settings.set('compaction', '32768');
 	settings.set('compaction_keep', '40000');
 	expect(store.data.get('compaction_keep')).toBe('40000');
-	expect(new Settings(store, '/a').turn_options.compaction()).toEqual(
-		{
-			enabled: true,
-			keep_recent_tokens: 40000,
-		},
-	);
-	settings.set('compaction', 'off');
-	expect(settings.turn_options.compaction()).toEqual({
+	const saved = new Settings(store, '/a');
+	expect(saved.turn_options.compaction()).toEqual({
+		enabled: true,
+		reserve_tokens: 32768,
+		keep_recent_tokens: 40000,
+	});
+	saved.set('compaction', 'off');
+	expect(saved.turn_options.compaction()).toEqual({
 		enabled: false,
+		keep_recent_tokens: 40000,
 	});
 });
 
