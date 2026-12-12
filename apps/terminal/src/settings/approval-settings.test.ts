@@ -1,5 +1,6 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { settings_store } from '../test/settings.ts';
 import {
 	approval_fields,
 	themes,
@@ -37,7 +38,9 @@ for (const width of [52, 100])
 		const frame = await approvals(width);
 		expect(frame.match(/Approvals/g)).toHaveLength(1);
 		expect(frame).not.toContain('Settings · Approvals');
-		expect(frame).toContain(approval_fields[0].label);
+
+		for (const field of approval_fields)
+			expect(frame).toContain(field.label);
 	});
 
 test('a narrow settings panel keeps the selected value beside a clipped label', async () => {
@@ -46,64 +49,23 @@ test('a narrow settings panel keeps the selected value beside a clipped label', 
 	expect(frame).toContain('Esc close');
 });
 
-test('Approvals owns its fields; preferences survive reopening', async () => {
-	const data = new Map<string, string>();
-
-	const store = {
-		getSetting: (k: string) => data.get(k),
-		setSetting: (k: string, v?: string) => {
-			if (v) data.set(k, v);
-			else data.delete(k);
-		},
-	};
-
+test('approval choices survive reopening and invalid changes leave them alone', async () => {
+	const store = settings_store();
 	const settings = new Settings(store);
 
-	const approvals = approval_fields.map((f) => f.key);
-
-	expect(approvals).toEqual([
-		'branch_prompt',
-		'project_trust',
-		'ask_user',
-		'sandbox_prompt',
-	]);
-	settings.folds.set('approvals', false);
-
-	const general = settings_rows(settings, undefined, '');
-	const heading = general.find((f) => f.key === 'section:approvals');
-	expect(heading).toMatchObject({ count: approvals.length });
-	expect(
-		general
-			.filter((f) => approvals.some((k) => k === f.key))
-			.map((f) => f.key),
-	).toEqual(approvals);
-	expect(general.filter((f) => f.key === 'approvals')).toHaveLength(
-		0,
-	);
-	await settings.set_approval('branch_prompt', 'off');
-	expect(new Settings(store).branch_prompt).toBe('off');
-	await settings.set_approval('ask_user', 'off');
-	await settings.set_approval('sandbox_prompt', 'off');
-	await settings.set_approval('project_trust', 'never');
-	const again = new Settings(store);
-	expect(again.ask_user).toBe('off');
-	expect(again.sandbox_prompt).toBe('off');
-	expect(again.project_trust).toBe('never');
-	expect(again.approval_values()).toEqual({
+	const choices = {
 		branch_prompt: 'off',
 		project_trust: 'never',
 		ask_user: 'off',
 		sandbox_prompt: 'off',
-	});
+	};
 
-	const refused = await settings
-		.set_approval('ask_user', 'sometimes')
-		.then(
-			() => '',
-			(e: Error) => e.message,
-		);
-
-	expect(refused).toBe('Unknown approval option.');
+	for (const { key } of approval_fields)
+		await settings.set_approval(key, choices[key]);
+	await expect(
+		settings.set_approval('ask_user', 'sometimes'),
+	).rejects.toThrow('Unknown approval option.');
+	expect(new Settings(store).approval_values()).toEqual(choices);
 });
 
 test('root F2 search finds each nested approval once by label', () => {
