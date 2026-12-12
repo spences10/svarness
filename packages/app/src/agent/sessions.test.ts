@@ -172,24 +172,65 @@ test('a session’s usage includes its agents, a line each', async () => {
 			() => s.session.services.usage('session').agents?.length === 1,
 		);
 
+		const failed = {
+			started_at: 10,
+			ended_at: 30,
+			is_error: true,
+			result_bytes: 4,
+		};
+
+		const { telemetry } = s.stores;
+		telemetry.record('/project', s.agents.session_of('scout'), 1, {
+			requests: [],
+			tools: [
+				{ ...failed, name: 'read_file', call_id: 'd' },
+				{ ...failed, name: 'list', call_id: 'e' },
+			],
+		});
+		telemetry.record('/project', 'other', 0, {
+			requests: [],
+			tools: [{ ...failed, name: 'other', call_id: 'f' }],
+		});
+		telemetry.record_side(
+			'/project',
+			s.session.services.current_session(),
+			{
+				...record(100),
+				kind: 'naming',
+			},
+		);
+
 		const session = s.session.services.usage('session');
 		expect(session.agents?.[0]).toMatchObject({
 			name: 'scout',
 			requests: 1,
-			tools: 1,
+			tools: 3,
 			input_tokens: 2000,
 		});
-		// 1000 in the coordinator's reply, 2000 in the agent's.
+		// 1000 in the coordinator's reply, 2000 in the agent's, 100 in naming.
 		expect(session.totals).toMatchObject({
-			turns: 2,
+			turns: 3,
 			requests: 2,
-			tools: 2,
-			input_tokens: 3000,
+			tools: 4,
+			tool_errors: 2,
+			input_tokens: 3100,
 		});
+		expect(session.side).toMatchObject([
+			{ kind: 'naming', requests: 1 },
+		]);
+		expect(session.tools).toEqual([
+			{ name: 'read_file', calls: 3, errors: 1, avg_ms: 9 },
+			{ name: 'list', calls: 1, errors: 1, avg_ms: 20 },
+		]);
 
 		// The workspace sums the agent once, as a session of its own.
 		const workspace = s.session.services.usage('workspace');
-		expect(workspace.totals.input_tokens).toBe(3000);
+		expect(workspace.totals.input_tokens).toBe(3100);
+		expect(workspace.totals.tools).toBe(5);
+		expect(workspace.tools).toEqual([
+			...session.tools,
+			{ name: 'other', calls: 1, errors: 1, avg_ms: 20 },
+		]);
 		expect(workspace.agents).toBeUndefined();
 
 		const text = notice_text(usage_notice(s.session.services));
