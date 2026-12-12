@@ -13,7 +13,11 @@ import { header_label } from '@svarness/app/model-choices';
 import { log_redactor, prune_events } from '@svarness/app/observe';
 import { open_session_stores } from '@svarness/app/open-stores';
 import { history_recall } from '@svarness/app/recall';
-import { reopen_session } from '@svarness/app/reload';
+import {
+	capture_reload,
+	reopen_session,
+	type ReloadSession,
+} from '@svarness/app/reload';
 import {
 	bind_session_services,
 	type SessionStores,
@@ -104,7 +108,7 @@ export type OpenInput = {
 	// The renderer /reload keeps, so the app is drawn in the same terminal.
 	renderer?: Mounted['renderer'];
 	// The session /reload was in, to open again.
-	resume?: string;
+	resume?: ReloadSession;
 	// What says the app is being built again, drawn until it is.
 	cover?: Cover;
 };
@@ -113,7 +117,7 @@ export type OpenInput = {
 export type OpenApp = {
 	renderer: Mounted['renderer'];
 	// The session the app is in, so /reload opens it again.
-	session(): string;
+	session(): ReloadSession;
 	// Unmounts what it drew and closes what it opened.
 	close(): Promise<void>;
 };
@@ -195,6 +199,8 @@ type Built = {
 	live: ReturnType<typeof open_live_model> | undefined;
 	access: ModelAccess | undefined;
 	storage: StorageServices;
+	database: string;
+	resume?: ReloadSession;
 };
 
 // Ended agents come from history; a running agent shows its live status.
@@ -222,6 +228,8 @@ function start_app({
 	live,
 	access,
 	storage,
+	database,
+	resume,
 }: Built) {
 	let sidecar: (() => ContextStore) | undefined;
 	let current: (() => string) | undefined;
@@ -261,26 +269,22 @@ function start_app({
 		}),
 	);
 
-	session.services.storage = storage;
+	const { services } = session;
+	services.storage = storage;
 	sidecar = session.context;
-	current = () => session.services.current_session();
+	current = () => services.current_session();
 
 	if (live) bind_live_services(session, live, conversation);
 
-	track_agents(session.services, stores, workspace, live);
-	sources.push(create_usage_source(conversation, session.services));
+	track_agents(services, stores, workspace, live);
+	sources.push(create_usage_source(conversation, services));
 
-	// /reload opened the session it was in, and the app says so.
-	const carried = reopen_session(
-		input.resume,
-		stores.history,
-		session.services,
-		workspace,
-	);
+	const app = { database, services, conversation };
+	const carried = reopen_session(resume, stores.history, app);
 
 	const props: AppProps = {
 		conversation,
-		services: session.services,
+		services,
 		settings,
 		cwd: input.cwd,
 		mode: run_label,
@@ -289,21 +293,14 @@ function start_app({
 		startup_notice: startup_message(carried, access),
 		welcome: input.demo?.welcome,
 		earlier_prompts: () =>
-			stores.history.prompts(
-				workspace,
-				session.services.current_session(),
-			),
+			stores.history.prompts(workspace, services.current_session()),
 	};
 
-	const disconnect = connect_peers(
-		slots,
-		workspace,
-		session.services,
-	);
+	const disconnect = connect_peers(slots, workspace, services);
 
 	return {
 		props,
-		session: () => session.services.current_session(),
+		session: () => capture_reload(app),
 		close() {
 			disconnect?.();
 			session.dispose();
@@ -315,7 +312,10 @@ function start_app({
 // Opens one app and draws it: in `input.renderer` when /reload keeps it, in a
 // new one otherwise. A failure closes everything it opened and hands the
 // terminal back.
-export async function open_app(input: OpenInput): Promise<OpenApp> {
+export async function open_app({
+	resume,
+	...input
+}: OpenInput): Promise<OpenApp> {
 	const opened: (() => void | Promise<void>)[] = [];
 
 	// Closes what was opened, newest first; one close failing does not stop
@@ -348,7 +348,7 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 			access,
 			input.live,
 			input.flags?.check ?? input.demo?.check,
-			input.resume,
+			resume?.id,
 		);
 
 		settings.use_database(database_view(location));
@@ -376,6 +376,8 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 			live,
 			access,
 			storage: storage_services(db, location, stores),
+			database: location.path,
+			resume,
 		});
 
 		opened.push(() => app.close());

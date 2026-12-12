@@ -86,8 +86,11 @@ workspace’s real path; it is not available in the offline demo. See
   callout confirms the conversation was restored or warns that a new
   one started because no saved conversation was found. `AGENTS.md`,
   skills and the role file are read at each reply anyway. It waits for
-  a running turn to end and saves the session first. The browser twin
-  stops with the old app, so `/web` starts a new one. Code is not
+  a running turn to end and saves the session first. When the same
+  transcript reopens from the same database, `/reload` carries the
+  unsummarised tool rounds, context meter and `/context` breakdown in
+  memory ([reload.ts](../packages/app/src/reload.ts)). The browser
+  twin stops with the old app, so `/web` starts a new one. Code is not
   reloaded: a new version of svarness, or an edit to its own source,
   needs a restart.
   [apps/terminal/src/open-app.ts](../apps/terminal/src/open-app.ts).

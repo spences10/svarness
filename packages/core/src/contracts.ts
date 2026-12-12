@@ -191,7 +191,9 @@ export type ChatMessage = {
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
 	commands?: CommandRun[];
-	// Assistant messages only. Never part of transcript_text() or sent back.
+	// Model-owned rounds and the display text they cover. Live only.
+	tool_context?: { messages: unknown[]; text_end: number };
+	// Display thinking is never used to reconstruct model messages.
 	thinking?: Thinking;
 	// Assistant messages only. Never part of transcript_text().
 	telemetry?: Telemetry;
@@ -286,6 +288,8 @@ export type ReplyInput = {
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
+	// Only after all calls in the response have results, before steering.
+	on_round?: (round: readonly unknown[]) => void;
 	// Absent: no write tools.
 	on_change?: (request: ChangeRequest) => Promise<ToolOutcome>;
 	// Present: the model can run shell commands. The model layer bounds the text.

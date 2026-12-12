@@ -24,8 +24,9 @@ What happens:
 - The cut is at a user message, so a turn is never split. The latest
   turns, about 20,000 tokens by default (Pi's `keepRecentTokens`; Keep
   when compacting in F2 sets it), stay as they are. If nothing older
-  is left, nothing happens. Earlier turns are sent as their text only,
-  so a tool call and its result are never separated.
+  is left, nothing happens. In a live conversation, each tool call
+  stays with its results. Pi counts both when choosing the cut and
+  includes them in the summary request, truncating long results.
 - The current model writes the summary with Pi's
   `generateSummaryWithUsage`, without thinking. A later compaction
   updates the earlier summary instead of starting over.
@@ -37,8 +38,10 @@ What happens:
   (an estimate). Click it, or press Ctrl+T in the terminal, to read
   the summary. The context meter drops to the estimate until the next
   request.
-- The summary is saved with the session, so a resume sends the same
-  thing.
+- The summary is saved with the session. Tool rounds stay in memory
+  across [`/reload`](sessions.md#saved-sessions) until summarised or
+  the conversation closes. `/resume` sends the saved summary and
+  recent transcript, without raw tool rounds.
 
 Cost: the summary is one request, recorded in `/usage` as the side
 request kind `compaction`. Its input is the summarised turns: up to
@@ -47,8 +50,8 @@ the model's window less the kept turns and the reserve.
 Undo, rewind and branch: `/undo` works across a compaction; the next
 request lists the reverted files beside the summary. Rewinding or
 branching at or before the turn that carries a compaction drops it,
-and the notice says so: those turns are sent in full again until the
-next compaction.
+and the notice says so. The transcript of those turns is sent again;
+raw tool rounds already summarised are not restored.
 
 Source:
 [packages/core/src/compaction.ts](../packages/core/src/compaction.ts),

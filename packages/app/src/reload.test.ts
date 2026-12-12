@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import {
+	capture_reload,
 	reload_command,
 	reopen_session,
 	take_reload,
@@ -82,19 +83,27 @@ describe('/reload stops the app it is in', () => {
 });
 
 describe('/reload opens the session it was in', () => {
-	const history = (saved: boolean) => ({
-		load: () => (saved ? [] : undefined),
-	});
-
 	// Opens `resume` and says whether the app was already in that session.
 	const reopen = (resume: string | undefined, saved: boolean) => {
 		const resumed: string[] = [];
 
+		const app = {
+			database: 'state.db',
+			conversation: { messages: [] },
+			services: {
+				workspace: 'workspace',
+				current_session: () => resume ?? 'fresh',
+				resume_session: (id: string) => void resumed.push(id),
+			},
+		};
+
 		const carried = reopen_session(
-			resume,
-			history(saved),
-			{ resume_session: (id) => void resumed.push(id) },
-			'workspace',
+			resume ? capture_reload(app) : undefined,
+			{
+				title: () =>
+					saved ? { title: 'test', source: 'manual' } : undefined,
+			},
+			app,
 		);
 
 		return { resumed, carried };

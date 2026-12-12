@@ -47,6 +47,25 @@ export function joined_message(
 	return user;
 }
 
+// Attach a complete round to the reply it belongs to before steering
+// advances to a new one. No provider data goes into the transcript.
+export function record_round(
+	reply: ChatMessage,
+	round: readonly unknown[],
+) {
+	reply.tool_context ??= { messages: [], text_end: 0 };
+	reply.tool_context.messages.push(...round);
+	reply.tool_context.text_end = reply.text.length;
+}
+
+// A failed request can return the draft for retry only if nothing ran.
+export const untouched = (reply: ChatMessage) =>
+	!reply.text &&
+	!reply.tool_context &&
+	!reply.changes?.length &&
+	!reply.commands?.length &&
+	!reply.views?.length;
+
 // The empty reply a user message starts, already thinking.
 export const empty_reply = (): ChatMessage => ({
 	role: 'assistant',

@@ -120,21 +120,31 @@ export function sent_messages(
 ): ChatMessage[] {
 	const at = last_compaction(messages);
 
-	if (at < 0) return [...messages];
+	if (at < 0) return messages.map(model_message);
 
 	return [
 		{ role: 'user', text: summary_text(messages, at) },
-		...messages.slice(at),
+		...messages.slice(at).map(model_message),
 	];
 }
 
-// A message as the model reads it: its transcript text and images.
-export const model_message = (message: ChatMessage): ChatMessage => ({
-	role: message.role,
-	text: transcript_text(message),
-	...(message.images?.length && { images: message.images }),
-	...(message.compaction && { compaction: message.compaction }),
-});
+// The rounds already contain the assistant's earlier paragraphs. Replay
+// only the tail as text, still including current receipts (e.g. /undo).
+export function model_message(message: ChatMessage): ChatMessage {
+	const { role, images, compaction, tool_context } = message;
+
+	const text = tool_context
+		? message.text.slice(tool_context.text_end).replace(/^\n\n/, '')
+		: message.text;
+
+	return {
+		role,
+		text: transcript_text({ ...message, text }),
+		...(tool_context && { tool_context }),
+		...(images?.length && { images }),
+		...(compaction && { compaction }),
+	};
+}
 
 // Where to compact now, or undefined when it is not due (unless forced) or
 // nothing older than the kept turns is left.
@@ -184,15 +194,12 @@ export async function write_compaction({
 	pinned,
 	signal,
 }: CompactRun): Promise<Compaction> {
-	const sent = messages.map(model_message);
 	const before = messages.slice(0, plan.at);
 	const turns = build_turns(before);
 
 	const { summary, tokens } = await side.summarize({
-		messages: sent
-			.slice(plan.from, plan.at)
-			.map(({ role, text }) => ({ role, text })),
-		previous: sent[plan.from]?.compaction?.summary,
+		messages: before.slice(plan.from).map(model_message),
+		previous: messages[plan.from]?.compaction?.summary,
 		focus,
 		signal,
 	});
@@ -215,6 +222,17 @@ export async function write_compaction({
 		),
 		...(focus && { focus }),
 	};
+}
+
+// Drop the live payloads only once their summary has succeeded.
+export function apply_compaction(
+	messages: ChatMessage[],
+	{ from, at }: CompactionPlan,
+	compaction: Compaction,
+) {
+	messages[at].compaction = compaction;
+
+	for (let i = from; i < at; i++) delete messages[i].tool_context;
 }
 
 // True once for each request that finished: automatic compaction is

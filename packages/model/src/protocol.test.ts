@@ -11,6 +11,7 @@ import type {
 	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/core';
+import { Conversation, transcript_text } from '@svarness/core';
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { rejects } from 'node:assert/strict';
@@ -18,9 +19,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
+import { compaction_plan } from './compaction.ts';
 import { blocked_note } from './images.ts';
 import { create_live_model } from './index.ts';
-import { bind_model, consume_stream } from './protocol.ts';
+import { bind_model, consume_stream, replay } from './protocol.ts';
 import { default_role, save_role } from './role-file.ts';
 
 const model_info = {
@@ -1282,6 +1284,121 @@ test('change tool descriptions say nothing of review, rules or policy files', as
 	expect(request!.systemPrompt).not.toMatch(
 		/declined|guardrails|REDACTED|coding rule/,
 	);
+});
+
+test('a follow-up reuses complete native rounds once, without adding tool payloads to the transcript', async () => {
+	const requests: Context[] = [];
+
+	const calls = asking(
+		tool_call('a', 'read', { path: 'README.md' }),
+		tool_call('b', 'read', { path: 'missing' }),
+	);
+
+	calls.content.unshift(
+		{ type: 'thinking', thinking: '', thinkingSignature: 'opaque' },
+		{ type: 'text', text: 'Checking.' },
+	);
+
+	const model = bind_model(async (build, _signal, stream) => {
+		requests.push(build(model_info));
+
+		if (requests.length === 1) {
+			stream?.('Checking.');
+
+			return calls;
+		}
+
+		stream?.('Done.');
+
+		return {
+			...answering('Done.'),
+			usage: { ...answer.usage, input: 5000 },
+		};
+	}, fixture());
+
+	const chat = new Conversation({ model });
+	await chat.send('read');
+	await chat.send('what did you find?');
+
+	expect(chat.error).toBeUndefined();
+	expect(transcript_text(chat.messages[1])).toBe(
+		'Checking.\n\nDone.',
+	);
+	const sent = requests[2].messages;
+	expect(sent.slice(1, 4)).toEqual(requests[1].messages.slice(1));
+	expect(sent[3]).toMatchObject({
+		role: 'toolResult',
+		isError: true,
+	});
+	expect(sent.slice(4).map((m) => m.content)).toEqual([
+		[{ type: 'text', text: 'Done.' }],
+		'what did you find?',
+	]);
+
+	const labels = model
+		.breakdown?.(chat.messages)
+		?.parts.map((p) => p.label);
+
+	expect(labels).toContain('Tool result · read');
+	expect(labels).toContain('Tool calls');
+
+	await chat.rewind(0, { files: false });
+	await chat.send('new question');
+	expect(requests.at(-1)?.messages).toHaveLength(1);
+});
+
+test('compaction measures tool results, summarises old rounds and keeps recent ones paired', async () => {
+	const requests: Context[] = [];
+	const tools = fixture();
+	tools.read = async (path) => path + 'x'.repeat(4000);
+
+	const model = bind_model(async (build, _signal, stream) => {
+		requests.push(build(model_info));
+
+		if (requests.length === 1 || requests.length === 3) {
+			const path = requests.length === 1 ? 'old' : 'recent';
+
+			return asking(tool_call(path, 'read', { path }));
+		}
+
+		stream?.('Done.');
+
+		return answering('Done.');
+	}, tools);
+
+	const summaries: Context['messages'][] = [];
+
+	const chat = new Conversation({
+		model: {
+			...model,
+			plan_compaction: compaction_plan,
+			async summarize({ messages }) {
+				summaries.push(replay(messages, model_info));
+
+				return { summary: 'Read the old file.', tokens: 5 };
+			},
+		},
+		compaction: () => ({ enabled: false, keep_recent_tokens: 500 }),
+	});
+
+	await chat.send('first');
+	await chat.send('second');
+	const compacted = await chat.compact();
+	expect(compacted?.turns).toBe(1);
+	expect(compacted?.tokens_after).toBeGreaterThan(1000);
+	expect(summaries[0][2]).toMatchObject({
+		role: 'toolResult',
+		toolCallId: 'old',
+	});
+	expect(chat.messages[1].tool_context).toBeUndefined();
+	await chat.send('next');
+	const sent = requests.at(-1)!.messages;
+	expect(sent[0].content).toContain('Read the old file.');
+	expect(
+		sent
+			.filter((m) => m.role === 'toolResult')
+			.map((m) => m.toolCallId),
+	).toEqual(['recent']);
 });
 
 test('a steering message joins the turn after the tool results, before the next request', async () => {

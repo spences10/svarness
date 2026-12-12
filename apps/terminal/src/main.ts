@@ -1,6 +1,9 @@
 import { parse_launch, usage } from '@svarness/app/args';
 import { create_demo } from '@svarness/app/demo';
-import { until_stopped } from '@svarness/app/reload';
+import {
+	until_stopped,
+	type ReloadSession,
+} from '@svarness/app/reload';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { route_warnings } from '@svarness/app/warnings';
 import { Settings } from '@svarness/app/settings/settings.svelte';
@@ -62,7 +65,7 @@ async function main() {
 
 		let renderer: OpenApp['renderer'] | undefined;
 		// The session the last app was in, for /reload to open again.
-		let resume: string | undefined;
+		let resume: ReloadSession | undefined;
 		// What says the app is being built again, until it is.
 		let cover: Cover | undefined;
 
@@ -79,11 +82,12 @@ async function main() {
 
 			renderer = app.renderer;
 			cover = undefined;
+			resume = undefined;
 
 			// The reader closed the app, or /reload asked for a new one.
 			const stop = await until_stopped(renderer);
 
-			resume = app.session();
+			if (stop === 'reload') resume = app.session();
 
 			await app.close();
 
