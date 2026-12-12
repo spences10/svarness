@@ -30,14 +30,12 @@ export {
 
 export {
 	file_error,
-	has_control,
 	inside,
 	invalid_path_chars,
 	list_entries,
 	list_inspected,
 	missing_error,
 	read_bytes,
-	write_bytes,
 } from './file-checks.ts';
 
 export { coded, for_model, TooLarge } from './read-failure.ts';

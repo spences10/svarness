@@ -302,6 +302,21 @@ test('invalid change arguments become error results without calling on_change', 
 			...tool_call('6', 'write_file', { path: 'a', contents: '' }),
 			argumentsError: 'sensitive malformed JSON',
 		},
+		tool_call('7', 'write_file', {
+			path: 'a',
+			contents: '界'.repeat(90_000),
+		}),
+		tool_call('8', 'write_file', { path: 'a', contents: 'a\0b' }),
+		tool_call('9', 'edit_file', {
+			path: 'a',
+			old_text: '界'.repeat(90_000),
+			new_text: '',
+		}),
+		tool_call('10', 'edit_file', {
+			path: 'a',
+			old_text: 'x',
+			new_text: '\x7f',
+		}),
 	];
 
 	const model = bind_model(async (build) => {

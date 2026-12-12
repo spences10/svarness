@@ -111,8 +111,21 @@ for (const transfer of ['api', 'shell'] as const) {
 			).toBe('hello');
 		});
 
+		test('rejects invalid writes before staging anything', async () => {
+			await rejects(
+				writer.write('bad/big', null, '界'.repeat(90_000), signal),
+				/Size limit/,
+			);
+			await rejects(
+				writer.write('bad/nul', null, 'a\0b', signal),
+				/UTF-8/,
+			);
+			await rejects(tools.list('bad', signal), /Not found/);
+		});
+
 		test('writes are compare-and-swap', async () => {
 			const target = await writer.resolve('dir/new.txt', signal);
+			const large = '🌍'.repeat(65_536);
 
 			expect(target).toEqual({ path: 'dir/new.txt' });
 			expect(await writer.snapshot(target.path, signal)).toBeNull();
@@ -123,22 +136,15 @@ for (const transfer of ['api', 'shell'] as const) {
 				await writer.write(target.path, null, 'two', signal),
 			).toBe('stale');
 			expect(
-				await writer.write(
-					target.path,
-					'one',
-					'x'.repeat(100_000),
-					signal,
-				),
+				await writer.write(target.path, 'one', large, signal),
 			).toBe('applied');
-			expect(await writer.snapshot(target.path, signal)).toBe(
-				'x'.repeat(100_000),
-			);
+			expect(await writer.snapshot(target.path, signal)).toBe(large);
 			expect(await writer.remove(target.path, 'one', signal)).toBe(
 				'stale',
 			);
-			expect(
-				await writer.remove(target.path, 'x'.repeat(100_000), signal),
-			).toBe('applied');
+			expect(await writer.remove(target.path, large, signal)).toBe(
+				'applied',
+			);
 			expect(await writer.snapshot(target.path, signal)).toBeNull();
 		});
 

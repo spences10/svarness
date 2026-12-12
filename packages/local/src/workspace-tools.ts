@@ -1,5 +1,6 @@
 import {
 	ToolFailure,
+	write_text_error,
 	type WorkspaceTools,
 	type WorkspaceWriter,
 } from '@svarness/core';
@@ -32,7 +33,6 @@ import {
 	inside,
 	list_entries,
 	list_inspected,
-	write_bytes,
 } from './file-checks.ts';
 import { file_text, read_file } from './file-read.ts';
 import { for_model, fs_error } from './read-failure.ts';
@@ -204,9 +204,9 @@ export async function create_workspace_tools(
 			plain(() => file_text(file_path(path), signal)),
 		async write(path, before, after, signal) {
 			const target = file_path(path);
+			const problem = write_text_error(after);
 
-			if (after.length > write_bytes)
-				throw new Error(`Size limit is ${write_bytes} bytes.`);
+			if (problem) throw new Error(problem);
 
 			return plain(async () => {
 				// Compare-and-swap: a file changed since `before` was read

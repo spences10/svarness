@@ -1,7 +1,12 @@
 // The model's writes in a sandbox: the `WorkspaceWriter` a Conversation
 // takes, compare-and-swap as on the user's machine.
-import type { WorkspaceWriter } from '@svarness/core';
-import { file_error, write_bytes } from '@svarness/local';
+import {
+	utf8_text,
+	write_bytes,
+	write_text_error,
+	type WorkspaceWriter,
+} from '@svarness/core';
+import { file_error } from '@svarness/local';
 import { createHash, randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 import {
@@ -13,7 +18,7 @@ import {
 	script_error,
 	swap_script,
 } from './files.ts';
-import { utf8_text, type SandboxPaths } from './paths.ts';
+import type { SandboxPaths } from './paths.ts';
 import { write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
@@ -83,8 +88,9 @@ export function create_sandbox_writer(
 		},
 		async write(path, before, after, signal) {
 			const file = file_path(path);
+			const problem = write_text_error(after);
 
-			if (after.length > write_bytes) throw new Error(too_large);
+			if (problem) throw new Error(problem);
 
 			const staged = posix.join(
 				posix.dirname(file),
