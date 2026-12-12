@@ -11,10 +11,10 @@ overrides:
 
 catalog:
   '@changesets/cli': ^3.1.0
-  '@earendil-works/pi-ai': 1.8.0
-  '@earendil-works/pi-codemode': 1.8.0
-  '@earendil-works/pi-coding-agent': 1.8.0
-  '@earendil-works/pi-mcp': 1.8.0
+  '@earendil-works/pi-ai': 1.9.0
+  '@earendil-works/pi-codemode': 1.9.0
+  '@earendil-works/pi-coding-agent': 1.9.0
+  '@earendil-works/pi-mcp': 1.9.0
   '@fontsource-variable/jetbrains-mono': ^5.3.0
   '@fontsource-variable/space-grotesk': ^5.3.0
   '@mdsvex/parse': 1.2.0
