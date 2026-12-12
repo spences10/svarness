@@ -1,11 +1,16 @@
 import { context_text } from '@svarness/app/agent/commands';
 import { create_usage_source } from '@svarness/app/usage-source.svelte';
 import { usage_notice } from '@svarness/app/usage-text';
-import { Conversation, type WidgetValue } from '@svarness/core';
+import {
+	Conversation,
+	Widget,
+	type WidgetValue,
+} from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
 import { until } from '@svarness/test-support';
 import { notice_parts, notice_text, themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
+import { flushSync } from 'svelte';
 import { expect, test } from 'vite-plus/test';
 import TestHost from '../directives/test-host.svelte';
 import NoticeBox from '../transcript/notice-box.svelte';
@@ -29,6 +34,36 @@ const usage = () => ({
 
 const summary =
 	'This session · 1 turn · 1 request · 1 tool call (1 failed) · 1.2k in / 50 out · $0.01 · 2.0s';
+
+test('a usage widget started mid-reply reads immediately and refreshes only at idle', () => {
+	const chat = new Conversation({ model: { async reply() {} } });
+	let reads = 0;
+
+	const source = create_usage_source(chat, {
+		usage() {
+			reads++;
+
+			return usage();
+		},
+	});
+
+	chat.phase = 'replying';
+	const widget = new Widget(1, source, {});
+
+	try {
+		expect(widget.value.text).toBe(summary);
+		flushSync();
+		chat.phase = 'checking';
+		flushSync();
+		expect(reads).toBe(1);
+		chat.phase = 'idle';
+		flushSync();
+		expect(reads).toBe(2);
+	} finally {
+		widget.stop();
+		chat.dispose();
+	}
+});
 
 test('the usage directive reads once, the live and restored widgets render their own readings', async () => {
 	const chat = new Conversation({ model: { async reply() {} } });
@@ -64,6 +99,12 @@ test('the usage directive reads once, the live and restored widgets render their
 				},
 			},
 			parts: {
+				changes: () => undefined,
+				command: () => undefined,
+				check: () => undefined,
+				view: () => undefined,
+				diff_lines: () => 12,
+				pin: () => {},
 				owns: () => true,
 				widget: (id: number) => ({
 					id,
