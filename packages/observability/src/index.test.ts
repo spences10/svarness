@@ -20,7 +20,7 @@ const open = (extra: Partial<ObservabilityOptions> = {}) => {
 	const db = open_database(':memory:');
 	const store = open_observability(db, { redact, ...extra });
 
-	return { db, store };
+	return { db, store, record: store.reply_recorder(where) };
 };
 
 const tool_end = (
@@ -82,23 +82,22 @@ test('creates the tables and views, and records the schema version', () => {
 });
 
 test('opening twice keeps the rows', () => {
-	const { db, store } = open();
-	store.record(where, 0, tool_end());
+	const { db, record } = open();
+	record(0, tool_end());
 	open_observability(db, { redact });
 	expect(rows(db)).toHaveLength(1);
 });
 
 test('a failing tool call keeps its arguments and error text', () => {
-	const { db, store } = open();
+	const { db, record } = open();
 
-	store.record(where, 0, {
+	record(0, {
 		type: 'tool_start',
 		call_id: 'c9',
 		name: 'run_command',
 	});
 
-	store.record(
-		where,
+	record(
 		0,
 		tool_end({
 			call_id: 'c9',
@@ -143,8 +142,8 @@ test('a failing tool call keeps its arguments and error text', () => {
 });
 
 test('request events keep the numbers in columns', () => {
-	const { db, store } = open();
-	store.record(where, 0, request());
+	const { db, record, store } = open();
+	record(0, request());
 	store.flush();
 
 	expect(rows(db)[0]).toMatchObject({
@@ -160,10 +159,9 @@ test('request events keep the numbers in columns', () => {
 });
 
 test('a secret in arguments and in the result is not stored', () => {
-	const { db, store } = open();
+	const { db, record } = open();
 
-	store.record(
-		where,
+	record(
 		0,
 		tool_end({
 			is_error: true,
@@ -188,10 +186,9 @@ test('a secret in arguments and in the result is not stored', () => {
 });
 
 test('a payload over the cap is cut and marked, keeping the arguments', () => {
-	const { db, store } = open();
+	const { db, record } = open();
 
-	store.record(
-		where,
+	record(
 		0,
 		tool_end({
 			detail: {
@@ -212,10 +209,9 @@ test('a payload over the cap is cut and marked, keeping the arguments', () => {
 });
 
 test('huge arguments are cut too', () => {
-	const { db, store } = open();
+	const { db, record } = open();
 
-	store.record(
-		where,
+	record(
 		0,
 		tool_end({
 			detail: {
@@ -234,61 +230,59 @@ test('huge arguments are cut too', () => {
 });
 
 test('events are held until a tool call ends, then written together', () => {
-	const { db, store } = open();
-	store.record(where, 0, request());
+	const { db, record } = open();
+	record(0, request());
 
-	store.record(where, 0, {
+	record(0, {
 		type: 'tool_start',
 		call_id: 'c1',
 		name: 'read',
 	});
 	expect(rows(db)).toHaveLength(0);
-	store.record(where, 0, tool_end());
+	record(0, tool_end());
 	expect(rows(db).map((r) => r.sequence)).toEqual([0, 1, 2]);
 });
 
-test('end_turn writes what is held', () => {
-	const { db, store } = open();
-	store.record(where, 0, request());
+test('flush writes what is held', () => {
+	const { db, store, record } = open();
+	record(0, request());
 	expect(rows(db)).toHaveLength(0);
-	store.end_turn();
+	store.flush();
 	expect(rows(db)).toHaveLength(1);
 });
 
 test('a flush is one transaction: a failing row writes none', () => {
 	const failures: string[] = [];
-	const { db, store } = open({ on_error: (e) => failures.push(e) });
+	const { db, record } = open({ on_error: (e) => failures.push(e) });
 
 	db.exec(`CREATE TRIGGER no_boom BEFORE INSERT ON events
 		WHEN new.tool_name = 'boom'
 		BEGIN SELECT RAISE(ABORT, 'refused'); END`);
-	store.record(where, 0, request());
+	record(0, request());
 
-	store.record(where, 0, {
+	record(0, {
 		type: 'tool_start',
 		call_id: 'c1',
 		name: 'boom',
 	});
-	store.record(where, 0, tool_end());
+	record(0, tool_end());
 
 	expect(failures).toHaveLength(1);
 	expect(rows(db)).toHaveLength(0);
 
 	// The log carries on after a failed write.
-	store.record(where, 1, tool_end({ call_id: 'c2' }));
+	record(1, tool_end({ call_id: 'c2' }));
 	expect(rows(db)).toHaveLength(1);
 });
 
 test('a rewound turn that is sent again is a separate run', () => {
-	const { db, store } = open();
-	store.record(where, 0, tool_end());
-	store.end_turn();
-	store.record(
-		where,
+	const { db, store, record } = open();
+	record(0, tool_end());
+	const retry = store.reply_recorder(where);
+	retry(
 		0,
 		tool_end({ call_id: 'c2', started_at: 2000, ended_at: 2100 }),
 	);
-	store.end_turn();
 
 	expect(
 		rows(
@@ -302,11 +296,11 @@ test('a rewound turn that is sent again is a separate run', () => {
 });
 
 test('turn_spans sums a turn', () => {
-	const { db, store } = open();
-	store.record(where, 2, request());
-	store.record(where, 2, tool_end({ is_error: true }));
-	store.record(where, 2, request());
-	store.end_turn();
+	const { db, store, record } = open();
+	record(2, request());
+	record(2, tool_end({ is_error: true }));
+	record(2, request());
+	store.flush();
 
 	expect(
 		rows(
@@ -328,18 +322,16 @@ test('turn_spans sums a turn', () => {
 test('prune drops events past the age limit', () => {
 	const day = 24 * 60 * 60 * 1000;
 	let clock = 100 * day;
-	const { db, store } = open({ days: 14, now: () => clock });
+	const { db, store, record } = open({ days: 14, now: () => clock });
 
-	store.record(
-		where,
+	record(
 		0,
 		tool_end({
 			started_at: clock - 20 * day,
 			ended_at: clock - 20 * day,
 		}),
 	);
-	store.record(
-		where,
+	record(
 		1,
 		tool_end({ call_id: 'new', started_at: clock, ended_at: clock }),
 	);
@@ -359,11 +351,10 @@ test('a longer age limit keeps events a shorter one drops', () => {
 		[90, 2],
 		[365, 3],
 	] as const) {
-		const { db, store } = open({ days, now: () => clock });
+		const { db, store, record } = open({ days, now: () => clock });
 
 		for (const [i, age] of [1, 30, 200].entries())
-			store.record(
-				where,
+			record(
 				i,
 				tool_end({
 					call_id: `c${i}`,
@@ -380,15 +371,14 @@ test('0 days keeps events of any age until the count limit', () => {
 	const day = 24 * 60 * 60 * 1000;
 	const clock = 5000 * day;
 
-	const { db, store } = open({
+	const { db, store, record } = open({
 		days: 0,
 		events: 2,
 		now: () => clock,
 	});
 
 	for (let i = 0; i < 3; i++)
-		store.record(
-			where,
+		record(
 			i,
 			tool_end({
 				call_id: `c${i}`,
@@ -401,13 +391,12 @@ test('0 days keeps events of any age until the count limit', () => {
 });
 
 test('prune keeps only the newest events past the count limit', () => {
-	const { db, store } = open({ events: 3 });
+	const { db, store, record } = open({ events: 3 });
 
 	const at = Date.now();
 
 	for (let i = 0; i < 5; i++)
-		store.record(
-			where,
+		record(
 			i,
 			tool_end({ call_id: `c${i}`, started_at: at, ended_at: at }),
 		);
@@ -420,10 +409,10 @@ test('the default limits are 14 days and 100000 events', () => {
 });
 
 test('text, thinking and skill events are not recorded', () => {
-	const { db, store } = open();
-	store.record(where, 0, { type: 'text', delta: 'hi' });
-	store.record(where, 0, { type: 'thinking', delta: 'hm' });
-	store.record(where, 0, { type: 'skill', name: 's' });
-	store.end_turn();
+	const { db, store, record } = open();
+	record(0, { type: 'text', delta: 'hi' });
+	record(0, { type: 'thinking', delta: 'hm' });
+	record(0, { type: 'skill', name: 's' });
+	store.flush();
 	expect(rows(db)).toHaveLength(0);
 });

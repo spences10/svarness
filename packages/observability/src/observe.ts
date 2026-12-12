@@ -30,7 +30,10 @@ export function observe_model(
 			model.outcome?.(turn_ordinal, outcome);
 		},
 		async reply(input) {
-			const where = { workspace, session_id: session() ?? '' };
+			const record = store.reply_recorder({
+				workspace,
+				session_id: session() ?? '',
+			});
 
 			// Read per event: a steering message adds a user message mid-reply,
 			// and telemetry files what follows it under the next ordinal.
@@ -44,12 +47,12 @@ export function observe_model(
 				await model.reply({
 					...input,
 					on_event(event) {
-						store.record(where, turn_ordinal(), event);
+						record(turn_ordinal(), event);
 						input.on_event(event);
 					},
 				});
 			} finally {
-				store.end_turn();
+				store.flush();
 			}
 		},
 	};

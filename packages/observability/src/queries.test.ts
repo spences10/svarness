@@ -53,21 +53,21 @@ function seeded() {
 	const a = { workspace: '/w1', session_id: 'aaa' };
 	const b = { workspace: '/w2', session_id: 'bbb' };
 
-	store.record(a, 0, request(base, 1000, 0.5));
-	store.record(a, 0, tool('read', base + 10, 100));
-	store.record(a, 0, tool('read', base + 20, 300));
-	store.record(
-		a,
+	const first = store.reply_recorder(a);
+	first(0, request(base, 1000, 0.5));
+	first(0, tool('read', base + 10, 100));
+	first(0, tool('read', base + 20, 300));
+	first(
 		0,
 		tool('run_command', base + 30, 5000, 'Exit code 1.\nboom'),
 	);
-	store.end_turn();
-	store.record(a, 1, request(base + day, 3000, 0.25));
-	store.record(a, 1, tool('read', base + day + 10, 900));
-	store.end_turn();
-	store.record(b, 0, request(base + 2 * day, 2000, 1));
-	store.record(b, 0, tool('grep', base + 2 * day + 10, 50));
-	store.end_turn();
+	const second = store.reply_recorder(a);
+	second(1, request(base + day, 3000, 0.25));
+	second(1, tool('read', base + day + 10, 900));
+	const third = store.reply_recorder(b);
+	third(0, request(base + 2 * day, 2000, 1));
+	third(0, tool('grep', base + 2 * day + 10, 50));
+	store.flush();
 
 	return store;
 }
@@ -278,9 +278,10 @@ test('several events on one day make one bucket', () => {
 	const store = open();
 	const w = { workspace: '/w', session_id: 's' };
 
-	store.record(w, 0, request(base, 10, 1));
-	store.record(w, 0, request(base + 5 * hour, 10, 2));
-	store.end_turn();
+	const record = store.reply_recorder(w);
+	record(0, request(base, 10, 1));
+	record(0, request(base + 5 * hour, 10, 2));
+	store.flush();
 
 	expect(store.overview(everything).days).toEqual([
 		{ day: '2026-01-10', cost_usd: 3, turns: 1 },

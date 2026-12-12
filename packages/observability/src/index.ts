@@ -107,8 +107,6 @@ export function open_observability(
 	const write = row_writer(db);
 	const prune = pruner(db, days, events, now);
 	let buffer: LoggedEvent[] = [];
-	// The run of the turn being recorded.
-	let turn: { key: string; id: string; sequence: number } | undefined;
 
 	// A log that cannot be written must not stop a reply.
 	function flush() {
@@ -134,30 +132,39 @@ export function open_observability(
 		on_error,
 	);
 
-	return {
-		...observability_queries(db),
-		// How many events are stored.
-		event_total: () => event_count(db),
-		// Buffers the event; a finished tool call writes everything held.
-		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
+	// Concurrent replies share the buffer, not the run. A steering
+	// message can change the turn ordinal within a reply.
+	function reply_recorder(where: Where) {
+		let turn:
+			| { ordinal: number; id: string; sequence: number }
+			| undefined;
+
+		return (ordinal: number, event: ReplyEvent) => {
 			const columns = recorded_columns(event, redact, now, on_error);
 
 			if (!columns) return;
-			const key = `${where.workspace}\0${where.session_id}\0${turn_ordinal}`;
 
-			if (turn?.key !== key)
-				turn = { key, id: crypto.randomUUID(), sequence: 0 };
+			if (turn?.ordinal !== ordinal)
+				turn = { ordinal, id: crypto.randomUUID(), sequence: 0 };
+
 			buffer.push({
 				...where,
 				...columns,
 				turn_id: turn.id,
-				turn_ordinal,
+				turn_ordinal: ordinal,
 				sequence: turn.sequence++,
 			});
 
 			if (columns.type === 'tool_end' || buffer.length >= flush_at)
 				flush();
-		},
+		};
+	}
+
+	return {
+		...observability_queries(db),
+		// How many events are stored.
+		event_total: () => event_count(db),
+		reply_recorder,
 		flush,
 		// What became of a turn after its reply ended: the check's result, or
 		// that it was undone or rewound (see outcome_recorder).
@@ -172,12 +179,6 @@ export function open_observability(
 					error instanceof Error ? error.message : String(error),
 				);
 			}
-		},
-		// The turn is over: write what is held, and start a new run next time.
-		// The same ordinal after a rewind is a different run.
-		end_turn() {
-			flush();
-			turn = undefined;
 		},
 		...trace_reader(db, flush),
 		// Drops events past the age or count limit. Returns how many.
