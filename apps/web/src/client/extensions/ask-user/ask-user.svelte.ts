@@ -1,4 +1,4 @@
-import type { Ask } from '@svarness/ask-user';
+import { answer_fits, type Ask } from '@svarness/ask-user';
 import {
 	parse_ask_event,
 	type AskSocketCommand,
@@ -55,18 +55,24 @@ export class AskUser {
 	#send(command: AskSocketCommand) {
 		if (this.#socket?.readyState === WebSocket.OPEN)
 			this.#socket.send(JSON.stringify(command));
-		this.ask = undefined;
+		// The socket's idle event closes the form once the terminal accepts it.
 	}
 
 	answer(picked: readonly string[], text: string) {
-		if (!this.ask) return;
-		const words = text.trim();
+		const ask = this.ask;
+		const words = text.trim() || undefined;
+
+		if (
+			!ask ||
+			!answer_fits(ask, { kind: 'answered', picked, text: words })
+		)
+			return;
 
 		this.#send({
 			kind: 'answer',
-			id: this.ask.id,
+			id: ask.id,
 			picked: [...picked],
-			text: words || undefined,
+			text: words,
 		});
 	}
 

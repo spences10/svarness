@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Ask } from '@svarness/ask-user';
+	import { max_text, type Ask } from '@svarness/ask-user';
+	import { answer_length_hint } from '@svarness/view';
 
 	let {
 		ask,
@@ -21,7 +22,13 @@
 		return single ? [single] : [];
 	});
 
-	let can_answer = $derived(picked.length > 0 || !!text.trim());
+	const error = $derived(
+		answer_length_hint(text.trim().length, max_text),
+	);
+
+	const can_answer = $derived(
+		!error && (picked.length > 0 || !!text.trim()),
+	);
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -90,14 +97,17 @@
 				class="ask-user-text"
 				placeholder="Or type your own answer"
 				aria-label="Your own answer"
+				aria-invalid={!!error}
 				bind:value={text}
 			/>
 		{/if}
 	</fieldset>
-	<p class="ask-user-foot">
-		{ask.multiple ? 'Space ticks · ' : ''}Enter answers{can_answer
-			? ''
-			: ' once you choose or type one'} · Esc dismisses; {ask.dismissed ??
+	<p class="ask-user-foot" aria-live="polite">
+		{#if error}{error}{:else}{ask.multiple
+				? 'Space ticks · '
+				: ''}Enter answers{can_answer
+				? ''
+				: ' once you choose or type one'}{/if} · Esc dismisses; {ask.dismissed ??
 			'the model carries on without an answer'}
 	</p>
 </form>
