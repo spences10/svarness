@@ -1,7 +1,5 @@
 <script lang="ts">
-	import type { ChangeStatus } from '@svarness/core';
 	import type { DirectiveArgs } from '@svarness/directives';
-	import type { MarkdownNode } from '@svarness/markdown';
 	import {
 		change_label,
 		clip_segments,
@@ -10,42 +8,20 @@
 		is_created,
 		path_language,
 		token_color,
+		type ActivityChange,
 		type CodeColors,
 	} from '@svarness/view';
 	import { diff_lines, line_color } from '@svarness/view/diff';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 
-	// What both apps hold of a change: the terminal the file's text before
-	// and after (the diff is made here), the page the diff its server made.
-	type Change = {
-		path: string;
-		status: ChangeStatus;
-		error?: string;
-		omitted?: boolean;
-	} & (
-		| { before: string | null; after: string }
-		| { created: boolean; diff: readonly string[] }
-	);
-
-	let {
-		node,
-		args,
-		theme,
-	}: { node: MarkdownNode; args: DirectiveArgs; theme: CodeColors } =
+	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();
 
 	const { Box, Text, Span, text_room, text_width } = get_primitives();
-
 	const room = text_room();
-
-	const parts = reply_parts<Change>();
-
-	const change = $derived(
-		parts?.owns(node.id)
-			? parts.changes()?.[Number(args.index)]
-			: undefined,
-	);
+	const parts = reply_parts<ActivityChange>();
+	const change = $derived(parts?.changes()?.[Number(args.index)]);
 
 	const lines = $derived.by(() => {
 		if (!change) return [];
@@ -53,12 +29,6 @@
 		return 'diff' in change
 			? change.diff
 			: diff_lines(change.before ?? '', change.after);
-	});
-
-	const created = $derived.by(() => {
-		if (!change) return false;
-
-		return 'diff' in change ? change.created : is_created(change);
 	});
 
 	const added = $derived(
@@ -119,7 +89,9 @@
 		backgroundColor={theme.surface}
 	>
 		<Text fg={color}
-			><Span bold>{change_label(change.status, created)}</Span>
+			><Span bold
+				>{change_label(change.status, is_created(change))}</Span
+			>
 			<Span
 				fg={change.status === 'reverted' ? theme.muted : theme.text}
 				strike={change.status === 'reverted'}>{change.path}</Span

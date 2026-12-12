@@ -131,9 +131,7 @@ export type LinkProps = {
 	children?: Snippet;
 };
 
-// Draws a directive node (::name or :::name) with the app's own component
-// for it. Markdown hands it every directive it meets. The theme is only
-// meaningful to the terminal; the web styles through CSS.
+// Markdown passes all directives to the shared dispatcher.
 export type DirectiveProps = {
 	node: MarkdownNode;
 	theme: CodeColors;
@@ -245,7 +243,7 @@ export type Primitives = {
 	Text: Component<TextProps>;
 	Span: Component<SpanProps>;
 	Link: Component<LinkProps>;
-	Directive: Component<DirectiveProps>;
+	View: Component<{ index: number; theme: CodeColors }>;
 	Image: Component<ImageProps>;
 	Pixels: Component<PixelsProps>;
 	Scroll: Component<ScrollProps>;

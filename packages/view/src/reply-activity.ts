@@ -14,42 +14,18 @@ import {
 	command_line,
 	command_one_line,
 	cut_to,
+	is_created,
 } from './command.ts';
 import { read_directive } from './directive-data.ts';
 import { activity_counts } from './wording/message.ts';
 
-export type ActivityChange = Pick<
-	FileChange,
-	'path' | 'status' | 'error' | 'omitted'
-> &
-	({ before: string | null } | { created: boolean });
-
-function receipt(
-	block: MarkdownNode,
-	seen: Set<string>,
-	owners: Set<number>,
-	compact: boolean,
-) {
-	const { name, spec, checked } = read_directive(block);
-
-	if (!spec?.internal || !checked.ok) return;
-
-	const { index, id } = checked.args;
-
-	if (name !== 'skill') {
-		const key = `${name}:${index ?? id ?? ''}`;
-
-		if (seen.has(key)) return;
-		seen.add(key);
-		owners.add(block.id);
-	}
-
-	if (
-		compact &&
-		(name === 'skill' || name === 'command' || name === 'change')
-	)
-		return { name, index: Number(index) };
-}
+// The terminal computes a diff locally; the twin receives it from the server.
+export type ActivityChange =
+	| FileChange
+	| (Pick<FileChange, 'path' | 'status' | 'error' | 'omitted'> & {
+			created: boolean;
+			diff: readonly string[];
+	  });
 
 type DiagnosticFold = { summary?: string; parts: MarkdownNode[] };
 
@@ -103,17 +79,19 @@ function display_report(
 	});
 }
 
-function applied_change(change?: ActivityChange) {
-	if (change?.status !== 'applied' || change.error || change.omitted)
-		return undefined;
+// Keep the first label: creating a file then editing it still counts as a creation.
+function record_file(
+	files: Map<string, string>,
+	change: ActivityChange,
+) {
+	const { path, status, error, omitted } = change;
 
-	const created =
-		'created' in change ? change.created : change.before === null;
+	if (status !== 'applied' || error || omitted) return false;
 
-	return {
-		path: change.path,
-		label: change_label(change.status, created),
-	};
+	if (!files.has(path))
+		files.set(path, change_label(status, is_created(change)));
+
+	return true;
 }
 
 // The same top-level blocks drive both screens, live and on restore. The
@@ -124,12 +102,9 @@ export function reply_activity(
 		commands?: readonly CommandRun[];
 		changes?: readonly ActivityChange[];
 	},
-	{
-		compact,
-		expanded,
-		room,
-	}: { compact: boolean; expanded: boolean; room: number },
+	options: { compact: boolean; expanded: boolean; room: number },
 ) {
+	const { compact, expanded, room } = options;
 	const owners = new Set<number>();
 	const seen = new Set<string>();
 	const display = new Map<number, false | DiagnosticFold>();
@@ -147,10 +122,16 @@ export function reply_activity(
 			display_report(blocks, i, display, compact);
 
 		if (kind !== 'directive_leaf') continue;
-		const item = receipt(block, seen, owners, compact);
+		const { name, record, checked } = read_directive(block);
 
-		if (!item) continue;
-		const { name, index } = item;
+		if (record) {
+			if (seen.has(record)) continue;
+			seen.add(record);
+			owners.add(id);
+		}
+
+		if (!compact || !checked.ok) continue;
+		const index = Number(checked.args.index);
 
 		if (name === 'skill') {
 			skills++;
@@ -174,14 +155,11 @@ export function reply_activity(
 				opened.push(run);
 				continue;
 			}
-		} else {
-			const change = applied_change(message.changes?.[index]);
+		} else if (name === 'change') {
+			const change = message.changes?.[index];
 
-			if (!change) continue;
-
-			if (!files.has(change.path))
-				files.set(change.path, change.label);
-		}
+			if (!change || !record_file(files, change)) continue;
+		} else continue;
 
 		if (!expanded) display.set(id, false);
 	}

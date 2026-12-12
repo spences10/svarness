@@ -1,19 +1,14 @@
 <script lang="ts">
-	import type { MarkdownNode } from '@svarness/markdown';
 	import type { ThemeColors } from '@svarness/view';
 	import CheckOutput from './check-output.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 
-	let { node, theme }: { node: MarkdownNode; theme: ThemeColors } =
-		$props();
+	let { theme }: { theme: ThemeColors } = $props();
 
 	const { Box } = get_primitives();
 	const parts = reply_parts();
-
-	const check = $derived(
-		parts?.owns(node.id) ? parts.check() : undefined,
-	);
+	const check = $derived(parts?.check());
 </script>
 
 {#if check}

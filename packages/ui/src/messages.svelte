@@ -1,11 +1,10 @@
 <script lang="ts">
-	import type { ChatMessage } from '@svarness/core';
+	import type { TranscriptMessage } from './reply-parts.ts';
 	import { chip_label } from '@svarness/core/image-limits';
 	import {
 		seconds,
 		usage_line,
 		user_message_parts,
-		type ActivityChange,
 		type CodeColors,
 	} from '@svarness/view';
 	import type { Snippet } from 'svelte';
@@ -16,18 +15,6 @@
 	import TeamMessage from './team-message.svelte';
 	import Thinking from './thinking.svelte';
 	import UserText from './user-text.svelte';
-
-	// On the page, image bytes and view templates stay on the server.
-	type TranscriptMessage = Omit<
-		ChatMessage,
-		'images' | 'changes' | 'views'
-	> & {
-		key?: number;
-		took_ms?: number;
-		images?: readonly { name: string; hash?: string }[];
-		changes?: readonly ActivityChange[];
-		views?: readonly unknown[];
-	};
 
 	let {
 		messages,
@@ -60,6 +47,10 @@
 	const { Box, Text, Image } = get_primitives();
 </script>
 
+{#snippet body(text: string)}
+	<UserText {text} {theme} {open} max_lines={user_lines} />
+{/snippet}
+
 <!-- The terminal mutates a message in place; the twin replaces it under the same key. -->
 {#each messages as message, i (message.key ?? message)}
 	{@const streaming = replying && i === messages.length - 1}
@@ -80,32 +71,19 @@
 			backgroundColor={theme.surface}
 			flexShrink={0}
 		>
-			{#each user_message_parts(message) as part, index (index)}
-				{#if part.team}
+			{#each user_message_parts(message) as { text, team, commands }, index (index)}
+				{#if team}
 					<TeamMessage
-						message={part.team}
-						commands={part.commands}
+						message={team}
+						{commands}
 						{theme}
 						{open}
-					>
-						{#snippet body(text: string)}
-							<UserText
-								{text}
-								{theme}
-								{open}
-								max_lines={user_lines}
-							/>
-						{/snippet}
-					</TeamMessage>
-				{:else}
-					<UserText
-						text={part.text}
-						{theme}
-						{open}
-						max_lines={user_lines}
+						{body}
 					/>
-					{#if part.commands?.length}
-						<CommandHistory commands={part.commands} {theme} {open} />
+				{:else}
+					{@render body(text)}
+					{#if commands?.length}
+						<CommandHistory {commands} {theme} {open} />
 					{/if}
 				{/if}
 			{/each}

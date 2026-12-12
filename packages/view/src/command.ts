@@ -41,8 +41,9 @@ export function command_tone(run: CommandRun): CommandTone {
 }
 
 // A change that makes a file that was not there.
-export const is_created = (change: Pick<FileChange, 'before'>) =>
-	change.before === null;
+export const is_created = (
+	change: Pick<FileChange, 'before'> | { created: boolean },
+) => ('created' in change ? change.created : change.before === null);
 
 export const change_label = (
 	status: ChangeStatus,

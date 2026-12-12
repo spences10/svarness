@@ -1,7 +1,8 @@
 <script module lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import { read_directive } from '@svarness/view';
-	import type { Component, Snippet } from 'svelte';
+	import type { Component } from 'svelte';
+	import { reply_parts } from './reply-parts.ts';
 	import Callout from './callout.svelte';
 	import ChangeView from './change-view.svelte';
 	import Chart from './chart.svelte';
@@ -39,25 +40,22 @@
 </script>
 
 <script lang="ts">
-	let {
-		node,
-		theme,
-		streaming = false,
-		view,
-	}: DirectiveProps & { view: Snippet<[DirectiveArgs]> } = $props();
+	let { node, theme, streaming = false }: DirectiveProps = $props();
 
-	const { Text } = get_primitives();
+	const { Text, View } = get_primitives();
+	const parts = reply_parts();
 
-	const { name, spec, container, checked } = $derived(
+	const { name, spec, container, checked, record } = $derived(
 		read_directive(node),
 	);
 
 	const Draw = $derived(directive_renderers.get(name));
+	const visible = $derived(!record || parts?.owns(node.id));
 </script>
 
-{#if checked.ok && name === 'view'}
-	{@render view(checked.args)}
-{:else if checked.ok && Draw}
+{#if checked.ok && visible && name === 'view'}
+	<View index={Number(checked.args.index)} {theme} />
+{:else if checked.ok && visible && Draw}
 	<Draw {node} args={checked.args} {theme} {streaming} />
 {:else if !spec?.internal}
 	<Text

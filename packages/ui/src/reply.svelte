@@ -1,21 +1,18 @@
-<script lang="ts" generics="Change extends ActivityChange, View">
-	import type {
-		CheckResult,
-		CommandRun,
-		WidgetRecord,
-	} from '@svarness/core';
+<script lang="ts">
 	import { MarkdownDocument } from '@svarness/markdown';
 	import {
 		flip,
 		reply_activity,
-		type ActivityChange,
 		type CodeColors,
 	} from '@svarness/view';
 	import { untrack } from 'svelte';
 	import ClickRow from './click-row.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
-	import { set_reply_parts } from './reply-parts.ts';
+	import {
+		set_reply_parts,
+		type TranscriptMessage,
+	} from './reply-parts.ts';
 
 	let {
 		message,
@@ -26,15 +23,7 @@
 		max_lines = Infinity,
 		onpin = () => {},
 	}: {
-		message: {
-			role?: 'user' | 'assistant';
-			text: string;
-			changes?: readonly Change[];
-			commands?: readonly CommandRun[];
-			check?: CheckResult;
-			widgets?: readonly WidgetRecord[];
-			views?: readonly View[];
-		};
+		message: TranscriptMessage;
 		streaming: boolean;
 		theme: CodeColors;
 		compact?: boolean;

@@ -20,6 +20,7 @@
 	import CalloutBox from './callout-box.svelte';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
+	import Directive from './directive.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import WrappedTable from './wrapped-table.svelte';
@@ -49,16 +50,8 @@
 		width?: number;
 	} = $props();
 
-	const {
-		Box,
-		Text,
-		Span,
-		Link,
-		Directive,
-		text_width,
-		link_href,
-		block_room,
-	} = get_primitives();
+	const { Box, Text, Span, Link, text_width, link_href, block_room } =
+		get_primitives();
 
 	const room = block_room();
 

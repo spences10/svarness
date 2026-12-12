@@ -25,7 +25,7 @@
 		Text,
 		Span,
 		Link,
-		Directive: Nothing as Primitives['Directive'],
+		View: Nothing as Primitives['View'],
 		Image: Nothing as Primitives['Image'],
 		Pixels: Nothing as Primitives['Pixels'],
 		Scroll: Nothing as Primitives['Scroll'],
