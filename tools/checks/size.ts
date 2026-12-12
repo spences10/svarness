@@ -1,4 +1,5 @@
 import ts from 'typescript6';
+import { is_test_file } from './files.ts';
 import { size_exempt, size_limits } from './policy.ts';
 import { line_of, script_regions } from './source.ts';
 
@@ -29,8 +30,6 @@ export const size_advice = {
 		'Extract named functions, and move pure logic to its own file with a test.',
 	lower: 'Run `pnpm run check:sizes:lower` to record it.',
 };
-
-const tests = /\.(test|spec)\.[jt]sx?$/;
 
 function name_text(name: ts.Node | undefined) {
 	if (!name) return undefined;
@@ -109,7 +108,7 @@ export function line_count(source: string) {
  * not measured; `size_exempt` files are measured for functions only.
  */
 export function oversized(path: string, source: string): Oversized[] {
-	if (tests.test(path)) return [];
+	if (is_test_file(path)) return [];
 	const found = new Map<string, Oversized>();
 
 	const add = (name: string, line: number, lines: number) => {

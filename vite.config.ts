@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite-plus';
+import anti_slop from './tools/oxlint/anti-slop/index.ts';
 import { projects } from './tools/vitest/projects.ts';
 
 // Installed agent tooling, the vendored lint plugin and the eval case
@@ -13,29 +14,6 @@ const not_owned = [
 	'tools/oxlint/anti-slop/**',
 	'packages/eval/cases/**/fixture/**',
 ];
-
-// Every rule in tools/oxlint/anti-slop, at one level.
-const anti_slop = (level: 'error' | 'off') =>
-	Object.fromEntries(
-		[
-			'no-array-filter-map',
-			'no-reduce-accumulator-copy',
-			'no-chained-type-assertions',
-			'no-conditional-empty-object-spread',
-			'no-known-value-widening',
-			'no-object-parameters',
-			'no-reflect-apply',
-			'no-reflect-get',
-			'no-runtime-typeof',
-			'no-unknown-parameters',
-			'no-unknown-returns',
-			'no-unknown-type-aliases',
-			'no-unsafe-dictionary-type',
-			'no-widen-then-assert',
-			'require-readable-spacing',
-			'require-safety-comment-for-type-assertion',
-		].map((rule) => [`anti-slop/${rule}`, level]),
-	);
 
 export default defineConfig({
 	test: { projects },
@@ -62,7 +40,12 @@ export default defineConfig({
 		],
 		rules: {
 			'oxc/no-accumulating-spread': 'error',
-			...anti_slop('error'),
+			...Object.fromEntries(
+				Object.keys(anti_slop.rules).map((rule) => [
+					`anti-slop/${rule}`,
+					'error',
+				]),
+			),
 			// Length limits are in tools/checks/size.ts, which can hold
 			// existing code to its current size; these two cannot.
 			'max-depth': ['error', { max: 4 }],
@@ -91,11 +74,8 @@ export default defineConfig({
 					'packages/app/src/composer/attachments.ts',
 					'packages/app/src/session-services.test.ts',
 					'apps/web/src/client/attach.ts',
-					'apps/web/src/server.svelte.ts',
 					'apps/web/src/views.ts',
 					'packages/core/src/widget.test.ts',
-					'packages/local/src/guardrails.test.ts',
-					'packages/telemetry/src/index.ts',
 					'packages/view/src/diff.ts',
 					'packages/view/src/highlight.ts',
 					'packages/view/src/theme.ts',
@@ -110,14 +90,12 @@ export default defineConfig({
 				files: [
 					'packages/ui/src/code.svelte',
 					'packages/ui/src/markdown.svelte',
-					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
 					'packages/view/src/markdown-cells.ts',
 					'packages/view/src/markdown-text.ts',
 					'apps/web/src/client/primitives/style.ts',
 					'apps/web/src/frame/protocol.ts',
 					'apps/web/src/server.test.ts',
-					'apps/web/src/wire/index.ts',
 					'apps/web/src/wire/parse.ts',
 					'packages/core/src/widget-port.ts',
 					'packages/directives/src/specs.ts',
@@ -133,11 +111,9 @@ export default defineConfig({
 					'packages/model/src/tools/view.ts',
 					'packages/model/src/tools/widget.ts',
 					'packages/model/src/tools/workspace.ts',
-					'packages/ui/src/tree.svelte',
 					'packages/ui/src/usage.svelte',
 					'packages/ui/src/views.ts',
 					'packages/view/src/directive-data.ts',
-					'packages/view/src/format.ts',
 					'packages/view/src/highlight.ts',
 					'packages/views/src/runtime.ts',
 					'packages/views/src/validate.ts',
@@ -149,19 +125,15 @@ export default defineConfig({
 				// function. Parse at the boundary, then remove the file from
 				// this list.
 				files: [
-					'apps/terminal/src/app.svelte',
 					'apps/terminal/src/login-panel.svelte',
 					'packages/ui/src/markdown.svelte',
 					'packages/view/src/markdown-cells.ts',
-					'packages/ui/src/reply.svelte',
 					'apps/terminal/src/directives/view-host.svelte',
 					'apps/web/src/frame/frame.svelte',
 					'apps/web/src/frame/protocol.test.ts',
 					'apps/web/src/frame/protocol.ts',
-					'apps/web/src/server.svelte.ts',
 					'apps/web/src/server-http.ts',
 					'apps/web/src/server.test.ts',
-					'apps/web/src/wire/index.ts',
 					'apps/web/src/wire/parse.ts',
 					'packages/core/src/conversation.svelte.ts',
 					'packages/core/src/view.test.ts',
@@ -169,12 +141,10 @@ export default defineConfig({
 					'packages/directives/src/validate.ts',
 					'packages/local/src/codemode.ts',
 					'packages/local/src/widgets.ts',
-					'packages/local/src/workspace-tools.ts',
 					'packages/model/src/tools/docs.test.ts',
 					'packages/model/src/reasoning-summary.ts',
 					'packages/model/src/tools/workspace.ts',
 					'packages/ui/src/views.ts',
-					'packages/view/src/format.ts',
 					'packages/view/src/highlight.ts',
 					'packages/views/src/runtime.ts',
 					'packages/views/src/validate.ts',
@@ -201,7 +171,6 @@ export default defineConfig({
 					'apps/web/src/client/components.test.ts',
 					'apps/web/src/frame/protocol.ts',
 					'apps/web/src/frame/runtime.ts',
-					'apps/web/src/wire/index.ts',
 					'apps/web/src/wire/parse.ts',
 					'packages/directives/src/directives.test.ts',
 					'packages/directives/src/validate.ts',
@@ -218,7 +187,6 @@ export default defineConfig({
 				// file from this list.
 				files: [
 					'apps/terminal/src/directives/directives.test.ts',
-					'packages/app/src/settings/settings.svelte.ts',
 					'apps/terminal/src/views.ts',
 					'apps/terminal/src/web.test.ts',
 					'apps/web/src/client/attach.test.ts',
@@ -227,7 +195,6 @@ export default defineConfig({
 					'apps/web/src/frame/frame.svelte',
 					'apps/web/src/frame/protocol.ts',
 					'apps/web/src/frame/runtime.ts',
-					'apps/web/src/wire/index.ts',
 					'apps/web/src/wire/parse.ts',
 					'packages/context/src/context.ts',
 					'packages/core/src/images.ts',
@@ -251,7 +218,6 @@ export default defineConfig({
 					'packages/ui/src/usage.svelte',
 					'packages/ui/src/views.ts',
 					'packages/view/src/highlight.ts',
-					'packages/view/src/theme.ts',
 					'packages/views/src/validate.ts',
 				],
 				rules: {

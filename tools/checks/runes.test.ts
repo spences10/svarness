@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'vite-plus/test';
-import { effect_lines } from './runes.ts';
+import { effect_exempt } from './policy.ts';
+import { effect_lines, in_runes_scope } from './runes.ts';
 
 const component = 'apps/app/src/routes/example.svelte';
+
+test('each effect exemption covers an effect in a checked file', () => {
+	for (const { path } of effect_exempt) {
+		assert.ok(in_runes_scope(path), path);
+		const file = new URL(`../../${path}`, import.meta.url);
+		const source = readFileSync(file, 'utf8');
+		assert.ok(effect_lines(path, source).length, path);
+	}
+});
 
 test('rejects every way of creating an effect', () => {
 	for (const script of [

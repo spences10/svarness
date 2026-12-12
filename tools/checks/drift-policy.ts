@@ -95,7 +95,6 @@ export const declaration_exempt: readonly {
 		paths: [
 			'apps/reels/src/scenes/components/scene.ts',
 			'apps/reels/src/scenes/queue/scene.ts',
-			'apps/reels/src/scenes/review/scene.ts',
 			'apps/reels/src/scenes/shell/scene.ts',
 			'apps/reels/src/scenes/showreel/scene.ts',
 			'apps/reels/src/scenes/skills/scene.ts',

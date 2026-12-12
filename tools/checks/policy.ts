@@ -248,11 +248,7 @@ export const external_owners: readonly {
 	},
 ];
 
-/**
- * Code copied from upstream projects and kept close to its source so
- * it can be compared and updated. The snake_case naming check skips
- * these directories; every other check still applies.
- */
+/** Upstream code excluded from style checks, not import checks. */
 export const vendored_paths: readonly string[] = [
 	// Oxlint rules copied from github.com/dmmulroy/anti-slop
 	'tools/oxlint/anti-slop/',
@@ -369,10 +365,8 @@ export const external_property_names: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Svelte files that still create a `$effect`, which runes.ts forbids.
- * Existing effects are listed so the check passes today; remove a file
- * from this list when its effect becomes a derived value, a handler or
- * an attachment. Do not add files.
+ * Existing effects within `in_runes_scope` (runes.ts). Remove a file
+ * when it leaves that scope or stops creating effects. Do not add files.
  */
 export const effect_exempt: readonly {
 	readonly path: string;
@@ -406,18 +400,9 @@ export const effect_exempt: readonly {
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{
-		path: 'packages/app/src/session-services.svelte.ts',
-		reason: 'saves each completed turn, outside any component',
-	},
-	{
 		path: 'apps/terminal/src/tab-title.svelte.ts',
 		reason:
 			'writes the terminal tab title, which Svelte does not track',
-	},
-	{
-		path: 'packages/app/src/usage-source.svelte.ts',
-		reason:
-			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
 	},
 	{
 		path: 'packages/ui/src/usage.svelte',
