@@ -18,7 +18,7 @@ const reel_runs = await Promise.allSettled(
 				viewport: frames[shape],
 			});
 
-			await stage.play(page, scene, shape, 'midnight');
+			return await stage.play(page, scene, shape, 'midnight');
 		}),
 	),
 );
@@ -27,7 +27,11 @@ for (const result of reel_runs) {
 	if (result.status === 'rejected') {
 		console.error(result.reason);
 		process.exitCode = 1;
-	}
+	} else
+		for (const problem of result.value) {
+			console.error(problem);
+			process.exitCode = 1;
+		}
 }
 
 if (!process.exitCode)

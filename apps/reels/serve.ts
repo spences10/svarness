@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themes } from '@svarness/view';
-import type { Page } from 'playwright';
+import type { ConsoleMessage, Page } from 'playwright';
 
 export const built = fileURLToPath(
 	new URL('../site/static/reels/build/', import.meta.url),
@@ -64,34 +64,37 @@ export async function serve_stage(port: number) {
 			still = false,
 		) {
 			const url = `http://localhost:${port}/reels/build/index.html?scene=${scene}&shape=${shape}&theme=${theme}${still ? '&still' : ''}`;
-			const controller = new AbortController();
-			const fail = (error: Error) => controller.abort(error);
+			const problems: string[] = [];
 
-			page.on('pageerror', fail);
+			const ended = page.waitForEvent('console', {
+				predicate: (log) => log.text() === `reel-ended:${scene}`,
+				timeout: still ? 20_000 : 90_000,
+			});
+
+			const on_error = (error: Error) => problems.push(error.message);
+
+			const on_log = (log: ConsoleMessage) => {
+				if (log.type() === 'error') problems.push(log.text());
+			};
+
+			page.on('pageerror', on_error);
+			page.on('console', on_log);
 
 			try {
-				const [message] = await Promise.all([
-					page.waitForEvent('console', {
-						signal: controller.signal,
-						timeout: still ? 20_000 : 90_000,
-						predicate: (log) =>
-							log.type() === 'error' ||
-							log.text() === `reel-ended:${scene}`,
-					}),
-					page.goto(url),
-				]);
-
-				if (message.type() === 'error')
-					throw new Error(message.text());
+				await Promise.all([ended, page.goto(url)]);
 			} catch (cause) {
 				throw new Error(
 					`${scene} (${shape}, ${theme}) did not end.`,
-					{ cause: controller.signal.reason ?? cause },
+					{ cause },
 				);
 			} finally {
-				page.off('pageerror', fail);
-				controller.abort();
+				page.off('pageerror', on_error);
+				page.off('console', on_log);
 			}
+
+			return problems.map(
+				(problem) => `${scene} (${shape}, ${theme}): ${problem}`,
+			);
 		},
 		[Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
 	};

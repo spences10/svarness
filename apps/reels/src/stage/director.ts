@@ -40,46 +40,31 @@ export async function drawn<T extends Element>(selector: string) {
 	throw new Error(`Reel target not found: ${selector}`);
 }
 
-/** Type, press Enter (Ctrl+Enter for the queue), and wait for the page's send action. */
-function composer(sleep: Director['wait'], still: boolean) {
-	let sent: (() => void) | undefined;
+/** Sets the composer's text the way typing does, so Svelte hears it. */
+function type_value(field: HTMLTextAreaElement, value: string) {
+	field.value = value;
+	field.dispatchEvent(new Event('input', { bubbles: true }));
+}
 
-	async function send(text: string, ctrl = false) {
-		const field = await drawn<HTMLTextAreaElement>(
-			'.composer textarea',
-		);
+const press_enter = (field: HTMLTextAreaElement) =>
+	field.dispatchEvent(
+		new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+	);
 
-		for (
-			let end = still ? text.length : 1;
-			end <= text.length;
-			end++
-		) {
-			field.value = text.slice(0, end);
-			field.dispatchEvent(new Event('input', { bubbles: true }));
-			await sleep(pace.key_ms);
-		}
+/** Types `text` into the composer, a key at a time. */
+async function type_out(
+	text: string,
+	sleep: (ms: number) => Promise<void>,
+	still: boolean,
+) {
+	const field = await drawn<HTMLTextAreaElement>('textarea');
 
-		const delivery = Promise.withResolvers<void>();
-
-		const timeout = setTimeout(
-			() => delivery.reject(new Error('Reel composer did not send')),
-			target_ms,
-		);
-
-		sent = delivery.resolve;
-
-		try {
-			const key = { key: 'Enter', bubbles: true, ctrlKey: ctrl };
-
-			field.dispatchEvent(new KeyboardEvent('keydown', key));
-			await delivery.promise;
-		} finally {
-			clearTimeout(timeout);
-			sent = undefined;
-		}
+	for (let end = still ? text.length : 1; end <= text.length; end++) {
+		type_value(field, text.slice(0, end));
+		await sleep(pace.key_ms);
 	}
 
-	return { send, delivered: () => sent?.() };
+	return field;
 }
 
 /** A change as the page sees it, its diff made the server's way. */
@@ -273,7 +258,7 @@ export function create_director(
 
 	const { sleep, controls } = create_clock(still);
 
-	const { send, delivered } = composer(sleep, still);
+	let sent: ((text: string) => void) | undefined;
 	let next_widget = 1;
 	let next_queued = 1;
 
@@ -281,20 +266,30 @@ export function create_director(
 	function on_action(action: PageAction) {
 		if (action.action !== 'send' || !action.text) return;
 
-		if (chat.state.phase === 'replying')
+		if (chat.state.phase === 'replying') {
 			add_to_queue(chat, action.text, action.steer, next_queued++);
-		else {
-			chat.add({ role: 'user', text: action.text });
-			chat.show({ phase: 'replying' });
+			sent?.(action.text);
+
+			return;
 		}
 
-		delivered();
+		chat.add({ role: 'user', text: action.text });
+		chat.show({ phase: 'replying' });
+		sent?.(action.text);
+	}
+
+	async function send(text: string) {
+		const field = await type_out(text, sleep, still);
+		const delivered = new Promise<string>((done) => (sent = done));
+
+		press_enter(field);
+		await delivered;
 	}
 
 	const director: Director = {
 		shape,
 		ask: send,
-		queue: (text, kind) => send(text, kind !== 'steer'),
+		queue: (text) => send(text),
 		think: (text) => stream(chat, text, sleep, 'thinking'),
 		reply: (text) => stream(chat, text, sleep, 'text'),
 		change: (change) => add_change(chat, change),
