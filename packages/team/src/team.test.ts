@@ -4,12 +4,12 @@ import {
 	type ChatModel,
 	type ConversationOptions,
 	type ReplyInput,
-	type WorkspaceWriter,
 } from '@svarness/core';
+import { memory_writer } from '@svarness/core/test';
 import { until } from '@svarness/test-support';
 import { Team, type AgentTool } from './index.ts';
 
-// A model whose replies the test finishes by hand.
+// Stream text immediately, while the test still controls when the reply ends.
 function held(text = 'ok') {
 	const turns: { input: ReplyInput; end: () => void }[] = [];
 
@@ -32,21 +32,6 @@ function held(text = 'ok') {
 
 const request = { path: 'x.txt', contents: 'hi' };
 
-const writer: WorkspaceWriter = {
-	async resolve(path) {
-		return { path };
-	},
-	async snapshot() {
-		return null;
-	},
-	async write() {
-		return 'applied';
-	},
-	async remove() {
-		return 'applied';
-	},
-};
-
 function make(
 	options: Partial<ConversationOptions> = {},
 	limit?: number,
@@ -55,7 +40,7 @@ function make(
 
 	const parent: ConversationOptions = {
 		model: parent_model.model,
-		writer,
+		writer: memory_writer(),
 		...options,
 	};
 
@@ -200,11 +185,17 @@ test('Esc on the coordinator does not stop agents', async () => {
 });
 
 test("an agent's change applies at once", async () => {
-	const { team, parent_model } = make();
+	const files: Record<string, string> = {};
+
+	const { team, parent_model } = make({
+		writer: memory_writer(files),
+	});
+
 	const agent = team.spawn({ name: 'a', task: 'a' });
 
 	await until(() => parent_model.turns.length === 1);
 	await parent_model.turns[0]!.input.on_change!(request);
+	expect(files[request.path]).toBe(request.contents);
 	expect(agent.status).toBe('running');
 	parent_model.turns[0]!.end();
 	await until(() => agent.status === 'idle');

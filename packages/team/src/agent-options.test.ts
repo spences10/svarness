@@ -2,8 +2,8 @@ import {
 	Conversation,
 	type ChatModel,
 	type ConversationOptions,
-	type WorkspaceWriter,
 } from '@svarness/core';
+import { memory_writer } from '@svarness/core/test';
 import { expect, test } from 'vite-plus/test';
 import { agent_options } from './agent-options.ts';
 
@@ -17,38 +17,19 @@ const model: ChatModel = {
 
 // Like the LSP session, the reporter resolves paths in its own checkout.
 function checkout() {
-	const files = new Map<string, string>();
+	const files: Record<string, string> = {};
 	const reports: string[] = [];
 
-	const writer: WorkspaceWriter = {
-		async resolve(file) {
-			return { path: file };
-		},
-		async snapshot(file) {
-			return files.get(file) ?? null;
-		},
-		async write(file, _before, after) {
-			files.set(file, after);
-
-			return 'applied';
-		},
-		async remove(file) {
-			files.delete(file);
-
-			return 'applied';
-		},
-	};
-
 	return {
-		writer,
+		writer: memory_writer(files),
 		reports,
 		checker: async () => ({
 			command: 'check',
 			exitCode: 0,
-			output: files.get(path) ?? '',
+			output: files[path] ?? '',
 		}),
 		async report(changed: readonly string[]) {
-			const text = changed.map((file) => files.get(file)).join(', ');
+			const text = changed.map((file) => files[file]).join(', ');
 
 			reports.push(text);
 

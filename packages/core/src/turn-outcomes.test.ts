@@ -4,33 +4,8 @@ import {
 	type ChatModel,
 	type CheckResult,
 	type TurnOutcome,
-	type WorkspaceWriter,
 } from './index.ts';
-
-function memory_writer(files: Record<string, string>) {
-	const writer: WorkspaceWriter = {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot(path) {
-			return files[path] ?? null;
-		},
-		async write(path, before, after) {
-			if ((files[path] ?? null) !== before) return 'stale';
-			files[path] = after;
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files[path] !== expected) return 'stale';
-			delete files[path];
-
-			return 'applied';
-		},
-	};
-
-	return writer;
-}
+import { memory_writer } from './test/memory-writer.ts';
 
 // A model that edits a.ts to the prompt's text and records what the
 // conversation tells it about each turn's outcome.

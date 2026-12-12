@@ -7,40 +7,16 @@ import {
 	type ChatModel,
 	type ContextStore,
 	type ReplyInput,
-	type WorkspaceWriter,
 } from './index.ts';
+import {
+	memory_writer,
+	type WriterTrace,
+} from './test/memory-writer.ts';
 
-function memory_writer(files: Record<string, string> = {}) {
-	const writes: [string, string | null, string][] = [];
-	const removals: string[] = [];
+function traced_writer(files: Record<string, string>) {
+	const trace: WriterTrace = { writes: [], removals: [] };
 
-	const writer: WorkspaceWriter = {
-		// Absolute paths stand for outside the workspace; ~/ resolves to one.
-		async resolve(path) {
-			if (path === 'unreadable') throw new Error('permission denied');
-
-			return { path: path.replace(/^~\//, '/home/me/') };
-		},
-		async snapshot(path) {
-			return files[path] ?? null;
-		},
-		async write(path, before, after) {
-			if ((files[path] ?? null) !== before) return 'stale';
-			writes.push([path, before, after]);
-			files[path] = after;
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files[path] !== expected) return 'stale';
-			removals.push(path);
-			delete files[path];
-
-			return 'applied';
-		},
-	};
-
-	return { files, writes, removals, writer };
+	return { files, writer: memory_writer(files, trace), ...trace };
 }
 
 // A model that streams, then performs the given change requests in order.
@@ -116,7 +92,8 @@ test('a failed turn with no output is removed and reports the error', async () =
 });
 
 test('edits and writes apply at once, reporting results to the model', async () => {
-	const { files, writer } = memory_writer({ 'a.ts': 'one two' });
+	const files = { 'a.ts': 'one two' };
+	const writer = memory_writer(files);
 
 	const model = scripted(
 		'Done.',
@@ -145,7 +122,7 @@ test('edits and writes apply at once, reporting results to the model', async () 
 
 test('an edit cannot push the complete file past the snapshot limit', async () => {
 	const before = 'x'.repeat(262_142) + '!';
-	const { writer, writes } = memory_writer({ a: before });
+	const { writer, writes } = traced_writer({ a: before });
 
 	const model = scripted('', {
 		path: 'a',
@@ -162,7 +139,7 @@ test('an edit cannot push the complete file past the snapshot limit', async () =
 });
 
 test('an ambiguous old_text is rejected without writing', async () => {
-	const { writes, writer } = memory_writer({ 'a.ts': 'x x' });
+	const { writes, writer } = traced_writer({ 'a.ts': 'x x' });
 
 	const model = scripted('', {
 		path: 'a.ts',
@@ -176,7 +153,14 @@ test('an ambiguous old_text is rejected without writing', async () => {
 });
 
 test('a write outside the workspace applies at once, under its resolved path', async () => {
-	const { files, writer } = memory_writer();
+	const files = {};
+	const writer = memory_writer(files);
+
+	writer.resolve = async (path) => {
+		if (path === 'unreadable') throw new Error('permission denied');
+
+		return { path: path.replace(/^~\//, '/home/me/') };
+	};
 
 	const model = scripted(
 		'',
@@ -225,7 +209,7 @@ test('a change saved as declined, blocked or pending still loads and is noted', 
 });
 
 test('a stale write is reported and not retried', async () => {
-	const { writer } = memory_writer({ a: 'old' });
+	const writer = memory_writer({ a: 'old' });
 	const write = vi.fn(async () => 'stale' as const);
 	const model = scripted('', { path: 'a', contents: 'new' });
 	await new Conversation({
@@ -237,7 +221,7 @@ test('a stale write is reported and not retried', async () => {
 });
 
 test('the check runs only after turns that applied changes', async () => {
-	const { writer } = memory_writer({ a: 'old' });
+	const writer = memory_writer({ a: 'old' });
 
 	const checker = vi.fn(async (argv: readonly string[]) => ({
 		command: argv.join(' '),
@@ -376,7 +360,7 @@ test('reads the context getter at the start of each turn and passes it to the mo
 });
 
 test('the report of the changed files follows the check, once, after a turn that applied changes', async () => {
-	const { writer } = memory_writer({ a: 'old' });
+	const writer = memory_writer({ a: 'old' });
 	const seen: (readonly string[])[] = [];
 
 	const chat = new Conversation({
@@ -415,7 +399,7 @@ test('the report of the changed files follows the check, once, after a turn that
 });
 
 test('the report runs without a check command, and a failing report is shown, not thrown', async () => {
-	const { writer } = memory_writer({});
+	const writer = memory_writer();
 
 	const chat = new Conversation({
 		model: {
@@ -437,7 +421,7 @@ test('the report runs without a check command, and a failing report is shown, no
 });
 
 test('edits and the check are marked in the text where they happened', async () => {
-	const { writer } = memory_writer({ a: 'old' });
+	const writer = memory_writer({ a: 'old' });
 
 	const chat = new Conversation({
 		model: {
@@ -531,7 +515,7 @@ test('restore puts markers back where the notes were, and at the end when a note
 
 // Three turns: edit a.ts, create b.ts and edit a.ts again, and a plain one.
 async function worked() {
-	const memory = memory_writer({ 'a.ts': 'one' });
+	const memory = traced_writer({ 'a.ts': 'one' });
 
 	const replies = [
 		scripted('First.', {
@@ -637,6 +621,25 @@ test('undo skips a file that changed since and reverts the rest', async () => {
 	expect(chat.turns[1].changes_applied).toBe(1);
 });
 
+test('undo neither updates nor deletes files edited by hand, and traces neither change', async () => {
+	const { chat, files, writes, removals } = await worked();
+	files['a.ts'] = 'edited';
+	files['b.ts'] = 'kept';
+
+	expect(await chat.undo()).toEqual({
+		reverted: 0,
+		stale: ['a.ts', 'b.ts'],
+		failed: [],
+	});
+	expect(files).toEqual({ 'a.ts': 'edited', 'b.ts': 'kept' });
+	expect(removals).toEqual([]);
+	expect(writes).toEqual([
+		['a.ts', 'one', 'two'],
+		['b.ts', null, 'new'],
+		['a.ts', 'two', 'three'],
+	]);
+});
+
 test('undo reports a throwing writer and a change whose text was not kept as failed', async () => {
 	const { chat, writer } = await worked();
 	writer.remove = async () => {
@@ -683,7 +686,7 @@ test('rewind and undo refuse while a turn is running or for a missing turn', asy
 
 	const busy = new Conversation({
 		model: { reply: () => pending.promise },
-		writer: memory_writer().writer,
+		writer: memory_writer(),
 	});
 
 	const sent = busy.send('hello');

@@ -1,4 +1,4 @@
-import { Conversation, type ChatModel } from '@svarness/core';
+import { Conversation } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import {
@@ -9,26 +9,7 @@ import {
 	type TeamOptions,
 	type WorkspaceResult,
 } from './index.ts';
-
-// A model whose replies the test ends by hand.
-function held() {
-	const turns: { end: () => void }[] = [];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			turns.push({ end: () => done.resolve() });
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
-}
+import { held } from './test/held.ts';
 
 const result: WorkspaceResult = {
 	branch: 'agents/a',
