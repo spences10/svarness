@@ -4,12 +4,12 @@
  */
 import type { Component } from 'svelte';
 
-const documents = import.meta.glob<Component>('$repo/docs/*.md', {
+const doc_loaders = import.meta.glob<Component>('$repo/docs/*.md', {
 	import: 'default',
 });
 
 const by_slug = new Map(
-	Object.entries(documents).map(([file, load]) => [
+	Object.entries(doc_loaders).map(([file, load]) => [
 		file.slice(file.lastIndexOf('/') + 1, -'.md'.length),
 		load,
 	]),

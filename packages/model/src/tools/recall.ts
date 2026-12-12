@@ -8,7 +8,7 @@ export const recall_tool_name = 'search_sessions';
 const query_limit = 256;
 const result_limit = 8;
 
-const args_schema = v.strictObject({
+const recall_args = v.strictObject({
 	query: v.pipe(
 		v.string(),
 		v.trim(),
@@ -55,7 +55,7 @@ export function run_recall(
 	recall: RecallPort,
 	on_tool?: (name: string) => void,
 ) {
-	const parsed = v.safeParse(args_schema, call.arguments);
+	const parsed = v.safeParse(recall_args, call.arguments);
 
 	if (call.argumentsError !== undefined || !parsed.success)
 		return tool_result(

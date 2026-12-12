@@ -2,7 +2,7 @@ import { find_spec, type ArgSpec } from './specs.ts';
 
 export type DirectiveArgs = Record<string, string | number>;
 
-export type Validation =
+export type DirectiveValidation =
 	| { ok: true; args: DirectiveArgs }
 	| { ok: false; error: string };
 
@@ -32,7 +32,7 @@ function typed(
 export function validate(
 	name: unknown,
 	args: Record<string, unknown> | undefined,
-): Validation {
+): DirectiveValidation {
 	const spec = find_spec(name);
 
 	if (!spec)

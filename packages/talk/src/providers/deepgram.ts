@@ -10,7 +10,7 @@ import * as v from 'valibot';
 // and final results. https://developers.deepgram.com/docs/live-streaming-audio
 
 // Binary frames and messages that are not results fail this and are ignored.
-const message_schema = v.pipe(
+const deepgram_message = v.pipe(
 	v.string(),
 	v.parseJson(),
 	v.object({
@@ -83,7 +83,7 @@ function open(
 	};
 
 	socket.onmessage = (event) => {
-		const parsed = v.safeParse(message_schema, event.data);
+		const parsed = v.safeParse(deepgram_message, event.data);
 
 		if (!parsed.success) return;
 		const message = parsed.output;

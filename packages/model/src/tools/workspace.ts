@@ -413,7 +413,7 @@ export function change_request(
 		: { path: values.path, contents: values.contents };
 }
 
-export async function run_change(
+export async function run_change_call(
 	call: ToolCall,
 	on_change: NonNullable<ReplyInput['on_change']>,
 	on_tool?: (name: string) => void,

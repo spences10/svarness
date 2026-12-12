@@ -7,6 +7,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import opentype from 'opentype.js';
 
+export const assets_dir = process.argv[2] ?? 'assets';
+
 const font_dir =
 	process.env.JETBRAINS_MONO_DIR ?? '/usr/share/fonts/TTF';
 

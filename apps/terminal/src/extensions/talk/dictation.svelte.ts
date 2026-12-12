@@ -4,8 +4,7 @@ import { error_text } from '@svarness/core';
 import {
 	HoldSpace,
 	LiveTranscript,
-	type Dictation as Recording,
-	type SpaceEvent,
+	type Dictation,
 	type Talk,
 } from '@svarness/talk';
 import type { Theme } from '@svarness/view';
@@ -14,22 +13,14 @@ import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import { start_meter } from './meter.ts';
 
-function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {
-	if (release) return 'release';
-
-	return key.repeated || key.eventType === 'repeat'
-		? 'repeat'
-		: 'press';
-}
-
 const caret_of = (input: TextareaRenderable) =>
 	input.editBuffer.cellOffsetToStringIndex(input.cursorOffset);
 
 // Voice input into the terminal composer. Hold Space to record and release
 // to stop, or /talk then Space; words go in at the caret.
-export class Dictation {
+export class TerminalDictation {
 	state = $state<'' | 'listening' | 'transcribing'>('');
-	#recording?: Recording;
+	#recording?: Dictation;
 	#live?: LiveTranscript;
 	#meter?: ReturnType<typeof start_meter>;
 	readonly #renderer = getRenderer();
@@ -75,10 +66,10 @@ export class Dictation {
 			if (!this.#hold.recording && !this.#talk()?.status().ready)
 				return false;
 
-			return this.#hold.space({
-				kind: space_kind(key, release),
-				at: Date.now(),
-			});
+			return this.#hold.key(
+				release,
+				key.repeated || key.eventType === 'repeat',
+			);
 		}
 
 		if (release) return false;
@@ -117,15 +108,17 @@ export class Dictation {
 		const input = this.#composer();
 
 		if (!talk || !input || this.#recording) return false;
-		this.#untype(input, typed);
 
-		const live = new LiveTranscript({
-			text: () => input.plainText,
-			caret: () => caret_of(input),
-			set: (text, caret) => {
-				if (!input.isDestroyed) set_draft(input, text, caret);
+		const live = new LiveTranscript(
+			{
+				text: () => input.plainText,
+				caret: () => caret_of(input),
+				set: (text, caret) => {
+					if (!input.isDestroyed) set_draft(input, text, caret);
+				},
 			},
-		});
+			typed,
+		);
 
 		try {
 			this.#recording = talk.record({
@@ -147,17 +140,6 @@ export class Dictation {
 		this.state = 'listening';
 
 		return true;
-	}
-
-	#untype(input: TextareaRenderable, typed: number) {
-		const text = input.plainText;
-		const caret = caret_of(input);
-		let from = caret;
-
-		while (from > caret - typed && text[from - 1] === ' ') from--;
-
-		if (from < caret)
-			set_draft(input, text.slice(0, from) + text.slice(caret), from);
 	}
 
 	async #finish() {

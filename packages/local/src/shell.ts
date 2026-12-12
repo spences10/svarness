@@ -69,7 +69,7 @@ export function merge_list(
 	return [...list];
 }
 
-const shell = () =>
+const shell_path = () =>
 	which.sync('bash', { nothrow: true }) ?? '/bin/sh';
 
 export function run_shell(
@@ -88,7 +88,7 @@ export function run_shell(
 		signal.throwIfAborted();
 		const group = process.platform !== 'win32';
 
-		const child = spawn(shell(), ['-c', command], {
+		const child = spawn(shell_path(), ['-c', command], {
 			cwd,
 			env,
 			stdio: ['ignore', 'pipe', 'pipe'],

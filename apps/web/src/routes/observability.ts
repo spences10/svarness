@@ -6,19 +6,11 @@ import {
 	type ObservabilityReports,
 	type SessionsFilter,
 } from '@svarness/core';
-import type { Routed } from './index.ts';
+import { route_error, route_json, type Routed } from './response.ts';
 
 const prefix = '/api/observability/';
 
 const default_range = '7d';
-
-const plain = 'text/plain; charset=utf-8';
-
-const fail = (message: string, status: number): Routed => ({
-	status,
-	type: plain,
-	body: message + '\n',
-});
 
 const views = ['overview', 'sessions', 'tools'];
 
@@ -52,13 +44,16 @@ export function observability_route(
 	now = Date.now(),
 ): Routed {
 	if (!reports)
-		return fail('The observability log is not available.', 503);
+		return route_error(
+			'The observability log is not available.',
+			503,
+		);
 	const get = (name: string) => url.searchParams.get(name);
 	const view = url.pathname.slice(prefix.length);
 	const chosen = get('range') ?? default_range;
 
 	if (!is_observability_range(chosen))
-		return fail(
+		return route_error(
 			`range must be ${observability_ranges.join(', ')}.`,
 			400,
 		);
@@ -76,14 +71,13 @@ export function observability_route(
 			workspace: get('workspace') ?? undefined,
 		});
 
-		if (body === undefined) return fail('Not found.', 404);
+		if (body === undefined) return route_error('Not found.', 404);
 
-		return {
-			status: 200,
-			type: 'application/json',
-			body: JSON.stringify(body),
-		};
+		return route_json(body);
 	} catch {
-		return fail('The observability log could not be read.', 503);
+		return route_error(
+			'The observability log could not be read.',
+			503,
+		);
 	}
 }

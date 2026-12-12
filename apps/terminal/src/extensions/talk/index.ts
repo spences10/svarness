@@ -2,7 +2,7 @@ import { talk_commands } from '@svarness/app/extensions/commands';
 import { talk_command } from '@svarness/app/extensions/talk/commands';
 import { Talk } from '@svarness/talk';
 import { extension_panel, type Extension } from '../extension.ts';
-import { Dictation } from './dictation.svelte.ts';
+import { TerminalDictation } from './dictation.svelte.ts';
 import TalkPanel from './panel.svelte';
 import { talk_web } from './web.ts';
 
@@ -14,7 +14,7 @@ export const talk: Extension<Talk> = {
 	// Its keys sit beside the model credentials.
 	start: (live) => new Talk({ auth_path: live.auth_path }),
 	mount(host, talk) {
-		const dictation = new Dictation(
+		const dictation = new TerminalDictation(
 			() => talk,
 			host.composer,
 			host.theme,

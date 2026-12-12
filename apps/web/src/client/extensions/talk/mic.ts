@@ -5,7 +5,7 @@ export type Capture = { stop(): void };
 // Records the default microphone and hands over mono s16 PCM at the
 // speech providers' rate, about every 40 ms. Asks for permission the
 // first time; rejects when it is refused or there is no microphone.
-export async function capture(
+export async function capture_mic(
 	data: (pcm: Uint8Array<ArrayBuffer>) => void,
 ): Promise<Capture> {
 	const stream = await navigator.mediaDevices.getUserMedia({

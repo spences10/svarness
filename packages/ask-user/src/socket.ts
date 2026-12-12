@@ -21,12 +21,12 @@ const ask_schema = v.object({
 
 // Terminal to page, as JSON text frames: the question now waiting, or
 // idle when there is none.
-const event_schema = v.variant('kind', [
+const ask_event_schema = v.variant('kind', [
 	v.object({ kind: v.literal('ask'), ask: ask_schema }),
 	v.object({ kind: v.literal('idle') }),
 ]);
 
-export type AskSocketEvent = v.InferOutput<typeof event_schema>;
+export type AskSocketEvent = v.InferOutput<typeof ask_event_schema>;
 
 export const ask_event = (ask: Ask | undefined): AskSocketEvent =>
 	ask ? { kind: 'ask', ask } : { kind: 'idle' };
@@ -44,7 +44,7 @@ const command_schema = v.variant('kind', [
 
 export type AskSocketCommand = v.InferOutput<typeof command_schema>;
 
-export const parse_ask_event = json_parser(event_schema);
+export const parse_ask_event = json_parser(ask_event_schema);
 export const parse_ask_command = json_parser(command_schema);
 
 // The terminal's side of one page's socket: the waiting question goes out

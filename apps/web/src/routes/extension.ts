@@ -8,7 +8,7 @@ import {
 } from '@svarness/view';
 import type { RawData, WebSocket } from 'ws';
 import type { Upgrade } from '../node-http.ts';
-import type { Routed } from './index.ts';
+import { route_error, route_json, type Routed } from './response.ts';
 
 // One end of a socket the page opened.
 export type ExtensionPeer = {
@@ -44,8 +44,6 @@ export function agents_of(
 	return ended ? with_ended(team, ended) : team;
 }
 
-const plain = 'text/plain; charset=utf-8';
-
 // The largest frame a page may send: a few seconds of 16 kHz audio.
 export const max_frame = 256 * 1024;
 
@@ -67,22 +65,16 @@ export function extension_route(
 	if (!match || !extension) return undefined;
 
 	if (match[2] === 'state')
-		return (
-			extension.state && {
-				status: 200,
-				type: 'application/json',
-				body: JSON.stringify(extension.state()),
-			}
-		);
+		return extension.state && route_json(extension.state());
 
 	if (!extension.socket) return undefined;
 
 	if (req.headers.get('origin') !== `http://${url.host}`)
-		return { status: 403, type: plain, body: 'Forbidden origin.\n' };
+		return route_error('Forbidden origin.', 403);
 
 	return upgrade((ws) => attach(ws, extension))
 		? 'upgraded'
-		: { status: 400, type: plain, body: 'Expected a WebSocket.\n' };
+		: route_error('Expected a WebSocket.', 400);
 }
 
 // A frame's bytes.

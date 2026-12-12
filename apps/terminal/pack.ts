@@ -15,13 +15,13 @@ const here = import.meta.dirname;
 const manifest = join(here, 'package.json');
 const kept = join(here, 'package.json.packing');
 
-type Manifest = {
+type PackageManifest = {
 	devDependencies?: Record<string, string>;
 };
 
 async function strip() {
 	const text = await readFile(manifest, 'utf8');
-	const pkg: Manifest = JSON.parse(text);
+	const pkg: PackageManifest = JSON.parse(text);
 
 	await writeFile(kept, text);
 

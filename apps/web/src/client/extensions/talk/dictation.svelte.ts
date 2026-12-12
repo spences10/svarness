@@ -1,8 +1,5 @@
 import { error_text } from '@svarness/core/error-text';
-import {
-	HoldSpace,
-	type SpaceEvent,
-} from '@svarness/talk/hold-space';
+import { HoldSpace } from '@svarness/talk/hold-space';
 import { level_bars, mic_level } from '@svarness/talk/level';
 import { LiveTranscript } from '@svarness/talk/live-transcript';
 import {
@@ -12,19 +9,13 @@ import {
 	type TalkWebState,
 } from '@svarness/talk/socket';
 import type { ComposerHost } from '../extension.ts';
-import { capture, type Capture } from './mic.ts';
+import { capture_mic, type Capture } from './mic.ts';
 import { listening_text, transcribing_text } from '@svarness/view';
-
-function space_kind(event: KeyboardEvent): SpaceEvent['kind'] {
-	if (event.type === 'keyup') return 'release';
-
-	return event.repeat ? 'repeat' : 'press';
-}
 
 // Voice input into the page's composer, as in the terminal: hold Space to
 // record and release to stop; Enter stops too, Esc cancels. Audio streams
 // to the terminal, which holds the key and talks to the speech provider.
-export class Dictation {
+export class BrowserDictation {
 	state = $state<'' | 'listening' | 'transcribing'>('');
 	level = $state(0);
 	// What the terminal says about talk; undefined until read, or when it
@@ -85,10 +76,7 @@ export class Dictation {
 
 			if (!this.web) return false;
 
-			return this.#hold.space({
-				kind: space_kind(event),
-				at: Date.now(),
-			});
+			return this.#hold.key(release, event.repeat);
 		}
 
 		if (release) return false;
@@ -121,8 +109,7 @@ export class Dictation {
 	// `typed`: spaces the hold put before the caret before it was recognised.
 	#start(typed: number): boolean {
 		if (!this.web?.ready || this.#socket) return false;
-		this.#untype(typed);
-		this.#live = new LiveTranscript(this.#host);
+		this.#live = new LiveTranscript(this.#host, typed);
 
 		const socket = (this.#socket = new WebSocket(
 			`ws://${location.host}/ext/talk/socket`,
@@ -150,7 +137,7 @@ export class Dictation {
 	// Asks for the microphone; says why and stops when it is refused.
 	async #open_mic(socket: WebSocket): Promise<Capture | undefined> {
 		try {
-			return await capture((pcm) => {
+			return await capture_mic((pcm) => {
 				this.level = mic_level(pcm);
 
 				if (socket.readyState === WebSocket.OPEN) socket.send(pcm);
@@ -187,17 +174,6 @@ export class Dictation {
 
 		if (socket?.readyState === WebSocket.OPEN) socket.send(command);
 		else if (command === 'finish') this.#finish_on_open = true;
-	}
-
-	#untype(typed: number) {
-		const text = this.#host.text();
-		const caret = this.#host.caret();
-		let from = caret;
-
-		while (from > caret - typed && text[from - 1] === ' ') from--;
-
-		if (from < caret)
-			this.#host.set(text.slice(0, from) + text.slice(caret), from);
 	}
 
 	#stop_mic() {

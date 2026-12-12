@@ -4,11 +4,15 @@
 import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { colors, icon, svg, wordmark } from './logo-kit.ts';
+import {
+	assets_dir,
+	colors,
+	icon,
+	svg,
+	wordmark,
+} from './logo-kit.ts';
 
-const out = process.argv[2] ?? 'assets';
-
-mkdirSync(out, { recursive: true });
+mkdirSync(assets_dir, { recursive: true });
 
 const files: Record<string, string> = {};
 
@@ -43,7 +47,7 @@ const pad = 40;
 }
 
 for (const [name, text] of Object.entries(files))
-	writeFileSync(join(out, name), text);
+	writeFileSync(join(assets_dir, name), text);
 
 const pngs: [string, string, number][] = [
 	['icon.svg', 'icon-512.png', 512],
@@ -56,7 +60,7 @@ const pngs: [string, string, number][] = [
 
 for (const [from, to, width] of pngs)
 	writeFileSync(
-		join(out, to),
+		join(assets_dir, to),
 		new Resvg(files[from]!, {
 			fitTo: { mode: 'width', value: width },
 		})
@@ -65,5 +69,5 @@ for (const [from, to, width] of pngs)
 	);
 
 console.log(
-	`wrote ${Object.keys(files).length} SVGs and ${pngs.length} PNGs to ${out}`,
+	`wrote ${Object.keys(files).length} SVGs and ${pngs.length} PNGs to ${assets_dir}`,
 );

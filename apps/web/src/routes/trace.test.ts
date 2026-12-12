@@ -160,7 +160,14 @@ test('/api/trace/span returns one span with its record, and rejects bad ids', as
 
 	expect(found.status).toBe(200);
 	expect(await found.json()).toEqual(detail);
-	expect((await s.get('/api/trace/span?id=8')).status).toBe(404);
+	const missing = await s.get('/api/trace/span?id=8');
+	expect(missing.status).toBe(404);
+	expect(missing.headers.get('content-type')).toBe(
+		'text/plain; charset=utf-8',
+	);
+	expect(await missing.text()).toBe(
+		'No such span in this session.\n',
+	);
 	expect((await s.get('/api/trace/span')).status).toBe(400);
 	expect((await s.get('/api/trace/span?id=-1')).status).toBe(400);
 	expect((await s.get('/api/trace/span?id=7;drop')).status).toBe(400);

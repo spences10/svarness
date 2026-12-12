@@ -1,15 +1,18 @@
 import { expect, test } from 'vite-plus/test';
 import { LiveTranscript } from './live-transcript.ts';
 
-function draft(initial = '', caret = initial.length) {
+function draft(initial = '', caret = initial.length, typed = 0) {
 	let text = initial;
 	let at = caret;
 
-	const live = new LiveTranscript({
-		text: () => text,
-		caret: () => at,
-		set: (next, c) => ((text = next), (at = c)),
-	});
+	const live = new LiveTranscript(
+		{
+			text: () => text,
+			caret: () => at,
+			set: (next, c) => ((text = next), (at = c)),
+		},
+		typed,
+	);
 
 	return {
 		live,
@@ -18,6 +21,13 @@ function draft(initial = '', caret = initial.length) {
 		type: (next: string) => ((text = next), (at = next.length)),
 	};
 }
+
+test('a hold takes back only its spaces immediately before the caret', () => {
+	const d = draft('a   b', 4, 2);
+	expect(d.get()).toBe('a b');
+	expect(d.caret()).toBe(2);
+	expect(draft('a b', 2, 3).get()).toBe('ab');
+});
 
 test('interim text is replaced in place, final text stays', () => {
 	const d = draft();

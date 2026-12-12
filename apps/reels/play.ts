@@ -5,14 +5,14 @@
  *   pnpm run reels:build && pnpm run reels:play
  */
 import { chromium } from 'playwright';
-import { scenes, serve_stage } from './serve.ts';
-import { frames, shapes } from './src/stage/frames.ts';
+import { serve_stage } from './serve.ts';
+import { frames, reel_names, shapes } from './src/stage/frames.ts';
 
 await using stage = await serve_stage(5243);
 await using browser = await chromium.launch();
 
 const reel_runs = await Promise.allSettled(
-	scenes.flatMap((scene) =>
+	reel_names.flatMap((scene) =>
 		shapes.map(async (shape) => {
 			await using page = await browser.newPage({
 				viewport: frames[shape],

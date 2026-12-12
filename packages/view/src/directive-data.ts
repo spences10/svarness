@@ -3,7 +3,7 @@ import {
 	split_list_row,
 	validate,
 	type TreeEntry,
-	type Validation,
+	type DirectiveValidation,
 } from '@svarness/directives';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 import { nodes_of as nodes } from './markdown-cells.ts';
@@ -19,7 +19,7 @@ export function read_directive(node: MarkdownNode) {
 
 	const spec = find_spec(name);
 	const container = node.kind === 'directive_container';
-	let checked: Validation;
+	let checked: DirectiveValidation;
 
 	if (!spec) checked = { ok: false, error: unknown_directive_text };
 	else if (spec.kind !== (container ? 'container' : 'leaf')) {

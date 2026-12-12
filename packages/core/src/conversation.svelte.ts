@@ -3,7 +3,7 @@ import {
 	run_change,
 	type RevertSummary,
 } from './change-run.ts';
-import { run_command } from './command-run.ts';
+import { run_shell_command } from './command-run.ts';
 import {
 	model_message,
 	once_per_request,
@@ -291,7 +291,7 @@ export class Conversation {
 				: undefined,
 			on_command: this.#shell
 				? (request: CommandRequest) =>
-						run_command({
+						run_shell_command({
 							runner: this.#shell!,
 							reply: at(),
 							request,

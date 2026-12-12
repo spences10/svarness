@@ -10,6 +10,7 @@ import {
 	renumber_chips,
 	type ImageAttachment,
 } from '@svarness/core';
+import { image_upload } from '@svarness/core/image-limits';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
@@ -41,7 +42,7 @@ const extension_mime: Record<string, string> = {
 const candidate_pattern =
 	/'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
 
-function expand(raw: string, cwd: string) {
+function expand_image_path(raw: string, cwd: string) {
 	let path = raw;
 
 	if (/^file:\/\//i.test(path)) {
@@ -73,7 +74,7 @@ export function find_image_paths(
 		const raw = quoted ?? m[3].replace(/\\(.)/gu, '$1');
 		const ext = /\.([a-z]+)$/iu.exec(raw)?.[1].toLowerCase();
 		const mime = ext && extension_mime[ext];
-		const path = mime ? expand(raw, cwd) : undefined;
+		const path = mime ? expand_image_path(raw, cwd) : undefined;
 
 		if (!mime || !path) {
 			// An apostrophe in prose must not swallow a path after it.
@@ -233,11 +234,9 @@ export function finalize(
 
 	return {
 		text: renumbered,
-		images: kept.map(({ name, mime, data, bytes }) => ({
-			name,
-			mime,
-			data,
-			bytes,
+		images: kept.map((image) => ({
+			...image_upload(image),
+			bytes: image.bytes,
 		})),
 	};
 }

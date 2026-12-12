@@ -13,7 +13,7 @@ import { hidden_names } from '@svarness/workspace-host/env';
 import { inside } from '@svarness/workspace-host/paths';
 import {
 	language_id_of,
-	language_of,
+	file_language,
 	server_for,
 	workspace_root,
 } from './servers.ts';
@@ -38,7 +38,7 @@ export type SessionOptions = {
 };
 
 // What a language server needs to run; nothing else of the environment.
-const kept_env = new Set([
+const server_env_keys = new Set([
 	'PATH',
 	'HOME',
 	'USER',
@@ -57,7 +57,7 @@ function server_env(hidden?: readonly string[]) {
 	return Object.fromEntries(
 		Object.entries(process.env).filter(
 			([key]) =>
-				(kept_env.has(key) || key.startsWith('LC_')) &&
+				(server_env_keys.has(key) || key.startsWith('LC_')) &&
 				!excluded(key),
 		),
 	);
@@ -87,7 +87,7 @@ export class LspSession {
 	handles(file: string) {
 		const path = this.resolve(file);
 
-		return inside(this.cwd, path) && !!language_of(path);
+		return inside(this.cwd, path) && !!file_language(path);
 	}
 
 	// Opens the file, with its current text on disk, in the server for its
@@ -101,7 +101,7 @@ export class LspSession {
 		) => Promise<T>,
 	): Promise<Use<T>> {
 		const path = this.resolve(file);
-		const language = language_of(path);
+		const language = file_language(path);
 
 		if (!inside(this.cwd, path))
 			return fail(`${path} is outside the workspace.`);

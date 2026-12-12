@@ -4,6 +4,7 @@
 import {
 	image_mimes,
 	image_too_many,
+	image_upload,
 	max_attachment_bytes,
 	max_attachment_label,
 	max_images,
@@ -78,18 +79,11 @@ export async function attachable(
 
 // The images whose chip is still in `text`, in the order they appear, with
 // the chips renumbered from 1.
-export function finalize(
+export function finalize_uploads(
 	text: string,
 	held: readonly Held[],
-): { text: string; images: UploadImage[] } {
+) {
 	const { text: renumbered, kept } = renumber_chips(text, held);
 
-	return {
-		text: renumbered,
-		images: kept.map(({ name, mime, data }) => ({
-			name,
-			mime,
-			data,
-		})),
-	};
+	return { text: renumbered, images: kept.map(image_upload) };
 }

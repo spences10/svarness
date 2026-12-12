@@ -17,7 +17,7 @@ import { skill_read, type AgentContext } from './agent-context.ts';
 import { create_context_view } from './context-breakdown.ts';
 import { bundled_docs_dir } from './tools/docs.ts';
 import { without_images } from './images.ts';
-import { reply_parts, system_prompt } from './prompt.ts';
+import { reply_prompt_parts, system_prompt } from './prompt.ts';
 import {
 	failed_request,
 	finished_request,
@@ -248,7 +248,7 @@ export function bind_model(
 			const loaded = agent?.();
 			const offered = offered_tools(input, tools, docs_dir);
 
-			const parts = reply_parts(input, app, loaded);
+			const parts = reply_prompt_parts(input, app, loaded);
 
 			const prompt = system_prompt(parts);
 			view.record({ parts, tools: offered, agent: loaded });
