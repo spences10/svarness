@@ -1170,7 +1170,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	const s = await open(scripted('ok'), {
 		agents: team_of('fixer'),
 		commands: {
-			list: (viewing) => (viewing ? [] : list),
+			list: () => list,
 			async pick(pick, id) {
 				ran.push(`${pick}:${id}`);
 

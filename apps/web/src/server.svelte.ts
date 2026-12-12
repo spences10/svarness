@@ -58,7 +58,7 @@ export type WebOptions = {
 	// The slash commands the page may run, and how to run one in the
 	// terminal's process. Absent: the page has none.
 	commands?: {
-		list(viewing?: boolean): WireCommand[];
+		list(): WireCommand[];
 		// Why a line that names no listed command is refused.
 		refusal?(line: string): string;
 		// A command that is refused or fails throws, with the sentence to show.
@@ -95,7 +95,7 @@ export async function start_web({
 		settings,
 		services,
 		agents,
-		(viewing) => commands?.list(viewing) ?? [],
+		() => commands?.list() ?? [],
 	);
 
 	const sse = new EventStreams(read_state);

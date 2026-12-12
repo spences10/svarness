@@ -44,9 +44,6 @@ test('the page lists the core commands declared for it, in the terminal order', 
 
 	const listed = page_commands(chat);
 	expect(listed.map((c) => c.id)).toEqual(declared);
-	expect(page_commands(chat, true).map((c) => c.label)).toEqual([
-		'/agents',
-	]);
 	expect(listed.find((c) => c.id === 'check')).toMatchObject({
 		label: '/check',
 		args: true,
