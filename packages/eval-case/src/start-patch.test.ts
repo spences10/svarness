@@ -180,17 +180,19 @@ test('a file that is unchanged by the turn is in the patch as it was', async () 
 test('a workspace below the repository root: paths are from the root, and the case folders are left out', async () => {
 	const root = await repo({
 		'top.txt': 't\n',
-		'pkg/src/a.txt': 'a0\n',
+		'..notes/src/a.txt': 'a0\n',
 	});
 
-	await put(root, {
-		'pkg/src/a.txt': 'a1\n',
-		'pkg/src/new.txt': 'n\n',
-		'pkg/.svarness/evals/earlier/case.json': '{}\n',
-		'pkg/notes.txt': 'user note\n',
+	const workspace = join(root, '..notes');
+
+	await put(workspace, {
+		'src/a.txt': 'a1\n',
+		'src/new.txt': 'n\n',
+		'.svarness/evals/earlier/case.json': '{}\n',
+		'notes.txt': 'user note\n',
 	});
 
-	const result = await start_patch(join(root, 'pkg'), [
+	const result = await start_patch(workspace, [
 		{ path: 'src/a.txt', before: 'a0\n' },
 		{ path: 'src/new.txt', before: null },
 		// Absolute, as the tools record a path outside the workspace.
@@ -198,14 +200,14 @@ test('a workspace below the repository root: paths are from the root, and the ca
 	]);
 
 	expect(result.outside).toEqual([]);
-
+	expect(result.untracked).toEqual(['..notes/notes.txt']);
 	expect(await start_of(root, result.commit, result.patch)).toEqual({
 		'top.txt': 't\n',
-		'pkg/src/a.txt': 'a0\n',
-		'pkg/notes.txt': 'user note\n',
+		'..notes/src/a.txt': 'a0\n',
+		'..notes/notes.txt': 'user note\n',
 	});
 	expect(result.patch.toString()).toContain(
-		'diff --git a/pkg/notes.txt',
+		'diff --git a/..notes/notes.txt',
 	);
 });
 

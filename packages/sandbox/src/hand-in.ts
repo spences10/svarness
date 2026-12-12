@@ -10,11 +10,8 @@
 // A regular file goes in as its bytes, read without following symlinks
 // from inside the repository by its real path. A symlink goes in as a
 // symlink, never as what it points at.
-import {
-	git_identity,
-	inside,
-	placeholder_note,
-} from '@svarness/local';
+import { git_identity, placeholder_note } from '@svarness/local';
+import { inside } from '@svarness/workspace-host/paths';
 import { constants } from 'node:fs';
 import { lstat, open, readlink, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -101,7 +98,7 @@ async function collect_one(
 	// A folder on the way may have become a symlink since Git listed it.
 	const real = await realpath(file);
 
-	if (real !== file || !inside(real, top)) return skip('not a file');
+	if (real !== file || !inside(top, real)) return skip('not a file');
 
 	const handle = await open(
 		file,

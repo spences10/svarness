@@ -7,6 +7,7 @@ import {
 	readFile,
 	realpath,
 	rm,
+	symlink,
 	writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -145,25 +146,31 @@ test('the shared check scripts are found from source and next to a bundle', asyn
 	expect(bundled_checks_dir(dist)).toBe(join(dist, 'eval-checks'));
 });
 
-test('trust is checked before any cases load', async () => {
-	const cases = join(scratch, 'no-such-project-cases');
+test('trust is checked before loading cases named or resolved in the project', async () => {
+	const root = await mkdtemp(join(scratch, 'root-'));
+	const outside = await mkdtemp(join(scratch, 'outside-'));
+	const into = join(outside, 'in');
+	const out = join(root, 'out');
+	await symlink(root, into, 'dir');
+	await symlink(outside, out, 'dir');
 
-	await expect(
-		run_eval(
-			[
-				'--model',
-				'a/b',
-				'--workspace',
+	const args = [
+		'--model',
+		'a/b',
+		'--workspace',
+		root,
+		'--no-approve',
+	];
+
+	for (const cases of [join(root, 'missing'), into, out])
+		await expect(
+			run_eval(
+				[...args, '--cases', cases],
 				scratch,
-				'--cases',
-				cases,
-				'--no-approve',
-			],
-			scratch,
-			defaults(cases, { trust: { setting: 'ask' } }),
-			'help',
-		),
-	).rejects.toThrow(/--approve|not trusted/);
+				defaults(cases, { trust: { setting: 'ask' } }),
+				'help',
+			),
+		).rejects.toThrow('not trusted');
 });
 
 afterAll(() => rm(scratch, { recursive: true, force: true }));

@@ -12,6 +12,7 @@
 		"@svarness/http": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
+		"@svarness/workspace-host": "workspace:*",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

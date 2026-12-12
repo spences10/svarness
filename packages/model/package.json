@@ -16,6 +16,7 @@
 		"@svarness/http": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
+		"@svarness/workspace-host": "workspace:*",
 		"valibot": "catalog:"
 	}
 }

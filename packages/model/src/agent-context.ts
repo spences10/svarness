@@ -11,13 +11,8 @@ import type { ToolCall } from '@earendil-works/pi-ai';
 import type { ExtensionsInfo } from './extensions-prompt.ts';
 import { role_path } from './role-file.ts';
 import { homedir } from 'node:os';
-import {
-	dirname,
-	isAbsolute,
-	join,
-	relative,
-	resolve,
-} from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { inside } from '@svarness/workspace-host/paths';
 
 export type AgentContext = {
 	role_file?: string;
@@ -33,12 +28,6 @@ export type AgentContext = {
 	// To resolve the paths the model reads.
 	cwd: string;
 	home: string;
-};
-
-const inside = (parent: string, path: string) => {
-	const rel = relative(parent, path);
-
-	return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 };
 
 // Read only the documented places: `~/.agents/{AGENTS.md,CLAUDE.md,skills}` for

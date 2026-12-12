@@ -1,0 +1,8 @@
+{
+	"name": "@svarness/workspace-host",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./paths": "./src/paths.ts"
+	}
+}

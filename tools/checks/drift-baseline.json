@@ -24,7 +24,6 @@
 		"git": 2,
 		"glow": 3,
 		"icon": 2,
-		"inside": 3,
 		"json": 2,
 		"kept_env": 2,
 		"language_of": 2,
@@ -50,8 +49,7 @@
 		"theme": 2,
 		"until": 2,
 		"usage": 2,
-		"Validation": 2,
-		"within": 2
+		"Validation": 2
 	},
 	"raw_tags": {
 		"apps/terminal/src/app.svelte": 5,

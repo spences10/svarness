@@ -750,6 +750,9 @@ importers:
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -760,6 +763,9 @@ importers:
 
   packages/eval-case:
     dependencies:
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -786,6 +792,9 @@ importers:
       '@svarness/http':
         specifier: workspace:*
         version: link:../http
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -808,6 +817,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -859,6 +871,9 @@ importers:
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -889,6 +904,9 @@ importers:
       '@svarness/model':
         specifier: workspace:*
         version: link:../model
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -1057,6 +1075,8 @@ importers:
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
+
+  packages/workspace-host: {}
 
 packages:
 

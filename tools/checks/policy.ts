@@ -72,12 +72,14 @@ export const package_policy = {
 	'@svarness/context': {
 		packages: ['@svarness/core', '@svarness/sqlite'],
 	},
+	'@svarness/workspace-host': { packages: [] },
 	// Tools that run on the user's machine.
 	'@svarness/local': {
 		packages: [
 			'@svarness/core',
 			'@svarness/http',
 			'@svarness/test-support',
+			'@svarness/workspace-host',
 		],
 	},
 	// An agent's tools in a provider's sandbox: the provider contract,
@@ -89,6 +91,7 @@ export const package_policy = {
 			'@svarness/http',
 			'@svarness/local',
 			'@svarness/model',
+			'@svarness/workspace-host',
 		],
 	},
 	// The model loop: providers, login and widget tools.
@@ -99,12 +102,13 @@ export const package_policy = {
 			'@svarness/http',
 			'@svarness/markdown',
 			'@svarness/views',
+			'@svarness/workspace-host',
 		],
 	},
 
 	// The eval case format (`case.json`) and the writing of a case from
 	// a session: no runner, so the app can use it.
-	'@svarness/eval-case': { packages: [] },
+	'@svarness/eval-case': { packages: ['@svarness/workspace-host'] },
 
 	// Evals for harness changes: runs the real loop headless against
 	// fixture repos or commits. The published app includes `svarness
@@ -117,6 +121,7 @@ export const package_policy = {
 			'@svarness/model',
 			'@svarness/observability',
 			'@svarness/sqlite',
+			'@svarness/workspace-host',
 		],
 	},
 
@@ -134,7 +139,7 @@ export const package_policy = {
 
 	// Language-server client, and the tools and report built on it.
 	'@svarness/lsp': {
-		packages: ['@svarness/core'],
+		packages: ['@svarness/core', '@svarness/workspace-host'],
 	},
 
 	// MCP client: config files, connections, and the tools built on them.

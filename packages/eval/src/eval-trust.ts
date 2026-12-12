@@ -1,5 +1,5 @@
 import { decide_trust, type TrustStore } from '@svarness/model';
-import { isAbsolute, relative } from 'node:path';
+import { inside } from '@svarness/workspace-host/paths';
 
 export type CasesTrustInput = {
 	// The project folder, a real path.
@@ -10,12 +10,6 @@ export type CasesTrustInput = {
 	// The Project trust setting: ask, always or never.
 	setting: string;
 	store: TrustStore;
-};
-
-const in_project = (workspace: string, path: string) => {
-	const from = relative(workspace, path);
-
-	return from !== '' && !from.startsWith('..') && !isAbsolute(from);
 };
 
 /**
@@ -32,7 +26,7 @@ export function cases_trust_problem(
 ): string | undefined {
 	const { workspace, cases, override, setting, store } = input;
 
-	if (!in_project(workspace, cases)) return undefined;
+	if (!inside(workspace, cases)) return undefined;
 
 	const { trusted, from } = decide_trust({
 		cwd: workspace,

@@ -2,17 +2,15 @@
 // Bounded: at most four `git` calls per command, each with a timeout and
 // an output cap. A call that fails or overflows makes the answer
 // unknown, which counts as destructive.
+import {
+	inside,
+	relative_inside,
+	to_posix,
+} from '@svarness/workspace-host/paths';
 import { execFile } from 'node:child_process';
 import { lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import {
-	basename,
-	dirname,
-	isAbsolute,
-	relative,
-	resolve,
-	sep,
-} from 'node:path';
+import { basename, dirname, isAbsolute, resolve } from 'node:path';
 
 // How a path stands in the workspace's Git repository.
 export type PathState =
@@ -89,19 +87,6 @@ const exists = (path: string) => {
 	}
 };
 
-// `child` is `parent` or inside it.
-const within = (parent: string, child: string) => {
-	const rel = relative(parent, child);
-
-	return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-};
-
-function in_temp(path: string) {
-	const temp = real(tmpdir());
-
-	return path !== temp && within(temp, path);
-}
-
 // `XY path` records from `git status -z`; a rename's source follows it.
 function status_entries(output: string) {
 	const fields = output.split('\0').filter(Boolean);
@@ -152,18 +137,21 @@ function place(path: string, cwd: string, repo?: Repo): Placed {
 
 	if (
 		repo &&
-		(within(full, repo.root) ||
-			within(resolve(repo.root, '.git'), full) ||
-			within(repo.git_dir, full))
+		(inside(full, repo.root) ||
+			inside(resolve(repo.root, '.git'), full) ||
+			inside(repo.git_dir, full))
 	)
 		return { state: 'repo' };
 
-	if (!repo || !within(repo.root, full))
-		return {
-			state: isAbsolute(path) && in_temp(full) ? 'temp' : 'outside',
-		};
+	const rel = repo && relative_inside(repo.root, full);
 
-	return { rel: relative(repo.root, full).split(sep).join('/') };
+	if (rel !== undefined) return { rel: to_posix(rel) };
+
+	// The temp directory itself is not disposable.
+	const temp =
+		isAbsolute(path) && relative_inside(real(tmpdir()), full);
+
+	return { state: temp ? 'temp' : 'outside' };
 }
 
 async function find_repo(cwd: string): Promise<Repo | undefined> {

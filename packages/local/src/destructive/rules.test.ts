@@ -52,6 +52,7 @@ beforeAll(async () => {
 	});
 	await writeFile(join(repo, 'dirty.txt'), 'changed\n');
 	await writeFile(join(repo, 'new.txt'), 'new\n');
+	await writeFile(join(repo, '..notes'), 'untracked\n');
 	await writeFile(join(repo, 'app.log'), 'log\n');
 	await mkdir(join(repo, 'dist'));
 	await writeFile(join(repo, 'dist/out.js'), 'out\n');
@@ -69,6 +70,7 @@ afterAll(async () => {
 // Each command and the start of the reason it must give.
 const flagged: [string, string][] = [
 	['rm new.txt', 'rm deletes untracked files'],
+	['rm ..notes', 'rm deletes untracked files'],
 	['rm dirty.txt', 'rm deletes files with uncommitted changes'],
 	['rm -rf dist', 'rm deletes ignored files'],
 	['rm app.log tracked.txt', 'rm deletes ignored files'],

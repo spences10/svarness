@@ -141,6 +141,8 @@ test('bad arguments are an error naming the tool', async () => {
 
 test('a file with no server, or outside the workspace, is an error', async () => {
 	const { s, created } = session({});
+	expect(s.handles('..notes/a.ts')).toBe(true);
+	expect(s.handles('../w2/a.ts')).toBe(false);
 
 	expect(
 		(

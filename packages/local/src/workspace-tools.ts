@@ -16,13 +16,8 @@ import {
 	unlink,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import {
-	basename,
-	dirname,
-	join,
-	relative,
-	resolve,
-} from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { relative_inside } from '@svarness/workspace-host/paths';
 import {
 	bounded_output,
 	run_codemode,
@@ -30,7 +25,6 @@ import {
 } from './codemode.ts';
 import {
 	file_error,
-	inside,
 	list_entries,
 	list_inspected,
 } from './file-checks.ts';
@@ -196,9 +190,7 @@ export async function create_workspace_tools(
 
 			if (folder) throw new Error(file_error);
 
-			return {
-				path: inside(file, root) ? relative(root, file) : file,
-			};
+			return { path: relative_inside(root, file) ?? file };
 		},
 		snapshot: (path, signal) =>
 			plain(() => file_text(file_path(path), signal)),

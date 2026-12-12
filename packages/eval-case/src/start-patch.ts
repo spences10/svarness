@@ -1,6 +1,10 @@
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
+import {
+	relative_inside,
+	to_posix,
+} from '@svarness/workspace-host/paths';
 import { cases_folder } from './case-schema.ts';
 import { git_output } from './git.ts';
 
@@ -26,23 +30,20 @@ export type StartPatch = {
 	untracked: string[];
 };
 
-const forward = (path: string) => path.split(sep).join('/');
-
-// Where `path` is from the repository's root, or undefined outside it.
+// A recorded absolute path may name the workspace through a symlink.
 function repo_path(
 	top: string,
-	workspace: { given: string; real: string },
+	workspace: string,
+	real: string,
 	path: string,
 ) {
-	const abs = path.startsWith(workspace.given + sep)
-		? join(workspace.real, path.slice(workspace.given.length))
-		: resolve(workspace.real, path);
+	const local = isAbsolute(path)
+		? relative_inside(workspace, path)
+		: path;
 
-	const rel = relative(top, abs);
+	const rel = relative_inside(top, resolve(real, local ?? path));
 
-	return rel.startsWith('..') || isAbsolute(rel)
-		? undefined
-		: forward(rel);
+	return rel && to_posix(rel);
 }
 
 // Puts what the file said at the start into the index file `env` names.
@@ -113,7 +114,6 @@ export async function start_patch(
 	workspace: string,
 	changes: readonly RecordedChange[],
 ): Promise<StartPatch> {
-	const given = workspace;
 	const real = await realpath(workspace);
 
 	const top = await git_output(real, ['rev-parse', '--show-toplevel'])
@@ -141,17 +141,17 @@ export async function start_patch(
 			throw new Error(
 				`${change.path} was changed, but its text was too large to keep (over 256 KiB), so its starting text is unknown.`,
 			);
-		const rel = repo_path(top, { given, real }, change.path);
+		const rel = repo_path(top, workspace, real, change.path);
 
-		if (rel === undefined) outside.push(change.path);
+		if (!rel) outside.push(change.path);
 		else if (!starts.has(rel)) starts.set(rel, change.before);
 	}
 
-	const kept = relative(top, cases_folder(real));
+	const kept = relative_inside(top, cases_folder(real));
 
-	const skip = kept.startsWith('..')
-		? []
-		: [`:(exclude,top,literal)${forward(kept)}`];
+	const skip = kept
+		? [`:(exclude,top,literal)${to_posix(kept)}`]
+		: [];
 
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-start-'));
 	const env = { GIT_INDEX_FILE: join(dir, 'index') };
