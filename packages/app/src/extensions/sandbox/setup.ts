@@ -1,7 +1,6 @@
 import { box_context, type AgentContext } from '@svarness/model';
 import {
 	build_providers,
-	claim_owner,
 	forget_sandbox_key,
 	keyed_providers,
 	left_over,
@@ -10,7 +9,6 @@ import {
 	read_sandbox_keys,
 	recover_sandbox,
 	sandbox_keys_path,
-	sandbox_name,
 	sandbox_plan,
 	sandbox_probes_path,
 	sandbox_providers,
@@ -191,42 +189,24 @@ export class SandboxSetup {
 					this.session(),
 				);
 
-				// Claimed before the provider is asked, so another window's
-				// clean-up never sees it unowned.
-				const release = claim_owner(
-					this.owners,
-					sandbox_name(this.#cwd, name),
+				return open_sandbox_workspace(
+					this.#cwd,
+					built.provider,
+					name,
+					{
+						owners: this.owners,
+						// Read at each open, so Sandbox user files applies to the next.
+						user_context: settings.user_files
+							? user_context
+							: undefined,
+						image: found.options.image
+							? {
+									name: found.options.image,
+									contents: found.image_contents,
+								}
+							: undefined,
+					},
 				);
-
-				try {
-					const opened = await open_sandbox_workspace(
-						this.#cwd,
-						built.provider,
-						name,
-						{
-							// Read at each open, so Sandbox user files applies to the next.
-							user_context: settings.user_files
-								? user_context
-								: undefined,
-							image: found.options.image
-								? {
-										name: found.options.image,
-										contents: found.image_contents,
-									}
-								: undefined,
-						},
-					);
-
-					// Held until the changes are back and it is deleted; a sandbox
-					// kept after a failed hand-back is clean-up's again.
-					return {
-						...opened,
-						close: () => opened.close().finally(release),
-					};
-				} catch (cause) {
-					release();
-					throw cause;
-				}
 			},
 		};
 	}
@@ -285,7 +265,12 @@ export class SandboxSetup {
 			};
 
 		if (!sandbox.probe)
-			return recover_sandbox(this.#cwd, built.provider, sandbox);
+			return recover_sandbox(
+				this.#cwd,
+				built.provider,
+				sandbox,
+				this.owners,
+			);
 
 		try {
 			await built.provider.remove(sandbox.name);
@@ -302,18 +287,16 @@ export class SandboxSetup {
 	// Brings each one's changes back as a branch, then deletes it. One
 	// whose changes cannot come back is kept, never deleted.
 	async remove(sandboxes: readonly LeftSandbox[]): Promise<Removed> {
-		const providers = await keyed_providers(this.keys(), this.folder);
+		const providers = await keyed_providers(
+			this.keys(),
+			this.folder,
+			this.providers,
+		);
+
 		const removed: Removed = { deleted: 0, branches: [], kept: [] };
 
 		await Promise.all(
 			sandboxes.map(async (sandbox) => {
-				// It may have been opened since the list was made.
-				if (this.#in_other_window(sandbox.name))
-					return removed.kept.push({
-						sandbox,
-						error: 'an agent in another svarness window is using it',
-					});
-
 				const built = providers.find(
 					(p) => p.entry.id === sandbox.provider,
 				);

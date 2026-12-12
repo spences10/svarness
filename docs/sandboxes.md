@@ -237,24 +237,30 @@ Left-over sandbox prompt setting (F2 Approvals) turns that prompt off.
 sandboxes without a session label and the image probes described
 above. It also reports providers it could not reach. Esc keeps the
 sandboxes. Sandboxes of this session's running agents are not listed,
-nor are those a running agent of another svarness window is using:
-opening one writes a file named after the sandbox with the process id
-into `sandbox-owners/` beside the sandboxes folder
-([setup/owners.ts](../packages/sandbox/src/setup/owners.ts)), removed
-once its changes are back or the hand-back fails. Clean-up skips a
-sandbox whose file names another running process, again just before it
-hands one back. A file left by a process that ended names nothing
-alive, so that sandbox is listed.
+nor are those another running svarness process owns.
+
+Opening or recovering a sandbox claims its name in `sandbox-owners/`
+beside the sandboxes folder
+([setup/owners.ts](../packages/sandbox/src/setup/owners.ts)). Only one
+window can hold the claim, even across providers, because the branch
+name is shared. Opening holds it until hand-back finishes or fails.
+Clean-up takes the same claim before recovery, so a stale selection
+cannot delete a running agent's sandbox. A claim left by a process
+that ended does not prevent recovery.
 
 Choosing one brings its changes back before deleting it
 (`recover_sandbox` in
 [agent-workspace.ts](../packages/sandbox/src/agent-workspace.ts)):
 
 - From the commit the agent started from
-  (`refs/svarness/sandboxes/<sandbox>`) and the sandbox's baseline,
-  its changes come back as `agents/<agent>`; then it is deleted.
+  (`refs/svarness/sandboxes/<provider>/<sandbox>`) and the sandbox's
+  baseline, its changes come back as `agents/<agent>`; then it is
+  deleted.
 - A sandbox whose changes already came back
-  (`refs/svarness/returned/<sandbox>`) is deleted.
+  (`refs/svarness/returned/<provider>/<sandbox>`) is deleted.
+- If the only records omit the provider, or both records exist for the
+  same provider and sandbox, clean-up keeps the sandbox and the
+  records. Save its changes at the provider before deleting it.
 - Otherwise it is kept and the reason shown: the branch already
   exists, the provider failed, or there is no record of its start in
   this repository (a sandbox from another checkout). Delete such a
