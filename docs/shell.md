@@ -30,11 +30,12 @@ extension that handles `tool_call` (see
 - Output: stdout and stderr together, the last 1 MiB kept. Results
   over 16 KB go to the context sidecar with a receipt; without the
   sidecar the model gets the last 16 KB.
-- [Compact activity](settings.md#appearance) shows the running command
-  and groups successful commands by reply. Click the summary to see
-  commands in order, with status, exit code and time. A running card
-  shows the last three lines. Failed commands open with output
-  visible.
+- The composer shows the running command.
+  [Compact activity](settings.md#appearance) groups consecutive
+  commands, skills and edits where they happened. Click a summary to
+  see commands in order, with status, exit code and time. Output stays
+  folded while a command runs unless you open it. Failed commands open
+  with output visible.
 - Click `▶ Output` to toggle a command's output. Ctrl+O toggles the
   newest command with output, even inside a closed summary. The
   terminal shows the last Inline diff lines; sessions keep the last 16

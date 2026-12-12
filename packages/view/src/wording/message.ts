@@ -31,4 +31,4 @@ export const activity_counts = (
 		files && `${files} ${files === 1 ? 'file' : 'files'} changed`,
 	]
 		.filter(Boolean)
-		.join(' · ');
+		.join(' · ') || 'Running command…';

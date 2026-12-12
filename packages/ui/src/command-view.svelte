@@ -10,7 +10,6 @@
 		fit_command,
 		flip,
 		is_open,
-		live_lines,
 		output_tail,
 		output_toggle,
 		source_output,
@@ -35,9 +34,6 @@
 
 	const open = $derived(run ? is_open(run) : false);
 
-	// A running command shows its last few lines until it is opened.
-	const live = $derived(run?.status === 'running' && !open);
-
 	// Closed, the command is cut to one line with an ellipsis where the app
 	// knows its room; the page has none and scrolls the line.
 	const line = $derived.by(() => {
@@ -55,15 +51,10 @@
 	// Open, the output follows the Inline diff setting and grows as it
 	// arrives.
 	const tail = $derived(
-		run
-			? output_tail(
-					run.output,
-					live ? live_lines : (parts?.diff_lines() ?? 12),
-				)
+		open && run
+			? output_tail(run.output, parts?.diff_lines() ?? 12)
 			: { lines: [], hidden: 0 },
 	);
-
-	const shown = $derived(open || live);
 
 	// Output that is one source file, coloured by its language: the same
 	// last lines, cut from the whole text so comments still colour.
@@ -124,12 +115,12 @@
 				expanded={open}
 				onclick={() => flip(run)}
 			/>{/if}
-		{#if shown && tail.hidden}<Text
+		{#if tail.hidden}<Text
 				fg={theme.muted}
 				content={`… ${tail.hidden} earlier lines`}
 			/>{/if}
 		<Box flexShrink={0} scroll_x>
-			{#if shown && source && rows.length}
+			{#if open && source && rows.length}
 				{#each rows as row, i (i)}
 					<Text fg={theme.text} pre
 						><Span fg={theme.muted}>{row.gutter}</Span
@@ -139,7 +130,7 @@
 							>{/each}</Text
 					>
 				{/each}
-			{:else if shown && tail.lines.length}
+			{:else if tail.lines.length}
 				<Text fg={theme.text} pre content={output} />
 			{/if}
 		</Box>

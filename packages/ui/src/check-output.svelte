@@ -2,7 +2,6 @@
 	import {
 		check_heading,
 		clip_segments,
-		live_lines,
 		output_tail,
 		type ThemeColors,
 	} from '@svarness/view';
@@ -47,10 +46,12 @@
 	// Ignore a closing newline when deciding whether there is more to show.
 	const log = $derived(output.replace(/\r?\n$/, ''));
 
+	const preview_lines = 3;
+
 	const preview = $derived(
 		passed
 			? ''
-			: output_tail(log.trimEnd(), live_lines)
+			: output_tail(log.trimEnd(), preview_lines)
 					.lines.map((line) => clip(line, cells))
 					.join('\n'),
 	);

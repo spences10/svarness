@@ -99,15 +99,14 @@ export function output_line_count(output: string) {
 export function output_summary(
 	run: Pick<CommandRun, 'output' | 'status'>,
 ) {
+	if (run.status === 'running')
+		return `${output_label} (${output_live_text})`;
 	const count = output_line_count(run.output);
 
 	const noun =
 		count === 1 ? output_line_nouns.one : output_line_nouns.other;
 
-	const size =
-		run.status === 'running' ? output_live_text : `${count} ${noun}`;
-
-	return `${output_label} (${size})`;
+	return `${output_label} (${count} ${noun})`;
 }
 
 // A command on one line: a multi-line one has its breaks turned into

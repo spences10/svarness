@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { MarkdownDocument } from '@svarness/markdown';
-	import {
-		flip,
-		reply_activity,
-		type CodeColors,
-	} from '@svarness/view';
+	import { reply_activity, type CodeColors } from '@svarness/view';
 	import { untrack } from 'svelte';
-	import ClickRow from './click-row.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import {
@@ -32,8 +27,7 @@
 		onpin?: (id: number) => void;
 	} = $props();
 
-	const { Box, Text, text_room } = get_primitives();
-	const room = text_room();
+	const { Box } = get_primitives();
 
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
@@ -47,15 +41,8 @@
 		untrack(() => doc.sync(current, done));
 	});
 
-	let flipped = $state(false);
-	const expanded = $derived(open !== flipped);
-
 	const activity = $derived(
-		reply_activity(doc.blocks, message, {
-			compact,
-			expanded,
-			room: room() ?? 100,
-		}),
+		reply_activity(doc.blocks, message, compact),
 	);
 
 	set_reply_parts({
@@ -73,19 +60,6 @@
 </script>
 
 <Box marginTop={1} flexShrink={0}>
-	{#if activity.summary}
-		<ClickRow
-			{theme}
-			{open}
-			brief
-			summary={activity.summary}
-			bind:flipped
-			oncollapse={() => activity.opened.forEach(flip)}
-		/>
-		{#if !expanded && activity.paths}
-			<Text fg={theme.success} content={activity.paths} wrap />
-		{/if}
-	{/if}
 	<Markdown
 		node={doc.root}
 		{theme}

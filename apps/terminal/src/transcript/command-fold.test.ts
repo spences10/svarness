@@ -132,23 +132,28 @@ test('a failed command opens with its error in view, and Ctrl+O closes it', asyn
 	await ui.gone('error: boom');
 });
 
-test('compact activity replaces the live command line with a count when it finishes', async () => {
+test('the composer shows the live command without replacing completed activity', async () => {
 	const { promise: hold, resolve: finish } =
 		Promise.withResolvers<void>();
 
 	await using ui = await commands(
-		{ build: { output: 'working\n', exit_code: 0, hold } },
+		{
+			lint: { output: 'ok\n', exit_code: 0 },
+			build: { output: 'working\n', exit_code: 0, hold },
+		},
 		90,
 		'compact',
 	);
 
 	try {
 		await ask(ui);
-		const live = await ui.frame('▸ Running $ build');
+		const live = await ui.frame('Running $ build');
+		expect(live).toContain('▸ 1 command run');
+		expect(live).not.toContain('Thinking…');
 		expect(live).not.toContain('Output (live)');
 		finish();
 
-		const done = await ui.frame('▸ 1 command run');
+		const done = await ui.frame('▸ 2 commands run');
 		expect(done).not.toContain('$ build');
 	} finally {
 		finish();
@@ -182,7 +187,7 @@ test('Ctrl+O keeps a running command open when it fails', async () => {
 	expect(frame).toContain('build error');
 });
 
-test('a running command shows a short live tail, then collapses when it finishes', async () => {
+test('a running command keeps its output folded through completion', async () => {
 	const { promise: hold, resolve: finish } =
 		Promise.withResolvers<void>();
 
@@ -192,14 +197,10 @@ test('a running command shows a short live tail, then collapses when it finishes
 
 	try {
 		await ask(ui);
-		// Live output reaches the reply every 100 ms.
-		await new Promise((r) => setTimeout(r, 250));
-
-		const live = await ui.frame('row 10');
+		const live = await ui.frame('▶ Output (live)');
 		expect(live).toContain('Running $ build');
-		expect(live).toContain('row 8');
-		expect(live).not.toContain('row 7\n');
-		expect(live).toContain('… 7 earlier lines');
+		expect(live).not.toContain('row 10');
+		expect(live).not.toContain('earlier lines');
 		finish();
 
 		const done = await ui.frame('▶ Output (10 lines) · ^O');

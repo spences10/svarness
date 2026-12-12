@@ -8,6 +8,7 @@
 	} from '@svarness/markdown';
 	import {
 		cell_padding,
+		flip,
 		href_of,
 		link_target,
 		markup_colors,
@@ -15,12 +16,15 @@
 		table_layout,
 		table_rule,
 		type CodeColors,
-		type reply_activity,
 	} from '@svarness/view';
 	import CalloutBox from './callout-box.svelte';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
 	import Directive from './directive.svelte';
+	import {
+		markdown_groups,
+		type BlockDisplay,
+	} from './markdown-groups.ts';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import WrappedTable from './wrapped-table.svelte';
@@ -37,7 +41,7 @@
 	}: {
 		node: MarkdownNode;
 		// No entry: draw normally. False: omit. A summary: fold in place.
-		display?: ReturnType<typeof reply_activity>['display'];
+		display?: BlockDisplay;
 		open?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
@@ -59,66 +63,7 @@
 
 	const colors = $derived(markup_colors(theme));
 
-	const inline_kinds = new Set([
-		'emphasis',
-		'strong_emphasis',
-		'strikethrough',
-		'superscript',
-		'subscript',
-		'code_span',
-		'link',
-		'image',
-		'hard_break',
-		'soft_break',
-		'mustache',
-		'html',
-		'html_comment',
-		'svelte_tag',
-		'directive_inline',
-		'footnote_reference',
-		'text',
-	]);
-
-	const skipped_kinds = new Set([
-		'line_break',
-		'definition',
-		'frontmatter',
-		'import_statement',
-	]);
-
-	type Group = {
-		key: string;
-		node?: MarkdownNode;
-		items?: MarkdownChild[];
-	};
-
-	// Blocks stay as they are; runs of inline content (a tight list item) share one text.
-	let groups = $derived.by(() => {
-		const out: Group[] = [];
-		let run: MarkdownChild[] = [];
-
-		const end_run = () => {
-			if (run.some((c) => typeof c !== 'string' || c.trim()))
-				out.push({ key: 'run' + out.length, items: run });
-			run = [];
-		};
-
-		for (const child of node.children) {
-			if (typeof child === 'string' || inline_kinds.has(child.kind))
-				run.push(child);
-			else if (
-				!skipped_kinds.has(child.kind) &&
-				display?.get(child.id) !== false
-			) {
-				end_run();
-				out.push({ key: String(child.id), node: child });
-			}
-		}
-
-		end_run();
-
-		return out;
-	});
+	const groups = $derived(markdown_groups(node, display));
 
 	const fits = (layout: { widths: number[]; natural: number[] }) =>
 		layout.widths.every((w, c) => w === layout.natural[c]);
@@ -348,7 +293,7 @@
 	{/if}
 {/snippet}
 
-{#snippet diagnostics(parts: MarkdownNode[])}
+{#snippet blocks(parts: MarkdownNode[])}
 	{#each parts as part (part.id)}
 		{#if part.attrs.info === diagnostics_warning}
 			<CalloutBox kind="warning" {theme}>
@@ -369,13 +314,27 @@
 	{#each groups as group, i (group.key)}
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{#if group.node}
-				{@const report = display?.get(group.node.id)}
-				{#if report && report.summary}
-					<ClickRow summary={report.summary} {theme} {open} brief>
-						{@render diagnostics(report.parts)}
+				{@const fold = group.fold}
+				{#if fold && fold.summary}
+					<ClickRow
+						summary={fold.summary}
+						{theme}
+						{open}
+						brief
+						oncollapse={() => fold.opened?.forEach(flip)}
+					>
+						{#snippet collapsed()}
+							{#if fold.paths}<Text
+									fg={theme.success}
+									content={fold.paths}
+									wrap
+								/>{/if}
+							{#if fold.visible}{@render blocks(fold.visible)}{/if}
+						{/snippet}
+						{@render blocks(fold.parts)}
 					</ClickRow>
-				{:else if report}
-					{@render diagnostics(report.parts)}
+				{:else if fold}
+					{@render blocks(fold.parts)}
 				{:else}
 					{@render block(group.node)}
 				{/if}

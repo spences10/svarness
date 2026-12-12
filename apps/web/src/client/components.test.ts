@@ -490,8 +490,15 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 
 	const closed = transcript(message);
 
+	expect(closed).toContain('1 skill loaded');
 	expect(closed).toContain(
-		'1 skill loaded · 2 commands run, 1 failed · 1 file changed',
+		'2 commands run, 1 failed · 1 file changed',
+	);
+	expect(closed.indexOf('1 skill loaded')).toBeLessThan(
+		closed.indexOf('Before.'),
+	);
+	expect(closed.indexOf('Before.')).toBeLessThan(
+		closed.indexOf('2 commands run'),
 	);
 	expect(closed).toContain('aria-expanded="false"');
 
@@ -573,7 +580,8 @@ test('a command card counts its output lines like the terminal, opens when it fa
 		commands: [{ ...run, status: 'running' as const }],
 	});
 
-	expect(live).toContain('Output (live)');
+	expect(live).toContain('▶ Output (live)');
+	expect(live).not.toContain('>a b c<');
 });
 
 test('a command that prints one file shows its output highlighted, with a numbered gutter kept apart; other output stays plain', () => {

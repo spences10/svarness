@@ -184,9 +184,7 @@ export class Conversation {
 				on_round: (round) => live() && record_round(reply, round),
 				signal,
 				context,
-				on_event: (event) => {
-					if (live()) this.#on_event(reply, event);
-				},
+				on_event: (event) => live() && this.#on_event(reply, event),
 				hooks: this.#hooks(),
 				// A steering message starts a new reply after it.
 				steer: () => {
@@ -322,6 +320,8 @@ export class Conversation {
 		else if (event.type === 'skill')
 			reply.text += skill_marker(event.name);
 		else record_telemetry(reply, event);
+
+		if (event.type === 'tool_end') this.activity = undefined;
 	}
 
 	#settle(turn: AbortController) {

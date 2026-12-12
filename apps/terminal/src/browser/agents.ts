@@ -77,7 +77,12 @@ async function stream_command(page: Page) {
 
 	const live = page.getByText('▼ Output (live)');
 	const output = page.getByText('second', { exact: true });
-	await page.getByText('▸ Running $ build').click();
+	await page.getByText('▸ Running command…').click();
+	await page.getByText('▶ Output (live)').waitFor();
+	assert.equal(
+		await page.getByText('first', { exact: true }).count(),
+		0,
+	);
 	await page.keyboard.press('Control+o');
 	await live.waitFor();
 

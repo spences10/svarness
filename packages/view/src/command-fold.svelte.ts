@@ -1,6 +1,4 @@
-// Which command cards show their output. A finished card is collapsed to one
-// line unless it failed; a click or Ctrl+O flips it. A running card shows a
-// short live tail until it is flipped open.
+// Output stays closed unless the user opens it or the command fails.
 import type { ChatMessage, CommandRun } from '@svarness/core';
 import {
 	command_detail,
@@ -13,9 +11,6 @@ import {
 import { fromStore, writable } from 'svelte/store';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
-
-// Lines of live output shown under a running command.
-export const live_lines = 3;
 
 // First read can be inside a derived, which wouldn't track a $state created there.
 const folds = new WeakMap<

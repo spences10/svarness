@@ -4,6 +4,7 @@ export { bar, sparkline } from './bars.ts';
 export {
 	reply_activity,
 	type ActivityChange,
+	type ActivityFold,
 } from './reply-activity.ts';
 
 export { AgentPicker } from './agent-picker.svelte.ts';
@@ -46,7 +47,6 @@ export {
 	fit_command,
 	flip,
 	is_open,
-	live_lines,
 	output_key,
 	output_toggle,
 	track_messages,
