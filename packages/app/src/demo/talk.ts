@@ -62,7 +62,7 @@ export const web: Step = async ({ say, head, next }) => {
 			'- Built-in themes italicise keywords and comments and show function names in bold.',
 			'- The composer grows with a long draft, up to a third of the window, and its top border counts the lines out of view.',
 			'- Pinned widgets sit in a panel at the top right, and the Thinking block opens with a click.',
-			'- Relative links in replies, like [greet.ts](greet.ts), open a read-only view of that workspace file.',
+			'- Workspace links like [greet.ts](greet.ts) open a read-only text view. `%20` in the path means a space.',
 			'- Views draw in sandboxed frames that cannot read the page or its token.',
 			'- `#/usage` on that page charts usage and tool time.',
 			'- In a live session, select a tool call in Trace to see its arguments highlighted as JSON.',

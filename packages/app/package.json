@@ -23,6 +23,7 @@
 		"@svarness/team": "workspace:*",
 		"@svarness/telemetry": "workspace:*",
 		"@svarness/view": "workspace:*",
+		"@svarness/workspace-host": "workspace:*",
 		"string-width": "catalog:",
 		"svelte": "catalog:",
 		"valibot": "catalog:",

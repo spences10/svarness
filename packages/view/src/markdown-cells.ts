@@ -6,7 +6,6 @@ import {
 } from '@svarness/markdown';
 import {
 	fit_widths,
-	href_of,
 	link_target,
 	shown_text,
 	type LinkResolver,
@@ -72,16 +71,12 @@ export function cell_pieces(
 				});
 				break;
 			case 'link': {
-				next({
-					fg: colors.link,
-					href: resolve(href_of(child)) || undefined,
-				});
+				const { href, suffix } = link_target(child, resolve);
+				next({ fg: colors.link, href: href || undefined });
 
-				const target = link_target(child, resolve);
-
-				if (target)
+				if (suffix)
 					out.push({
-						text: ` (${target})`,
+						text: suffix,
 						style: { ...style, fg: colors.muted },
 					});
 				break;

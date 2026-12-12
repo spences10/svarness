@@ -27,7 +27,6 @@
 		"language_of": 2,
 		"lime": 2,
 		"line": 2,
-		"link_href": 2,
 		"Manifest": 2,
 		"max_text": 2,
 		"message_schema": 2,
@@ -104,7 +103,6 @@
 		"apps/web/src/client/extensions/agents/index.ts": 1,
 		"apps/web/src/client/extensions/talk/index.ts": 1,
 		"apps/web/src/client/extensions/talk/pcm.ts": 1,
-		"apps/web/src/client/link-href.ts": 1,
 		"apps/web/src/client/trace/model.ts": 1
 	}
 }

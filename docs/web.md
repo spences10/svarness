@@ -69,9 +69,14 @@ work wherever focus is: Page Up/Down scroll the transcript, Ctrl+Home
 goes to the top. It follows the terminal theme. When a turn settles
 with nothing queued, both composers offer the prompt the model expects
 next as dim text over an empty composer; Tab takes it into the
-composer and Enter still sends. See commands. Relative links in
-replies open a read-only text view of that workspace file
-(`/file?path=`), read through the same tool the model uses.
+composer and Enter still sends. See commands.
+
+File links in replies open a read-only text view (`/file?path=`). Both
+screens [decode the path once](../packages/view/src/markdown-text.ts):
+`a%20b.md#top` names `a b.md`, and `%25` names a literal percent sign.
+The [twin](../packages/app/src/transcript/link-href.ts) checks that
+the path and its symlink target are inside the workspace before using
+the model's read tool.
 
 Security:
 

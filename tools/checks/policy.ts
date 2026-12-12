@@ -174,6 +174,7 @@ export const package_policy = {
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/view',
+			'@svarness/workspace-host',
 		],
 	},
 

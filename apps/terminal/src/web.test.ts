@@ -9,12 +9,20 @@ import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
+import {
+	mkdtempDisposable,
+	realpath,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { twin_launcher } from './twin.ts';
 
 const opened: string[] = [];
 
-function open_session(with_web = true) {
+function open_session(cwd: string | false = import.meta.dirname) {
 	const db = open_database(':memory:');
 
 	const chat = new Conversation({
@@ -39,14 +47,14 @@ function open_session(with_web = true) {
 			async list_files() {
 				return { entries: [], omitted: false };
 			},
-			async read() {
-				return '';
+			async read(path) {
+				return path;
 			},
 			async codemode() {
 				return '';
 			},
 		},
-		with_web ? twin_launcher({ settings }) : undefined,
+		cwd ? twin_launcher({ settings, cwd }) : undefined,
 		{
 			open_url: async () => (opened.push('url'), true),
 			copy_text: async () => true,
@@ -105,6 +113,40 @@ test('/web prints the private URL, serves the live conversation, and stops with 
 
 		session.dispose();
 		await rejects(fetch(url!));
+	} finally {
+		session.dispose();
+		chat.dispose();
+		db.close();
+	}
+});
+
+test('/file reads the decoded workspace path and denies outside paths and symlinks', async () => {
+	await using folder = await mkdtempDisposable(
+		join(tmpdir(), 'twin-'),
+	);
+
+	const cwd = await realpath(folder.path);
+	const inside = join(cwd, 'a %20#.md');
+	await writeFile(inside, '');
+	await symlink(import.meta.filename, join(cwd, 'outside'));
+	const { db, chat, session } = open_session(cwd);
+
+	try {
+		const url = await session.services.web();
+
+		const cookie = (await fetch(url)).headers
+			.get('set-cookie')!
+			.split(';')[0];
+
+		const file = (path: string) =>
+			fetch(new URL('/file?path=' + path, url), {
+				headers: { cookie },
+			});
+
+		expect(await (await file('a%20%2520%23.md')).text()).toBe(inside);
+
+		for (const path of ['%2e%2e%2f', import.meta.filename, 'outside'])
+			expect((await file(path)).status).toBe(404);
 	} finally {
 		session.dispose();
 		chat.dispose();

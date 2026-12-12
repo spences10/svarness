@@ -1,4 +1,7 @@
-import { has_scheme } from '@svarness/view';
+import { missing_error } from '@svarness/local';
+import { transcript_links } from '@svarness/view';
+import { inside } from '@svarness/workspace-host/paths';
+import { realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -9,27 +12,29 @@ export function set_link_root(root: string) {
 	link_root = root;
 }
 
-// The URL a link opens: a relative or workspace path becomes an absolute file:// URL.
-// An empty string for a link that goes nowhere.
-export function link_href(href: string): string {
-	if (!href) return '';
+function workspace_path(root: string, path: string) {
+	const file = resolve(root, path);
 
-	if (has_scheme(href)) return href;
+	return root && inside(root, file) ? file : '';
+}
 
-	if (!link_root || href.startsWith('#') || href.startsWith('//'))
-		return '';
+export const link_href = transcript_links(
+	(href) => href,
+	(path) => {
+		const file = workspace_path(link_root, path);
 
-	const path = href.replace(/[?#].*$/, '');
+		return file ? pathToFileURL(file).href : '';
+	},
+);
 
-	if (!path) return '';
+// /file's query is already decoded. Check both the name and symlink target
+// before handing the absolute path to the unrestricted workspace read tool.
+export async function twin_file(root: string, path: string) {
+	const file = workspace_path(root, path);
+	const target = file && (await realpath(file).catch(() => ''));
 
-	let decoded = path;
+	if (!target || !inside(root, target))
+		throw new Error(missing_error);
 
-	try {
-		decoded = decodeURIComponent(path);
-	} catch {
-		/* keep the raw path */
-	}
-
-	return pathToFileURL(resolve(link_root, decoded)).href;
+	return target;
 }

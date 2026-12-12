@@ -225,10 +225,9 @@ export {
 
 export {
 	fit_widths,
-	has_scheme,
-	href_of,
 	link_target,
 	shown_text,
+	transcript_links,
 	type LinkResolver,
 	type TextWidth,
 } from './markdown-text.ts';
