@@ -1,6 +1,11 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
 export { bar, sparkline } from './bars.ts';
 
+export {
+	reply_activity,
+	type ActivityChange,
+} from './reply-activity.ts';
+
 export { AgentPicker } from './agent-picker.svelte.ts';
 
 export {

@@ -23,7 +23,7 @@ export const shell: Step = async (ctx) => {
 
 	await say(
 		[
-			'The command block above shows the command, its status, exit code and time. Click `▶ Output` or press Ctrl+O to see the end of its output.',
+			'Click the activity summary to see commands in order. Ctrl+O toggles the newest output. F2 → Activity → Expanded keeps command cards visible.',
 			'',
 			'- A command runs at once, as you, with your network access. Esc stops the turn.',
 			'- Hidden env vars (F2) lists the variables taken out of its environment, such as tokens and keys.',

@@ -30,19 +30,15 @@ extension that handles `tool_call` (see
 - Output: stdout and stderr together, the last 1 MiB kept. Results
   over 16 KB go to the context sidecar with a receipt; without the
   sidecar the model gets the last 16 KB.
-- The reply shows the command, status, exit code and time, then
-  `▶ Output (N lines)`. Click it, or press Ctrl+O for the newest
-  command (its line ends with `· ^O`), to show the end of the output
-  (Inline diff setting lines); click again to collapse it. A command
-  that failed (non-zero exit, timed out or could not start) opens
-  expanded. While a command runs the last 3 lines show live, then it
-  collapses when it finishes. The header cuts a long command with `…`
-  so the status, exit code and time stay in view; expanded, it shows
-  the whole command. In the browser twin a finished command has the
-  same `Output (N lines)` fold, with the command cut by `…` when
-  closed. A running command opens with its full output, labelled
-  `Output (live)`, and a failed one opens; the twin has no Ctrl+O.
-  Sessions keep the last 16 KB of output.
+- [Compact activity](settings.md#appearance) shows the running command
+  and groups successful commands by reply. Click the summary to see
+  commands in order, with status, exit code and time. A running card
+  shows the last three lines. Failed commands open with output
+  visible.
+- Click `▶ Output` to toggle a command's output. Ctrl+O toggles the
+  newest command with output, even inside a closed summary. The
+  terminal shows the last Inline diff lines; sessions keep the last 16
+  KB ([command-view.svelte](../packages/ui/src/command-view.svelte)).
 - Output that is one source file is coloured by the file's language,
   in the terminal and the browser twin: `cat`, `head` or `tail` of one
   file (options `-n`, `-b`, `-s` for `cat`; a line count for `head`

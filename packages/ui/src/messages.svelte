@@ -1,6 +1,6 @@
 <script
 	lang="ts"
-	generics="M extends { role: 'user' | 'assistant'; text: string; images?: readonly { name: string; hash?: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly unknown[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
+	generics="M extends { role: 'user' | 'assistant'; text: string; images?: readonly { name: string; hash?: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly ActivityChange[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
 >
 	import {
 		type CheckResult,
@@ -13,6 +13,7 @@
 		parse_team_message,
 		seconds,
 		usage_line,
+		type ActivityChange,
 		type CodeColors,
 	} from '@svarness/view';
 	import type { Snippet } from 'svelte';
@@ -28,6 +29,7 @@
 		max_lines = Infinity,
 		welcome,
 		open = false,
+		compact = true,
 		onpin = () => {},
 		compaction,
 		user_text,
@@ -41,8 +43,9 @@
 		max_lines?: number;
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
-		// Ctrl+T in the terminal: open every team message.
+		// Ctrl+T in the terminal: open team messages and reply activity.
 		open?: boolean;
+		compact?: boolean;
 		onpin?: (id: number) => void;
 		// Each app draws these four itself, from the message.
 		compaction: Snippet<[M]>;
@@ -102,7 +105,15 @@
 			{@render thinking(message, streaming)}
 		{/if}
 		{#if message.text}
-			<Reply {message} {streaming} {theme} {max_lines} {onpin} />
+			<Reply
+				{message}
+				{streaming}
+				{theme}
+				{max_lines}
+				{onpin}
+				{compact}
+				{open}
+			/>
 		{/if}
 	{/if}
 	{#if !streaming}

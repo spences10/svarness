@@ -29,8 +29,11 @@
 		welcome?: string;
 		thinking_open: boolean;
 		width: number;
-		// The diff length, the Splash setting and the workspace's name.
-		settings: Pick<Settings, 'diff_lines' | 'splash' | 'project'>;
+		// Transcript preferences and the workspace name for the splash.
+		settings: Pick<
+			Settings,
+			'activity_display' | 'diff_lines' | 'splash' | 'project'
+		>;
 	} = $props();
 
 	set_primitives(terminal_primitives());
@@ -52,6 +55,7 @@
 	{theme}
 	{max_lines}
 	{welcome}
+	compact={settings.activity_display === 'compact'}
 	open={thinking_open}
 	onpin={(id) => chat.pin?.(id)}
 >

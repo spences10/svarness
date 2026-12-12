@@ -22,8 +22,10 @@
 		messages,
 		busy,
 		splash = null,
+		compact = true,
 		theme,
 	}: {
+		compact?: boolean;
 		messages: readonly WireMessage[];
 		busy: boolean;
 		// What an empty conversation shows; null while the setting is off.
@@ -130,6 +132,7 @@
 		<div class="log" {@attach follow}>
 			<Messages
 				{messages}
+				{compact}
 				replying={busy}
 				theme={css_code_colors}
 				onpin={(id) => app.pin?.(id)}

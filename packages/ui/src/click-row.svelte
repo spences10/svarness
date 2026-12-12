@@ -7,8 +7,11 @@
 		summary,
 		theme,
 		open = false,
+		brief = false,
 		children,
 	}: {
+		// Activity rows use the chevron alone, without a hint or inset.
+		brief?: boolean;
 		summary: string;
 		theme: CodeColors;
 		// Ctrl+T flips every row; a click flips one.
@@ -29,24 +32,35 @@
 	const toggle = () => (flipped = !flipped);
 </script>
 
-<Box flexShrink={0}>
-	<Box flexShrink={0} onclick={toggle} expanded={shown()}>
-		<Text fg={theme.accent}
-			>{shown() ? '▾ ' : '▸ '}{summary}<Span fg={theme.muted}
-				>{shown()
-					? ' (click to collapse)'
-					: ' (click to expand)'}</Span
-			></Text
-		>
-	</Box>
-	{#if shown()}
-		<Box
-			flexShrink={0}
-			border={['left']}
-			borderColor={theme.border}
-			paddingLeft={1}
-		>
-			{@render children()}
+{#if brief}
+	<Text
+		fg={theme.accent}
+		content={`${shown() ? '▾' : '▸'} ${summary}`}
+		onclick={toggle}
+		expanded={shown()}
+		wrap
+	/>
+	{#if shown()}{@render children()}{/if}
+{:else}
+	<Box flexShrink={0}>
+		<Box flexShrink={0} onclick={toggle} expanded={shown()}>
+			<Text fg={theme.accent}
+				>{shown() ? '▾ ' : '▸ '}{summary}<Span fg={theme.muted}
+					>{shown()
+						? ' (click to collapse)'
+						: ' (click to expand)'}</Span
+				></Text
+			>
 		</Box>
-	{/if}
-</Box>
+		{#if shown()}
+			<Box
+				flexShrink={0}
+				border={['left']}
+				borderColor={theme.border}
+				paddingLeft={1}
+			>
+				{@render children()}
+			</Box>
+		{/if}
+	</Box>
+{/if}

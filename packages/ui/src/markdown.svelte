@@ -15,6 +15,7 @@
 		table_rule,
 		type CodeColors,
 	} from '@svarness/view';
+	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
@@ -27,8 +28,13 @@
 		fg,
 		gap = 1,
 		width,
+		display,
+		open = false,
 	}: {
 		node: MarkdownNode;
+		// No entry: draw normally. False: omit. A summary: fold in place.
+		display?: ReadonlyMap<number, string | false>;
+		open?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
 		// The colour of plain text, when it is not the theme's.
@@ -104,7 +110,10 @@
 		for (const child of node.children) {
 			if (typeof child === 'string' || inline_kinds.has(child.kind))
 				run.push(child);
-			else if (!skipped_kinds.has(child.kind)) {
+			else if (
+				!skipped_kinds.has(child.kind) &&
+				display?.get(child.id) !== false
+			) {
 				end_run();
 				out.push({ key: String(child.id), node: child });
 			}
@@ -347,7 +356,14 @@
 	{#each groups as group, i (group.key)}
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{#if group.node}
-				{@render block(group.node)}
+				{@const summary = display?.get(group.node.id)}
+				{#if summary}
+					<ClickRow {summary} {theme} {open} brief>
+						{@render block(group.node)}
+					</ClickRow>
+				{:else}
+					{@render block(group.node)}
+				{/if}
 			{:else if group.items}
 				<Text fg={fg ?? theme.text} pre wrap
 					>{@render inline(group.items, node)}</Text

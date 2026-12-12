@@ -9,7 +9,7 @@ export const edit: Step = async (ctx) => {
 
 	await run('read', () => tools.read('greet.ts', signal));
 	await say(
-		'An edit is written as soon as I make it, and shows as a diff. Fixing the greeting.\n\n',
+		'An edit is written as soon as I make it. Expand the activity summary to see the diff. In a live session, click Diagnostics for the language server report. Fixing the greeting.\n\n',
 	);
 
 	const result = await run('edit_file', () =>

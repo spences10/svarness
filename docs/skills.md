@@ -39,9 +39,10 @@ reply, so edits count at once.
   with its `read` tool, as in Pi. `read` takes absolute and `~/`
   paths. Like Pi, the skill list is left out when the model has no
   `read` tool.
-- Reading a listed `SKILL.md` makes the reply show a "Skill loaded"
-  marker, in the terminal and in `/web`. `/skills` marks the skills
-  loaded this session from those markers.
+- Reading a listed `SKILL.md` adds a "Skill loaded" marker to the
+  reply. Expand [compact activity](settings.md#appearance) to see the
+  names. `/skills` marks the skills loaded this session from those
+  markers.
 
 Differences from Pi: svarness reads `.agents/` folders, not `.pi/`;
 the user context file is `~/.agents/AGENTS.md`; there is no

@@ -44,6 +44,7 @@ async function show(
 	commands: string[],
 	fakes: Record<string, Fake>,
 	width = 90,
+	activity = 'expanded',
 ) {
 	const model: ChatModel = {
 		async reply({ on_event, on_command }) {
@@ -62,7 +63,9 @@ async function show(
 		props: {
 			conversation: chat,
 			mode: 'Offline fixture',
-			settings: new Settings(),
+			settings: Object.assign(new Settings(), {
+				activity_display: activity,
+			}),
 		},
 	});
 
@@ -86,6 +89,117 @@ const click_on = async (
 
 	await ui.mockMouse.click(rows[row].indexOf(text), row);
 };
+
+test.each([44, 110])(
+	'compact activity expands in order and keeps errors visible at %i columns',
+	async (width) => {
+		const { chat, ui } = await show(
+			['first', 'bad', 'last'],
+			{
+				first: { output: 'one\n', exit_code: 0 },
+				bad: { output: 'boom\n', exit_code: 1 },
+				last: { output: 'two\n', exit_code: 0 },
+			},
+			width,
+			'compact',
+		);
+
+		try {
+			await ask(ui);
+
+			const closed = await ui.waitForFrame((s) =>
+				s.includes('Done.'),
+			);
+
+			expect(closed).toContain('▸ 3 commands run, 1 failed');
+			expect(closed).toContain('boom');
+			expect(closed).not.toContain('Ran $');
+			await click_on(ui, closed, '3 commands run');
+
+			const details = await ui.waitForFrame((s) =>
+				s.includes('Ran $ last'),
+			);
+
+			expect(details).toContain('Ran $ first');
+			expect(details.indexOf('Ran $ first')).toBeLessThan(
+				details.indexOf('boom'),
+			);
+			expect(details.indexOf('boom')).toBeLessThan(
+				details.indexOf('Ran $ last'),
+			);
+			ui.mockInput.pressKey('o', { ctrl: true });
+
+			const output = await ui.waitForFrame((s) =>
+				s.includes('▼ Output (1 line) · ^O'),
+			);
+
+			await click_on(ui, output, '3 commands run');
+
+			const again = await ui.waitForFrame(
+				(s) => !s.includes('Ran $'),
+			);
+
+			expect(again).toContain('boom');
+			expect(again).toContain('Done.');
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
+test.each([44, 110])(
+	'saved diagnostics fold independently of other activity at %i columns',
+	async (width) => {
+		const { chat, ui } = await show([], {}, width, 'compact');
+
+		const text = [
+			'::skill(name="review")',
+			'',
+			'Done.',
+			'',
+			'Language server diagnostics for the changed files:',
+			'```text',
+			'Checked 3 file(s): 1 with diagnostics, 0 clean, 1 failed, 1 incomplete (not validated)',
+			'',
+			'a.ts: type error',
+			'b.ts: server failed',
+			'c.ts: validation incomplete',
+			'```',
+		].join('\n');
+
+		try {
+			chat.restore([{ role: 'assistant', text }]);
+
+			const closed = await ui.waitForFrame((s) =>
+				s.includes('Done.'),
+			);
+
+			expect(closed.replace(/\s+/g, ' ')).toContain(
+				'▸ Diagnostics · 3 files · 1 with diagnostics · 1 failed · 1 incomplete',
+			);
+			expect(closed).not.toContain('type error');
+			await click_on(ui, closed, 'Diagnostics');
+
+			const details = await ui.waitForFrame((s) =>
+				s.includes('type error'),
+			);
+
+			expect(details).toContain('▸ 1 skill loaded');
+			expect(details).toContain('validation incomplete');
+			await click_on(ui, details, 'Diagnostics');
+			await ui.waitForFrame((s) => !s.includes('type error'));
+			ui.mockInput.pressKey('t', { ctrl: true });
+			await ui.waitForFrame(
+				(s) => s.includes('type error') && s.includes('Skill loaded'),
+			);
+			expect(chat.messages[0].text).toBe(text);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
 
 test('a finished command is one collapsed line; click and Ctrl+O open and close it', async () => {
 	const { chat, ui } = await show(['ls'], {
@@ -144,6 +258,41 @@ test('a failed command opens with its error in view, and Ctrl+O closes it', asyn
 		ui.mockInput.pressKey('o', { ctrl: true });
 		await ui.waitForFrame((s) => !s.includes('error: boom'));
 	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('compact activity replaces the live command line with a count when it finishes', async () => {
+	const { promise: hold, resolve: finish } =
+		Promise.withResolvers<void>();
+
+	const { chat, ui } = await show(
+		['build'],
+		{
+			build: { output: 'working\n', exit_code: 0, hold },
+		},
+		90,
+		'compact',
+	);
+
+	try {
+		await ask(ui);
+
+		const live = await ui.waitForFrame((s) =>
+			s.includes('▸ Running $ build'),
+		);
+
+		expect(live).not.toContain('Output (live)');
+		finish();
+
+		const done = await ui.waitForFrame((s) =>
+			s.includes('▸ 1 command run'),
+		);
+
+		expect(done).not.toContain('$ build');
+	} finally {
+		finish();
 		await ui.dispose();
 		chat.dispose();
 	}

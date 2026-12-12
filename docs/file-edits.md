@@ -8,9 +8,10 @@ description:
 
 The model changes files with `edit_file` (replace one exact, unique
 snippet) or `write_file` (create or rewrite; missing folders are
-created). Each write applies at once and shows inline as a diff. The
-file tools read and write any path the operating system lets the
-svarness process use.
+created). Each write applies at once.
+[Compact activity](settings.md#appearance) lists the files changed.
+Click the summary to see each diff inline. The file tools read and
+write any path the operating system lets the svarness process use.
 
 - Writes are compare-and-swap: if the file changed on disk since the
   model's snapshot, nothing is written and the model is told to

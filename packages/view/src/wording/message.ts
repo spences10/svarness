@@ -19,3 +19,39 @@ export const activity_field = {
 		{ value: 'expanded', label: 'Expanded' },
 	],
 } as const;
+
+// Read the first line written by packages/lsp/src/diagnostics.ts, including
+// in saved replies. Leave unknown formats in full rather than losing a status.
+export function diagnostics_summary(text: string) {
+	const match =
+		/^Checked (\d+) file\(s\): (\d+) with diagnostics, (\d+) clean(?:, (\d+) failed)?(?:, (\d+) incomplete \(not validated\))?\n\n/.exec(
+			text,
+		);
+
+	if (!match) return undefined;
+	const [, files, found, clean, failed, incomplete] = match;
+
+	return [
+		'Diagnostics',
+		`${files} ${files === '1' ? 'file' : 'files'}`,
+		found !== '0' && `${found} with diagnostics`,
+		clean !== '0' && `${clean} clean`,
+		failed && `${failed} failed`,
+		incomplete && `${incomplete} incomplete`,
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
+export const activity_counts = (
+	skills: number,
+	commands: string,
+	files: number,
+) =>
+	[
+		skills && `${skills} ${skills === 1 ? 'skill' : 'skills'} loaded`,
+		commands,
+		files && `${files} ${files === 1 ? 'file' : 'files'} changed`,
+	]
+		.filter(Boolean)
+		.join(' · ');

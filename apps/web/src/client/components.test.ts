@@ -416,6 +416,118 @@ test('a change a saved session left pending is still drawn, and an ended widget 
 	expect(out).toContain('a.ts');
 });
 
+test('compact replies fold only routine receipts, keeping paths, errors, checks and prose', () => {
+	const run = {
+		command: 'ls',
+		cwd: '.',
+		status: 'done',
+		exit_code: 0,
+		output: '',
+	} as const;
+
+	const change = {
+		path: 'a.ts',
+		created: false,
+		status: 'applied',
+		diff: ['+ changed'],
+	} as const;
+
+	const message = {
+		role: 'assistant',
+		text: [
+			'::skill(name="review")',
+			'```text\n::skill(name="example")\n```',
+			'Before.',
+			'::command(index=0)',
+			'::change(index=0)',
+			'::change(index=1)',
+			'::command(index=1)',
+			'::check',
+			'After.',
+		].join('\n\n'),
+		commands: [
+			run,
+			{ ...run, command: 'make', exit_code: 1, output: 'boom' },
+		],
+		changes: [change, change],
+		check: { command: 'test', exitCode: 0, output: '' },
+	};
+
+	const transcript = (compact: boolean) =>
+		html(
+			Transcript,
+			{ messages: [message], busy: false, compact },
+			new Map([[app_key, {}]]),
+		);
+
+	const closed = transcript(true);
+	expect(closed).toContain(
+		'1 skill loaded · 2 commands run, 1 failed · 1 file changed',
+	);
+	expect(closed).toContain('aria-expanded="false"');
+
+	for (const text of [
+		'Edited a.ts',
+		'example',
+		'Before.',
+		'After.',
+		'boom',
+		'Check passed',
+	])
+		expect(closed).toContain(text);
+
+	for (const text of ['Skill loaded', '$ ls', '+ changed'])
+		expect(closed).not.toContain(text);
+	const full = transcript(false);
+	expect(full).toContain('Skill loaded');
+	expect(full).toContain('$ ls');
+	expect(full).not.toContain('1 file changed');
+});
+
+test('compact diagnostics fold only the report, not similar prose or code', () => {
+	const heading =
+		'Language server diagnostics for the changed files:';
+
+	const report = [
+		heading,
+		'```text',
+		'Checked 1 file(s): 0 with diagnostics, 1 clean',
+		'',
+		'a.ts: no diagnostics',
+		'```',
+	].join('\n');
+
+	const transcript = (text: string, compact = true) =>
+		html(
+			Transcript,
+			{
+				messages: [{ role: 'assistant', text }],
+				busy: false,
+				compact,
+			},
+			new Map([[app_key, {}]]),
+		);
+
+	const closed = transcript(`Done.\n\n${report}`);
+	expect(closed).toContain('▸ Diagnostics · 1 file · 1 clean');
+	expect(closed).toContain('aria-expanded="false"');
+	expect(closed).toContain('Done.');
+	expect(closed).not.toContain(heading);
+	expect(closed).not.toContain('a.ts: no diagnostics');
+	const full = transcript(report, false);
+	expect(full).toContain(heading);
+	expect(full).toContain('a.ts: no diagnostics');
+	expect(transcript(report.replace(heading, 'Example:'))).toContain(
+		'a.ts: no diagnostics',
+	);
+	expect(
+		transcript(`${heading}\n\`\`\`text\nExample\n\`\`\``),
+	).toContain('Example');
+	expect(transcript(`~~~~md\n${report}\n~~~~`)).toContain(
+		'a.ts: no diagnostics',
+	);
+});
+
 test('a command shows as a block with a click row for its output; one a saved session left pending is still drawn', () => {
 	const run = {
 		command: 'pnpm test',

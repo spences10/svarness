@@ -1,11 +1,16 @@
-<script lang="ts" generics="Change, View">
+<script lang="ts" generics="Change extends ActivityChange, View">
 	import type {
 		CheckResult,
 		CommandRun,
 		WidgetRecord,
 	} from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import type { CodeColors } from '@svarness/view';
+	import {
+		flip,
+		reply_activity,
+		type ActivityChange,
+		type CodeColors,
+	} from '@svarness/view';
 	import { untrack } from 'svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
@@ -15,6 +20,8 @@
 		message,
 		streaming,
 		theme,
+		compact = false,
+		open = false,
 		max_lines = Infinity,
 		onpin = () => {},
 	}: {
@@ -29,11 +36,14 @@
 		};
 		streaming: boolean;
 		theme: CodeColors;
+		compact?: boolean;
+		open?: boolean;
 		max_lines?: number;
 		onpin?: (id: number) => void;
 	} = $props();
 
-	const { Box } = get_primitives();
+	const { Box, Text, text_room } = get_primitives();
+	const room = text_room();
 
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
@@ -47,52 +57,15 @@
 		untrack(() => doc.sync(current, done));
 	});
 
-	// The marker a leaf directive claims, if it is one that counts.
-	const owner_key = (
-		name: unknown,
-		args: { index?: string; id?: string } | undefined,
-	) => {
-		const indexed = ['change', 'view', 'command'];
+	let expanded = $derived(open || !compact);
 
-		if (indexed.includes(String(name)) && args?.index !== undefined)
-			return String(name) + Number(args.index);
-
-		if (name === 'check') return 'check';
-
-		if (name === 'widget' && args?.id !== undefined)
-			return 'widget' + Number(args.id);
-
-		return undefined;
-	};
-
-	// Only top-level markers the conversation inserted count, and the first one
-	// for each change (or the check) wins. A marker the model writes for a
-	// change that does not exist, or a second one, renders as nothing.
-	const owners = $derived.by(() => {
-		const ids = new Set<number>();
-		const seen = new Set<string>();
-
-		for (const child of doc.root.children) {
-			if (
-				typeof child === 'string' ||
-				child.kind !== 'directive_leaf'
-			)
-				continue;
-
-			const args = child.attrs.args as
-				| { index?: string; id?: string }
-				| undefined;
-
-			const key = owner_key(child.attrs.name, args);
-
-			if (key && !seen.has(key)) {
-				seen.add(key);
-				ids.add(child.id);
-			}
-		}
-
-		return ids;
-	});
+	const activity = $derived(
+		reply_activity(doc.blocks, message, {
+			compact,
+			expanded,
+			room: room() ?? 100,
+		}),
+	);
 
 	set_reply_parts({
 		changes: () => message.changes,
@@ -102,10 +75,34 @@
 		view: (index) => message.views?.[index],
 		diff_lines: () => max_lines,
 		pin: (id) => onpin(id),
-		owns: (id) => owners.has(id),
+		owns: (id) => activity.owners.has(id),
 	});
+
+	function toggle() {
+		// Close outputs opened inside the group, never a failed command.
+		if (expanded) activity.opened.forEach(flip);
+
+		expanded = !expanded;
+	}
 </script>
 
 <Box marginTop={1} flexShrink={0}>
-	<Markdown node={doc.root} {theme} {streaming} />
+	{#if activity.summary}
+		<Text
+			fg={theme.accent}
+			content={`${expanded ? '▾' : '▸'} ${activity.summary}`}
+			onclick={toggle}
+			{expanded}
+		/>
+		{#if !expanded && activity.paths}
+			<Text fg={theme.success} content={activity.paths} wrap />
+		{/if}
+	{/if}
+	<Markdown
+		node={doc.root}
+		{theme}
+		{streaming}
+		display={activity.display}
+		{open}
+	/>
 </Box>

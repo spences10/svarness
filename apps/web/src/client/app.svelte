@@ -8,8 +8,8 @@
 	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
 	import {
-		agents_status_text,
 		agent_view_hint_text,
+		agents_status_text,
 		css_code_colors,
 		css_theme,
 		status_words,
@@ -219,6 +219,7 @@
 			<main class="column">
 				<Transcript
 					messages={session.messages}
+					compact={session.activity_display === 'compact'}
 					{busy}
 					splash={session.splash}
 					theme={session.theme}

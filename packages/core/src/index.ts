@@ -29,7 +29,6 @@ export type {
 	RecallHit,
 	RecallPort,
 	ReplyEvent,
-	TurnOutcome,
 	ReplyInput,
 	RequestRecord,
 	SideKind,
@@ -42,6 +41,7 @@ export type {
 	ToolDetail,
 	ToolHooks,
 	ToolRecord,
+	TurnOutcome,
 	ViewPort,
 	ViewRecord,
 	ViewRunner,
@@ -84,6 +84,7 @@ export {
 } from './command-run.ts';
 
 export {
+	diagnostics_heading,
 	loaded_skills,
 	skill_marker,
 	view_marker,
