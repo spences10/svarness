@@ -1,4 +1,4 @@
-import { Questions, type Answer } from '@svarness/ask-user';
+import { max_text, Questions, type Answer } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
@@ -140,6 +140,38 @@ test('Other types an answer of the user words, and Esc goes back to the list', a
 		text: 'the db one',
 	});
 	ui.renderer.destroy();
+});
+
+test('an overlong paste stays editable with ticks intact; the full limit is accepted', async () => {
+	const questions = new Questions();
+	const ui = await screen(questions);
+	const answer = put(questions, { multiple: true });
+	const limit = 'a'.repeat(max_text);
+
+	try {
+		await ui.waitForFrame((f) => f.includes('Other…'));
+		ui.mockInput.pressKey(' ');
+		await ui.waitForFrame((f) => f.includes('[x] core'));
+		ui.mockInput.pressArrow('up');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((f) => f.includes('Your answer…'));
+		await ui.mockInput.pasteBracketedText(limit + 'x');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((f) =>
+			f.includes(`${max_text + 1}/${max_text}`),
+		);
+		expect(questions.pending).toBeDefined();
+		ui.mockInput.pressBackspace();
+		await ui.waitForFrame((f) => f.includes('Enter answer'));
+		ui.mockInput.pressEnter();
+		expect(await answer).toEqual({
+			kind: 'answered',
+			picked: ['core'],
+			text: limit,
+		});
+	} finally {
+		ui.renderer.destroy();
+	}
 });
 
 test('Esc dismisses', async () => {

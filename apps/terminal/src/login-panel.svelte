@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { type Choice } from '@svarness/app/commands/commands';
 	import { provider_options } from '@svarness/app/model-choices';
-	import { SecretEntry } from '@svarness/app/secret-entry.svelte';
 	import type { ModelServices } from '@svarness/app/services';
 	import type {
 		AuthEvent,
@@ -10,8 +9,10 @@
 		AuthType,
 	} from '@svarness/model';
 	import { redact } from '@svarness/model/secrets';
+	import { get_primitives } from '@svarness/ui';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import type { Theme } from '@svarness/view';
-	import { onKeyPress, onPaste } from 'opentui-svelte';
+	import { onKeyPress } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './composer/command-picker.svelte';
 
@@ -40,7 +41,8 @@
 	let provider = $state('');
 	let pending = $state.raw<Pending>();
 	let lines = $state.raw<string[]>([]);
-	const entry = new SecretEntry();
+	let entry = $state('');
+	const { Input, Text, Box } = get_primitives();
 
 	// Everything typed into a secret prompt, to scrub from error messages.
 	const secrets = new Set<string>();
@@ -89,7 +91,7 @@
 		signal: controller.signal,
 		prompt(prompt) {
 			return new Promise((resolve, reject) => {
-				entry.value = '';
+				entry = '';
 				pending = { prompt, resolve, reject };
 				prompt.signal?.addEventListener('abort', () => {
 					if (pending?.prompt === prompt) pending = undefined;
@@ -142,7 +144,7 @@
 
 		if (current.prompt.type === 'secret' && text) secrets.add(text);
 		pending = undefined;
-		entry.value = '';
+		entry = '';
 		current.resolve(text);
 	}
 
@@ -153,25 +155,17 @@
 		onclose('Sign-in cancelled.');
 	}
 
-	// A secret is typed here, not in an input, so it is never drawn.
-	let secret = $derived(pending?.prompt.type === 'secret');
+	const secret = $derived(pending?.prompt.type === 'secret');
 
 	onKeyPress((key) => {
-		if (stage !== 'running' || pending?.prompt.type === 'select')
+		if (
+			key.name !== 'escape' ||
+			stage !== 'running' ||
+			pending?.prompt.type === 'select'
+		)
 			return;
-
-		if (key.name === 'escape') cancel();
-		else if (!secret) return;
-		else if (key.name === 'return' || key.name === 'kpenter')
-			answer(entry.value.trim());
-		else if (!entry.key(key)) return;
+		cancel();
 		key.preventDefault();
-	});
-
-	onPaste((event) => {
-		if (!secret) return;
-		event.preventDefault();
-		entry.paste(event.bytes);
 	});
 </script>
 
@@ -209,56 +203,40 @@
 		onclose={cancel}
 	/>
 {:else}
-	<box
-		title={` Log in · ${name} `}
-		titleColor={theme.accent}
-		border
-		borderStyle="rounded"
-		borderColor={theme.accent}
-		backgroundColor={theme.surface}
-		paddingX={2}
-		paddingY={1}
-		width={72}
-		flexShrink={0}
-	>
+	<PickerFrame title={`Log in · ${name}`} {theme}>
 		{#each lines as line, i (i)}
-			<text fg={theme.text} content={line}></text>
+			<Text pre wrap fg={theme.text} content={line} />
 		{/each}
 		{#if pending}
-			<text
-				marginTop={1}
-				fg={theme.text}
-				content={pending.prompt.message}
-			></text>
-			{#if secret}
-				<text
-					fg={entry.value ? theme.text : theme.muted}
-					content={'› ' +
-						(entry.value
-							? entry.shown
-							: (pending.prompt.placeholder ?? 'paste or type'))}
-				></text>
-			{:else}
-				<input
-					focused
-					value=""
-					placeholder={pending.prompt.placeholder ?? ''}
-					textColor={theme.text}
-					focusedTextColor={theme.text}
-					backgroundColor={theme.background}
-					focusedBackgroundColor={theme.background}
-					placeholderColor={theme.muted}
-					cursorColor={theme.accent}
-					onSubmit={(text) => answer(text.trim())}
+			<Box marginTop={1}>
+				<Text
+					pre
+					wrap
+					fg={theme.text}
+					content={pending.prompt.message}
 				/>
-			{/if}
+				<Input
+					focused
+					masked={secret}
+					value={entry}
+					placeholder={pending.prompt.placeholder ??
+						(secret ? 'paste or type' : '')}
+					fg={theme.text}
+					bg={secret ? theme.surface : theme.background}
+					placeholder_color={theme.muted}
+					cursor_color={theme.accent}
+					oninput={(value) => (entry = value)}
+					onsubmit={() => answer(entry.trim())}
+				/>
+			</Box>
 		{:else}
-			<text fg={theme.muted} content="Waiting…"></text>
+			<Text fg={theme.muted} content="Waiting…" />
 		{/if}
-		<text
-			marginTop={1}
-			fg={theme.muted}
-			content={pending ? 'Enter submit · Esc cancel' : 'Esc cancel'}
-		></text>
-	</box>
+		<Box marginTop={1}>
+			<Text
+				fg={theme.muted}
+				content={pending ? 'Enter submit · Esc cancel' : 'Esc cancel'}
+			/>
+		</Box>
+	</PickerFrame>
 {/if}

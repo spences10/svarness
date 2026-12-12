@@ -83,6 +83,7 @@ export type BoxProps = MeaningProps & {
 	backgroundColor?: string;
 	// Cells, or a percentage such as '100%'.
 	width?: number | `${number}%`;
+	max_width?: number | `${number}%`;
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
@@ -224,6 +225,8 @@ export type InputProps = {
 	oninput: (value: string) => void;
 	onsubmit?: () => void;
 	placeholder?: string;
+	// Override the renderer's input limit for plain text.
+	max_length?: number;
 	masked?: boolean;
 	focused?: boolean;
 	fg?: string;

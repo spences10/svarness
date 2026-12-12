@@ -11,8 +11,8 @@ type ListHost = {
 	// Applies a row; true when it was accepted.
 	apply: (id: string) => Promise<boolean>;
 	close: () => void;
-	// Puts the caret back in the draft, emptied when `clear`.
-	finish: (clear: boolean) => void;
+	// Clears the filter and puts the caret back in the draft.
+	finish: () => void;
 };
 
 // The list a command opened above the composer: what is typed filters it,
@@ -33,7 +33,7 @@ export class ChosenList {
 
 	// Whether the list shows.
 	get open() {
-		return !!this.#host.pick() && this.choosing.open;
+		return !!this.#host.pick();
 	}
 
 	// Headings only where more than one group is on offer.
@@ -50,17 +50,26 @@ export class ChosenList {
 		});
 	}
 
-	async choose(id: string) {
-		this.#host.finish(await this.#host.apply(id));
+	choose(id: string) {
+		// Applying a row closes the list immediately. Clear its filter before
+		// another Enter can send it, not after a new draft may have started.
+		this.#host.finish();
+
+		return this.#host.apply(id);
 	}
 
 	close() {
+		this.#host.finish();
 		this.#host.close();
-		this.#host.finish(true);
 	}
 
 	// Esc closes the list; the other keys are the command picker's.
-	key(event: KeyboardEvent): boolean {
+	key(
+		event: Pick<
+			KeyboardEvent,
+			'key' | 'ctrlKey' | 'shiftKey' | 'altKey'
+		>,
+	): boolean {
 		if (!this.open) return false;
 
 		if (event.key === 'Escape') {
@@ -69,7 +78,9 @@ export class ChosenList {
 			return true;
 		}
 
-		return this.choosing.key(
+		// Unlike a slash completion, the draft is only a filter. Even with
+		// no matching row, never pass Enter through to the composer.
+		const used = this.choosing.key(
 			event.key,
 			event.ctrlKey || event.shiftKey || event.altKey,
 			{
@@ -77,5 +88,7 @@ export class ChosenList {
 				choose: (option) => void this.choose(option.id),
 			},
 		);
+
+		return used || event.key === 'Enter';
 	}
 }

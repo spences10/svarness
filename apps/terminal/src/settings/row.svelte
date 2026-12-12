@@ -8,6 +8,7 @@
 		Field,
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
+	import { clip_label } from '@svarness/app/status';
 	import type { Theme } from '@svarness/view';
 
 	// One row of the settings panel: its label and its value.
@@ -47,7 +48,10 @@
 </script>
 
 <box width={label_width + 2} flexShrink={0}>
-	<text fg={label_color()} content={(active ? '› ' : '  ') + f.label}
+	<text
+		fg={label_color()}
+		content={(active ? '› ' : '  ') +
+			clip_label(f.label, label_width)}
 	></text>
 </box>
 {#if active && editing && f.kind === 'text'}

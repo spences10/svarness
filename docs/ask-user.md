@@ -40,6 +40,11 @@ history, a picker) is open, the question waits until it closes.
   checkboxes and an optional text field. Space ticks a checkbox, Enter
   answers, Esc dismisses.
 
+Both screens trim typed answers. If the text exceeds the
+[answer limit](../packages/ask-user/src/questions.ts), the question
+stays open with the length and limit shown. Shorten the text and press
+Enter.
+
 The reply shows the question and the answer as a quote. The model gets
 the chosen labels and any typed text.
 

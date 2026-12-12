@@ -25,6 +25,9 @@ that changes the conversation is queued while a reply runs, as above.
 `/model`, `/logout`, `/history`, `/resume` and `/theme` answer with a
 list instead: the page opens the same picker above the composer, what
 you type filters it, Up and Down move, Enter chooses and Esc closes.
+With no matches, Enter leaves the filter in place instead of sending
+it as a message
+([chosen-list.svelte.ts](../apps/web/src/client/chosen-list.svelte.ts)).
 The choice is applied in the terminal's process with the code the
 terminal runs when you choose a row: a model sets the provider and
 model, a stored login is removed (after the reply, while one runs), a

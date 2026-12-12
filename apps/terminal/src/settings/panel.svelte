@@ -6,6 +6,7 @@
 	import {
 		initial_section,
 		settings_key_hint,
+		settings_label_width,
 		settings_rows,
 		type SectionRow,
 		type SettingsRow,
@@ -28,12 +29,13 @@
 	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { read_role, role_path } from '@svarness/model';
 	import { image_report } from '@svarness/sandbox';
+	import { set_primitives } from '@svarness/ui';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { type Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
-	import { MouseButton } from 'opentui-svelte/core';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
-	import PanelFrame from '../primitives/panel-frame.svelte';
+	import { terminal_primitives } from '../primitives/index.ts';
 	import RoleEditor from '../role-editor.svelte';
 	import Row from './row.svelte';
 
@@ -94,6 +96,7 @@
 			: [],
 	);
 
+	const { Box, Input } = set_primitives(terminal_primitives());
 	const dimensions = use_dimensions();
 	let selected = $state(start());
 
@@ -109,22 +112,21 @@
 		shown[Math.min(selected, shown.length - 1)],
 	);
 
-	// Rows left for fields: the terminal less the border, padding, the
-	// filter line, the longest field hint (wrapped to the panel width), the
-	// key hint, their gaps and one line for an error. Reserved for the longest hint so the
-	// window does not jump as the selection moves.
-	const hint_room = 56;
+	// Reserve the longest hint so moving the selection doesn't shift the panel.
+	const width = $derived(Math.min(64, dimensions.width));
+	const room = $derived(Math.max(1, width - 6)); // border and padding
 
-	const hint_lines = Math.max(
+	const longest = Math.max(
 		...[...fields, sandbox_row, mcp_row, ...settings_sections].map(
-			(f) =>
-				Math.ceil(row_hint(f, settings.database).length / hint_room),
+			(f) => row_hint(f, settings.database).length,
 		),
 	);
 
+	const hint_lines = $derived(Math.ceil(longest / room));
+
 	let image_rows = $derived(
 		images.reduce(
-			(sum, line) => sum + Math.ceil(line.length / hint_room),
+			(sum, line) => sum + Math.ceil(line.length / room),
 			0,
 		),
 	);
@@ -164,11 +166,7 @@
 		return Math.min(count, heads.length + Math.max(0, ...heads));
 	});
 
-	const label_width =
-		Math.max(
-			...fields.map((f) => f.label.length),
-			...settings_sections.map((s) => s.title.length + 2),
-		) + 2;
+	const label_width = $derived(settings_label_width(room));
 
 	function enter(group: NonNullable<SettingsSection>) {
 		outer = filter ? 0 : selected;
@@ -330,40 +328,36 @@
 {#if role}
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
-	<PanelFrame
+	<PickerFrame
 		title={{
-			sandbox: ' Settings · Sandbox ',
-			mcp: ' Settings · MCP servers ',
-			none: ' Settings ',
+			sandbox: 'Settings · Sandbox',
+			mcp: 'Settings · MCP servers',
+			none: 'Settings',
 		}[section ?? 'none']}
 		{theme}
-		width={64}
+		{width}
 	>
-		<input
+		<Input
 			focused={!editing}
 			value={filter}
 			placeholder="Type to filter…"
-			onInput={(value) => {
+			oninput={(value) => {
 				filter = value;
 				selected = 0;
 			}}
-			textColor={theme.text}
-			focusedTextColor={theme.text}
-			backgroundColor={theme.surface}
-			focusedBackgroundColor={theme.surface}
-			placeholderColor={theme.muted}
-			cursorColor={theme.accent}
+			fg={theme.text}
+			bg={theme.surface}
+			placeholder_color={theme.muted}
+			cursor_color={theme.accent}
 		/>
 		{#each visible as f, n (f.key)}
 			{@const i = first + n}
 			{@const active = i === selected}
-			<box
+			<Box
 				flexDirection="row"
 				height={1}
 				backgroundColor={active ? theme.background : theme.surface}
-				onMouseDown={(e) => {
-					if (e.button === MouseButton.LEFT) activate(i);
-				}}
+				onclick={() => activate(i)}
 			>
 				<Row
 					{f}
@@ -376,7 +370,7 @@
 						if (save(key, value)) editing = false;
 					}}
 				/>
-			</box>
+			</Box>
 		{/each}
 		<text
 			marginTop={1 + Math.max(0, reserved - visible.length)}
@@ -396,5 +390,5 @@
 		<text marginTop={1} fg={theme.muted}
 			>{settings_key_hint(field, { editing, filter, section })}</text
 		>
-	</PanelFrame>
+	</PickerFrame>
 {/if}

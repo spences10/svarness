@@ -6,6 +6,7 @@
 		oninput,
 		onsubmit,
 		placeholder,
+		max_length,
 		masked,
 		focused,
 		fg,
@@ -42,6 +43,7 @@
 	spellcheck="false"
 	{value}
 	{placeholder}
+	maxlength={masked ? undefined : max_length}
 	{style}
 	oninput={(event) => oninput(event.currentTarget.value)}
 	onkeydown={(event) => {

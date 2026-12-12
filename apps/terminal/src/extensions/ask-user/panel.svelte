@@ -1,6 +1,13 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import type { Answer, Ask, Questions } from '@svarness/ask-user';
+	import {
+		max_text,
+		type Answer,
+		type Ask,
+		type Questions,
+	} from '@svarness/ask-user';
+	import { get_primitives } from '@svarness/ui';
+	import { answer_length_hint } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../composer/command-picker.svelte';
@@ -10,7 +17,6 @@
 		questions,
 		ask,
 		theme,
-		onclose,
 	}: { questions: Questions; ask: Ask } & PanelProps = $props();
 
 	// A panel is made for one question; the app makes another for the next.
@@ -48,10 +54,18 @@
 	const labels = (ids: ReadonlySet<string>) =>
 		listed.flatMap((o) => (ids.has(o.id) ? [o.label] : []));
 
-	// Gives the answer; closes the panel if the other screen answered first.
+	// Questions validates the answer and notifies the panel host on success.
+	// A rejected answer must leave the editor and ticks in place.
 	function finish(answer: Answer) {
-		if (!questions.answer(ask.id, answer)) onclose();
+		questions.answer(ask.id, answer);
 	}
+
+	const { Box, Text, Input } = get_primitives();
+	let text = $state('');
+
+	const error = $derived(
+		answer_length_hint(text.trim().length, max_text),
+	);
 
 	function toggle(option: Choice) {
 		const next = new Set(ticked);
@@ -61,8 +75,10 @@
 	}
 
 	function choose(option: Choice) {
-		if (option === other) typing = true;
-		else if (!ask.multiple)
+		if (option === other) {
+			text = '';
+			typing = true;
+		} else if (!ask.multiple)
 			finish({ kind: 'answered', picked: [option.label] });
 		else
 			finish({
@@ -71,7 +87,7 @@
 			});
 	}
 
-	function typed(text: string) {
+	function typed() {
 		const words = text.trim();
 
 		if (words)
@@ -97,18 +113,18 @@
 </script>
 
 {#if !fits}
-	<box
+	<Box
 		border
 		borderColor={theme.border}
 		backgroundColor={theme.surface}
 		paddingX={1}
 		flexShrink={0}
 	>
-		<text fg={theme.text} wrapMode="word" content={question}></text>
-	</box>
+		<Text pre wrap fg={theme.text} content={question} />
+	</Box>
 {/if}
 {#if typing}
-	<box
+	<Box
 		{title}
 		titleColor={theme.accent}
 		border
@@ -117,19 +133,23 @@
 		paddingX={1}
 		flexShrink={0}
 	>
-		<input
+		<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
+		<Input
 			focused
+			value={text}
+			max_length={Number.MAX_SAFE_INTEGER}
+			oninput={(value) => (text = value)}
 			placeholder="Your answer…"
-			textColor={theme.text}
-			focusedTextColor={theme.text}
-			focusedBackgroundColor={theme.surface}
-			onSubmit={typed}
+			fg={theme.text}
+			bg={theme.surface}
+			onsubmit={typed}
 		/>
-		<text
-			fg={theme.muted}
-			content="Enter answer · Esc back to the list"
-		></text>
-	</box>
+		<Text
+			wrap
+			fg={error ? theme.danger : theme.muted}
+			content={`${error || 'Enter answer'} · Esc back to the list`}
+		/>
+	</Box>
 {:else}
 	<CommandPicker
 		{title}

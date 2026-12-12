@@ -58,7 +58,7 @@ export const web: Step = async ({ say, head, next }) => {
 			'`/web` starts a page on `127.0.0.1` that mirrors this session. I do not start it for you.',
 			'',
 			'- The same conversation, live: send messages, stop a reply, undo, answer a question.',
-			'- The page follows `/theme`, including colours registered by your extensions.',
+			'- The page follows `/theme`, including colours registered by your extensions. Type to filter the list. Enter chooses a match, never sends the filter. Esc closes it.',
 			'- The composer grows with a long draft, up to a third of the window, and its top border counts the lines out of view.',
 			'- Pinned widgets sit in a panel at the top right, and the Thinking block opens with a click.',
 			'- Relative links in replies, like [greet.ts](greet.ts), open a read-only view of that workspace file.',

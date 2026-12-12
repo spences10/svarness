@@ -1,5 +1,3 @@
-import { mask } from '@svarness/model/secrets';
-
 type SecretKey = {
 	name: string;
 	ctrl: boolean;
@@ -29,28 +27,3 @@ export function edit_secret(
 // The secret after a paste, with the whitespace left out.
 export const paste_secret = (value: string, bytes: Uint8Array) =>
 	value + new TextDecoder().decode(bytes).replace(/\s+/g, '');
-
-// A secret typed or pasted into a panel with no input element, so its
-// characters are never drawn: only dots.
-export class SecretEntry {
-	value = $state('');
-
-	get shown() {
-		return mask(this.value);
-	}
-
-	// Backspace or a printable character. True when the key was used.
-	key(key: SecretKey): boolean {
-		const next = edit_secret(this.value, key);
-
-		if (next === undefined) return false;
-
-		this.value = next;
-
-		return true;
-	}
-
-	paste(bytes: Uint8Array) {
-		this.value = paste_secret(this.value, bytes);
-	}
-}

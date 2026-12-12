@@ -9,6 +9,7 @@
 		border,
 		onclick,
 		rounded,
+		max_width,
 		scroll_x: _,
 		// The page's, for assistive technology.
 		role: _role,
@@ -28,6 +29,7 @@
 
 <box
 	{...rest}
+	maxWidth={max_width}
 	border={edges}
 	borderStyle={rounded ? 'rounded' : undefined}
 	onMouseDown={onclick

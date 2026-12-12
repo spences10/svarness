@@ -26,8 +26,8 @@
 		pick: () => pick,
 		apply: (id) => apply(id),
 		close: () => close(),
-		finish(clear) {
-			if (clear) text = '';
+		finish() {
+			text = '';
 			focus();
 		},
 	});
