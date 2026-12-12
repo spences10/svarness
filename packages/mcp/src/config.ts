@@ -17,7 +17,10 @@ export type McpSource = 'user' | 'project';
 
 type Common = {
 	name: string;
+	// Where the server is defined. A project override keeps the user source.
 	source: McpSource;
+	// The accepted entry that decides enabled and may depend on trust.
+	entry: { path: string; override: boolean; requires_trust: boolean };
 	enabled: boolean;
 	// Per-request timeout in milliseconds, when the entry sets one.
 	timeout_ms: number | undefined;
@@ -71,9 +74,7 @@ export const json_object = v.record(v.string(), json_value);
 
 // A file is an object with `mcpServers`; each entry is checked on its own
 // so one bad server does not stop the others.
-const mcp_file_schema = v.object({
-	mcpServers: v.record(v.string(), json_value),
-});
+const mcp_file_schema = v.looseObject({ mcpServers: json_object });
 
 type ConfigEnv = Readonly<Record<string, string | undefined>>;
 
@@ -221,6 +222,7 @@ function server_of(
 	name: string,
 	raw: JsonValue,
 	source: McpSource,
+	path: string,
 	cwd: string,
 	env: ConfigEnv,
 ): Made<McpServer> {
@@ -237,6 +239,11 @@ function server_of(
 	const common: Common = {
 		name,
 		source,
+		entry: {
+			path,
+			override: false,
+			requires_trust: source === 'project',
+		},
 		enabled: checked.config.enabled !== false,
 		timeout_ms: timeout === undefined ? undefined : timeout * 1000,
 		description,
@@ -250,7 +257,10 @@ function server_of(
 
 // The entries of one file, or why it could not be read. A missing file has
 // no entries and is not a problem.
-function read_entries(path: string): Made<Record<string, JsonValue>> {
+export function read_mcp_file(path: string): Made<{
+	text: string;
+	file: v.InferOutput<typeof mcp_file_schema>;
+}> {
 	let text: string;
 
 	try {
@@ -259,7 +269,7 @@ function read_entries(path: string): Made<Record<string, JsonValue>> {
 		return error instanceof Error &&
 			'code' in error &&
 			error.code === 'ENOENT'
-			? { ok: true, value: {} }
+			? { ok: true, value: { text: '', file: { mcpServers: {} } } }
 			: {
 					ok: false,
 					error: `${path}: ${error instanceof Error ? error.message : String(error)}`,
@@ -280,7 +290,7 @@ function read_entries(path: string): Made<Record<string, JsonValue>> {
 	const parsed = v.safeParse(mcp_file_schema, json);
 
 	return parsed.success
-		? { ok: true, value: parsed.output.mcpServers }
+		? { ok: true, value: { text, file: parsed.output } }
 		: {
 				ok: false,
 				error: `${path}: expected an object with "mcpServers"`,
@@ -314,13 +324,15 @@ const project_trust =
 function override_of(
 	user: McpServer | undefined,
 	raw: JsonValue,
+	path: string,
 	trusted: boolean,
 ): Made<McpServer> {
 	if (!user) return { ok: false, error: project_trust };
 
 	const parsed = v.safeParse(trusted_override_schema, raw);
+	const requires_trust = !v.is(override_schema, raw);
 
-	if (!parsed.success || (!trusted && !v.is(override_schema, raw)))
+	if (!parsed.success || (!trusted && requires_trust))
 		return {
 			ok: false,
 			error: `a project entry may only set enabled and timeout; ${project_trust}`,
@@ -334,6 +346,7 @@ function override_of(
 		ok: true,
 		value: {
 			...user,
+			entry: { path, override: true, requires_trust },
 			enabled: enabled ?? user.enabled,
 			timeout_ms:
 				timeout === undefined ? user.timeout_ms : timeout * 1000,
@@ -384,14 +397,17 @@ export function load_mcp(
 	const untrusted: string[] = [];
 
 	for (const source of ['user', 'project'] as const) {
-		const entries = read_entries(files[source]);
+		const path = files[source];
+		const read = read_mcp_file(path);
 
-		if (!entries.ok) {
-			problems.push(entries.error);
+		if (!read.ok) {
+			problems.push(read.error);
 			continue;
 		}
 
-		for (const [name, raw] of Object.entries(entries.value)) {
+		for (const [name, raw] of Object.entries(
+			read.value.file.mcpServers,
+		)) {
 			const user = servers.get(name);
 
 			const override =
@@ -399,12 +415,12 @@ export function load_mcp(
 				(!trusted || (!!user && v.is(trusted_override_schema, raw)));
 
 			const made = override
-				? override_of(user, raw, trusted)
-				: server_of(name, raw, source, cwd, env);
+				? override_of(user, raw, path, trusted)
+				: server_of(name, raw, source, path, cwd, env);
 
 			if (made.ok) servers.set(name, made.value);
 			else {
-				problems.push(`${files[source]}: "${name}": ${made.error}`);
+				problems.push(`${path}: "${name}": ${made.error}`);
 
 				if (override && !trusted) untrusted.push(name);
 			}

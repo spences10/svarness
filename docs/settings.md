@@ -23,9 +23,9 @@ row opens a panel of the sandbox fields (Sandbox providers to Sandbox
 probe below), titled Settings · Sandbox, with each image's probe
 result; Esc goes back. The MCP servers row opens Settings · MCP
 servers: each server with its state and tool count; Enter or Left /
-Right turns it on or off and saves `enabled` in the `mcp.json` that
-defines it (see mcp). In the browser twin F2 opens Approvals and
-Activity. Other settings live in the terminal. Fields:
+Right turns it on or off and saves `enabled` as [/mcp](mcp.md#mcp)
+does. In the browser twin F2 opens Approvals and Activity. Other
+settings live in the terminal. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).

@@ -1,63 +1,36 @@
-// Turning a server on or off in the config file that decides it, as Pi's
-// /mcp does (its updateMcpServerConfig, which pi-coding-agent does not
-// export): other content is kept and the file keeps its indentation.
-import { isMcpServerOverride } from '@earendil-works/pi-mcp';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import * as v from 'valibot';
-import { json_object, type McpFiles } from './config.ts';
+import {
+	json_object,
+	read_mcp_file,
+	type McpServer,
+} from './config.ts';
 
-const mcp_file = v.looseObject({
-	mcpServers: v.record(v.string(), json_object),
-});
-
-// The text and parsed content of a file, or undefined when it is missing
-// or not an mcp.json.
-function read_mcp_file(path: string) {
-	try {
-		const text = readFileSync(path, 'utf8');
-		const parsed = v.safeParse(mcp_file, JSON.parse(text));
-
-		return parsed.success ? { text, file: parsed.output } : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-// Sets `enabled` on `name` in the project file when it has an entry for
-// it (its value wins), otherwise in the user file, and returns that
-// file's path. On is the default, so a full entry loses the key; an
-// override (only enabled, timeout and the like) keeps it, as it replaces
-// the user's value. Throws when neither file has the server.
+// Re-read only the accepted entry's file, keeping other edits and its
+// indentation. A missing entry is not permission to edit the other file.
 export function save_mcp_enabled(
-	files: McpFiles,
-	name: string,
+	server: McpServer,
 	enabled: boolean,
 ) {
-	for (const path of [files.project, files.user]) {
-		const read = read_mcp_file(path);
-		const entry = read?.file.mcpServers[name];
+	const { name } = server;
+	const { path, override } = server.entry;
+	const read = read_mcp_file(path);
 
-		if (!read || !entry) continue;
+	if (!read.ok) throw new Error(read.error);
+	const { text, file } = read.value;
+	const entry = file.mcpServers[name];
 
-		const { enabled: _old, ...rest } = entry;
+	if (!v.is(json_object, entry))
+		throw new Error(`${path}: no entry for MCP server ${name}.`);
 
-		const next = {
-			...read.file,
-			mcpServers: {
-				...read.file.mcpServers,
-				[name]:
-					enabled && !isMcpServerOverride(entry)
-						? rest
-						: { ...rest, enabled },
-			},
-		};
+	// On is the default for a full entry. An override needs an explicit
+	// true to turn on a server disabled in the user file.
+	const { enabled: _old, ...rest } = entry;
+	file.mcpServers[name] =
+		enabled && !override ? rest : { ...rest, enabled };
+	const indent = /^([ \t]+)\S/m.exec(text)?.[1] ?? '  ';
 
-		const indent = /^([ \t]+)\S/m.exec(read.text)?.[1] ?? '  ';
+	writeFileSync(path, JSON.stringify(file, null, indent) + '\n');
 
-		writeFileSync(path, JSON.stringify(next, null, indent) + '\n');
-
-		return path;
-	}
-
-	throw new Error(`No mcp.json has a server named ${name}.`);
+	return path;
 }
