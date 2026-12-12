@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { highlight, language_of, token_color } from './highlight.ts';
+import { highlight, language_of, token_style } from './highlight.ts';
 import { themes } from './theme.ts';
 
 test('fence info strings resolve to a language, aliases included', () => {
@@ -42,9 +42,22 @@ test('an open block colours the line being typed', () => {
 });
 
 test('tokens map to the theme: syntax groups and diff markers', () => {
-	const theme = themes[0];
-	expect(token_color('keyword', theme)).toBe(theme.syntax.keyword);
-	expect(token_color('inserted', theme)).toBe(theme.success);
-	expect(token_color('deleted', theme)).toBe(theme.danger);
-	expect(token_color(undefined, theme)).toBeUndefined();
+	const theme = {
+		...themes[0],
+		styles: { keyword: { italic: true, bold: true } },
+	};
+
+	expect(token_style('keyword', theme)).toEqual({
+		fg: theme.syntax.keyword,
+		bold: true,
+		italic: true,
+	});
+	expect(token_style('string', theme)).toEqual({
+		fg: theme.syntax.string,
+	});
+	expect(token_style('inserted', theme)).toEqual({
+		fg: theme.success,
+	});
+	expect(token_style('deleted', theme)).toEqual({ fg: theme.danger });
+	expect(token_style(undefined, theme)).toEqual({});
 });

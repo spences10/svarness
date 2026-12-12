@@ -10,11 +10,19 @@ import MarkdownHost from './markdown-host.svelte';
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
 
-async function render(source: string, height = 24, width = 60) {
+async function render(
+	source: string,
+	height = 24,
+	width = 60,
+	palette = theme,
+) {
 	const ui = await testRender(MarkdownHost, {
 		width,
 		height,
-		props: { node: MarkdownDocument.parse(source).root, theme },
+		props: {
+			node: MarkdownDocument.parse(source).root,
+			theme: palette,
+		},
 	});
 
 	await ui.renderOnce();
@@ -107,6 +115,36 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 		await ui.dispose();
 	}
 });
+
+test.each([42, 120])(
+	'code keeps theme attributes at %i columns',
+	async (width) => {
+		const { ui, text, spans } = await render(
+			'```ts\nconst ok = x => x !== 0; // note\n```',
+			8,
+			width,
+			{
+				...theme,
+				styles: {
+					keyword: { bold: true },
+					comment: { italic: true },
+				},
+			},
+		);
+
+		try {
+			expect(text).toContain('const ok = x => x !== 0; // note');
+			expect(
+				spans.find((s) => s.text.trim() === 'const')?.attributes,
+			).toBe(1);
+			expect(
+				spans.find((s) => s.text.trim() === '// note')?.attributes,
+			).toBe(4);
+		} finally {
+			await ui.dispose();
+		}
+	},
+);
 
 test('code is coloured from the theme; unknown languages stay plain', async () => {
 	const { ui, spans } = await render(

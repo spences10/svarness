@@ -300,7 +300,10 @@
 				<div class="widgets">
 					<PinnedColumn
 						widgets={pinned}
-						theme={css_code_colors}
+						theme={{
+							...css_code_colors,
+							styles: session.theme.styles,
+						}}
 						onclose={(id) => session.act({ action: 'unwatch', id })}
 					/>
 				</div>

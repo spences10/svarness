@@ -7,7 +7,7 @@
 		diff_rows,
 		is_created,
 		path_language,
-		token_color,
+		token_style,
 		type ActivityChange,
 		type CodeColors,
 	} from '@svarness/view';
@@ -114,7 +114,7 @@
 						><Span fg={line_color(row.marker || lines[i], theme)}
 							>{row.marker}</Span
 						>{#each row.segments as segment, j (j)}<Span
-								fg={token_color(segment.token, theme)}
+								{...token_style(segment.token, theme)}
 								>{segment.text}</Span
 							>{/each}</Text
 					>

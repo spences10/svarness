@@ -121,7 +121,12 @@ export class Session {
 		this.run_started_at = state.run_started_at ?? null;
 		this.error = state.error;
 		this.widgets = state.widgets;
-		this.theme = state.theme;
+
+		// A theme name is unique for the lifetime of this connection. Keep
+		// the same object so streaming deltas don't restyle every code span.
+		if (this.theme.name !== state.theme.name)
+			this.theme = state.theme;
+
 		this.check = state.check;
 		this.approvals = state.approvals;
 		this.queue = state.queue ?? [];

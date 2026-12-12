@@ -9,7 +9,7 @@
 		git_tone,
 		git_widget_data,
 		path_language,
-		token_color,
+		token_style,
 		widget_args_text,
 		widget_file_lines,
 		widget_git_entries,
@@ -171,7 +171,7 @@
 					<Text pre fg={theme.text}
 						><Span fg={theme.muted}>{lead}</Span
 						>{#each clipped(row, lead) as segment, j (j)}<Span
-								fg={token_color(segment.token, theme)}
+								{...token_style(segment.token, theme)}
 								>{segment.text}</Span
 							>{/each}</Text
 					>
