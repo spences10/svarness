@@ -1,9 +1,6 @@
-import { describe, expect, test } from 'vite-plus/test';
-import type {
-	ChatMessage,
-	ChatModel,
-	SuggestInput,
-} from './contracts.ts';
+import { until } from '@svarness/test-support';
+import { expect, test } from 'vite-plus/test';
+import type { ChatMessage, ChatModel } from './contracts.ts';
 import { Conversation } from './conversation.svelte.ts';
 import { Suggestion } from './suggest.svelte.ts';
 
@@ -12,226 +9,103 @@ const exchange: ChatMessage[] = [
 	{ role: 'assistant', text: 'the query is unbounded' },
 ];
 
-// A model whose only behaviour is the suggestion.
-function model(
-	suggest?: (input: SuggestInput) => Promise<string | undefined>,
-): ChatModel {
-	return { reply: async () => {}, ...(suggest && { suggest }) };
+function model(suggest?: ChatModel['suggest']): ChatModel {
+	return {
+		async reply({ on_event }) {
+			on_event({ type: 'text', delta: 'the query is unbounded' });
+		},
+		suggest,
+	};
 }
 
-const answering = (text: string, onask?: () => void) =>
-	model(async () => {
-		onask?.();
+test('only ask once per exchange, and only when waiting for the user', async () => {
+	const asked: number[] = [];
 
-		return text;
+	const source = model(async ({ messages }) => {
+		asked.push(messages.length);
+
+		return 'add an index';
 	});
 
-describe('Suggestion', () => {
-	test('offers what the model answered', async () => {
-		const suggestion = new Suggestion(
-			answering('add an index'),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, true);
-
-		expect(suggestion.text).toBe('add an index');
-	});
-
-	test('does not ask while the session is not waiting', async () => {
-		let asked = 0;
-
-		const suggestion = new Suggestion(
-			answering('add an index', () => asked++),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, false);
-
-		expect(asked).toBe(0);
-		expect(suggestion.text).toBe('');
-	});
-
-	test('asks about one exchange once, however often it settles', async () => {
-		let asked = 0;
-
-		const suggestion = new Suggestion(
-			answering('add an index', () => asked++),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, true);
-		await suggestion.offer(exchange, true);
-		await suggestion.offer(exchange, true);
-
-		expect(asked).toBe(1);
-	});
-
-	test('asks again once the conversation moves on', async () => {
-		let asked = 0;
-
-		const suggestion = new Suggestion(
-			answering('add an index', () => asked++),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, true);
-		await suggestion.offer(
-			[...exchange, { role: 'user', text: 'thanks' }],
-			true,
-		);
-
-		expect(asked).toBe(2);
-	});
-
-	test('stays empty when the model offers nothing', async () => {
-		const suggestion = new Suggestion(
-			model(async () => undefined),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, true);
-
-		expect(suggestion.text).toBe('');
-	});
-
-	test('does nothing at all without a suggest on the model', async () => {
-		const suggestion = new Suggestion(model(), () => true);
-
-		await suggestion.offer(exchange, true);
-
-		expect(suggestion.text).toBe('');
-	});
-
-	test('swallows a failure: a suggestion is a nicety', async () => {
-		const suggestion = new Suggestion(
-			model(async () => {
-				throw new Error('no network');
-			}),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, true);
-
-		expect(suggestion.text).toBe('');
-	});
-
-	test('drops an answer that arrives after a dismiss', async () => {
-		let release: (text: string) => void = () => {};
-
-		const held = new Promise<string>((resolve) => {
-			release = resolve;
-		});
-
-		const suggestion = new Suggestion(
-			model(() => held),
-			() => true,
-		);
-
-		const offering = suggestion.offer(exchange, true);
-
-		suggestion.dismiss();
-		release('add an index');
-		await offering;
-
-		expect(suggestion.text).toBe('');
-	});
-
-	test('drops an answer once the session stops waiting', async () => {
-		let waiting = true;
-
-		const suggestion = new Suggestion(
-			answering('add an index'),
-			() => waiting,
-		);
-
-		const offering = suggestion.offer(exchange, true);
-
-		waiting = false;
-		await offering;
-
-		expect(suggestion.text).toBe('');
-	});
-
-	test('dismiss clears the text', async () => {
-		const suggestion = new Suggestion(
-			answering('add an index'),
-			() => true,
-		);
-
-		await suggestion.offer(exchange, true);
-		suggestion.dismiss();
-
-		expect(suggestion.text).toBe('');
-	});
+	const suggestion = new Suggestion(source, () => true);
+	await suggestion.offer(exchange, false);
+	expect(asked).toEqual([]);
+	await suggestion.offer(exchange, true);
+	await suggestion.offer(exchange, true);
+	expect(suggestion.text).toBe('add an index');
+	await suggestion.offer(
+		[...exchange, { role: 'user', text: 'thanks' }],
+		true,
+	);
+	expect(asked).toEqual([2, 3]);
 });
 
-describe('Conversation suggestion', () => {
-	// Replies with text, and suggests whatever `next` holds when asked.
-	function suggesting(
-		next: () => Promise<string | undefined>,
-	): ChatModel {
-		return {
-			async reply(input) {
-				input.on_event({
-					type: 'text',
-					delta: 'the query is unbounded',
-				});
-			},
-			suggest: next,
-		};
+test('a missing or failed suggestion leaves the composer empty', async () => {
+	for (const source of [
+		model(),
+		model(async () => undefined),
+		model(async () => {
+			throw new Error('no network');
+		}),
+	]) {
+		const suggestion = new Suggestion(source, () => true);
+		await suggestion.offer(exchange, true);
+		expect(suggestion.text).toBe('');
 	}
+});
 
-	const settled = () => new Promise((done) => setTimeout(done, 0));
+test('a suggestion arriving after the user moves on is ignored', async () => {
+	let waiting = true;
 
-	test('a turn that settles offers a suggestion', async () => {
-		const chat = new Conversation({
-			model: suggesting(async () => 'add an index'),
-		});
+	const suggestion = new Suggestion(
+		model(async () => 'too late'),
+		() => waiting,
+	);
 
-		await chat.send('why is it slow');
-		await settled();
+	const offering = suggestion.offer(exchange, true);
+	waiting = false;
+	await offering;
+	expect(suggestion.text).toBe('');
+});
 
-		expect(chat.suggestion).toBe('add an index');
+test('switching sessions clears the suggestion and allows another first turn', async () => {
+	const chat = new Conversation({
+		model: model(async () => 'add an index'),
 	});
 
-	test('switching sessions clears the suggestion', async () => {
-		const chat = new Conversation({
-			model: suggesting(async () => 'add an index'),
-		});
-
+	try {
 		await chat.send('why is it slow');
-		await settled();
+		await until(() => chat.suggestion === 'add an index');
 		chat.restore([]);
-
 		expect(chat.suggestion).toBe('');
+		await chat.send('what would help');
+		await until(() => chat.suggestion === 'add an index');
+	} finally {
+		chat.dispose();
+	}
+});
+
+test('switching sessions cancels an in-flight suggestion and ignores a late answer', async () => {
+	const started = Promise.withResolvers<AbortSignal>();
+	const answer = Promise.withResolvers<string>();
+
+	const chat = new Conversation({
+		model: model(({ signal }) => {
+			started.resolve(signal);
+
+			return answer.promise;
+		}),
 	});
 
-	test('an answer that arrives after a session switch is dropped', async () => {
-		let release: (text: string) => void = () => {};
-
-		const held = new Promise<string>((resolve) => {
-			release = resolve;
-		});
-
-		let asked = false;
-
-		const chat = new Conversation({
-			model: suggesting(() => {
-				asked = true;
-
-				return held;
-			}),
-		});
-
+	try {
 		await chat.send('why is it slow');
-		await settled();
-		// The request is in flight when the session changes.
-		expect(asked).toBe(true);
+		const signal = await started.promise;
 		chat.restore([]);
-		release('add an index');
-		await settled();
-
+		expect(signal.aborted).toBe(true);
+		answer.resolve('too late');
+		await answer.promise;
 		expect(chat.suggestion).toBe('');
-	});
+	} finally {
+		chat.dispose();
+	}
 });

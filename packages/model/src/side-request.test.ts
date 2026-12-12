@@ -77,14 +77,56 @@ test('an answer with nothing usable in it is no name, though it was a request', 
 	expect(records).toHaveLength(1);
 });
 
-test('a suggestion reports its request the same way', async () => {
-	const model = await live([fauxAssistantMessage('add an index')]);
+test('suggestions send only the last complete exchange and return one clean line', async () => {
+	const prompts: unknown[] = [];
+
+	const model = await live([
+		({ messages }) => {
+			for (const message of messages)
+				if (message.role === 'user') prompts.push(message.content);
+
+			return fauxAssistantMessage(
+				'"add an index"\nthen benchmark it',
+			);
+		},
+	]);
+
 	const records: RequestRecord[] = [];
 
-	expect(await model.suggest(input((r) => records.push(r)))).toBe(
-		'add an index',
-	);
+	const suggestion = await model.suggest({
+		...input((r) => records.push(r)),
+		messages: [
+			{ role: 'user', text: 'older question' },
+			{ role: 'assistant', text: 'older reply' },
+			...exchange,
+			{ role: 'user', text: 'unanswered question' },
+			{ role: 'assistant', text: '   ' },
+		],
+	});
+
+	expect(prompts).toHaveLength(1);
+
+	for (const message of exchange)
+		expect(prompts[0]).toContain(message.text);
+	expect(prompts[0]).not.toMatch(/older|unanswered/);
+	expect(suggestion).toBe('add an index');
 	expect(records).toHaveLength(1);
+});
+
+test('without a question and a reply there is no suggestion request to bill', async () => {
+	const model = await live([]);
+	const records: RequestRecord[] = [];
+
+	for (const messages of [[], [exchange[0]], [exchange[1]]]) {
+		const result = await model.suggest({
+			...input((r) => records.push(r)),
+			messages,
+		});
+
+		expect(result).toBeUndefined();
+	}
+
+	expect(records).toEqual([]);
 });
 
 test('a name stopped before it is sent throws and records nothing', async () => {
