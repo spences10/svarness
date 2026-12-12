@@ -112,6 +112,29 @@ test('/context shows what fills the context, largest first, above the file list'
 	);
 });
 
+test('/context bars compare each part with the request, not its largest part or the window', () => {
+	const sizes = (used: number) =>
+		context_text(
+			{
+				...agent_only,
+				context_breakdown: () => ({
+					used,
+					window: 4000,
+					estimated: 800,
+					parts: [
+						{ label: 'Your messages', tokens: 300 },
+						{ label: 'Replies', tokens: 100 },
+					],
+				}),
+			},
+			true,
+		);
+
+	expect(sizes(400)).toContain('█████████░░░    300  Your messages');
+	expect(sizes(400)).toContain('███░░░░░░░░░    100  Replies');
+	expect(sizes(0)).not.toMatch(/[█░]/);
+});
+
 test('both commands read state only, so they run during a reply', () => {
 	expect(command_of('/skills')?.changes).toBeFalsy();
 	expect(command_of('/context')?.changes).toBeFalsy();

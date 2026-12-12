@@ -47,8 +47,10 @@ See it:
   composer title (status line in the browser twin). It spans retries,
   tool rounds and steering; the next queued message starts its own.
   The browser twin shows "Took 2.3s" under each finished reply.
-- `::usage(scope=session|workspace)` in a reply, or
-  `/watch usage scope=workspace` as a live widget.
+- `::usage(scope=session|workspace)` in a reply and
+  `/watch usage scope=workspace` as a live widget show the same totals
+  as `/usage`, including failed tool calls. The widget displays the
+  [source’s last reading](../packages/app/src/usage-source.svelte.ts).
 - `#/usage` in the browser twin.
 
 ## Context meter
@@ -70,7 +72,9 @@ full the model's context was at the last request, for example
 ## What fills the context
 
 `/context` (and the Context card on `#/usage` in the browser twin)
-lists the parts of the last request, largest first:
+lists the parts of the last request, largest first. Each
+[bar](../packages/app/src/agent/commands.ts) shows the part’s share of
+what was sent, not of the model’s whole window:
 
 - the system prompt's sections, each project file (`AGENTS.md`,
   `CLAUDE.md`), the skill list and the tool definitions;

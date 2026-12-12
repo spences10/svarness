@@ -1,46 +1,44 @@
 import {
 	agent_usage_text,
-	money,
 	scope_label,
-	seconds,
 	side_usage_text,
-	tokens_text,
+	usage_scopes,
+	usage_totals_text,
+	type NoticePart,
 } from '@svarness/view';
 import type { AppServices } from './services.ts';
 
 // The /usage message: this session and this workspace.
-export function usage_text(services: AppServices) {
-	return (['session', 'workspace'] as const)
-		.map((scope) => {
-			const {
-				totals: t,
-				tools,
-				side,
-				agents,
-			} = services.usage(scope);
+export function usage_notice(services: Pick<AppServices, 'usage'>) {
+	return usage_scopes.flatMap((scope) => {
+		const { totals, tools, side, agents } = services.usage(scope);
 
-			const top = tools
-				.map(
-					(x) =>
-						`${x.name} x${x.calls}${x.errors ? ` (${x.errors} failed)` : ''} ${x.avg_ms}ms`,
-				)
-				.join(', ');
+		const lines: NoticePart[][] = [
+			[
+				{ text: scope_label(scope), role: 'heading' },
+				{ text: ` · ${usage_totals_text(totals)}` },
+			],
+		];
 
-			return (
-				`${scope_label(scope)} · ` +
-				`${t.turns} turns · ${t.requests} requests · ${t.tools} tool calls` +
-				(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
-				` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
-				(t.cost_usd ? ` · ${money(t.cost_usd)}` : '') +
-				` · ${seconds(t.duration_ms)}` +
-				(side ? `\n  Side requests · ${side_usage_text(side)}` : '') +
-				(agents
-					? agents
-							.map((a) => `\n  Agent · ${agent_usage_text(a)}`)
-							.join('')
-					: '') +
-				(top ? `\n  Top tools · ${top}` : '')
-			);
-		})
-		.join('\n');
+		if (side)
+			lines.push([
+				{ text: `  Side requests · ${side_usage_text(side)}` },
+			]);
+
+		for (const agent of agents ?? [])
+			lines.push([{ text: `  Agent · ${agent_usage_text(agent)}` }]);
+
+		if (tools.length)
+			lines.push([
+				{ text: '  Top tools · ' },
+				...tools.map(
+					({ name, calls, errors, avg_ms }, i): NoticePart => ({
+						text: `${i ? ', ' : ''}${name} x${calls}${errors ? ` (${errors} failed)` : ''} ${avg_ms}ms`,
+						role: errors ? 'failure' : undefined,
+					}),
+				),
+			]);
+
+		return lines;
+	});
 }

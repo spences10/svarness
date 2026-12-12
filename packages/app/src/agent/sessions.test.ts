@@ -10,9 +10,10 @@ import { open_database } from '@svarness/sqlite';
 import { Team } from '@svarness/team';
 import { open_telemetry } from '@svarness/telemetry';
 import { until } from '@svarness/test-support';
+import { notice_text } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
 import { bind_session_services } from '../session-services.svelte.ts';
-import { usage_text } from '../usage-text.ts';
+import { usage_notice } from '../usage-text.ts';
 import { create_agent_sessions } from './sessions.ts';
 
 const tools = {
@@ -232,8 +233,8 @@ test('a session’s usage includes its agents, a line each', async () => {
 		expect(workspace.totals.input_tokens).toBe(3000);
 		expect(workspace.agents).toBeUndefined();
 
-		const text = usage_text(s.session.services);
-		expect(text).toContain('Agent · scout · 1 requests');
+		const text = notice_text(usage_notice(s.session.services));
+		expect(text).toContain('Agent · scout · 1 request · 2.0k in');
 	} finally {
 		s.close();
 	}

@@ -116,16 +116,21 @@ export type ShownTotals = Pick<
 	| 'output_tokens'
 	| 'cost_usd'
 	| 'duration_ms'
->;
+> &
+	Partial<Pick<UsageTotals, 'tool_errors'>>;
+
+const requests_text = (count: number) =>
+	`${count} ${count === 1 ? 'request' : 'requests'}`;
 
 // "12 turns · 3 requests · 8 tool calls · 1.2k in / 85 out · $0.01 · 4.2s",
 // without the scope label.
 export function usage_totals_text(t: ShownTotals) {
 	return (
 		`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'} · ` +
-		`${t.requests} ${t.requests === 1 ? 'request' : 'requests'} · ` +
-		`${t.tools} tool calls · ` +
-		`${compact(t.input_tokens)} in / ${compact(t.output_tokens)} out` +
+		`${requests_text(t.requests)} · ` +
+		`${t.tools} tool ${t.tools === 1 ? 'call' : 'calls'}` +
+		(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
+		` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
 		(t.cost_usd ? ' · ' + money(t.cost_usd) : '') +
 		` · ${seconds(t.duration_ms)}`
 	);
@@ -145,7 +150,7 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 // "reviewer · 4 requests · 1.2k in / 85 out · $0.0012 · sandbox 62.0s": one agent of the
 // session, whose usage is already in the totals.
 export const agent_usage_text = (agent: AgentUsage) =>
-	`${agent.name} · ${agent.requests} requests · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +
+	`${agent.name} · ${requests_text(agent.requests)} · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +
 	(agent.cost_usd ? ` · ${money(agent.cost_usd)}` : '') +
 	(agent.sandbox_ms !== undefined
 		? ` · sandbox ${seconds(agent.sandbox_ms)}`
@@ -178,7 +183,7 @@ export function usage_line(telemetry: Telemetry) {
 
 	return [
 		model,
-		`${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`,
+		requests_text(requests.length),
 		tokens_text(sum('input_tokens'), sum('output_tokens')),
 		cost > 0 ? money(cost) : undefined,
 		seconds(elapsed),

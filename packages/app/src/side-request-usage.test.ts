@@ -7,10 +7,11 @@ import {
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
+import { notice_text } from '@svarness/view';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { bind_session_services } from './session-services.svelte.ts';
-import { usage_text } from './usage-text.ts';
+import { usage_notice } from './usage-text.ts';
 
 const tools = {
 	async list_files() {
@@ -112,8 +113,8 @@ test('a suggestion and a name are recorded in usage, apart from the turn', async
 			1,
 		);
 
-		const text = usage_text(s.session.services);
-		expect(text).toContain('1 requests');
+		const text = notice_text(usage_notice(s.session.services));
+		expect(text).toContain('1 turn · 1 request · 0 tool calls');
 		expect(text).toContain('Side requests · naming x1 $0.02');
 		expect(text).toContain('suggestion x1 $0.01');
 	} finally {

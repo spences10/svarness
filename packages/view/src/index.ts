@@ -204,6 +204,7 @@ export * from './splash/index.ts';
 export {
 	notice_box_id,
 	notice_parts,
+	notice_text,
 	type NoticeContent,
 	type NoticePart,
 	type StartupNotice,

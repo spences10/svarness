@@ -8,14 +8,13 @@ import {
 	table_name,
 } from '@svarness/app/commands/observability-command';
 import { run_command } from '@svarness/app/commands/run';
-import { notice_parts, type NoticeContent } from '@svarness/view';
+import { notice_parts, notice_text, themes } from '@svarness/view';
 import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { string_width } from '@svarness/app/string-width';
 import { Conversation, type ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
@@ -86,14 +85,9 @@ const services = (
 	web_url: () => web_url,
 });
 
-const visible = (notice: NoticeContent) =>
-	notice_parts(notice)
-		.map((parts) => parts.map((p) => p.text).join(''))
-		.join('\n');
-
 const observability_text = (
 	...args: Parameters<typeof observability_notice>
-) => visible(observability_notice(...args));
+) => notice_text(observability_notice(...args));
 
 test('an empty log says nothing was recorded and how to open the twin', () => {
 	const text = observability_text(services(store()), '', now);
@@ -165,27 +159,45 @@ function long_failure() {
 	return log;
 }
 
-for (const columns of [50, 80, 140, undefined]) {
+for (const columns of [40, 50, 80, 140, undefined]) {
 	test(`failure lines fit ${columns ?? 'an unknown number of'} columns, the first counting its head`, () => {
 		const width = notice_width(columns);
 
-		const lines = visible(
-			observability_notice(
-				services(long_failure()),
-				'24h',
-				now,
-				columns,
-			),
+		const lines = observability_text(
+			services(long_failure()),
+			'24h',
+			now,
+			columns,
 		).split('\n');
 
 		const at = lines.findIndex((l) => l.includes('codemode ·'));
 
-		expect(width).toBe(columns ? Math.max(40, columns - 6) : 96);
+		expect(width).toBe(columns ? columns - 6 : 96);
 
 		for (const line of lines.slice(at, at + 3))
 			expect(string_width(line)).toBeLessThanOrEqual(width);
 	});
 }
+
+test('an unbroken wide error wraps, indents and ends at three lines', () => {
+	const log = store();
+	log.record(
+		{ workspace: '/w', session_id: 's1' },
+		0,
+		tool('read', now, 200, '/src/' + '界'.repeat(100)),
+	);
+	log.end_turn();
+
+	const text = observability_text(services(log), '24h', now, 40);
+	const lines = text.slice(text.indexOf('0s ago')).split('\n');
+	expect(lines).toHaveLength(3);
+	expect(lines[0]).toBe('0s ago · read ·');
+	expect(lines[1]).toStartWith('  /src/界');
+	expect(lines[2]).toMatch(/^  界+…$/);
+
+	for (const line of lines)
+		expect(string_width(line)).toBeLessThanOrEqual(notice_width(40));
+});
 
 test('titles, failed counts and failure rows carry the theme roles', () => {
 	const rows = notice_parts(
@@ -389,9 +401,9 @@ test('/observability is a registered command that runs through run_command', asy
 	);
 
 	expect(result).toMatchObject({ kind: 'message' });
-	expect(result.kind === 'message' && visible(result.text)).toContain(
-		'All time',
-	);
+	expect(
+		result.kind === 'message' && notice_text(result.text),
+	).toContain('All time');
 });
 
 test('table names drop mcp__ and keep the server start and action end', () => {
