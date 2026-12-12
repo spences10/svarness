@@ -1,8 +1,3 @@
-import type {
-	ChatModel,
-	ConversationOptions,
-	WorkspaceWriter,
-} from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
@@ -12,46 +7,18 @@ import {
 	Team,
 	type TeamOptions,
 } from './index.ts';
+import { held, writer_of } from './test/fixtures.ts';
 
-// A model whose replies the test finishes by hand.
-function held() {
-	const turns: { end: () => void }[] = [];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			turns.push({ end: () => done.resolve() });
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
-}
-
-function writer_of(): WorkspaceWriter {
-	return {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot() {
-			return null;
-		},
-		async write() {
-			return 'applied';
-		},
-		async remove() {
-			return 'applied';
-		},
-	};
-}
+const kept = {
+	branch: 'agents/a',
+	kept: true,
+	commits: 1,
+	diffstat: ' a.txt | 1 +',
+};
 
 // An agent's own checkout whose close the test watches.
-function checkout(branch = 'agents/a') {
+function checkout() {
+	const { branch } = kept;
 	const writer = writer_of();
 	const closed: string[] = [];
 
@@ -63,29 +30,21 @@ function checkout(branch = 'agents/a') {
 		async close() {
 			closed.push(branch);
 
-			return {
-				branch,
-				kept: true,
-				commits: 1,
-				diffstat: ' a.txt | 1 +',
-			};
+			return kept;
 		},
 	};
 
 	return { opened, closed, writer };
 }
 
-function make(parent_ports: Partial<ConversationOptions> = {}) {
+function make() {
 	const parent_model = held();
+	const parent_writer = writer_of();
 	const own = checkout();
 	const asked: string[] = [];
 
 	const team = new Team({
-		parent: {
-			model: parent_model.model,
-			writer: writer_of(),
-			...parent_ports,
-		},
+		parent: { model: parent_model.model, writer: parent_writer },
 		open_workspace: async (name) => {
 			asked.push(name);
 
@@ -93,45 +52,36 @@ function make(parent_ports: Partial<ConversationOptions> = {}) {
 		},
 	});
 
-	return { team, parent_model, asked, ...own };
+	return { team, parent_model, parent_writer, asked, ...own };
 }
 
 const spec = { name: 'a', task: 't', workspace: 'worktree' } as const;
 
-test('an agent in a worktree uses the ports of its checkout', async () => {
-	const { team, asked } = make();
+test('a worktree agent writes only to its own checkout', async () => {
+	const { team, asked, parent_model, parent_writer, writer } = make();
 	const agent = await team.open(spec);
 
 	expect(asked).toEqual(['a']);
 	expect(agent.branch).toBe('agents/a');
 	expect(agent.notes).toEqual(['not carried over']);
-	// Where it works is said after its task.
 	expect(agent.task).toBe('t\n\nYou work in /trees/a.');
-	team.stop_all();
+	await until(() => parent_model.turns.length === 1);
+	const { on_change, signal } = parent_model.turns[0]!.input;
+	await on_change!({ path: 'a.txt', contents: 'worktree' });
+	expect(await writer.snapshot('a.txt', signal)).toBe('worktree');
+	expect(await parent_writer.snapshot('a.txt', signal)).toBeNull();
 	team.dispose();
 });
 
-test('the checkout replaces the writer, and only for what the parent has', () => {
-	const own = checkout();
-	const parent = { model: held().model, writer: writer_of() };
+test('a worktree cannot grant write access the parent lacks', async () => {
+	const team = new Team({
+		parent: { model: held().model },
+		open_workspace: async () => checkout().opened,
+	});
 
-	const options = agent_options(
-		parent,
-		{ name: 'a' },
-		undefined,
-		own.opened.ports,
-	);
-
-	expect(options.writer).toBe(own.writer);
-
-	const read_only = agent_options(
-		{ model: parent.model },
-		{ name: 'a' },
-		undefined,
-		own.opened.ports,
-	);
-
-	expect(read_only.writer).toBeUndefined();
+	const agent = await team.open(spec);
+	expect(agent.conversation.can_write).toBe(false);
+	team.dispose();
 });
 
 test("a sandbox replaces every port and leaves none of the parent's", () => {
@@ -169,7 +119,7 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 	expect(options.extra_tools?.()).toEqual([]);
 });
 
-test('a worktree is closed once its stopped agent has ended its turn', async () => {
+test('stopping an agent closes its worktree once and reports the branch and diffstat', async () => {
 	const { team, closed, parent_model } = make();
 	const agent = await team.open(spec);
 
@@ -179,6 +129,9 @@ test('a worktree is closed once its stopped agent has ended its turn', async () 
 	expect(agent.status).toBe('stopped');
 	expect(closed).toEqual(['agents/a']);
 	expect(agent.result).toMatchObject({ kept: true, commits: 1 });
+	expect(system_texts(team)).toEqual([
+		"Agent a's changes are on branch agents/a (1 commit):\n a.txt | 1 +",
+	]);
 	team.dispose();
 	await agent.closed;
 	expect(closed).toEqual(['agents/a']);
@@ -285,19 +238,6 @@ const system_texts = (team: Team) =>
 		.filter((mail) => mail.from === 'system')
 		.map((mail) => mail.text);
 
-test('the coordinator is told the branch and diffstat when an agent closes', async () => {
-	const { team, parent_model } = make();
-	const agent = await team.open(spec);
-
-	await until(() => parent_model.turns.length === 1);
-	team.stop('a');
-	await agent.closed;
-	expect(system_texts(team)).toEqual([
-		"Agent a's changes are on branch agents/a (1 commit):\n a.txt | 1 +",
-	]);
-	team.dispose();
-});
-
 test('the coordinator is told when an agent left no changes', async () => {
 	const { team, parent_model, opened } = make();
 
@@ -365,12 +305,7 @@ const results_of = (team: Team) =>
 		.map((mail) => `${mail.from}: ${mail.text}`);
 
 test('an agent that fails says its changes are on a branch', async () => {
-	const team = failing(async () => ({
-		branch: 'agents/a',
-		kept: true,
-		commits: 1,
-		diffstat: ' a.txt | 1 +',
-	}));
+	const team = failing(async () => kept);
 
 	await team.open(spec);
 	await until(() => results_of(team).length > 0);
@@ -433,13 +368,6 @@ test('an agent without a checkout of its own fails with the reason only', async 
 	]);
 	team.dispose();
 });
-
-const kept = {
-	branch: 'agents/a',
-	kept: true,
-	commits: 1,
-	diffstat: ' a.txt | 1 +',
-};
 
 test('agent_wait started before the checkout closes returns the failure', async () => {
 	const gate = Promise.withResolvers<void>();

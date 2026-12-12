@@ -1,66 +1,18 @@
 import { expect, test } from 'vite-plus/test';
-import {
-	Conversation,
-	type ChatModel,
-	type ConversationOptions,
-	type ReplyInput,
-	type WorkspaceWriter,
-} from '@svarness/core';
+import type { ConversationOptions } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { Team, type AgentTool } from './index.ts';
-
-// A model whose replies the test finishes by hand.
-function held(text = 'ok') {
-	const turns: { input: ReplyInput; end: () => void }[] = [];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			input.on_event({ type: 'text', delta: text });
-			turns.push({ input, end: () => done.resolve() });
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
-}
-
-const request = { path: 'x.txt', contents: 'hi' };
-
-const writer: WorkspaceWriter = {
-	async resolve(path) {
-		return { path };
-	},
-	async snapshot() {
-		return null;
-	},
-	async write() {
-		return 'applied';
-	},
-	async remove() {
-		return 'applied';
-	},
-};
+import { held, writer_of } from './test/fixtures.ts';
 
 function make(
-	options: Partial<ConversationOptions> = {},
+	options: Pick<ConversationOptions, 'shell'> = {},
 	limit?: number,
 ) {
-	const parent_model = held();
-
-	const parent: ConversationOptions = {
-		model: parent_model.model,
-		writer,
-		...options,
-	};
+	const parent_model = held('ok');
+	const writer = writer_of();
 
 	const team = new Team({
-		parent,
+		parent: { model: parent_model.model, ...options, writer },
 		limit: limit === undefined ? undefined : () => limit,
 		// The parent's own model unless one is chosen, so tests can drive it.
 		model_for: ({ model, thinking }) =>
@@ -69,7 +21,7 @@ function make(
 				: parent_model.model,
 	});
 
-	return { team, parent_model };
+	return { team, parent_model, writer };
 }
 
 test('an agent runs its task, then is idle', async () => {
@@ -185,26 +137,14 @@ test('the current tool shows while a tool runs', async () => {
 	team.dispose();
 });
 
-test('Esc on the coordinator does not stop agents', async () => {
-	const { team, parent_model } = make();
-	const coordinator = new Conversation({ model: held().model });
-	const agent = team.spawn({ name: 'a', task: 'a' });
-
-	void coordinator.send('hi');
-	coordinator.stop();
-	await until(() => coordinator.phase === 'idle');
-	expect(agent.status).toBe('running');
-	parent_model.turns[0]!.end();
-	await until(() => agent.status === 'idle');
-	team.dispose();
-});
-
 test("an agent's change applies at once", async () => {
-	const { team, parent_model } = make();
+	const { team, parent_model, writer } = make();
 	const agent = team.spawn({ name: 'a', task: 'a' });
 
 	await until(() => parent_model.turns.length === 1);
-	await parent_model.turns[0]!.input.on_change!(request);
+	const { on_change, signal } = parent_model.turns[0]!.input;
+	await on_change!({ path: 'x.txt', contents: 'hi' });
+	expect(await writer.snapshot('x.txt', signal)).toBe('hi');
 	expect(agent.status).toBe('running');
 	parent_model.turns[0]!.end();
 	await until(() => agent.status === 'idle');

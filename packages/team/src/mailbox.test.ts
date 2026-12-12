@@ -1,14 +1,12 @@
 import {
 	Conversation,
 	transcript_text,
-	type ChatModel,
 	type ConversationOptions,
 	type ExtraTool,
 	type JsonObject,
-	type ReplyInput,
 } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	agent_own_tools,
 	coordinator_tools,
@@ -16,32 +14,15 @@ import {
 	preview_chars,
 	Team,
 } from './index.ts';
+import { held } from './test/fixtures.ts';
 
-// A model whose replies the test finishes by hand, each with its own text.
-function held() {
-	const turns: { input: ReplyInput; end: (text?: string) => void }[] =
-		[];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			turns.push({
-				input,
-				end: (text = 'done') => {
-					input.on_event({ type: 'text', delta: text });
-					done.resolve();
-				},
-			});
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
+function run(
+	tools: ExtraTool[],
+	name: string,
+	args: JsonObject,
+	signal = new AbortController().signal,
+) {
+	return tools.find((tool) => tool.name === name)!.run(args, signal);
 }
 
 function make(parent: Partial<ConversationOptions> = {}) {
@@ -54,24 +35,35 @@ function make(parent: Partial<ConversationOptions> = {}) {
 		coordinator,
 	});
 
+	onTestFinished(() => {
+		team.dispose();
+		coordinator.dispose();
+	});
+
 	const tools = coordinator_tools(team);
 
 	const call = (
 		name: string,
 		args: JsonObject,
 		signal?: AbortSignal,
-	) =>
-		tools
-			.find((tool) => tool.name === name)!
-			.run(args, signal ?? new AbortController().signal);
+	) => run(tools, name, args, signal);
 
 	return { team, agents, lead, coordinator, call };
 }
 
-const run = (tools: ExtraTool[], name: string, args: JsonObject) =>
-	tools
-		.find((tool) => tool.name === name)!
-		.run(args, new AbortController().signal);
+async function queued_result() {
+	const session = make();
+	const { team, agents, lead, coordinator } = session;
+
+	void coordinator.send('plan');
+	await until(() => lead.turns.length === 1);
+	team.spawn({ name: 'a', task: 'look' });
+	await until(() => agents.turns.length === 1);
+	agents.turns[0]!.end('found it');
+	await until(() => coordinator.queue.items.length === 1);
+
+	return session;
+}
 
 test("an agent's reply wakes the idle coordinator as a result from an agent", async () => {
 	const { team, agents, lead, coordinator } = make();
@@ -92,32 +84,33 @@ test("an agent's reply wakes the idle coordinator as a result from an agent", as
 		kind: 'result',
 		text: 'found it',
 	});
-	team.dispose();
-	coordinator.dispose();
 });
 
-test('a running coordinator gets a result at its next tool round', async () => {
+test('stopping the coordinator leaves its agent running and able to reply', async () => {
 	const { team, agents, lead, coordinator } = make();
+	const agent = team.spawn({ name: 'a', task: 'look' });
 
 	void coordinator.send('plan');
 	await until(() => lead.turns.length === 1);
-	team.spawn({ name: 'a', task: 'look' });
-	await until(() => agents.turns.length === 1);
+	coordinator.stop();
+	await until(() => coordinator.phase === 'idle');
+	expect(agent.status).toBe('running');
 	agents.turns[0]!.end('found it');
-	await until(() => coordinator.queue.items.length === 1);
+	await until(() => lead.turns.length === 2);
+	expect(agent.status).toBe('idle');
+	expect(coordinator.messages.at(-2)?.text).toContain('found it');
+});
+
+test('a running coordinator gets a result once at its next tool round', async () => {
+	const { lead, coordinator } = await queued_result();
 	expect(coordinator.queue.items[0]!.kind).toBe('steer');
-
-	const steered = lead.turns[0]!.input.steer!();
-
-	expect(steered[0]!.text).toContain('found it');
-	// Taken once: the next round gets nothing more.
-	expect(lead.turns[0]!.input.steer!()).toEqual([]);
-	team.dispose();
-	coordinator.dispose();
+	const { steer } = lead.turns[0]!.input;
+	expect(steer!()[0]!.text).toContain('found it');
+	expect(steer!()).toEqual([]);
 });
 
 test('agent_wait returns the result instead of the queue, once', async () => {
-	const { team, agents, coordinator, call } = make();
+	const { agents, coordinator, call } = make();
 
 	await call('agent_spawn', { name: 'a', task: 'look' });
 	const waiting = call('agent_wait', { names: ['a'] });
@@ -130,30 +123,19 @@ test('agent_wait returns the result instead of the queue, once', async () => {
 	expect(result.text).toContain('a: idle');
 	expect(coordinator.queue.items).toEqual([]);
 	expect(coordinator.messages).toEqual([]);
-	team.dispose();
-	coordinator.dispose();
 });
 
-test('agent_wait takes back a result still in the queue', async () => {
-	const { team, agents, lead, coordinator, call } = make();
-
-	void coordinator.send('plan');
-	await until(() => lead.turns.length === 1);
-	team.spawn({ name: 'a', task: 'look' });
-	await until(() => agents.turns.length === 1);
-	agents.turns[0]!.end('found it');
-	await until(() => coordinator.queue.items.length === 1);
-
+test('agent_wait takes back a queued result before it can steer the coordinator', async () => {
+	const { lead, coordinator, call } = await queued_result();
 	const result = await call('agent_wait', {});
 
 	expect(result.text).toContain('found it');
 	expect(coordinator.queue.items).toEqual([]);
-	team.dispose();
-	coordinator.dispose();
+	expect(lead.turns[0]!.input.steer!()).toEqual([]);
 });
 
 test('agent_wait returns at once when nothing runs, and at the timeout', async () => {
-	const { team, agents, coordinator, call } = make();
+	const { team, agents, call } = make();
 
 	expect((await call('agent_wait', {})).text).toContain(
 		'No result or question',
@@ -172,20 +154,16 @@ test('agent_wait returns at once when nothing runs, and at the timeout', async (
 	stop.abort();
 	expect((await aborted).text).toContain('No result or question.');
 	expect(agents.turns.length).toBe(1);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('a wait ends when the agents it waits on are stopped', async () => {
-	const { team, coordinator, call } = make();
+	const { team, call } = make();
 
 	team.spawn({ name: 'a', task: 'look' });
 	const waiting = call('agent_wait', { names: ['a'] });
 
 	team.stop('a');
 	expect((await waiting).text).toContain('a: stopped');
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('a status updates the agent and wakes nobody', async () => {
@@ -199,8 +177,6 @@ test('a status updates the agent and wakes nobody', async () => {
 	expect(agent.latest_status).toBe('reading tests');
 	expect(coordinator.queue.items).toEqual([]);
 	expect(coordinator.messages).toEqual([]);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('a question to another agent steers it, or starts its turn when idle', async () => {
@@ -228,12 +204,10 @@ test('a question to another agent steers it, or starts its turn when idle', asyn
 	expect(b.conversation.messages.at(-2)!.text).toContain(
 		'which file?',
 	);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('agent_send steers a running agent and starts an idle one', async () => {
-	const { team, agents, coordinator, call } = make();
+	const { team, agents, call } = make();
 	const agent = team.spawn({ name: 'a', task: 'look' });
 
 	await until(() => agents.turns.length === 1);
@@ -241,14 +215,12 @@ test('agent_send steers a running agent and starts an idle one', async () => {
 	expect(agents.turns[0]!.input.steer!()[0]!.text).toBe(
 		'also check b',
 	);
-	agents.turns[0]!.end();
+	agents.turns[0]!.end('done');
 	await until(() => agent.status === 'idle');
 	const sent = await call('agent_send', { to: 'a', message: 'next' });
 
 	expect(sent.text).toContain('running');
 	await until(() => agents.turns.length === 2);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('a long message is cut, and agent_read returns all of it', async () => {
@@ -267,23 +239,15 @@ test('a long message is cut, and agent_read returns all of it', async () => {
 	expect((await call('agent_read', { id: 'm1' })).text).toContain(
 		long,
 	);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('a failed turn reaches the coordinator as a result', async () => {
-	const lead = held();
-	const coordinator = new Conversation({ model: lead.model });
-
-	const team = new Team({
-		parent: {
-			model: {
-				async reply() {
-					throw new Error('no credit');
-				},
+	const { team, lead, coordinator } = make({
+		model: {
+			async reply() {
+				throw new Error('no credit');
 			},
 		},
-		coordinator,
 	});
 
 	team.spawn({ name: 'a', task: 'look' });
@@ -291,13 +255,9 @@ test('a failed turn reaches the coordinator as a result', async () => {
 	expect(coordinator.messages[0]!.text).toContain(
 		'Failed: no credit',
 	);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('agents get post and agent_read, never the coordinator tools', async () => {
-	const { team, agents, coordinator } = make();
-
 	const extension: ExtraTool = {
 		name: 'lookup',
 		description: '',
@@ -305,24 +265,19 @@ test('agents get post and agent_read, never the coordinator tools', async () => 
 		run: async () => ({ text: '' }),
 	};
 
-	const parent_tools = [extension, ...coordinator_tools(team)];
-
-	const own = new Team({
-		parent: { model: agents.model, extra_tools: () => parent_tools },
+	const { team, agents } = make({
+		extra_tools: () => [extension, ...coordinator_tools(team)],
 	});
 
-	own.spawn({ name: 'a', task: 'look' });
+	team.spawn({ name: 'a', task: 'look' });
 	await until(() => agents.turns.length === 1);
 	expect(
 		agents.turns[0]!.input.extra_tools!.map((tool) => tool.name),
 	).toEqual(['lookup', 'post', 'agent_read']);
-	own.dispose();
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('tool arguments are checked, and errors go back to the model', async () => {
-	const { team, coordinator, call } = make();
+	const { team, call } = make();
 
 	expect(
 		(await call('agent_spawn', { name: 'bad name', task: 'x' }))
@@ -346,8 +301,6 @@ test('tool arguments are checked, and errors go back to the model', async () => 
 	expect(() =>
 		team.spawn({ name: 'coordinator', task: 'x' }),
 	).toThrow('not a name');
-	team.dispose();
-	coordinator.dispose();
 });
 
 test("an agent's result carries its commands apart from the report, never as markers", async () => {
@@ -396,8 +349,6 @@ test("an agent's result carries its commands apart from the report, never as mar
 	expect((await call('agent_read', { id: mail.id })).text).toContain(
 		'2 commands run, 1 failed',
 	);
-	team.dispose();
-	coordinator.dispose();
 });
 
 test('a delivered message keeps the exact header the model reads', () => {

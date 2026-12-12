@@ -1,6 +1,6 @@
-import { Conversation, type ChatModel } from '@svarness/core';
+import { Conversation } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	Team,
 	type BranchOutcome,
@@ -9,26 +9,7 @@ import {
 	type TeamOptions,
 	type WorkspaceResult,
 } from './index.ts';
-
-// A model whose replies the test ends by hand.
-function held() {
-	const turns: { end: () => void }[] = [];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			turns.push({ end: () => done.resolve() });
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
-}
+import { held } from './test/fixtures.ts';
 
 const result: WorkspaceResult = {
 	branch: 'agents/a',
@@ -89,9 +70,9 @@ async function finished(
 	>,
 ) {
 	const parent = held();
-
 	const lead = held();
 	const coordinator = new Conversation({ model: lead.model });
+	onTestFinished(() => coordinator.dispose());
 
 	const team = new Team({
 		parent: { model: parent.model },
@@ -142,10 +123,14 @@ test('a pull request is opened when one can be, and nobody is asked', async () =
 	team.dispose();
 });
 
-test('with no pull request the user is asked once whether to merge, with the agent and the branch', async () => {
+test('without a pull request, ask once, merge only after yes and tell the coordinator', async () => {
 	const { branches, calls } = port();
-	const { questions, ask_merge } = user();
-	const { team } = await finished({ branches, ask_merge });
+	const { questions, answer, ask_merge } = user();
+
+	const { team, agent, coordinator, lead } = await finished({
+		branches,
+		ask_merge,
+	});
 
 	await until(() => phase(team) === 'asking');
 	expect(questions).toEqual([
@@ -156,21 +141,7 @@ test('with no pull request the user is asked once whether to merge, with the age
 			diffstat: ' a.txt | 2 +-',
 		},
 	]);
-	// Nothing is merged before the answer.
 	expect(calls).toEqual(['publish agents/a']);
-	team.dispose();
-});
-
-test('a yes merges and tells the coordinator, from the system', async () => {
-	const { branches, calls } = port();
-	const { answer, ask_merge } = user();
-
-	const { team, agent, coordinator, lead } = await finished({
-		branches,
-		ask_merge,
-	});
-
-	await until(() => phase(team) === 'asking');
 	answer.resolve(true);
 	await until(() => phase(team) === 'merged');
 
