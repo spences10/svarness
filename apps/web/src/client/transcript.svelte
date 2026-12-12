@@ -5,7 +5,11 @@
 	import Splash from '@svarness/ui/splash.svelte';
 	import Thinking from '@svarness/ui/thinking.svelte';
 	import UserText from '@svarness/ui/user-text.svelte';
-	import { css_code_colors } from '@svarness/view';
+	import {
+		css_code_colors,
+		output_key,
+		track_messages,
+	} from '@svarness/view';
 	import type {
 		WebTheme,
 		WireMessage,
@@ -31,6 +35,8 @@
 	const app = get_app();
 
 	set_primitives(web_primitives());
+
+	track_messages(() => messages);
 
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
@@ -75,6 +81,17 @@
 	 */
 	function key(event: KeyboardEvent) {
 		if (event.defaultPrevented || !scroller) return;
+
+		if (
+			output_key(
+				{ ctrl: event.ctrlKey, name: event.key },
+				{ messages },
+			)
+		) {
+			event.preventDefault();
+
+			return;
+		}
 
 		const in_field =
 			event.target instanceof HTMLElement &&

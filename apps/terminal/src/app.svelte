@@ -333,7 +333,7 @@
 			ctrl_enter: ctrl_enter_key(key),
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
-			scrolled: (k) => scroll.key(k) || output_key(k, chat),
+			scrolled: (k) => scroll.key(k) || output_key(k, shown),
 			ready,
 			idle,
 			draft: composer.draft,
