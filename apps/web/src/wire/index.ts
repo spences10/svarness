@@ -2,6 +2,7 @@
 // runtime dependencies, so the server and the client share it.
 import type {
 	ChangeStatus,
+	ChatMessage,
 	CheckResult,
 	CommandRun,
 	Compaction,
@@ -63,6 +64,8 @@ export type WireThinking = {
 };
 
 export type WireMessage = {
+	// Stable across stream updates, never reused for a restored reply.
+	key: number;
 	role: 'user' | 'assistant';
 	text: string;
 	changes?: WireChange[];
@@ -70,6 +73,7 @@ export type WireMessage = {
 	widgets?: WidgetRecord[];
 	views?: WireView[];
 	commands?: CommandRun[];
+	delivery?: ChatMessage['delivery'];
 	// Name, size and the SHA-256 of the data. The page loads the image from
 	// /images/<hash>; a restored image with no data has no hash.
 	images?: { name: string; bytes: number; hash?: string }[];
@@ -148,6 +152,7 @@ export type WirePick = Extract<CommandOutcome, { kind: 'pick' }>;
 export type WireScalars = {
 	phase: Phase;
 	activity: string | null;
+	activity_display: string;
 	// When the running turn was sent; null while idle.
 	run_started_at: number | null;
 	error: string | null;
@@ -212,6 +217,7 @@ export type UploadImage = {
 };
 
 export type Action =
+	| { action: 'set_activity'; value: string }
 	| { action: 'set_approval'; key: ApprovalKey; value: string }
 	// While a turn runs, a send is queued; steer adds it to the turn at
 	// its next tool step.
@@ -245,6 +251,7 @@ export type Action =
 
 // Every action name, listed once per Action so a new action must be added here.
 const action_flags: Record<Action['action'], true> = {
+	set_activity: true,
 	set_approval: true,
 	refresh_approvals: true,
 	send: true,

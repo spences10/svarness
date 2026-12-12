@@ -1,11 +1,50 @@
-import { split_list_row, type TreeEntry } from '@svarness/directives';
+import {
+	find_spec,
+	split_list_row,
+	validate,
+	type TreeEntry,
+	type Validation,
+} from '@svarness/directives';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
+import { nodes_of as nodes } from './markdown-cells.ts';
+import {
+	unknown_directive_text,
+	wrong_directive_kind_text,
+} from './wording/directive.ts';
 
-const nodes = (parent: MarkdownNode, kind: string) =>
-	parent.children.filter(
-		(c): c is MarkdownNode =>
-			typeof c !== 'string' && c.kind === kind,
-	);
+// Both renderers and the activity fold must accept the same markers.
+export function read_directive(node: MarkdownNode) {
+	const name =
+		typeof node.attrs.name === 'string' ? node.attrs.name : '';
+
+	const spec = find_spec(name);
+	const container = node.kind === 'directive_container';
+	let checked: Validation;
+
+	if (!spec) checked = { ok: false, error: unknown_directive_text };
+	else if (spec.kind !== (container ? 'container' : 'leaf')) {
+		const marker = spec.kind === 'leaf' ? '::' : ':::';
+		checked = {
+			ok: false,
+			error: wrong_directive_kind_text(spec.kind, marker, name),
+		};
+	} else {
+		// SAFETY: the Markdown parser supplies a record; validate checks each field.
+		checked = validate(
+			name,
+			node.attrs.args as Parameters<typeof validate>[1],
+		);
+	}
+
+	// Skills are self-contained. Other internal directives refer to one
+	// record per reply, which only the first valid marker can display.
+	const record =
+		spec?.internal && name !== 'skill' && checked.ok
+			? `${name}:${checked.args.index ?? checked.args.id ?? ''}`
+			: undefined;
+
+	return { name, spec, container, checked, record };
+}
 
 // Label and value text of each row of a chart body: a 2-column table or a list.
 export function chart_rows(node: MarkdownNode): [string, string][] {

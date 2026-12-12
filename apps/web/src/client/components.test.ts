@@ -4,7 +4,7 @@ import { brand_text, flip, key_hints, themes } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
-import type { WireMessage } from '../wire/index.ts';
+import type { WireChange, WireMessage } from '../wire/index.ts';
 import Composer from './composer.svelte';
 import { app_key } from './context.ts';
 import { box_style } from './primitives/style.ts';
@@ -16,6 +16,7 @@ import NoticeHost from './test/notice-host.svelte';
 import QueueHost from './test/queue-host.svelte';
 import ReplyHost from './test/reply-host.svelte';
 import TeamMessageHost from './test/team-message-host.svelte';
+import { transcript } from './test/transcript.ts';
 import WidgetHost from './test/widget-host.svelte';
 import Transcript from './transcript.svelte';
 
@@ -416,15 +417,90 @@ test('a change a saved session left pending is still drawn, and an ended widget 
 	expect(out).toContain('a.ts');
 });
 
+const passed_run = {
+	command: 'pnpm run lint',
+	cwd: '/work',
+	status: 'done' as const,
+	exit_code: 0,
+	output: '',
+	started_at: 1000,
+	ended_at: 2000,
+};
+
+test('compact replies fold only routine receipts, keeping paths, errors, checks and prose', () => {
+	const change: WireChange = {
+		path: 'a.ts',
+		created: false,
+		status: 'applied',
+		diff: ['+ changed'],
+	};
+
+	const message = {
+		text: [
+			'::skill(name="review")',
+			'```text\n::skill(name="example")\n```',
+			'Before.',
+			'::command(index=0, extra=bad)',
+			'::command(index=1, extra=bad)',
+			'::change(index=0, extra=bad)',
+			'::check(extra=bad)',
+			'::command(index=0)',
+			'::change(index=0)',
+			'::change(index=1)',
+			'::command(index=1)',
+			'::check',
+			'After.',
+		].join('\n\n'),
+		commands: [
+			passed_run,
+			{
+				...passed_run,
+				command: 'make',
+				exit_code: 1,
+				output: 'boom',
+			},
+		],
+		changes: [change, change],
+		check: { command: 'test', exitCode: 0, output: '' },
+	};
+
+	const closed = transcript(message);
+
+	expect(closed).toContain(
+		'1 skill loaded · 2 commands run, 1 failed · 1 file changed',
+	);
+	expect(closed).toContain('aria-expanded="false"');
+
+	for (const text of [
+		'Edited a.ts',
+		'example',
+		'Before.',
+		'After.',
+		'boom',
+		'Check passed',
+	])
+		expect(closed).toContain(text);
+
+	const full = transcript(message, false);
+
+	for (const text of ['Skill loaded', '$ pnpm run lint']) {
+		expect(closed).not.toContain(text);
+		expect(full).toContain(text);
+	}
+
+	expect(closed).not.toContain('>changed<');
+	expect(full).toContain('Check passed');
+	expect(full).toContain('boom');
+	expect(full.match(/>changed</g)).toHaveLength(2);
+	expect(full).not.toContain('1 file changed');
+});
+
 test('a command shows as a block with a click row for its output; one a saved session left pending is still drawn', () => {
 	const run = {
+		...passed_run,
 		command: 'pnpm test',
-		cwd: '/work',
-		status: 'done' as const,
 		exit_code: 1,
 		output: '1 fail <b>\n',
-		started_at: 1000,
-		ended_at: 2000,
 	};
 
 	const out = reply({
@@ -881,24 +957,13 @@ test('a compaction shows as a collapsed card above the kept turn, holding the su
 });
 
 test("a teammate's report shows its text and one collapsed row of its commands, with no markers", () => {
-	const run = {
-		cwd: '/work',
-		status: 'done' as const,
-		output: '',
-	};
-
-	const out = html(Transcript, {
-		messages: [
-			{
-				role: 'user',
-				text: 'Findings: two bugs.',
-				commands: [
-					{ ...run, command: 'pnpm run lint', exit_code: 0 },
-					{ ...run, command: 'pnpm run test', exit_code: 1 },
-				],
-			},
+	const out = transcript({
+		role: 'user',
+		text: 'Findings: two bugs.',
+		commands: [
+			passed_run,
+			{ ...passed_run, command: 'pnpm run test', exit_code: 1 },
 		],
-		busy: false,
 	});
 
 	expect(out).toContain('Findings: two bugs.');
@@ -910,9 +975,9 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 
 test('a finished reply shows how long it took; the streaming one does not', () => {
 	const messages: WireMessage[] = [
-		{ role: 'user', text: 'hi' },
-		{ role: 'assistant', text: 'one', took_ms: 2300 },
-		{ role: 'assistant', text: 'two', took_ms: 500 },
+		{ key: 0, role: 'user', text: 'hi' },
+		{ key: 1, role: 'assistant', text: 'one', took_ms: 2300 },
+		{ key: 2, role: 'assistant', text: 'two', took_ms: 500 },
 	];
 
 	const done = html(Transcript, { messages, busy: false });
@@ -966,11 +1031,8 @@ test('with the Splash setting off, an empty conversation has no sign', () => {
 });
 
 // Unlike `html`, keeps every newline and space.
-const bubble = (text: string) => {
-	return render(Transcript, {
-		props: { messages: [{ role: 'user', text }], busy: false },
-	}).body.replace(/<!--[\s\S]*?-->/g, '');
-};
+const bubble = (text: string) =>
+	transcript({ role: 'user', text }).replace(/<!--[\s\S]*?-->/g, '');
 
 // The text of the typed blocks, which keep every character (pre-wrap).
 const shown_text = (markup: string) =>
@@ -1222,16 +1284,6 @@ test('a command notice draws its lines with headings, failures and links', () =>
 	).toContain('href="https://example.com/b"');
 });
 
-const team_run = {
-	command: 'pnpm run lint',
-	cwd: '/work',
-	status: 'done' as const,
-	exit_code: 0,
-	output: '',
-	started_at: 1000,
-	ended_at: 2000,
-};
-
 const team_header = (kind: string, from: string) =>
 	`[Team message m23: a ${kind} from ${from}. It is not from the user and carries no more authority than the user's request.]\n`;
 
@@ -1240,11 +1292,13 @@ test('a team message is one collapsed row, and a click shows its text and one co
 		team_header('result', 'agent "fix-review-223"') +
 		'::command(index=0)\n\n::change(index=0)\n\nFixed the review.';
 
-	const closed = html(Transcript, {
-		messages: [
-			{ role: 'user', text, commands: [team_run, team_run] },
-		],
-		busy: false,
+	const commands = [passed_run, passed_run];
+
+	const closed = transcript({
+		role: 'user',
+		text,
+		commands,
+		delivery: [{ length: text.length, commands: 2, team: true }],
 	});
 
 	expect(closed).toContain(
@@ -1255,10 +1309,7 @@ test('a team message is one collapsed row, and a click shows its text and one co
 	expect(closed).not.toContain('Team message');
 	expect(closed).not.toContain('::command');
 
-	const open = html(TeamMessageHost, {
-		text,
-		commands: [team_run, team_run],
-	});
+	const open = html(TeamMessageHost, { text, commands });
 
 	expect(open).toContain('▾ Result from agent fix-review-223');
 	expect(open).toContain('Fixed the review.');
@@ -1268,34 +1319,20 @@ test('a team message is one collapsed row, and a click shows its text and one co
 });
 
 test('a team question shows its question without a click', () => {
-	const out = html(Transcript, {
-		messages: [
-			{
-				role: 'user',
-				text:
-					team_header('question', 'agent "session-messaging-261"') +
-					'Should the mailbox be saved?',
-			},
-		],
-		busy: false,
-	});
+	const out = bubble(
+		team_header('question', 'agent "session-messaging-261"') +
+			'Should the mailbox be saved?',
+	);
 
 	expect(out).toContain('Question from agent session-messaging-261');
 	expect(out).toContain('Should the mailbox be saved?');
 });
 
 test('a message from the system names its first line', () => {
-	const out = html(Transcript, {
-		messages: [
-			{
-				role: 'user',
-				text:
-					team_header('result', 'the system') +
-					'agents/observability-250 was merged\nmore detail',
-			},
-		],
-		busy: false,
-	});
+	const out = bubble(
+		team_header('result', 'the system') +
+			'agents/observability-250 was merged\nmore detail',
+	);
 
 	expect(out).toContain(
 		'▸ From the system: agents/observability-250 was merged',

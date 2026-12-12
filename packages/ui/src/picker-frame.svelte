@@ -7,15 +7,17 @@
 		title,
 		theme,
 		width = 72,
+		footer,
 		children,
 	}: {
 		title: string;
 		theme: ThemeColors;
 		width?: number;
+		footer?: string;
 		children: Snippet;
 	} = $props();
 
-	const { Box } = get_primitives();
+	const { Box, Text } = get_primitives();
 </script>
 
 <Box
@@ -28,7 +30,13 @@
 	paddingX={2}
 	paddingY={1}
 	{width}
+	max_width="100%"
 	flexShrink={0}
 >
 	{@render children()}
+	{#if footer}
+		<Box marginTop={1}>
+			<Text fg={theme.muted} content={footer} />
+		</Box>
+	{/if}
 </Box>

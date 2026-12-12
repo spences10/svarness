@@ -196,10 +196,8 @@ export default defineConfig({
 				// Dictionaries of unknown values for untrusted JSON. Give them
 				// a value type, then remove the file from this list.
 				files: [
-					'apps/terminal/src/directives/directive.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
 					'apps/terminal/src/views.ts',
-					'apps/web/src/client/directive.svelte',
 					'apps/web/src/client/components.test.ts',
 					'apps/web/src/frame/protocol.ts',
 					'apps/web/src/frame/runtime.ts',
@@ -219,17 +217,12 @@ export default defineConfig({
 				// the comment where the assertion is touched, then remove the
 				// file from this list.
 				files: [
-					'packages/ui/src/reply.svelte',
-					'apps/terminal/src/directives/directive.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
-					'apps/terminal/src/primitives/index.ts',
 					'packages/app/src/settings/settings.svelte.ts',
 					'apps/terminal/src/views.ts',
 					'apps/terminal/src/web.test.ts',
-					'apps/web/src/client/directive.svelte',
 					'apps/web/src/client/attach.test.ts',
 					'apps/web/src/client/attach.ts',
-					'apps/web/src/client/primitives/index.ts',
 					'apps/web/src/client/store.svelte.ts',
 					'apps/web/src/frame/frame.svelte',
 					'apps/web/src/frame/protocol.ts',

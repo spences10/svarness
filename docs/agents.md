@@ -197,23 +197,18 @@ time
 - What is delivered names the sender, says it is not from the user and
   carries no more authority than the user's request, and is cut at
   1,500 characters with the id for `agent_read`.
-- A result that ran commands shows in the coordinator's transcript as
-  its report and one collapsed row, such as
-  `54 commands run, 2 failed`. Opening the row lists each command with
-  its recorded outcome, such as `pnpm run test - exit 0`; it is
-  read-only and runs nothing. The coordinator's model is told the
-  count, such as `54 commands run, 2 failed`, not the list.
-
-- In the conversation, a delivered message shows as one row, in the
-  terminal and the browser twin alike, such as
-  `▸ Result from agent fix-review-223 · 14 commands run · 3 changes (click to expand)`,
-  `▸ From the system: agents/observability-250 was merged`. A click
-  opens the agent's text, with the commands behind the row above; in
-  the terminal Ctrl+T opens every one. A question from an agent is not
-  collapsed: its text shows under its row, since you answer it. The
-  row is drawn from the message's header
-  ([packages/view/src/team-message.ts](../packages/view/src/team-message.ts));
-  the model still reads the whole message.
+- In the terminal and browser twin, click a result to read it, then
+  its command count to list commands and outcomes such as
+  `pnpm run test - exit 0`. This runs nothing. In the terminal Ctrl+T
+  toggles the rows together
+  ([packages/ui/src/team-message.svelte](../packages/ui/src/team-message.svelte)).
+- Even when the queue joins several messages for the model, each
+  report has its own row. Questions and user text stay outside those
+  rows. The transcript keeps the queue boundaries separately from the
+  text ([steering.ts](../packages/core/src/steering.ts)). If a saved
+  report has multiple paragraphs but no boundaries, the transcript
+  shows the text instead of folding it
+  ([team-message.ts](../packages/view/src/team-message.ts)).
 
 The mailbox is kept in memory for the session; it is not saved yet.
 

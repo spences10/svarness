@@ -55,33 +55,6 @@ export function commands_summary(
 	return `${commands.length} ${noun} run${failed ? `, ${failed} failed` : ''}`;
 }
 
-const marker_line = /^::command\(index=(\d+)\)[ \t]*$/gm;
-
-// Replaces each command marker with its note, once per command; markers
-// for commands that do not exist go. Returns the notes of commands with
-// no marker, for the end of the transcript.
-export function note_commands(
-	text: string,
-	commands: readonly CommandRun[] | undefined,
-) {
-	const noted = new Set<number>();
-
-	const body = text.replace(marker_line, (_, index: string) => {
-		const run = commands?.[Number(index)];
-
-		if (!run || noted.has(Number(index))) return '';
-		noted.add(Number(index));
-
-		return `_${command_note(run)}_`;
-	});
-
-	const rest = (commands ?? []).flatMap((run, i) =>
-		noted.has(i) ? [] : [command_note(run)],
-	);
-
-	return { body, rest };
-}
-
 function result_text(run: CommandRun, result: CommandResult) {
 	const ended =
 		run.status === 'timed_out'

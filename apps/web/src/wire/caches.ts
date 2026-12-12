@@ -1,12 +1,22 @@
 // Wire forms of a change and an image, remembered so a streaming reply does
 // not recompute a diff or rehash an image on every update.
-import type { FileChange, ImageAttachment } from '@svarness/core';
+import type {
+	ChatMessage,
+	FileChange,
+	ImageAttachment,
+} from '@svarness/core';
 import { diff_lines } from '@svarness/view/diff';
 import { createHash } from 'node:crypto';
 import { remember } from '../remember.ts';
 import type { WireChange } from './index.ts';
 
 export function create_wire_caches() {
+	const keys = new WeakMap<ChatMessage, number>();
+	let next = 0;
+
+	const message_key = (message: ChatMessage) =>
+		keys.getOrInsertComputed(message, () => next++);
+
 	const diffs = new Map<string, string[]>();
 	const hashes = new Map<string, string>();
 
@@ -42,5 +52,5 @@ export function create_wire_caches() {
 		diff: change.omitted ? [] : diff_of(change),
 	});
 
-	return { image_hash, wire_change };
+	return { image_hash, wire_change, message_key };
 }

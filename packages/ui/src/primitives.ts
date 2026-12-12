@@ -30,6 +30,7 @@ export type Side = 'left' | 'right' | 'top' | 'bottom';
 // `table` holds `row`s that hold `cell`s or `columnheader`s; a `list` holds
 // `listitem`s. `heading` takes `level` (1-6), `checkbox` takes `checked`.
 export type Role =
+	| 'status'
 	| 'heading'
 	| 'paragraph'
 	| 'list'
@@ -82,6 +83,7 @@ export type BoxProps = MeaningProps & {
 	backgroundColor?: string;
 	// Cells, or a percentage such as '100%'.
 	width?: number | `${number}%`;
+	max_width?: number | `${number}%`;
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
@@ -129,9 +131,7 @@ export type LinkProps = {
 	children?: Snippet;
 };
 
-// Draws a directive node (::name or :::name) with the app's own component
-// for it. Markdown hands it every directive it meets. The theme is only
-// meaningful to the terminal; the web styles through CSS.
+// Markdown passes all directives to the shared dispatcher.
 export type DirectiveProps = {
 	node: MarkdownNode;
 	theme: CodeColors;
@@ -223,6 +223,8 @@ export type InputProps = {
 	oninput: (value: string) => void;
 	onsubmit?: () => void;
 	placeholder?: string;
+	// Override the renderer's input limit for plain text.
+	max_length?: number;
 	masked?: boolean;
 	focused?: boolean;
 	fg?: string;
@@ -241,7 +243,7 @@ export type Primitives = {
 	Text: Component<TextProps>;
 	Span: Component<SpanProps>;
 	Link: Component<LinkProps>;
-	Directive: Component<DirectiveProps>;
+	View: Component<{ index: number; theme: CodeColors }>;
 	Image: Component<ImageProps>;
 	Pixels: Component<PixelsProps>;
 	Scroll: Component<ScrollProps>;

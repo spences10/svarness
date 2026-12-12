@@ -1,11 +1,25 @@
 import type {
+	ChatMessage,
 	CheckResult,
 	CommandRun,
 	FileChange,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/core';
+import type { ActivityChange } from '@svarness/view';
 import { getContext, setContext } from 'svelte';
+
+// On the page, image bytes and view templates stay on the server.
+export type TranscriptMessage = Omit<
+	ChatMessage,
+	'images' | 'changes' | 'views'
+> & {
+	key?: number;
+	took_ms?: number;
+	images?: readonly { name: string; hash?: string }[];
+	changes?: readonly ActivityChange[];
+	views?: readonly unknown[];
+};
 
 // Components receive data through contexts the app sets; they import no stores.
 
@@ -16,6 +30,9 @@ export type ReplyParts<Change = FileChange, View = ViewRecord> = {
 	changes(): readonly Change[] | undefined;
 	command(index: number): CommandRun | undefined;
 	check(): CheckResult | undefined;
+	// Independent details follow Activity and Ctrl+T, not the group click.
+	compact?(): boolean;
+	open?(): boolean;
 	widget(id: number): WidgetRecord | undefined;
 	view(index: number): View | undefined;
 	diff_lines(): number;

@@ -24,14 +24,14 @@ Handler: `onKeyPress` in
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
 | Click outside a panel        | Esc: settings, pickers and the other panels float over the conversation          |
-| F2 (browser twin)            | Open Approvals; F2 or Esc returns to chat                                        |
+| F2 (browser twin)            | Open Approvals and Activity; F2 or Esc returns to chat                           |
 | `/agents`                    | Open the agent picker                                                            |
 | Up / Down in the panel       | Move the selection without opening a conversation                                |
 | Enter in the panel           | Open the selected agent or return to its parent on the Back row                  |
 | h on an ended row            | Hide it from the panel; keep its saved session in history                        |
 | x in the panel               | Stop the selected agent                                                          |
 | Esc in the panel             | Return from an agent to its picker row, or close the picker                      |
-| Ctrl+T                       | Open or close every thinking block, compaction summary and long message of yours |
+| Ctrl+T                       | Toggle all activity, thinking blocks, compaction summaries and long user prompts |
 | Ctrl+O                       | Open or close the output of the newest command                                   |
 | Ctrl+P                       | Pin the newest live widget still in its reply                                    |
 | Ctrl+X                       | Unpin the newest pinned widget                                                   |

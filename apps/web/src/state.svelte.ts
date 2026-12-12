@@ -24,6 +24,8 @@ export type WireSettings = {
 	approval_values?(): ApprovalValues;
 	policy_changed?(): void;
 	set_approval?(key: ApprovalKey, value: string): Promise<void>;
+	readonly activity_display: string;
+	set(key: 'activity_display', value: string): void;
 	readonly active_theme: WebTheme;
 	readonly check: string;
 	readonly enter_reply: string;
@@ -116,14 +118,15 @@ export function create_state_reader(
 		const viewed = team?.viewed();
 		const chat = viewed?.conversation ?? coordinator;
 
-		const messages = wire_messages(
-			$state.snapshot(chat.messages),
-			caches,
+		// Assign keys before snapshotting loses the conversation's object identities.
+		const messages = $state.snapshot(
+			wire_messages(chat.messages, caches),
 		);
 
 		const scalars: WireScalars = {
 			phase: chat.phase,
 			activity: chat.activity ?? null,
+			activity_display: settings.activity_display,
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),

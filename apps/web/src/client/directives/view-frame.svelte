@@ -1,6 +1,4 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@svarness/directives';
-	import type { MarkdownNode } from '@svarness/markdown';
 	import { reply_parts } from '@svarness/ui';
 	import {
 		theme_vars,
@@ -10,16 +8,11 @@
 	import type { WireChange, WireView } from '../../wire/index.ts';
 	import { get_app } from '../context.ts';
 
-	let { node, args }: { node: MarkdownNode; args: DirectiveArgs } =
-		$props();
+	let { index }: { index: number } = $props();
 
 	const parts = reply_parts<WireChange, WireView>();
 	const app = get_app();
-
-	// Only the marker the conversation inserted shows the view.
-	const view = $derived(
-		parts?.owns(node.id) ? parts.view(Number(args.index)) : undefined,
-	);
+	const view = $derived(parts?.view(index));
 
 	const hash = $derived(
 		view && /^[0-9a-f]{64}$/.test(view.hash) ? view.hash : undefined,

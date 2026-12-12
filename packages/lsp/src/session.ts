@@ -1,7 +1,7 @@
 // The language servers of one session: started the first time a file needs
 // one, kept until the session ends, and a failed start is reported once.
 import { readFile } from 'node:fs/promises';
-import { isAbsolute, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
 	LspClient,
@@ -20,7 +20,12 @@ import {
 export type Use<T> =
 	| { ok: true; value: T }
 	// `quiet`: the user was told about this already.
-	| { ok: false; message: string; quiet: boolean };
+	| {
+			ok: false;
+			message: string;
+			quiet: boolean;
+			unavailable?: string;
+	  };
 
 type Failure = { message: string; told: boolean };
 
@@ -66,7 +71,7 @@ export class LspSession {
 	}
 
 	resolve(file: string) {
-		return isAbsolute(file) ? file : resolve(this.cwd, file);
+		return resolve(this.cwd, file);
 	}
 
 	// Whether a server handles the file, for filtering before any start.
@@ -125,13 +130,21 @@ export class LspSession {
 
 		failure.told = true;
 
-		return told
-			? {
-					ok: false,
-					quiet: true,
-					message: `The ${language} language server is unavailable (reported earlier).`,
-				}
-			: { ok: false, quiet: false, message: failure.message };
+		return {
+			ok: false,
+			quiet: told,
+			unavailable: failure.message,
+			message: told
+				? `The ${language} language server is unavailable (reported earlier).`
+				: failure.message,
+		};
+	}
+
+	async #start(options: ClientOptions) {
+		const client = this.#create(options);
+		await client.start();
+
+		return client;
 	}
 
 	#client(key: string, language: string, root: string) {
@@ -140,29 +153,24 @@ export class LspSession {
 		if (existing) return existing;
 		const server = server_for(language)!;
 
-		const client = this.#create({
+		const started = this.#start({
 			command: server.command,
 			args: server.args,
 			root_uri: pathToFileURL(root).href,
 			language_id: language_id_of,
 			env: server_env(),
+		}).catch((error) => {
+			this.#clients.delete(key);
+			this.#failures.set(key, {
+				told: false,
+				message: start_message(
+					language,
+					server,
+					error instanceof Error ? error : new Error(String(error)),
+				),
+			});
+			throw error;
 		});
-
-		const started = client.start().then(
-			() => client,
-			(error) => {
-				this.#clients.delete(key);
-				this.#failures.set(key, {
-					told: false,
-					message: start_message(
-						language,
-						server,
-						error instanceof Error ? error : new Error(String(error)),
-					),
-				});
-				throw error;
-			},
-		);
 
 		this.#clients.set(key, started);
 

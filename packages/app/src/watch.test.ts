@@ -135,10 +135,12 @@ test('the usage source emits now and again after each turn, and stops with its w
 	);
 	await sleep(20);
 	expect(texts).toHaveLength(1);
-	expect(texts[0]).toStartWith('This workspace: 0 turns');
+	expect(texts[0]).toBe(
+		'This workspace · 0 turns · 0 requests · 0 tool calls · 0 in / 0 out · 0.0s',
+	);
 	await chat.send('go');
 	await sleep(20);
-	expect(texts.at(-1)).toStartWith('This workspace: ');
+	expect(texts.at(-1)).toStartWith('This workspace · ');
 	expect(texts.length).toBeGreaterThanOrEqual(2);
 	const seen = texts.length;
 	control.abort();

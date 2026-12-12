@@ -73,6 +73,9 @@ export function box_style(
 	if (props.width !== undefined)
 		css.push(`width:${size(props.width, across)}`);
 
+	if (props.max_width !== undefined)
+		css.push(`max-width:${size(props.max_width, across)}`);
+
 	if (props.height !== undefined)
 		css.push(`height:${size(props.height, down)}`);
 

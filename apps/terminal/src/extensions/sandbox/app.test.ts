@@ -116,9 +116,17 @@ for (const width of [60, 120])
 
 		await ui.mockInput.typeText('/sandbox key daytona');
 		ui.mockInput.pressEnter();
-		await ui.waitForFrame((f) => f.includes('Sandbox key · Daytona'));
 
-		await ui.mockInput.typeText('dtn_secret');
+		const frame = await ui.waitForFrame((f) =>
+			f.includes('Sandbox key · Daytona'),
+		);
+
+		expect(
+			frame.match(/╭[^\n]*Sandbox key · Daytona[^\n]*╮/)?.[0],
+		).toHaveLength(Math.min(72, width));
+
+		await ui.mockInput.typeText('dtn_');
+		await ui.mockInput.pasteBracketedText('se\ncret ');
 
 		const typed = await ui.waitForFrame((f) => f.includes('•'));
 

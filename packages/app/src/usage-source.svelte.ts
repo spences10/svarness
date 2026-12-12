@@ -1,9 +1,7 @@
 import type { Conversation, WidgetSource } from '@svarness/core';
 import {
-	money,
 	scope_label,
-	seconds,
-	tokens_text,
+	usage_totals_text,
 	usage_unavailable,
 } from '@svarness/view';
 import { untrack } from 'svelte';
@@ -32,32 +30,28 @@ export function create_usage_source(
 					text: 'scope must be session or workspace.',
 				});
 
+			const read = () => {
+				try {
+					const { totals } = services.usage(scope);
+					emit({
+						status: 'ok',
+						text: `${scope_label(scope)} · ${usage_totals_text(totals)}`,
+						data: { scope, totals },
+					});
+				} catch {
+					emit({ status: 'error', text: usage_unavailable });
+				}
+			};
+
 			const stop = $effect.root(() => {
+				// A model starting a widget mid-reply awaits its first value.
+				if (chat.phase !== 'idle') read();
+
 				$effect(() => {
-					// Re-run when a turn starts or finishes.
 					if (chat.phase !== 'idle') return;
 					// oxlint-disable-next-line no-meaningless-void-operator -- reads the messages so the effect reruns when one is added
 					void chat.messages.length;
-					untrack(() => {
-						try {
-							const { totals: t } = services.usage(scope);
-							emit({
-								status: 'ok',
-								text:
-									`${scope_label(scope)}: ` +
-									`${t.turns} turns, ${t.requests} requests, ${t.tools} tool calls, ` +
-									`${tokens_text(t.input_tokens, t.output_tokens)}` +
-									(t.cost_usd ? `, ${money(t.cost_usd)}` : '') +
-									`, ${seconds(t.duration_ms)}`,
-								data: { scope, totals: t },
-							});
-						} catch {
-							emit({
-								status: 'error',
-								text: usage_unavailable,
-							});
-						}
-					});
+					untrack(read);
 				});
 			});
 

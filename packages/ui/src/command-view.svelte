@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
-	import type { MarkdownNode } from '@svarness/markdown';
 	import {
 		clip_segments,
 		clip_unbroken,
@@ -22,23 +21,13 @@
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 
-	let {
-		node,
-		args,
-		theme,
-	}: { node: MarkdownNode; args: DirectiveArgs; theme: CodeColors } =
+	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();
 
 	const { Box, Text, Span, text_room, text_width } = get_primitives();
-
 	const parts = reply_parts();
 	const room = text_room();
-
-	const run = $derived(
-		parts?.owns(node.id)
-			? parts.command(Number(args.index))
-			: undefined,
-	);
+	const run = $derived(parts?.command(Number(args.index)));
 
 	const color = $derived(
 		run ? theme[command_tone(run)] : theme.muted,

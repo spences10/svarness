@@ -6,7 +6,6 @@ import {
 	type ChatMessage,
 	type CheckResult,
 	type CommandRun,
-	type Compaction,
 	type FileChange,
 	type ImageAttachment,
 	type Thinking,
@@ -70,16 +69,15 @@ type StoredChange = {
 
 type StoredWidget = Omit<WidgetRecord, 'live'>;
 
-type Parts = {
+type Parts = Pick<
+	ChatMessage,
+	'images' | 'commands' | 'delivery' | 'compaction'
+> & {
 	changes?: StoredChange[];
 	check?: CheckResult;
 	widgets?: StoredWidget[];
 	views?: ViewRecord[];
-	images?: ImageAttachment[];
 	thinking?: Thinking;
-	commands?: CommandRun[];
-	// User messages: the summary the turns before it are sent as.
-	compaction?: Compaction;
 };
 
 // An image larger than this keeps only its name, type and size.
@@ -133,6 +131,16 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	return { role, text };
 }
 
+// A teammate's command history shows labels and outcomes, not logs.
+function stored_report_command({
+	command,
+	status,
+	exit_code,
+	tool,
+}: CommandRun): CommandRun {
+	return { command, status, exit_code, tool, cwd: '', output: '' };
+}
+
 function parts_of({
 	role,
 	changes,
@@ -142,15 +150,23 @@ function parts_of({
 	images,
 	thinking,
 	commands,
+	delivery,
 	compaction,
 }: ChatMessage) {
-	if (role === 'user')
-		return images?.length || compaction
-			? JSON.stringify({
-					...(images?.length && { images: images.map(stored_image) }),
-					...(compaction && { compaction }),
-				})
-			: null;
+	const parts: Parts = {};
+
+	if (role === 'user') {
+		if (commands?.length)
+			parts.commands = commands.map(stored_report_command);
+
+		if (images?.length) parts.images = images.map(stored_image);
+
+		if (compaction) parts.compaction = compaction;
+
+		if (delivery) parts.delivery = delivery;
+
+		return Object.keys(parts).length ? JSON.stringify(parts) : null;
+	}
 
 	if (
 		role !== 'assistant' ||
@@ -162,7 +178,6 @@ function parts_of({
 			!thinking)
 	)
 		return null;
-	const parts: Parts = {};
 
 	if (thinking)
 		parts.thinking = {
@@ -265,6 +280,8 @@ function restored_message(row: StoredMessage): ChatMessage {
 	if (parts.thinking) message.thinking = parts.thinking;
 
 	if (parts.commands) message.commands = parts.commands;
+
+	if (parts.delivery) message.delivery = parts.delivery;
 
 	if (parts.compaction) message.compaction = parts.compaction;
 

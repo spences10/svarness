@@ -8,6 +8,7 @@
 		Field,
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
+	import { clip_label } from '@svarness/app/status';
 	import type { Theme } from '@svarness/view';
 
 	// One row of the settings panel: its label and its value.
@@ -39,6 +40,14 @@
 		return state === 'failed' ? theme.danger : theme.warning;
 	}
 
+	const arrows = $derived(
+		active && (f.kind === 'choice' || f.kind === 'server'),
+	);
+
+	const editor = $derived(
+		active && editing && f.kind === 'text' ? f : undefined,
+	);
+
 	function label_color() {
 		if (active) return theme.accent;
 
@@ -47,20 +56,26 @@
 </script>
 
 <box width={label_width + 2} flexShrink={0}>
-	<text fg={label_color()} content={(active ? '› ' : '  ') + f.label}
+	<text
+		fg={label_color()}
+		content={(active ? '› ' : '  ') +
+			clip_label(f.label, label_width)}
 	></text>
 </box>
-{#if active && editing && f.kind === 'text'}
-	<box width={2} flexShrink={0}
-		><text fg={theme.accent} content="›"></text></box
-	>
+<box width={2} flexShrink={0}>
+	{#if editor || arrows}
+		<text fg={theme.accent} content={editor ? '›' : '‹'}></text>
+	{/if}
+</box>
+{#if editor}
+	{@const field = editor}
 	<input
 		flexGrow={1}
-		value={settings.get(f.key)}
+		value={settings.get(field.key)}
 		{@attach (el) => {
 			el.renderable.focus();
 		}}
-		placeholder={f.placeholder}
+		placeholder={field.placeholder}
 		textColor={theme.text}
 		focusedTextColor={theme.text}
 		backgroundColor={theme.background}
@@ -68,34 +83,20 @@
 		placeholderColor={theme.muted}
 		cursorColor={theme.accent}
 		onSubmit={(value) => {
-			onsave(f.key, value.trim());
+			onsave(field.key, value.trim());
 		}}
 	/>
 {:else if f.kind === 'heading'}
-	<box width={2} flexShrink={0}></box>
 	<text fg={theme.muted} content={`${f.count}`}></text>
 {:else if f.kind === 'server'}
-	<box width={2} flexShrink={0}
-		><text fg={theme.accent} content={active ? '‹' : ''}></text></box
-	>
 	<text fg={server_color(f)} content={server_value(f.status)}></text>
-	{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
 {:else if f.kind === 'group' || f.kind === 'file'}
-	<box width={2} flexShrink={0}></box>
 	<text fg={active ? theme.text : theme.muted} content="›"></text>
-{:else if f.kind === 'choice'}
-	<box width={2} flexShrink={0}
-		><text fg={theme.accent} content={active ? '‹' : ''}></text></box
-	>
-	<text
-		fg={active ? theme.text : theme.muted}
-		content={settings.shown(f)}
-	></text>
-	{#if active}<text fg={theme.accent} content=" ›"></text>{/if}
 {:else}
-	<box width={2} flexShrink={0}></box>
+	{@const bright = f.kind === 'choice' ? active : settings.get(f.key)}
 	<text
-		fg={settings.get(f.key) ? theme.text : theme.muted}
+		fg={bright ? theme.text : theme.muted}
 		content={settings.shown(f)}
 	></text>
 {/if}
+{#if arrows}<text fg={theme.accent} content=" ›"></text>{/if}

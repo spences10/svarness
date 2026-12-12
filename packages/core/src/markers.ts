@@ -20,15 +20,48 @@ export const skill_marker = (name: string) =>
 export const view_marker = (index: number) =>
 	`\n\n::view(index=${index})\n\n`;
 
+// Keep closed fences whole so literal examples cannot become markers or
+// notes. An unmatched opener must not swallow later activity while streaming.
+export function transcript_lines(text: string) {
+	const lines = text.split('\n');
+	const result: string[] = [];
+
+	for (let i = 0; i < lines.length; i++) {
+		const open = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/.exec(lines[i])?.[1];
+
+		if (!open) {
+			result.push(lines[i]);
+			continue;
+		}
+
+		const start = i;
+
+		while (++i < lines.length) {
+			const close = /^ {0,3}(`{3,}|~{3,})[ \t]*\r?$/.exec(lines[i]);
+
+			if (close?.[1].startsWith(open)) break;
+		}
+
+		if (i === lines.length) return result.concat(lines.slice(start));
+		result.push(lines.slice(start, i + 1).join('\n'));
+	}
+
+	return result;
+}
+
 // Skills the model loaded, from the markers in its replies, in order.
 export function loaded_skills(messages: readonly ChatMessage[]) {
-	const names = messages.flatMap((m) =>
-		m.role === 'assistant'
-			? [...m.text.matchAll(/^::skill\(name="([^"]+)"\)$/gm)].map(
-					(match) => match[1],
-				)
-			: [],
-	);
+	const names = new Set<string>();
 
-	return [...new Set(names)];
+	for (const { role, text } of messages) {
+		if (role !== 'assistant' || !text.includes('::skill(')) continue;
+
+		for (const line of transcript_lines(text)) {
+			const match = /^::skill\(name="([^"]+)"\)\r?$/.exec(line);
+
+			if (match) names.add(match[1]);
+		}
+	}
+
+	return [...names];
 }

@@ -4,7 +4,7 @@ import {
 	type ChatMessage,
 	type ContextBreakdown,
 } from '@svarness/core';
-import { compact } from '@svarness/view';
+import { bar, compact } from '@svarness/view';
 
 const none =
 	'Project context and skills are unavailable in this mode.';
@@ -40,9 +40,11 @@ export function breakdown_text(found: ContextBreakdown) {
 			? `Context · ${compact(used)} of ${compact(window)} tokens · ${Math.round((used / window) * 100)}%`
 			: `Context · ${compact(used)} tokens`,
 		`By part, estimated with Pi's chars-over-four count (${compact(estimated)}) and scaled to the real ${compact(used)} the last request sent.`,
-		...parts.map(
-			(p) => `${compact(p.tokens).padStart(6)}  ${p.label}`,
-		),
+		...parts.map(({ tokens, label }) => {
+			const share = used > 0 ? `${bar(tokens / used, 12)} ` : '';
+
+			return `${share}${compact(tokens).padStart(6)}  ${label}`;
+		}),
 	].join('\n');
 }
 

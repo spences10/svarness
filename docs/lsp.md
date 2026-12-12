@@ -64,9 +64,18 @@ summary, and never treated as a pass.
 
 When a turn applied changes (`edit_file`, `write_file`), svarness runs
 the [check command](check.md) if one is set, then asks the language
-servers about the changed files that have one. The result is added to
-the reply as a code block, in the terminal and in the browser twin,
-and the model reads it with the rest of the reply.
+servers about the changed files that have one. With
+[compact activity](settings.md#appearance), click Diagnostics to see
+the per-file report in either screen, including in saved sessions.
+Expanded shows it inline. The model reads the full report in both
+modes.
+
+Each path counts once. A server that cannot start has one warning
+listing all the files it could not check. If a turn has only
+previously reported startup failures, there is no report. Otherwise
+those files count as failed too. See
+[report.ts](../packages/lsp/src/report.ts) and
+[diagnostics.ts](../packages/lsp/src/diagnostics.ts).
 
 Files changed by a shell command are not tracked. A reply with no
 changed file that has a server shows nothing.
@@ -79,4 +88,6 @@ changed file that has a server shows nothing.
   [apps/terminal/src/extensions/lsp](../apps/terminal/src/extensions/lsp/index.ts).
 - The turn-end hook:
   [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts).
+- Transcript display:
+  [packages/view/src/reply-activity.ts](../packages/view/src/reply-activity.ts).
 - It has no browser part of its own; see `web` in the extension.

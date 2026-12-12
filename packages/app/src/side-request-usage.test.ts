@@ -1,28 +1,9 @@
-import { open_context } from '@svarness/context';
-import {
-	Conversation,
-	type ChatModel,
-	type RequestRecord,
-} from '@svarness/core';
-import { open_history } from '@svarness/history';
-import { open_database } from '@svarness/sqlite';
-import { open_telemetry } from '@svarness/telemetry';
+import type { ChatModel, RequestRecord } from '@svarness/core';
+import { notice_text } from '@svarness/view';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import { bind_session_services } from './session-services.svelte.ts';
-import { usage_text } from './usage-text.ts';
-
-const tools = {
-	async list_files() {
-		throw Error('Unexpected list');
-	},
-	async read() {
-		return 'file text';
-	},
-	async codemode() {
-		return 'local result';
-	},
-};
+import { open_test_session as open } from './test/session.ts';
+import { usage_notice } from './usage-text.ts';
 
 const side_record = (cost_usd: number): RequestRecord => ({
 	provider: 'p',
@@ -38,34 +19,6 @@ const side_record = (cost_usd: number): RequestRecord => ({
 });
 
 const reply_record = { ...side_record(0.5), input_tokens: 1000 };
-
-function open(
-	model: ChatModel,
-	auto_name: () => boolean = () => true,
-) {
-	const db = open_database(':memory:');
-	const history = open_history(db);
-	const telemetry = open_telemetry(db);
-	const chat = new Conversation({ model });
-
-	const session = bind_session_services(
-		chat,
-		{ history, telemetry, context: open_context(db), auto_name },
-		'/project',
-		tools,
-	);
-
-	return {
-		chat,
-		session,
-		history,
-		close() {
-			session.dispose();
-			chat.dispose();
-			db.close();
-		},
-	};
-}
 
 const answering = (extra: Partial<ChatModel>): ChatModel => ({
 	async reply({ on_event }) {
@@ -112,8 +65,8 @@ test('a suggestion and a name are recorded in usage, apart from the turn', async
 			1,
 		);
 
-		const text = usage_text(s.session.services);
-		expect(text).toContain('1 requests');
+		const text = notice_text(usage_notice(s.session.services));
+		expect(text).toContain('1 turn · 1 request · 0 tool calls');
 		expect(text).toContain('Side requests · naming x1 $0.02');
 		expect(text).toContain('suggestion x1 $0.01');
 	} finally {

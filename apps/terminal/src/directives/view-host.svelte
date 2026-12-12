@@ -1,25 +1,16 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@svarness/directives';
-	import type { MarkdownNode } from '@svarness/markdown';
-	import { set_view_theme } from '@svarness/ui';
-	import { reply_parts } from '@svarness/ui';
-	import type { Theme } from '@svarness/view';
-	import { view_not_available_text } from '@svarness/view';
+	import { reply_parts, set_view_theme } from '@svarness/ui';
+	import {
+		view_not_available_text,
+		type CodeColors,
+	} from '@svarness/view';
 	import { load_view } from '../views.ts';
 
-	let {
-		node,
-		args,
-		theme,
-	}: { node: MarkdownNode; args: DirectiveArgs; theme: Theme } =
+	let { index, theme }: { index: number; theme: CodeColors } =
 		$props();
 
 	const parts = reply_parts();
-
-	// Only the marker the conversation inserted shows the view.
-	const view = $derived(
-		parts?.owns(node.id) ? parts.view(Number(args.index)) : undefined,
-	);
+	const view = $derived(parts?.view(index));
 
 	// A plain copy: the view reads data, never the reply's state.
 	const data = $derived(view && $state.snapshot(view.data));

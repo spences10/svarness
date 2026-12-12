@@ -330,7 +330,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'Pixels',
 	'Scroll',
 	'Input',
-	'Directive',
+	'View',
 	// opentui's selection and key event (apps/terminal/src/app.svelte)
 	'getSelectedText',
 	'preventDefault',

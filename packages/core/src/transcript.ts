@@ -4,7 +4,6 @@ import {
 	command_marker,
 	command_note,
 	commands_summary,
-	note_commands,
 } from './command-run.ts';
 import type {
 	ChatMessage,
@@ -16,6 +15,7 @@ import type {
 import {
 	change_marker,
 	check_marker,
+	transcript_lines,
 	view_marker,
 	widget_marker,
 } from './markers.ts';
@@ -59,95 +59,82 @@ const view_note = (view: ViewRecord) =>
 const widget_note = (widget: WidgetRecord) =>
 	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
-const marker =
-	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\)|view\(index=(\d+)\))[ \t]*$/m;
+// Save and restore use the same marker/note pairs. Removing a pair as it
+// is used leaves just the missing records to append, in transcript order.
+function transcript_notes(message: ChatMessage) {
+	const notes = new Map<string, string>();
 
-// The assistant text plus a plain record of its file changes and check, so a
-// saved or replayed transcript still says what happened to the workspace. The
-// markers become their one-line note in place; a change or check with no
-// marker gets its note at the end.
-export function transcript_text({
-	role,
-	text,
-	changes,
-	check,
-	widgets,
-	views,
-	commands,
-}: ChatMessage) {
+	const add = (marker: string, note: string) =>
+		notes.set(marker.trim(), `_${note}_`);
+
+	message.commands?.forEach((run, i) =>
+		add(command_marker(i), command_note(run)),
+	);
+	message.changes?.forEach((change, i) =>
+		add(change_marker(i), change_note(change)),
+	);
+
+	if (message.check) add(check_marker, check_note(message.check));
+
+	for (const widget of message.widgets ?? [])
+		add(widget_marker(widget.id), widget_note(widget));
+	message.views?.forEach((view, i) =>
+		add(view_marker(i), view_note(view)),
+	);
+
+	return notes;
+}
+
+const marker =
+	/^(::(?:(?:command|change|view)\(index=\d+\)|check|widget\(id=\d+\)))[ \t]*(\r?)$/;
+
+export function transcript_text(message: ChatMessage) {
+	const { role, text, commands } = message;
+
 	// A user message with commands is a teammate's report: the model reads
 	// how many ran, not the list.
 	if (role !== 'assistant')
 		return commands?.length
 			? `${text}\n\n[${commands_summary(commands)} by the sender; the list is not included.]`
 			: text;
-	const { body: noted_text, rest } = note_commands(text, commands);
-	const noted = new Set<number>();
-	const watched = new Set<number>();
-	const viewed = new Set<number>();
-	let checked = false;
-	let body = noted_text;
-	const parts = noted_text.split(marker);
 
-	if (parts.length > 1) {
-		const pieces: string[] = [];
-		const add = (piece: string) => piece && pieces.push(piece);
+	const notes = transcript_notes(message);
+	const lines = transcript_lines(text);
+	const pieces: string[] = [];
+	let start = 0;
+	const add = (piece: string) => piece && pieces.push(piece);
 
-		// split() yields [text, index, check, id, view, text, ...].
-		for (let i = 0; i < parts.length; i += 5) {
-			add(parts[i].replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, ''));
+	const flush = (end: number) => {
+		let stop = end;
+		const blank = /^[ \t]*\r?$/;
 
-			if (i + 1 >= parts.length) break;
-			const index = parts[i + 1];
-			const id = parts[i + 3];
-			const view_index = parts[i + 4];
+		while (start < stop && blank.test(lines[start])) start++;
 
-			if (view_index !== undefined) {
-				const view = views?.[Number(view_index)];
+		while (start < stop && blank.test(lines[stop - 1])) stop--;
+		add(lines.slice(start, stop).join('\n'));
+		start = end + 1;
+	};
 
-				if (view && !viewed.has(Number(view_index))) {
-					viewed.add(Number(view_index));
-					add(`_${view_note(view)}_`);
-				}
-			} else if (id !== undefined) {
-				const widget = widgets?.find((w) => w.id === Number(id));
+	for (const [i, line] of lines.entries()) {
+		const match = marker.exec(line);
 
-				if (widget && !watched.has(widget.id)) {
-					watched.add(widget.id);
-					add(`_${widget_note(widget)}_`);
-				}
-			} else if (index !== undefined) {
-				const change = changes?.[Number(index)];
+		if (!match) continue;
+		const key = match[1].replace(/=0+(?=\d)/, '=');
+		const note = notes.get(key) ?? '';
+		notes.delete(key);
 
-				if (change && !noted.has(Number(index))) {
-					noted.add(Number(index));
-					add(`_${change_note(change)}_`);
-				}
-			} else if (check && !checked) {
-				checked = true;
-				add(`_${check_note(check)}_`);
-			}
+		// Commands replace one line verbatim. Block receipts stand alone.
+		if (key.startsWith('::command')) lines[i] = note + match[2];
+		else {
+			flush(i);
+			add(note);
 		}
-
-		body = pieces.join('\n\n');
 	}
 
-	const notes: string[] = [...rest];
-	changes?.forEach((change, i) => {
-		if (!noted.has(i)) notes.push(change_note(change));
-	});
+	if (start) flush(lines.length);
+	const body = start ? pieces.join('\n\n') : lines.join('\n');
 
-	if (check && !checked) notes.push(check_note(check));
-
-	for (const widget of widgets ?? [])
-		if (!watched.has(widget.id)) notes.push(widget_note(widget));
-	views?.forEach((view, i) => {
-		if (!viewed.has(i)) notes.push(view_note(view));
-	});
-
-	if (!notes.length) return body;
-
-	return [body, notes.map((note) => `_${note}_`).join('\n')]
+	return [body, [...notes.values()].join('\n')]
 		.filter(Boolean)
 		.join('\n\n');
 }
@@ -156,8 +143,11 @@ export function transcript_text({
 // and checks, and no command markers or notes, for a report that carries
 // the commands apart.
 export const report_text = (message: ChatMessage) =>
-	transcript_text({ ...message, commands: undefined })
-		.replace(/\n{3,}/g, '\n\n')
+	transcript_lines(
+		transcript_text({ ...message, commands: undefined }),
+	)
+		.filter((line, i, lines) => line || lines[i - 1])
+		.join('\n')
 		.trim();
 
 // The inverse for a restored message: its notes become markers again, so the
@@ -181,6 +171,9 @@ export function anchored(message: ChatMessage): ChatMessage {
 			role,
 			text,
 			...(images?.length && { images }),
+			...(message.delivery && {
+				delivery: message.delivery.map((part) => ({ ...part })),
+			}),
 			...(commands?.length && {
 				commands: commands.map((c) => ({ ...c })),
 			}),
@@ -189,41 +182,27 @@ export function anchored(message: ChatMessage): ChatMessage {
 			}),
 		};
 
-	if (
-		role !== 'assistant' ||
-		(!changes?.length &&
-			!check &&
-			!widgets?.length &&
-			!views?.length &&
-			!commands?.length)
-	)
+	const notes = transcript_notes(message);
+
+	if (role !== 'assistant' || !notes.size)
 		return thinking
 			? { role, text, thinking: { ...thinking } }
 			: { role, text };
-	const lines = text.split('\n');
-	let from = 0;
 
-	const place = (note: string, marker: string) => {
-		const at = lines.indexOf(`_${note}_`, from);
+	// Records of different kinds can interleave. Identical notes still
+	// consume their markers in order, one per occurrence.
+	const by_note = Map.groupBy(notes, ([, note]) => note);
 
-		if (at < 0) return lines.push('', marker.trim(), '');
-		lines[at] = marker.trim();
-		from = at + 1;
-	};
+	const lines = transcript_lines(text).map((line) => {
+		const entry = by_note.get(line)?.shift();
 
-	changes?.forEach((change, i) =>
-		place(change_note(change), change_marker(i)),
-	);
+		if (!entry) return line;
+		notes.delete(entry[0]);
 
-	if (check) place(check_note(check), check_marker);
-	widgets?.forEach((widget) =>
-		place(widget_note(widget), widget_marker(widget.id)),
-	);
-	views?.forEach((view, i) => place(view_note(view), view_marker(i)));
-	from = 0;
-	commands?.forEach((run, i) =>
-		place(command_note(run), command_marker(i)),
-	);
+		return entry[0];
+	});
+
+	for (const key of notes.keys()) lines.push('', key, '');
 
 	return {
 		role,

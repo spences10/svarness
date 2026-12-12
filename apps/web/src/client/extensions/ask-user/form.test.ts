@@ -1,5 +1,10 @@
-import type { Ask } from '@svarness/ask-user';
-import { expect, test } from 'vite-plus/test';
+import {
+	max_text,
+	type Ask,
+	type AskSocketEvent,
+} from '@svarness/ask-user';
+import { expect, test, vi } from 'vite-plus/test';
+import { AskUser } from './ask-user.svelte.ts';
 import { render } from 'svelte/server';
 import Form from './form.svelte';
 
@@ -20,6 +25,56 @@ const html = (given: Ask) =>
 	})
 		.body.replace(/<!--[\s\S]*?-->/g, '')
 		.replace(/\s+/g, ' ');
+
+test('the browser keeps invalid answers editable and waits for acceptance', async () => {
+	const send = vi.fn();
+	let receive!: (data: AskSocketEvent) => void;
+
+	class Socket {
+		static OPEN = 1;
+		readyState = Socket.OPEN;
+		send = send;
+		set onmessage(listener: (event: { data: string }) => void) {
+			receive = (data) => listener({ data: JSON.stringify(data) });
+		}
+		close() {}
+	}
+
+	const asking = new AskUser();
+	vi.stubGlobal('location', { host: 'localhost' });
+	vi.stubGlobal('fetch', async () =>
+		Response.json({ available: true }),
+	);
+	vi.stubGlobal('WebSocket', Socket);
+
+	try {
+		await asking.start();
+		receive({ kind: 'ask', ask });
+		const limit = 'a'.repeat(max_text);
+		asking.answer(['core'], limit + 'x');
+		asking.answer(['core', 'web'], '');
+		asking.answer(['unknown'], '');
+		asking.answer([], '   ');
+		expect(send).not.toHaveBeenCalled();
+		expect(asking.ask).toEqual(ask);
+
+		asking.answer(['core'], ` ${limit} `);
+		expect(send).toHaveBeenCalledWith(
+			JSON.stringify({
+				kind: 'answer',
+				id: ask.id,
+				picked: ['core'],
+				text: limit,
+			}),
+		);
+		expect(asking.ask).toEqual(ask);
+		receive({ kind: 'idle' });
+		expect(asking.ask).toBeUndefined();
+	} finally {
+		asking.dispose();
+		vi.unstubAllGlobals();
+	}
+});
 
 test('a single choice is radios with descriptions, a typed answer and a hint for Esc', () => {
 	const page = html(ask);

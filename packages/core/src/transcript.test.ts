@@ -1,0 +1,120 @@
+import { expect, test } from 'vite-plus/test';
+import { model_message } from './compaction.ts';
+import type { ChatMessage } from './contracts.ts';
+import { diagnostics_report } from './diagnostics-report.ts';
+import { loaded_skills } from './markers.ts';
+import {
+	anchored,
+	report_text,
+	transcript_text,
+} from './transcript.ts';
+
+const markers = [
+	'::command(index=0)',
+	'::change(index=0)',
+	'::check',
+	'::widget(id=1)',
+	'::view(index=0)',
+	'::skill(name="example")',
+	'```',
+].join('\n');
+
+const report = diagnostics_report(
+	{ files: 2, found: 1, failed: 1, clean: 0, incomplete: 0 },
+	{
+		details: `App.svelte: 1 diagnostic(s)\n${markers}`,
+		warnings: [`server unavailable:\n${markers}\n\n\nfile.ts`],
+	},
+);
+
+const activity: ChatMessage = {
+	role: 'assistant',
+	text: '',
+	commands: [
+		{
+			command: 'ls',
+			status: 'done',
+			cwd: '/',
+			output: '',
+			exit_code: 0,
+		},
+	],
+	changes: [
+		{ path: 'x', before: 'a', after: 'b', status: 'applied' },
+	],
+	check: { command: 'test', exitCode: 0, output: '' },
+};
+
+test('model replay and teammate reports keep literal diagnostic lines', () => {
+	const message: ChatMessage = { role: 'assistant', text: report };
+	expect(model_message(message).text).toBe(report);
+	expect(report_text(message)).toBe(report);
+	expect(report).toContain(markers);
+	expect(loaded_skills([message])).toEqual([]);
+});
+
+test('a widget before a check stays in place when restored', () => {
+	const text = '::widget(id=1)\n\n::check';
+
+	const message: ChatMessage = {
+		role: 'assistant',
+		text,
+		check: activity.check,
+		widgets: [
+			{
+				id: 1,
+				source: 'usage',
+				args: {},
+				updated_at: 0,
+				value: { status: 'ok', text: '1' },
+			},
+		],
+	};
+
+	expect(
+		anchored({ ...message, text: transcript_text(message) }).text,
+	).toBe(text);
+});
+
+test('only real markers on either side of a report become notes', () => {
+	const text = `::change(index=0)\n\n${report}\n\n::command(index=0)\n\n::check`;
+	const saved = `_Edited \`x\`._\n\n${report}\n\n_Ran \`ls\`: exit code 0._\n\n_Check \`test\`: exit code 0._`;
+	expect(transcript_text({ ...activity, text })).toBe(saved);
+	expect(anchored({ ...activity, text: saved }).text).toBe(text);
+});
+
+test('restore skips notes quoted inside a fence', () => {
+	const notes =
+		'_Edited `x`._\n\n_Ran `ls`: exit code 0._\n\n_Check `test`: exit code 0._';
+
+	const quoted = `\`\`\`text\n${notes}\n\`\`\``;
+
+	const restored = anchored({
+		...activity,
+		text: `${quoted}\n\n${notes}`,
+	});
+
+	expect(restored.text).toBe(
+		`${quoted}\n\n::change(index=0)\n\n::command(index=0)\n\n::check`,
+	);
+});
+
+test('a streaming fence without a close leaves real markers active', () => {
+	const text =
+		'  Before.  \n\n\n```ts\nlet x;\n\n::command(index=0)\n\nAfter.';
+
+	expect(
+		transcript_text({
+			role: 'assistant',
+			text,
+			commands: activity.commands,
+		}),
+	).toBe(
+		text.replace('::command(index=0)', '_Ran `ls`: exit code 0._'),
+	);
+});
+
+test('fences keep literal lines and surrounding whitespace without reformatting', () => {
+	const text = `  Before.\r\n\r\n\r\n  \`\`\`\`md\r\n\`\`\`\r\n${markers}\n\`\`\`\`\n~~~text\n${markers}\n~~~\n\nAfter.   \n`;
+	expect(transcript_text({ role: 'assistant', text })).toBe(text);
+});

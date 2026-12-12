@@ -32,7 +32,7 @@ import {
 	respond,
 	resume_saved_session,
 	route_response,
-	set_approval,
+	settings_response,
 	text,
 	undo_response,
 	view_agent,
@@ -197,13 +197,9 @@ export async function start_web({
 
 				return json({ ok: true });
 
-			case 'set_approval': {
-				const refused = await set_approval(settings, action);
-
-				if (refused) return refused;
-
-				return json({ ok: true });
-			}
+			case 'set_activity':
+			case 'set_approval':
+				return settings_response(settings, action);
 
 			case 'command':
 			case 'pick':

@@ -2,7 +2,7 @@
 	import {
 		edit_secret,
 		paste_secret,
-	} from '@svarness/app/secret-entry.svelte';
+	} from '@svarness/app/secret-entry';
 	import { mask } from '@svarness/model/secrets';
 	import type { InputProps } from '@svarness/ui';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
@@ -12,6 +12,7 @@
 		oninput,
 		onsubmit,
 		placeholder,
+		max_length,
 		masked,
 		focused,
 		fg,
@@ -59,6 +60,7 @@
 		{focused}
 		{value}
 		{placeholder}
+		maxLength={max_length}
 		onInput={oninput}
 		onSubmit={onsubmit ? () => onsubmit() : undefined}
 		textColor={fg}

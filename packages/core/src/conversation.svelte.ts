@@ -26,6 +26,7 @@ import type {
 	RecallPort,
 	ReplyEvent,
 	ToolHooks,
+	UserInput,
 	ViewRunner,
 	WidgetRecord,
 	WidgetSource,
@@ -38,7 +39,7 @@ import { skill_marker } from './markers.ts';
 import { MessageQueue, type QueueKind } from './queue.svelte.ts';
 import { record_telemetry } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
-import { empty_reply, joined_message, new_user } from './steering.ts';
+import { empty_reply, joined_message } from './steering.ts';
 import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
 import { anchored } from './transcript.ts';
@@ -142,17 +143,21 @@ export class Conversation {
 		this.can_run = !!options.shell;
 	}
 
-	async send(
-		input: string,
+	send(
+		text: string,
 		images?: readonly ImageAttachment[],
 		commands?: readonly CommandRun[],
 	) {
-		const text = input.trim();
+		return this.send_batch([{ text, images, commands }]);
+	}
 
-		if (this.#disposed || this.phase !== 'idle' || !text) return;
+	async send_batch(items: readonly UserInput[]) {
+		if (this.#disposed || this.phase !== 'idle') return;
+		const user = joined_message(items);
+
+		if (!user.text) return;
 		this.dismiss_suggestion();
 		const history: ChatMessage[] = $state.snapshot(this.messages);
-		const user = new_user(text, images, commands);
 		this.error = undefined;
 		this.messages.push(user, empty_reply());
 		let reply = this.messages.at(-1)!;
@@ -183,7 +188,7 @@ export class Conversation {
 					if (!user) return [];
 					replies.push((reply = this.#reply!));
 
-					return [user];
+					return [model_message(user)];
 				},
 				...this.#ports(() => reply, live, signal),
 			});
@@ -360,17 +365,12 @@ export class Conversation {
 		kind: QueueKind = 'message',
 		// Puts it back in front of this queued item, after an edit.
 		before?: number,
-		commands?: readonly CommandRun[],
+		mail?: { commands?: readonly CommandRun[] },
 	) {
-		const steer = kind === 'steer' && this.phase === 'replying';
+		if (kind === 'steer' && this.phase !== 'replying')
+			kind = 'message';
 
-		const item = this.queue.add(
-			text,
-			images,
-			kind === 'steer' && !steer ? 'message' : kind,
-			before,
-			commands,
-		);
+		const item = this.queue.add(text, images, kind, before, mail);
 
 		if (this.phase === 'idle') void this.#drain();
 
@@ -424,8 +424,7 @@ export class Conversation {
 					}
 				} else {
 					const count = this.messages.length;
-					const { text, images, commands } = joined_message(items);
-					await this.send(text, images, commands);
+					await this.send_batch(items);
 
 					if (this.messages.length === count)
 						this.queue.put_back(items);

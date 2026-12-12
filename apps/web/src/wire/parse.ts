@@ -5,7 +5,7 @@ import {
 	max_attachment_bytes,
 	max_images,
 } from '@svarness/core/image-limits';
-import { approval_field } from '@svarness/view';
+import { activity_field, approval_field } from '@svarness/view';
 import type { Action, UploadImage } from './index.ts';
 
 export const max_text = 100_000;
@@ -158,6 +158,19 @@ export function parse_action(body: unknown): ParsedAction {
 	if (name === 'command') return parse_command(record);
 
 	if (name === 'pick') return parse_pick(record);
+
+	if (name === 'set_activity') {
+		const value = record.value;
+
+		if (
+			extra(record, ['action', 'value']) ||
+			typeof value !== 'string' ||
+			!activity_field.options.some((o) => o.value === value)
+		)
+			return { ok: false, error: 'Unknown activity setting.' };
+
+		return { ok: true, action: { action: name, value } };
+	}
 
 	if (name === 'set_approval') {
 		const field =

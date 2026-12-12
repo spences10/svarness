@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { set_primitives, set_view_theme } from '@svarness/ui';
 	import NoticeLines from '@svarness/ui/notice-box.svelte';
+	import PeerNotice from '@svarness/ui/peer-notice.svelte';
 	import Callout from '@svarness/ui/view-callout.svelte';
 	import {
 		notice_box_id,
@@ -49,8 +50,7 @@
 		{#if text}<NoticeLines notice={text} {theme} />{/if}
 	</box>
 {/if}
-{#if peer}<text marginTop={1} fg={theme.text} content={peer}
-	></text>{/if}
+{#if peer}<PeerNotice {peer} {theme} />{/if}
 {#if error}<text
 		marginTop={1}
 		fg={theme.danger}

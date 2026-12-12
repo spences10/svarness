@@ -7,9 +7,9 @@ description: Live values in a reply or pinned beside the conversation.
 
 A widget is a tool result that stays reactive. The model starts one
 with the `watch` tool; it shows in the reply as
-`● live · file greet.ts · updated 3s ago`. The model reads the current
-value with `read_widget` (instead of re-running a tool), moves it out
-of the reply with `pin`, and stops it with `unwatch`.
+`● live · file greet.ts · 3s`. The model reads the current value with
+`read_widget` (instead of re-running a tool), moves it out of the
+reply with `pin`, and stops it with `unwatch`.
 
 You start one with `/watch <source> [key=value …]`, for example
 `/watch file greet.ts`; it is pinned straight away. `/pin <id>` moves
@@ -52,6 +52,12 @@ In the terminal, Tab after `/watch ` completes source names, then the
 `key=` arguments the source takes. Source:
 [packages/app/src/watch-completion.ts](../packages/app/src/watch-completion.ts).
 
+Check widgets in replies follow the [check display](check.md). A pin
+in a column uses the compact preview; click the check result to see
+more. The one-line strip shows the verdict and exit code. Source:
+[packages/ui/src/widget-box.svelte](../packages/ui/src/widget-box.svelte),
+[apps/terminal/src/widgets/pinned-strip.svelte](../apps/terminal/src/widgets/pinned-strip.svelte).
+
 Limits:
 
 - No model-supplied commands. `git_status` runs one fixed
@@ -69,5 +75,4 @@ Limits:
 Source:
 [packages/local/src/widgets.ts](../packages/local/src/widgets.ts),
 [packages/model/src/tools/widget.ts](../packages/model/src/tools/widget.ts),
-`parse_watch` in
-[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts).
+[packages/app/src/commands/widget-commands.ts](../packages/app/src/commands/widget-commands.ts).

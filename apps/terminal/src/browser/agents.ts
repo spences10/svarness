@@ -4,7 +4,7 @@ import { Conversation } from '@svarness/core';
 import { ended_agent } from '@svarness/view';
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 
 // A real page and SSE connection, with no model requests or external services.
 const model = { async reply() {} };
@@ -61,95 +61,140 @@ const twin = await start_web({
 	],
 });
 
+async function stream_command(page: Page) {
+	chat.messages.push({
+		role: 'assistant',
+		text: '::command(index=0)',
+		commands: [
+			{
+				command: 'build',
+				cwd: '.',
+				status: 'running',
+				output: 'first',
+			},
+		],
+	});
+
+	const live = page.getByText('▼ Output (live)');
+	const output = page.getByText('second', { exact: true });
+	await page.getByText('▸ Running $ build').click();
+	await page.keyboard.press('Control+o');
+	await live.waitFor();
+
+	const reply = chat.messages[0];
+	const run = reply.commands![0];
+	run.output = 'second';
+	await output.waitFor();
+	assert.equal(await live.count(), 1);
+
+	run.status = 'done';
+	run.exit_code = 0;
+	await page.getByText('▾ 1 command run').waitFor();
+	await page.getByText('▼ Output (1 line)').waitFor();
+
+	// Only the reply key should distinguish the writer's transcript.
+	browser_team[1].conversation.messages.push({
+		...reply,
+		commands: [{ ...run }],
+	});
+
+	return output;
+}
+
 try {
-	const browser = await chromium.launch();
+	await using browser = await chromium.launch();
 
-	try {
-		const page = await browser.newPage({
-			viewport: { width: 1280, height: 800 },
-		});
+	const page = await browser.newPage({
+		viewport: { width: 1280, height: 800 },
+	});
 
-		page.setDefaultTimeout(10000);
-		await page.goto(twin.url);
-		const box = page.getByRole('textbox', { name: 'Message' });
-		const menu = page.getByRole('dialog', { name: 'Agents' });
-		await box.fill('/agents');
+	page.setDefaultTimeout(10_000);
+	await page.goto(twin.url);
+	const box = page.getByRole('textbox', { name: 'Message' });
+	const menu = page.getByRole('dialog', { name: 'Agents' });
+	const badge = page.locator('.agent-name');
+	const focus = page.locator(':focus');
+
+	async function submit(text: string) {
+		await box.fill(text);
 		await box.press('Enter');
-		await menu.waitFor();
-		const bounds = await menu.boundingBox();
-		assert.ok(bounds);
-		assert.ok(Math.abs(bounds.x + bounds.width / 2 - 640) <= 1);
-		assert.ok(Math.abs(bounds.y + bounds.height / 2 - 400) <= 1);
-		await page.keyboard.press('Escape');
-		await menu.waitFor({ state: 'hidden' });
-		await box.press('ArrowDown');
-		assert.equal(await menu.count(), 0);
-		await box.fill('main draft');
-		await page.getByRole('button', { name: /2 idle/ }).click();
-		await menu.waitFor();
-		await page.keyboard.press('ArrowDown');
-		await page.keyboard.press('Enter');
-		const badge = page.locator('.agent-name');
-		await badge.waitFor();
-		assert.equal(await badge.textContent(), 'writer');
-		assert.notEqual(
-			await badge.evaluate(
-				(el) => getComputedStyle(el).backgroundColor,
-			),
-			'rgba(0, 0, 0, 0)',
-		);
-		assert.equal(await box.inputValue(), '');
-		await box.fill('agent reply');
-		await box.press('Enter');
-		await page.waitForFunction(
-			() => document.querySelector('textarea')?.value === '',
-		);
-		assert.deepEqual(sent, ['writer: agent reply']);
-		await box.fill('agent draft');
-		await box.press('Escape');
-		await menu.waitFor();
-		assert.match(await page.locator(':focus').innerText(), /writer/);
-		await page.keyboard.press('Escape');
-		await menu.waitFor({ state: 'hidden' });
-		await page.waitForFunction(
-			() =>
-				document.querySelector('textarea')?.value === 'main draft',
-		);
-		assert.equal(await badge.count(), 0);
-		await box.fill('/agents writer');
-		await box.press('Enter');
-		await badge.waitFor();
-		assert.equal(await box.inputValue(), 'agent draft');
-		await box.press('Escape');
-		await menu.waitFor();
-		await page.keyboard.press('Escape');
-		await menu.waitFor({ state: 'hidden' });
-		await page.waitForFunction(
-			() => document.querySelector('textarea')?.value === '',
-		);
-		await box.fill('/agents archivist');
-		await box.press('Enter');
-		await badge.waitFor();
-		assert.equal(await badge.textContent(), archived.name);
-		await box.fill('/agents');
-		await box.press('Enter');
-		await menu.waitFor();
-		assert.equal(
-			await page.locator(':focus').innerText(),
-			'Back to parent session',
-		);
-		await page.keyboard.press('Escape');
-		await menu.waitFor({ state: 'hidden' });
-		assert.equal(await badge.textContent(), archived.name);
-		await box.fill('/agents');
-		await box.press('Enter');
-		await menu.waitFor();
-		await page.keyboard.press('Enter');
-		await badge.waitFor({ state: 'hidden' });
-		assert.equal(session, 'parent');
-	} finally {
-		await browser.close();
 	}
+
+	async function dismiss_menu() {
+		await page.keyboard.press('Escape');
+		await menu.waitFor({ state: 'hidden' });
+	}
+
+	const wait_for_draft = (text: string) =>
+		page.waitForFunction(
+			(value) => document.querySelector('textarea')?.value === value,
+			text,
+		);
+
+	await submit('/agents');
+	await menu.waitFor();
+	const bounds = await menu.boundingBox();
+	assert.ok(bounds);
+	assert.ok(Math.abs(bounds.x + bounds.width / 2 - 640) <= 1);
+	assert.ok(Math.abs(bounds.y + bounds.height / 2 - 400) <= 1);
+	await dismiss_menu();
+	await box.press('ArrowDown');
+	assert.equal(await menu.count(), 0);
+
+	const output = await stream_command(page);
+	await box.fill('main draft');
+	await page.getByRole('button', { name: /2 idle/ }).click();
+	await menu.waitFor();
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Enter');
+	await badge.waitFor();
+	assert.equal(await badge.textContent(), 'writer');
+	assert.notEqual(
+		await badge.evaluate(
+			(el) => getComputedStyle(el).backgroundColor,
+		),
+		'rgba(0, 0, 0, 0)',
+	);
+
+	const summary = page.getByText('▸ 1 command run');
+	await summary.waitFor();
+	assert.equal(await output.count(), 0);
+	await summary.click();
+	await page.getByText('▶ Output (1 line)').waitFor();
+
+	assert.equal(await box.inputValue(), '');
+	await submit('agent reply');
+	await wait_for_draft('');
+	assert.deepEqual(sent, ['writer: agent reply']);
+	await box.fill('agent draft');
+	await box.press('Escape');
+	await menu.waitFor();
+	assert.match(await focus.innerText(), /writer/);
+	await dismiss_menu();
+	await wait_for_draft('main draft');
+	assert.equal(await badge.count(), 0);
+
+	await submit('/agents writer');
+	await badge.waitFor();
+	assert.equal(await box.inputValue(), 'agent draft');
+	await box.press('Escape');
+	await menu.waitFor();
+	await dismiss_menu();
+	await wait_for_draft('');
+
+	await submit('/agents archivist');
+	await badge.waitFor();
+	assert.equal(await badge.textContent(), archived.name);
+	await submit('/agents');
+	await menu.waitFor();
+	assert.equal(await focus.innerText(), 'Back to parent session');
+	await dismiss_menu();
+	assert.equal(await badge.textContent(), archived.name);
+	await submit('/agents');
+	await menu.waitFor();
+	await page.keyboard.press('Enter');
+	await badge.waitFor({ state: 'hidden' });
+	assert.equal(session, 'parent');
 } finally {
 	twin.stop();
 	chat.dispose();

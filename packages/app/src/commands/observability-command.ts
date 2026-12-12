@@ -22,6 +22,7 @@ import {
 	percent_text,
 	tokens_text,
 	trace_hash,
+	wrap_pieces,
 } from '@svarness/view';
 import type { NoticeContent, NoticePart } from '@svarness/view';
 import type { AppServices } from '../services.ts';
@@ -40,7 +41,6 @@ const failures_shown = 5;
 const traces_shown = 3;
 const name_width = 22;
 const fallback_width = 96;
-const min_width = 40;
 
 // Columns the app's padding and scrollbar take from the terminal width.
 const notice_margin = 6;
@@ -55,39 +55,26 @@ function wrap_error(
 	error: string,
 	width: number,
 ): string[] {
-	const lines: string[] = [];
-	let line = head;
+	const lines = wrap_pieces(
+		[{ text: head + error, style: {} }],
+		width - error_indent.length,
+		string_width,
+	);
 
-	for (const word of error.split(' ')) {
-		const joined = line.endsWith(' ')
-			? line + word
-			: `${line} ${word}`;
+	return lines.slice(0, error_lines).map(({ pieces }, i) => {
+		const line =
+			(i ? error_indent : '') + pieces.map((p) => p.text).join('');
 
-		if (string_width(joined) <= width) {
-			line = joined;
-			continue;
-		}
-
-		lines.push(line);
-		line = error_indent + word;
-	}
-
-	lines.push(line);
-
-	if (lines.length <= error_lines) return lines;
-
-	const last = error_lines - 1;
-
-	return [
-		...lines.slice(0, last),
-		clip_label(`${lines[last]} ${lines[error_lines]}`, width),
-	];
+		return i === error_lines - 1 && lines.length > error_lines
+			? clip_label(line + '…', width)
+			: line;
+	});
 }
 
 // The width failure lines wrap to: the terminal's when it is known.
 export const notice_width = (columns?: number) =>
 	columns
-		? Math.max(min_width, columns - notice_margin)
+		? Math.max(error_indent.length + 2, columns - notice_margin)
 		: fallback_width;
 
 export function parse_range(args: string): ObservabilityRangeName {
@@ -305,9 +292,7 @@ export function observability_notice(
 		report_row(failures_title, 'heading'),
 		...(failures.length
 			? failures.slice(0, failures_shown).flatMap((f) => {
-					const error =
-						f.error_text.trim().replace(/\s+/g, ' ') ||
-						'no error text';
+					const error = f.error_text.trim() || 'no error text';
 
 					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name)} · `;
 

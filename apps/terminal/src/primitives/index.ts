@@ -3,7 +3,7 @@ import { link_href } from '@svarness/app/transcript/link-href';
 import type { Primitives } from '@svarness/ui';
 import { onKeyPress } from 'opentui-svelte';
 import { text_room, use_dimensions } from '../dimensions.ts';
-import Directive from '../directives/directive.svelte';
+import View from '../directives/view-host.svelte';
 import Box from './box.svelte';
 import Image from './image.svelte';
 import Input from './input.svelte';
@@ -13,14 +13,13 @@ import Scroll from './scroll.svelte';
 import Span from './span.svelte';
 import Text from './text.svelte';
 
-// The terminal's drawing primitives for @svarness/ui: OpenTUI elements. A function,
-// because the drawing of a directive, which use these.
+// The terminal's drawing primitives for @svarness/ui: OpenTUI elements.
 export const terminal_primitives = (): Primitives => ({
 	Box,
 	Text,
 	Span,
 	Link,
-	Directive: Directive as Primitives['Directive'],
+	View,
 	Image,
 	Pixels,
 	Scroll,

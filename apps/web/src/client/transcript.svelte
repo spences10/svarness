@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { set_primitives } from '@svarness/ui';
-	import CompactionCard from '@svarness/ui/compaction-card.svelte';
 	import Messages from '@svarness/ui/messages.svelte';
+	import PeerNotice from '@svarness/ui/peer-notice.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
-	import Thinking from '@svarness/ui/thinking.svelte';
-	import UserText from '@svarness/ui/user-text.svelte';
-	import { css_code_colors } from '@svarness/view';
+	import {
+		css_code_colors,
+		output_key,
+		track_messages,
+	} from '@svarness/view';
 	import type {
 		WebTheme,
 		WireMessage,
@@ -17,9 +19,13 @@
 	let {
 		messages,
 		busy,
+		peer,
 		splash = null,
+		compact = true,
 		theme,
 	}: {
+		peer?: string;
+		compact?: boolean;
 		messages: readonly WireMessage[];
 		busy: boolean;
 		// What an empty conversation shows; null while the setting is off.
@@ -31,6 +37,8 @@
 	const app = get_app();
 
 	set_primitives(web_primitives());
+
+	track_messages(() => messages);
 
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
@@ -76,6 +84,17 @@
 	function key(event: KeyboardEvent) {
 		if (event.defaultPrevented || !scroller) return;
 
+		if (
+			output_key(
+				{ ctrl: event.ctrlKey, name: event.key },
+				{ messages },
+			)
+		) {
+			event.preventDefault();
+
+			return;
+		}
+
 		const in_field =
 			event.target instanceof HTMLElement &&
 			Boolean(event.target.closest('textarea, input'));
@@ -113,37 +132,12 @@
 		<div class="log" {@attach follow}>
 			<Messages
 				{messages}
+				{compact}
 				replying={busy}
 				theme={css_code_colors}
+				user_lines={40}
 				onpin={(id) => app.pin?.(id)}
 			>
-				{#snippet compaction(message)}
-					{#if message.compaction}
-						<CompactionCard
-							compaction={message.compaction}
-							open={false}
-							theme={css_code_colors}
-						/>
-					{/if}
-				{/snippet}
-				{#snippet user_text(message)}
-					<UserText
-						text={message.text}
-						theme={css_code_colors}
-						open={false}
-						max_lines={40}
-					/>
-				{/snippet}
-				{#snippet thinking(message, streaming)}
-					{#if message.thinking}
-						<Thinking
-							thinking={message.thinking}
-							{streaming}
-							open={false}
-							theme={css_code_colors}
-						/>
-					{/if}
-				{/snippet}
 				{#snippet empty()}
 					{#if splash && theme}
 						<Splash
@@ -155,6 +149,9 @@
 					{/if}
 				{/snippet}
 			</Messages>
+			{#if peer}
+				<PeerNotice {peer} theme={css_code_colors} />
+			{/if}
 		</div>
 	</div>
 	{#if !stuck}

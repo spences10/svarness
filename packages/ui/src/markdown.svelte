@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { diagnostics_warning } from '@svarness/core';
 	import {
 		inline_role,
 		plain_text,
@@ -14,8 +15,12 @@
 		table_layout,
 		table_rule,
 		type CodeColors,
+		type reply_activity,
 	} from '@svarness/view';
+	import CalloutBox from './callout-box.svelte';
+	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
+	import Directive from './directive.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import WrappedTable from './wrapped-table.svelte';
@@ -27,8 +32,13 @@
 		fg,
 		gap = 1,
 		width,
+		display,
+		open = false,
 	}: {
 		node: MarkdownNode;
+		// No entry: draw normally. False: omit. A summary: fold in place.
+		display?: ReturnType<typeof reply_activity>['display'];
+		open?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
 		// The colour of plain text, when it is not the theme's.
@@ -40,16 +50,8 @@
 		width?: number;
 	} = $props();
 
-	const {
-		Box,
-		Text,
-		Span,
-		Link,
-		Directive,
-		text_width,
-		link_href,
-		block_room,
-	} = get_primitives();
+	const { Box, Text, Span, Link, text_width, link_href, block_room } =
+		get_primitives();
 
 	const room = block_room();
 
@@ -104,7 +106,10 @@
 		for (const child of node.children) {
 			if (typeof child === 'string' || inline_kinds.has(child.kind))
 				run.push(child);
-			else if (!skipped_kinds.has(child.kind)) {
+			else if (
+				!skipped_kinds.has(child.kind) &&
+				display?.get(child.id) !== false
+			) {
 				end_run();
 				out.push({ key: String(child.id), node: child });
 			}
@@ -343,11 +348,37 @@
 	{/if}
 {/snippet}
 
+{#snippet diagnostics(parts: MarkdownNode[])}
+	{#each parts as part (part.id)}
+		{#if part.attrs.info === diagnostics_warning}
+			<CalloutBox kind="warning" {theme}>
+				<Text
+					fg={theme.text}
+					pre
+					wrap
+					content={plain_text(part).trimEnd()}
+				/>
+			</CalloutBox>
+		{:else}
+			{@render block(part)}
+		{/if}
+	{/each}
+{/snippet}
+
 <Box flexShrink={0}>
 	{#each groups as group, i (group.key)}
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{#if group.node}
-				{@render block(group.node)}
+				{@const report = display?.get(group.node.id)}
+				{#if report && report.summary}
+					<ClickRow summary={report.summary} {theme} {open} brief>
+						{@render diagnostics(report.parts)}
+					</ClickRow>
+				{:else if report}
+					{@render diagnostics(report.parts)}
+				{:else}
+					{@render block(group.node)}
+				{/if}
 			{:else if group.items}
 				<Text fg={fg ?? theme.text} pre wrap
 					>{@render inline(group.items, node)}</Text

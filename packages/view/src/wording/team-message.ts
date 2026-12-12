@@ -7,6 +7,9 @@ export const team_kind_titles = {
 	status: 'Status',
 } as const;
 
+export const peer_unread_text = (count: number) =>
+	`${count} unread peer ${count === 1 ? 'message' : 'messages'}`;
+
 export const team_from_system_text = 'From the system';
 export const team_from_coordinator_text = 'From the coordinator';
 

@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
 	import type { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
-	import { SecretEntry } from '@svarness/app/secret-entry.svelte';
 	import type { ProviderEntry } from '@svarness/sandbox';
+	import { get_primitives } from '@svarness/ui';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import type { Theme } from '@svarness/view';
-	import { onKeyPress, onPaste } from 'opentui-svelte';
+	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../composer/command-picker.svelte';
 
@@ -22,6 +23,7 @@
 		onclose: (message?: string, error?: boolean) => void;
 	} = $props();
 
+	const { Box, Text, Input } = get_primitives();
 	const entries = untrack(() => setup.keyed_entries());
 	const stored = untrack(() => setup.keys());
 
@@ -30,7 +32,7 @@
 	);
 
 	let problem = $state('');
-	const entry = new SecretEntry();
+	let entry = $state('');
 
 	const options: Choice[] = entries.map((e) => ({
 		id: e.id,
@@ -41,10 +43,10 @@
 	// Enter on an empty entry does nothing, so the Enter that chose the
 	// provider does not count.
 	function save() {
-		if (!provider || !entry.value.trim()) return;
+		if (!provider || !entry.trim()) return;
 
 		try {
-			const label = setup.save(provider.id, entry.value.trim());
+			const label = setup.save(provider.id, entry.trim());
 
 			onclose(
 				`Saved the ${label} key · stored in ${setup.path}. /sandbox shows what agents may use.`,
@@ -57,18 +59,9 @@
 	}
 
 	onKeyPress((key) => {
-		if (!provider) return;
-
-		if (key.name === 'escape') onclose('Sandbox key not saved.');
-		else if (key.name === 'return' || key.name === 'kpenter') save();
-		else if (!entry.key(key)) return;
+		if (!provider || key.name !== 'escape') return;
+		onclose('Sandbox key not saved.');
 		key.preventDefault();
-	});
-
-	onPaste((event) => {
-		if (!provider) return;
-		event.preventDefault();
-		entry.paste(event.bytes);
 	});
 </script>
 
@@ -82,35 +75,33 @@
 		onclose={() => onclose()}
 	/>
 {:else}
-	<box
-		title={` Sandbox key · ${provider.label} `}
-		titleColor={theme.accent}
-		border
-		borderStyle="rounded"
-		borderColor={theme.accent}
-		backgroundColor={theme.surface}
-		paddingX={2}
-		paddingY={1}
-		width={72}
-		maxWidth="100%"
-		flexShrink={0}
+	<PickerFrame
+		title={`Sandbox key · ${provider.label}`}
+		{theme}
+		footer="Enter save · Esc cancel"
 	>
-		<text fg={theme.text} content={provider.key?.format ?? ''}></text>
-		<text
+		<Text wrap fg={theme.text} content={provider.key?.format ?? ''} />
+		<Text
+			wrap
 			fg={theme.muted}
 			content={`Stored in ${setup.path} (0600). It goes only to ${provider.label}'s API, never into a sandbox or the conversation, and is not shown again.`}
-		></text>
-		<text
-			marginTop={1}
-			fg={entry.value ? theme.text : theme.muted}
-			content={'› ' + (entry.value ? entry.shown : 'paste or type')}
-		></text>
-		{#if problem}<text fg={theme.danger} content={problem}
-			></text>{/if}
-		<text
-			marginTop={1}
-			fg={theme.muted}
-			content="Enter save · Esc cancel"
-		></text>
-	</box>
+		/>
+		<Box marginTop={1}>
+			<Input
+				focused
+				masked
+				value={entry}
+				oninput={(value) => (entry = value)}
+				onsubmit={save}
+				fg={theme.text}
+				placeholder="paste or type"
+				placeholder_color={theme.muted}
+			/>
+		</Box>
+		{#if problem}<Text
+				wrap
+				fg={theme.danger}
+				content={problem}
+			/>{/if}
+	</PickerFrame>
 {/if}

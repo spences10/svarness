@@ -9,7 +9,7 @@ export const edit: Step = async (ctx) => {
 
 	await run('read', () => tools.read('greet.ts', signal));
 	await say(
-		'An edit is written as soon as I make it, and shows as a diff. Fixing the greeting.\n\n',
+		'An edit is written as soon as I make it. Expand the activity summary to see the diff. In a live session, click Diagnostics for the per-file report. If a server cannot start, one warning lists all affected files. Fixing the greeting.\n\n',
 	);
 
 	const result = await run('edit_file', () =>
@@ -22,7 +22,7 @@ export const edit: Step = async (ctx) => {
 
 	await say(
 		result.startsWith('Updated')
-			? `Updated \`greet.ts\` to greet by name. The check, \`node --test\`, runs right after this reply and its result lands below. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
+			? `Updated \`greet.ts\` to greet by name. The check, \`node --test\`, runs right after this reply. In Compact mode, click the check result below for the test output. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
 			: `${result}\n\n`,
 	);
 	await say(next());

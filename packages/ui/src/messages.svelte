@@ -1,53 +1,45 @@
-<script
-	lang="ts"
-	generics="M extends { role: 'user' | 'assistant'; text: string; images?: readonly { name: string; hash?: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly unknown[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
->
-	import {
-		type CheckResult,
-		type CommandRun,
-		type Telemetry,
-		type WidgetRecord,
-	} from '@svarness/core';
+<script lang="ts">
+	import type { TranscriptMessage } from './reply-parts.ts';
 	import { chip_label } from '@svarness/core/image-limits';
 	import {
-		parse_team_message,
 		seconds,
 		usage_line,
+		user_message_parts,
 		type CodeColors,
 	} from '@svarness/view';
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './command-history.svelte';
+	import CompactionCard from './compaction-card.svelte';
 	import { get_primitives } from './primitives.ts';
 	import Reply from './reply.svelte';
 	import TeamMessage from './team-message.svelte';
+	import Thinking from './thinking.svelte';
+	import UserText from './user-text.svelte';
 
 	let {
 		messages,
 		replying,
 		theme,
+		width = 80,
 		max_lines = Infinity,
+		user_lines = max_lines,
 		welcome,
 		open = false,
+		compact = true,
 		onpin = () => {},
-		compaction,
-		user_text,
-		thinking,
 		empty,
 	}: {
-		messages: readonly M[];
-		// A reply is streaming into the last message.
+		messages: readonly TranscriptMessage[];
 		replying: boolean;
 		theme: CodeColors;
+		width?: number;
 		max_lines?: number;
-		// Shown as a reply while the conversation is empty.
+		user_lines?: number;
 		welcome?: string;
-		// Ctrl+T in the terminal: open every team message.
+		// Ctrl+T in the terminal: open team messages and reply activity.
 		open?: boolean;
+		compact?: boolean;
 		onpin?: (id: number) => void;
-		// Each app draws these four itself, from the message.
-		compaction: Snippet<[M]>;
-		user_text: Snippet<[M]>;
-		thinking: Snippet<[M, boolean]>;
 		// What an empty conversation shows before the welcome.
 		empty?: Snippet;
 	} = $props();
@@ -55,11 +47,20 @@
 	const { Box, Text, Image } = get_primitives();
 </script>
 
-<!-- Each slot stays mounted as its assistant message streams. -->
-{#each messages as message, i (i)}
+{#snippet body(text: string)}
+	<UserText {text} {theme} {open} max_lines={user_lines} />
+{/snippet}
+
+<!-- The terminal mutates a message in place; the twin replaces it under the same key. -->
+{#each messages as message, i (message.key ?? message)}
 	{@const streaming = replying && i === messages.length - 1}
 	{#if message.compaction}
-		{@render compaction(message)}
+		<CompactionCard
+			compaction={message.compaction}
+			{open}
+			{theme}
+			{width}
+		/>
 	{/if}
 	{#if message.role === 'user'}
 		<Box
@@ -70,25 +71,22 @@
 			backgroundColor={theme.surface}
 			flexShrink={0}
 		>
-			{@const team = parse_team_message(message.text)}
-			{#if team}
-				<!-- A teammate's report: one row; the text and commands open behind it. -->
-				<TeamMessage
-					message={team}
-					commands={message.commands}
-					{theme}
-					{open}
-				>
-					{#snippet body(text: string)}
-						{@render user_text({ ...message, text })}
-					{/snippet}
-				</TeamMessage>
-			{:else}
-				{@render user_text(message)}
-				{#if message.commands?.length}
-					<CommandHistory commands={message.commands} {theme} />
+			{#each user_message_parts(message) as { text, team, commands }, index (index)}
+				{#if team}
+					<TeamMessage
+						message={team}
+						{commands}
+						{theme}
+						{open}
+						{body}
+					/>
+				{:else}
+					{@render body(text)}
+					{#if commands?.length}
+						<CommandHistory {commands} {theme} {open} />
+					{/if}
 				{/if}
-			{/if}
+			{/each}
 			{#each message.images ?? [] as image, n (n)}
 				<Image
 					hash={image.hash}
@@ -99,10 +97,24 @@
 		</Box>
 	{:else}
 		{#if message.thinking}
-			{@render thinking(message, streaming)}
+			<Thinking
+				thinking={message.thinking}
+				{streaming}
+				{open}
+				{theme}
+				{width}
+			/>
 		{/if}
 		{#if message.text}
-			<Reply {message} {streaming} {theme} {max_lines} {onpin} />
+			<Reply
+				{message}
+				{streaming}
+				{theme}
+				{max_lines}
+				{onpin}
+				{compact}
+				{open}
+			/>
 		{/if}
 	{/if}
 	{#if !streaming}

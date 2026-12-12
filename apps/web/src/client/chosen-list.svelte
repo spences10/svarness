@@ -26,8 +26,8 @@
 		pick: () => pick,
 		apply: (id) => apply(id),
 		close: () => close(),
-		finish(clear) {
-			if (clear) text = '';
+		finish() {
+			text = '';
 			focus();
 		},
 	});
@@ -36,7 +36,7 @@
 	export const key = (event: KeyboardEvent) => list.key(event);
 </script>
 
-{#if pick && list.open}
+{#if pick}
 	<CommandPicker
 		title={pick.title}
 		options={list.choosing.rows}

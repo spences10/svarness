@@ -9,8 +9,9 @@ description: Mirror the session in a local web page.
 link (it also tries to open it). The terminal stays the source of
 truth; the page calls the same methods. Use the link on the same
 machine. It stops working when you exit. F2 or the Approvals link
-opens the same [approval settings](settings.md) as F2 → Approvals in
-the terminal.
+opens [Approvals and Activity](settings.md). Activity applies to both
+screens. Click a reply's summary for its full activity or press Ctrl+O
+for the newest command's output.
 
 The page draws Markdown with the same component as the terminal, so
 each piece carries an ARIA role: headings (with their level), lists

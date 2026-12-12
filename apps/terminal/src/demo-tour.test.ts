@@ -242,6 +242,8 @@ test(
 		with_tour(async (ui, chat) => {
 			await ask(ui, chat, 'run a command');
 			await idle(chat);
+			await ui.waitForFrame((s) => s.includes('▸ 1 command run'));
+			ui.mockInput.pressKey('t', { ctrl: true });
 
 			const frame = await ui.waitForFrame((s) =>
 				s.includes('exit 0'),

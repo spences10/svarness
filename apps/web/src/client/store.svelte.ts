@@ -5,6 +5,7 @@ import type {
 	TraceSpanDetail,
 	WidgetRecord,
 } from '@svarness/core';
+import { carry_command_folds } from '@svarness/view';
 import type {
 	Action,
 	CommandOutcome,
@@ -44,6 +45,7 @@ export class Session {
 	messages = $state.raw<WireMessage[]>([]);
 	phase = $state<Phase>('idle');
 	activity = $state<string | null>(null);
+	activity_display = $state('compact');
 	run_started_at = $state<number | null>(null);
 	error = $state<string | null>(null);
 	approvals = $state.raw<WireScalars['approvals']>();
@@ -115,6 +117,7 @@ export class Session {
 			this.revision++;
 		this.phase = state.phase;
 		this.activity = state.activity;
+		this.activity_display = state.activity_display;
 		this.run_started_at = state.run_started_at ?? null;
 		this.error = state.error;
 		this.widgets = state.widgets;
@@ -137,9 +140,20 @@ export class Session {
 		this.viewing = state.viewing ?? null;
 	}
 
+	#message(index: number, message: WireMessage) {
+		const previous = this.messages[index];
+
+		if (previous?.key === message.key)
+			carry_command_folds(previous, message);
+
+		return message;
+	}
+
 	apply_snapshot(snapshot: Snapshot) {
 		const { messages, ...state } = snapshot;
-		this.messages = messages;
+		this.messages = messages.map((message, index) =>
+			this.#message(index, message),
+		);
 		this.#scalars(state);
 	}
 
@@ -147,7 +161,7 @@ export class Session {
 		const next = this.messages.slice(0, update.count);
 
 		for (const { index, message } of update.changes)
-			next[index] = message;
+			next[index] = this.#message(index, message);
 		this.messages = next;
 		this.#scalars(update.state);
 	}

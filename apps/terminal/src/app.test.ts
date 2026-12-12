@@ -246,13 +246,24 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 			(s) => s.includes('Check passed') && chat.phase === 'idle',
 		);
 
+		const summary = '▸ 1 file changed';
+		expect(frame).toContain(summary);
+		expect(frame).toContain('Edited greet.ts');
+		expect(frame).not.toContain('return "Hello";');
+		// Open the diff without also opening the check log below it.
+		const rows = frame.split('\n');
+		const row = rows.findIndex((line) => line.includes(summary));
+		await ui.mockMouse.click(rows[row].indexOf(summary), row);
+		const details = await frame_with(ui, 'return "Hello";');
+		expect(details).toContain('▸ Check passed');
+
 		for (const value of [
 			'Edited greet.ts',
 			'return "Hello";',
 			'return `Hello, ${name}!`;',
 			'Updated greet.ts to greet by name.',
 		])
-			expect(frame).toContain(value);
+			expect(details).toContain(value);
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
 			'Hello, ${name}!',
 		);
@@ -369,10 +380,13 @@ test('a command runs at once, and the reply shows its block and its output', asy
 		);
 
 		expect(ran).toEqual(['pnpm test']);
-		expect(done).toContain('Ran $ pnpm test exit 0');
-		expect(done).toContain('▶ Output (1 line)');
+		expect(done).toContain('▸ 1 command run');
+		expect(done).not.toContain('Ran $ pnpm test');
 		ui.mockInput.pressKey('o', { ctrl: true });
-		await ui.waitForFrame((s) => s.includes('3 pass'));
+		const output = await ui.waitForFrame((s) => s.includes('3 pass'));
+		expect(output).toContain('Ran $ pnpm test exit 0');
+		ui.mockInput.pressKey('o', { ctrl: true });
+		await ui.waitForFrame((s) => !s.includes('Ran $ pnpm test'));
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -1304,6 +1318,9 @@ test('the guided tour runs end to end, step by step', async () => {
 			);
 			await frame_with(ui, 'Check passed', 20_000);
 			frame = await settled('Next: step 6, Undo, rewind and branch');
+			expect(frame).toContain('▸ 1 file changed');
+			keys.pressKey('t', { ctrl: true });
+			frame = await frame_with(ui, '▾ 1 file changed');
 
 			for (const value of [
 				'Edited greet.ts',

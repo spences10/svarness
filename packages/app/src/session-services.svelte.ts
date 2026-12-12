@@ -114,6 +114,7 @@ export function snapshot_messages(chat: Conversation): ChatMessage[] {
 		widgets: untrack(() => $state.snapshot(message.widgets)),
 		views: $state.snapshot(message.views),
 		commands: $state.snapshot(message.commands),
+		delivery: $state.snapshot(message.delivery),
 		telemetry: $state.snapshot(message.telemetry),
 		images: $state.snapshot(message.images),
 		thinking: $state.snapshot(message.thinking),

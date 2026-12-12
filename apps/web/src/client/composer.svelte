@@ -194,6 +194,9 @@
 	// While a turn runs the terminal queues it, or steers the turn with it:
 	// Enter does what the setting chose, Ctrl+Enter the other.
 	async function send(ctrl_enter = false) {
+		// Form submission must not send a picker filter either.
+		if (pick) return;
+
 		const steer = steers(ctrl_enter, enter_queues);
 		const value = draft.text.trim();
 

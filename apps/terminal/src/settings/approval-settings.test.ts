@@ -1,38 +1,50 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { approval_fields, themes } from '@svarness/view';
+import {
+	approval_fields,
+	themes,
+	type ApprovalKey,
+} from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import SettingsPanel from './panel.svelte';
 
+async function approvals(
+	width: number,
+	initial: ApprovalKey = approval_fields[0].key,
+) {
+	// Asking for a row opens its folded section.
+	const ui = await testRender(SettingsPanel, {
+		width,
+		height: 25,
+		props: {
+			settings: new Settings(),
+			theme: themes[0],
+			onclose() {},
+			initial,
+		},
+	});
+
+	try {
+		return await ui.waitForFrame((s) => s.includes('▾ Approvals'));
+	} finally {
+		await ui.dispose();
+	}
+}
+
 for (const width of [52, 100])
 	test(`F2 Approvals lists every control at ${width} columns`, async () => {
-		const ui = await testRender(SettingsPanel, {
-			width,
-			height: 25,
-			props: {
-				settings: new Settings(),
-				theme: themes[0],
-				onclose() {},
-				// Sections open folded; a row asked for opens its section.
-				initial: approval_fields[0].key,
-			},
-		});
-
-		try {
-			// Each control is a row of the Approvals section: one entry, no
-			// second row that opens a panel.
-			const frame = await ui.waitForFrame((s) =>
-				s.includes('▾ Approvals'),
-			);
-
-			expect(frame.match(/Approvals/g)).toHaveLength(1);
-			expect(frame).not.toContain('Settings · Approvals');
-			expect(frame).toContain(approval_fields[0].label);
-		} finally {
-			await ui.dispose();
-		}
+		const frame = await approvals(width);
+		expect(frame.match(/Approvals/g)).toHaveLength(1);
+		expect(frame).not.toContain('Settings · Approvals');
+		expect(frame).toContain(approval_fields[0].label);
 	});
+
+test('a narrow settings panel keeps the selected value beside a clipped label', async () => {
+	const frame = await approvals(34, 'ask_user');
+	expect(frame).toMatch(/› Questions.*….*‹ Ask me ›/);
+	expect(frame).toContain('Esc close');
+});
 
 test('Approvals owns its fields; preferences survive reopening', async () => {
 	const data = new Map<string, string>();

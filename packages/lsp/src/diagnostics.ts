@@ -1,4 +1,5 @@
 // Diagnostics for several files, for the tool and the turn-end report.
+import type { DiagnosticCounts } from '@svarness/core';
 import { format_diagnostics, format_incomplete } from './format.ts';
 import type { LspSession } from './session.ts';
 
@@ -15,6 +16,8 @@ export type FileCheck = {
 	text: string;
 	// A failure the user was told about before.
 	quiet?: boolean;
+	// The same startup error, even when text is the short reminder.
+	unavailable?: string;
 };
 
 async function check_file(
@@ -46,15 +49,20 @@ async function check_file(
 				status: 'failed',
 				text: used.message,
 				quiet: used.quiet,
+				unavailable: used.unavailable,
 			};
 }
 
 export async function check_files(
 	session: LspSession,
-	files: readonly string[],
+	paths: readonly string[],
 	wait_ms = default_wait_ms,
 	signal?: AbortSignal,
 ): Promise<FileCheck[]> {
+	const files = [
+		...new Set(paths.map((path) => session.resolve(path))),
+	];
+
 	const results: FileCheck[] = [];
 	let next = 0;
 
@@ -78,22 +86,60 @@ export async function check_files(
 	return results.filter(Boolean);
 }
 
+export function diagnostic_counts(
+	checks: readonly FileCheck[],
+): DiagnosticCounts {
+	const counts = {
+		files: checks.length,
+		found: 0,
+		clean: 0,
+		failed: 0,
+		incomplete: 0,
+	};
+
+	for (const check of checks) counts[check.status]++;
+
+	return counts;
+}
+
+// Keep individual results in input order. A failed start has one message
+// for all affected paths, even if a later check got the full explanation.
+export function diagnostic_sections(checks: readonly FileCheck[]) {
+	const groups = Map.groupBy(checks, (check) => check.unavailable);
+
+	const details = groups
+		.get(undefined)
+		?.map((check) => check.text)
+		.join('\n\n');
+
+	groups.delete(undefined);
+
+	const warnings = Array.from(groups.values(), (group) => {
+		const reason = group.find((check) => !check.quiet) ?? group[0];
+
+		return [reason.text, ...group.map((check) => check.file)].join(
+			'\n',
+		);
+	});
+
+	return { details, warnings };
+}
+
 // One summary line, then each file. Incomplete files are counted apart, so
 // the line never reads as a pass.
 export function summarize(checks: readonly FileCheck[]) {
-	const count = (status: FileCheck['status']) =>
-		checks.filter((c) => c.status === status).length;
-
-	const incomplete = count('incomplete');
-	const failed = count('failed');
+	const { files, found, clean, failed, incomplete } =
+		diagnostic_counts(checks);
 
 	const summary = [
-		`Checked ${checks.length} file(s): ${count('found')} with diagnostics, ${count('clean')} clean`,
-		failed ? `${failed} failed` : '',
-		incomplete ? `${incomplete} incomplete (not validated)` : '',
+		`Checked ${files} file(s): ${found} with diagnostics, ${clean} clean`,
+		failed && `${failed} failed`,
+		incomplete && `${incomplete} incomplete (not validated)`,
 	]
 		.filter(Boolean)
 		.join(', ');
 
-	return [summary, ...checks.map((c) => c.text)].join('\n\n');
+	const { details, warnings } = diagnostic_sections(checks);
+
+	return [summary, details, ...warnings].filter(Boolean).join('\n\n');
 }

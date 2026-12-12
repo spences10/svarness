@@ -1,5 +1,5 @@
 import type { Primitives } from '@svarness/ui';
-import Directive from '../directive.svelte';
+import View from '../directives/view-frame.svelte';
 import { link_href } from '../link-href.ts';
 import Box from './box.svelte';
 import Image from './image.svelte';
@@ -12,13 +12,12 @@ import Span from './span.svelte';
 import Text from './text.svelte';
 
 // The page's drawing primitives for @svarness/ui: DOM elements with inline styles.
-// A function, because the drawing of a directive uses these.
 export const web_primitives = (): Primitives => ({
 	Box,
 	Text,
 	Span,
 	Link,
-	Directive: Directive as Primitives['Directive'],
+	View,
 	Image,
 	Pixels,
 	Scroll,

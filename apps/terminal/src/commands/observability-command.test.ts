@@ -8,25 +8,26 @@ import {
 	table_name,
 } from '@svarness/app/commands/observability-command';
 import { run_command } from '@svarness/app/commands/run';
-import { notice_parts, type NoticeContent } from '@svarness/view';
-import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { string_width } from '@svarness/app/string-width';
-import { Conversation, type ReplyEvent } from '@svarness/core';
+import { open_test_session } from '@svarness/app/test/session';
+import type { ReplyEvent } from '@svarness/core';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { themes } from '@svarness/view';
+import { notice_parts, notice_text, themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import NoticeBox from '../transcript/notice-box.svelte';
 
 const now = Date.UTC(2026, 0, 10, 12);
 
-const store = () =>
-	open_observability(open_database(':memory:'), {
-		redact: (text) => text,
-	});
+function store() {
+	const db = open_database(':memory:');
+	onTestFinished(() => db.close());
+
+	return open_observability(db, { redact: (text) => text });
+}
 
 const tool = (
 	name: string,
@@ -78,25 +79,18 @@ function seeded() {
 	return log;
 }
 
-const services = (
-	observability: AppServices['observability'],
-	web_url?: string,
-): ObservabilityServices => ({
-	observability,
-	web_url: () => web_url,
-});
-
-const visible = (notice: NoticeContent) =>
-	notice_parts(notice)
-		.map((parts) => parts.map((p) => p.text).join(''))
-		.join('\n');
-
 const observability_text = (
-	...args: Parameters<typeof observability_notice>
-) => visible(observability_notice(...args));
+	observability: ObservabilityServices['observability'],
+	range: string,
+	at = now,
+	columns?: number,
+) =>
+	notice_text(
+		observability_notice({ observability }, range, at, columns),
+	);
 
 test('an empty log says nothing was recorded and how to open the twin', () => {
-	const text = observability_text(services(store()), '', now);
+	const text = observability_text(store(), '');
 
 	expect(text).toBe(
 		[
@@ -108,13 +102,13 @@ test('an empty log says nothing was recorded and how to open the twin', () => {
 });
 
 test('no log says it is unavailable', () => {
-	expect(observability_text(services(undefined), '', now)).toBe(
+	expect(observability_text(undefined, '')).toBe(
 		'The observability log is not available.',
 	);
 });
 
 test('a seeded log shows the overview, the tools table and the failures', () => {
-	const text = observability_text(services(seeded()), '24h', now);
+	const text = observability_text(seeded(), '24h');
 
 	expect(text).toContain('Observability · Last 24 hours');
 	expect(text).toContain(
@@ -128,68 +122,74 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toContain('Browser twin: /web starts it.');
 });
 
-test('a long failure error wraps onto indented lines instead of being cut', () => {
+const long_error =
+	'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
+
+function expect_failure_to_fit(
+	name: string,
+	error: string,
+	columns?: number,
+) {
 	const log = store();
 	const where = { workspace: '/w', session_id: 'abcdef123456' };
-
-	const error =
-		'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
-
-	log.record(where, 0, tool('codemode', now, 200, error));
+	log.record(where, 0, tool(name, now, 200, error));
 	log.record(where, 0, request(now));
 	log.end_turn();
 
-	const lines = observability_text(services(log), '24h', now).split(
-		'\n',
+	const text = observability_text(log, '24h', now, columns);
+	expect(text).not.toContain('abcdef12');
+	const lines = text.split('\n');
+
+	const at = lines.findIndex((line) =>
+		line.startsWith(`0s ago · ${name} ·`),
 	);
 
-	const at = lines.findIndex((l) => l.includes('codemode ·'));
+	expect(at).toBeGreaterThanOrEqual(0);
 
-	expect(lines[at]).toContain('tools.edit_file does not exist.');
-	expect(lines[at + 1]).toMatch(/^ {2}\S/);
-	expect(lines.join('\n')).toContain('call tools.edit instead.');
-	expect(lines.join('\n')).not.toContain('abcdef12');
-});
+	const failure = lines.slice(at);
+	const width = notice_width(columns);
+	expect(width).toBe(columns ? columns - 6 : 96);
 
-function long_failure() {
-	const log = store();
-	const where = { workspace: '/w', session_id: 'abcdef123456' };
+	for (const line of failure)
+		expect(string_width(line)).toBeLessThanOrEqual(width);
 
-	const error =
-		'Codemode script: tools.edit_file does not exist. Available tools are read, write, edit, run_command and grep, so call tools.edit instead.';
-
-	log.record(where, 0, tool('codemode', now, 200, error));
-	log.record(where, 0, request(now));
-	log.end_turn();
-
-	return log;
+	return failure;
 }
 
-for (const columns of [50, 80, 140, undefined]) {
-	test(`failure lines fit ${columns ?? 'an unknown number of'} columns, the first counting its head`, () => {
-		const width = notice_width(columns);
+test('at the fallback width a long error wraps onto indented lines without being cut', () => {
+	const lines = expect_failure_to_fit('codemode', long_error);
+	expect(lines[0]).toContain('tools.edit_file does not exist.');
+	expect(lines[1]).toMatch(/^ {2}\S/);
+	expect(lines.join('\n')).toContain('call tools.edit instead.');
+});
 
-		const lines = visible(
-			observability_notice(
-				services(long_failure()),
-				'24h',
-				now,
-				columns,
-			),
-		).split('\n');
-
-		const at = lines.findIndex((l) => l.includes('codemode ·'));
-
-		expect(width).toBe(columns ? Math.max(40, columns - 6) : 96);
-
-		for (const line of lines.slice(at, at + 3))
-			expect(string_width(line)).toBeLessThanOrEqual(width);
+for (const columns of [40, 50, 80, 140]) {
+	test(`failure lines fit ${columns} columns, the first counting its head`, () => {
+		expect_failure_to_fit('codemode', long_error, columns);
 	});
 }
 
+test('an unbroken wide error wraps, indents and ends at three lines', () => {
+	const lines = expect_failure_to_fit(
+		'read',
+		'/src/' + '界'.repeat(100),
+		40,
+	);
+
+	expect(lines).toHaveLength(3);
+	expect(lines[0]).toBe('0s ago · read ·');
+	expect(lines[1]).toStartWith('  /src/界');
+	expect(lines[2]).toMatch(/^  界+…$/);
+});
+
 test('titles, failed counts and failure rows carry the theme roles', () => {
 	const rows = notice_parts(
-		observability_notice(services(seeded()), '24h', now, 100),
+		observability_notice(
+			{ observability: seeded() },
+			'24h',
+			now,
+			100,
+		),
 	);
 
 	const roles = (text: string) =>
@@ -209,19 +209,13 @@ test('titles, failed counts and failure rows carry the theme roles', () => {
 test('the range changes what is counted', () => {
 	const log = seeded();
 
-	expect(observability_text(services(log), '24h', now)).toContain(
-		'Tool calls 2',
-	);
-	expect(observability_text(services(log), 'all', now)).toContain(
-		'Tool calls 3',
-	);
+	expect(observability_text(log, '24h')).toContain('Tool calls 2');
+	expect(observability_text(log, 'all')).toContain('Tool calls 3');
 });
 
 // A busy week: long tool names, five failures across different sessions and
 // enough multi-line error text to fill a narrow viewport more than once.
-function busy_week() {
-	const log = store();
-
+function busy_week(log = store()) {
 	for (let i = 0; i < 24; i++) {
 		const where = {
 			workspace: '/w',
@@ -258,7 +252,7 @@ for (const [range, query] of [
 ]) {
 	test(`the twin links target the selected range (${range || 'default'}) and full session IDs`, async () => {
 		const notice = observability_notice(
-			services(busy_week(), twin_url),
+			{ observability: busy_week(), web_url: () => twin_url },
 			range,
 			now + 24,
 		);
@@ -301,20 +295,19 @@ for (const [width, height] of [
 	[140, 48],
 ]) {
 	test(`the ${width}×${height} transcript opens the report at the summary and scrolls to failures`, async () => {
-		const conversation = new Conversation({
-			model: { async reply() {} },
-		});
+		const s = open_test_session();
+		onTestFinished(s.close);
+		busy_week(s.stores.observability);
 
 		const ui = await testRender(App, {
 			width,
 			height,
 			kittyKeyboard: true,
 			props: {
-				conversation,
+				conversation: s.chat,
 				mode: 'Offline fixture',
 				welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
-				// SAFETY: /observability only needs the log and the twin URL.
-				services: services(busy_week(), twin_url) as AppServices,
+				services: { ...s.session.services, web_url: () => twin_url },
 			},
 		});
 
@@ -350,7 +343,6 @@ for (const [width, height] of [
 			expect(ui.captureCharFrame()).toContain('Failure 0:');
 		} finally {
 			await ui.dispose();
-			conversation.dispose();
 		}
 	});
 }
@@ -378,20 +370,20 @@ test('Tab completes the ranges after the command', () => {
 test('/observability is a registered command that runs through run_command', async () => {
 	expect(command_of('/observability 7d')?.id).toBe('observability');
 
-	// SAFETY: /observability reads only observability and web_url.
-	const app = services(store()) as AppServices;
+	const s = open_test_session();
+	onTestFinished(s.close);
 
 	const result = await run_command(
 		'/observability all',
-		new Conversation({ model: { async reply() {} } }),
+		s.chat,
 		new Settings(),
-		app,
+		s.session.services,
 	);
 
 	expect(result).toMatchObject({ kind: 'message' });
-	expect(result.kind === 'message' && visible(result.text)).toContain(
-		'All time',
-	);
+	expect(
+		result.kind === 'message' && notice_text(result.text),
+	).toContain('All time');
 });
 
 test('table names drop mcp__ and keep the server start and action end', () => {
@@ -417,11 +409,7 @@ test('the tools table lists failing tools before busier healthy ones', () => {
 	log.record(where, 0, request(now));
 	log.end_turn();
 
-	const lines = observability_text(
-		services(log),
-		'30d',
-		now + 100,
-	).split('\n');
+	const lines = observability_text(log, '30d', now + 100).split('\n');
 
 	const table = lines.slice(
 		lines.findIndex((l) => l.startsWith('Tool ')) + 1,

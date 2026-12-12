@@ -109,8 +109,9 @@ range) prints, from the same queries as the browser pages:
 - calls, errors, p50, p95 and max for the five most-called tools. A
   `+K more` line points to the full Tools page;
 - the five most recent failures, with the tool, age and an error
-  excerpt. The terminal opens the report at its heading; scroll down
-  or press Ctrl+End to reach the failures.
+  excerpt. Each failure wraps across up to three lines, even for paths
+  without spaces. The terminal opens the report at its heading; scroll
+  down or press Ctrl+End to reach the failures.
 
 Code:
 [observability-command.ts](../packages/app/src/commands/observability-command.ts).

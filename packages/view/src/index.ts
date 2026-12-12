@@ -1,6 +1,11 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
 export { bar, sparkline } from './bars.ts';
 
+export {
+	reply_activity,
+	type ActivityChange,
+} from './reply-activity.ts';
+
 export { AgentPicker } from './agent-picker.svelte.ts';
 
 export {
@@ -37,6 +42,7 @@ export {
 export { clip_unbroken } from './clip-unbroken.ts';
 
 export {
+	carry_command_folds,
 	fit_command,
 	flip,
 	is_open,
@@ -77,7 +83,11 @@ export {
 	type PickerOption,
 } from './command-picker.ts';
 
-export { chart_rows, tree_entries } from './directive-data.ts';
+export {
+	chart_rows,
+	read_directive,
+	tree_entries,
+} from './directive-data.ts';
 
 export {
 	agent_usage_text,
@@ -144,6 +154,7 @@ export {
 
 export {
 	parse_team_message,
+	user_message_parts,
 	team_message_changes,
 	team_message_title,
 	type TeamMessage,
@@ -194,6 +205,7 @@ export * from './splash/index.ts';
 export {
 	notice_box_id,
 	notice_parts,
+	notice_text,
 	type NoticeContent,
 	type NoticePart,
 	type StartupNotice,
