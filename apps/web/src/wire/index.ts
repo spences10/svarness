@@ -148,6 +148,7 @@ export type WirePick = Extract<CommandOutcome, { kind: 'pick' }>;
 export type WireScalars = {
 	phase: Phase;
 	activity: string | null;
+	activity_display: string;
 	// When the running turn was sent; null while idle.
 	run_started_at: number | null;
 	error: string | null;
@@ -212,6 +213,7 @@ export type UploadImage = {
 };
 
 export type Action =
+	| { action: 'set_activity'; value: string }
 	| { action: 'set_approval'; key: ApprovalKey; value: string }
 	// While a turn runs, a send is queued; steer adds it to the turn at
 	// its next tool step.
@@ -245,6 +247,7 @@ export type Action =
 
 // Every action name, listed once per Action so a new action must be added here.
 const action_flags: Record<Action['action'], true> = {
+	set_activity: true,
 	set_approval: true,
 	refresh_approvals: true,
 	send: true,

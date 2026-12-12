@@ -44,6 +44,7 @@ export class Session {
 	messages = $state.raw<WireMessage[]>([]);
 	phase = $state<Phase>('idle');
 	activity = $state<string | null>(null);
+	activity_display = $state('compact');
 	run_started_at = $state<number | null>(null);
 	error = $state<string | null>(null);
 	approvals = $state.raw<WireScalars['approvals']>();
@@ -115,6 +116,7 @@ export class Session {
 			this.revision++;
 		this.phase = state.phase;
 		this.activity = state.activity;
+		this.activity_display = state.activity_display;
 		this.run_started_at = state.run_started_at ?? null;
 		this.error = state.error;
 		this.widgets = state.widgets;

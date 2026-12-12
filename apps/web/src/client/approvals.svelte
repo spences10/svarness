@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		activity_field,
 		approval_fields,
 		approval_title,
 		type ApprovalKey,
@@ -13,25 +14,36 @@
 		void session.act({ action: 'refresh_approvals' });
 	});
 
-	async function choose(key: ApprovalKey, event: Event) {
-		// SAFETY: choose is only bound to the onchange of a <select>.
-		const select = event.currentTarget as HTMLSelectElement;
+	type Choice = ApprovalKey | typeof activity_field.key;
+
+	const current = (key: Choice) =>
+		key === 'activity_display'
+			? session.activity_display
+			: session.approvals?.[key];
+
+	async function choose(key: Choice, select: HTMLSelectElement) {
 		const value = select.value;
 		// The server owns the value; a refused change leaves it as it was.
-		select.value = session.approvals![key];
-		await session.act({ action: 'set_approval', key, value });
+		select.value = current(key) ?? '';
+
+		if (key === 'activity_display')
+			await session.act({ action: 'set_activity', value });
+		else await session.act({ action: 'set_approval', key, value });
 	}
 </script>
 
 <main class="approvals">
-	<h1>{approval_title}</h1>
-	{#if session.approvals}
-		{#each approval_fields as field (field.key)}
+	<h1>{approval_title} · {activity_field.label}</h1>
+	{#if !session.approvals}<p>
+			Approval settings are unavailable.
+		</p>{/if}
+	{#each [...approval_fields, activity_field] as field (field.key)}
+		{#if current(field.key) !== undefined}
 			<label
 				>{field.label}
 				<select
-					value={session.approvals[field.key]}
-					onchange={(e) => void choose(field.key, e)}
+					value={current(field.key)}
+					onchange={(e) => void choose(field.key, e.currentTarget)}
 				>
 					{#each field.options as option (option.value)}<option
 							value={option.value}>{option.label}</option
@@ -39,8 +51,8 @@
 				</select></label
 			>
 			<p>{field.hint}</p>
-		{/each}
-	{:else}<p>Approval settings are unavailable.</p>{/if}
+		{/if}
+	{/each}
 </main>
 
 <style>

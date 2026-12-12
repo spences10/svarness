@@ -67,6 +67,7 @@ export type Field =
 			key:
 				| 'theme'
 				| ApprovalKey
+				| 'activity_display'
 				| 'diff_lines'
 				| QueueChoice
 				| 'agent_limit'
@@ -257,6 +258,7 @@ export class Settings {
 		this.#chosen = name;
 	}
 	check = $state('');
+	activity_display = $state('compact');
 	diff_lines = $state('12');
 	enter_reply = $state('steer');
 	steering_mode = $state('all');

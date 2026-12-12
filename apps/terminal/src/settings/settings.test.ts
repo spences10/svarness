@@ -72,6 +72,14 @@ test('settings load saved values, ignore unknown choices and keep check per work
 	expect(a.check).toBe('');
 });
 
+test('Activity defaults to Compact and saves Expanded across workspaces', () => {
+	const store = memory();
+	const settings = new Settings(store, '/a');
+	expect(settings.activity_display).toBe('compact');
+	settings.set('activity_display', 'expanded');
+	expect(new Settings(store, '/b').activity_display).toBe('expanded');
+});
+
 test('Keep when compacting round-trips and reaches the compaction settings', () => {
 	const store = memory();
 	const settings = new Settings(store, '/a');

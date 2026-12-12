@@ -24,9 +24,8 @@ probe below), titled Settings · Sandbox, with each image's probe
 result; Esc goes back. The MCP servers row opens Settings · MCP
 servers: each server with its state and tool count; Enter or Left /
 Right turns it on or off and saves `enabled` in the `mcp.json` that
-defines it (see mcp). On the browser twin F2 opens the Approvals
-settings, the one section it has; the other settings live in the
-terminal. Fields:
+defines it (see mcp). In the browser twin F2 opens Approvals and
+Activity. Other settings live in the terminal. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -149,6 +148,7 @@ The Sandbox row opens these; the MCP servers row is described above.
 | Setting       | Values                             | Default  | Notes                                                                                                                              |
 | ------------- | ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                 |
+| Activity      | Compact, Expanded                  | Compact  | Compact folds skills, successful commands and diffs by reply. Click Diagnostics for the [per-file report](lsp.md).                 |
 | Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds (the twin folds at 40, with no setting) |
 | Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside       |
 | Tab title     | On, Off                            | On       | Terminal and browser tab title: state, session name, project (see below)                                                           |

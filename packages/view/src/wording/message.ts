@@ -8,3 +8,14 @@ export const more_lines_text = (count: number) =>
 
 // Beside the closed line, the ways to open it.
 export const more_lines_hint = ' · click or ^T';
+
+export const activity_field = {
+	key: 'activity_display',
+	label: 'Activity',
+	kind: 'choice',
+	hint: 'Fold skills, successful commands, diffs and diagnostics, or show them inline. Failures and file names stay visible.',
+	options: [
+		{ value: 'compact', label: 'Compact' },
+		{ value: 'expanded', label: 'Expanded' },
+	],
+} as const;

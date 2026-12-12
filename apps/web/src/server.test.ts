@@ -336,6 +336,22 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	// Eleven synchronous deltas arrive as far fewer sends.
 	expect(updates).toBeLessThan(6);
 
+	expect(state.activity_display).toBe('compact');
+	expect(
+		(await s.post({ action: 'set_activity', value: 'hidden' })).ok,
+	).toBe(false);
+	expect(
+		(await s.post({ action: 'set_activity', value: 'expanded' })).ok,
+	).toBe(true);
+	await until(
+		stream,
+		state,
+		(x) => x.activity_display === 'expanded',
+	);
+	expect(s.settings.activity_display).toBe('expanded');
+	s.settings.activity_display = 'compact';
+	await until(stream, state, (x) => x.activity_display === 'compact');
+
 	// The theme follows the terminal's setting.
 	s.settings.active_theme = {
 		...s.settings.active_theme,

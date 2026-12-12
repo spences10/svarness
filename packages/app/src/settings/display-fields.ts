@@ -1,4 +1,5 @@
 import {
+	activity_field,
 	spinner_speeds,
 	spinners,
 	splash_choices,
@@ -18,6 +19,7 @@ export const theme_field = (palettes = themes) =>
 	}) as const;
 
 export const display_fields = [
+	activity_field,
 	{
 		key: 'splash',
 		label: 'Splash',

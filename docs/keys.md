@@ -24,7 +24,7 @@ Handler: `onKeyPress` in
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
 | Click outside a panel        | Esc: settings, pickers and the other panels float over the conversation          |
-| F2 (browser twin)            | Open Approvals; F2 or Esc returns to chat                                        |
+| F2 (browser twin)            | Open Approvals and Activity; F2 or Esc returns to chat                           |
 | `/agents`                    | Open the agent picker                                                            |
 | Up / Down in the panel       | Move the selection without opening a conversation                                |
 | Enter in the panel           | Open the selected agent or return to its parent on the Back row                  |

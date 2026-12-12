@@ -1,7 +1,7 @@
 {
 	"apps/terminal/src/app.svelte": 548,
 	"apps/terminal/src/smoke.ts#smoke": 117,
-	"apps/web/src/server.svelte.ts#start_web": 279,
+	"apps/web/src/server.svelte.ts#start_web": 275,
 	"packages/app/src/demo.ts#create_demo": 180,
 	"packages/app/src/session-services.svelte.ts#bind_session_services": 197,
 	"packages/core/src/conversation.svelte.ts": 656,

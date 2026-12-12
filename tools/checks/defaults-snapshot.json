@@ -19,6 +19,7 @@
 		"project_context": "on",
 		"suggest": "off",
 		"auto_name": "on",
+		"activity_display": "compact",
 		"splash": "on",
 		"tab_title": "on",
 		"title_spinner": "quarters",

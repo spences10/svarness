@@ -103,16 +103,22 @@ export async function view_response(
 	});
 }
 
-// Returns the refusal, or nothing once the setting is saved.
-export async function set_approval(
+// The page's F2 settings use the terminal's setters.
+export async function settings_response(
 	settings: WebOptions['settings'],
-	action: Extract<Action, { action: 'set_approval' }>,
+	action: Extract<
+		Action,
+		{ action: 'set_approval' | 'set_activity' }
+	>,
 ) {
-	if (!settings.set_approval)
-		return text('Settings unavailable.', 409);
-
 	try {
-		await settings.set_approval(action.key, action.value);
+		if (action.action === 'set_activity')
+			settings.set('activity_display', action.value);
+		else if (settings.set_approval)
+			await settings.set_approval(action.key, action.value);
+		else return text('Settings unavailable.', 409);
+
+		return json({ ok: true });
 	} catch (error) {
 		return text(
 			error instanceof Error ? error.message : 'Not accepted.',
