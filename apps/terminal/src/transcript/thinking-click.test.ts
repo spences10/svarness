@@ -4,7 +4,7 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 
-test('clicking the Thinking header toggles it without selecting text, and waiting shows a hint', async () => {
+test('clicking the Thinking header opens the reasoning without selecting text', async () => {
 	let finish!: () => void;
 
 	const done = new Promise<void>((resolve) => {
@@ -14,7 +14,10 @@ test('clicking the Thinking header toggles it without selecting text, and waitin
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
-				on_event({ type: 'thinking', delta: '' });
+				on_event({
+					type: 'thinking',
+					delta: 'Read the file.\nCheck the result.',
+				});
 				await done;
 				on_event({ type: 'text', delta: 'Done' });
 			},
@@ -51,7 +54,7 @@ test('clicking the Thinking header toggles it without selecting text, and waitin
 		await ui.mockMouse.click(x, row);
 
 		const open = await ui.waitForFrame((s) =>
-			s.includes('Waiting for reasoning…'),
+			s.includes('Read the file.'),
 		);
 
 		expect(open).toContain('▾ Thinking…');

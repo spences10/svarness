@@ -742,10 +742,10 @@ test('thinking renders as a collapsed row with the latest line and elapsed time'
 	// Collapsed: the body is not drawn.
 	expect(done).not.toContain('First idea.');
 
-	// No reasoning text: the time alone, and collapsed the note is not drawn.
-	expect(thinking({ text: '', started_at: 0, ms: 2000 })).toContain(
-		'>▸ Thought for 2s</div>',
-	);
+	// Without reasoning text there is no row to open, regardless of duration.
+	expect(
+		thinking({ text: '', started_at: 0, ms: 2000 }),
+	).not.toContain('Thought for');
 	// Markdown in the reasoning does not leak into the header.
 	expect(
 		thinking({
@@ -754,10 +754,9 @@ test('thinking renders as a collapsed row with the latest line and elapsed time'
 			ms: 2000,
 		}),
 	).toContain('Thought for 2s · Writing the link<');
-	// Still thinking: shown even with nothing yet.
 	expect(
-		thinking({ text: '', started_at: Date.now() }, true),
-	).toContain('Thinking… 0s');
+		thinking({ text: '  ', started_at: Date.now() }, true),
+	).not.toContain('Thinking…');
 	// A quick finish with nothing to say draws nothing.
 	expect(
 		thinking({ text: '', started_at: 0, ms: 100 }),

@@ -1,12 +1,7 @@
 <script lang="ts">
 	import type { Thinking } from '@svarness/core';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import {
-		no_reasoning_text,
-		thinking_view,
-		waiting_text,
-		type CodeColors,
-	} from '@svarness/view';
+	import { thinking_header, type CodeColors } from '@svarness/view';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { ticker } from './ticker.ts';
@@ -47,32 +42,20 @@
 	let flipped = $state(false);
 	const shown = $derived(open !== flipped);
 
-	const view = $derived(
-		thinking_view(thinking, elapsed, active, shown, width),
-	);
-
-	const text = $derived(thinking.text.trim());
-
-	const doc = $derived(
-		shown && text ? MarkdownDocument.parse(text) : undefined,
+	const header = $derived(
+		thinking_header(thinking.text, elapsed, active, shown, width),
 	);
 </script>
 
-{#if view.visible}
-	<Box marginTop={1} flexShrink={0} paddingLeft={1}>
-		<Text
-			fg={theme.muted}
-			content={view.header}
-			expanded={shown}
-			onclick={() => (flipped = !flipped)}
-		/>
-		{#if doc}
-			<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
-		{:else if shown && view.empty}
-			<Text
-				fg={theme.muted}
-				content={active ? waiting_text : no_reasoning_text}
-			/>
-		{/if}
-	</Box>
-{/if}
+<Box marginTop={1} flexShrink={0} paddingLeft={1}>
+	<Text
+		fg={theme.muted}
+		content={header}
+		expanded={shown}
+		onclick={() => (flipped = !flipped)}
+	/>
+	{#if shown}
+		{@const doc = MarkdownDocument.parse(thinking.text.trim())}
+		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
+	{/if}
+</Box>

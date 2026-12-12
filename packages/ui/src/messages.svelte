@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { TranscriptMessage } from './reply-parts.ts';
 	import { chip_label } from '@svarness/core/image-limits';
 	import {
 		seconds,
@@ -11,6 +10,7 @@
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import { get_primitives } from './primitives.ts';
+	import type { TranscriptMessage } from './reply-parts.ts';
 	import Reply from './reply.svelte';
 	import TeamMessage from './team-message.svelte';
 	import Thinking from './thinking.svelte';
@@ -96,7 +96,7 @@
 			{/each}
 		</Box>
 	{:else}
-		{#if message.thinking}
+		{#if message.thinking?.text.trim()}
 			<Thinking
 				thinking={message.thinking}
 				{streaming}
