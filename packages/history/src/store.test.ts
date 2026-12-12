@@ -885,6 +885,8 @@ test('deleting a coordinator deletes its agents, their messages and search entri
 		{ role: 'user', text: 'zebra again' },
 	]);
 
+	// Pins protect against retention, not explicit deletion.
+	history.save_pins('w', 'a1', [{ source: 'git_status', args: {} }]);
 	expect(history.remove('w', 'c')).toBe(true);
 	expect(history.remove('w', 'c')).toBe(false);
 	expect(history.load('w', 'c')).toBeUndefined();

@@ -1,4 +1,5 @@
 import type { ChatMessage, Telemetry } from '@svarness/core';
+import { expired_sessions } from '@svarness/history';
 import { open_database, type Database } from '@svarness/sqlite';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -253,6 +254,38 @@ test('a session is kept while one of its agents was used inside the limit, and a
 
 	expect(ids(db)).toEqual(['agent-a', 'running']);
 	expect(rows(db, 'model_requests')).toBe(1);
+});
+
+test('a pinned agent keeps its coordinator and siblings only in its workspace', () => {
+	const { db, stores } = setup();
+	const { history } = stores;
+	const task: ChatMessage[] = [{ role: 'user', text: 'task' }];
+	const pins = [{ source: 'git_status', args: {} }];
+
+	for (const workspace of [w, 'other']) {
+		history.save(workspace, 'boss', task);
+		history.save_agent(workspace, 'boss', 'agent', 'a', task);
+	}
+
+	history.save_agent(w, 'boss', 'sibling', 'b', task);
+	history.save_pins(w, 'agent', pins);
+	db.prepare('UPDATE sessions SET updated = ?').run(now - 400 * day);
+
+	expect(expired_sessions(db, 30, now)).toEqual([
+		{ workspace: 'other', id: 'boss' },
+		{ workspace: 'other', id: 'agent' },
+	]);
+	expect(
+		prune_sessions(
+			db,
+			stores,
+			{ session_days: 30, undo_days: 0 },
+			[],
+			now,
+		),
+	).toEqual({ sessions: 2, undo: 0 });
+	expect(ids(db)).toEqual(['agent', 'boss', 'sibling']);
+	expect(history.load_pins(w, 'agent')).toEqual(pins);
 });
 
 test('an open agent keeps its coordinator', () => {
