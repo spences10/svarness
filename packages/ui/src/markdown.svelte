@@ -8,7 +8,6 @@
 	} from '@svarness/markdown';
 	import {
 		cell_padding,
-		href_of,
 		link_target,
 		markup_colors,
 		nodes_of,
@@ -150,13 +149,10 @@
 					>{@render inline(child.children, child, flat)}</Span
 				>{:else if role === 'code'}<Span role="code" fg={colors.code}
 					>{plain_text(child)}</Span
-				>{:else if role === 'link'}{@const target = link_target(
-					child,
-					link_href,
-				)}<Link href={link_href(href_of(child))} fg={colors.link}
+				>{:else if role === 'link'}{@const { href, suffix } =
+					link_target(child, link_href)}<Link {href} fg={colors.link}
 					>{@render inline(child.children, child, flat)}</Link
-				>{#if target}<Span fg={theme.muted}
-						>{' (' + target + ')'}</Span
+				>{#if suffix}<Span fg={theme.muted}>{suffix}</Span
 					>{/if}{:else if role === 'image'}<Span fg={theme.muted}
 					>{'[image: ' + plain_text(child) + ']'}</Span
 				>{:else if role === 'break' || role === 'soft_break'}{flat

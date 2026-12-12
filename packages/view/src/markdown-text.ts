@@ -12,35 +12,46 @@ export type LinkResolver = (href: string) => string;
 // How many cells a string occupies.
 export type TextWidth = (text: string) => number;
 
-// Where a link node points, as written; empty for none.
-export function href_of(node: MarkdownNode): string {
-	const href = node.attrs.href;
-
-	return typeof href === 'string' ? href : '';
-}
-
 const scheme = /^[a-z][a-z0-9+.-]*:/i;
 
-// Whether a link starts with a scheme (https:, mailto:, file:), so it is not a path.
-export const has_scheme = (href: string) => scheme.test(href);
+// Schemes belong to the renderer. Strip fragments and queries before
+// decoding so escaped # and ? remain part of the filename.
+export function transcript_links(
+	url: LinkResolver,
+	file: LinkResolver,
+): LinkResolver {
+	return (href) => {
+		if (scheme.test(href)) return url(href);
+		let [path] = href.split(/[?#]/, 1);
 
-// A link shows its text, then the target in muted text, unless they match or
-// the link is a file the text already names.
+		try {
+			path = decodeURIComponent(
+				path.replace(/%(?![\da-f]{2})/gi, '%25'),
+			);
+		} catch {
+			// Keep the literal path if the escapes are not UTF-8.
+		}
+
+		return !path || path.startsWith('//') ? '' : file(path);
+	};
+}
+
+// Resolve once for both the click target and the muted text beside it.
 export function link_target(
 	node: MarkdownNode,
 	resolve: LinkResolver,
-): string {
-	const href = href_of(node);
+) {
+	const raw =
+		typeof node.attrs.href === 'string' ? node.attrs.href : '';
 
-	if (!href) return '';
+	const href = resolve(raw);
+	const file = raw.startsWith('file:') || !scheme.test(raw);
 
-	const file = href.startsWith('file:') || !has_scheme(href);
-
-	if (file && resolve(href)) return '';
-
+	if (!raw || (file && href)) return { href, suffix: '' };
 	const text = plain_text(node).trim();
+	const same = raw === text || raw === 'mailto:' + text;
 
-	return text === href || 'mailto:' + text === href ? '' : href;
+	return { href, suffix: same ? '' : ` (${raw})` };
 }
 
 // What an inline child shows, one line, for measuring table columns.
@@ -60,11 +71,8 @@ export function shown_text(
 			return ' ';
 		case 'image':
 			return `[image: ${plain_text(child)}]`;
-		case 'link': {
-			const href = link_target(child, resolve);
-
-			return inner() + (href ? ` (${href})` : '');
-		}
+		case 'link':
+			return inner() + link_target(child, resolve).suffix;
 
 		case 'literal':
 		case 'code':

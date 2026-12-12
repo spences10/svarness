@@ -1,17 +1,25 @@
 import { expect, test } from 'vite-plus/test';
 import { link_href, set_link_root } from './link-href.ts';
 
-test('relative and workspace links become absolute file URLs, other schemes stay', () => {
+test('paths become workspace file URLs, schemes stay untouched', () => {
 	set_link_root('/work/project');
-	expect(link_href('README.md')).toBe(
-		'file:///work/project/README.md',
+	const base = 'file:///work/project/';
+
+	expect(link_href('README.md')).toBe(base + 'README.md');
+	expect(link_href('/work/project/x.ts')).toBe(base + 'x.ts');
+	expect(link_href('docs/a b.md')).toBe(base + 'docs/a%20b.md');
+	expect(link_href('docs/a%20b.md#c')).toBe(base + 'docs/a%20b.md');
+	expect(link_href('100%%20%25%2520%23.md?raw')).toBe(
+		base + '100%25%20%25%2520%23.md',
 	);
-	expect(link_href('docs/a%20b.md#c')).toBe(
-		'file:///work/project/docs/a%20b.md',
-	);
-	expect(link_href('/work/project/x.ts')).toBe(
-		'file:///work/project/x.ts',
-	);
-	expect(link_href('https://x.y/z')).toBe('https://x.y/z');
-	expect(link_href('#top')).toBe('');
+	const url = 'https://x.y/z%20a#here';
+	expect(link_href(url)).toBe(url);
+
+	for (const href of [
+		'#top',
+		'//host',
+		'%2e%2e/out',
+		'/work/project-two/x',
+	])
+		expect(link_href(href)).toBe('');
 });

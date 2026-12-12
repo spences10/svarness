@@ -677,6 +677,9 @@ importers:
       '@svarness/view':
         specifier: workspace:*
         version: link:../view
+      '@svarness/workspace-host':
+        specifier: workspace:*
+        version: link:../workspace-host
       string-width:
         specifier: 'catalog:'
         version: 9.0.0

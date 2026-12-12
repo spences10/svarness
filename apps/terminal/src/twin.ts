@@ -5,6 +5,7 @@ import {
 	run_page_command,
 	type PageCommandDeps,
 } from '@svarness/app/commands/page-commands';
+import { twin_file } from '@svarness/app/transcript/link-href';
 import type { TwinLauncher } from '@svarness/app/twin';
 import type { Conversation } from '@svarness/core';
 import type { WebOptions } from '@svarness/web';
@@ -15,6 +16,7 @@ import { version } from './version.ts';
 // the conversation and services: the app's own settings and models. Absent:
 // the page has no commands.
 export type TwinWeb = Pick<WebOptions, 'settings' | 'extensions'> & {
+	cwd: string;
 	model_name?(): string;
 	run?: Pick<PageCommandDeps, 'settings' | 'models'>;
 };
@@ -29,6 +31,8 @@ export const twin_launcher =
 				// The twin's splash shows the version too.
 				services: {
 					...services,
+					read_file: async (path) =>
+						services.read_file(await twin_file(web.cwd, path)),
 					version: () => version,
 					model_name: () => web.model_name?.() ?? '',
 				},

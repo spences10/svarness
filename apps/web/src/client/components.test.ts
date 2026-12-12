@@ -82,12 +82,26 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 
 test('relative links point at the server file view, other schemes get no href', () => {
 	const out = markdown(
-		'[a](docs/web.md#x) [b](file:///etc/passwd) [c](#top)',
+		'[a](docs/web.md#x) [b](file:///etc/passwd) [c](#top) [d](//example.com) [e](mailto:test@example.com)',
 	);
 
 	expect(out).toContain('href="/file?path=docs%2Fweb.md"');
 	expect(out).not.toContain('href="file:');
 	expect(out).not.toContain('href="#top"');
+	expect(out).not.toContain('%2F%2Fexample.com');
+	expect(out).toContain('href="mailto:test@example.com"');
+});
+
+test('the file query encodes each Markdown path once', () => {
+	const out = markdown(
+		'[a](<a b.md>) [b](a%20b.md#here) [c](100%%20%25%2520%23.md?raw)',
+	);
+
+	expect(out.match(/href="\/file\?path=[^"]+"/g)).toEqual([
+		'href="/file?path=a%20b.md"',
+		'href="/file?path=a%20b.md"',
+		'href="/file?path=100%25%20%25%2520%23.md"',
+	]);
 });
 
 test('block nodes: headings, lists, tasks, quotes, rules and tables', () => {

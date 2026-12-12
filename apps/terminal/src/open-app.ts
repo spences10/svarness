@@ -253,6 +253,7 @@ function start_app({
 		workspace,
 		tools,
 		twin_launcher({
+			cwd: input.cwd,
 			settings,
 			extensions: web_extensions(slots),
 			run: { settings, models: access },
