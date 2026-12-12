@@ -37,7 +37,6 @@
 	import {
 		output_key,
 		panel_theme,
-		theme_named,
 		track_messages,
 		type RewindChoice,
 	} from '@svarness/view';
@@ -95,7 +94,7 @@
 		() => services,
 	);
 
-	let theme = $derived(theme_named(settings.theme));
+	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
 
 	let panel = $state.raw<
@@ -526,12 +525,12 @@
 				/>
 			{:else if panel === 'theme'}
 				<ThemeSelector
+					palettes={settings.palettes}
 					{theme}
-					onpick={(chosen) =>
-						feedback.attempt(() =>
-							settings.set('theme', chosen.name),
-						)}
-					onclose={() => panel_closed()}
+					onpreview={(name) => (settings.preview_theme = name)}
+					onpick={(name) =>
+						feedback.attempt(() => settings.set('theme', name))}
+					onclose={panel_closed}
 				/>
 			{:else if panel === 'history'}
 				<HistoryPanel {history} {theme} onclose={panel_closed} />

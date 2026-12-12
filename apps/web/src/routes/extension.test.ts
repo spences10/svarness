@@ -1,10 +1,10 @@
 import { Conversation, type ChatModel } from '@svarness/core';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { WebSocket } from 'ws';
-import { frame_text } from './extension.ts';
 import { start_web, type WebExtension } from '../server.svelte.ts';
 import { TestSettings } from '../test-settings.svelte.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { frame_text } from './extension.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const running: { stop(): void }[] = [];
@@ -40,7 +40,6 @@ async function open() {
 			read_file: async () => '',
 		},
 		settings: new TestSettings(),
-		themes: [],
 		extensions: [echo],
 	});
 

@@ -85,6 +85,7 @@ function start_session(
 		session: session.id,
 		questions,
 		...extension_settings(settings),
+		add_themes: (registered) => settings.add_themes(registered),
 		trust,
 		extension_files: flags?.extensions,
 	});

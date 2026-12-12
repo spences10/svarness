@@ -10,21 +10,21 @@ import {
 	type ApprovalValues,
 } from '@svarness/view';
 import { create_wire_caches } from './wire/caches.ts';
-import { wire_queued, wire_widget } from './wire/map.ts';
-import { wire_messages } from './wire/messages.ts';
 import type {
 	WebTheme,
 	WireAgent,
 	WireCommand,
 	WireScalars,
 } from './wire/index.ts';
+import { wire_queued, wire_widget } from './wire/map.ts';
+import { wire_messages } from './wire/messages.ts';
 
 // Only the fields the page follows.
 export type WireSettings = {
 	approval_values?(): ApprovalValues;
 	policy_changed?(): void;
 	set_approval?(key: ApprovalKey, value: string): Promise<void>;
-	readonly theme: string;
+	readonly active_theme: WebTheme;
 	readonly check: string;
 	readonly enter_reply: string;
 	readonly splash: string;
@@ -98,7 +98,6 @@ export function create_agents_view(
 export function create_state_reader(
 	coordinator: Conversation,
 	settings: WireSettings,
-	themes: readonly WebTheme[],
 	names?: {
 		session_name?(): string;
 		agent_parent?(): string | undefined;
@@ -128,8 +127,7 @@ export function create_state_reader(
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),
-			theme:
-				themes.find((t) => t.name === settings.theme) ?? themes[0],
+			theme: settings.active_theme,
 			model: names?.model_name?.() ?? '',
 			check: settings.check,
 			approvals: settings.approval_values?.(),

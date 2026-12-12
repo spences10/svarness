@@ -1,57 +1,68 @@
 <script lang="ts">
-	import { theme_named, themes, type Theme } from '@svarness/view';
 	import {
-		MouseButton,
-		type KeyEvent,
-		type MouseEvent,
-	} from 'opentui-svelte/core';
-	import { untrack } from 'svelte';
+		picker_start,
+		step_picker,
+		type Theme,
+	} from '@svarness/view';
+	import { onKeyPress } from 'opentui-svelte';
+	import { onDestroy } from 'svelte';
+	import { use_dimensions } from './dimensions.ts';
+	import Text from './primitives/text.svelte';
 
 	let {
 		theme,
+		palettes,
+		onpreview,
 		onpick,
 		onclose,
 	}: {
 		theme: Theme;
-		// The theme to show now: each one browsed to, and on Esc the one
-		// the chooser opened with.
-		onpick: (theme: Theme) => void;
+		palettes: readonly Theme[];
+		onpreview: (name: string | undefined) => void;
+		onpick: (name: string) => void;
 		onclose: () => void;
 	} = $props();
 
-	// The theme to go back to on Esc.
-	const before = untrack(() => theme.name);
-
-	const options = themes.map(({ name }) => ({
-		name,
-		description: '',
-	}));
+	const dimensions = use_dimensions();
 
 	let selected = $derived(
-		themes.findIndex((option) => option.name === theme.name),
+		palettes.findIndex((option) => option.name === theme.name),
 	);
 
-	function click_row(event: MouseEvent) {
-		if (event.button !== MouseButton.LEFT || !event.currentTarget)
-			return;
-		// Each native select option occupies one row, with all rows visible.
-		const choice = themes[event.y - event.currentTarget.y];
+	const count = $derived(Math.max(1, dimensions.height - 6));
+	const start = $derived(picker_start(selected, count));
 
-		if (!choice) return;
-		onpick(choice);
+	onDestroy(() => onpreview(undefined));
+
+	function keep(option: Theme) {
+		onpick(option.name);
 		onclose();
 	}
 
-	function cancel() {
-		if (theme.name !== before) onpick(theme_named(before));
-		onclose();
+	function move(direction: 1 | -1, steps: number) {
+		selected = step_picker(
+			selected,
+			direction,
+			palettes.length,
+			steps,
+		);
+		onpreview(palettes[selected].name);
 	}
 
-	function escape(key: KeyEvent) {
-		if (key.name !== 'escape') return;
+	onKeyPress((key) => {
+		if (key.defaultPrevented || key.ctrl || key.meta) return;
+
+		if (key.name === 'up' || key.name === 'down')
+			move(key.name === 'down' ? 1 : -1, key.shift ? 5 : 1);
+		else if (key.shift) return;
+		else if (key.name === 'j' || key.name === 'k')
+			move(key.name === 'j' ? 1 : -1, 1);
+		else if (key.name === 'escape') onclose();
+		else if (key.name === 'return' || key.name === 'kpenter')
+			keep(palettes[selected]);
+		else return;
 		key.preventDefault();
-		cancel();
-	}
+	});
 </script>
 
 <box
@@ -64,32 +75,19 @@
 	paddingX={1}
 	flexShrink={0}
 >
-	<text fg={theme.muted}
-		>↑/↓ try a theme · Enter or click keeps it</text
-	>
-	<select
-		focused
-		{options}
-		selectedIndex={selected}
-		height={themes.length}
-		flexShrink={0}
-		wrapSelection
-		showDescription={false}
-		backgroundColor={theme.surface}
-		focusedBackgroundColor={theme.surface}
-		textColor={theme.text}
-		focusedTextColor={theme.text}
-		selectedBackgroundColor={theme.accent}
-		selectedTextColor={theme.background}
-		onChange={(index) => onpick(themes[index])}
-		onSelect={() => onclose()}
-		onMouseDown={click_row}
-		onKeyDown={escape}
-	></select>
-	<text
+	<Text
 		fg={theme.muted}
-		onMouseDown={(event) => {
-			if (event.button === MouseButton.LEFT) cancel();
-		}}>[Esc Cancel]</text
-	>
+		content="↑/↓ try a theme · Enter or click keeps it"
+	/>
+	{#each palettes.slice(start, start + count) as option, i (option.name)}
+		{@const active = start + i === selected}
+		<Text
+			pre
+			fg={active ? theme.background : theme.text}
+			bg={active ? theme.accent : theme.surface}
+			content={(active ? '▶ ' : '  ') + option.name}
+			onclick={() => keep(option)}
+		/>
+	{/each}
+	<Text fg={theme.muted} content="[Esc Cancel]" onclick={onclose} />
 </box>

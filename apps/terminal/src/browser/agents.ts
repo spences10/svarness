@@ -1,7 +1,7 @@
 import { page_commands } from '@svarness/app/commands/page-commands';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
-import { ended_agent, themes } from '@svarness/view';
+import { ended_agent } from '@svarness/view';
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -28,7 +28,6 @@ const unsupported = () => {
 const twin = await start_web({
 	conversation: chat,
 	settings: new Settings(),
-	themes,
 	services: {
 		session_name: () =>
 			session === 'saved' ? 'Task summary' : 'Coordinator',

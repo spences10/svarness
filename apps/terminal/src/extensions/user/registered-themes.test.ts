@@ -1,0 +1,98 @@
+import {
+	fields,
+	Settings,
+} from '@svarness/app/settings/settings.svelte';
+import { open_settings } from '@svarness/settings';
+import { open_database } from '@svarness/sqlite';
+import { themes } from '@svarness/view';
+import {
+	mkdirSync,
+	mkdtempDisposableSync,
+	unlinkSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
+import { user, user_extensions_folder } from './index.ts';
+import { UserExtensions } from './registry.ts';
+
+// Each open uses the same settings store and a fresh extension slot, as /reload does.
+test('a theme extension can be added, edited and removed without losing the saved choice', async () => {
+	using tmp = mkdtempDisposableSync(
+		join(tmpdir(), 'theme-extension-'),
+	);
+
+	using db = open_database(':memory:');
+	const store = open_settings(db);
+	const auth_path = join(tmp.path, 'auth.json');
+	const folder = user_extensions_folder(auth_path);
+	mkdirSync(folder);
+	const file = join(folder, 'desk.mjs');
+
+	const save = (keyword: string) =>
+		writeFileSync(
+			file,
+			`export default api => api.register_theme({ name: 'Desk', base: 'Paper', syntax: { keyword: '${keyword}' } })`,
+		);
+
+	const open = async () => {
+		const settings = new Settings(store);
+
+		const slot = user.start!({
+			auth_path,
+			cwd: tmp.path,
+			add_themes: (registered) => settings.add_themes(registered),
+		});
+
+		await slot.ready;
+		expect(slot.found.failed).toEqual([]);
+
+		return settings;
+	};
+
+	save('#aabbcc');
+	const first = await open();
+	expect(
+		first.choices(fields.find((f) => f.key === 'theme')!),
+	).toContainEqual({ value: 'Desk', label: 'Desk' });
+	first.set('theme', 'Desk');
+	expect(first.active_theme).toMatchObject({
+		...themes[1],
+		name: 'Desk',
+		syntax: { ...themes[1].syntax, keyword: '#aabbcc' },
+	});
+	save('#112233');
+	expect((await open()).active_theme.syntax.keyword).toBe('#112233');
+	unlinkSync(file);
+	expect((await open()).active_theme).toBe(themes[0]);
+	save('#223344');
+	expect((await open()).active_theme.name).toBe('Desk');
+});
+
+test('theme registration validates before publishing anything from the file', async () => {
+	const found = new UserExtensions();
+	const settings = new Settings();
+	found.add_themes = (registered) => settings.add_themes(registered);
+	await found.register((api) => api.register_theme({ name: 'Desk' }));
+
+	for (const invalid of [
+		{ name: themes[0].name },
+		{ name: 'Desk' },
+		{ name: 'Pending' },
+		{ name: 'Unknown base', base: 'nope' },
+		{ name: 'Bad color', markup: { link: 'red' } },
+	]) {
+		await expect(
+			found.register((api) => {
+				api.register_theme({ name: 'Pending' });
+				api.register_theme(invalid);
+			}),
+		).rejects.toThrow();
+	}
+
+	expect(settings.palettes.map((t) => t.name)).toEqual([
+		...themes.map((t) => t.name),
+		'Desk',
+	]);
+});

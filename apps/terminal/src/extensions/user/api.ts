@@ -69,6 +69,39 @@ export type ExtensionTool = {
 	): Promise<{ text: string; is_error?: boolean }>;
 };
 
+// Colours not supplied by the extension come from a built-in theme.
+export type ExtensionTheme = {
+	name: string;
+	base?: string;
+	background?: string;
+	surface?: string;
+	text?: string;
+	muted?: string;
+	accent?: string;
+	border?: string;
+	success?: string;
+	warning?: string;
+	danger?: string;
+	user?: string;
+	syntax?: Partial<
+		Record<
+			| 'keyword'
+			| 'string'
+			| 'number'
+			| 'comment'
+			| 'function'
+			| 'type'
+			| 'punctuation'
+			| 'operator'
+			| 'variable',
+			string
+		>
+	>;
+	markup?: Partial<
+		Record<'link' | 'list' | 'quote' | 'code', string>
+	>;
+};
+
 // What an extension's default export is called with.
 export type ExtensionApi = {
 	// Before any tool runs: `{ block: true }` stops the call and the model
@@ -77,6 +110,7 @@ export type ExtensionApi = {
 	// After a tool ran: `{ text }` is what the model reads instead.
 	on(event: 'tool_result', handler: ToolResultHandler): void;
 	register_tool(tool: ExtensionTool): void;
+	register_theme(theme: ExtensionTheme): void;
 	// Small things an extension needs often, and detectors svarness ships
 	// and does not use itself.
 	helpers: {

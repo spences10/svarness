@@ -4,9 +4,8 @@ import type { SettingsStore } from '@svarness/settings';
 import {
 	approval_field,
 	approval_fields,
-	spinner_speeds,
 	spinners,
-	splash_choices,
+	theme_named,
 	themes,
 	type ApprovalKey,
 	type ApprovalValues,
@@ -17,32 +16,23 @@ import {
 	thinking_levels,
 	type ModelCatalog,
 } from '../model-catalog.ts';
-import {
-	SessionModel,
-	is_model_field,
-} from './session-model.svelte.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
 import {
 	compaction_fields,
 	type CompactionChoice,
 } from './compaction-fields.ts';
+import { display_fields, theme_field } from './display-fields.ts';
 import {
 	image_fields,
 	type ImageSettingKey,
 } from './image-fields.ts';
+import type { McpServersView } from './mcp-fields.ts';
 import {
 	default_retention_days,
 	default_retention_events,
 	observability_fields,
 	type ObservabilityChoice,
 } from './observability-fields.ts';
-import {
-	storage_fields,
-	type DatabaseView,
-	type StorageChoice,
-	type StorageText,
-} from './storage-fields.ts';
-import type { McpServersView } from './mcp-fields.ts';
 import { queue_fields, type QueueChoice } from './queue-fields.ts';
 import {
 	request_fields,
@@ -56,6 +46,16 @@ import {
 	type SandboxProbeView,
 	type SandboxText,
 } from './sandbox-fields.ts';
+import {
+	SessionModel,
+	is_model_field,
+} from './session-model.svelte.ts';
+import {
+	storage_fields,
+	type DatabaseView,
+	type StorageChoice,
+	type StorageText,
+} from './storage-fields.ts';
 import {
 	parse_proxy,
 	request_settings,
@@ -127,13 +127,7 @@ const comma_list = (text: string) =>
 		.filter(Boolean);
 
 export const fields: readonly Field[] = [
-	{
-		key: 'theme',
-		label: 'Theme',
-		hint: 'Colour palette for the whole terminal.',
-		kind: 'choice',
-		options: themes.map((t) => ({ value: t.name, label: t.name })),
-	},
+	theme_field(),
 	...approval_fields,
 	{
 		key: 'check',
@@ -217,40 +211,7 @@ export const fields: readonly Field[] = [
 			{ value: 'off', label: 'Off' },
 		],
 	},
-	{
-		key: 'splash',
-		label: 'Splash',
-		hint: 'The svarness sign and start-up facts shown in an empty conversation. No animation shows them at once, already lit.',
-		kind: 'choice',
-		options: splash_choices,
-	},
-	{
-		key: 'tab_title',
-		label: 'Tab title',
-		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
-		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
-	},
-	{
-		key: 'title_spinner',
-		label: 'Title spinner',
-		hint: 'The tab title spinner while the model works.',
-		kind: 'choice',
-		options: spinners.map((s) => ({
-			value: s.value,
-			label: s.label,
-		})),
-	},
-	{
-		key: 'spinner_speed',
-		label: 'Spinner speed',
-		hint: 'Time per spinner frame in the tab title.',
-		kind: 'choice',
-		options: spinner_speeds,
-	},
+	...display_fields,
 	{
 		key: 'provider',
 		label: 'Provider',
@@ -288,7 +249,13 @@ export const fields: readonly Field[] = [
 
 // Preferences, saved as they change. The check command is per workspace.
 export class Settings {
-	theme = $state(themes[0].name);
+	#chosen = $state(themes[0].name);
+	get theme() {
+		return this.active_theme.name;
+	}
+	set theme(name: string) {
+		this.#chosen = name;
+	}
 	check = $state('');
 	diff_lines = $state('12');
 	enter_reply = $state('steer');
@@ -398,6 +365,18 @@ export class Settings {
 	#store?: SettingsStore;
 	#workspace: string;
 	catalog?: ModelCatalog;
+	palettes = $state.raw(themes);
+	add_themes(registered: typeof themes) {
+		this.palettes = [...this.palettes, ...registered];
+	}
+	// Browsing changes both screens without replacing the saved name.
+	preview_theme = $state<string>();
+	get active_theme() {
+		return theme_named(
+			this.preview_theme ?? this.#chosen,
+			this.palettes,
+		);
+	}
 
 	constructor(
 		store?: SettingsStore,
@@ -419,6 +398,7 @@ export class Settings {
 
 			if (
 				field.kind === 'choice' &&
+				field.key !== 'theme' &&
 				!field.options.some((o) => o.value === saved)
 			)
 				continue;
@@ -462,6 +442,9 @@ export class Settings {
 	// Choices the panel offers; thinking levels depend on the chosen model.
 	choices(field: Field): readonly { value: string; label: string }[] {
 		if (field.kind !== 'choice') return [];
+
+		if (field.key === 'theme')
+			return theme_field(this.palettes).options;
 
 		if (field.key !== 'thinking') return field.options;
 

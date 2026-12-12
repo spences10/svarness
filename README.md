@@ -60,8 +60,9 @@ Each line links to the page that describes it.
 - File edits the model makes, applied at once as diffs:
   [file edits](docs/file-edits.md).
 - Shell commands the model can run: [shell](docs/shell.md).
-- Your own extensions: tools, and handlers that can block or rewrite a
-  tool call: [extensions](docs/extensions.md#your-own-extensions).
+- Your own extensions: themes, tools, and handlers that can block or
+  rewrite a tool call:
+  [extensions](docs/extensions.md#your-own-extensions).
 - A command run after every turn that changed files:
   [check](docs/check.md).
 - Undo, rewind and branch:

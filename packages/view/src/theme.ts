@@ -194,8 +194,8 @@ export type ThemeData = Omit<Theme, 'syntax'> & {
 };
 
 /** The theme with this name, or the first one. */
-export const theme_named = (name: string) =>
-	themes.find((theme) => theme.name === name) ?? themes[0];
+export const theme_named = (name: string, available = themes) =>
+	available.find((theme) => theme.name === name) ?? available[0];
 
 // The theme as CSS custom properties; the page follows the terminal.
 export function theme_vars(theme: ThemeData): Record<string, string> {

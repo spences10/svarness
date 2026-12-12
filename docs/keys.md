@@ -36,7 +36,7 @@ Handler: `onKeyPress` in
 | Ctrl+P                       | Pin the newest live widget still in its reply                                    |
 | Ctrl+X                       | Unpin the newest pinned widget                                                   |
 | F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                     |
-| F6                           | Theme selector                                                                   |
+| F6                           | Theme selector: ↓/↑ or j/k preview one row, Shift+↓/↑ jumps five                 |
 | PgUp / PgDn                  | Scroll                                                                           |
 | Ctrl+End                     | Jump to the end of the log and follow new output                                 |
 | Ctrl+Home                    | Jump to the top of the log                                                       |

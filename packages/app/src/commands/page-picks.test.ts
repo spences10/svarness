@@ -170,18 +170,23 @@ test('/history and /resume list the sessions as a pick', async () => {
 		});
 });
 
-test('/theme lists the themes and choosing one sets the theme setting', async () => {
+test('/theme lists personal and built-in themes and applies the chosen palette', async () => {
+	const personal = { ...themes[0], name: 'Studio' };
+	const palettes = [...themes, personal];
+
 	const settings = new Settings();
+	settings.add_themes([personal]);
+
 	const deps = { chat: idle(), settings };
 	const listed = await run_page_command('/theme', deps);
 
 	if (listed.kind !== 'pick') throw new Error('Not a pick.');
 	expect(listed.options.map((o) => o.id)).toEqual(
-		themes.map((t) => t.name),
+		palettes.map((t) => t.name),
 	);
 
-	await apply_page_pick('theme', themes[1].name, deps);
-	expect(settings.theme).toBe(themes[1].name);
+	await apply_page_pick('theme', personal.name, deps);
+	expect(settings.active_theme).toBe(personal);
 
 	await expect(
 		apply_page_pick('theme', 'nope', deps),

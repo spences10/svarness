@@ -72,7 +72,7 @@
 		"apps/terminal/src/role-editor.svelte": 5,
 		"apps/terminal/src/settings/panel.svelte": 7,
 		"apps/terminal/src/settings/row.svelte": 19,
-		"apps/terminal/src/theme-selector.svelte": 4,
+		"apps/terminal/src/theme-selector.svelte": 1,
 		"apps/terminal/src/transcript/code-row.svelte": 3,
 		"apps/terminal/src/transcript/jump-pill.svelte": 2,
 		"apps/terminal/src/transcript/notice-box.svelte": 3,

@@ -128,6 +128,7 @@ the API:
 | `on('tool_call', handler)`          | Runs before any tool, built-in ones included. Return `{ block: true, reason }` to stop the call; the model reads it. |
 | `on('tool_result', handler)`        | Runs after a tool. Return `{ text }` to replace what the model reads.                                                |
 | `register_tool(tool)`               | Adds a tool the model may call: `name`, `description`, `parameters` (JSON Schema) and `run(args, signal)`.           |
+| `register_theme(theme)`             | Adds a named palette to `/theme` in the terminal and browser twin.                                                   |
 | `helpers.text(value)`               | An argument as text: the value when it is a string, otherwise `''`.                                                  |
 | `helpers.redact(text)`              | The text with likely secrets replaced by `[REDACTED:…]`.                                                             |
 | `helpers.destructive(command, cwd)` | Resolves to why a shell command may destroy work Git cannot restore, or undefined.                                   |
@@ -164,12 +165,38 @@ export default function (svarness: ExtensionApi) {
 }
 ```
 
-`/extensions` lists what loaded and what failed, with the reason.
-`register_tool` throws if a built-in or another registration owns the
-name. A file that fails to load leaves none of its tools or hooks
+`/extensions` lists what loaded and what failed, with the reason. Tool
+names and theme names must each be unique, including the built-ins. A
+file that fails to load leaves none of its tools, hooks or themes
 installed, and the other files still load. `/reload` picks up changes.
 
 An extension of your own cannot add slash commands or panels yet.
+
+### Register a theme
+
+Ask the harness to make a theme, or write an extension yourself:
+
+```ts
+// ~/.config/svarness/extensions/desk.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (svarness: ExtensionApi) {
+	svarness.register_theme({
+		name: 'Desk',
+		base: 'Midnight',
+		background: '#182024',
+		accent: '#86d5bd',
+		syntax: { keyword: '#ebbd88' },
+	});
+}
+```
+
+Run `/reload` in the terminal, then pick `Desk` in `/theme` on either
+screen. Only `name` is required. Omitted colours come from `base`, a
+built-in palette (`Midnight` by default). Colours are `#RRGGBB`;
+`ExtensionTheme` in
+[api.ts](../apps/terminal/src/extensions/user/api.ts) lists the
+colour, syntax and Markdown fields.
 
 ### Ask the agent to change one
 

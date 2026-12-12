@@ -1,6 +1,8 @@
+import { themes } from '@svarness/view';
+
 // Reactive settings for tests, like the terminal's Settings class.
 export class TestSettings {
-	theme = $state('Midnight');
+	active_theme = $state.raw(themes[0]);
 	check = $state('pnpm test');
 	enter_reply = $state('steer');
 	splash = $state('on');

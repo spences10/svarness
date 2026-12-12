@@ -11,7 +11,7 @@ import type { AgentsPort } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
 import { afterEach, expect, test } from 'vite-plus/test';
-import { start_web, type WebTheme } from './server.svelte.ts';
+import { start_web } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
 import type {
@@ -21,23 +21,6 @@ import type {
 	UsageSummary,
 	WireCommand,
 } from './wire/index.ts';
-
-const theme = (name: string): WebTheme => ({
-	name,
-	background: '#101724',
-	surface: '#1b2638',
-	text: '#eef3fa',
-	muted: '#adbad0',
-	accent: '#96c6ff',
-	border: '#74859e',
-	success: '#89dec1',
-	warning: '#f4c979',
-	danger: '#ffacac',
-	user: '#d4b7ff',
-	syntax: { keyword: '#d4b7ff' },
-});
-
-const themes = [theme('Midnight'), theme('Paper')];
 
 const usage: UsageSummary = {
 	totals: {
@@ -137,7 +120,6 @@ async function open(
 			},
 		},
 		settings,
-		themes,
 		build_view: options.build_view,
 		commands: options.commands,
 		extensions: options.agents && [
@@ -355,8 +337,13 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(updates).toBeLessThan(6);
 
 	// The theme follows the terminal's setting.
-	s.settings.theme = 'Paper';
-	await until(stream, state, (x) => x.theme.name === 'Paper');
+	s.settings.active_theme = {
+		...s.settings.active_theme,
+		name: 'Desk',
+		accent: '#123456',
+	};
+	await until(stream, state, (x) => x.theme.name === 'Desk');
+	expect(state.theme.accent).toBe('#123456');
 	await stream.close();
 });
 

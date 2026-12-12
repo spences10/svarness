@@ -47,6 +47,9 @@ test('the selection wraps at both ends and is -1 with nothing to pick', () => {
 	expect(step_picker(0, -1, 3)).toBe(2);
 	expect(step_picker(-1, 1, 3)).toBe(1);
 	expect(step_picker(0, 1, 0)).toBe(-1);
+	expect(step_picker(1, 1, 8, 5)).toBe(6);
+	expect(step_picker(6, 1, 8, 5)).toBe(0);
+	expect(step_picker(1, -1, 8, 5)).toBe(7);
 });
 
 test('the window scrolls only once the selection passes its last row', () => {

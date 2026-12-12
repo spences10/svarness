@@ -46,7 +46,7 @@ function open_session(with_web = true) {
 				return '';
 			},
 		},
-		with_web ? twin_launcher({ settings, themes }) : undefined,
+		with_web ? twin_launcher({ settings }) : undefined,
 		{
 			open_url: async () => (opened.push('url'), true),
 			copy_text: async () => true,

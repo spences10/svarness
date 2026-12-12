@@ -1,9 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import {
-	notice_parts,
-	themes,
-	type NoticePart,
-} from '@svarness/view';
+import { notice_parts, type NoticePart } from '@svarness/view';
 import { choose_model, model_options } from '../model-choices.ts';
 import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { AppServices, ModelServices } from '../services.ts';
@@ -168,7 +164,7 @@ export async function run_page_command(
 	if (result.kind === 'theme')
 		return page_pick(
 			'theme',
-			themes.map(({ name }) => ({
+			settings.palettes.map(({ name }) => ({
 				id: name,
 				label: name,
 				description: name === deps.settings.theme ? 'current' : '',
@@ -254,7 +250,7 @@ export async function apply_page_pick(
 	}
 
 	if (pick === 'theme') {
-		if (!themes.some((t) => t.name === id))
+		if (!settings.palettes.some((t) => t.name === id))
 			throw new Error(`No theme named ${id}.`);
 		settings.set('theme', id);
 

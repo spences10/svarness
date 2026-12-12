@@ -14,10 +14,7 @@ import { version } from './version.ts';
 // header's model name. `run` is what the commands the page runs need besides
 // the conversation and services: the app's own settings and models. Absent:
 // the page has no commands.
-export type TwinWeb = Pick<
-	WebOptions,
-	'settings' | 'themes' | 'extensions'
-> & {
+export type TwinWeb = Pick<WebOptions, 'settings' | 'extensions'> & {
 	model_name?(): string;
 	run?: Pick<PageCommandDeps, 'settings' | 'models'>;
 };
@@ -36,7 +33,6 @@ export const twin_launcher =
 					model_name: () => web.model_name?.() ?? '',
 				},
 				settings: web.settings,
-				themes: web.themes,
 				extensions: web.extensions,
 				commands: web.run && {
 					list: () => page_commands(chat),

@@ -3,11 +3,7 @@
 import { sample_image } from '@svarness/app/demo/images';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
-import {
-	approval_field,
-	approval_title,
-	themes,
-} from '@svarness/view';
+import { approval_field, approval_title } from '@svarness/view';
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
@@ -42,7 +38,6 @@ const chat = new Conversation({ model: { async reply() {} } });
 const twin = await start_web({
 	conversation: chat,
 	settings,
-	themes,
 	services: {
 		usage() {
 			throw new Error('No usage recorded.');
