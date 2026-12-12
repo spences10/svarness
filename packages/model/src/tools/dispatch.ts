@@ -136,7 +136,7 @@ async function dispatch(
 		return run_recall(call, recall, on_tool);
 
 	if (views && call.name === 'create_view')
-		return run_view(call, views, on_tool);
+		return run_view(call, views, signal, on_tool);
 
 	if (widgets && widget_tool_names.some((name) => name === call.name))
 		return run_widget(call, widgets, on_tool);

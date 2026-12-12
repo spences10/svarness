@@ -12,7 +12,7 @@ export const edit: Step = async (ctx) => {
 		'An edit is written as soon as I make it. Expand the activity summary to see the diff. In a live session, click Diagnostics for the per-file report. If a server cannot start, one warning lists all affected files. Fixing the greeting.\n\n',
 	);
 
-	const result = await run('edit_file', () =>
+	const result = await ctx.tool('edit_file', () =>
 		on_change({
 			path: 'greet.ts',
 			old_text: 'return "Hello";',
@@ -21,9 +21,9 @@ export const edit: Step = async (ctx) => {
 	);
 
 	await say(
-		result.startsWith('Updated')
+		!result.is_error
 			? `Updated \`greet.ts\` to greet by name. The check, \`node --test\`, runs right after this reply. In Compact mode, click the check result below for the test output. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
-			: `${result}\n\n`,
+			: `${result.text}\n\n`,
 	);
 	await say(next());
 };

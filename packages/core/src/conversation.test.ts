@@ -7,6 +7,7 @@ import {
 	type ChatModel,
 	type ContextStore,
 	type ReplyInput,
+	type ToolOutcome,
 } from './index.ts';
 import {
 	memory_writer,
@@ -23,9 +24,9 @@ function traced_writer(files: Record<string, string>) {
 function scripted(
 	text: string,
 	...requests: ChangeRequest[]
-): ChatModel & { inputs: ReplyInput[]; results: string[] } {
+): ChatModel & { inputs: ReplyInput[]; results: ToolOutcome[] } {
 	const inputs: ReplyInput[] = [];
-	const results: string[] = [];
+	const results: ToolOutcome[] = [];
 
 	return {
 		inputs,
@@ -100,16 +101,23 @@ test('edits and writes apply at once, reporting results to the model', async () 
 		{ path: 'a.ts', old_text: 'two', new_text: '2' },
 		{ path: 'new/b.md', contents: '# B\n' },
 		{ path: 'a.ts', old_text: 'missing', new_text: 'x' },
-		{ path: 'nope.ts', old_text: 'x', new_text: 'y' },
+		{ path: 'Created Report.md', old_text: 'x', new_text: 'y' },
 	);
 
 	const chat = new Conversation({ model, writer });
 	await chat.send('Change it');
 	expect(files).toEqual({ 'a.ts': 'one 2', 'new/b.md': '# B\n' });
-	expect(model.results[0]).toBe('Updated a.ts.');
-	expect(model.results[1]).toBe('Created new/b.md.');
-	expect(model.results[2]).toContain('not found');
-	expect(model.results[3]).toContain('does not exist');
+	expect(model.results).toEqual([
+		{ text: 'Updated a.ts.', is_error: false },
+		{ text: 'Created new/b.md.', is_error: false },
+		{ text: expect.stringContaining('not found'), is_error: true },
+		{
+			text: expect.stringContaining(
+				'Created Report.md does not exist',
+			),
+			is_error: true,
+		},
+	]);
 	const reply = chat.messages.at(-1)!;
 	expect(reply.changes?.map((c) => [c.path, c.status])).toEqual([
 		['a.ts', 'applied'],
@@ -133,7 +141,7 @@ test('an edit cannot push the complete file past the snapshot limit', async () =
 	const chat = new Conversation({ model, writer });
 
 	await chat.send('edit');
-	expect(model.results[0]).toContain('Size limit');
+	expect(model.results[0].text).toContain('Size limit');
 	expect(writes).toEqual([]);
 	expect(chat.messages.at(-1)?.changes).toBeUndefined();
 });
@@ -148,7 +156,7 @@ test('an ambiguous old_text is rejected without writing', async () => {
 	});
 
 	await new Conversation({ model, writer }).send('go');
-	expect(model.results[0]).toContain('matches 2 places');
+	expect(model.results[0].text).toContain('matches 2 places');
 	expect(writes).toEqual([]);
 });
 
@@ -179,9 +187,12 @@ test('a write outside the workspace applies at once, under its resolved path', a
 		['in.txt', 'applied'],
 	]);
 	expect(model.results).toEqual([
-		'Created /home/me/out.txt.',
-		'Created in.txt.',
-		'Cannot change unreadable: permission denied',
+		{ text: 'Created /home/me/out.txt.', is_error: false },
+		{ text: 'Created in.txt.', is_error: false },
+		{
+			text: 'Cannot change unreadable: permission denied',
+			is_error: true,
+		},
 	]);
 });
 
@@ -217,7 +228,23 @@ test('a stale write is reported and not retried', async () => {
 		writer: { ...writer, write },
 	}).send('go');
 	expect(write).toHaveBeenCalledTimes(1);
-	expect(model.results[0]).toContain('changed on disk');
+	expect(model.results[0].is_error).toBe(true);
+	expect(model.results[0].text).toContain('changed on disk');
+});
+
+test('stopping during the snapshot interrupts the edit before writing', async () => {
+	const { writer, writes } = traced_writer({});
+	const model = scripted('', { path: 'a', contents: 'new' });
+	const chat = new Conversation({ model, writer });
+	writer.snapshot = async () => {
+		chat.stop();
+		throw new Error('cancelled');
+	};
+
+	await chat.send('go');
+	expect(writes).toEqual([]);
+	expect(model.results).toEqual([]);
+	expect(chat.messages[1].text).toContain('_Stopped._');
 });
 
 test('the check runs only after turns that applied changes', async () => {

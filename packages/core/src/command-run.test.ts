@@ -1,12 +1,13 @@
 import { expect, test } from 'vite-plus/test';
 import {
+	command_failed,
 	commands_summary,
 	Conversation,
 	report_text,
 	transcript_text,
 	type ChatModel,
 	type CommandRunner,
-	type ReplyInput,
+	type ToolOutcome,
 } from './index.ts';
 
 // A runner that records what ran and streams a fixed output.
@@ -17,6 +18,8 @@ function fake_runner() {
 		cwd: '/work',
 		async run(command, { on_output, signal }) {
 			ran.push(command);
+
+			if (command === 'spawn') throw new Error('ENOENT');
 
 			if (command === 'hang')
 				await new Promise((_, reject) =>
@@ -41,13 +44,10 @@ function fake_runner() {
 
 // A model that runs the given commands in order, then says done.
 function commanding(...commands: string[]) {
-	const results: { text: string; is_error: boolean }[] = [];
-	const inputs: ReplyInput[] = [];
+	const results: ToolOutcome[] = [];
 
 	const model: ChatModel = {
 		async reply(input) {
-			inputs.push(input);
-
 			for (const command of commands) {
 				input.on_event({
 					type: 'text',
@@ -62,17 +62,17 @@ function commanding(...commands: string[]) {
 		},
 	};
 
-	return { model, results, inputs };
+	return { model, results };
 }
 
 const ticks = () => new Promise((r) => setTimeout(r, 5));
 
 function chat_for(commands: string[]) {
 	const { runner, ran } = fake_runner();
-	const { model, results, inputs } = commanding(...commands);
+	const { model, results } = commanding(...commands);
 	const chat = new Conversation({ model, shell: runner });
 
-	return { chat, ran, results, inputs };
+	return { chat, ran, results };
 }
 
 test('commands run at once and show in the reply', async () => {
@@ -99,19 +99,34 @@ test('commands run at once and show in the reply', async () => {
 	expect(chat.can_run).toBe(true);
 });
 
-test('stopping the turn stops a running command', async () => {
-	const running = chat_for(['hang']);
-	const busy = running.chat.send('wait');
+test('live and restored commands agree on exit, spawn failure and cancellation', async () => {
+	const { chat, results } = chat_for([
+		'ls',
+		'false',
+		'spawn',
+		'hang',
+	]);
+
+	const busy = chat.send('wait');
 	await ticks();
-	expect(running.chat.messages[1].commands?.[0].status).toBe(
-		'running',
-	);
-	running.chat.stop();
+	const reply = chat.messages[1];
+	expect(reply.commands?.at(-1)?.status).toBe('running');
+	chat.stop();
 	await busy;
-	expect(running.chat.messages[1].commands?.[0].status).toBe(
-		'stopped',
+	expect(reply.commands?.at(-1)?.status).toBe('stopped');
+	expect(reply.text).toContain('_Stopped._');
+	// Cancellation interrupts the model, but the stopped run is recorded.
+	expect(results.map((r) => r.is_error)).toEqual([false, true, true]);
+	expect(results[2].text).toContain('ENOENT');
+	expect(reply.commands?.[2].status).toBe('failed');
+	const failures = [false, true, true, true];
+	expect(reply.telemetry?.commands?.map(command_failed)).toEqual(
+		failures,
 	);
-	expect(running.chat.messages[1].text).toContain('_Stopped._');
+	chat.restore(JSON.parse(JSON.stringify(chat.messages)));
+	expect(chat.messages[1].commands?.map(command_failed)).toEqual(
+		failures,
+	);
 });
 
 test('a timed-out command is marked and reported', async () => {

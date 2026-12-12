@@ -2,6 +2,7 @@ import {
 	chip_label,
 	type ChatModel,
 	type ReplyInput,
+	type ToolOutcome,
 } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
 import { execFile } from 'node:child_process';
@@ -191,6 +192,11 @@ function scripted_model(
 	};
 }
 
+const text_result = (text: string): ToolOutcome => ({
+	text,
+	is_error: false,
+});
+
 export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svarness-demo-'));
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
@@ -226,21 +232,17 @@ export async function create_demo() {
 	async function tool(
 		on_event: ReplyInput['on_event'],
 		name: string,
-		run: () => Promise<string>,
+		run: () => Promise<ToolOutcome>,
 	) {
 		const call_id = `demo-${++calls}`;
 		const started_at = Date.now();
 		on_event({ type: 'tool_start', call_id, name });
-		let result = '';
-		let is_error = false;
+		let outcome: ToolOutcome = { text: '', is_error: true };
 
 		try {
-			result = await run();
+			outcome = await run();
 
-			return result;
-		} catch (error) {
-			is_error = true;
-			throw error;
+			return outcome;
 		} finally {
 			on_event({
 				type: 'tool_end',
@@ -248,8 +250,8 @@ export async function create_demo() {
 				name,
 				started_at,
 				ended_at: Date.now(),
-				is_error,
-				result_bytes: result.length,
+				is_error: outcome.is_error,
+				result_bytes: Buffer.byteLength(outcome.text),
 			});
 		}
 	}
@@ -270,7 +272,10 @@ export async function create_demo() {
 				await stream('thinking', text, on_event, signal);
 				await sleep(pause);
 			},
-			run: (name, fn) => tool(on_event, name, fn),
+			tool: (name, fn) => tool(on_event, name, fn),
+			run: async (name, fn) =>
+				(await tool(on_event, name, () => fn().then(text_result)))
+					.text,
 			head: () =>
 				say(
 					`**Step ${n} of ${tour.length} · ${tour[n - 1].title}**\n\n`,
@@ -336,16 +341,16 @@ export async function create_demo() {
 				prompt.match(/\b(?:called|named) ([\w./-]+)/i)?.[1] ??
 				'NOTES.md';
 
-			return say(
-				await tool(on_event, 'write_file', () =>
-					on_change({ path, contents: '# Notes\n' }),
-				),
+			const { text } = await tool(on_event, 'write_file', () =>
+				on_change({ path, contents: '# Notes\n' }),
 			);
+
+			return say(text);
 		}
 
 		if (/\breadme\b/i.test(prompt)) {
-			const text = await tool(on_event, 'read', () =>
-				tools.read('README.md', signal),
+			const { text } = await tool(on_event, 'read', () =>
+				tools.read('README.md', signal).then(text_result),
 			);
 
 			return say(text);

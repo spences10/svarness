@@ -78,7 +78,8 @@ function working() {
 		async reply(input) {
 			inputs.push(input);
 			results.push(
-				await input.on_change!({ path: 'a.txt', contents: 'a\n' }),
+				(await input.on_change!({ path: 'a.txt', contents: 'a\n' }))
+					.text,
 				(
 					await input.on_command!({
 						command: 'echo b > b.txt',

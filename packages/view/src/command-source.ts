@@ -1,6 +1,10 @@
 // Command output that is one source file, so it can be coloured by the
 // file's language. Anything not clearly that stays plain.
-import { max_output_chars, type CommandRun } from '@svarness/core';
+import {
+	command_failed,
+	max_output_chars,
+	type CommandRun,
+} from '@svarness/core';
 import { code_lines, path_language } from './code-lines.ts';
 import type { Segment } from './highlight.ts';
 
@@ -73,8 +77,7 @@ export function source_output(
 		'command' | 'tool' | 'status' | 'exit_code' | 'output'
 	>,
 ): SourceOutput | undefined {
-	if (run.tool || run.status !== 'done' || run.exit_code !== 0)
-		return undefined;
+	if (run.tool || command_failed(run)) return undefined;
 
 	if (!run.output || run.output.length >= max_output_chars)
 		return undefined;

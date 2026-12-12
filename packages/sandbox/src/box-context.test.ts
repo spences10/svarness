@@ -174,7 +174,7 @@ async function prompt_of(context: () => AgentContext) {
 	await model.reply({
 		messages: [{ role: 'user', text: 'Hello' }],
 		signal,
-		on_change: async () => 'ok',
+		on_change: async () => ({ text: 'ok', is_error: false }),
 		on_event: () => {},
 	});
 

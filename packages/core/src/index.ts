@@ -40,6 +40,7 @@ export type {
 	Thinking,
 	ToolDetail,
 	ToolHooks,
+	ToolOutcome,
 	ToolRecord,
 	TurnOutcome,
 	UserInput,

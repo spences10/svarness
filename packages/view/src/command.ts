@@ -1,8 +1,9 @@
 // How a shell command is shown in the terminal and the browser twin.
-import type {
-	ChangeStatus,
-	CommandRun,
-	FileChange,
+import {
+	command_failed,
+	type ChangeStatus,
+	type CommandRun,
+	type FileChange,
 } from '@svarness/core';
 import { seconds } from './format.ts';
 import {
@@ -21,15 +22,15 @@ export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
 // The heading word: what happened to the command.
 export function command_label(run: CommandRun) {
 	if (run.status === 'done')
-		return run.exit_code === 0
-			? command_ran_label
-			: command_failed_label;
+		return command_failed(run)
+			? command_failed_label
+			: command_ran_label;
 
 	return command_status_labels[run.status];
 }
 
 export function command_tone(run: CommandRun): CommandTone {
-	if (run.status === 'done' && run.exit_code === 0) return 'success';
+	if (!command_failed(run)) return 'success';
 
 	if (run.status === 'pending' || run.status === 'running')
 		return 'warning';

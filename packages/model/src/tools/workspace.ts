@@ -13,6 +13,8 @@ import {
 	type ChangeRequest,
 	type ContextStore,
 	type ExtraTool,
+	type ReplyInput,
+	type ToolOutcome,
 	type WorkspaceTools,
 } from '@svarness/core';
 
@@ -169,7 +171,7 @@ export async function run_tool(
 // oversized output is an error.
 export function bounded_result(
 	call: ToolCall,
-	output: { text: string; is_error: boolean },
+	output: ToolOutcome,
 	summary: string,
 	context?: ContextStore,
 ) {
@@ -434,7 +436,7 @@ export function change_request(
 
 export async function run_change(
 	call: ToolCall,
-	on_change: (request: ChangeRequest) => Promise<string>,
+	on_change: NonNullable<ReplyInput['on_change']>,
 	on_tool?: (name: string) => void,
 ) {
 	const request = change_request(call);
@@ -446,11 +448,7 @@ export async function run_change(
 			true,
 		);
 	on_tool?.(call.name);
-	const outcome = await on_change(request);
+	const { text, is_error } = await on_change(request);
 
-	return tool_result(
-		call,
-		outcome,
-		!/^(Created|Updated) /.test(outcome),
-	);
+	return tool_result(call, text, is_error);
 }

@@ -1,7 +1,7 @@
 import type { Step } from './step.ts';
 
 export const shell: Step = async (ctx) => {
-	const { say, run, head, next, has_git, unavailable } = ctx;
+	const { say, tool, head, next, has_git, unavailable } = ctx;
 	const { on_command } = ctx.input;
 	await head();
 
@@ -12,14 +12,9 @@ export const shell: Step = async (ctx) => {
 		`The model can run shell commands with \`run_command\`. I am running \`${command}\`, which only reads.\n\n`,
 	);
 
-	await run('run_command', async () => {
-		const { text } = await on_command({
-			command,
-			timeout_seconds: 20,
-		});
-
-		return text;
-	});
+	await tool('run_command', () =>
+		on_command({ command, timeout_seconds: 20 }),
+	);
 
 	await say(
 		[
