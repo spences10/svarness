@@ -4,7 +4,13 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ReplyInput, WorkspaceTools } from '@svarness/core';
+import type {
+	ExtraTool,
+	ExtraToolResult,
+	HookedCall,
+	ReplyInput,
+	WorkspaceTools,
+} from '@svarness/core';
 import {
 	command_tool,
 	command_tool_name,
@@ -15,7 +21,6 @@ import {
 	declared,
 	extra_tool_definitions,
 	run_extra,
-	scriptable,
 } from './extra.ts';
 import {
 	recall_tool_name,
@@ -106,7 +111,7 @@ export function offered_tools(
 	];
 }
 
-function dispatch(
+async function dispatch(
 	call: ToolCall,
 	input: ReplyInput,
 	on_tool: (name: string) => void,
@@ -151,7 +156,17 @@ function dispatch(
 		) &&
 		declared(extra_tools ?? []).find((t) => t.name === call.name);
 
-	if (extra) return run_extra(call, extra, signal, on_tool);
+	if (extra) {
+		if (call.argumentsError !== undefined || !call.arguments)
+			return tool_result(
+				call,
+				`Invalid ${call.name} arguments: expected an object.`,
+				true,
+			);
+		on_tool(call.name);
+
+		return run_extra(extra, call.arguments, signal, call.id);
+	}
 
 	if (tools)
 		return run_tool(
@@ -160,45 +175,69 @@ function dispatch(
 			signal,
 			on_tool,
 			context,
-			scriptable(extra_tools ?? []),
+			call.name === 'codemode' ? scriptable(input) : undefined,
 		);
 
 	return tool_result(call, 'No workspace tools available.', true);
 }
 
-// A call under the extensions' hooks: `before` can block it with a reason
-// the model reads, `after` can replace the text the model reads.
-async function hooked(
-	call: ToolCall,
+// The same policy applies to a model call and each extension tool a script calls.
+async function hooked<T extends ToolResultMessage | ExtraToolResult>(
+	call: HookedCall,
 	{ hooks, signal }: Pick<ReplyInput, 'hooks' | 'signal'>,
-	run: () => ToolResultMessage | Promise<ToolResultMessage>,
-): Promise<ToolResultMessage> {
-	if (!hooks || call.argumentsError !== undefined) return run();
-	const seen = { name: call.name, input: call.arguments ?? {} };
-	const reason = await hooks.before?.(seen, signal);
+	run: () => Promise<T>,
+): Promise<T | ExtraToolResult> {
+	if (!hooks) return run();
+	const reason = await hooks.before?.(call, signal);
 
-	if (reason !== undefined) return tool_result(call, reason, true);
+	if (reason !== undefined) return { text: reason, is_error: true };
 	const result = await run();
 
-	const text = result.content
-		.flatMap((block) => (block.type === 'text' ? [block.text] : []))
-		.join('\n');
+	const output =
+		'content' in result
+			? {
+					text: result.content
+						.flatMap((block) =>
+							block.type === 'text' ? [block.text] : [],
+						)
+						.join('\n'),
+					is_error: result.isError,
+				}
+			: { text: result.text, is_error: !!result.is_error };
 
-	const replaced = await hooks.after?.(
-		seen,
-		{ text, is_error: result.isError },
-		signal,
+	const text = await hooks.after?.(call, output, signal);
+
+	if (text === undefined) return result;
+
+	if ('content' in result)
+		return {
+			...result,
+			content: [
+				{ type: 'text', text },
+				...result.content.filter((block) => block.type !== 'text'),
+			],
+		};
+
+	return { ...result, text };
+}
+
+function scriptable({
+	extra_tools = [],
+	hooks,
+}: ReplyInput): ExtraTool[] {
+	const tools = extra_tools.filter(
+		(tool) => tool.codemode !== undefined,
 	);
 
-	return replaced === undefined
-		? result
-		: {
-				...result,
-				content: [
-					{ type: 'text', text: replaced },
-					...result.content.filter((block) => block.type !== 'text'),
-				],
-			};
+	if (!hooks) return tools;
+
+	return tools.map((tool) => ({
+		...tool,
+		run: (input, signal) =>
+			hooked({ name: tool.name, input }, { hooks, signal }, () =>
+				run_extra(tool, input, signal),
+			),
+	}));
 }
 
 // Runs a call. Every tool result the model reads passes here, so this is
@@ -210,9 +249,29 @@ export async function run_call(
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ) {
+	const run = () => dispatch(call, input, on_tool, tools, docs_dir);
+
+	const output =
+		call.argumentsError !== undefined
+			? await run()
+			: await hooked(
+					{ name: call.name, input: call.arguments ?? {} },
+					input,
+					run,
+				);
+
+	if ('content' in output) return { result: output };
+
 	return {
-		result: await hooked(call, input, () =>
-			dispatch(call, input, on_tool, tools, docs_dir),
+		result: tool_result(
+			call,
+			output.text,
+			!!output.is_error,
+			output.images?.map(({ data, mime }) => ({
+				type: 'image',
+				data,
+				mimeType: mime,
+			})),
 		),
 	};
 }

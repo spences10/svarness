@@ -163,9 +163,12 @@ tool calls are not.
 
 ## Calls
 
-Every MCP tool call runs at once. To stop or ask before one, add an
-extension that handles `tool_call` (see
-[extensions](extensions.md#your-own-extensions)).
+[Extension hooks](extensions.md#your-own-extensions) apply to each MCP
+call, direct or scripted. `tool_call` can block it before the server
+is contacted. `tool_result` can replace the text of a success or error
+before the model or script reads it. A blocked call has no
+`tool_result`. The outer `codemode` call has its own hooks
+([dispatch.ts](../packages/model/src/tools/dispatch.ts)).
 
 ## Sign-in
 

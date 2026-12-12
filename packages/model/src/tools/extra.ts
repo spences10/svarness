@@ -1,7 +1,10 @@
 // Tools extensions add: how they are offered and how a call runs.
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { ExtraTool } from '@svarness/core';
-import { tool_result } from './workspace.ts';
+import type { Tool } from '@earendil-works/pi-ai';
+import type {
+	ExtraTool,
+	ExtraToolResult,
+	JsonObject,
+} from '@svarness/core';
 
 // The most an extension tool may send back to the model.
 const result_limit = 32_000;
@@ -14,10 +17,6 @@ const image_limit = 7_000_000;
 // call.
 export const declared = (tools: readonly ExtraTool[]) =>
 	tools.filter((tool) => tool.codemode !== 'only');
-
-// The tools codemode scripts may call.
-export const scriptable = (tools: readonly ExtraTool[]) =>
-	tools.filter((tool) => tool.codemode !== undefined);
 
 // The tools as the model is offered them, leaving out any whose name another
 // tool already has.
@@ -39,52 +38,40 @@ export const extra_tool_definitions = (
 				],
 	);
 
+// Scripts keep the full result and substitute their own image placeholders.
 export async function run_extra(
-	call: ToolCall,
 	tool: ExtraTool,
+	args: JsonObject,
 	signal: AbortSignal,
-	on_tool: (name: string) => void,
-) {
-	if (call.argumentsError !== undefined || !call.arguments)
-		return tool_result(
-			call,
-			`Invalid ${call.name} arguments: expected an object.`,
-			true,
-		);
-	on_tool(call.name);
-
+	call_id?: string,
+): Promise<ExtraToolResult> {
 	try {
-		const { text, is_error, images } = await tool.run(
-			call.arguments,
-			signal,
-			call.id,
-		);
+		const {
+			text: raw,
+			images = [],
+			is_error,
+		} = await tool.run(args, signal, call_id);
 
-		const sent = (images ?? []).filter(
+		if (call_id === undefined) return { text: raw, images, is_error };
+
+		const sent = images.filter(
 			(image) => image.data.length <= image_limit,
 		);
 
-		const left_out = (images?.length ?? 0) - sent.length;
+		const left_out = images.length - sent.length;
+		let text = raw.slice(0, result_limit);
 
-		return tool_result(
-			call,
-			left_out > 0
-				? `${text.slice(0, result_limit)}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
-				: text.slice(0, result_limit),
-			!!is_error,
-			sent.map(({ data, mime }) => ({
-				type: 'image',
-				data,
-				mimeType: mime,
-			})),
-		);
+		if (left_out)
+			text += `\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`;
+
+		return { text, is_error, images: sent };
 	} catch (error) {
-		return tool_result(
-			call,
-			error instanceof Error && error.message
-				? error.message.slice(0, 500)
-				: `${call.name} failed.`,
-			true,
-		);
+		return {
+			text:
+				error instanceof Error && error.message
+					? error.message.slice(0, 500)
+					: `${tool.name} failed.`,
+			is_error: true,
+		};
 	}
 }
