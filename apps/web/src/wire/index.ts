@@ -18,6 +18,7 @@ export type {
 	UsageSummary,
 } from '@svarness/core';
 
+import type { ImageUpload as UploadImage } from '@svarness/core/image-limits';
 import type {
 	AgentArchive,
 	AgentRow,
@@ -169,11 +170,7 @@ export type Update = {
 };
 
 // An image the page uploads; the server checks it and measures it.
-export type UploadImage = {
-	name: string;
-	mime: string;
-	data: string;
-};
+export type { UploadImage };
 
 // A row taken back for editing, with the id of the following row if any.
 export type WireTaken = {
