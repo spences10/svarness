@@ -8,14 +8,14 @@ import {
 import { activity_field, approval_field } from '@svarness/view';
 import type { Action, UploadImage } from './index.ts';
 
-export const max_text = 100_000;
+export const max_submission_text = 100_000;
 export const max_name = 255;
 
 // Room for max_images base64 images at the size limit, plus the text (a
 // character escapes to at most six bytes of JSON).
 export const max_body =
 	Math.ceil((max_images * max_attachment_bytes * 4) / 3) +
-	max_text * 6;
+	max_submission_text * 6;
 
 const no_args = new Set(['stop', 'refresh_approvals', 'undo']);
 
@@ -54,7 +54,7 @@ function parse_submission(
 	if (typeof text !== 'string' || !text.trim())
 		return { ok: false, error: 'text must be a non-empty string.' };
 
-	if (text.length > max_text)
+	if (text.length > max_submission_text)
 		return { ok: false, error: 'text is too long.' };
 
 	if (before !== undefined && !positive_id(before))
