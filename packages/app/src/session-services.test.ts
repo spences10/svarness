@@ -5,6 +5,7 @@ import {
 	type ChatModel,
 	type WidgetSource,
 } from '@svarness/core';
+import { memory_writer } from '@svarness/core/test';
 import { open_history } from '@svarness/history';
 import { open_settings } from '@svarness/settings';
 import { Settings } from './settings/settings.svelte.ts';
@@ -459,7 +460,6 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 
 test('a resumed session shows its edits and check where they happened', async () => {
 	const stores = open_stores(':memory:');
-	const files: Record<string, string> = { 'a.ts': 'one' };
 
 	const model: ChatModel = {
 		async reply({ on_event, on_change }) {
@@ -471,24 +471,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 
 	const chat = new Conversation({
 		model,
-		writer: {
-			async resolve(path) {
-				return { path };
-			},
-			async snapshot(path) {
-				return files[path] ?? null;
-			},
-			async write(path, _before, after) {
-				files[path] = after;
-
-				return 'applied';
-			},
-			async remove(path) {
-				delete files[path];
-
-				return 'applied';
-			},
-		},
+		writer: memory_writer({ 'a.ts': 'one' }),
 		checker: async () => ({
 			command: 'pnpm test',
 			exitCode: 0,
@@ -550,25 +533,7 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 				});
 			},
 		},
-		writer: {
-			async resolve(path) {
-				return { path };
-			},
-			async snapshot(path) {
-				return files[path] ?? null;
-			},
-			async write(path, before, after) {
-				if ((files[path] ?? null) !== before) return 'stale';
-				files[path] = after;
-
-				return 'applied';
-			},
-			async remove(path) {
-				delete files[path];
-
-				return 'applied';
-			},
-		},
+		writer: memory_writer(files),
 	});
 
 	const stores = open_stores(':memory:');

@@ -9,8 +9,8 @@ import {
 	type ReplyInput,
 	type SideRequest,
 	type SummarizeInput,
-	type WorkspaceWriter,
 } from './index.ts';
+import { memory_writer } from './test/memory-writer.ts';
 
 // Conversation state as plain data, outside its proxies.
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -94,31 +94,6 @@ function model_with(used: number[]) {
 	};
 
 	return { model, inputs, summaries, plans };
-}
-
-function memory_writer(): WorkspaceWriter {
-	const files: Record<string, string> = {};
-
-	return {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot(path) {
-			return files[path] ?? null;
-		},
-		async write(path, before, after) {
-			if ((files[path] ?? null) !== before) return 'stale';
-			files[path] = after;
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files[path] !== expected) return 'stale';
-			delete files[path];
-
-			return 'applied';
-		},
-	};
 }
 
 async function three_turns(used: number[], enabled = true) {

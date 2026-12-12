@@ -1,8 +1,5 @@
-import type {
-	ChatModel,
-	ConversationOptions,
-	WorkspaceWriter,
-} from '@svarness/core';
+import type { ConversationOptions } from '@svarness/core';
+import { memory_writer } from '@svarness/core/test';
 import { until } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
@@ -12,47 +9,11 @@ import {
 	Team,
 	type TeamOptions,
 } from './index.ts';
-
-// A model whose replies the test finishes by hand.
-function held() {
-	const turns: { end: () => void }[] = [];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			turns.push({ end: () => done.resolve() });
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
-}
-
-function writer_of(): WorkspaceWriter {
-	return {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot() {
-			return null;
-		},
-		async write() {
-			return 'applied';
-		},
-		async remove() {
-			return 'applied';
-		},
-	};
-}
+import { held } from './test/held.ts';
 
 // An agent's own checkout whose close the test watches.
 function checkout(branch = 'agents/a') {
-	const writer = writer_of();
+	const writer = memory_writer();
 	const closed: string[] = [];
 
 	const opened = {
@@ -83,7 +44,7 @@ function make(parent_ports: Partial<ConversationOptions> = {}) {
 	const team = new Team({
 		parent: {
 			model: parent_model.model,
-			writer: writer_of(),
+			writer: memory_writer(),
 			...parent_ports,
 		},
 		open_workspace: async (name) => {
@@ -113,7 +74,7 @@ test('an agent in a worktree uses the ports of its checkout', async () => {
 
 test('the checkout replaces the writer, and only for what the parent has', () => {
 	const own = checkout();
-	const parent = { model: held().model, writer: writer_of() };
+	const parent = { model: held().model, writer: memory_writer() };
 
 	const options = agent_options(
 		parent,
@@ -147,7 +108,7 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 
 	const parent = {
 		model: held().model,
-		writer: writer_of(),
+		writer: memory_writer(),
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
 	};
 
@@ -252,7 +213,7 @@ test('an agent in its own checkout has no extension tools, the parent has', () =
 	).toHaveLength(1);
 	expect(
 		agent_options(parent, { name: 'a' }, undefined, {
-			writer: writer_of(),
+			writer: memory_writer(),
 		}).extra_tools!(),
 	).toEqual([]);
 });
@@ -352,7 +313,7 @@ function failing(
 					throw new Error('Model request failed');
 				},
 			},
-			writer: writer_of(),
+			writer: memory_writer(),
 		},
 		open_workspace: async () => own.opened,
 		...options,

@@ -5,8 +5,8 @@ import {
 	type CommandRunner,
 	type ViewRunner,
 	type WidgetSource,
-	type WorkspaceWriter,
 } from '@svarness/core';
+import { memory_writer } from '@svarness/core/test';
 import type { AgentsPort } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
@@ -36,31 +36,6 @@ const usage: UsageSummary = {
 	},
 	tools: [{ name: 'read', calls: 3, errors: 0, avg_ms: 12 }],
 };
-
-function memory_writer(files: Record<string, string> = {}) {
-	const writer: WorkspaceWriter = {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot(path) {
-			return files[path] ?? null;
-		},
-		async write(path, before, after) {
-			if ((files[path] ?? null) !== before) return 'stale';
-			files[path] = after;
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files[path] !== expected) return 'stale';
-			delete files[path];
-
-			return 'applied';
-		},
-	};
-
-	return { files, writer };
-}
 
 const scripted = (
 	text: string,
@@ -96,11 +71,11 @@ async function open(
 		};
 	} = {},
 ) {
-	const { files, writer } = memory_writer(options.files);
+	const files = options.files ?? {};
 
 	const conversation = new Conversation({
 		model,
-		writer,
+		writer: memory_writer(files),
 		views: options.views,
 		sources: options.sources,
 		shell: options.shell,
@@ -972,7 +947,7 @@ function team_of(...names: string[]): AgentsPort & {
 		finished: false,
 		conversation: new Conversation({
 			model: scripted(`from ${name}`),
-			writer: memory_writer().writer,
+			writer: memory_writer(),
 		}),
 	}));
 

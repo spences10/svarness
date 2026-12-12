@@ -1,52 +1,16 @@
 import { expect, test } from 'vite-plus/test';
-import type { ChatModel, WorkspaceWriter } from '@svarness/core';
+import { memory_writer } from '@svarness/core/test';
 import {
 	coordinator_tools,
 	type SandboxPlaces,
 	Team,
 } from './index.ts';
-
-// A model whose replies the test finishes by hand.
-function held() {
-	const turns: { end: () => void }[] = [];
-
-	const model: ChatModel = {
-		reply(input) {
-			const done = Promise.withResolvers<void>();
-
-			input.signal.addEventListener('abort', () =>
-				done.reject(new Error('aborted')),
-			);
-			turns.push({ end: () => done.resolve() });
-
-			return done.promise;
-		},
-	};
-
-	return { model, turns };
-}
-
-function writer_of(): WorkspaceWriter {
-	return {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot() {
-			return null;
-		},
-		async write() {
-			return 'applied';
-		},
-		async remove() {
-			return 'applied';
-		},
-	};
-}
+import { held } from './test/held.ts';
 
 // An agent's own checkout, opened by whoever the team asks.
 const out_there = (branch = 'agents/a') => ({
 	branch,
-	ports: { writer: writer_of(), sandbox: true },
+	ports: { writer: memory_writer(), sandbox: true },
 	async close() {
 		return { branch, kept: true, commits: 0, diffstat: '' };
 	},
