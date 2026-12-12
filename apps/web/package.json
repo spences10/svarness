@@ -25,6 +25,7 @@
 		"ws": "catalog:"
 	},
 	"devDependencies": {
+		"@svarness/test-support": "workspace:*",
 		"@types/ws": "catalog:",
 		"svelte-check": "catalog:",
 		"typescript": "catalog:typescript6",

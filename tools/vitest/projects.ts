@@ -42,6 +42,7 @@ const packages = [
 	'packages/talk',
 	'packages/team',
 	'packages/telemetry',
+	'packages/test-support',
 	'packages/view',
 	'packages/views',
 	'packages/workspace-host',

@@ -7,6 +7,7 @@ import {
 	type WidgetSource,
 } from '@svarness/core';
 import { memory_writer } from '@svarness/core/test';
+import { until } from '@svarness/test-support';
 import type { AgentsPort } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
@@ -146,7 +147,7 @@ function status_with_host(port: string, path: string, host: string) {
 type Event = { event: string; data: string };
 
 // Reads server-sent events from a fetch response.
-function sse(response: Response) {
+async function sse(response: Response) {
 	const reader = response.body!.getReader();
 	const decoder = new TextDecoder();
 	let buffer = '';
@@ -173,35 +174,52 @@ function sse(response: Response) {
 		return events.shift()!;
 	}
 
-	return { next, close: () => reader.cancel() };
-}
+	let state!: Snapshot;
 
-// Reads events until one satisfies `done`, folding updates into a snapshot.
-async function until(
-	stream: ReturnType<typeof sse>,
-	state: Snapshot,
-	done: (state: Snapshot) => boolean,
-) {
-	let updates = 0;
+	async function snapshot() {
+		const first = await next();
+		expect(first.event).toBe('snapshot');
+		state = JSON.parse(first.data);
 
-	for (let i = 0; i < 200 && !done(state); i++) {
-		const { event, data } = await stream.next();
-
-		if (event === 'snapshot') Object.assign(state, JSON.parse(data));
-		else {
-			updates++;
-			const update: Update = JSON.parse(data);
-			const messages = state.messages.slice(0, update.count);
-
-			for (const { index, message } of update.changes)
-				messages[index] = message;
-			Object.assign(state, update.state, { messages });
-		}
+		return true;
 	}
 
-	expect(done(state)).toBe(true);
+	await until(snapshot, undefined, 'the initial SSE snapshot');
 
-	return updates;
+	async function wait(
+		done: (state: Snapshot, event?: string) => boolean,
+	) {
+		if (done(state)) return 0;
+		let updates = 0;
+
+		async function advance() {
+			const { event, data } = await next();
+
+			if (event === 'snapshot')
+				Object.assign(state, JSON.parse(data));
+			else {
+				updates++;
+				const update: Update = JSON.parse(data);
+				const messages = state.messages.slice(0, update.count);
+
+				for (const { index, message } of update.changes)
+					messages[index] = message;
+				Object.assign(state, update.state, { messages });
+			}
+
+			return done(state, event);
+		}
+
+		await until(
+			advance,
+			undefined,
+			`SSE state matching ${String(done)}`,
+		);
+
+		return updates;
+	}
+
+	return { state, wait, next, close: () => reader.cancel() };
 }
 
 test('every request needs the token, and the Host must be loopback', async () => {
@@ -276,10 +294,8 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(response.headers.get('content-type')).toContain(
 		'text/event-stream',
 	);
-	const stream = sse(response);
-	const first = await stream.next();
-	expect(first.event).toBe('snapshot');
-	const state: Snapshot = JSON.parse(first.data);
+	const stream = await sse(response);
+	const { state } = stream;
 	expect(state.messages).toEqual([]);
 	expect(state).toMatchObject({
 		phase: 'idle',
@@ -291,9 +307,7 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	const sent = await s.post({ action: 'send', text: 'Hi' });
 	expect(sent.status).toBe(202);
 
-	const updates = await until(
-		stream,
-		state,
+	const updates = await stream.wait(
 		(x) =>
 			x.phase === 'idle' && x.messages.at(-1)?.text === 'Hello there',
 	);
@@ -313,14 +327,10 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(
 		(await s.post({ action: 'set_activity', value: 'expanded' })).ok,
 	).toBe(true);
-	await until(
-		stream,
-		state,
-		(x) => x.activity_display === 'expanded',
-	);
+	await stream.wait((x) => x.activity_display === 'expanded');
 	expect(s.settings.activity_display).toBe('expanded');
 	s.settings.activity_display = 'compact';
-	await until(stream, state, (x) => x.activity_display === 'compact');
+	await stream.wait((x) => x.activity_display === 'compact');
 
 	// The theme follows the terminal's setting.
 	s.settings.active_theme = {
@@ -328,7 +338,7 @@ test('events start with a snapshot, then deliver an update after a send', async 
 		name: 'Desk',
 		accent: '#123456',
 	};
-	await until(stream, state, (x) => x.theme.name === 'Desk');
+	await stream.wait((x) => x.theme.name === 'Desk');
 	expect(state.theme.accent).toBe('#123456');
 	await stream.close();
 });
@@ -336,25 +346,15 @@ test('events start with a snapshot, then deliver an update after a send', async 
 test('a late client gets the whole conversation, and a shrinking one gets a snapshot', async () => {
 	const s = await open(scripted('answer'));
 	await s.conversation.send('first');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-	expect(state.messages.map((m) => m.text)).toEqual([
+	const stream = await sse(await s.get('/events'));
+	expect(stream.state.messages.map((m) => m.text)).toEqual([
 		'first',
 		'answer',
 	]);
 	await s.conversation.rewind(0, { files: false });
-	let saw_snapshot = false;
-
-	while (state.messages.length) {
-		const { event, data } = await stream.next();
-
-		if (event === 'snapshot') {
-			saw_snapshot = true;
-			Object.assign(state, JSON.parse(data));
-		}
-	}
-
-	expect(saw_snapshot).toBe(true);
+	await stream.wait(
+		(x, event) => event === 'snapshot' && x.messages.length === 0,
+	);
 	await stream.close();
 });
 
@@ -445,12 +445,10 @@ test('a change applies at once and undo reverts it', async () => {
 		}),
 	);
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
 	await s.post({ action: 'send', text: 'make it' });
-	await until(
-		stream,
-		state,
+	await stream.wait(
 		(x) => x.phase === 'idle' && x.messages.length > 1,
 	);
 	expect(s.files['greet.ts']).toBe('export const hi = 1;\n');
@@ -502,12 +500,10 @@ test('a command runs at once and is sent with its output', async () => {
 		},
 	);
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
 	await s.post({ action: 'send', text: 'test' });
-	await until(
-		stream,
-		state,
+	await stream.wait(
 		(x) => x.phase === 'idle' && x.messages.length > 1,
 	);
 	expect(ran).toEqual(['pnpm test']);
@@ -548,8 +544,7 @@ test('/file serves a workspace file as plain text behind the token, and reports 
 
 test('stop closes the port and open streams', async () => {
 	const s = await open(scripted('x'));
-	const stream = sse(await s.get('/events'));
-	await stream.next();
+	const stream = await sse(await s.get('/events'));
 	s.web.stop();
 	await rejects(stream.next());
 	await rejects(
@@ -598,17 +593,16 @@ test('views are sent by hash, without the template', async () => {
 	});
 
 	await s.conversation.send('go');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
 	await stream.close();
-	expect(state.messages[1].views).toEqual([
+	expect(stream.state.messages[1].views).toEqual([
 		{
 			name: 'Summary',
 			hash: view_hash(view_source),
 			data: { title: 'Hi', rows: [{ label: 'a', value: 2 }] },
 		},
 	]);
-	expect(JSON.stringify(state)).not.toContain('<Chart');
+	expect(JSON.stringify(stream.state)).not.toContain('<Chart');
 });
 
 test('a view bundle needs the token and a hash from the conversation', async () => {
@@ -764,8 +758,8 @@ test('send validates uploaded images like the terminal path', async () => {
 test('an uploaded image reaches the conversation and is served by hash', async () => {
 	const s = await open(scripted('seen'));
 	const bytes = png_bytes(40);
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
 
 	const sent = await s.post({
 		action: 'send',
@@ -774,9 +768,7 @@ test('an uploaded image reaches the conversation and is served by hash', async (
 	});
 
 	expect(sent.status).toBe(202);
-	await until(
-		stream,
-		state,
+	await stream.wait(
 		(x) => x.phase === 'idle' && x.messages.at(-1)?.text === 'seen',
 	);
 	expect(s.conversation.messages[0].images?.[0]).toMatchObject({
@@ -820,8 +812,7 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 
 	const s = await open(scripted('ok'), { sources: [source] });
 	const pinned = s.conversation.watch('note');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state } = await sse(await s.get('/events'));
 	expect(state.widgets.map((w) => [w.id, w.pinned])).toEqual([
 		[pinned.id, true],
 	]);
@@ -861,11 +852,11 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	});
 
 	const png_data = png_bytes(4).toString('base64');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
 	expect(state.queue).toEqual([]);
 	await s.post({ action: 'send', text: 'start' });
-	await until(stream, state, (x) => x.phase === 'replying');
+	await stream.wait((x) => x.phase === 'replying');
 
 	const queued = await s.post({
 		action: 'send',
@@ -877,7 +868,7 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	expect(await queued.json()).toEqual({ ok: true, queued: true });
 	await s.post({ action: 'send', text: 'drop me' });
 	await s.post({ action: 'send', text: 'and tests', steer: true });
-	await until(stream, state, (x) => x.queue.length === 3);
+	await stream.wait((x) => x.queue.length === 3);
 	expect(state.queue.map((q) => [q.text, q.kind, q.images])).toEqual([
 		['later [Image #1]', 'message', 1],
 		['drop me', 'message', 0],
@@ -899,11 +890,7 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 		text: 'later, edited',
 		before: drop.id,
 	});
-	await until(
-		stream,
-		state,
-		(x) => x.queue[0]?.text === 'later, edited',
-	);
+	await stream.wait((x) => x.queue[0]?.text === 'later, edited');
 	expect(state.queue.map((q) => q.text)).toEqual([
 		'later, edited',
 		'drop me',
@@ -919,10 +906,10 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 
 	step();
 	expect(steered).toEqual(['and tests']);
-	await until(stream, state, (x) => x.queue.length === 0);
+	await stream.wait((x) => x.queue.length === 0);
 	await s.post({ action: 'send', text: 'after' });
 	release();
-	await until(stream, state, () => sent.length === 2);
+	await until(() => sent.length === 2);
 	expect(sent).toEqual(['start', 'after']);
 	release();
 	await stream.close();
@@ -974,8 +961,8 @@ test('the page lists agents and shows the one it opens', async () => {
 	await agents.listed[0]!.conversation!.send('task');
 	await s.conversation.send('hello');
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
 
 	expect(state.agents).toEqual([
 		{
@@ -999,7 +986,7 @@ test('the page lists agents and shows the one it opens', async () => {
 	expect(
 		(await s.post({ action: 'agent_view', name: 'fixer' })).status,
 	).toBe(200);
-	await until(stream, state, (x) => x.viewing === 'fixer');
+	await stream.wait((x) => x.viewing === 'fixer');
 	expect(state.messages[0]!.text).toBe('task');
 	expect(state.queue).toEqual([]);
 
@@ -1007,7 +994,7 @@ test('the page lists agents and shows the one it opens', async () => {
 		(await s.post({ action: 'agent_view', name: 'nobody' })).status,
 	).toBe(404);
 	expect((await s.post({ action: 'agent_view' })).status).toBe(200);
-	await until(stream, state, (x) => x.viewing === null);
+	await stream.wait((x) => x.viewing === null);
 	expect(state.messages[0]!.text).toBe('hello');
 	await stream.close();
 });
@@ -1104,12 +1091,12 @@ test('the page runs the commands the terminal lists, and only those', async () =
 		},
 	});
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
 	expect(state.commands).toEqual(list);
 
 	await s.post({ action: 'agent_view', name: 'fixer' });
-	await until(stream, state, (x) => x.viewing === 'fixer');
+	await stream.wait((x) => x.viewing === 'fixer');
 	expect(state.commands).toEqual([]);
 
 	for (const action of [
@@ -1191,8 +1178,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 
 test('without commands from the terminal the page has none and the action is refused', async () => {
 	const s = await open(scripted('ok'));
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state } = await sse(await s.get('/events'));
 	expect(state.commands).toEqual([]);
 
 	expect(

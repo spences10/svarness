@@ -5,16 +5,23 @@
 import { access } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-/**
- * Resolves once `ready` returns true. The 10 s default is generous so a
- * loaded CI machine does not fail it; pass a longer one for slow work.
- */
-export async function until(ready: () => boolean, ms = 10_000) {
-	const end = Date.now() + ms;
+/** One deadline, including pending reads, inside Vitest's 5 s default. */
+export async function until(
+	ready: () => boolean | Promise<boolean>,
+	ms = 4_000,
+	what = String(ready),
+) {
+	const timeout = Promise.withResolvers<never>();
 
-	while (!ready()) {
-		if (Date.now() > end) throw new Error('Timed out');
-		await sleep(10);
+	const timer = setTimeout(() => {
+		timeout.reject(new Error(`Timed out waiting for ${what}`));
+	}, ms);
+
+	try {
+		while (!(await Promise.race([ready(), timeout.promise])))
+			await Promise.race([sleep(10), timeout.promise]);
+	} finally {
+		clearTimeout(timer);
 	}
 }
 

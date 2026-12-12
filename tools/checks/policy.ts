@@ -187,6 +187,7 @@ export const package_policy = {
 			'@svarness/directives',
 			'@svarness/markdown',
 			'@svarness/talk',
+			'@svarness/test-support',
 			'@svarness/ui',
 			'@svarness/view',
 			'@svarness/views',
