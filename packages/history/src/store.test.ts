@@ -147,7 +147,7 @@ test('list bounds recent summaries without truncating the restorable transcript'
 	}
 });
 
-test('changes and the check result survive a reload; an oversized diff keeps only its path and status', () => {
+test('changes and checks survive a reload, but a one-byte edit can exceed the saved undo budget', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
 	const big = 'x'.repeat(200 * 1024);
@@ -180,8 +180,11 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 		{ role: 'assistant' as const, text: 'Done.', changes, check },
 	];
 
+	const live = { ...changes[2] };
 	history.save('w', 's', messages);
 	history.save('w', 's', messages);
+	// Saving must not discard the live session's undo data.
+	expect(messages[1].changes?.[2]).toEqual(live);
 	const loaded = history.load('w', 's')!;
 	expect(loaded[0]).toEqual({ role: 'user', text: 'go' });
 	expect(loaded[1].check).toEqual(check);

@@ -70,15 +70,23 @@ export function doc_href(
 	url: string,
 	from: string,
 	published: ReadonlySet<string>,
+	exists?: (path: string) => boolean,
 ) {
 	const file = linked_file(url, from);
 
 	if (!file) return undefined;
 	const doc = docs_slug(file);
 
-	return doc && published.has(doc)
-		? `${doc_path(doc)}${file.hash}`
-		: `${repository_root}${file.pathname}${file.hash}`;
+	if (doc && published.has(doc))
+		return `${doc_path(doc)}${file.hash}`;
+
+	// At compile time, check the local target before it becomes an external link.
+	if (exists && !exists(decodeURIComponent(file.pathname.slice(1))))
+		throw new Error(
+			`${doc_file(from)} links to a missing file: ${url}`,
+		);
+
+	return `${repository_root}${file.pathname}${file.hash}`;
 }
 
 const fence = /^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1 *$/gm;

@@ -20,9 +20,9 @@ pnpm run --filter @svarness/site test
   tool (`list_docs` in `packages/model/src/tools/docs.ts`). The
   sidebar order is `src/lib/docs/groups.ts`; a published doc missing
   from it fails `src/lib/server/docs.test.ts`.
-- Links in the docs: to another published doc become `/docs/<page>`;
-  to any other file lead to `github.com/spences10/svarness/blob/main/`
-  (`src/lib/docs/links.ts`).
+- Links to published docs become `/docs/<page>`. For other relative
+  links, `vite.config.ts` checks that the target exists locally before
+  `src/lib/docs/links.ts` links to it on GitHub.
 - Images: `assets/` at the repository root (`src/lib/brand.ts`).
 - Share cards: one per page and doc, drawn at build time with WASM
   Resvg in JetBrains Mono and Neon Afterglow (`src/lib/og/cards.ts`,

@@ -1,3 +1,4 @@
+import { max_diff_bytes } from '@svarness/history';
 import type { Step } from './step.ts';
 
 export const edit: Step = async (ctx) => {
@@ -32,7 +33,7 @@ export const undo: Step = async ({ say, head, next, num }) => {
 	await head();
 	await say(
 		[
-			'Every applied change keeps the text before and after, so it can be reverted.',
+			`This session keeps the file before and after each edit. Saved history omits the text if those two versions together exceed ${max_diff_bytes / 1024} KiB.`,
 			'',
 			'- `/undo` or Ctrl+Z (empty composer) reverts the latest turn with changes. Run it again to go back another turn.',
 			'- `/rewind` or Esc Esc lists turns. Enter rewinds the conversation and files, `c` only the conversation, `b` branches into a new session. Rewind to the first turn and the session stays in `/history` with an empty conversation.',
