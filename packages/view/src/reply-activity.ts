@@ -1,6 +1,7 @@
 import {
 	command_failed,
 	commands_summary,
+	diagnostics_warning,
 	read_diagnostics_summary,
 	type CommandRun,
 	type FileChange,
@@ -50,20 +51,56 @@ function receipt(
 		return { name, index: Number(index) };
 }
 
-function report_summary(heading: MarkdownNode, body?: MarkdownNode) {
+type DiagnosticFold = { summary?: string; parts: MarkdownNode[] };
+
+function display_report(
+	blocks: readonly MarkdownNode[],
+	index: number,
+	display: Map<number, false | DiagnosticFold>,
+	compact: boolean,
+) {
+	const heading = blocks[index];
+	const body = blocks[index + 1];
+
 	if (
 		heading.children.length !== 1 ||
 		body?.kind !== 'code_fence' ||
-		body.attrs.info !== 'text' ||
-		!body.closed
+		!body.closed ||
+		(body.attrs.info !== 'text' &&
+			body.attrs.info !== diagnostics_warning)
 	)
-		return undefined;
+		return;
 
 	const title = plain_text(heading);
 
-	if (heading.children[0] !== title) return undefined;
+	if (heading.children[0] !== title) return;
 
-	return read_diagnostics_summary(title, () => plain_text(body));
+	const summary = read_diagnostics_summary(title, () =>
+		plain_text(body),
+	);
+
+	if (!summary) return;
+
+	const parts = [body];
+
+	for (let i = index + 2; i < blocks.length; i++) {
+		const next = blocks[i];
+
+		if (
+			next.kind !== 'code_fence' ||
+			!next.closed ||
+			next.attrs.info !== diagnostics_warning
+		)
+			break;
+		parts.push(next);
+		display.set(next.id, false);
+	}
+
+	if (compact) display.set(heading.id, false);
+	display.set(body.id, {
+		summary: compact ? summary : undefined,
+		parts,
+	});
 }
 
 function applied_change(change?: ActivityChange) {
@@ -95,7 +132,7 @@ export function reply_activity(
 ) {
 	const owners = new Set<number>();
 	const seen = new Set<string>();
-	const display = new Map<number, false | string>();
+	const display = new Map<number, false | DiagnosticFold>();
 	const files = new Map<string, string>();
 	const finished: CommandRun[] = [];
 	const opened: CommandRun[] = [];
@@ -106,15 +143,8 @@ export function reply_activity(
 	for (const [i, block] of blocks.entries()) {
 		const { id, kind } = block;
 
-		if (compact && kind === 'paragraph') {
-			const body = blocks[i + 1];
-			const summary = report_summary(block, body);
-
-			if (summary) {
-				display.set(id, false);
-				display.set(body.id, summary);
-			}
-		}
+		if (kind === 'paragraph')
+			display_report(blocks, i, display, compact);
 
 		if (kind !== 'directive_leaf') continue;
 		const item = receipt(block, seen, owners, compact);

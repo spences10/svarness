@@ -31,8 +31,27 @@ function count_labels({
 		.join(' · ');
 }
 
-export const diagnostics_heading = (counts: DiagnosticCounts) =>
-	report_prefix + count_labels(counts);
+// Only the fence labels carry presentation. Server output and paths stay
+// literal text, including in a saved transcript or the model's context.
+export const diagnostics_warning = 'lsp-warning';
+
+const diagnostic_fence = (label: string, text: string) =>
+	['```' + label, text.replaceAll('```', "'''"), '```'].join('\n');
+
+export function diagnostics_report(
+	counts: DiagnosticCounts,
+	{ details, warnings }: { details?: string; warnings: string[] },
+) {
+	return [
+		report_prefix + count_labels(counts),
+		details && diagnostic_fence('text', details),
+		...warnings.map((warning) =>
+			diagnostic_fence(diagnostics_warning, warning),
+		),
+	]
+		.filter(Boolean)
+		.join('\n');
+}
 
 export function read_diagnostics_summary(
 	heading: string,

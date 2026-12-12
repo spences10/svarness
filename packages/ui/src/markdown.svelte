@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { diagnostics_warning } from '@svarness/core';
 	import {
 		inline_role,
 		plain_text,
@@ -14,7 +15,9 @@
 		table_layout,
 		table_rule,
 		type CodeColors,
+		type reply_activity,
 	} from '@svarness/view';
+	import CalloutBox from './callout-box.svelte';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
 	import Markdown from './markdown.svelte';
@@ -33,7 +36,7 @@
 	}: {
 		node: MarkdownNode;
 		// No entry: draw normally. False: omit. A summary: fold in place.
-		display?: ReadonlyMap<number, string | false>;
+		display?: ReturnType<typeof reply_activity>['display'];
 		open?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
@@ -352,15 +355,34 @@
 	{/if}
 {/snippet}
 
+{#snippet diagnostics(parts: MarkdownNode[])}
+	{#each parts as part (part.id)}
+		{#if part.attrs.info === diagnostics_warning}
+			<CalloutBox kind="warning" {theme}>
+				<Text
+					fg={theme.text}
+					pre
+					wrap
+					content={plain_text(part).trimEnd()}
+				/>
+			</CalloutBox>
+		{:else}
+			{@render block(part)}
+		{/if}
+	{/each}
+{/snippet}
+
 <Box flexShrink={0}>
 	{#each groups as group, i (group.key)}
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{#if group.node}
-				{@const summary = display?.get(group.node.id)}
-				{#if summary}
-					<ClickRow {summary} {theme} {open} brief>
-						{@render block(group.node)}
+				{@const report = display?.get(group.node.id)}
+				{#if report && report.summary}
+					<ClickRow summary={report.summary} {theme} {open} brief>
+						{@render diagnostics(report.parts)}
 					</ClickRow>
+				{:else if report}
+					{@render diagnostics(report.parts)}
 				{:else}
 					{@render block(group.node)}
 				{/if}

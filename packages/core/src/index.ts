@@ -84,7 +84,8 @@ export {
 } from './command-run.ts';
 
 export {
-	diagnostics_heading,
+	diagnostics_report,
+	diagnostics_warning,
 	read_diagnostics_summary,
 	type DiagnosticCounts,
 } from './diagnostics-report.ts';

@@ -1,6 +1,10 @@
 // The diagnostics of the files a turn changed, as markdown for the reply.
-import { diagnostics_heading } from '@svarness/core';
-import { check_files, diagnostic_counts } from './diagnostics.ts';
+import { diagnostics_report } from '@svarness/core';
+import {
+	check_files,
+	diagnostic_counts,
+	diagnostic_sections,
+} from './diagnostics.ts';
 import type { LspSession } from './session.ts';
 
 // Undefined when no changed file has a language server, or when the only
@@ -10,25 +14,18 @@ export async function report_changes(
 	files: readonly string[],
 	signal: AbortSignal,
 ): Promise<string | undefined> {
-	const handled = [
-		...new Set(files.map((f) => session.resolve(f))),
-	].filter((file) => session.handles(file));
+	const checks = await check_files(
+		session,
+		files.filter((file) => session.handles(file)),
+		undefined,
+		signal,
+	);
 
-	if (!handled.length) return undefined;
+	if (signal.aborted || checks.every((check) => check.quiet))
+		return undefined;
 
-	const checks = (
-		await check_files(session, handled, undefined, signal)
-	).filter((check) => !check.quiet);
-
-	if (!checks.length || signal.aborted) return undefined;
-
-	return [
-		diagnostics_heading(diagnostic_counts(checks)),
-		'```text',
-		checks
-			.map((check) => check.text)
-			.join('\n\n')
-			.replaceAll('```', "'''"),
-		'```',
-	].join('\n');
+	return diagnostics_report(
+		diagnostic_counts(checks),
+		diagnostic_sections(checks),
+	);
 }

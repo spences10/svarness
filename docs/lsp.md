@@ -70,6 +70,13 @@ the per-file report in either screen, including in saved sessions.
 Expanded shows it inline. The model reads the full report in both
 modes.
 
+Each path counts once. A server that cannot start has one warning
+listing all the files it could not check. If a turn has only
+previously reported startup failures, there is no report. Otherwise
+those files count as failed too. See
+[report.ts](../packages/lsp/src/report.ts) and
+[diagnostics.ts](../packages/lsp/src/diagnostics.ts).
+
 Files changed by a shell command are not tracked. A reply with no
 changed file that has a server shows nothing.
 
