@@ -9,6 +9,7 @@ import {
 import { memory_writer } from '@svarness/core/test';
 import { until } from '@svarness/test-support';
 import type { AgentsPort } from '@svarness/view';
+import { component_source } from '@svarness/views';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
 import { afterEach, expect, test } from 'vite-plus/test';
@@ -61,7 +62,7 @@ async function open(
 		files?: Record<string, string>;
 		views?: ViewRunner;
 		sources?: WidgetSource[];
-		build_view?: (template: string) => Promise<string>;
+		build_view?: (source: string) => Promise<string>;
 		shell?: CommandRunner;
 		agents?: AgentsPort;
 		commands?: WebOptions['commands'];
@@ -578,8 +579,8 @@ function stub_builder() {
 
 	return {
 		built,
-		build_view: async (template: string) => {
-			built.push(template);
+		build_view: async (source: string) => {
+			built.push(source);
 
 			return '(()=>{})();';
 		},
@@ -632,9 +633,10 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 	const js = await s.get(`/views/${hash}.js`);
 	expect(js.status).toBe(200);
 	expect(js.headers.get('content-type')).toContain('javascript');
-	// Cached by hash: a second request does not build again.
-	await s.get(`/views/${hash}.js`);
-	expect(stub.built).toEqual([view_source]);
+	// Both routes reuse the checked bundle.
+	expect((await s.get(`/views/${hash}.js`)).status).toBe(200);
+	expect((await s.get(`/views/${hash}.html`)).status).toBe(200);
+	expect(stub.built).toEqual([component_source(view_source)]);
 });
 
 test('a template that fails validation is refused and never built, even if stored', async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { view_is_cut } from './cut.ts';
-import { max_items } from './runtime.ts';
+import { view_is_cut as is_cut } from './cut.ts';
+import { max_items, type ViewData } from './runtime.ts';
 import { validate_template } from './validate.ts';
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -23,10 +23,13 @@ const many = (n: number) =>
 const lists = (...lengths: number[]) =>
 	Object.fromEntries(lengths.map((n, k) => [`l${k}`, rows(n)]));
 
-test('the test templates are valid', () => {
-	expect(validate_template(nested)).toEqual({ ok: true });
-	expect(validate_template(many(6))).toEqual({ ok: true });
-});
+function view_is_cut(template: string, data: ViewData) {
+	const checked = validate_template(template);
+
+	if (!checked.ok) throw new Error(checked.errors.join('\n'));
+
+	return is_cut(checked.root, data);
+}
 
 test('a view that fits is not cut', () => {
 	expect(view_is_cut(nested, groups(10, 100))).toBe(false);

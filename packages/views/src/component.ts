@@ -1,7 +1,11 @@
-import { parse, type AST } from 'svelte/compiler';
-import { each_blocks, view_shape, span } from './plan.ts';
-import type { ViewShape } from './runtime.ts';
-import { parse_checked, size_errors, type Node } from './validate.ts';
+import type { AST } from 'svelte/compiler';
+import { view_shape, span } from './plan.ts';
+import { view_library, type ViewShape } from './runtime.ts';
+import {
+	parse_checked,
+	validate_template,
+	view_components,
+} from './validate.ts';
 
 // After the template, so it reads `cut` once every list has been drawn.
 const cut_note = '\n<Cut cut={__plan.cut} />\n';
@@ -11,17 +15,10 @@ const cut_note = '\n<Cut cut={__plan.cut} />\n';
 // (__shape and __plan) go before the closing tag.
 const script_head = [
 	'<script>',
-	"\timport { get_primitives } from '@svarness/ui';",
-	"\timport Callout from '@svarness/ui/view-callout.svelte';",
-	"\timport Chart from '@svarness/ui/view-chart.svelte';",
-	"\timport Tree from '@svarness/ui/view-tree.svelte';",
-	"\timport Progress from '@svarness/ui/view-progress.svelte';",
-	"\timport Link from '@svarness/ui/view-link.svelte';",
-	"\timport Cut from '@svarness/ui/view-cut.svelte';",
-	"\timport * as __runtime from '@svarness/views/runtime';",
+	`\timport * as __runtime from '${view_library}';`,
 	'\tconst { plan_view: __plan_view, take: __list } = __runtime;',
 	'\tlet { data } = $props();',
-	'\tconst { Box, Text, Span } = get_primitives();',
+	`\tconst { ${Object.keys(view_components).join(', ')}, Cut } = __runtime.get_view_components();`,
 ];
 
 const source_of = (
@@ -71,33 +68,22 @@ const script_of = (lines: string[]) =>
 // the result does not parse back to exactly that script plus a valid
 // template.
 export function component_source(template: string): string {
-	const sized = size_errors(template);
+	const first = validate_template(template);
 
-	if (sized.length) throw new Error(sized.join(' '));
-	const first = parse_checked(template, false);
-
-	if (first.errors.length)
+	if (!first.ok)
 		throw new Error(`Invalid view template: ${first.errors[0]}`);
-	const root = parse(template, { modern: true });
-	const blocks = each_blocks(root.fragment.nodes);
 	let body = template;
 
-	for (const { block, depth } of [...blocks].sort(
-		(a, b) =>
-			span(b.block.expression)[0] - span(a.block.expression)[0],
-	)) {
-		const [start, end] = span(block.expression);
+	// Wrap from the end so each original range still points at its list.
+	for (const { start, end, depth } of first.each_ranges.toReversed())
 		body = `${body.slice(0, start)}__list(${body.slice(start, end)}, ${depth === 0 ? '__plan.top' : '__plan.nested'})${body.slice(end)}`;
-	}
 
-	const script = script_of(view_script_lines(template, root));
+	const script = script_of(view_script_lines(template, first.root));
 	const source = script + body;
 	const second = parse_checked(source, true);
-	// SAFETY: the parsed root is read structurally, as in validate.ts.
-	const instance = second.root.instance as Node | undefined;
+	const instance = second.ok && second.root.instance;
 
 	if (
-		second.errors.length ||
 		!instance ||
 		instance.start !== 0 ||
 		source.slice(0, instance.end) + '\n' !== script ||

@@ -1,14 +1,13 @@
 // Model-written views for the page. Each view runs in a sandboxed frame (see
 // frame/): one script, the prebuilt frame runtime followed by the view
 // compiled and linked against it. Nothing here is imported by the page.
-import { component_source, validate_template } from '@svarness/views';
+import { component_source } from '@svarness/views';
 import { link_view } from '@svarness/views/link';
 import { createHash } from 'node:crypto';
 import { parse } from 'es-module-lexer';
 import { compile } from 'svelte/compiler';
 import { build_frame_runtime } from './build.ts';
 import { frame_modules, frame_start } from './frame/modules.ts';
-import { invalid_view_template_text } from '@svarness/view';
 
 const max_bundles = 32;
 
@@ -33,7 +32,7 @@ function runtime(): Promise<string> {
 const default_export = /^export default function ([\w$]+)\(/m;
 
 // The view as a script that hands its component to the frame runtime.
-export function view_script(source: string): string {
+function view_script(source: string): string {
 	const code = link_view(
 		compile(source, {
 			filename: 'view.svelte',
@@ -55,48 +54,37 @@ export function view_script(source: string): string {
 	return `(() => {\n${body}\nglobalThis[Symbol.for(${JSON.stringify(frame_start)})](${name});\n})();\n`;
 }
 
-// Why a template is not valid, or undefined when it is.
-export function template_error(template: string) {
-	const checked = validate_template(template);
-
-	return checked.ok
-		? undefined
-		: invalid_view_template_text(checked.errors[0]);
+export async function build_view(template: string): Promise<string> {
+	return bundle_source(component_source(template));
 }
 
-// One script with the svelte runtime, @svarness/ui and the page's primitives in
-// it and no imports. Throws if the template is not valid.
-export async function build_view(template: string): Promise<string> {
-	const invalid = template_error(template);
-
-	if (invalid) throw new Error(invalid);
-	const script = view_script(component_source(template));
+// One script with the Svelte runtime, UI and page primitives; no imports.
+async function bundle_source(source: string): Promise<string> {
+	const script = view_script(source);
 
 	return `${await runtime()}\n${script}`;
 }
 
-// Bundles by template hash, the least recently used dropped past 32. A failed
-// build is not kept.
+// The frame's JS and HTML requests share a build only for the exact template
+// validated here. Drop failures and the least recently used past 32.
 export class ViewBundles {
 	#cache = new Map<string, Promise<string>>();
-	#build: (template: string) => Promise<string>;
+	#build: typeof bundle_source;
 
-	constructor(
-		build: (template: string) => Promise<string> = build_view,
-	) {
+	constructor(build = bundle_source) {
 		this.#build = build;
 	}
 
-	get(hash: string, template: string): Promise<string> {
-		let found = this.#cache.get(hash);
+	async get(template: string): Promise<string> {
+		let found = this.#cache.get(template);
 
-		if (found) this.#cache.delete(hash);
+		if (found) this.#cache.delete(template);
 		else {
-			found = this.#build(template);
-			found.catch(() => this.#cache.delete(hash));
+			found = this.#build(component_source(template));
+			found.catch(() => this.#cache.delete(template));
 		}
 
-		this.#cache.set(hash, found);
+		this.#cache.set(template, found);
 
 		while (this.#cache.size > max_bundles)
 			this.#cache.delete(this.#cache.keys().next().value!);

@@ -43,11 +43,7 @@ import {
 	create_agents_view,
 	create_state_reader,
 } from './state.svelte.ts';
-import {
-	build_view,
-	view_hash_pattern,
-	ViewBundles,
-} from './views.ts';
+import { view_hash_pattern, ViewBundles } from './views.ts';
 import type { CommandOutcome, WireCommand } from './wire/index.ts';
 
 export type { UsageSummary, WebTheme } from './wire/index.ts';
@@ -73,7 +69,7 @@ export type WebOptions = {
 		pick(pick: string, id: string): Promise<CommandOutcome>;
 	};
 	// Tests only: replaces the view bundler.
-	build_view?: (template: string) => Promise<string>;
+	build_view?: (source: string) => Promise<string>;
 };
 
 export async function start_web({
@@ -82,7 +78,7 @@ export async function start_web({
 	settings,
 	extensions = [],
 	commands,
-	build_view: builder = build_view,
+	build_view: builder,
 }: WebOptions): Promise<{ url: string; stop(): void }> {
 	const access = create_access();
 	let stopped = false;
@@ -205,7 +201,7 @@ export async function start_web({
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
 
-		return view_response(bundles, match[1], match[2], template);
+		return view_response(bundles, match[2], template);
 	}
 
 	// ---- images ----

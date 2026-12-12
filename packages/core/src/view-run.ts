@@ -99,7 +99,7 @@ export function view_port(
 
 		const shown = `Showing view "${label}" in your reply (${bytes} bytes of data): ${preview}`;
 
-		const text = view_is_cut(template, kept)
+		const text = view_is_cut(checked.root, kept)
 			? `${shown}\nThe view was cut: a view draws at most ${max_items} items in one list and ${max_render_items} in all, and this one held more, so the user sees only the first ones and a note saying so. Call create_view again with a smaller view.`
 			: shown;
 

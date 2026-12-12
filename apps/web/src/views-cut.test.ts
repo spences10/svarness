@@ -1,14 +1,8 @@
-import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/view-callout.svelte';
-import Chart from '@svarness/ui/view-chart.svelte';
-import Cut from '@svarness/ui/view-cut.svelte';
-import Link from '@svarness/ui/view-link.svelte';
-import Progress from '@svarness/ui/view-progress.svelte';
-import Tree from '@svarness/ui/view-tree.svelte';
+import * as library from '@svarness/ui/view-components';
 import { view_cut_text } from '@svarness/view';
 import { component_source, type ViewData } from '@svarness/views';
 import { link_view, view_modules } from '@svarness/views/link';
-import * as runtime from '@svarness/views/runtime';
+import { view_library } from '@svarness/views/runtime';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,14 +19,7 @@ const modules = {
 	'svelte/internal/server': svelte_server,
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/flags/async': {},
-	'@svarness/ui': ui,
-	'@svarness/ui/view-callout.svelte': { default: Callout },
-	'@svarness/ui/view-chart.svelte': { default: Chart },
-	'@svarness/ui/view-tree.svelte': { default: Tree },
-	'@svarness/ui/view-progress.svelte': { default: Progress },
-	'@svarness/ui/view-link.svelte': { default: Link },
-	'@svarness/ui/view-cut.svelte': { default: Cut },
-	'@svarness/views/runtime': runtime,
+	[view_library]: library,
 };
 
 // The page's view, compiled for the server so a test can read what it draws,
@@ -74,6 +61,27 @@ const groups = (outer: number, inner: number) => ({
 	groups: Array.from({ length: outer }, (_, g) =>
 		Array.from({ length: inner }, (_, i) => `g${g}-row-${i}`),
 	),
+});
+
+test('the browser frame resolves the public view components', async () => {
+	const out = await html(
+		`<Box>
+		<Text><Span>inline</Span><Link href="https://example.com">site</Link></Text>
+		<Callout text="notice" /><Chart rows={[{label: 'fruit', value: 1}]} />
+		<Tree paths={['a.ts']} /><Progress value={1} max={2} label="done" />
+	</Box>`,
+		null,
+	);
+
+	for (const text of [
+		'inline',
+		'https://example.com',
+		'notice',
+		'fruit',
+		'a.ts',
+		'done',
+	])
+		expect(out).toContain(text);
 });
 
 test('the browser twin draws a view under the budget whole, with no note', async () => {
