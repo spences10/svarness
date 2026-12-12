@@ -1,6 +1,6 @@
 import { page_commands } from '@svarness/app/commands/page-commands';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Conversation } from '@svarness/core';
+import { command_marker, Conversation } from '@svarness/core';
 import { ended_agent } from '@svarness/view';
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
@@ -62,9 +62,11 @@ const twin = await start_web({
 });
 
 async function stream_command(page: Page) {
+	chat.phase = 'replying';
+	chat.run_started_at = Date.now();
 	chat.messages.push({
 		role: 'assistant',
-		text: '::command(index=0)',
+		text: command_marker(0),
 		commands: [
 			{
 				command: 'build',
@@ -77,12 +79,24 @@ async function stream_command(page: Page) {
 
 	const live = page.getByText('▼ Output (live)');
 	const output = page.getByText('second', { exact: true });
-	await page.getByText('▸ Running command…').click();
-	await page.getByText('▶ Output (live)').waitFor();
+
+	const command = page.getByRole('button', {
+		name: /▸ Running \$ build/,
+	});
+
+	await command.waitFor();
+	assert.match(
+		await page.locator('.frame-title').innerText(),
+		/^Working… \d+s$/,
+	);
 	assert.equal(
 		await page.getByText('first', { exact: true }).count(),
 		0,
 	);
+	await command.click();
+	await live.waitFor();
+	await page.keyboard.press('Control+o');
+	await command.waitFor();
 	await page.keyboard.press('Control+o');
 	await live.waitFor();
 
@@ -94,7 +108,10 @@ async function stream_command(page: Page) {
 
 	run.status = 'done';
 	run.exit_code = 0;
-	await page.getByText('▾ 1 command run').waitFor();
+	chat.phase = 'idle';
+	chat.run_started_at = undefined;
+	await page.getByText('▸ 1 command', { exact: true }).waitFor();
+	assert.equal(await command.count(), 0);
 	await page.getByText('▼ Output (1 line)').waitFor();
 
 	// Only the reply key should distinguish the writer's transcript.
@@ -161,7 +178,7 @@ try {
 		'rgba(0, 0, 0, 0)',
 	);
 
-	const summary = page.getByText('▸ 1 command run');
+	const summary = page.getByText('▸ 1 command', { exact: true });
 	await summary.waitFor();
 	assert.equal(await output.count(), 0);
 	await summary.click();

@@ -45,6 +45,7 @@ export function record_round(
 export const untouched = (reply: ChatMessage) =>
 	!reply.text &&
 	!reply.tool_context &&
+	!reply.reads?.length &&
 	!reply.changes?.length &&
 	!reply.commands?.length &&
 	!reply.views?.length;

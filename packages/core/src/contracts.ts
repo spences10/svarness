@@ -191,6 +191,8 @@ export type ChatMessage = {
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
 	commands?: CommandRun[];
+	// Live display only. Read paths and contents stay out of saved transcripts.
+	reads?: { at: number; path: string; failed: boolean }[];
 	// Model-owned rounds and the display text they cover. Live only.
 	tool_context?: { messages: unknown[]; text_end: number };
 	// Display thinking is never used to reconstruct model messages.
@@ -277,8 +279,9 @@ export type ReplyEvent =
 	| { type: 'text'; delta: string }
 	| { type: 'thinking'; delta: string }
 	| { type: 'tool_start'; call_id: string; name: string }
-	// The model loaded a skill; the reply shows a marker for it.
+	// A skill load replaces the read of its SKILL.md.
 	| { type: 'skill'; name: string }
+	| { type: 'read'; path: string; failed: boolean }
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 

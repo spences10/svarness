@@ -1,8 +1,7 @@
 <script module lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
-	import { read_directive } from '@svarness/view';
+	import { read_directive, read_label } from '@svarness/view';
 	import type { Component } from 'svelte';
-	import { reply_parts } from './reply-parts.ts';
 	import Callout from './callout.svelte';
 	import ChangeView from './change-view.svelte';
 	import Chart from './chart.svelte';
@@ -15,6 +14,7 @@
 		type DirectiveProps,
 	} from './primitives.ts';
 	import Progress from './progress.svelte';
+	import { reply_parts } from './reply-parts.ts';
 	import SkillView from './skill-view.svelte';
 	import Tree from './tree.svelte';
 	import Usage from './usage.svelte';
@@ -55,6 +55,15 @@
 
 {#if checked.ok && visible && name === 'view'}
 	<View index={Number(checked.args.index)} {theme} />
+{:else if checked.ok && visible && name === 'read'}
+	{@const read = parts?.read?.(Number(checked.args.index))}
+	{#if read}
+		<Text
+			fg={read.failed ? theme.danger : theme.muted}
+			content={read_label(read.path, read.failed)}
+			wrap
+		/>
+	{/if}
 {:else if checked.ok && visible && Draw}
 	<Draw {node} args={checked.args} {theme} {streaming} />
 {:else if !spec?.internal}

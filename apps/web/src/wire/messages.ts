@@ -19,6 +19,7 @@ export function wire_messages(
 		})),
 		changes: m.changes?.map(wire_change),
 		commands: m.commands,
+		reads: m.reads,
 		delivery: m.delivery,
 		check: m.check,
 		thinking: m.thinking,

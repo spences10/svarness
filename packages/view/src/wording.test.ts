@@ -55,7 +55,7 @@ describe('wording is what the logic shows', () => {
 
 		expect(status_words(idle)).toBe('Ready');
 		expect(status_words({ ...idle, phase: 'replying' })).toBe(
-			'Replying… Esc to stop',
+			'Working…',
 		);
 		expect(
 			status_words({ ...idle, phase: 'checking', elapsed_ms: 4000 }),

@@ -1,4 +1,4 @@
-import type { ChatMessage } from './contracts.ts';
+import type { ChatMessage, ReplyEvent } from './contracts.ts';
 
 // Where a reply shows its edits, commands and check. The conversation appends
 // one at the moment the change, command or check result is recorded; the model
@@ -16,6 +16,26 @@ export const widget_marker = (id: number) =>
 // Names keep only characters a skill name may hold, so the marker stays one line.
 export const skill_marker = (name: string) =>
 	`\n\n::skill(name="${name.replace(/[^\w.-]/g, '')}")\n\n`;
+
+// Skills are part of the transcript. Ordinary reads only mark a position
+// in the live reply, without adding paths to saved or replayed text.
+export function record_read(
+	reply: ChatMessage,
+	event: Extract<ReplyEvent, { type: 'skill' | 'read' }>,
+) {
+	if (event.type === 'skill') {
+		reply.text += skill_marker(event.name);
+
+		return;
+	}
+
+	reply.reads ??= [];
+	reply.reads.push({
+		at: reply.text.length,
+		path: event.path,
+		failed: event.failed,
+	});
+}
 
 export const view_marker = (index: number) =>
 	`\n\n::view(index=${index})\n\n`;

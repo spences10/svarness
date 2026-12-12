@@ -3,13 +3,11 @@
 
 export const ready_text = 'Ready';
 
-export const using_text = 'Using ';
+export const working_text = 'Working…';
 
 export const esc_to_stop_text = 'Esc to stop';
 
 export const reverting_text = 'Reverting files…';
-
-export const replying_text = 'Replying…';
 
 export const checking_text = 'Running check…';
 

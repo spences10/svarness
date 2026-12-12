@@ -73,6 +73,7 @@ export type WireMessage = {
 	widgets?: WidgetRecord[];
 	views?: WireView[];
 	commands?: CommandRun[];
+	reads?: ChatMessage['reads'];
 	delivery?: ChatMessage['delivery'];
 	// Name, size and the SHA-256 of the data. The page loads the image from
 	// /images/<hash>; a restored image with no data has no hash.
@@ -151,7 +152,6 @@ export type WirePick = Extract<CommandOutcome, { kind: 'pick' }>;
 // Everything except the messages.
 export type WireScalars = {
 	phase: Phase;
-	activity: string | null;
 	activity_display: string;
 	// When the running turn was sent; null while idle.
 	run_started_at: number | null;

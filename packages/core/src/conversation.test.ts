@@ -304,6 +304,7 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 				});
 				i.on_event({ type: 'request', ...request });
 				i.on_event({ type: 'tool_end', ...tool });
+				i.on_event({ type: 'read', path: 'a.ts', failed: false });
 				expect(chat.phase).toBe('replying');
 				expect(chat.activity).toBeUndefined();
 				i.on_event({ type: 'request', ...request });
@@ -316,6 +317,9 @@ test('attaches telemetry to the assistant message, keeps it out of the transcrip
 		requests: [request, request],
 		tools: [tool],
 	});
+	expect(chat.messages[1].reads).toEqual([
+		{ at: 2, path: 'a.ts', failed: false },
+	]);
 	expect(transcript_text(chat.messages[1])).toBe('hi');
 	expect(chat.activity).toBeUndefined();
 	input.on_event({ type: 'tool_end', ...tool });

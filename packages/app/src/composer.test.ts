@@ -32,7 +32,7 @@ test('the title fits the border when the app switches padding', () => {
 });
 
 test('the border gives up the line count before the status', () => {
-	const status = 'Replying… 4s · Esc to stop';
+	const status = 'Running check… 4s · Esc to stop';
 	const hidden = { count: 12, above: true };
 	expect(composer_title(status, hidden, 80)).toBe(
 		`${status} · ↑ 12 more lines`,

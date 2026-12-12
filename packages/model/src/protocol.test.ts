@@ -746,14 +746,21 @@ test('emits request and tool records with usage and sizes, contents only in the 
 		return { ...answering('done secret-answer'), usage };
 	}, fixture());
 
+	const reads: [string, boolean][] = [];
 	await model.reply(
 		input({
 			on_event: (e) => {
+				if (e.type === 'read') reads.push([e.path, e.failed]);
+
 				if (e.type === 'request' || e.type === 'tool_end')
 					records.push(e);
 			},
 		}),
 	);
+	expect(reads).toEqual([
+		['README.md', false],
+		['missing', true],
+	]);
 	expect(records.map((r) => r.type)).toEqual([
 		'request',
 		'tool_end',

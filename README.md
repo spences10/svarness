@@ -12,10 +12,10 @@
 svarness is a conversational coding harness built with Svelte. Ask a
 question and get a streaming Markdown reply. Ask about the project and
 the model inspects it with workspace tools. Ask for a change and it
-edits files. Click the activity summary to see commands and diffs, or
-choose F2 → Activity → Expanded to keep them visible. It runs in the
-terminal, with a browser twin for the same session. Type `/` to browse
-commands.
+edits files. Click a running command for live output. Open an activity
+summary to see completed commands, reads and diffs, or choose F2 →
+Activity → Expanded to keep them visible. It runs in the terminal,
+with a browser twin for the same session. Type `/` to browse commands.
 
 ## Install and run
 

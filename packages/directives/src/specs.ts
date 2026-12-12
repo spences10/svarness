@@ -115,6 +115,14 @@ export const specs: readonly DirectiveSpec[] = [
 		internal: true,
 	},
 	{
+		name: 'read',
+		kind: 'leaf',
+		description: 'The Nth file read in this reply.',
+		args: { index: { type: 'number', required: true } },
+		example: '::read(index=0)',
+		internal: true,
+	},
+	{
 		name: 'command',
 		kind: 'leaf',
 		description:

@@ -1,15 +1,13 @@
 // Project instructions and skills, loaded the way Pi loads them: pi's own
 // loaders and prompt formatter, pointed at the `.agents` folders.
+import type { ToolCall } from '@earendil-works/pi-ai';
 import {
 	formatSkillsForPrompt,
 	loadProjectContextFiles,
 	loadSkillsFromDir,
 	type Skill,
 } from '@earendil-works/pi-coding-agent';
-import type { AgentInfo } from '@svarness/core';
-import type { ToolCall } from '@earendil-works/pi-ai';
-import type { ExtensionsInfo } from './extensions-prompt.ts';
-import { role_path } from './role-file.ts';
+import type { AgentInfo, ReplyEvent } from '@svarness/core';
 import { homedir } from 'node:os';
 import {
 	dirname,
@@ -18,6 +16,9 @@ import {
 	relative,
 	resolve,
 } from 'node:path';
+import type { ExtensionsInfo } from './extensions-prompt.ts';
+import { role_path } from './role-file.ts';
+import { workspace_input } from './tools/workspace.ts';
 
 export type AgentContext = {
 	role_file?: string;
@@ -173,19 +174,28 @@ export function agent_prompt(
 	return parts.join('\n\n');
 }
 
-// The name of the listed skill a `read` call opens, if any. The path may be
-// absolute, start with ~/ or be relative to the workspace.
-export function skill_read(call: ToolCall, context: AgentContext) {
-	const path =
-		call.name === 'read' ? call.arguments?.path : undefined;
+// A successful skill load gets a skill receipt instead of a second read row.
+export function read_receipt(
+	call: ToolCall,
+	failed: boolean,
+	context?: AgentContext,
+): ReplyEvent | undefined {
+	if (call.name !== 'read') return;
+	const path = workspace_input(call, 'path');
 
-	if (call.argumentsError !== undefined || !path) return undefined;
-	const text = `${JSON.stringify(path)}`.slice(1, -1);
+	if (!path) return;
 
-	const full = text.startsWith('~/')
-		? join(context.home, text.slice(2))
-		: resolve(context.cwd, text);
+	if (!failed && context) {
+		const full = path.startsWith('~/')
+			? join(context.home, path.slice(2))
+			: resolve(context.cwd, path);
 
-	return skills_for_model(context).find((s) => s.filePath === full)
-		?.name;
+		const skill = skills_for_model(context).find(
+			(s) => s.filePath === full,
+		);
+
+		if (skill) return { type: 'skill', name: skill.name };
+	}
+
+	return { type: 'read', path, failed };
 }

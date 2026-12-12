@@ -118,8 +118,7 @@ export const command_one_line = (command: string) =>
 export const cut_to = (text: string, room: number) =>
 	text.length <= room ? text : `${text.slice(0, room - 1)}…`;
 
-// A closed card leaves room for the status and exit details. The composer
-// and the browser clip the whole line themselves.
+// A closed card leaves room for the status and exit details.
 export function fit_command(run: CommandRun, room?: number) {
 	const line = command_one_line(run.command);
 

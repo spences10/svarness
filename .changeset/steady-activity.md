@@ -2,6 +2,6 @@
 'svarness': patch
 ---
 
-Group adjacent activity where it happened and show the running command
-on the composer. Keep live output folded until opened and omit empty
-thinking rows in the terminal and browser twin.
+Show running commands in the reply and elapsed time in the composer.
+Group completed activity in place, keep live output folded until
+opened and omit empty thinking rows in the terminal and browser twin.

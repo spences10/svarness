@@ -1,7 +1,12 @@
 // Output stays closed unless the user opens it or the command fails.
 import type { ChatMessage, CommandRun } from '@svarness/core';
 import { fromStore, writable } from 'svelte/store';
-import { opens_failed, output_summary } from './command.ts';
+import {
+	command_label,
+	fit_command,
+	opens_failed,
+	output_summary,
+} from './command.ts';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
 
@@ -21,9 +26,11 @@ function fold_for(run: CommandRun) {
 	return fold;
 }
 
-// Explicit choices survive a change from running to failed.
+// A live row can open before it has output. When it finishes silently
+// there's no output toggle left, so don't pin an empty card in the group.
 export const is_open = (run: CommandRun) =>
-	fold_for(run).current ?? opens_failed(run);
+	(run.status === 'running' || !!run.output) &&
+	(fold_for(run).current ?? opens_failed(run));
 
 export function flip(run: CommandRun) {
 	fold_for(run).current = !is_open(run);
@@ -42,9 +49,20 @@ export function carry_command_folds(
 	});
 }
 
-// "▶ Output (12 lines)": the line that opens and closes the output.
-export function output_toggle(run: CommandRun, open: boolean) {
+// While running, the command itself opens the output. Keep long scripts
+// short even on wide screens; opening the row shows the full command.
+export function output_toggle(
+	run: CommandRun,
+	open: boolean,
+	room = Infinity,
+) {
 	const key = newest_run(source()) === run ? ' · ^O' : '';
+
+	if (!open && run.status === 'running') {
+		const width = Math.min(room, 80) - 2 - key.length;
+
+		return `▸ ${command_label(run)} ${fit_command(run, width)}${key}`;
+	}
 
 	return `${open ? '▼' : '▶'} ${output_summary(run)}${key}`;
 }
@@ -61,7 +79,10 @@ function newest_run(messages: readonly WithCommands[]) {
 		const message = messages[i];
 
 		if (message.role !== 'assistant') continue;
-		const run = message.commands?.findLast((c) => c.output);
+
+		const run = message.commands?.findLast(
+			(c) => c.status === 'running' || c.output,
+		);
 
 		if (run) return run;
 	}

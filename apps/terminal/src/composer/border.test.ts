@@ -14,20 +14,14 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 		'\u00a0modular-app-features\u00a0',
 	);
 
-	// The title takes the left of the rule: 'Replying… Esc to stop'.
-	const cut = name_label(
-		'modular-app-features',
-		'Replying… Esc to stop',
-		40,
-	);
+	const status = 'Working… 12s';
+	const cut = name_label('modular-app-features', status, 30);
 
 	expect(cut.startsWith('\u00a0modular')).toBe(true);
 	expect(cut.endsWith('…\u00a0')).toBe(true);
-	expect(string_width(cut)).toBeLessThanOrEqual(40 - 4 - 23 - 1);
+	expect(string_width(cut)).toBeLessThanOrEqual(30 - 4 - 14 - 1);
 	expect(name_label('modular-app-features', '', 8)).toBe('');
-	expect(
-		name_label('modular-app-features', 'Replying… Esc to stop', 30),
-	).toBe('');
+	expect(name_label('modular-app-features', status, 20)).toBe('');
 
 	// The lines the composer hides share the rule with the status.
 	expect(
@@ -208,21 +202,19 @@ test('a long paste grows to a third of the terminal and counts the rest', async 
 	}
 });
 
-test('a narrow border keeps the status and gives up the count, and the name with it', async () => {
+test('a narrow border fits the timer and hidden line count during a reply', async () => {
 	const { ui, close } = await composer_app(
 		44,
 		'modular-app-features',
 		'',
 		24,
-		// A turn that never answers, so the status names Esc while the draft
-		// sits in the box: the one time the status matters most.
 		() => new Promise<void>(() => {}),
 	);
 
 	try {
 		await ui.mockInput.typeText('question');
 		ui.mockInput.pressEnter();
-		await frame_with(ui, 'Replying…');
+		await frame_with(ui, 'Working…');
 		await ui.mockInput.pasteBracketedText(
 			Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join(
 				'\n',
@@ -233,17 +225,8 @@ test('a narrow border keeps the status and gives up the count, and the name with
 		const { top } = composer_box(frame);
 		const rule = frame.split('\n').find((line) => line.includes('╭'));
 
-		// The border drops a whole title that does not fit rather than
-		// clipping it, so the title is cut to what it draws: the frame still
-		// fits the terminal, and the status survives the cut.
-		expect(top).toContain('Replying…');
-		expect(top).toContain('Esc to stop');
-		expect(top).toContain('…');
-		expect(top).not.toContain('more lines');
-
-		// The status and the count take the whole rule, so the session name on
-		// the right has no room and is left out.
-		expect(top).not.toContain('modular');
+		expect(top).toMatch(/Working… \d+s · ↑ \d+ more lines/);
+		expect(frame).toContain('Esc stop');
 
 		expect(string_width(rule ?? '')).toBeLessThanOrEqual(44);
 	} finally {

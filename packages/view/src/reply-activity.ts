@@ -1,8 +1,8 @@
 import {
 	command_failed,
-	commands_summary,
 	diagnostics_warning,
 	read_diagnostics_summary,
+	type ChatMessage,
 	type CommandRun,
 	type FileChange,
 } from '@svarness/core';
@@ -83,6 +83,7 @@ function display_report(
 type ActivityMessage = {
 	commands?: readonly CommandRun[];
 	changes?: readonly ActivityChange[];
+	reads?: ChatMessage['reads'];
 };
 
 // The first receipt keeps its row. Failures and output opened with Ctrl+O
@@ -91,9 +92,12 @@ class ActivityGroup {
 	parts: MarkdownNode[] = [];
 	visible: MarkdownNode[] = [];
 	opened: CommandRun[] = [];
-	finished: CommandRun[] = [];
 	files = new Map<string, string>();
+	commands = 0;
+	edits = 0;
+	reads = 0;
 	skills = 0;
+	failed = 0;
 
 	add(
 		block: MarkdownNode,
@@ -104,15 +108,29 @@ class ActivityGroup {
 		if (name === 'command') {
 			const run = message.commands?.[index];
 
-			if (!run || run.status === 'pending') return false;
-			const done = run.status !== 'running';
+			if (
+				!run ||
+				run.status === 'pending' ||
+				run.status === 'running'
+			)
+				return false;
+			this.commands++;
 
-			if (done) this.finished.push(run);
-
-			if (run.error || (done && command_failed(run)))
+			if (run.error || command_failed(run)) {
+				this.failed++;
 				this.visible.push(block);
-			else if (is_open(run)) {
+			} else if (is_open(run)) {
 				this.opened.push(run);
+				this.visible.push(block);
+			}
+		} else if (name === 'read') {
+			const read = message.reads?.[index];
+
+			if (!read) return false;
+			this.reads++;
+
+			if (read.failed) {
+				this.failed++;
 				this.visible.push(block);
 			}
 		} else if (name === 'change') {
@@ -123,11 +141,15 @@ class ActivityGroup {
 
 			if (status !== 'applied' || error || omitted)
 				this.visible.push(block);
-			else if (!this.files.has(path))
-				this.files.set(
-					path,
-					change_label(status, is_created(change)),
-				);
+			else {
+				this.edits++;
+
+				if (!this.files.has(path))
+					this.files.set(
+						path,
+						change_label(status, is_created(change)),
+					);
+			}
 		} else if (name === 'skill') this.skills++;
 		else return false;
 		this.parts.push(block);
@@ -136,7 +158,7 @@ class ActivityGroup {
 	}
 
 	fold(display: Display) {
-		const { parts, visible, opened, finished, skills, files } = this;
+		const { parts, visible, opened, files } = this;
 
 		if (visible.length === parts.length && !opened.length) return;
 
@@ -145,11 +167,7 @@ class ActivityGroup {
 			parts,
 			visible,
 			opened,
-			summary: activity_counts(
-				skills,
-				commands_summary(finished),
-				files.size,
-			),
+			summary: activity_counts(this),
 			paths: Array.from(
 				files,
 				([path, label]) => `${label} ${path}`,

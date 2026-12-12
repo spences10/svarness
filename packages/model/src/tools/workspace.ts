@@ -87,20 +87,12 @@ export function tool_result(
 	};
 }
 
-export async function run_tool(
-	tools: WorkspaceTools,
+// Execution and the activity row use the same validated argument.
+export function workspace_input(
 	call: ToolCall,
-	signal: AbortSignal,
-	on_tool?: (name: string) => void,
-	context?: ContextStore,
-	// Extension tools a codemode script may call.
-	script_tools?: readonly ExtraTool[],
+	field: 'code' | 'path',
 ) {
-	const { name, arguments: args } = call;
-
-	if (name !== 'read' && name !== 'list' && name !== 'codemode')
-		return tool_result(call, 'Unknown workspace tool.', true);
-	const field = name === 'codemode' ? 'code' : 'path';
+	const args = call.arguments;
 	const input = args?.[field];
 
 	if (
@@ -113,7 +105,29 @@ export async function run_tool(
 		input.length >
 			(field === 'code' ? max_script_chars : path_limit) ||
 		input.includes('\0')
-	) {
+	)
+		return;
+
+	return input;
+}
+
+export async function run_tool(
+	tools: WorkspaceTools,
+	call: ToolCall,
+	signal: AbortSignal,
+	on_tool?: (name: string) => void,
+	context?: ContextStore,
+	// Extension tools a codemode script may call.
+	script_tools?: readonly ExtraTool[],
+) {
+	const { name } = call;
+
+	if (name !== 'read' && name !== 'list' && name !== 'codemode')
+		return tool_result(call, 'Unknown workspace tool.', true);
+	const field = name === 'codemode' ? 'code' : 'path';
+	const input = workspace_input(call, field);
+
+	if (!input) {
 		return tool_result(
 			call,
 			`Invalid ${name} arguments: expected one non-empty, bounded ${field} string.`,

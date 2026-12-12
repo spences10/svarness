@@ -36,7 +36,7 @@ import type {
 } from './contracts.ts';
 import type { ConversationOptions } from './conversation-options.ts';
 import { reply_tools, type ExtraTool } from './extra-tools.ts';
-import { skill_marker } from './markers.ts';
+import { record_read } from './markers.ts';
 import { MessageQueue, type QueueKind } from './queue.svelte.ts';
 import { record_telemetry } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
@@ -317,8 +317,8 @@ export class Conversation {
 			if (reply.thinking) reply.thinking.text += event.delta;
 		} else if (event.type === 'tool_start')
 			this.activity = event.name;
-		else if (event.type === 'skill')
-			reply.text += skill_marker(event.name);
+		else if (event.type === 'skill' || event.type === 'read')
+			record_read(reply, event);
 		else record_telemetry(reply, event);
 
 		if (event.type === 'tool_end') this.activity = undefined;

@@ -20,8 +20,6 @@ test('the key line is the shared list for the terminal', () => {
 type Chat = Parameters<typeof status_text>[0];
 
 const chat = (over: Partial<Chat> = {}): Chat => ({
-	activity: undefined,
-	messages: [],
 	phase: 'replying' satisfies Conversation['phase'],
 	run_started_at: 1_000,
 	...over,
@@ -30,17 +28,8 @@ const chat = (over: Partial<Chat> = {}): Chat => ({
 test('the composer title carries the running turn time, in step with the clock', () => {
 	const at = (ms: number) => () => ms;
 
-	expect(status_text(chat(), '', at(5_000))).toBe(
-		'Replying… 4s · Esc to stop',
-	);
-
-	expect(status_text(chat(), '', at(76_000))).toBe(
-		'Replying… 1m 15s · Esc to stop',
-	);
-
-	expect(
-		status_text(chat({ activity: 'read_file' }), '', at(3_000)),
-	).toBe('Using read_file · 2s');
+	expect(status_text(chat(), '', at(5_000))).toBe('Working… 4s');
+	expect(status_text(chat(), '', at(76_000))).toBe('Working… 1m 15s');
 
 	expect(
 		status_text(chat({ phase: 'checking' }), '', at(3_000)),

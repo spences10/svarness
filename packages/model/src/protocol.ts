@@ -14,9 +14,8 @@ import type {
 	SteerMessage,
 	WorkspaceTools,
 } from '@svarness/core';
-import { skill_read, type AgentContext } from './agent-context.ts';
+import { read_receipt, type AgentContext } from './agent-context.ts';
 import { create_context_view } from './context-breakdown.ts';
-import { bundled_docs_dir } from './tools/docs.ts';
 import { without_images } from './images.ts';
 import { reply_parts, system_prompt } from './prompt.ts';
 import {
@@ -26,6 +25,7 @@ import {
 } from './request-events.ts';
 import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
+import { bundled_docs_dir } from './tools/docs.ts';
 
 export async function consume_stream(
 	events: AsyncIterable<AssistantMessageEvent>,
@@ -344,11 +344,9 @@ export function bind_model(
 
 					on_event(finished_tool(call, started_at, result));
 
-					// Reading a listed SKILL.md is how a skill loads; show it.
-					const skill =
-						!result.isError && loaded && skill_read(call, loaded);
+					const receipt = read_receipt(call, result.isError, loaded);
 
-					if (skill) on_event({ type: 'skill', name: skill });
+					if (receipt) on_event(receipt);
 					round.push(result);
 				}
 

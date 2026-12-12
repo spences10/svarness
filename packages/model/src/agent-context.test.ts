@@ -4,7 +4,6 @@ import type {
 	ToolCall,
 } from '@earendil-works/pi-ai';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -13,6 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import {
 	agent_info,
 	agent_prompt,
@@ -314,6 +314,7 @@ test('the prompt lists the skill and reading its SKILL.md announces it, by any p
 		'<name>release</name>',
 	);
 	expect(skill_names(relative.events)).toEqual(['release']);
+	expect(relative.events.some((e) => e.type === 'read')).toBe(false);
 	// No dedicated tool: the model's own read tool is the way in.
 	expect(
 		relative.requests[0].tools?.map((t) => t.name),

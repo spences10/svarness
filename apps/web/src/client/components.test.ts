@@ -491,14 +491,12 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 	const closed = transcript(message);
 
 	expect(closed).toContain('1 skill loaded');
-	expect(closed).toContain(
-		'2 commands run, 1 failed · 1 file changed',
-	);
+	expect(closed).toContain('2 commands · 2 edits · 1 failed');
 	expect(closed.indexOf('1 skill loaded')).toBeLessThan(
 		closed.indexOf('Before.'),
 	);
 	expect(closed.indexOf('Before.')).toBeLessThan(
-		closed.indexOf('2 commands run'),
+		closed.indexOf('2 commands'),
 	);
 	expect(closed).toContain('aria-expanded="false"');
 
@@ -523,7 +521,28 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 	expect(full).toContain('Check passed');
 	expect(full).toContain('boom');
 	expect(full.match(/>changed</g)).toHaveLength(2);
-	expect(full).not.toContain('1 file changed');
+	expect(full).not.toContain('2 edits');
+});
+
+test('read paths are plain text, grouped where they occurred, with failures visible', () => {
+	const text = '::command(index=0)';
+
+	const message = {
+		text: text + '\n\nDone.',
+		commands: [passed_run],
+		reads: [
+			{ at: 0, path: 'before.ts', failed: false },
+			{ at: text.length, path: 'missing.ts', failed: true },
+		],
+	};
+
+	const compact = transcript(message);
+	expect(compact).toContain('▸ 1 command · 2 reads · 1 failed');
+	expect(compact).not.toContain('before.ts');
+	expect(compact).toContain('Read failed missing.ts');
+	expect(transcript(message, false)).toMatch(
+		/Read before.ts.*pnpm run lint.*Read failed missing.ts.*Done\./s,
+	);
 });
 
 test('a command shows as a block with a click row for its output; one a saved session left pending is still drawn', () => {
@@ -580,7 +599,7 @@ test('a command card counts its output lines like the terminal, opens when it fa
 		commands: [{ ...run, status: 'running' as const }],
 	});
 
-	expect(live).toContain('▶ Output (live)');
+	expect(live).toContain('▸ Running $ pnpm test');
 	expect(live).not.toContain('>a b c<');
 });
 
@@ -897,11 +916,11 @@ test('the composer frame shows the status on the left of its top border, the nam
 		...props,
 		busy: true,
 		session_name: '',
-		status: 'Replying… 1m 15s · Esc to stop',
+		status: 'Working… 1m 15s',
 	});
 
 	expect(running).toContain(
-		'<span class="frame-title" role="status">Replying… 1m 15s · Esc to stop</span>',
+		'<span class="frame-title" role="status">Working… 1m 15s</span>',
 	);
 	expect(running).toContain('Enter steer · ^Enter queue · Esc stop');
 });

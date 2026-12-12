@@ -61,24 +61,29 @@
 		flexShrink={0}
 		backgroundColor={theme.surface}
 	>
-		<Box flexShrink={0} scroll_x>
-			<Text fg={color} pre={open} wrap={open}
-				><Span bold>{command_label(run)}</Span>
-				<Span fg={theme.text}
-					>{open ? command_line(run) : fit_command(run, room())}</Span
+		{@const live = run.status === 'running'}
+		{#if !live || open}
+			<Box flexShrink={0} scroll_x>
+				<Text fg={color} pre={open} wrap={open}
+					><Span bold>{command_label(run)}</Span>
+					<Span fg={theme.text}
+						>{open
+							? command_line(run)
+							: fit_command(run, room())}</Span
+					>
+					<Span fg={theme.muted}>{command_detail(run)}</Span></Text
 				>
-				<Span fg={theme.muted}>{command_detail(run)}</Span></Text
-			>
-		</Box>
+			</Box>
+		{/if}
 		{#if run.error}<Text fg={theme.danger} content={run.error} />{/if}
-		{#if run.output}
+		{#if live || run.output}
 			<Text
-				fg={theme.muted}
-				content={output_toggle(run, open)}
+				fg={live && !open ? color : theme.muted}
+				content={output_toggle(run, open, room())}
 				expanded={open}
 				onclick={() => flip(run)}
 			/>
-			{#if open}
+			{#if open && run.output}
 				{@const tail = output_tail(
 					run.output,
 					parts?.diff_lines() ?? 12,

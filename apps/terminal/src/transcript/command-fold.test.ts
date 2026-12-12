@@ -67,11 +67,12 @@ test.each([44, 110])(
 		await ask(ui);
 
 		const closed = await ui.frame('Done.');
-		expect(closed).toContain('▸ 3 commands run, 1 failed');
+		const summary = '▸ 3 commands · 1 failed';
+		expect(closed).toContain(summary);
 		expect(closed).toContain('boom');
 		expect(closed).not.toContain('Ran $');
 
-		await click_on(ui, closed, '3 commands run');
+		await click_on(ui, closed, summary);
 		const details = await ui.frame('Ran $ last');
 		expect(details).toContain('Ran $ first');
 		expect(details.indexOf('Ran $ first')).toBeLessThan(
@@ -83,7 +84,7 @@ test.each([44, 110])(
 
 		ui.ctrl('o');
 		const output = await ui.frame('▼ Output (1 line) · ^O');
-		await click_on(ui, output, '3 commands run');
+		await click_on(ui, output, '3 commands');
 		const again = await ui.gone('Ran $');
 		expect(again).toContain('boom');
 		expect(again).toContain('Done.');
@@ -113,15 +114,13 @@ test.each([44, 110])(
 			],
 		});
 
-		const summary = '2 commands run';
+		const summary = '2 commands';
 
 		const row = (frame: string) =>
 			frame.split('\n').findIndex((line) => line.includes(summary));
 
 		const before = await ui.frame('Done.');
-		expect(before).toMatch(
-			/Intro.*2 commands run.*After.*1 command run/s,
-		);
+		expect(before).toMatch(/Intro.*2 commands.*After.*1 command/s);
 		await click_on(ui, before, summary);
 		const opened = await ui.frame('Ran $ second');
 		expect(row(opened)).toBe(row(before));
@@ -173,33 +172,46 @@ test('a failed command opens with its error in view, and Ctrl+O closes it', asyn
 	await ui.gone('error: boom');
 });
 
-test('the composer shows the live command without replacing completed activity', async () => {
-	const { promise: hold, resolve: finish } =
-		Promise.withResolvers<void>();
+test.each([44, 110])(
+	'live commands stay in the reply at %i columns',
+	async (width) => {
+		const { promise: hold, resolve: finish } =
+			Promise.withResolvers<void>();
 
-	await using ui = await commands(
-		{
-			lint: { output: 'ok\n', exit_code: 0 },
-			build: { output: 'working\n', exit_code: 0, hold },
-		},
-		90,
-		'compact',
-	);
+		const script = `build; ${'git status; '.repeat(12)}echo last`;
 
-	try {
-		await ask(ui);
-		const live = await ui.frame('Running $ build');
-		expect(live).toContain('▸ 1 command run');
-		expect(live).not.toContain('Thinking…');
-		expect(live).not.toContain('Output (live)');
-		finish();
+		await using ui = await commands(
+			{
+				lint: { output: 'ok\n', exit_code: 0 },
+				[script]: { output: 'compiling\n', exit_code: 0, hold },
+			},
+			width,
+			'compact',
+		);
 
-		const done = await ui.frame('▸ 2 commands run');
-		expect(done).not.toContain('$ build');
-	} finally {
-		finish();
-	}
-});
+		try {
+			await ask(ui);
+			const live = await ui.frame('▸ Running $ build');
+			expect(live).toMatch(
+				/▸ 1 command.*▸ Running \$ build[^\n]*… · \^O.*╭[^\n]*Working… \d+s/s,
+			);
+			expect(live.match(/\$ build/g)).toHaveLength(1);
+			expect(live).not.toContain('echo last');
+			expect(live).not.toContain('Output (live)');
+			await click_on(ui, live, '▸ Running');
+			const open = await ui.frame('compiling');
+			expect(open).toContain('last');
+			ui.ctrl('o');
+			await ui.gone('compiling');
+			finish();
+
+			const done = await ui.frame('▸ 2 commands');
+			expect(done).not.toContain('$ build');
+		} finally {
+			finish();
+		}
+	},
+);
 
 test('Ctrl+O keeps a running command open when it fails', async () => {
 	await using ui = await render_transcript({ activity: 'expanded' });
@@ -216,7 +228,7 @@ test('Ctrl+O keeps a running command open when it fails', async () => {
 			},
 		],
 	});
-	await ui.frame('▶ Output (live)');
+	await ui.frame('▸ Running $ build');
 	ui.ctrl('o');
 	await ui.frame('▼ Output (live)');
 
@@ -238,8 +250,8 @@ test('a running command keeps its output folded through completion', async () =>
 
 	try {
 		await ask(ui);
-		const live = await ui.frame('▶ Output (live)');
-		expect(live).toContain('Running $ build');
+		const live = await ui.frame('▸ Running $ build');
+		expect(live).not.toContain('Output (live)');
 		expect(live).not.toContain('row 10');
 		expect(live).not.toContain('earlier lines');
 		finish();

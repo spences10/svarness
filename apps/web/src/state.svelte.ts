@@ -125,7 +125,6 @@ export function create_state_reader(
 
 		const scalars: WireScalars = {
 			phase: chat.phase,
-			activity: chat.activity ?? null,
 			activity_display: settings.activity_display,
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,

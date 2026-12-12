@@ -271,7 +271,7 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 test('a demo edit applies at once, shows the inline diff and the check result', () =>
 	with_demo(async (ui, chat, cwd) => {
 		const frame = await fix_greeting(ui, chat);
-		const summary = '▸ 1 file changed';
+		const summary = '▸ 1 edit';
 		expect(frame).toContain(summary);
 		expect(frame.split('Edited greet.ts')).toHaveLength(2);
 		expect(frame).toMatch(
@@ -283,7 +283,7 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return "Hello";');
-		expect(details.split('\n')[row]).toContain('▾ 1 file changed');
+		expect(details.split('\n')[row]).toContain('▾ 1 edit');
 		// The anchored diff pushes the check below the viewport.
 		ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End
 		expect(await frame_with(ui, 'Check passed')).toContain(
@@ -389,7 +389,7 @@ test('a command runs at once, and the reply shows its block and its output', asy
 		);
 
 		expect(ran).toEqual(['pnpm test']);
-		expect(done).toContain('▸ 1 command run');
+		expect(done).toContain('▸ 1 command');
 		expect(done).not.toContain('Ran $ pnpm test');
 		ui.mockInput.pressKey('o', { ctrl: true });
 		const output = await ui.waitForFrame((s) => s.includes('3 pass'));
@@ -429,7 +429,7 @@ test('Esc stops a streaming reply', async () => {
 		await ui.mockInput.typeText('long question');
 		ui.mockInput.pressEnter();
 		await ready;
-		await ui.waitForFrame((s) => s.includes('Esc to stop'));
+		await ui.waitForFrame((s) => s.includes('Esc stop'));
 		ui.mockInput.pressEscape();
 		await ui.waitForFrame(
 			(s) =>
@@ -524,7 +524,7 @@ test('a slow reply with no reasoning text only shows progress in the composer', 
 	try {
 		await ui.mockInput.typeText('q');
 		ui.mockInput.pressEnter();
-		const waiting = await frame_with(ui, 'Replying…');
+		const waiting = await frame_with(ui, 'Working…');
 		expect(waiting).not.toContain('Thinking…');
 		expect(await frame_with(ui, 'Answer')).not.toContain(
 			'Thought for',
@@ -566,13 +566,12 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	try {
 		await keys.typeText('Explain this');
 		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Replying…'));
+		await frame_with(ui, 'Working…');
 		input.on_event({
 			type: 'tool_start',
 			call_id: 'c',
 			name: 'read',
 		});
-		await ui.waitForFrame((s) => s.includes('Using read'));
 		input.on_event({
 			type: 'text',
 			delta: '## Outline\n\nSome **bold** and `inline` text.\n\n',
@@ -582,6 +581,8 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 			s.includes('Some bold and inline text.'),
 		);
 
+		expect(markdown).toContain('Working…');
+		expect(markdown).not.toContain('Using read');
 		expect(markdown).not.toContain('**bold**');
 		// Left in the composer, not queued: it must survive the updates.
 		await keys.typeText('next question');
@@ -953,7 +954,7 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 	try {
 		await ui.mockInput.typeText('original question');
 		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Replying…'));
+		await frame_with(ui, 'Working…');
 		reject(Error('Unavailable'));
 		await ui.waitForFrame(
 			(s) =>
@@ -961,7 +962,7 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 				s.includes('original question'),
 		);
 		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Replying…'));
+		await frame_with(ui, 'Working…');
 		await ui.mockInput.typeText('new draft');
 		reject(Error('Still unavailable'));
 		await ui.waitForFrame(
@@ -1374,9 +1375,9 @@ test('the guided tour runs end to end, step by step', async () => {
 			);
 			await frame_with(ui, 'Check passed', 20_000);
 			frame = await settled('Next: step 6, Undo, rewind and branch');
-			expect(frame).toContain('▸ 1 file changed');
+			expect(frame).toContain('▸ 1 edit');
 			keys.pressKey('t', { ctrl: true });
-			frame = await frame_with(ui, '▾ 1 file changed');
+			frame = await frame_with(ui, '▾ 1 edit');
 
 			for (const value of [
 				'Edited greet.ts',

@@ -21,6 +21,22 @@ export type TranscriptMessage = Omit<
 	views?: readonly unknown[];
 };
 
+// Only the display gets read markers. Neither file paths nor markers enter
+// the model's transcript, and the parser still sees an append-only stream.
+export function display_reply({ text, reads }: TranscriptMessage) {
+	if (!reads?.length) return text;
+	let result = '';
+	let start = 0;
+
+	for (const [index, { at }] of reads.entries()) {
+		result +=
+			text.slice(start, at) + `\n\n::read(index=${index})\n\n`;
+		start = at;
+	}
+
+	return result + text.slice(start);
+}
+
 // Components receive data through contexts the app sets; they import no stores.
 
 // What one reply holds: the edits, check, widgets and views its markers
@@ -29,6 +45,7 @@ export type TranscriptMessage = Omit<
 export type ReplyParts<Change = FileChange, View = ViewRecord> = {
 	changes(): readonly Change[] | undefined;
 	command(index: number): CommandRun | undefined;
+	read?(index: number): { path: string; failed: boolean } | undefined;
 	check(): CheckResult | undefined;
 	// Independent details follow Activity and Ctrl+T, not the group click.
 	compact?(): boolean;

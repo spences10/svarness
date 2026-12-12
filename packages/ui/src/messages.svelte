@@ -105,7 +105,7 @@
 				{width}
 			/>
 		{/if}
-		{#if message.text}
+		{#if message.text || message.reads?.length}
 			<Reply
 				{message}
 				{streaming}

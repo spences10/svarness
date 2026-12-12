@@ -52,7 +52,7 @@ test.skipIf(!perf)(
 		try {
 			await ui.mockInput.typeText('Summarize');
 			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) => s.includes('Replying…'));
+			await ui.waitForFrame((s) => s.includes('Working…'));
 			const quarter = Math.floor(long_text.length / 4 / 4);
 			const marks: number[] = [];
 			const started = performance.now();

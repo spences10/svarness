@@ -132,7 +132,7 @@ test(
 				s.includes('Next: step 11'),
 			);
 
-			expect(closed).toContain('▸ 1 command run');
+			expect(closed).toContain('▸ 1 command');
 			expect(closed).toContain('A command runs at once');
 			ui.mockInput.pressKey('t', { ctrl: true });
 

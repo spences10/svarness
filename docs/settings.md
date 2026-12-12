@@ -150,7 +150,7 @@ The Sandbox row opens these; the MCP servers row is described above.
 | Setting       | Values                             | Default  | Notes                                                                                                                              |
 | ------------- | ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                 |
-| Activity      | Compact, Expanded                  | Compact  | Compact folds adjacent skills, commands and diffs in place. Click Diagnostics for the [per-file report](lsp.md).                   |
+| Activity      | Compact, Expanded                  | Compact  | Compact folds adjacent skills, reads, finished commands and diffs. Click Diagnostics for the [per-file report](lsp.md).            |
 | Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds (the twin folds at 40, with no setting) |
 | Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside       |
 | Tab title     | On, Off                            | On       | Terminal and browser tab title: state, session name, project (see below)                                                           |

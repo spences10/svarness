@@ -5,6 +5,7 @@
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import {
+		display_reply,
 		set_reply_parts,
 		type TranscriptMessage,
 	} from './reply-parts.ts';
@@ -32,11 +33,13 @@
 	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
 
+	const text = $derived(display_reply(message));
+
 	// Effects do not run when the page renders to a string.
-	untrack(() => doc.sync(message.text, !streaming));
+	untrack(() => doc.sync(text, !streaming));
 
 	$effect.pre(() => {
-		const current = message.text;
+		const current = text;
 		const done = !streaming;
 		untrack(() => doc.sync(current, done));
 	});
@@ -47,6 +50,7 @@
 
 	set_reply_parts({
 		changes: () => message.changes,
+		read: (index) => message.reads?.[index],
 		command: (index) => message.commands?.[index],
 		check: () => message.check,
 		compact: () => compact,
