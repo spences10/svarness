@@ -150,7 +150,7 @@ export const package_policy = {
 
 	// Voice input: speech-provider adapters, their keys and the recorder.
 	'@svarness/talk': {
-		packages: ['@svarness/model'],
+		packages: ['@svarness/core', '@svarness/model'],
 	},
 
 	// What the app does, with no renderer: settings, commands, status and

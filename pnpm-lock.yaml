@@ -726,6 +726,9 @@ importers:
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
     devDependencies:
       '@svarness/test-support':
         specifier: workspace:*
@@ -932,6 +935,9 @@ importers:
 
   packages/talk:
     dependencies:
+      '@svarness/core':
+        specifier: workspace:*
+        version: link:../core
       '@svarness/model':
         specifier: workspace:*
         version: link:../model

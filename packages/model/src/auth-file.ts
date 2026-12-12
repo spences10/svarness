@@ -1,3 +1,4 @@
+import { json_parser } from '@svarness/core/json-parser';
 import {
 	chmodSync,
 	lstatSync,
@@ -89,7 +90,9 @@ const secret_fields = v.fallback(
 	{},
 );
 
-const credentials_schema = v.record(v.string(), secret_fields);
+const parse_credentials = json_parser(
+	v.record(v.string(), secret_fields),
+);
 
 // Masking reads without creating or fixing files. Each missing or
 // unreadable file contributes no secrets, independently of the others.
@@ -99,18 +102,6 @@ function credential_text(path: string) {
 	} catch {
 		return '';
 	}
-}
-
-function parse_credentials<Schema extends v.GenericSchema>(
-	schema: Schema,
-	json: string,
-): v.InferOutput<Schema> | undefined {
-	const parsed = v.safeParse(
-		v.pipe(v.string(), v.parseJson(), schema),
-		json,
-	);
-
-	return parsed.success ? parsed.output : undefined;
 }
 
 export const talk_path = (auth_path: string) =>
@@ -130,25 +121,23 @@ const talk_schema = v.object({
 
 export type TalkFile = v.InferOutput<typeof talk_schema>;
 
+const parse_talk = json_parser(talk_schema);
+
 export function parse_talk_file(json: string): TalkFile {
-	return (
-		parse_credentials(talk_schema, json) ?? {
-			enabled: false,
-			providers: {},
-		}
-	);
+	return parse_talk(json) ?? { enabled: false, providers: {} };
 }
 
 export const sandbox_keys_path = (auth_path: string) =>
 	join(dirname(auth_path), 'sandboxes.json');
 
-const keys_file_schema = v.object({
-	keys: v.fallback(v.record(v.string(), v.string()), {}),
-});
+const parse_keys = json_parser(
+	v.object({
+		keys: v.fallback(v.record(v.string(), v.string()), {}),
+	}),
+);
 
 export const sandbox_key_entries = (path: string) =>
-	parse_credentials(keys_file_schema, credential_text(path))?.keys ??
-	{};
+	parse_keys(credential_text(path))?.keys ?? {};
 
 export const mcp_auth_path = (auth_path: string) =>
 	join(dirname(auth_path), 'mcp-auth.json');
@@ -163,21 +152,18 @@ const sign_in_schema = v.looseObject({
 	),
 });
 
-const sign_ins_schema = v.object({
-	servers: v.fallback(v.record(v.string(), sign_in_schema), {}),
-});
+const parse_sign_ins = json_parser(
+	v.object({
+		servers: v.fallback(v.record(v.string(), sign_in_schema), {}),
+	}),
+);
 
 export const read_sign_ins = (path: string) =>
-	parse_credentials(sign_ins_schema, credential_text(path))
-		?.servers ?? {};
+	parse_sign_ins(credential_text(path))?.servers ?? {};
 
 // Read afresh for each event, including credentials rotated mid-session.
 export function stored_secrets(path: string): string[] {
-	const models = parse_credentials(
-		credentials_schema,
-		credential_text(path),
-	);
-
+	const models = parse_credentials(credential_text(path));
 	const talk = parse_talk_file(credential_text(talk_path(path)));
 	const servers = read_sign_ins(mcp_auth_path(path));
 

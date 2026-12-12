@@ -1,6 +1,7 @@
 // Dictation from the browser twin. The page records and sends audio over a
 // socket; the terminal holds the keys and opens the speech session, so a
 // key never reaches the page. No Node or DOM imports: both sides use this.
+import { json_parser } from '@svarness/core/json-parser';
 import * as v from 'valibot';
 import type { SpeechHandlers, SpeechSession } from './provider.ts';
 
@@ -15,17 +16,7 @@ const state_schema = v.object({
 
 export type TalkWebState = v.InferOutput<typeof state_schema>;
 
-// GET /ext/talk/state's body, or undefined when it is not a state.
-export function parse_talk_state(
-	body: string,
-): TalkWebState | undefined {
-	const parsed = v.safeParse(
-		v.pipe(v.string(), v.parseJson(), state_schema),
-		body,
-	);
-
-	return parsed.success ? parsed.output : undefined;
-}
+export const parse_talk_state = json_parser(state_schema);
 
 // Terminal to page, as JSON text frames. error: the session stopped and
 // nothing more will arrive. done: the last transcript after finish arrived.
@@ -41,7 +32,7 @@ const event_schema = v.variant('kind', [
 
 export type TalkSocketEvent = v.InferOutput<typeof event_schema>;
 
-const frame_schema = v.pipe(v.string(), v.parseJson(), event_schema);
+export const parse_talk_event = json_parser(event_schema);
 
 // Page to terminal: binary frames of mono s16 PCM at sample_rate, then
 // one of these as text.
@@ -111,13 +102,4 @@ export function open_talk_socket(
 			ended = true;
 		},
 	};
-}
-
-// A frame from the terminal, or undefined when it is not one.
-export function parse_talk_event(
-	data: string,
-): TalkSocketEvent | undefined {
-	const parsed = v.safeParse(frame_schema, data);
-
-	return parsed.success ? parsed.output : undefined;
 }

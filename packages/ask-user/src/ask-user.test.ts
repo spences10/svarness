@@ -182,6 +182,8 @@ test('a page sees the question, answers it, and sees it clear', async () => {
 });
 
 test('frames parse only when they are the protocol', () => {
+	expect(parse_ask_event('not json')).toBeUndefined();
+	expect(parse_ask_command('not json')).toBeUndefined();
 	expect(parse_ask_event('{"kind":"idle"}')).toEqual({
 		kind: 'idle',
 	});
