@@ -194,6 +194,19 @@ test.each([44, 110])(
 				(s) => s.includes('type error') && s.includes('Skill loaded'),
 			);
 			expect(chat.messages[0].text).toBe(text);
+			chat.restore([
+				{
+					role: 'assistant',
+					text: text.replace('Done.', 'Restored.'),
+				},
+			]);
+
+			const restored = await ui.waitForFrame((s) =>
+				s.includes('Restored.'),
+			);
+
+			expect(restored).not.toContain('Skill loaded');
+			expect(restored).not.toContain('type error');
 		} finally {
 			await ui.dispose();
 			chat.dispose();
@@ -293,6 +306,41 @@ test('compact activity replaces the live command line with a count when it finis
 		expect(done).not.toContain('$ build');
 	} finally {
 		finish();
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
+test('Ctrl+O keeps a running command open when it fails', async () => {
+	const { chat, ui } = await show([], {});
+
+	try {
+		chat.messages.push({
+			role: 'assistant',
+			text: '::command(index=0)',
+			commands: [
+				{
+					command: 'build',
+					cwd: '.',
+					output: 'build error\n',
+					status: 'running',
+				},
+			],
+		});
+		await ui.waitForFrame((s) => s.includes('▶ Output (live)'));
+		ui.mockInput.pressKey('o', { ctrl: true });
+		await ui.waitForFrame((s) => s.includes('▼ Output (live)'));
+		const run = chat.messages[0].commands![0];
+		run.status = 'done';
+		run.exit_code = 1;
+
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('Failed $ build'),
+		);
+
+		expect(frame).toContain('▼ Output (1 line)');
+		expect(frame).toContain('build error');
+	} finally {
 		await ui.dispose();
 		chat.dispose();
 	}

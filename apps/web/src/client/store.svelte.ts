@@ -5,6 +5,7 @@ import type {
 	TraceSpanDetail,
 	WidgetRecord,
 } from '@svarness/core';
+import { carry_command_folds } from '@svarness/view';
 import type {
 	Action,
 	CommandOutcome,
@@ -139,9 +140,20 @@ export class Session {
 		this.viewing = state.viewing ?? null;
 	}
 
+	#message(index: number, message: WireMessage) {
+		const previous = this.messages[index];
+
+		if (previous?.key === message.key)
+			carry_command_folds(previous, message);
+
+		return message;
+	}
+
 	apply_snapshot(snapshot: Snapshot) {
 		const { messages, ...state } = snapshot;
-		this.messages = messages;
+		this.messages = messages.map((message, index) =>
+			this.#message(index, message),
+		);
 		this.#scalars(state);
 	}
 
@@ -149,7 +161,7 @@ export class Session {
 		const next = this.messages.slice(0, update.count);
 
 		for (const { index, message } of update.changes)
-			next[index] = message;
+			next[index] = this.#message(index, message);
 		this.messages = next;
 		this.#scalars(update.state);
 	}

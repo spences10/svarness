@@ -118,9 +118,9 @@ export function create_state_reader(
 		const viewed = team?.viewed();
 		const chat = viewed?.conversation ?? coordinator;
 
-		const messages = wire_messages(
-			$state.snapshot(chat.messages),
-			caches,
+		// Assign keys before snapshotting loses the conversation's object identities.
+		const messages = $state.snapshot(
+			wire_messages(chat.messages, caches),
 		);
 
 		const scalars: WireScalars = {

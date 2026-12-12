@@ -6,9 +6,10 @@ import type { WireMessage } from './index.ts';
 
 export function wire_messages(
 	messages: readonly ChatMessage[],
-	{ image_hash, wire_change } = create_wire_caches(),
+	{ image_hash, wire_change, message_key } = create_wire_caches(),
 ): WireMessage[] {
 	return messages.map((m) => ({
+		key: message_key(m),
 		role: m.role,
 		text: m.text,
 		images: m.images?.map((image) => ({

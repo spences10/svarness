@@ -1022,9 +1022,9 @@ test("a teammate's report shows its text and one collapsed row of its commands, 
 
 test('a finished reply shows how long it took; the streaming one does not', () => {
 	const messages: WireMessage[] = [
-		{ role: 'user', text: 'hi' },
-		{ role: 'assistant', text: 'one', took_ms: 2300 },
-		{ role: 'assistant', text: 'two', took_ms: 500 },
+		{ key: 0, role: 'user', text: 'hi' },
+		{ key: 1, role: 'assistant', text: 'one', took_ms: 2300 },
+		{ key: 2, role: 'assistant', text: 'two', took_ms: 500 },
 	];
 
 	const done = html(Transcript, { messages, busy: false });
@@ -1080,7 +1080,10 @@ test('with the Splash setting off, an empty conversation has no sign', () => {
 // Unlike `html`, keeps every newline and space.
 const bubble = (text: string) => {
 	return render(Transcript, {
-		props: { messages: [{ role: 'user', text }], busy: false },
+		props: {
+			messages: [{ key: 0, role: 'user', text }],
+			busy: false,
+		},
 	}).body.replace(/<!--[\s\S]*?-->/g, '');
 };
 

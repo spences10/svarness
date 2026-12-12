@@ -42,6 +42,7 @@ export {
 export { clip_unbroken } from './clip-unbroken.ts';
 
 export {
+	carry_command_folds,
 	fit_command,
 	flip,
 	is_open,

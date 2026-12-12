@@ -63,6 +63,8 @@ export type WireThinking = {
 };
 
 export type WireMessage = {
+	// Stable across stream updates, never reused for a restored reply.
+	key: number;
 	role: 'user' | 'assistant';
 	text: string;
 	changes?: WireChange[];

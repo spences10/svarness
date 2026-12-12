@@ -37,15 +37,20 @@ export function create_conversation(theme: ThemeData) {
 		push(state);
 	};
 
+	let next_key = 0;
+
+	const add = (message: Omit<ReelMessage, 'key'>) =>
+		show({
+			messages: [...state.messages, { ...message, key: next_key++ }],
+		});
+
 	/** The reply being written, made if the last message is the user's. */
 	const reply_index = () => {
 		const last = state.messages.at(-1);
 
 		if (last?.role === 'assistant') return state.messages.length - 1;
 
-		show({
-			messages: [...state.messages, { role: 'assistant', text: '' }],
-		});
+		add({ role: 'assistant', text: '' });
 
 		return state.messages.length - 1;
 	};
@@ -65,8 +70,7 @@ export function create_conversation(theme: ThemeData) {
 		},
 		show,
 		edit_reply,
-		add: (message: ReelMessage) =>
-			show({ messages: [...state.messages, message] }),
+		add,
 		reset() {
 			state = empty(theme);
 			push(state);

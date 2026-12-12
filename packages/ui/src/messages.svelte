@@ -1,6 +1,6 @@
 <script
 	lang="ts"
-	generics="M extends { role: 'user' | 'assistant'; text: string; images?: readonly { name: string; hash?: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly ActivityChange[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
+	generics="M extends { key?: number; role: 'user' | 'assistant'; text: string; images?: readonly { name: string; hash?: string }[]; commands?: readonly CommandRun[]; telemetry?: Telemetry; took_ms?: number; thinking?: unknown; compaction?: unknown; changes?: readonly ActivityChange[]; views?: readonly unknown[]; check?: CheckResult; widgets?: readonly WidgetRecord[] }"
 >
 	import {
 		type CheckResult,
@@ -58,8 +58,8 @@
 	const { Box, Text, Image } = get_primitives();
 </script>
 
-<!-- Each slot stays mounted as its assistant message streams. -->
-{#each messages as message, i (i)}
+<!-- The terminal mutates a message in place; the twin replaces it under the same key. -->
+{#each messages as message, i (message.key ?? message)}
 	{@const streaming = replying && i === messages.length - 1}
 	{#if message.compaction}
 		{@render compaction(message)}

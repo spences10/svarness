@@ -4,7 +4,7 @@ import { Conversation } from '@svarness/core';
 import { ended_agent } from '@svarness/view';
 import { start_web } from '@svarness/web';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 
 // A real page and SSE connection, with no model requests or external services.
 const model = { async reply() {} };
@@ -61,6 +61,49 @@ const twin = await start_web({
 	],
 });
 
+// Keep both transcripts identical so only the reply key distinguishes them.
+async function stream_command(page: Page) {
+	const text = '::command(index=0)';
+	chat.messages.push({
+		role: 'assistant',
+		text,
+		commands: [
+			{
+				command: 'build',
+				cwd: '.',
+				status: 'running',
+				output: 'first',
+			},
+		],
+	});
+	await page.getByText('▸ Running $ build').click();
+	await page.keyboard.press('Control+o');
+	await page.getByText('▼ Output (live)').waitFor();
+	const run = chat.messages[0].commands![0];
+	run.output = 'second';
+	await page.getByText('second', { exact: true }).waitFor();
+	assert.equal(await page.getByText('▼ Output (live)').count(), 1);
+	run.status = 'done';
+	run.exit_code = 0;
+	await page.getByText('▾ 1 command run').waitFor();
+	await page.getByText('▼ Output (1 line)').waitFor();
+	browser_team[1].conversation.messages.push({
+		role: 'assistant',
+		text,
+		commands: [{ ...run }],
+	});
+}
+
+async function check_agent_folds(page: Page) {
+	await page.getByText('▸ 1 command run').waitFor();
+	assert.equal(
+		await page.getByText('second', { exact: true }).count(),
+		0,
+	);
+	await page.getByText('▸ 1 command run').click();
+	await page.getByText('▶ Output (1 line)').waitFor();
+}
+
 try {
 	const browser = await chromium.launch();
 
@@ -84,6 +127,8 @@ try {
 		await menu.waitFor({ state: 'hidden' });
 		await box.press('ArrowDown');
 		assert.equal(await menu.count(), 0);
+
+		await stream_command(page);
 		await box.fill('main draft');
 		await page.getByRole('button', { name: /2 idle/ }).click();
 		await menu.waitFor();
@@ -92,6 +137,7 @@ try {
 		const badge = page.locator('.agent-name');
 		await badge.waitFor();
 		assert.equal(await badge.textContent(), 'writer');
+		await check_agent_folds(page);
 		assert.notEqual(
 			await badge.evaluate(
 				(el) => getComputedStyle(el).backgroundColor,
