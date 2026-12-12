@@ -53,10 +53,37 @@ export function open_telemetry(db: Database) {
 		SELECT name, count(*) AS calls, sum(is_error) AS errors,
 			avg(ended_at - started_at) AS avg_ms
 		FROM tool_calls
-		WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)
+		WHERE workspace = ?1
+			AND (?2 IS NULL OR session_id IN (SELECT value FROM json_each(?2)))
 		GROUP BY name ORDER BY calls DESC, name LIMIT 5`);
 
+	// Group all selected calls before the cutoff and round only the final average.
+	function top_tools(
+		workspace: string,
+		session_ids?: readonly string[],
+	) {
+		const scope =
+			session_ids === undefined ? null : JSON.stringify(session_ids);
+
+		return usage_tools.all(workspace, scope).map((t) => ({
+			...t,
+			avg_ms: Math.round(t.avg_ms),
+		}));
+	}
+
+	function totals_with_side(workspace: string, session_id?: string) {
+		const scope = session_id ?? null;
+		const by_kind = side.usage(workspace, scope);
+
+		return {
+			totals: side.fold(usage_totals.get(workspace, scope)!, by_kind),
+			...(by_kind.length && { side: by_kind }),
+		};
+	}
+
 	return {
+		top_tools,
+		totals_with_side,
 		// Idempotent: rows already stored for a turn are kept as they are.
 		record(
 			workspace: string,
@@ -78,18 +105,12 @@ export function open_telemetry(db: Database) {
 		// workspace. Token and cost totals include side requests, which are
 		// also listed by kind.
 		usage(workspace: string, session_id?: string): UsageSummary {
-			const scope = session_id ?? null;
-			const by_kind = side.usage(workspace, scope);
-
 			return {
-				totals: side.fold(
-					usage_totals.get(workspace, scope)!,
-					by_kind,
+				...totals_with_side(workspace, session_id),
+				tools: top_tools(
+					workspace,
+					session_id === undefined ? undefined : [session_id],
 				),
-				...(by_kind.length && { side: by_kind }),
-				tools: usage_tools
-					.all(workspace, scope)
-					.map((t) => ({ ...t, avg_ms: Math.round(t.avg_ms) })),
 			};
 		},
 		// Drops every row of a session: its turns' requests, tool calls and
