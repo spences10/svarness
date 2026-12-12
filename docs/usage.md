@@ -78,17 +78,17 @@ what was sent, not of the model’s whole window:
 
 - the system prompt's sections, each project file (`AGENTS.md`,
   `CLAUDE.md`), the skill list and the tool definitions;
-- your messages, replies, this turn's thinking and images;
+- your messages, replies, images, tool calls and thinking in tool
+  rounds;
 - tool results: the three largest by name, the rest together.
 
 Each part is an estimate from Pi's `estimateTokens` (characters over
-four; a fixed size per image; tool results from their recorded size in
-bytes), then scaled so the parts add up to the real input count of the
-last request. The line above the list shows the estimate before
-scaling, so you can see how far off it was. Only what the request
-carried is counted: earlier replies come back as text, not their
-thinking or tool results. Telemetry does not record tool arguments, so
-a tool result is named by its tool, not by what it read.
+four; a fixed size per image), then scaled so the parts add up to the
+real input count of the last request. The line above the list shows
+the estimate before scaling. Live requests include completed tool
+rounds from earlier turns until [compaction](compaction.md). The
+breakdown names the tool, not its arguments or output
+([context-breakdown.ts](../packages/model/src/context-breakdown.ts)).
 
 The breakdown needs a live model; the offline demo shows the meter
 only.
