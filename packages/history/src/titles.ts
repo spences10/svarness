@@ -22,7 +22,7 @@ export function title_of(messages: readonly ChatMessage[]) {
 	const first =
 		messages.find(({ role }) => role === 'user') ?? messages[0];
 
-	return clean_title(first.text) || 'Untitled';
+	return clean_title(first?.text ?? '') || 'Untitled';
 }
 
 // The title column of a session row: what a save writes, and what a name sets.

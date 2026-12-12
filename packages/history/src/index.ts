@@ -338,6 +338,7 @@ export function open_history(db: Database) {
 			title: Title,
 			transcript: ChatMessage[],
 		) => {
+			if (!transcript.length && !exists.get(workspace, id)) return;
 			titles.put(workspace, id, title, Date.now());
 			const previous = rows.all(workspace, id);
 			let i = 0;
@@ -382,8 +383,6 @@ export function open_history(db: Database) {
 		id: string,
 		messages: readonly ChatMessage[],
 	) => {
-		if (!messages.length) return;
-
 		// parts_of keeps only the parts it knows.
 		const transcript = messages.map((m) => ({
 			...m,
@@ -416,9 +415,10 @@ export function open_history(db: Database) {
 
 			if (!Number.isInteger(turn) || turn < 0)
 				throw new Error('Invalid turn to branch from.');
-			const title = messages.length ? title_of(messages) : 'Untitled';
+			const title = title_of(messages);
 			add_branch.run(id, title, Date.now(), turn, workspace, from);
-			save(workspace, id, messages);
+
+			if (messages.length) save(workspace, id, messages);
 		},
 	);
 

@@ -35,7 +35,12 @@ workspace’s real path; it is not available in the offline demo. See
 
 ## Saved sessions
 
-- Each launch starts a fresh chat. `/new` starts another.
+- Each launch starts a fresh chat. `/new` starts another. An untouched
+  chat has no history entry.
+- [Rewinding](undo-rewind-branch.md) to the first turn keeps the saved
+  session in `/history` with an empty conversation. A title from the
+  first message becomes `Untitled`; a manual or generated name stays.
+  [packages/history/src/titles.ts](../packages/history/src/titles.ts).
 - A session is titled from its first message unless you name it:
   `/name <text>` names the session you are in and `/name` alone shows
   the name and where it came from (from the first message, generated,

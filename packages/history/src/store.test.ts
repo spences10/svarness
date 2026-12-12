@@ -97,6 +97,31 @@ test('an in-memory history isolates workspaces, skips empty sessions and rejects
 	expect(open_history(fresh).list('elsewhere')).toEqual([]);
 });
 
+test('clearing a branch removes its messages but keeps its name, pins and parent', () => {
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	const messages = [{ role: 'user', text: 'original' }] as const;
+	const pins = [{ source: 'check', args: {} }];
+	history.save('w', 'parent', messages);
+	history.branch('w', 'parent', 1, 'child', messages);
+	history.set_title('w', 'child', 'review', 'auto');
+	history.save_pins('w', 'child', pins);
+	history.save('w', 'child', []);
+	expect(history.load('w', 'child')).toEqual([]);
+	expect(history.list('w', 'review')).toMatchObject([
+		{ id: 'child', parent_id: 'parent', parent_turn: 1 },
+	]);
+	expect(history.title('w', 'child')).toEqual({
+		title: 'review',
+		source: 'auto',
+	});
+	expect(history.load_pins('w', 'child')).toEqual(pins);
+	expect(
+		history.search_messages('w', 'parent', 'original', 1),
+	).toEqual([]);
+	expect(history.load('w', 'parent')).toEqual(messages);
+});
+
 test('list bounds recent summaries without truncating the restorable transcript', () => {
 	using db = open_database(':memory:');
 	const store = open_history(db);
