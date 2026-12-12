@@ -89,29 +89,107 @@ const secret_fields = v.fallback(
 	{},
 );
 
-const credentials_schema = v.pipe(
-	v.string(),
-	v.parseJson(),
-	v.record(v.string(), secret_fields),
-);
+const credentials_schema = v.record(v.string(), secret_fields);
 
-// The keys and tokens stored in the credential file, so the stored event
-// log can mask them. A missing or unreadable file holds none.
-export function stored_secrets(path: string): string[] {
-	let json: string;
-
+// Masking reads without creating or fixing files. Each missing or
+// unreadable file contributes no secrets, independently of the others.
+function credential_text(path: string) {
 	try {
-		json = readFileSync(path, 'utf8');
+		return readFileSync(path, 'utf8');
 	} catch {
-		return [];
+		return '';
 	}
+}
 
-	const parsed = v.safeParse(credentials_schema, json);
-
-	if (!parsed.success) return [];
-
-	return Object.values(parsed.output).flatMap(
-		({ key, access, refresh }) =>
-			[key, access, refresh].filter((value) => value !== undefined),
+function parse_credentials<Schema extends v.GenericSchema>(
+	schema: Schema,
+	json: string,
+): v.InferOutput<Schema> | undefined {
+	const parsed = v.safeParse(
+		v.pipe(v.string(), v.parseJson(), schema),
+		json,
 	);
+
+	return parsed.success ? parsed.output : undefined;
+}
+
+export const talk_path = (auth_path: string) =>
+	join(dirname(auth_path), 'talk.json');
+
+const choice_schema = v.object({
+	endpoint: v.optional(v.string()),
+	model: v.optional(v.string()),
+	key: v.optional(v.string()),
+});
+
+const talk_schema = v.object({
+	enabled: v.fallback(v.boolean(), false),
+	provider: v.fallback(v.optional(v.string()), undefined),
+	providers: v.fallback(v.record(v.string(), choice_schema), {}),
+});
+
+export type TalkFile = v.InferOutput<typeof talk_schema>;
+
+export function parse_talk_file(json: string): TalkFile {
+	return (
+		parse_credentials(talk_schema, json) ?? {
+			enabled: false,
+			providers: {},
+		}
+	);
+}
+
+export const sandbox_keys_path = (auth_path: string) =>
+	join(dirname(auth_path), 'sandboxes.json');
+
+const keys_file_schema = v.object({
+	keys: v.fallback(v.record(v.string(), v.string()), {}),
+});
+
+export const sandbox_key_entries = (path: string) =>
+	parse_credentials(keys_file_schema, credential_text(path))?.keys ??
+	{};
+
+export const mcp_auth_path = (auth_path: string) =>
+	join(dirname(auth_path), 'mcp-auth.json');
+
+const sign_in_schema = v.looseObject({
+	serverUrl: v.string(),
+	tokens: v.optional(
+		v.looseObject({
+			access_token: v.string(),
+			refresh_token: v.optional(v.string()),
+		}),
+	),
+});
+
+const sign_ins_schema = v.object({
+	servers: v.fallback(v.record(v.string(), sign_in_schema), {}),
+});
+
+export const read_sign_ins = (path: string) =>
+	parse_credentials(sign_ins_schema, credential_text(path))
+		?.servers ?? {};
+
+// Read afresh for each event, including credentials rotated mid-session.
+export function stored_secrets(path: string): string[] {
+	const models = parse_credentials(
+		credentials_schema,
+		credential_text(path),
+	);
+
+	const talk = parse_talk_file(credential_text(talk_path(path)));
+	const servers = read_sign_ins(mcp_auth_path(path));
+
+	return [
+		...Object.values(models ?? {}).flatMap(
+			({ key, access, refresh }) => [key, access, refresh],
+		),
+		...Object.values(talk.providers).map(({ key }) => key),
+		...Object.values(sandbox_key_entries(sandbox_keys_path(path))),
+		...Object.values(servers).flatMap(({ tokens }) => [
+			tokens?.access_token,
+			tokens?.refresh_token,
+		]),
+	].filter((value) => value !== undefined);
 }

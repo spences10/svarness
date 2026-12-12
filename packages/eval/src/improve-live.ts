@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import type { Readable } from 'node:stream';
 import type { ObservabilityStore } from '@svarness/observability';
+import type { Database } from '@svarness/sqlite';
+import { open_eval_store } from './observe.ts';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -93,7 +95,7 @@ function run_evidence(
 
 export type LiveConfig = {
 	repo: string;
-	store: ObservabilityStore;
+	db: Database;
 	proposer: ModelSource;
 	eval_run_id: string;
 	base: string;
@@ -146,7 +148,17 @@ async function run_suite(
 
 	const argv = ['pnpm', 'run', 'eval', 'run'];
 	const cases = `packages/eval/cases/${suite}`;
-	const flags = ['--model', model, '--cases', cases, '--out', out];
+
+	const flags = [
+		'--model',
+		model,
+		'--cases',
+		cases,
+		'--out',
+		out,
+		'--db',
+		config.db.filename,
+	];
 
 	const result = await run_argv(dir, [...argv, ...flags], {
 		PWD: dir,
@@ -183,12 +195,13 @@ function tool_errors_of(
 
 async function propose(
 	config: LiveConfig,
+	store: ObservabilityStore,
 	dir: string,
 	prompt: string,
 ): Promise<ProposerTurn> {
 	const session_id = crypto.randomUUID();
 
-	config.store.label_eval_run({
+	store.label_eval_run({
 		session_id,
 		eval_run_id: config.eval_run_id,
 		suite: 'proposer',
@@ -201,7 +214,7 @@ async function propose(
 		rounds: proposer_rounds,
 		timeout_ms: proposer_timeout_ms,
 		session_id,
-		store: config.store,
+		store,
 		workspace_label: config.repo,
 	});
 
@@ -212,7 +225,7 @@ async function propose(
 			(sum, item) => sum + item.cost_usd,
 			0,
 		),
-		tool_errors: tool_errors_of(config.store, session_id),
+		tool_errors: tool_errors_of(store, session_id),
 		...(turn.error !== undefined && { error: turn.error }),
 	};
 }
@@ -240,6 +253,13 @@ async function open_pr(
 
 /** The ports against git, pnpm, the model provider and GitHub. */
 export function live_ports(config: LiveConfig): ImprovePorts {
+	if (config.db.filename === ':memory:')
+		throw new Error(
+			'eval improve needs a database file shared with its worktrees. Use --db file.',
+		);
+
+	const store = open_eval_store(config.db);
+
 	return {
 		add_worktree: (branch, ref) =>
 			add_worktree(config.repo, branch, ref),
@@ -250,9 +270,9 @@ export function live_ports(config: LiveConfig): ImprovePorts {
 			run_suite(config, dir, suite, model),
 		evidence: async (failures) =>
 			failures
-				.map((failure) => run_evidence(config.store, failure))
+				.map((failure) => run_evidence(store, failure))
 				.join('\n\n'),
-		propose: (dir, prompt) => propose(config, dir, prompt),
+		propose: (dir, prompt) => propose(config, store, dir, prompt),
 		open_pr: (dir, branch, title, body) =>
 			open_pr(config.base, dir, branch, title, body),
 		log: config.log,

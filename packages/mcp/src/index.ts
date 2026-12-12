@@ -20,4 +20,4 @@ export type { McpExposure } from './exposure.ts';
 
 export type { McpSignInUi } from './oauth.ts';
 
-export { mcp_auth_path, stored_mcp_tokens } from './oauth-store.ts';
+export { mcp_auth_path } from '@svarness/model/auth-file';

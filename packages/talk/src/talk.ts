@@ -1,4 +1,8 @@
-import { AuthFileError } from '@svarness/model/auth-file';
+import {
+	AuthFileError,
+	talk_path,
+	type TalkFile,
+} from '@svarness/model/auth-file';
 import {
 	destination,
 	is_local,
@@ -9,12 +13,7 @@ import {
 import { speech_providers } from './providers/index.ts';
 import { mic_level } from './level.ts';
 import { pw_record, type Recorder } from './recorder.ts';
-import {
-	read_talk_file,
-	talk_path,
-	write_talk_file,
-	type TalkFile,
-} from './store.ts';
+import { read_talk_file, write_talk_file } from './store.ts';
 
 // What /talk status and the setup panel show. Never the key itself.
 export type TalkStatus = {

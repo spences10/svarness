@@ -141,8 +141,10 @@ are written.
 
 Every stored string is masked before it is written, with the rules in
 [packages/local/src/redact](../packages/local/src/redact/index.ts),
-plus the keys stored for models and talk. The masking is a safety net,
-not a guarantee: arguments and results can hold other private text.
+plus the keys and tokens stored for models, talk, sandboxes and MCP
+([stored_secrets](../packages/model/src/auth-file.ts)). The masking is
+a safety net, not a guarantee: arguments and results can hold other
+private text.
 
 A payload is at most 32,000 characters (`max_payload_chars` in
 [payload.ts](../packages/observability/src/payload.ts)). Arguments are

@@ -31,5 +31,3 @@ export {
 	type TalkSocketEvent,
 	type TalkWebState,
 } from './socket.ts';
-
-export { talk_keys } from './store.ts';

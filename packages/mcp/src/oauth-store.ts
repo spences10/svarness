@@ -3,70 +3,30 @@
 // this user and not a symlink. One entry per server name and URL, so a
 // project server that reuses a user server's name keeps its own sign-in;
 // pi-mcp also ignores an entry saved for another URL.
-import { secure_auth_file } from '@svarness/model/auth-file';
+import {
+	read_sign_ins,
+	secure_auth_file,
+} from '@svarness/model/auth-file';
 import {
 	McpRefreshLockBusyError,
 	type McpOAuthServerStore,
 	type McpOAuthState,
 } from '@earendil-works/pi-mcp/oauth';
-import {
-	existsSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	writeFileSync,
-} from 'node:fs';
-import { dirname, join } from 'node:path';
-import * as v from 'valibot';
+import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-
-export const mcp_auth_path = (auth_path: string) =>
-	join(dirname(auth_path), 'mcp-auth.json');
-
-const sign_in_schema = v.looseObject({
-	serverUrl: v.string(),
-	tokens: v.optional(
-		v.looseObject({
-			access_token: v.string(),
-			refresh_token: v.optional(v.string()),
-		}),
-	),
-});
-
-const sign_ins_schema = v.object({
-	servers: v.fallback(v.record(v.string(), sign_in_schema), {}),
-});
 
 type Entries = Record<string, McpOAuthState>;
 
 // The key of one sign-in. Server names have no spaces.
 const key_of = (server: string, url: string) => `${server} ${url}`;
 
-// An unreadable file holds no sign-ins; the next save replaces it.
-function read_sign_ins(path: string): Entries {
-	let json: string;
-
-	try {
-		json = readFileSync(path, 'utf8');
-	} catch {
-		return {};
-	}
-
-	const parsed = v.safeParse(
-		v.pipe(v.string(), v.parseJson(), sign_ins_schema),
-		json,
-	);
-
-	// SAFETY: entries are written by save() from pi-mcp's McpOAuthState;
-	// the schema checks the fields svarness reads itself.
-	return parsed.success ? (parsed.output.servers as Entries) : {};
-}
-
 function stored_sign_ins(path: string): Entries {
 	if (!existsSync(path)) return {};
 	secure_auth_file(path);
 
-	return read_sign_ins(path);
+	// SAFETY: entries are written by save() from pi-mcp's McpOAuthState;
+	// the schema checks the fields svarness reads itself.
+	return read_sign_ins(path) as Entries;
 }
 
 function write_sign_ins(path: string, servers: Entries) {
@@ -167,15 +127,3 @@ export function forget_mcp_sign_in(
 
 	return true;
 }
-
-/**
- * The stored tokens, so the stored event log can mask them. Reads without
- * creating or fixing the file.
- */
-export const stored_mcp_tokens = (auth_path: string): string[] =>
-	Object.values(read_sign_ins(mcp_auth_path(auth_path))).flatMap(
-		({ tokens }) =>
-			[tokens?.access_token, tokens?.refresh_token].filter(
-				(token) => token !== undefined,
-			),
-	);
