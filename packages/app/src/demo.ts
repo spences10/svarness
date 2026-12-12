@@ -5,12 +5,11 @@ import {
 	type ToolOutcome,
 } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
-import { execFile } from 'node:child_process';
+import { git_output } from '@svarness/workspace-host/git';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { promisify } from 'node:util';
 import which from 'which';
 import {
 	format_size,
@@ -61,33 +60,27 @@ const greet_source =
 
 const greet_test = `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { greet } from './greet.ts';\ntest('greets by name', () => assert.equal(greet('Ada'), 'Hello, Ada!'));\n`;
 
-const exec_file = promisify(execFile);
-
-async function git(cwd: string, ...args: string[]) {
-	try {
-		await exec_file(
-			'git',
-			[
-				'-c',
-				'user.name=Tour',
-				'-c',
-				'user.email=tour@example.invalid',
-				'-c',
-				'commit.gpgsign=false',
-				...args,
-			],
-			{
-				cwd,
-				env: {
-					...process.env,
-					GIT_CONFIG_GLOBAL: '/dev/null',
-					GIT_CONFIG_NOSYSTEM: '1',
-				},
+function git(cwd: string, ...args: string[]) {
+	return git_output(
+		cwd,
+		[
+			'-c',
+			'user.name=Tour',
+			'-c',
+			'user.email=tour@example.invalid',
+			'-c',
+			'commit.gpgsign=false',
+			...args,
+		],
+		{
+			env: {
+				GIT_CONFIG_GLOBAL: '/dev/null',
+				GIT_CONFIG_NOSYSTEM: '1',
 			},
-		);
-	} catch {
-		throw new Error(`git ${args[0]}`);
-	}
+			max_buffer: 1_048_576,
+			failure: () => `git ${args[0]}`,
+		},
+	);
 }
 
 // The scratch workspace, and whether git could make a repository in it.

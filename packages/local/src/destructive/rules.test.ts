@@ -1,4 +1,10 @@
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
+import {
+	afterAll,
+	beforeAll,
+	expect,
+	test,
+	vi,
+} from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
@@ -195,6 +201,22 @@ test('an absolute path in the temp folder, outside the repository, may be delete
 	expect(
 		await destructive_reason(`rm -rf ${base}`, repo),
 	).toStartWith('rm deletes the repository');
+});
+
+test('an inherited clean checkout cannot hide dirty files from the probe', async (ctx) => {
+	ctx.onTestFinished(() => void vi.unstubAllEnvs());
+	const other = join(clean_repo, '.git');
+	vi.stubEnv('GIT_DIR', other);
+	vi.stubEnv('GIT_COMMON_DIR', other);
+	vi.stubEnv('GIT_WORK_TREE', clean_repo);
+	vi.stubEnv('GIT_INDEX_FILE', join(other, 'index'));
+
+	const probe = git_probe(repo);
+	expect(await probe.dirty()).toBe(true);
+	expect(await probe.states(['dirty.txt', 'tracked.txt'])).toEqual([
+		'dirty',
+		'clean',
+	]);
 });
 
 test('hard resets and discards are not flagged when nothing is uncommitted', async () => {
