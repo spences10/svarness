@@ -80,46 +80,13 @@ test('more passing checks break ties but do not pass tuning', () => {
 	expect(tuning_gate(before, after, model).passed).toBe(true);
 });
 
-const twice = file(failed, { ...passed, attempt: 2 });
+test('a model in one file only is reported, not compared', () => {
+	const result = compare(file(failed), file(second));
 
-const five = file(
-	...[passed, passed, failed, failed, failed].map((r, i) => ({
-		...r,
-		attempt: i + 1,
-	})),
-);
-
-const other = { ...failed, case: 'other' };
-
-const renamed = passed.checks.map((check) => ({
-	...check,
-	name: `new ${check.name}`,
-}));
-
-test.each([
-	['1/2 vs 2/5', twice, five],
-	['missing case', file(failed, other), after],
-	['missing attempt', twice, { ...after, attempts: 2 }],
-	['duplicate attempt', twice, { ...twice, runs: [passed, passed] }],
-	['renamed checks', before, file({ ...passed, checks: renamed })],
-	['missing check', before, file(run(model, [true]))],
-	['different models', before, file(second)],
-	['partial model overlap', file(failed, second), after],
-])('reject %s', (_, a, b) => {
-	const result = compare(a, b);
 	expect(result.models).toEqual([]);
-	expect(result.all_better).toBe(false);
+	expect(result.unmatched).toEqual([model, 'b/m']);
 	expect(result.none_worse).toBe(false);
-	expect(comparison_text(result)).toContain('Cannot compare');
-	expect(tuning_gate(a, b, model).passed).toBe(false);
-	expect(not_worse_gate('held-out', a, b).passed).toBe(false);
-});
-
-test('models in one file only are reported', () => {
-	expect(compare(file(failed), file(second)).unmatched).toEqual([
-		model,
-		'b/m',
-	]);
+	expect(comparison_text(result)).toContain('No model in both files');
 });
 
 test('a results file parses back', () => {

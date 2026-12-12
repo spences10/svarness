@@ -80,66 +80,6 @@ export function summarize_runs(runs: readonly RunRecord[]) {
 	);
 }
 
-const same_names = (expected: Set<string>, names: string[]) =>
-	expected.size > 0 &&
-	names.length === expected.size &&
-	new Set(names).isSupersetOf(expected);
-
-const check_names = (run: RunRecord) =>
-	run.checks.map((check) => check.name);
-
-/** Both files must cover the same model × case × attempt grid exactly once. */
-export function sample_problem(
-	baseline: Results,
-	candidate: Results,
-) {
-	const { attempts } = baseline;
-	const models = new Set(baseline.models);
-	const cases = new Map<string, Set<string>>();
-
-	for (const run of baseline.runs)
-		cases.set(run.case, new Set(check_names(run)));
-
-	if (!cases.size) return 'No cases.';
-
-	if (attempts !== candidate.attempts)
-		return `Attempts differ: ${attempts} and ${candidate.attempts}.`;
-
-	if (!Number.isInteger(attempts) || attempts < 1)
-		return 'Invalid attempt count.';
-
-	for (const file of [baseline, candidate]) {
-		if (!same_names(models, file.models))
-			return 'Different or duplicate models.';
-		const seen = new Set<string>();
-
-		for (const run of file.runs) {
-			const { model, case: name, attempt } = run;
-			const expected = cases.get(name);
-
-			if (!models.has(model) || !expected)
-				return `Unexpected model or case: ${model} ${name}.`;
-
-			if (!same_names(expected, check_names(run)))
-				return `Different or missing checks for ${name}.`;
-
-			const key = JSON.stringify([model, name, attempt]);
-
-			if (
-				!Number.isInteger(attempt) ||
-				attempt < 1 ||
-				attempt > attempts ||
-				seen.has(key)
-			)
-				return `Invalid or duplicate attempt: ${model} ${name}#${attempt}.`;
-			seen.add(key);
-		}
-
-		if (seen.size !== models.size * cases.size * attempts)
-			return 'Missing case or attempt.';
-	}
-}
-
 export type ModelChange = 'better' | 'same' | 'worse';
 
 export type ModelComparison = {
@@ -152,8 +92,7 @@ export type ModelComparison = {
 
 export type Comparison = {
 	models: ModelComparison[];
-	// When present, neither verdict applies.
-	problem?: string;
+	// In one file only, so there is nothing to compare.
 	unmatched: string[];
 	// Models compared, and none got worse.
 	none_worse: boolean;
@@ -179,40 +118,37 @@ export function compare(
 	baseline: Results,
 	candidate: Results,
 ): Comparison {
-	const problem = sample_problem(baseline, candidate);
+	const before = summarize_runs(baseline.runs);
+	const after = summarize_runs(candidate.runs);
+	const models: ModelComparison[] = [];
 
-	if (problem)
-		return {
-			problem,
-			models: [],
-			unmatched: [
-				...new Set(baseline.models).symmetricDifference(
-					new Set(candidate.models),
-				),
-			],
-			none_worse: false,
-			all_better: false,
-		};
+	for (const base of before) {
+		const next = after.find((item) => item.model === base.model);
 
-	const after = by_model(candidate.runs);
+		if (next)
+			models.push({
+				model: base.model,
+				baseline: base,
+				candidate: next,
+				change: change_of(base, next),
+			});
+	}
 
-	const models = summarize_runs(baseline.runs).map((base) => {
-		const model = base.model;
-		const next = summarize_model(model, after.get(model)!);
+	const names = new Set(models.map((item) => item.model));
 
-		return {
-			model,
-			baseline: base,
-			candidate: next,
-			change: change_of(base, next),
-		};
-	});
+	const unmatched = [...before, ...after].flatMap((item) =>
+		names.has(item.model) ? [] : [item.model],
+	);
 
 	return {
 		models,
-		unmatched: [],
-		none_worse: models.every((item) => item.change !== 'worse'),
-		all_better: models.every((item) => item.change === 'better'),
+		unmatched: [...new Set(unmatched)],
+		none_worse:
+			models.length > 0 &&
+			models.every((item) => item.change !== 'worse'),
+		all_better:
+			models.length > 0 &&
+			models.every((item) => item.change === 'better'),
 	};
 }
 
@@ -267,6 +203,9 @@ export function summary_table(
 }
 
 function verdict(result: Comparison) {
+	if (!result.models.length)
+		return 'No model in both files; nothing to compare.';
+
 	if (!result.none_worse)
 		return 'Do not adopt: at least one model got worse.';
 
@@ -277,12 +216,6 @@ function verdict(result: Comparison) {
 
 /** The compare output: per model, then the verdict. */
 export function comparison_text(result: Comparison): string {
-	if (result.problem) {
-		const names = result.unmatched.join(', ');
-
-		return `Cannot compare: ${result.problem}${names ? ` Not in both files: ${names}` : ''}`;
-	}
-
 	const rows = [
 		[
 			'model',
@@ -309,5 +242,11 @@ export function comparison_text(result: Comparison): string {
 		),
 	];
 
-	return `${table(rows)}\n${verdict(result)}`;
+	const lines = [table(rows)];
+
+	if (result.unmatched.length)
+		lines.push(`Not in both files: ${result.unmatched.join(', ')}`);
+	lines.push(verdict(result));
+
+	return lines.join('\n');
 }

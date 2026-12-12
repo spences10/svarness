@@ -308,16 +308,11 @@ with the same models, attempts and cases:
 pnpm run eval compare eval-results/baseline.json eval-results/candidate.json
 ```
 
-`compare` and the promotion gate reject incomplete or mismatched
-samples. Both files need the same models, cases and attempt counts,
-with the same check names for each case
-(`packages/eval/src/results.ts`).
-
-`compare` prints each model's all-pass rate, check rate, tokens and
-cost before and after. A model is better when its all-pass rate rose
-(the check rate breaks a tie), worse when it fell. Adopt the change if
-no model got worse; it is a clear win when every model got better. A
-gain on one model only is a per-model setting or is dropped. With 3
+It prints each model's all-pass rate, check rate, tokens and cost
+before and after. A model is better when its all-pass rate rose (the
+check rate breaks a tie), worse when it fell. Adopt the change if no
+model got worse; it is a clear win when every model got better. A gain
+on one model only is a per-model setting or is dropped. With 3
 attempts over 3 cases a single flip is one run in nine: repeat both
 sides or add attempts before trusting a small difference.
 

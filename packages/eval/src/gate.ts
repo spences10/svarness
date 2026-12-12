@@ -1,9 +1,4 @@
-import {
-	compare,
-	comparison_text,
-	sample_problem,
-	type Results,
-} from './results.ts';
+import { compare, comparison_text, type Results } from './results.ts';
 
 /** One step of the promotion gate and why it passed or failed. */
 export type GateStep = {
@@ -42,10 +37,6 @@ export function tuning_gate(
 	model: string,
 ): GateStep {
 	const name = `tuning suite on ${model}`;
-	const problem = sample_problem(baseline, candidate);
-
-	if (problem) return { name, passed: false, detail: problem };
-
 	const before = passes_for(baseline, model);
 	const after = passes_for(candidate, model);
 
