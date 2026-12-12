@@ -16,6 +16,9 @@ export type ReplyParts<Change = FileChange, View = ViewRecord> = {
 	changes(): readonly Change[] | undefined;
 	command(index: number): CommandRun | undefined;
 	check(): CheckResult | undefined;
+	// Independent details follow Activity and Ctrl+T, not the group click.
+	compact?(): boolean;
+	open?(): boolean;
 	widget(id: number): WidgetRecord | undefined;
 	view(index: number): View | undefined;
 	diff_lines(): number;

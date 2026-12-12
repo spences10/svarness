@@ -389,9 +389,11 @@ function check_source({
 							check_tail_lines,
 						);
 
+						const passed = result.exitCode === 0;
+
 						emit({
-							status: 'ok',
-							text: `Check ${result.exitCode === 0 ? 'passed' : 'failed'}: ${command} (${result.exitCode === null ? 'no exit code' : `exit ${result.exitCode}`})${output ? '\n' + output : ''}`,
+							status: passed ? 'ok' : 'error',
+							text: `Check ${passed ? 'passed' : 'failed'}: ${command} (${result.exitCode === null ? 'no exit code' : `exit ${result.exitCode}`})${output ? '\n' + output : ''}`,
 							data: {
 								command,
 								exit_code: result.exitCode,

@@ -1,11 +1,12 @@
 <script lang="ts">
-	import type { CodeColors } from '@svarness/view';
+	import type { ThemeColors } from '@svarness/view';
 	import type { Snippet } from 'svelte';
 	import { get_primitives } from './primitives.ts';
 
 	let {
 		summary,
 		theme,
+		fg,
 		open = false,
 		brief = false,
 		flipped = $bindable(false),
@@ -18,7 +19,8 @@
 		// Activity rows use the chevron alone, without a hint or inset.
 		brief?: boolean;
 		summary: string;
-		theme: CodeColors;
+		theme: ThemeColors;
+		fg?: string;
 		// Ctrl+T flips every row; a click flips one.
 		open?: boolean;
 		// The body, drawn under the row while it is open.
@@ -39,7 +41,7 @@
 
 {#if brief}
 	<Text
-		fg={theme.accent}
+		fg={fg ?? theme.accent}
 		content={`${shown() ? '▾' : '▸'} ${summary}`}
 		onclick={toggle}
 		expanded={shown()}
@@ -49,7 +51,7 @@
 {:else}
 	<Box flexShrink={0}>
 		<Box flexShrink={0} onclick={toggle} expanded={shown()}>
-			<Text fg={theme.accent}
+			<Text fg={fg ?? theme.accent}
 				>{shown() ? '▾ ' : '▸ '}{summary}<Span fg={theme.muted}
 					>{shown()
 						? ' (click to collapse)'

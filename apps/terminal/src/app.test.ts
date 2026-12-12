@@ -246,11 +246,16 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 			(s) => s.includes('Check passed') && chat.phase === 'idle',
 		);
 
-		expect(frame).toContain('▸ 1 file changed');
+		const summary = '▸ 1 file changed';
+		expect(frame).toContain(summary);
 		expect(frame).toContain('Edited greet.ts');
 		expect(frame).not.toContain('return "Hello";');
-		ui.mockInput.pressKey('t', { ctrl: true });
+		// Open the diff without also opening the check log below it.
+		const rows = frame.split('\n');
+		const row = rows.findIndex((line) => line.includes(summary));
+		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return "Hello";');
+		expect(details).toContain('▸ Check passed');
 
 		for (const value of [
 			'Edited greet.ts',

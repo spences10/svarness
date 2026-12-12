@@ -22,7 +22,7 @@ export const edit: Step = async (ctx) => {
 
 	await say(
 		result.startsWith('Updated')
-			? `Updated \`greet.ts\` to greet by name. The check, \`node --test\`, runs right after this reply and its result lands below. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
+			? `Updated \`greet.ts\` to greet by name. The check, \`node --test\`, runs right after this reply. In Compact mode, click the check result below for the test output. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
 			: `${result}\n\n`,
 	);
 	await say(next());

@@ -73,6 +73,8 @@
 		changes: () => message.changes,
 		command: (index) => message.commands?.[index],
 		check: () => message.check,
+		compact: () => compact,
+		open: () => open,
 		widget: (id) => message.widgets?.find((w) => w.id === id),
 		view: (index) => message.views?.[index],
 		diff_lines: () => max_lines,

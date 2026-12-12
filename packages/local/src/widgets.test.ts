@@ -258,7 +258,7 @@ test('check runs the configured argv on start and again after a change, keeping 
 	];
 	const widget = start('check');
 	await widget.ready();
-	expect(widget.value.status).toBe('ok');
+	expect(widget.value.status).toBe('error');
 	expect(data(widget).exit_code).toBe(1);
 	const output = data(widget).output.split('\n');
 	expect(output).toHaveLength(40);
@@ -267,6 +267,7 @@ test('check runs the configured argv on start and again after a change, keeping 
 	await sleep(100);
 	await writeFile(join(root, 'count.txt'), '1');
 	await wait_for(widget, (v) => (v.data as any)?.exit_code === 0);
+	expect(widget.value.status).toBe('ok');
 	expect(widget.value.text).toStartWith('Check passed:');
 	expect(data(widget).command).toContain('-e');
 });

@@ -1,15 +1,22 @@
-import type { WidgetValue } from '@svarness/core';
+import type { WidgetRecord, WidgetValue } from '@svarness/core';
 import * as v from 'valibot';
 
 export type Tone = 'muted' | 'success' | 'warning' | 'danger';
 
 // The tone of a widget's status dot: ended widgets are muted.
-export function widget_tone(live: boolean, status: string): Tone {
+export function widget_tone(
+	live: boolean,
+	status: string,
+	exit_code?: number | null,
+): Tone {
 	if (!live) return 'muted';
 
-	if (status === 'ok') return 'success';
+	if (status === 'running') return 'warning';
 
-	return status === 'running' ? 'warning' : 'danger';
+	// Older check widgets reported ok for every completed run.
+	if (exit_code !== undefined && exit_code !== 0) return 'danger';
+
+	return status === 'ok' ? 'success' : 'danger';
 }
 
 // A widget's arguments as one line: `path` bare, others as key=value.
@@ -80,9 +87,10 @@ export function git_widget_data(data: WidgetValue['data']) {
 	return parsed.success ? parsed.output : undefined;
 }
 
-// What a check widget's value carries.
-export function check_widget_data(data: WidgetValue['data']) {
-	const parsed = v.safeParse(check_data, data);
+// A failed run has structured output too; an error starting it has only text.
+export function check_widget_data({ source, value }: WidgetRecord) {
+	if (source !== 'check' || value.status === 'running') return;
+	const parsed = v.safeParse(check_data, value.data);
 
 	return parsed.success ? parsed.output : undefined;
 }

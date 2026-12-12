@@ -2,8 +2,6 @@
 	import type { WidgetRecord } from '@svarness/core';
 	import {
 		ago_short,
-		check_failed_text,
-		check_passed_text,
 		check_widget_data,
 		clip_segments,
 		code_lines,
@@ -20,10 +18,10 @@
 		type CodeColors,
 		type Segment,
 	} from '@svarness/view';
+	import CheckOutput from './check-output.svelte';
 	import { directive_data } from './data.ts';
 	import { get_primitives } from './primitives.ts';
 	import { ticker } from './ticker.ts';
-	import Usage from './usage.svelte';
 
 	let {
 		widget,
@@ -31,9 +29,14 @@
 		onclose,
 		onpin,
 		width,
+		compact = true,
+		open = false,
 	}: {
 		widget: WidgetRecord;
 		theme: CodeColors;
+		// Pins keep bounded previews. Replies follow Activity and Ctrl+T.
+		compact?: boolean;
+		open?: boolean;
 		// Present: a × in the header stops and unpins the widget.
 		onclose?: () => void;
 		// Present on a live widget: a pin control in the header (Ctrl+P pins the newest).
@@ -56,8 +59,10 @@
 
 	const live = $derived(widget.live !== false);
 
+	const check = $derived(check_widget_data(widget));
+
 	const color = $derived(
-		theme[widget_tone(live, widget.value.status)],
+		theme[widget_tone(live, widget.value.status, check?.exit_code)],
 	);
 
 	const args = $derived(widget_args_text(widget.args));
@@ -92,7 +97,6 @@
 
 	const file = $derived(file_widget_data(widget.value.data));
 	const git = $derived(git_widget_data(widget.value.data));
-	const check = $derived(check_widget_data(widget.value.data));
 
 	// Highlighted as one text so a block comment colours across its lines.
 	const file_lines = $derived(
@@ -146,7 +150,17 @@
 			</Box>
 		{/if}
 	</Box>
-	{#if widget.value.status === 'error'}
+	{#if check}
+		<CheckOutput
+			{theme}
+			{compact}
+			{open}
+			{width}
+			command={check.command}
+			exit_code={check.exit_code}
+			output={check.output}
+		/>
+	{:else if widget.value.status === 'error'}
 		<Text wrap pre fg={theme.danger} content={widget.value.text} />
 	{:else if widget.source === 'file'}
 		{#if file}
@@ -201,30 +215,13 @@
 			/>
 		{/if}
 	{:else if widget.source === 'check'}
-		{#if check}
-			{@const passed = check.exit_code === 0}
-			<Text fg={passed ? theme.success : theme.danger}
-				><Span bold
-					>{passed ? check_passed_text : check_failed_text}</Span
-				>
-				<Span fg={theme.muted}
-					>{check.command} · exit {check.exit_code ?? 'none'}</Span
-				></Text
-			>
-			{#if check.output}
-				<Text pre fg={theme.text} content={check.output} />
-			{/if}
-		{:else}
-			<Text fg={theme.warning} content={widget.value.text} />
-		{/if}
+		<Text wrap fg={theme.warning} content={widget.value.text} />
 	{:else if widget.source === 'usage' && live}
-		<!-- Live: the usage directive re-reads when a turn ends. -->
-		<Usage
-			args={{
-				scope:
-					widget.args.scope === 'workspace' ? 'workspace' : 'session',
-			}}
-			{theme}
+		<!-- The source already refreshes these totals after each turn. -->
+		<Text
+			wrap
+			fg={theme.text}
+			content={widget.value.text || 'Loading usage…'}
 		/>
 	{:else}
 		<Text

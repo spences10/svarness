@@ -20,8 +20,13 @@ arguments clears it.
 - The result of each run is kept in the
   [observability log](observability.md#what-is-recorded), with whether
   the turn passed.
-- The `check` widget re-runs it on workspace changes (see widgets).
+- The [`check` widget](widgets.md) re-runs it on workspace changes.
+
+In Compact activity, the result shows the verdict, exit code and
+command. A failure also shows the last three output lines. Click a
+result with a chevron to read the available output. Expanded activity
+shows the output inline.
 
 Source: [packages/local/src/check.ts](../packages/local/src/check.ts),
-`/check` in
-[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts).
+[packages/ui/src/check-output.svelte](../packages/ui/src/check-output.svelte),
+[packages/app/src/commands/setting-commands.ts](../packages/app/src/commands/setting-commands.ts).
