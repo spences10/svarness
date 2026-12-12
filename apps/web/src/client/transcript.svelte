@@ -45,6 +45,9 @@
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
 
+	const bottom_gap = (box: HTMLElement) =>
+		box.scrollHeight - box.scrollTop - box.clientHeight;
+
 	/** Follows the newest output, whatever grew: text, thinking, commands, widgets. */
 	function follow(content: HTMLElement) {
 		const observer = new ResizeObserver(() => {
@@ -67,20 +70,13 @@
 	// Hold the header through a disclosure change instead of following the
 	// newly exposed output to its end. Resume following if still at the end.
 	async function hold(event: MouseEvent | KeyboardEvent) {
-		if (
-			event instanceof KeyboardEvent &&
-			event.key !== 'Enter' &&
-			event.key !== ' '
-		)
-			return;
-
-		const row =
-			event.target instanceof Element &&
-			event.target.closest('[aria-expanded]');
-
+		if ('key' in event && !['Enter', ' '].includes(event.key)) return;
 		const box = scroller;
 
-		if (!box || !row) return;
+		if (!box || !(event.target instanceof Element)) return;
+		const row = event.target.closest('[aria-expanded]');
+
+		if (!row) return;
 		const { top, bottom } = row.getBoundingClientRect();
 
 		// Let the last header reveal its details rather than opening off screen.
@@ -94,7 +90,7 @@
 
 		if (row.isConnected)
 			box.scrollTop += row.getBoundingClientRect().top - top;
-		stuck = box.scrollHeight - box.scrollTop - box.clientHeight < 1;
+		stuck = bottom_gap(box) < 1;
 	}
 
 	// Jumps the user asks for glide, unless the system asks for reduced
@@ -162,14 +158,8 @@
 	<div
 		class="transcript"
 		bind:this={scroller}
-		onscroll={() => {
-			if (scroller)
-				stuck =
-					scroller.scrollHeight -
-						scroller.scrollTop -
-						scroller.clientHeight <
-					80;
-		}}
+		onscroll={(event) =>
+			(stuck = bottom_gap(event.currentTarget) < 80)}
 	>
 		<div class="log" {@attach follow}>
 			<Messages
