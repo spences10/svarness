@@ -83,7 +83,11 @@ export {
 	type PickerOption,
 } from './command-picker.ts';
 
-export { chart_rows, tree_entries } from './directive-data.ts';
+export {
+	chart_rows,
+	read_directive,
+	tree_entries,
+} from './directive-data.ts';
 
 export {
 	agent_usage_text,

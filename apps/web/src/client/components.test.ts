@@ -438,6 +438,10 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 			'::skill(name="review")',
 			'```text\n::skill(name="example")\n```',
 			'Before.',
+			'::command(index=0, extra=bad)',
+			'::command(index=1, extra=bad)',
+			'::change(index=0, extra=bad)',
+			'::check(extra=bad)',
 			'::command(index=0)',
 			'::change(index=0)',
 			'::change(index=1)',
@@ -476,11 +480,14 @@ test('compact replies fold only routine receipts, keeping paths, errors, checks 
 	])
 		expect(closed).toContain(text);
 
-	for (const text of ['Skill loaded', '$ ls', '+ changed'])
+	for (const text of ['Skill loaded', '$ ls', '>changed<'])
 		expect(closed).not.toContain(text);
 	const full = transcript(false);
 	expect(full).toContain('Skill loaded');
 	expect(full).toContain('$ ls');
+	expect(full).toContain('Check passed');
+	expect(full).toContain('boom');
+	expect(full.match(/>changed</g)).toHaveLength(2);
 	expect(full).not.toContain('1 file changed');
 });
 

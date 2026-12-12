@@ -5,7 +5,6 @@ import {
 	type CommandRun,
 	type FileChange,
 } from '@svarness/core';
-import { validate } from '@svarness/directives';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 import { is_open } from './command-fold.svelte.ts';
 import {
@@ -15,6 +14,7 @@ import {
 	command_one_line,
 	cut_to,
 } from './command.ts';
+import { read_directive } from './directive-data.ts';
 import {
 	activity_counts,
 	diagnostics_summary,
@@ -26,49 +26,31 @@ export type ActivityChange = Pick<
 > &
 	({ before: string | null } | { created: boolean });
 
-function owner_key(
-	name: string,
-	args: Parameters<typeof validate>[1],
-) {
-	if (name === 'check') return 'check';
-
-	if (name === 'widget' && args?.id !== undefined)
-		return 'widget' + Number(args.id);
-
-	if (
-		(name === 'change' || name === 'view' || name === 'command') &&
-		args?.index !== undefined
-	)
-		return name + Number(args.index);
-
-	return undefined;
-}
-
 function receipt(
-	{ id, attrs }: MarkdownNode,
+	block: MarkdownNode,
 	seen: Set<string>,
 	owners: Set<number>,
 	compact: boolean,
 ) {
-	const name = String(attrs.name);
-	// SAFETY: leaf arguments come from the Markdown parser; validate checks the directive's fields.
-	const args = attrs.args as Parameters<typeof validate>[1];
-	const key = owner_key(name, args);
+	const { name, spec, checked } = read_directive(block);
 
-	if (key) {
+	if (!spec?.internal || !checked.ok) return;
+
+	const { index, id } = checked.args;
+
+	if (name !== 'skill') {
+		const key = `${name}:${index ?? id ?? ''}`;
+
 		if (seen.has(key)) return;
 		seen.add(key);
-		owners.add(id);
+		owners.add(block.id);
 	}
 
-	if (!compact || (name !== 'skill' && !key)) return;
-
-	if (name !== 'skill' && name !== 'command' && name !== 'change')
-		return;
-
-	const checked = validate(name, args);
-
-	if (checked.ok) return { name, index: Number(checked.args.index) };
+	if (
+		compact &&
+		(name === 'skill' || name === 'command' || name === 'change')
+	)
+		return { name, index: Number(index) };
 }
 
 function report_summary(heading: MarkdownNode, body?: MarkdownNode) {

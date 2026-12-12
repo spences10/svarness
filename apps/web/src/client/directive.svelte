@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { find_spec, validate } from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
 	import { set_primitives } from '@svarness/ui';
 	import Callout from '@svarness/ui/callout.svelte';
@@ -17,8 +16,7 @@
 	import {
 		css_code_colors,
 		css_theme,
-		unknown_directive_text,
-		wrong_directive_kind_text,
+		read_directive,
 	} from '@svarness/view';
 	import ViewFrame from './directives/view-frame.svelte';
 	import { web_primitives } from './primitives/index.ts';
@@ -30,28 +28,9 @@
 
 	set_primitives(web_primitives());
 
-	const name = $derived(String(node.attrs.name ?? ''));
-	const spec = $derived(find_spec(name));
-	const container = $derived(node.kind === 'directive_container');
-
-	const checked = $derived.by(() => {
-		if (!spec)
-			return { ok: false, error: unknown_directive_text } as const;
-
-		if (spec.kind !== (container ? 'container' : 'leaf')) {
-			const marker = spec.kind === 'leaf' ? '::' : ':::';
-
-			return {
-				ok: false,
-				error: wrong_directive_kind_text(spec.kind, marker, name),
-			} as const;
-		}
-
-		return validate(
-			name,
-			node.attrs.args as Record<string, unknown> | undefined,
-		);
-	});
+	const { name, spec, container, checked } = $derived(
+		read_directive(node),
+	);
 </script>
 
 {#if checked.ok}
