@@ -30,10 +30,7 @@ export function session_usage(
 				id: string,
 			): { id: string; name: string }[];
 		};
-		telemetry: Pick<
-			TelemetryStore,
-			'usage' | 'totals_with_side' | 'top_tools'
-		>;
+		telemetry: Pick<TelemetryStore, 'usage' | 'totals_with_side'>;
 	},
 	workspace: string,
 	id?: string,
@@ -48,8 +45,7 @@ export function session_usage(
 
 	if (!agents.length) return telemetry.usage(workspace, id);
 
-	const own = telemetry.totals_with_side(workspace, id);
-	const session_ids = [id];
+	const own = telemetry.usage(workspace, id);
 	const lines: AgentUsage[] = [];
 	let totals = own.totals;
 
@@ -62,13 +58,11 @@ export function session_usage(
 		const { tool_errors: _, ...line } = used;
 		lines.push({ name: agent.name, ...line });
 		totals = add_totals(totals, used);
-		session_ids.push(agent.id);
 	}
 
 	return {
 		...own,
 		totals,
 		agents: lines,
-		tools: telemetry.top_tools(workspace, session_ids),
 	};
 }

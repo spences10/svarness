@@ -63,35 +63,6 @@ test('record stores rows once per turn and usage() sums them', () => {
 	expect(store.usage('elsewhere').totals.turns).toBe(0);
 });
 
-test('the five most-called tools are ranked across the selected sessions', () => {
-	using db = open_database(':memory:');
-	const store = open_telemetry(db);
-
-	// Shared is sixth in both sessions, but first across them.
-	for (const id of ['a', 'b']) {
-		const tools = Array.from({ length: 15 }, (_, i) =>
-			tool(i, `${id}${Math.floor(i / 3)}`),
-		);
-
-		tools.push(tool(15, 'shared'), tool(16, 'shared'));
-		store.record('w', id, 0, { requests: [], tools });
-	}
-
-	const excluded = { requests: [], tools: [tool(1, 'shared', true)] };
-	store.record('w', 'other', 0, excluded);
-	store.record('other', 'a', 0, excluded);
-
-	expect(store.top_tools('w', ['a', 'b'])).toEqual([
-		{ name: 'shared', calls: 4, errors: 0, avg_ms: 100 },
-		...['a0', 'a1', 'a2', 'a3'].map((name) => ({
-			name,
-			calls: 3,
-			errors: 0,
-			avg_ms: 100,
-		})),
-	]);
-});
-
 test('forget drops the telemetry of the given turn and later ones only', () => {
 	using db = open_database(':memory:');
 	const store = open_telemetry(db);
