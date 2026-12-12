@@ -67,7 +67,11 @@ function front_matter(text: string) {
 	return { fields, body: match ? text.slice(match[0].length) : text };
 }
 
-export function list_docs(dir: string) {
+// Keep only the requested body as we read each page's front matter.
+export function list_docs(dir: string, requested?: string) {
+	const root = realpathSync(dir) + sep;
+	let text: string | undefined;
+
 	const pages: {
 		page: string;
 		title: string;
@@ -80,37 +84,28 @@ export function list_docs(dir: string) {
 
 		if (!page_pattern.test(page)) continue;
 
-		const { fields } = front_matter(
-			readFileSync(join(dir, file), 'utf8'),
-		);
+		// Check symlinks before reading even the page description.
+		const path = realpathSync(join(dir, file));
+
+		if (!path.startsWith(root)) continue;
+		const { fields, body } = front_matter(readFileSync(path, 'utf8'));
 
 		// Pages without a description are contributor notes, not user docs.
-		if (fields.description)
-			pages.push({
-				page,
-				title: fields.title ?? page,
-				description: fields.description,
-			});
+		if (!fields.description) continue;
+		pages.push({
+			page,
+			title: fields.title ?? page,
+			description: fields.description,
+		});
+
+		if (page === requested)
+			text =
+				body.length > page_limit
+					? body.slice(0, page_limit) + '\n[truncated]'
+					: body;
 	}
 
-	return pages;
-}
-
-// Returns the page text, or undefined for any name that is not a listed page.
-export function read_doc(dir: string, page: string) {
-	if (!page_pattern.test(page)) return undefined;
-
-	if (!list_docs(dir).some((p) => p.page === page)) return undefined;
-	const file = join(dir, `${page}.md`);
-	// A symlink must not lead out of the docs directory.
-	const root = realpathSync(dir) + sep;
-
-	if (!realpathSync(file).startsWith(root)) return undefined;
-	const text = front_matter(readFileSync(file, 'utf8')).body;
-
-	return text.length > page_limit
-		? text.slice(0, page_limit) + '\n[truncated]'
-		: text;
+	return { pages, text };
 }
 
 export function run_docs(
@@ -143,7 +138,7 @@ export function run_docs(
 
 	try {
 		const page = args.page.trim().replace(/\.md$/, '');
-		const pages = list_docs(dir);
+		const { pages, text } = list_docs(dir, page);
 
 		if (!page)
 			return tool_result(
@@ -153,7 +148,6 @@ export function run_docs(
 					.join('\n'),
 				false,
 			);
-		const text = read_doc(dir, page);
 
 		return text === undefined
 			? tool_result(
