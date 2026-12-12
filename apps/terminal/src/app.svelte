@@ -525,12 +525,12 @@
 				/>
 			{:else if panel === 'theme'}
 				<ThemeSelector
+					palettes={settings.palettes}
 					{theme}
-					onpick={(chosen) =>
-						feedback.attempt(() =>
-							settings.set('theme', chosen.name),
-						)}
-					onclose={() => panel_closed()}
+					onpreview={(name) => (settings.preview_theme = name)}
+					onpick={(name) =>
+						feedback.attempt(() => settings.set('theme', name))}
+					onclose={panel_closed}
 				/>
 			{:else if panel === 'history'}
 				<HistoryPanel {history} {theme} onclose={panel_closed} />

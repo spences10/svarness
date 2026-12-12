@@ -36,10 +36,15 @@ export function step_picker(
 	index: number,
 	direction: 1 | -1,
 	total: number,
+	steps = 1,
 ): number {
 	if (!total) return -1;
 
-	return (Math.max(index, 0) + direction + total) % total;
+	const next = Math.max(index, 0) + direction * steps;
+
+	if (next < 0) return total - 1;
+
+	return next >= total ? 0 : next;
 }
 
 // The first row of the `count` the picker shows so the selection is the

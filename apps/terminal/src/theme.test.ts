@@ -1,98 +1,119 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
-import { themes, type Theme } from '@svarness/view';
+import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import ThemeSelector from './theme-selector.svelte';
 
-test('chooser starts at active theme; arrows show each theme, Enter keeps it, Escape goes back to the first, click chooses a row', async () => {
-	const choices: Theme[] = [];
-	let closes = 0;
+async function render_chooser(
+	saved: string,
+	width = 70,
+	height = 30,
+) {
+	const writes: (string | undefined)[] = [];
 
-	const ui = await testRender(ThemeSelector, {
-		width: 56,
-		height: 12,
-		kittyKeyboard: true,
-		props: {
-			theme: themes[1],
-			onpick: (choice: Theme) => choices.push(choice),
-			onclose: () => {
-				closes++;
-			},
+	const settings = new Settings({
+		getSetting: (key) => (key === 'theme' ? saved : undefined),
+		setSetting: (key, value) => {
+			if (key === 'theme') writes.push(value);
 		},
 	});
 
-	try {
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
-		ui.mockInput.pressArrow('down');
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[2].name}`));
-		// Browsing to a theme shows it at once.
-		expect(choices).toEqual([themes[2]]);
-		ui.mockInput.pressArrow('up');
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
-		expect(choices).toEqual([themes[2], themes[1]]);
-		// Enter keeps the one shown: nothing more to pick.
-		ui.mockInput.pressEnter();
-		await ui.waitFor(() => closes === 1);
-		expect(choices).toHaveLength(2);
-		// The chooser's theme is the one it opened with here, so Escape
-		// has nothing to go back to.
-		ui.mockInput.pressEscape();
-		await ui.waitFor(() => closes === 2);
-		expect(choices).toHaveLength(2);
-
-		const rows = ui.captureCharFrame().split('\n');
-
-		const row = rows.findIndex((line) =>
-			line.includes(themes[0].name),
-		);
-
-		await ui.mockMouse.click(rows[row].indexOf(themes[0].name), row);
-		expect(choices[2]).toEqual(themes[0]);
-		expect(closes).toBe(3);
-	} finally {
-		await ui.dispose();
-	}
-});
-
-test('F6 shows each theme as it is browsed to, Escape puts the first one back and Enter keeps the one shown', async () => {
-	const settings = new Settings();
-
-	const chat = new Conversation({
-		model: { async reply() {} },
-		checker: async () => ({ command: '', exitCode: 0, output: '' }),
-	});
+	const chat = new Conversation({ model: { async reply() {} } });
 
 	const ui = await testRender(App, {
-		width: 70,
-		height: 30,
+		width,
+		height,
 		kittyKeyboard: true,
 		props: { conversation: chat, mode: 'Fixture', settings },
 	});
 
-	const keys = ui.mockInput;
+	return {
+		settings,
+		writes,
+		keys: ui.mockInput,
+		mouse: ui.mockMouse,
+		selected: (name: string) =>
+			ui.waitForFrame((s) => s.includes(`▶ ${name}`)),
+		closed: () => ui.waitForFrame((s) => !s.includes('▶')),
+		async [Symbol.asyncDispose]() {
+			await ui.dispose();
+			chat.dispose();
+		},
+	};
+}
 
-	try {
-		keys.pressKey('F6');
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[0].name}`));
-		keys.pressArrow('down');
-		await ui.waitFor(() => settings.theme === themes[1].name);
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
-		keys.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('▶'));
-		expect(settings.theme).toBe(themes[0].name);
+test('F6 previews without saving; Escape restores the personal theme and Enter keeps the preview', async () => {
+	const personal = { ...themes[0], name: 'Desk', accent: '#77bbcc' };
+	await using ui = await render_chooser(personal.name);
+	ui.settings.add_themes([personal]);
 
-		keys.pressKey('F6');
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[0].name}`));
-		keys.pressArrow('down');
-		keys.pressArrow('down');
-		await ui.waitFor(() => settings.theme === themes[2].name);
-		keys.pressEnter();
-		await ui.waitForFrame((s) => !s.includes('▶'));
-		expect(settings.theme).toBe(themes[2].name);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	ui.keys.pressKey('F6');
+	await ui.selected(personal.name);
+	ui.keys.pressArrow('down');
+	ui.keys.pressArrow('down');
+	await ui.selected(themes[1].name);
+	expect(ui.settings.active_theme).toBe(themes[1]);
+	ui.keys.pressEscape();
+	await ui.closed();
+	expect(ui.settings.active_theme).toBe(personal);
+	expect(ui.writes).toEqual([]);
+
+	ui.keys.pressKey('F6');
+	await ui.selected(personal.name);
+	ui.keys.pressArrow('up');
+	ui.keys.pressArrow('up');
+	await ui.selected(themes[2].name);
+	ui.keys.pressEnter();
+	await ui.closed();
+	expect(ui.settings.active_theme).toBe(themes[2]);
+	expect(ui.writes).toEqual([themes[2].name]);
+});
+
+test('Escape preserves an unavailable saved theme until its extension returns', async () => {
+	await using ui = await render_chooser('Desk', 120);
+	ui.keys.pressKey('F6');
+	await ui.selected(themes[0].name);
+	ui.keys.pressArrow('down');
+	await ui.selected(themes[1].name);
+	ui.keys.pressEscape();
+	await ui.closed();
+	expect(ui.settings.active_theme).toBe(themes[0]);
+	expect(ui.writes).toEqual([]);
+	ui.settings.add_themes([{ ...themes[0], name: 'Desk' }]);
+	expect(ui.settings.theme).toBe('Desk');
+});
+
+test('j/k move one row, Shift+arrows jump five and wrap, and clicking a scrolled row saves it', async () => {
+	await using ui = await render_chooser(themes[0].name, 56, 12);
+	ui.settings.add_themes(
+		Array.from({ length: 6 }, (_, i) => ({
+			...themes[0],
+			name: `Desk ${i}`,
+		})),
+	);
+
+	const palettes = ui.settings.palettes;
+	ui.keys.pressKey('F6');
+	await ui.selected(palettes[0].name);
+	ui.keys.pressKey('j');
+	await ui.selected(palettes[1].name);
+	ui.keys.pressArrow('down', { shift: true });
+	await ui.selected(palettes[6].name);
+	ui.keys.pressArrow('up', { shift: true });
+	await ui.selected(palettes[1].name);
+	ui.keys.pressKey('k');
+	await ui.selected(palettes[0].name);
+	ui.keys.pressArrow('up', { shift: true });
+	await ui.selected(palettes.at(-1)!.name);
+	ui.keys.pressArrow('down', { shift: true });
+	await ui.selected(palettes[0].name);
+	ui.keys.pressKey('k');
+	const rows = (await ui.selected(palettes.at(-1)!.name)).split('\n');
+	const name = palettes.at(-2)!.name;
+	const row = rows.findIndex((line) => line.includes(name));
+	await ui.mouse.click(rows[row].indexOf(name), row);
+	await ui.closed();
+	expect(ui.settings.theme).toBe(name);
+	expect(ui.writes).toEqual([name]);
 });
