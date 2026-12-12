@@ -70,6 +70,29 @@ test('a theme extension can be added, edited and removed without losing the save
 	expect((await open()).active_theme.name).toBe('Desk');
 });
 
+test('token styles and browser typography leave inherited colours intact', async () => {
+	const found = new UserExtensions();
+	const settings = new Settings();
+	found.add_themes = (registered) => settings.add_themes(registered);
+
+	const style = {
+		name: 'Desk',
+		styles: { comment: { italic: true }, function: { bold: true } },
+		typography: {
+			family: 'Victor Mono',
+			ligatures: false,
+			weight: 450,
+		},
+	};
+
+	await found.register((api) => api.register_theme(style));
+	settings.theme = style.name;
+	expect(settings.active_theme).toMatchObject({
+		...themes[0],
+		...style,
+	});
+});
+
 test('theme registration validates before publishing anything from the file', async () => {
 	const found = new UserExtensions();
 	const settings = new Settings();
@@ -82,6 +105,8 @@ test('theme registration validates before publishing anything from the file', as
 		{ name: 'Pending' },
 		{ name: 'Unknown base', base: 'nope' },
 		{ name: 'Bad color', markup: { link: 'red' } },
+		{ name: 'Bad font', typography: { family: '"; color: red' } },
+		{ name: 'Bad weight', typography: { weight: 1001 } },
 	]) {
 		await expect(
 			found.register((api) => {

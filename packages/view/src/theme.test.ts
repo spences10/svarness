@@ -101,6 +101,28 @@ test('the terminal theme becomes CSS variables', () => {
 	expect(vars['--code']).toBe('#000008');
 });
 
+test('switching to a plain theme resets browser typography', () => {
+	const vars = theme_vars({
+		...themes[0],
+		typography: {
+			family: 'Victor Mono',
+			weight: 450,
+			ligatures: false,
+		},
+	});
+
+	expect(vars).toMatchObject({
+		'--mono': '"Victor Mono", var(--mono-default)',
+		'--font-weight': '450',
+		'--ligatures': 'none',
+	});
+	expect(theme_vars(themes[0])).toMatchObject({
+		'--mono': 'var(--mono-default)',
+		'--font-weight': 'normal',
+		'--ligatures': 'normal',
+	});
+});
+
 test('light backgrounds are told apart from dark ones', () => {
 	expect(is_light('#fffaf0')).toBe(true);
 	expect(is_light('#101724')).toBe(false);

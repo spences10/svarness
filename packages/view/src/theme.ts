@@ -14,6 +14,15 @@ export type Theme = {
 	user: string;
 	// Colours for highlighted code, picked from the palette and checked for contrast.
 	syntax: Readonly<Record<SyntaxToken, string>>;
+	styles?: Partial<
+		Record<SyntaxToken, { bold?: boolean; italic?: boolean }>
+	>;
+	// The terminal emulator chooses its own font and ligatures.
+	typography?: {
+		family?: string;
+		ligatures?: boolean;
+		weight?: number;
+	};
 	// Optional Markdown colours; headings use accent, quotes and rules use muted.
 	markup?: Partial<
 		Record<'link' | 'list' | 'quote' | 'code', string>
@@ -61,7 +70,7 @@ export const css_theme: ThemeColors = {
 // What code and typed text read: the colours above plus the syntax table, the
 // user's colour and the Markdown code colour.
 export type CodeColors = ThemeColors &
-	Pick<Theme, 'syntax' | 'user' | 'markup'>;
+	Pick<Theme, 'syntax' | 'styles' | 'user' | 'markup'>;
 
 export const syntax_tokens = [
 	'keyword',
@@ -199,9 +208,16 @@ export const theme_named = (name: string, available = themes) =>
 
 // The theme as CSS custom properties; the page follows the terminal.
 export function theme_vars(theme: ThemeData): Record<string, string> {
-	const markup = markup_colors(theme as Theme);
+	const markup = markup_colors(theme);
+	const { family, weight, ligatures } = theme.typography ?? {};
 
+	// Always write the defaults too: the page reuses the same root on a switch.
 	const vars: Record<string, string> = {
+		'--mono': family
+			? `"${family}", var(--mono-default)`
+			: 'var(--mono-default)',
+		'--font-weight': String(weight ?? 'normal'),
+		'--ligatures': ligatures === false ? 'none' : 'normal',
 		'--bg': theme.background,
 		'--surface': theme.surface,
 		'--text': theme.text,
