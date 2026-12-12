@@ -1,7 +1,11 @@
-import { expect, test } from 'vite-plus/test';
+import { Conversation } from '@svarness/core';
+import { bind_model } from '@svarness/model';
+import { once } from 'node:events';
 import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
+import { send_with_deadline } from './turn.ts';
 import { load_cases, type EvalCase } from './cases.ts';
 import { run_all, run_attempt } from './run.ts';
 import { scripted_source, type ScriptStep } from './scripted.ts';
@@ -248,6 +252,58 @@ const scratch_case = (overrides: Partial<EvalCase>): EvalCase => ({
 	...overrides,
 });
 
+const reply_has = (text: string) => [
+	'node',
+	'{checks}/file-text.js',
+	'--reply',
+	'--has',
+	text,
+];
+
+const pending_source = {
+	name: 'script/wait',
+	create: () =>
+		bind_model(async (_, signal, on_text) => {
+			on_text?.('Partial reply');
+			await once(signal, 'abort');
+			throw signal.reason;
+		}),
+};
+
+test('a deadline records an error and still checks the partial reply', async () => {
+	const record = await run_attempt(
+		scratch_case({
+			checks: [{ name: 'partial', argv: reply_has('Partial reply') }],
+		}),
+		1,
+		pending_source,
+		{ rounds: 1, timeout_ms: 500 },
+	);
+
+	expect(record.error).toContain('timed out');
+	expect(record.rounds).toBe(1);
+	expect(record.checks).toEqual([
+		{ name: 'partial', passed: true, exit_code: 0 },
+	]);
+});
+
+test('a user stop before the deadline is not a timeout', async () => {
+	const conversation = new Conversation({
+		model: pending_source.create(),
+	});
+
+	try {
+		const result = send_with_deadline(conversation, 'Wait', 60_000);
+		conversation.stop();
+		expect(await result).toBeUndefined();
+		expect(conversation.messages.at(-1)?.text).toContain(
+			'_Stopped._',
+		);
+	} finally {
+		conversation.dispose();
+	}
+});
+
 test('setup commands run in the copy before the turn', async () => {
 	const record = await run_attempt(
 		scratch_case({
@@ -284,16 +340,7 @@ test('a failing setup command is recorded and the checks still run', async () =>
 test('checks can read the final reply and the case folder', async () => {
 	const eval_case = scratch_case({
 		checks: [
-			{
-				name: 'reply says pass',
-				argv: [
-					'node',
-					'{checks}/file-text.js',
-					'--reply',
-					'--has',
-					'all clear',
-				],
-			},
+			{ name: 'reply says pass', argv: reply_has('all clear') },
 			{
 				name: 'case folder is known',
 				argv: ['test', '-f', '{case}/case.json'],
@@ -309,6 +356,7 @@ test('checks can read the final reply and the case folder', async () => {
 		]),
 	);
 
+	expect(said.error).toBeUndefined();
 	expect(said.passed).toBe(true);
 
 	const silent = await run_attempt(

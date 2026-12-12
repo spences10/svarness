@@ -68,6 +68,27 @@ afterAll(async () => {
 	await rm(tree, { recursive: true, force: true });
 });
 
+test('improve rejects a command that could not start', async () => {
+	await expect(
+		run_argv(tree, [join(tree, 'missing-command')]),
+	).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+test.each(['stdout', 'stderr'])(
+	'improve keeps only the tail of excessive %s',
+	async (stream) => {
+		const result = await run_argv(tree, [
+			process.execPath,
+			'-e',
+			`process.${stream}.write('x'.repeat(1_000_000) + 'end'); process.exitCode = 7;`,
+		]);
+
+		expect(result.code).toBe(7);
+		expect(result.output).toHaveLength(20_000);
+		expect(result.output.endsWith('end')).toBe(true);
+	},
+);
+
 const success = {
 	case: task,
 	model: 'script/good',

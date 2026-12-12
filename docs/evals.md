@@ -41,8 +41,9 @@ pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mo
   `svarness eval`).
 - `--workspace dir`: the project folder, default where the command
   started. A `base` case is checked out from its git repository.
-- `--rounds N` and `--timeout seconds`: limits for one turn, defaults
-  in `packages/eval/src/run.ts` and `cli.ts`.
+- `--rounds N` and `--timeout seconds`: limits for one turn. Each
+  check gets the same time limit separately. Defaults are in
+  `packages/eval/src/run.ts`.
 - `--thinking level`: the thinking level for every model.
 - `--keep`: keep each run's temp directory to see what the model left.
   A `base` case's directory is a git worktree registered in the

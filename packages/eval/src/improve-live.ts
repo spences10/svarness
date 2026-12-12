@@ -1,5 +1,4 @@
-import { spawn } from 'node:child_process';
-import type { Readable } from 'node:stream';
+import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
 import type { Database } from '@svarness/sqlite';
 import { open_eval_store } from './observe.ts';
@@ -31,28 +30,12 @@ export async function run_argv(
 	argv: readonly string[],
 	env?: Record<string, string>,
 ): Promise<ArgvResult> {
-	const child = spawn(argv[0]!, argv.slice(1), {
-		cwd: dir,
-		stdio: ['ignore', 'pipe', 'pipe'],
-		...(env && { env: { ...process.env, ...env } }),
-	});
+	const result = await run_check(dir, argv, undefined, env);
 
-	const text = (stream: Readable) =>
-		stream
-			.setEncoding('utf8')
-			.toArray()
-			.then((parts) => parts.join(''));
-
-	const [out, err, code] = await Promise.all([
-		text(child.stdout),
-		text(child.stderr),
-		new Promise<number>((resolve, reject) => {
-			child.once('error', reject);
-			child.once('close', (exit) => resolve(exit ?? 1));
-		}),
-	]);
-
-	return { code, output: `${out}${err}`.slice(-max_output) };
+	return {
+		code: result.exitCode ?? 1,
+		output: result.output.slice(-max_output),
+	};
 }
 
 async function must(dir: string, argv: readonly string[]) {
