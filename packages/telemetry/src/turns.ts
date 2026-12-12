@@ -1,39 +1,8 @@
-import type { CommandRecord, Telemetry } from '@svarness/core';
+import type { Telemetry } from '@svarness/core';
 import type { Database } from '@svarness/sqlite';
-
-// The command rows of a turn: the command, how it ended and when.
-function command_store(db: Database) {
-	const add = db.prepare(`INSERT OR IGNORE INTO command_runs
-		(workspace, session_id, turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-
-	const forget = db.prepare(
-		'DELETE FROM command_runs WHERE workspace = ? AND session_id = ? AND turn_ordinal >= ?',
-	);
-
-	return {
-		add(where: [string, string, number], runs: CommandRecord[] = []) {
-			runs.forEach((c, i) =>
-				add.run(
-					...where,
-					i,
-					c.command,
-					c.status,
-					c.exit_code,
-					c.started_at,
-					c.ended_at,
-				),
-			);
-		},
-		forget: (workspace: string, session_id: string, from: number) =>
-			forget.run(workspace, session_id, from),
-	};
-}
 
 // The rows of a turn: its requests, tool calls and commands.
 export function turn_store(db: Database) {
-	const commands = command_store(db);
-
 	const add_request = db.prepare(`INSERT OR IGNORE INTO model_requests
 		(workspace, session_id, turn_ordinal, ordinal, provider, model, started_at, ended_at,
 		stop_reason, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, error)
@@ -43,13 +12,9 @@ export function turn_store(db: Database) {
 		(workspace, session_id, turn_ordinal, ordinal, call_id, name, started_at, ended_at, is_error, result_bytes)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
-	const forget_requests = db.prepare(
-		'DELETE FROM model_requests WHERE workspace = ? AND session_id = ? AND turn_ordinal >= ?',
-	);
-
-	const forget_tools = db.prepare(
-		'DELETE FROM tool_calls WHERE workspace = ? AND session_id = ? AND turn_ordinal >= ?',
-	);
+	const add_command = db.prepare(`INSERT OR IGNORE INTO command_runs
+		(workspace, session_id, turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at)
+		VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`);
 
 	const write = db.transaction(
 		(
@@ -58,11 +23,10 @@ export function turn_store(db: Database) {
 			turn_ordinal: number,
 			telemetry: Telemetry,
 		) => {
+			const turn = [workspace, session_id, turn_ordinal];
 			telemetry.requests.forEach((r, i) =>
 				add_request.run(
-					workspace,
-					session_id,
-					turn_ordinal,
+					...turn,
 					i,
 					r.provider ?? null,
 					r.model ?? null,
@@ -79,9 +43,7 @@ export function turn_store(db: Database) {
 			);
 			telemetry.tools.forEach((c, i) =>
 				add_tool.run(
-					workspace,
-					session_id,
-					turn_ordinal,
+					...turn,
 					i,
 					c.call_id,
 					c.name,
@@ -91,18 +53,33 @@ export function turn_store(db: Database) {
 					c.result_bytes,
 				),
 			);
-			commands.add(
-				[workspace, session_id, turn_ordinal],
-				telemetry.commands,
+			telemetry.commands?.forEach((c, i) =>
+				add_command.run(
+					...turn,
+					i,
+					c.status,
+					c.exit_code,
+					c.started_at,
+					c.ended_at,
+				),
 			);
 		},
 	);
 
+	const deletes = [
+		'model_requests',
+		'tool_calls',
+		'command_runs',
+	].map((table) =>
+		db.prepare(
+			`DELETE FROM ${table} WHERE workspace = ? AND session_id = ? AND turn_ordinal >= ?`,
+		),
+	);
+
 	const drop = db.transaction(
 		(workspace: string, session_id: string, from: number) => {
-			forget_requests.run(workspace, session_id, from);
-			forget_tools.run(workspace, session_id, from);
-			commands.forget(workspace, session_id, from);
+			for (const statement of deletes)
+				statement.run(workspace, session_id, from);
 		},
 	);
 
