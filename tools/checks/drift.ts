@@ -67,43 +67,42 @@ export type DriftIssue = {
 	message: string;
 };
 
-/** How many places each recorded case is found in, by check and key. */
-export type DriftBaseline = Readonly<
-	Record<DriftCheck, Readonly<Record<string, number>>>
->;
-
-const counts_schema = v.optional(
-	v.record(v.string(), v.number()),
-	{},
+// v.record drops valid declaration names such as constructor and __proto__.
+const counts_schema = v.custom<Readonly<Record<string, number>>>(
+	(value) =>
+		v.is(v.object({}), value) &&
+		!Array.isArray(value) &&
+		Object.values(value).every(Number.isFinite),
 );
 
-export const drift_baseline_schema = v.object({
-	button_keys: counts_schema,
-	shared_text: counts_schema,
-	declarations: counts_schema,
-	raw_tags: counts_schema,
-	renderer_only: counts_schema,
-});
+/** A missing check is new; an empty one has no recorded debt. */
+export const drift_baseline_schema = v.object(
+	v.entriesFromList(drift_checks, v.optional(counts_schema)),
+);
+
+export type DriftBaseline = Readonly<
+	v.InferOutput<typeof drift_baseline_schema>
+>;
 
 export const drift_lower =
 	'Run `pnpm run check:drift:lower` to record it.';
 
-/** How many findings share each check and key. */
-function counted(found: readonly DriftFinding[]) {
-	const counts = new Map<
-		string,
-		{ first: DriftFinding; n: number }
-	>();
+function grouped(found: readonly DriftFinding[]) {
+	const groups = new Map(
+		drift_checks.map((check) => [
+			check,
+			new Map<string, DriftFinding[]>(),
+		]),
+	);
 
 	for (const item of found) {
-		const id = `${item.check}\n${item.key}`;
-		const known = counts.get(id);
-
-		if (known) known.n++;
-		else counts.set(id, { first: item, n: 1 });
+		const by_key = groups.get(item.check)!;
+		const items = by_key.get(item.key) ?? [];
+		items.push(item);
+		by_key.set(item.key, items);
 	}
 
-	return counts;
+	return groups;
 }
 
 /**
@@ -116,11 +115,15 @@ export function drift_issues(
 	baseline: DriftBaseline,
 ): DriftIssue[] {
 	const issues: DriftIssue[] = [];
-	const counts = counted(found);
+	const groups = grouped(found);
 
 	for (const item of found) {
-		const recorded = baseline[item.check][item.key] ?? 0;
-		const n = counts.get(`${item.check}\n${item.key}`)?.n ?? 0;
+		const prior = baseline[item.check];
+
+		const recorded =
+			prior && Object.hasOwn(prior, item.key) ? prior[item.key] : 0;
+
+		const n = groups.get(item.check)?.get(item.key)?.length ?? 0;
 
 		if (n > recorded)
 			issues.push({
@@ -132,16 +135,18 @@ export function drift_issues(
 			});
 	}
 
-	for (const check of drift_checks) {
-		for (const [key, recorded] of Object.entries(baseline[check])) {
-			const now = counts.get(`${check}\n${key}`);
+	for (const [check, by_key] of groups) {
+		const prior = baseline[check] ?? {};
 
-			if ((now?.n ?? 0) >= recorded) continue;
+		for (const [key, recorded] of Object.entries(prior)) {
+			const now = by_key.get(key) ?? [];
+
+			if (now.length >= recorded) continue;
 
 			issues.push({
-				file: now?.first.file ?? 'tools/checks/drift-baseline.json',
-				line: now?.first.line ?? 1,
-				message: `${check} "${key}" is found in ${now?.n ?? 0} places, down from ${recorded}. ${drift_lower}`,
+				file: now[0]?.file ?? 'tools/checks/drift-baseline.json',
+				line: now[0]?.line ?? 1,
+				message: `${check} "${key}" is found in ${now.length} places, down from ${recorded}. ${drift_lower}`,
 			});
 		}
 	}
@@ -149,69 +154,49 @@ export function drift_issues(
 	return issues;
 }
 
-/**
- * The baseline with each entry lowered to what is found now and entries
- * no longer found removed. Never adds or raises one.
- */
+const sorted_counts = (entries: [string, number][]) =>
+	Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b)));
+
+/** Lower existing entries and drop fixed ones. Never add a check or key. */
 export function lowered_drift(
 	found: readonly DriftFinding[],
 	baseline: DriftBaseline,
 ): DriftBaseline {
-	const counts = counted(found);
+	const next = { ...baseline };
 
-	const lower = (check: DriftCheck) =>
-		Object.fromEntries(
-			Object.entries(baseline[check])
-				.flatMap(([key, recorded]): [string, number][] => {
-					const n = counts.get(`${check}\n${key}`)?.n ?? 0;
+	for (const [check, by_key] of grouped(found)) {
+		const prior = baseline[check];
 
-					return n ? [[key, Math.min(recorded, n)]] : [];
-				})
-				.sort(([a], [b]) => a.localeCompare(b)),
-		);
+		if (!prior) continue;
+		const entries: [string, number][] = [];
 
-	return {
-		button_keys: lower('button_keys'),
-		shared_text: lower('shared_text'),
-		declarations: lower('declarations'),
-		raw_tags: lower('raw_tags'),
-		renderer_only: lower('renderer_only'),
-	};
+		for (const [key, recorded] of Object.entries(prior)) {
+			const now = by_key.get(key);
+
+			if (now) entries.push([key, Math.min(recorded, now.length)]);
+		}
+
+		next[check] = sorted_counts(entries);
+	}
+
+	return next;
 }
 
-/** The checks whose debt `recorded_drift` writes from what is found now. */
-export const recordable_checks = [
-	'raw_tags',
-	'renderer_only',
-] as const;
-
-/**
- * The baseline with the `recordable_checks` set to what is found now,
- * every other check as it was. Used once, when a check starts, to
- * record the debt it finds; after that only `lowered_drift` runs.
- */
+/** Record each new check once, even when it finds no debt. */
 export function recorded_drift(
 	found: readonly DriftFinding[],
 	baseline: DriftBaseline,
 ): DriftBaseline {
-	const counts = counted(found);
+	const next = { ...baseline };
 
-	const record = (check: (typeof recordable_checks)[number]) =>
-		Object.fromEntries(
-			[...counts]
-				.flatMap(([id, { n }]): [string, number][] => {
-					const [name, key] = id.split('\n');
-
-					return name === check ? [[key!, n]] : [];
-				})
-				.sort(([a], [b]) => a.localeCompare(b)),
+	for (const [check, by_key] of grouped(found)) {
+		if (Object.hasOwn(baseline, check)) continue;
+		next[check] = sorted_counts(
+			[...by_key].map(([key, items]) => [key, items.length]),
 		);
+	}
 
-	return {
-		...baseline,
-		raw_tags: record('raw_tags'),
-		renderer_only: record('renderer_only'),
-	};
+	return next;
 }
 
 /** What the drift checks read from each source file, before comparing. */
