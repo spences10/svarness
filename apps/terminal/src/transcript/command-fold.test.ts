@@ -220,8 +220,15 @@ test.each([44, 110])(
 
 			expect(details).toContain('▸ 1 skill loaded');
 			expect(details).toContain('validation incomplete');
-			await click_on(ui, details, 'Diagnostics');
-			await ui.waitForFrame((s) => !s.includes('type error'));
+			await click_on(ui, details, '1 skill loaded');
+			await ui.waitForFrame((s) => s.includes('Skill loaded'));
+			ui.mockInput.pressKey('t', { ctrl: true });
+
+			const toggled = await ui.waitForFrame(
+				(s) => !s.includes('type error'),
+			);
+
+			expect(toggled).not.toContain('Skill loaded');
 			ui.mockInput.pressKey('t', { ctrl: true });
 			await ui.waitForFrame(
 				(s) => s.includes('type error') && s.includes('Skill loaded'),

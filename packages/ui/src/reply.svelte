@@ -12,6 +12,7 @@
 		type CodeColors,
 	} from '@svarness/view';
 	import { untrack } from 'svelte';
+	import ClickRow from './click-row.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { set_reply_parts } from './reply-parts.ts';
@@ -57,7 +58,8 @@
 		untrack(() => doc.sync(current, done));
 	});
 
-	let expanded = $derived(open || !compact);
+	let flipped = $state(false);
+	const expanded = $derived(open !== flipped);
 
 	const activity = $derived(
 		reply_activity(doc.blocks, message, {
@@ -77,22 +79,17 @@
 		pin: (id) => onpin(id),
 		owns: (id) => activity.owners.has(id),
 	});
-
-	function toggle() {
-		// Close outputs opened inside the group, never a failed command.
-		if (expanded) activity.opened.forEach(flip);
-
-		expanded = !expanded;
-	}
 </script>
 
 <Box marginTop={1} flexShrink={0}>
 	{#if activity.summary}
-		<Text
-			fg={theme.accent}
-			content={`${expanded ? '▾' : '▸'} ${activity.summary}`}
-			onclick={toggle}
-			{expanded}
+		<ClickRow
+			{theme}
+			{open}
+			brief
+			summary={activity.summary}
+			bind:flipped
+			oncollapse={() => activity.opened.forEach(flip)}
 		/>
 		{#if !expanded && activity.paths}
 			<Text fg={theme.success} content={activity.paths} wrap />

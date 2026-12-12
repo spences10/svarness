@@ -8,8 +8,13 @@
 		theme,
 		open = false,
 		brief = false,
+		flipped = $bindable(false),
+		oncollapse,
 		children,
 	}: {
+		// A reply also uses this state to fold receipts interleaved with prose.
+		flipped?: boolean;
+		oncollapse?: () => void;
 		// Activity rows use the chevron alone, without a hint or inset.
 		brief?: boolean;
 		summary: string;
@@ -17,19 +22,19 @@
 		// Ctrl+T flips every row; a click flips one.
 		open?: boolean;
 		// The body, drawn under the row while it is open.
-		children: Snippet;
+		children?: Snippet;
 	} = $props();
 
 	const { Box, Text, Span } = get_primitives();
-
-	// Local UI state only: it is not saved with the message.
-	let flipped = $state(false);
 
 	// A function, not $derived: the page's server render reads it before and
 	// after a click, and a derived value would keep its first answer.
 	const shown = () => open !== flipped;
 
-	const toggle = () => (flipped = !flipped);
+	function toggle() {
+		if (shown()) oncollapse?.();
+		flipped = !flipped;
+	}
 </script>
 
 {#if brief}
@@ -40,7 +45,7 @@
 		expanded={shown()}
 		wrap
 	/>
-	{#if shown()}{@render children()}{/if}
+	{#if shown()}{@render children?.()}{/if}
 {:else}
 	<Box flexShrink={0}>
 		<Box flexShrink={0} onclick={toggle} expanded={shown()}>
@@ -52,7 +57,7 @@
 				></Text
 			>
 		</Box>
-		{#if shown()}
+		{#if shown() && children}
 			<Box
 				flexShrink={0}
 				border={['left']}
