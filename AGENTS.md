@@ -59,6 +59,7 @@ skill before the work:
 | Task                                                 | Skill            |
 | ---------------------------------------------------- | ---------------- |
 | Write, plan or assess any code                       | `whole-project`  |
+| Simplify tests or remove duplicate test setup        | `test-cleanup`   |
 | Check for drift after a large feature, or on request | `drift-audit`    |
 | Commit work                                          | `commit-groups`  |
 | Brief subagents, open, review or rebase PRs          | `subagent-prs`   |
