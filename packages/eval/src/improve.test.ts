@@ -60,8 +60,15 @@ const options: ImproveOptions = {
 
 // Fake ports. `candidates` gives the tuning results of each round in turn;
 // the held-out suite always matches the baseline.
-function fake_ports(candidates: Results[], changes = true) {
+function fake_ports(
+	candidates: Results[],
+	{
+		changes = true,
+		fail_git,
+	}: { changes?: boolean; fail_git?: string } = {},
+) {
 	const log: string[] = [];
+	const git: string[] = [];
 	const removed: { dir: string; branch?: string }[] = [];
 	const prs: string[] = [];
 	let worktrees = 0;
@@ -78,11 +85,20 @@ function fake_ports(candidates: Results[], changes = true) {
 		remove_worktree: async (dir, branch) => {
 			removed.push({ dir, ...(branch && { branch }) });
 		},
-		shell: async (_dir, argv) => ({
-			code: 0,
-			output:
-				argv[1] === 'status' && changes ? ' M packages/x.ts' : '',
-		}),
+		shell: async (_dir, [program, command]) => {
+			if (program === 'git' && command) {
+				git.push(command);
+
+				if (command === fail_git)
+					return { code: 1, output: 'index locked' };
+			}
+
+			return {
+				code: 0,
+				output:
+					command === 'status' && changes ? ' M packages/x.ts' : '',
+			};
+		},
 		run_suite: async (_dir, suite: Suite) => {
 			if (suite === 'held-out') return results(run('h', [true]));
 
@@ -108,25 +124,45 @@ function fake_ports(candidates: Results[], changes = true) {
 		log: (line) => log.push(line),
 	};
 
-	return { ports, log, removed, prs };
+	return { ports, log, git, removed, prs };
 }
 
 test('a change that passes the gate is kept and opened as a pull request', async () => {
 	const fake = fake_ports([fixed]);
 	const result = await improve(fake.ports, options);
 
+	expect(fake.git).toEqual(['status', 'add', 'commit']);
 	expect(result.rounds).toHaveLength(1);
 	expect(result.rounds[0]!.kept).toBe(true);
 	expect(result.kept?.pull_request).toContain('improve/test-1');
 	expect(fake.prs[0]).toContain('fix round 1');
 	// The proposer's own error is in the PR body.
 	expect(fake.prs[0]).toContain('read: Not found: x.ts');
-	// The kept branch stays; only the baseline worktree went, with no branch.
+	// Both worktrees go, but the committed branch stays.
 	expect(fake.removed).toEqual([
 		{ dir: '/tmp/wt-1' },
 		{ dir: '/tmp/wt-2' },
 	]);
 });
+
+test.each([
+	{ command: 'add', attempts: ['status', 'add'] },
+	{ command: 'commit', attempts: ['status', 'add', 'commit'] },
+])(
+	'git $command failure stops the run and leaves the worktree and branch for recovery',
+	async ({ command, attempts }) => {
+		const fake = fake_ports([fixed], { fail_git: command });
+		const result = improve(fake.ports, options);
+
+		await expect(result).rejects.toThrow(`git ${command} failed`);
+		await expect(result).rejects.toThrow('index locked');
+		await expect(result).rejects.toThrow('/tmp/wt-2');
+		await expect(result).rejects.toThrow('improve/test-1');
+		expect(fake.git).toEqual(attempts);
+		expect(fake.prs).toEqual([]);
+		expect(fake.removed).toEqual([{ dir: '/tmp/wt-1' }]);
+	},
+);
 
 test('a change that trades one check for another is discarded with its branch', async () => {
 	const fake = fake_ports([traded, fixed]);
@@ -139,10 +175,12 @@ test('a change that trades one check for another is discarded with its branch', 
 	expect(result.rounds[0]!.steps.at(-1)!.detail).toContain(
 		'b/check 0',
 	);
-	expect(fake.removed).toContainEqual({
-		dir: '/tmp/wt-2',
-		branch: 'improve/test-1',
-	});
+	expect(fake.git).toEqual(['status', 'status', 'add', 'commit']);
+	expect(fake.removed).toEqual([
+		{ dir: '/tmp/wt-1' },
+		{ dir: '/tmp/wt-2', branch: 'improve/test-1' },
+		{ dir: '/tmp/wt-3' },
+	]);
 });
 
 test('rounds stop at the limit when nothing passes', async () => {
@@ -155,7 +193,7 @@ test('rounds stop at the limit when nothing passes', async () => {
 });
 
 test('a proposer that changes nothing fails the gate before any eval runs', async () => {
-	const fake = fake_ports([fixed], false);
+	const fake = fake_ports([fixed], { changes: false });
 	const result = await improve(fake.ports, { ...options, rounds: 1 });
 
 	expect(result.rounds[0]!.steps).toEqual([

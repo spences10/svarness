@@ -345,7 +345,9 @@ it (`packages/eval/src/improve.ts`, `improve-live.ts`):
    fewer times (`tuning_gate` in `gate.ts`); the held-out suite not
    worse; the tuning suite on `--confirm` not worse.
 5. The first change that passes is committed on its branch and opened
-   as a pull request (`--local` keeps the branch and opens none). A
+   as a pull request (`--local` keeps the branch and opens none). If
+   `git add` or `git commit` fails, the run stops and prints the
+   error, worktree path and branch so you can recover the changes. A
    dropped round's worktree and branch are deleted.
 
 The summary goes to `eval-results/improve-<time>.md`: each round's
