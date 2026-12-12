@@ -28,12 +28,13 @@
 	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { read_role, role_path } from '@svarness/model';
 	import { image_report } from '@svarness/sandbox';
+	import { set_primitives } from '@svarness/ui';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { type Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
-	import { MouseButton } from 'opentui-svelte/core';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
-	import PanelFrame from '../primitives/panel-frame.svelte';
+	import { terminal_primitives } from '../primitives/index.ts';
 	import RoleEditor from '../role-editor.svelte';
 	import Row from './row.svelte';
 
@@ -94,6 +95,7 @@
 			: [],
 	);
 
+	const { Box, Input } = set_primitives(terminal_primitives());
 	const dimensions = use_dimensions();
 	let selected = $state(start());
 
@@ -330,40 +332,36 @@
 {#if role}
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
-	<PanelFrame
+	<PickerFrame
 		title={{
-			sandbox: ' Settings · Sandbox ',
-			mcp: ' Settings · MCP servers ',
-			none: ' Settings ',
+			sandbox: 'Settings · Sandbox',
+			mcp: 'Settings · MCP servers',
+			none: 'Settings',
 		}[section ?? 'none']}
 		{theme}
 		width={64}
 	>
-		<input
+		<Input
 			focused={!editing}
 			value={filter}
 			placeholder="Type to filter…"
-			onInput={(value) => {
+			oninput={(value) => {
 				filter = value;
 				selected = 0;
 			}}
-			textColor={theme.text}
-			focusedTextColor={theme.text}
-			backgroundColor={theme.surface}
-			focusedBackgroundColor={theme.surface}
-			placeholderColor={theme.muted}
-			cursorColor={theme.accent}
+			fg={theme.text}
+			bg={theme.surface}
+			placeholder_color={theme.muted}
+			cursor_color={theme.accent}
 		/>
 		{#each visible as f, n (f.key)}
 			{@const i = first + n}
 			{@const active = i === selected}
-			<box
+			<Box
 				flexDirection="row"
 				height={1}
 				backgroundColor={active ? theme.background : theme.surface}
-				onMouseDown={(e) => {
-					if (e.button === MouseButton.LEFT) activate(i);
-				}}
+				onclick={() => activate(i)}
 			>
 				<Row
 					{f}
@@ -376,7 +374,7 @@
 						if (save(key, value)) editing = false;
 					}}
 				/>
-			</box>
+			</Box>
 		{/each}
 		<text
 			marginTop={1 + Math.max(0, reserved - visible.length)}
@@ -396,5 +394,5 @@
 		<text marginTop={1} fg={theme.muted}
 			>{settings_key_hint(field, { editing, filter, section })}</text
 		>
-	</PanelFrame>
+	</PickerFrame>
 {/if}

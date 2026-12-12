@@ -94,7 +94,7 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 	ui.renderer.destroy();
 });
 
-test('/talk setup opens the extension panel, and Esc closes it', async () => {
+async function open_setup(width: number) {
 	dir = mkdtempSync(join(tmpdir(), 'svarness-talk-app-'));
 
 	const talk = new Talk({
@@ -105,7 +105,7 @@ test('/talk setup opens the extension panel, and Esc closes it', async () => {
 
 	const ui = retry_frame_waits(
 		await testRender(App, {
-			width: 84,
+			width,
 			height: 24,
 			kittyKeyboard: true,
 			props: {
@@ -122,6 +122,46 @@ test('/talk setup opens the extension panel, and Esc closes it', async () => {
 		f.includes('choose a speech provider'),
 	);
 
+	return { talk, ui };
+}
+
+for (const width of [44, 110])
+	test(`/talk setup masks a typed and pasted key (${width} wide)`, async () => {
+		const { talk, ui } = await open_setup(width);
+		const keys = ui.mockInput;
+
+		try {
+			keys.pressEnter();
+			await ui.waitForFrame((f) => f.includes('Endpoint ·'));
+			keys.pressEnter();
+			await ui.waitForFrame((f) => f.includes('Model'));
+			keys.pressEnter();
+			await ui.waitForFrame((f) => f.includes('paste or type'));
+			await keys.typeText('tokenX');
+			keys.pressBackspace();
+			await keys.pasteBracketedText(' pasted\nkey ');
+
+			const masked = await ui.waitForFrame((f) =>
+				f.includes('••••••••••••'),
+			);
+
+			expect(masked).not.toContain('token');
+			expect(masked).not.toContain('pasted');
+			keys.pressEnter();
+
+			const done = await ui.waitForFrame((f) =>
+				f.includes('Talk is on'),
+			);
+
+			expect(done).not.toContain('tokenpastedkey');
+			expect(talk.providers()[0].chosen.key).toBe('tokenpastedkey');
+		} finally {
+			ui.renderer.destroy();
+		}
+	});
+
+test('/talk setup opens the extension panel, and Esc closes it', async () => {
+	const { ui } = await open_setup(84);
 	ui.mockInput.pressEscape();
 
 	const closed = await ui.waitForFrame((f) =>

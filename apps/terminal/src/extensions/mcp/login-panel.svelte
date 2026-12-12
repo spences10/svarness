@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { server_now } from '@svarness/app/extensions/mcp/commands';
 	import type { McpSession } from '@svarness/mcp';
+	import { get_primitives } from '@svarness/ui';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onMount, untrack } from 'svelte';
@@ -20,7 +22,9 @@
 		onclose: (message?: string, error?: boolean) => void;
 	} = $props();
 
+	const { Box, Text, Input } = get_primitives();
 	let url = $state('');
+	let address = $state('');
 
 	// Set while the sign-in also takes a pasted address.
 	let take_paste = $state.raw<(text: string) => void>();
@@ -70,47 +74,37 @@
 	});
 </script>
 
-<box
-	title={` MCP sign-in · ${name} `}
-	titleColor={theme.accent}
-	border
-	borderStyle="rounded"
-	borderColor={theme.accent}
-	backgroundColor={theme.surface}
-	paddingX={2}
-	paddingY={1}
-	width={72}
-	maxWidth="100%"
-	flexShrink={0}
->
+<PickerFrame title={`MCP sign-in · ${name}`} {theme}>
 	{#if url}
-		<text fg={theme.text} content="Open this page to sign in:"></text>
-		<text fg={theme.text} content={url}></text>
-		<text
-			marginTop={1}
-			fg={theme.muted}
-			content="If the browser runs on another machine (SSH), paste the address it ends on:"
-		></text>
-		<input
-			focused
-			value=""
-			placeholder="http://127.0.0.1:…/callback?code=…"
-			textColor={theme.text}
-			focusedTextColor={theme.text}
-			backgroundColor={theme.background}
-			focusedBackgroundColor={theme.background}
-			placeholderColor={theme.muted}
-			cursorColor={theme.accent}
-			onSubmit={(text) => {
-				if (text.trim()) take_paste?.(text.trim());
-			}}
-		/>
+		<Text fg={theme.text} content="Open this page to sign in:" />
+		<Text wrap fg={theme.text} content={url} />
+		<Box marginTop={1}>
+			<Text
+				wrap
+				fg={theme.muted}
+				content="If the browser runs on another machine (SSH), paste the address it ends on:"
+			/>
+			<Input
+				focused
+				value={address}
+				placeholder="http://127.0.0.1:…/callback?code=…"
+				fg={theme.text}
+				bg={theme.background}
+				placeholder_color={theme.muted}
+				cursor_color={theme.accent}
+				oninput={(value) => (address = value)}
+				onsubmit={() => {
+					if (address.trim()) take_paste?.(address.trim());
+				}}
+			/>
+		</Box>
 	{:else}
-		<text fg={theme.muted} content="Finding the sign-in page…"></text>
+		<Text fg={theme.muted} content="Finding the sign-in page…" />
 	{/if}
-	<text
-		marginTop={1}
-		fg={theme.muted}
-		content={url ? 'Enter submit · Esc cancel' : 'Esc cancel'}
-	></text>
-</box>
+	<Box marginTop={1}>
+		<Text
+			fg={theme.muted}
+			content={url ? 'Enter submit · Esc cancel' : 'Esc cancel'}
+		/>
+	</Box>
+</PickerFrame>

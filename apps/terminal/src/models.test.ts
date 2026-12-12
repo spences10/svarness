@@ -84,7 +84,9 @@ test('/login stores an API key without ever drawing it; /model and /logout use i
 		await frame((s) => s.includes('› OpenAI ·'));
 		keys.pressEnter();
 		await frame((s) => s.includes('OpenAI API key'));
-		await keys.typeText(secret);
+		await keys.typeText('sk-test-X');
+		keys.pressBackspace();
+		await keys.pasteBracketedText(' secret-value-\n1234 ');
 		await frame((s) => s.includes('••••'));
 		keys.pressEnter();
 		await frame((s) => s.includes('Saved the API key for OpenAI'));

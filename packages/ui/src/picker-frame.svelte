@@ -28,6 +28,7 @@
 	paddingX={2}
 	paddingY={1}
 	{width}
+	max_width="100%"
 	flexShrink={0}
 >
 	{@render children()}

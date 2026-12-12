@@ -2,7 +2,7 @@
 	import {
 		edit_secret,
 		paste_secret,
-	} from '@svarness/app/secret-entry.svelte';
+	} from '@svarness/app/secret-entry';
 	import { mask } from '@svarness/model/secrets';
 	import type { InputProps } from '@svarness/ui';
 	import { onKeyPress, onPaste } from 'opentui-svelte';

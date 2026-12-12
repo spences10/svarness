@@ -83,6 +83,7 @@ export type BoxProps = MeaningProps & {
 	backgroundColor?: string;
 	// Cells, or a percentage such as '100%'.
 	width?: number | `${number}%`;
+	max_width?: number | `${number}%`;
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
