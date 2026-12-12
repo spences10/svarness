@@ -1,5 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -7,8 +6,6 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
 import { doc_href, has_description } from './src/lib/docs/links.ts';
-
-const repo = fileURLToPath(new URL('../..', import.meta.url));
 
 // The repository's docs/*.md, read where they are: one source.
 const docs_folder = fileURLToPath(
@@ -34,7 +31,7 @@ export default defineConfig({
 		// place: docs/*.md and the images in assets/. Content, not
 		// another package's source.
 		alias: {
-			$repo: repo,
+			$repo: fileURLToPath(new URL('../..', import.meta.url)),
 		},
 	},
 	plugins: [
@@ -50,7 +47,6 @@ export default defineConfig({
 							url,
 							filename.slice(docs_folder.length, -'.md'.length),
 							published,
-							(path) => existsSync(join(repo, path)),
 						)
 					: undefined,
 		}),
