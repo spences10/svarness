@@ -5,9 +5,9 @@ export type SessionRef = { workspace: string; id: string };
 
 const ms_per_day = 24 * 60 * 60 * 1000;
 
-// A session with a pinned widget keeps it. pins_json is NULL, '' or '[]'
-// when there is none.
-const unpinned = `(s.pins_json IS NULL OR s.pins_json IN ('', '[]'))`;
+// pins_json is NULL, '' or '[]' when no widget is pinned.
+const unpinned = (alias: 's' | 'a') =>
+	`(${alias}.pins_json IS NULL OR ${alias}.pins_json IN ('', '[]'))`;
 
 const same = (a: SessionRef, b: SessionRef) =>
 	a.workspace === b.workspace && a.id === b.id;
@@ -28,9 +28,9 @@ function spared(db: Database, keep: readonly SessionRef[]) {
 
 // The coordinator sessions not saved for `days` days, with their agents,
 // except `keep` and the coordinators of the agents in it. A coordinator is
-// also kept while a widget is pinned in it, or while any of its agents was
-// saved inside the window, since an agent may still be running. Nothing for
-// 0 days, or any value that is not a positive number.
+// also kept if it or any of its agents has a pinned widget, or if an agent
+// was saved inside the window and may still be running. Nothing for 0 days
+// or any value that is not a positive number.
 export function expired_sessions(
 	db: Database,
 	days: number,
@@ -41,10 +41,11 @@ export function expired_sessions(
 
 	const stale = db.prepare<SessionRef, [number]>(`
 		SELECT s.workspace, s.id FROM sessions s
-		WHERE s.agent_of IS NULL AND s.updated < ?1 AND ${unpinned}
+		WHERE s.agent_of IS NULL AND s.updated < ?1 AND ${unpinned('s')}
 			AND NOT EXISTS (
 				SELECT 1 FROM sessions a
-				WHERE a.workspace = s.workspace AND a.agent_of = s.id AND a.updated >= ?1
+				WHERE a.workspace = s.workspace AND a.agent_of = s.id
+					AND (a.updated >= ?1 OR NOT ${unpinned('a')})
 			)`);
 
 	const agents = db.prepare<SessionRef, [string, string]>(
@@ -105,7 +106,7 @@ export function trim_undo_data(
 			FROM messages m
 			JOIN turns t ON t.id = m.turn_id
 			JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
-			WHERE m.parts_json LIKE '%"changes"%' AND s.updated < ? AND ${unpinned}`,
+			WHERE m.parts_json LIKE '%"changes"%' AND s.updated < ? AND ${unpinned('s')}`,
 		)
 		.all(now - days * ms_per_day);
 

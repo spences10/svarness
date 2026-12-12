@@ -146,12 +146,14 @@ per workspace.
   messages and its usage rows (requests, tool calls, commands, side
   requests); undo data past `undo_days` is dropped from the session's
   messages, which then show those changes as too large to keep. The
-  limit is global, not per workspace. Never deleted: the session
-  `/reload` reopens, one with a pinned widget, or one whose agent was
-  saved inside the limit. A session open in another svarness window is
-  kept only while it is saved inside the limit. The observability log
-  has its own limits ([observability](observability.md)); its events
-  are not removed with a session.
+  limit is global, not per workspace.
+  [Retention](../packages/history/src/retention.ts) keeps the session
+  `/reload` reopens. It keeps a coordinator and all its agents if any
+  of them has a pinned widget or was saved inside the limit. Having a
+  session open in another svarness window does not by itself keep it.
+  The observability log has its own limits
+  ([observability](observability.md)); its events are not removed with
+  a session.
 - Deleting rows does not shrink the file. `/storage` shows the
   database path, its size on disk and the row count of each kind;
   `/storage compact` runs `VACUUM`, which rewrites the whole file and
