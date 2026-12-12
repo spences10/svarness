@@ -48,6 +48,19 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
+	test(`${theme.name} styles code and uses the local Victor Mono font in the browser`, () => {
+		expect(theme.styles).toMatchObject({
+			keyword: { italic: true },
+			comment: { italic: true },
+			function: { bold: true },
+		});
+		expect(theme_vars(theme)).toMatchObject({
+			'--mono': '"VictorMono Nerd Font Mono", var(--mono-default)',
+			'--font-weight': '400',
+			'--ligatures': 'normal',
+		});
+	});
+
 	test(`${theme.name} gives every syntax colour 4.5:1 contrast on both surfaces`, () => {
 		for (const surface of [theme.background, theme.surface]) {
 			for (const token of syntax_tokens) {
@@ -116,7 +129,7 @@ test('switching to a plain theme resets browser typography', () => {
 		'--font-weight': '450',
 		'--ligatures': 'none',
 	});
-	expect(theme_vars(themes[0])).toMatchObject({
+	expect(theme_vars({ ...themes[0], typography: {} })).toMatchObject({
 		'--mono': 'var(--mono-default)',
 		'--font-weight': 'normal',
 		'--ligatures': 'normal',

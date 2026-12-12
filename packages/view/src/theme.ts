@@ -121,7 +121,7 @@ export function markup_colors(
 	};
 }
 
-export const themes: readonly Theme[] = [
+const palettes: readonly Theme[] = [
 	{
 		name: 'Midnight',
 		background: '#101724',
@@ -196,6 +196,20 @@ export const themes: readonly Theme[] = [
 	},
 	neon_afterglow,
 ];
+
+export const themes: readonly Theme[] = palettes.map((palette) => ({
+	...palette,
+	styles: {
+		keyword: { italic: true },
+		comment: { italic: true },
+		function: { bold: true },
+	},
+	typography: {
+		family: 'VictorMono Nerd Font Mono',
+		ligatures: true,
+		weight: 400,
+	},
+}));
 
 // A theme as it crosses the wire: the syntax table is keyed by plain strings.
 export type ThemeData = Omit<Theme, 'syntax'> & {

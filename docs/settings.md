@@ -187,6 +187,11 @@ it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.
 
+All [built-in themes](../packages/view/src/theme.ts) italicise
+keywords and comments and show function names in bold. The browser
+twin uses `VictorMono Nerd Font Mono` at weight 400 with ligatures if
+installed. The terminal emulator controls its own font and ligatures.
+
 ### Personal themes
 
 Ask the harness to make a

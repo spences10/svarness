@@ -59,6 +59,7 @@ export const web: Step = async ({ say, head, next }) => {
 			'',
 			'- The same conversation, live: send messages, stop a reply, undo, answer a question.',
 			'- The page follows `/theme`, including extension colours, fonts and syntax styles. Type to filter the list. Enter chooses a match, never sends the filter. Esc closes it.',
+			'- Built-in themes italicise keywords and comments and show function names in bold.',
 			'- The composer grows with a long draft, up to a third of the window, and its top border counts the lines out of view.',
 			'- Pinned widgets sit in a panel at the top right, and the Thinking block opens with a click.',
 			'- Relative links in replies, like [greet.ts](greet.ts), open a read-only view of that workspace file.',
