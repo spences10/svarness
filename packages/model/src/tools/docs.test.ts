@@ -1,37 +1,34 @@
-import type {
-	AssistantMessage,
-	Context,
-	ToolCall,
-} from '@earendil-works/pi-ai';
-import { expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
-	mkdtempSync,
+	mkdtempDisposableSync,
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { tool_call, tool_reply } from '../test/tool-reply.ts';
 import {
 	bundled_docs_dir,
 	list_docs,
 	read_doc,
 	run_docs,
 } from './docs.ts';
-import { bind_model } from '../protocol.ts';
 
-const call = (page: unknown): ToolCall => ({
-	type: 'toolCall',
-	id: 'c1',
-	name: 'svarness_docs',
-	arguments: { page } as ToolCall['arguments'],
-});
+const call = (page: string | number) =>
+	tool_call('c1', 'svarness_docs', { page });
 
 const text = (r: ReturnType<typeof run_docs>) =>
 	r.content[0].type === 'text' ? r.content[0].text : '';
 
 function fixture() {
-	const root = mkdtempSync(join(tmpdir(), 'svarness-docs-'));
+	const scratch = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-docs-'),
+	);
+
+	onTestFinished(() => scratch.remove());
+
+	const root = scratch.path;
 	const dir = join(root, 'docs');
 	mkdirSync(dir);
 	writeFileSync(
@@ -107,58 +104,17 @@ test('refuses names outside the docs directory', () => {
 test('rejects bad arguments and a missing docs directory', () => {
 	const { dir } = fixture();
 	expect(run_docs(call(5), dir).isError).toBe(true);
-	expect(
-		run_docs({ ...call(''), arguments: {} } as ToolCall, dir).isError,
-	).toBe(true);
+	expect(run_docs({ ...call(''), arguments: {} }, dir).isError).toBe(
+		true,
+	);
 	expect(run_docs(call(''), undefined).isError).toBe(true);
 });
 
 test('the model offers the docs tool and capabilities only with a summary', async () => {
-	const usage = {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		totalTokens: 0,
-		cost: {
-			input: 0,
-			output: 0,
-			cacheRead: 0,
-			cacheWrite: 0,
-			total: 0,
-		},
-	};
-
-	const answer: AssistantMessage = {
-		role: 'assistant',
-		api: 'openai-responses',
-		provider: 'openai',
-		model: 'test',
-		content: [{ type: 'text', text: 'Done.' }],
-		stopReason: 'stop',
-		timestamp: 0,
-		usage,
-	};
-
-	const info = {
-		api: 'openai-responses',
-		provider: 'openai',
-		id: 'test',
-	} as const;
-
 	const ask = async (capabilities?: string) => {
-		const seen: Context[] = [];
-		await bind_model(
-			async (build) => (seen.push(build(info)), answer),
-			undefined,
-			capabilities,
-		).reply({
-			messages: [],
-			signal: new AbortController().signal,
-			on_event: () => {},
-		});
+		const { requests } = await tool_reply('Done.', { capabilities });
 
-		return seen[0];
+		return requests[0];
 	};
 
 	const without = await ask();

@@ -1,82 +1,10 @@
-import type {
-	AssistantMessage,
-	Context,
-	ToolCall,
-} from '@earendil-works/pi-ai';
-import type { ReplyEvent, ViewPort } from '@svarness/core';
+import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ViewPort } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { bind_model } from '../protocol.ts';
+import { tool_call as call, tool_reply } from '../test/tool-reply.ts';
 
-const info = {
-	api: 'openai-responses',
-	provider: 'openai',
-	id: 'test',
-} as const;
-
-const usage = {
-	input: 0,
-	output: 0,
-	cacheRead: 0,
-	cacheWrite: 0,
-	totalTokens: 0,
-	cost: {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		total: 0,
-	},
-};
-
-const answer: AssistantMessage = {
-	role: 'assistant',
-	api: info.api,
-	provider: info.provider,
-	model: info.id,
-	content: [{ type: 'text', text: 'Done.' }],
-	stopReason: 'stop',
-	timestamp: 0,
-	usage,
-};
-
-const call = (
-	id: string,
-	name: string,
-	args: ToolCall['arguments'],
-): ToolCall => ({ type: 'toolCall', id, name, arguments: args });
-
-const asking = (...calls: ToolCall[]): AssistantMessage => ({
-	...answer,
-	stopReason: 'toolUse',
-	content: calls,
-});
-
-async function run(calls: ToolCall[], views?: ViewPort) {
-	const requests: Context[] = [];
-	const events: ReplyEvent[] = [];
-
-	const model = bind_model(async (build) => {
-		requests.push(build(info));
-
-		return requests.length === 1 ? asking(...calls) : answer;
-	});
-
-	await model.reply({
-		messages: [],
-		signal: new AbortController().signal,
-		on_event: (event) => events.push(event),
-		views,
-	});
-
-	const results = (requests[1]?.messages ?? [])
-		.filter((m) => m.role === 'toolResult')
-		.map((m) => [
-			m.isError,
-			m.content[0].type === 'text' ? m.content[0].text : '',
-		]);
-
-	return { requests, events, results };
-}
+const run = (calls: ToolCall[], views?: ViewPort) =>
+	tool_reply('Done.', { calls, views });
 
 function port() {
 	const log: string[] = [];
