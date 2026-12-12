@@ -4,7 +4,6 @@ import * as v from 'valibot';
 import { inspect_boundaries } from './boundaries.ts';
 import {
 	drift_baseline_schema,
-	drift_checks,
 	drift_issues,
 	lowered_drift,
 	recorded_drift,
@@ -45,10 +44,12 @@ const write_json = (
 };
 
 const entries = (counts: DriftBaseline) =>
-	drift_checks.reduce(
-		(total, check) => total + Object.keys(counts[check]).length,
+	Object.values(counts).reduce(
+		(total, keys) => total + Object.keys(keys).length,
 		0,
 	);
+
+const lower_drift = process.argv.includes('--lower-drift');
 
 if (process.argv.includes('--lower-sizes')) {
 	const next = lowered(too_long, baseline);
@@ -58,16 +59,9 @@ if (process.argv.includes('--lower-sizes')) {
 	console.log(
 		`Size baseline: ${Object.keys(next).length} entries, was ${Object.keys(baseline).length}.`,
 	);
-} else if (process.argv.includes('--lower-drift')) {
-	const next = lowered_drift(drift, drift_baseline);
-
-	write_json(drift_file, next);
-
-	console.log(
-		`Drift baseline: ${entries(next)} entries, was ${entries(drift_baseline)}.`,
-	);
-} else if (process.argv.includes('--record-drift')) {
-	const next = recorded_drift(drift, drift_baseline);
+} else if (lower_drift || process.argv.includes('--record-drift')) {
+	const update = lower_drift ? lowered_drift : recorded_drift;
+	const next = update(drift, drift_baseline);
 
 	write_json(drift_file, next);
 
