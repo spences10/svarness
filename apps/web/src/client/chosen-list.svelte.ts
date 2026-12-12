@@ -33,7 +33,7 @@ export class ChosenList {
 
 	// Whether the list shows.
 	get open() {
-		return !!this.#host.pick() && this.choosing.open;
+		return !!this.#host.pick();
 	}
 
 	// Headings only where more than one group is on offer.
@@ -60,7 +60,12 @@ export class ChosenList {
 	}
 
 	// Esc closes the list; the other keys are the command picker's.
-	key(event: KeyboardEvent): boolean {
+	key(
+		event: Pick<
+			KeyboardEvent,
+			'key' | 'ctrlKey' | 'shiftKey' | 'altKey'
+		>,
+	): boolean {
 		if (!this.open) return false;
 
 		if (event.key === 'Escape') {
@@ -69,7 +74,9 @@ export class ChosenList {
 			return true;
 		}
 
-		return this.choosing.key(
+		// Unlike a slash completion, the draft is only a filter. Even with
+		// no matching row, never pass Enter through to the composer.
+		const used = this.choosing.key(
 			event.key,
 			event.ctrlKey || event.shiftKey || event.altKey,
 			{
@@ -77,5 +84,7 @@ export class ChosenList {
 				choose: (option) => void this.choose(option.id),
 			},
 		);
+
+		return used || event.key === 'Enter';
 	}
 }
