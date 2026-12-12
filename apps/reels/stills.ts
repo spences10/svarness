@@ -7,8 +7,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
-import { scenes, serve_stage, theme_slugs } from './serve.ts';
-import { frames, shapes } from './src/stage/frames.ts';
+import { serve_stage, theme_slugs } from './serve.ts';
+import { frames, reel_names, shapes } from './src/stage/frames.ts';
 
 const to = fileURLToPath(
 	new URL('../site/src/lib/reels/', import.meta.url),
@@ -49,7 +49,7 @@ for (const shape of shapes)
 			viewport: frames[shape],
 		});
 
-		for (const scene of scenes) {
+		for (const scene of reel_names) {
 			await stage.play(page, scene, shape, theme, true);
 			await page.waitForTimeout(400);
 

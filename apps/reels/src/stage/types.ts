@@ -9,6 +9,7 @@ import type {
 	WidgetRecord,
 } from '@svarness/core';
 import type { Snapshot, WireMessage } from '@svarness/web/wire';
+import type { Shape } from './frames.ts';
 
 export type ReelSnapshot = Snapshot;
 
@@ -71,8 +72,6 @@ export type Director = {
 	/** The shape the reel plays in. */
 	readonly shape: Shape;
 };
-
-export type Shape = 'wide' | 'tall';
 
 /** One reel: a script played against the real browser twin. */
 export type Scene = {

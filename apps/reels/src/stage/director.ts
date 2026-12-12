@@ -15,13 +15,13 @@ import {
 	type Conversation,
 } from './conversation.ts';
 import type { PageAction } from './fake-server.ts';
+import type { Shape } from './frames.ts';
 import { pace, stream_steps } from './pace.ts';
 import type {
 	Director,
 	ReelChange,
 	ReelCommand,
 	ReelWidget,
-	Shape,
 } from './types.ts';
 
 const target_ms = 3000;

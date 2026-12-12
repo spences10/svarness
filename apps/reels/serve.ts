@@ -8,13 +8,10 @@ import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themes } from '@svarness/view';
 import type { Page } from 'playwright';
-import { reel_names } from './src/stage/frames.ts';
 
 export const built = fileURLToPath(
 	new URL('../site/static/reels/build/', import.meta.url),
 );
-
-export const scenes = reel_names;
 
 export const theme_slugs = themes.map((theme) =>
 	theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
