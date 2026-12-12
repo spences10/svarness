@@ -158,7 +158,6 @@ export const package_policy = {
 			'@svarness/eval-case',
 			'@svarness/history',
 			'@svarness/local',
-			'@svarness/markdown',
 			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
@@ -179,7 +178,6 @@ export const package_policy = {
 		packages: [
 			'@svarness/ask-user',
 			'@svarness/core',
-			'@svarness/directives',
 			'@svarness/markdown',
 			'@svarness/talk',
 			'@svarness/test-support',
@@ -207,7 +205,6 @@ export const package_policy = {
 			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
-			'@svarness/directives',
 			'@svarness/eval',
 			'@svarness/history',
 			'@svarness/local',
