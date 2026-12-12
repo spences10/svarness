@@ -1190,6 +1190,8 @@ test('the page runs the commands the terminal lists, and only those', async () =
 
 	expect(ran).toEqual([]);
 	await s.post({ action: 'agent_view' });
+	// The shortcut cannot bypass a command list that omits /undo.
+	expect((await s.post({ action: 'undo' })).status).toBe(409);
 
 	const done = await s.post({ action: 'command', text: '/check' });
 	expect(done.status).toBe(200);

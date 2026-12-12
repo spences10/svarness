@@ -1,4 +1,8 @@
-import { page_commands } from '@svarness/app/commands/page-commands';
+import {
+	page_commands,
+	run_page_command,
+} from '@svarness/app/commands/page-commands';
+import { revert_text } from '@svarness/app/revert-text';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import { ended_agent } from '@svarness/view';
@@ -25,9 +29,11 @@ const unsupported = () => {
 	throw new Error('Not part of this fixture');
 };
 
+const settings = new Settings();
+
 const twin = await start_web({
 	conversation: chat,
-	settings: new Settings(),
+	settings,
 	services: {
 		session_name: () =>
 			session === 'saved' ? 'Task summary' : 'Coordinator',
@@ -43,8 +49,8 @@ const twin = await start_web({
 		read_file: unsupported,
 	},
 	commands: {
-		list: () => page_commands(chat),
-		run: unsupported,
+		list: (viewing) => page_commands(chat, viewing),
+		run: (text) => run_page_command(text, { chat, settings }),
 		pick: unsupported,
 	},
 	extensions: [
@@ -99,6 +105,15 @@ async function stream_command(page: Page) {
 	});
 
 	return output;
+}
+
+async function check_parent_undo(page: Page) {
+	assert.equal(session, 'parent');
+	const summary = { reverted: 1, stale: ['a.ts'], failed: ['b.ts'] };
+	chat.undo = async () => summary;
+	const box = page.getByRole('textbox', { name: 'Message' });
+	await box.press('Control+z');
+	await page.getByText(revert_text(summary)).waitFor();
 }
 
 try {
@@ -194,7 +209,7 @@ try {
 	await menu.waitFor();
 	await page.keyboard.press('Enter');
 	await badge.waitFor({ state: 'hidden' });
-	assert.equal(session, 'parent');
+	await check_parent_undo(page);
 } finally {
 	twin.stop();
 	chat.dispose();

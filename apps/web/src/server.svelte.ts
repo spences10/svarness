@@ -35,7 +35,6 @@ import {
 	route_response,
 	settings_response,
 	text,
-	undo_response,
 	view_response,
 } from './server-http.ts';
 import { shell_html } from './shell.ts';
@@ -158,9 +157,8 @@ export async function start_web({
 
 			case 'command':
 			case 'pick':
-				return command_action(commands, action);
 			case 'undo':
-				return undo_response(chat);
+				return command_action(chat, commands, action);
 		}
 	}
 
