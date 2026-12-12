@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { NoticeContent } from '@svarness/view';
+import type { CommandPick, NoticeContent } from '@svarness/view';
 import { context_text, skills_text } from '../agent/commands.ts';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import { agents_command } from '../agent/slash.ts';
@@ -56,12 +56,7 @@ type Result<Panel> =
 	| { kind: 'queued' }
 	| { kind: 'message'; text: NoticeContent }
 	| { kind: 'history'; options: Choice[] }
-	| {
-			kind: 'pick';
-			pick: 'model' | 'logout';
-			title: string;
-			options: Choice[];
-	  };
+	| (CommandPick & { pick: 'model' | 'logout' });
 
 const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;

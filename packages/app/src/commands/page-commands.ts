@@ -1,7 +1,12 @@
 import type { Conversation } from '@svarness/core';
-import { notice_parts, type NoticePart } from '@svarness/view';
+import {
+	command_pick,
+	notice_parts,
+	type CommandOutcome,
+	type NoticeContent,
+	type PickerCommand,
+} from '@svarness/view';
 import { choose_model, model_options } from '../model-choices.ts';
-import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import {
@@ -11,50 +16,8 @@ import {
 	parse_command,
 	takes_args,
 	targets_agent,
-	type Choice,
 } from './commands.ts';
 import { run_command } from './run.ts';
-
-// A command the browser page may run. The page's own type of it is
-// WireCommand in apps/web/src/wire/index.ts; this package never imports the
-// page, so the shapes are kept equal by the types the terminal passes between
-// them.
-export type PageCommand = {
-	id: string;
-	label: string;
-	description: string;
-	// Takes arguments, so choosing it completes it instead of running it.
-	args: boolean;
-};
-
-// A row of a list the page picks from; WireChoice in the page's wire types.
-export type PageChoice = Pick<
-	Choice,
-	| 'id'
-	| 'label'
-	| 'description'
-	| 'group'
-	| 'hint'
-	| 'marker'
-	| 'legend'
-	| 'search'
->;
-
-// What running a command gave the page.
-export type PageOutcome =
-	| { kind: 'message'; notice: NoticePart[][] }
-	// It changes the conversation and a reply is running: it runs after.
-	| { kind: 'queued' }
-	// It ran and has nothing to show.
-	| { kind: 'done' }
-	// A list to choose from. `history` is resumed by the page's resume
-	// action; every other pick goes back through apply_page_pick.
-	| {
-			kind: 'pick';
-			pick: keyof typeof pick_titles;
-			title: string;
-			options: PageChoice[];
-	  };
 
 // What the commands need of the app that runs them: the same objects the
 // terminal passes to run_command.
@@ -80,7 +43,7 @@ export function page_commands(
 ) {
 	return commands_now(chat.phase === 'idle', viewing)
 		.filter((c) => ids.has(c.id) || targets_agent(c))
-		.map((c): PageCommand => ({
+		.map((c): PickerCommand => ({
 			id: c.id,
 			label: c.label,
 			description: c.description,
@@ -105,7 +68,7 @@ export async function run_page_command(
 	text: string,
 	deps: PageCommandDeps,
 	before?: number,
-): Promise<PageOutcome> {
+): Promise<CommandOutcome> {
 	const { chat, settings, services, models } = deps;
 	const command = command_of(text);
 
@@ -121,10 +84,10 @@ export async function run_page_command(
 		{ page: true, before },
 	);
 
-	if (result.kind === 'queued') return result;
+	if (result.kind === 'queued' || result.kind === 'pick')
+		return result;
 
-	if (result.kind === 'message')
-		return { kind: 'message', notice: notice_parts(result.text) };
+	if (result.kind === 'message') return message(result.text);
 
 	if (result.kind === 'done') {
 		result.after?.();
@@ -133,26 +96,18 @@ export async function run_page_command(
 	}
 
 	if (result.kind === 'help')
-		return {
-			kind: 'message',
-			notice: notice_parts(
-				'Type / in the composer to browse the commands.',
-			),
-		};
-
-	if (result.kind === 'pick')
-		return page_pick(result.pick, result.options);
+		return message('Type / in the composer to browse the commands.');
 
 	if (result.kind === 'history')
-		return page_pick('history', result.options);
+		return command_pick('history', result.options);
 
 	if (result.kind === 'theme')
-		return page_pick(
+		return command_pick(
 			'theme',
 			settings.palettes.map(({ name }) => ({
 				id: name,
 				label: name,
-				description: name === deps.settings.theme ? 'current' : '',
+				description: name === settings.theme ? 'current' : '',
 			})),
 		);
 
@@ -161,39 +116,7 @@ export async function run_page_command(
 	);
 }
 
-function page_pick(
-	pick: keyof typeof pick_titles,
-	options: readonly Choice[],
-): PageOutcome {
-	return {
-		kind: 'pick',
-		pick,
-		title: pick_titles[pick],
-		options: options.map(
-			({
-				id,
-				label,
-				description,
-				group,
-				hint,
-				marker,
-				legend,
-				search,
-			}) => ({
-				id,
-				label,
-				description,
-				group,
-				hint,
-				marker,
-				legend,
-				search,
-			}),
-		),
-	};
-}
-
-const message = (text: string): PageOutcome => ({
+const message = (text: NoticeContent): CommandOutcome => ({
 	kind: 'message',
 	notice: notice_parts(text),
 });
@@ -206,7 +129,7 @@ export async function apply_page_pick(
 	pick: string,
 	id: string,
 	deps: PageCommandDeps,
-): Promise<PageOutcome> {
+): Promise<CommandOutcome> {
 	const { settings, models } = deps;
 
 	if (pick === 'model') {

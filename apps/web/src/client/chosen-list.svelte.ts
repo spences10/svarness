@@ -1,8 +1,4 @@
-import {
-	CommandPicking,
-	picker_footer,
-	type PickerOption,
-} from '@svarness/view';
+import { CommandPicking, type PickerOption } from '@svarness/view';
 import type { WirePick } from '../wire/index.ts';
 
 type ListHost = {
@@ -27,21 +23,8 @@ export class ChosenList {
 		this.choosing = new CommandPicking({
 			draft: host.draft,
 			commands: () => host.pick()?.options ?? [],
+			identity: host.pick,
 			when: () => true,
-		});
-	}
-
-	// Headings only where more than one group is on offer.
-	get grouped() {
-		const groups = this.#host.pick()?.options.map((o) => o.group);
-
-		return new Set(groups?.filter(Boolean)).size > 1;
-	}
-
-	get footer() {
-		return picker_footer({
-			legend: this.#host.pick()?.options.find((o) => o.marker)
-				?.legend,
 		});
 	}
 

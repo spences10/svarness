@@ -1,6 +1,8 @@
-import { CommandPicking } from '@svarness/view';
+import { command_pick, CommandPicking } from '@svarness/view';
 import { expect, test, vi } from 'vite-plus/test';
+import { BrowserDraft } from './browser-draft.svelte.ts';
 import { ChosenList } from './chosen-list.svelte.ts';
+import { Session } from './store.svelte.ts';
 
 const enter = {
 	key: 'Enter',
@@ -10,34 +12,50 @@ const enter = {
 };
 
 const option = { id: 'a', label: 'Alpha', description: '' };
+const options = [option, { id: 'b', label: 'Beta', description: '' }];
 
-function choices(draft: string) {
-	const state = { draft, open: true };
+function choices(filter: string) {
+	const draft = new BrowserDraft();
+	draft.text = filter;
+	const session = new Session();
+	session.pick = command_pick('model', options);
 	const apply = vi.fn<(id: string) => Promise<boolean>>();
-	const close = vi.fn();
+
+	const close = vi.fn(() => {
+		session.pick = null;
+	});
 
 	const finish = vi.fn(() => {
-		state.draft = '';
+		draft.text = '';
 	});
 
 	const list = new ChosenList({
-		draft: () => state.draft,
-		pick: () =>
-			state.open
-				? {
-						kind: 'pick',
-						pick: 'theme',
-						title: 'Theme',
-						options: [option],
-					}
-				: null,
+		draft: () => draft.text,
+		pick: () => session.pick,
 		apply,
 		close,
 		finish,
 	});
 
-	return { list, state, apply, close, finish };
+	return { list, draft, session, apply, close, finish };
 }
+
+test('clearing a filter and switching lists both select the first match', () => {
+	const { list, draft, session, apply } = choices('');
+	const down = { ...enter, key: 'ArrowDown' };
+	list.key(down);
+	expect(list.choosing.selected).toBe(1);
+	draft.text = 'a'; // Both rows still match.
+	expect(list.choosing.selected).toBe(0);
+	list.key(down);
+	draft.text = '';
+	expect(list.choosing.selected).toBe(0);
+	list.key(down);
+	list.key({ ...enter, key: 'Escape' });
+	session.pick = command_pick('logout', options);
+	list.key(enter);
+	expect(apply).toHaveBeenCalledWith('a');
+});
 
 test('Enter on an unmatched filter neither chooses nor sends it as chat', () => {
 	const { list, apply, close, finish } = choices('zzz');
@@ -53,10 +71,10 @@ test('Enter on an unmatched filter neither chooses nor sends it as chat', () => 
 });
 
 test('Enter applies the match without sending the filter or erasing a new draft', async () => {
-	const { list, state, apply } = choices('alp');
+	const { list, draft, session, apply } = choices('alp');
 	const { promise, resolve } = Promise.withResolvers<boolean>();
 	apply.mockImplementation(() => {
-		state.open = false;
+		session.pick = null;
 
 		return promise;
 	});
@@ -64,19 +82,34 @@ test('Enter applies the match without sending the filter or erasing a new draft'
 	expect(list.key(enter)).toBe(true);
 	expect(apply).toHaveBeenCalledWith('a');
 	expect(list.key(enter)).toBe(false);
-	expect(state.draft).toBe('');
-	state.draft = 'Next message';
+	expect(draft.text).toBe('');
+	draft.text = 'Next message';
 	resolve(true);
 	await promise;
-	expect(state.draft).toBe('Next message');
+	expect(draft.text).toBe('Next message');
 });
 
-test('an unmatched slash completion still falls through to command submission', () => {
+test('a slash selection survives stream updates, Esc lasts until editing and unmatched Enter falls through', () => {
+	const draft = new BrowserDraft();
+	draft.text = '/';
+	const session = new Session();
+	session.commands = [
+		{ ...option, label: '/theme', args: false },
+		{ ...option, id: 'b', label: '/logout', args: false },
+	];
+
 	const commands = new CommandPicking({
-		draft: () => '/unknown',
-		commands: () => [{ ...option, label: '/theme' }],
+		draft: () => draft.text,
+		commands: () => session.commands,
+		identity: () => session.viewing,
 	});
 
+	commands.move(1);
+	session.commands = structuredClone(session.commands);
+	expect(commands.current?.id).toBe('b');
+	commands.close();
+	expect(commands.open).toBe(false);
+	draft.text = '/unknown';
 	expect(commands.open).toBe(true);
 	expect(
 		commands.key('Enter', false, {

@@ -4,93 +4,95 @@ import {
 	matching_options,
 	picker_start,
 	step_picker,
+	type CommandPick,
 	type PickerOption,
 } from './command-picker.ts';
 
-type Command = PickerOption & { args?: boolean };
-
-// How many rows the picker shows before it scrolls.
-export const picker_rows = 8;
-
-// The command picker's state, as the terminal's: open while the draft is /
-// and the start of a name, until Esc closes it for this draft. The page only
-// handles the keys; this holds what they act on.
-export class CommandPicking<T extends Command> {
+// The apps supply the list and filter, and handle their own key events.
+export class CommandPicking<T extends PickerOption> {
 	open: boolean;
-	matches: T[];
-	// The selected command's index among the matches; -1 for none.
+	matches: readonly T[];
+	// The selected index among the matches; -1 for none.
 	selected: number;
-	// The first match shown, and the rows from there.
 	first: number;
 	rows: T[];
-
-	#dismissed = $state<string>();
-	#moved = $state({ draft: '', index: 0 });
-	#draft: () => string;
+	grouped: boolean;
+	legend: string | undefined;
 
 	constructor(from: {
 		draft: () => string;
 		commands: () => readonly T[];
-		// When the picker is open for a draft; by default for a / and the
-		// start of a name. A list of choices is open for any draft.
+		// A refreshed copy of the same list need not reset selection.
+		identity?: () => string | CommandPick | null;
 		when?: (draft: string) => boolean;
+		// Some panels supply their own search results.
+		filtered?: () => boolean;
+		max_rows?: () => number;
 	}) {
-		this.#draft = from.draft;
+		const options = $derived(from.commands());
+		const identity = from.identity ?? (() => options);
+		const available = $derived(options.length > 0);
+		this.open = $derived.by(() => {
+			identity();
 
-		this.open = $derived(
-			from.commands().length > 0 &&
-				(from.when ?? is_command_start)(from.draft()) &&
-				from.draft() !== this.#dismissed,
-		);
-
+			return (
+				available && (from.when ?? is_command_start)(from.draft())
+			);
+		});
 		this.matches = $derived(
-			matching_options(from.commands(), from.draft()),
+			from.filtered?.()
+				? options
+				: matching_options(options, from.draft()),
 		);
 
-		// The selection starts on the first match of each draft.
-		this.selected = $derived(
-			this.matches.length
-				? Math.min(
-						this.#moved.draft === from.draft()
-							? this.#moved.index
-							: 0,
-						this.matches.length - 1,
-					)
-				: -1,
+		// An arrow key overrides this until the list or filter changes.
+		const total = $derived(this.matches.length);
+		this.selected = $derived.by(() => {
+			identity();
+			from.draft();
+
+			return total ? 0 : -1;
+		});
+
+		const count = $derived(
+			Math.min(8, from.max_rows?.() ?? Infinity),
 		);
 
-		this.first = $derived(picker_start(this.selected, picker_rows));
-
+		this.first = $derived(picker_start(this.selected, count));
 		this.rows = $derived(
-			this.matches.slice(this.first, this.first + picker_rows),
+			this.matches.slice(this.first, this.first + count),
 		);
+		this.grouped = $derived(
+			new Set(options.map((option) => option.group).filter(Boolean))
+				.size > 1,
+		);
+		this.legend = $derived(
+			options.find((option) => option.marker)?.legend,
+		);
+	}
+
+	get visible_index() {
+		return this.selected - this.first;
+	}
+
+	get current(): T | undefined {
+		return this.matches[this.selected];
 	}
 
 	// Esc: closed until the draft changes.
 	close() {
-		this.#dismissed = this.#draft();
+		this.open = false;
 	}
 
-	// The draft is being edited: a closed picker may open again.
-	edited() {
-		this.#dismissed = undefined;
-	}
-
-	// ↑ and ↓, wrapping.
 	move(direction: 1 | -1) {
-		this.#moved = {
-			draft: this.#draft(),
-			index: step_picker(
-				this.selected,
-				direction,
-				this.matches.length,
-			),
-		};
+		this.selected = step_picker(
+			this.selected,
+			direction,
+			this.matches.length,
+		);
 	}
 
-	// Keys for the open picker; true when one was used. Esc closes it. ↑ ↓
-	// Tab and Enter act only on a row, and not with a modifier key (Ctrl, Shift, Alt), so
-	// with no match the keys keep their usual work (Enter sends the draft).
+	// With no match the keys keep their usual work (Enter sends the draft).
 	key(
 		name: string,
 		modified: boolean,
@@ -107,7 +109,7 @@ export class CommandPicking<T extends Command> {
 			return true;
 		}
 
-		const option = this.matches[this.selected];
+		const option = this.current;
 
 		if (!option || modified) return false;
 

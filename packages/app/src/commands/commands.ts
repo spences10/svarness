@@ -1,21 +1,12 @@
 import { built_in_tool_names } from '@svarness/model';
-import { slash_parts } from '@svarness/view';
+import { slash_parts, type PickerOption } from '@svarness/view';
 import { extension_commands } from '../extensions/commands.ts';
 import type { TwinWay } from './parity.ts';
 
-export type Choice = {
-	id: string;
-	label: string;
-	description: string;
+export type Choice = PickerOption & {
 	// Changes or reads the conversation as it stands, so it waits for the
 	// turn to end.
 	changes?: boolean;
-	// Optional picker details, used by model_options.
-	group?: string;
-	hint?: string;
-	marker?: string;
-	legend?: string;
-	search?: string;
 };
 
 // A command of the app itself. Extension commands are covered by their

@@ -75,11 +75,16 @@ export {
 
 export {
 	check_box,
+	command_pick,
 	completed_command,
 	is_command_start,
 	matching_options,
+	pick_titles,
 	picker_start,
 	step_picker,
+	type CommandOutcome,
+	type CommandPick,
+	type PickerCommand,
 	type PickerOption,
 } from './command-picker.ts';
 

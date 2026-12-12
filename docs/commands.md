@@ -25,6 +25,8 @@ that changes the conversation is queued while a reply runs, as above.
 `/model`, `/logout`, `/history`, `/resume` and `/theme` answer with a
 list instead: the page opens the same picker above the composer, what
 you type filters it, Up and Down move, Enter chooses and Esc closes.
+Opening a list or changing the filter selects the first match
+([command-picking.svelte.ts](../packages/view/src/command-picking.svelte.ts)).
 With no matches, Enter leaves the filter in place instead of sending
 it as a message
 ([chosen-list.svelte.ts](../apps/web/src/client/chosen-list.svelte.ts)).

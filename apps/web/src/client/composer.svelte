@@ -129,6 +129,8 @@
 	const picking = new CommandPicking({
 		draft: () => draft.text,
 		commands: () => commands,
+		// Each stream update includes a new copy of this command list.
+		identity: () => agent_name,
 	});
 
 	// Enter and a click: a command with arguments completes so they can be
@@ -292,7 +294,7 @@
 		<CommandPicker
 			title="Commands"
 			options={picking.rows}
-			selected={picking.selected - picking.first}
+			selected={picking.visible_index}
 			theme={css_theme}
 			footer={picker_footer({ complete: true })}
 			onchoose={choose}
@@ -339,7 +341,6 @@
 				onkeyup={(event) => {
 					if (extensions.key(event)) event.preventDefault();
 				}}
-				onbeforeinput={() => picking.edited()}
 				onkeydown={(event) => {
 					if (
 						extensions.key(event) ||
