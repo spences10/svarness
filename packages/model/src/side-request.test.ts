@@ -1,51 +1,14 @@
 import {
 	fauxAssistantMessage,
-	fauxProvider,
+	type FauxResponseStep,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import type { RequestRecord } from '@svarness/core';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { open_model_access } from './access.ts';
-import { create_live_model } from './index.ts';
+import { expect, test } from 'vite-plus/test';
+import { faux_model } from './test/live-model.ts';
 
-const roots: string[] = [];
-
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
-
-// A live model on a fake provider whose answers are `responses`.
-async function live(
-	responses: Parameters<
-		ReturnType<typeof fauxProvider>['setResponses']
-	>[0],
-) {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-side-'));
-	roots.push(dir);
-
-	const access = await open_model_access({
-		auth_path: join(dir, 'svarness', 'auth.json'),
-	});
-
-	const faux = fauxProvider({
-		provider: 'fake',
-		models: [{ id: 'plain', reasoning: false }],
-	});
-
-	faux.setResponses(responses);
-	access.register(faux.provider);
-
-	const model = create_live_model(
-		undefined,
-		() => ({
-			provider: 'fake',
-			model: 'plain',
-		}),
-		Promise.resolve(access),
-	);
+async function live(responses: FauxResponseStep[]) {
+	const model = await faux_model(responses);
 
 	if (!model.name || !model.suggest)
 		throw new Error('The live model asks for names and suggestions.');

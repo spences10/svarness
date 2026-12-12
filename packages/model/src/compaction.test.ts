@@ -1,22 +1,11 @@
 import {
 	fauxAssistantMessage,
-	fauxProvider,
 	type Context,
 } from '@earendil-works/pi-ai';
 import type { ChatMessage, RequestRecord } from '@svarness/core';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { open_model_access } from './access.ts';
+import { expect, test } from 'vite-plus/test';
 import { compaction_plan } from './compaction.ts';
-import { create_live_model } from './index.ts';
-
-const roots: string[] = [];
-
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
+import { faux_model } from './test/live-model.ts';
 
 // Turns of about `tokens` each: a user message and a reply.
 function turns(count: number, tokens = 1000): ChatMessage[] {
@@ -127,34 +116,15 @@ test('a later compaction starts at the last one and counts its summary', () => {
 });
 
 test('the summary comes from the chosen model and its request is reported', async () => {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-compact-'));
-	roots.push(dir);
-
-	const access = await open_model_access({
-		auth_path: join(dir, 'svarness', 'auth.json'),
-	});
-
-	const faux = fauxProvider({
-		provider: 'fake',
-		models: [{ id: 'plain', reasoning: false }],
-	});
-
 	const sent: Context[] = [];
 
-	faux.setResponses([
+	const model = await faux_model([
 		(context) => {
 			sent.push(context);
 
 			return fauxAssistantMessage('## Goal\nFix the slow query.');
 		},
 	]);
-	access.register(faux.provider);
-
-	const model = create_live_model(
-		undefined,
-		() => ({ provider: 'fake', model: 'plain' }),
-		Promise.resolve(access),
-	);
 
 	const records: RequestRecord[] = [];
 
