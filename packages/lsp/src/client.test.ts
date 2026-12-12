@@ -28,40 +28,25 @@ afterEach(async () => {
 	await Promise.all(started.splice(0).map((c) => c.stop()));
 });
 
-test('an empty list for the current text is a clean result', async () => {
-	const c = await client();
+test.each(['push', 'pull'])(
+	'%s diagnostics: new text drops old results; silence is not clean',
+	async (mode) => {
+		const c = await client({
+			FAKE_PULL: mode === 'pull' ? '1' : '0',
+		});
 
-	c.open(uri, 'const x = 1;');
-	expect(await c.diagnostics(uri, 2000)).toEqual([]);
-});
-
-test('diagnostics come back with their position and message', async () => {
-	const c = await client();
-
-	c.open(uri, 'ERROR');
-	const found = await c.diagnostics(uri, 2000);
-
-	expect(found).toHaveLength(1);
-	expect(found![0].message).toBe('bad');
-});
-
-test('nothing before the deadline is null, not a clean list', async () => {
-	const c = await client();
-
-	c.open(uri, 'SILENT');
-	expect(await c.diagnostics(uri, 100)).toBeNull();
-});
-
-test('a new text gets a new version and drops the old diagnostics', async () => {
-	const c = await client();
-
-	c.open(uri, 'ERROR');
-	expect(await c.diagnostics(uri, 2000)).toHaveLength(1);
-	c.open(uri, 'SILENT');
-	expect(await c.diagnostics(uri, 100)).toBeNull();
-	c.open(uri, 'fixed');
-	expect(await c.diagnostics(uri, 2000)).toEqual([]);
-});
+		c.open(uri, 'const x = 1;');
+		expect(await c.diagnostics(uri, 2000)).toEqual([]);
+		c.open(uri, 'ERROR');
+		expect(await c.diagnostics(uri, 2000)).toMatchObject([
+			{ message: 'bad', range: { start: { line: 0, character: 2 } } },
+		]);
+		c.open(uri, 'SILENT');
+		expect(await c.diagnostics(uri, 100)).toBeNull();
+		c.open(uri, 'fixed');
+		expect(await c.diagnostics(uri, 2000)).toEqual([]);
+	},
+);
 
 test('diagnostics for an earlier version never answer for the current text', async () => {
 	const c = await client();
@@ -70,13 +55,13 @@ test('diagnostics for an earlier version never answer for the current text', asy
 	expect(await c.diagnostics(uri, 2000)).toEqual([]);
 });
 
-test('pull diagnostics are used when the server offers them', async () => {
+test('a pull protocol error is a failure even when it says timed out', async () => {
 	const c = await client({ FAKE_PULL: '1' });
 
-	c.open(uri, 'ERROR');
-	expect(await c.diagnostics(uri, 2000)).toHaveLength(1);
-	c.open(uri, 'fine');
-	expect(await c.diagnostics(uri, 2000)).toEqual([]);
+	c.open(uri, 'REJECT');
+	await expect(c.diagnostics(uri, 2000)).rejects.toThrow(
+		'LSP error -32603: timed out',
+	);
 });
 
 test('a document that was never opened has no result', async () => {

@@ -58,9 +58,10 @@ extension that handles `tool_call` (see
   globs (tokens, secrets, keys, cloud and provider prefixes,
   `SVARNESS_*`). Globs on the name, case ignored; `!entry` removes a
   default. Defaults: `default_hidden_env` in
-  [packages/local/src/shell.ts](../packages/local/src/shell.ts).
-- Always kept: the SSH and GPG agent variables (`kept_env` in the same
-  file), so `git push` or a signed commit works.
+  [packages/workspace-host/src/env.ts](../packages/workspace-host/src/env.ts).
+- Shell commands always keep the SSH and GPG agent variables
+  (`kept_env` in [shell.ts](../packages/local/src/shell.ts)), so
+  `git push` or a signed commit works.
 - Set: `TERM=dumb`, `NO_COLOR=1`, `PAGER=cat`, `GIT_PAGER=cat`,
   `GIT_EDITOR=true`, `GIT_TERMINAL_PROMPT=0`.
 

@@ -64,10 +64,11 @@ export {
 	type WorktreeWorkspace,
 } from './workspace-ports.ts';
 
+export { default_hidden_env } from '@svarness/workspace-host/env';
+
 export {
 	command_env,
 	create_command_runner,
-	default_hidden_env,
 	kept_env,
 	max_command_output,
 	merge_list,

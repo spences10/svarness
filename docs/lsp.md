@@ -49,7 +49,8 @@ workspace.
 - A server runs as your account with a short allowlist of your
   environment variables, `kept_env` in
   [packages/lsp/src/session.ts](../packages/lsp/src/session.ts), and
-  any `LC_*`.
+  any `LC_*`. [Hidden env vars](shell.md#environment) removes matching
+  names from that list at each server start.
 
 ## A result is clean only when the server says so
 
@@ -58,7 +59,10 @@ an empty list for the file's current text. Each change of the text
 gets a new document version, and diagnostics for an earlier version
 are dropped. If nothing arrives within `wait_ms` (default 1500) the
 file is reported as `validation incomplete`, counted apart in the
-summary, and never treated as a pass.
+summary, and never treated as a pass. This applies whether the server
+publishes diagnostics or answers a request. A JSON-RPC error on that
+request counts as `failed`
+([client.ts](../packages/lsp/src/client.ts)).
 
 ## After a turn that changed files
 

@@ -1,6 +1,6 @@
 import { transcript_text, type JsonObject } from '@svarness/core';
 import { check_files, summarize } from './diagnostics.ts';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';
 import type { Diagnostic } from './protocol.ts';
 import { report_changes } from './report.ts';
@@ -178,6 +178,40 @@ test('one server per language starts once and stops with the session', async () 
 	expect(client.started).toBe(2);
 	await s.stop();
 	expect(client.stopped).toBe(2);
+});
+
+test('server starts apply current exclusions to the allowlist', async (ctx) => {
+	ctx.onTestFinished(() => void vi.unstubAllEnvs());
+	vi.stubEnv('TERM', 'ansi');
+	vi.stubEnv('LC_TEST', 'locale');
+	vi.stubEnv('LC_TOKEN', 'hidden');
+	vi.stubEnv('SSH_AUTH_SOCK', 'socket');
+	const envs: NodeJS.ProcessEnv[] = [];
+	let hidden = ['*token*'];
+
+	const s = new LspSession({
+		cwd: '/w',
+		hidden_env: () => hidden,
+		read_file: async () => '',
+		create_client: ({ env }) => {
+			envs.push(env!);
+
+			return fake_client(by_text);
+		},
+	});
+
+	await check_files(s, ['a.ts']);
+	hidden = ['term', 'lc_*'];
+	await check_files(s, ['b.py']);
+	expect(envs[0]).toMatchObject({ TERM: 'ansi', LC_TEST: 'locale' });
+	expect(envs[1]).not.toHaveProperty('TERM');
+	expect(envs[1]).not.toHaveProperty('LC_TEST');
+
+	for (const env of envs) {
+		expect(env).not.toHaveProperty('LC_TOKEN');
+		expect(env).not.toHaveProperty('SSH_AUTH_SOCK');
+		expect(env).not.toHaveProperty('GIT_EDITOR');
+	}
 });
 
 const missing_server = () =>

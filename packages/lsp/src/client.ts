@@ -60,6 +60,8 @@ export class StartError extends Error {
 	}
 }
 
+class RequestTimeout extends Error {}
+
 type Pending = {
 	settle: (message: Message) => void;
 	reject: (error: Error) => void;
@@ -279,7 +281,10 @@ export class LspClient implements LspClientLike {
 				{ textDocument: { uri } },
 				pull_schema,
 				timeout_ms,
-			);
+			).catch((error) => {
+				if (error instanceof RequestTimeout) return null;
+				throw error;
+			});
 
 			const items = response?.items;
 
@@ -365,7 +370,9 @@ export class LspClient implements LspClientLike {
 			const timer = setTimeout(
 				() => {
 					this.#pending.delete(id);
-					reject(new Error(`LSP request ${method} timed out.`));
+					reject(
+						new RequestTimeout(`LSP request ${method} timed out.`),
+					);
 				},
 				timeout_ms ?? this.#options.request_timeout_ms ?? 30_000,
 			);

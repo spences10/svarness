@@ -6,7 +6,7 @@ import type { Extension } from '../extension.ts';
 export const lsp: Extension<LspSession> = {
 	id: 'lsp',
 	commands: [],
-	start: (live) => new LspSession({ cwd: live.cwd }),
+	start: ({ cwd, hidden_env }) => new LspSession({ cwd, hidden_env }),
 	tools: (session) => (session ? lsp_tools(session) : []),
 	report: (session) => (files, signal) =>
 		report_changes(session, files, signal),

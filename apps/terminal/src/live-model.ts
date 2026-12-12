@@ -48,6 +48,7 @@ type AgentSessionsSlot = {
 
 // What the extensions read of the settings (F2), at each use.
 const extension_settings = (settings: Settings) => ({
+	...command_options(settings),
 	sandbox: () => sandbox_settings(settings),
 	sandbox_prompt: () => settings.sandbox_prompt === 'on',
 	ask_user: () => settings.ask_user === 'on',
