@@ -62,8 +62,8 @@ SELECT
     ), 0) AS duration_ms
 FROM turns t;
 
--- Commands the model ran: the command line, how it ended and when. Never
--- its output.
+-- Command outcomes. The NOT NULL command column holds '' on new rows;
+-- existing rows can contain command lines.
 CREATE TABLE command_runs (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,

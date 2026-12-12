@@ -654,7 +654,7 @@ test('a version 4 database upgrades to a title source and keeps its titles', () 
 	expect(columns(old)).toEqual(columns(fresh));
 });
 
-test('a command keeps its status and the last 16 KB of output', () => {
+test('history replays command text, status and the output tail before and after upgrade', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
 
@@ -673,10 +673,16 @@ test('a command keeps its status and the last 16 KB of output', () => {
 		{ role: 'assistant', text: 'ran', commands: [run] },
 	]);
 
-	const [kept] = history.load('w', 's')![1].commands!;
+	const kept = { ...run, output: run.output.slice(-16_384) };
+	expect(history.load('w', 's')![1].commands).toEqual([kept]);
 
-	expect(kept).toEqual({ ...run, output: run.output.slice(-16_384) });
-	expect(kept.output.endsWith('END')).toBe(true);
+	drop_agents(db);
+	db.exec(
+		"UPDATE schema_versions SET version = 5 WHERE module = 'history'",
+	);
+	expect(open_history(db).load('w', 's')![1].commands).toEqual([
+		kept,
+	]);
 });
 
 test('search_messages finds excerpts with session, turn and role, in this workspace only, without the current session', () => {
