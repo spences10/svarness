@@ -35,8 +35,14 @@ function count_labels({
 // literal text, including in a saved transcript or the model's context.
 export const diagnostics_warning = 'lsp-warning';
 
-const diagnostic_fence = (label: string, text: string) =>
-	['```' + label, text.replaceAll('```', "'''"), '```'].join('\n');
+function diagnostic_fence(label: string, text: string) {
+	let fence = '```';
+
+	for (const [run] of text.matchAll(/`{3,}/g))
+		if (run.length >= fence.length) fence = run + '`';
+
+	return [fence + label, text, fence].join('\n');
+}
 
 export function diagnostics_report(
 	counts: DiagnosticCounts,
@@ -57,29 +63,39 @@ export function read_diagnostics_summary(
 	heading: string,
 	legacy_body: () => string,
 ) {
-	if (heading.startsWith(report_prefix))
-		return `Diagnostics · ${heading.slice(report_prefix.length)}`;
+	// Older saved reports used the tool's wording. Ignore lookalike prose.
+	const legacy = heading === `${report_title}:`;
 
-	// Older saved reports used the tool's wording. Unknown formats stay visible.
-	if (heading !== `${report_title}:`) return undefined;
+	if (!legacy && !heading.startsWith(report_prefix)) return;
 
-	const match =
-		/^Checked (\d+) file\(s\): (\d+) with diagnostics, (\d+) clean(?:, (\d+) failed)?(?:, (\d+) incomplete \(not validated\))?\n\n/.exec(
-			legacy_body(),
-		);
+	const match = legacy
+		? /^Checked (\d+) file\(s\): (\d+) with diagnostics, (\d+) clean(?:, (\d+) failed)?(?:, (\d+) incomplete \(not validated\))?\n\n/.exec(
+				legacy_body(),
+			)
+		: /^(\d+) files?(?: · (\d+) with diagnostics)?(?: · (\d+) clean)?(?: · (\d+) failed)?(?: · (\d+) incomplete)?$/.exec(
+				heading.slice(report_prefix.length),
+			);
 
-	if (!match) return undefined;
+	if (!match) return;
 
-	const [, files, found, clean, failed = '0', incomplete = '0'] =
-		match;
+	const [files, found, clean, failed, incomplete] = match
+		.slice(1)
+		.map((n) => Number(n ?? 0));
 
 	const labels = count_labels({
-		files: Number(files),
-		found: Number(found),
-		clean: Number(clean),
-		failed: Number(failed),
-		incomplete: Number(incomplete),
+		files,
+		found,
+		clean,
+		failed,
+		incomplete,
 	});
+
+	if (
+		!legacy &&
+		(files !== found + clean + failed + incomplete ||
+			heading !== report_prefix + labels)
+	)
+		return;
 
 	return `Diagnostics · ${labels}`;
 }

@@ -6,7 +6,6 @@ import {
 	type ChatMessage,
 	type CheckResult,
 	type CommandRun,
-	type Compaction,
 	type FileChange,
 	type ImageAttachment,
 	type Thinking,
@@ -70,17 +69,15 @@ type StoredChange = {
 
 type StoredWidget = Omit<WidgetRecord, 'live'>;
 
-type Parts = {
+type Parts = Pick<
+	ChatMessage,
+	'images' | 'commands' | 'delivery' | 'compaction'
+> & {
 	changes?: StoredChange[];
 	check?: CheckResult;
 	widgets?: StoredWidget[];
 	views?: ViewRecord[];
-	images?: ImageAttachment[];
 	thinking?: Thinking;
-	commands?: CommandRun[];
-	delivery?: ChatMessage['delivery'];
-	// User messages: the summary the turns before it are sent as.
-	compaction?: Compaction;
 };
 
 // An image larger than this keeps only its name, type and size.

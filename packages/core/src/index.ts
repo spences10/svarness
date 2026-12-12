@@ -94,6 +94,7 @@ export {
 export {
 	loaded_skills,
 	skill_marker,
+	transcript_lines,
 	view_marker,
 	widget_marker,
 } from './markers.ts';

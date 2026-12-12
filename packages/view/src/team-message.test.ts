@@ -27,6 +27,31 @@ test('a result names its agent, and its markers are gathered out of the text', (
 	expect(team_message_changes(found!)).toBe('1 change');
 });
 
+test.each(['```', '~~~~'])(
+	'a result preserves examples inside %s fences',
+	(fence) => {
+		const example = [
+			`${fence}md`,
+			'::change(index=1)',
+			'',
+			'',
+			'::skill(name="example")',
+			'::command(index=0)',
+			'::check',
+			fence,
+		].join('\n');
+
+		const text =
+			header('result', 'agent "a"') +
+			`${example}\n\n::change(index=0)\n\nDone.`;
+
+		expect(parse_team_message(text)).toMatchObject({
+			body: `${example}\n\nDone.`,
+			changes: 1,
+		});
+	},
+);
+
 test('a question, a system note and the coordinator each get their words', () => {
 	const question = parse_team_message(
 		header('question', 'agent "a"') + 'Which branch?',

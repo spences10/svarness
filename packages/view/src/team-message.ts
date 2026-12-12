@@ -1,8 +1,8 @@
 // The mailbox writes the header. Only the queue knows where each item ends.
 import {
 	team_header_pattern,
+	transcript_lines,
 	type ChatMessage,
-	type CommandRun,
 } from '@svarness/core';
 import {
 	team_changes_text,
@@ -53,13 +53,10 @@ export function parse_team_message(
 	let changes = 0;
 	const kept: string[] = [];
 
-	for (const line of text.slice(found[0].length).split('\n')) {
-		if (found[2] !== 'result' || !report_marker_line.test(line)) {
-			kept.push(line);
-			continue;
-		}
-
-		if (line.startsWith('::change(')) changes++;
+	for (const line of transcript_lines(text.slice(found[0].length))) {
+		if (found[2] === 'result' && report_marker_line.test(line)) {
+			if (line.startsWith('::change(')) changes++;
+		} else if (line || kept.at(-1)) kept.push(line);
 	}
 
 	return {
@@ -67,18 +64,13 @@ export function parse_team_message(
 		// SAFETY: the header pattern admits only these three words.
 		kind: found[2] as TeamMessage['kind'],
 		sender: sender_of(found[3], found[4]),
-		body: kept
-			.join('\n')
-			.replace(/\n{3,}/g, '\n\n')
-			.trim(),
+		body: kept.join('\n').trim(),
 		changes,
 	};
 }
 
-type UserPart = {
-	text: string;
+type UserPart = Pick<ChatMessage, 'text' | 'commands'> & {
 	team?: TeamMessage;
-	commands?: readonly CommandRun[];
 };
 
 /** Slice by queue boundaries, never by another header in untrusted text. */
@@ -87,39 +79,38 @@ export function user_message_parts({
 	commands,
 	delivery,
 }: Pick<ChatMessage, 'text' | 'delivery' | 'commands'>): UserPart[] {
-	const plain = [{ text, commands }];
+	const whole: UserPart = { text, commands };
 
 	if (!delivery) {
-		// Before stripping markers: even a marker-only report may be
-		// followed by a separate user message in old sessions.
-		if (text.includes('\n\n')) return plain;
+		// In old sessions a blank line could start a separate user message.
+		if (!text.includes('\n\n')) whole.team = parse_team_message(text);
 
-		return [{ text, team: parse_team_message(text), commands }];
+		return [whole];
 	}
 
+	const parts: UserPart[] = [];
 	let offset = 0;
 	let command = 0;
-	const parts: UserPart[] = [];
 
-	for (const part of delivery) {
-		if (offset) {
-			if (!text.startsWith('\n\n', offset)) return plain;
+	for (const { length, commands: count, team } of delivery) {
+		if (parts.length) {
+			if (!text.startsWith('\n\n', offset)) return [whole];
 			offset += 2;
 		}
 
-		const body = text.slice(offset, offset + part.length);
+		const body = text.slice(offset, offset + length);
 		parts.push({
 			text: body,
-			team: part.team ? parse_team_message(body) : undefined,
-			commands: commands?.slice(command, command + part.commands),
+			team: team ? parse_team_message(body) : undefined,
+			commands: commands?.slice(command, command + count),
 		});
-		offset += part.length;
-		command += part.commands;
+		offset += length;
+		command += count;
 	}
 
 	return offset === text.length && command === (commands?.length ?? 0)
 		? parts
-		: plain;
+		: [whole];
 }
 
 /** The row's words: who sent it and what kind; a system note adds its first line. */

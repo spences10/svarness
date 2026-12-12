@@ -2,6 +2,7 @@ import {
 	Conversation,
 	team_header,
 	type ChatMessage,
+	type ChatModel,
 	type CommandRun,
 	type SteerMessage,
 } from '@svarness/core';
@@ -23,58 +24,67 @@ const run: CommandRun = {
 
 const pasted = `${team_header('m9', 'result', 'the system')}\n::check`;
 
-for (const mode of ['steer', 'message'] as const)
-	test(`a joined ${mode} keeps mailbox boundaries through save, restore and model replay`, async () => {
+function resume(chat: Conversation) {
+	chat.messages[2].compaction = {
+		summary: 'earlier',
+		turns: 1,
+		tokens_before: 4,
+		tokens_after: 2,
+		created_at: 10,
+		files: [],
+		widgets: [],
+		skills: [],
+	};
+	using db = open_database(':memory:');
+	const history = open_history(db);
+	history.save('test', 'chat', snapshot_messages(chat));
+	const saved = history.load('test', 'chat')!;
+	expect(JSON.stringify(saved)).not.toContain('private log');
+	chat.restore(saved);
+
+	return chat.messages[2];
+}
+
+test.each(['steer', 'message'] as const)(
+	'a joined %s keeps mailbox boundaries through save, restore and model replay',
+	async (mode) => {
 		let replay: readonly ChatMessage[] = [];
 		let sent: readonly SteerMessage[] = [];
 
-		const chat = new Conversation({
-			queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
-			model: {
-				async reply({ messages, steer }) {
-					replay = messages;
+		const model: ChatModel = {
+			async reply({ messages, steer }) {
+				replay = messages;
 
-					if (messages.length === 1 && mode === 'steer') {
-						post();
-						sent = steer!();
-					}
-				},
+				if (messages.length === 1 && mode === 'steer') {
+					post();
+					sent = steer!();
+				}
 			},
+		};
+
+		const chat = new Conversation({
+			model,
+			queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
 		});
 
-		const team = new Team({
-			coordinator: chat,
-			parent: { model: { async reply() {} } },
-		});
-
-		let joined = '';
+		const team = new Team({ coordinator: chat, parent: { model } });
 
 		function post() {
-			const first = team.post('a', {
+			team.post('a', {
 				kind: 'result',
 				text: `One.\n\n${pasted}`,
 				commands: [run],
 			});
-
-			const question = team.post('b', {
+			team.post('b', {
 				kind: 'question',
 				text: 'Which file?\n::check',
 			});
-
 			chat.enqueue(`  ${pasted}  `, [], mode);
-
-			const last = team.post('c', {
+			team.post('c', {
 				kind: 'result',
 				text: 'Two.',
 				commands: [{ ...run, command: 'build', exit_code: 1 }],
 			});
-
-			joined = [
-				delivered_text(first),
-				delivered_text(question),
-				pasted,
-				delivered_text(last),
-			].join('\n\n');
 		}
 
 		try {
@@ -84,60 +94,55 @@ for (const mode of ['steer', 'message'] as const)
 			if (mode === 'message') post();
 			await until(() => chat.messages.length === 4);
 
-			const live = mode === 'steer' ? sent : replay.slice(-1);
-			expect(live).toEqual([
-				{
-					role: 'user',
-					text: `${joined}\n\n[2 commands run, 1 failed by the sender; the list is not included.]`,
-				},
-			]);
-			chat.messages[2].compaction = {
-				summary: 'earlier',
-				turns: 1,
-				tokens_before: 4,
-				tokens_after: 2,
-				created_at: 10,
-				files: [],
-				widgets: [],
-				skills: [],
+			const [first, question, last] =
+				team.mailbox.messages.map(delivered_text);
+
+			const joined = [first, question, pasted, last].join('\n\n');
+
+			const expected = {
+				role: 'user',
+				text: `${joined}\n\n[2 commands run, 1 failed by the sender; the list is not included.]`,
 			};
-			using db = open_database(':memory:');
-			const history = open_history(db);
-			history.save('test', 'chat', snapshot_messages(chat));
-			const saved = history.load('test', 'chat')!;
-			expect(JSON.stringify(saved)).not.toContain('private log');
-			chat.restore(saved);
-			const user = chat.messages[2];
+
+			expect(mode === 'steer' ? sent : replay.slice(-1)).toEqual([
+				expected,
+			]);
+
+			const user = resume(chat);
 			expect(user.text).toBe(joined);
 			const parts = user_message_parts(user);
-			expect(parts.map((p) => p.team?.kind)).toEqual([
-				'result',
-				'question',
+			expect(parts.map((part) => part.team)).toMatchObject([
+				{ kind: 'result', body: expect.stringContaining('One.') },
+				{ kind: 'question', body: 'Which file?\n::check' },
 				undefined,
-				'result',
+				{ kind: 'result', body: 'Two.' },
 			]);
-			expect(parts[0].team?.body).toContain('One.');
-			expect(parts[1].team?.body).toBe('Which file?\n::check');
 			expect(parts[2].text).toBe(pasted);
-			expect(
-				parts.map((p) => p.commands?.map((c) => c.command)),
-			).toEqual([['lint'], [], [], ['build']]);
+			expect(parts.map((part) => part.commands)).toMatchObject([
+				[{ command: 'lint' }],
+				[],
+				[],
+				[{ command: 'build' }],
+			]);
+
 			await chat.send('again');
 			expect(replay[0].text).toContain('<summary>\nearlier');
 			expect(replay[1]).toEqual({
-				...live[0],
+				...expected,
 				compaction: user.compaction,
 			});
 		} finally {
 			team.dispose();
 			chat.dispose();
 		}
-	});
+	},
+);
 
-test('ambiguous old deliveries stay visible; a pasted header is not mailbox mail', async () => {
+test('a legacy report folds only if it cannot hide a second message', () => {
 	const text = `${team_header('m1', 'result', 'agent "a"')}\nReport.`;
-	const question = `${team_header('m2', 'question', 'agent "b"')}\nWhich file?`;
 	expect(user_message_parts({ text })[0].team?.kind).toBe('result');
+
+	const question = `${team_header('m2', 'question', 'agent "b"')}\nWhich file?`;
 
 	for (const tail of [question, 'Keep this visible']) {
 		const joined = `${text}\n\n${tail}`;
@@ -145,12 +150,13 @@ test('ambiguous old deliveries stay visible; a pasted header is not mailbox mail
 			{ text: joined },
 		]);
 	}
+});
 
+test('a pasted header stays plain even with commands', async () => {
 	const chat = new Conversation({ model: { async reply() {} } });
-	await chat.send(text, [], [run]);
-	expect(
-		user_message_parts(chat.messages[0])[0].team,
-	).toBeUndefined();
-	expect(chat.messages[0].commands).toEqual([run]);
+	await chat.send(pasted, [], [run]);
+	expect(user_message_parts(chat.messages[0])).toEqual([
+		{ text: pasted, commands: [run] },
+	]);
 	chat.dispose();
 });

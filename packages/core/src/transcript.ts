@@ -4,7 +4,6 @@ import {
 	command_marker,
 	command_note,
 	commands_summary,
-	note_commands,
 } from './command-run.ts';
 import type {
 	ChatMessage,
@@ -16,6 +15,7 @@ import type {
 import {
 	change_marker,
 	check_marker,
+	transcript_lines,
 	view_marker,
 	widget_marker,
 } from './markers.ts';
@@ -59,52 +59,38 @@ const view_note = (view: ViewRecord) =>
 const widget_note = (widget: WidgetRecord) =>
 	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
-// A closed code fence counts as one line: neither its contents nor a
-// diagnostic warning can be a marker or a note. While streaming, keep
-// processing markers after an opener that has no matching close yet.
-function transcript_lines(text: string) {
-	const lines = text.split('\n');
-	const result: string[] = [];
+// Save and restore use the same marker/note pairs. Removing a pair as it
+// is used leaves just the missing records to append, in transcript order.
+function transcript_notes(message: ChatMessage) {
+	const notes = new Map<string, string>();
 
-	for (let i = 0; i < lines.length; i++) {
-		const open = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/.exec(lines[i])?.[1];
+	const add = (marker: string, note: string) =>
+		notes.set(marker.trim(), `_${note}_`);
 
-		if (!open) {
-			result.push(lines[i]);
-			continue;
-		}
+	message.commands?.forEach((run, i) =>
+		add(command_marker(i), command_note(run)),
+	);
+	message.changes?.forEach((change, i) =>
+		add(change_marker(i), change_note(change)),
+	);
 
-		const start = i;
+	if (message.check) add(check_marker, check_note(message.check));
 
-		while (++i < lines.length) {
-			const close = /^ {0,3}(`{3,}|~{3,})[ \t]*\r?$/.exec(lines[i]);
+	for (const widget of message.widgets ?? [])
+		add(widget_marker(widget.id), widget_note(widget));
+	message.views?.forEach((view, i) =>
+		add(view_marker(i), view_note(view)),
+	);
 
-			if (close?.[1].startsWith(open)) break;
-		}
-
-		if (i === lines.length) return result.concat(lines.slice(start));
-		result.push(lines.slice(start, i + 1).join('\n'));
-	}
-
-	return result;
+	return notes;
 }
 
 const marker =
-	/^::(?:change\(index=(\d+)\)|(check)|widget\(id=(\d+)\)|view\(index=(\d+)\))[ \t]*\r?$/;
+	/^(::(?:(?:command|change|view)\(index=\d+\)|check|widget\(id=\d+\)))[ \t]*(\r?)$/;
 
-// The assistant text plus a plain record of its file changes and check, so a
-// saved or replayed transcript still says what happened to the workspace. The
-// markers become their one-line note in place; a change or check with no
-// marker gets its note at the end.
-export function transcript_text({
-	role,
-	text,
-	changes,
-	check,
-	widgets,
-	views,
-	commands,
-}: ChatMessage) {
+export function transcript_text(message: ChatMessage) {
+	const { role, text, commands } = message;
+
 	// A user message with commands is a teammate's report: the model reads
 	// how many ran, not the list.
 	if (role !== 'assistant')
@@ -112,15 +98,8 @@ export function transcript_text({
 			? `${text}\n\n[${commands_summary(commands)} by the sender; the list is not included.]`
 			: text;
 
-	const { body: lines, rest: notes } = note_commands(
-		transcript_lines(text),
-		commands,
-	);
-
-	const noted = new Set<number>();
-	const watched = new Set<number>();
-	const viewed = new Set<number>();
-	let checked = false;
+	const notes = transcript_notes(message);
+	const lines = transcript_lines(text);
 	const pieces: string[] = [];
 	let start = 0;
 	const add = (piece: string) => piece && pieces.push(piece);
@@ -140,54 +119,22 @@ export function transcript_text({
 		const match = marker.exec(line);
 
 		if (!match) continue;
-		flush(i);
-		const [, index, , id, view_index] = match;
+		const key = match[1].replace(/=0+(?=\d)/, '=');
+		const note = notes.get(key) ?? '';
+		notes.delete(key);
 
-		if (view_index !== undefined) {
-			const view = views?.[Number(view_index)];
-
-			if (view && !viewed.has(Number(view_index))) {
-				viewed.add(Number(view_index));
-				add(`_${view_note(view)}_`);
-			}
-		} else if (id !== undefined) {
-			const widget = widgets?.find((w) => w.id === Number(id));
-
-			if (widget && !watched.has(widget.id)) {
-				watched.add(widget.id);
-				add(`_${widget_note(widget)}_`);
-			}
-		} else if (index !== undefined) {
-			const change = changes?.[Number(index)];
-
-			if (change && !noted.has(Number(index))) {
-				noted.add(Number(index));
-				add(`_${change_note(change)}_`);
-			}
-		} else if (check && !checked) {
-			checked = true;
-			add(`_${check_note(check)}_`);
+		// Commands replace one line verbatim. Block receipts stand alone.
+		if (key.startsWith('::command')) lines[i] = note + match[2];
+		else {
+			flush(i);
+			add(note);
 		}
 	}
 
 	if (start) flush(lines.length);
 	const body = start ? pieces.join('\n\n') : lines.join('\n');
 
-	changes?.forEach((change, i) => {
-		if (!noted.has(i)) notes.push(change_note(change));
-	});
-
-	if (check && !checked) notes.push(check_note(check));
-
-	for (const widget of widgets ?? [])
-		if (!watched.has(widget.id)) notes.push(widget_note(widget));
-	views?.forEach((view, i) => {
-		if (!viewed.has(i)) notes.push(view_note(view));
-	});
-
-	if (!notes.length) return body;
-
-	return [body, notes.map((note) => `_${note}_`).join('\n')]
+	return [body, [...notes.values()].join('\n')]
 		.filter(Boolean)
 		.join('\n\n');
 }
@@ -235,41 +182,27 @@ export function anchored(message: ChatMessage): ChatMessage {
 			}),
 		};
 
-	if (
-		role !== 'assistant' ||
-		(!changes?.length &&
-			!check &&
-			!widgets?.length &&
-			!views?.length &&
-			!commands?.length)
-	)
+	const notes = transcript_notes(message);
+
+	if (role !== 'assistant' || !notes.size)
 		return thinking
 			? { role, text, thinking: { ...thinking } }
 			: { role, text };
-	const lines = transcript_lines(text);
-	let from = 0;
 
-	const place = (note: string, marker: string) => {
-		const at = lines.indexOf(`_${note}_`, from);
+	// Records of different kinds can interleave. Identical notes still
+	// consume their markers in order, one per occurrence.
+	const by_note = Map.groupBy(notes, ([, note]) => note);
 
-		if (at < 0) return lines.push('', marker.trim(), '');
-		lines[at] = marker.trim();
-		from = at + 1;
-	};
+	const lines = transcript_lines(text).map((line) => {
+		const entry = by_note.get(line)?.shift();
 
-	changes?.forEach((change, i) =>
-		place(change_note(change), change_marker(i)),
-	);
+		if (!entry) return line;
+		notes.delete(entry[0]);
 
-	if (check) place(check_note(check), check_marker);
-	widgets?.forEach((widget) =>
-		place(widget_note(widget), widget_marker(widget.id)),
-	);
-	views?.forEach((view, i) => place(view_note(view), view_marker(i)));
-	from = 0;
-	commands?.forEach((run, i) =>
-		place(command_note(run), command_marker(i)),
-	);
+		return entry[0];
+	});
+
+	for (const key of notes.keys()) lines.push('', key, '');
 
 	return {
 		role,

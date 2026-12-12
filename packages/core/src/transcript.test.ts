@@ -2,6 +2,7 @@ import { expect, test } from 'vite-plus/test';
 import { model_message } from './compaction.ts';
 import type { ChatMessage } from './contracts.ts';
 import { diagnostics_report } from './diagnostics-report.ts';
+import { loaded_skills } from './markers.ts';
 import {
 	anchored,
 	report_text,
@@ -14,6 +15,8 @@ const markers = [
 	'::check',
 	'::widget(id=1)',
 	'::view(index=0)',
+	'::skill(name="example")',
+	'```',
 ].join('\n');
 
 const report = diagnostics_report(
@@ -46,6 +49,31 @@ test('model replay and teammate reports keep literal diagnostic lines', () => {
 	const message: ChatMessage = { role: 'assistant', text: report };
 	expect(model_message(message).text).toBe(report);
 	expect(report_text(message)).toBe(report);
+	expect(report).toContain(markers);
+	expect(loaded_skills([message])).toEqual([]);
+});
+
+test('a widget before a check stays in place when restored', () => {
+	const text = '::widget(id=1)\n\n::check';
+
+	const message: ChatMessage = {
+		role: 'assistant',
+		text,
+		check: activity.check,
+		widgets: [
+			{
+				id: 1,
+				source: 'usage',
+				args: {},
+				updated_at: 0,
+				value: { status: 'ok', text: '1' },
+			},
+		],
+	};
+
+	expect(
+		anchored({ ...message, text: transcript_text(message) }).text,
+	).toBe(text);
 });
 
 test('only real markers on either side of a report become notes', () => {

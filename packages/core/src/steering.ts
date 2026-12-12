@@ -6,10 +6,10 @@ import { team_header_pattern } from './team-header.ts';
 export function joined_message(
 	taken: readonly UserInput[],
 ): ChatMessage {
-	const texts = taken.map((t) => t.text.trim());
+	const texts = taken.map(({ text }) => text.trim());
 	const text = texts.join('\n\n');
-	const images = taken.flatMap((t) => t.images ?? []);
-	const commands = taken.flatMap((t) => t.commands ?? []);
+	const images = taken.flatMap((item) => item.images ?? []);
+	const commands = taken.flatMap((item) => item.commands ?? []);
 	const user: ChatMessage = { role: 'user', text };
 
 	if (images.length) user.images = images.map((i) => ({ ...i }));
@@ -17,12 +17,14 @@ export function joined_message(
 	if (commands.length)
 		user.commands = commands.map((c) => ({ ...c }));
 
-	// Distinguish a typed header from a pre-boundary saved report, too.
-	if (taken.some((t) => t.team) || team_header_pattern.test(text))
-		user.delivery = taken.map((t, i) => ({
+	// Mark pasted headers as plain so they can't look like old saved reports.
+	const has_mail = taken.some((item) => item.team);
+
+	if (has_mail || team_header_pattern.test(text))
+		user.delivery = taken.map((item, i) => ({
 			length: texts[i].length,
-			commands: t.commands?.length ?? 0,
-			team: !!t.team,
+			commands: item.commands?.length ?? 0,
+			team: item.team ?? false,
 		}));
 
 	return user;
