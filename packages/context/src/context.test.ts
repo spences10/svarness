@@ -55,6 +55,11 @@ test('chunking splits one huge line and long heading sections within the cap', (
 	for (const c of chunks)
 		expect(bytes(c.content)).toBeLessThanOrEqual(max);
 	expect(chunks.map((c) => c.content).join('')).toBe(line);
+	const heading = `# ${'h'.repeat(17_000)} tail\nbody`;
+	const titled = chunk_text(heading);
+	expect(titled.map((c) => c.content).join('')).toBe(heading);
+
+	for (const c of titled) expect(c.title.length).toBeLessThan(250);
 	const section = chunk_text(`# Big\n${'row\n'.repeat(3000)}`);
 	expect(section[0].title).toBe('Big');
 	expect(section[1].title).toMatch(/^Big \(lines \d+–\d+\)$/);

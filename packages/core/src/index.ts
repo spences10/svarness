@@ -149,7 +149,13 @@ export {
 	widget_text_bytes,
 } from './widget.svelte.ts';
 
-export { max_output_chars, max_script_chars } from './limits.ts';
+export {
+	context_title,
+	max_extra_chars,
+	max_output_chars,
+	max_script_chars,
+	text_boundary,
+} from './limits.ts';
 
 export { ToolFailure } from './tool-failure.ts';
 

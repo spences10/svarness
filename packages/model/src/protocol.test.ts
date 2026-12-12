@@ -1018,6 +1018,45 @@ test('context_search and context_get validate strictly and return bounded output
 	expect(text(10)).toBe('No such source or chunks.');
 });
 
+test('a stored oversized heading cannot crowd out search hits or chunk text', async () => {
+	const { store, set_chunks } = memory_context();
+	const title = 'h'.repeat(17_000) + ' final text';
+	const content = `# ${title}\nbody`;
+	set_chunks(
+		content
+			.match(/.{1,4096}/gs)!
+			.map((part, ordinal) => ({ ordinal, title, content: part })),
+	);
+	store.search = () => [
+		{ id: 'src1', ordinal: 4, title, snippet: '[body]' },
+	];
+
+	const get = async (call: ToolCall) => {
+		const { results } = await run_with([call], store);
+		const { text } = results[0].content[0] as { text: string };
+		expect(text.length).toBeLessThanOrEqual(16_384);
+
+		return text;
+	};
+
+	expect(
+		await get(tool_call('1', 'context_search', { query: 'body' })),
+	).toContain('[body]');
+
+	const first = await get(
+		tool_call('2', 'context_get', { id: 'src1' }),
+	);
+
+	expect(first).toContain('# hhh');
+	const from = Number(first.match(/continue with from=(\d+)/)?.[1]);
+
+	const last = await get(
+		tool_call('3', 'context_get', { id: 'src1', from }),
+	);
+
+	expect(last).toContain('final text\nbody');
+});
+
 test('context tool calls without a context store are not executed', async () => {
 	const { results } = await run_with(
 		[tool_call('1', 'context_get', { id: 'src1' })],
