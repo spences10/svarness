@@ -18,11 +18,10 @@ work. The user reviews and merges on GitHub, then says so.
   already ruled out. Use `model: "sonnet"` unless the task needs deep
   reasoning (security, credentials).
 - Tell it to: run `pnpm install` first; follow
-  `.agents/skills/commit-groups/SKILL.md`; add tests; pass
-  `pnpm run check`, `pnpm run test` and `pnpm run build`; push and
-  verify with `git log origin/<branch> -1`; open the PR with "Fixes
-  #N"; write the PR body to a uniquely named file, never `pr.md`;
-  never merge.
+  `.agents/skills/commit-groups/SKILL.md` and the testing guidance in
+  `AGENTS.md`; push and verify with `git log origin/<branch> -1`; open
+  the PR with "Fixes #N"; write the PR body to a uniquely named file,
+  never `pr.md`; never merge.
 
 ## Reviewing
 

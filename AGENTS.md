@@ -37,9 +37,14 @@ Existing drift is recorded in `tools/checks/drift-baseline.json`,
 which may only shrink (`pnpm run check:drift:lower`; a new check's
 debt is first written with `pnpm run check:drift:record`); deliberate
 exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
-`pnpm run test` runs every package's tests, including the ones that
-check `docs/settings.md` and `/tools` against the code. Run both after
-your last edit.
+
+## Testing
+
+- During development, run only the tests relevant to the change.
+- Add tests only for behaviour the existing tests don't cover.
+- Before merging, confirm `pnpm run check`, `pnpm run test` and
+  `pnpm run build` pass once on the final revision. A passing CI run
+  counts; don't repeat it locally.
 
 ## Repository skills
 

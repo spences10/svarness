@@ -70,8 +70,7 @@ on the way past.
 
 - Read the diff as the person who maintains it next. Remove what is
   not needed.
-- Run `pnpm run check`, `pnpm run test` and `pnpm run build`. For UI,
-  look at it in the terminal, at a narrow and a wide width, and in
-  `/web` at desktop widths (the page is only used on the same machine,
-  not on a phone).
+- Follow the testing guidance in `AGENTS.md`.
+- For UI, check the terminal at narrow and wide widths and `/web` at
+  desktop widths.
 - Say what was not done or not checked.
