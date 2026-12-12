@@ -19,7 +19,8 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { commit_index } from './commits.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { run_git } from './git.ts';
 import { hand_back, return_changes } from './hand-back.ts';
@@ -250,6 +251,40 @@ describe('hand-in', () => {
 	});
 
 	describe('hand-back', () => {
+		test('a rejected patch leaves neither the temporary index nor its folder', async () => {
+			let folder = '';
+
+			await expect(
+				commit_index(repo, handed.base, 'bad patch', async (env) => {
+					folder = dirname(env.GIT_INDEX_FILE);
+					expect((await lstat(env.GIT_INDEX_FILE)).isFile()).toBe(
+						true,
+					);
+					await run_git(repo, ['apply', '--cached', '-'], {
+						env,
+						input: 'not a patch',
+					});
+				}),
+			).rejects.toThrow('git apply failed');
+			await expect(lstat(folder)).rejects.toMatchObject({
+				code: 'ENOENT',
+			});
+			expect(await user_state()).toEqual(before);
+		});
+
+		test('a failed diff names the step, exit code and Git error', async () => {
+			await expect(
+				hand_back({
+					repo,
+					sandbox,
+					hand_in: { ...handed, baseline: 'missing-ref' },
+					name: 'alpha',
+				}),
+			).rejects.toThrow(
+				/could not make the diff \(exit \d+\): .*missing-ref/,
+			);
+		});
+
 		test('brings the agent changes back on agents/<name>', async () => {
 			const tools = create_sandbox_tools(sandbox);
 			const runner = create_sandbox_runner(sandbox);
@@ -262,7 +297,7 @@ describe('hand-in', () => {
 			);
 			await tools.writer.write('src/new.ts', null, 'new\n', signal);
 			await runner.run(
-				'rm src/app.ts && printf "\\0\\1" > bin.dat && mkdir -p dist && echo x > dist/ignored.js',
+				'rm src/app.ts && printf "\\0\\1\\377" > bin.dat && mkdir -p dist && echo x > dist/ignored.js',
 				{
 					timeout_ms: 5000,
 					signal,
@@ -306,6 +341,13 @@ describe('hand-in', () => {
 			expect(
 				await run_git(repo, ['show', 'agents/alpha:README.md']),
 			).toBe('by agent\n');
+			expect(
+				await run_git(repo, ['rev-parse', 'agents/alpha:bin.dat']),
+			).toBe(
+				await run_git(repo, ['hash-object', '--stdin'], {
+					input: Buffer.from([0, 1, 255]),
+				}),
+			);
 			expect(await user_state()).toEqual(before);
 		});
 
