@@ -31,6 +31,11 @@ const first_turn = (): Telemetry => ({
 	tools: [tool(1, 'read'), tool(2, 'read', true), tool(3, 'list')],
 });
 
+const count = (db: Database, table: string) =>
+	db
+		.prepare<{ n: number }, []>(`SELECT count(*) AS n FROM ${table}`)
+		.get()!.n;
+
 test('record stores rows once per turn and usage() sums them', () => {
 	using db = open_database(':memory:');
 	const store = open_telemetry(db);
@@ -110,7 +115,7 @@ test('forget drops the telemetry of the given turn and later ones only', () => {
 	expect(store.usage('w', 'other').totals.requests).toBe(1);
 	store.forget('w', 's', 0);
 	expect(store.usage('w', 's').totals.turns).toBe(0);
-	expect(store.counts().tools).toBe(0);
+	expect(count(db, 'tool_calls')).toBe(0);
 });
 
 test('a failed request is stored with its generic error', () => {
@@ -156,59 +161,42 @@ test('the schema has no foreign keys and keys rows by turn ordinal', () => {
 	).toHaveLength(1);
 });
 
-const run = (exit_code: number | null) => ({
+const run = (command: string, exit_code: number | null) => ({
+	command,
 	status: 'done' as const,
 	exit_code,
 	started_at: 10,
 	ended_at: 20,
 });
 
-test.each(['fresh', 'upgraded'])(
-	'%s telemetry keeps command outcomes but writes no command text',
-	(version) => {
-		using db = open_database(':memory:');
+test('commands are stored with status, exit code and timing, and forgotten with their turn', () => {
+	using db = open_database(':memory:');
+	const store = open_telemetry(db);
 
-		const first = {
-			requests: [request(1)],
-			tools: [tool(1, 'run_command'), tool(2, 'run_command', true)],
-			commands: [run(0), run(1)],
-		};
-
-		if (version === 'upgraded') {
-			open_telemetry(db).record('w', 's', 0, first);
-			db.exec(`UPDATE command_runs SET command = 'ls' WHERE ordinal = 0;
-			DROP TABLE side_requests;
-			UPDATE schema_versions SET version = 2 WHERE module = 'telemetry'`);
-		}
-
-		const store = open_telemetry(db);
-		store.record('w', 's', 0, first);
-		store.record('w', 's', 1, {
-			requests: [request(3)],
-			tools: [tool(3, 'run_command', true)],
-			commands: [run(null)],
-		});
-		expect(store.usage('w', 's').totals).toMatchObject({
-			turns: 2,
-			requests: 2,
-			tools: 3,
-			tool_errors: 2,
-			cost_usd: 0.5,
-		});
-
-		const commands =
-			db.prepare(`SELECT turn_ordinal, ordinal, command, status,
-			exit_code, started_at, ended_at FROM command_runs ORDER BY id`);
-
-		expect(commands.values()).toEqual([
-			[0, 0, version === 'upgraded' ? 'ls' : '', 'done', 0, 10, 20],
-			[0, 1, '', 'done', 1, 10, 20],
-			[1, 0, '', 'done', null, 10, 20],
-		]);
-		store.forget('w', 's', 1);
-		expect(store.counts().commands).toBe(2);
-	},
-);
+	store.record('w', 's', 0, {
+		requests: [],
+		tools: [],
+		commands: [run('ls', 0), run('false', 1)],
+	});
+	store.record('w', 's', 1, {
+		requests: [],
+		tools: [],
+		commands: [run('make', null)],
+	});
+	expect(
+		db
+			.prepare(
+				'SELECT turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at FROM command_runs ORDER BY id',
+			)
+			.values(),
+	).toEqual([
+		[0, 0, 'ls', 'done', 0, 10, 20],
+		[0, 1, 'false', 'done', 1, 10, 20],
+		[1, 0, 'make', 'done', null, 10, 20],
+	]);
+	store.forget('w', 's', 1);
+	expect(count(db, 'command_runs')).toBe(2);
+});
 
 test('a version 1 database upgrades to keep commands and matches a fresh one', () => {
 	using old = open_database(':memory:');
@@ -217,19 +205,17 @@ test('a version 1 database upgrades to keep commands and matches a fresh one', (
 
 	// Version 1: the current schema without the command table.
 	open_telemetry(old);
-	old.exec(`DROP TABLE command_runs;
-		DROP TABLE side_requests;
-		UPDATE schema_versions SET version = 1 WHERE module = 'telemetry'`);
-	const store = open_telemetry(old);
-	const legacy = { ...run(0), command: 'ls' };
-	store.record('w', 's', 0, {
+	old.exec('DROP TABLE command_runs');
+	old.exec('DROP TABLE side_requests');
+	old.exec(
+		"UPDATE schema_versions SET version = 1 WHERE module = 'telemetry'",
+	);
+	open_telemetry(old).record('w', 's', 0, {
 		requests: [],
 		tools: [],
-		commands: [legacy],
+		commands: [run('ls', 0)],
 	});
-	expect(
-		old.prepare('SELECT command FROM command_runs').values(),
-	).toEqual([['']]);
+	expect(count(old, 'command_runs')).toBe(1);
 
 	const tables = (db: Database) =>
 		db

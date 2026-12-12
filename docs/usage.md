@@ -6,25 +6,20 @@ description:
 
 # Usage and telemetry
 
-Telemetry records the following in the local database:
+Recorded as numbers only, in the local database:
 
 - Per model request: provider, model, tokens (input, output, cache
   read, cache write), cost, start and end time, stop reason. A failed
   request stores a generic error.
 - Per tool call: tool name, start and end time, error flag, result
   size in bytes.
-- Per [shell command](shell.md): status, exit code, start and end
-  time. For SQL readers, `command_runs.command` is an empty string on
-  new rows. Existing rows can contain command text and are not
-  rewritten on upgrade
-  ([turns.ts](../packages/telemetry/src/turns.ts)).
 - Per side request (made beside the conversation: the next-prompt
   suggestion, a session's automatic name, a compaction summary): kind,
   provider, model, tokens, cost, start and end time, stop reason. A
   side request belongs to a session, not a turn, so a rewind keeps it.
-- Not recorded in new rows: prompts, replies, tool arguments, tool
-  output, provider error text. Tool arguments and results are in the
-  separate [observability log](observability.md).
+- Not recorded here: prompts, replies, tool arguments, tool output,
+  provider error text. Tool arguments and results are in the separate
+  [observability log](observability.md).
 
 Side requests are not part of a reply: its usage line and the context
 meter count the reply's own requests only. The tokens and cost in

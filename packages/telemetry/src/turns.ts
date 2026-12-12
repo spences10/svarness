@@ -14,7 +14,7 @@ export function turn_store(db: Database) {
 
 	const add_command = db.prepare(`INSERT OR IGNORE INTO command_runs
 		(workspace, session_id, turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at)
-		VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`);
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
 	const write = db.transaction(
 		(
@@ -57,6 +57,7 @@ export function turn_store(db: Database) {
 				add_command.run(
 					...turn,
 					i,
+					c.command,
 					c.status,
 					c.exit_code,
 					c.started_at,

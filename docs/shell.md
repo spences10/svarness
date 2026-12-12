@@ -37,7 +37,8 @@ extension that handles `tool_call` (see
   visible.
 - Click `▶ Output` to toggle a command's output. Ctrl+O toggles the
   newest command with output, even inside a closed summary. The
-  terminal shows the last Inline diff lines
+  terminal shows the last Inline diff lines; sessions keep the last
+  16,384 characters
   ([command-view.svelte](../packages/ui/src/command-view.svelte)).
 - Output that is one source file is coloured by the file's language,
   in the terminal and the browser twin: `cat`, `head` or `tail` of one
@@ -47,10 +48,8 @@ extension that handles `tool_call` (see
   kept muted and is not coloured. A pipe, a redirect, a glob, a
   variable, several files or any other command shows plain output
   (`packages/view/src/command-source.ts`).
-- For replay, [session history](sessions.md) keeps the command line
-  and the last 16,384 characters of output in `messages.parts_json`
-  under `commands` ([history](../packages/history/src/index.ts)).
-  [Telemetry](usage.md) records the outcome separately.
+- Telemetry (`command_runs`) keeps the command, status, exit code and
+  timing, never output.
 
 ## Environment
 

@@ -135,11 +135,13 @@ export async function run_shell_command({
 	return { text, is_error: command_failed(run) };
 }
 
+// Telemetry keeps the command and how it ended, never its output.
 function record(reply: ChatMessage, run: CommandRun) {
 	run.ended_at = Date.now();
 	reply.telemetry ??= { requests: [], tools: [] };
 	reply.telemetry.commands ??= [];
 	reply.telemetry.commands.push({
+		command: run.command,
 		status: run.status,
 		exit_code: run.exit_code ?? null,
 		started_at: run.started_at ?? run.ended_at,
