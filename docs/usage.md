@@ -65,8 +65,8 @@ full the model's context was at the last request, for example
 - It turns the warning colour from 80% of the window. The threshold is
   fixed, not a setting.
 - It is hidden before the first request, when the model's window is
-  unknown, and after resuming a session (requests of earlier runs are
-  not kept in the saved conversation) until the next request.
+  unknown, and after `/resume` until the next request. An in-place
+  [`/reload`](sessions.md#saved-sessions) keeps the last request.
 - On a narrow terminal the key hints are cut short; the meter stays.
 
 ## What fills the context

@@ -8,7 +8,7 @@ import type { ChatMessage } from '@svarness/core';
 export type RoundMessage = AssistantMessage | ToolResultMessage;
 
 // SAFETY: protocol.ts supplies only complete Pi rounds to on_round.
-// Core forwards them in memory; restored messages never have this field.
+// Core and /reload forward them in memory, never from saved history.
 export const tool_messages = (message: ChatMessage) =>
 	(message.tool_context?.messages ?? []) as readonly RoundMessage[];
 

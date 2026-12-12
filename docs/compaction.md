@@ -39,8 +39,9 @@ What happens:
   the summary. The context meter drops to the estimate until the next
   request.
 - The summary is saved with the session. Tool rounds stay in memory
-  until summarised or the conversation closes. A resumed session sends
-  the saved summary and recent transcript, without raw tool rounds.
+  across [`/reload`](sessions.md#saved-sessions) until summarised or
+  the conversation closes. `/resume` sends the saved summary and
+  recent transcript, without raw tool rounds.
 
 Cost: the summary is one request, recorded in `/usage` as the side
 request kind `compaction`. Its input is the summarised turns: up to
