@@ -227,6 +227,7 @@ export const user: Extension<UserSlot> = {
 			() => live.trust?.trusted() === true,
 		);
 
+		slot.found.add_themes = live.add_themes;
 		slot.load([
 			...extension_files(user_extensions_folder(live.auth_path)),
 			...(live.extension_files ?? []).map((file) =>

@@ -39,7 +39,7 @@ export function extensions_text(
 	];
 
 	return [
-		'The user can write extensions of their own: files that block or change tool calls and add tools. They load from ' +
+		'The user can write extensions of their own: files that block or change tool calls, add tools, or register personal themes for /theme. They load from ' +
 			folders
 				.map(
 					({ path, scope }) =>

@@ -1,10 +1,12 @@
 // What svarness keeps of the user's own extension files: the handlers
-// and tools every loaded file registered, as the hooks and tools a
-// conversation takes. api.ts has the API a file is given.
+// and tools for the conversation, and palettes for both screens.
+// api.ts has the API a file is given.
+import { registered_theme } from '@svarness/app/settings/registered-theme';
 import type { ExtraTool, ToolHooks } from '@svarness/core';
-import { built_in_tool_names } from '@svarness/model';
-import * as v from 'valibot';
 import { destructive_reason, redact_text } from '@svarness/local';
+import { built_in_tool_names } from '@svarness/model';
+import { themes, type Theme } from '@svarness/view';
+import * as v from 'valibot';
 import type {
 	ExtensionApi,
 	ExtensionContext,
@@ -26,6 +28,7 @@ type FileRegistrations = {
 	// The extension file these came from.
 	file: string;
 	tools: ExtraTool[];
+	palettes: Theme[];
 	calls: ToolCallHandler[];
 	results: ToolResultHandler[];
 };
@@ -33,6 +36,7 @@ type FileRegistrations = {
 // Everything the loaded files registered.
 export class UserExtensions {
 	readonly #files: FileRegistrations[] = [];
+	add_themes?: (registered: readonly Theme[]) => void;
 	extension_owns: (name: string) => boolean = () => false;
 
 	get tools() {
@@ -50,6 +54,7 @@ export class UserExtensions {
 		const file: FileRegistrations = {
 			file: source,
 			tools: [],
+			palettes: [],
 			calls: [],
 			results: [],
 		};
@@ -59,6 +64,20 @@ export class UserExtensions {
 				if (event === 'tool_call') file.calls.push(handler);
 				else if (event === 'tool_result') file.results.push(handler);
 				else throw new Error(`No event named ${event}.`);
+			},
+			register_theme: (input) => {
+				const theme = registered_theme(input);
+				const taken = (other: Theme) => other.name === theme.name;
+
+				if (
+					themes.some(taken) ||
+					file.palettes.some(taken) ||
+					this.#files.some((f) => f.palettes.some(taken))
+				)
+					throw new Error(
+						`Theme name "${theme.name}" is already taken.`,
+					);
+				file.palettes.push(theme);
 			},
 			register_tool: (tool) => {
 				const { name } = tool;
@@ -80,6 +99,8 @@ export class UserExtensions {
 			},
 		});
 		this.#files.push(file);
+
+		if (file.palettes.length) this.add_themes?.(file.palettes);
 	}
 
 	// The handlers as one pair of hooks. `ready` settles when the files have

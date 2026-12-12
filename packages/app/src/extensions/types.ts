@@ -1,5 +1,6 @@
 import type { Questions } from '@svarness/ask-user';
 import type { SandboxSettings } from '@svarness/sandbox';
+import type { Theme } from '@svarness/view';
 import type { Choice } from '../commands/commands.ts';
 import type { ProjectTrust } from '../trust.ts';
 
@@ -49,6 +50,7 @@ export type LiveContext = {
 	trust?: ProjectTrust;
 	// Extension files named on the command line with -e.
 	extension_files?: readonly string[];
+	add_themes?: (registered: readonly Theme[]) => void;
 };
 
 // The key event extensions see, from opentui's onKeyPress and onKeyRelease.

@@ -148,7 +148,7 @@ The Sandbox row opens these; the MCP servers row is described above.
 
 | Setting       | Values                             | Default  | Notes                                                                                                                              |
 | ------------- | ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Theme         | built-in palettes                  | Midnight | Also F6 / `/theme`                                                                                                                 |
+| Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                 |
 | Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds (the twin folds at 40, with no setting) |
 | Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside       |
 | Tab title     | On, Off                            | On       | Terminal and browser tab title: state, session name, project (see below)                                                           |
@@ -173,13 +173,21 @@ and clears it on exit or when turned off; the browser twin sets the
 page title.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
-Themes are defined in [packages/view](../packages/view/src/index.ts);
-`/theme` or F6 lists them: the app takes each theme as you move to it,
-Enter or a click keeps it and Esc goes back to the one before. The
-choice is saved. The splash's icon is lit in the theme's colours (Neon
-Afterglow's are the icon's own); on a light theme its glow is the
-colour soaked into what is round it, since light does not show there.
-A scroll box's bar shares the palette: the thumb is `muted` and the
-track the colour of the box it scrolls, instead of OpenTUI's greys
+Built-in themes are defined in
+[theme.ts](../packages/view/src/theme.ts); `/theme` or F6 lists them:
+the app takes each theme as you move to it, Enter or a click keeps it
+and Esc goes back to the one before. The choice is saved. The splash's
+icon is lit in the theme's colours (Neon Afterglow's are the icon's
+own); on a light theme its glow is the colour soaked into what is
+round it, since light does not show there. A scroll box's bar shares
+the palette: the thumb is `muted` and the track the colour of the box
+it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.
+
+### Personal themes
+
+Ask the harness to make a
+[theme extension](extensions.md#register-a-theme), then run `/reload`
+in the terminal and choose its name in `/theme`. If the saved theme is
+unavailable, both screens display `Midnight`.
