@@ -7,37 +7,27 @@ import NoticeBox from './notice-box.svelte';
 async function notice_frame(
 	startup_notice: StartupNotice,
 	width: number,
-	notice?: string,
-	peer?: string,
+	extra: { notice?: string; peer?: string } = {},
 ) {
-	const ui = await testRender(NoticeBox, {
+	await using ui = await testRender(NoticeBox, {
 		width,
 		height: 16,
-		props: { notice, peer, startup_notice, theme: themes[0] },
+		props: { ...extra, startup_notice, theme: themes[0] },
 	});
 
-	try {
-		await ui.renderOnce();
+	await ui.renderOnce();
 
-		return ui
-			.captureCharFrame()
-			.replace(/[│\s]+/g, ' ')
-			.trim();
-	} finally {
-		await ui.dispose();
-	}
+	return ui
+		.captureCharFrame()
+		.replace(/[│\s]+/g, ' ')
+		.trim();
 }
 
 for (const width of [36, 100]) {
 	test(`a peer receipt shows its unread count at ${width} columns`, async () => {
 		const peer = 'Peer message from "Ada": ::test';
 
-		const frame = await notice_frame(
-			{ text: '' },
-			width,
-			undefined,
-			peer,
-		);
+		const frame = await notice_frame({ text: '' }, width, { peer });
 
 		expect(frame).toContain('▸ 1 unread peer message');
 		expect(frame).not.toContain(peer);
@@ -68,6 +58,8 @@ test('ordinary startup notices have no reload callout', async () => {
 
 test('clearing the notice also dismisses the reload callout', async () => {
 	expect(
-		await notice_frame({ restored: true, text: '' }, 60, ''),
+		await notice_frame({ restored: true, text: '' }, 60, {
+			notice: '',
+		}),
 	).toBe('');
 });

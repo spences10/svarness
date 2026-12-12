@@ -1,0 +1,46 @@
+import {
+	Conversation,
+	type ChatModel,
+	type WidgetSource,
+} from '@svarness/core';
+import { open_database } from '@svarness/sqlite';
+import { open_session_stores } from '../open-stores.ts';
+import { bind_session_services } from '../session-services.svelte.ts';
+
+async function unexpected_tool(): Promise<never> {
+	throw new Error('Unexpected workspace tool call');
+}
+
+export function open_test_session(
+	model: ChatModel = { async reply() {} },
+	auto_name = () => true,
+) {
+	const db = open_database(':memory:');
+	const stores = open_session_stores(db, auto_name, (text) => text);
+	const { observability } = stores;
+
+	if (!observability)
+		throw new Error('Expected an observability log');
+
+	const sources: WidgetSource[] = [];
+	const chat = new Conversation({ model, sources });
+
+	const session = bind_session_services(chat, stores, '/project', {
+		list_files: unexpected_tool,
+		read: unexpected_tool,
+		codemode: unexpected_tool,
+	});
+
+	return {
+		db,
+		stores: { ...stores, observability },
+		chat,
+		sources,
+		session,
+		close: () => {
+			session.dispose();
+			chat.dispose();
+			db.close();
+		},
+	};
+}

@@ -4,7 +4,11 @@ import { command_of } from '../commands/commands.ts';
 import { run_command } from '../commands/run.ts';
 import type { AppServices } from '../services.ts';
 import { Settings } from '../settings/settings.svelte.ts';
-import { context_text, skills_text } from './commands.ts';
+import {
+	breakdown_text,
+	context_text,
+	skills_text,
+} from './commands.ts';
 
 const info: AgentInfo = {
 	files: [{ path: '/work/AGENTS.md', bytes: 120 }],
@@ -102,7 +106,7 @@ test('/context shows what fills the context, largest first, above the file list'
 	expect(text).toStartWith('Context · 42k of 200k tokens · 21%\n');
 	expect(text).toContain('estimated with Pi');
 	expect(text).toContain('(38k)');
-	expect(text).toContain('   20k  Tool result · read');
+	expect(text).toContain('██████░░░░░░    20k  Tool result · read');
 	expect(text.indexOf('Your messages')).toBeLessThan(
 		text.indexOf('Tool result'),
 	);
@@ -113,26 +117,20 @@ test('/context shows what fills the context, largest first, above the file list'
 });
 
 test('/context bars compare each part with the request, not its largest part or the window', () => {
-	const sizes = (used: number) =>
-		context_text(
-			{
-				...agent_only,
-				context_breakdown: () => ({
-					used,
-					window: 4000,
-					estimated: 800,
-					parts: [
-						{ label: 'Your messages', tokens: 300 },
-						{ label: 'Replies', tokens: 100 },
-					],
-				}),
-			},
-			true,
-		);
+	const request = {
+		used: 400,
+		window: 4000,
+		estimated: 800,
+		parts: [
+			{ label: 'Your messages', tokens: 300 },
+			{ label: 'Replies', tokens: 100 },
+		],
+	};
 
-	expect(sizes(400)).toContain('█████████░░░    300  Your messages');
-	expect(sizes(400)).toContain('███░░░░░░░░░    100  Replies');
-	expect(sizes(0)).not.toMatch(/[█░]/);
+	const text = breakdown_text(request);
+	expect(text).toContain('█████████░░░    300  Your messages');
+	expect(text).toContain('███░░░░░░░░░    100  Replies');
+	expect(breakdown_text({ ...request, used: 0 })).not.toMatch(/[█░]/);
 });
 
 test('both commands read state only, so they run during a reply', () => {

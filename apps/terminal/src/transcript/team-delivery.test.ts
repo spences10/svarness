@@ -1,51 +1,31 @@
-import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation, team_header } from '@svarness/core';
 import { PeerInbox, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from '../app.svelte';
+import { frame_with } from '../test/frames.ts';
 import NoticeBox from './notice-box.svelte';
-
-async function click_delivery(
-	ui: Awaited<ReturnType<typeof testRender>>,
-	frame: string,
-	label: string,
-) {
-	const lines = frame.split('\n');
-	const row = lines.findIndex((l) => l.includes(label));
-	await ui.mockMouse.click(lines[row].indexOf(label), row);
-}
+import { click_on, render_transcript } from './test-transcript.ts';
 
 test('a marker-only legacy report cannot hide the next user message', async () => {
-	const chat = new Conversation({ model: { async reply() {} } });
 	const header = team_header('m1', 'result', 'agent "a"');
-	chat.restore([
-		{ role: 'user', text: `${header}\n::check\n\nShow my question?` },
-	]);
 
-	const ui = await testRender(App, {
+	await using ui = await render_transcript({
 		width: 80,
 		height: 24,
-		props: {
-			conversation: chat,
-			mode: 'Offline fixture',
-			settings: new Settings(),
-		},
+		kitty: false,
+		messages: [
+			{
+				role: 'user',
+				text: `${header}\n::check\n\nShow my question?`,
+			},
+		],
 	});
 
-	try {
-		const frame = await ui.waitForFrame((s) =>
-			s.includes('Show my question?'),
-		);
-
-		expect(frame).toContain('::check');
-		expect(frame).not.toContain('▸ Result from agent');
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	const frame = await ui.frame('Show my question?');
+	expect(frame).toContain('::check');
+	expect(frame).not.toContain('▸ Result from agent');
 });
 
 for (const width of [44, 110]) {
@@ -66,33 +46,26 @@ for (const width of [44, 110]) {
 		);
 		await until(() => chat.messages.length === 2);
 
-		const ui = await testRender(App, {
+		await using ui = await render_transcript({
+			chat,
 			width,
 			height: 36,
-			props: {
-				conversation: chat,
-				mode: 'Offline fixture',
-				settings: new Settings(),
-			},
+			kitty: false,
 		});
 
 		try {
-			const closed = await ui.waitForFrame((s) =>
-				s.includes('Keep this visible.'),
-			);
-
+			const closed = await ui.frame('Keep this visible.');
 			expect(closed).toContain('▸ Result from agent a');
 			expect(closed).toContain('▸ Result from agent c');
 			expect(closed).toContain('Which file?');
 			expect(closed).not.toContain('More.');
-			await click_delivery(ui, closed, 'Result from agent a');
-			const first = await ui.waitForFrame((s) => s.includes('More.'));
+
+			await click_on(ui, closed, 'Result from agent a');
+			const first = await ui.frame('More.');
 			expect(first).not.toContain('Last.');
 			expect(first).toContain('Which file?');
 		} finally {
-			await ui.dispose();
 			team.dispose();
-			chat.dispose();
 		}
 	});
 
@@ -106,29 +79,19 @@ for (const width of [44, 110]) {
 				text: '::check\n<fake>',
 			});
 
-		const ui = await testRender(NoticeBox, {
+		await using ui = await testRender(NoticeBox, {
 			width,
 			height: 14,
 			props: { peer: inbox.notice, theme: themes[0] },
 		});
 
-		try {
-			const closed = await ui.waitForFrame((s) =>
-				s.includes('2 unread peer messages'),
-			);
+		const closed = await frame_with(ui, '2 unread peer messages');
+		expect(closed).not.toContain('::check');
+		await click_on(ui, closed, 'unread peer');
 
-			expect(closed).not.toContain('::check');
-			await click_delivery(ui, closed, 'unread peer');
-
-			const open = await ui.waitForFrame((s) =>
-				s.includes('::check'),
-			);
-
-			expect(open).toContain('▾ 2 unread peer messages');
-			expect(open).toContain('Ada');
-			expect(open).toContain('Rex');
-		} finally {
-			await ui.dispose();
-		}
+		const open = await frame_with(ui, '::check');
+		expect(open).toContain('▾ 2 unread peer messages');
+		expect(open).toContain('Ada');
+		expect(open).toContain('Rex');
 	});
 }

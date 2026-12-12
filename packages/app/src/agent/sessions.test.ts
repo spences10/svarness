@@ -1,32 +1,11 @@
-import { open_context } from '@svarness/context';
-import {
-	Conversation,
-	type ChatModel,
-	type RequestRecord,
-} from '@svarness/core';
-import { open_history } from '@svarness/history';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+import type { ChatModel, RequestRecord } from '@svarness/core';
 import { Team } from '@svarness/team';
-import { open_telemetry } from '@svarness/telemetry';
 import { until } from '@svarness/test-support';
 import { notice_text } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
-import { bind_session_services } from '../session-services.svelte.ts';
+import { open_test_session } from '../test/session.ts';
 import { usage_notice } from '../usage-text.ts';
 import { create_agent_sessions } from './sessions.ts';
-
-const tools = {
-	async list_files() {
-		throw Error('Unexpected list');
-	},
-	async read() {
-		return 'file text';
-	},
-	async codemode() {
-		return 'local result';
-	},
-};
 
 const record = (input_tokens: number): RequestRecord => ({
 	provider: 'p',
@@ -60,30 +39,15 @@ const model = (input_tokens: number): ChatModel => ({
 });
 
 function open() {
-	const db = open_database(':memory:');
-
-	const stores = {
-		history: open_history(db),
-		telemetry: open_telemetry(db),
-		context: open_context(db),
-		observability: open_observability(db, { redact: (t) => t }),
-	};
-
-	const chat = new Conversation({ model: model(1000) });
-	const workspace = '/project';
-
-	const session = bind_session_services(
-		chat,
-		stores,
-		workspace,
-		tools,
-	);
+	const s = open_test_session(model(1000));
+	const { stores, session } = s;
+	const { services } = session;
 
 	const agents = create_agent_sessions(
 		{
 			stores,
-			workspace,
-			session: () => session.services.current_session(),
+			workspace: services.workspace,
+			session: () => services.current_session(),
 		},
 		(name) => team.agent(name),
 	);
@@ -100,17 +64,12 @@ function open() {
 	});
 
 	return {
-		db,
-		stores,
-		chat,
-		session,
+		...s,
 		team,
 		agents,
 		close() {
 			team.dispose();
-			session.dispose();
-			chat.dispose();
-			db.close();
+			s.close();
 		},
 	};
 }

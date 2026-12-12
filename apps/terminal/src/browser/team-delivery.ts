@@ -60,57 +60,51 @@ const twin = await start_web({
 });
 
 try {
-	const browser = await chromium.launch();
+	await using browser = await chromium.launch();
 
-	try {
-		const page = await browser.newPage({
-			viewport: { width: 1280, height: 800 },
-		});
+	const page = await browser.newPage({
+		viewport: { width: 1280, height: 800 },
+	});
 
-		page.setDefaultTimeout(10000);
-		await page.goto(twin.url);
-		const transcript = page.locator('.transcript');
-		const box = page.getByRole('textbox', { name: 'Message' });
-		await transcript.getByText('Which file?').waitFor();
-		await transcript.getByText('Keep this visible.').waitFor();
-		assert.equal(
-			await transcript.getByText('More detail.').count(),
-			0,
-		);
-		await transcript.getByText(/Result from agent review/).click();
-		await transcript.getByText('More detail.').waitFor();
-		await transcript
-			.getByRole('button', { name: /^▸ 1 command run/ })
-			.click();
-		await transcript.getByText('lint - exit 1').waitFor();
+	page.setDefaultTimeout(10_000);
+	await page.goto(twin.url);
+	const transcript = page.locator('.transcript');
+	const details = transcript.getByText('More detail.');
 
-		const mail = transcript.getByRole('button', {
-			name: /8 unread peer messages/,
-		});
+	await transcript.getByText('Which file?').waitFor();
+	await transcript.getByText('Keep this visible.').waitFor();
+	assert.equal(await details.count(), 0);
+	await transcript.getByText(/Result from agent review/).click();
+	await details.waitFor();
+	await transcript
+		.getByRole('button', { name: /^▸ 1 command run/ })
+		.click();
+	await transcript.getByText('lint - exit 1').waitFor();
 
-		const before = await box.boundingBox();
-		assert.ok(before && before.height > 0);
-		await mail.click();
-		await transcript.getByText(/::check/).waitFor();
-		assert.equal(await transcript.locator('fake').count(), 0);
-		assert.ok(
-			await transcript.evaluate(
-				(el) =>
-					el.scrollHeight > el.clientHeight &&
-					el.scrollWidth <= el.clientWidth,
-			),
-		);
-		assert.deepEqual(await box.boundingBox(), before);
-		await box.fill('still editable');
-		await mail.press('Enter');
-		await transcript
-			.getByText(/::check/)
-			.waitFor({ state: 'hidden' });
-		assert.equal(await box.inputValue(), 'still editable');
-		assert.equal(inbox.notice.split('\n').length, 8);
-	} finally {
-		await browser.close();
-	}
+	const mail = transcript.getByRole('button', {
+		name: /8 unread peer messages/,
+	});
+
+	const content = transcript.getByText(/::check/);
+	const box = page.getByRole('textbox', { name: 'Message' });
+	const before = await box.boundingBox();
+	assert.ok(before && before.height > 0);
+	await mail.click();
+	await content.waitFor();
+	assert.equal(await transcript.locator('fake').count(), 0);
+	assert.ok(
+		await transcript.evaluate(
+			(el) =>
+				el.scrollHeight > el.clientHeight &&
+				el.scrollWidth <= el.clientWidth,
+		),
+	);
+	assert.deepEqual(await box.boundingBox(), before);
+	await box.fill('still editable');
+	await mail.press('Enter');
+	await content.waitFor({ state: 'hidden' });
+	assert.equal(await box.inputValue(), 'still editable');
+	assert.equal(inbox.notice.split('\n').length, 8);
 } finally {
 	twin.stop();
 	team.dispose();
