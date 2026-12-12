@@ -34,8 +34,6 @@ export type LiveContext = {
 	session?: () => string | undefined;
 	// The workspace folder.
 	cwd: string;
-	// Hidden env vars (F2), read when a language server starts.
-	hidden_env?: () => readonly string[];
 	// The sandbox settings (F2), read at each use. Absent in tests.
 	sandbox?: () => SandboxSettings;
 	// Whether to open the panel for sandboxes left over from an earlier

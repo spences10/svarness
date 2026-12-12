@@ -125,9 +125,9 @@ browser twin), so agents are not held up while you are away.
 
 ### Shell
 
-| Setting         | Values                      | Default       | Notes                                                                                            |
-| --------------- | --------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
-| Hidden env vars | name globs, comma separated | defaults only | Removed before commands and [language servers](lsp.md#servers) start; `!entry` removes a default |
+| Setting         | Values                      | Default       | Notes                                                             |
+| --------------- | --------------------------- | ------------- | ----------------------------------------------------------------- |
+| Hidden env vars | name globs, comma separated | defaults only | Removed before a command runs; `!entry` removes a default (shell) |
 
 ### Sandboxes and MCP
 
