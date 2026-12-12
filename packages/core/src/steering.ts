@@ -1,4 +1,9 @@
-import type { ChatMessage, UserInput } from './contracts.ts';
+import type {
+	ChatMessage,
+	ImageAttachment,
+	UserInput,
+} from './contracts.ts';
+import { chip_token, replace_chip_tokens } from './image-limits.ts';
 import { team_header_pattern } from './team-header.ts';
 
 // The model gets one message. Only the queue knows which pieces came from
@@ -6,13 +11,25 @@ import { team_header_pattern } from './team-header.ts';
 export function joined_message(
 	taken: readonly UserInput[],
 ): ChatMessage {
-	const texts = taken.map(({ text }) => text.trim());
+	const images: ImageAttachment[] = [];
+
+	const texts = taken.map(({ text, images: local = [] }) => {
+		// Each draft starts at #1. Shift only its own chips into the joined list.
+		const offset = images.length;
+
+		for (const image of local) images.push({ ...image });
+
+		if (!offset || !local.length) return text.trim();
+		const tokens = local.map((_, i) => chip_token(i + 1));
+
+		return replace_chip_tokens(text.trim(), tokens, offset);
+	});
+
 	const text = texts.join('\n\n');
-	const images = taken.flatMap((item) => item.images ?? []);
 	const commands = taken.flatMap((item) => item.commands ?? []);
 	const user: ChatMessage = { role: 'user', text };
 
-	if (images.length) user.images = images.map((i) => ({ ...i }));
+	if (images.length) user.images = images;
 
 	if (commands.length)
 		user.commands = commands.map((c) => ({ ...c }));

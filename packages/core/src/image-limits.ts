@@ -40,12 +40,20 @@ export function renumber_chips<T extends { token: string }>(
 		.filter((item) => text.includes(item.token))
 		.sort((a, b) => text.indexOf(a.token) - text.indexOf(b.token));
 
+	const tokens = kept.map((item) => item.token);
+
+	return { text: replace_chip_tokens(text, tokens), kept };
+}
+
+// Number the given tokens in attachment order, after any earlier images.
+export function replace_chip_tokens(
+	text: string,
+	tokens: readonly string[],
+	offset = 0,
+) {
 	const renamed = new Map(
-		kept.map((item, i) => [item.token, chip_token(i + 1)]),
+		tokens.map((token, i) => [token, chip_token(offset + i + 1)]),
 	);
 
-	return {
-		text: text.replace(chip_pattern, (t) => renamed.get(t) ?? t),
-		kept,
-	};
+	return text.replace(chip_pattern, (t) => renamed.get(t) ?? t);
 }
