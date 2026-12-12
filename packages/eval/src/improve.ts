@@ -220,21 +220,40 @@ async function gate(
 	return { steps, cost_usd };
 }
 
-async function keep_change(
+async function commit_change(
 	ports: ImprovePorts,
 	dir: string,
 	branch: string,
+	pattern: string,
+) {
+	for (const argv of [
+		['git', 'add', '-A'],
+		['git', 'commit', '-q', '-m', pattern],
+	]) {
+		try {
+			const result = await ports.shell(dir, argv);
+
+			if (result.code !== 0)
+				throw new Error(`exit ${result.code}: ${result.output}`);
+		} catch (error) {
+			const detail =
+				error instanceof Error ? error.message : String(error);
+
+			throw new Error(
+				`git ${argv[1]} failed: ${detail}\nRecover the changes in ${dir} (branch ${branch}).`,
+				{ cause: error },
+			);
+		}
+	}
+}
+
+async function publish_change(
+	ports: ImprovePorts,
+	dir: string,
 	record: RoundRecord,
 	options: ImproveOptions,
 ) {
-	await ports.shell(dir, ['git', 'add', '-A']);
-	await ports.shell(dir, [
-		'git',
-		'commit',
-		'-q',
-		'-m',
-		record.pattern,
-	]);
+	const { branch } = record;
 
 	if (!options.pr) return { branch };
 
@@ -286,7 +305,7 @@ export async function improve(
 	for (let round = 1; round <= options.rounds; round++) {
 		const branch = `improve/${options.run_id}-${round}`;
 		const dir = await ports.add_worktree(branch, options.base);
-		let kept = false;
+		let cleanup: 'discard' | 'recover' | 'committed' = 'discard';
 
 		try {
 			await prepare(ports, dir);
@@ -302,38 +321,40 @@ export async function improve(
 			const result = await gate(ports, dir, options, baseline);
 			const round_cost = result.cost_usd + proposer.cost_usd;
 			cost_usd += round_cost;
-			kept = result.steps.every((step) => step.passed);
+			const failed = result.steps.find((step) => !step.passed);
+
+			if (!failed) {
+				cleanup = 'recover';
+				await commit_change(ports, dir, branch, pattern);
+				cleanup = 'committed';
+			}
 
 			const record = {
 				round,
 				branch,
 				pattern,
 				steps: result.steps,
-				kept,
+				kept: cleanup === 'committed',
 				cost_usd: round_cost,
 				proposer,
 			};
 
 			rounds.push(record);
 
-			if (kept)
+			if (!failed)
 				return {
 					rounds,
 					cost_usd,
-					kept: await keep_change(
-						ports,
-						dir,
-						branch,
-						record,
-						options,
-					),
+					kept: await publish_change(ports, dir, record, options),
 				};
 
-			const failed = result.steps.find((step) => !step.passed)!;
 			tried.push({ pattern, reason: `failed ${failed.name}` });
 		} finally {
-			// A kept change stays on its branch; a dropped one goes.
-			await ports.remove_worktree(dir, kept ? undefined : branch);
+			if (cleanup !== 'recover')
+				await ports.remove_worktree(
+					dir,
+					cleanup === 'discard' ? branch : undefined,
+				);
 		}
 	}
 

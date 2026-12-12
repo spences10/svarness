@@ -44,9 +44,10 @@ export async function run_argv(
 	const [out, err, code] = await Promise.all([
 		text(child.stdout),
 		text(child.stderr),
-		new Promise<number>((resolve) =>
-			child.once('close', (exit) => resolve(exit ?? 1)),
-		),
+		new Promise<number>((resolve, reject) => {
+			child.once('error', reject);
+			child.once('close', (exit) => resolve(exit ?? 1));
+		}),
 	]);
 
 	return { code, output: `${out}${err}`.slice(-max_output) };
