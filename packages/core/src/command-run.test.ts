@@ -138,19 +138,25 @@ test('a timed-out command is marked and reported', async () => {
 	expect(results[0].text).toContain('Timed out');
 });
 
-test('command telemetry keeps only status, exit code and timing', async () => {
+test('telemetry keeps the command, status, exit code and timing, not output', async () => {
 	const { chat } = chat_for(['ls']);
 
 	await chat.send('look');
 	const [record] = chat.messages[1].telemetry?.commands ?? [];
 
-	expect(record).toStrictEqual({
+	expect(record).toMatchObject({
+		command: 'ls',
 		status: 'done',
 		exit_code: 0,
-		started_at: expect.any(Number),
-		ended_at: expect.any(Number),
 	});
 	expect(record.ended_at).toBeGreaterThanOrEqual(record.started_at);
+	expect(Object.keys(record).sort()).toEqual([
+		'command',
+		'ended_at',
+		'exit_code',
+		'started_at',
+		'status',
+	]);
 });
 
 test('transcripts note commands in place and restore their markers', async () => {

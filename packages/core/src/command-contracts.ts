@@ -62,8 +62,9 @@ export type CommandRunner = {
 	): Promise<CommandResult>;
 };
 
-// Telemetry keeps the outcome, not the command line or output.
+// A command in telemetry: never its output.
 export type CommandRecord = {
+	command: string;
 	status: CommandStatus;
 	exit_code: number | null;
 	started_at: number;
