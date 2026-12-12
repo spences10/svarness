@@ -56,9 +56,13 @@ Columns pulled out of the payload when it is written: `call_id`,
 has `workspace`, `session_id`, `turn_ordinal`, `sequence` (order
 within a run of a turn) and `turn_id`.
 
-`turn_id` names one run of a turn. After a rewind or branch the same
-`turn_ordinal` can be run again; the earlier run's events stay, since
-it happened. The log is not rewritten the way telemetry is.
+`turn_id` names one run of a turn. Each reply keeps its own run ID and
+sequence while the coordinator and agents share a write buffer
+([observe.ts](../packages/observability/src/observe.ts),
+[index.ts](../packages/observability/src/index.ts)). A steering
+message starts a new run under the next ordinal. After a rewind or
+branch the same `turn_ordinal` can be run again; both runs stay in the
+log.
 
 Views:
 
@@ -128,7 +132,7 @@ the same token as every other route
 ([observability.ts](../apps/web/src/routes/observability.ts)); it
 answers 503 when the log is not recorded. The queries are in
 [queries.ts](../packages/observability/src/queries.ts), returned by
-`open_observability` beside `record`, and typed in
+`open_observability` beside `reply_recorder`, and typed in
 [observability-report.ts](../packages/core/src/observability-report.ts).
 Events still held in memory (see Writes) are not counted until they
 are written.
@@ -181,10 +185,7 @@ its trace, and each failure on the tools page to its span.
 
 - Each prompt (a turn ordinal) is a block of runs. A run is one
   `turn_id`: a row for the turn, then its model requests and tool
-  calls (and its check) as bars on one time axis, in start order. A
-  turn rewound and sent again is a second run of the same prompt. A
-  steering message sent during a reply starts the next ordinal, so the
-  reply's events before and after it are two prompts.
+  calls (and its check) as bars on one time axis, in start order.
 - A check is a span named `check`, drawn after the turn's other spans;
   selecting it shows the command, exit code and output. A failed check
   is red like a failed tool; an aborted one is not. A run whose

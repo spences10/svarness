@@ -1,7 +1,7 @@
 import type { ReplyEvent } from '@svarness/core';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
-import { open_observability } from './index.ts';
+import { observe_model, open_observability } from './index.ts';
 import { session_trace, span_detail } from './trace.ts';
 
 const where = { workspace: '/w', session_id: 's1' };
@@ -62,6 +62,94 @@ const start = (call_id: string, name: string): ReplyEvent => ({
 	name,
 });
 
+// The same tool call ID can occur in both sessions and on a retry.
+function held_model(
+	store: ReturnType<typeof open>['store'],
+	session_id: string,
+) {
+	const gate = Promise.withResolvers<void>();
+
+	const model = observe_model(
+		{
+			async reply({ on_event, signal }) {
+				on_event(start('c1', 'read'));
+				await gate.promise;
+				signal.throwIfAborted();
+				on_event(tool('c1', 'read', 100, 200));
+			},
+		},
+		{ observability: store },
+		{
+			workspace: '/w',
+			session: () => session_id,
+			messages: () => [],
+		},
+	);
+
+	return {
+		reply: (signal = new AbortController().signal) =>
+			model.reply({ messages: [], signal, on_event: () => {} }),
+		finish: gate.resolve,
+	};
+}
+
+test('interleaved coordinator and agent tool calls share a buffer but keep their own runs', async () => {
+	const { db, store } = open();
+	const coordinator = held_model(store, 'coordinator');
+	const agent = held_model(store, 'agent');
+	const parent = coordinator.reply();
+	const child = agent.reply();
+	expect(store.event_total()).toBe(0);
+	coordinator.finish();
+	await parent;
+	// The coordinator also flushed the agent's start.
+	expect(store.event_total()).toBe(3);
+	agent.finish();
+	await child;
+
+	const parent_runs = store.trace('coordinator').prompts[0].runs;
+	const child_runs = store.trace('agent').prompts[0].runs;
+	const finished = [{ spans: [{ kind: 'tool', ended_at: 200 }] }];
+	expect(parent_runs).toMatchObject(finished);
+	expect(child_runs).toMatchObject(finished);
+	expect(parent_runs[0].turn_id).not.toBe(child_runs[0].turn_id);
+
+	expect(
+		db.prepare('SELECT sequence FROM events ORDER BY id').all(),
+	).toEqual([
+		{ sequence: 0 },
+		{ sequence: 0 },
+		{ sequence: 1 },
+		{ sequence: 1 },
+	]);
+});
+
+test('an aborted agent flushes without splitting the coordinator run or reusing its own run on retry', async () => {
+	const { store } = open();
+	const coordinator = held_model(store, 'coordinator');
+	const agent = held_model(store, 'agent');
+	const parent = coordinator.reply();
+	const stop = new AbortController();
+	const child = agent.reply(stop.signal);
+	stop.abort();
+	agent.finish();
+	await expect(child).rejects.toBe(stop.signal.reason);
+	expect(store.event_total()).toBe(2);
+
+	await agent.reply();
+	coordinator.finish();
+	await parent;
+	await coordinator.reply();
+	expect(store.trace('agent').prompts[0].runs).toMatchObject([
+		{ spans: [{ ended_at: null }] },
+		{ spans: [{ ended_at: 200 }] },
+	]);
+	expect(store.trace('coordinator').prompts[0].runs).toMatchObject([
+		{ spans: [{ ended_at: 200 }] },
+		{ spans: [{ ended_at: 200 }] },
+	]);
+});
+
 // A prompt's run as the app records it: a start row, then an end row, per
 // tool call, between requests.
 function record_run(
@@ -70,12 +158,14 @@ function record_run(
 	ordinal: number,
 	events: readonly [number, ReplyEvent][],
 ) {
+	const record = store.reply_recorder(where);
+
 	for (const [at, event] of events) {
 		clock.at = at;
-		store.record(where, ordinal, event);
+		record(ordinal, event);
 	}
 
-	store.end_turn();
+	store.flush();
 }
 
 test('reads a session as prompts with their spans in time order', () => {
@@ -158,17 +248,16 @@ test('marks failed tool calls and requests, with error text and exit code', () =
 test('a steering message shows as two runs, the second under the next ordinal', () => {
 	const { db, store, clock } = open();
 
-	// One reply: events before the steering message are filed under
-	// ordinal 0, those after under ordinal 1, both before end_turn.
+	const record = store.reply_recorder(where);
 	clock.at = 100;
-	store.record(where, 0, request(0, 100));
+	record(0, request(0, 100));
 	clock.at = 150;
-	store.record(where, 0, start('c1', 'read'));
+	record(0, start('c1', 'read'));
 	clock.at = 250;
-	store.record(where, 0, tool('c1', 'read', 150, 250));
+	record(0, tool('c1', 'read', 150, 250));
 	clock.at = 400;
-	store.record(where, 1, request(260, 400));
-	store.end_turn();
+	record(1, request(260, 400));
+	store.flush();
 
 	const trace = session_trace(db, where.session_id);
 
@@ -199,8 +288,9 @@ test('a rewound turn run again is a second run of the same prompt', () => {
 test('a tool call with no end row is an open span that keeps its id when it ends', () => {
 	const { db, store, clock } = open();
 
+	const record = store.reply_recorder(where);
 	clock.at = 100;
-	store.record(where, 0, start('c1', 'run_command'));
+	record(0, start('c1', 'run_command'));
 
 	// What the page reads mid-turn.
 	const running = store.trace(where.session_id).prompts[0].runs[0]
@@ -211,7 +301,7 @@ test('a tool call with no end row is an open span that keeps its id when it ends
 	expect(running.failed).toBe(false);
 
 	clock.at = 300;
-	store.record(where, 0, tool('c1', 'run_command', 100, 300));
+	record(0, tool('c1', 'run_command', 100, 300));
 
 	const done = session_trace(db, where.session_id).prompts[0].runs[0]
 		.spans;
@@ -225,10 +315,11 @@ test('a session opens from any workspace, and an unknown id is empty', () => {
 	const { db, store, clock } = open();
 	const elsewhere = { workspace: '/other', session_id: 's2' };
 
+	const record = store.reply_recorder(elsewhere);
 	clock.at = 100;
-	store.record(elsewhere, 0, request(0, 100));
-	store.record(elsewhere, 0, tool('c1', 'read', 100, 150));
-	store.end_turn();
+	record(0, request(0, 100));
+	record(0, tool('c1', 'read', 100, 150));
+	store.flush();
 
 	const trace = store.trace('s2');
 

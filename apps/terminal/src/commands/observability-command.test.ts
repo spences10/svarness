@@ -64,17 +64,16 @@ function seeded() {
 	const where = { workspace: '/w', session_id: 'abcdef123456' };
 	const hour = 3_600_000;
 
-	log.record(where, 0, request(now - hour));
-	log.record(where, 0, tool('read', now - hour + 10, 100));
-	log.record(
-		where,
+	const record = log.reply_recorder(where);
+	record(0, request(now - hour));
+	record(0, tool('read', now - hour + 10, 100));
+	record(
 		0,
 		tool('run_command', now - hour + 20, 5000, 'Exit code 1.\nboom'),
 	);
-	log.end_turn();
 	// Older than a day: only the wider ranges count it.
-	log.record(where, 1, tool('read', now - 3 * 24 * hour, 40));
-	log.end_turn();
+	log.reply_recorder(where)(1, tool('read', now - 3 * 24 * hour, 40));
+	log.flush();
 
 	return log;
 }
@@ -132,9 +131,10 @@ function expect_failure_to_fit(
 ) {
 	const log = store();
 	const where = { workspace: '/w', session_id: 'abcdef123456' };
-	log.record(where, 0, tool(name, now, 200, error));
-	log.record(where, 0, request(now));
-	log.end_turn();
+	const record = log.reply_recorder(where);
+	record(0, tool(name, now, 200, error));
+	record(0, request(now));
+	log.flush();
 
 	const text = observability_text(log, '24h', now, columns);
 	expect(text).not.toContain('abcdef12');
@@ -227,8 +227,8 @@ function busy_week(log = store()) {
 				? `Failure ${i}: the requested file was not found.\nPlease verify its path in the workspace and try again.`
 				: undefined;
 
-		log.record(
-			where,
+		const record = log.reply_recorder(where);
+		record(
 			0,
 			tool(
 				`mcp__example_workspace_tools__action_${i}`,
@@ -237,8 +237,8 @@ function busy_week(log = store()) {
 				error,
 			),
 		);
-		log.record(where, 0, request(now + i));
-		log.end_turn();
+		record(0, request(now + i));
+		log.flush();
 	}
 
 	return log;
@@ -402,12 +402,14 @@ test('the tools table lists failing tools before busier healthy ones', () => {
 	const log = store();
 	const where = { workspace: '/w', session_id: 's1' };
 
+	const record = log.reply_recorder(where);
+
 	for (let i = 0; i < 8; i++)
 		for (let n = 0; n < 10 + i; n++)
-			log.record(where, 0, tool(`ok_${i}`, now + n, 5));
-	log.record(where, 0, tool('broken', now, 5, 'boom'));
-	log.record(where, 0, request(now));
-	log.end_turn();
+			record(0, tool(`ok_${i}`, now + n, 5));
+	record(0, tool('broken', now, 5, 'boom'));
+	record(0, request(now));
+	log.flush();
 
 	const lines = observability_text(log, '30d', now + 100).split('\n');
 

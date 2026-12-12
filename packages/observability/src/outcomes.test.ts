@@ -20,7 +20,7 @@ type Row = Record<string, string | number | null>;
 const rows = (db: Database, sql: string) =>
 	db.prepare<Row, []>(sql).all();
 
-const request: ReplyEvent = {
+const request: Extract<ReplyEvent, { type: 'request' }> = {
 	type: 'request',
 	provider: 'p',
 	model: 'm',
@@ -65,8 +65,8 @@ function open() {
 
 	// A turn as the model records it: a request, then the turn ends.
 	const run = (ordinal: number) => {
-		store.record(where, ordinal, request);
-		store.end_turn();
+		store.reply_recorder(where)(ordinal, request);
+		store.flush();
 	};
 
 	return { db, store, run };
@@ -221,7 +221,7 @@ test('a prompt with no run in the log gets no row, and a held run is written fir
 	expect(rows(db, 'SELECT * FROM events')).toEqual([]);
 
 	// The request is still held in memory when the check arrives.
-	store.record(where, 0, request);
+	store.reply_recorder(where)(0, request);
 	store.record_outcome(where, 0, check());
 	expect(rows(db, 'SELECT type FROM events ORDER BY id')).toEqual([
 		{ type: 'request' },
@@ -238,8 +238,8 @@ test('a failed write is reported and the reply goes on', () => {
 		on_error: (m) => errors.push(m),
 	});
 
-	store.record(where, 0, request);
-	store.end_turn();
+	store.reply_recorder(where)(0, request);
+	store.flush();
 	db.exec('DROP VIEW turn_spans; DROP TABLE events');
 	store.record_outcome(where, 0, check());
 	expect(errors).toHaveLength(1);
@@ -396,20 +396,12 @@ function monday_turn() {
 	let clock = monday;
 	const store = open_observability(db, { redact, now: () => clock });
 
-	store.record(where, 0, {
-		type: 'request',
-		provider: 'p',
-		model: 'm',
+	store.reply_recorder(where)(0, {
+		...request,
 		started_at: monday - 4000,
 		ended_at: monday,
-		stop_reason: 'stop',
-		input_tokens: 1,
-		output_tokens: 1,
-		cache_read_tokens: 0,
-		cache_write_tokens: 0,
-		cost_usd: 0.1,
 	});
-	store.end_turn();
+	store.flush();
 
 	return {
 		db,
