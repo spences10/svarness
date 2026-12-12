@@ -1,6 +1,11 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 
+export const test_file = /\.(test|spec)\.[jt]sx?$/;
+
+// Files a model edits during an eval, not the project's own code.
+export const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;
+
 const ignored = new Set([
 	'node_modules',
 	'.git',

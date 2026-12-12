@@ -33,6 +33,10 @@ import {
 	twin_app_of,
 	type TextPiece,
 } from './shared-text.ts';
+import {
+	test_copy_findings,
+	type TestWindow,
+} from './test-copies.ts';
 
 /**
  * Checks for the same thing kept in two places, or a key it should name
@@ -44,6 +48,7 @@ export const drift_checks = [
 	'button_keys',
 	'shared_text',
 	'declarations',
+	'test_copies',
 	'raw_tags',
 	'renderer_only',
 ] as const;
@@ -53,8 +58,10 @@ export type DriftCheck = (typeof drift_checks)[number];
 /** One case a drift check found, at one place in the code. */
 export type DriftFinding = {
 	check: DriftCheck;
-	/** What the baseline records: a file, a text or a name. */
+	/** What the baseline records: a file, text, name or code fingerprint. */
 	key: string;
+	/** Overlapping windows count separately but share a diagnostic. */
+	span?: { start: number; end: number };
 	file: string;
 	line: number;
 	message: string;
@@ -80,6 +87,7 @@ export const drift_baseline_schema = v.object({
 	button_keys: counts_schema,
 	shared_text: counts_schema,
 	declarations: counts_schema,
+	test_copies: counts_schema,
 	raw_tags: counts_schema,
 	renderer_only: counts_schema,
 });
@@ -116,19 +124,28 @@ export function drift_issues(
 ): DriftIssue[] {
 	const issues: DriftIssue[] = [];
 	const counts = counted(found);
+	const reported_end = new Map<string, number>();
 
 	for (const item of found) {
 		const recorded = baseline[item.check][item.key] ?? 0;
 		const n = counts.get(`${item.check}\n${item.key}`)?.n ?? 0;
 
-		if (n > recorded)
-			issues.push({
-				file: item.file,
-				line: item.line,
-				message: recorded
-					? `${item.message} Found in ${n} places, up from ${recorded}; the recorded copies may only go away.`
-					: item.message,
-			});
+		if (n <= recorded) continue;
+
+		if (item.span) {
+			const end = reported_end.get(item.file) ?? 0;
+			reported_end.set(item.file, Math.max(end, item.span.end));
+
+			if (item.span.start < end) continue;
+		}
+
+		issues.push({
+			file: item.file,
+			line: item.line,
+			message: recorded
+				? `${item.message} Found in ${n} places, up from ${recorded}; the recorded copies may only go away.`
+				: item.message,
+		});
 	}
 
 	for (const check of drift_checks) {
@@ -173,6 +190,7 @@ export function lowered_drift(
 		button_keys: lower('button_keys'),
 		shared_text: lower('shared_text'),
 		declarations: lower('declarations'),
+		test_copies: lower('test_copies'),
 		raw_tags: lower('raw_tags'),
 		renderer_only: lower('renderer_only'),
 	};
@@ -215,6 +233,7 @@ export function recorded_drift(
 
 /** What the drift checks read from each source file, before comparing. */
 export type DriftSources = {
+	tests: TestWindow[];
 	/** Buttons that name no key; the baseline decides which fail. */
 	buttons: DriftFinding[];
 	/** Raw renderer elements and renderer-free app files, likewise. */
@@ -298,6 +317,7 @@ export function drift_findings(
 	return [
 		...sources.buttons,
 		...sources.apps,
+		...test_copy_findings(sources.tests),
 		...shared_text_findings(
 			sources.texts,
 			new Set(shared_text_exempt.map((entry) => entry.text)),

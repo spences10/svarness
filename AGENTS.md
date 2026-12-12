@@ -29,6 +29,11 @@ checks in `tools/checks` (file and symbol naming, nested ternaries,
   logic, and belongs in a package (`renderer-only.ts`);
 - no name declared in two packages, or exported from two files
   (`declarations.ts`);
+- no new copies of 50 or more tokens in consecutive statements inside
+  `.test` or `.spec` blocks, within or across files
+  (`test-copies.ts`). Whitespace and comments between tokens do not
+  count. Share repeated setup or steps, not assertions that catch
+  different failures;
 - every default matches `tools/checks/defaults-snapshot.json`
   (`apps/terminal/snapshot-defaults.ts`); after changing one, run
   `pnpm run check:defaults:update` and commit the snapshot.

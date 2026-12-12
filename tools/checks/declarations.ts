@@ -1,5 +1,6 @@
 import ts from 'typescript6';
 import type { DriftFinding } from './drift.ts';
+import { eval_fixture } from './files.ts';
 import { line_of, script_regions } from './source.ts';
 
 export type Declared = {
@@ -31,12 +32,6 @@ function declared_names(statement: ts.Statement): ts.Node[] {
 
 /** SvelteKit route files, whose exports the framework names (`load`). */
 const sveltekit_route = /(^|\/)\+[^/]*$/;
-
-/**
- * Eval case fixtures: files a model edits during an eval, not project
- * code. Their names are chosen for the task and collide as the repo grows.
- */
-const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;
 
 /**
  * The names a module declares at its top level: functions, classes,

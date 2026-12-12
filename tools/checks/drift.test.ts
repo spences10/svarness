@@ -7,6 +7,7 @@ import {
 	type DriftBaseline,
 	type DriftFinding,
 } from './drift.ts';
+import { test_copy_findings, test_windows } from './test-copies.ts';
 
 const finding = (key: string, file = 'a.ts'): DriftFinding => ({
 	check: 'shared_text',
@@ -22,6 +23,7 @@ const baseline = (
 	button_keys: {},
 	raw_tags: {},
 	renderer_only: {},
+	test_copies: {},
 	shared_text,
 	declarations: {},
 });
@@ -93,13 +95,7 @@ test('lowering drops fixed entries, lowers counts and never adds one', () => {
 				'Review because:': 2,
 			}),
 		),
-		{
-			button_keys: {},
-			raw_tags: {},
-			renderer_only: {},
-			shared_text: { 'Check passed': 1, 'Pinned widgets': 2 },
-			declarations: {},
-		},
+		baseline({ 'Check passed': 1, 'Pinned widgets': 2 }),
 	);
 });
 
@@ -116,12 +112,53 @@ test('recording sets the raw tag and renderer-only counts and leaves the rest', 
 			raw_tags: { 'old.svelte': 9 },
 		}),
 		{
-			button_keys: {},
-			shared_text: { 'Check passed': 1 },
-			declarations: {},
+			...baseline({ 'Check passed': 1 }),
 			raw_tags: { 'apps/web/src/client/a.svelte': 2 },
 			renderer_only: { 'apps/terminal/src/b.ts': 1 },
 		},
+	);
+});
+
+test('a long copy reports once per location; moving it is free but a third copy fails', () => {
+	const steps = Array.from({ length: 14 }, (_, i) => `step(${i});`);
+	const body = `function setup() { ${steps.join(' ')} }`;
+
+	const copies = (text: string) =>
+		test_copy_findings(test_windows('a.test.ts', text));
+
+	const two = copies(`${body}\n${body.replace('setup', 'other')}`);
+	assert.deepEqual(
+		drift_issues(two, baseline()).map((issue) => issue.line),
+		[1, 2],
+	);
+
+	const recorded = {
+		...baseline(),
+		test_copies: Object.fromEntries(two.map((copy) => [copy.key, 2])),
+	};
+
+	const moved = `\n${body}\n\n${body.replace('setup', 'other')}`;
+	assert.deepEqual(drift_issues(copies(moved), recorded), []);
+	const three = copies(`${moved}\n${body.replace('setup', 'third')}`);
+	assert.equal(drift_issues(three, recorded).length, 3);
+	assert.deepEqual(recorded_drift(three, recorded), recorded);
+	assert.deepEqual(lowered_drift(copies(body), recorded), baseline());
+});
+
+test('short runs, overlapping steps and different string fixtures are not copies', () => {
+	const short = 'step(1);'.repeat(9);
+
+	const text = `
+		function a() { ${short} }
+		function b() { ${short} }
+		function c() { ${'step(2);'.repeat(11)} }
+		function d() { ${short} step('a b'); }
+		function e() { ${short} step('ab'); }
+	`;
+
+	assert.deepEqual(
+		test_copy_findings(test_windows('a.test.ts', text)),
+		[],
 	);
 });
 

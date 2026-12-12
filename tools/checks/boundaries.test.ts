@@ -28,6 +28,7 @@ function fixture(
 		'packages/directives': { name: '@svarness/directives' },
 		'packages/markdown': { name: '@svarness/markdown' },
 		'packages/core': { name: '@svarness/core' },
+		'packages/eval': { name: '@svarness/eval' },
 		'packages/view': {
 			name: '@svarness/view',
 			dependencies: {
@@ -246,6 +247,37 @@ test('allows test utilities in otherwise runtime-agnostic packages', () => {
 	});
 
 	expect(inspect_boundaries(root).issues).toEqual([]);
+});
+
+test('copied test steps match across files, not production code, vendored code or eval fixtures', () => {
+	// Ten complete calls of five tokens each.
+	const steps = Array.from(
+		{ length: 10 },
+		(_, i) => `step(${i});`,
+	).join('\n');
+
+	const body = `function setup() {\n${steps}\n}`;
+	const first = 'apps/web/src/a.test.ts';
+	const second = 'packages/core/src/b.spec.js';
+
+	const root = fixture({
+		[first]: body,
+		[second]: `test('other', () => {\n// Still a copy\n${steps.replaceAll('step(', 'step /* comment */ ( ')}\n});`,
+		'packages/core/src/setup.ts': body,
+		'tools/oxlint/anti-slop/rule.test.ts': body,
+		'packages/eval/cases/tuning/example/fixture/a.test.ts': body,
+	});
+
+	const copies = inspect_boundaries(root).drift.filter(
+		(f) => f.check === 'test_copies',
+	);
+
+	expect(copies.map((f) => [f.file, f.line])).toEqual([
+		[first, 2],
+		[second, 3],
+	]);
+	expect(copies[0].message).toContain(`${second}:3`);
+	expect(copies[1].message).toContain(`${first}:2`);
 });
 
 test('allows packages that are not runtime-agnostic to use the runtime', () => {

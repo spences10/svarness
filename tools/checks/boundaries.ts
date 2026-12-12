@@ -29,7 +29,12 @@ import {
 	package_of,
 } from './externals.ts';
 import { file_name_issues } from './filenames.ts';
-import { all_files, source_files } from './files.ts';
+import {
+	all_files,
+	eval_fixture,
+	source_files,
+	test_file,
+} from './files.ts';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
@@ -55,10 +60,11 @@ import {
 	nested_ternary_lines,
 	nested_ternary_message,
 } from './ternaries.ts';
+import { test_windows } from './test-copies.ts';
 
 /** Tests, and the preload that compiles rune modules for them. */
-const test_support =
-	/(\.(test|spec)\.[jt]sx?|(^|\/)svelte-preload\.ts)$/;
+const test_support = (file: string) =>
+	test_file.test(file) || /(^|\/)svelte-preload\.ts$/.test(file);
 
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
@@ -287,7 +293,7 @@ function check_imports(
 		if (
 			policy?.runtime_agnostic &&
 			is_runtime_builtin(specifier) &&
-			!test_support.test(file)
+			!test_support(file)
 		) {
 			report(
 				line,
@@ -362,6 +368,9 @@ function inspect_file(
 		for (const line of nested_ternary_lines(file, text))
 			report(line, nested_ternary_message);
 
+		if (test_file.test(name) && !eval_fixture.test(name))
+			into.drift.tests.push(...test_windows(name, text));
+
 		into.too_long.push(...oversized(name, text));
 		into.owned.push(name);
 	}
@@ -376,14 +385,14 @@ function inspect_file(
 
 	if (
 		in_composer_scope(name) &&
-		!test_support.test(name) &&
+		!test_support(name) &&
 		!composer_button_exempt.some((entry) => entry.path === name)
 	) {
 		for (const line of button_lines(text))
 			report(line, no_button_message);
 	}
 
-	if (!test_support.test(name))
+	if (!test_support(name))
 		collect_drift(
 			{ file: name, owner: context.found.manifest.name, text },
 			into.drift,
@@ -406,7 +415,13 @@ export function inspect_boundaries(
 		issues: [],
 		too_long: [],
 		owned: [],
-		drift: { buttons: [], apps: [], texts: [], declared: [] },
+		drift: {
+			buttons: [],
+			apps: [],
+			texts: [],
+			declared: [],
+			tests: [],
+		},
 	};
 
 	let source_count = 0;

@@ -18,7 +18,8 @@ packages or exported from two files (`tools/checks/declarations.ts`),
 browser-twin buttons without a key (`tools/checks/buttons.ts`), raw
 OpenTUI or HTML elements outside an app's `primitives/` folder
 (`tools/checks/raw-tags.ts`), app `.ts` files with no renderer or host
-code in them (`tools/checks/renderer-only.ts`) and changed defaults
+code in them (`tools/checks/renderer-only.ts`), copied test statements
+(`tools/checks/test-copies.ts`) and changed defaults
 (`tools/checks/defaults-snapshot.json`). Their known debt is in
 `tools/checks/drift-baseline.json`. An audit looks past them: copies
 under different names, wording that already differs, and the entries
