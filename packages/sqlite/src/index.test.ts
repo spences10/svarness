@@ -57,6 +57,52 @@ test('SVARNESS_DB_PATH=:memory: opens an isolated in-memory database', () => {
 	}
 });
 
+test('a failed commit rolls back and the same connection can nest transactions again', () => {
+	using db = open_database(':memory:');
+	db.exec(`
+		CREATE TABLE parent (id INTEGER PRIMARY KEY);
+		CREATE TABLE child (parent_id INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED);
+	`);
+	const children = db.prepare('SELECT parent_id FROM child');
+
+	const insert_child = db.transaction(() => {
+		db.exec('INSERT INTO child VALUES (1)');
+	});
+
+	expect(insert_child).toThrow('FOREIGN KEY constraint failed');
+	expect(children.values()).toEqual([]);
+
+	db.transaction(() => {
+		insert_child();
+		db.exec('INSERT INTO parent VALUES (1)');
+	})();
+	expect(children.values()).toEqual([[1]]);
+});
+
+test('a throwing callback rolls back only its savepoint and allows another nested write', () => {
+	using db = open_database(':memory:');
+	db.exec('CREATE TABLE t (x)');
+
+	const fail = db.transaction(() => {
+		db.exec('INSERT INTO t VALUES (2)');
+		throw new Error('cancel write');
+	});
+
+	const write = db.transaction(() =>
+		db.exec('INSERT INTO t VALUES (3)'),
+	);
+
+	db.transaction(() => {
+		db.exec('INSERT INTO t VALUES (1)');
+		expect(fail).toThrow('cancel write');
+		write();
+	})();
+	expect(db.prepare('SELECT x FROM t ORDER BY x').values()).toEqual([
+		[1],
+		[3],
+	]);
+});
+
 test('apply_schema runs once, is idempotent at the same version and refuses another', () => {
 	using db = open_database(':memory:');
 	apply_schema(db, 'a', 1, 'CREATE TABLE a (x)');

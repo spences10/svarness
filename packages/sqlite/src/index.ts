@@ -125,13 +125,10 @@ function wrap_database(
 
 				try {
 					const result = fn(...args);
-					depth--;
 					raw.exec(nested ? `RELEASE ${name}` : 'COMMIT');
 
 					return result;
 				} catch (error) {
-					depth--;
-
 					if (raw.isTransaction) {
 						raw.exec(
 							nested
@@ -141,6 +138,8 @@ function wrap_database(
 					}
 
 					throw error;
+				} finally {
+					depth--;
 				}
 			},
 		close: () => {
