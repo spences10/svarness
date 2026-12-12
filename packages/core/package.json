@@ -4,13 +4,15 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./json-parser": "./src/json-parser.ts",
 		"./image-limits": "./src/image-limits.ts",
 		"./test": "./src/test/memory-writer.ts"
 	},
 	"scripts": {},
 	"dependencies": {
 		"@svarness/views": "workspace:*",
-		"svelte": "catalog:"
+		"svelte": "catalog:",
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
 		"@svarness/test-support": "workspace:*"

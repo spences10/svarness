@@ -11,6 +11,7 @@
 	},
 	"scripts": {},
 	"dependencies": {
+		"@svarness/core": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"valibot": "catalog:",
 		"which": "catalog:"

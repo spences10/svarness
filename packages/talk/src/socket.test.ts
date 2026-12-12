@@ -3,6 +3,7 @@ import type { SpeechHandlers } from './provider.ts';
 import {
 	open_talk_socket,
 	parse_talk_event,
+	parse_talk_state,
 	type TalkSocketEvent,
 } from './socket.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -84,6 +85,13 @@ test('cancel and a closed page both cancel the session', () => {
 
 	open_talk_socket(listen, peer()).close();
 	expect(cancelled).toBe(2);
+});
+
+test('talk state requires a ready flag and a note', () => {
+	const state = { ready: true, note: 'Local' };
+	expect(parse_talk_state(JSON.stringify(state))).toEqual(state);
+	expect(parse_talk_state('{"ready":true}')).toBeUndefined();
+	expect(parse_talk_state('not json')).toBeUndefined();
 });
 
 test('only well-formed events are read', () => {
