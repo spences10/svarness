@@ -270,18 +270,13 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 
 test('a demo edit applies at once, shows the inline diff and the check result', () =>
 	with_demo(async (ui, chat, cwd) => {
-		await ui.waitForFrame((s) => s.includes('SVARNESS'));
-		await ui.mockInput.typeText('fix the greeting');
-		ui.mockInput.pressEnter();
-		await until(() => chat.messages.at(-1)?.check !== undefined);
-
-		const frame = await ui.waitForFrame(
-			(s) => s.includes('Check passed') && chat.phase === 'idle',
-		);
-
+		const frame = await fix_greeting(ui, chat);
 		const summary = '▸ 1 file changed';
 		expect(frame).toContain(summary);
-		expect(frame).toContain('Edited greet.ts');
+		expect(frame.split('Edited greet.ts')).toHaveLength(2);
+		expect(frame).toMatch(
+			/Edited greet\.ts.*Updated greet\.ts to greet by name\..*Check passed/s,
+		);
 		expect(frame).not.toContain('return "Hello";');
 		// Open the diff without also opening the check log below it.
 		const rows = frame.split('\n');
@@ -305,30 +300,6 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
 			'Hello, ${name}!',
 		);
-	}));
-
-test('the demo edit shows its diff and check inside the reply text, in order', () =>
-	with_demo(async (ui, chat) => {
-		await ui.waitForFrame((s) => s.includes('SVARNESS'));
-		await ui.mockInput.typeText('fix the greeting');
-		ui.mockInput.pressEnter();
-		await until(() => chat.messages.at(-1)?.check !== undefined);
-
-		const frame = await ui.waitForFrame(
-			(s) => s.includes('Check passed') && chat.phase === 'idle',
-		);
-
-		const at = (text: string) => frame.indexOf(text);
-		expect(at('Edited greet.ts')).toBeGreaterThan(-1);
-		expect(at('Edited greet.ts')).toBeLessThan(
-			at('Updated greet.ts to greet by name.'),
-		);
-		expect(at('Updated greet.ts to greet by name.')).toBeLessThan(
-			at('Check passed'),
-		);
-		// Shown once, by the marker, not again below the message.
-		expect(frame.split('Edited greet.ts').length).toBe(2);
-		expect(chat.messages.at(-1)!.text).toContain('::change(index=0)');
 	}));
 
 test('a usage directive in a reply shows live totals from the app services', async () => {
@@ -738,6 +709,48 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	}
 });
 
+test('Tab takes a suggestion only into an empty draft and leaves the caret at the end', async () => {
+	const chat = new Conversation({
+		model: { ...answer, suggest: async () => '修正する' },
+	});
+
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
+
+	function press_tab() {
+		let handled = false;
+		ui.renderer.keyInput.once('keypress', (key) => {
+			handled = key.defaultPrevented;
+		});
+		keys.pressKey('\t');
+
+		return handled;
+	}
+
+	try {
+		await frame_with(ui, 'Ask a question');
+		expect(press_tab()).toBe(false);
+		await keys.typeText('start');
+		keys.pressEnter();
+		await frame_with(ui, 'Tab take suggestion');
+		await keys.typeText('x');
+		expect(press_tab()).toBe(false);
+		await keys.typeText('y');
+		await frame_with(ui, 'xy');
+		keys.pressBackspace();
+		keys.pressBackspace();
+		await frame_with(ui, '修正する');
+		expect(press_tab()).toBe(true);
+		await keys.typeText('!');
+		const frame = await frame_with(ui, '修正する!');
+		expect(frame).not.toContain('Tab take suggestion');
+		expect(chat.messages).toHaveLength(2);
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
+
 test('Tab completes /check without running it; Enter sets the check', async () => {
 	const chat = new Conversation({
 		model: answer,
@@ -1043,7 +1056,8 @@ async function fix_greeting(
 	await ui.mockInput.typeText('fix the greeting');
 	ui.mockInput.pressEnter();
 	await until(() => chat.messages.at(-1)?.check !== undefined);
-	await ui.waitForFrame(
+
+	return ui.waitForFrame(
 		(s) => s.includes('Check passed') && chat.phase === 'idle',
 	);
 }
@@ -1292,8 +1306,8 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			let sent = 0;
 
-			async function ask(text: string) {
-				await keys.typeText(text);
+			async function ask(text?: string) {
+				if (text) await keys.typeText(text);
 				keys.pressEnter();
 				sent++;
 				await until(() => chat.messages.length === sent * 2);
@@ -1319,10 +1333,13 @@ test('the guided tour runs end to end, step by step', async () => {
 			await ask('1');
 			let frame = await settled('Next: step 2, Live widget');
 			expect(frame).toContain('This session');
+			await frame_with(ui, 'Tab take suggestion');
 			keys.pressKey('\x1b[5~'); // PageUp
 			await frame_with(ui, 'Tests per package');
 
-			await ask('watch the greeting');
+			keys.pressKey('\t');
+			await frame_with(ui, 'watch the greeting');
+			await ask();
 			frame = await settled('Next: step 3, Pinned widgets');
 			expect(frame).toContain('live · file greet.ts');
 			expect(chat.widgets.map((w) => w.source)).toEqual(
@@ -1371,7 +1388,8 @@ test('the guided tour runs end to end, step by step', async () => {
 			expect(await file('greet.ts')).toContain('Hello, ${name}!');
 
 			await ask('next');
-			await settled('Next: step 7, Images');
+			frame = await settled('Next: step 7, Images');
+			expect(frame).toContain('I can undo step 5 for you');
 			await keys.typeText('/undo');
 			keys.pressEnter();
 			await frame_with(ui, 'Reverted 1 change');
@@ -1379,7 +1397,8 @@ test('the guided tour runs end to end, step by step', async () => {
 			await until(() => chat.phase === 'idle');
 
 			await ask('next');
-			await settled('Next: step 8, Context sidecar');
+			frame = await settled('Next: step 8, Context sidecar');
+			expect(frame).toContain('images/sample.png');
 
 			await ask('next');
 			frame = await settled('Next: step 9, Model-written view');
@@ -1388,6 +1407,7 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			await ask('next');
 			frame = await settled('Next: step 10, Shell commands');
+			expect(frame).toMatch(/Step 9 of \d+ · Model-written view/);
 			expect(chat.messages.at(-1)!.views?.[0]?.name).toBe(
 				'workspace-files',
 			);
@@ -1396,10 +1416,9 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			// This conversation has no shell, so the step says so.
 			await ask('next');
-			await settled('Shell commands is not available');
-			expect(chat.messages.at(-1)!.text).toContain(
-				'Next: step 11, Browser twin',
-			);
+			frame = await settled('Shell commands is not available');
+			expect(frame).toMatch(/Step 10 of \d+ · Shell commands/);
+			expect(frame).toContain('step 11, Browser twin');
 
 			await ask('next');
 			frame = await settled('Next: step 12, Usage');
@@ -1411,7 +1430,9 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			await ask('next');
 			frame = await settled('That was the last step.');
-			expect(frame).toContain('/login');
+
+			for (const hint of ['/login', '/model', 'Thinking', 'Ctrl+C'])
+				expect(frame).toContain(hint);
 
 			const replies = chat.messages.filter(
 				(m) => m.role === 'assistant',
@@ -1703,15 +1724,17 @@ test('a path that is not an image stays as typed text', async () => {
 	}
 });
 
-test('the demo model answers an attached image with its size', () =>
-	with_demo(async (ui, chat, cwd) => {
+test('the demo reports dimensions for the tour image and a user image', () =>
+	with_demo(async (ui, _chat, cwd) => {
 		const file = join(cwd, 'shot.png');
 		writeFileSync(file, png(640, 480));
-		await ui.mockInput.typeText('what is in ' + file);
+		const sample = join(cwd, 'images/sample.png');
+		await ui.mockInput.typeText(`compare ${sample} and ${file}`);
 		ui.mockInput.pressEnter();
 		const frame = await frame_with(ui, '640 x 480 pixels');
-		expect(frame).toContain('[Image #1] shot.png: image/png');
-		expect(chat.messages[0].images).toHaveLength(1);
+		expect(frame).toContain('[Image #1] sample.png: image/png');
+		expect(frame).toContain('1 x 1 pixels');
+		expect(frame).toContain('[Image #2] shot.png: image/png');
 	}));
 
 test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Home move the log', async () => {

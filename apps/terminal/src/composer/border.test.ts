@@ -154,9 +154,12 @@ test('an empty composer keeps its two lines and shows no gutter', async () => {
 });
 
 test('the box grows with the draft and numbers it past a few lines', async () => {
-	const { ui, close } = await composer_app(60, '', 'aa\nbb\ncc\ndd');
+	const { ui, close } = await composer_app(60, '', 'aa\nbb\ncc');
 
 	try {
+		const short = composer_box(await frame_with(ui, 'cc'));
+		expect(short.body).toEqual(['aa', 'bb', 'cc']);
+		await ui.mockInput.pasteBracketedText('\ndd');
 		const { body, height } = composer_box(await frame_with(ui, 'dd'));
 
 		// Four lines fit: the border row either side, and a number each.
@@ -190,6 +193,16 @@ test('a long paste grows to a third of the terminal and counts the rest', async 
 		// numbered in the gutter.
 		expect(body[0]).toBe('13 line 13');
 		expect(body.at(-1)).toBe('20 line 20');
+
+		for (let i = 1; i < lines.length; i++)
+			ui.mockInput.pressArrow('up');
+
+		const start = composer_box(
+			await frame_with(ui, '↓ 12 more lines'),
+		);
+
+		expect(start.top).toContain('↓ 12 more lines');
+		expect(start.body[0]).toBe('1 line 1');
 	} finally {
 		close();
 	}
@@ -251,27 +264,6 @@ test('a wide border fits the status, the count and the session name', async () =
 		expect(top).toContain('↑ 12 more lines');
 		expect(top).toContain('modular-app-features');
 		expect(top).not.toContain('…');
-	} finally {
-		close();
-	}
-});
-
-test('the count points down once the caret is back at the top', async () => {
-	const lines = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`);
-	const { ui, close } = await composer_app(60, '', lines.join('\n'));
-
-	try {
-		for (let press = 0; press < 30; press += 1)
-			ui.mockInput.pressArrow('up');
-
-		// The view scrolls while it paints, so the border follows a frame
-		// later.
-		const { top, body } = composer_box(
-			await frame_with(ui, '↓ 12 more lines'),
-		);
-
-		expect(top).toContain('↓ 12 more lines');
-		expect(body[0]).toBe('1 line 1');
 	} finally {
 		close();
 	}
