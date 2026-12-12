@@ -2,5 +2,5 @@
 'svarness': patch
 ---
 
-In the browser twin, Enter keeps an unmatched picker filter instead of
-sending it as chat.
+Browser pickers never send a filter as chat or clear new text while a
+choice loads.

@@ -42,7 +42,38 @@ test('Enter on an unmatched filter neither chooses nor sends it as chat', () => 
 	expect(close).not.toHaveBeenCalled();
 	expect(list.key({ ...enter, key: 'Escape' })).toBe(true);
 	expect(close).toHaveBeenCalledOnce();
-	expect(finish).toHaveBeenCalledWith(true);
+	expect(finish).toHaveBeenCalledOnce();
+});
+
+test('a delayed pick cannot send its filter or erase the next draft', async () => {
+	const { promise, resolve } = Promise.withResolvers<boolean>();
+	let draft = 'alp';
+	let open = true;
+
+	const list = new ChosenList({
+		draft: () => draft,
+		pick: () =>
+			open
+				? { kind: 'pick', pick: 'theme', title: 'Theme', options }
+				: null,
+		apply() {
+			open = false;
+
+			return promise;
+		},
+		finish: () => {
+			draft = '';
+		},
+		close() {},
+	});
+
+	expect(list.key(enter)).toBe(true);
+	expect(list.key(enter)).toBe(false);
+	expect(draft).toBe('');
+	draft = 'Next message';
+	resolve(true);
+	await promise;
+	expect(draft).toBe('Next message');
 });
 
 test('Enter still applies the matching row', () => {

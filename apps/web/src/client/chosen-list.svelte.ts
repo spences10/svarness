@@ -11,8 +11,8 @@ type ListHost = {
 	// Applies a row; true when it was accepted.
 	apply: (id: string) => Promise<boolean>;
 	close: () => void;
-	// Puts the caret back in the draft, emptied when `clear`.
-	finish: (clear: boolean) => void;
+	// Clears the filter and puts the caret back in the draft.
+	finish: () => void;
 };
 
 // The list a command opened above the composer: what is typed filters it,
@@ -50,13 +50,17 @@ export class ChosenList {
 		});
 	}
 
-	async choose(id: string) {
-		this.#host.finish(await this.#host.apply(id));
+	choose(id: string) {
+		// Applying a row closes the list immediately. Clear its filter before
+		// another Enter can send it, not after a new draft may have started.
+		this.#host.finish();
+
+		return this.#host.apply(id);
 	}
 
 	close() {
+		this.#host.finish();
 		this.#host.close();
-		this.#host.finish(true);
 	}
 
 	// Esc closes the list; the other keys are the command picker's.
