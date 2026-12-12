@@ -8,7 +8,7 @@
 // back, so clean-up can hand back a sandbox an agent left behind
 // (`recover_sandbox`) before deleting it.
 import type { BoxCopy, BoxPlace } from '@svarness/model';
-import { repository_top, run_git } from './git.ts';
+import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
 import {
@@ -93,18 +93,6 @@ const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
 
 const returned_ref = (name: string) =>
 	`refs/svarness/returned/${name}`;
-
-async function ref_commit(top: string, ref: string) {
-	return run_git(top, [
-		'rev-parse',
-		'--verify',
-		'--quiet',
-		`${ref}^{commit}`,
-	]).then(
-		(sha) => sha.trim(),
-		() => undefined,
-	);
-}
 
 async function repository(cwd: string) {
 	try {

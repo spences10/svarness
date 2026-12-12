@@ -12,16 +12,17 @@ import type { Sandbox } from './types.ts';
 export const write_chunk_bytes = 48 * 1024;
 export const read_chunk_bytes = 4 * 1024 * 1024;
 
-async function shell_step(
+export async function shell_step(
 	sandbox: Pick<Sandbox, 'shell'>,
 	command: string,
 	signal?: AbortSignal,
+	action = 'move a file',
 ) {
 	const result = await sandbox.shell(command, { signal });
 
 	if (result.exit_code !== 0)
 		throw new Error(
-			`The sandbox could not move a file (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
+			`The sandbox could not ${action} (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
 		);
 
 	return result.stdout;

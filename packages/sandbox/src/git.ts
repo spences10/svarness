@@ -1,7 +1,11 @@
 // Git on the user's machine, for hand-in and hand-back. Nothing here
 // touches the user's checkout or index: callers pass GIT_INDEX_FILE for a
 // temporary index, and refs are written with plumbing.
+import { git_identity, identity_args } from '@svarness/local';
 import { spawn } from 'node:child_process';
+import { mkdtempDisposable } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // Commits made in the sandbox: no signing, no hooks. Who they are by is
 // the sandbox repository's user.name and user.email, which the hand-in
@@ -48,6 +52,56 @@ export function run_git(
 		});
 		child.stdin.end(options.input);
 	});
+}
+
+/** The commit a ref resolves to, or undefined if Git cannot resolve it. */
+export function ref_commit(top: string, ref: string) {
+	return run_git(top, [
+		'rev-parse',
+		'--verify',
+		'--quiet',
+		`${ref}^{commit}`,
+	]).then(
+		(sha) => sha.trim(),
+		() => undefined,
+	);
+}
+
+/** Stage in a temporary index and reuse the parent if the tree is unchanged. */
+export async function commit_index(
+	top: string,
+	parent: string,
+	message: string,
+	stage: (env: Record<'GIT_INDEX_FILE', string>) => Promise<void>,
+	signal?: AbortSignal,
+) {
+	await using folder = await mkdtempDisposable(
+		join(tmpdir(), 'svarness-index-'),
+	);
+
+	const env = { GIT_INDEX_FILE: join(folder.path, 'index') };
+
+	await run_git(top, ['read-tree', parent], { env, signal });
+	await stage(env);
+
+	const tree = (await run_git(top, ['write-tree'], { env })).trim();
+
+	const original = await run_git(top, [
+		'rev-parse',
+		`${parent}^{tree}`,
+	]);
+
+	if (tree === original.trim()) return parent;
+
+	const author = identity_args(await git_identity(top));
+
+	const commit = await run_git(
+		top,
+		[...author, 'commit-tree', tree, '-p', parent, '-m', message],
+		{ signal },
+	);
+
+	return commit.trim();
 }
 
 /** The real path of the repository's top folder. */

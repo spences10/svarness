@@ -9,8 +9,8 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { quote } from './files.ts';
-import { run_git } from './git.ts';
-import { write_sandbox_file } from './transfer.ts';
+import { ref_commit, run_git } from './git.ts';
+import { shell_step, write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
 /**
@@ -56,18 +56,6 @@ export type RepoHistory =
 const bundle_path = (sandbox: Pick<Sandbox, 'root'>) =>
 	`${sandbox.root}/.git/svarness-history.bundle`;
 
-async function commit_of(top: string, ref: string) {
-	return run_git(top, [
-		'rev-parse',
-		'--verify',
-		'--quiet',
-		`${ref}^{commit}`,
-	]).then(
-		(sha) => sha.trim(),
-		() => undefined,
-	);
-}
-
 // The repository's default branch, from origin's HEAD, else main or
 // master, as a local branch or origin's copy of it.
 async function default_branch(top: string) {
@@ -88,7 +76,7 @@ async function default_branch(top: string) {
 			`refs/heads/${name}`,
 			`refs/remotes/origin/${name}`,
 		])
-			if (await commit_of(top, ref)) return { name, ref };
+			if (await ref_commit(top, ref)) return { name, ref };
 	}
 
 	return undefined;
@@ -269,14 +257,12 @@ export async function send_history(
 		`rm -f ${quote(file)}`,
 	];
 
-	const result = await sandbox.shell(commands.join(' && '), {
+	await shell_step(
+		sandbox,
+		commands.join(' && '),
 		signal,
-	});
-
-	if (result.exit_code !== 0)
-		throw new Error(
-			`The sandbox could not take the repository's history (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
-		);
+		"take the repository's history",
+	);
 }
 
 /**
@@ -299,15 +285,12 @@ export async function remove_paths(
 		signal,
 	);
 
-	const result = await sandbox.shell(
+	await shell_step(
+		sandbox,
 		`xargs -0 rm -rf -- < ${quote(list)} && rm -f ${quote(list)}`,
-		{ signal },
+		signal,
+		'remove the files you deleted',
 	);
-
-	if (result.exit_code !== 0)
-		throw new Error(
-			`The sandbox could not remove the files you deleted (exit ${result.exit_code}): ${result.stderr.trim() || result.stdout.trim()}`,
-		);
 }
 
 /**
