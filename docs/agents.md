@@ -27,7 +27,7 @@ Defined in
 | `agent_send`  | `to`, `message`                                               | A running agent gets the message after its current tool call; an idle one starts a turn. |
 | `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns the next results and questions from those agents, or empty at the timeout.       |
 | `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
-| `agent_read`  | `id`                                                          | The full text of a mailbox message.                                                      |
+| `agent_read`  | `id`, `offset?`                                               | Reads a mailbox message. For long messages, continue with the returned offset.           |
 
 - `model` is `provider/model`, or a model id of the current provider,
   of a provider you are signed in to (`/login` or an environment key).
@@ -68,7 +68,7 @@ Defined in
 
 - `post({ kind, text, to? })`: `kind` is `status` or `question`; `to`
   is `coordinator` (default), another agent's name, or `all`.
-- `agent_read({ id })`, as above.
+- `agent_read({ id, offset? })`, as above.
 - An agent's final reply of each turn is posted to the coordinator as
   a `result`; a failed turn posts `Failed:` and the reason, then for
   an agent with a worktree or sandbox of its own what became of its

@@ -1,6 +1,11 @@
 // The tools of a team: the coordinator's agent_* tools, and post and
 // agent_read for each agent.
-import type { ExtraTool, JsonObject } from '@svarness/core';
+import {
+	max_extra_chars,
+	text_boundary,
+	type ExtraTool,
+	type JsonObject,
+} from '@svarness/core';
 import * as v from 'valibot';
 import { agent_tools } from './agent-options.ts';
 import {
@@ -65,7 +70,14 @@ const wait_schema = v.object({
 });
 
 const stop_schema = v.object({ name: name_schema });
-const read_schema = v.object({ id: text_schema });
+
+const read_schema = v.object({
+	id: text_schema,
+	offset: v.optional(
+		v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+		0,
+	),
+});
 
 const post_schema = v.object({
 	kind: v.picklist(['status', 'question']),
@@ -83,27 +95,53 @@ const roster = (team: Team, names?: readonly string[]) =>
 		)
 		.join('\n');
 
-const full_text = (mail: Mail) =>
-	with_commands(
-		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}\n${mail.text}`,
-		mail,
+function message_page(mail: Mail, offset: number) {
+	const { id, kind, from, to, text } = mail;
+
+	if (offset > text.length || text_boundary(text, offset) !== offset)
+		throw new Error(`Invalid offset for message ${id}.`);
+
+	const header = `${id} · ${kind} from ${from} to ${to}\n`;
+	const footer = with_commands('', mail);
+	const room = max_extra_chars - header.length - footer.length;
+
+	if (text.length - offset <= room)
+		return header + text.slice(offset) + footer;
+
+	const more = (next: number) =>
+		`\n[Continue with agent_read({ "id": "${id}", "offset": ${next} })]`;
+
+	const end = text_boundary(
+		text,
+		offset + room - more(text.length).length,
 	);
+
+	return header + text.slice(offset, end) + more(end);
+}
 
 const read_tool = (team: Team) =>
 	checked_tool(
 		'agent_read',
-		'Read the full text of a team message by its id, when the delivered preview was cut.',
+		'Read a team message by id. For long messages, continue with the returned offset.',
 		{
-			properties: { id: string('The id, e.g. m3.') },
+			properties: {
+				id: string('The id, e.g. m3.'),
+				offset: {
+					type: 'integer',
+					minimum: 0,
+					description:
+						'Start in the message text, in UTF-16 units. Default 0.',
+				},
+			},
 			required: ['id'],
 		},
 		read_schema,
-		({ id }) => {
+		({ id, offset }) => {
 			const mail = team.mailbox.get(id);
 
 			if (!mail) throw new Error(`There is no message ${id}.`);
 
-			return full_text(mail);
+			return message_page(mail, offset);
 		},
 	);
 

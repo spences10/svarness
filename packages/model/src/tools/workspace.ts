@@ -5,8 +5,10 @@ import type {
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
 import {
+	context_title,
 	max_output_chars,
 	max_script_chars,
+	text_boundary,
 	ToolFailure,
 	write_bytes,
 	write_text_error,
@@ -184,7 +186,7 @@ export function bounded_result(
 			'Tool output invalid or too large.',
 			true,
 		);
-	const title = summary.slice(0, 200);
+	const title = context_title(summary);
 
 	const { id, bytes, lines, chunks } = context.capture({
 		tool: call.name,
@@ -194,7 +196,7 @@ export function bounded_result(
 
 	return tool_result(
 		call,
-		`Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, preview_limit)}`,
+		`Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, text_boundary(text, preview_limit))}`,
 		is_error,
 	);
 }
@@ -271,16 +273,16 @@ export function run_context(
 			if (!hits.length)
 				return tool_result(call, 'No matches.', false);
 
-			return tool_result(
-				call,
-				bounded(
-					hits.map(
-						(h) =>
-							`${h.id} chunk ${h.ordinal} (${h.title}): ${h.snippet.replace(/\s+/g, ' ')}`,
-					),
-				),
-				false,
-			);
+			let matches = '';
+
+			for (const h of hits) {
+				const line = `${h.id} chunk ${h.ordinal} (${context_title(h.title)}): ${h.snippet.replace(/\s+/g, ' ')}\n`;
+
+				if (matches.length + line.length > max_output_chars) break;
+				matches += line;
+			}
+
+			return tool_result(call, matches.slice(0, -1), false);
 		}
 
 		const { id, from, to } = args;
@@ -311,48 +313,25 @@ export function run_context(
 
 		if (!chunks.length)
 			return tool_result(call, 'No such source or chunks.', false);
-		let used = 0;
-		const shown: string[] = [];
+		let shown = '';
 
-		for (const chunk of chunks) {
-			const block = `--- chunk ${chunk.ordinal}: ${chunk.title}\n${chunk.content}\n`;
+		for (const [i, { ordinal, title, content }] of chunks.entries()) {
+			const block = `--- chunk ${ordinal}: ${context_title(title)}\n${content}\n`;
 
-			if (used + block.length > max_output_chars - 200) {
-				if (shown.length) break;
-				shown.push(block.slice(0, max_output_chars - 200));
-				used = max_output_chars;
+			if (shown.length + block.length > max_output_chars - 200) {
+				if (!i)
+					return tool_result(call, 'Context chunk too large.', true);
+				shown += `[${chunks.length - i} more chunks remain; continue with from=${ordinal}]`;
 				break;
 			}
 
-			shown.push(block);
-			used += block.length;
+			shown += block;
 		}
 
-		const remaining = chunks.length - shown.length;
-
-		if (remaining > 0)
-			shown.push(
-				`[${remaining} more chunks remain; continue with from=${chunks[shown.length].ordinal}]`,
-			);
-
-		return tool_result(call, shown.join(''), false);
+		return tool_result(call, shown, false);
 	} catch {
 		return tool_result(call, `${call.name} failed.`, true);
 	}
-}
-
-// Join lines, dropping any that would push the result past the limit.
-function bounded(lines: string[]) {
-	const out: string[] = [];
-	let used = 0;
-
-	for (const line of lines) {
-		if (used + line.length + 1 > max_output_chars) break;
-		out.push(line);
-		used += line.length + 1;
-	}
-
-	return out.join('\n');
 }
 
 function string_fields(

@@ -1,13 +1,11 @@
 // Tools extensions add: how they are offered and how a call runs.
 import type { Tool } from '@earendil-works/pi-ai';
-import type {
-	ExtraTool,
-	ExtraToolResult,
-	JsonObject,
+import {
+	max_extra_chars,
+	type ExtraTool,
+	type ExtraToolResult,
+	type JsonObject,
 } from '@svarness/core';
-
-// The most an extension tool may send back to the model.
-const result_limit = 32_000;
 
 // The most base64 data one image may have, about the 5 MB an attached
 // image may be.
@@ -59,7 +57,7 @@ export async function run_extra(
 		);
 
 		const left_out = images.length - sent.length;
-		let text = raw.slice(0, result_limit);
+		let text = raw.slice(0, max_extra_chars);
 
 		if (left_out)
 			text += `\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`;

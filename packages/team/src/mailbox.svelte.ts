@@ -3,6 +3,7 @@
 import {
 	commands_summary,
 	team_header,
+	text_boundary,
 	type CommandRun,
 } from '@svarness/core';
 
@@ -88,11 +89,12 @@ function sender(mail: Mail) {
  * not the user, and a capped preview with the id to read the rest.
  */
 export function delivered_text(mail: Mail) {
-	const cut = mail.text.length > preview_chars;
+	const end = text_boundary(mail.text, preview_chars);
 
-	const body = cut
-		? `${mail.text.slice(0, preview_chars)}…\n[${preview_chars} of ${mail.text.length} characters. agent_read({ "id": "${mail.id}" }) returns the rest.]`
-		: mail.text;
+	const body =
+		mail.text.length > end
+			? `${mail.text.slice(0, end)}…\n[${end} of ${mail.text.length} characters. Use agent_read({ "id": "${mail.id}" }) to read more.]`
+			: mail.text;
 
 	return `${team_header(mail.id, mail.kind, sender(mail))}\n${body}`;
 }

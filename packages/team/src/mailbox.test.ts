@@ -271,6 +271,36 @@ test('a long message is cut, and agent_read returns all of it', async () => {
 	coordinator.dispose();
 });
 
+test('agent_read continues a 33k result at a character boundary within the extension cap', async () => {
+	const { team, coordinator, call } = make();
+	const text = 'a' + '🌍'.repeat(16_500) + 'final text';
+
+	const mail = team.mailbox.post({
+		from: 'a',
+		to: 'coordinator',
+		kind: 'result',
+		text,
+	});
+
+	expect(delivered_text(mail).isWellFormed()).toBe(true);
+	const { id } = mail;
+	const first = (await call('agent_read', { id })).text;
+	const offset = Number(first.match(/"offset": (\d+)/)?.[1]);
+	const last = (await call('agent_read', { id, offset })).text;
+
+	expect(first.length).toBeLessThanOrEqual(32_000);
+	expect(first.isWellFormed()).toBe(true);
+	expect(first.split('\n')[1] + last.split('\n')[1]).toBe(text);
+	expect(last.endsWith('final text')).toBe(true);
+
+	for (const invalid of [-1, 2, 1.5, '2', text.length + 1])
+		expect(
+			(await call('agent_read', { id, offset: invalid })).is_error,
+		).toBe(true);
+	team.dispose();
+	coordinator.dispose();
+});
+
 test('a failed turn reaches the coordinator as a result', async () => {
 	const lead = held();
 	const coordinator = new Conversation({ model: lead.model });

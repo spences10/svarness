@@ -1,4 +1,4 @@
-import type { ContextStore } from '@svarness/core';
+import { context_title, type ContextStore } from '@svarness/core';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
 import { createHash, randomUUID } from 'node:crypto';
@@ -56,7 +56,7 @@ function sections(lines: string[]) {
 		if (!match) continue;
 
 		if (i > current.start) out.push({ ...current, end: i });
-		current = { heading: match[1], start: i };
+		current = { heading: context_title(match[1]), start: i };
 	}
 
 	out.push({ ...current, end: lines.length });
@@ -93,8 +93,6 @@ export function chunk_text(text: string, max = chunk_bytes): Chunk[] {
 			content = '';
 			count++;
 		};
-
-		count = 0;
 
 		for (let i = start; i < end; i++) {
 			const parts =

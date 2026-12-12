@@ -41,6 +41,15 @@ test('an extension tool is offered with its description and runs its calls', asy
 	expect(events.some((e) => e.type === 'tool_start')).toBe(true);
 });
 
+test('extension results still stop at 32,000 characters', async () => {
+	const { results } = await run(
+		[call('echo', { text: 'x'.repeat(33_000) })],
+		[echo],
+	);
+
+	expect(results[0][1]).toHaveLength(32_000);
+});
+
 test('a failing extension tool reports its message, and none is offered without any', async () => {
 	const failed = await run([call('echo', { text: 'boom' })], [echo]);
 
