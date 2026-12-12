@@ -10,7 +10,9 @@
 	import { answer_length_hint } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import CommandPicker from '../../composer/command-picker.svelte';
+	import { use_dimensions } from '../../dimensions.ts';
 	import type { PanelProps } from '../extension.ts';
 
 	let {
@@ -35,7 +37,7 @@
 	}));
 
 	let filter = $state('');
-	let ticked = $state.raw<ReadonlySet<string>>(new Set());
+	const ticked = new SvelteSet<string>();
 	let typing = $state(false);
 
 	let shown = $derived([
@@ -51,8 +53,9 @@
 		new Map(listed.map((o) => [o.id, ticked.has(o.id)])),
 	);
 
-	const labels = (ids: ReadonlySet<string>) =>
-		listed.flatMap((o) => (ids.has(o.id) ? [o.label] : []));
+	const picked = $derived(
+		listed.flatMap((o) => (ticked.has(o.id) ? [o.label] : [])),
+	);
 
 	// Questions validates the answer and notifies the panel host on success.
 	// A rejected answer must leave the editor and ticks in place.
@@ -60,7 +63,7 @@
 		questions.answer(ask.id, answer);
 	}
 
-	const { Box, Text, Input } = get_primitives();
+	const { Box, Text, Input, text_width } = get_primitives();
 	let text = $state('');
 
 	const error = $derived(
@@ -68,34 +71,24 @@
 	);
 
 	function toggle(option: Choice) {
-		const next = new Set(ticked);
-
-		if (!next.delete(option.id)) next.add(option.id);
-		ticked = next;
+		if (!ticked.delete(option.id)) ticked.add(option.id);
 	}
 
 	function choose(option: Choice) {
 		if (option === other) {
 			text = '';
 			typing = true;
-		} else if (!ask.multiple)
-			finish({ kind: 'answered', picked: [option.label] });
-		else
+		} else
 			finish({
 				kind: 'answered',
-				picked: ticked.size ? labels(ticked) : [option.label],
+				picked: picked.length ? picked : [option.label],
 			});
 	}
 
 	function typed() {
 		const words = text.trim();
 
-		if (words)
-			finish({
-				kind: 'answered',
-				picked: ask.multiple ? labels(ticked) : [],
-				text: words,
-			});
+		if (words) finish({ kind: 'answered', picked, text: words });
 		else typing = false;
 	}
 
@@ -105,63 +98,64 @@
 		key.preventDefault();
 	});
 
-	// The title holds one line of 72 characters. A longer question, or one
-	// of several lines (merging a branch lists its files), shows whole above
-	// the choices.
-	const fits = !question.includes('\n') && question.length <= 72;
-	const title = fits ? ` ${question} ` : ' Question ';
+	// OpenTUI sizes a picker to its rows, not its title. Give both views
+	// the same width and reserve a corner, rule and space at each end.
+	const dimensions = use_dimensions();
+	const width = $derived(Math.min(78, dimensions.width));
+
+	const fits = $derived(
+		!question.includes('\n') && text_width(question) <= width - 6,
+	);
+
+	const title = $derived(fits ? ` ${question} ` : ' Question ');
+
+	const frame = $derived({
+		border: true,
+		borderColor: theme.border,
+		backgroundColor: theme.surface,
+		paddingX: 1,
+		flexShrink: 0,
+	});
 </script>
 
-{#if !fits}
-	<Box
-		border
-		borderColor={theme.border}
-		backgroundColor={theme.surface}
-		paddingX={1}
-		flexShrink={0}
-	>
-		<Text pre wrap fg={theme.text} content={question} />
-	</Box>
-{/if}
-{#if typing}
-	<Box
-		{title}
-		titleColor={theme.accent}
-		border
-		borderColor={theme.border}
-		backgroundColor={theme.surface}
-		paddingX={1}
-		flexShrink={0}
-	>
-		<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
-		<Input
-			focused
-			value={text}
-			max_length={Number.MAX_SAFE_INTEGER}
-			oninput={(value) => (text = value)}
-			placeholder="Your answer…"
-			fg={theme.text}
-			bg={theme.surface}
-			onsubmit={typed}
+<Box {width} flexShrink={0}>
+	{#if !fits}
+		<Box {...frame}>
+			<Text pre wrap fg={theme.text} content={question} />
+		</Box>
+	{/if}
+	{#if typing}
+		<Box {...frame} {title} titleColor={theme.accent}>
+			<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
+			<Input
+				focused
+				value={text}
+				max_length={Number.MAX_SAFE_INTEGER}
+				oninput={(value) => (text = value)}
+				placeholder="Your answer…"
+				fg={theme.text}
+				bg={theme.surface}
+				onsubmit={typed}
+			/>
+			<Text
+				wrap
+				fg={error ? theme.danger : theme.muted}
+				content={`${error || 'Enter answer'} · Esc back to the list`}
+			/>
+		</Box>
+	{:else}
+		<CommandPicker
+			{title}
+			options={shown}
+			{theme}
+			checked={ask.multiple ? checked : undefined}
+			ontoggle={ask.multiple ? toggle : undefined}
+			onfilter={(text) => (filter = text)}
+			placeholder={ask.multiple
+				? 'Type to filter · Space ticks, Enter answers'
+				: 'Type to filter…'}
+			onchoose={choose}
+			onclose={() => finish({ kind: 'dismissed' })}
 		/>
-		<Text
-			wrap
-			fg={error ? theme.danger : theme.muted}
-			content={`${error || 'Enter answer'} · Esc back to the list`}
-		/>
-	</Box>
-{:else}
-	<CommandPicker
-		{title}
-		options={shown}
-		{theme}
-		checked={ask.multiple ? checked : undefined}
-		ontoggle={ask.multiple ? toggle : undefined}
-		onfilter={(text) => (filter = text)}
-		placeholder={ask.multiple
-			? 'Type to filter · Space ticks, Enter answers'
-			: 'Type to filter…'}
-		onchoose={choose}
-		onclose={() => finish({ kind: 'dismissed' })}
-	/>
-{/if}
+	{/if}
+</Box>

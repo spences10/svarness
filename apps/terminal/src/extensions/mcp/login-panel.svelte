@@ -74,7 +74,11 @@
 	});
 </script>
 
-<PickerFrame title={`MCP sign-in · ${name}`} {theme}>
+<PickerFrame
+	title={`MCP sign-in · ${name}`}
+	{theme}
+	footer={url ? 'Enter submit · Esc cancel' : 'Esc cancel'}
+>
 	{#if url}
 		<Text fg={theme.text} content="Open this page to sign in:" />
 		<Text wrap fg={theme.text} content={url} />
@@ -101,10 +105,4 @@
 	{:else}
 		<Text fg={theme.muted} content="Finding the sign-in page…" />
 	{/if}
-	<Box marginTop={1}>
-		<Text
-			fg={theme.muted}
-			content={url ? 'Enter submit · Esc cancel' : 'Esc cancel'}
-		/>
-	</Box>
 </PickerFrame>

@@ -31,11 +31,6 @@ export class ChosenList {
 		});
 	}
 
-	// Whether the list shows.
-	get open() {
-		return !!this.#host.pick();
-	}
-
 	// Headings only where more than one group is on offer.
 	get grouped() {
 		const groups = this.#host.pick()?.options.map((o) => o.group);
@@ -70,7 +65,7 @@ export class ChosenList {
 			'key' | 'ctrlKey' | 'shiftKey' | 'altKey'
 		>,
 	): boolean {
-		if (!this.open) return false;
+		if (!this.#host.pick()) return false;
 
 		if (event.key === 'Escape') {
 			this.close();

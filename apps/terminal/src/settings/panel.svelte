@@ -336,6 +336,7 @@
 		}[section ?? 'none']}
 		{theme}
 		{width}
+		footer={settings_key_hint(field, { editing, filter, section })}
 	>
 		<Input
 			focused={!editing}
@@ -387,8 +388,5 @@
 				fg={theme.danger}
 				content={settings.mcp.error}
 			></text>{/if}
-		<text marginTop={1} fg={theme.muted}
-			>{settings_key_hint(field, { editing, filter, section })}</text
-		>
 	</PickerFrame>
 {/if}

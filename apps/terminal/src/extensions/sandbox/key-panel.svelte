@@ -75,7 +75,11 @@
 		onclose={() => onclose()}
 	/>
 {:else}
-	<PickerFrame title={`Sandbox key · ${provider.label}`} {theme}>
+	<PickerFrame
+		title={`Sandbox key · ${provider.label}`}
+		{theme}
+		footer="Enter save · Esc cancel"
+	>
 		<Text wrap fg={theme.text} content={provider.key?.format ?? ''} />
 		<Text
 			wrap
@@ -99,8 +103,5 @@
 				fg={theme.danger}
 				content={problem}
 			/>{/if}
-		<Box marginTop={1}>
-			<Text fg={theme.muted} content="Enter save · Esc cancel" />
-		</Box>
 	</PickerFrame>
 {/if}

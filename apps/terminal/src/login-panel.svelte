@@ -203,7 +203,11 @@
 		onclose={cancel}
 	/>
 {:else}
-	<PickerFrame title={`Log in · ${name}`} {theme}>
+	<PickerFrame
+		title={`Log in · ${name}`}
+		{theme}
+		footer={pending ? 'Enter submit · Esc cancel' : 'Esc cancel'}
+	>
 		{#each lines as line, i (i)}
 			<Text pre wrap fg={theme.text} content={line} />
 		{/each}
@@ -232,11 +236,5 @@
 		{:else}
 			<Text fg={theme.muted} content="Waiting…" />
 		{/if}
-		<Box marginTop={1}>
-			<Text
-				fg={theme.muted}
-				content={pending ? 'Enter submit · Esc cancel' : 'Esc cancel'}
-			/>
-		</Box>
 	</PickerFrame>
 {/if}

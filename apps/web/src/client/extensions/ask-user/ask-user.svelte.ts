@@ -60,20 +60,14 @@ export class AskUser {
 
 	answer(picked: readonly string[], text: string) {
 		const ask = this.ask;
-		const words = text.trim() || undefined;
 
-		if (
-			!ask ||
-			!answer_fits(ask, { kind: 'answered', picked, text: words })
-		)
-			return;
-
-		this.#send({
-			kind: 'answer',
-			id: ask.id,
+		const answer = {
 			picked: [...picked],
-			text: words,
-		});
+			text: text.trim() || undefined,
+		};
+
+		if (ask && answer_fits(ask, { kind: 'answered', ...answer }))
+			this.#send({ kind: 'answer', id: ask.id, ...answer });
 	}
 
 	dismiss() {

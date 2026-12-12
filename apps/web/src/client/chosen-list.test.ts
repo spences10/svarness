@@ -9,27 +9,34 @@ const enter = {
 	altKey: false,
 };
 
-const options = [{ id: 'a', label: 'Alpha', description: '' }];
+const option = { id: 'a', label: 'Alpha', description: '' };
 
-function choices(filter: string) {
-	const apply = vi.fn(async () => true);
+function choices(draft: string) {
+	const state = { draft, open: true };
+	const apply = vi.fn<(id: string) => Promise<boolean>>();
 	const close = vi.fn();
-	const finish = vi.fn();
+
+	const finish = vi.fn(() => {
+		state.draft = '';
+	});
 
 	const list = new ChosenList({
-		draft: () => filter,
-		pick: () => ({
-			kind: 'pick',
-			pick: 'theme',
-			title: 'Theme',
-			options,
-		}),
+		draft: () => state.draft,
+		pick: () =>
+			state.open
+				? {
+						kind: 'pick',
+						pick: 'theme',
+						title: 'Theme',
+						options: [option],
+					}
+				: null,
 		apply,
 		close,
 		finish,
 	});
 
-	return { list, apply, close, finish };
+	return { list, state, apply, close, finish };
 }
 
 test('Enter on an unmatched filter neither chooses nor sends it as chat', () => {
@@ -45,48 +52,29 @@ test('Enter on an unmatched filter neither chooses nor sends it as chat', () => 
 	expect(finish).toHaveBeenCalledOnce();
 });
 
-test('a delayed pick cannot send its filter or erase the next draft', async () => {
+test('Enter applies the match without sending the filter or erasing a new draft', async () => {
+	const { list, state, apply } = choices('alp');
 	const { promise, resolve } = Promise.withResolvers<boolean>();
-	let draft = 'alp';
-	let open = true;
+	apply.mockImplementation(() => {
+		state.open = false;
 
-	const list = new ChosenList({
-		draft: () => draft,
-		pick: () =>
-			open
-				? { kind: 'pick', pick: 'theme', title: 'Theme', options }
-				: null,
-		apply() {
-			open = false;
-
-			return promise;
-		},
-		finish: () => {
-			draft = '';
-		},
-		close() {},
+		return promise;
 	});
 
 	expect(list.key(enter)).toBe(true);
+	expect(apply).toHaveBeenCalledWith('a');
 	expect(list.key(enter)).toBe(false);
-	expect(draft).toBe('');
-	draft = 'Next message';
+	expect(state.draft).toBe('');
+	state.draft = 'Next message';
 	resolve(true);
 	await promise;
-	expect(draft).toBe('Next message');
-});
-
-test('Enter still applies the matching row', () => {
-	const { list, apply } = choices('alp');
-
-	expect(list.key(enter)).toBe(true);
-	expect(apply).toHaveBeenCalledWith('a');
+	expect(state.draft).toBe('Next message');
 });
 
 test('an unmatched slash completion still falls through to command submission', () => {
 	const commands = new CommandPicking({
 		draft: () => '/unknown',
-		commands: () => [{ ...options[0], label: '/theme' }],
+		commands: () => [{ ...option, label: '/theme' }],
 	});
 
 	expect(commands.open).toBe(true);

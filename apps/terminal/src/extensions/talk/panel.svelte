@@ -29,8 +29,7 @@
 	);
 
 	let provider = $state.raw<Provider>(providers[0]);
-	let endpoint = $state('');
-	let model = $state('');
+	const fields = $state({ endpoint: '', model: '' });
 	let problem = $state('');
 	let entry = $state('');
 
@@ -51,14 +50,20 @@
 
 	function choose(option: Choice) {
 		provider = providers.find((p) => p.id === option.id) ?? provider;
-		endpoint = provider.chosen.endpoint ?? provider.defaults.endpoint;
-		model = provider.chosen.model ?? provider.defaults.model;
+		fields.endpoint =
+			provider.chosen.endpoint ?? provider.defaults.endpoint;
+		fields.model = provider.chosen.model ?? provider.defaults.model;
 		stage = 'endpoint';
 	}
 
+	function next(field: 'endpoint' | 'model') {
+		fields[field] = fields[field].trim() || provider.defaults[field];
+		stage = field === 'endpoint' ? 'model' : 'key';
+	}
+
 	let where = $derived(
-		destination(endpoint) +
-			(is_local(endpoint) ? ', on this machine' : ''),
+		destination(fields.endpoint) +
+			(is_local(fields.endpoint) ? ', on this machine' : ''),
 	);
 
 	function keep_note(p: Provider) {
@@ -79,8 +84,7 @@
 		try {
 			const status = talk.setup({
 				provider: provider.id,
-				endpoint,
-				model,
+				...fields,
 				key: entry || undefined,
 			});
 
@@ -111,39 +115,31 @@
 		onclose={() => onclose('Talk setup cancelled.')}
 	/>
 {:else}
-	<PickerFrame title={`Talk · ${provider.name}`} {theme}>
-		{#if stage === 'endpoint'}
+	<PickerFrame
+		title={`Talk · ${provider.name}`}
+		{theme}
+		footer="Enter next · Esc cancel"
+	>
+		{#if stage !== 'key'}
+			{@const field = stage}
 			<Text
 				wrap
 				fg={theme.text}
-				content="Endpoint · any server that speaks this protocol"
+				content={field === 'endpoint'
+					? 'Endpoint · any server that speaks this protocol'
+					: 'Model'}
 			/>
-			<Input
-				focused
-				value={endpoint}
-				fg={theme.text}
-				bg={theme.background}
-				cursor_color={theme.accent}
-				oninput={(value) => (endpoint = value)}
-				onsubmit={() => {
-					endpoint = endpoint.trim() || provider.defaults.endpoint;
-					stage = 'model';
-				}}
-			/>
-		{:else if stage === 'model'}
-			<Text fg={theme.text} content="Model" />
-			<Input
-				focused
-				value={model}
-				fg={theme.text}
-				bg={theme.background}
-				cursor_color={theme.accent}
-				oninput={(value) => (model = value)}
-				onsubmit={() => {
-					model = model.trim() || provider.defaults.model;
-					stage = 'key';
-				}}
-			/>
+			{#key field}
+				<Input
+					focused
+					value={fields[field]}
+					fg={theme.text}
+					bg={theme.background}
+					cursor_color={theme.accent}
+					oninput={(value) => (fields[field] = value)}
+					onsubmit={() => next(field)}
+				/>
+			{/key}
 		{:else}
 			<Text
 				wrap
@@ -173,8 +169,5 @@
 					content={problem}
 				/>{/if}
 		{/if}
-		<Box marginTop={1}>
-			<Text fg={theme.muted} content="Enter next · Esc cancel" />
-		</Box>
 	</PickerFrame>
 {/if}

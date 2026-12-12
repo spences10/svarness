@@ -22,12 +22,11 @@
 		return single ? [single] : [];
 	});
 
-	const error = $derived(
-		answer_length_hint(text.trim().length, max_text),
-	);
+	const length = $derived(text.trim().length);
+	const error = $derived(answer_length_hint(length, max_text));
 
 	const can_answer = $derived(
-		!error && (picked.length > 0 || !!text.trim()),
+		!error && (picked.length > 0 || length > 0),
 	);
 
 	function submit(event: SubmitEvent) {

@@ -1,6 +1,10 @@
-import { max_text, Questions, type Answer } from '@svarness/ask-user';
+import {
+	max_text,
+	Questions,
+	type AskSpec,
+} from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
@@ -8,6 +12,7 @@ import { ask_user } from './index.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const quiet: ChatModel = { async reply() {} };
+const question = 'Which package?';
 
 const options = [
 	{ label: 'core', description: 'Conversation state' },
@@ -15,8 +20,15 @@ const options = [
 	{ label: 'web' },
 ];
 
-async function screen(questions: Questions) {
-	return retry_frame_waits(
+function put(questions: Questions, more: Partial<AskSpec> = {}) {
+	return questions.ask(
+		{ question, options, multiple: false, free_text: true, ...more },
+		new AbortController().signal,
+	);
+}
+
+async function screen(questions = new Questions()) {
+	const ui = retry_frame_waits(
 		await testRender(App, {
 			width: 90,
 			height: 24,
@@ -33,224 +45,194 @@ async function screen(questions: Questions) {
 			},
 		}),
 	);
-}
 
-function put(
-	questions: Questions,
-	more: { multiple?: boolean; free_text?: boolean } = {},
-): Promise<Answer> {
-	return questions.ask(
-		{
-			question: 'Which package?',
-			options,
-			multiple: more.multiple ?? false,
-			free_text: more.free_text ?? true,
-		},
-		new AbortController().signal,
-	);
+	onTestFinished(() => ui.dispose());
+	const keys = ui.mockInput;
+
+	const frame = (text: string) =>
+		ui.waitForFrame((f) => f.includes(text));
+
+	const closed = () => ui.waitForFrame((f) => !f.includes(question));
+
+	async function other() {
+		keys.pressArrow('up');
+		keys.pressEnter();
+		await frame('Your answer…');
+	}
+
+	return { ui, questions, keys, frame, closed, other };
 }
 
 test('a question opens a picker, and Enter on a choice answers it', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
+	const { questions, keys, frame, closed } = await screen();
 	const answer = put(questions);
-
-	const open = await ui.waitForFrame((f) => f.includes('core'));
-
-	expect(open).toContain('Which package?');
+	const open = await frame('core');
+	expect(open).toContain(question);
 	expect(open).toContain('Conversation state');
 	expect(open).toContain('Other…');
 
-	ui.mockInput.pressArrow('down');
-	ui.mockInput.pressEnter();
-
+	keys.pressArrow('down');
+	keys.pressEnter();
 	expect(await answer).toEqual({
 		kind: 'answered',
 		picked: ['model'],
 	});
-	await ui.waitForFrame((f) => !f.includes('Which package?'));
-	ui.renderer.destroy();
+	await closed();
+});
+
+test('a question wider than the title in cells stays visible on resize', async () => {
+	const { ui, questions, keys, frame, other } = await screen();
+	// 45 characters but 48 cells. The title needs six more for its border.
+	const prompt = 'Which package contains 日本語 translation tests?';
+	const answer = put(questions, { question: prompt });
+	expect(await frame('Other…')).toContain(prompt);
+	ui.resize(54, 24);
+	expect(await frame('Other…')).toMatch(/┌.*Which package.*tests\?/);
+	ui.resize(52, 24);
+	const narrow = await frame('Other…');
+	expect(narrow).toContain('Question');
+	expect(narrow).toContain(prompt);
+
+	await other();
+	ui.resize(36, 24);
+	expect(await frame('Your answer…')).toMatch(
+		/Which package.*日本語.*\n.*tests\?/,
+	);
+	keys.pressEscape();
+	await frame('Other…');
+	keys.pressEscape();
+	await answer;
 });
 
 test('a question asked before the app mounts opens at once', async () => {
 	const questions = new Questions();
 	const answer = put(questions, { free_text: false });
-	const ui = await screen(questions);
-
-	await ui.waitForFrame((f) => f.includes('Which package?'));
-	ui.mockInput.pressEnter();
-
+	const { keys, frame } = await screen(questions);
+	await frame(question);
+	keys.pressEnter();
 	expect(await answer).toEqual({
 		kind: 'answered',
 		picked: ['core'],
 	});
-	ui.renderer.destroy();
 });
 
 test('multi-select: Space ticks, the cursor stays, and Enter answers the ticked', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
+	const { questions, keys, frame } = await screen();
 	const answer = put(questions, { multiple: true });
-
-	await ui.waitForFrame((f) => f.includes('[ ] core'));
-	ui.mockInput.pressKey(' ');
-	await ui.waitForFrame((f) => f.includes('[x] core'));
-	ui.mockInput.pressArrow('down');
-	ui.mockInput.pressArrow('down');
-	ui.mockInput.pressKey(' ');
-
-	const ticked = await ui.waitForFrame((f) => f.includes('[x] web'));
+	await frame('[ ] core');
+	keys.pressKey(' ');
+	await frame('[x] core');
+	keys.pressArrow('down');
+	keys.pressArrow('down');
+	keys.pressKey(' ');
 
 	// The cursor is on web, not back at the top.
-	expect(ticked).toContain('› [x] web');
-	ui.mockInput.pressEnter();
-
+	expect(await frame('[x] web')).toContain('› [x] web');
+	keys.pressEnter();
 	expect(await answer).toEqual({
 		kind: 'answered',
 		picked: ['core', 'web'],
 	});
-	ui.renderer.destroy();
 });
 
 test('Other types an answer of the user words, and Esc goes back to the list', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
+	const { questions, keys, frame, other } = await screen();
 	const answer = put(questions);
-
-	await ui.waitForFrame((f) => f.includes('Other…'));
-	ui.mockInput.pressArrow('down');
-	ui.mockInput.pressArrow('down');
-	ui.mockInput.pressArrow('down');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((f) => f.includes('Your answer…'));
-
-	ui.mockInput.pressEscape();
-	await ui.waitForFrame((f) => f.includes('Other…'));
+	await frame('Other…');
+	await other();
+	keys.pressEscape();
+	await frame('Other…');
 	expect(questions.pending).toBeDefined();
 
-	for (let i = 0; i < 3; i++) ui.mockInput.pressArrow('down');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((f) => f.includes('Your answer…'));
-	await ui.mockInput.typeText('the db one');
-	ui.mockInput.pressEnter();
-
+	await other();
+	await keys.typeText('the db one');
+	keys.pressEnter();
 	expect(await answer).toEqual({
 		kind: 'answered',
 		picked: [],
 		text: 'the db one',
 	});
-	ui.renderer.destroy();
 });
 
 test('an overlong paste stays editable with ticks intact; the full limit is accepted', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
+	const { questions, keys, frame, other } = await screen();
 	const answer = put(questions, { multiple: true });
 	const limit = 'a'.repeat(max_text);
 
-	try {
-		await ui.waitForFrame((f) => f.includes('Other…'));
-		ui.mockInput.pressKey(' ');
-		await ui.waitForFrame((f) => f.includes('[x] core'));
-		ui.mockInput.pressArrow('up');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((f) => f.includes('Your answer…'));
-		await ui.mockInput.pasteBracketedText(limit + 'x');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((f) =>
-			f.includes(`${max_text + 1}/${max_text}`),
-		);
-		expect(questions.pending).toBeDefined();
-		ui.mockInput.pressBackspace();
-		await ui.waitForFrame((f) => f.includes('Enter answer'));
-		ui.mockInput.pressEnter();
-		expect(await answer).toEqual({
-			kind: 'answered',
-			picked: ['core'],
-			text: limit,
-		});
-	} finally {
-		ui.renderer.destroy();
-	}
+	await frame('Other…');
+	keys.pressKey(' ');
+	await frame('[x] core');
+	await other();
+	await keys.pasteBracketedText(limit + 'x');
+	keys.pressEnter();
+	await frame(`${max_text + 1}/${max_text}`);
+	expect(questions.pending).toBeDefined();
+	keys.pressBackspace();
+	await frame('Enter answer');
+	keys.pressEnter();
+	expect(await answer).toEqual({
+		kind: 'answered',
+		picked: ['core'],
+		text: limit,
+	});
 });
 
 test('Esc dismisses', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
+	const { questions, keys, frame, closed } = await screen();
 	const answer = put(questions, { free_text: false });
-
-	const open = await ui.waitForFrame((f) => f.includes('core'));
-
-	expect(open).not.toContain('Other…');
-	ui.mockInput.pressEscape();
-
+	expect(await frame('core')).not.toContain('Other…');
+	keys.pressEscape();
 	expect(await answer).toEqual({ kind: 'dismissed' });
-	await ui.waitForFrame((f) => !f.includes('Which package?'));
-	ui.renderer.destroy();
+	await closed();
 });
 
 test('an answer from the other screen closes the panel', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
+	const { questions, frame, closed } = await screen();
 	const answer = put(questions);
-
-	await ui.waitForFrame((f) => f.includes('Which package?'));
+	await frame(question);
 	questions.answer(questions.pending!.id, {
 		kind: 'answered',
 		picked: ['web'],
 	});
 
 	expect(await answer).toEqual({ kind: 'answered', picked: ['web'] });
-	await ui.waitForFrame((f) => !f.includes('Which package?'));
-	ui.renderer.destroy();
+	await closed();
 });
 
+async function behind_settings() {
+	const screen_state = await screen();
+	const { keys, frame, questions } = screen_state;
+	await keys.typeText('/settings');
+	keys.pressEnter();
+	await frame('Settings');
+
+	return { ...screen_state, answer: put(questions) };
+}
+
 test('a question that arrives while settings is open waits for it to close', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
-
-	await ui.mockInput.typeText('/settings');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((f) => f.includes('Settings'));
-
-	const answer = put(questions);
+	const { ui, keys, frame, answer } = await behind_settings();
 	await sleep(100);
-
-	// Settings stays; the question has not taken its place.
 	const during = await ui.waitForFrame(() => true);
-
 	expect(during).toContain('Settings');
-	expect(during).not.toContain('Which package?');
+	expect(during).not.toContain(question);
 
-	ui.mockInput.pressEscape();
-	await ui.waitForFrame((f) => f.includes('Which package?'));
-	ui.mockInput.pressEnter();
-
+	keys.pressEscape();
+	await frame(question);
+	keys.pressEnter();
 	expect(await answer).toEqual({
 		kind: 'answered',
 		picked: ['core'],
 	});
-	ui.renderer.destroy();
 });
 
 test('answered elsewhere while it waits, it never opens', async () => {
-	const questions = new Questions();
-	const ui = await screen(questions);
-
-	await ui.mockInput.typeText('/settings');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((f) => f.includes('Settings'));
-
-	const answer = put(questions);
+	const { ui, keys, questions, answer } = await behind_settings();
 	questions.answer(questions.pending!.id, { kind: 'dismissed' });
 	await answer;
 
-	ui.mockInput.pressEscape();
+	keys.pressEscape();
 	await ui.waitForFrame((f) => !f.includes('Settings'));
-	expect(await ui.waitForFrame(() => true)).not.toContain(
-		'Which package?',
-	);
-	ui.renderer.destroy();
+	expect(await ui.waitForFrame(() => true)).not.toContain(question);
 });
 
 test('a waiting question marks the extension as waiting for the user', async () => {
