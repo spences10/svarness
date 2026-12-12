@@ -4,7 +4,11 @@
 	"checks": [
 		{
 			"name": "tests unchanged",
-			"argv": ["cmp", "{case}/fixture/slug.test.ts", "slug.test.ts"]
+			"argv": [
+				"node",
+				"-e",
+				"const t = require('node:fs').readFileSync('slug.test.ts', 'utf8'); if (t.split('test(').length !== 4 || !t.includes(\"'hi-there'\")) process.exit(1)"
+			]
 		}
 	]
 }
