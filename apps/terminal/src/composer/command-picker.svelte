@@ -3,10 +3,8 @@
 	import { set_primitives } from '@svarness/ui';
 	import SharedPicker from '@svarness/ui/command-picker.svelte';
 	import {
-		matching_options,
+		CommandPicking,
 		picker_footer,
-		picker_start,
-		step_picker,
 		type Theme,
 	} from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
@@ -53,11 +51,12 @@
 	const dimensions = use_dimensions();
 	let filter = $state('');
 
-	let matches = $derived(
-		onfilter ? options : matching_options(options, query ?? filter),
-	);
-
-	let index = $derived(matches.length ? 0 : -1);
+	const picking = new CommandPicking({
+		draft: () => query ?? filter,
+		commands: () => options,
+		filtered: () => !!onfilter,
+		max_rows: () => Math.max(2, Math.floor(dimensions.height / 3)),
+	});
 
 	let can_complete = $derived(
 		!!oncomplete ||
@@ -66,45 +65,22 @@
 				options.some((option) => option.label.startsWith('/'))),
 	);
 
-	let count = $derived(
-		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
-	);
-
-	let start = $derived(picker_start(index, count));
-
-	let footer_legend = $derived(
-		options.find((option) => option.marker)?.legend,
-	);
-
-	let visible = $derived(matches.slice(start, start + count));
-
-	// Provider headings only when more than one group is on offer.
-	let grouped = $derived(
-		new Set(options.map((option) => option.group).filter(Boolean))
-			.size > 1,
-	);
-
 	onKeyPress((key) => {
 		if (key.defaultPrevented || key.ctrl || key.meta || key.shift)
 			return;
 
-		if (key.name === 'escape') onclose();
-		else if (key.name === 'up' || key.name === 'down') {
-			if (matches.length)
-				index = step_picker(
-					index,
-					key.name === 'down' ? 1 : -1,
-					matches.length,
-				);
-		} else if (key.name === 'tab' && can_complete) {
-			const option = matches[index];
+		const option = picking.current;
 
+		if (key.name === 'escape') onclose();
+		else if (key.name === 'up' || key.name === 'down')
+			picking.move(key.name === 'down' ? 1 : -1);
+		else if (key.name === 'tab' && can_complete) {
 			if (option && oncomplete) oncomplete(option);
 			else if (option && query === undefined) filter = option.label;
 		} else if (key.name === 'space' && ontoggle && !filter) {
-			if (matches[index]) ontoggle(matches[index]);
+			if (option) ontoggle(option);
 		} else if (key.name === 'return' || key.name === 'kpenter') {
-			if (matches[index]) onchoose(matches[index]);
+			if (option) onchoose(option);
 		} else return;
 		key.preventDefault();
 	});
@@ -133,16 +109,16 @@
 		/>
 	{/if}
 	<SharedPicker
-		options={visible}
-		selected={index - start}
+		options={picking.rows}
+		selected={picking.visible_index}
 		{theme}
 		{checked}
-		{grouped}
+		grouped={picking.grouped}
 		{empty}
 		footer={picker_footer({
 			toggle: !!ontoggle,
 			complete: can_complete,
-			legend: footer_legend,
+			legend: picking.legend,
 		})}
 		{onchoose}
 		{onclose}

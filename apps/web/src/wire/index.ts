@@ -23,8 +23,15 @@ import type {
 	AgentRow,
 	ApprovalKey,
 	ApprovalValues,
+	PickerCommand as WireCommand,
 	SplashFact,
 	ThemeData,
+} from '@svarness/view';
+
+export type {
+	CommandOutcome,
+	CommandPick as WirePick,
+	PickerCommand as WireCommand,
 } from '@svarness/view';
 
 export type WebTheme = ThemeData;
@@ -100,54 +107,6 @@ export type WireQueued = {
 	images: number;
 };
 
-// A slash command the page can run.
-export type WireCommand = {
-	id: string;
-	label: string;
-	description: string;
-	// Takes arguments, so choosing it completes it instead of running it.
-	args: boolean;
-};
-
-// A row of a picker the page opens: what the shared picker draws.
-export type WireChoice = {
-	id: string;
-	label: string;
-	description: string;
-	group?: string;
-	hint?: string;
-	marker?: string;
-	legend?: string;
-	// Words the filter matches besides the label.
-	search?: string;
-};
-
-// What running a command gave the page.
-export type CommandOutcome =
-	| {
-			kind: 'message';
-			notice: {
-				text: string;
-				href?: string;
-				role?: 'heading' | 'failure';
-			}[][];
-	  }
-	// It changes the conversation and a reply is running: it runs after.
-	| { kind: 'queued' }
-	// It ran and has nothing to show.
-	| { kind: 'done' }
-	// It asks for a choice: the page lists the options, and the one chosen
-	// goes back as a `pick` action (or, for `history`, as `resume`).
-	| {
-			kind: 'pick';
-			pick: string;
-			title: string;
-			options: WireChoice[];
-	  };
-
-// A list the page opens to choose from.
-export type WirePick = Extract<CommandOutcome, { kind: 'pick' }>;
-
 // Everything except the messages.
 export type WireScalars = {
 	phase: Phase;
@@ -216,6 +175,13 @@ export type UploadImage = {
 	data: string;
 };
 
+// A row taken back for editing, with the id of the following row if any.
+export type WireTaken = {
+	text: string;
+	images: UploadImage[];
+	before?: number;
+};
+
 export type Action =
 	| { action: 'set_activity'; value: string }
 	| { action: 'set_approval'; key: ApprovalKey; value: string }
@@ -235,7 +201,7 @@ export type Action =
 	// Shows an agent's conversation; no name returns to the coordinator's.
 	| { action: 'agent_view'; name?: string }
 	// Runs a slash command in the terminal's process: `text` starts with /.
-	| { action: 'command'; text: string }
+	| { action: 'command'; text: string; before?: number }
 	// Applies a choice of a picker a command opened, as the terminal does when
 	// the row is chosen; answers with what a command gives.
 	| { action: 'pick'; pick: string; id: string }

@@ -1,6 +1,7 @@
 import type { Conversation } from '@svarness/core';
+import { RequeuePlace } from '@svarness/view';
 import type { ComposerEditor } from './controller.svelte.ts';
-import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
+import { DraftImages } from './draft-images.svelte.ts';
 
 // A late paste or failed send still writes to its recipient after the
 // textarea starts editing another conversation.

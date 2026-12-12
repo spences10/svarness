@@ -1,5 +1,5 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
-import { steers } from '@svarness/view';
+import { can_edit_queued, steers } from '@svarness/view';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { composer_hint, set_draft } from '../composer.ts';
@@ -157,7 +157,11 @@ export class Composer<W extends { query: string }, L> {
 
 	// Takes the newest queued item back into the composer to edit.
 	edit_queued(id?: number) {
-		if (this.#deps.panel() || this.#deps.agents.viewed || this.draft)
+		if (
+			this.#deps.panel() ||
+			this.#deps.agents.viewed ||
+			!can_edit_queued(this.#input.plainText, this.chips)
+		)
 			return false;
 		const item = this.#deps.chat().queue.take(id);
 

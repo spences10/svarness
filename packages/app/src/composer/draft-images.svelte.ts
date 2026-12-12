@@ -56,24 +56,3 @@ export class DraftImages {
 		this.#next = held.length + 1;
 	}
 }
-
-// Where an item taken back to edit goes when it is queued again: its old
-// place. Undefined for a new message (the end).
-export class RequeuePlace {
-	#back: { before?: number } | undefined;
-
-	set(item: { before?: number } | undefined) {
-		this.#back = item && { before: item.before };
-	}
-
-	get pending() {
-		return !!this.#back;
-	}
-
-	take() {
-		const before = this.#back?.before;
-		this.#back = undefined;
-
-		return before;
-	}
-}

@@ -58,6 +58,7 @@ export const web: Step = async ({ say, head, next }) => {
 			'`/web` starts a page on `127.0.0.1` that mirrors this session. I do not start it for you.',
 			'',
 			'- The same conversation, live: send messages, stop a reply, undo, answer a question.',
+			'- With an empty composer, click a queued message or command to edit it in place.',
 			'- The page follows `/theme`, including extension colours, fonts and syntax styles. Type to filter the list. Enter chooses a match, never sends the filter. Esc closes it.',
 			'- Built-in themes italicise keywords and comments and show function names in bold.',
 			'- The composer grows with a long draft, up to a third of the window, and its top border counts the lines out of view.',

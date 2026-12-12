@@ -1,5 +1,12 @@
-// What a picker of choices shows and how its selection moves; each app only
-// supplies the keys.
+import type { NoticePart } from './notice.ts';
+
+// List names and titles for the terminal's panels and the page's picker.
+export const pick_titles = {
+	model: 'Model',
+	logout: 'Log out of',
+	history: 'Workspace history',
+	theme: 'Theme',
+};
 
 export type PickerOption = {
 	id: string;
@@ -11,6 +18,30 @@ export type PickerOption = {
 	legend?: string;
 	search?: string;
 };
+
+// Choosing a command with arguments completes it instead of running it.
+export type PickerCommand = PickerOption & { args: boolean };
+
+export function command_pick<K extends keyof typeof pick_titles>(
+	pick: K,
+	options: PickerOption[],
+) {
+	return {
+		kind: 'pick' as const,
+		pick,
+		title: pick_titles[pick],
+		options,
+	};
+}
+
+export type CommandPick = ReturnType<typeof command_pick>;
+
+// The result sent to the page. History uses resume; other lists use pick.
+export type CommandOutcome =
+	| { kind: 'message'; notice: NoticePart[][] }
+	| { kind: 'queued' }
+	| { kind: 'done' }
+	| CommandPick;
 
 // The options a typed filter matches. A command (label starting with /)
 // matches by the start of its name; any other choice by its words anywhere.

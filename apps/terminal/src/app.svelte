@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import {
-		command_of,
 		commands_now,
 		takes_args,
 		type Choice,
@@ -226,14 +225,7 @@
 
 		if (original !== undefined && !agents.accepts(text)) return;
 
-		// It would change the conversation under the turn: run it after.
-		if (!idle && command_of(text)?.changes) {
-			chat.enqueue(text, [], 'command', composer.back.take());
-
-			if (input.plainText === original) input.clear();
-
-			return;
-		}
+		const back = original === undefined ? undefined : composer.back;
 
 		await feedback.working(
 			'Running command',
@@ -244,8 +236,10 @@
 					settings,
 					services,
 					models,
-					{ extensions: mounted, agents },
+					{ extensions: mounted, agents, before: back?.before },
 				);
+
+				back?.take();
 
 				if (input.isDestroyed) return;
 

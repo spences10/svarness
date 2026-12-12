@@ -1,7 +1,7 @@
+import { pick_titles } from '@svarness/view';
 import { type Choice } from '../commands/commands.ts';
 import { model_options, provider_options } from '../model-choices.ts';
 import type { ModelServices } from '../services.ts';
-import { pick_titles } from './pick-titles.ts';
 
 // A list to pick from for a row of the settings panel.
 export type SettingsPick = {

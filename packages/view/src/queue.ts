@@ -1,10 +1,40 @@
-// When a queued message goes, as the queue list in either app words it.
 import type { QueuedItem, QueueKind } from '@svarness/core';
 import {
 	after_reply_text,
 	next_tool_step_text,
 } from './wording/index.ts';
 
+export const can_edit_queued = (
+	text: string,
+	images: readonly unknown[],
+) => !text && !images.length;
+
+// An edit returns to its old place once. An edit of the last row still
+// belongs to the queue even though it has no following row.
+export class RequeuePlace {
+	#back?: { before?: number };
+
+	set(item: { before?: number } | undefined) {
+		this.#back = item && { before: item.before };
+	}
+
+	get pending() {
+		return !!this.#back;
+	}
+
+	get before() {
+		return this.#back?.before;
+	}
+
+	take() {
+		const before = this.before;
+		this.#back = undefined;
+
+		return before;
+	}
+}
+
+// When a queued message goes, as the queue list in either app words it.
 export const queue_when = (kind: QueueKind) =>
 	kind === 'steer' ? next_tool_step_text : after_reply_text;
 

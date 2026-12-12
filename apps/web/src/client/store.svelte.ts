@@ -12,7 +12,6 @@ import type {
 	Phase,
 	Snapshot,
 	Update,
-	UploadImage,
 	UsageScope,
 	UsageSummary,
 	WebTheme,
@@ -22,6 +21,7 @@ import type {
 	WirePick,
 	WireQueued,
 	WireScalars,
+	WireTaken,
 } from '../wire/index.ts';
 
 // The page's copy of the terminal's conversation. It never changes on its own:
@@ -191,8 +191,8 @@ export class Session {
 
 	// Runs a slash command in the terminal. True when it ran (or queued);
 	// what it said shows as `command_notice`, and a refusal flashes.
-	command(text: string): Promise<boolean> {
-		return this.#outcome({ action: 'command', text });
+	command(text: string, before?: number): Promise<boolean> {
+		return this.#outcome({ action: 'command', text, before });
 	}
 
 	// Applies a row of the open list. Sessions are resumed by the resume
@@ -245,12 +245,7 @@ export class Session {
 	}
 
 	// Takes a queued item out; its text and images, to edit.
-	async unqueue(
-		id: number,
-	): Promise<
-		| { text: string; images: UploadImage[]; before?: number }
-		| undefined
-	> {
+	async unqueue(id: number): Promise<WireTaken | undefined> {
 		try {
 			const response = await fetch('/action', {
 				method: 'POST',

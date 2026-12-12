@@ -1,7 +1,7 @@
 import { Conversation, type ChatModel } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { Settings } from '../settings/settings.svelte.ts';
-import { core_commands } from './commands.ts';
+import { core_commands, parse_command } from './commands.ts';
 import { page_commands, run_page_command } from './page-commands.ts';
 
 const idle_model: ChatModel = { async reply() {} };
@@ -20,6 +20,16 @@ function busy_chat() {
 
 	return { chat, finish: () => (release(), turn) };
 }
+
+test('a command keeps spaces and line breaks within its arguments', () => {
+	expect(
+		parse_command('  /name\tfirst  line\nsecond  '),
+	).toMatchObject({
+		command: { id: 'name' },
+		name: 'name',
+		args: 'first  line\nsecond',
+	});
+});
 
 test('the page lists the core commands declared for it, in the terminal order', () => {
 	const chat = new Conversation({ model: idle_model });
@@ -93,14 +103,17 @@ test('commands that open a picker or panel, extension commands and unknown ones 
 test('while a reply runs a changing command is queued, not run', async () => {
 	const { chat, finish } = busy_chat();
 
-	const outcome = await run_page_command('/new', {
-		chat,
-		settings: new Settings(),
-	});
-
+	const deps = { chat, settings: new Settings() };
+	const outcome = await run_page_command('/new', deps);
 	expect(outcome).toEqual({ kind: 'queued' });
+	chat.enqueue('after');
+	const taken = chat.queue.take(chat.queue.items[0].id)!;
+	await run_page_command(taken.text, deps, taken.before);
+	chat.enqueue('next');
 	expect(chat.queue.items.map((i) => [i.text, i.kind])).toEqual([
 		['/new', 'command'],
+		['after', 'message'],
+		['next', 'message'],
 	]);
 	await finish();
 });

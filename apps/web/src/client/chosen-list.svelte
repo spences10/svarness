@@ -2,7 +2,7 @@
 	// The list a command opened, drawn by the shared picker above the
 	// composer. What is typed in the draft filters it.
 	import CommandPicker from '@svarness/ui/command-picker.svelte';
-	import { css_theme } from '@svarness/view';
+	import { css_theme, picker_footer } from '@svarness/view';
 	import type { WirePick } from '../wire/index.ts';
 	import { ChosenList } from './chosen-list.svelte.ts';
 
@@ -40,10 +40,10 @@
 	<CommandPicker
 		title={pick.title}
 		options={list.choosing.rows}
-		selected={list.choosing.selected - list.choosing.first}
+		selected={list.choosing.visible_index}
 		theme={css_theme}
-		grouped={list.grouped}
-		footer={list.footer}
+		grouped={list.choosing.grouped}
+		footer={picker_footer({ legend: list.choosing.legend })}
 		onchoose={(option) => void list.choose(option.id)}
 		onclose={() => list.close()}
 	/>

@@ -1,60 +1,23 @@
 import type { Conversation } from '@svarness/core';
-import { notice_parts, type NoticePart } from '@svarness/view';
+import {
+	command_pick,
+	notice_parts,
+	type CommandOutcome,
+	type NoticeContent,
+	type PickerCommand,
+} from '@svarness/view';
 import { choose_model, model_options } from '../model-choices.ts';
-import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import {
 	command_of,
 	commands_now,
 	core_commands,
+	parse_command,
 	takes_args,
 	targets_agent,
-	type Choice,
 } from './commands.ts';
-import { logout_command } from './provider-commands.ts';
 import { run_command } from './run.ts';
-
-// A command the browser page may run. The page's own type of it is
-// WireCommand in apps/web/src/wire/index.ts; this package never imports the
-// page, so the shapes are kept equal by the types the terminal passes between
-// them.
-export type PageCommand = {
-	id: string;
-	label: string;
-	description: string;
-	// Takes arguments, so choosing it completes it instead of running it.
-	args: boolean;
-};
-
-// A row of a list the page picks from; WireChoice in the page's wire types.
-export type PageChoice = Pick<
-	Choice,
-	| 'id'
-	| 'label'
-	| 'description'
-	| 'group'
-	| 'hint'
-	| 'marker'
-	| 'legend'
-	| 'search'
->;
-
-// What running a command gave the page.
-export type PageOutcome =
-	| { kind: 'message'; notice: NoticePart[][] }
-	// It changes the conversation and a reply is running: it runs after.
-	| { kind: 'queued' }
-	// It ran and has nothing to show.
-	| { kind: 'done' }
-	// A list to choose from. `history` is resumed by the page's resume
-	// action; every other pick goes back through apply_page_pick.
-	| {
-			kind: 'pick';
-			pick: keyof typeof pick_titles;
-			title: string;
-			options: PageChoice[];
-	  };
 
 // What the commands need of the app that runs them: the same objects the
 // terminal passes to run_command.
@@ -64,16 +27,6 @@ export type PageCommandDeps = {
 	services?: AppServices;
 	models?: ModelServices;
 };
-
-// Commands that open a list when typed bare: listing is no change, so it
-// is not queued behind a reply; applying the choice is.
-const lists = new Set([
-	'model',
-	'logout',
-	'history',
-	'resume',
-	'theme',
-]);
 
 const ids = new Set(
 	core_commands
@@ -90,7 +43,7 @@ export function page_commands(
 ) {
 	return commands_now(chat.phase === 'idle', viewing)
 		.filter((c) => ids.has(c.id) || targets_agent(c))
-		.map((c): PageCommand => ({
+		.map((c): PickerCommand => ({
 			id: c.id,
 			label: c.label,
 			description: c.description,
@@ -101,9 +54,9 @@ export function page_commands(
 // Why the page may not run this line: it names no command, or one only the
 // terminal has.
 export function page_refusal(text: string) {
-	const label = text.trim().split(/\s/)[0];
+	const { label, command } = parse_command(text);
 
-	return command_of(text)
+	return command
 		? `${label} runs in the terminal, not in the page.`
 		: `Unknown command ${label}. Type /help to browse.`;
 }
@@ -114,25 +67,13 @@ export function page_refusal(text: string) {
 export async function run_page_command(
 	text: string,
 	deps: PageCommandDeps,
-): Promise<PageOutcome> {
+	before?: number,
+): Promise<CommandOutcome> {
 	const { chat, settings, services, models } = deps;
 	const command = command_of(text);
 
 	if (!command || !ids.has(command.id))
 		throw new Error(page_refusal(text));
-
-	const [, , args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
-		text.trim(),
-	)!;
-
-	const lists_only = lists.has(command.id) && !args.trim();
-
-	// It would change the conversation under the turn: run it after.
-	if (chat.phase !== 'idle' && command.changes && !lists_only) {
-		chat.enqueue(text, [], 'command');
-
-		return { kind: 'queued' };
-	}
 
 	const result = await run_command(
 		text,
@@ -140,10 +81,13 @@ export async function run_page_command(
 		settings,
 		services,
 		models,
+		{ page: true, before },
 	);
 
-	if (result.kind === 'message')
-		return { kind: 'message', notice: notice_parts(result.text) };
+	if (result.kind === 'queued' || result.kind === 'pick')
+		return result;
+
+	if (result.kind === 'message') return message(result.text);
 
 	if (result.kind === 'done') {
 		result.after?.();
@@ -152,26 +96,18 @@ export async function run_page_command(
 	}
 
 	if (result.kind === 'help')
-		return {
-			kind: 'message',
-			notice: notice_parts(
-				'Type / in the composer to browse the commands.',
-			),
-		};
-
-	if (result.kind === 'pick')
-		return page_pick(result.pick, result.options);
+		return message('Type / in the composer to browse the commands.');
 
 	if (result.kind === 'history')
-		return page_pick('history', result.options);
+		return command_pick('history', result.options);
 
 	if (result.kind === 'theme')
-		return page_pick(
+		return command_pick(
 			'theme',
 			settings.palettes.map(({ name }) => ({
 				id: name,
 				label: name,
-				description: name === deps.settings.theme ? 'current' : '',
+				description: name === settings.theme ? 'current' : '',
 			})),
 		);
 
@@ -180,39 +116,7 @@ export async function run_page_command(
 	);
 }
 
-function page_pick(
-	pick: keyof typeof pick_titles,
-	options: readonly Choice[],
-): PageOutcome {
-	return {
-		kind: 'pick',
-		pick,
-		title: pick_titles[pick],
-		options: options.map(
-			({
-				id,
-				label,
-				description,
-				group,
-				hint,
-				marker,
-				legend,
-				search,
-			}) => ({
-				id,
-				label,
-				description,
-				group,
-				hint,
-				marker,
-				legend,
-				search,
-			}),
-		),
-	};
-}
-
-const message = (text: string): PageOutcome => ({
+const message = (text: NoticeContent): CommandOutcome => ({
 	kind: 'message',
 	notice: notice_parts(text),
 });
@@ -225,8 +129,8 @@ export async function apply_page_pick(
 	pick: string,
 	id: string,
 	deps: PageCommandDeps,
-): Promise<PageOutcome> {
-	const { chat, settings, models } = deps;
+): Promise<CommandOutcome> {
+	const { settings, models } = deps;
 
 	if (pick === 'model') {
 		if (!models)
@@ -240,18 +144,8 @@ export async function apply_page_pick(
 		return message(choose_model(settings, id));
 	}
 
-	if (pick === 'logout') {
-		// Credentials change under the turn: it runs after, as /logout does.
-		if (chat.phase !== 'idle') {
-			chat.enqueue(`/logout ${id}`, [], 'command');
-
-			return { kind: 'queued' };
-		}
-
-		const result = await logout_command(id, models);
-
-		return message(String(result.text));
-	}
+	if (pick === 'logout')
+		return run_page_command(`/logout ${id}`, deps);
 
 	if (pick === 'theme') {
 		if (!settings.palettes.some((t) => t.name === id))

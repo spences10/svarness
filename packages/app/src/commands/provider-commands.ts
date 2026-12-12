@@ -1,5 +1,5 @@
+import { command_pick } from '@svarness/view';
 import { model_options } from '../model-choices.ts';
-import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelServices } from '../services.ts';
 
@@ -34,12 +34,7 @@ export async function model_command(
 	const options = await model_options(access);
 
 	return options.length
-		? {
-				kind: 'pick' as const,
-				pick: 'model' as const,
-				title: pick_titles.model,
-				options,
-			}
+		? command_pick('model', options)
 		: { kind: 'message' as const, text: no_provider };
 }
 
@@ -69,12 +64,7 @@ export async function logout_command(
 		}));
 
 		return options.length
-			? {
-					kind: 'pick' as const,
-					pick: 'logout' as const,
-					title: pick_titles.logout,
-					options,
-				}
+			? command_pick('logout', options)
 			: {
 					kind: 'message' as const,
 					text: 'No stored credentials. Environment keys are not stored here; unset them in your shell.',

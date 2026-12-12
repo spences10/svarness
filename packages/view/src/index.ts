@@ -77,11 +77,16 @@ export {
 
 export {
 	check_box,
+	command_pick,
 	completed_command,
 	is_command_start,
 	matching_options,
+	pick_titles,
 	picker_start,
 	step_picker,
+	type CommandOutcome,
+	type CommandPick,
+	type PickerCommand,
 	type PickerOption,
 } from './command-picker.ts';
 
@@ -145,7 +150,15 @@ export {
 	type UsageTotals,
 } from '@svarness/core';
 
-export { queue_rows, queue_when, steers } from './queue.ts';
+export {
+	can_edit_queued,
+	queue_rows,
+	queue_when,
+	RequeuePlace,
+	steers,
+} from './queue.ts';
+
+export { slash_parts } from './slash.ts';
 
 export { thinking_view } from './thinking.ts';
 

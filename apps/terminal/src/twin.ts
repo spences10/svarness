@@ -41,8 +41,12 @@ export const twin_launcher =
 				commands: web.run && {
 					list: (viewing) => page_commands(chat, viewing),
 					refusal: page_refusal,
-					run: (line) =>
-						run_page_command(line, { chat, services, ...web.run! }),
+					run: (line, before) =>
+						run_page_command(
+							line,
+							{ chat, services, ...web.run! },
+							before,
+						),
 					pick: (pick, id) =>
 						apply_page_pick(pick, id, {
 							chat,

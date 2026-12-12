@@ -234,10 +234,11 @@
 					edit_key=""
 					onedit={async (id) => {
 						const origin = draft;
-						const item = await session.unqueue(id);
-						if (!item) return;
-						origin.restore(item);
-						if (origin === draft) composer?.focus();
+						if (
+							(await origin.edit_queued(session, id)) &&
+							origin === draft
+						)
+							composer?.focus();
 					}}
 					onremove={(id) => void session.unqueue(id)}
 				/>
@@ -269,7 +270,7 @@
 							text,
 							...(images.length && { images }),
 							...(steer && { steer }),
-							...(draft.before && { before: draft.before }),
+							before: draft.back.before,
 							...(session.viewing && { agent: session.viewing }),
 						})}
 					onerror={(message) => session.flash(message)}

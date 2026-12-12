@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { NoticeContent } from '@svarness/view';
+import type { CommandPick, NoticeContent } from '@svarness/view';
 import { context_text, skills_text } from '../agent/commands.ts';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import { agents_command } from '../agent/slash.ts';
@@ -9,7 +9,11 @@ import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { trust_command } from '../trust.ts';
 import { usage_notice } from '../usage-text.ts';
-import { tools_help, type Choice } from './commands.ts';
+import {
+	parse_command,
+	tools_help,
+	type Choice,
+} from './commands.ts';
 import { eval_command } from './eval-command.ts';
 import { observability_notice } from './observability-command.ts';
 import {
@@ -49,14 +53,10 @@ const app_panels = [
 type Result<Panel> =
 	| { kind: (typeof app_panels)[number] }
 	| ExtensionRun<Panel>
+	| { kind: 'queued' }
 	| { kind: 'message'; text: NoticeContent }
 	| { kind: 'history'; options: Choice[] }
-	| {
-			kind: 'pick';
-			pick: 'model' | 'logout';
-			title: string;
-			options: Choice[];
-	  };
+	| (CommandPick & { pick: 'model' | 'logout' });
 
 const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;
@@ -83,7 +83,34 @@ type CommandParts<Panel> = {
 		): Promise<ExtensionRun<Panel>> | undefined;
 	};
 	agents?: AgentNav;
+	before?: number;
+	page?: boolean;
 };
+
+// A bare list on the page only reads. A changing command waits for the
+// reply or goes back before its neighbour, even if the reply just ended.
+function queue_command(
+	chat: Conversation,
+	{ text, command, args }: ReturnType<typeof parse_command>,
+	{ before, page }: CommandParts<unknown>,
+) {
+	if (
+		!command?.changes ||
+		(chat.phase === 'idle' && before === undefined)
+	)
+		return false;
+
+	if (
+		page &&
+		!args &&
+		['logout', 'history', 'resume'].includes(command.id)
+	)
+		return false;
+
+	chat.enqueue(text, [], 'command', before);
+
+	return true;
+}
 
 export async function run_command<Panel = never>(
 	text: string,
@@ -93,10 +120,10 @@ export async function run_command<Panel = never>(
 	models?: ModelServices,
 	parts: CommandParts<Panel> = {},
 ): Promise<Result<Panel>> {
-	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
-		text.trim(),
-	)!;
+	const line = parse_command(text);
 
+	if (queue_command(chat, line, parts)) return { kind: 'queued' };
+	const { name, args } = line;
 	const own = parts.extensions?.run(name, args);
 
 	if (own) return own;

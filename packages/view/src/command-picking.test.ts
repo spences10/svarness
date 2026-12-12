@@ -20,8 +20,7 @@ test('a list of choices is open for any draft, and Esc closes it', () => {
 	expect(picking.open).toBe(true);
 	expect(picking.key('Escape', false, act)).toBe(true);
 	expect(picking.open).toBe(false);
-	picking.edited();
-	expect(picking.open).toBe(true);
+	expect(picking.key('Enter', false, act)).toBe(false);
 });
 
 test('a list filters by words anywhere, and Down then Enter chooses the second row', () => {
