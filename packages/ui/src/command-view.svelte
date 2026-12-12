@@ -86,39 +86,46 @@
 			expanded={open}
 			onclick={() => flip(run)}
 		/>
-		{#if run.error}<Text fg={theme.danger} content={run.error} />{/if}
-		{#if count}
-			{#if run.script}
-				<Code code={run.script} info="javascript" {theme} />
-			{/if}
-			<Text fg={theme.muted} content={output_summary(run)} />
-			{#if tail.hidden}
-				<Text
-					fg={theme.muted}
-					content={`… ${tail.hidden} earlier lines`}
-				/>
-			{/if}
-			{#if run.output}
-				<Box flexShrink={0} scroll_x>
-					{#if highlighted}
-						{#each highlighted.slice(0, count) as row, i (i)}
-							<Text fg={theme.text} pre
-								><Span fg={theme.muted}>{row.gutter}</Span
-								>{#each segments(row) as segment, j (j)}<Span
-										{...token_style(segment.token, theme)}
-										>{segment.text}</Span
-									>{/each}</Text
-							>
-						{/each}
-					{:else}
+		{#if run.error || count}
+			<Box flexShrink={0} ontextclick={() => flip(run)}>
+				{#if run.error}<Text
+						fg={theme.danger}
+						content={run.error}
+					/>{/if}
+				{#if count}
+					{#if run.script}
+						<Code code={run.script} info="javascript" {theme} />
+					{/if}
+					<Text fg={theme.muted} content={output_summary(run)} />
+					{#if tail.hidden}
 						<Text
-							fg={theme.text}
-							pre
-							content={plain.slice(0, count).join('\n')}
+							fg={theme.muted}
+							content={`… ${tail.hidden} earlier lines`}
 						/>
 					{/if}
-				</Box>
-			{/if}
+					{#if run.output}
+						<Box flexShrink={0} scroll_x>
+							{#if highlighted}
+								{#each highlighted.slice(0, count) as row, i (i)}
+									<Text fg={theme.text} pre
+										><Span fg={theme.muted}>{row.gutter}</Span
+										>{#each segments(row) as segment, j (j)}<Span
+												{...token_style(segment.token, theme)}
+												>{segment.text}</Span
+											>{/each}</Text
+									>
+								{/each}
+							{:else}
+								<Text
+									fg={theme.text}
+									pre
+									content={plain.slice(0, count).join('\n')}
+								/>
+							{/if}
+						</Box>
+					{/if}
+				{/if}
+			</Box>
 		{/if}
 	</Box>
 {/if}

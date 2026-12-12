@@ -50,8 +50,10 @@ test.each([44, 110])(
 		await click_on(ui, frame, '▸ Check failed');
 		const opened = await ui.frame('setup');
 		expect(opened).not.toContain('all good');
-		await click_on(ui, opened, '▾ Check failed');
-		await ui.gone('setup');
+		await click_on(ui, opened, 'setup');
+		const folded = await ui.gone('setup');
+		expect(folded).toContain('▸ Check failed');
+		expect(folded).toContain('got 2');
 
 		ui.ctrl('t');
 		await ui.waitForFrame(

@@ -11,9 +11,10 @@ truth; the page calls the same methods. Use the link on the same
 machine. It stops working when you exit. F2 or the Approvals link
 opens [Approvals and Activity](settings.md). Activity applies to both
 screens. Click a command for its output or an edited file for its
-diff. Ctrl+O toggles the newest shell or codemode output. The rows
-open and close without animation when the browser requests reduced
-motion.
+diff. Ctrl+O toggles the newest shell or codemode output. Click inside
+expanded shell, codemode or foldable check output to close it. Drag to
+select text without closing it. The rows open and close without
+animation when the browser requests reduced motion.
 
 The page draws Markdown with the same component as the terminal, so
 each piece carries an ARIA role: headings (with their level), lists

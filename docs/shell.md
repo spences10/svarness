@@ -31,9 +31,10 @@ extension that handles `tool_call` (see
   over 16 KB go to the context sidecar with a receipt; without the
   sidecar the model gets the last 16 KB.
 - Each command updates in place as it finishes. Click its row to show
-  the full command and output. Failed commands open automatically. The
-  composer shows `Working…` and the elapsed time. Read paths appear
-  only in the live session, not on resume.
+  the full command and output. Failed commands open automatically.
+  Click the row or the output to close it. Drag to select text without
+  closing it. The composer shows `Working…` and the elapsed time. Read
+  paths appear only in the live session, not on resume.
 - Ctrl+O toggles the running command or the newest output. The
   terminal shows the last Inline diff lines; sessions keep the last 16
   KB ([command-view.svelte](../packages/ui/src/command-view.svelte)).

@@ -26,7 +26,7 @@
 		width?: number;
 	} = $props();
 
-	const { Text, Span, text_width, text_room } = get_primitives();
+	const { Box, Text, Span, text_width, text_room } = get_primitives();
 	const room = text_room();
 	const cells = $derived(width ?? room() ?? 100);
 	const passed = $derived(exit_code === 0);
@@ -81,5 +81,10 @@
 	>
 {/if}
 {#if body || !passed}
-	<Text pre wrap fg={theme.text} content={body || '(no output)'} />
+	<Box
+		flexShrink={0}
+		ontextclick={foldable ? () => (flipped = !flipped) : undefined}
+	>
+		<Text pre wrap fg={theme.text} content={body || '(no output)'} />
+	</Box>
 {/if}

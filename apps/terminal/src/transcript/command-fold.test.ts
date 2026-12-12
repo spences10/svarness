@@ -150,7 +150,7 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 	expect(again).not.toContain('row 30');
 });
 
-test('a failed command opens with its error in view, and Ctrl+O closes it', async () => {
+test('drag selects a failure; click its output to close, header to reopen, Ctrl+O to close', async () => {
 	await using ui = await commands({
 		make: { output: 'compiling\nerror: boom\n', exit_code: 2 },
 	});
@@ -161,6 +161,21 @@ test('a failed command opens with its error in view, and Ctrl+O closes it', asyn
 	expect(open).toContain('Failed $ make exit 2');
 	expect(open).toContain('Output (2 lines)');
 
+	const rows = open.split('\n');
+	const y = rows.findIndex((line) => line.includes('error: boom'));
+	const x = rows[y].indexOf('error');
+	let copied = '';
+	ui.renderer.copyToClipboardOSC52 = (text) => {
+		copied = text;
+
+		return true;
+	};
+
+	await ui.mockMouse.drag(x, y, x + 5, y);
+	expect(copied).toContain('error');
+	await click_on(ui, await ui.frame('error: boom'), 'boom');
+	await click_on(ui, await ui.gone('error: boom'), 'Failed $ make');
+	await ui.frame('error: boom');
 	ui.ctrl('o');
 	await ui.gone('error: boom');
 });
@@ -336,7 +351,10 @@ test.each([44, 110])(
 		expect(
 			spans.find((s) => s.text.trim() === 'return')?.fg.toInts(),
 		).toEqual(RGBA.fromHex(themes[0].syntax.keyword).toInts());
+		await click_on(ui, open, 'return');
+		await ui.gone('"count":2');
 		ui.ctrl('o');
+		await click_on(ui, await ui.frame('"count":2'), '"count":2');
 		await ui.gone('"count":2');
 	},
 );

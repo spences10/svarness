@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { BoxProps } from '@svarness/ui';
+	import { on } from 'svelte/events';
 	import { aria, box_style, title_style } from './style.ts';
 
 	let {
 		children,
 		onclick,
+		ontextclick,
 		role,
 		level,
 		checked,
@@ -22,6 +24,32 @@
 		expanded,
 		decorative,
 	});
+
+	// Browsers fire click after a drag, and can clear a previous selection
+	// only after the click. Check the gesture, not the selected text.
+	function text_click(node: HTMLElement) {
+		let press: MouseEvent | undefined;
+
+		const down = on(node, 'mousedown', (event) => {
+			press = event;
+		});
+
+		const click = on(node, 'click', (event) => {
+			const start = press;
+			press = undefined;
+
+			if (
+				start?.clientX === event.clientX &&
+				start.clientY === event.clientY
+			)
+				ontextclick?.();
+		});
+
+		return () => {
+			down();
+			click();
+		};
+	}
 </script>
 
 {#if onclick}
@@ -44,7 +72,13 @@
 			>{/if}{@render children?.()}
 	</div>
 {:else}
-	<div style={box_style({ ...rest, title })} {...aria(meaning)}>
+	<div
+		style="{box_style({ ...rest, title })}{ontextclick
+			? ';cursor:pointer'
+			: ''}"
+		{...aria(meaning)}
+		{@attach ontextclick && text_click}
+	>
 		{#if title}<span
 				style={title_style({ ...rest, titleColor: title_color })}
 				>{title}</span

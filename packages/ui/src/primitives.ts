@@ -95,6 +95,8 @@ export type BoxProps = MeaningProps & {
 	// Makes the box clickable: a left click in the terminal; a click or
 	// Enter/Space on the page.
 	onclick?: () => void;
+	// Also offer the header's action on selectable output, but not on drag.
+	ontextclick?: () => void;
 	children?: Snippet;
 };
 
