@@ -9,113 +9,96 @@ export type SourceImport = {
 	line: number;
 };
 
-export type ScriptRegion = {
-	start: number;
-	parsed: ts.SourceFile;
-	/** A component's instance script runs once per instance. */
-	instance: boolean;
-};
+/** Parse once per inspected file. No tree survives into the next run. */
+export function parse_source(file: string, text: string) {
+	const root = file.endsWith('.svelte')
+		? parse(text, { modern: true, filename: file })
+		: undefined;
 
-/**
- * The TypeScript in a file, parsed: the whole file, or for Svelte
- * components their module and instance scripts (markup is skipped).
- */
-export function script_regions(
-	file: string,
-	source: string,
-): ScriptRegion[] {
-	let regions = [{ start: 0, end: source.length, instance: false }];
+	const line = (at: number) => text.slice(0, at).split('\n').length;
+	const imports: SourceImport[] = [];
 
-	if (file.endsWith('.svelte')) {
-		const root = parse(source, { modern: true, filename: file });
-		regions = [root.module, root.instance].flatMap((script) => {
-			if (!script) return [];
-			const instance = script === root.instance;
-			// Svelte supplies offsets that ESTree's Program type omits.
-			const content = v.safeParse(offsets, script.content);
-
-			if (!content.success) {
-				throw new Error(
-					'Svelte script source offsets are unavailable.',
-				);
-			}
-
-			return [{ ...content.output, instance }];
-		});
-	}
-
-	return regions.map((region) => ({
-		start: region.start,
-		instance: region.instance,
-		parsed: ts.createSourceFile(
+	const script = (start: number, end: number, instance: boolean) => {
+		const parsed = ts.createSourceFile(
 			file,
-			source.slice(region.start, region.end),
+			text.slice(start, end),
 			ts.ScriptTarget.Latest,
 			true,
 			file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-		),
-	}));
-}
+		);
 
-/** 1-based line of an offset within one script region. */
-export function line_of(
-	source: string,
-	region: ScriptRegion,
-	node: ts.Node,
-) {
-	const position = region.start + node.getStart(region.parsed);
+		const line_of = (node: ts.Node) =>
+			line(start + node.getStart(parsed));
 
-	return source.slice(0, position).split('\n').length;
-}
-
-export function collect_imports(file: string, source: string) {
-	const imports: SourceImport[] = [];
-
-	for (const region of script_regions(file, source)) {
-		const parsed = region.parsed;
+		const nodes: ts.Node[] = [];
 
 		function visit(node: ts.Node) {
-			let specifier: ts.Expression | undefined;
+			nodes.push(node);
+			const specifier = import_specifier(node);
 
-			if (
-				ts.isImportDeclaration(node) ||
-				ts.isExportDeclaration(node)
-			) {
-				specifier = node.moduleSpecifier;
-			} else if (
-				ts.isCallExpression(node) &&
-				(node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-					(ts.isIdentifier(node.expression) &&
-						node.expression.text === 'require'))
-			) {
-				specifier = node.arguments[0];
-			} else if (
-				ts.isImportTypeNode(node) &&
-				ts.isLiteralTypeNode(node.argument)
-			) {
-				specifier = node.argument.literal;
-			}
-
-			if (specifier && ts.isStringLiteralLike(specifier)) {
+			if (specifier && ts.isStringLiteralLike(specifier))
 				imports.push({
 					specifier: specifier.text,
-					line: line_of(source, region, specifier),
+					line: line_of(specifier),
 				});
-			}
 
 			ts.forEachChild(node, visit);
 		}
 
 		visit(parsed);
-	}
 
-	return imports;
+		return { parsed, nodes, line_of, instance };
+	};
+
+	const scripts = root
+		? [root.module, root.instance].flatMap((block) => {
+				if (!block) return [];
+				// Svelte supplies offsets that ESTree's Program type omits.
+				const content = v.safeParse(offsets, block.content);
+
+				if (!content.success)
+					throw new Error(
+						'Svelte script source offsets are unavailable.',
+					);
+
+				return [
+					script(
+						content.output.start,
+						content.output.end,
+						block === root.instance,
+					),
+				];
+			})
+		: [script(0, text.length, false)];
+
+	const markup = root
+		? markup_nodes(v.parse(markup_node, root.fragment), line)
+		: [];
+
+	return { file, text, scripts, markup, imports };
 }
 
-/**
- * A node of a Svelte component's markup as svelte/compiler gives it:
- * an element, attribute, text or expression node, told apart by type.
- */
+export type ParsedSource = ReturnType<typeof parse_source>;
+
+function import_specifier(node: ts.Node) {
+	if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+		return node.moduleSpecifier;
+
+	if (
+		ts.isCallExpression(node) &&
+		(node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+			(ts.isIdentifier(node.expression) &&
+				node.expression.text === 'require'))
+	)
+		return node.arguments[0];
+
+	if (
+		ts.isImportTypeNode(node) &&
+		ts.isLiteralTypeNode(node.argument)
+	)
+		return node.argument.literal;
+}
+
 const markup_node = v.looseObject({
 	type: v.string(),
 	start: v.optional(v.number()),
@@ -123,41 +106,34 @@ const markup_node = v.looseObject({
 
 export type MarkupNode = v.InferOutput<typeof markup_node>;
 
-/** The nodes directly inside one, in its properties or their arrays. */
-const children_of = (node: MarkupNode): MarkupNode[] =>
-	Object.values(node)
-		.flatMap((child) => (Array.isArray(child) ? child : [child]))
-		.flatMap((child) => (v.is(markup_node, child) ? [child] : []));
+/** Markup and its expressions in parent-first order, without scripts or styles. */
+function markup_nodes(
+	fragment: MarkupNode,
+	line: (at: number) => number,
+) {
+	const found: {
+		node: MarkupNode;
+		parent: MarkupNode;
+		line: number;
+	}[] = [];
 
-/**
- * Every node of a component's markup with its 1-based line: elements,
- * attributes, text and the expressions inside them. Scripts and styles
- * are not markup. A node `skip` returns true for is left out, with
- * everything inside it.
- */
-export function markup_nodes(
-	file: string,
-	source: string,
-	skip: (node: MarkupNode) => boolean = () => false,
-): { node: MarkupNode; line: number }[] {
-	const root = parse(source, { modern: true, filename: file });
-	const found: { node: MarkupNode; line: number }[] = [];
+	function visit(parent: MarkupNode, inherited: number) {
+		for (const [key, value] of Object.entries(parent)) {
+			if (key === 'metadata') continue;
 
-	const visit = (node: MarkupNode, line: number) => {
-		if (skip(node)) return;
+			for (const node of Array.isArray(value) ? value : [value]) {
+				if (!v.is(markup_node, node)) continue;
 
-		const at =
-			node.start === undefined
-				? line
-				: source.slice(0, node.start).split('\n').length;
+				const at =
+					node.start === undefined ? inherited : line(node.start);
 
-		found.push({ node, line: at });
+				found.push({ node, parent, line: at });
+				visit(node, at);
+			}
+		}
+	}
 
-		for (const child of children_of(node)) visit(child, at);
-	};
-
-	for (const node of children_of(v.parse(markup_node, root.fragment)))
-		visit(node, 1);
+	visit(fragment, 1);
 
 	return found;
 }

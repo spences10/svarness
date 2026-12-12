@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'vite-plus/test';
-import { collect_imports } from './source.ts';
+import { parse_source } from './source.ts';
+
+const collect_imports = (file: string, text: string) =>
+	parse_source(file, text).imports;
 
 test('collects imports, re-exports, import types, dynamic imports, and require', () => {
 	const imports = collect_imports(

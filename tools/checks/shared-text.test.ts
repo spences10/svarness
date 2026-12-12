@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vite-plus/test';
 import { shared_text_findings, text_pieces } from './shared-text.ts';
+import { parse_source } from './source.ts';
 
 const texts = (file: string, source: string) =>
-	text_pieces(file, source).map((piece) => piece.text);
+	text_pieces(parse_source(file, source)).map((piece) => piece.text);
 
 test('reads string literals and template text from code', () => {
 	assert.deepEqual(

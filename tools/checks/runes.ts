@@ -1,5 +1,5 @@
 import ts from 'typescript6';
-import { line_of, script_regions } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 const runes_scopes: readonly string[] = [
 	'apps/web/src/',
@@ -22,26 +22,21 @@ export const no_effect_message =
  * App code derives state, reacts in handlers and sets up DOM work in
  * attachments instead. Returns the lines that create an effect.
  */
-export function effect_lines(file: string, source: string): number[] {
+export function effect_lines({ scripts }: ParsedSource): number[] {
 	const lines: number[] = [];
 
-	for (const region of script_regions(file, source)) {
-		const visit = (node: ts.Node) => {
-			if (ts.isIdentifier(node) && node.text === '$effect') {
-				const parent = node.parent;
+	for (const { nodes, line_of } of scripts) {
+		for (const node of nodes) {
+			if (!ts.isIdentifier(node) || node.text !== '$effect') continue;
+			const parent = node.parent;
 
-				const allowed =
-					ts.isPropertyAccessExpression(parent) &&
-					(parent.name === node ||
-						effect_queries.has(parent.name.text));
+			const allowed =
+				ts.isPropertyAccessExpression(parent) &&
+				(parent.name === node ||
+					effect_queries.has(parent.name.text));
 
-				if (!allowed) lines.push(line_of(source, region, node));
-			}
-
-			ts.forEachChild(node, visit);
-		};
-
-		visit(region.parsed);
+			if (!allowed) lines.push(line_of(node));
+		}
 	}
 
 	return lines;

@@ -5,10 +5,11 @@ import {
 	top_level_names,
 	type Declared,
 } from './declarations.ts';
+import { parse_source } from './source.ts';
 
 const names = (file: string, source: string) =>
-	top_level_names(file, source).map(({ name, exported }) =>
-		exported ? `export ${name}` : name,
+	top_level_names(parse_source(file, source)).map(
+		({ name, exported }) => (exported ? `export ${name}` : name),
 	);
 
 test('reads every kind of top-level declaration, exported or not', () => {

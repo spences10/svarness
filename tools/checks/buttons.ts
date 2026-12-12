@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { markup_nodes } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 /**
  * The browser twin is the terminal's twin: what a key or drag-and-drop
@@ -58,11 +58,10 @@ const button = v.looseObject({
 });
 
 /** 1-based lines of each `<button>` without `aria-keyshortcuts`. */
-export function unnamed_button_lines(
-	file: string,
-	source: string,
-): number[] {
-	return markup_nodes(file, source).flatMap(({ node, line }) => {
+export function unnamed_button_lines({
+	markup,
+}: ParsedSource): number[] {
+	return markup.flatMap(({ node, line }) => {
 		if (!v.is(button, node)) return [];
 
 		const named = node.attributes.some(

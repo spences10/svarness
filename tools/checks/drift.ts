@@ -33,6 +33,7 @@ import {
 	twin_app_of,
 	type TextPiece,
 } from './shared-text.ts';
+import type { ParsedSource } from './source.ts';
 
 /**
  * Checks for the same thing kept in two places, or a key it should name
@@ -230,18 +231,17 @@ export type DriftSources = {
  * the package or app it belongs to.
  */
 export function collect_drift(
-	{
-		file,
-		owner,
-		text,
-	}: { file: string; owner: string; text: string },
+	input: ParsedSource,
+	owner: string,
 	into: DriftSources,
 ) {
+	const { file } = input;
+
 	if (
 		in_button_key_scope(file) &&
 		!button_key_exempt.some((entry) => entry.path === file)
 	) {
-		for (const line of unnamed_button_lines(file, text))
+		for (const line of unnamed_button_lines(input))
 			into.buttons.push({
 				check: 'button_keys',
 				key: file,
@@ -255,7 +255,7 @@ export function collect_drift(
 		in_raw_tag_scope(file) &&
 		!raw_tag_exempt.some((entry) => entry.path === file)
 	) {
-		for (const line of raw_tag_lines(file, text))
+		for (const line of raw_tag_lines(input))
 			into.apps.push({
 				check: 'raw_tags',
 				key: file,
@@ -270,7 +270,7 @@ export function collect_drift(
 	if (
 		app &&
 		!renderer_only_exempt.some((entry) => entry.path === file) &&
-		!touches_renderer(file, text, app)
+		!touches_renderer(input, app)
 	)
 		into.apps.push({
 			check: 'renderer_only',
@@ -281,12 +281,12 @@ export function collect_drift(
 		});
 
 	if (twin_app_of(file)) {
-		for (const piece of text_pieces(file, text))
+		for (const piece of text_pieces(input))
 			into.texts.push({ ...piece, file });
 	}
 
 	if (!vendored_paths.some((prefix) => file.startsWith(prefix))) {
-		for (const declared of top_level_names(file, text))
+		for (const declared of top_level_names(input))
 			into.declared.push({ ...declared, file, owner });
 	}
 }

@@ -1,7 +1,7 @@
 import ts from 'typescript6';
 import type { DriftFinding } from './drift.ts';
 import * as v from 'valibot';
-import { line_of, markup_nodes, script_regions } from './source.ts';
+import type { MarkupNode, ParsedSource } from './source.ts';
 
 /** Text at least this long, written in both apps, is reported. */
 export const shared_text_length = 12;
@@ -49,11 +49,11 @@ function is_specifier(node: ts.Node) {
 	return false;
 }
 
-function script_text(file: string, source: string): TextPiece[] {
+function script_text({ scripts }: ParsedSource): TextPiece[] {
 	const found: TextPiece[] = [];
 
-	for (const region of script_regions(file, source)) {
-		const visit = (node: ts.Node) => {
+	for (const { nodes, line_of } of scripts) {
+		for (const node of nodes) {
 			if (
 				(ts.isStringLiteral(node) ||
 					ts.isNoSubstitutionTemplateLiteral(node) ||
@@ -64,13 +64,9 @@ function script_text(file: string, source: string): TextPiece[] {
 			)
 				found.push({
 					text: node.text,
-					line: line_of(source, region, node),
+					line: line_of(node),
 				});
-
-			ts.forEachChild(node, visit);
-		};
-
-		visit(region.parsed);
+		}
 	}
 
 	return found;
@@ -107,10 +103,16 @@ const written = v.union([
 ]);
 
 /** Markup text, attribute values and strings in markup expressions. */
-function markup_text(file: string, source: string): TextPiece[] {
-	return markup_nodes(file, source, (node) =>
-		v.is(styling, node),
-	).flatMap(({ node, line }) => {
+function markup_text({ markup }: ParsedSource): TextPiece[] {
+	const skipped = new Set<MarkupNode>();
+
+	return markup.flatMap(({ node, parent, line }) => {
+		if (skipped.has(parent) || v.is(styling, node)) {
+			skipped.add(node);
+
+			return [];
+		}
+
 		const text = v.safeParse(written, node);
 
 		return text.success ? [{ text: text.output, line }] : [];
@@ -122,14 +124,8 @@ function markup_text(file: string, source: string): TextPiece[] {
  * literals, and for a component its markup text and attribute values.
  * Import specifiers, type-level strings and CSS are left out.
  */
-export function text_pieces(
-	file: string,
-	source: string,
-): TextPiece[] {
-	const pieces = [
-		...script_text(file, source),
-		...(file.endsWith('.svelte') ? markup_text(file, source) : []),
-	];
+export function text_pieces(input: ParsedSource): TextPiece[] {
+	const pieces = [...script_text(input), ...markup_text(input)];
 
 	return pieces.flatMap(({ text, line }) => {
 		const clean = normal(text);

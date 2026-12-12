@@ -1,6 +1,6 @@
 import ts from 'typescript6';
 import { external_property_names } from './policy.ts';
-import { line_of, script_regions } from './source.ts';
+import type { ParsedSource } from './source.ts';
 
 export type NamingIssue = { line: number; message: string };
 
@@ -220,25 +220,20 @@ function check_node(node: ts.Node, context: Context) {
  * use PascalCase. Object-literal keys and third-party names are left
  * alone, since they often belong to a library's API.
  */
-export function naming_issues(
-	file: string,
-	source: string,
-): NamingIssue[] {
+export function naming_issues({
+	file,
+	scripts,
+}: ParsedSource): NamingIssue[] {
 	const issues: NamingIssue[] = [];
 
-	for (const region of script_regions(file, source)) {
+	for (const { nodes, line_of } of scripts) {
 		const context: Context = {
 			file,
 			report: (node, message) =>
-				issues.push({ line: line_of(source, region, node), message }),
+				issues.push({ line: line_of(node), message }),
 		};
 
-		const visit = (node: ts.Node) => {
-			check_node(node, context);
-			ts.forEachChild(node, visit);
-		};
-
-		visit(region.parsed);
+		for (const node of nodes) check_node(node, context);
 	}
 
 	return issues;

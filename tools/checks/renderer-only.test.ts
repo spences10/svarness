@@ -4,6 +4,7 @@ import {
 	renderer_only_app,
 	touches_renderer,
 } from './renderer-only.ts';
+import { parse_source } from './source.ts';
 
 test('app .ts files outside primitives/ are read, tests and types too', () => {
 	assert.equal(
@@ -40,10 +41,13 @@ test('app .ts files outside primitives/ are read, tests and types too', () => {
 	);
 });
 
-test('a terminal file importing OpenTUI or the host touches the renderer', () => {
-	const touches = (source: string) =>
-		touches_renderer('apps/terminal/src/a.ts', source, 'terminal');
+const touches = (source: string) =>
+	touches_renderer(
+		parse_source('apps/terminal/src/a.ts', source),
+		'terminal',
+	);
 
+test('a terminal file importing OpenTUI or the host touches the renderer', () => {
 	assert.ok(touches("import { x } from 'opentui-svelte';"));
 	assert.ok(touches("import { y } from '@opentui/core';"));
 	assert.ok(touches("import { readFileSync } from 'node:fs';"));
@@ -55,9 +59,6 @@ test('a terminal file importing OpenTUI or the host touches the renderer', () =>
 });
 
 test('a terminal file with logic only is reported', () => {
-	const touches = (source: string) =>
-		touches_renderer('apps/terminal/src/a.ts', source, 'terminal');
-
 	assert.ok(
 		!touches(
 			"import { wrap } from '@svarness/view';\nexport const a = { process: 1 }.process;\nexport const b = 'process';",
@@ -68,18 +69,21 @@ test('a terminal file with logic only is reported', () => {
 });
 
 test('a browser file using the DOM, the browser or a component touches the renderer', () => {
-	const touches = (source: string) =>
-		touches_renderer('apps/web/src/client/a.ts', source, 'web');
+	const browser = (source: string) =>
+		touches_renderer(
+			parse_source('apps/web/src/client/a.ts', source),
+			'web',
+		);
 
-	assert.ok(touches('export const w = window.innerWidth;'));
-	assert.ok(touches('export const r = await fetch("/api");'));
-	assert.ok(touches('export const f = (e: KeyboardEvent) => e.key;'));
-	assert.ok(touches("import App from './app.svelte';"));
+	assert.ok(browser('export const w = window.innerWidth;'));
+	assert.ok(browser('export const r = await fetch("/api");'));
+	assert.ok(browser('export const f = (e: KeyboardEvent) => e.key;'));
+	assert.ok(browser("import App from './app.svelte';"));
 	assert.ok(
-		!touches("import { fs } from 'node:fs';\nexport const a = 1;"),
+		!browser("import { fs } from 'node:fs';\nexport const a = 1;"),
 	);
 	assert.ok(
-		!touches(
+		!browser(
 			"import { markdown } from '@svarness/markdown';\nexport const a = { fetch: 1 }.fetch;",
 		),
 	);
