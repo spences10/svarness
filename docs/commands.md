@@ -104,6 +104,15 @@ the tool result. It is a tool for the model: there is no slash command
 for it. Source:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
+In the terminal and browser twin, each completed call has a `codemode`
+row with its status and duration. Click the row or press Ctrl+O for
+the newest output. The row shows highlighted JavaScript, then the
+result with JSON highlighting when applicable. Failed calls open
+automatically. The script and result are masked for secrets before
+being shown and saved. See
+[command-view.svelte](../packages/ui/src/command-view.svelte) and
+[reply-telemetry.ts](../packages/core/src/reply-telemetry.ts).
+
 ## Unknown commands
 
 `/name` with no handler fails with "Unknown command"; `/` alone is

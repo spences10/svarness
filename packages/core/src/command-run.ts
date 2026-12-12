@@ -19,6 +19,9 @@ export const command_marker = (index: number) =>
 export function command_note(run: CommandRun) {
 	const name = `\`${run.command.replace(/\s+/g, ' ').slice(0, 200)}\``;
 
+	if (run.tool === 'codemode')
+		return run.exit_code ? 'Codemode failed.' : 'Ran `codemode`.';
+
 	switch (run.status) {
 		// Declined and blocked: only in sessions saved while commands were
 		// reviewed.
@@ -75,23 +78,28 @@ export type CommandFlow = {
 	signal: AbortSignal;
 };
 
+export function append_command(reply: ChatMessage, card: CommandRun) {
+	// Read back the proxy so streamed output updates the card.
+	reply.commands ??= [];
+	reply.commands.push(card);
+	reply.text += command_marker(reply.commands.length - 1);
+
+	return reply.commands.at(-1)!;
+}
+
 export async function run_command({
 	runner,
 	reply,
 	request,
 	signal,
 }: CommandFlow): Promise<{ text: string; is_error: boolean }> {
-	// Assign then read back: `??=` would return the raw array, not the proxy.
-	reply.commands ??= [];
-	reply.commands.push({
+	const run = append_command(reply, {
 		command: request.command,
 		cwd: runner.cwd,
 		status: 'running',
 		started_at: Date.now(),
 		output: '',
 	});
-	const run = reply.commands.at(-1)!;
-	reply.text += command_marker(reply.commands.length - 1);
 
 	let shown = '';
 	let timer: ReturnType<typeof setTimeout> | undefined;

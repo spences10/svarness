@@ -34,7 +34,7 @@ Handler: `onKeyPress` in
 | x in the panel               | Stop the selected agent                                                          |
 | Esc in the panel             | Return from an agent to its picker row, or close the picker                      |
 | Ctrl+T                       | Toggle all activity, thinking blocks, compaction summaries and long user prompts |
-| Ctrl+O                       | Open or close the output of the newest command                                   |
+| Ctrl+O                       | Open or close the newest shell or codemode output                                |
 | Ctrl+P                       | Pin the newest live widget still in its reply                                    |
 | Ctrl+X                       | Unpin the newest pinned widget                                                   |
 | F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                     |

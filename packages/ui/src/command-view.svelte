@@ -15,6 +15,7 @@
 		type CodeColors,
 		type SourceRow,
 	} from '@svarness/view';
+	import Code from './code.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 	import { reveal_rows } from './reveal-rows.svelte.ts';
@@ -87,6 +88,9 @@
 		/>
 		{#if run.error}<Text fg={theme.danger} content={run.error} />{/if}
 		{#if count}
+			{#if run.script}
+				<Code code={run.script} info="javascript" {theme} />
+			{/if}
 			<Text fg={theme.muted} content={output_summary(run)} />
 			{#if tail.hidden}
 				<Text

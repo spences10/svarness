@@ -50,6 +50,15 @@ test('anything that is not clearly one file stays plain', () => {
 		expect(language(command), command).toBeUndefined();
 });
 
+test('codemode highlights JSON but leaves mixed output and errors plain', () => {
+	const run = { ...ran('codemode', '{"files":2}'), tool: 'codemode' };
+	expect(source_output(run)?.language).toBe('json');
+	expect(
+		source_output({ ...run, output: 'log\n[1]' }),
+	).toBeUndefined();
+	expect(source_output({ ...run, exit_code: 1 })).toBeUndefined();
+});
+
 test('a failed, running, tool or cut output stays plain', () => {
 	const base = ran('cat a.ts');
 

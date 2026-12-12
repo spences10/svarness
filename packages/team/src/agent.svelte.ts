@@ -159,7 +159,9 @@ export class Agent {
 		return {
 			text:
 				(reply && report_text(reply)) || '(The reply has no text.)',
-			commands: reply?.commands?.map((c) => ({ ...c })),
+			commands: reply?.commands
+				?.filter((c) => c.tool !== 'codemode')
+				.map((c) => ({ ...c })),
 		};
 	}
 

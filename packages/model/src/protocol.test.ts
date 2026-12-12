@@ -531,6 +531,13 @@ for (const info of [
 				on_event: events_of({
 					text: (e) => output.push(e.delta),
 					tool_start: (e) => status.push(e.name),
+					tool_end: (e) => {
+						if (e.name === 'codemode')
+							expect(e.detail).toMatchObject({
+								script: code,
+								output: '2',
+							});
+					},
 				}),
 			}),
 		);

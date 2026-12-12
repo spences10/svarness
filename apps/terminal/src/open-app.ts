@@ -241,6 +241,7 @@ function start_app({
 		live,
 		{
 			model: input.demo?.model ?? live!.model,
+			redact: log_redactor(input.live, access),
 			writer: tools.writer,
 			...local_ports(input.cwd, settings),
 			...settings.turn_options,

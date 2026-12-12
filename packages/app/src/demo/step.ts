@@ -17,7 +17,11 @@ export type StepContext = {
 	// Streams reasoning, so the Thinking block shows. `pause` waits after it.
 	think: (text: string, pause?: number) => Promise<void>;
 	// One tool call, reported like the live model reports it.
-	run: (name: string, fn: () => Promise<string>) => Promise<string>;
+	run: (
+		name: string,
+		fn: () => Promise<string>,
+		args?: Record<string, string>,
+	) => Promise<string>;
 	// The step's heading line.
 	head: () => Promise<void>;
 	// The closing "Next: ..." line.

@@ -81,11 +81,11 @@ export type ToolRecord = {
 	result_bytes: number;
 };
 
-// What a tool call was given and returned, for the observability log. Not
-// part of ToolRecord: it is not saved with the conversation.
+// Raw details for the log and codemode card. Never part of ToolRecord.
 export type ToolDetail = {
-	// The call's arguments as JSON text.
 	arguments: string;
+	// Validated codemode input, before display masking.
+	script?: string;
 	output: string;
 };
 

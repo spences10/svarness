@@ -13,19 +13,20 @@ export type CommandStatus =
 	| 'declined'
 	| 'blocked';
 
-// One shell command the model ran during a reply.
+// One shell command or tool output card in a reply.
 export type CommandRun = {
 	command: string;
 	// The folder it runs in; empty for a tool call.
 	cwd: string;
-	// Only in sessions saved while tool calls were reviewed: the extension
-	// tool that was called. `command` is then its name and arguments.
+	// For tools, command is a label, not a shell command.
 	tool?: string;
+	// Codemode source for display only, never included in the label.
+	script?: string;
 	status: CommandStatus;
 	// Absent until it ends; null when a signal ended it. A saved tool call
 	// has 0 when it worked and 1 when it reported an error.
 	exit_code?: number | null;
-	// The last 16 KB of stdout and stderr, as they arrived.
+	// Shell output tail or the tool result.
 	output: string;
 	started_at?: number;
 	ended_at?: number;

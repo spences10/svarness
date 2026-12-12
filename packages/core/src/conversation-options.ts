@@ -16,6 +16,8 @@ import type { ChangeReporter } from './turn-checks.ts';
 
 export type ConversationOptions = {
 	model: ChatModel;
+	// Masks secrets before a tool's script or result enters the transcript.
+	redact?: (text: string) => string;
 	writer?: WorkspaceWriter;
 	checker?: Checker;
 	// Read at the end of each turn, so it can follow a setting.

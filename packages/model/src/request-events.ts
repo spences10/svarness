@@ -4,6 +4,7 @@ import type {
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
 import type { ReplyEvent, RequestRecord } from '@svarness/core';
+import { workspace_input } from './tools/workspace.ts';
 
 type RequestEvent = { type: 'request' } & RequestRecord;
 
@@ -66,6 +67,9 @@ export const finished_tool = (
 	),
 	detail: {
 		arguments: JSON.stringify(call.arguments ?? {}),
+		...(call.name === 'codemode' && {
+			script: workspace_input(call, 'code'),
+		}),
 		output: result.content
 			.flatMap((block) => (block.type === 'text' ? [block.text] : []))
 			.join('\n'),

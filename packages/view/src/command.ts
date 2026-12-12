@@ -4,7 +4,7 @@ import type {
 	CommandRun,
 	FileChange,
 } from '@svarness/core';
-import { seconds } from './format.ts';
+import { duration_text, seconds } from './format.ts';
 import {
 	change_labels,
 	command_failed_label,
@@ -70,8 +70,10 @@ export function command_detail(run: CommandRun) {
 	)
 		parts.push(`exit ${run.exit_code}`);
 
-	if (run.started_at !== undefined && run.ended_at !== undefined)
-		parts.push(seconds(run.ended_at - run.started_at));
+	if (run.started_at !== undefined && run.ended_at !== undefined) {
+		const elapsed = run.ended_at - run.started_at;
+		parts.push(run.tool ? duration_text(elapsed) : seconds(elapsed));
+	}
 
 	return parts.join(' · ');
 }

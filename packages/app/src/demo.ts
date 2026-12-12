@@ -191,6 +191,27 @@ function scripted_model(
 	};
 }
 
+function demo_detail(args: Record<string, string>, output: string) {
+	return {
+		arguments: JSON.stringify(args),
+		script: args.code,
+		output,
+	};
+}
+
+async function stream_demo(
+	kind: 'text' | 'thinking',
+	text: string,
+	on_event: ReplyInput['on_event'],
+	signal: AbortSignal,
+) {
+	for (const word of text.match(/\S+\s*/g) ?? []) {
+		signal.throwIfAborted();
+		on_event({ type: kind, delta: word });
+		await sleep(8);
+	}
+}
+
 export async function create_demo() {
 	const cwd = await mkdtemp(join(tmpdir(), 'svarness-demo-'));
 	const cleanup = () => rm(cwd, { recursive: true, force: true });
@@ -209,24 +230,12 @@ export async function create_demo() {
 	let last = 0;
 	let calls = 0;
 
-	async function stream(
-		kind: 'text' | 'thinking',
-		text: string,
-		on_event: ReplyInput['on_event'],
-		signal: AbortSignal,
-	) {
-		for (const word of text.match(/\S+\s*/g) ?? []) {
-			signal.throwIfAborted();
-			on_event({ type: kind, delta: word });
-			await sleep(8);
-		}
-	}
-
 	// One tool call, reported like the live model reports it.
 	async function tool(
 		on_event: ReplyInput['on_event'],
 		name: string,
 		run: () => Promise<string>,
+		args?: Record<string, string>,
 	) {
 		const call_id = `demo-${++calls}`;
 		const started_at = Date.now();
@@ -240,6 +249,7 @@ export async function create_demo() {
 			return result;
 		} catch (error) {
 			is_error = true;
+			result = error instanceof Error ? error.message : String(error);
 			throw error;
 		} finally {
 			on_event({
@@ -250,6 +260,7 @@ export async function create_demo() {
 				ended_at: Date.now(),
 				is_error,
 				result_bytes: result.length,
+				detail: args && demo_detail(args, result),
 			});
 		}
 	}
@@ -267,10 +278,10 @@ export async function create_demo() {
 			has_git,
 			say,
 			async think(text, pause = 0) {
-				await stream('thinking', text, on_event, signal);
+				await stream_demo('thinking', text, on_event, signal);
 				await sleep(pause);
 			},
-			run: (name, fn) => tool(on_event, name, fn),
+			run: (name, fn, args) => tool(on_event, name, fn, args),
 			head: () =>
 				say(
 					`**Step ${n} of ${tour.length} · ${tour[n - 1].title}**\n\n`,
@@ -294,7 +305,9 @@ export async function create_demo() {
 		const { messages, signal, on_event, on_change } = input;
 		signal.throwIfAborted();
 
-		const say: Say = (text) => stream('text', text, on_event, signal);
+		const say: Say = (text) =>
+			stream_demo('text', text, on_event, signal);
+
 		const users = messages.filter((m) => m.role === 'user');
 		const prompt = (users.at(-1)?.text ?? '').trim();
 		const attached = users.at(-1)?.images;

@@ -21,6 +21,15 @@ export const shell: Step = async (ctx) => {
 		return text;
 	});
 
+	const code =
+		"const files = await tools.list({path: '.'});\nreturn { entries: files.split('\\n').length };";
+
+	await run(
+		'codemode',
+		() => ctx.tools.codemode(code, ctx.input.signal),
+		{ code },
+	);
+
 	await say(
 		[
 			'Each command stays in place as it finishes. Click it for output, or press Ctrl+O for the newest output.',
@@ -29,7 +38,7 @@ export const shell: Step = async (ctx) => {
 			'- Hidden env vars (F2) lists the variables taken out of its environment, such as tokens and keys.',
 			'- A command stops after its time limit, and the model reads the end of long output.',
 			'',
-			'Try: `run a command` again, then Ctrl+O to fold the output.',
+			'Codemode runs JavaScript instead of a shell command. Open its row to see the highlighted script and result.',
 			'',
 			next(),
 		].join('\n'),

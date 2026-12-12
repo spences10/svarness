@@ -134,6 +134,14 @@ test(
 
 			expect(closed).toMatch(/Ran \$ (git status --short|ls) exit 0/);
 			expect(closed).toContain('A command runs at once');
+			expect(closed).toContain('▸ Ran codemode');
+			ui.mockInput.pressKey('o', { ctrl: true });
+
+			const open = await ui.waitForFrame((s) =>
+				s.includes('"entries":'),
+			);
+
+			expect(open).toContain('const files = await tools.list');
 		}),
 	30_000,
 );

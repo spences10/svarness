@@ -75,6 +75,51 @@ function chat_for(commands: string[]) {
 	return { chat, ran, results, inputs };
 }
 
+test('codemode masks source and result, leaving only a note in transcript text and no shell telemetry', async () => {
+	const chat = new Conversation({
+		redact: (text) => text.replaceAll('secret', 'masked'),
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'Before.' });
+				on_event({
+					type: 'tool_end',
+					name: 'codemode',
+					call_id: 'one',
+					started_at: 2,
+					ended_at: 9,
+					is_error: true,
+					result_bytes: 6,
+					detail: {
+						arguments: JSON.stringify({ code: 'throw "secret"' }),
+						script: 'throw "secret"',
+						output: 'secret',
+					},
+				});
+				on_event({ type: 'text', delta: 'After.' });
+			},
+		},
+	});
+
+	await chat.send('go');
+	const reply = chat.messages[1];
+
+	expect(reply.commands).toMatchObject([
+		{
+			tool: 'codemode',
+			script: 'throw "masked"',
+			output: 'masked',
+			exit_code: 1,
+		},
+	]);
+	expect(reply.telemetry?.commands).toBeUndefined();
+	expect(reply.telemetry?.tools).toHaveLength(1);
+	expect(JSON.stringify(reply)).not.toContain('secret');
+	expect(transcript_text(reply)).toBe(
+		'Before.\n\n_Codemode failed._\n\nAfter.',
+	);
+	expect(report_text(reply)).not.toContain('masked');
+});
+
 test('commands run at once and show in the reply', async () => {
 	const { chat, ran, results } = chat_for(['ls', 'false']);
 

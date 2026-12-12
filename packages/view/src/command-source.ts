@@ -73,8 +73,19 @@ export function source_output(
 		'command' | 'tool' | 'status' | 'exit_code' | 'output'
 	>,
 ): SourceOutput | undefined {
-	if (run.tool || run.status !== 'done' || run.exit_code !== 0)
-		return undefined;
+	if (run.status !== 'done' || run.exit_code !== 0) return undefined;
+
+	if (run.tool === 'codemode') {
+		try {
+			JSON.parse(run.output);
+
+			return { language: 'json', numbered: false };
+		} catch {
+			return undefined;
+		}
+	}
+
+	if (run.tool) return undefined;
 
 	if (!run.output || run.output.length >= max_output_chars)
 		return undefined;

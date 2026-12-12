@@ -294,6 +294,53 @@ test('only the newest command card names Ctrl+O', async () => {
 	expect(frame.match(/\^O/g)).toHaveLength(1);
 });
 
+test.each([44, 110])(
+	'codemode shows highlighted JavaScript and JSON at %i columns',
+	async (width) => {
+		await using ui = await render_transcript({
+			width,
+			messages: [
+				{
+					role: 'assistant',
+					text: 'Before.\n\n_Ran `codemode`._\n\nAfter.',
+					commands: [
+						{
+							command: 'codemode',
+							tool: 'codemode',
+							cwd: '',
+							status: 'done',
+							exit_code: 0,
+							script: 'return { count: 2 };',
+							output: '{"count":2}',
+						},
+					],
+				},
+			],
+		});
+
+		const closed = await ui.frame('▸ Ran codemode');
+		expect(closed).not.toContain('return');
+		await click_on(ui, closed, 'Ran codemode');
+
+		const open = await ui.frame('"count":2');
+
+		expect(open).toMatch(
+			/Before\..*▾ Ran codemode.*return .*Output .*"count":2.*After\./s,
+		);
+		await ui.renderOnce();
+
+		const spans = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans);
+
+		expect(
+			spans.find((s) => s.text.trim() === 'return')?.fg.toInts(),
+		).toEqual(RGBA.fromHex(themes[0].syntax.keyword).toInts());
+		ui.ctrl('o');
+		await ui.gone('"count":2');
+	},
+);
+
 // The colours of "export" in the opened output of one command.
 async function export_colours(command: string, width: number) {
 	await using ui = await commands(

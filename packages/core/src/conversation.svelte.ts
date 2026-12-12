@@ -49,11 +49,7 @@ import {
 import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
 import { anchored } from './transcript.ts';
-import {
-	applied_paths,
-	run_turn_checks,
-	type ChangeReporter,
-} from './turn-checks.ts';
+import { applied_paths, run_turn_checks } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
 import { view_port } from './view-run.ts';
@@ -98,7 +94,7 @@ export class Conversation {
 	#writer?: WorkspaceWriter;
 	#checker?: Checker;
 	#check: () => readonly string[] | undefined;
-	#report?: ChangeReporter;
+	#report: ConversationOptions['report'];
 	#context: () => ContextStore | undefined;
 	#turn?: AbortController;
 	#disposed = false;
@@ -115,6 +111,7 @@ export class Conversation {
 	#extra: () => readonly ExtraTool[];
 	#hooks: () => ToolHooks | undefined;
 	#next_widget = 1;
+	#redact: ConversationOptions['redact'];
 	// The reply record of each widget a reply started.
 	#records = new Map<number, WidgetRecord>();
 	// The reply a widget pinned now would belong to.
@@ -122,6 +119,7 @@ export class Conversation {
 
 	constructor(options: ConversationOptions) {
 		this.#model = options.model;
+		this.#redact = options.redact;
 		this.side = new SideRequests(options.model);
 		this.#suggestion = new Suggestion(
 			options.model,
@@ -319,7 +317,7 @@ export class Conversation {
 			this.activity = event.name;
 		else if (event.type === 'skill' || event.type === 'read')
 			record_read(reply, event);
-		else record_telemetry(reply, event);
+		else record_telemetry(reply, event, this.#redact);
 
 		if (event.type === 'tool_end') this.activity = undefined;
 	}
