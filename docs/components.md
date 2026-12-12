@@ -34,4 +34,4 @@ place small live components with directives. A leaf is one line,
 Source:
 [packages/directives/src/specs.ts](../packages/directives/src/specs.ts),
 [packages/markdown/src/policy.ts](../packages/markdown/src/policy.ts),
-[apps/terminal/src/directives](../apps/terminal/src/directives).
+[packages/ui/src/directive.svelte](../packages/ui/src/directive.svelte).

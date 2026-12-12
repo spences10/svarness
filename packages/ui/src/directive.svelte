@@ -1,0 +1,72 @@
+<script module lang="ts">
+	import type { DirectiveArgs } from '@svarness/directives';
+	import { read_directive } from '@svarness/view';
+	import type { Component, Snippet } from 'svelte';
+	import Callout from './callout.svelte';
+	import ChangeView from './change-view.svelte';
+	import Chart from './chart.svelte';
+	import CheckView from './check-view.svelte';
+	import CommandView from './command-view.svelte';
+	import Details from './details.svelte';
+	import Markdown from './markdown.svelte';
+	import {
+		get_primitives,
+		type DirectiveProps,
+	} from './primitives.ts';
+	import Progress from './progress.svelte';
+	import SkillView from './skill-view.svelte';
+	import Tree from './tree.svelte';
+	import Usage from './usage.svelte';
+	import WidgetView from './widget-view.svelte';
+
+	// A view is different: each app supplies its own isolated host.
+	const directive_renderers = new Map<
+		string,
+		Component<DirectiveProps & { args: DirectiveArgs }>
+	>([
+		['callout', Callout],
+		['chart', Chart],
+		['tree', Tree],
+		['progress', Progress],
+		['details', Details],
+		['usage', Usage],
+		['change', ChangeView],
+		['check', CheckView],
+		['command', CommandView],
+		['widget', WidgetView],
+		['skill', SkillView],
+	]);
+</script>
+
+<script lang="ts">
+	let {
+		node,
+		theme,
+		streaming = false,
+		view,
+	}: DirectiveProps & { view: Snippet<[DirectiveArgs]> } = $props();
+
+	const { Text } = get_primitives();
+
+	const { name, spec, container, checked } = $derived(
+		read_directive(node),
+	);
+
+	const Draw = $derived(directive_renderers.get(name));
+</script>
+
+{#if checked.ok && name === 'view'}
+	{@render view(checked.args)}
+{:else if checked.ok && Draw}
+	<Draw {node} args={checked.args} {theme} {streaming} />
+{:else if !spec?.internal}
+	<Text
+		role="paragraph"
+		fg={theme.muted}
+		wrap
+		content={`⚠ ::${name}: ${checked.ok ? 'no component' : checked.error}`}
+	/>
+	{#if container}
+		<Markdown {node} {theme} {streaming} />
+	{/if}
+{/if}
