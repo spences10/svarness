@@ -69,7 +69,18 @@ export type ExtensionTool = {
 	): Promise<{ text: string; is_error?: boolean }>;
 };
 
-// Colours not supplied by the extension come from a built-in theme.
+type ExtensionSyntaxToken =
+	| 'keyword'
+	| 'string'
+	| 'number'
+	| 'comment'
+	| 'function'
+	| 'type'
+	| 'punctuation'
+	| 'operator'
+	| 'variable';
+
+// Fields not supplied by the extension come from a built-in theme.
 export type ExtensionTheme = {
 	name: string;
 	base?: string;
@@ -83,20 +94,16 @@ export type ExtensionTheme = {
 	warning?: string;
 	danger?: string;
 	user?: string;
-	syntax?: Partial<
-		Record<
-			| 'keyword'
-			| 'string'
-			| 'number'
-			| 'comment'
-			| 'function'
-			| 'type'
-			| 'punctuation'
-			| 'operator'
-			| 'variable',
-			string
-		>
+	syntax?: Partial<Record<ExtensionSyntaxToken, string>>;
+	styles?: Partial<
+		Record<ExtensionSyntaxToken, { bold?: boolean; italic?: boolean }>
 	>;
+	// Browser twin only. The terminal emulator chooses its own font.
+	typography?: {
+		family?: string;
+		ligatures?: boolean;
+		weight?: number;
+	};
 	markup?: Partial<
 		Record<'link' | 'list' | 'quote' | 'code', string>
 	>;

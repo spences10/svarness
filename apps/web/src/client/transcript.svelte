@@ -134,7 +134,7 @@
 				{messages}
 				{compact}
 				replying={busy}
-				theme={css_code_colors}
+				theme={{ ...css_code_colors, styles: theme?.styles }}
 				user_lines={40}
 				onpin={(id) => app.pin?.(id)}
 			>

@@ -15,7 +15,7 @@
 		output_toggle,
 		source_output,
 		source_rows,
-		token_color,
+		token_style,
 		type CodeColors,
 	} from '@svarness/view';
 	import { get_primitives } from './primitives.ts';
@@ -134,7 +134,7 @@
 					<Text fg={theme.text} pre
 						><Span fg={theme.muted}>{row.gutter}</Span
 						>{#each row.segments as segment, j (j)}<Span
-								fg={token_color(segment.token, theme)}
+								{...token_style(segment.token, theme)}
 								>{segment.text}</Span
 							>{/each}</Text
 					>

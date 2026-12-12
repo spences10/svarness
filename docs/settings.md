@@ -187,6 +187,12 @@ it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.
 
+All [built-in themes](../packages/view/src/theme.ts) italicise
+keywords and comments and show function names in bold. The browser
+twin uses the browser's monospace font and its default ligatures
+([app.css](../apps/web/src/client/app.css)). The terminal emulator
+controls its own font and ligatures.
+
 ### Personal themes
 
 Ask the harness to make a

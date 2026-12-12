@@ -187,16 +187,33 @@ export default function (svarness: ExtensionApi) {
 		background: '#182024',
 		accent: '#86d5bd',
 		syntax: { keyword: '#ebbd88' },
+		styles: { keyword: { bold: true }, comment: { italic: true } },
+		typography: {
+			family: 'Victor Mono',
+			weight: 400,
+			ligatures: true,
+		},
 	});
 }
 ```
 
 Run `/reload` in the terminal, then pick `Desk` in `/theme` on either
-screen. Only `name` is required. Omitted colours come from `base`, a
-built-in palette (`Midnight` by default). Colours are `#RRGGBB`;
-`ExtensionTheme` in
-[api.ts](../apps/terminal/src/extensions/user/api.ts) lists the
-colour, syntax and Markdown fields.
+screen. Only `name` is required. Omitted fields come from `base`, a
+built-in theme (`Midnight` by default). Colours are `#RRGGBB`.
+
+`styles` uses the same token names as `syntax`. Each token can set
+`bold` and `italic` independently on both screens. In the browser
+twin, `typography` can override the local font family, weight (1
+to 1000) or ligatures independently. If `family` is omitted or
+unavailable, the browser uses its monospace font. Set `ligatures` to
+`false` to disable ligatures. Otherwise the font's
+[default ligatures](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-variant-ligatures)
+apply. The terminal emulator chooses its own font and ligatures. The
+font's italic face determines whether italic text looks cursive.
+
+See `ExtensionTheme` in
+[api.ts](../apps/terminal/src/extensions/user/api.ts) and the
+[theme validator](../packages/app/src/settings/registered-theme.ts).
 
 ### Ask the agent to change one
 

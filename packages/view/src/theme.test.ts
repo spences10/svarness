@@ -48,6 +48,19 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
+	test(`${theme.name} styles code without overriding the browser's monospace font`, () => {
+		expect(theme.styles).toMatchObject({
+			keyword: { italic: true },
+			comment: { italic: true },
+			function: { bold: true },
+		});
+		expect(theme_vars(theme)).toMatchObject({
+			'--mono': 'monospace',
+			'--font-weight': 'normal',
+			'--ligatures': 'normal',
+		});
+	});
+
 	test(`${theme.name} gives every syntax colour 4.5:1 contrast on both surfaces`, () => {
 		for (const surface of [theme.background, theme.surface]) {
 			for (const token of syntax_tokens) {
@@ -99,6 +112,40 @@ test('the terminal theme becomes CSS variables', () => {
 	expect(vars['--syntax-keyword']).toBe('#111111');
 	expect(vars['--link']).toBe('#222222');
 	expect(vars['--code']).toBe('#000008');
+});
+
+test('a theme can disable ligatures without choosing a font', () => {
+	const vars = theme_vars({
+		...themes[0],
+		typography: { ligatures: false },
+	});
+
+	expect(vars).toMatchObject({
+		'--mono': 'monospace',
+		'--ligatures': 'none',
+	});
+});
+
+test('switching to a plain theme resets browser typography', () => {
+	const vars = theme_vars({
+		...themes[0],
+		typography: {
+			family: 'Victor Mono',
+			weight: 450,
+			ligatures: false,
+		},
+	});
+
+	expect(vars).toMatchObject({
+		'--mono': '"Victor Mono", monospace',
+		'--font-weight': '450',
+		'--ligatures': 'none',
+	});
+	expect(theme_vars(themes[0])).toMatchObject({
+		'--mono': 'monospace',
+		'--font-weight': 'normal',
+		'--ligatures': 'normal',
+	});
 });
 
 test('light backgrounds are told apart from dark ones', () => {

@@ -183,6 +183,30 @@ test('a task list draws checkbox roles with their state', () => {
 	expect(out).toContain('aria-checked="false"');
 });
 
+test('the transcript applies token styles alongside CSS colours', () => {
+	const out = html(Transcript, {
+		messages: [
+			{
+				key: 1,
+				role: 'assistant',
+				text: '```ts\nconst n = 1; // note\n```',
+			},
+		],
+		busy: false,
+		theme: {
+			...themes[0],
+			styles: { keyword: { bold: true }, comment: { italic: true } },
+		},
+	});
+
+	expect(out).toContain(
+		'color:var(--syntax-keyword);font-weight:700">const</span>',
+	);
+	expect(out).toContain(
+		'color:var(--syntax-comment);font-style:italic">// note</span>',
+	);
+});
+
 test('code fences are highlighted with theme classes, and text is escaped', () => {
 	const out = markdown(
 		'```ts\nconst answer = 42; // <b>\n```\n\n```nope\n<i>x</i>\n```',

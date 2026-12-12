@@ -10,7 +10,7 @@ export const theme_field = (palettes = themes) =>
 	({
 		key: 'theme',
 		label: 'Theme',
-		hint: 'Colour palette for the terminal and browser twin.',
+		hint: 'Colours and syntax styles on both screens, and the browser font.',
 		kind: 'choice',
 		options: palettes.map(({ name }) => ({
 			value: name,

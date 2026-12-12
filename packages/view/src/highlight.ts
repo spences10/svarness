@@ -1,5 +1,5 @@
-import type { LanguageFactory, LanguageFn } from '@twinkleplop/core';
 import { tokenize as bash } from '@twinkleplop/bash';
+import type { LanguageFactory, LanguageFn } from '@twinkleplop/core';
 import { tokenize as css } from '@twinkleplop/css';
 import { tokenize as diff } from '@twinkleplop/diff-basic';
 import { tokenize as html } from '@twinkleplop/html';
@@ -12,7 +12,7 @@ import { tokenize as sql } from '@twinkleplop/sql';
 import { tokenize as svelte } from '@twinkleplop/svelte';
 import { tokenize as typescript } from '@twinkleplop/typescript';
 import { tokenize as yaml } from '@twinkleplop/yaml';
-import type { Theme } from './theme.ts';
+import type { CodeColors, SyntaxToken } from './theme.ts';
 
 const factories: Record<string, LanguageFactory> = {
 	typescript,
@@ -132,17 +132,21 @@ const diff_colors = {
 
 const diff_tokens = new Set(Object.keys(diff_colors));
 
-// The theme colour of a segment's token, or undefined for plain text.
-export function token_color(
+// Both renderers accept the same inline attributes. Plain text inherits them.
+export function token_style(
 	token: string | undefined,
-	theme: Pick<Theme, 'success' | 'danger' | 'warning' | 'syntax'>,
-): string | undefined {
-	if (!token) return undefined;
+	theme: CodeColors,
+) {
+	if (!token) return {};
 
-	if (token in diff_colors)
-		return theme[diff_colors[token as keyof typeof diff_colors]];
+	if (diff_tokens.has(token))
+		return {
+			fg: theme[diff_colors[token as keyof typeof diff_colors]],
+		};
 
-	return (theme.syntax as Record<string, string>)[token];
+	const group = token as SyntaxToken;
+
+	return { fg: theme.syntax[group], ...theme.styles?.[group] };
 }
 
 const group_of = new Map<string, string>();

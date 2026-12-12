@@ -114,7 +114,7 @@ export {
 export {
 	highlight,
 	language_of,
-	token_color,
+	token_style,
 	type Segment,
 } from './highlight.ts';
 
@@ -154,9 +154,9 @@ export {
 
 export {
 	parse_team_message,
-	user_message_parts,
 	team_message_changes,
 	team_message_title,
+	user_message_parts,
 	type TeamMessage,
 	type TeamSender,
 } from './team-message.ts';
