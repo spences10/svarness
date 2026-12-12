@@ -1,5 +1,116 @@
 # svarness
 
+## 0.7.0
+
+### Minor Changes
+
+- a3f1746: The agent can fix or amend your extensions when asked, and
+  a blocked call names the extension file it came from.
+- 17756d3: Set where the database is kept in F2 settings; F2 shows the
+  file in use and its source.
+- fd51deb: Enter during a reply now steers the running turn and
+  Ctrl+Enter queues; a new setting swaps them.
+- 3086ba9: `svarness eval run` and `compare` measure models on your
+  own project's cases, which can start from a git commit.
+- 403a0a5: `/eval save` turns the latest turn that changed files into
+  an eval case for `svarness eval run`.
+- 89a3dea: An agent's finished branch becomes a pull request, or one
+  merge question asked like any other question.
+- 493c326: Choose how many days and how many observability events to
+  keep, in F2 settings. No limit keeps events of any age, until the
+  count limit.
+- 8c8acf7: User extensions can call `register_theme` to add palettes
+  to `/theme` in the terminal and browser twin. `/reload` applies
+  extension changes.
+- 76e2781: Edits, commands and tool calls now run at once; add your
+  own limits with an extension.
+- a124cd9: Remember each session’s model and thinking level, with an
+  explicit default for new sessions.
+- 7dad864: Choose how long to keep sessions and undo data in F2
+  settings; /storage shows the database and compacts it.
+
+### Patch Changes
+
+- 1e238bc: Browse agents in a centered `/agents` picker. Live and
+  resumed agents show a name badge and a route back to their parent
+  session.
+- 185c4d7: New example extension, coding-preferences.ts, blocks
+  commands and new file text that match rules you edit.
+- a3416f0: Ctrl+C no longer quits at once: the first press clears the
+  draft and says to press again, and a second within two seconds
+  quits.
+- f2fcf0e: Views that would draw too many rows are cut with a note,
+  and the model is told to make them smaller.
+- 1527812: Daytona sandboxes just created or deleted now show
+  correctly in spawn checks and /sandbox clean.
+- 6491b31: Docker Cloud sandboxes now keep the Sandbox network
+  setting: None and Allowed sites are sent as a network policy.
+- f70c73a: When an agent in a sandbox fails, the failure notice says
+  where its changes went or that the sandbox is kept.
+- ded09ab: Panels (settings, pickers, history, agents) float over the
+  conversation instead of hiding it, and a click outside one closes it
+  like Esc.
+- a592bec: The browser twin's header shows the model name, and its key
+  hints use the terminal's wording and order.
+- 43edcc2: Colour a command's output by language when it prints one
+  source file, in the terminal and the browser twin.
+- 43fdb8b: Tell the model once what each directly exposed MCP server
+  is for, from its description or instructions.
+- 41c6b20: Commits svarness makes, including sandbox work brought
+  back, are now by your git name and email.
+- cfdbee1: The browser page can now run /model, /logout, /history,
+  /resume, /theme and /help from its / picker.
+- 89b885c: GPT-6.3 Astra can be selected as a model, from the update
+  to Pi 1.10.0.
+- 9850c50: The observability log now records each turn's check result
+  and whether the turn was undone or rewound, and the trace page shows
+  them.
+- e326b27: The `/codemode` command is gone: codemode is a tool for the
+  model, and nothing a user needs to run by hand.
+- 43ad7ea: Remove the offline `fake` sandbox provider, which ran
+  commands on your machine; a saved `fake` is now ignored and named in
+  /sandbox.
+- 5c72dda: Model requests through an HTTP proxy, session messaging and
+  Daytona commands now use Node's own HTTP, and stale peer sockets are
+  cleaned up.
+- bc62f9b: The browser twin's command cards now cut the command and
+  count output lines like the terminal.
+- dff688f: A sandboxed agent gets skill and instruction paths that
+  exist in its sandbox; Sandbox user files controls copying your own.
+- f061aab: Tell sandbox agents where their tools run and which branch
+  receives their changes when stopped.
+- bc24c2e: Give a sandbox the repository's git history, so log, blame
+  and diff against main work there.
+- 0a812c6: Panels over the conversation take the app's background
+  inside their rounded border, so their corners are no longer square.
+- 79b3aec: Settings sections start folded and open one at a time,
+  unfolding row by row, and the panel keeps its height.
+- 3c4c2df: The browser twin draws Markdown, diffs, run blocks, widgets
+  and the splash with the terminal's components, so both show the same
+  thing.
+- 2adb2e1: The browser twin draws replies, thinking, code, your
+  messages and the queue with the terminal's components, so both show
+  the same thing.
+- 4ebe7fe: The splash icon is lit in the theme's colours, and its glow
+  shows on light themes.
+- c4088a0: Moving the mouse over the splash sign pushes its characters
+  aside; they spring back.
+- a34c3bb: Measure symbols such as ⚠, ▶ and ↗ as one column, as the
+  terminal draws them.
+- a9d79cc: A message from an agent or the system shows as one row you
+  click to read, not a screenful of command markers.
+- 3885f1a: The theme list shows each theme as you move to it; Enter
+  keeps it and Esc goes back.
+- c3a68ca: An undone or rewound turn stays on the day it ran in the
+  observability daily turn counts.
+- e7f5be6: Reject user extensions that register a tool with a taken
+  name. `/extensions` identifies the file and tool, and none of that
+  file's tools or hooks are installed.
+- 19d15af: Your own message shows fences and inline code as code, as
+  you typed the rest, and a long one folds like a diff.
+- e3c23d5: The browser page has a / picker that runs commands like
+  /check, /tools, /new and /compact.
+
 ## 0.6.0
 
 ### Minor Changes
