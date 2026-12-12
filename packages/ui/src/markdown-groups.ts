@@ -30,12 +30,9 @@ const skipped_kinds = new Set([
 	'import_statement',
 ]);
 
-type Group = {
-	key: string;
-	node?: MarkdownNode;
-	items?: MarkdownChild[];
-	fold?: ActivityFold;
-};
+type Group =
+	| { key: string; items: MarkdownChild[] }
+	| { key: number; node: MarkdownNode; fold?: ActivityFold };
 
 // Each visible block keeps its node id, including the first block in a fold.
 // Runs of inline content (a tight list item) share one text element.
@@ -65,7 +62,7 @@ export function markdown_groups(
 
 		if (fold === false || skipped_kinds.has(child.kind)) continue;
 		end_run();
-		out.push({ key: String(child.id), node: child, fold });
+		out.push({ key: child.id, node: child, fold });
 	}
 
 	end_run();

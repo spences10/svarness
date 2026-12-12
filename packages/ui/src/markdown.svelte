@@ -313,32 +313,30 @@
 <Box flexShrink={0}>
 	{#each groups as group, i (group.key)}
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
-			{#if group.node}
-				{@const fold = group.fold}
-				{#if fold && fold.summary}
-					<ClickRow
-						summary={fold.summary}
-						{theme}
-						{open}
-						brief
-						oncollapse={() => fold.opened?.forEach(flip)}
-					>
-						{#snippet collapsed()}
-							{#if fold.paths}<Text
-									fg={theme.success}
-									content={fold.paths}
-									wrap
-								/>{/if}
-							{#if fold.visible}{@render blocks(fold.visible)}{/if}
-						{/snippet}
-						{@render blocks(fold.parts)}
-					</ClickRow>
-				{:else if fold}
+			{@const fold = 'fold' in group && group.fold}
+			{#if fold && fold.summary}
+				<ClickRow
+					summary={fold.summary}
+					{theme}
+					{open}
+					brief
+					oncollapse={() => fold.opened?.forEach(flip)}
+				>
+					{#snippet collapsed()}
+						{#if fold.paths}<Text
+								fg={theme.success}
+								content={fold.paths}
+								wrap
+							/>{/if}
+						{#if fold.visible}{@render blocks(fold.visible)}{/if}
+					{/snippet}
 					{@render blocks(fold.parts)}
-				{:else}
-					{@render block(group.node)}
-				{/if}
-			{:else if group.items}
+				</ClickRow>
+			{:else if fold}
+				{@render blocks(fold.parts)}
+			{:else if 'node' in group}
+				{@render block(group.node)}
+			{:else}
 				<Text fg={fg ?? theme.text} pre wrap
 					>{@render inline(group.items, node)}</Text
 				>

@@ -80,78 +80,95 @@ function display_report(
 	});
 }
 
-type Receipt = {
-	block: MarkdownNode;
-	run?: CommandRun;
-	change?: ActivityChange;
+type ActivityMessage = {
+	commands?: readonly CommandRun[];
+	changes?: readonly ActivityChange[];
 };
 
-// The first receipt keeps the same row as more work joins it. A closed
-// group still shows failures and any output explicitly opened with Ctrl+O.
-function display_group(group: Receipt[], display: Display) {
-	if (!group.length) return;
-	const files = new Map<string, string>();
-	const finished: CommandRun[] = [];
-	const opened: CommandRun[] = [];
-	const visible: MarkdownNode[] = [];
-	let skills = 0;
+// The first receipt keeps its row. Failures and output opened with Ctrl+O
+// stay visible even when the rest of the group is folded.
+class ActivityGroup {
+	parts: MarkdownNode[] = [];
+	visible: MarkdownNode[] = [];
+	opened: CommandRun[] = [];
+	finished: CommandRun[] = [];
+	files = new Map<string, string>();
+	skills = 0;
 
-	for (const { block, run, change } of group) {
-		if (run) {
-			const finished_run = run.status !== 'running';
+	add(
+		block: MarkdownNode,
+		name: string,
+		index: number,
+		message: ActivityMessage,
+	) {
+		if (name === 'command') {
+			const run = message.commands?.[index];
 
-			if (finished_run) finished.push(run);
+			if (!run || run.status === 'pending') return false;
+			const done = run.status !== 'running';
 
-			if (run.error || (finished_run && command_failed(run)))
-				visible.push(block);
+			if (done) this.finished.push(run);
+
+			if (run.error || (done && command_failed(run)))
+				this.visible.push(block);
 			else if (is_open(run)) {
-				opened.push(run);
-				visible.push(block);
+				this.opened.push(run);
+				this.visible.push(block);
 			}
-		} else if (change) {
+		} else if (name === 'change') {
+			const change = message.changes?.[index];
+
+			if (!change) return false;
 			const { path, status, error, omitted } = change;
 
 			if (status !== 'applied' || error || omitted)
-				visible.push(block);
-			else if (!files.has(path))
-				files.set(path, change_label(status, is_created(change)));
-		} else skills++;
+				this.visible.push(block);
+			else if (!this.files.has(path))
+				this.files.set(
+					path,
+					change_label(status, is_created(change)),
+				);
+		} else if (name === 'skill') this.skills++;
+		else return false;
+		this.parts.push(block);
+
+		return true;
 	}
 
-	if (visible.length === group.length && !opened.length) return;
-	const parts = group.map(({ block }) => block);
+	fold(display: Display) {
+		const { parts, visible, opened, finished, skills, files } = this;
 
-	for (const part of parts) display.set(part.id, false);
-	display.set(parts[0].id, {
-		parts,
-		visible,
-		opened,
-		summary: activity_counts(
-			skills,
-			commands_summary(finished),
-			files.size,
-		),
-		paths: Array.from(
-			files,
-			([path, label]) => `${label} ${path}`,
-		).join(' · '),
-	});
+		if (visible.length === parts.length && !opened.length) return;
+
+		for (const part of parts) display.set(part.id, false);
+		display.set(parts[0].id, {
+			parts,
+			visible,
+			opened,
+			summary: activity_counts(
+				skills,
+				commands_summary(finished),
+				files.size,
+			),
+			paths: Array.from(
+				files,
+				([path, label]) => `${label} ${path}`,
+			).join(' · '),
+		});
+	}
 }
 
 // Only adjacent receipts share a fold. Prose, checks, views and widgets
 // stay where they were inserted, both while streaming and on restore.
 export function reply_activity(
 	blocks: readonly MarkdownNode[],
-	message: {
-		commands?: readonly CommandRun[];
-		changes?: readonly ActivityChange[];
-	},
+	message: ActivityMessage,
 	compact: boolean,
 ) {
 	const owners = new Set<number>();
 	const seen = new Set<string>();
 	const display: Display = new Map();
-	const group: Receipt[] = [];
+	let group: ActivityGroup | undefined;
 
 	for (const [i, block] of blocks.entries()) {
 		if (block.kind === 'paragraph')
@@ -170,29 +187,19 @@ export function reply_activity(
 			owners.add(block.id);
 		}
 
-		if (!compact) continue;
-
-		if (directive && directive.checked.ok) {
+		if (compact && directive && directive.checked.ok) {
 			const { name, checked } = directive;
 			const index = Number(checked.args.index);
-			const run = name === 'command' && message.commands?.[index];
-			const change = name === 'change' && message.changes?.[index];
+			group ??= new ActivityGroup();
 
-			if (run && run.status !== 'pending') {
-				group.push({ block, run });
-				continue;
-			}
-
-			if (change || name === 'skill') {
-				group.push({ block, change: change || undefined });
-				continue;
-			}
+			if (group.add(block, name, index, message)) continue;
 		}
 
-		if (group.length) display_group(group.splice(0), display);
+		group?.fold(display);
+		group = undefined;
 	}
 
-	display_group(group, display);
+	group?.fold(display);
 
 	return { owners, display };
 }
