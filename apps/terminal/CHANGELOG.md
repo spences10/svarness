@@ -1,5 +1,48 @@
 # svarness
 
+## 0.8.0
+
+### Minor Changes
+
+- fdd87f4: Group skills, successful commands and diffs under a
+  clickable summary in both transcripts. File names, failures and
+  checks stay visible. Click Diagnostics to read the per-file report,
+  including in saved sessions. Choose Expanded under F2 → Activity to
+  keep details inline.
+- 02a74a2: Theme extensions can set bold and italic syntax on both
+  screens and choose a local font, weight and ligatures in the browser
+  twin. Built-in themes italicise keywords and comments and show
+  function names in bold using the browser or terminal's own monospace
+  font.
+
+### Patch Changes
+
+- 666e686: Show failed check widgets in red. Compact activity keeps
+  the verdict, exit code and a short failure tail visible. Click a
+  check to read its output, or choose Expanded to see the output
+  inline.
+- c6fc1a2: Count each checked path once in Diagnostics. When a
+  language server cannot start, show one warning listing all affected
+  files.
+- ca156ca: Keep settings values visible in narrow terminals, login
+  instructions on separate lines and pasted keys masked.
+- b161c56: Browser pickers never send a filter as chat or clear new
+  text while a choice loads.
+- 3364161: Long answers stay editable in the terminal and browser
+  twin, with the answer limit shown.
+- fb44dc3: Save the session’s provider, model and thinking level for
+  new sessions from F2 → Model → Save as default.
+- 9f6b570: Keep questions and user text visible beside collapsed agent
+  results in both transcripts. Click a result's command count to see
+  outcomes or the unread peer count to read messages without clearing
+  the inbox.
+- 3064354: Right-click in the terminal to paste clipboard text at the
+  caret without sending the message.
+- e570892: Show the same totals in `/usage`, replies and live usage
+  widgets without a second lookup for the widget. `/context` shows
+  each part’s share of the last request. `/observability` wraps long
+  failure text, including paths without spaces.
+
 ## 0.7.0
 
 ### Minor Changes
