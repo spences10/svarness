@@ -321,6 +321,22 @@ test('follow-ups all together go out as one message with every image, and stop a
 	chat.dispose();
 });
 
+test('delivery boundaries count the joined chip numbers, even past nine images', async () => {
+	const chat = new Conversation({ model: { async reply() {} } });
+	const item = { text: '[Image #1]', images: [image] };
+	await chat.send_batch([
+		...Array.from({ length: 10 }, () => item),
+		{ text: 'see [Image #1]', team: true },
+	]);
+
+	const [user] = chat.messages;
+	expect(user.text).toContain(
+		'[Image #9]\n\n[Image #10]\n\nsee [Image #1]',
+	);
+	expect(user.delivery?.[9].length).toBe('[Image #10]'.length);
+	chat.dispose();
+});
+
 test('a joined follow-up whose send fails goes back as the messages it was', async () => {
 	let fail = false;
 

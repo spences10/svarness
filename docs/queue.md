@@ -29,6 +29,9 @@ The composer stays open while a reply runs.
   images. A queued command is never joined: it ends the group and runs
   in its place. Pi's own default for both is one at a time; svarness's
   steering default has always been all together, so it stays.
+- When either mode joins messages, [image chips](images.md) are
+  numbered across the whole message in attachment order
+  ([packages/core/src/steering.ts](../packages/core/src/steering.ts)).
 - **Up** on an empty composer takes the newest queued item back into
   the composer to edit; clicking an item's text does the same for that
   item. Enter queues it again in its old place (first, if the items
