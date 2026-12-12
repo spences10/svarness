@@ -6,6 +6,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+	assets_dir,
 	colors,
 	glow,
 	icon,
@@ -246,8 +247,6 @@ const picture = svg(
 	`<rect width="2560" height="1280" fill="${palette.bg}"/>${left_column()}${panel()}`,
 	'svarness: A coding harness built with Svelte',
 );
-
-const assets_dir = process.argv[2] ?? 'assets';
 
 mkdirSync(assets_dir, { recursive: true });
 
