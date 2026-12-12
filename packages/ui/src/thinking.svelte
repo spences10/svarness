@@ -3,13 +3,13 @@
 	import { MarkdownDocument } from '@svarness/markdown';
 	import {
 		no_reasoning_text,
+		now,
 		thinking_view,
 		waiting_text,
 		type CodeColors,
 	} from '@svarness/view';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
-	import { ticker } from './ticker.ts';
 
 	let {
 		thinking,
@@ -29,19 +29,11 @@
 
 	const active = $derived(streaming && thinking.ms === undefined);
 
-	// Ticks once a second, only while an effect reads it.
-	const tick = ticker(1000);
-
-	// The clock only ticks while a reply is still thinking.
-	const elapsed = $derived.by(() => {
-		if (thinking.ms !== undefined) return thinking.ms;
-
-		if (!active) return 0;
-
-		tick();
-
-		return Math.max(0, Date.now() - thinking.started_at);
-	});
+	const elapsed = $derived(
+		active
+			? Math.max(0, now() - thinking.started_at)
+			: (thinking.ms ?? 0),
+	);
 
 	// Clicking the header flips this block; Ctrl+T flips `open` for every block.
 	let flipped = $state(false);

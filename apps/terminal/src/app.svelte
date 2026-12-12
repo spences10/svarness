@@ -50,7 +50,7 @@
 	import ComposerExtras from './composer/extras.svelte';
 	import MentionPicker from './composer/mention-picker.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
-	import { provide_ui_contexts } from './directive-data.ts';
+	import { provide_ui_contexts } from './primitives/index.ts';
 	import {
 		agents_port,
 		MountedExtensions,

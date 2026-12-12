@@ -8,6 +8,7 @@
 		file_widget_data,
 		git_tone,
 		git_widget_data,
+		now,
 		path_language,
 		token_style,
 		widget_args_text,
@@ -21,7 +22,6 @@
 	import CheckOutput from './check-output.svelte';
 	import { directive_data } from './data.ts';
 	import { get_primitives } from './primitives.ts';
-	import { ticker } from './ticker.ts';
 
 	let {
 		widget,
@@ -54,8 +54,7 @@
 
 	const room = $derived(width ?? app_room() ?? fallback_room);
 
-	const data = directive_data();
-	const clock = ticker(1000);
+	const clock = directive_data().now ?? now;
 
 	const live = $derived(widget.live !== false);
 
@@ -69,12 +68,7 @@
 
 	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(
-		live
-			? ago_short(
-					widget.updated_at,
-					(data.now ?? (() => (clock(), Date.now())))(),
-				)
-			: '',
+		live ? ago_short(widget.updated_at, clock()) : '',
 	);
 
 	// The header stays on one line: the arguments (the file name) give way with an ellipsis.

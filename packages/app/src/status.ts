@@ -1,6 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import { key_hints, status_words } from '@svarness/view';
-import { now } from './clock.svelte.ts';
+import { key_hints, now, status_words } from '@svarness/view';
 import { string_width } from './string-width.ts';
 
 // The words in the composer's title: what the app is doing right now.

@@ -5,7 +5,7 @@ import type {
 	TraceSpanDetail,
 	WidgetRecord,
 } from '@svarness/core';
-import { carry_command_folds } from '@svarness/view';
+import { carry_command_folds, themes } from '@svarness/view';
 import type {
 	Action,
 	CommandOutcome,
@@ -24,21 +24,6 @@ import type {
 	WireScalars,
 } from '../wire/index.ts';
 
-const empty_theme: WebTheme = {
-	name: '',
-	background: '#101724',
-	surface: '#1b2638',
-	text: '#eef3fa',
-	muted: '#adbad0',
-	accent: '#96c6ff',
-	border: '#74859e',
-	success: '#89dec1',
-	warning: '#f4c979',
-	danger: '#ffacac',
-	user: '#d4b7ff',
-	syntax: {},
-};
-
 // The page's copy of the terminal's conversation. It never changes on its own:
 // every change arrives from /events, and every request goes back as an action.
 export class Session {
@@ -50,7 +35,7 @@ export class Session {
 	error = $state<string | null>(null);
 	approvals = $state.raw<WireScalars['approvals']>();
 	widgets = $state.raw<WidgetRecord[]>([]);
-	theme = $state.raw<WebTheme>(empty_theme);
+	theme = $state.raw<WebTheme>(themes[0]);
 	check = $state('');
 	queue = $state.raw<WireQueued[]>([]);
 	suggestion = $state('');
@@ -76,16 +61,13 @@ export class Session {
 	viewing = $state<string | null>(null);
 	connected = $state(false);
 	notice = $state('');
-	now = $state(Date.now());
 	// Counts turns that finished, so usage views re-read.
 	revision = $state(0);
 
 	#source?: EventSource;
-	#clock?: ReturnType<typeof setInterval>;
 	#notice_timer?: ReturnType<typeof setTimeout>;
 
 	connect() {
-		this.#clock = setInterval(() => (this.now = Date.now()), 1000);
 		const source = (this.#source = new EventSource('/events'));
 		source.onopen = () => (this.connected = true);
 		source.onerror = () => {
@@ -108,7 +90,6 @@ export class Session {
 
 	close() {
 		this.#source?.close();
-		clearInterval(this.#clock);
 		clearTimeout(this.#notice_timer);
 	}
 
@@ -122,9 +103,12 @@ export class Session {
 		this.error = state.error;
 		this.widgets = state.widgets;
 
-		// A theme name is unique for the lifetime of this connection. Keep
-		// the same object so streaming deltas don't restyle every code span.
-		if (this.theme.name !== state.theme.name)
+		// Accept the first server theme even if it shares the fallback's
+		// name. Then keep the object across deltas to avoid restyling code.
+		if (
+			this.theme === themes[0] ||
+			this.theme.name !== state.theme.name
+		)
 			this.theme = state.theme;
 
 		this.check = state.check;

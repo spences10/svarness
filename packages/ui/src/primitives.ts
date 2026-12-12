@@ -13,8 +13,6 @@ export * from './reply-parts.ts';
 
 export { set_view_theme, view_theme } from './views.ts';
 
-export { ticker } from './ticker.ts';
-
 // The drawing contract. Shared components are written only against these
 // primitives; each app supplies its own implementations (OpenTUI elements in
 // the terminal, DOM elements with inline styles on the web).
