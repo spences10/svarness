@@ -1,15 +1,12 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import {
-	newest_in_reply,
-	pin_layout,
-} from '@svarness/app/widgets/pins';
+import { newest_in_reply } from '@svarness/app/widgets/pins';
 import {
 	Conversation,
 	type ChatModel,
 	type WidgetSource,
 } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from './app.svelte';
 
 const note: WidgetSource = {
@@ -29,16 +26,13 @@ const answer: ChatModel = {
 	},
 };
 
-async function mount(
-	width: number,
-	model: ChatModel = answer,
-	height = 30,
-) {
+async function mount(width: number, model: ChatModel = answer) {
 	const chat = new Conversation({ model, sources: [note] });
+	onTestFinished(() => chat.dispose());
 
 	const ui = await testRender(App, {
 		width,
-		height,
+		height: 30,
 		kittyKeyboard: true,
 		props: {
 			conversation: chat,
@@ -47,78 +41,73 @@ async function mount(
 		},
 	});
 
+	onTestFinished(() => ui.dispose());
 	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 
 	return { chat, ui };
 }
 
-// Column and row of the first match in the rendered frame.
-function find(frame: string, needle: string) {
-	const lines = frame.split('\n');
-	const y = lines.findIndex((line) => line.includes(needle));
+async function two_pins(width: number) {
+	const { chat, ui } = await mount(width);
+	await chat.send('hello');
+	chat.watch('note', { text: 'alpha' });
+	chat.watch('note', { text: 'bravo' });
 
-	return y < 0 ? undefined : { x: lines[y].indexOf(needle), y };
+	const frame = await ui.waitForFrame(
+		(s) =>
+			s.includes('text=alpha') &&
+			s.includes('text=bravo') &&
+			s.includes('A reply to read.'),
+	);
+
+	const lines = frame.split('\n');
+
+	const row = (text: string) =>
+		lines.findIndex((line) => line.includes(text));
+
+	return {
+		chat,
+		ui,
+		lines,
+		first: row('text=alpha'),
+		second: row('text=bravo'),
+		reply: row('A reply to read.'),
+	};
 }
 
-test('wide terminals use a right column, narrow ones a strip', () => {
-	expect(pin_layout(140)).toBe('column');
-	expect(pin_layout(110)).toBe('column');
-	expect(pin_layout(84)).toBe('strip');
+test('at 110 columns pins stack to the right of the reply', async () => {
+	const { lines, first, second, reply } = await two_pins(110);
+	const x = lines[first].indexOf('text=alpha');
+	expect(x).toBeGreaterThan(
+		lines[reply].indexOf('A reply to read.') +
+			'A reply to read.'.length,
+	);
+	expect(lines[second].indexOf('text=bravo')).toBe(x);
+	expect(second).toBeGreaterThan(first);
 });
 
-test('on a wide terminal pinned widgets stack in a column beside the reply', async () => {
-	const { chat, ui } = await mount(140);
-	await chat.send('hello');
-	chat.watch('note', { text: 'alpha' });
-	chat.watch('note', { text: 'bravo' });
+test('below 110 columns pins sit between the reply and composer and fold after three', async () => {
+	const { chat, ui, lines, first, second, reply } =
+		await two_pins(109);
 
-	const frame = await ui.waitForFrame(
-		(s) => s.includes('alpha') && s.includes('bravo'),
+	expect(first).toBeGreaterThan(reply);
+	expect(second).toBe(first + 1);
+	expect(second).toBeLessThan(
+		lines.findIndex((l) => l.includes('╭')),
 	);
 
-	const reply = find(frame, 'A reply to read.')!;
-	const first = find(frame, 'alpha')!;
-	const second = find(frame, 'bravo')!;
-	// The column is to the right of the reply text and stacks downward.
-	expect(first.x).toBeGreaterThan(
-		reply.x + 'A reply to read.'.length,
-	);
-	expect(second.x).toBe(first.x);
-	expect(second.y).toBeGreaterThan(first.y);
-	expect(frame).toContain('A reply to read.');
-	chat.dispose();
-	await ui.dispose();
-});
-
-test('on a narrow terminal pinned widgets are a strip above the composer, not over the reply', async () => {
-	const { chat, ui } = await mount(84);
-	await chat.send('hello');
-	chat.watch('note', { text: 'alpha' });
-	chat.watch('note', { text: 'bravo' });
-
-	const frame = await ui.waitForFrame(
-		(s) => s.includes('alpha') && s.includes('bravo'),
-	);
-
-	const lines = frame.split('\n');
-	const reply = find(frame, 'A reply to read.')!;
-	const first = find(frame, 'alpha')!;
-	const second = find(frame, 'bravo')!;
-	const composer = lines.findIndex((l) => l.includes('╭'));
-	expect(first.y).toBeGreaterThan(reply.y);
-	expect(second.y).toBe(first.y + 1);
-	expect(second.y).toBeLessThan(composer);
-	expect(lines[reply.y]).not.toContain('alpha');
-
-	// Many pins fold into a count.
 	for (const text of ['c', 'd', 'e']) chat.watch('note', { text });
-	await ui.waitForFrame((s) => s.includes('+2 more pinned'));
-	chat.dispose();
-	await ui.dispose();
+
+	const folded = await ui.waitForFrame((s) =>
+		s.includes('+2 more pinned'),
+	);
+
+	expect(folded).not.toContain('text=alpha');
+	expect(folded).not.toContain('text=bravo');
 });
 
 test('/watch pins, /pin moves a reply widget, and /unwatch or Ctrl+X unpins', async () => {
-	const { chat, ui } = await mount(140, {
+	const { ui } = await mount(140, {
 		async reply({ on_event, widgets }) {
 			on_event({ type: 'text', delta: 'Look:' });
 			await widgets!.watch('note', { text: 'inreply' });
@@ -160,32 +149,24 @@ test('/watch pins, /pin moves a reply widget, and /unwatch or Ctrl+X unpins', as
 	// Unpinned, it is back in its reply, ended.
 	expect(gone).toContain('ended · note');
 	expect(gone).not.toContain('^X unpin');
-	chat.dispose();
-	await ui.dispose();
 });
 
-test('clicking × unpins a widget in the column and in the strip', async () => {
-	for (const width of [140, 84]) {
-		const { chat, ui } = await mount(width);
-		const keep = chat.watch('note', { text: 'keepme' });
-		const drop = chat.watch('note', { text: 'dropme' });
+test.each([140, 84])(
+	'clicking × stops only the selected pin at %i columns',
+	async (width) => {
+		const { ui, chat, lines, first } = await two_pins(width);
+		const [alpha, bravo] = chat.widgets;
+		await ui.mockMouse.click(lines[first].lastIndexOf('×'), first);
 
-		const frame = await ui.waitForFrame(
-			(s) => s.includes('keepme') && s.includes('dropme'),
+		const remaining = await ui.waitForFrame(
+			(s) => !s.includes('alpha'),
 		);
 
-		const lines = frame.split('\n');
-		// The × ends the widget's header row, which names its argument.
-		const header = lines.findIndex((l) => l.includes('text=dropme'));
-		const x = lines[header].lastIndexOf('×');
-		await ui.mockMouse.click(x, header);
-		await ui.waitForFrame((s) => !s.includes('dropme'));
-		expect(chat.widgets.map((w) => w.id)).toEqual([keep.id]);
-		expect(drop.live).toBe(false);
-		chat.dispose();
-		await ui.dispose();
-	}
-});
+		expect(remaining).toContain('live · note text=bravo');
+		expect(alpha.live).toBe(false);
+		expect(chat.widgets).toEqual([bravo]);
+	},
+);
 
 test('newest_in_reply picks the newest widget that is not pinned', () => {
 	expect(

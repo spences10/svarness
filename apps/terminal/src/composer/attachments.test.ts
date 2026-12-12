@@ -8,27 +8,12 @@ import {
 	remove_chip_before,
 } from '@svarness/app/composer/attachments';
 import { image_mime, max_attachment_bytes } from '@svarness/core';
-import {
-	mkdirSync,
-	mkdtempSync,
-	rmSync,
-	symlinkSync,
-	writeFileSync,
-} from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { mkdirSync, symlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vite-plus/test';
-import { png } from '../test/image.ts';
-
-function sandbox() {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-img-'));
-
-	return {
-		dir,
-		done: () => rmSync(dir, { recursive: true, force: true }),
-	};
-}
+import { image_files, png } from '../test/image.ts';
 
 test('finds absolute, relative, home, quoted, escaped and file:// image paths', () => {
 	const cwd = '/work';
@@ -76,86 +61,73 @@ test('magic bytes decide the type', () => {
 });
 
 test('load_image checks existence, file type, magic bytes and size', async () => {
-	const { dir, done } = sandbox();
+	const { dir, write } = image_files();
+	const ok = write('ok.png');
+	expect(await load_image(ok, 'image/png')).toMatchObject({
+		name: 'ok.png',
+		path: ok,
+		mime: 'image/png',
+		bytes: 33,
+		data: png().toString('base64'),
+	});
+	expect(await load_image(ok, 'image/jpeg')).toBeUndefined();
+	const fake = write('fake.png', 'not an image');
+	expect(await load_image(fake, 'image/png')).toBeUndefined();
+	expect(
+		await load_image(join(dir, 'missing.png'), 'image/png'),
+	).toBeUndefined();
+	const folder = join(dir, 'folder.png');
+	mkdirSync(folder);
+	expect(await load_image(folder, 'image/png')).toBeUndefined();
+	const link = join(dir, 'link.png');
+	symlinkSync(ok, link);
+	expect(await load_image(link, 'image/png')).toBeDefined();
 
-	try {
-		const ok = join(dir, 'ok.png');
-		writeFileSync(ok, png());
-		const loaded = await load_image(ok, 'image/png');
-		expect(loaded).toMatchObject({
-			name: 'ok.png',
-			path: ok,
-			mime: 'image/png',
-			bytes: 33,
-			data: png().toString('base64'),
-		});
-		// The extension says jpeg but the bytes are a PNG.
-		expect(await load_image(ok, 'image/jpeg')).toBeUndefined();
-		const fake = join(dir, 'fake.png');
-		writeFileSync(fake, 'not an image');
-		expect(await load_image(fake, 'image/png')).toBeUndefined();
-		expect(
-			await load_image(join(dir, 'missing.png'), 'image/png'),
-		).toBeUndefined();
-		const folder = join(dir, 'folder.png');
-		mkdirSync(folder);
-		expect(await load_image(folder, 'image/png')).toBeUndefined();
-		const link = join(dir, 'link.png');
-		symlinkSync(ok, link);
-		expect(await load_image(link, 'image/png')).toBeDefined();
-		const exact = join(dir, 'exact.png');
-		writeFileSync(exact, png(1, 1, max_attachment_bytes - 33));
-		expect((await load_image(exact, 'image/png'))?.bytes).toBe(
-			max_attachment_bytes,
-		);
-		const big = join(dir, 'big.png');
-		writeFileSync(big, png(1, 1, max_attachment_bytes - 32));
-		expect(await load_image(big, 'image/png')).toBeUndefined();
-	} finally {
-		done();
-	}
+	const padding = max_attachment_bytes - png().length;
+	const exact = write('exact.png', png(1, 1, padding));
+	const big = write('big.png', png(1, 1, padding + 1));
+	expect((await load_image(exact, 'image/png'))?.bytes).toBe(
+		max_attachment_bytes,
+	);
+	expect(await load_image(big, 'image/png')).toBeUndefined();
 });
 
 test('attach_images swaps valid paths for numbered chips and leaves the rest', async () => {
-	const { dir, done } = sandbox();
-
-	try {
-		writeFileSync(join(dir, 'a b.png'), png());
-		writeFileSync(join(dir, 'bad.png'), 'nope');
-		const text = `compare "${join(dir, 'a b.png')}" with ${join(dir, 'bad.png')} and ${pathToFileURL(join(dir, 'a b.png')).href}`;
-		const result = await attach_images(text, dir, 3);
-		expect(result.text).toBe(
-			`compare [Image #3] with ${join(dir, 'bad.png')} and [Image #4]`,
-		);
-		expect(result.attachments.map((a) => a.token)).toEqual([
-			'[Image #3]',
-			'[Image #4]',
-		]);
-		const relative = await attach_images('a b.png', dir, 1);
-		expect(relative.attachments).toHaveLength(0);
-		const rel = await attach_images('\\a\\ b.png', dir, 1);
-		expect(rel.text).toBe('\\a\\ b.png'.replace(/.*/, '[Image #1]'));
-	} finally {
-		done();
-	}
+	const { dir, write } = image_files();
+	const file = write('a b.png');
+	const bad = write('bad.png', 'nope');
+	const text = `compare "${file}" with ${bad} and ${pathToFileURL(file).href}`;
+	const result = await attach_images(text, dir, 3);
+	expect(result.text).toBe(
+		`compare [Image #3] with ${bad} and [Image #4]`,
+	);
+	expect(result.attachments.map((a) => a.token)).toEqual([
+		'[Image #3]',
+		'[Image #4]',
+	]);
+	expect(
+		(await attach_images('a b.png', dir, 1)).attachments,
+	).toHaveLength(0);
+	expect((await attach_images('\\a\\ b.png', dir, 1)).text).toBe(
+		'[Image #1]',
+	);
 });
 
 test('attach_images stops at the image limit and says so', async () => {
-	const { dir, done } = sandbox();
+	const { dir, write } = image_files();
+	const file = write('a.png');
 
-	try {
-		writeFileSync(join(dir, 'a.png'), png());
-		const text = `${join(dir, 'a.png')} ${join(dir, 'a.png')} ${join(dir, 'a.png')}`;
-		const result = await attach_images(text, dir, 1, [{}, {}]);
-		expect(result.attachments).toHaveLength(2);
-		expect(result.text).toBe(
-			`[Image #1] [Image #2] ${join(dir, 'a.png')}`,
-		);
-		expect(result.notice).toBe('At most 4 images per message.');
-		expect((await attach_images('hi', dir, 1)).notice).toBe('');
-	} finally {
-		done();
-	}
+	const result = await attach_images(
+		`${file} ${file} ${file}`,
+		dir,
+		1,
+		[{}, {}],
+	);
+
+	expect(result.attachments).toHaveLength(2);
+	expect(result.text).toBe(`[Image #1] [Image #2] ${file}`);
+	expect(result.notice).toBe('At most 4 images per message.');
+	expect((await attach_images('hi', dir, 1)).notice).toBe('');
 });
 
 test('finalize drops removed chips and renumbers in order', () => {

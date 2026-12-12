@@ -56,17 +56,11 @@
 		"within": 2
 	},
 	"test_copies": {
-		"1e45486ae399009d0ba1": 2,
 		"276ee0e016380e729639": 2,
-		"3a6e4465f96d2890a3d1": 2,
-		"5df89ff7baaaade8a7c4": 2,
 		"954efa5365397bbd6116": 3,
-		"956c3ef4e4eab4c01d23": 2,
 		"ad08b27e89cc595c59ad": 2,
 		"bee168da97d8493b4563": 2,
-		"c35bd7ba18e320fb1ef2": 2,
-		"cbb463d11622ffce5ee7": 2,
-		"d2c635898b4edde7e689": 2
+		"c35bd7ba18e320fb1ef2": 2
 	},
 	"raw_tags": {
 		"apps/terminal/src/app.svelte": 5,
@@ -116,7 +110,6 @@
 		"apps/terminal/src/extensions/user/examples/confirm-destructive.ts": 1,
 		"apps/terminal/src/extensions/user/examples/redact.ts": 1,
 		"apps/terminal/src/extensions/user/registry.ts": 1,
-		"apps/terminal/src/test/image.ts": 1,
 		"apps/terminal/src/test/view-test-store.svelte.ts": 1,
 		"apps/terminal/src/twin.ts": 1,
 		"apps/terminal/src/version.ts": 1,
