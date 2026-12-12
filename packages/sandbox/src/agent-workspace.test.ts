@@ -18,8 +18,18 @@ const folder = join(base, 'sandboxes');
 const provider = create_offline_test_provider({ folder });
 const signal = new AbortController().signal;
 
-const open = (agent: string) =>
-	open_sandbox_workspace(repo, provider, agent);
+const owners = join(base, 'owners');
+
+const open = (agent: string, at = provider) =>
+	open_sandbox_workspace(repo, at, agent, { owners });
+
+const recover = (agent: string, at = provider) =>
+	recover_sandbox(
+		repo,
+		at,
+		{ name: sandbox_name(repo, agent), agent },
+		owners,
+	);
 
 const sandbox_folder = (agent: string) =>
 	join(folder, sandbox_name(repo, agent));
@@ -135,17 +145,15 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 	await workspace.close().catch(() => {});
 	expect(existsSync(sandbox_folder('cy'))).toBe(true);
 
-	const left = { name: sandbox_name(repo, 'cy'), agent: 'cy' };
-
 	// While the branch is taken, clean-up keeps it too.
-	expect(await recover_sandbox(repo, provider, left)).toMatchObject({
+	expect(await recover('cy')).toMatchObject({
 		ok: false,
 	});
 	expect(existsSync(sandbox_folder('cy'))).toBe(true);
 
 	await run_git(repo, ['branch', '-D', 'agents/cy']);
 
-	expect(await recover_sandbox(repo, provider, left)).toEqual({
+	expect(await recover('cy')).toEqual({
 		ok: true,
 		branch: 'agents/cy',
 	});
@@ -153,14 +161,158 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 	expect(existsSync(sandbox_folder('cy'))).toBe(false);
 });
 
+const failed_delete = {
+	...provider,
+	async open(name: string) {
+		const sandbox = await provider.open(name);
+
+		return {
+			...sandbox,
+			destroy: async () => {
+				throw new Error('delete failed');
+			},
+		};
+	},
+};
+
+// Leave a real baseline, work and recovery ref, as after a failed hand-back.
+async function leave_work(agent: string, at = provider) {
+	const workspace = await open(agent, at);
+
+	await writeFile(join(workspace.root, 'work.txt'), 'keep me\n');
+	await run_git(repo, ['branch', workspace.branch, 'main']);
+	await rejects(workspace.close(), /did not come back/);
+	await run_git(repo, ['branch', '-D', workspace.branch]);
+
+	return workspace.sandbox;
+}
+
+test('a failed deletion at one provider cannot skip hand-back at another', async () => {
+	const other = {
+		...create_offline_test_provider({ folder: join(base, 'other') }),
+		id: 'other',
+	};
+
+	const first = await open('reuse', failed_delete);
+
+	expect((await first.close()).note).toContain('delete failed');
+	const name = await leave_work('reuse', other);
+
+	expect(await refs()).toEqual(
+		expect.arrayContaining([
+			`refs/svarness/returned/offline-test/${name}`,
+			`refs/svarness/sandboxes/other/${name}`,
+		]),
+	);
+	expect(await recover('reuse', other)).toEqual({
+		ok: true,
+		branch: 'agents/reuse',
+	});
+	expect(await branch_file('agents/reuse', 'work.txt')).toBe(
+		'keep me\n',
+	);
+	expect(await other.exists(name)).toBe(false);
+	expect(await provider.exists(name)).toBe(true);
+	expect(await recover('reuse')).toEqual({ ok: true });
+	expect(await provider.exists(name)).toBe(false);
+	expect((await refs()).some((ref) => ref.endsWith(name))).toBe(
+		false,
+	);
+});
+
+test('a deletion completed out of band cannot authorize deleting the next sandbox', async () => {
+	const first = await open('again', failed_delete);
+
+	expect((await first.close()).note).toContain('delete failed');
+	await provider.remove(first.sandbox);
+	await leave_work('again');
+	expect(await recover('again')).toEqual({
+		ok: true,
+		branch: 'agents/again',
+	});
+	expect(await branch_file('agents/again', 'work.txt')).toBe(
+		'keep me\n',
+	);
+});
+
+test.each([
+	['conflict', 'main', 'main'],
+	['bad-base', 'main^{tree}', 'main'],
+	['bad-return', 'main', 'main^{tree}'],
+])(
+	'ambiguous qualified records keep the sandbox and both refs: %s',
+	async (agent, start, returned) => {
+		const name = await leave_work(agent);
+		const key = `offline-test/${name}`;
+
+		// A tree exists but cannot resolve as a commit. A lookup failure must
+		// not make the other record sufficient to authorize deletion.
+		await run_git(repo, [
+			'update-ref',
+			`refs/svarness/sandboxes/${key}`,
+			start,
+		]);
+		await run_git(repo, [
+			'update-ref',
+			`refs/svarness/returned/${key}`,
+			returned,
+		]);
+		const before = await run_git(repo, ['show-ref']);
+		const result = await recover(agent);
+
+		expect(result.ok).toBe(false);
+
+		if (agent === 'conflict')
+			expect(result).toMatchObject({
+				error: expect.stringContaining(
+					'conflicting recovery records',
+				),
+			});
+		expect(await run_git(repo, ['show-ref'])).toBe(before);
+		expect(await provider.exists(name)).toBe(true);
+		const kept = await provider.open(name);
+
+		expect((await kept.shell('cat work.txt')).stdout).toBe(
+			'keep me\n',
+		);
+	},
+);
+
+test.each(['sandboxes', 'returned'])(
+	'an unqualified %s record never authorizes recovery or deletion',
+	async (kind) => {
+		const agent = `legacy-${kind}`;
+		const name = await leave_work(agent);
+		const legacy = `refs/svarness/${kind}/${name}`;
+
+		await run_git(repo, ['update-ref', legacy, 'main']);
+		await run_git(repo, [
+			'update-ref',
+			'-d',
+			`refs/svarness/sandboxes/offline-test/${name}`,
+		]);
+		const before = await refs();
+
+		expect(await recover(agent)).toMatchObject({
+			ok: false,
+			error: expect.stringContaining('does not name a provider'),
+		});
+		expect(await refs()).toEqual(before);
+		expect(await provider.exists(name)).toBe(true);
+		const kept = await provider.open(name);
+
+		expect((await kept.shell('cat work.txt')).stdout).toBe(
+			'keep me\n',
+		);
+	},
+);
+
 test('a sandbox with no record of its base is kept by clean-up', async () => {
 	const name = sandbox_name(repo, 'dee');
 
 	await provider.open(name);
 
-	expect(
-		await recover_sandbox(repo, provider, { name, agent: 'dee' }),
-	).toMatchObject({
+	expect(await recover('dee')).toMatchObject({
 		ok: false,
 		error: expect.stringContaining('no record'),
 	});
@@ -186,12 +338,9 @@ test('a name is left or free by the sandbox itself, not by a lagging list', asyn
 			name === sandbox_name(repo, 'dee'),
 	};
 
-	await rejects(
-		open_sandbox_workspace(repo, lagging, 'dee'),
-		/still at offline-test/,
-	);
+	await rejects(open('dee', lagging), /still at offline-test/);
 
-	const fay = await open_sandbox_workspace(repo, lagging, 'fay');
+	const fay = await open('fay', lagging);
 
 	await fay.close();
 });
@@ -202,6 +351,7 @@ test('the agent is told what its image has, or that it was not probed', async ()
 		provider,
 		'imgone',
 		{
+			owners,
 			image: {
 				name: 'node:22',
 				contents: 'Debian. Tools: git, tar.',
@@ -218,7 +368,7 @@ test('the agent is told what its image has, or that it was not probed', async ()
 		repo,
 		provider,
 		'imgtwo',
-		{ image: { name: 'node:20' } },
+		{ owners, image: { name: 'node:20' } },
 	);
 
 	expect(unknown.notes.at(-1)).toContain('node:20 was not probed');

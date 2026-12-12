@@ -15,12 +15,15 @@ import {
 	create_sandbox_checker,
 	create_sandbox_runner,
 } from './runner.ts';
+import { claim_owner } from './setup/owners.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_sandbox_tools } from './tools.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
 import { copy_user_context } from './user-context.ts';
 
 export type SandboxOpenOptions = {
+	/** The local claims folder shared by all windows and providers. */
+	owners: string;
 	/**
 	 * The user's files outside the repository that the agent's prompt
 	 * names, given the repository's top folder; copied in after the
@@ -89,21 +92,30 @@ export type SandboxWorkspace = {
 
 // Where the hand-in's base waits until the changes are back, and where it
 // moves when they are back but the sandbox could not be deleted.
-const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
-
-const returned_ref = (name: string) =>
-	`refs/svarness/returned/${name}`;
+function recovery_refs(provider: string, name: string) {
+	return {
+		base: `refs/svarness/sandboxes/${provider}/${name}`,
+		returned: `refs/svarness/returned/${provider}/${name}`,
+	};
+}
 
 async function ref_commit(top: string, ref: string) {
-	return run_git(top, [
-		'rev-parse',
-		'--verify',
-		'--quiet',
-		`${ref}^{commit}`,
-	]).then(
-		(sha) => sha.trim(),
-		() => undefined,
-	);
+	try {
+		return (
+			await run_git(top, [
+				'rev-parse',
+				'--verify',
+				'--quiet',
+				`${ref}^{commit}`,
+			])
+		).trim();
+	} catch {
+		// A failed lookup can mean a broken ref. Before treating it as
+		// absent, ask Git to verify that there really is no such ref.
+		await run_git(top, ['update-ref', '--stdin'], {
+			input: `verify ${JSON.stringify(ref)}\n`,
+		});
+	}
 }
 
 async function repository(cwd: string) {
@@ -140,9 +152,11 @@ async function settle(
 			commit,
 		]);
 
+	const refs = recovery_refs(where, name);
+
 	if (returned.delete_error)
-		await run_git(top, ['update-ref', returned_ref(name), commit]);
-	await run_git(top, ['update-ref', '-d', base_ref(name)]);
+		await run_git(top, ['update-ref', refs.returned, commit]);
+	await run_git(top, ['update-ref', '-d', refs.base, base]);
 
 	return {
 		branch,
@@ -165,11 +179,42 @@ export async function open_sandbox_workspace(
 	cwd: string,
 	provider: SandboxProvider,
 	agent: string,
-	options: SandboxOpenOptions = {},
+	options: SandboxOpenOptions,
+): Promise<SandboxWorkspace> {
+	const name = sandbox_name(cwd, agent);
+	const release = claim_owner(options.owners, name);
+
+	try {
+		const opened = await open_claimed(
+			cwd,
+			provider,
+			agent,
+			name,
+			options,
+		);
+
+		let closing: Promise<SandboxResult> | undefined;
+
+		return {
+			...opened,
+			close: () => (closing ??= opened.close().finally(release)),
+		};
+	} catch (cause) {
+		release();
+		throw cause;
+	}
+}
+
+async function open_claimed(
+	cwd: string,
+	provider: SandboxProvider,
+	agent: string,
+	name: string,
+	options: SandboxOpenOptions,
 ): Promise<SandboxWorkspace> {
 	const top = await repository(cwd);
 	const branch = `agents/${agent}`;
-	const name = sandbox_name(cwd, agent);
+	const refs = recovery_refs(provider.id, name);
 
 	await run_git(top, ['check-ref-format', '--branch', branch]);
 
@@ -182,6 +227,9 @@ export async function open_sandbox_workspace(
 		throw new Error(
 			`Sandbox ${name} of an earlier agent ${agent} is still at ${provider.id}. /sandbox clean brings its changes back and deletes it.`,
 		);
+	// A failed delete may have succeeded later. Its receipt must not
+	// authorize deletion of the next sandbox at this provider.
+	await run_git(top, ['update-ref', '-d', refs.returned]);
 	const sandbox = await provider.open(name);
 	let handed: HandIn;
 	let user: Awaited<ReturnType<typeof copy_user_context>>;
@@ -192,7 +240,7 @@ export async function open_sandbox_workspace(
 			sandbox,
 			name: agent,
 		});
-		await run_git(top, ['update-ref', base_ref(name), handed.base]);
+		await run_git(top, ['update-ref', refs.base, handed.base]);
 		user = await copy_user_context(
 			sandbox,
 			options.user_context?.(top) ?? [],
@@ -221,8 +269,6 @@ export async function open_sandbox_workspace(
 				: `The sandbox's image ${options.image.name} was not probed, so what it has is unknown: check for a tool before using it.`,
 		);
 
-	let closing: Promise<SandboxResult> | undefined;
-
 	const close = async () => {
 		const returned = await return_changes({
 			repo: top,
@@ -249,7 +295,7 @@ export async function open_sandbox_workspace(
 			place: { repo: top, root: sandbox.root, copied: user.copied },
 		},
 		notes,
-		close: () => (closing ??= close()),
+		close,
 	};
 }
 
@@ -271,26 +317,52 @@ export async function recover_sandbox(
 	cwd: string,
 	provider: SandboxProvider,
 	left: { name: string; agent: string },
+	owners: string,
 ): Promise<Recovered> {
 	const { name, agent } = left;
+	let release: (() => void) | undefined;
 
 	try {
+		// It may have been opened since clean-up listed it.
+		release = claim_owner(owners, name);
 		const top = await repository(cwd);
+		const refs = recovery_refs(provider.id, name);
+		const base = await ref_commit(top, refs.base);
+		const receipt = await ref_commit(top, refs.returned);
 
-		if (await ref_commit(top, returned_ref(name))) {
+		if (base && receipt)
+			return {
+				ok: false,
+				error: `conflicting recovery records for ${name} at ${provider.id}. Check its changes at the provider.`,
+			};
+
+		if (receipt) {
 			await provider.remove(name);
-			await run_git(top, ['update-ref', '-d', returned_ref(name)]);
+			await run_git(top, [
+				'update-ref',
+				'-d',
+				refs.returned,
+				receipt,
+			]);
 
 			return { ok: true };
 		}
 
-		const base = await ref_commit(top, base_ref(name));
+		// A name alone cannot identify the provider, even when only one
+		// key is set. Never use or consume such a record for hand-back.
+		if (!base) {
+			const legacy =
+				(await ref_commit(top, `refs/svarness/sandboxes/${name}`)) ??
+				(await ref_commit(top, `refs/svarness/returned/${name}`));
 
-		if (!base)
 			return {
 				ok: false,
-				error: `no record here of the commit sandbox ${name} started from, so its changes cannot be brought back. Delete it at the provider if you do not need them.`,
+				error: legacy
+					? `the recovery record for ${name} does not name a provider. Save its changes at ${provider.id} before deleting it.`
+					: `no record here of the commit sandbox ${name} started from, so its changes cannot be brought back. Delete it at the provider if you do not need them.`,
 			};
+		}
+
 		const sandbox = await provider.open(name);
 
 		const found = await sandbox.shell(
@@ -331,5 +403,7 @@ export async function recover_sandbox(
 			ok: false,
 			error: error instanceof Error ? error.message : String(error),
 		};
+	} finally {
+		release?.();
 	}
 }

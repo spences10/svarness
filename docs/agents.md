@@ -144,15 +144,16 @@ ancestor with your checkout.
 opened by
 [packages/app/src/extensions/sandbox/setup.ts](../packages/app/src/extensions/sandbox/setup.ts)):
 
-1. It refuses before opening one when branch `agents/<name>` exists or
-   a sandbox of that name is left at the provider.
+1. It refuses before opening one when the sandbox name is in use,
+   branch `agents/<name>` exists or a sandbox of that name is left at
+   the provider.
 2. The repository goes in as you have it, uncommitted changes included
    ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). The sandbox's
    repository has your git history up to HEAD and the default branch,
    with your uncommitted changes as one commit on top, unless the
    history is withheld ([sandboxes](sandboxes.md#git-history)); the
    agent's notes say which. The local commit it started from is kept
-   as `refs/svarness/sandboxes/<sandbox>`.
+   for [clean-up](sandboxes.md#clean-up).
 3. The agent's read tools, writer, shell, check and views run in the
    sandbox. With its task it gets the sandbox root and the branch its
    changes come back on. Its context is built for the sandbox

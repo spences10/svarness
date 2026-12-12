@@ -9,8 +9,9 @@ import type {
 	WorkspaceWriter,
 } from '@svarness/core';
 import {
-	claim_owner,
+	other_owner,
 	parse_sandbox_settings,
+	save_sandbox_key,
 } from '@svarness/sandbox';
 import { offline_test_entry } from '@svarness/sandbox/testing';
 import { coordinator_tools, Team } from '@svarness/team';
@@ -42,12 +43,14 @@ const stored = {
 	probe: 'change',
 };
 
-const setup = new SandboxSetup({
+const config = {
 	auth_path: join(base, 'config', 'auth.json'),
 	cwd: repo,
 	sandbox: () => parse_sandbox_settings(stored),
-	providers: [offline_test_entry],
-});
+	providers: [{ ...offline_test_entry, key: { format: 'test' } }],
+};
+
+const setup = new SandboxSetup(config);
 
 // The parent's own ports; an agent in a sandbox must not touch them.
 const refused = () => {
@@ -91,6 +94,7 @@ function working() {
 }
 
 beforeAll(async () => {
+	save_sandbox_key(setup.path, offline_test_entry.id, 'offline');
 	await mkdir(repo);
 	git('init', '-q', '-b', 'main');
 	git('config', 'user.name', 'Test');
@@ -166,16 +170,18 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	expect(setup.time_of('ada')).toBeGreaterThanOrEqual(0);
 	expect(setup.time_of('nobody')).toBeUndefined();
 
-	// Another window's clean-up, as another process: the claim names a
-	// running process that is not it.
-	const other = new SandboxSetup({
-		auth_path: join(base, 'config', 'auth.json'),
-		cwd: repo,
-	});
-
+	// A second spawn cannot overwrite and then release the first claim.
+	const other = new SandboxSetup(config);
 	const name = readdirSync(sandboxes)[0];
 
-	claim_owner(setup.owners, name, process.ppid);
+	await rejects(
+		other.places().open('offline-test', 'ada'),
+		/using sandbox/,
+	);
+	expect(other_owner(setup.owners, name, process.ppid)).toBe(
+		process.pid,
+	);
+	// A stale clean-up selection cannot take the running sandbox either.
 	expect(
 		(
 			await other.remove([
@@ -187,7 +193,10 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 				},
 			])
 		).kept[0].error,
-	).toContain('another svarness window');
+	).toContain(`using sandbox ${name}`);
+	expect(other_owner(setup.owners, name, process.ppid)).toBe(
+		process.pid,
+	);
 	expect(readdirSync(sandboxes)).toHaveLength(1);
 
 	team.stop('ada');

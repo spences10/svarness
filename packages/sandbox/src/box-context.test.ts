@@ -45,6 +45,7 @@ const provider = create_offline_test_provider({ folder: boxes });
 // A sandbox for `name` with the user's files copied in as the app does.
 const open_box = (name: string, copy = true) =>
 	open_sandbox_workspace(repo, provider, name, {
+		owners: join(base, 'owners'),
 		user_context: copy
 			? (top) => box_context(host, { repo: top, root: '/' }).copies
 			: undefined,
