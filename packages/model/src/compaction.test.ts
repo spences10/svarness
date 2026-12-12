@@ -33,43 +33,40 @@ const on = { enabled: true };
 
 test('not due while more than the reserve is left, unless forced', () => {
 	const messages = turns(30);
-	const plan = { messages, settings: on, window: 200_000 };
+	const input = { messages, settings: on, window: 200_000 };
 
-	expect(
-		compaction_plan({ ...plan, used: 100_000, force: false }),
-	).toBeUndefined();
-	expect(
-		compaction_plan({ ...plan, used: 190_000, force: false }),
-	).toBeDefined();
-	expect(
-		compaction_plan({ ...plan, used: 100_000, force: true }),
-	).toBeDefined();
-	expect(
-		compaction_plan({
-			...plan,
-			settings: { enabled: false },
+	const plan = (used: number, force = false) =>
+		compaction_plan({ ...input, used, force });
+
+	expect(plan(100_000)).toBeUndefined();
+	expect(plan(190_000)).toBeDefined();
+	expect(plan(100_000, true)).toBeDefined();
+});
+
+test.each([true, false])(
+	'/compact keeps the chosen recent tokens with automatic compaction enabled: %s',
+	(enabled) => {
+		const messages = turns(30);
+
+		const input = {
+			messages,
+			settings: { enabled, keep_recent_tokens: 5000 },
+			window: 200_000,
 			used: 199_000,
-			force: false,
-		}),
-	).toBeUndefined();
-});
+		};
 
-test('the cut is at a user message and keeps about the recent tokens', () => {
-	const messages = turns(30);
+		const plan = compaction_plan({ ...input, force: true })!;
+		const automatic = compaction_plan({ ...input, force: false });
 
-	const plan = compaction_plan({
-		messages,
-		settings: { enabled: true, keep_recent_tokens: 5000 },
-		force: true,
-	})!;
-
-	expect(messages[plan.at].role).toBe('user');
-	// Each turn is about 1000 tokens: five or so are kept.
-	expect(messages.length - plan.at).toBeGreaterThanOrEqual(8);
-	expect(messages.length - plan.at).toBeLessThanOrEqual(12);
-	expect(plan.from).toBe(0);
-	expect(plan.tokens_removed).toBeLessThan(plan.tokens_before);
-});
+		expect(automatic).toEqual(enabled ? plan : undefined);
+		expect(messages[plan.at].role).toBe('user');
+		// Each turn is about 1000 tokens: five or so are kept.
+		expect(messages.length - plan.at).toBeGreaterThanOrEqual(8);
+		expect(messages.length - plan.at).toBeLessThanOrEqual(12);
+		expect(plan.from).toBe(0);
+		expect(plan.tokens_removed).toBeLessThan(plan.tokens_before);
+	},
+);
 
 test('one huge turn is kept whole, so nothing older is cut out of it', () => {
 	const messages: ChatMessage[] = [
