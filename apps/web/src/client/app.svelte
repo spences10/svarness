@@ -1,9 +1,5 @@
 <script lang="ts">
-	import {
-		set_directive_data,
-		set_primitives,
-		ticker,
-	} from '@svarness/ui';
+	import { set_directive_data, set_primitives } from '@svarness/ui';
 	import NoticeBox from '@svarness/ui/notice-box.svelte';
 	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
@@ -12,9 +8,11 @@
 		agents_status_text,
 		css_code_colors,
 		css_theme,
+		now,
 		status_words,
 		tab_state,
 		tab_title,
+		ticker,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import AgentHistory from './agent-history.svelte';
@@ -41,7 +39,6 @@
 	const session = new Session();
 
 	set_app({
-		now: () => session.now,
 		usage: (scope) => session.usage(scope),
 		context: () => session.context(),
 		revision: () => session.revision,
@@ -59,7 +56,6 @@
 	set_directive_data({
 		usage: (scope) => session.usage(scope),
 		revision: () => session.revision,
-		now: () => session.now,
 	});
 
 	const agents = new PageAgents(session);
@@ -127,7 +123,7 @@
 			elapsed_ms:
 				session.run_started_at === null
 					? undefined
-					: session.now - session.run_started_at,
+					: now() - session.run_started_at,
 		}),
 	);
 

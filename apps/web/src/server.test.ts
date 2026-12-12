@@ -8,11 +8,12 @@ import {
 } from '@svarness/core';
 import { memory_writer } from '@svarness/core/test';
 import { until } from '@svarness/test-support';
-import type { AgentsPort } from '@svarness/view';
+import { theme_vars, themes, type AgentsPort } from '@svarness/view';
 import { component_source } from '@svarness/views';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
 import { afterEach, expect, test } from 'vite-plus/test';
+import { Session } from './client/store.svelte.ts';
 import { start_web, type WebOptions } from './server.svelte.ts';
 import { TestSettings } from './test-settings.svelte.ts';
 import { view_hash } from './views.ts';
@@ -281,7 +282,15 @@ test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no C
 	// The cookie alone opens the other routes.
 	const css = await s.get('/app.css');
 	expect(css.status).toBe(200);
-	expect(await css.text()).toContain('--accent');
+	expect(html).toContain('<link rel="stylesheet" href="/app.css">');
+	const first_paint = await css.text();
+	expect(first_paint).toStartWith(':root {');
+	const initial = new Session().theme;
+	expect(initial).toEqual(themes[0]);
+
+	for (const [key, value] of Object.entries(theme_vars(initial)))
+		expect(first_paint).toContain(`${key}: ${value};`);
+
 	const js = await s.get('/app.js');
 	expect(js.status).toBe(200);
 	expect(js.headers.get('content-type')).toContain('javascript');
@@ -304,6 +313,9 @@ test('events start with a snapshot, then deliver an update after a send', async 
 		check: 'pnpm test',
 	});
 	expect(state.theme.name).toBe('Midnight');
+	const client = new Session();
+	client.apply_snapshot(state);
+	expect(client.theme).toBe(state.theme);
 
 	const sent = await s.post({ action: 'send', text: 'Hi' });
 	expect(sent.status).toBe(202);
