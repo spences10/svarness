@@ -2,6 +2,13 @@
 // and everything svarness opened at startup is opened again. So, waiting on
 // the app ends when the reader closes it or when /reload asks for a new one.
 
+import {
+	last_request,
+	transcript_text,
+	type ChatMessage,
+	type ContextBreakdown,
+	type Conversation,
+} from '@svarness/core';
 import type { open_history } from '@svarness/history';
 import type { ExtensionResult } from './extensions/types.ts';
 import type { AppServices } from './services.ts';
@@ -75,20 +82,98 @@ export function reload_command(
 	};
 }
 
-// The session /reload was in, opened again in the new app; one that was never
-// saved has nothing to reopen, so the new app starts a fresh session. True
-// when the session came back; undefined on an ordinary launch.
+type ReloadApp = {
+	database: string;
+	conversation: Pick<Conversation, 'messages'>;
+	services: Pick<
+		AppServices,
+		| 'workspace'
+		| 'current_session'
+		| 'resume_session'
+		| 'context_breakdown'
+	>;
+};
+
+// A one-hop handoff between two apps in this process, never a history row.
+export function capture_reload({
+	database,
+	conversation,
+	services,
+}: ReloadApp) {
+	return {
+		id: services.current_session(),
+		workspace: services.workspace,
+		database,
+		messages: conversation.messages,
+		breakdown: services.context_breakdown?.(),
+	};
+}
+
+export type ReloadSession = ReturnType<typeof capture_reload>;
+
+// The new model has no prompt snapshot yet. A rewind, session switch or
+// new request must not show the breakdown of the request we carried over.
+function carry_breakdown(
+	{ conversation, services }: ReloadApp,
+	breakdown: ContextBreakdown,
+) {
+	const request = last_request(conversation.messages);
+	const current = services.context_breakdown;
+
+	if (request)
+		services.context_breakdown = () =>
+			last_request(conversation.messages) === request
+				? breakdown
+				: current?.();
+}
+
+function same_message(before: ChatMessage, after: ChatMessage) {
+	return (
+		before.role === after.role &&
+		before.compaction?.created_at === after.compaction?.created_at &&
+		transcript_text(before) === transcript_text(after)
+	);
+}
+
+// Reopen saved state (including pins and the model choice) as usual. Only
+// reattach live data if the same transcript came back from the same store.
 export function reopen_session(
-	resume: string | undefined,
-	history: Pick<ReturnType<typeof open_history>, 'load'>,
-	services: Pick<AppServices, 'resume_session'>,
-	workspace: string,
+	resume: ReloadSession | undefined,
+	history: Pick<ReturnType<typeof open_history>, 'title'>,
+	app: ReloadApp,
 ): boolean | undefined {
-	if (resume === undefined) return undefined;
+	if (!resume) return undefined;
+	const { services, conversation, database } = app;
+	const { workspace } = services;
 
-	if (!history.load(workspace, resume)) return false;
+	if (
+		workspace !== resume.workspace ||
+		!history.title(workspace, resume.id)
+	)
+		return false;
+	services.resume_session(resume.id);
+	const { messages } = conversation;
 
-	services.resume_session(resume);
+	if (
+		database !== resume.database ||
+		messages.length !== resume.messages.length ||
+		!messages.every((m, i) => same_message(resume.messages[i], m))
+	)
+		return true;
+
+	messages.forEach((message, i) => {
+		const { text, tool_context, telemetry } = resume.messages[i];
+
+		if (telemetry) message.telemetry = telemetry;
+
+		if (tool_context) {
+			// text_end indexes the original marker text, not the saved notes.
+			message.text = text;
+			message.tool_context = tool_context;
+		}
+	});
+
+	if (resume.breakdown) carry_breakdown(app, resume.breakdown);
 
 	return true;
 }

@@ -1,6 +1,9 @@
 import { open_context } from '@svarness/context';
 import {
 	Conversation,
+	context_meter,
+	model_message,
+	view_marker,
 	type ChatMessage,
 	type ChatModel,
 	type WidgetSource,
@@ -16,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { bind_session_services } from './session-services.svelte.ts';
+import { capture_reload, reopen_session } from './reload.ts';
 
 function open_stores(path: string) {
 	const db = open_database(path);
@@ -223,6 +227,113 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 		}
 	} finally {
 		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test('/reload keeps the live request and replays its rounds once, without saving them', async () => {
+	const stores = open_stores(':memory:');
+	using _db = stores.db;
+
+	const open = (model: ChatModel) => {
+		const conversation = new Conversation({ model });
+
+		const session = bind_session_services(
+			conversation,
+			stores,
+			'/project',
+			tools,
+		);
+
+		return {
+			conversation,
+			services: session.services,
+			database: 'state.db',
+			close() {
+				session.dispose();
+				conversation.dispose();
+			},
+		};
+	};
+
+	const first = open({
+		async reply({ on_event, on_round }) {
+			on_event({ type: 'text', delta: view_marker(0) + 'Checking.' });
+			on_round!([
+				{ role: 'assistant', content: 'Checking.' },
+				{ role: 'toolResult', content: 'private result' },
+			]);
+			on_event({ type: 'text', delta: '\n\nDone.' });
+			on_event({
+				type: 'request',
+				started_at: 1,
+				ended_at: 2,
+				input_tokens: 30,
+				output_tokens: 1,
+				cache_read_tokens: 10,
+				cache_write_tokens: 0,
+				cost_usd: 0,
+				context_window: 100,
+			});
+		},
+	});
+
+	await first.conversation.send('inspect');
+	const reply = first.conversation.messages[1];
+	reply.views = [{ name: 'example', template: 'test', data: null }];
+	const breakdown = { used: 40, estimated: 39, parts: [] };
+	first.services.context_breakdown = () => breakdown;
+	const resume = capture_reload(first);
+	first.close();
+	const saved = stores.history.load('/project', resume.id)!;
+	expect(saved[1].tool_context).toBeUndefined();
+	expect(JSON.stringify(saved)).not.toContain('private result');
+
+	let seen: readonly ChatMessage[] = [];
+
+	const next = open({
+		async reply({ messages }) {
+			seen = messages;
+		},
+	});
+
+	try {
+		// A copied database or a rewritten turn can have the same session id.
+		for (const other of [
+			{ ...resume, database: 'another.db' },
+			{
+				...resume,
+				messages: [{ ...resume.messages[0], text: 'other' }, reply],
+			},
+		]) {
+			expect(reopen_session(other, stores.history, next)).toBe(true);
+			expect(
+				next.conversation.messages[1].tool_context,
+			).toBeUndefined();
+			expect(
+				context_meter(next.conversation.messages),
+			).toBeUndefined();
+		}
+
+		expect(reopen_session(resume, stores.history, next)).toBe(true);
+		expect(context_meter(next.conversation.messages)).toMatchObject({
+			percent: 40,
+		});
+		expect(next.services.context_breakdown?.()).toEqual(breakdown);
+		expect(next.services.usage('session').totals.requests).toBe(1);
+		expect(seen).toEqual([]);
+		await next.conversation.send('follow-up');
+		expect(seen[1]).toEqual(model_message(reply));
+		expect(seen[1].text).toContain('Done.');
+		expect(seen[1].text).not.toContain('Checking.');
+		next.services.new_session();
+		expect(next.services.context_breakdown?.()).toBeUndefined();
+		next.services.resume_session(resume.id);
+		expect(
+			next.conversation.messages[1].tool_context,
+		).toBeUndefined();
+		expect(context_meter(next.conversation.messages)).toBeUndefined();
+	} finally {
+		next.close();
 	}
 });
 
