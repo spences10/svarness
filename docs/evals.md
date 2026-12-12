@@ -186,22 +186,16 @@ cases/defaults.json optional: setup every case runs first
   `{bin}`. Scripts in a case's `checks/` import the model's code from
   the working directory, not from `{case}` (`expand_tokens` in
   `packages/eval/src/run.ts`).
-- Every case with TypeScript has a type check and a lint check:
-
-  ```json
-  { "name": "types check", "argv": ["{bin}/tsc", "--noEmit", "-p", ".", "--typeRoots", "{bin}/../@types"] }
-  { "name": "lint clean", "argv": ["{bin}/vp", "lint", "-c", ".oxlintrc.json", "--deny-warnings", "."] }
-  ```
-
-  The fixture ships `tsconfig.json` (strict), `.oxlintrc.json` and a
-  `package.json` (`vp lint` needs a package to run in; there is no
-  standalone oxlint binary in `node_modules/.bin`, so it is `vp`'s,
-  the one `pnpm run lint` uses). `--typeRoots` points the copy at the
-  repository's `@types/node`, for `node:test`. A case where the
-  obvious change passes `node --test` but not these checks
-  (`add-shape-variant`, `find-user-email`, `drop-unused-import`) shows
-  a model that skipped them as a failed check. `report-to-named-path`
-  has no TypeScript, so it has neither.
+- In `case.json`, `"fixture_defaults": "typescript"` copies
+  `package.json`, `.oxlintrc.json` and `tsconfig.json` from
+  `packages/eval/checks/typescript` before copying `fixture/`. The
+  case's own files win: `find-user-email` supplies a stricter
+  `tsconfig.json`. This option cannot be combined with `base`. It adds
+  `tsc` and `vp lint` after the case's checks.
+  `"fixture_defaults": "typescript-node-test"` also runs `node --test`
+  before them (`packages/eval/src/cases.ts`). The commands use `tsc`,
+  `vp` and `@types/node` from the project. Omit `fixture_defaults` for
+  just the case's files and checks, as in `report-to-named-path`.
 
 - `SVARNESS_EVAL_REPLY` in a check's environment is the path of a file
   holding the turn's reply text, kept outside the copy. Use it for

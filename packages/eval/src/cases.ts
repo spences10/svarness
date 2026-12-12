@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { argv_schema, case_schema } from '@svarness/eval-case';
 import * as v from 'valibot';
 
+type ParsedCase = v.InferOutput<typeof case_schema>;
+
 export type EvalCheck = { name: string; argv: readonly string[] };
 
 /**
@@ -20,6 +22,7 @@ export type EvalCase = {
 	// The case's folder, for `{case}` in a check's argv.
 	dir: string;
 	start: CaseStart;
+	fixture_defaults?: ParsedCase['fixture_defaults'];
 	prompt: string;
 	// Run in the copy, in order, before the turn: the cases directory's
 	// `defaults.json` setup first, then the case's own.
@@ -56,7 +59,7 @@ const is_directory = async (path: string) =>
 async function case_start(
 	dir: string,
 	name: string,
-	base: v.InferOutput<typeof case_schema>['base'],
+	{ base, fixture_defaults }: ParsedCase,
 ): Promise<CaseStart> {
 	const fixture = join(dir, 'fixture');
 	const has_fixture = await is_directory(fixture);
@@ -67,6 +70,11 @@ async function case_start(
 		);
 
 	if (base) {
+		if (fixture_defaults)
+			throw new Error(
+				`${name}: "fixture_defaults" requires fixture/.`,
+			);
+
 		const patch = base.patch && join(dir, base.patch);
 
 		if (
@@ -88,6 +96,45 @@ async function case_start(
 	return { kind: 'fixture', dir: fixture };
 }
 
+function case_checks({
+	fixture_defaults,
+	checks,
+}: ParsedCase): EvalCheck[] {
+	if (!fixture_defaults) return checks;
+
+	const tests =
+		fixture_defaults === 'typescript-node-test'
+			? [{ name: 'tests pass', argv: ['node', '--test'] }]
+			: [];
+
+	return [
+		...tests,
+		...checks,
+		{
+			name: 'types check',
+			argv: [
+				'{bin}/tsc',
+				'--noEmit',
+				'-p',
+				'.',
+				'--typeRoots',
+				'{bin}/../@types',
+			],
+		},
+		{
+			name: 'lint clean',
+			argv: [
+				'{bin}/vp',
+				'lint',
+				'-c',
+				'.oxlintrc.json',
+				'--deny-warnings',
+				'.',
+			],
+		},
+	];
+}
+
 async function load_case(
 	root: string,
 	name: string,
@@ -105,10 +152,9 @@ async function load_case(
 			`${name}/case.json: ${parsed.issues.map((i) => i.message).join('; ')}`,
 		);
 
-	const { base, ...rest } = parsed.output;
-	const start = await case_start(dir, name, base);
-
-	const names = parsed.output.checks.map((c) => c.name);
+	const start = await case_start(dir, name, parsed.output);
+	const checks = case_checks(parsed.output);
+	const names = checks.map((c) => c.name);
 
 	if (new Set(names).size !== names.length)
 		throw new Error(`${name}/case.json: check names must differ.`);
@@ -117,8 +163,10 @@ async function load_case(
 		name,
 		dir,
 		start,
-		...rest,
-		setup: [...defaults.setup, ...rest.setup],
+		prompt: parsed.output.prompt,
+		fixture_defaults: parsed.output.fixture_defaults,
+		setup: [...defaults.setup, ...parsed.output.setup],
+		checks,
 	} satisfies EvalCase;
 }
 

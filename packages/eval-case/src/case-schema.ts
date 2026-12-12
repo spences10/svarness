@@ -18,6 +18,9 @@ export const commit_schema = v.pipe(
 
 const case_fields = {
 	prompt: v.pipe(v.string(), v.minLength(1)),
+	fixture_defaults: v.optional(
+		v.picklist(['typescript', 'typescript-node-test']),
+	),
 	base: v.optional(
 		v.object({
 			commit: commit_schema,

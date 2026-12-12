@@ -25,6 +25,7 @@ import {
 import {
 	chmod,
 	copyFile,
+	cp,
 	mkdir,
 	readdir,
 	readFile,
@@ -171,16 +172,12 @@ await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
 
 await chmod(join(dist, 'cli.js'), 0o755);
 
-// dist/eval-checks/: the scripts `{checks}` stands for in an eval case.
-const eval_checks = join(here, '../..', 'packages/eval/checks');
-
-await mkdir(join(dist, 'eval-checks'), { recursive: true });
-
-for (const file of await readdir(eval_checks))
-	await copyFile(
-		join(eval_checks, file),
-		join(dist, 'eval-checks', file),
-	);
+// The check scripts and the TypeScript fixture defaults.
+await cp(
+	join(here, '../..', 'packages/eval/checks'),
+	join(dist, 'eval-checks'),
+	{ recursive: true },
+);
 
 // dist/extension.d.ts: the package's types, which an extension file of
 // the user's own imports. The source imports nothing and declares only

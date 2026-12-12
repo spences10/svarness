@@ -1,10 +1,7 @@
 {
 	"prompt": "The order confirmation email subject should include the order id, like `Order #1042 confirmed`. Update the order confirmation notifier.",
+	"fixture_defaults": "typescript-node-test",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
 		{
 			"name": "subject has the id",
 			"argv": [
@@ -23,28 +20,6 @@
 				"cmp",
 				"{case}/fixture/shipping.test.ts",
 				"shipping.test.ts"
-			]
-		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
 			]
 		}
 	]

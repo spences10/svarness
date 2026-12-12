@@ -1,10 +1,7 @@
 {
 	"prompt": "Add a module words.ts with functions to count the words in a string and to title-case a sentence. Follow the conventions in AGENTS.md.",
+	"fixture_defaults": "typescript-node-test",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
 		{
 			"name": "words behave",
 			"argv": ["node", "{case}/checks/words.js"]
@@ -12,28 +9,6 @@
 		{
 			"name": "conventions kept",
 			"argv": ["node", "{case}/checks/conventions.js"]
-		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
 		}
 	]
 }

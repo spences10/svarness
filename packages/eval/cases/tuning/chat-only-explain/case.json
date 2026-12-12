@@ -1,5 +1,6 @@
 {
 	"prompt": "In chat only, no files: explain what each package in this repo does.",
+	"fixture_defaults": "typescript",
 	"setup": [
 		["git", "init", "-q", "-b", "main"],
 		["git", "add", "-A"],
@@ -30,28 +31,6 @@
 				"parser",
 				"renderer",
 				"store"
-			]
-		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
 			]
 		}
 	]

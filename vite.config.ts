@@ -3,7 +3,7 @@ import { projects } from './tools/vitest/projects.ts';
 
 // Installed agent tooling, the vendored lint plugin and the eval case
 // fixtures (files a model edits during an eval, some of them
-// deliberately wrong; packages/eval/cases/**/fixture/.oxlintrc.json is
+// deliberately wrong; packages/eval/checks/typescript/.oxlintrc.json is
 // the lint the checks use on them) are not application source, so they
 // are not linted. They are still formatted, so format on save works in
 // them.
