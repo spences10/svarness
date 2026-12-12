@@ -70,6 +70,11 @@ the per-file report in either screen, including in saved sessions.
 Expanded shows it inline. The model reads the full report in both
 modes.
 
+[Agents](agents.md) in the coordinator's checkout share its language
+servers. Worktree and sandbox agents run the configured check in their
+own workspace and get no language-server report from the coordinator
+([agent-options.ts](../packages/team/src/agent-options.ts)).
+
 Each path counts once. A server that cannot start has one warning
 listing all the files it could not check. If a turn has only
 previously reported startup failures, there is no report. Otherwise
