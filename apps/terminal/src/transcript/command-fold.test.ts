@@ -4,6 +4,7 @@ import {
 	type ChatModel,
 	type CommandRunner,
 } from '@svarness/core';
+import { LspSession, report_changes } from '@svarness/lsp';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
@@ -147,6 +148,38 @@ test.each([44, 110])(
 		}
 	},
 );
+
+test('a generated language server report folds without hiding its failure count', async () => {
+	const session = new LspSession({
+		cwd: '/work',
+		create_client() {
+			throw new Error('offline');
+		},
+	});
+
+	const report = await report_changes(
+		session,
+		['a.ts'],
+		new AbortController().signal,
+	);
+
+	const { chat, ui } = await show([], {}, 90, 'compact');
+
+	try {
+		chat.restore([{ role: 'assistant', text: report! }]);
+
+		const closed = await ui.waitForFrame((s) =>
+			s.includes('▸ Diagnostics · 1 file · 1 failed'),
+		);
+
+		expect(closed).not.toContain('offline');
+		await click_on(ui, closed, 'Diagnostics');
+		await ui.waitForFrame((s) => s.includes('offline'));
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
 
 test.each([44, 110])(
 	'saved diagnostics fold independently of other activity at %i columns',

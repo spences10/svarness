@@ -85,6 +85,11 @@ export {
 
 export {
 	diagnostics_heading,
+	read_diagnostics_summary,
+	type DiagnosticCounts,
+} from './diagnostics-report.ts';
+
+export {
 	loaded_skills,
 	skill_marker,
 	view_marker,

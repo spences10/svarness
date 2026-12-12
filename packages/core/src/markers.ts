@@ -10,10 +10,6 @@ export const change_marker = (index: number) =>
 
 export const check_marker = '\n\n::check\n\n';
 
-// The turn-end report is also stored as readable Markdown in saved replies.
-export const diagnostics_heading =
-	'Language server diagnostics for the changed files:';
-
 export const widget_marker = (id: number) =>
 	`\n\n::widget(id=${id})\n\n`;
 

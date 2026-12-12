@@ -1,6 +1,6 @@
 // The diagnostics of the files a turn changed, as markdown for the reply.
 import { diagnostics_heading } from '@svarness/core';
-import { check_files, summarize } from './diagnostics.ts';
+import { check_files, diagnostic_counts } from './diagnostics.ts';
 import type { LspSession } from './session.ts';
 
 // Undefined when no changed file has a language server, or when the only
@@ -23,9 +23,12 @@ export async function report_changes(
 	if (!checks.length || signal.aborted) return undefined;
 
 	return [
-		diagnostics_heading,
+		diagnostics_heading(diagnostic_counts(checks)),
 		'```text',
-		summarize(checks).replaceAll('```', "'''"),
+		checks
+			.map((check) => check.text)
+			.join('\n\n')
+			.replaceAll('```', "'''"),
 		'```',
 	].join('\n');
 }

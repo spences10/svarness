@@ -1,7 +1,7 @@
 import {
 	command_failed,
 	commands_summary,
-	diagnostics_heading,
+	read_diagnostics_summary,
 	type CommandRun,
 	type FileChange,
 } from '@svarness/core';
@@ -15,10 +15,7 @@ import {
 	cut_to,
 } from './command.ts';
 import { read_directive } from './directive-data.ts';
-import {
-	activity_counts,
-	diagnostics_summary,
-} from './wording/message.ts';
+import { activity_counts } from './wording/message.ts';
 
 export type ActivityChange = Pick<
 	FileChange,
@@ -56,14 +53,17 @@ function receipt(
 function report_summary(heading: MarkdownNode, body?: MarkdownNode) {
 	if (
 		heading.children.length !== 1 ||
-		heading.children[0] !== diagnostics_heading ||
 		body?.kind !== 'code_fence' ||
 		body.attrs.info !== 'text' ||
 		!body.closed
 	)
 		return undefined;
 
-	return diagnostics_summary(plain_text(body));
+	const title = plain_text(heading);
+
+	if (heading.children[0] !== title) return undefined;
+
+	return read_diagnostics_summary(title, () => plain_text(body));
 }
 
 function applied_change(change?: ActivityChange) {

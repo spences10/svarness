@@ -1,4 +1,5 @@
 // Diagnostics for several files, for the tool and the turn-end report.
+import type { DiagnosticCounts } from '@svarness/core';
 import { format_diagnostics, format_incomplete } from './format.ts';
 import type { LspSession } from './session.ts';
 
@@ -78,19 +79,32 @@ export async function check_files(
 	return results.filter(Boolean);
 }
 
+export function diagnostic_counts(
+	checks: readonly FileCheck[],
+): DiagnosticCounts {
+	const counts = {
+		files: checks.length,
+		found: 0,
+		clean: 0,
+		failed: 0,
+		incomplete: 0,
+	};
+
+	for (const check of checks) counts[check.status]++;
+
+	return counts;
+}
+
 // One summary line, then each file. Incomplete files are counted apart, so
 // the line never reads as a pass.
 export function summarize(checks: readonly FileCheck[]) {
-	const count = (status: FileCheck['status']) =>
-		checks.filter((c) => c.status === status).length;
-
-	const incomplete = count('incomplete');
-	const failed = count('failed');
+	const { files, found, clean, failed, incomplete } =
+		diagnostic_counts(checks);
 
 	const summary = [
-		`Checked ${checks.length} file(s): ${count('found')} with diagnostics, ${count('clean')} clean`,
-		failed ? `${failed} failed` : '',
-		incomplete ? `${incomplete} incomplete (not validated)` : '',
+		`Checked ${files} file(s): ${found} with diagnostics, ${clean} clean`,
+		failed && `${failed} failed`,
+		incomplete && `${incomplete} incomplete (not validated)`,
 	]
 		.filter(Boolean)
 		.join(', ');

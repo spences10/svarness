@@ -1,10 +1,10 @@
 import type { JsonObject } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';
+import type { Diagnostic } from './protocol.ts';
 import { report_changes } from './report.ts';
 import { LspSession } from './session.ts';
 import { lsp_tools } from './tools.ts';
-import type { Diagnostic } from './protocol.ts';
 
 const range = {
 	start: { line: 2, character: 4 },
@@ -215,7 +215,7 @@ test('the report names changed files that have a server and checks them', async 
 	expect(text).toContain(
 		'Language server diagnostics for the changed files',
 	);
-	expect(text).toContain('Checked 2 file(s)');
+	expect(text).toContain('2 files · 1 with diagnostics · 1 clean');
 	expect(text).not.toContain('notes.md');
 });
 

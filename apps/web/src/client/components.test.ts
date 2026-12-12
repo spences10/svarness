@@ -524,9 +524,15 @@ test('compact diagnostics fold only the report, not similar prose or code', () =
 	const full = transcript(report, false);
 	expect(full).toContain(heading);
 	expect(full).toContain('a.ts: no diagnostics');
-	expect(transcript(report.replace(heading, 'Example:'))).toContain(
-		'a.ts: no diagnostics',
-	);
+
+	for (const title of [
+		'Example:',
+		`${heading} example`,
+		`\`${heading}\``,
+	])
+		expect(transcript(report.replace(heading, title))).toContain(
+			'a.ts: no diagnostics',
+		);
 	expect(
 		transcript(`${heading}\n\`\`\`text\nExample\n\`\`\``),
 	).toContain('Example');
