@@ -2,6 +2,7 @@
 // root, in its own process group, with no stdin and a scrubbed environment.
 // Stopping (Esc, the turn ending, the timeout) ends the whole group.
 import type { CommandResult, CommandRunner } from '@svarness/core';
+import { hidden_names } from '@svarness/workspace-host/env';
 import { spawn } from 'node:child_process';
 import which from 'which';
 
@@ -10,32 +11,6 @@ export const max_command_output = 1_048_576;
 
 // After SIGTERM, how long the group has before SIGKILL.
 const grace_ms = 2000;
-
-// Environment variables that look like secrets. Each entry is a glob on
-// the name (`*` any characters), ignoring case. Hidden from commands so
-// the model cannot print an API key with `env`.
-export const default_hidden_env: readonly string[] = [
-	'*TOKEN*',
-	'*SECRET*',
-	'*PASSWORD*',
-	'*PASSWD*',
-	'*API_KEY*',
-	'*APIKEY*',
-	'*_KEY',
-	'*CREDENTIAL*',
-	'*PRIVATE*',
-	'AWS_*',
-	'AZURE_*',
-	'GOOGLE_APPLICATION_CREDENTIALS',
-	'OPENAI_*',
-	'ANTHROPIC_*',
-	'GEMINI_*',
-	'GH_TOKEN',
-	'GITHUB_TOKEN',
-	'NPM_TOKEN',
-	'DATABASE_URL',
-	'SVARNESS_*',
-];
 
 // Always passed through, whatever the list says: agent sockets let a
 // `git push` or a signed commit work without exposing a key.
@@ -56,16 +31,6 @@ const command_settings = {
 	GIT_TERMINAL_PROMPT: '0',
 };
 
-const glob = (entry: string) =>
-	new RegExp(
-		'^' +
-			entry
-				.replace(/[\\^$.|+()[\]{}?]/g, '\\$&')
-				.replaceAll('*', '.*') +
-			'$',
-		'i',
-	);
-
 // Variable names to values, as a child process takes them.
 export type CommandEnv = Record<string, string>;
 
@@ -73,19 +38,15 @@ export type CommandEnv = Record<string, string>;
 // plain-output settings.
 export function command_env(
 	source: Readonly<Record<string, string | undefined>>,
-	hidden: readonly string[] = default_hidden_env,
+	hidden?: readonly string[],
 ) {
-	const patterns = hidden.map(glob);
+	const excluded = hidden_names(hidden);
 	const env: CommandEnv = {};
 
 	for (const [name, value] of Object.entries(source)) {
 		if (value === undefined) continue;
 
-		if (
-			kept_env.includes(name) ||
-			!patterns.some((pattern) => pattern.test(name))
-		)
-			env[name] = value;
+		if (kept_env.includes(name) || !excluded(name)) env[name] = value;
 	}
 
 	Object.assign(env, command_settings);
@@ -202,7 +163,6 @@ export function create_command_runner(
 	options: CommandRunnerOptions,
 ): CommandRunner {
 	const { cwd } = options;
-	const hidden = options.hidden_env ?? (() => default_hidden_env);
 
 	return {
 		cwd,
@@ -211,7 +171,10 @@ export function create_command_runner(
 				timeout_ms,
 				signal,
 				on_output,
-				env: command_env(options.env ?? process.env, hidden()),
+				env: command_env(
+					options.env ?? process.env,
+					options.hidden_env?.(),
+				),
 			}),
 	};
 }

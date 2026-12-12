@@ -49,7 +49,8 @@ workspace.
 - A server runs as your account with a short allowlist of your
   environment variables, `kept_env` in
   [packages/lsp/src/session.ts](../packages/lsp/src/session.ts), and
-  any `LC_*`.
+  any `LC_*`. [Hidden env vars](shell.md#environment) removes matching
+  names from that list at each server start.
 
 ## A result is clean only when the server says so
 
