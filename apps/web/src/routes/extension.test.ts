@@ -14,9 +14,11 @@ afterEach(() => {
 });
 
 // An extension that echoes text and counts audio bytes.
+const echo_state = { ready: true, data: ['echo', 0, null] } as const;
+
 const echo: WebExtension = {
 	id: 'echo',
-	state: () => ({ ready: true }),
+	state: () => echo_state,
 	socket: (peer) => ({
 		message: (data) =>
 			peer.send(
@@ -69,27 +71,19 @@ function connect(
 }
 
 test('an extension state is JSON behind the token, and unknown ids are not found', async () => {
-	const s = await open();
+	const { origin, cookie } = await open();
 
-	expect((await fetch(`${s.origin}/ext/echo/state`)).status).toBe(
-		401,
-	);
+	const get = (id: string, headers?: HeadersInit) =>
+		fetch(`${origin}/ext/${id}/state`, { headers });
 
-	const state = await fetch(`${s.origin}/ext/echo/state`, {
-		headers: { cookie: s.cookie },
-	});
+	expect((await get('echo')).status).toBe(401);
+	const state = await get('echo', { cookie });
 
 	expect(state.headers.get('content-type')).toBe('application/json');
 	expect(state.headers.get('cache-control')).toBe('no-store');
-	expect(await state.json()).toEqual({ ready: true });
+	expect(await state.json()).toEqual(echo_state);
 
-	expect(
-		(
-			await fetch(`${s.origin}/ext/nope/state`, {
-				headers: { cookie: s.cookie },
-			})
-		).status,
-	).toBe(404);
+	expect((await get('nope', { cookie })).status).toBe(404);
 });
 
 test('a socket needs the token and the page Origin, then carries text and audio', async () => {

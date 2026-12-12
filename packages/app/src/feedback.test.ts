@@ -31,6 +31,8 @@ test('non-errors are reported as text', () => {
 	const feedback = new Feedback();
 	feedback.fail('plain');
 	expect(feedback.error).toBe('plain');
+	feedback.fail(0);
+	expect(feedback.error).toBe('0');
 	feedback.clear();
 	expect(feedback.error).toBe('');
 	expect(feedback.notice).toBe('');

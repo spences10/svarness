@@ -7,6 +7,7 @@
 // The local commit the changes go on is kept as a ref until they are
 // back, so clean-up can hand back a sandbox an agent left behind
 // (`recover_sandbox`) before deleting it.
+import { error_text } from '@svarness/core';
 import type { BoxCopy, BoxPlace } from '@svarness/model';
 import { commit_of } from './commits.ts';
 import { repository_top, run_git } from './git.ts';
@@ -393,10 +394,7 @@ export async function recover_sandbox(
 			...(result.kept && { branch: result.branch }),
 		};
 	} catch (error) {
-		return {
-			ok: false,
-			error: error instanceof Error ? error.message : String(error),
-		};
+		return { ok: false, error: error_text(error) };
 	} finally {
 		release?.();
 	}

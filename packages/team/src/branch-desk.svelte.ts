@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { Agent } from './agent.svelte.ts';
 import {
 	branch_outcome_text,
@@ -11,7 +12,7 @@ import {
 const tried = (outcome: Promise<BranchOutcome>) =>
 	outcome.catch((error): BranchOutcome => ({
 		ok: false,
-		reason: error instanceof Error ? error.message : String(error),
+		reason: error_text(error),
 	}));
 
 /**
@@ -81,11 +82,7 @@ export class BranchDesk {
 				diffstat: result.diffstat,
 			});
 		} catch (error) {
-			return this.#landed(
-				agent,
-				'kept',
-				error instanceof Error ? error.message : String(error),
-			);
+			return this.#landed(agent, 'kept', error_text(error));
 		}
 
 		if (!merge || !this.#open()) return this.#landed(agent, 'kept');

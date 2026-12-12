@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { NoticeContent } from '@svarness/view';
 
 // What the app says about the last thing it did: a notice, an error, and the
@@ -12,8 +13,8 @@ export class Feedback {
 		this.notice = '';
 	}
 
-	fail(error: Error | string) {
-		this.error = error instanceof Error ? error.message : error;
+	fail(cause: unknown) {
+		this.error = error_text(cause);
 	}
 
 	// A panel closed, saying what it did or why it failed.
@@ -27,7 +28,7 @@ export class Feedback {
 		try {
 			work();
 		} catch (error) {
-			this.fail(error instanceof Error ? error : String(error));
+			this.fail(error);
 		}
 	}
 
@@ -43,7 +44,7 @@ export class Feedback {
 		try {
 			await work();
 		} catch (error) {
-			this.fail(error instanceof Error ? error : String(error));
+			this.fail(error);
 			failed?.();
 		} finally {
 			this.busy = '';

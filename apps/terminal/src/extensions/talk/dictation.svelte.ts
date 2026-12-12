@@ -1,5 +1,6 @@
 import { set_draft } from '@svarness/app/composer';
 import type { ExtensionKey as Key } from '@svarness/app/extensions/types';
+import { error_text } from '@svarness/core';
 import {
 	HoldSpace,
 	LiveTranscript,
@@ -136,9 +137,7 @@ export class Dictation {
 				},
 			});
 		} catch (error) {
-			this.#report(
-				error instanceof Error ? error.message : String(error),
-			);
+			this.#report(error_text(error));
 
 			return false;
 		}

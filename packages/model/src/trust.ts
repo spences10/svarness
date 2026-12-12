@@ -1,6 +1,7 @@
 // Saved project trust decisions, in trust.json beside auth.json. Pi's store
 // keeps them by canonical folder path, and the closest saved parent
 // decides for a folder below it.
+import { error_text } from '@svarness/core';
 import { dirname } from 'node:path';
 import { ProjectTrustStore } from '@earendil-works/pi-coding-agent';
 
@@ -66,9 +67,7 @@ export function decide_trust(input: TrustInput): TrustDecision {
 	try {
 		saved = store.saved(cwd);
 	} catch (error) {
-		on_error?.(
-			error instanceof Error ? error.message : String(error),
-		);
+		on_error?.(error_text(error));
 	}
 
 	if (saved)

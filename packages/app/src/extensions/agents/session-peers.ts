@@ -1,4 +1,4 @@
-import type { PeerChannel } from '@svarness/core';
+import { error_text, type PeerChannel } from '@svarness/core';
 import { open_peer_channel } from '@svarness/local';
 import { PeerInbox } from '@svarness/team';
 import type { AppServices } from '../../services.ts';
@@ -25,7 +25,7 @@ export function connect_session_peers(
 		// An unavailable IPC directory must not stop the local conversation.
 		const unavailable = async () => {
 			throw new Error(
-				`Session messaging unavailable: ${error instanceof Error ? error.message : String(error)}`,
+				`Session messaging unavailable: ${error_text(error)}`,
 			);
 		};
 

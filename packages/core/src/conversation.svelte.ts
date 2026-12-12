@@ -34,6 +34,7 @@ import type {
 	WorkspaceWriter,
 } from './contracts.ts';
 import type { ConversationOptions } from './conversation-options.ts';
+import { error_text } from './error-text.ts';
 import { reply_tools, type ExtraTool } from './extra-tools.ts';
 import { skill_marker } from './markers.ts';
 import { MessageQueue, type QueueKind } from './queue.svelte.ts';
@@ -58,9 +59,6 @@ import {
 	widget_port,
 } from './widget-port.ts';
 import { Widget } from './widget.svelte.ts';
-
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
 
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);

@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core/error-text';
 import {
 	HoldSpace,
 	type SpaceEvent,
@@ -156,10 +157,7 @@ export class Dictation {
 				else this.#waiting.push(pcm);
 			});
 		} catch (error) {
-			this.#host.report(
-				'Talk · microphone: ' +
-					(error instanceof Error ? error.message : String(error)),
-			);
+			this.#host.report('Talk · microphone: ' + error_text(error));
 			this.cancel();
 
 			return undefined;

@@ -135,7 +135,6 @@ export default defineConfig({
 					'apps/web/src/server-http.ts',
 					'apps/web/src/server.test.ts',
 					'apps/web/src/wire/parse.ts',
-					'packages/core/src/conversation.svelte.ts',
 					'packages/core/src/view.test.ts',
 					'packages/directives/src/specs.ts',
 					'packages/directives/src/validate.ts',

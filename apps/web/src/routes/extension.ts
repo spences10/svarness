@@ -1,5 +1,6 @@
 // Extensions' parts in the browser twin, under /ext/<id>/. The terminal
 // passes them to start_web; the page's own halves are in client/extensions.
+import type { JsonValue } from '@svarness/core';
 import {
 	with_ended,
 	type AgentsPort,
@@ -24,7 +25,7 @@ export type ExtensionSocket = {
 export type WebExtension = {
 	id: string;
 	// GET /ext/<id>/state: what the page reads before acting.
-	state?(): Json;
+	state?(): JsonValue;
 	// GET /ext/<id>/socket opens a WebSocket handled by this.
 	socket?(peer: ExtensionPeer): ExtensionSocket;
 	// The team whose agents the page lists and opens. Read at each use;
@@ -42,14 +43,6 @@ export function agents_of(
 
 	return ended ? with_ended(team, ended) : team;
 }
-
-export type Json =
-	| string
-	| number
-	| boolean
-	| null
-	| readonly Json[]
-	| { readonly [key: string]: Json };
 
 const plain = 'text/plain; charset=utf-8';
 

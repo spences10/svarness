@@ -5,6 +5,7 @@
 // written with plumbing. Files the repository's .gitignore ignores do
 // not come back, nor does the user's folder (`user_folder`) of files
 // copied in (user-context.ts), whatever the sandbox's own git says.
+import { error_text } from '@svarness/core';
 import { user_folder } from '@svarness/model';
 import { commit_index } from './commits.ts';
 import { run_git, repository_top, sandbox_git } from './git.ts';
@@ -151,10 +152,7 @@ export async function return_changes(
 	try {
 		returned = await hand_back(input);
 	} catch (error) {
-		return {
-			ok: false,
-			error: error instanceof Error ? error.message : String(error),
-		};
+		return { ok: false, error: error_text(error) };
 	}
 
 	try {
@@ -165,8 +163,7 @@ export async function return_changes(
 		return {
 			ok: true,
 			...returned,
-			delete_error:
-				error instanceof Error ? error.message : String(error),
+			delete_error: error_text(error),
 		};
 	}
 }

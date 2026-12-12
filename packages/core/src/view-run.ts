@@ -11,6 +11,7 @@ import type {
 	ViewPort,
 	ViewRunner,
 } from './contracts.ts';
+import { error_text } from './error-text.ts';
 import { view_marker } from './markers.ts';
 import { failed_tool } from './tool-failure.ts';
 
@@ -58,11 +59,8 @@ export function view_port(
 		} catch (error) {
 			signal.throwIfAborted();
 
-			const text =
-				error instanceof Error ? error.message : String(error);
-
 			return failed_tool(
-				`View script failed; nothing was shown: ${text.slice(0, 500)}`,
+				`View script failed; nothing was shown: ${error_text(error).slice(0, 500)}`,
 			);
 		}
 

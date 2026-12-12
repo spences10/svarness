@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./error-text": "./src/error-text.ts",
 		"./json-parser": "./src/json-parser.ts",
 		"./image-limits": "./src/image-limits.ts",
 		"./test": "./src/test/memory-writer.ts"

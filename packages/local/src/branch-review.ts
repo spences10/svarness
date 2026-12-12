@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import { execFile } from 'node:child_process';
 import {
 	git_identity,
@@ -146,7 +147,7 @@ export async function merge_branch(
 				ok: false,
 				reason: conflicts.length
 					? `The merge conflicts in ${some_paths(conflicts)}. The checkout is as it was, and ${branch} is unchanged.`
-					: `git could not merge ${branch}: ${error instanceof Error ? error.message : String(error)}`,
+					: `git could not merge ${branch}: ${error_text(error)}`,
 			};
 		}
 
@@ -166,10 +167,7 @@ export async function merge_branch(
 				.join(' '),
 		};
 	} catch (error) {
-		return {
-			ok: false,
-			reason: error instanceof Error ? error.message : String(error),
-		};
+		return { ok: false, reason: error_text(error) };
 	}
 }
 
@@ -232,10 +230,7 @@ export async function publish_branch(
 
 		return { ok: true, text: url };
 	} catch (error) {
-		return {
-			ok: false,
-			reason: error instanceof Error ? error.message : String(error),
-		};
+		return { ok: false, reason: error_text(error) };
 	}
 }
 

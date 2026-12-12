@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import { box_context, type AgentContext } from '@svarness/model';
 import {
 	build_providers,
@@ -277,10 +278,7 @@ export class SandboxSetup {
 
 			return { ok: true };
 		} catch (cause) {
-			return {
-				ok: false,
-				error: cause instanceof Error ? cause.message : String(cause),
-			};
+			return { ok: false, error: error_text(cause) };
 		}
 	}
 
