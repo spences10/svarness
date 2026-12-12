@@ -3,11 +3,14 @@ import {
 	type ChatModel,
 	type ReplyEvent,
 } from '@svarness/core';
-import { open_observability } from '@svarness/observability';
+import {
+	observe_model,
+	open_observability,
+} from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import { log_redactor, observe_model } from './observe.ts';
+import { log_redactor } from './observe.ts';
 
 // A model whose only tool call fails, as the model layer reports it.
 const failing: ChatModel = {

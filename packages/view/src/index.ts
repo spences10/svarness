@@ -145,12 +145,7 @@ export {
 
 export { queue_rows, queue_when, steers } from './queue.ts';
 
-export {
-	format_elapsed,
-	latest_line,
-	thinking_label,
-	thinking_view,
-} from './thinking.ts';
+export { thinking_view } from './thinking.ts';
 
 export {
 	parse_team_message,
