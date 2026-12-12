@@ -46,7 +46,7 @@ try {
 	else if (command === 'compare')
 		await compare_command(rest, start_dir, help_text);
 	else if (command === 'improve')
-		await improve_command(rest, help_text);
+		await improve_command(rest, start_dir, help_text);
 	else throw new Error(help_text);
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);

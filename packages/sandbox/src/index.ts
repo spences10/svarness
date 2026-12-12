@@ -50,11 +50,11 @@ export {
 export {
 	forget_sandbox_key,
 	read_sandbox_keys,
-	sandbox_keys_path,
 	save_sandbox_key,
-	stored_sandbox_keys,
 	type SandboxKeys,
 } from './setup/keys.ts';
+
+export { sandbox_keys_path } from '@svarness/model/auth-file';
 
 export {
 	parse_sandbox_images,

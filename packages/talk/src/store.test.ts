@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { talk_keys, talk_path } from './store.ts';
+import { stored_secrets, talk_path } from '@svarness/model/auth-file';
 
 const roots: string[] = [];
 
@@ -10,12 +10,12 @@ afterEach(() => {
 	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
 });
 
-test('talk_keys lists the speech providers’ keys without touching the file', () => {
+test('stored_secrets lists the speech providers’ keys without touching the file', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-talk-'));
 	roots.push(dir);
 	const auth = join(dir, 'auth.json');
 
-	expect(talk_keys(auth)).toEqual([]);
+	expect(stored_secrets(auth)).toEqual([]);
 
 	writeFileSync(
 		talk_path(auth),
@@ -28,5 +28,5 @@ test('talk_keys lists the speech providers’ keys without touching the file', (
 		}),
 	);
 
-	expect(talk_keys(auth)).toEqual(['stored-talk-key-1']);
+	expect(stored_secrets(auth)).toEqual(['stored-talk-key-1']);
 });

@@ -20,10 +20,12 @@ import {
 } from './fake-oauth-server.ts';
 import {
 	forget_mcp_sign_in,
-	mcp_auth_path,
 	mcp_oauth_store,
-	stored_mcp_tokens,
 } from './oauth-store.ts';
+import {
+	mcp_auth_path,
+	stored_secrets,
+} from '@svarness/model/auth-file';
 import { McpSession } from './session.ts';
 
 let dir: string;
@@ -106,7 +108,7 @@ test('sign-in through the loopback redirect stores tokens 0600 and connects', as
 
 	expect(statSync(path).mode & 0o777).toBe(0o600);
 	expect(readFileSync(path, 'utf8')).toContain('access-code-1');
-	expect(stored_mcp_tokens(auth_path())).toEqual([
+	expect(stored_secrets(auth_path())).toEqual([
 		'access-code-1',
 		'refresh-1',
 	]);
@@ -153,7 +155,7 @@ test('cancelling a sign-in stops it and stores nothing', async () => {
 	});
 
 	await rejects(signing);
-	expect(stored_mcp_tokens(auth_path())).toEqual([]);
+	expect(stored_secrets(auth_path())).toEqual([]);
 	await s.stop();
 });
 
@@ -252,7 +254,7 @@ test('a trusted project server with a user server name keeps its own sign-in', a
 	await again.start();
 	expect(state_of(again, 'remote')).toBe('connected');
 	await again.stop();
-	expect(stored_mcp_tokens(auth_path())).toHaveLength(4);
+	expect(stored_secrets(auth_path())).toHaveLength(4);
 	await other.stop();
 });
 

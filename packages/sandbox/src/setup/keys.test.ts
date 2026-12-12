@@ -12,10 +12,12 @@ import { join } from 'node:path';
 import {
 	forget_sandbox_key,
 	read_sandbox_keys,
-	sandbox_keys_path,
 	save_sandbox_key,
-	stored_sandbox_keys,
 } from './keys.ts';
+import {
+	sandbox_keys_path,
+	stored_secrets,
+} from '@svarness/model/auth-file';
 
 const roots: string[] = [];
 
@@ -46,7 +48,7 @@ test('keys sit in sandboxes.json beside auth.json, readable only by the user', (
 		daytona: 'dtn_one',
 		'docker-cloud': 'me:dckr_two',
 	});
-	expect(stored_sandbox_keys(auth).sort()).toEqual([
+	expect(stored_secrets(auth).sort()).toEqual([
 		'dtn_one',
 		'me:dckr_two',
 	]);
@@ -72,7 +74,7 @@ test('an unreadable file holds no keys and the next save replaces it', () => {
 	writeFileSync(path, 'not json');
 
 	expect(read_sandbox_keys(path)).toEqual({});
-	expect(stored_sandbox_keys(auth)).toEqual([]);
+	expect(stored_secrets(auth)).toEqual([]);
 
 	save_sandbox_key(path, 'daytona', 'dtn_two');
 	expect(read_sandbox_keys(path)).toEqual({ daytona: 'dtn_two' });

@@ -1,6 +1,4 @@
 import { default_auth_path, open_trust_store } from '@svarness/model';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
 import {
 	mkdir,
 	readFile,
@@ -13,7 +11,7 @@ import * as v from 'valibot';
 import { load_cases } from './cases.ts';
 import { cases_trust_problem } from './eval-trust.ts';
 import { live_sources } from './live.ts';
-import { eval_redactor } from './observe.ts';
+import { open_eval_database, open_eval_store } from './observe.ts';
 import {
 	compare,
 	comparison_text,
@@ -178,15 +176,8 @@ export async function run_eval(
 		`${cases.length * attempts * models.length} runs against real models; this bills your providers.`,
 	);
 
-	// The same file the terminal writes, unless --db names another. The
-	// events are redacted as the terminal's are.
-	using db = open_database(values.db && from_start(start, values.db));
-
-	const store = open_observability(db, {
-		redact: eval_redactor(default_auth_path()),
-		on_error: (message) =>
-			console.error(`Observability write failed: ${message}`),
-	});
+	using db = open_eval_database(start, values.db);
+	const store = open_eval_store(db);
 
 	const options = {
 		...default_run_options,

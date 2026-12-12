@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from 'vite-plus/test';
+import { afterAll, expect, test, vi } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
 import {
 	mkdir,
@@ -91,6 +91,7 @@ test('eval run, with a scripted model and cases outside the project, writes resu
 	const lines: string[] = [];
 	const log = console.log;
 	console.log = (line: string) => void lines.push(line);
+	vi.stubEnv('XDG_CONFIG_HOME', scratch);
 
 	try {
 		await run_eval(
@@ -107,6 +108,7 @@ test('eval run, with a scripted model and cases outside the project, writes resu
 			'help',
 		);
 	} finally {
+		vi.unstubAllEnvs();
 		console.log = log;
 	}
 

@@ -1,13 +1,10 @@
-import { default_auth_path } from '@svarness/model';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { improve, type ImproveRun } from './improve.ts';
 import { live_ports } from './improve-live.ts';
 import { live_sources } from './live.ts';
-import { eval_redactor } from './observe.ts';
+import { open_eval_database } from './observe.ts';
 
 const repo_root = resolve(import.meta.dirname, '..', '..', '..');
 
@@ -59,7 +56,11 @@ export function run_summary(run: ImproveRun, model: string): string {
 	return `# eval improve on ${model}\n\n${outcome}\n\nCost (cheap model and proposer): ${dollars(run.cost_usd)}\n\n${rounds.join('\n\n')}\n`;
 }
 
-export async function improve_command(args: string[], help: string) {
+export async function improve_command(
+	args: string[],
+	start: string,
+	help: string,
+) {
 	const { values } = parseArgs({
 		args,
 		options: {
@@ -82,13 +83,7 @@ export async function improve_command(args: string[], help: string) {
 		values.proposer ?? values.model,
 	]);
 
-	using db = open_database(values.db);
-
-	const store = open_observability(db, {
-		redact: eval_redactor(default_auth_path()),
-		on_error: (message) =>
-			console.error(`Observability write failed: ${message}`),
-	});
+	using db = open_eval_database(start, values.db);
 
 	const run_id = new Date().toISOString().replaceAll(':', '-');
 
@@ -99,7 +94,7 @@ export async function improve_command(args: string[], help: string) {
 	const run = await improve(
 		live_ports({
 			repo: repo_root,
-			store,
+			db,
 			proposer: proposer!,
 			eval_run_id: crypto.randomUUID(),
 			base: values.base,

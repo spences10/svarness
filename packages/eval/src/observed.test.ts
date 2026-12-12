@@ -1,12 +1,12 @@
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { load_cases } from './cases.ts';
-import { eval_redactor } from './observe.ts';
+import { open_eval_store } from './observe.ts';
 import { results_schema } from './results.ts';
 import { default_run_options, run_all, run_attempt } from './run.ts';
 import { scripted_source, type ScriptStep } from './scripted.ts';
@@ -17,23 +17,28 @@ const [eval_case] = await load_cases(
 );
 
 // A read of a file that is not there: a tool error the log should hold.
-const failing_read: ScriptStep = {
+const failing_read = (
+	path = 'missing-sk-live-123456.js',
+): ScriptStep => ({
 	type: 'calls',
 	calls: [
 		{
 			type: 'toolCall',
 			id: 'c1',
 			name: 'read',
-			arguments: { path: 'missing-sk-live-123456.js' },
+			arguments: { path },
 		},
 	],
-};
+});
 
 const done: ScriptStep = { type: 'text', text: 'Done.' };
 
-function observed(redact = (text: string) => text) {
+function observed(auth_path?: string) {
 	const db = open_database(':memory:');
-	const store = open_observability(db, { redact });
+
+	const store = auth_path
+		? open_eval_store(db, auth_path)
+		: open_observability(db, { redact: (text) => text });
 
 	return {
 		db,
@@ -52,7 +57,7 @@ test('a tool error lands in events under the attempt, with its labels', async ()
 	const record = await run_attempt(
 		eval_case,
 		2,
-		scripted_source('script/bad', [failing_read, done]),
+		scripted_source('script/bad', [failing_read(), done]),
 		options,
 	);
 
@@ -119,49 +124,54 @@ test('every attempt has its own session, and the run id is shared', async () => 
 	).toEqual(ids);
 });
 
-test('stored text is redacted', async () => {
-	const { db, options } = observed((text) =>
-		text.replaceAll('sk-live-123456', '[redacted]'),
-	);
+test('eval events mask all session credentials read after the store opens', async () => {
+	using dir = mkdtempDisposableSync(join(tmpdir(), 'eval-auth-'));
+	const { db, options } = observed(join(dir.path, 'auth.json'));
+
+	const files = {
+		'auth.json': {
+			openai: { key: 'fake-model' },
+			oauth: { access: 'fake-access', refresh: 'fake-refresh' },
+		},
+		'talk.json': { providers: { speech: { key: 'fake-speech' } } },
+		'sandboxes.json': { keys: { daytona: 'fake-sandbox' } },
+		'mcp-auth.json': {
+			servers: {
+				remote: {
+					serverUrl: 'https://example.invalid',
+					tokens: {
+						access_token: 'fake-mcp-access',
+						refresh_token: 'fake-mcp-refresh',
+					},
+				},
+			},
+		},
+	};
+
+	for (const [name, data] of Object.entries(files))
+		writeFileSync(join(dir.path, name), JSON.stringify(data));
+
+	const path =
+		'missing-fake-model-fake-access-fake-refresh-fake-speech-fake-sandbox-fake-mcp-access-fake-mcp-refresh.js';
 
 	await run_attempt(
 		eval_case,
 		1,
-		scripted_source('script/bad', [failing_read, done]),
+		scripted_source('script/bad', [failing_read(path), done]),
 		options,
 	);
 
-	const stored = db
-		.prepare<Row, []>('SELECT payload_json, error_text FROM events')
-		.all()
-		.map((row) => `${row.payload_json}${row.error_text}`)
-		.join('\n');
+	const [row] = db
+		.prepare<Row, []>(
+			"SELECT payload_json, error_text FROM events WHERE type = 'tool_end'",
+		)
+		.all();
 
-	expect(stored).not.toContain('sk-live-123456');
-	expect(stored).toContain('[redacted]');
-});
-
-test('the eval redactor masks keys in the credential file', () => {
-	const dir = mkdtempSync(join(tmpdir(), 'eval-auth-'));
-
-	try {
-		const path = join(dir, 'auth.json');
-
-		writeFileSync(
-			path,
-			JSON.stringify({
-				openai: { type: 'api_key', key: 'stored-key-abcdef-1' },
-			}),
+	for (const text of [row.payload_json, row.error_text]) {
+		expect(text).not.toContain('fake-');
+		expect(text).toContain(
+			`missing${'-[REDACTED:Known Secret]'.repeat(7)}.js`,
 		);
-
-		const redact = eval_redactor(path);
-
-		expect(redact('using stored-key-abcdef-1 now')).not.toContain(
-			'stored-key-abcdef-1',
-		);
-		expect(redact('nothing secret')).toBe('nothing secret');
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
 	}
 });
 

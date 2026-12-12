@@ -352,17 +352,15 @@ runs and the proposer; `--confirm` runs are not counted.
 
 ## Trace a run
 
-Each attempt's tool calls and model requests are written to the
-observability log (`packages/observability`, `docs/observability.md`),
-redacted the same way as a live session's: likely secrets, and the
-keys in the credential file (`packages/eval/src/observe.ts`). The
-terminal's recording wrapper, `observe_model`, is shared from that
-package.
+Each attempt's tool calls and model requests go to the
+[observability log](observability.md#redaction-and-size) with the same
+redaction as live sessions (`packages/eval/src/observe.ts`).
 
 - Default: the database svarness uses (see sessions, Storage), so the
   events sit beside your own sessions and any view over the log shows
-  eval runs. `--db file` writes to that file instead, for a run you
-  want to keep apart; the file is created with the same schema.
+  eval runs. `--db file` selects another file. `improve` uses the same
+  file for the proposer, worktree runs and evidence lookup
+  (`packages/eval/src/improve-live.ts`).
 - Labels go in the `eval_runs` table, one row per attempt keyed by
   `session_id`: `eval_run_id` (one per `run` command), `suite`,
   `case_name`, `attempt` and `model`. A table, not event columns,

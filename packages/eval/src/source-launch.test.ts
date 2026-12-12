@@ -1,5 +1,4 @@
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+import { open_eval_database } from './observe.ts';
 import {
 	copyFile,
 	cp,
@@ -116,17 +115,24 @@ test('the source CLI runs a tool turn and reports provider errors', async () => 
 	expect(result.output).toContain(runs[1]!.error!);
 }, 15_000);
 
-test('improve runs a tool turn in the candidate worktree', async () => {
-	using db = open_database(':memory:');
+const config = {
+	repo,
+	proposer: scripted_source('script/proposer', []),
+	eval_run_id: 'test',
+	base: 'main',
+	log: () => {},
+};
 
-	const ports = live_ports({
-		repo,
-		store: open_observability(db, { redact: (text) => text }),
-		proposer: scripted_source('script/proposer', []),
-		eval_run_id: 'test',
-		base: 'main',
-		log: () => {},
-	});
+test('improve rejects a database its children cannot share', () => {
+	using db = open_eval_database(tree, ':memory:');
+	expect(() => live_ports({ ...config, db })).toThrow('--db file');
+});
+
+test('improve reads worktree tool calls from the selected database', async () => {
+	const start = join(tree, 'caller');
+	using db = open_eval_database(start, 'selected traces.db');
+	expect(db.filename).toBe(join(start, 'selected traces.db'));
+	const ports = live_ports({ ...config, db });
 
 	const { runs } = await ports.run_suite(
 		tree,
@@ -139,5 +145,11 @@ test('improve runs a tool turn in the candidate worktree', async () => {
 	for (const run of runs) {
 		expect(run.error).toBeUndefined();
 		expect(run).toMatchObject(success);
+
+		const evidence = await ports.evidence([
+			{ ...run, failed_checks: [] },
+		]);
+
+		expect(evidence).toContain('reports/summary.md');
 	}
 }, 15_000);
