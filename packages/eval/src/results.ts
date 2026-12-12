@@ -42,31 +42,15 @@ export type RunRecord = v.InferOutput<typeof run_record>;
 
 export type Results = v.InferOutput<typeof results_schema>;
 
-export type ModelSummary = {
-	model: string;
-	runs: number;
-	errors: number;
-	// Share of runs where every check passed.
-	all_pass_rate: number;
-	// Share of all checks, pooled across runs, that passed.
-	check_pass_rate: number;
-	mean_rounds: number;
-	mean_input_tokens: number;
-	mean_output_tokens: number;
-	mean_cache_read_tokens: number;
-	mean_cost_usd: number;
-	mean_duration_ms: number;
-};
+export type ModelSummary = ReturnType<typeof summarize_model>;
 
 const mean = (values: readonly number[]) =>
 	values.length
 		? values.reduce((sum, value) => sum + value, 0) / values.length
 		: 0;
 
-function summarize_model(
-	model: string,
-	runs: readonly RunRecord[],
-): ModelSummary {
+function summarize_model(model: string, runs: readonly RunRecord[]) {
+	// Pool checks across runs; all-pass counts only whole runs.
 	const checks = runs.flatMap((run) => run.checks);
 
 	return {
@@ -86,21 +70,74 @@ function summarize_model(
 	};
 }
 
+const by_model = (runs: readonly RunRecord[]) =>
+	Map.groupBy(runs, (run) => run.model);
+
 /** One summary per model, in the order the models first appear. */
-export function summarize_runs(
-	runs: readonly RunRecord[],
-): ModelSummary[] {
-	const by_model = new Map<string, RunRecord[]>();
-
-	for (const run of runs)
-		by_model.set(run.model, [
-			...(by_model.get(run.model) ?? []),
-			run,
-		]);
-
-	return [...by_model].map(([model, group]) =>
+export function summarize_runs(runs: readonly RunRecord[]) {
+	return [...by_model(runs)].map(([model, group]) =>
 		summarize_model(model, group),
 	);
+}
+
+const same_names = (expected: Set<string>, names: string[]) =>
+	expected.size > 0 &&
+	names.length === expected.size &&
+	new Set(names).isSupersetOf(expected);
+
+const check_names = (run: RunRecord) =>
+	run.checks.map((check) => check.name);
+
+/** Both files must cover the same model × case × attempt grid exactly once. */
+export function sample_problem(
+	baseline: Results,
+	candidate: Results,
+) {
+	const { attempts } = baseline;
+	const models = new Set(baseline.models);
+	const cases = new Map<string, Set<string>>();
+
+	for (const run of baseline.runs)
+		cases.set(run.case, new Set(check_names(run)));
+
+	if (!cases.size) return 'No cases.';
+
+	if (attempts !== candidate.attempts)
+		return `Attempts differ: ${attempts} and ${candidate.attempts}.`;
+
+	if (!Number.isInteger(attempts) || attempts < 1)
+		return 'Invalid attempt count.';
+
+	for (const file of [baseline, candidate]) {
+		if (!same_names(models, file.models))
+			return 'Different or duplicate models.';
+		const seen = new Set<string>();
+
+		for (const run of file.runs) {
+			const { model, case: name, attempt } = run;
+			const expected = cases.get(name);
+
+			if (!models.has(model) || !expected)
+				return `Unexpected model or case: ${model} ${name}.`;
+
+			if (!same_names(expected, check_names(run)))
+				return `Different or missing checks for ${name}.`;
+
+			const key = JSON.stringify([model, name, attempt]);
+
+			if (
+				!Number.isInteger(attempt) ||
+				attempt < 1 ||
+				attempt > attempts ||
+				seen.has(key)
+			)
+				return `Invalid or duplicate attempt: ${model} ${name}#${attempt}.`;
+			seen.add(key);
+		}
+
+		if (seen.size !== models.size * cases.size * attempts)
+			return 'Missing case or attempt.';
+	}
 }
 
 export type ModelChange = 'better' | 'same' | 'worse';
@@ -115,7 +152,8 @@ export type ModelComparison = {
 
 export type Comparison = {
 	models: ModelComparison[];
-	// In one file only, so there is nothing to compare.
+	// When present, neither verdict applies.
+	problem?: string;
 	unmatched: string[];
 	// Models compared, and none got worse.
 	none_worse: boolean;
@@ -123,20 +161,14 @@ export type Comparison = {
 	all_better: boolean;
 };
 
-function change_of(
-	baseline: ModelSummary,
-	candidate: ModelSummary,
-): ModelChange {
-	const steps = [
-		candidate.all_pass_rate - baseline.all_pass_rate,
-		candidate.check_pass_rate - baseline.check_pass_rate,
-	];
+function change_of(a: ModelSummary, b: ModelSummary): ModelChange {
+	for (const rate of ['all_pass_rate', 'check_pass_rate'] as const) {
+		const gain = b[rate] - a[rate];
 
-	const decisive = steps.find((step) => Math.abs(step) > 1e-9) ?? 0;
+		if (Math.abs(gain) > 1e-9) return gain > 0 ? 'better' : 'worse';
+	}
 
-	if (decisive > 0) return 'better';
-
-	return decisive < 0 ? 'worse' : 'same';
+	return 'same';
 }
 
 /**
@@ -147,37 +179,40 @@ export function compare(
 	baseline: Results,
 	candidate: Results,
 ): Comparison {
-	const before = summarize_runs(baseline.runs);
-	const after = summarize_runs(candidate.runs);
-	const models: ModelComparison[] = [];
+	const problem = sample_problem(baseline, candidate);
 
-	for (const base of before) {
-		const next = after.find((item) => item.model === base.model);
+	if (problem)
+		return {
+			problem,
+			models: [],
+			unmatched: [
+				...new Set(baseline.models).symmetricDifference(
+					new Set(candidate.models),
+				),
+			],
+			none_worse: false,
+			all_better: false,
+		};
 
-		if (next)
-			models.push({
-				model: base.model,
-				baseline: base,
-				candidate: next,
-				change: change_of(base, next),
-			});
-	}
+	const after = by_model(candidate.runs);
 
-	const names = new Set(models.map((item) => item.model));
+	const models = summarize_runs(baseline.runs).map((base) => {
+		const model = base.model;
+		const next = summarize_model(model, after.get(model)!);
 
-	const unmatched = [...before, ...after].flatMap((item) =>
-		names.has(item.model) ? [] : [item.model],
-	);
+		return {
+			model,
+			baseline: base,
+			candidate: next,
+			change: change_of(base, next),
+		};
+	});
 
 	return {
 		models,
-		unmatched: [...new Set(unmatched)],
-		none_worse:
-			models.length > 0 &&
-			models.every((item) => item.change !== 'worse'),
-		all_better:
-			models.length > 0 &&
-			models.every((item) => item.change === 'better'),
+		unmatched: [],
+		none_worse: models.every((item) => item.change !== 'worse'),
+		all_better: models.every((item) => item.change === 'better'),
 	};
 }
 
@@ -232,9 +267,6 @@ export function summary_table(
 }
 
 function verdict(result: Comparison) {
-	if (!result.models.length)
-		return 'No model in both files; nothing to compare.';
-
 	if (!result.none_worse)
 		return 'Do not adopt: at least one model got worse.';
 
@@ -245,6 +277,12 @@ function verdict(result: Comparison) {
 
 /** The compare output: per model, then the verdict. */
 export function comparison_text(result: Comparison): string {
+	if (result.problem) {
+		const names = result.unmatched.join(', ');
+
+		return `Cannot compare: ${result.problem}${names ? ` Not in both files: ${names}` : ''}`;
+	}
+
 	const rows = [
 		[
 			'model',
@@ -271,11 +309,5 @@ export function comparison_text(result: Comparison): string {
 		),
 	];
 
-	const lines = [table(rows)];
-
-	if (result.unmatched.length)
-		lines.push(`Not in both files: ${result.unmatched.join(', ')}`);
-	lines.push(verdict(result));
-
-	return lines.join('\n');
+	return `${table(rows)}\n${verdict(result)}`;
 }

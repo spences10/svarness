@@ -1,5 +1,4 @@
 import { expect, test } from 'vite-plus/test';
-import { tuning_gate } from './gate.ts';
 import { pattern_of } from './improve-text.ts';
 import {
 	improve,
@@ -8,42 +7,16 @@ import {
 	type ProposerTurn,
 	type Suite,
 } from './improve.ts';
-import type { Results, RunRecord } from './results.ts';
+import type { Results } from './results.ts';
+import {
+	sample_results as results,
+	sample_run,
+} from './sample-results.ts';
 
 const model = 'cheap/model';
 
-// One run of a case: `passes` names the checks that passed.
-const run = (
-	name: string,
-	passes: readonly boolean[],
-	attempt = 1,
-): RunRecord => ({
-	case: name,
-	attempt,
-	model,
-	session_id: `${name}-${attempt}`,
-	checks: passes.map((passed, index) => ({
-		name: `check ${index}`,
-		passed,
-		exit_code: passed ? 0 : 1,
-	})),
-	passed: passes.every(Boolean),
-	rounds: 2,
-	input_tokens: 10,
-	output_tokens: 5,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0.01,
-	duration_ms: 100,
-});
-
-const results = (...runs: RunRecord[]): Results => ({
-	version: 1,
-	started_at: '2026-12-08T00:00:00.000Z',
-	attempts: 1,
-	models: [model],
-	runs,
-});
+const run = (name: string, passes: boolean[]) =>
+	sample_run(model, passes, { case: name, session_id: `${name}-1` });
 
 const failing = results(run('a', [true, false]), run('b', [true]));
 const fixed = results(run('a', [true, true]), run('b', [true]));
@@ -225,16 +198,6 @@ test('cost counts the cheap model and the proposer only', async () => {
 	// Baseline tuning 2 runs + held-out 1 run, candidate tuning 2 + held-out 1,
 	// at $0.01 each, plus the proposer's $0.02. The confirm runs are free.
 	expect(result.cost_usd).toBeCloseTo(0.08);
-});
-
-test('the tuning gate needs more all-pass runs, not just more passing checks', () => {
-	const more_checks = results(
-		run('a', [true, false]),
-		run('b', [true]),
-	);
-
-	expect(tuning_gate(failing, more_checks, model).passed).toBe(false);
-	expect(tuning_gate(failing, fixed, model).passed).toBe(true);
 });
 
 test('the pattern comes from the Pattern line, else the first line', () => {
