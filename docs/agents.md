@@ -269,10 +269,10 @@ tinted background on the composer's top border. In the view:
   joins its turn at the next tool call, when it is idle it starts a
   turn. A finished agent refuses with the reason. Text only: images
   are not sent.
-- `/agents` is the only slash command in the view. Return to the
-  parent session to use its commands, queue, pins or undo (Ctrl+Z)
-  ([packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts),
-  [apps/web/src/server.svelte.ts](../apps/web/src/server.svelte.ts)).
+- The coordinator's queue, pins and undo (Ctrl+Z) are not shown or
+  reachable from the view. In the page they are left out of the state
+  while an agent is open
+  ([apps/web/src/state.svelte.ts](../apps/web/src/state.svelte.ts)).
 - Esc returns to the agent's row in the picker. Press `x` there to
   stop the agent, or Esc to close the picker. The coordinator keeps
   running while an agent's view is open.

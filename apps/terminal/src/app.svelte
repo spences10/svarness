@@ -143,7 +143,7 @@
 
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
-	let listed = $derived(commands_now(idle, !!agents.viewed));
+	let listed = $derived(commands_now(idle));
 
 	let shown = $derived(agents.conversation ?? chat);
 
@@ -212,7 +212,7 @@
 		),
 		cwd: () => cwd,
 		panel: () => !!panel || agents.picking,
-		watch: (text) => completion_at(text, chat.sources, agents),
+		watch: (text) => completion_at(text, chat.sources, agents.rows),
 		list_files: (dir) => services?.list_files(dir),
 		run: command,
 		scroll_bottom: () => scroll.bottom(),

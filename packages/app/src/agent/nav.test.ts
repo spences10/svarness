@@ -121,6 +121,13 @@ test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the ag
 	expect(nav.key(key('p', { ctrl: true }), 'draft')).toBe(true);
 	expect(nav.viewed?.name).toBe('a');
 
+	// Only undo and the pins are refused; other commands run as before.
+	for (const line of ['/undo', '/pin 1', '/watch git', '/unwatch'])
+		expect(nav.accepts(line)).toBe(false);
+
+	for (const line of ['/help', '/model', '/agents b'])
+		expect(nav.accepts(line)).toBe(true);
+
 	let cleared = false;
 	expect(
 		nav.send('look again', () => (cleared = true)),

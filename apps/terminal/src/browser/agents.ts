@@ -49,7 +49,7 @@ const twin = await start_web({
 		read_file: unsupported,
 	},
 	commands: {
-		list: (viewing) => page_commands(chat, viewing),
+		list: () => page_commands(chat),
 		run: (text) => run_page_command(text, { chat, settings }),
 		pick: unsupported,
 	},

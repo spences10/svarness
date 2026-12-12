@@ -1,7 +1,6 @@
 import {
 	AgentPicker,
 	agents_usage_text,
-	coordinator_only_text,
 	keystroke_from_dom,
 	slash_parts,
 } from '@svarness/view';
@@ -83,13 +82,8 @@ export class PageAgents {
 	command(text: string) {
 		const { label, args: name } = slash_parts(text);
 
-		if (label !== '/agents') {
-			if (!this.#session.viewing)
-				return this.#session.command(text, this.draft.back.before);
-			this.#session.flash(coordinator_only_text);
-
-			return Promise.resolve(false);
-		}
+		if (label !== '/agents')
+			return this.#session.command(text, this.draft.back.before);
 
 		if (/\s/.test(name)) {
 			this.#session.flash(agents_usage_text);
