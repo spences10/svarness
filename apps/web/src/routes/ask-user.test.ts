@@ -4,6 +4,7 @@ import {
 	type AskSocketEvent,
 } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
+import { until } from '@svarness/test-support';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { WebSocket } from 'ws';
@@ -73,10 +74,6 @@ function page(s: Awaited<ReturnType<typeof open>>) {
 		socket.on('open', () => resolve({ socket, events }));
 		socket.on('error', () => reject(new Error('not opened')));
 	});
-}
-
-async function until(done: () => boolean) {
-	for (let i = 0; i < 100 && !done(); i++) await sleep(10);
 }
 
 const spec = {

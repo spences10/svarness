@@ -12,28 +12,18 @@ import { Conversation } from '@svarness/core';
 import { create_local_sources, run_check } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
+import { until } from '@svarness/test-support';
 import { pinned_widgets_text } from '@svarness/view';
 import { build_client, stylesheet } from '@svarness/web/build';
 import { build_view } from '@svarness/web/views';
 import { readFile } from 'node:fs/promises';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
+import { frame_with } from './test/frames.ts';
 import { view_cache } from './views.ts';
 
-async function until(
-	ready: () => boolean,
-	what: string,
-	ms = 30_000,
-) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error(`Timed out: ${what}`);
-		await sleep(20);
-	}
-}
+const smoke_ms = 30_000;
 
 // Tour steps 3 and 4: two pinned widgets, then streamed reasoning.
 async function pins_and_thinking(
@@ -88,25 +78,8 @@ export async function smoke() {
 			},
 		});
 
-		let frame = '';
-
 		const shows = async (...texts: string[]) => {
-			const end = Date.now() + 30_000;
-
-			for (;;) {
-				try {
-					frame = await ui.waitForFrame((f) =>
-						texts.every((t) => f.includes(t)),
-					);
-					break;
-				} catch (error) {
-					if (Date.now() > end)
-						throw new Error(`Timed out: ${texts.join(', ')}`, {
-							cause: error,
-						});
-					await sleep(20);
-				}
-			}
+			const frame = await frame_with(ui, texts, smoke_ms);
 
 			if (frame.includes('⚠')) throw new Error(frame);
 		};
@@ -117,8 +90,12 @@ export async function smoke() {
 			await ui.mockInput.typeText(text);
 			ui.mockInput.pressEnter();
 			sent++;
-			await until(() => chat.messages.length === sent * 2, text);
-			await until(() => chat.phase === 'idle', `${text} done`);
+			await until(
+				() =>
+					chat.messages.length === sent * 2 && chat.phase === 'idle',
+				smoke_ms,
+				`tour step ${text} to finish`,
+			);
 		};
 
 		try {
@@ -136,6 +113,7 @@ export async function smoke() {
 			await ask('5');
 			await until(
 				() => chat.messages.at(-1)?.check !== undefined,
+				smoke_ms,
 				'check',
 			);
 			await shows('Edited greet.ts', 'Check passed');

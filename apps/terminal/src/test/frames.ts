@@ -1,41 +1,49 @@
+import { until } from '@svarness/test-support';
 import type { testRender } from 'opentui-svelte';
-import { setTimeout as sleep } from 'node:timers/promises';
 
-// waitForFrame gives up after a fixed number of render passes, which a
-// loaded machine can burn before background work finishes. Retry on
-// wall-clock time instead.
 type TestUi = Awaited<ReturnType<typeof testRender>>;
 
-async function retry_until<R>(attempt: () => Promise<R>, ms: number) {
-	const end = Date.now() + ms;
+type Matches = Parameters<TestUi['waitForFrame']>[0];
 
-	for (;;) {
-		try {
-			return await attempt();
-		} catch (error) {
-			if (Date.now() > end) throw error;
-			await sleep(10);
-		}
+// Drive one frame per poll rather than retrying OpenTUI's pass budget.
+async function wait_for_frame(
+	ui: TestUi,
+	ready: Matches,
+	ms?: number,
+	what = String(ready),
+) {
+	let frame = '';
+
+	async function render() {
+		await ui.renderOnce();
+		frame = ui.captureCharFrame();
+
+		return ready(frame);
 	}
+
+	await until(render, ms, `frame matching ${what}`);
+
+	return frame;
 }
 
 export function retry_frame_waits<T extends TestUi>(
 	ui: T,
-	ms = 10_000,
+	ms?: number,
 ): T {
-	const wait_for_pass = ui.waitForFrame.bind(ui);
-
-	ui.waitForFrame = (ready) =>
-		retry_until(() => wait_for_pass(ready), ms);
+	ui.waitForFrame = (ready) => wait_for_frame(ui, ready, ms);
 
 	return ui;
 }
 
-// The first frame that contains `text`, for slow background work such as a
-// view compiling and importing on a cold cache.
-export function frame_with(ui: TestUi, text: string, ms = 10_000) {
-	return retry_until(
-		() => ui.waitForFrame((frame) => frame.includes(text)),
-		ms,
-	);
+export function frame_with(
+	ui: TestUi,
+	text: string | string[],
+	ms?: number,
+) {
+	const texts = [text].flat();
+
+	const ready = (frame: string) =>
+		texts.every((t) => frame.includes(t));
+
+	return wait_for_frame(ui, ready, ms, texts.join(', '));
 }
