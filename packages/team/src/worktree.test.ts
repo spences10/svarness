@@ -145,7 +145,7 @@ test('a worktree is closed once its stopped agent has ended its turn', async () 
 	expect(closed).toEqual(['agents/a']);
 });
 
-test('a worktree is closed when its agent finishes, not while idle', async () => {
+test('a worktree stays open for follow-ups until its idle agent is stopped', async () => {
 	const { team, closed, parent_model } = make();
 	const agent = await team.open(spec);
 
@@ -153,7 +153,12 @@ test('a worktree is closed when its agent finishes, not while idle', async () =>
 	parent_model.turns[0]!.end();
 	await until(() => agent.status === 'idle');
 	expect(closed).toEqual([]);
-	team.finish('a');
+	team.send('a', 'more');
+	await until(() => parent_model.turns.length === 2);
+	parent_model.turns[1]!.end();
+	await until(() => agent.status === 'idle');
+	expect(closed).toEqual([]);
+	team.stop('a');
 	await agent.closed;
 	expect(closed).toEqual(['agents/a']);
 	expect(agent.result?.diffstat).toContain('a.txt');
@@ -473,6 +478,7 @@ test('a message to a failed agent after the user merged its branch does not offe
 	const agent = await team.open(spec);
 
 	await until(() => results_of(team).length === 1);
+	expect(agent.status).toBe('failed');
 	expect(results_of(team)[0]).toContain('asked whether to merge');
 	expect(() => team.send('a', 'go on')).toThrow(
 		'asked whether to merge',

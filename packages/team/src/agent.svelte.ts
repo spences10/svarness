@@ -11,7 +11,6 @@ export type AgentStatus =
 	| 'queued'
 	| 'running'
 	| 'idle'
-	| 'done'
 	| 'failed'
 	| 'stopped';
 
@@ -46,8 +45,6 @@ export type AgentWorkspace = {
 export type BranchState = {
 	phase: 'publishing' | 'asking' | 'merging' | BranchLanding;
 };
-
-const finished = new Set<AgentStatus>(['done', 'failed', 'stopped']);
 
 /** One agent of a team: a conversation and what the team shows of it. */
 export class Agent {
@@ -144,7 +141,7 @@ export class Agent {
 	}
 
 	get finished() {
-		return finished.has(this.#state);
+		return this.#state === 'failed' || this.#state === 'stopped';
 	}
 
 	/**
@@ -243,14 +240,6 @@ export class Agent {
 			this.#state = 'stopped';
 			this.#close();
 		}
-	}
-
-	/** Marks it done and frees its conversation. */
-	finish() {
-		if (this.finished) return;
-		this.#state = 'done';
-		this.conversation.dispose();
-		this.#close();
 	}
 
 	dispose() {

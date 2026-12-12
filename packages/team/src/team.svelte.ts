@@ -407,12 +407,6 @@ export class Team {
 		this.#start();
 	}
 
-	/** Marks an agent done, and frees its place for a queued one. */
-	finish(name: string) {
-		this.#named(name).finish();
-		this.#start();
-	}
-
 	/** Stops every agent and frees their conversations. */
 	dispose() {
 		this.#disposed = true;

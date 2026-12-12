@@ -91,7 +91,10 @@ Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 
 ## Landing a branch
 
-When a worktree or sandbox agent finishes with commits, svarness lands
+An idle agent keeps its worktree or sandbox for follow-ups. Its
+checkout closes when the agent fails or is stopped
+([packages/team/src/agent.svelte.ts](../packages/team/src/agent.svelte.ts)).
+If the agent leaves commits and the team is still open, svarness lands
 its branch `agents/<name>`
 ([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)):
 
@@ -227,9 +230,9 @@ through `agent_row`
 words are in
 [packages/view/src/wording/agents.ts](../packages/view/src/wording/agents.ts).
 
-- Rows of agents that are done, failed or stopped stay until the
-  user's next message to the coordinator (`Team.user_sent`); queued,
-  running and idle agents stay.
+- Rows of agents that failed or were stopped stay until the user's
+  next message to the coordinator (`Team.user_sent`); queued, running
+  and idle agents stay.
 - Resuming a coordinator session adds its saved agents after the live
   ones, with the status `ended` (see [sessions](sessions.md)). They
   stay when the user sends a message. A live agent of the same name
