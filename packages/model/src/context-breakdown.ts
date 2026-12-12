@@ -5,6 +5,7 @@ import { estimateTokens } from '@earendil-works/pi-coding-agent';
 import {
 	last_compaction,
 	last_request,
+	model_message,
 	summary_text,
 	request_context,
 	type ChatMessage,
@@ -17,6 +18,7 @@ import {
 	type AgentContext,
 } from './agent-context.ts';
 import { prompt_sections, type PromptParts } from './prompt.ts';
+import { round_tokens } from './tool-rounds.ts';
 
 // What a reply sent as its system prompt and tools, kept for the breakdown.
 export type PromptSnapshot = {
@@ -98,9 +100,8 @@ export function static_parts(
 	];
 }
 
-// The last request's share of the conversation. Earlier replies come back as
-// their text alone; the reply that made the request adds what it did that
-// turn, the tool results and, when it called tools, its reasoning and text.
+// The last request saw all earlier replies and completed tool rounds,
+// but not its own answer. Fall back to telemetry for a text-only record.
 export function conversation_parts(
 	messages: readonly ChatMessage[],
 ): ContextPart[] {
@@ -108,8 +109,13 @@ export function conversation_parts(
 
 	if (at < 0) return [];
 	const turn = messages[at];
-	const tools = turn.telemetry?.tools ?? [];
-	const earlier = messages.slice(0, at);
+
+	const tools = turn.tool_context
+		? []
+		: (turn.telemetry?.tools ?? []);
+
+	const earlier = messages.slice(0, at).map(model_message);
+	const rounds = round_tokens(messages.slice(0, at + 1));
 
 	const sum = (texts: readonly string[]) =>
 		texts.reduce((n, t) => n + text_tokens(t), 0);
@@ -128,6 +134,7 @@ export function conversation_parts(
 			name: t.name,
 			tokens: bytes_tokens(t.result_bytes),
 		}))
+		.concat(rounds.results)
 		.sort((a, b) => b.tokens - a.tokens);
 
 	const rest = results.slice(biggest_results);
@@ -139,11 +146,15 @@ export function conversation_parts(
 		},
 		{
 			label: 'Replies',
-			tokens: sum([
-				...said('assistant'),
-				...(tools.length ? [turn.text] : []),
-			]),
+			tokens:
+				rounds.text +
+				sum([
+					...said('assistant'),
+					...(tools.length ? [turn.text] : []),
+				]),
 		},
+		{ label: 'Tool calls', tokens: rounds.calls },
+		{ label: 'Thinking in tool rounds', tokens: rounds.thinking },
 		{
 			label: 'Thinking this turn',
 			tokens: tools.length ? sum([turn.thinking?.text ?? '']) : 0,

@@ -5,6 +5,7 @@ import {
 } from './change-run.ts';
 import { run_command } from './command-run.ts';
 import {
+	apply_compaction,
 	model_message,
 	once_per_request,
 	plan_compaction,
@@ -39,7 +40,12 @@ import { skill_marker } from './markers.ts';
 import { MessageQueue, type QueueKind } from './queue.svelte.ts';
 import { record_telemetry } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
-import { empty_reply, joined_message } from './steering.ts';
+import {
+	empty_reply,
+	joined_message,
+	record_round,
+	untouched,
+} from './steering.ts';
 import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
 import { anchored } from './transcript.ts';
@@ -157,7 +163,9 @@ export class Conversation {
 
 		if (!user.text) return;
 		this.dismiss_suggestion();
-		const history: ChatMessage[] = $state.snapshot(this.messages);
+
+		const history = sent_messages([...this.messages, user]);
+
 		this.error = undefined;
 		this.messages.push(user, empty_reply());
 		let reply = this.messages.at(-1)!;
@@ -172,9 +180,8 @@ export class Conversation {
 
 		try {
 			await this.#model.reply({
-				messages: sent_messages([...history, user]).map(
-					model_message,
-				),
+				messages: $state.snapshot(history),
+				on_round: (round) => live() && record_round(reply, round),
 				signal,
 				context,
 				on_event: (event) => {
@@ -197,14 +204,7 @@ export class Conversation {
 
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (
-				replies.length === 1 &&
-				!reply.text &&
-				!reply.changes?.length &&
-				!reply.commands?.length &&
-				!reply.views?.length
-			) {
-				// Nothing happened: drop the turn so the draft can be retried.
+			else if (replies.length === 1 && untouched(reply)) {
 				this.messages.splice(-2, 2);
 				this.#prune();
 				this.error = error_text(error);
@@ -260,7 +260,7 @@ export class Conversation {
 			});
 
 			if (this.#turn === turn && !this.#disposed)
-				this.messages[plan.at].compaction = compaction;
+				apply_compaction(this.messages, plan, compaction);
 
 			return compaction;
 		} finally {

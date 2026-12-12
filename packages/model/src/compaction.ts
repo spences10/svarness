@@ -19,7 +19,7 @@ import type {
 	SummarizeInput,
 } from '@svarness/core';
 import type { ModelAccess } from './access.ts';
-import { replay } from './protocol.ts';
+import { replay, replay_message } from './protocol.ts';
 import {
 	failed_request,
 	finished_request,
@@ -38,7 +38,7 @@ const text_tokens = (text: string) =>
 // Where to compact. Undefined when it is not due (unless forced), or the
 // kept turns already reach back to the last compaction. The cut is always
 // at a user message, so a turn is never split and a tool call never leaves
-// its result: earlier turns are sent as their text only.
+// its result.
 export function compaction_plan({
 	messages,
 	settings,
@@ -67,34 +67,46 @@ export function compaction_plan({
 		messages.findLastIndex((m) => m.compaction),
 	);
 
-	const entries = replay(messages, any_model).map(
-		(message, i): SessionMessageEntry => ({
-			type: 'message',
-			id: String(i),
-			parentId: i ? String(i - 1) : null,
-			timestamp: '',
-			message,
-		}),
-	);
+	// Pi cuts between individual provider messages. A single transcript
+	// reply can span many of those, so retain its original index.
+	const entries: (SessionMessageEntry & { source: number })[] = [];
+
+	for (let source = from; source < messages.length; source++) {
+		for (const message of replay_message(
+			messages[source],
+			any_model,
+		)) {
+			const i = entries.length;
+			entries.push({
+				type: 'message',
+				id: String(i),
+				parentId: i ? String(i - 1) : null,
+				timestamp: '',
+				message,
+				source,
+			});
+		}
+	}
 
 	const cut = findCutPoint(
 		entries,
-		from,
+		0,
 		entries.length,
 		pi_settings.keepRecentTokens,
 	);
 
-	let at = cut.isSplitTurn
+	const kept = cut.isSplitTurn
 		? cut.turnStartIndex
 		: cut.firstKeptEntryIndex;
 
-	while (at > from && messages[at].role !== 'user') at--;
+	const at = entries[kept]?.source;
 
-	if (at <= from) return undefined;
+	if (at === undefined || at <= from || messages[at].role !== 'user')
+		return undefined;
 
-	const estimate = (from_i: number, to_i: number) =>
+	const estimate = (end: number) =>
 		entries
-			.slice(from_i, to_i)
+			.slice(0, end)
 			.reduce((n, e) => n + estimateTokens(e.message), 0);
 
 	const previous = messages[from].compaction;
@@ -103,8 +115,8 @@ export function compaction_plan({
 	return {
 		from,
 		at,
-		tokens_before: used ?? summary + estimate(from, entries.length),
-		tokens_removed: summary + estimate(from, at),
+		tokens_before: used ?? summary + estimate(entries.length),
+		tokens_removed: summary + estimate(kept),
 	};
 }
 

@@ -101,6 +101,7 @@ export {
 
 export {
 	last_compaction,
+	model_message,
 	sent_messages,
 	summary_text,
 	type Compaction,

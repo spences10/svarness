@@ -11,6 +11,7 @@ import type {
 	ChatMessage,
 	ChatModel,
 	ImageAttachment,
+	SteerMessage,
 	WorkspaceTools,
 } from '@svarness/core';
 import { skill_read, type AgentContext } from './agent-context.ts';
@@ -23,6 +24,7 @@ import {
 	finished_request,
 	finished_tool,
 } from './request-events.ts';
+import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
 
 export async function consume_stream(
@@ -46,7 +48,7 @@ export async function consume_stream(
 	throw new Error('Incomplete provider stream.');
 }
 
-// Replayed assistant turns contain only display text; Pi requires model and usage metadata too.
+// Pi requires usage even for a transcript-only reply.
 const empty_usage: AssistantMessage['usage'] = {
 	input: 0,
 	output: 0,
@@ -102,30 +104,50 @@ export function user_content(
 	];
 }
 
-// Earlier messages as Pi messages: their text and images, nothing else.
-export function replay(
-	messages: readonly ChatMessage[],
+const steering_message = (m: SteerMessage): Message => ({
+	role: 'user',
+	content: user_content(m.text, m.images ?? []),
+	timestamp: Date.now(),
+});
+
+// Keep the original model and signatures on tool rounds so Pi can
+// transform them when the user switches models.
+export function replay_message(
+	message: ChatMessage,
 	{ api, provider, id }: Parameters<ContextFor>[0],
 ): Message[] {
-	return messages.map(({ role, text, images }) =>
-		role === 'user'
-			? {
-					role,
-					content: images?.length ? user_content(text, images) : text,
-					timestamp: Date.now(),
-				}
-			: {
-					role,
-					content: [{ type: 'text', text }],
-					api,
-					provider,
-					model: id,
-					usage: empty_usage,
-					stopReason: 'stop',
-					timestamp: Date.now(),
-				},
-	);
+	const { role, text, images } = message;
+	const timestamp = Date.now();
+
+	if (role === 'user') {
+		const content = images?.length
+			? user_content(text, images)
+			: text;
+
+		return [{ role, content, timestamp }];
+	}
+
+	const messages: Message[] = [...tool_messages(message)];
+
+	if (text || !messages.length)
+		messages.push({
+			role,
+			content: [{ type: 'text', text }],
+			api,
+			provider,
+			model: id,
+			usage: empty_usage,
+			stopReason: 'stop',
+			timestamp,
+		});
+
+	return messages;
 }
+
+export const replay = (
+	messages: readonly ChatMessage[],
+	model: Parameters<ContextFor>[0],
+) => messages.flatMap((message) => replay_message(message, model));
 
 // Writes deltas, putting a blank line before the first delta of each
 // later hop that follows earlier text.
@@ -255,7 +277,7 @@ export function bind_model(
 
 			const hops: Message[] = [];
 			const ids = new Set<string>();
-			// Reuse the exact prefix across hops, but never carry private tool data into a later turn.
+			// Reuse the exact prefix across hops.
 			let base: Message[] | undefined;
 
 			// Text and thinking from separate hops stay in separate paragraphs.
@@ -303,7 +325,7 @@ export function bind_model(
 
 				check_calls(calls, ids);
 
-				hops.push(reply);
+				const round: RoundMessage[] = [reply];
 
 				for (const call of calls) {
 					signal.throwIfAborted();
@@ -327,16 +349,15 @@ export function bind_model(
 						!result.isError && loaded && skill_read(call, loaded);
 
 					if (skill) on_event({ type: 'skill', name: skill });
-					hops.push(result);
+					round.push(result);
 				}
+
+				hops.push(...round);
+				input.on_round?.(round);
 
 				// Messages the user sent meanwhile join before the next request.
 				for (const m of input.steer?.() ?? [])
-					hops.push({
-						role: 'user',
-						content: user_content(m.text, m.images ?? []),
-						timestamp: Date.now(),
-					});
+					hops.push(steering_message(m));
 				text.next();
 				thinking.next();
 			}
