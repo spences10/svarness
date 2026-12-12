@@ -57,7 +57,7 @@ export type ReadTools = Pick<
 /** The ports an agent's own checkout replaces; the rest stay the parent's. */
 export type WorkspacePorts = Pick<
 	ConversationOptions,
-	'writer' | 'shell' | 'checker' | 'views'
+	'writer' | 'shell' | 'checker' | 'report' | 'views'
 > & {
 	/** Read, list and codemode in the checkout, for the agent's model. */
 	tools?: ReadTools;
@@ -84,7 +84,7 @@ export function agent_options(
 	// A sandbox has no fallback: a port it lacks would run on this machine.
 	const base = { ...parent };
 
-	for (const key of ['writer', 'shell', 'checker', 'views'] as const)
+	for (const key of ['writer', 'shell', 'views'] as const)
 		if (parent[key] && (workspace?.[key] || workspace?.sandbox))
 			Object.assign(base, { [key]: workspace[key] });
 
@@ -95,6 +95,12 @@ export function agent_options(
 	if (unknown.length)
 		throw new Error(`Unknown agent tools: ${unknown.join(', ')}.`);
 	const keep = new Set<AgentTool>(choices.tools ?? agent_tools);
+
+	// Turn-end checks resolve changed paths in their own checkout. Never
+	// fall back to the parent's copy of a worktree or sandbox file.
+	const checks = keep.has('write')
+		? (workspace ?? parent)
+		: undefined;
 
 	const chosen =
 		choices.model !== undefined || choices.thinking !== undefined;
@@ -116,7 +122,8 @@ export function agent_options(
 				})
 			: parent.model,
 		writer: keep.has('write') ? base.writer : undefined,
-		checker: keep.has('write') ? base.checker : undefined,
+		checker: parent.checker && checks?.checker,
+		report: parent.report && checks?.report,
 		shell: keep.has('shell') ? base.shell : undefined,
 		views: keep.has('views') ? base.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,
