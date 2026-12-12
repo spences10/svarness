@@ -288,7 +288,12 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return "Hello";');
-		expect(details).toContain('▸ Check passed');
+		expect(details.split('\n')[row]).toContain('▾ 1 file changed');
+		// The anchored diff pushes the check below the viewport.
+		ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End
+		expect(await frame_with(ui, 'Check passed')).toContain(
+			'▸ Check passed',
+		);
 
 		for (const value of [
 			'Edited greet.ts',

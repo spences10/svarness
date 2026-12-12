@@ -8,6 +8,8 @@
 		output_key,
 		track_messages,
 	} from '@svarness/view';
+	import { tick } from 'svelte';
+	import { on } from 'svelte/events';
 	import type {
 		WebTheme,
 		WireMessage,
@@ -52,7 +54,47 @@
 
 		observer.observe(content);
 
-		return () => observer.disconnect();
+		const click = on(content, 'click', hold);
+		const keydown = on(content, 'keydown', hold);
+
+		return () => {
+			click();
+			keydown();
+			observer.disconnect();
+		};
+	}
+
+	// Hold the header through a disclosure change instead of following the
+	// newly exposed output to its end. Resume following if still at the end.
+	async function hold(event: MouseEvent | KeyboardEvent) {
+		if (
+			event instanceof KeyboardEvent &&
+			event.key !== 'Enter' &&
+			event.key !== ' '
+		)
+			return;
+
+		const row =
+			event.target instanceof Element &&
+			event.target.closest('[aria-expanded]');
+
+		const box = scroller;
+
+		if (!box || !row) return;
+		const { top, bottom } = row.getBoundingClientRect();
+
+		// Let the last header reveal its details rather than opening off screen.
+		if (
+			stuck &&
+			bottom + row.clientHeight >= box.getBoundingClientRect().bottom
+		)
+			return;
+		stuck = false;
+		await tick();
+
+		if (row.isConnected)
+			box.scrollTop += row.getBoundingClientRect().top - top;
+		stuck = box.scrollHeight - box.scrollTop - box.clientHeight < 1;
 	}
 
 	// Jumps the user asks for glide, unless the system asks for reduced

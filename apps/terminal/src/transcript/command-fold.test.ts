@@ -90,6 +90,47 @@ test.each([44, 110])(
 	},
 );
 
+test.each([44, 110])(
+	'adjacent commands open in place without moving the header at %i columns',
+	async (width) => {
+		await using ui = await render_transcript({
+			width,
+			height: 28,
+			activity: 'compact',
+			messages: [
+				{ role: 'assistant', text: lines(36) },
+				{
+					role: 'assistant',
+					text: 'Intro\n\n::command(index=0)\n\n::command(index=1)\n\nAfter\n\n::command(index=2)\n\nDone.',
+					commands: ['first', 'second', 'third'].map((command) => ({
+						command,
+						cwd: '.',
+						status: 'done',
+						exit_code: 0,
+						output: 'ok',
+					})),
+				},
+			],
+		});
+
+		const summary = '2 commands run';
+
+		const row = (frame: string) =>
+			frame.split('\n').findIndex((line) => line.includes(summary));
+
+		const before = await ui.frame('Done.');
+		expect(before).toMatch(
+			/Intro.*2 commands run.*After.*1 command run/s,
+		);
+		await click_on(ui, before, summary);
+		const opened = await ui.frame('Ran $ second');
+		expect(row(opened)).toBe(row(before));
+		expect(opened).not.toContain('Ran $ third');
+		await click_on(ui, opened, summary);
+		expect(row(await ui.gone('Ran $ second'))).toBe(row(before));
+	},
+);
+
 test('a finished command is one collapsed line; click and Ctrl+O open and close it', async () => {
 	await using ui = await commands({
 		ls: { output: lines(30), exit_code: 0 },
