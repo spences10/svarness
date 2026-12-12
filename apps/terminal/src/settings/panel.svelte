@@ -105,6 +105,7 @@
 	let role = $state<{ path: string; contents?: string }>();
 	let editing = $state(false);
 	let error = $state('');
+	let notice = $state('');
 
 	// Undefined when nothing matches the filter, or the MCP panel has no
 	// servers.
@@ -282,11 +283,17 @@
 
 		if (field.kind === 'heading')
 			turn(field, !settings.folds.has(field.id));
-		else if (field.kind === 'file') {
+		else if (field.kind === 'file' || field.kind === 'action') {
 			try {
-				const path = role_path();
-				role = { path, contents: read_role(path) };
 				error = '';
+				notice = '';
+
+				if (field.kind === 'action')
+					notice = settings.session_model.save_default();
+				else {
+					const path = role_path();
+					role = { path, contents: read_role(path) };
+				}
 			} catch (e) {
 				error = e instanceof Error ? e.message : String(e);
 			}
@@ -377,7 +384,8 @@
 			marginTop={1 + Math.max(0, reserved - visible.length)}
 			minHeight={Math.min(hint_lines, 3)}
 			fg={theme.muted}
-			content={(field && row_hint(field, settings.database)) ||
+			content={(field?.kind === 'action' && notice) ||
+				(field && row_hint(field, settings.database)) ||
 				(search ? 'No matches' : no_servers)}
 		></text>
 		{#each images as line (line)}

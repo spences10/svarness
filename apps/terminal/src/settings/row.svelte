@@ -90,8 +90,11 @@
 	<text fg={theme.muted} content={`${f.count}`}></text>
 {:else if f.kind === 'server'}
 	<text fg={server_color(f)} content={server_value(f.status)}></text>
-{:else if f.kind === 'group' || f.kind === 'file'}
-	<text fg={active ? theme.text : theme.muted} content="›"></text>
+{:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}
+	<text
+		fg={active ? theme.text : theme.muted}
+		content={f.kind === 'action' ? 'Enter' : '›'}
+	></text>
 {:else}
 	{@const bright = f.kind === 'choice' ? active : settings.get(f.key)}
 	<text
