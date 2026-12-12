@@ -999,6 +999,60 @@ test('the page lists agents and shows the one it opens', async () => {
 	await stream.close();
 });
 
+test('view bundles, frames and images follow only the open conversation', async () => {
+	const agents = team_of('fixer');
+	const stub = stub_builder();
+	const s = await open(viewing(), { agents, views: runner, ...stub });
+	const agent = agents.listed[0].conversation!;
+	const template = '<Text>Agent</Text>';
+
+	const image = (bytes: Buffer) => ({
+		...upload(bytes),
+		bytes: bytes.length,
+	});
+
+	await agent.send('task');
+	// Seed the transcript directly. The agent still takes text only.
+	agent.messages[0].images = [image(png_bytes(1))];
+	agent.messages[1].views = [{ name: 'Agent', template, data: null }];
+	await s.conversation.send('hello', [image(png_bytes())]);
+
+	const stream = await sse(await s.get('/events'));
+	const { state } = stream;
+
+	const assets = () => {
+		const view = `/views/${state.messages[1].views![0].hash}`;
+
+		return [
+			`${view}.js`,
+			`${view}.html`,
+			`/images/${state.messages[0].images![0].hash}`,
+		];
+	};
+
+	const check = async (paths: string[], status: number) => {
+		for (const path of paths) {
+			const response = await s.get(path);
+			expect(response.status, path).toBe(status);
+			expect(response.headers.get('cache-control')).toBe('no-store');
+		}
+	};
+
+	const parent = assets();
+	await check(parent, 200);
+	await s.post({ action: 'agent_view', name: 'fixer' });
+	await stream.wait((x) => x.viewing === 'fixer');
+	const child = assets();
+	await check(parent, 404);
+	await check(child, 200);
+
+	await s.post({ action: 'agent_view' });
+	await check(child, 404);
+	await check(parent, 200);
+	expect(stub.built).toHaveLength(2);
+	await stream.close();
+});
+
 test('a send with an agent goes to the agent, a plain one to the coordinator', async () => {
 	const agents = team_of('fixer');
 	const s = await open(scripted('ok'), { agents });

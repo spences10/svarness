@@ -95,7 +95,7 @@ export async function start_web({
 
 	const agents = create_agents_view(team, () => viewing);
 
-	const { read_state, image_hash } = create_state_reader(
+	const { read_state, messages, image_hash } = create_state_reader(
 		chat,
 		settings,
 		services,
@@ -200,7 +200,7 @@ export async function start_web({
 		if (!match || !view_hash_pattern.test(match[1]))
 			return text('Not found.', 404);
 
-		const template = find_template(() => chat.messages, match[1]);
+		const template = find_template(messages(), match[1]);
 
 		if (template === undefined)
 			return text('No such view in this conversation.', 404);
@@ -216,20 +216,13 @@ export async function start_web({
 
 		if (!match) return text('Not found.', 404);
 
-		const image = find_image(
-			() => chat.messages,
-			image_hash,
-			match[1],
-		);
+		const image = find_image(messages(), image_hash, match[1]);
 
 		if (image)
 			return respond(
 				Buffer.from(image.data, 'base64'),
 				200,
 				image.mime,
-				{
-					'cache-control': 'private, max-age=31536000, immutable',
-				},
 			);
 
 		return text('No such image in this conversation.', 404);

@@ -1,13 +1,11 @@
-import type { Conversation, ImageAttachment } from '@svarness/core';
-import { untrack } from 'svelte';
+import type { ChatMessage, ImageAttachment } from '@svarness/core';
 import { view_hash } from './views.ts';
 
-// Read untracked: a request is not a reactive reader.
-type Messages = () => Conversation['messages'];
+type Messages = readonly ChatMessage[];
 
 // The view template in the conversation with this hash, if it built.
 export function find_template(messages: Messages, hash: string) {
-	for (const message of untrack(messages))
+	for (const message of messages)
 		for (const view of message.views ?? [])
 			if (!view.error && view_hash(view.template) === hash)
 				return view.template;
@@ -21,7 +19,7 @@ export function find_image(
 	image_hash: (image: ImageAttachment) => string | undefined,
 	hash: string,
 ) {
-	for (const message of untrack(messages))
+	for (const message of messages)
 		for (const image of message.images ?? [])
 			if (image_hash(image) === hash) return image;
 
