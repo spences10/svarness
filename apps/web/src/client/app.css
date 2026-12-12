@@ -14,10 +14,7 @@
 	--list: var(--accent);
 	--quote: var(--muted);
 	--code: var(--warning);
-	--mono: var(--mono-default);
-	--mono-default:
-		ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo,
-		Consolas, monospace;
+	--mono: monospace;
 }
 * {
 	box-sizing: border-box;

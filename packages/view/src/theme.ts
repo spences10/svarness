@@ -204,11 +204,6 @@ export const themes: readonly Theme[] = palettes.map((palette) => ({
 		comment: { italic: true },
 		function: { bold: true },
 	},
-	typography: {
-		family: 'VictorMono Nerd Font Mono',
-		ligatures: true,
-		weight: 400,
-	},
 }));
 
 // A theme as it crosses the wire: the syntax table is keyed by plain strings.
@@ -227,9 +222,7 @@ export function theme_vars(theme: ThemeData): Record<string, string> {
 
 	// Always write the defaults too: the page reuses the same root on a switch.
 	const vars: Record<string, string> = {
-		'--mono': family
-			? `"${family}", var(--mono-default)`
-			: 'var(--mono-default)',
+		'--mono': family ? `"${family}", monospace` : 'monospace',
 		'--font-weight': String(weight ?? 'normal'),
 		'--ligatures': ligatures === false ? 'none' : 'normal',
 		'--bg': theme.background,

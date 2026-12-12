@@ -116,7 +116,7 @@ export const inline_script = (bundle: string) =>
 
 const base_css = [
 	'html{color-scheme:dark light}',
-	'body{margin:0;background:transparent;color:var(--text);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}',
+	'body{margin:0;background:transparent;color:var(--text);font:14px/1.45 monospace}',
 	'a{color:var(--link,var(--accent))}',
 	'.warn{color:var(--warning)}',
 ].join('');
