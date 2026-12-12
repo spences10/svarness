@@ -32,6 +32,7 @@ export {
 	command_outcome,
 	command_tone,
 	cut_to,
+	fit_command,
 	is_created,
 	opens_failed,
 	output_line_count,
@@ -44,7 +45,6 @@ export { clip_unbroken } from './clip-unbroken.ts';
 
 export {
 	carry_command_folds,
-	fit_command,
 	flip,
 	is_open,
 	output_key,

@@ -1,9 +1,5 @@
 import type { CommandRun } from '@svarness/core';
-import {
-	command_label,
-	command_line,
-	command_one_line,
-} from './command.ts';
+import { command_label, fit_command } from './command.ts';
 import { format_elapsed } from './thinking.ts';
 import {
 	checking_text,
@@ -51,8 +47,7 @@ export function status_words({
 		phase === 'replying' &&
 		commands?.findLast((item) => item.status === 'running');
 
-	if (run)
-		return `${command_label(run)} ${command_one_line(command_line(run))}`;
+	if (run) return `${command_label(run)} ${fit_command(run)}`;
 
 	if (activity) return using_text + activity + (time && ` · ${time}`);
 

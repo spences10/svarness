@@ -1,5 +1,6 @@
 // How a model's reasoning is labelled in the terminal and the browser twin.
 import { inline_plain } from '@svarness/markdown';
+import { cut_to } from './command.ts';
 import {
 	thinking_active_prefix,
 	thinking_done_prefix,
@@ -38,10 +39,7 @@ export function thinking_header(
 	const room = width - header.length - 3;
 
 	if (open || room < 2) return header;
-	const last = latest_line(text);
-
-	const tail =
-		last.length > room ? last.slice(0, room - 1) + '…' : last;
+	const tail = cut_to(latest_line(text), room);
 
 	return tail ? `${header} · ${tail}` : header;
 }

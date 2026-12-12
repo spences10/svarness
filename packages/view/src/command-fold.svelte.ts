@@ -1,14 +1,7 @@
 // Output stays closed unless the user opens it or the command fails.
 import type { ChatMessage, CommandRun } from '@svarness/core';
-import {
-	command_detail,
-	command_label,
-	command_one_line,
-	cut_to,
-	opens_failed,
-	output_summary,
-} from '@svarness/view';
 import { fromStore, writable } from 'svelte/store';
+import { opens_failed, output_summary } from './command.ts';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
 
@@ -51,23 +44,9 @@ export function carry_command_folds(
 
 // "▶ Output (12 lines)": the line that opens and closes the output.
 export function output_toggle(run: CommandRun, open: boolean) {
-	const key = is_newest(run) ? ' · ^O' : '';
+	const key = newest_run(source()) === run ? ' · ^O' : '';
 
 	return `${open ? '▼' : '▶'} ${output_summary(run)}${key}`;
-}
-
-// The command text that fits beside the status and the exit and time, cut
-// with an ellipsis; the status, exit code and duration always stay in view.
-export function fit_command(run: CommandRun, room: number) {
-	const detail = command_detail(run);
-
-	const used =
-		command_label(run).length + 3 + (detail ? detail.length + 1 : 0);
-
-	return cut_to(
-		command_one_line(run.command),
-		Math.max(1, room - used),
-	);
 }
 
 // The conversation's messages, read where the cards are drawn.
@@ -76,12 +55,11 @@ let source: () => readonly WithCommands[] = () => [];
 export const track_messages = (messages: typeof source) =>
 	(source = messages);
 
-// Ctrl+O answers for this card only.
-const is_newest = (run: CommandRun) => newest_run(source()) === run;
-
-// The newest card with output, in the newest reply that has one.
+// The hint and Ctrl+O target the same card without copying the transcript.
 function newest_run(messages: readonly WithCommands[]) {
-	for (const message of messages.toReversed()) {
+	for (let i = messages.length - 1; i >= 0; i--) {
+		const message = messages[i];
+
 		if (message.role !== 'assistant') continue;
 		const run = message.commands?.findLast((c) => c.output);
 
@@ -89,16 +67,14 @@ function newest_run(messages: readonly WithCommands[]) {
 	}
 }
 
-export function toggle_newest(messages: readonly WithCommands[]) {
-	const run = newest_run(messages);
+export function output_key(
+	key: { ctrl: boolean; name: string },
+	chat: { messages: readonly WithCommands[] },
+) {
+	if (!key.ctrl || key.name !== 'o') return false;
+	const run = newest_run(chat.messages);
 
 	if (run) flip(run);
 
 	return !!run;
 }
-
-// Ctrl+O opens or closes the output of the newest command card.
-export const output_key = (
-	key: { ctrl: boolean; name: string },
-	chat: { messages: readonly WithCommands[] },
-) => key.ctrl && key.name === 'o' && toggle_newest(chat.messages);

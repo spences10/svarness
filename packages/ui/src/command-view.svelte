@@ -5,7 +5,7 @@
 		clip_unbroken,
 		command_detail,
 		command_label,
-		command_one_line,
+		command_line,
 		command_tone,
 		fit_command,
 		flip,
@@ -16,6 +16,7 @@
 		source_rows,
 		token_style,
 		type CodeColors,
+		type SourceRow,
 	} from '@svarness/view';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
@@ -28,71 +29,30 @@
 	const room = text_room();
 	const run = $derived(parts?.command(Number(args.index)));
 
-	const color = $derived(
-		run ? theme[command_tone(run)] : theme.muted,
-	);
-
-	const open = $derived(run ? is_open(run) : false);
-
-	// Closed, the command is cut to one line with an ellipsis where the app
-	// knows its room; the page has none and scrolls the line.
-	const line = $derived.by(() => {
-		if (!run) return '';
-
-		if (open) return run.command;
-
+	// The browser scrolls wide lines; the terminal clips to the card.
+	function segments(row: SourceRow) {
 		const cells = room();
 
-		return cells === undefined
-			? command_one_line(run.command)
-			: fit_command(run, cells);
-	});
+		if (cells === undefined) return row.segments;
+		const width = Math.max(4, cells - text_width(row.gutter));
 
-	// Open, the output follows the Inline diff setting and grows as it
-	// arrives.
-	const tail = $derived(
-		open && run
-			? output_tail(run.output, parts?.diff_lines() ?? 12)
-			: { lines: [], hidden: 0 },
-	);
+		return clip_segments(row.segments, width, text_width);
+	}
 
-	// Output that is one source file, coloured by its language: the same
-	// last lines, cut from the whole text so comments still colour.
-	const source = $derived(run ? source_output(run) : undefined);
-
-	// Longer lines are cut to the room, where the app knows it.
-	const rows = $derived.by(() => {
-		if (!run || !source) return [];
-
+	function plain(lines: string[]) {
 		const cells = room();
 
-		return source_rows(run.output, source)
-			.slice(tail.hidden)
-			.map((row) => ({
-				gutter: row.gutter,
-				segments:
-					cells === undefined
-						? row.segments
-						: clip_segments(
-								row.segments,
-								Math.max(4, cells - text_width(row.gutter)),
-								text_width,
-							),
-			}));
-	});
+		if (cells === undefined) return lines.join('\n');
 
-	const output = $derived.by(() => {
-		const cells = room();
-
-		return (
-			cells === undefined
-				? tail.lines
-				: tail.lines.map((l) => clip_unbroken(l, cells, text_width))
-		).join('\n');
-	});
+		return lines
+			.map((line) => clip_unbroken(line, cells, text_width))
+			.join('\n');
+	}
 </script>
 
 {#if run}
+	{@const color = theme[command_tone(run)]}
+	{@const open = is_open(run)}
 	<Box
 		marginTop={1}
 		border={['left']}
@@ -104,35 +64,49 @@
 		<Box flexShrink={0} scroll_x>
 			<Text fg={color} pre={open} wrap={open}
 				><Span bold>{command_label(run)}</Span>
-				<Span fg={theme.text}>{run.tool ? '' : '$ '}{line}</Span>
+				<Span fg={theme.text}
+					>{open ? command_line(run) : fit_command(run, room())}</Span
+				>
 				<Span fg={theme.muted}>{command_detail(run)}</Span></Text
 			>
 		</Box>
 		{#if run.error}<Text fg={theme.danger} content={run.error} />{/if}
-		{#if run.output}<Text
+		{#if run.output}
+			<Text
 				fg={theme.muted}
 				content={output_toggle(run, open)}
 				expanded={open}
 				onclick={() => flip(run)}
-			/>{/if}
-		{#if tail.hidden}<Text
-				fg={theme.muted}
-				content={`… ${tail.hidden} earlier lines`}
-			/>{/if}
-		<Box flexShrink={0} scroll_x>
-			{#if open && source && rows.length}
-				{#each rows as row, i (i)}
-					<Text fg={theme.text} pre
-						><Span fg={theme.muted}>{row.gutter}</Span
-						>{#each row.segments as segment, j (j)}<Span
-								{...token_style(segment.token, theme)}
-								>{segment.text}</Span
-							>{/each}</Text
-					>
-				{/each}
-			{:else if tail.lines.length}
-				<Text fg={theme.text} pre content={output} />
+			/>
+			{#if open}
+				{@const tail = output_tail(
+					run.output,
+					parts?.diff_lines() ?? 12,
+				)}
+				{@const source = source_output(run)}
+				{#if tail.hidden}
+					<Text
+						fg={theme.muted}
+						content={`… ${tail.hidden} earlier lines`}
+					/>
+				{/if}
+				<Box flexShrink={0} scroll_x>
+					{#if source}
+						<!-- Highlight the whole file before taking its tail so comments still colour. -->
+						{#each source_rows(run.output, source).slice(tail.hidden) as row, i (i)}
+							<Text fg={theme.text} pre
+								><Span fg={theme.muted}>{row.gutter}</Span
+								>{#each segments(row) as segment, j (j)}<Span
+										{...token_style(segment.token, theme)}
+										>{segment.text}</Span
+									>{/each}</Text
+							>
+						{/each}
+					{:else}
+						<Text fg={theme.text} pre content={plain(tail.lines)} />
+					{/if}
+				</Box>
 			{/if}
-		</Box>
+		{/if}
 	</Box>
 {/if}
