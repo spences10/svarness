@@ -157,6 +157,8 @@ export {
 	text_boundary,
 } from './limits.ts';
 
+export { error_text } from './error-text.ts';
+
 export { ToolFailure } from './tool-failure.ts';
 
 export {

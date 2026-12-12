@@ -3,6 +3,7 @@
 // deleted. Ported from werker's image probe
 // (../werkerai/packages/runtime/src/sandbox/probe.ts, MIT), for the
 // providers svarness builds (providers/index.ts).
+import { error_text } from '@svarness/core';
 import { randomUUID } from 'node:crypto';
 import {
 	sandbox_providers,
@@ -81,12 +82,9 @@ export async function probe_image(
 		if (opened.sandbox) await opened.sandbox.destroy();
 		else await opened.provider?.remove(name);
 	} catch (cause) {
-		const said =
-			cause instanceof Error ? cause.message : String(cause);
-
 		return {
 			...probed,
-			note: `the probe sandbox ${name} at ${entry.id} could not be deleted (${said}); /sandbox clean deletes it`,
+			note: `the probe sandbox ${name} at ${entry.id} could not be deleted (${error_text(cause)}); /sandbox clean deletes it`,
 		};
 	}
 
@@ -143,9 +141,7 @@ async function probe_in(
 			note: null,
 		};
 	} catch (cause) {
-		return failed(
-			cause instanceof Error ? cause.message : String(cause),
-		);
+		return failed(error_text(cause));
 	}
 }
 

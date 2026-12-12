@@ -8,6 +8,7 @@ import type {
 	CommandRunner,
 	ToolOutcome,
 } from './contracts.ts';
+import { error_text } from './error-text.ts';
 import { max_output_chars } from './limits.ts';
 
 // How often live output reaches the reply.
@@ -123,8 +124,7 @@ export async function run_command({
 		text = result_text(run, result);
 	} catch (error) {
 		run.status = signal.aborted ? 'stopped' : 'failed';
-		run.error =
-			error instanceof Error ? error.message : String(error);
+		run.error = error_text(error);
 		text = `Running the command failed: ${run.error}`;
 	} finally {
 		clearTimeout(timer);

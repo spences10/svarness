@@ -1,6 +1,7 @@
 // Dictation from the browser twin. The page records and sends audio over a
 // socket; the terminal holds the keys and opens the speech session, so a
 // key never reaches the page. No Node or DOM imports: both sides use this.
+import { error_text } from '@svarness/core/error-text';
 import { json_parser } from '@svarness/core/json-parser';
 import * as v from 'valibot';
 import type { SpeechHandlers, SpeechSession } from './provider.ts';
@@ -61,11 +62,7 @@ export function open_talk_socket(
 			await open.finish();
 			end({ kind: 'done' });
 		} catch (error) {
-			end({
-				kind: 'error',
-				message:
-					error instanceof Error ? error.message : String(error),
-			});
+			end({ kind: 'error', message: error_text(error) });
 		}
 	}
 
@@ -76,10 +73,7 @@ export function open_talk_socket(
 			error: (message) => end({ kind: 'error', message }),
 		});
 	} catch (error) {
-		end({
-			kind: 'error',
-			message: error instanceof Error ? error.message : String(error),
-		});
+		end({ kind: 'error', message: error_text(error) });
 	}
 
 	return {

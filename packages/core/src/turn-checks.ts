@@ -5,6 +5,7 @@ import type {
 	Checker,
 	TurnOutcome,
 } from './contracts.ts';
+import { error_text } from './error-text.ts';
 import { check_marker } from './markers.ts';
 
 // Markdown about the files a turn changed, or undefined for nothing to say.
@@ -66,7 +67,7 @@ export async function run_turn_checks(
 		if (live() && !signal.aborted)
 			paragraph(
 				reply,
-				`Reporting on the changed files failed: ${error instanceof Error ? error.message : String(error)}`,
+				`Reporting on the changed files failed: ${error_text(error)}`,
 			);
 	}
 }
@@ -124,7 +125,7 @@ async function checked(
 		const result = {
 			command: argv.join(' '),
 			exitCode: null,
-			output: error instanceof Error ? error.message : String(error),
+			output: error_text(error),
 		};
 
 		told(result);

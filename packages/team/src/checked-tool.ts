@@ -1,7 +1,8 @@
-import type {
-	ExtraTool,
-	ExtraToolResult,
-	JsonObject,
+import {
+	error_text,
+	type ExtraTool,
+	type ExtraToolResult,
+	type JsonObject,
 } from '@svarness/core';
 import * as v from 'valibot';
 
@@ -43,9 +44,7 @@ export function checked_tool<
 			try {
 				return { text: await run(parsed.output, signal, call_id) };
 			} catch (thrown) {
-				return tool_error(
-					thrown instanceof Error ? thrown.message : String(thrown),
-				);
+				return tool_error(error_text(thrown));
 			}
 		},
 	};

@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { Choice } from '../commands/commands.ts';
 import { choose_model, model_options } from '../model-choices.ts';
 import type { ModelServices } from '../services.ts';
@@ -68,9 +69,7 @@ export class PickFlow {
 				),
 			);
 		} catch (error) {
-			this.#host.report(
-				error instanceof Error ? error.message : String(error),
-			);
+			this.#host.report(error_text(error));
 		}
 	}
 
@@ -101,9 +100,7 @@ export class PickFlow {
 				this.#host.logout(option.id);
 			}
 		} catch (error) {
-			this.#host.report(
-				error instanceof Error ? error.message : String(error),
-			);
+			this.#host.report(error_text(error));
 			this.close();
 		}
 	}

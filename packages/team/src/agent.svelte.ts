@@ -1,5 +1,6 @@
 import {
 	Conversation,
+	error_text,
 	report_text,
 	type ConversationOptions,
 	type UserInput,
@@ -210,8 +211,7 @@ export class Agent {
 		try {
 			await this.conversation.send_batch(this.#next);
 		} catch (error) {
-			this.conversation.error ??=
-				error instanceof Error ? error.message : String(error);
+			this.conversation.error ??= error_text(error);
 		}
 
 		// stop() and dispose() have already settled the state.
@@ -261,8 +261,7 @@ export class Agent {
 			try {
 				this.result = await workspace.close();
 			} catch (error) {
-				this.workspace_error =
-					error instanceof Error ? error.message : String(error);
+				this.workspace_error = error_text(error);
 			}
 
 			this.#closed.resolve();

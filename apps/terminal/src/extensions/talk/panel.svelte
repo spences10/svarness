@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
+	import { error_text } from '@svarness/core';
 	import { destination, is_local, type Talk } from '@svarness/talk';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
@@ -92,10 +93,7 @@
 				`Talk is on · ${status.provider.name} (${status.model}) · audio goes to ${where}. Hold Space to dictate.`,
 			);
 		} catch (error) {
-			onclose(
-				error instanceof Error ? error.message : String(error),
-				true,
-			);
+			onclose(error_text(error), true);
 		}
 	}
 

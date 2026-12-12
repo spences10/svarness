@@ -7,6 +7,7 @@ import type {
 	ToolOutcome,
 	WorkspaceWriter,
 } from './contracts.ts';
+import { error_text } from './error-text.ts';
 import { write_text_error } from './file-text.ts';
 import { change_marker } from './markers.ts';
 import { failed_tool } from './tool-failure.ts';
@@ -67,9 +68,7 @@ export async function run_change({
 	} catch (error) {
 		signal.throwIfAborted();
 
-		return failed_tool(
-			`Cannot change ${path}: ${error instanceof Error ? error.message : String(error)}`,
-		);
+		return failed_tool(`Cannot change ${path}: ${error_text(error)}`);
 	}
 
 	signal.throwIfAborted();
@@ -99,8 +98,7 @@ export async function run_change({
 		change.status = await writer.write(path, before, after, signal);
 	} catch (error) {
 		change.status = 'failed';
-		change.error =
-			error instanceof Error ? error.message : String(error);
+		change.error = error_text(error);
 
 		return failed_tool(`Writing ${path} failed: ${change.error}`);
 	} finally {
