@@ -1,59 +1,26 @@
 import {
 	fauxAssistantMessage,
-	fauxProvider,
-	type Context,
+	type FauxResponseFactory,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { open_model_access } from './access.ts';
-import { create_live_model, type Caching } from './index.ts';
-
-const roots: string[] = [];
-
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
+import { expect, test } from 'vite-plus/test';
+import type { Caching } from './index.ts';
+import { faux_model } from './test/live-model.ts';
 
 // A live model whose requests report the stream options they were sent with.
 async function live(caching: () => Caching) {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-cache-'));
-	roots.push(dir);
-
-	const access = await open_model_access({
-		auth_path: join(dir, 'svarness', 'auth.json'),
-	});
-
-	const faux = fauxProvider({
-		provider: 'fake',
-		models: [{ id: 'plain', reasoning: false }],
-	});
-
 	const seen: (SimpleStreamOptions | undefined)[] = [];
 
 	const answer =
-		(text: string) =>
-		(_context: Context, options?: SimpleStreamOptions) => {
+		(text: string): FauxResponseFactory =>
+		(_context, options) => {
 			seen.push(options);
 
 			return fauxAssistantMessage(text);
 		};
 
-	faux.setResponses([
-		answer('hello'),
-		answer('A name'),
-		answer('## Goal\nSummary.'),
-	]);
-	access.register(faux.provider);
-
-	const model = create_live_model(
-		undefined,
-		() => ({ provider: 'fake', model: 'plain' }),
-		Promise.resolve(access),
-		undefined,
-		undefined,
+	const model = await faux_model(
+		[answer('hello'), answer('A name'), answer('## Goal\nSummary.')],
 		{ caching },
 	);
 

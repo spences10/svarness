@@ -1,22 +1,14 @@
-import type {
-	AssistantMessage,
-	Context,
-	ToolCall,
-} from '@earendil-works/pi-ai';
 import type { RecallHit, RecallPort } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { bind_model } from '../protocol.ts';
+import {
+	offered_context,
+	tool_call,
+	tool_text as text,
+} from '../test/tool-reply.ts';
 import { recall_line, run_recall } from './recall.ts';
 
-const call = (query: string | number): ToolCall => ({
-	type: 'toolCall',
-	id: 'c1',
-	name: 'search_sessions',
-	arguments: { query },
-});
-
-const text = (r: ReturnType<typeof run_recall>) =>
-	r.content[0].type === 'text' ? r.content[0].text : '';
+const call = (query: string | number) =>
+	tool_call('c1', 'search_sessions', { query });
 
 const hit: RecallHit = {
 	session_id: 's1',
@@ -85,56 +77,14 @@ test('bad arguments and a failing store are errors, not searches', () => {
 });
 
 test('the tool and its prompt line are offered only with a recall port', async () => {
-	const usage = {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		totalTokens: 0,
-		cost: {
-			input: 0,
-			output: 0,
-			cacheRead: 0,
-			cacheWrite: 0,
-			total: 0,
-		},
-	};
-
-	const answer: AssistantMessage = {
-		role: 'assistant',
-		api: 'openai-responses',
-		provider: 'openai',
-		model: 'test',
-		content: [{ type: 'text', text: 'Done.' }],
-		stopReason: 'stop',
-		timestamp: 0,
-		usage,
-	};
-
-	const info = {
-		api: 'openai-responses',
-		provider: 'openai',
-		id: 'test',
-	} as const;
-
-	const ask = async (recall?: RecallPort) => {
-		const seen: Context[] = [];
-		await bind_model(
-			async (build) => (seen.push(build(info)), answer),
-		).reply({
-			messages: [],
-			signal: new AbortController().signal,
-			on_event: () => {},
-			recall,
-		});
-
-		return seen[0];
-	};
-
-	const without = await ask();
+	const without = await offered_context();
 	expect(without.tools).toBeUndefined();
 	expect(without.systemPrompt).not.toContain('search_sessions');
-	const withit = await ask({ search: () => [] });
+
+	const withit = await offered_context({
+		recall: { search: () => [] },
+	});
+
 	expect(withit.tools?.map((t) => t.name)).toEqual([
 		'search_sessions',
 	]);
