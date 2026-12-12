@@ -166,8 +166,9 @@ per workspace.
   compacts the file by itself.
 - Stored text is not encrypted. A reply that quotes a file stores the
   quote.
-- Each turn's changes and check result are saved with the data needed
-  to undo them. Raw tool payloads and credentials are not recorded.
+- Each turn's changes and check result are saved. File contents are
+  subject to the [undo limit](undo-rewind-branch.md#saved-undo-data).
+  Raw tool payloads and credentials are not recorded.
 - Each module owns its tables in `packages/<module>/src/schema.sql`
   and upgrades by ordered migrations
   ([packages/history/src/migrations.ts](../packages/history/src/migrations.ts)).

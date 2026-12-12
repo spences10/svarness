@@ -12,7 +12,7 @@ import {
 	run_check,
 } from '@svarness/local';
 import { until } from '@svarness/test-support';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
@@ -34,6 +34,7 @@ async function with_tour(
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
+		views: { run: demo.tools.view_script },
 		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
 		check: () => demo.check,
 		sources: create_local_sources({
@@ -233,6 +234,38 @@ test(
 				'I can undo step 5 for you',
 			);
 		}),
+	30_000,
+);
+
+test(
+	'step 9 samples up to 12 root files and the greeting edit preserves its line count',
+	() =>
+		with_tour(async (ui, chat, cwd) => {
+			for (let i = 0; i < 12; i++)
+				await writeFile(join(cwd, `z${i}.md`), 'sample\n');
+
+			async function check_view() {
+				await ask(ui, chat, 'make a view');
+				await idle(chat);
+				expect(chat.messages.at(-1)!.text).toContain(
+					'up to 12 files',
+				);
+
+				const frame = await ui.waitForFrame((s) =>
+					s.includes('12 files,'),
+				);
+
+				expect(frame).toMatch(/greet\.ts +3 lines/);
+			}
+
+			await check_view();
+			await ask(ui, chat, 'fix the greeting');
+			await idle(chat);
+			expect(chat.messages.at(-1)!.changes?.[0].status).toBe(
+				'applied',
+			);
+			await check_view();
+		}, 64),
 	30_000,
 );
 

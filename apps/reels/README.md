@@ -24,5 +24,6 @@ The site's `build` runs it first. Open
 `/reels/build/index.html?scene=components&theme=midnight` on the
 site's dev or preview server to watch one.
 
-The snapshot types in `src/stage/types.ts` mirror `Snapshot` in
-`apps/web/src/wire/index.ts`, which `@svarness/web` does not export.
+`src/stage/types.ts` aliases `Snapshot` as `ReelSnapshot` and
+`WireMessage` as `ReelMessage`. Both types come from
+`@svarness/web/wire` (`apps/web/src/wire/index.ts`).
