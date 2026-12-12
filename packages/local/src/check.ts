@@ -21,7 +21,10 @@ export function run_check(
 		signal?.throwIfAborted();
 
 		if (!argv[0]) throw new Error('No check command supplied.');
-		const group = process.platform !== 'win32';
+
+		// Only isolate a group when we can stop it. Otherwise keep the
+		// child in the foreground group so Ctrl-C reaches it too.
+		const group = !!signal && process.platform !== 'win32';
 
 		const child = spawn(argv[0], argv.slice(1), {
 			cwd,

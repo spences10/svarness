@@ -101,23 +101,38 @@ export async function headless_turn(
 		shell: create_command_runner({ cwd: dir }),
 	});
 
-	const timer = setTimeout(
-		() => conversation.stop(),
-		options.timeout_ms,
-	);
-
 	try {
-		await conversation.send(prompt);
+		const error = await send_with_deadline(
+			conversation,
+			prompt,
+			options.timeout_ms,
+		);
 
 		return {
 			reply: conversation.messages.at(-1)?.text ?? '',
 			requests,
-			...(conversation.error !== undefined && {
-				error: conversation.error,
-			}),
+			...(error !== undefined && { error }),
 		};
 	} finally {
-		clearTimeout(timer);
 		conversation.dispose();
 	}
+}
+
+// Conversation treats stop() as a user cancellation, not an error.
+// Remember when the deadline called it, then let the turn settle.
+export async function send_with_deadline(
+	conversation: Conversation,
+	prompt: string,
+	timeout_ms: number,
+) {
+	let timeout_error: string | undefined;
+
+	using _timer = setTimeout(() => {
+		timeout_error = `Turn timed out after ${timeout_ms} ms.`;
+		conversation.stop();
+	}, timeout_ms);
+
+	await conversation.send(prompt);
+
+	return timeout_error ?? conversation.error;
 }
