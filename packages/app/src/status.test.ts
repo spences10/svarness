@@ -21,6 +21,7 @@ type Chat = Parameters<typeof status_text>[0];
 
 const chat = (over: Partial<Chat> = {}): Chat => ({
 	activity: undefined,
+	messages: [],
 	phase: 'replying' satisfies Conversation['phase'],
 	run_started_at: 1_000,
 	...over,

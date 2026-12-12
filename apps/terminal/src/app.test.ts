@@ -288,7 +288,12 @@ test('a demo edit applies at once, shows the inline diff and the check result', 
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return "Hello";');
-		expect(details).toContain('▸ Check passed');
+		expect(details.split('\n')[row]).toContain('▾ 1 file changed');
+		// The anchored diff pushes the check below the viewport.
+		ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End
+		expect(await frame_with(ui, 'Check passed')).toContain(
+			'▸ Check passed',
+		);
 
 		for (const value of [
 			'Edited greet.ts',
@@ -533,7 +538,7 @@ test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expa
 	}
 });
 
-test('a reply with no reasoning text still shows how long it thought', async () => {
+test('a slow reply with no reasoning text only shows progress in the composer', async () => {
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -548,9 +553,11 @@ test('a reply with no reasoning text still shows how long it thought', async () 
 	try {
 		await ui.mockInput.typeText('q');
 		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Thinking… '));
-		const frame = await frame_with(ui, '▸ Thought for 1s');
-		expect(frame).toContain('Answer');
+		const waiting = await frame_with(ui, 'Replying…');
+		expect(waiting).not.toContain('Thinking…');
+		expect(await frame_with(ui, 'Answer')).not.toContain(
+			'Thought for',
+		);
 	} finally {
 		await ui.dispose();
 		chat.dispose();
@@ -588,9 +595,7 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	try {
 		await keys.typeText('Explain this');
 		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) => s.includes('Thinking…') && s.includes('Replying…'),
-		);
+		await ui.waitForFrame((s) => s.includes('Replying…'));
 		input.on_event({
 			type: 'tool_start',
 			call_id: 'c',

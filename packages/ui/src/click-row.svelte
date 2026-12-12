@@ -11,9 +11,10 @@
 		brief = false,
 		flipped = $bindable(false),
 		oncollapse,
+		collapsed,
 		children,
 	}: {
-		// A reply also uses this state to fold receipts interleaved with prose.
+		collapsed?: Snippet;
 		flipped?: boolean;
 		oncollapse?: () => void;
 		// Activity rows use the chevron alone, without a hint or inset.
@@ -47,7 +48,7 @@
 		expanded={shown()}
 		wrap
 	/>
-	{#if shown()}{@render children?.()}{/if}
+	{#if shown()}{@render children?.()}{:else}{@render collapsed?.()}{/if}
 {:else}
 	<Box flexShrink={0}>
 		<Box flexShrink={0} onclick={toggle} expanded={shown()}>

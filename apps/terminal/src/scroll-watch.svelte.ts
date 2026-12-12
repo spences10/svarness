@@ -1,7 +1,10 @@
-import { notice_box_id, type NoticeContent } from '@svarness/view';
 import { scroll_options } from '@svarness/app/scroll-bar';
 import type { Theme } from '@svarness/view';
-import type { ScrollBoxRenderable } from 'opentui-svelte/core';
+import { notice_box_id, type NoticeContent } from '@svarness/view';
+import {
+	MouseButton,
+	type ScrollBoxRenderable,
+} from 'opentui-svelte/core';
 import { tick } from 'svelte';
 
 // Tells whether the log is scrolled away from its end, so the app can offer a
@@ -19,6 +22,19 @@ export class ScrollWatch {
 		const update = () => {
 			this.behind =
 				bar.scrollSize - bar.viewportSize - bar.scrollPosition > 1;
+		};
+
+		// Keep the clicked row under the pointer through the fold's layout.
+		box.onMouseDown = ({ button, target }) => {
+			if (button !== MouseButton.LEFT || !target || target === box)
+				return;
+
+			// At the last row follow instead, or the details open off screen.
+			if (
+				target.screenY + target.height <
+				box.viewport.screenY + box.viewport.height
+			)
+				box.afterLayout(box.anchor(target));
 		};
 
 		bar.onChange = update;

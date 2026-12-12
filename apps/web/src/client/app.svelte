@@ -124,6 +124,7 @@
 		status_words({
 			phase: session.phase,
 			activity: session.activity,
+			commands: session.messages.at(-1)?.commands,
 			elapsed_ms:
 				session.run_started_at === null
 					? undefined

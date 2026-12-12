@@ -10,7 +10,7 @@ link (it also tries to open it). The terminal stays the source of
 truth; the page calls the same methods. Use the link on the same
 machine. It stops working when you exit. F2 or the Approvals link
 opens [Approvals and Activity](settings.md). Activity applies to both
-screens. Click a reply's summary for its full activity or press Ctrl+O
+screens. Click an activity summary to open it in place or press Ctrl+O
 for the newest command's output.
 
 The page draws Markdown with the same component as the terminal, so

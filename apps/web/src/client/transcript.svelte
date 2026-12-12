@@ -8,6 +8,8 @@
 		output_key,
 		track_messages,
 	} from '@svarness/view';
+	import { tick } from 'svelte';
+	import { on } from 'svelte/events';
 	import type {
 		WebTheme,
 		WireMessage,
@@ -43,6 +45,9 @@
 	let scroller: HTMLElement | undefined = $state();
 	let stuck = $state(true);
 
+	const bottom_gap = (box: HTMLElement) =>
+		box.scrollHeight - box.scrollTop - box.clientHeight;
+
 	/** Follows the newest output, whatever grew: text, thinking, commands, widgets. */
 	function follow(content: HTMLElement) {
 		const observer = new ResizeObserver(() => {
@@ -52,7 +57,40 @@
 
 		observer.observe(content);
 
-		return () => observer.disconnect();
+		const click = on(content, 'click', hold);
+		const keydown = on(content, 'keydown', hold);
+
+		return () => {
+			click();
+			keydown();
+			observer.disconnect();
+		};
+	}
+
+	// Hold the header through a disclosure change instead of following the
+	// newly exposed output to its end. Resume following if still at the end.
+	async function hold(event: MouseEvent | KeyboardEvent) {
+		if ('key' in event && !['Enter', ' '].includes(event.key)) return;
+		const box = scroller;
+
+		if (!box || !(event.target instanceof Element)) return;
+		const row = event.target.closest('[aria-expanded]');
+
+		if (!row) return;
+		const { top, bottom } = row.getBoundingClientRect();
+
+		// Let the last header reveal its details rather than opening off screen.
+		if (
+			stuck &&
+			bottom + row.clientHeight >= box.getBoundingClientRect().bottom
+		)
+			return;
+		stuck = false;
+		await tick();
+
+		if (row.isConnected)
+			box.scrollTop += row.getBoundingClientRect().top - top;
+		stuck = bottom_gap(box) < 1;
 	}
 
 	// Jumps the user asks for glide, unless the system asks for reduced
@@ -120,14 +158,8 @@
 	<div
 		class="transcript"
 		bind:this={scroller}
-		onscroll={() => {
-			if (scroller)
-				stuck =
-					scroller.scrollHeight -
-						scroller.scrollTop -
-						scroller.clientHeight <
-					80;
-		}}
+		onscroll={(event) =>
+			(stuck = bottom_gap(event.currentTarget) < 80)}
 	>
 		<div class="log" {@attach follow}>
 			<Messages

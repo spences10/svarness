@@ -6,13 +6,17 @@ import { string_width } from './string-width.ts';
 // The words in the composer's title: what the app is doing right now.
 // `clock` is read only while a turn runs, to show how long it has gone.
 export function status_text(
-	chat: Pick<Conversation, 'activity' | 'phase' | 'run_started_at'>,
+	chat: Pick<
+		Conversation,
+		'activity' | 'phase' | 'run_started_at' | 'messages'
+	>,
 	busy: string,
 	clock: () => number = now,
 ) {
 	return status_words({
 		phase: chat.phase,
 		activity: chat.activity,
+		commands: chat.messages.at(-1)?.commands,
 		elapsed_ms:
 			chat.run_started_at === undefined
 				? undefined

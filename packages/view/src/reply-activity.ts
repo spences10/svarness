@@ -8,14 +8,7 @@ import {
 } from '@svarness/core';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 import { is_open } from './command-fold.svelte.ts';
-import {
-	change_label,
-	command_label,
-	command_line,
-	command_one_line,
-	cut_to,
-	is_created,
-} from './command.ts';
+import { change_label, is_created } from './command.ts';
 import { read_directive } from './directive-data.ts';
 import { activity_counts } from './wording/message.ts';
 
@@ -27,12 +20,20 @@ export type ActivityChange =
 			diff: readonly string[];
 	  });
 
-type DiagnosticFold = { summary?: string; parts: MarkdownNode[] };
+export type ActivityFold = {
+	summary?: string;
+	parts: MarkdownNode[];
+	paths?: string;
+	visible?: MarkdownNode[];
+	opened?: CommandRun[];
+};
+
+type Display = Map<number, false | ActivityFold>;
 
 function display_report(
 	blocks: readonly MarkdownNode[],
 	index: number,
-	display: Map<number, false | DiagnosticFold>,
+	display: Display,
 	compact: boolean,
 ) {
 	const heading = blocks[index];
@@ -79,110 +80,126 @@ function display_report(
 	});
 }
 
-// Keep the first label: creating a file then editing it still counts as a creation.
-function record_file(
-	files: Map<string, string>,
-	change: ActivityChange,
-) {
-	const { path, status, error, omitted } = change;
+type ActivityMessage = {
+	commands?: readonly CommandRun[];
+	changes?: readonly ActivityChange[];
+};
 
-	if (status !== 'applied' || error || omitted) return false;
+// The first receipt keeps its row. Failures and output opened with Ctrl+O
+// stay visible even when the rest of the group is folded.
+class ActivityGroup {
+	parts: MarkdownNode[] = [];
+	visible: MarkdownNode[] = [];
+	opened: CommandRun[] = [];
+	finished: CommandRun[] = [];
+	files = new Map<string, string>();
+	skills = 0;
 
-	if (!files.has(path))
-		files.set(path, change_label(status, is_created(change)));
-
-	return true;
-}
-
-// The same top-level blocks drive both screens, live and on restore. The
-// first marker for each record owns it, even when its details are folded.
-export function reply_activity(
-	blocks: readonly MarkdownNode[],
-	message: {
-		commands?: readonly CommandRun[];
-		changes?: readonly ActivityChange[];
-	},
-	options: { compact: boolean; expanded: boolean; room: number },
-) {
-	const { compact, expanded, room } = options;
-	const owners = new Set<number>();
-	const seen = new Set<string>();
-	const display = new Map<number, false | DiagnosticFold>();
-	const files = new Map<string, string>();
-	const finished: CommandRun[] = [];
-	const opened: CommandRun[] = [];
-	let skills = 0;
-	let running: CommandRun | undefined;
-	let foldable = false;
-
-	for (const [i, block] of blocks.entries()) {
-		const { id, kind } = block;
-
-		if (kind === 'paragraph')
-			display_report(blocks, i, display, compact);
-
-		if (kind !== 'directive_leaf') continue;
-		const { name, record, checked } = read_directive(block);
-
-		if (record) {
-			if (seen.has(record)) continue;
-			seen.add(record);
-			owners.add(id);
-		}
-
-		if (!compact || !checked.ok) continue;
-		const index = Number(checked.args.index);
-
-		if (name === 'skill') {
-			skills++;
-		} else if (name === 'command') {
+	add(
+		block: MarkdownNode,
+		name: string,
+		index: number,
+		message: ActivityMessage,
+	) {
+		if (name === 'command') {
 			const run = message.commands?.[index];
 
-			if (!run || run.status === 'pending') continue;
+			if (!run || run.status === 'pending') return false;
+			const done = run.status !== 'running';
 
-			if (run.status === 'running') running = run;
-			else {
-				finished.push(run);
+			if (done) this.finished.push(run);
 
-				if (command_failed(run)) continue;
-			}
-
-			if (run.error) continue;
-			foldable = true;
-
-			// Ctrl+O reveals just this card without opening the group.
-			if (is_open(run)) {
-				opened.push(run);
-				continue;
+			if (run.error || (done && command_failed(run)))
+				this.visible.push(block);
+			else if (is_open(run)) {
+				this.opened.push(run);
+				this.visible.push(block);
 			}
 		} else if (name === 'change') {
 			const change = message.changes?.[index];
 
-			if (!change || !record_file(files, change)) continue;
-		} else continue;
+			if (!change) return false;
+			const { path, status, error, omitted } = change;
 
-		if (!expanded) display.set(id, false);
+			if (status !== 'applied' || error || omitted)
+				this.visible.push(block);
+			else if (!this.files.has(path))
+				this.files.set(
+					path,
+					change_label(status, is_created(change)),
+				);
+		} else if (name === 'skill') this.skills++;
+		else return false;
+		this.parts.push(block);
+
+		return true;
 	}
 
-	const summary = running
-		? cut_to(
-				`${command_label(running)} ${command_one_line(command_line(running))}`,
-				Math.max(1, room - 2),
-			)
-		: activity_counts(
-				skills,
-				foldable ? commands_summary(finished) : '',
-				files.size,
-			);
+	fold(display: Display) {
+		const { parts, visible, opened, finished, skills, files } = this;
 
-	return {
-		owners,
-		display,
-		opened,
-		summary,
-		paths: Array.from(
-			files,
-			([path, label]) => `${label} ${path}`,
-		).join(' · '),
-	};
+		if (visible.length === parts.length && !opened.length) return;
+
+		for (const part of parts) display.set(part.id, false);
+		display.set(parts[0].id, {
+			parts,
+			visible,
+			opened,
+			summary: activity_counts(
+				skills,
+				commands_summary(finished),
+				files.size,
+			),
+			paths: Array.from(
+				files,
+				([path, label]) => `${label} ${path}`,
+			).join(' · '),
+		});
+	}
+}
+
+// Only adjacent receipts share a fold. Prose, checks, views and widgets
+// stay where they were inserted, both while streaming and on restore.
+export function reply_activity(
+	blocks: readonly MarkdownNode[],
+	message: ActivityMessage,
+	compact: boolean,
+) {
+	const owners = new Set<number>();
+	const seen = new Set<string>();
+	const display: Display = new Map();
+	let group: ActivityGroup | undefined;
+
+	for (const [i, block] of blocks.entries()) {
+		if (block.kind === 'paragraph')
+			display_report(blocks, i, display, compact);
+
+		const directive =
+			block.kind === 'directive_leaf' && read_directive(block);
+
+		if (directive && directive.record) {
+			if (seen.has(directive.record)) {
+				display.set(block.id, false);
+				continue;
+			}
+
+			seen.add(directive.record);
+			owners.add(block.id);
+		}
+
+		if (compact && directive && directive.checked.ok) {
+			const { name, checked } = directive;
+			const index = Number(checked.args.index);
+			group ??= new ActivityGroup();
+
+			if (group.add(block, name, index, message)) continue;
+		}
+
+		group?.fold(display);
+		group = undefined;
+	}
+
+	group?.fold(display);
+
+	return { owners, display };
 }

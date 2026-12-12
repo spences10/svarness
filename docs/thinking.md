@@ -12,8 +12,8 @@ description:
 - Display: reasoning appears as a collapsible block in the reply.
   Collapsed it shows `▸ Thinking… 12s` (or `Thought for 12s`) and the
   latest line of reasoning, with inline markdown (`**bold**`) removed.
-  Expanded, the reasoning renders as markdown. A finished block that
-  took under a second and said nothing is hidden.
+  Expanded, the reasoning renders as markdown. The block appears only
+  when the model sends reasoning text.
 - Click the header (chevron) to open or close one block; Ctrl+T opens
   or closes them all in the terminal, and the folded rest of a long
   message of your own with them. The browser twin has the same block
@@ -22,13 +22,9 @@ description:
   `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
   `concise` or `detailed` to ask for another one, and
   `SVARNESS_DEBUG_PAYLOAD=1` to print the outgoing `reasoning` field
-  to stderr (run with `2>payload.log`). While a reply is thinking with
-  no text yet the block says "Waiting for reasoning…"; a finished
-  reply from a provider that sent none says "No reasoning text from
-  this provider".
+  to stderr (run with `2>payload.log`).
 
 Source:
 [packages/model/src/reasoning-summary.ts](../packages/model/src/reasoning-summary.ts),
-[apps/terminal/src/thinking.ts](../apps/terminal/src/thinking.ts),
-[apps/terminal/src/thinking.svelte](../apps/terminal/src/thinking.svelte),
-[apps/web/src/client/thinking.svelte](../apps/web/src/client/thinking.svelte).
+[packages/ui/src/messages.svelte](../packages/ui/src/messages.svelte),
+[packages/ui/src/thinking.svelte](../packages/ui/src/thinking.svelte).

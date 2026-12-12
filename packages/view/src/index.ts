@@ -4,6 +4,7 @@ export { bar, sparkline } from './bars.ts';
 export {
 	reply_activity,
 	type ActivityChange,
+	type ActivityFold,
 } from './reply-activity.ts';
 
 export { AgentPicker } from './agent-picker.svelte.ts';
@@ -31,6 +32,7 @@ export {
 	command_outcome,
 	command_tone,
 	cut_to,
+	fit_command,
 	is_created,
 	opens_failed,
 	output_line_count,
@@ -43,10 +45,8 @@ export { clip_unbroken } from './clip-unbroken.ts';
 
 export {
 	carry_command_folds,
-	fit_command,
 	flip,
 	is_open,
-	live_lines,
 	output_key,
 	output_toggle,
 	track_messages,
@@ -148,8 +148,8 @@ export { queue_rows, queue_when, steers } from './queue.ts';
 export {
 	format_elapsed,
 	latest_line,
+	thinking_header,
 	thinking_label,
-	thinking_view,
 } from './thinking.ts';
 
 export {

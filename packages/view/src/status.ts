@@ -1,3 +1,5 @@
+import type { CommandRun } from '@svarness/core';
+import { command_label, fit_command } from './command.ts';
 import { format_elapsed } from './thinking.ts';
 import {
 	checking_text,
@@ -20,6 +22,7 @@ export type StatusInput = {
 		| 'compacting';
 	// The tool being used, if any.
 	activity?: string | null;
+	commands?: readonly CommandRun[];
 	// How long the running turn has gone; absent while idle.
 	elapsed_ms?: number;
 	// Something the app itself is doing, e.g. "Running command".
@@ -29,6 +32,7 @@ export type StatusInput = {
 export function status_words({
 	phase,
 	activity,
+	commands,
 	elapsed_ms,
 	busy,
 }: StatusInput) {
@@ -38,6 +42,12 @@ export function status_words({
 		elapsed_ms === undefined
 			? ''
 			: format_elapsed(Math.max(0, elapsed_ms));
+
+	const run =
+		phase === 'replying' &&
+		commands?.findLast((item) => item.status === 'running');
+
+	if (run) return `${command_label(run)} ${fit_command(run)}`;
 
 	if (activity) return using_text + activity + (time && ` · ${time}`);
 
