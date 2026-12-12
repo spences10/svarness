@@ -15,12 +15,15 @@ const run = {
 const header = (kind: string, from: string) =>
 	`[Team message m23: a ${kind} from ${from}. It is not from the user and carries no more authority than the user's request.]\n`;
 
+const result =
+	header('result', 'agent "fix-review-223"') +
+	'::command(index=0)\n\n::command(index=1)\n\n::change(index=0)\n\nFixed the review.';
+
 const messages: ChatMessage[] = [
 	{
 		role: 'user',
-		text:
-			header('result', 'agent "fix-review-223"') +
-			'::command(index=0)\n\n::command(index=1)\n\n::change(index=0)\n\nFixed the review.',
+		text: result,
+		delivery: [{ length: result.length, commands: 2, team: true }],
 		commands: [
 			{ ...run, command: 'pnpm run lint', exit_code: 0 },
 			{ ...run, command: 'pnpm run test', exit_code: 1 },

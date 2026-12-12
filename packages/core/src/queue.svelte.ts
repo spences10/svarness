@@ -19,6 +19,8 @@ export type QueuedItem = {
 	text: string;
 	images: ImageAttachment[];
 	kind: QueueKind;
+	// Only set for a delivery from the mailbox, not a user edit.
+	team?: boolean;
 	// A teammate's command history, shown beside the text, not in it.
 	commands?: CommandRun[];
 };
@@ -50,8 +52,9 @@ export class MessageQueue {
 		images: readonly ImageAttachment[] = [],
 		kind: QueueKind = 'message',
 		before?: number,
-		commands?: readonly CommandRun[],
+		mail?: { commands?: readonly CommandRun[] },
 	): QueuedItem | undefined {
+		const commands = mail?.commands;
 		const trimmed = text.trim();
 
 		if (!trimmed) return undefined;
@@ -69,6 +72,7 @@ export class MessageQueue {
 			text: trimmed,
 			images: images.map((i) => ({ ...i })),
 			kind,
+			...(mail && { team: true }),
 			...(commands?.length && {
 				commands: commands.map((c) => ({ ...c })),
 			}),

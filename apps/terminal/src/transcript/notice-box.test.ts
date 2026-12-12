@@ -29,11 +29,18 @@ async function notice_frame(
 }
 
 for (const width of [36, 100]) {
-	test(`a peer receipt is plain visible text at ${width} columns`, async () => {
+	test(`a peer receipt shows its unread count at ${width} columns`, async () => {
 		const peer = 'Peer message from "Ada": ::test';
-		expect(
-			await notice_frame({ text: '' }, width, undefined, peer),
-		).toContain(peer);
+
+		const frame = await notice_frame(
+			{ text: '' },
+			width,
+			undefined,
+			peer,
+		);
+
+		expect(frame).toContain('▸ 1 unread peer message');
+		expect(frame).not.toContain(peer);
 	});
 
 	test(`reload callouts at ${width} columns keep the outcome and startup warnings visible`, async () => {

@@ -44,7 +44,7 @@
 {#snippet inside()}
 	{@render body(message.body)}
 	{#if commands.length}
-		<CommandHistory {commands} {theme} />
+		<CommandHistory {commands} {theme} {open} />
 	{/if}
 {/snippet}
 

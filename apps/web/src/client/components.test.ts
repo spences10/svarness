@@ -1370,7 +1370,12 @@ test('a team message is one collapsed row, and a click shows its text and one co
 
 	const closed = html(Transcript, {
 		messages: [
-			{ role: 'user', text, commands: [team_run, team_run] },
+			{
+				role: 'user',
+				text,
+				commands: [team_run, team_run],
+				delivery: [{ length: text.length, commands: 2, team: true }],
+			},
 		],
 		busy: false,
 	});

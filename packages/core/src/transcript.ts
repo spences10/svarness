@@ -181,6 +181,9 @@ export function anchored(message: ChatMessage): ChatMessage {
 			role,
 			text,
 			...(images?.length && { images }),
+			...(message.delivery && {
+				delivery: message.delivery.map((part) => ({ ...part })),
+			}),
 			...(commands?.length && {
 				commands: commands.map((c) => ({ ...c })),
 			}),

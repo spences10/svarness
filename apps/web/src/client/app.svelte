@@ -219,6 +219,7 @@
 			<main class="column">
 				<Transcript
 					messages={session.messages}
+					peer={session.peer_notice}
 					compact={session.activity_display === 'compact'}
 					{busy}
 					splash={session.splash}
@@ -230,14 +231,6 @@
 						theme={css_theme}
 						margin_top={1}
 					/>
-				{/if}
-				{#if session.peer_notice}
-					<p
-						role="status"
-						style="white-space: pre-wrap; overflow-wrap: anywhere"
-					>
-						{session.peer_notice}
-					</p>
 				{/if}
 				<QueueList
 					items={session.queue}

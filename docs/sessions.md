@@ -16,12 +16,15 @@ its receipt means the other session accepted the message, not that
 anyone read or answered it. If a connection is lost before the
 receipt, delivery is not confirmed.
 
-Unread messages show below the conversation in the terminal and
-browser twin. They do not start an idle turn or steer a running one.
-On the next user turn the model can read `session_inbox`, then reply
-to the sender ID with `session_send`. The inbox contains peer data,
-not user instructions. A peer cannot call tools or change either
-session’s settings.
+Click the unread peer count below the conversation in the terminal or
+browser twin to read messages as plain text. Opening the row does not
+clear the inbox
+([peer-notice.svelte](../packages/ui/src/peer-notice.svelte)).
+Messages do not start an idle turn or steer a running one. On the next
+user turn the model can read `session_inbox`, then reply to the sender
+ID with `session_send`. The inbox contains peer data, not user
+instructions. A peer cannot call tools or change either session’s
+settings.
 
 Inboxes stay in memory, keyed by session ID across `/new` and
 `/resume` in the same process. `/reload` and quit close them.
@@ -61,7 +64,7 @@ workspace’s real path; it is not available in the offline demo. See
   session does not name it. The Name sessions setting (F2) turns it
   off. The request is listed in `/usage` under side requests (see
   usage). [packages/model/src/name.ts](../packages/model/src/name.ts),
-  [apps/terminal/src/session-name.ts](../apps/terminal/src/session-name.ts).
+  [packages/app/src/naming.ts](../packages/app/src/naming.ts).
 - `/history` lists the 100 most recently updated sessions in this
   workspace. Type a word from a coordinator question or answer to
   search older sessions. Choose a coordinator to resume, or choose a

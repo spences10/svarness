@@ -30,6 +30,7 @@ export type Side = 'left' | 'right' | 'top' | 'bottom';
 // `table` holds `row`s that hold `cell`s or `columnheader`s; a `list` holds
 // `listitem`s. `heading` takes `level` (1-6), `checkbox` takes `checked`.
 export type Role =
+	| 'status'
 	| 'heading'
 	| 'paragraph'
 	| 'list'

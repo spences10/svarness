@@ -1,38 +1,32 @@
-import type {
-	ChatMessage,
-	CommandRun,
-	ImageAttachment,
-} from './contracts.ts';
+import type { ChatMessage, UserInput } from './contracts.ts';
+import { team_header_pattern } from './team-header.ts';
 
-// A user message, its images and a teammate's commands copied.
-export function new_user(
-	text: string,
-	images: readonly ImageAttachment[] = [],
-	commands: readonly CommandRun[] = [],
+// The model gets one message. Only the queue knows which pieces came from
+// the mailbox: a pasted header or a header in a report is just text.
+export function joined_message(
+	taken: readonly UserInput[],
 ): ChatMessage {
-	return {
-		role: 'user',
-		text,
-		...(images.length && { images: images.map((i) => ({ ...i })) }),
-		...(commands.length && {
-			commands: commands.map((c) => ({ ...c })),
-		}),
-	};
-}
+	const texts = taken.map((t) => t.text.trim());
+	const text = texts.join('\n\n');
+	const images = taken.flatMap((t) => t.images ?? []);
+	const commands = taken.flatMap((t) => t.commands ?? []);
+	const user: ChatMessage = { role: 'user', text };
 
-// The one user message that queued messages become, oldest first.
-export const joined_message = (
-	taken: readonly {
-		text: string;
-		images: readonly ImageAttachment[];
-		commands?: readonly CommandRun[];
-	}[],
-) =>
-	new_user(
-		taken.map((t) => t.text).join('\n\n'),
-		taken.flatMap((t) => t.images),
-		taken.flatMap((t) => t.commands ?? []),
-	);
+	if (images.length) user.images = images.map((i) => ({ ...i }));
+
+	if (commands.length)
+		user.commands = commands.map((c) => ({ ...c }));
+
+	// Distinguish a typed header from a pre-boundary saved report, too.
+	if (taken.some((t) => t.team) || team_header_pattern.test(text))
+		user.delivery = taken.map((t, i) => ({
+			length: texts[i].length,
+			commands: t.commands?.length ?? 0,
+			team: !!t.team,
+		}));
+
+	return user;
+}
 
 // The empty reply a user message starts, already thinking.
 export const empty_reply = (): ChatMessage => ({

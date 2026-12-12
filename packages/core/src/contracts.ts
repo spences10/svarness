@@ -183,6 +183,8 @@ export type ChatMessage = {
 	text: string;
 	// User messages only. Never part of transcript_text().
 	images?: ImageAttachment[];
+	// Boundaries in the joined text and command list, in queue order.
+	delivery?: { length: number; commands: number; team: boolean }[];
 	// Live-session detail. Persistence and model replay use transcript_text().
 	changes?: FileChange[];
 	check?: CheckResult;
@@ -333,6 +335,12 @@ export type ToolHooks = {
 export type SteerMessage = {
 	text: string;
 	images?: readonly ImageAttachment[];
+};
+
+// A single item before the queue joins messages for a turn or tool step.
+export type UserInput = SteerMessage & {
+	commands?: readonly CommandRun[];
+	team?: boolean;
 };
 
 // A message from an earlier session that matched a search.

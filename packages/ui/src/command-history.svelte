@@ -6,33 +6,33 @@
 		command_tone,
 		type ThemeColors,
 	} from '@svarness/view';
+	import ClickRow from './click-row.svelte';
 	import { get_primitives } from './primitives.ts';
 
 	let {
 		commands,
 		theme,
-	}: { commands: readonly CommandRun[]; theme: ThemeColors } =
-		$props();
+		open = false,
+	}: {
+		commands: readonly CommandRun[];
+		theme: ThemeColors;
+		open?: boolean;
+	} = $props();
 
-	const { Box, Text } = get_primitives();
-
-	let open = $state(false);
+	const { Text } = get_primitives();
 </script>
 
-<!-- A teammate's past commands: one row, read-only, nothing here runs. -->
-<Box flexShrink={0}>
-	<Box flexShrink={0} expanded={open} onclick={() => (open = !open)}>
+<!-- A teammate's past commands: read-only, nothing here runs. -->
+<ClickRow
+	summary={commands_summary(commands)}
+	{theme}
+	{open}
+	fg={theme.muted}
+>
+	{#each commands as run, i (i)}
 		<Text
-			fg={theme.muted}
-			content={`${open ? '▾' : '▸'} ${commands_summary(commands)}${open ? '' : ' · click to list them'}`}
+			fg={theme[command_tone(run)]}
+			content={`${command_one_line(run.command)} - ${command_outcome(run)}`}
 		/>
-	</Box>
-	{#if open}
-		{#each commands as run, i (i)}
-			<Text
-				fg={theme[command_tone(run)]}
-				content={`${command_one_line(run.command)} - ${command_outcome(run)}`}
-			/>
-		{/each}
-	{/if}
-</Box>
+	{/each}
+</ClickRow>

@@ -1,9 +1,9 @@
-// A team message as the conversation shows it. What an agent, the system or
-// the coordinator posts reaches a model as a user message that starts with a
-// header (`delivered_text` in packages/team). The message carries no field
-// for it, so the drawing recognises it here, by that header alone: the model
-// still receives the text unchanged.
-import { team_header_pattern } from '@svarness/core';
+// The mailbox writes the header. Only the queue knows where each item ends.
+import {
+	team_header_pattern,
+	type ChatMessage,
+	type CommandRun,
+} from '@svarness/core';
 import {
 	team_changes_text,
 	team_from_agent_text,
@@ -54,7 +54,7 @@ export function parse_team_message(
 	const kept: string[] = [];
 
 	for (const line of text.slice(found[0].length).split('\n')) {
-		if (!report_marker_line.test(line)) {
+		if (found[2] !== 'result' || !report_marker_line.test(line)) {
 			kept.push(line);
 			continue;
 		}
@@ -73,6 +73,53 @@ export function parse_team_message(
 			.trim(),
 		changes,
 	};
+}
+
+type UserPart = {
+	text: string;
+	team?: TeamMessage;
+	commands?: readonly CommandRun[];
+};
+
+/** Slice by queue boundaries, never by another header in untrusted text. */
+export function user_message_parts({
+	text,
+	commands,
+	delivery,
+}: Pick<ChatMessage, 'text' | 'delivery' | 'commands'>): UserPart[] {
+	const plain = [{ text, commands }];
+
+	if (!delivery) {
+		// Before stripping markers: even a marker-only report may be
+		// followed by a separate user message in old sessions.
+		if (text.includes('\n\n')) return plain;
+
+		return [{ text, team: parse_team_message(text), commands }];
+	}
+
+	let offset = 0;
+	let command = 0;
+	const parts: UserPart[] = [];
+
+	for (const part of delivery) {
+		if (offset) {
+			if (!text.startsWith('\n\n', offset)) return plain;
+			offset += 2;
+		}
+
+		const body = text.slice(offset, offset + part.length);
+		parts.push({
+			text: body,
+			team: part.team ? parse_team_message(body) : undefined,
+			commands: commands?.slice(command, command + part.commands),
+		});
+		offset += part.length;
+		command += part.commands;
+	}
+
+	return offset === text.length && command === (commands?.length ?? 0)
+		? parts
+		: plain;
 }
 
 /** The row's words: who sent it and what kind; a system note adds its first line. */

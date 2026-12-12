@@ -365,7 +365,7 @@ export class Team {
 		for (const name of recipients)
 			if (name === coordinator) this.#inbox.deliver(mail);
 			else if (name !== from)
-				this.agent(name)?.deliver(delivered_text(mail));
+				this.agent(name)?.deliver(delivered_text(mail), mail);
 		this.#start();
 
 		return mail;

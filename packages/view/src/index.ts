@@ -154,6 +154,7 @@ export {
 
 export {
 	parse_team_message,
+	user_message_parts,
 	team_message_changes,
 	team_message_title,
 	type TeamMessage,

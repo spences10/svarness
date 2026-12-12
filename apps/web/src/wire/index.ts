@@ -2,6 +2,7 @@
 // runtime dependencies, so the server and the client share it.
 import type {
 	ChangeStatus,
+	ChatMessage,
 	CheckResult,
 	CommandRun,
 	Compaction,
@@ -72,6 +73,7 @@ export type WireMessage = {
 	widgets?: WidgetRecord[];
 	views?: WireView[];
 	commands?: CommandRun[];
+	delivery?: ChatMessage['delivery'];
 	// Name, size and the SHA-256 of the data. The page loads the image from
 	// /images/<hash>; a restored image with no data has no hash.
 	images?: { name: string; bytes: number; hash?: string }[];

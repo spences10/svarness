@@ -42,6 +42,7 @@ export type {
 	ToolHooks,
 	ToolRecord,
 	TurnOutcome,
+	UserInput,
 	ViewPort,
 	ViewRecord,
 	ViewRunner,
