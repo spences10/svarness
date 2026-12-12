@@ -46,6 +46,7 @@ export type ModelInfo = {
 	provider: string;
 	id: string;
 	name: string;
+	context_window?: number;
 	// Thinking levels the model accepts; empty when it does not reason.
 	thinking: readonly ModelThinkingLevel[];
 };
@@ -88,6 +89,7 @@ function model_info(model: Model<Api>): ModelInfo {
 		provider: model.provider,
 		id: model.id,
 		name: model.name,
+		context_window: model.contextWindow,
 		thinking: model.reasoning
 			? getSupportedThinkingLevels(model)
 			: [],

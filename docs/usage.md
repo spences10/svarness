@@ -60,8 +60,9 @@ full the model's context was at the last request, for example
 `42k / 200k · 21%`:
 
 - Used is the last request's input, cache read and cache write tokens
-  from the records above; the window is the model's `contextWindow`
-  from pi-ai, kept with the request.
+  from the records above; the
+  [context window](settings.md#context-and-compaction) is the one used
+  for that request.
 - It turns the warning colour from 80% of the window. The threshold is
   fixed, not a setting.
 - It is hidden before the first request, when the model's window is

@@ -4,7 +4,9 @@ export type ModelCatalog = {
 	model(
 		provider: string,
 		id: string,
-	): { thinking: readonly string[] } | undefined;
+	):
+		| { thinking: readonly string[]; context_window?: number }
+		| undefined;
 };
 
 export const thinking_levels = [

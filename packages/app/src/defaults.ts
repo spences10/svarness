@@ -4,6 +4,10 @@
 // tools/checks/defaults-snapshot.json, so a changed default is a line in
 // the pull request's diff (snapshot-defaults.ts).
 import { default_hidden_env } from '@svarness/local';
+import {
+	codex_windows,
+	window_key,
+} from './settings/context-window.ts';
 import { fields, Settings } from './settings/settings.svelte.ts';
 
 export type Defaults = {
@@ -15,9 +19,13 @@ export function current_defaults(): Defaults {
 	const settings = new Settings();
 
 	return {
-		settings: Object.fromEntries(
-			fields.map((field) => [field.key, settings.get(field.key)]),
-		),
+		settings: Object.fromEntries([
+			...fields.map((field) => [field.key, settings.get(field.key)]),
+			...Array.from(codex_windows, ([id, tokens]) => [
+				window_key(id),
+				String(tokens),
+			]),
+		]),
 		lists: { hidden_env: default_hidden_env },
 	};
 }

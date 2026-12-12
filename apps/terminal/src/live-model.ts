@@ -140,6 +140,7 @@ export function open_live_model(
 				suggesting,
 				caching: () => caching_of(settings.prompt_cache, cache_key()),
 				requests: settings.requests,
+				context_window: settings.windows.for_model,
 			},
 		);
 

@@ -8,6 +8,7 @@
 		"check": "",
 		"diff_lines": "12",
 		"agent_limit": "4",
+		"context_window": "",
 		"compaction": "pi",
 		"compaction_keep": "pi",
 		"prompt_cache": "short",
@@ -46,7 +47,8 @@
 		"retention_events": "100000",
 		"database_path": "",
 		"session_days": "0",
-		"undo_days": "0"
+		"undo_days": "0",
+		"context_window:openai-codex/gpt-6.3-astra": "872000"
 	},
 	"lists": {
 		"hidden_env": [

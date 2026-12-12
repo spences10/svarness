@@ -21,6 +21,7 @@ import {
 	compaction_fields,
 	type CompactionChoice,
 } from './compaction-fields.ts';
+import { context_windows } from './context-window.ts';
 import { display_fields, theme_field } from './display-fields.ts';
 import {
 	image_fields,
@@ -101,6 +102,7 @@ export type Field =
 	  }
 	| {
 			key:
+				| 'context_window'
 				| 'check'
 				| 'shell_env'
 				| RequestText
@@ -264,6 +266,13 @@ export class Settings {
 	steering_mode = $state('all');
 	follow_up_mode = $state('one-at-a-time');
 	agent_limit = $state('4');
+	readonly windows: ReturnType<typeof context_windows>;
+	get context_window() {
+		return this.windows.shown(
+			this.model_override ?? this.session_model.value,
+			this.catalog,
+		);
+	}
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
 	prompt_cache = $state('short');
@@ -387,13 +396,15 @@ export class Settings {
 		model_override?: { provider: string; model: string },
 	) {
 		this.session_model = new SessionModel(store);
+		this.windows = context_windows(store);
 		this.model_override = model_override;
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
 
 		for (const field of fields) {
-			if (is_model_field(field.key)) continue;
+			if (is_model_field(field.key) || field.key === 'context_window')
+				continue;
 			const saved = store?.getSetting(this.#key(field.key));
 
 			if (saved === undefined) continue;
@@ -423,6 +434,12 @@ export class Settings {
 		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
 
 		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
+
+		if (key === 'context_window')
+			return this.windows.save(
+				this.model_override ?? this.session_model.value,
+				value,
+			);
 
 		if (key === 'database_path') {
 			this.database_path =

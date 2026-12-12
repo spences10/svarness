@@ -126,6 +126,43 @@ test('a reply is requested with the settings read at that request', async () => 
 	});
 });
 
+test('Pi and request telemetry use the same window without changing the catalogue', async () => {
+	const sent: number[] = [];
+	const recorded: (number | undefined)[] = [];
+	let window: number | undefined = 872_000;
+
+	const model = await faux_model(
+		Array.from(
+			{ length: 2 },
+			() => (_context, _options, _state, chosen) => {
+				sent.push(chosen.contextWindow);
+
+				return fauxAssistantMessage('ok');
+			},
+		),
+		{
+			context_window: (provider, id) =>
+				provider === 'fake' && id === 'plain' ? window : undefined,
+		},
+	);
+
+	const ask = () =>
+		model.reply({
+			messages: [{ role: 'user', text: 'hi' }],
+			signal: new AbortController().signal,
+			on_event(event) {
+				if (event.type === 'request')
+					recorded.push(event.context_window);
+			},
+		});
+
+	await ask();
+	window = undefined;
+	await ask();
+	expect(sent).toEqual([872_000, 128_000]);
+	expect(recorded).toEqual(sent);
+});
+
 test('with no settings a reply sets none of them', async () => {
 	const options = await seen_options(undefined);
 

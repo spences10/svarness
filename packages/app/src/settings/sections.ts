@@ -36,6 +36,7 @@ export const settings_sections = [
 		title: 'Context and compaction',
 		hint: 'What the model reads, and when older turns are summarised.',
 		keys: [
+			'context_window',
 			'compaction',
 			'compaction_keep',
 			'context_sidecar',

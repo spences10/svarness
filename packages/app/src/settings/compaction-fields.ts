@@ -6,6 +6,13 @@ export type CompactionChoice = 'compaction' | 'compaction_keep';
 // compaction_settings (turn-settings.ts).
 export const compaction_fields: readonly Field[] = [
 	{
+		key: 'context_window',
+		label: 'Context window',
+		hint: 'Tokens available for input and reply for this provider and model. Applies on the next request. Blank restores the default. Larger contexts can cost more.',
+		kind: 'text',
+		placeholder: 'Model default',
+	},
+	{
 		key: 'compaction',
 		label: 'Compact automatically',
 		hint: "After a turn, once fewer than this many tokens of the model's window are left, the model summarises the older turns and the latest turns stay as they are (see Keep when compacting). One extra request each time, billed for the turns it reads (see /usage). /compact does it now.",

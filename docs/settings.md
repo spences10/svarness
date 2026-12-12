@@ -89,8 +89,16 @@ browser twin), so agents are not held up while you are away.
 
 ### Context and compaction
 
+Context window is saved per provider and model. On the next request,
+Pi uses it to budget the reply. The meter and automatic compaction use
+that request's window. Blank restores the default: 872,000 tokens for
+[`openai-codex/gpt-6.3-astra`](https://developers.openai.com/codex/models),
+Pi's catalogue value otherwise. A larger window can cost more and does
+not raise the provider's limit.
+
 | Setting               | Values                                              | Default               | Notes                                                                                          |
 | --------------------- | --------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| Context window        | Positive whole number of tokens, or blank to reset  | Model default         | Input and reply budget for the selected provider and model                                     |
 | Compact automatically | 16k left (Pi default), 32k left, 64k left, Off      | 16k left (Pi default) | Compact once fewer tokens of the window are left; one extra request each time (see compaction) |
 | Keep when compacting  | 20k kept (Pi default), 10k kept, 40k kept, 80k kept | 20k kept (Pi default) | Recent tokens a compaction leaves unsummarised; the latest turn always stays (see compaction)  |
 | Context sidecar       | On, Off                                             | On                    | Store oversized tool output for search                                                         |

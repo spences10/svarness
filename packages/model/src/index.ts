@@ -37,6 +37,10 @@ function create_live_model(
 		caching?: () => Caching;
 		// Read at each request: timeout, retries, reply length and proxy.
 		requests?: () => RequestSettings;
+		context_window?: (
+			provider: string,
+			model: string,
+		) => number | undefined;
 	},
 ): ChatModel {
 	const { suggesting } = read ?? {};
@@ -62,7 +66,14 @@ function create_live_model(
 			...env_selection(),
 		});
 
-		return { models, chosen: model, reasoning };
+		// Pi budgets output against this same window. Keep its catalogue unchanged.
+		const window = read?.context_window?.(model.provider, model.id);
+
+		const chosen = window
+			? { ...model, contextWindow: window }
+			: model;
+
+		return { models, chosen, reasoning };
 	};
 
 	// Images shrunk so far, so each is resized once.
