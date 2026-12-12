@@ -9,7 +9,6 @@ import {
 	type ClientOptions,
 	type LspClientLike,
 } from './client.ts';
-import { hidden_names } from '@svarness/workspace-host/env';
 import { inside } from '@svarness/workspace-host/paths';
 import {
 	language_id_of,
@@ -32,7 +31,6 @@ type Failure = { message: string; told: boolean };
 
 export type SessionOptions = {
 	cwd: string;
-	hidden_env?: () => readonly string[];
 	create_client?: (options: ClientOptions) => LspClientLike;
 	read_file?: (path: string) => Promise<string>;
 };
@@ -51,21 +49,15 @@ const server_env_keys = new Set([
 	'TMP',
 ]);
 
-function server_env(hidden?: readonly string[]) {
-	const excluded = hidden_names(hidden);
-
-	return Object.fromEntries(
-		Object.entries(process.env).filter(
-			([key]) =>
-				(server_env_keys.has(key) || key.startsWith('LC_')) &&
-				!excluded(key),
+const server_env = (source: NodeJS.ProcessEnv = process.env) =>
+	Object.fromEntries(
+		Object.entries(source).filter(
+			([key]) => server_env_keys.has(key) || key.startsWith('LC_'),
 		),
 	);
-}
 
 export class LspSession {
 	readonly cwd: string;
-	readonly #hidden: SessionOptions['hidden_env'];
 	readonly #create: (options: ClientOptions) => LspClientLike;
 	readonly #read: (path: string) => Promise<string>;
 	readonly #clients = new Map<string, Promise<LspClientLike>>();
@@ -73,7 +65,6 @@ export class LspSession {
 
 	constructor(options: SessionOptions) {
 		this.cwd = options.cwd;
-		this.#hidden = options.hidden_env;
 		this.#create = options.create_client ?? ((o) => new LspClient(o));
 		this.#read =
 			options.read_file ?? ((path) => readFile(path, 'utf8'));
@@ -167,7 +158,7 @@ export class LspSession {
 			args: server.args,
 			root_uri: pathToFileURL(root).href,
 			language_id: language_id_of,
-			env: server_env(this.#hidden?.()),
+			env: server_env(),
 		}).catch((error) => {
 			this.#clients.delete(key);
 			this.#failures.set(key, {

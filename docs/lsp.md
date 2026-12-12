@@ -47,10 +47,9 @@ workspace.
   and is not started again that session. Later calls get a short
   "reported earlier" answer.
 - A server runs as your account with a short allowlist of your
-  environment variables, `kept_env` in
+  environment variables, `server_env_keys` in
   [packages/lsp/src/session.ts](../packages/lsp/src/session.ts), and
-  any `LC_*`. [Hidden env vars](shell.md#environment) removes matching
-  names from that list at each server start.
+  any `LC_*`.
 
 ## A result is clean only when the server says so
 
