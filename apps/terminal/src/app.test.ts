@@ -1066,7 +1066,6 @@ test('/undo restores the file, marks the change Reverted and shows a notice', ()
 		);
 		expect(frame).toContain('Reverted greet.ts');
 		expect(frame).not.toContain('Edited greet.ts');
-		expect(chat.messages.at(-1)!.changes![0].status).toBe('reverted');
 		// Nothing left to undo.
 		await ui.mockInput.typeText('/undo');
 		ui.mockInput.pressEnter();
@@ -1076,18 +1075,20 @@ test('/undo restores the file, marks the change Reverted and shows a notice', ()
 test('Ctrl+Z undoes only while the composer is empty', () =>
 	with_demo(async (ui, chat, cwd) => {
 		await fix_greeting(ui, chat);
+		const file = join(cwd, 'greet.ts');
+		const edited = await readFile(file, 'utf8');
 		await ui.mockInput.typeText('draft');
+		await frame_with(ui, 'draft');
 		ui.mockInput.pressKey('z', { ctrl: true });
-		await sleep(100);
-		expect(chat.messages.at(-1)!.changes![0].status).toBe('applied');
 
 		for (let i = 0; i < 5; i++) ui.mockInput.pressBackspace();
-		await ui.waitForFrame((s) => !s.includes('draft'));
+		await ui.waitForFrame(
+			(s) => !s.includes('draft') && chat.phase === 'idle',
+		);
+		expect(await readFile(file, 'utf8')).toBe(edited);
 		ui.mockInput.pressKey('z', { ctrl: true });
 		await ui.waitForFrame((s) => s.includes('Reverted 1 change'));
-		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toBe(
-			original_greet,
-		);
+		expect(await readFile(file, 'utf8')).toBe(original_greet);
 	}));
 
 test('/rewind lists turns newest first and puts the chosen message back in the composer', () =>

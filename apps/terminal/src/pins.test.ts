@@ -131,21 +131,25 @@ test('/watch pins, /pin moves a reply widget, and /unwatch or Ctrl+X unpins', as
 	// A widget a reply started stays in the reply, not in the column.
 	const shown = await ui.waitForFrame((s) => s.includes('inreply'));
 	expect(shown).not.toContain('^X unpin');
-	expect(chat.pinned).toEqual([]);
 	await ui.mockInput.typeText('/pin 1');
 	ui.mockInput.pressEnter();
 	await ui.waitForFrame((s) => s.includes('Pinned widget 1.'));
 	const moved = await ui.waitForFrame((s) => s.includes('^X unpin'));
 	// Shown once, in the column, not also in the reply.
 	expect(moved.split('live · note')).toHaveLength(2);
+	// Ctrl+A must leave the pin alone; Ctrl+X removes only the newest.
+	ui.mockInput.pressKey('a', { ctrl: true });
 	await ui.mockInput.typeText('/watch note text=mine');
 	ui.mockInput.pressEnter();
 	await ui.waitForFrame((s) => s.includes('live · note text=mine'));
-	expect(chat.pinned.map((w) => w.id)).toEqual([1, 2]);
-	// Ctrl+X unpins the newest pin.
 	ui.mockInput.pressKey('x', { ctrl: true });
-	await ui.waitForFrame((s) => !s.includes('live · note text=mine'));
-	expect(chat.pinned.map((w) => w.id)).toEqual([1]);
+
+	const remaining = await ui.waitForFrame(
+		(s) => !s.includes('live · note text=mine'),
+	);
+
+	expect(remaining).toContain('^X unpin');
+	expect(remaining).toContain('live · note text=inreply');
 	await ui.mockInput.typeText('/unwatch 1');
 	ui.mockInput.pressEnter();
 
@@ -153,7 +157,6 @@ test('/watch pins, /pin moves a reply widget, and /unwatch or Ctrl+X unpins', as
 		s.includes('Stopped widget 1.'),
 	);
 
-	expect(chat.pinned).toEqual([]);
 	// Unpinned, it is back in its reply, ended.
 	expect(gone).toContain('ended · note');
 	expect(gone).not.toContain('^X unpin');
