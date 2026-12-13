@@ -290,7 +290,7 @@ catalogs:
       version: 3.0.5
     ignore:
       specifier: ^7.0.8
-      version: 7.0.8
+      version: 7.0.17
     mdsvex:
       specifier: ^1.1.0
       version: 1.2.0
@@ -785,7 +785,7 @@ importers:
         version: link:../http
       ignore:
         specifier: 'catalog:'
-        version: 7.0.8
+        version: 7.0.17
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -2565,6 +2565,10 @@ packages:
   human-id@4.2.2:
     resolution: {integrity: sha512-Z+8unD6em/MJwyrkWQ2M3wygRGI1+MztbutiNwk1DCuEPXOZRWGjtcMPZYP1exY9iNZMhd7ZOSMQSo9WYtiQRw==}
     hasBin: true
+
+  ignore@7.0.17:
+    resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
+    engines: {node: '>= 4'}
 
   ignore@7.0.8:
     resolution: {integrity: sha512-YYNsSlXBjMk92SKnkwvB5LOVSa6OznlFUGcsvrFgNJbJCd0M1XKeFVRc8ZByeCqz32FivYNHJVooLmdqrmvp/Q==}
@@ -4842,6 +4846,8 @@ snapshots:
       - supports-color
 
   human-id@4.2.2: {}
+
+  ignore@7.0.17: {}
 
   ignore@7.0.8: {}
 
