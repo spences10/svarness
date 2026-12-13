@@ -36,9 +36,12 @@
 	import Transcript from './transcript.svelte';
 	import UsagePage from './usage-page.svelte';
 
-	set_primitives(web_primitives());
-
 	const session = new Session();
+	const reduce_motion = $derived(session.reduce_motion === 'on');
+
+	const { reduced_motion } = set_primitives(
+		web_primitives(() => reduce_motion),
+	);
 
 	set_app({
 		now: () => session.now,
@@ -160,8 +163,8 @@
 		session.tab_title
 			? tab_title({
 					state: tab,
-					// Read only while working, so the interval stops when idle.
-					tick: tab === 'working' ? tick() : 0,
+					tick,
+					reduced_motion: reduced_motion(),
 					spinner: session.tab_title.spinner,
 					name: session.session_name,
 					project: session.tab_title.project,
@@ -220,6 +223,7 @@
 					messages={session.messages}
 					peer={session.peer_notice}
 					compact={session.activity_display === 'compact'}
+					{reduce_motion}
 					{busy}
 					splash={session.splash}
 					theme={session.theme}

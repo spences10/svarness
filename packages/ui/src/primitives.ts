@@ -250,7 +250,7 @@ export type Primitives = {
 	Pixels: Component<PixelsProps>;
 	Scroll: Component<ScrollProps>;
 	Input: Component<InputProps>;
-	// Whether the system asks for less motion; the terminal never does.
+	// Whether the user or the system asks for less motion.
 	reduced_motion(): boolean;
 	// How many cells a string occupies.
 	text_width(text: string): number;

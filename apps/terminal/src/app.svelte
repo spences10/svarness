@@ -91,7 +91,7 @@
 
 	const get_services = () => services;
 
-	provide_ui_contexts(() => chat, get_services);
+	provide_ui_contexts(() => ({ chat, services, settings }));
 
 	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));

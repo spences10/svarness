@@ -33,22 +33,24 @@ export function tab_title({
 	state,
 	tick,
 	spinner,
+	reduced_motion,
 	name,
 	project,
 }: {
 	state: TabState;
-	// Counts up while working; picks the spinner frame.
-	tick: number;
+	// Read only for a moving spinner, so a static title needs no timer.
+	tick: () => number;
 	spinner: string;
+	reduced_motion: boolean;
 	name: string;
 	project: string;
 }): string {
-	const frames = spinner_frames(spinner);
+	const frames = spinner_frames(reduced_motion ? 'still' : spinner);
+	const moving = state === 'working' && frames.length > 1;
+	const frame = moving ? tick() % frames.length : 0;
 
 	const glyph =
-		state === 'working'
-			? frames[tick % frames.length]
-			: still_glyphs[state];
+		state === 'working' ? frames[frame] : still_glyphs[state];
 
 	const label = [printable(name), printable(project)]
 		.filter(Boolean)

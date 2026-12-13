@@ -12,12 +12,16 @@ export function reveal_rows(
 	let progress = $state.raw<Tween<number>>();
 
 	onMount(() => {
-		if (primitives.reduced_motion()) return;
+		const duration = (from: number, to: number) =>
+			from === to
+				? 0
+				: Math.min(200, total() * 20) * Math.abs(to - from);
+
 		progress = Tween.of(() => Number(open()), {
-			duration: (from, to) =>
-				from === to
-					? 0
-					: Math.min(200, total() * 20) * Math.abs(to - from),
+			// Numeric zero snaps even an in-flight disclosure to its target.
+			get duration() {
+				return primitives.reduced_motion() ? 0 : duration;
+			},
 		});
 	});
 

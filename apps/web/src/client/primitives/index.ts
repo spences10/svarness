@@ -1,4 +1,5 @@
 import type { Primitives } from '@svarness/ui';
+import { prefersReducedMotion } from 'svelte/motion';
 import View from '../directives/view-frame.svelte';
 import { link_href } from '../link-href.ts';
 import Box from './box.svelte';
@@ -12,7 +13,9 @@ import Span from './span.svelte';
 import Text from './text.svelte';
 
 // The page's drawing primitives for @svarness/ui: DOM elements with inline styles.
-export const web_primitives = (): Primitives => ({
+export const web_primitives = (
+	reduce_motion = () => false,
+): Primitives => ({
 	Box,
 	Text,
 	Span,
@@ -22,10 +25,8 @@ export const web_primitives = (): Primitives => ({
 	Pixels,
 	Scroll,
 	Input,
-	// Not on the server, which has no matchMedia.
 	reduced_motion: () =>
-		globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-			.matches ?? false,
+		reduce_motion() || prefersReducedMotion.current,
 	// Monospace, so a cell is a character.
 	text_width: (text) => Array.from(text).length,
 	link_href: (href, kind) => link_href(href, kind) ?? '',
