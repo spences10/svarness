@@ -18,22 +18,15 @@ export type DocHit = {
 
 const excerpt_length = 180;
 
-/** What a word counts for, by where it is found. */
-const weights = { name: 4, heading: 4, text: 1 } as const;
+/** A heading beats repeated mentions in an unrelated section. */
+const weights = {
+	exact: 10,
+	heading: 6,
+	title: 5,
+	description: 1,
+} as const;
 
-/** How many times a word can count in one section's text. */
-const most_in_text = 5;
-
-/** Whether a doc's title, description or address has what was typed. */
-export function doc_matches(doc: DocLink, typed: string) {
-	const text = typed.trim().toLowerCase();
-
-	return (
-		doc.title.toLowerCase().includes(text) ||
-		doc.description.toLowerCase().includes(text) ||
-		doc.slug.includes(text)
-	);
-}
+const most_in_text = 3;
 
 /** The words of a search, as they are looked for. */
 export const search_words = (query: string) =>
@@ -56,17 +49,32 @@ function score(section: DocSection, words: readonly string[]) {
 	const name = section.title.toLowerCase();
 	const heading = section.heading.toLowerCase();
 	const text = section.text.toLowerCase();
+	const description = section.description.toLowerCase();
 	let total = 0;
 
 	for (const word of words) {
-		const points =
-			(name.includes(word) ? weights.name : 0) +
-			(heading.includes(word) ? weights.heading : 0) +
-			count(text, word) * weights.text;
+		const described = description.includes(word);
 
-		if (points === 0) return 0;
-		total += points;
+		const in_title =
+			name.includes(word) || section.slug.includes(word);
+
+		const points =
+			(in_title ? weights.title : 0) +
+			(heading.includes(word) ? weights.heading : 0) +
+			count(text, word);
+
+		// A description can lead to the page, but not to an arbitrary heading.
+		if (!points && (heading || !described)) return 0;
+		total += points + (described ? weights.description : 0);
 	}
+
+	const phrase = words.join(' ');
+
+	if (
+		heading === phrase ||
+		(!heading && (name === phrase || section.slug === phrase))
+	)
+		total += weights.exact;
 
 	return total;
 }
@@ -80,6 +88,8 @@ function excerpt(section: DocSection, words: readonly string[]) {
 
 		return at < 0 ? [] : [at];
 	});
+
+	if (!found.length && !section.id) return section.description;
 
 	const start = Math.max(0, Math.min(...found, text.length) - 30);
 	const from = found.length > 0 ? start : 0;

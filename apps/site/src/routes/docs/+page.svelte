@@ -1,12 +1,15 @@
 <script lang="ts">
+	import SearchField from '#lib/components/docs/search-field.svelte';
+	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
-	import { docs_card } from '#lib/og/cards.ts';
-	import { docs_data } from '#lib/structured-data.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { docs_copy } from '#lib/messaging.ts';
+	import { docs_card } from '#lib/og/cards.ts';
+	import { docs_data } from '#lib/structured-data.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const [intro, ...topics] = $derived(data.groups);
 </script>
 
 <Seo
@@ -17,78 +20,150 @@
 	path="/docs"
 />
 
-<div class="index">
-	<h1>{docs_copy.title}</h1>
-	<p class="lead">{docs_copy.description}</p>
-	{#each data.groups as group (group.title)}
-		<section>
-			<h2>{group.title}</h2>
-			<dl>
-				{#each group.docs as doc (doc.slug)}
-					<div>
-						<dt><a href={doc_path(doc.slug)}>{doc.title}</a></dt>
-						<dd>{doc.description}</dd>
-					</div>
-				{/each}
-			</dl>
-		</section>
-	{/each}
+<div class="intro">
+	<div>
+		<h1>{docs_copy.title}</h1>
+		<p>{docs_copy.description}</p>
+	</div>
+	<SearchField />
 </div>
 
+{#if intro}
+	<nav class="guides" aria-label={intro.title}>
+		{#each intro.docs as doc (doc.slug)}
+			<a href={doc_path(doc.slug)}>
+				<strong
+					><span
+						><Icon
+							size={25}
+							name={doc.slug === 'examples' ? 'code' : 'terminal'}
+						/></span
+					>{doc.title}</strong
+				>
+				{doc.description}
+			</a>
+		{/each}
+	</nav>
+{/if}
+
+<nav class="topics" aria-label={docs_copy.nav_label}>
+	{#each topics as group (group.title)}
+		<section>
+			<h2>{group.title}</h2>
+			<ul>
+				{#each group.docs as doc (doc.slug)}
+					<li><a href={doc_path(doc.slug)}>{doc.title}</a></li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
+</nav>
+
 <style>
-	.index {
-		max-width: var(--measure);
+	.intro,
+	nav {
+		display: grid;
+		gap: clamp(1rem, 3vw, 2.5rem);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.intro {
+		align-items: center;
+		margin-block: 0.75rem 2rem;
 	}
 
 	h1 {
-		font-family: var(--font-mono);
-		font-size: 2rem;
-		font-weight: 600;
-		letter-spacing: -0.02em;
 		color: var(--heading);
+		font-size: clamp(2.5rem, 5vw, 3.5rem);
+		line-height: 1;
+		letter-spacing: -0.045em;
 	}
 
-	.lead {
-		margin-top: 0.75rem;
+	p {
+		max-width: 46ch;
+		margin-top: 0.875rem;
 		font-size: 1.125rem;
-		color: var(--muted);
+		color: var(--secondary);
 	}
 
-	section {
-		margin-top: 2.5rem;
-	}
-
-	h2 {
-		font-family: var(--font-mono);
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: var(--muted);
-	}
-
-	dl {
-		margin: 0.75rem 0 0;
-	}
-
-	dl > div {
-		padding: 0.75rem 0;
-		border-top: 1px solid
-			color-mix(in srgb, var(--border) 35%, transparent);
-	}
-
-	dt a {
-		font-family: var(--font-mono);
-		font-size: 0.9375rem;
-		font-weight: 500;
+	a {
+		display: block;
 		color: var(--text);
 		text-decoration: none;
 	}
 
-	dt a:hover {
-		color: var(--accent);
+	.guides a {
+		padding: clamp(1.125rem, 2.5vw, 1.75rem);
+		border: var(--rule);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--secondary);
 	}
 
-	dd {
-		margin: 0.25rem 0 0;
-		color: var(--muted);
+	.guides a:hover {
+		border-color: var(--accent);
+	}
+
+	strong {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.5rem;
+		font-size: 1.375rem;
+		line-height: 1.3;
+		color: var(--heading);
+	}
+
+	span {
+		display: flex;
+		color: var(--link);
+	}
+
+	.topics {
+		margin-top: clamp(2rem, 4vw, 3rem);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	section {
+		border-top: var(--rule);
+		padding-top: 1.25rem;
+	}
+
+	h2 {
+		font: 600 1rem/1.5 var(--font-mono);
+		color: var(--heading);
+	}
+
+	ul {
+		list-style: none;
+		padding: 0;
+		margin-top: 0.5rem;
+	}
+
+	li a {
+		padding-block: 0.375rem;
+	}
+
+	li a:hover {
+		text-decoration: underline;
+		color: var(--link);
+	}
+
+	@media (max-width: 56rem) {
+		.topics {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 40rem) {
+		.intro,
+		.guides,
+		.topics {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		li a {
+			padding-block: 0.625rem;
+		}
 	}
 </style>

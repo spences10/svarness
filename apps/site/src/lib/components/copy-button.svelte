@@ -1,6 +1,8 @@
 <!-- Copies a value and says so for two seconds. -->
 <script lang="ts">
 	import { chrome_copy } from '#lib/messaging.ts';
+	import { onDestroy } from 'svelte';
+	import Icon from './icon.svelte';
 
 	type Props = {
 		value: string;
@@ -13,6 +15,8 @@
 
 	let said = $state<'' | 'done' | 'failed'>('');
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	onDestroy(() => clearTimeout(timer));
 
 	async function copy() {
 		try {
@@ -30,16 +34,24 @@
 <button
 	type="button"
 	class="copy {class_name}"
+	data-status={said}
+	title={said ? chrome_copy.copy[said] : chrome_copy.copy.label}
 	onclick={copy}
 	aria-label={label ?? `${chrome_copy.copy.label} ${value}`}
 >
-	<span aria-live="polite">
-		{said ? chrome_copy.copy[said] : chrome_copy.copy.label}
-	</span>
+	<Icon name={said === 'done' ? 'check' : 'copy'} size={17} />
+	<span aria-live="polite"
+		>{said ? chrome_copy.copy[said] : chrome_copy.copy.label}</span
+	>
 </button>
 
 <style>
 	.copy {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 2.5rem;
 		font: inherit;
 		font-family: var(--font-mono);
 		font-size: 0.8125rem;
@@ -50,6 +62,16 @@
 		border-radius: calc(var(--radius) - 0.375rem);
 		padding: 0.5rem 0.75rem;
 		cursor: pointer;
+	}
+
+	@media (max-width: 36rem) {
+		.copy:not([data-status='failed']) span {
+			position: absolute;
+			clip-path: inset(50%);
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+		}
 	}
 
 	.copy:hover {

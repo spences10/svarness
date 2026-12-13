@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { docs_copy } from '#lib/messaging.ts';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
+	import Icon from './icon.svelte';
 
 	let { href, children, ...rest }: HTMLAnchorAttributes = $props();
 
@@ -10,7 +11,8 @@
 
 {#if external}
 	<a {...rest} {href} target="_blank" rel="noopener noreferrer">
-		{@render children?.()}<span class="out" aria-hidden="true">↗</span
+		{@render children?.()}<span class="out"
+			><Icon name="external" size={13} /></span
 		><span class="visually-hidden">{docs_copy.new_tab}</span>
 	</a>
 {:else}

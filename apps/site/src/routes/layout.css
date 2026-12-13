@@ -12,7 +12,9 @@
 	--cell: 0.5rem;
 	--measure: 68ch;
 	--radius: 0.75rem;
-	--header-height: 3.5rem;
+	--header-height: 4rem;
+	--hairline: color-mix(in srgb, var(--border) 42%, transparent);
+	--secondary: color-mix(in srgb, var(--text) 42%, var(--muted));
 	/* The column every page, its header and its footer line up on. */
 	--page-width: 84rem;
 	--gutter: clamp(1rem, 4vw, 2.5rem);
@@ -112,6 +114,7 @@ pre {
  */
 .prose {
 	max-width: var(--measure);
+	overflow-wrap: anywhere;
 	font-size: 1.0625rem;
 	line-height: 1.7;
 }
@@ -182,6 +185,16 @@ pre {
 	border-radius: var(--radius);
 	background: var(--surface);
 	line-height: 1.6;
+}
+
+.prose summary {
+	cursor: pointer;
+	font: 500 0.9375rem/2 var(--font-mono);
+	color: var(--secondary);
+}
+
+.prose summary:hover {
+	color: var(--link);
 }
 
 .prose blockquote {

@@ -38,7 +38,7 @@
 	<h2 id="on-this-page">{docs_copy.on_this_page}</h2>
 	<ul>
 		{#each headings as heading (heading.id)}
-			<li class:nested={heading.depth > 2}>
+			<li class={{ nested: heading.depth > 2 }}>
 				<a
 					href={`#${heading.id}`}
 					aria-current={active === heading.id
@@ -69,8 +69,7 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-inline-start: 1px solid
-			color-mix(in srgb, var(--border) 40%, transparent);
+		border-inline-start: var(--rule);
 	}
 
 	.nested {
@@ -93,5 +92,17 @@
 	a[aria-current='location'] {
 		color: var(--text);
 		border-inline-start-color: var(--accent);
+	}
+
+	@media (max-width: 72rem) {
+		h2 {
+			display: none;
+		}
+
+		a {
+			padding-block: 0.625rem;
+			font-size: 0.9375rem;
+			color: var(--text);
+		}
 	}
 </style>
