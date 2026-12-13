@@ -209,6 +209,8 @@ test.each([48, 120])(
 	},
 );
 
+const preview_open = /╭─+ File preview ─+╮/;
+
 test.each([48, 120])(
 	'workspace links and read rows preview files at %i columns',
 	async (width) => {
@@ -260,10 +262,13 @@ test.each([48, 120])(
 
 				// The text appears before the panel finishes sliding in.
 				const frame = await ui.waitForFrame(
-					(s) => s.includes('Preview text') && s.includes('─┐'),
+					(s) => s.includes('Preview text') && preview_open.test(s),
 				);
 
 				expect(frame.includes('manifest')).toBe(width === 120);
+				expect(frame.indexOf('Esc close')).toBeGreaterThan(
+					frame.indexOf('Preview text'),
+				);
 
 				const number = ui
 					.captureSpans()
@@ -274,7 +279,7 @@ test.each([48, 120])(
 					RGBA.fromHex(themes[0].syntax.number).toInts(),
 				);
 
-				for (let i = 0; i < 6; i++)
+				for (let i = 0; i < 8; i++)
 					await ui.mockMouse.scroll(width - 8, 8, 'down');
 
 				const scrolled = await ui.waitForFrame((s) =>
@@ -285,8 +290,8 @@ test.each([48, 120])(
 				ui.mockInput.pressKey('\x1b[6~'); // PgDn
 				await frame_with(ui, 'Last row');
 				ui.mockInput.pressEscape();
-				// The heading slides out of view before the panel's left edge.
-				await ui.waitForFrame((s) => !s.includes('┌─'));
+				// The title slides out of view before the panel's left edge.
+				await ui.waitForFrame((s) => !/^.*╭/.test(s));
 			}
 
 			expect(paths).toEqual(
@@ -321,7 +326,7 @@ test('Tab switches a rendered Markdown preview to source and back without reread
 		await click_on(ui, await frame_with(ui, 'guide'), 'guide');
 
 		const rendered = await ui.waitForFrame(
-			(s) => s.includes('A short guide.') && s.includes('─┐'),
+			(s) => s.includes('A short guide.') && preview_open.test(s),
 		);
 
 		expect(rendered).not.toContain('# Welcome');
@@ -334,7 +339,7 @@ test('Tab switches a rendered Markdown preview to source and back without reread
 		await frame_with(ui, 'A short guide.');
 		expect(reads).toBe(1);
 		await ui.mockMouse.click(2, 3, MouseButton.LEFT);
-		await ui.waitForFrame((s) => !s.includes('┌─'));
+		await ui.waitForFrame((s) => !/^.*╭/.test(s));
 	} finally {
 		await ui.dispose();
 		chat.dispose();

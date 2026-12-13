@@ -43,14 +43,12 @@
 	);
 </script>
 
-<SidePanel {theme} {onclose}>
-	{#snippet heading()}
-		<Text
-			fg={theme.muted}
-			wrap
-			content={`Read only · ${markdown ? toggle : 'PgUp/PgDn'} · Esc close`}
-		/>
-	{/snippet}
+<SidePanel
+	{theme}
+	{onclose}
+	title="File preview"
+	footer={`Read only · ${markdown ? toggle : 'PgUp/PgDn'} · Esc close`}
+>
 	{#snippet children(width)}
 		{#await preview}
 			<Text fg={theme.muted} content="Reading file…" />

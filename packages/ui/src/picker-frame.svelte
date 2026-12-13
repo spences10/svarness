@@ -1,18 +1,20 @@
 <script lang="ts">
 	import type { ThemeColors } from '@svarness/view';
 	import type { Snippet } from 'svelte';
-	import { get_primitives } from './primitives.ts';
+	import { get_primitives, type BoxProps } from './primitives.ts';
 
 	let {
 		title,
 		theme,
 		width = 72,
+		height,
 		footer,
 		children,
 	}: {
 		title: string;
 		theme: ThemeColors;
 		width?: number;
+		height?: BoxProps['height'];
 		footer?: string;
 		children: Snippet;
 	} = $props();
@@ -30,6 +32,7 @@
 	paddingX={2}
 	paddingY={1}
 	{width}
+	{height}
 	max_width="100%"
 	flexShrink={0}
 >
