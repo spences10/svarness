@@ -38,6 +38,38 @@ afterEach(async () => {
 	await rm(parent, { recursive: true, force: true });
 });
 
+test.each([true, false])(
+	'mention discovery is recursive and respects ignores (Git: %s)',
+	async (git) => {
+		if (git) {
+			execFileSync('git', ['init', '-q'], { cwd: root });
+			await writeFile(join(root, 'gone'), '');
+			execFileSync('git', ['add', 'gone'], { cwd: root });
+			await rm(join(root, 'gone'));
+		}
+
+		await writeFile(join(root, '.gitignore'), 'ignored/\n');
+		await mkdir(join(root, 'ignored'));
+		await writeFile(join(root, 'ignored/secret'), '');
+		await symlink(parent, join(root, 'outside'));
+		const { entries } = await tools.list_files('.', signal);
+		expect(entries).toContain('src/hello.txt');
+		expect(entries).not.toContain('ignored/secret');
+		expect(entries).not.toContain('gone');
+		expect(entries.some((p) => p.startsWith('outside/'))).toBe(false);
+		expect((await tools.list_files('src/', signal)).entries).toEqual([
+			'hello.txt',
+		]);
+		await expect(
+			tools.list_files('outside/', signal),
+		).rejects.toThrow();
+		await expect(
+			tools.list_files('.', AbortSignal.abort()),
+		).rejects.toThrow();
+		expect(await tools.list('.', signal)).not.toContain('hello.txt');
+	},
+);
+
 test('direct tools read and list every name, following symlinks', async () => {
 	await writeFile(join(root, '.env'), 'fixture');
 	await mkdir(join(root, '.git'));
