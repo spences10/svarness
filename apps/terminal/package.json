@@ -49,7 +49,6 @@
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
 		"@earendil-works/pi-codemode": "catalog:",
-		"@earendil-works/pi-coding-agent": "catalog:",
 		"@opentui/core": "catalog:",
 		"@silvia-odwyer/photon-node": "catalog:",
 		"string-width": "catalog:",

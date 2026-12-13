@@ -242,7 +242,7 @@ export const external_owners: readonly {
 	readonly reason: string;
 }[] = [
 	{
-		package: /^@earendil-works\/pi-(ai|coding-agent)$/,
+		package: '@earendil-works/pi-ai',
 		owners: ['@svarness/model', 'svarness'],
 		reason: 'model providers are reached through @svarness/model',
 	},

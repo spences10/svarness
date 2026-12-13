@@ -1,6 +1,5 @@
-// Turning a server on or off in the config file that decides it, as Pi's
-// /mcp does (its updateMcpServerConfig, which pi-coding-agent does not
-// export): other content is kept and the file keeps its indentation.
+// Toggle a server in the config file that decides it, keeping the other
+// entries and the file's indentation.
 import { isMcpServerOverride } from '@earendil-works/pi-mcp';
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as v from 'valibot';

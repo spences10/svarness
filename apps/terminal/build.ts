@@ -51,7 +51,6 @@ const external_packages = [
 	'svelte',
 	'@opentui/core',
 	'@earendil-works/pi-ai',
-	'@earendil-works/pi-coding-agent',
 	'@silvia-odwyer/photon-node',
 	'@earendil-works/pi-codemode',
 ];
