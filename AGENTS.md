@@ -56,18 +56,19 @@ exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
 Skills live in `.agents/skills/<skill>/SKILL.md`. Load the matching
 skill before the work:
 
-| Task                                                 | Skill            |
-| ---------------------------------------------------- | ---------------- |
-| Write, plan or assess any code                       | `whole-project`  |
-| Simplify tests or remove duplicate test setup        | `test-cleanup`   |
-| Check for drift after a large feature, or on request | `drift-audit`    |
-| Commit work                                          | `commit-groups`  |
-| Brief subagents, open, review or rebase PRs          | `subagent-prs`   |
-| Propose or change a feature, tool, setting or policy | `harness-design` |
-| Build or change terminal or browser-twin UI          | `ui-check`       |
-| Add, review or exempt a Svelte `$effect`             | `svelte-effects` |
-| Read or write docs                                   | `docs-not-rules` |
-| Improve the harness from traces and evals            | `harness-evals`  |
+| Task                                                 | Skill             |
+| ---------------------------------------------------- | ----------------- |
+| Write, plan or assess any code                       | `whole-project`   |
+| Simplify tests or remove duplicate test setup        | `test-cleanup`    |
+| Check for drift after a large feature, or on request | `drift-audit`     |
+| Commit work                                          | `commit-groups`   |
+| Brief subagents, open, review or rebase PRs          | `subagent-prs`    |
+| Propose or change a feature, tool, setting or policy | `harness-design`  |
+| Build or change terminal or browser-twin UI          | `ui-check`        |
+| Add, review or exempt a Svelte `$effect`             | `svelte-effects`  |
+| Read or write docs                                   | `docs-not-rules`  |
+| Improve the harness from traces and evals            | `harness-evals`   |
+| Compare Pi releases with local implementations       | `upstream-review` |
 
 Skill metadata: `name` matches the folder; `description` is one line,
 starts with "Use when", and has `# prettier-ignore` above it. A skill
