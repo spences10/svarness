@@ -16,8 +16,10 @@
 		"@svarness/http": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
+		"ignore": "catalog:",
 		"proper-lockfile": "catalog:",
-		"valibot": "catalog:"
+		"valibot": "catalog:",
+		"yaml": "catalog:"
 	},
 	"devDependencies": {
 		"@types/proper-lockfile": "catalog:"

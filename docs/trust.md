@@ -35,11 +35,12 @@ The first that applies wins:
 4. The Project trust setting (F2 Approvals): Ask (default), Always,
    Never. Always or Never means the question is never asked.
 
-Saved decisions live in `trust.json` beside `auth.json`
-(`$XDG_CONFIG_HOME/svarness/`, else `~/.config/svarness/`), keyed by
-real folder path. The file is read and written with Pi's
-`ProjectTrustStore` from `@earendil-works/pi-coding-agent`. Pi's own
-`~/.pi` files are not read.
+[Saved decisions](../packages/model/src/trust.ts) live in `trust.json`
+beside `auth.json` (`$XDG_CONFIG_HOME/svarness/`, else
+`~/.config/svarness/`). Each key is a real folder path. A value of
+`true` trusts the folder, `false` denies trust and `null` leaves it
+undecided. Removing a decision deletes that key. Reads and writes use
+`trust.json.lock`. An invalid file is not overwritten.
 
 ## The question
 
@@ -71,8 +72,8 @@ question again. If another question is waiting, answer it first.
 
 These load whatever the decision, because they do not start programs:
 
-- `AGENTS.md`, `CLAUDE.md` and `.agents/skills` are text sent to the
-  model. The Project context setting (F2) turns them off (see skills).
+- [Project instructions and skills](skills.md) are text for the model.
+  The Project context setting (F2) turns off the project's files.
 - The language servers are fixed commands in
   [packages/lsp/src/servers.ts](../packages/lsp/src/servers.ts), not
   set by a project file.
@@ -81,8 +82,6 @@ These load whatever the decision, because they do not start programs:
 
 - The decision and the question:
   [packages/app/src/trust.ts](../packages/app/src/trust.ts).
-- The saved decisions:
-  [packages/model/src/trust.ts](../packages/model/src/trust.ts).
 - The decision without a question (steps 2 to 4), shared with eval:
   `decide_trust` in
   [packages/model/src/trust.ts](../packages/model/src/trust.ts).

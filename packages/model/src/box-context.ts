@@ -17,16 +17,11 @@
 // - the role file stays on the user's machine: its text is kept, its path
 //   is not given, and the prompt says it cannot be edited from there.
 import { createHash } from 'node:crypto';
-import type { Skill } from '@earendil-works/pi-coding-agent';
-import {
-	posix,
-	relative,
-	isAbsolute,
-	join,
-	basename,
-} from 'node:path';
-import { read_role } from './role-file.ts';
+import { basename, join, posix, relative } from 'node:path';
 import type { AgentContext } from './agent-context.ts';
+import type { AgentSkill } from './agent-skills.ts';
+import { within_folder } from './context-paths.ts';
+import { read_role } from './role-file.ts';
 
 /** Where a sandbox keeps the user's files that are not in the repository. */
 export const user_folder = '.svarness-user';
@@ -55,12 +50,6 @@ export type BoxCopy = {
 	main: string;
 	label: string;
 	skill?: boolean;
-};
-
-const inside = (parent: string, path: string) => {
-	const rel = relative(parent, path);
-
-	return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 };
 
 /** A sandboxed agent's context, and the files it needs copied in. */
@@ -93,12 +82,12 @@ export function box_context(
 
 	// `~/…` for what is under the user's home.
 	const shown = (path: string) =>
-		inside(context.home, path)
+		within_folder(context.home, path)
 			? join('~', relative(context.home, path))
 			: path;
 
 	const files = context.files.map((file) => {
-		if (inside(place.repo, file.path))
+		if (within_folder(place.repo, file.path))
 			return {
 				...file,
 				path: in_box(relative(place.repo, file.path)),
@@ -106,7 +95,7 @@ export function box_context(
 
 		// Keyed by the host path, not by a count, so the key stays the
 		// same when another instruction file appears or goes.
-		const to = inside(user, file.path)
+		const to = within_folder(user, file.path)
 			? posix.join(user_folder, relative(user, file.path))
 			: posix.join(
 					user_folder,
@@ -128,8 +117,8 @@ export function box_context(
 		return { ...file, path: arrived(to) ? in_box(to) : '' };
 	});
 
-	const skills = context.skills.flatMap((skill): Skill[] => {
-		if (inside(place.repo, skill.filePath))
+	const skills = context.skills.flatMap((skill): AgentSkill[] => {
+		if (within_folder(place.repo, skill.filePath))
 			return [
 				{
 					...skill,

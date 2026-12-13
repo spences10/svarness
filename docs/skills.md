@@ -1,53 +1,58 @@
 ---
 title: Project context and skills
 description:
-  How svarness loads AGENTS.md, CLAUDE.md and agent skills like Pi,
-  how the model loads a skill, and the /skills and /context commands.
+  Where svarness finds project instructions and skills, how the model
+  loads a skill, and the /skills and /context commands.
 ---
 
 # Project context and skills
 
-svarness loads project instructions and skills the way Pi does, with
-Pi's own loaders (`loadProjectContextFiles`, `loadSkillsFromDir`,
-`formatSkillsForPrompt` from `@earendil-works/pi-coding-agent`). Code:
-[packages/model/src/agent-context.ts](../packages/model/src/agent-context.ts).
-Files are read from disk by svarness, not by the model's file tools,
-so only the locations below are read. They are read again at each
-reply, so edits count at once.
+[Project context](../packages/model/src/agent-context.ts) is read from
+disk at each reply. Turn Project context off in F2 to load only your
+`~/.agents` files. The default is On. [Project trust](trust.md) does
+not control these files.
 
 ## Where it reads
 
-| What          | Project                                                                                | User                      |
-| ------------- | -------------------------------------------------------------------------------------- | ------------------------- |
-| Context files | `AGENTS.md` (then `CLAUDE.md`) in the workspace and each parent folder up to your home | `~/.agents/` (same names) |
-| Skills        | `<workspace>/.agents/skills/<name>/SKILL.md`                                           | `~/.agents/skills`        |
+[Instructions](../packages/model/src/instruction-files.ts) come first
+from `~/.agents/`, then from the workspace and its parents, outermost
+first. The walk stops at your home folder, or at the filesystem root
+for a workspace outside home.
 
-- In one folder `AGENTS.override.md` wins over `AGENTS.md`, which wins
-  over `CLAUDE.md`. Parents above home are not read.
-- A project skill replaces a user skill of the same name.
-- A skill needs a `description` in its frontmatter; `name` defaults to
-  its folder. `disable-model-invocation: true` hides it from the
-  model.
+- Each folder contributes the first readable file in this order:
+  `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`,
+  `CLAUDE.MD`.
+- Links to the same file count once. In a nested Git worktree, the
+  worktree's instructions replace a file of the same name in the main
+  checkout.
+
+[Skills](../packages/model/src/agent-skills.ts) come from
+`~/.agents/skills/` and `<workspace>/.agents/skills/`. A project skill
+replaces a user skill of the same name.
+
+- A folder with `SKILL.md` is one skill. Its other files are not
+  searched. Loose `.md` files directly in either skills folder also
+  count if they have a description.
+- Discovery follows links, skips hidden entries and `node_modules`,
+  and reads `.gitignore`, `.ignore` and `.fdignore` inside the skills
+  folders.
+- The YAML frontmatter needs a nonempty `description`. The `name`
+  defaults to the containing folder's name.
+  `disable-model-invocation: true` hides the skill from the model.
 
 ## What the model gets
 
-- Context files go into the system prompt as
-  `<project_instructions path="...">`, as in Pi.
-- Skills are listed as `<available_skills>` with name, description and
-  location (Pi's format). The bodies stay out of the prompt.
-- The model loads a skill by reading the `SKILL.md` path from the list
-  with its `read` tool, as in Pi. `read` takes absolute and `~/`
-  paths. Like Pi, the skill list is left out when the model has no
-  `read` tool.
-- Reading a listed `SKILL.md` adds a "Skill loaded" marker to the
-  reply. Expand [compact activity](settings.md#appearance) to see the
-  names. `/skills` marks the skills loaded this session from those
-  markers.
-
-Differences from Pi: svarness reads `.agents/` folders, not `.pi/`;
-the user context file is `~/.agents/AGENTS.md`; there is no
-`/skill:name` command yet; the marker, `/skills` and `/context` are
-svarness's own.
+- Instructions go into the system prompt as
+  `<project_instructions path="...">`.
+- `<available_skills>` lists each visible skill's name, description
+  and location, not its body. Without a `read` tool the model gets no
+  list.
+- The model loads a skill with `read`. Reading a listed file adds a
+  "Skill loaded" marker to the reply. Expand
+  [compact activity](settings.md#appearance) to see the names.
+- [Sandbox paths](../packages/model/src/box-context.ts) point inside
+  the sandbox. If an external file was not copied, instructions keep
+  their text without a path and the skill list omits missing skills.
 
 ## Commands and setting
 
@@ -57,7 +62,4 @@ svarness's own.
   lists the context files in the prompt, with sizes. See
   [Usage and telemetry](usage.md) for the breakdown.
 - Both only read state, so they run while a reply is streaming.
-- Project context (F2): Off stops the workspace's `AGENTS.md`, parent
-  files and `.agents/skills` from loading; your `~/.agents` files
-  still do. Default On.
 - The offline demo has no project context; both commands say so.
