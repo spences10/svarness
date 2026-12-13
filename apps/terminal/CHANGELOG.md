@@ -1,5 +1,27 @@
 # svarness
 
+## 0.9.0
+
+### Minor Changes
+
+- 80fad7c: Set context windows per model in F2. Codex GPT-6.3 Astra
+  defaults to 872,000 tokens.
+- 0173074: Show codemode calls in both transcripts. Click a row or
+  press Ctrl+O for the newest output, with syntax highlighting for
+  JavaScript and JSON.
+
+### Patch Changes
+
+- d0202fd: Click expanded shell, codemode or foldable check output to
+  close it in the terminal and browser. Dragging still selects text.
+- 12cb364: Keep tool calls and results across live chat turns until
+  compaction. Include them in `/context` and in the model's summary
+  request without saving raw tool messages in session history.
+- baf81fa: Keep tool calls, results and the context meter across
+  `/reload` without saving raw rounds to history.
+- 2ca9d81: Keep commands, reads and edits visible in place. Open
+  command output and diffs smoothly in the terminal and browser twin.
+
 ## 0.8.0
 
 ### Minor Changes
