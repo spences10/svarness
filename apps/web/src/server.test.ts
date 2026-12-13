@@ -2,7 +2,6 @@ import {
 	Conversation,
 	type ChangeRequest,
 	type ChatModel,
-	type CommandRunner,
 	type ViewRunner,
 	type WidgetSource,
 } from '@svarness/core';
@@ -10,32 +9,10 @@ import { memory_writer } from '@svarness/core/testing';
 import type { AgentsPort } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { request } from 'node:http';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { start_web } from './server.svelte.ts';
-import { TestSettings } from './test-settings.svelte.ts';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { open_test_web as open } from './test/server.ts';
 import { view_hash } from './views.ts';
-import type {
-	CommandOutcome,
-	Snapshot,
-	Update,
-	UsageSummary,
-	WireCommand,
-} from './wire/index.ts';
-
-const usage: UsageSummary = {
-	totals: {
-		turns: 2,
-		requests: 3,
-		tools: 4,
-		tool_errors: 1,
-		input_tokens: 1200,
-		output_tokens: 300,
-		cache_read_tokens: 0,
-		cost_usd: 0.02,
-		duration_ms: 4500,
-	},
-	tools: [{ name: 'read', calls: 3, errors: 0, avg_ms: 12 }],
-};
+import type { Snapshot, Update, WireCommand } from './wire/index.ts';
 
 const scripted = (
 	text: string,
@@ -48,93 +25,6 @@ const scripted = (
 		for (const request of requests) await input.on_change!(request);
 	},
 });
-
-const running: { stop(): void }[] = [];
-
-afterEach(() => {
-	for (const server of running.splice(0)) server.stop();
-});
-
-async function open(
-	model: ChatModel,
-	options: {
-		files?: Record<string, string>;
-		views?: ViewRunner;
-		sources?: WidgetSource[];
-		build_view?: (template: string) => Promise<string>;
-		shell?: CommandRunner;
-		agents?: AgentsPort;
-		commands?: {
-			list(): WireCommand[];
-			run(text: string): Promise<CommandOutcome>;
-			pick(pick: string, id: string): Promise<CommandOutcome>;
-		};
-	} = {},
-) {
-	const { files, writer } = memory_writer(options.files);
-
-	const conversation = new Conversation({
-		model,
-		writer,
-		views: options.views,
-		sources: options.sources,
-		shell: options.shell,
-	});
-
-	const settings = new TestSettings();
-
-	const web = await start_web({
-		conversation,
-		services: {
-			usage: () => usage,
-			read_file: async (path) => {
-				if (path.includes('secret'))
-					throw new Error('Denied: ' + path);
-
-				return 'text of ' + path;
-			},
-		},
-		settings,
-		build_view: options.build_view,
-		commands: options.commands,
-		extensions: options.agents && [
-			{ id: 'agents', agents: () => options.agents },
-		],
-	});
-
-	running.push(web, { stop: () => conversation.dispose() });
-	const base = new URL(web.url);
-	const token = base.searchParams.get('token')!;
-	const origin = base.origin;
-	const cookie = `svarness_web=${token}`;
-
-	const post = (
-		body: unknown,
-		headers: Record<string, string> = {},
-	) =>
-		fetch(origin + '/action', {
-			method: 'POST',
-			headers: {
-				cookie,
-				'content-type': 'application/json',
-				...headers,
-			},
-			body: typeof body === 'string' ? body : JSON.stringify(body),
-		});
-
-	return {
-		web,
-		conversation,
-		settings,
-		files,
-		token,
-		origin,
-		cookie,
-		post,
-		get: (path: string, headers: Record<string, string> = {}) =>
-			fetch(origin + path, { headers: { cookie, ...headers } }),
-	};
-}
 
 // The status of a GET that names `host`, which fetch will not let a test set.
 function status_with_host(port: string, path: string, host: string) {
@@ -150,8 +40,13 @@ function status_with_host(port: string, path: string, host: string) {
 
 type Event = { event: string; data: string };
 
-// Reads server-sent events from a fetch response.
-function sse(response: Response) {
+// Each page starts from a full snapshot, then receives changed messages.
+async function events(s: Awaited<ReturnType<typeof open>>) {
+	const response = await s.get('/events');
+	expect(response.headers.get('content-type')).toContain(
+		'text/event-stream',
+	);
+	// The server closes all streams at teardown, including on test failure.
 	const reader = response.body!.getReader();
 	const decoder = new TextDecoder();
 	let buffer = '';
@@ -178,22 +73,22 @@ function sse(response: Response) {
 		return events.shift()!;
 	}
 
-	return { next, close: () => reader.cancel() };
-}
+	const first = await next();
+	expect(first.event).toBe('snapshot');
+	const state: Snapshot = JSON.parse(first.data);
 
-// Reads events until one satisfies `done`, folding updates into a snapshot.
-async function until(
-	stream: ReturnType<typeof sse>,
-	state: Snapshot,
-	done: (state: Snapshot) => boolean,
-) {
-	let updates = 0;
+	async function until(done: (state: Snapshot) => boolean) {
+		let updates = 0;
 
-	for (let i = 0; i < 200 && !done(state); i++) {
-		const { event, data } = await stream.next();
+		for (let i = 0; i < 200 && !done(state); i++) {
+			const { event, data } = await next();
 
-		if (event === 'snapshot') Object.assign(state, JSON.parse(data));
-		else {
+			if (event === 'snapshot') {
+				Object.assign(state, JSON.parse(data));
+				continue;
+			}
+
+			expect(event).toBe('update');
 			updates++;
 			const update: Update = JSON.parse(data);
 			const messages = state.messages.slice(0, update.count);
@@ -202,38 +97,31 @@ async function until(
 				messages[index] = message;
 			Object.assign(state, update.state, { messages });
 		}
+
+		expect(done(state)).toBe(true);
+
+		return updates;
 	}
 
-	expect(done(state)).toBe(true);
-
-	return updates;
+	return { state, next, until };
 }
 
 test('every request needs the token, and the Host must be loopback', async () => {
-	const s = await open(scripted('hi'));
-	expect((await fetch(s.origin + '/')).status).toBe(401);
-	expect((await fetch(s.origin + '/?token=wrong')).status).toBe(401);
-	expect((await fetch(s.origin + '/events')).status).toBe(401);
-	expect((await fetch(s.origin + '/api/usage')).status).toBe(401);
-	expect(
-		(
-			await fetch(s.origin + '/action', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: '{"action":"stop"}',
-			})
-		).status,
-	).toBe(401);
+	const s = await open();
+
+	for (const path of ['/', '/?token=wrong', '/events', '/api/usage'])
+		expect((await fetch(s.origin + path)).status, path).toBe(401);
+
 	// A token in the query only counts for GET.
-	expect(
-		(
-			await fetch(`${s.origin}/action?token=${s.token}`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: '{"action":"stop"}',
-			})
-		).status,
-	).toBe(401);
+	for (const path of ['/action', `/action?token=${s.token}`]) {
+		const response = await fetch(s.origin + path, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: '{"action":"stop"}',
+		});
+
+		expect(response.status).toBe(401);
+	}
 
 	// DNS rebinding: right token, someone else's name. fetch cannot set Host.
 	const port = new URL(s.origin).port;
@@ -277,14 +165,7 @@ test('the first page load sets an HttpOnly SameSite=Strict cookie and sends no C
 
 test('events start with a snapshot, then deliver an update after a send', async () => {
 	const s = await open(scripted('Hello there'));
-	const response = await s.get('/events');
-	expect(response.headers.get('content-type')).toContain(
-		'text/event-stream',
-	);
-	const stream = sse(response);
-	const first = await stream.next();
-	expect(first.event).toBe('snapshot');
-	const state: Snapshot = JSON.parse(first.data);
+	const { state, until } = await events(s);
 	expect(state.messages).toEqual([]);
 	expect(state).toMatchObject({
 		phase: 'idle',
@@ -297,8 +178,6 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(sent.status).toBe(202);
 
 	const updates = await until(
-		stream,
-		state,
 		(x) =>
 			x.phase === 'idle' && x.messages.at(-1)?.text === 'Hello there',
 	);
@@ -309,6 +188,7 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	]);
 	expect(state.messages[0].text).toBe('Hi');
 	// Eleven synchronous deltas arrive as far fewer sends.
+	expect(updates).toBeGreaterThan(0);
 	expect(updates).toBeLessThan(6);
 
 	expect(state.activity_display).toBe('compact');
@@ -318,14 +198,10 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(
 		(await s.post({ action: 'set_activity', value: 'expanded' })).ok,
 	).toBe(true);
-	await until(
-		stream,
-		state,
-		(x) => x.activity_display === 'expanded',
-	);
+	await until((x) => x.activity_display === 'expanded');
 	expect(s.settings.activity_display).toBe('expanded');
 	s.settings.activity_display = 'compact';
-	await until(stream, state, (x) => x.activity_display === 'compact');
+	await until((x) => x.activity_display === 'compact');
 
 	// The theme follows the terminal's setting.
 	s.settings.active_theme = {
@@ -333,43 +209,32 @@ test('events start with a snapshot, then deliver an update after a send', async 
 		name: 'Desk',
 		accent: '#123456',
 	};
-	await until(stream, state, (x) => x.theme.name === 'Desk');
+	await until((x) => x.theme.name === 'Desk');
 	expect(state.theme.accent).toBe('#123456');
-	await stream.close();
 });
 
 test('a late client gets the whole conversation, and a shrinking one gets a snapshot', async () => {
 	const s = await open(scripted('answer'));
 	await s.conversation.send('first');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state, next } = await events(s);
 	expect(state.messages.map((m) => m.text)).toEqual([
 		'first',
 		'answer',
 	]);
 	await s.conversation.rewind(0, { files: false });
-	let saw_snapshot = false;
-
-	while (state.messages.length) {
-		const { event, data } = await stream.next();
-
-		if (event === 'snapshot') {
-			saw_snapshot = true;
-			Object.assign(state, JSON.parse(data));
-		}
-	}
-
-	expect(saw_snapshot).toBe(true);
-	await stream.close();
+	const frame = await next();
+	expect(frame.event).toBe('snapshot');
+	expect(JSON.parse(frame.data).messages).toEqual([]);
 });
 
 test('actions are validated strictly', async () => {
 	const s = await open(scripted('ok'));
 
-	const bad: unknown[] = [
-		'not json',
-		'[]',
-		'null',
+	expect((await s.post_raw('not json')).status).toBe(400);
+
+	const bad = [
+		[],
+		null,
 		{},
 		{ action: 'rm -rf' },
 		{ action: 'send' },
@@ -412,12 +277,15 @@ test('actions are validated strictly', async () => {
 	];
 
 	for (const body of bad)
-		expect((await s.post(body)).status).toBe(400);
+		expect((await s.post_raw(JSON.stringify(body))).status).toBe(400);
 	expect(s.conversation.messages).toEqual([]);
 
-	const wrong_type = await s.post('{"action":"stop"}', {
-		'content-type': 'text/plain',
-	});
+	const wrong_type = await s.post(
+		{ action: 'stop' },
+		{
+			'content-type': 'text/plain',
+		},
+	);
 
 	expect(wrong_type.status).toBe(415);
 
@@ -442,6 +310,17 @@ test('actions are validated strictly', async () => {
 	).toBe(405);
 });
 
+async function send_turn(
+	s: Awaited<ReturnType<typeof open>>,
+	text: string,
+) {
+	const { state, until } = await events(s);
+	expect((await s.post({ action: 'send', text })).status).toBe(202);
+	await until((x) => x.phase === 'idle' && x.messages.length > 1);
+
+	return state.messages.at(-1)!;
+}
+
 test('a change applies at once and undo reverts it', async () => {
 	const s = await open(
 		scripted('Editing', {
@@ -450,23 +329,16 @@ test('a change applies at once and undo reverts it', async () => {
 		}),
 	);
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-	await s.post({ action: 'send', text: 'make it' });
-	await until(
-		stream,
-		state,
-		(x) => x.phase === 'idle' && x.messages.length > 1,
-	);
+	const reply = await send_turn(s, 'make it');
 	expect(s.files['greet.ts']).toBe('export const hi = 1;\n');
-	const change = state.messages.at(-1)!.changes![0];
+	const change = reply.changes![0];
 	expect(change).toMatchObject({
 		path: 'greet.ts',
 		status: 'applied',
 		created: true,
 	});
 	expect(change.diff).toContain('+ export const hi = 1;');
-	expect(state.messages.at(-1)!.text).toContain('::change(index=0)');
+	expect(reply.text).toContain('::change(index=0)');
 
 	const undone = await s.post({ action: 'undo' });
 	expect(await undone.json()).toMatchObject({
@@ -474,7 +346,6 @@ test('a change applies at once and undo reverts it', async () => {
 		reverted: 1,
 	});
 	expect(s.files['greet.ts']).toBeUndefined();
-	await stream.close();
 });
 
 test('a command runs at once and is sent with its output', async () => {
@@ -507,22 +378,14 @@ test('a command runs at once and is sent with its output', async () => {
 		},
 	);
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-	await s.post({ action: 'send', text: 'test' });
-	await until(
-		stream,
-		state,
-		(x) => x.phase === 'idle' && x.messages.length > 1,
-	);
+	const reply = await send_turn(s, 'test');
 	expect(ran).toEqual(['pnpm test']);
-	expect(state.messages.at(-1)!.commands![0]).toMatchObject({
+	expect(reply.commands![0]).toMatchObject({
 		status: 'done',
 		exit_code: 0,
 		output: '3 pass\n',
 	});
-	expect(state.messages.at(-1)!.text).toContain('::command(index=0)');
-	await stream.close();
+	expect(reply.text).toContain('::command(index=0)');
 });
 
 test('/api/usage returns session and workspace totals and rejects other scopes', async () => {
@@ -531,7 +394,7 @@ test('/api/usage returns session and workspace totals and rejects other scopes',
 	for (const scope of ['session', 'workspace']) {
 		const response = await s.get(`/api/usage?scope=${scope}`);
 		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual(usage);
+		expect(await response.json()).toEqual(s.usage);
 	}
 
 	expect((await s.get('/api/usage')).status).toBe(200);
@@ -553,13 +416,10 @@ test('/file serves a workspace file as plain text behind the token, and reports 
 
 test('stop closes the port and open streams', async () => {
 	const s = await open(scripted('x'));
-	const stream = sse(await s.get('/events'));
-	await stream.next();
+	const { next } = await events(s);
 	s.web.stop();
-	await rejects(stream.next());
-	await rejects(
-		fetch(s.origin + '/', { headers: { cookie: s.cookie } }),
-	);
+	await rejects(next());
+	await rejects(s.get('/'));
 	s.web.stop();
 });
 
@@ -569,12 +429,12 @@ const view_source =
 	'<Box><Text bold>{data.title}</Text><Chart rows={data.rows} /></Box>';
 
 // A model that builds one view with this template.
-const viewing = (template = view_source): ChatModel => ({
+const viewing: ChatModel = {
 	async reply({ on_event, views }) {
 		on_event({ type: 'text', delta: 'Here.' });
-		await views?.create('Summary', template, 'return 1');
+		await views?.create('Summary', view_source, 'return 1');
 	},
-});
+};
 
 const runner: ViewRunner = {
 	async run() {
@@ -582,30 +442,26 @@ const runner: ViewRunner = {
 	},
 };
 
-// A bundler that records what it was asked to build.
-function stub_builder() {
+// A conversation with one view and a record of requests to the bundler.
+async function with_view() {
 	const built: string[] = [];
 
-	return {
-		built,
-		build_view: async (template: string) => {
+	const s = await open(viewing, {
+		views: runner,
+		async build_view(template) {
 			built.push(template);
 
 			return '(()=>{})();';
 		},
-	};
-}
-
-test('views are sent by hash, without the template', async () => {
-	const s = await open(viewing(), {
-		views: runner,
-		...stub_builder(),
 	});
 
 	await s.conversation.send('go');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
-	await stream.close();
+
+	return { ...s, built };
+}
+
+test('views are sent by hash, without the template', async () => {
+	const { state } = await events(await with_view());
 	expect(state.messages[1].views).toEqual([
 		{
 			name: 'Summary',
@@ -617,9 +473,7 @@ test('views are sent by hash, without the template', async () => {
 });
 
 test('a view bundle needs the token and a hash from the conversation', async () => {
-	const stub = stub_builder();
-	const s = await open(viewing(), { views: runner, ...stub });
-	await s.conversation.send('go');
+	const s = await with_view();
 	const hash = view_hash(view_source);
 	expect((await fetch(`${s.origin}/views/${hash}.js`)).status).toBe(
 		401,
@@ -639,19 +493,17 @@ test('a view bundle needs the token and a hash from the conversation', async () 
 		`/views/../${hash}.js`,
 	])
 		expect((await s.get(bad)).status).toBe(404);
-	expect(stub.built).toEqual([]);
+	expect(s.built).toEqual([]);
 	const js = await s.get(`/views/${hash}.js`);
 	expect(js.status).toBe(200);
 	expect(js.headers.get('content-type')).toContain('javascript');
 	// Cached by hash: a second request does not build again.
 	await s.get(`/views/${hash}.js`);
-	expect(stub.built).toEqual([view_source]);
+	expect(s.built).toEqual([view_source]);
 });
 
 test('a template that fails validation is refused and never built, even if stored', async () => {
-	const stub = stub_builder();
-	const s = await open(viewing(), { views: runner, ...stub });
-	await s.conversation.send('go');
+	const s = await with_view();
 	const evil = '<Text>{globalThis.fetch}</Text>';
 	s.conversation.messages[1].views![0].template = evil;
 	const response = await s.get(`/views/${view_hash(evil)}.js`);
@@ -660,27 +512,20 @@ test('a template that fails validation is refused and never built, even if store
 	expect((await s.get(`/views/${view_hash(evil)}.html`)).status).toBe(
 		422,
 	);
-	expect(stub.built).toEqual([]);
+	expect(s.built).toEqual([]);
 });
 
 test('a view that recorded an error is not built', async () => {
-	const stub = stub_builder();
-	const s = await open(viewing(), { views: runner, ...stub });
-	await s.conversation.send('go');
+	const s = await with_view();
 	s.conversation.messages[1].views![0].error = 'failed';
 	expect(
 		(await s.get(`/views/${view_hash(view_source)}.js`)).status,
 	).toBe(404);
-	expect(stub.built).toEqual([]);
+	expect(s.built).toEqual([]);
 });
 
 test('the frame document is sandboxed, has no network and only runs its bundle', async () => {
-	const s = await open(viewing(), {
-		views: runner,
-		...stub_builder(),
-	});
-
-	await s.conversation.send('go');
+	const s = await with_view();
 	const frame = await s.get(`/views/${view_hash(view_source)}.html`);
 	expect(frame.status).toBe(200);
 	expect(frame.headers.get('content-type')).toContain('text/html');
@@ -702,7 +547,7 @@ test('the frame document is sandboxed, has no network and only runs its bundle',
 });
 
 test('a valid view builds into one script with no imports', async () => {
-	const s = await open(viewing(), { views: runner });
+	const s = await open(viewing, { views: runner });
 	await s.conversation.send('go');
 	const response = await s.get(`/views/${view_hash(view_source)}.js`);
 	expect(response.status).toBe(200);
@@ -728,49 +573,48 @@ const png_head = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const png_bytes = (extra = 0) =>
 	Buffer.concat([Buffer.from(png_head), Buffer.alloc(extra, 7)]);
 
-const upload = (
-	bytes: Buffer,
-	mime = 'image/png',
-	name = 'a.png',
-) => ({
-	name,
-	mime,
+const upload = (bytes: Buffer) => ({
+	name: 'a.png',
+	mime: 'image/png',
 	data: bytes.toString('base64'),
 });
 
 test('send validates uploaded images like the terminal path', async () => {
 	const s = await open(scripted('ok'));
 
-	const with_images = (images: unknown) => ({
-		action: 'send',
-		text: 'hi',
-		images,
-	});
+	const png = upload(png_bytes());
 
-	const bad: unknown[] = [
-		with_images('x'),
-		with_images([null]),
-		with_images([{ name: 'a.png' }]),
-		with_images([{ ...upload(png_bytes()), extra: 1 }]),
-		with_images(Array.from({ length: 5 }, () => upload(png_bytes()))),
+	const bad = [
+		'x',
+		[null],
+		[{ name: 'a.png' }],
+		[{ ...png, extra: 1 }],
+		Array.from({ length: 5 }, () => png),
 		// Type not allowed, bytes not that type, not base64, empty, too big.
-		with_images([upload(png_bytes(), 'image/svg+xml')]),
-		with_images([upload(png_bytes(), 'image/jpeg')]),
-		with_images([{ name: 'a.png', mime: 'image/png', data: '%%%%' }]),
-		with_images([{ name: 'a.png', mime: 'image/png', data: '' }]),
-		with_images([upload(png_bytes(5 * 1024 * 1024))]),
+		[{ ...png, mime: 'image/svg+xml' }],
+		[{ ...png, mime: 'image/jpeg' }],
+		[{ ...png, data: '%%%%' }],
+		[{ ...png, data: '' }],
+		[upload(png_bytes(5 * 1024 * 1024))],
 	];
 
-	for (const body of bad)
-		expect((await s.post(body)).status).toBe(400);
+	for (const images of bad) {
+		const body = JSON.stringify({
+			action: 'send',
+			text: 'hi',
+			images,
+		});
+
+		expect((await s.post_raw(body)).status).toBe(400);
+	}
+
 	expect(s.conversation.messages).toEqual([]);
 });
 
 test('an uploaded image reaches the conversation and is served by hash', async () => {
 	const s = await open(scripted('seen'));
 	const bytes = png_bytes(40);
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state, until } = await events(s);
 
 	const sent = await s.post({
 		action: 'send',
@@ -780,8 +624,6 @@ test('an uploaded image reaches the conversation and is served by hash', async (
 
 	expect(sent.status).toBe(202);
 	await until(
-		stream,
-		state,
 		(x) => x.phase === 'idle' && x.messages.at(-1)?.text === 'seen',
 	);
 	expect(s.conversation.messages[0].images?.[0]).toMatchObject({
@@ -799,7 +641,6 @@ test('an uploaded image reaches the conversation and is served by hash', async (
 	expect(JSON.stringify(state)).not.toContain(
 		bytes.toString('base64'),
 	);
-	await stream.close();
 
 	const image = await s.get(`/images/${wire.hash}`);
 	expect(image.status).toBe(200);
@@ -825,8 +666,7 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 
 	const s = await open(scripted('ok'), { sources: [source] });
 	const pinned = s.conversation.watch('note');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state, until } = await events(s);
 	expect(state.widgets.map((w) => [w.id, w.pinned])).toEqual([
 		[pinned.id, true],
 	]);
@@ -840,6 +680,7 @@ test('the snapshot marks pinned widgets, and the unwatch action unpins and stops
 	expect(
 		(await s.post({ action: 'unwatch', id: pinned.id })).status,
 	).toBe(200);
+	await until((x) => x.widgets.length === 0);
 	expect(pinned.live).toBe(false);
 	expect(s.conversation.widgets).toEqual([]);
 	expect(
@@ -866,11 +707,10 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	});
 
 	const png_data = png_bytes(4).toString('base64');
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state, until } = await events(s);
 	expect(state.queue).toEqual([]);
 	await s.post({ action: 'send', text: 'start' });
-	await until(stream, state, (x) => x.phase === 'replying');
+	await until((x) => x.phase === 'replying');
 
 	const queued = await s.post({
 		action: 'send',
@@ -882,7 +722,7 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 	expect(await queued.json()).toEqual({ ok: true, queued: true });
 	await s.post({ action: 'send', text: 'drop me' });
 	await s.post({ action: 'send', text: 'and tests', steer: true });
-	await until(stream, state, (x) => x.queue.length === 3);
+	await until((x) => x.queue.length === 3);
 	expect(state.queue.map((q) => [q.text, q.kind, q.images])).toEqual([
 		['later [Image #1]', 'message', 1],
 		['drop me', 'message', 0],
@@ -904,11 +744,7 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 		text: 'later, edited',
 		before: drop.id,
 	});
-	await until(
-		stream,
-		state,
-		(x) => x.queue[0]?.text === 'later, edited',
-	);
+	await until((x) => x.queue[0]?.text === 'later, edited');
 	expect(state.queue.map((q) => q.text)).toEqual([
 		'later, edited',
 		'drop me',
@@ -924,16 +760,17 @@ test('a send during a turn is queued or steered, shown, and can be taken back to
 
 	step();
 	expect(steered).toEqual(['and tests']);
-	await until(stream, state, (x) => x.queue.length === 0);
+	await until((x) => x.queue.length === 0);
 	await s.post({ action: 'send', text: 'after' });
 	release();
-	await until(stream, state, () => sent.length === 2);
+	await until((x) =>
+		x.messages.some((m) => m.role === 'user' && m.text === 'after'),
+	);
 	expect(sent).toEqual(['start', 'after']);
 	release();
-	await stream.close();
 });
 
-// A team of one agent whose conversation the test drives.
+// The test drives each agent's conversation.
 function team_of(...names: string[]): AgentsPort & {
 	sent: string[];
 	stopped: string[];
@@ -951,6 +788,8 @@ function team_of(...names: string[]): AgentsPort & {
 		}),
 	}));
 
+	for (const agent of agents)
+		onTestFinished(() => agent.conversation.dispose());
 	const sent: string[] = [];
 	const stopped: string[] = [];
 
@@ -975,12 +814,15 @@ function team_of(...names: string[]): AgentsPort & {
 
 test('the page lists agents and shows the one it opens', async () => {
 	const agents = team_of('fixer', 'docs');
-	const s = await open(scripted('coordinator'), { agents });
+
+	const s = await open(scripted('coordinator'), {
+		extensions: [{ id: 'agents', agents: () => agents }],
+	});
+
 	await agents.listed[0]!.conversation!.send('task');
 	await s.conversation.send('hello');
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state, until } = await events(s);
 
 	expect(state.agents).toEqual([
 		{
@@ -1004,7 +846,7 @@ test('the page lists agents and shows the one it opens', async () => {
 	expect(
 		(await s.post({ action: 'agent_view', name: 'fixer' })).status,
 	).toBe(200);
-	await until(stream, state, (x) => x.viewing === 'fixer');
+	await until((x) => x.viewing === 'fixer');
 	expect(state.messages[0]!.text).toBe('task');
 	expect(state.queue).toEqual([]);
 
@@ -1012,14 +854,16 @@ test('the page lists agents and shows the one it opens', async () => {
 		(await s.post({ action: 'agent_view', name: 'nobody' })).status,
 	).toBe(404);
 	expect((await s.post({ action: 'agent_view' })).status).toBe(200);
-	await until(stream, state, (x) => x.viewing === null);
+	await until((x) => x.viewing === null);
 	expect(state.messages[0]!.text).toBe('hello');
-	await stream.close();
 });
 
 test('a send with an agent goes to the agent, a plain one to the coordinator', async () => {
 	const agents = team_of('fixer');
-	const s = await open(scripted('ok'), { agents });
+
+	const s = await open(scripted('ok'), {
+		extensions: [{ id: 'agents', agents: () => agents }],
+	});
 
 	const sent = await s.post({
 		action: 'send',
@@ -1063,7 +907,9 @@ test('a send with an agent goes to the agent, a plain one to the coordinator', a
 	expect(
 		(await s.post({ action: 'agent_stop', name: 'x' })).status,
 	).toBe(404);
-	expect((await s.post({ action: 'agent_stop' })).status).toBe(400);
+	expect((await s.post_raw('{"action":"agent_stop"}')).status).toBe(
+		400,
+	);
 });
 
 test('the page runs the commands the terminal lists, and only those', async () => {
@@ -1108,8 +954,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 		},
 	});
 
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state } = await events(s);
 	expect(state.commands).toEqual(list);
 
 	const done = await s.post({ action: 'command', text: '/check' });
@@ -1172,8 +1017,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 
 test('without commands from the terminal the page has none and the action is refused', async () => {
 	const s = await open(scripted('ok'));
-	const stream = sse(await s.get('/events'));
-	const state: Snapshot = JSON.parse((await stream.next()).data);
+	const { state } = await events(s);
 	expect(state.commands).toEqual([]);
 
 	expect(
