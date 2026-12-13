@@ -25,6 +25,8 @@
 		"@twinkleplop/svelte": "catalog:",
 		"@twinkleplop/typescript": "catalog:",
 		"@twinkleplop/yaml": "catalog:",
+		"ansi-regex": "catalog:",
+		"ansi-sequence-parser": "catalog:",
 		"svelte": "catalog:",
 		"valibot": "catalog:"
 	}

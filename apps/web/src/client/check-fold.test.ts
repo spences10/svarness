@@ -31,15 +31,35 @@ test.each([0, 1, null])(
 	},
 );
 
+test('check colours survive folding and resets without exposing terminal controls', () => {
+	const message = check(
+		1,
+		'\x1b[2K\x1b[31mbefore\na\nb\nlast line\x1b[39m!\n',
+	);
+
+	for (const compact of [true, false]) {
+		const html = transcript(message, compact).replace(
+			/<!--[\s\S]*?-->/g,
+			'',
+		);
+
+		expect(html).not.toContain('\x1b');
+		expect(html).toMatch(
+			/color:var\(--danger\)">[^<]*last line<\/span><span>!/,
+		);
+	}
+});
+
 test('a single long failure line folds, but a short one has no empty toggle', () => {
 	const short = transcript(check(1, 'short\n'));
 	expect(short).toContain('short');
 	expect(short).not.toContain('aria-expanded');
 
 	const line = 'error: ' + 'x'.repeat(500) + ' end';
-	const message = check(1, line);
+	const message = check(1, `\x1b[1;31m${line}\x1b[0m`);
 	const clipped = transcript(message);
 	expect(clipped).toContain('aria-expanded="false"');
+	expect(clipped).toContain('color:var(--danger);font-weight:700');
 	expect(clipped).toContain('error: ');
 	expect(clipped).not.toContain(' end');
 	expect(transcript(message, false)).toContain(line);

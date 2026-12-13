@@ -41,6 +41,8 @@ export {
 	type CommandTone,
 } from './command.ts';
 
+export { check_log } from './check-log.ts';
+
 export { clip_unbroken } from './clip-unbroken.ts';
 
 export {

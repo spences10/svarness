@@ -36,18 +36,19 @@ export function code_lines(
 }
 
 // Cut segments to `width` columns, ending in an ellipsis; leading spaces stay.
-export function clip_segments(
-	segments: readonly Segment[],
+export function clip_segments<T extends Segment>(
+	segments: readonly T[],
 	width: number,
 	measure: (text: string) => number = (text) => text.length,
-): Segment[] {
+): (T | Segment)[] {
 	if (segments.reduce((sum, s) => sum + measure(s.text), 0) <= width)
 		return [...segments];
 
-	const out: Segment[] = [];
+	const out: (T | Segment)[] = [];
 	let used = 0;
 
-	for (const { text, token } of segments) {
+	for (const segment of segments) {
+		const { text } = segment;
 		let kept = '';
 
 		for (const ch of text) {
@@ -56,7 +57,7 @@ export function clip_segments(
 			used += measure(ch);
 		}
 
-		if (kept) out.push({ text: kept, token });
+		if (kept) out.push({ ...segment, text: kept });
 
 		if (kept !== text) break;
 	}

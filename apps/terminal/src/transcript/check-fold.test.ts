@@ -2,7 +2,8 @@ import { Conversation, type WidgetValue } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';
 
-const output = 'setup\ncompile\nassertion\nexpected 1\ngot 2\n\n';
+const output =
+	'setup\ncompile\nassertion\nexpected 1\n\x1b[31mgot 2\x1b[39m\n\n';
 
 function failure(
 	command: string,
@@ -44,6 +45,7 @@ test.each([44, 110])(
 		expect(frame).toContain('▸ Check failed · exit 2');
 		expect(frame).toContain('assertion');
 		expect(frame).toContain('got 2');
+		expect(frame).not.toContain('[31m');
 		expect(frame).not.toContain('setup');
 		expect(frame).not.toContain('all good');
 
