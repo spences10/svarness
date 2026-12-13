@@ -2,6 +2,7 @@ import { expect, test } from 'vite-plus/test';
 import {
 	commands_summary,
 	Conversation,
+	max_output_chars,
 	report_text,
 	transcript_text,
 	type ChatModel,
@@ -119,6 +120,74 @@ test('codemode masks source and result, leaving only a note in transcript text a
 	);
 	expect(report_text(reply)).not.toContain('masked');
 });
+
+test.each([false, true])(
+	'direct MCP results stay on the original reply (steered: %s)',
+	async (steered) => {
+		const name = 'mcp__docs__search';
+
+		const chat = new Conversation({
+			redact: (text) => text.replaceAll('secret', 'masked'),
+			model: {
+				async reply({ on_event, steer }) {
+					for (const [call_id, output] of [
+						['failed', 'secret error'],
+						['retry', 'secret' + 'x'.repeat(max_output_chars)],
+					]) {
+						on_event({
+							type: 'tool_end',
+							name,
+							call_id,
+							started_at: 2,
+							ended_at: 9,
+							is_error: call_id === 'failed',
+							result_bytes: output.length,
+							detail: { arguments: '{"query":"private"}', output },
+						});
+					}
+
+					await Promise.resolve();
+					steer?.();
+					on_event({ type: 'text', delta: 'Done.' });
+				},
+			},
+		});
+
+		const sent = chat.send('search');
+
+		if (steered) chat.enqueue('follow up', [], 'steer');
+		await sent;
+		const reply = chat.messages[1];
+		expect(reply.commands).toMatchObject([
+			{
+				tool: name,
+				command: name,
+				exit_code: 1,
+				output: 'masked error',
+			},
+			{
+				tool: name,
+				command: name,
+				exit_code: 0,
+				output: expect.stringMatching(/^masked/),
+			},
+		]);
+		expect(reply.commands?.[1].output).toHaveLength(max_output_chars);
+		expect(reply.telemetry?.commands).toBeUndefined();
+		expect(reply.telemetry?.tools).toHaveLength(2);
+		expect(JSON.stringify(reply)).not.toMatch(/secret|private/);
+		expect(
+			transcript_text(reply).split('\n').filter(Boolean),
+		).toEqual([
+			`_Failed \`${name}\`._`,
+			`_Ran \`${name}\`._`,
+			...(steered ? [] : ['Done.']),
+		]);
+
+		if (steered) expect(chat.messages[3].text).toBe('Done.');
+		chat.dispose();
+	},
+);
 
 test('commands run at once and show in the reply', async () => {
 	const { chat, ran, results } = chat_for(['ls', 'false']);

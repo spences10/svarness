@@ -96,6 +96,17 @@ Text results go back to the model as text; an image goes back as an
 image (`ExtraToolResult.images`). A tool error from the server is
 returned as an error result.
 
+Direct calls show the tool name and status in the transcript. Expand a
+call to read its masked text output. Successful results that contain
+one complete JSON value get syntax highlighting. Errors open
+automatically. Calls inside a codemode script share the script’s
+output row.
+
+Source:
+[packages/core/src/reply-telemetry.ts](../packages/core/src/reply-telemetry.ts),
+[packages/view/src/command-source.ts](../packages/view/src/command-source.ts),
+[packages/view/src/command-fold.svelte.ts](../packages/view/src/command-fold.svelte.ts).
+
 ## Exposure
 
 A server's `exposure` decides how the model reaches its tools;

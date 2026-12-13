@@ -52,7 +52,9 @@
 	function segments(row: SourceRow) {
 		const cells = room();
 
-		if (cells === undefined) return row.segments;
+		// Tool results can be a single line of JSON. Wrap it rather than
+		// clipping everything after the first few fields.
+		if (run?.tool || cells === undefined) return row.segments;
 		const width = Math.max(4, cells - text_width(row.gutter));
 
 		return clip_segments(row.segments, width, text_width);
@@ -107,7 +109,7 @@
 						<Box flexShrink={0} scroll_x>
 							{#if highlighted}
 								{#each highlighted.slice(0, count) as row, i (i)}
-									<Text fg={theme.text} pre
+									<Text fg={theme.text} pre wrap={!!run.tool}
 										><Span fg={theme.muted}>{row.gutter}</Span
 										>{#each segments(row) as segment, j (j)}<Span
 												{...token_style(segment.token, theme)}

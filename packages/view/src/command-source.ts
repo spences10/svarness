@@ -1,5 +1,4 @@
-// Command output that is one source file, so it can be coloured by the
-// file's language. Anything not clearly that stays plain.
+// Highlight complete JSON tool results and shell output from one source file.
 import { max_output_chars, type CommandRun } from '@svarness/core';
 import { code_lines, path_language } from './code-lines.ts';
 import type { Segment } from './highlight.ts';
@@ -64,9 +63,8 @@ function shown_file(args: string[]): string | undefined {
 
 const numbered_line = /^ *\d+\t/;
 
-// Whether a finished command's output is the text of one source file,
-// and in what language. Not for a pipeline, a glob, several files, a
-// command that failed or one whose output was cut at its start.
+// Only highlight successful runs. For shell commands, exclude pipelines,
+// globs, multiple files and output cut at its start.
 export function source_output(
 	run: Pick<
 		CommandRun,
@@ -75,7 +73,7 @@ export function source_output(
 ): SourceOutput | undefined {
 	if (run.status !== 'done' || run.exit_code !== 0) return undefined;
 
-	if (run.tool === 'codemode') {
+	if (run.tool) {
 		try {
 			JSON.parse(run.output);
 
@@ -84,8 +82,6 @@ export function source_output(
 			return undefined;
 		}
 	}
-
-	if (run.tool) return undefined;
 
 	if (!run.output || run.output.length >= max_output_chars)
 		return undefined;

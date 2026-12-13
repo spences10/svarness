@@ -6,7 +6,7 @@ import type {
 } from './contracts.ts';
 import { max_output_chars, max_script_chars } from './limits.ts';
 
-function codemode_display(
+function tool_display(
 	detail: ToolDetail,
 	redact: (text: string) => string,
 ) {
@@ -19,7 +19,7 @@ function codemode_display(
 		};
 	} catch {
 		// A failed redaction must not expose the raw call or stop the reply.
-		return { output: 'Codemode details unavailable.' };
+		return { output: 'Tool details unavailable.' };
 	}
 }
 
@@ -43,7 +43,10 @@ export function record_telemetry(
 	reply.telemetry.tools.push(record);
 
 	// Reuse the output fold, not the shell runner or its telemetry.
-	if (record.name === 'codemode' && detail)
+	if (
+		detail &&
+		(record.name === 'codemode' || record.name.startsWith('mcp__'))
+	)
 		append_command(reply, {
 			command: record.name,
 			tool: record.name,
@@ -52,6 +55,6 @@ export function record_telemetry(
 			exit_code: record.is_error ? 1 : 0,
 			started_at: record.started_at,
 			ended_at: record.ended_at,
-			...codemode_display(detail, redact),
+			...tool_display(detail, redact),
 		});
 }

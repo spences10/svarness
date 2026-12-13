@@ -50,14 +50,27 @@ test('anything that is not clearly one file stays plain', () => {
 		expect(language(command), command).toBeUndefined();
 });
 
-test('codemode highlights JSON but leaves mixed output and errors plain', () => {
-	const run = { ...ran('codemode', '{"files":2}'), tool: 'codemode' };
-	expect(source_output(run)?.language).toBe('json');
-	expect(
-		source_output({ ...run, output: 'log\n[1]' }),
-	).toBeUndefined();
-	expect(source_output({ ...run, exit_code: 1 })).toBeUndefined();
-});
+test.each([
+	['codemode', '{"files":2}'],
+	[
+		'mcp__mcp_sqlite_tools__execute_read_query',
+		'{\n  "rows": [{"count": 2}]\n}',
+	],
+	['mcp__mcp_omnisearch__search', '[{"name":"exa_search"}]'],
+])(
+	'%s highlights JSON but leaves mixed output and errors plain',
+	(tool, output) => {
+		const run = { ...ran(tool, output), tool };
+		expect(source_output(run)?.language).toBe('json');
+		expect(
+			source_output({ ...run, output: 'log\n[1]' }),
+		).toBeUndefined();
+		expect(
+			source_output({ ...run, output: output.slice(0, -1) }),
+		).toBeUndefined();
+		expect(source_output({ ...run, exit_code: 1 })).toBeUndefined();
+	},
+);
 
 test('a failed, running, tool or cut output stays plain', () => {
 	const base = ran('cat a.ts');

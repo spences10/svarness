@@ -38,7 +38,7 @@ export const shell: Step = async (ctx) => {
 			'- Hidden env vars (F2) lists the variables taken out of its environment, such as tokens and keys.',
 			'- A command stops after its time limit, and the model reads the end of long output.',
 			'',
-			'Codemode runs JavaScript instead of a shell command. Open its row to see the highlighted script and result.',
+			'Codemode runs JavaScript instead of a shell command. Open its row to see the highlighted script and result. Direct MCP calls also highlight JSON results.',
 			'',
 			next(),
 		].join('\n'),

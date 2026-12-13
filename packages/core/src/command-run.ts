@@ -19,8 +19,10 @@ export const command_marker = (index: number) =>
 export function command_note(run: CommandRun) {
 	const name = `\`${run.command.replace(/\s+/g, ' ').slice(0, 200)}\``;
 
-	if (run.tool === 'codemode')
-		return run.exit_code ? 'Codemode failed.' : 'Ran `codemode`.';
+	if (run.tool === 'codemode' && run.exit_code)
+		return 'Codemode failed.';
+
+	if (run.tool) return `${run.exit_code ? 'Failed' : 'Ran'} ${name}.`;
 
 	switch (run.status) {
 		// Declined and blocked: only in sessions saved while commands were

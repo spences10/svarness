@@ -81,7 +81,7 @@ export type ToolRecord = {
 	result_bytes: number;
 };
 
-// Raw details for the log and codemode card. Never part of ToolRecord.
+// Raw details for the log and tool output cards. Never part of ToolRecord.
 export type ToolDetail = {
 	arguments: string;
 	// Validated codemode input, before display masking.
