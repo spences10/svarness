@@ -1,56 +1,114 @@
 ---
 title: Providers, login and model choice
 description:
-  /login, /logout, /model, stored credentials and environment keys.
+  Connect a provider with /login or an API key, choose a model with
+  /model, save a default and remove credentials with /logout.
 ---
 
 # Providers and login
 
-Live mode works with any provider in pi-ai's catalogue.
+## Connect a provider
 
-- `/login`: store an API key, or sign in where the provider offers a
-  sign-in svarness supports (marked "Sign in"; others are "Paste a
-  key"). Keys are masked as you type and never shown or logged. Panel:
-  [apps/terminal/src/login-panel.svelte](../apps/terminal/src/login-panel.svelte).
-- `/logout`: pick a stored credential to remove, or
-  `/logout <provider>`. Environment keys are not stored; unset them in
-  your shell.
-- `/model`: pick a provider and model from those with credentials.
-  Like Provider, Model and Thinking in F2, the choice belongs to the
-  current session. Resuming restores it, and branching copies it. The
-  terminal and its browser twin share that session.
-- `/model default` or F2 → Model → Save as default: save this
-  session’s provider, model and thinking level for new sessions. Other
-  open sessions keep their own selection. Sessions saved before model
-  choices were recorded start with the default on first resume.
-- A provider's API key environment variable (for example
-  `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) also works, for CI and
-  scripts.
-- `SVARNESS_MODEL=provider/model` overrides the saved choice.
+Start a [live session](getting-started.md#start-your-first-session),
+not `--demo`. The provider list comes from `pi-ai`'s built-in
+catalogue. It includes providers with tool-capable chat models and a
+supported way to authenticate.
 
-Prompt cache: each request of a session (replies, names, suggestions,
-summaries; an agent uses its own session id) carries the session id
-and the Prompt cache setting's length (Off, 5 minutes, 1 hour) in Pi's
-stream options. Pi uses them as OpenAI's `prompt_cache_key` and the
-Codex session header; Anthropic-style providers use the length for
-their cache breakpoints. Off sends neither.
+1. Run `/login` in the terminal. Providers with credentials appear
+   first, marked `ready` with the credential source.
+2. Pick a provider. If it offers several login methods, choose one.
+   For an API key, paste it into the masked prompt, not the chat. For
+   a sign-in, follow the link or device-code instructions.
+3. Run `/model` to choose what to use for this session.
 
-Credentials live in `$XDG_CONFIG_HOME/svarness/auth.json` (default
-`~/.config`). The directory is 0700 and the file 0600, fixed on every
-start; a symlinked or foreign-owned file is refused. Login, logout and
-OAuth refresh share an `auth.json.lock` directory. Each write replaces
-`auth.json` atomically. If the file cannot be opened at startup,
-environment keys still work.
+A row marked `environment only` has no interactive login here.
+Subscription sign-ins only appear for providers in
+[`allowed_subscription_sign_ins`](../packages/model/src/access.ts).
 
-Stored API keys can reference `$NAME` or `${NAME}`. A key starting
-with `!` runs the rest as a shell command at request time and uses its
-output. Use `$!` for a literal leading `!` and `$$` for a literal `$`.
+## Use an environment key instead
 
-Sign-ins are offered only where the provider allows third-party tools
-(see `allowed_subscription_sign_ins`).
+Set the provider's key in the shell that starts svarness, for example
+`OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. You can then use `/model`
+without storing the key through `/login`.
 
-Source:
-[packages/model/src/access.ts](../packages/model/src/access.ts),
-[packages/model/src/auth-file.ts](../packages/model/src/auth-file.ts),
-[packages/model/src/credentials.ts](../packages/model/src/credentials.ts),
-[packages/model/src/index.ts](../packages/model/src/index.ts).
+For scripts and CI, `SVARNESS_MODEL=provider/model` overrides the
+saved provider and model for requests. Use the provider and model IDs,
+not their display names. This selects a model; it doesn't supply
+credentials. Unset `SVARNESS_MODEL` and restart to use the picker
+selection again.
+
+## Choose a model and save a default
+
+- _This session:_ `/model` lists models grouped by provider, only for
+  providers with credentials. Filter by name, provider or model ID.
+  `◆` marks models that support [thinking](thinking.md).
+- _Thinking level:_ in the terminal, open F2 →
+  [Model](settings.md#model) to set Provider, Model and Thinking. The
+  terminal and its [browser twin](web.md) share the selection.
+- _New sessions:_ `/model default` or F2 → Model → Save as default
+  saves all three choices. Other open sessions keep their selections.
+- _Saved sessions:_ [resuming](sessions.md) restores the selection;
+  [branching](undo-rewind-branch.md) copies it. A session with no
+  recorded selection uses the default on first resume.
+
+## Remove a login
+
+Run `/logout` and choose a stored credential, or use
+`/logout <provider>` with the provider ID. This removes the local
+entry. If the provider still appears in `/model`, check for an
+environment key. Unset it in your shell and restart svarness.
+
+## Troubleshoot credentials
+
+- _No provider is set up:_ use `/login` or check that the key is set
+  in the shell where you start svarness. A model selection alone isn't
+  enough.
+- _No credentials for the selected provider:_ reconnect it or pick a
+  different provider with `/model`. Check `SVARNESS_MODEL` if the
+  header doesn't match your selection.
+- _Cannot read or store credentials:_ check the path and error shown
+  by `/login`. If the file can't be opened at startup, environment
+  keys still work.
+
+### Credential file and permissions
+
+svarness stores logins in `$XDG_CONFIG_HOME/svarness/auth.json`, or
+`~/.config/svarness/auth.json` by default.
+
+- At startup it checks the directory and file, fixes Unix permissions
+  to `0700` and `0600` respectively, and refuses symbolic links or a
+  different owner where ownership can be checked.
+- Login, logout and OAuth refresh use the same `auth.json.lock`
+  directory. Each write replaces `auth.json` atomically.
+
+### Key references and shell helpers
+
+In a stored API key, use `$NAME` or `${NAME}` to reference a variable.
+Use `$$` for a literal `$` and `$!` for a literal leading `!`.
+
+A key starting with `!` runs the rest as a shell command when the key
+is requested, not when accounts are listed. Its trimmed output is the
+key. Only use commands you trust. The credential store reuses the
+helper result until a credential write or a reload.
+
+## Configure prompt caching
+
+In F2 → [Requests and caching](settings.md#requests-and-caching),
+choose Prompt cache: Off, 5 minutes (default) or 1 hour. This is a
+request to the provider, not a guarantee of how long it keeps data.
+
+- With caching enabled, svarness passes the session ID and retention
+  setting to `pi-ai` for replies, names, suggestions and summaries.
+  Each agent uses its own session ID.
+- Depending on the provider, `pi-ai` uses the ID for OpenAI's
+  `prompt_cache_key` or the Codex session header, or applies the
+  retention setting at Anthropic-style cache breakpoints.
+- Off disables prompt caching and omits the conversation's cache ID.
+
+Source: [login panel](../apps/terminal/src/login-panel.svelte),
+[model choices](../packages/app/src/model-choices.ts),
+[session defaults](../packages/app/src/settings/session-model.svelte.ts),
+[model selection](../packages/model/src/index.ts),
+[credential file](../packages/model/src/auth-file.ts),
+[key resolution](../packages/model/src/credentials.ts) and
+[request options](../packages/model/src/request-options.ts).

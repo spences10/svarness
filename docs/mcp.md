@@ -175,7 +175,7 @@ tool calls are not.
 
 Every MCP tool call runs at once. To stop or ask before one, add an
 extension that handles `tool_call` (see
-[extensions](extensions.md#your-own-extensions)).
+[custom extensions](custom-extensions.md)).
 
 ## Sign-in
 

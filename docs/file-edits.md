@@ -23,7 +23,7 @@ write any path the operating system lets the svarness process use.
   [undo-rewind-branch](undo-rewind-branch.md)).
 
 To stop or ask before a call, add an extension that handles
-`tool_call` (see [extensions](extensions.md#your-own-extensions)).
+`tool_call` (see [custom extensions](custom-extensions.md)).
 
 Source:
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts),

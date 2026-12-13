@@ -11,8 +11,8 @@ A trusted folder may load its own files that start programs. Today
 that is two things: MCP servers added by
 `<workspace>/.svarness/mcp.json` (see mcp), and the extension files in
 `<workspace>/.svarness/extensions/` (see
-[extensions](extensions.md#your-own-extensions); `/extensions` lists
-what loaded). Until the folder is trusted, `mcp.json` may only set
+[custom extensions](custom-extensions.md); `/extensions` lists what
+loaded). Until the folder is trusted, `mcp.json` may only set
 `enabled` and `timeout` on servers from your user file, and no project
 extension loads.
 

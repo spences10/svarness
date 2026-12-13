@@ -62,7 +62,7 @@ terminal. The page opens its own [agents picker](agents.md) for
 | `/skills`        | List agent skills and which were loaded                               | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files                  | skills             |
 | `/trust`         | Decide whether this folder may start its own MCP servers              | trust              |
-| `/extensions`    | List your own extensions and any that failed                          | trust              |
+| `/extensions`    | List your own extensions and any that failed                          | custom-extensions  |
 | `/watch`         | Pin a live widget; Tab lists the sources                              | widgets            |
 | `/widgets`       | List live widgets                                                     | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                    | widgets            |
