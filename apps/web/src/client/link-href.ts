@@ -1,17 +1,14 @@
+import { linked_path } from '@svarness/view';
 import { safe_href } from '@svarness/views/runtime';
 
-// Where a link in a reply goes: web and mail links as written, a relative or workspace
-// path to the server's read-only file view, anything else nowhere.
-export function link_href(href: string): string | undefined {
-	const safe = safe_href(href, { mailto: true });
+// Web and mail links as written, or the server's read-only file view.
+export function link_href(
+	href: string,
+	kind?: 'path',
+): string | undefined {
+	const path = linked_path(href, kind);
 
-	if (safe) return safe;
+	if (path) return '/file?path=' + encodeURIComponent(path);
 
-	if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href)) return undefined;
-
-	if (href.startsWith('#') || href.startsWith('//')) return undefined;
-
-	const path = href.replace(/[?#].*$/, '');
-
-	return path ? '/file?path=' + encodeURIComponent(path) : undefined;
+	return safe_href(href, { mailto: true });
 }
