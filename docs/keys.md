@@ -13,7 +13,9 @@ Handler: `onKeyPress` in
 | Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                                |
 | Enter while replying         | Steer: add the message to the turn at its next tool step (see queue)             |
 | Ctrl+Enter while replying    | Queue the message for after the turn; a setting swaps the two                    |
-| `@` / `/`                    | Browse workspace files / slash commands                                          |
+| `@` / `/`                    | Search workspace files / browse slash commands                                   |
+| Tab / Enter in `@`           | Browse a folder / insert its path. Both keys insert a file path.                 |
+| Ctrl+G in `@`                | Show or hide a preview of the selected file                                      |
 | Tab in a picker              | Complete the highlighted entry without sending                                   |
 | Tab on an empty composer     | Take the suggested next prompt into the composer; never sends                    |
 | Up / Down in the composer    | Recall earlier prompts (this session, then the workspace)                        |

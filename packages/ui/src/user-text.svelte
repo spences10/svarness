@@ -2,6 +2,7 @@
 	import {
 		cap_message,
 		markup_colors,
+		mention_parts,
 		more_lines_hint,
 		more_lines_text,
 		split_message,
@@ -47,7 +48,10 @@
 			<Text fg={theme.user} pre wrap
 				>{#each block.pieces as piece, j (j)}{#if piece.code}<Span
 							fg={colors.code}>{piece.text}</Span
-						>{:else}{piece.text}{/if}{/each}</Text
+						>{:else}{#each mention_parts(piece.text) as part, k (k)}{#if part.path}<Span
+									fg={theme.accent}
+									bold>{part.text}</Span
+								>{:else}{part.text}{/if}{/each}{/if}{/each}</Text
 			>
 		{/if}
 	{/each}
