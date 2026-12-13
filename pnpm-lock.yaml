@@ -219,6 +219,9 @@ catalogs:
     '@resvg/resvg-wasm':
       specifier: 2.6.2
       version: 2.6.2
+    '@silvia-odwyer/photon-node':
+      specifier: 0.3.4
+      version: 0.3.4
     '@sveltejs/adapter-static':
       specifier: ^4.0.1
       version: 4.0.1
@@ -492,6 +495,9 @@ importers:
       '@opentui/core':
         specifier: 'catalog:'
         version: 0.9.17(typescript@6.0.3)(web-tree-sitter@0.25.10)
+      '@silvia-odwyer/photon-node':
+        specifier: 'catalog:'
+        version: 0.3.4
       string-width:
         specifier: 'catalog:'
         version: 9.0.0
@@ -853,6 +859,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
         version: 1.10.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.2)
+      '@silvia-odwyer/photon-node':
+        specifier: 'catalog:'
+        version: 0.3.4
       '@svarness/core':
         specifier: workspace:*
         version: link:../core

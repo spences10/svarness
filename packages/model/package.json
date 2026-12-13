@@ -11,6 +11,7 @@
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
 		"@earendil-works/pi-coding-agent": "catalog:",
+		"@silvia-odwyer/photon-node": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/http": "workspace:*",

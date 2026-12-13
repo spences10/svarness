@@ -1,65 +1,39 @@
 import type { Context, ImageContent } from '@earendil-works/pi-ai';
+import { PhotonImage } from '@silvia-odwyer/photon-node';
 import { expect, test } from 'vite-plus/test';
-import { deflateSync } from 'node:zlib';
 import {
 	blocked_note,
+	too_big_note,
 	with_resized_images,
 	without_images,
 } from './images.ts';
 
-const crc_table = Array.from({ length: 256 }, (_, n) => {
-	let c = n;
-
-	for (let k = 0; k < 8; k++)
-		c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-
-	return c >>> 0;
-});
-
-function crc(bytes: Buffer) {
-	let c = 0xffffffff;
-
-	for (const b of bytes) c = crc_table[(c ^ b) & 0xff] ^ (c >>> 8);
-
-	return (c ^ 0xffffffff) >>> 0;
-}
-
-function chunk(type: string, data: Buffer) {
-	const body = Buffer.concat([Buffer.from(type), data]);
-	const length = Buffer.alloc(4);
-	const sum = Buffer.alloc(4);
-
-	length.writeUInt32BE(data.length);
-	sum.writeUInt32BE(crc(body));
-
-	return Buffer.concat([length, body, sum]);
-}
-
-// A solid grey PNG of the given size, as base64.
-function png(width: number, height: number): string {
-	const header = Buffer.alloc(13);
-
-	header.writeUInt32BE(width, 0);
-	header.writeUInt32BE(height, 4);
-	header[8] = 8; // bit depth
-	header[9] = 0; // greyscale
-
-	const row = Buffer.concat([
-		Buffer.from([0]),
-		Buffer.alloc(width, 128),
-	]);
-
-	const raw = Buffer.concat(
-		Array.from({ length: height }, () => row),
+function solid(width: number, height: number, format = 'png') {
+	const image = new PhotonImage(
+		new Uint8Array(width * height * 4),
+		width,
+		height,
 	);
 
-	return Buffer.concat([
-		Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-		chunk('IHDR', header),
-		chunk('IDAT', deflateSync(raw)),
-		chunk('IEND', Buffer.alloc(0)),
-	]).toString('base64');
+	try {
+		if (format === 'jpeg') return image.get_bytes_jpeg(80);
+
+		if (format === 'webp') return image.get_bytes_webp();
+
+		return image.get_bytes();
+	} finally {
+		image.free();
+	}
 }
+
+const attachment = (
+	format: string,
+	bytes: Uint8Array,
+): ImageContent => ({
+	type: 'image',
+	data: Buffer.from(bytes).toString('base64'),
+	mimeType: `image/${format}`,
+});
 
 const context = (...images: ImageContent[]): Context => ({
 	messages: [
@@ -72,7 +46,6 @@ const context = (...images: ImageContent[]): Context => ({
 	],
 });
 
-// The first image of the first message.
 function first_image({ messages }: Context): ImageContent {
 	const [message] = messages;
 
@@ -86,11 +59,17 @@ function first_image({ messages }: Context): ImageContent {
 	return part;
 }
 
-const dimensions = (data: string) => {
-	const bytes = Buffer.from(data, 'base64');
+function dimensions({ data }: ImageContent) {
+	const decoded = PhotonImage.new_from_byteslice(
+		Buffer.from(data, 'base64'),
+	);
 
-	return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
-};
+	try {
+		return [decoded.get_width(), decoded.get_height()];
+	} finally {
+		decoded.free();
+	}
+}
 
 test('without_images replaces each image with a note and keeps the text', () => {
 	const image = {
@@ -109,31 +88,113 @@ test('without_images replaces each image with a note and keeps the text', () => 
 	expect(out.messages[1].content).toBe('plain');
 });
 
-test('with_resized_images fits a large image to 2000 pixels and resizes it once', async () => {
-	const big: ImageContent = {
-		type: 'image',
-		data: png(3000, 1000),
-		mimeType: 'image/png',
-	};
-
+test('fits a large PNG once and keeps the original in the conversation', async () => {
+	const original = context(attachment('png', solid(3000, 1000)));
 	const cache = new Map();
-	const out = await with_resized_images(context(big), cache);
-	const part = first_image(out);
 
-	expect(dimensions(part.data)).toEqual([2000, 667]);
+	const part = first_image(
+		await with_resized_images(original, cache),
+	);
 
-	await with_resized_images(context(big), cache);
+	expect(part.mimeType).toBe('image/png');
+	expect(dimensions(part)).toEqual([2000, 667]);
+	expect(dimensions(first_image(original))).toEqual([3000, 1000]);
+	expect(
+		first_image(await with_resized_images(original, cache)),
+	).toBe(part);
 	expect(cache.size).toBe(1);
 });
 
-test('with_resized_images leaves a small image as it is', async () => {
-	const small: ImageContent = {
-		type: 'image',
-		data: png(40, 30),
-		mimeType: 'image/png',
-	};
+test('preserves the bytes and MIME types of small images', async () => {
+	const gif = Buffer.from(
+		'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+		'base64',
+	);
 
-	const out = await with_resized_images(context(small), new Map());
+	const images = ['png', 'jpeg', 'webp'].map((format) =>
+		attachment(format, solid(40, 30, format)),
+	);
 
-	expect(first_image(out).data).toBe(small.data);
+	const original = context(...images, attachment('gif', gif));
+
+	expect(await with_resized_images(original, new Map())).toEqual(
+		original,
+	);
+});
+
+test('re-encodes a small image at the 4.5 MiB base64 boundary', async () => {
+	// Pad after the PNG end marker to reach the exact payload size.
+	const bytes = Buffer.alloc((4.5 * 1024 * 1024 * 3) / 4);
+
+	bytes.set(solid(10, 10));
+
+	const original = attachment('png', bytes);
+	const out = await with_resized_images(context(original), new Map());
+	const part = first_image(out);
+
+	expect(part.data.length).toBeLessThan(original.data.length);
+	expect(dimensions(part)).toEqual([10, 10]);
+});
+
+test.each(['jpeg', 'webp'])(
+	'honours EXIF orientation when resizing %s',
+	async (format) => {
+		const bytes = solid(3000, 30, format);
+
+		// Little-endian TIFF with orientation 6 (90 degrees clockwise).
+		const tiff = Buffer.from(
+			'49492a0008000000010012010300010000000600000000000000',
+			'hex',
+		);
+
+		const photo =
+			format === 'jpeg'
+				? Buffer.concat([
+						bytes.slice(0, 2),
+						Buffer.from('ffe10022457869660000', 'hex'),
+						tiff,
+						bytes.slice(2),
+					])
+				: Buffer.concat([
+						bytes,
+						Buffer.from('455849461a000000', 'hex'),
+						tiff,
+					]);
+
+		if (format === 'webp') photo.writeUInt32LE(photo.length - 8, 4);
+
+		const original = context(attachment(format, photo));
+
+		const part = first_image(
+			await with_resized_images(original, new Map()),
+		);
+
+		expect(part.mimeType).toBe('image/jpeg');
+		expect(dimensions(part)).toEqual([20, 2000]);
+	},
+);
+
+test('replaces an unreadable attachment and matching tool image with the same cached note', async () => {
+	const invalid = attachment('png', Buffer.from('not an image'));
+	const original = context(invalid);
+
+	original.messages.push({
+		role: 'toolResult',
+		toolCallId: '1',
+		toolName: 'read',
+		content: [invalid],
+		isError: false,
+		timestamp: 0,
+	});
+
+	const cache = new Map();
+	const { messages } = await with_resized_images(original, cache);
+	const note = { type: 'text', text: too_big_note };
+
+	expect(messages[0].content).toEqual([
+		{ type: 'text', text: 'look' },
+		note,
+	]);
+	expect(messages[2].content).toEqual([note]);
+	expect(cache.size).toBe(1);
 });

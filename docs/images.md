@@ -26,12 +26,12 @@ spaces, `file://` URL.
   no images, attached or returned by a tool: each becomes
   `[Image not sent: images are blocked.]`, and a model that takes no
   images no longer fails. Resize images (default Off) fits each image
-  to 2000 by 2000 pixels and 4.5 MB with Pi's `resizeImage`, once per
-  image; one that cannot be fitted becomes a note. Pi's equivalents
-  are `images.blockImages` and `images.autoResize`, but autoResize is
-  On by default there and Off here, which keeps sending images at full
-  size
-  ([packages/model/src/images.ts](../packages/model/src/images.ts)).
+  within 2000 by 2000 pixels and below 4.5 MiB after base64 encoding.
+  Images that fit keep their original format. Larger images are sent
+  as PNG or JPEG. If resizing fails, the model gets a note instead.
+  The result is reused on later requests
+  ([images.ts](../packages/model/src/images.ts),
+  [resize-image.ts](../packages/model/src/resize-image.ts)).
 - Rewinding to a message puts its images back as chips (images kept
   without data are left out): `restore_attachments` in
   [packages/app/src/composer/attachments.ts](../packages/app/src/composer/attachments.ts).

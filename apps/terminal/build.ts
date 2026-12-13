@@ -45,14 +45,14 @@ import { sql_assets } from './sql-assets.ts';
 const here = import.meta.dirname;
 const dist = join(here, 'dist');
 
-// Native code (OpenTUI), Svelte (the compiler is needed at run time and views
-// must share the app's runtime instance) and the pi packages, which read
-// their own package files at run time.
+// Keep OpenTUI's native code, the shared Svelte runtime and compiler, and
+// libraries that read their own package files or WASM assets at runtime.
 const external_packages = [
 	'svelte',
 	'@opentui/core',
 	'@earendil-works/pi-ai',
 	'@earendil-works/pi-coding-agent',
+	'@silvia-odwyer/photon-node',
 	'@earendil-works/pi-codemode',
 ];
 
@@ -130,28 +130,34 @@ const is_external = (id: string) =>
 		(name) => id === name || id.startsWith(`${name}/`),
 	);
 
-await build({
-	configFile: false,
-	logLevel: 'warn',
-	plugins: [sql_as_text, sql.plugin, ...svelte_terminal],
-	define: { SVARNESS_PREBUILT: 'true' },
-	ssr: {
-		noExternal: true,
-		external: external_packages,
-		target: 'node',
-	},
-	build: {
-		ssr: join(here, 'src/main.ts'),
-		outDir: dist,
-		emptyOutDir: false,
-		minify: false,
-		sourcemap: false,
-		rolldownOptions: {
-			external: is_external,
-			output: { entryFileNames: 'main.js', codeSplitting: false },
+// Separate bundles keep the worker independent of the terminal runtime.
+for (const entry of [
+	'src/main.ts',
+	'../../packages/model/src/resize-worker.ts',
+]) {
+	await build({
+		configFile: false,
+		logLevel: 'warn',
+		plugins: [sql_as_text, sql.plugin, ...svelte_terminal],
+		define: { SVARNESS_PREBUILT: 'true' },
+		ssr: {
+			noExternal: true,
+			external: external_packages,
+			target: 'node',
 		},
-	},
-});
+		build: {
+			ssr: join(here, entry),
+			outDir: dist,
+			emptyOutDir: false,
+			minify: false,
+			sourcemap: false,
+			rolldownOptions: {
+				external: is_external,
+				output: { entryFileNames: '[name].js', codeSplitting: false },
+			},
+		},
+	});
+}
 
 const web_dist = join(dist, 'web');
 
