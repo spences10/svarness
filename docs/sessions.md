@@ -47,8 +47,8 @@ workspace. It is not available in the offline demo. See
   the name and where it came from (from the first message, generated,
   or named by you). A name survives every later save and appears in
   `/history`; the first message only suggests a title, so it changes
-  when an earlier turn is rewritten. A name can be set before the
-  first message.
+  when an earlier turn is rewritten. `/name` works before the first
+  message and while a reply is running.
 - The name shows muted at the right of the composer's top border, in
   the terminal and at the top right of the composer in the browser
   twin. It is cut with an ellipsis when the status and the count of

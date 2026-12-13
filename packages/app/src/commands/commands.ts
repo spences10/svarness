@@ -88,7 +88,6 @@ export const core_commands: readonly CoreCommand[] = [
 		id: 'name',
 		label: '/name',
 		description: 'Name this session; empty shows the current name',
-		changes: true,
 		web: { action: 'command' },
 	},
 	{

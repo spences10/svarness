@@ -264,6 +264,11 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 	);
 	keys.pressEnter();
 	await ui.waitForFrame((s) => s.includes('after the reply · /new'));
+	await keys.typeText('/name First draft');
+	keys.pressEnter();
+	await ui.waitForFrame((s) =>
+		s.includes('Session named · First draft'),
+	);
 	await keys.typeText('/widgets');
 	keys.pressEnter();
 	await ui.waitForFrame((s) => s.includes('No live widgets.'));
@@ -284,7 +289,6 @@ test('commands that change the conversation are flagged and marked while a turn 
 		'history',
 		'resume',
 		'new',
-		'name',
 		'reload',
 		'undo',
 		'rewind',

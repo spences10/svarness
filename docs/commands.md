@@ -12,9 +12,9 @@ Tab completes without running; Enter runs. Registry and handlers:
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
-`/name`, `/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login`
-and `/logout`. The picker marks them "after the reply". The rest run
-at once.
+`/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login` and
+`/logout`. The picker marks them "after the reply". The rest run at
+once.
 
 The [browser twin](web.md) lists the commands that only print a
 message or change a setting or the session, and runs them in the
