@@ -4,60 +4,31 @@
  *
  *   pnpm run reels:build && pnpm run reels:play
  */
-import { chromium, type Browser } from 'playwright';
+import { chromium } from 'playwright';
 import { scenes, serve_stage } from './serve.ts';
 import { frames, shapes } from './src/stage/frames.ts';
-import type { Shape } from './src/stage/types.ts';
 
-const longest_ms = 90_000;
-const stage = await serve_stage(5243);
+await using stage = await serve_stage(5243);
+await using browser = await chromium.launch();
 
-async function play(browser: Browser, scene: string, shape: Shape) {
-	const page = await browser.newPage({ viewport: frames[shape] });
-	const problems: string[] = [];
+const reel_runs = await Promise.allSettled(
+	scenes.flatMap((scene) =>
+		shapes.map(async (shape) => {
+			await using page = await browser.newPage({
+				viewport: frames[shape],
+			});
 
-	page.on('pageerror', (error) => problems.push(error.message));
-	page.on('console', (message) => {
-		if (message.type() === 'error') problems.push(message.text());
-	});
+			await stage.play(page, scene, shape, 'midnight');
+		}),
+	),
+);
 
-	const ended = page.waitForEvent('console', {
-		predicate: (message) => message.text() === `reel-ended:${scene}`,
-		timeout: longest_ms,
-	});
-
-	await page.goto(stage.url(scene, shape, 'midnight'));
-
-	try {
-		await ended;
-	} catch {
-		problems.push(`did not end within ${longest_ms / 1000}s`);
+for (const result of reel_runs) {
+	if (result.status === 'rejected') {
+		console.error(result.reason);
+		process.exitCode = 1;
 	}
-
-	await page.close();
-
-	return problems.map((problem) => `${scene} (${shape}): ${problem}`);
 }
 
-const browser = await chromium.launch();
-
-try {
-	const results = await Promise.all(
-		scenes.flatMap((scene) =>
-			shapes.map((shape) => play(browser, scene, shape)),
-		),
-	);
-
-	const problems = results.flat();
-
-	for (const problem of problems) console.error(problem);
-
-	if (problems.length) process.exitCode = 1;
-	else
-		console.log(
-			`${scenes.length * shapes.length} reels played to the end.`,
-		);
-} finally {
-	await browser.close();
-	await stage.stop();
-}
+if (!process.exitCode)
+	console.log(`${reel_runs.length} reels played to the end.`);

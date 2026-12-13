@@ -8,7 +8,12 @@ import type {
 	QueueKind,
 	WidgetRecord,
 } from '@svarness/core';
-import type { Snapshot, WireMessage } from '@svarness/web/wire';
+import type {
+	Snapshot,
+	WireAgent,
+	WireMessage,
+	WireView,
+} from '@svarness/web/wire';
 
 export type ReelSnapshot = Snapshot;
 
@@ -26,6 +31,9 @@ export type ReelWidget = Pick<WidgetRecord, 'source' | 'args'> & {
 	readonly text?: string;
 	readonly data?: unknown;
 };
+
+/** The build supplies the hash of the demo view. */
+export type ReelView = Pick<WireView, 'name' | 'data'>;
 
 /** A shell command as a scene writes it. */
 export type ReelCommand = Pick<CommandRun, 'command'> & {
@@ -51,6 +59,11 @@ export type Director = {
 	change(change: ReelChange): Promise<void>;
 	/** A shell command in the reply, its output arriving line by line. */
 	run(command: ReelCommand): Promise<void>;
+	/** Renders the demo view in the reply. */
+	view(view: ReelView): Promise<void>;
+	/** Shows the current team and delivers an agent's report. */
+	agents(rows: WireAgent[]): void;
+	result(name: string, body: string): void;
 	/** A live widget in the reply; returns its id. */
 	widget(widget: ReelWidget): number;
 	/** Moves a widget from its reply into the pinned panel. */

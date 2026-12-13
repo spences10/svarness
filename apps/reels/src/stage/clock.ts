@@ -8,7 +8,7 @@ import type { ReelControls } from './types.ts';
 /** How often a paused wait checks whether it may go on. */
 const step_ms = 50;
 
-const timer = (ms: number) =>
+export const timer = (ms: number) =>
 	new Promise<void>((done) => setTimeout(done, ms));
 
 export function create_clock(still: boolean) {

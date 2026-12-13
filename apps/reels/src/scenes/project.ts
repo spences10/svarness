@@ -2,6 +2,8 @@
  * The small made-up project every scene works in, so the reels tell
  * one story: a greeting module, its test, and a git status.
  */
+import type { Director } from '../stage/types.ts';
+
 export const greet_before = `export function greet(name: string) {
   return \`Hello, \${name}!\`;
 }
@@ -33,7 +35,7 @@ test('says goodbye', () => {
 });
 `;
 
-export const test_output = `> pnpm test
+const test_output = `> pnpm test
 greet.test.ts:
 ✓ greets by name [0.21ms]
 ✓ says goodbye [0.04ms]
@@ -54,11 +56,25 @@ export const git_status = {
 	},
 } as const;
 
-/** Selectors the camera aims at, from the browser twin's markup. */
+/** Thinking, edits and commands each have their own disclosure. */
 export const look = {
-	thinking: '.thinking',
-	change: '.card.change',
-	command: '.card.command',
-	queue: '.queue',
-	composer: '.composer-box',
+	header: '.log > :last-child [aria-expanded]',
+	expanded: '.log :has(> [aria-expanded="true"])',
+	queue:
+		'.transcript-wrap + :has([role="button"]):has(+ .composer-box)',
 } as const;
+
+/** Open the command output while the tests run. */
+export async function run_tests(director: Director, zoom = 1.3) {
+	const running = director.run({
+		command: 'pnpm test',
+		output: test_output,
+	});
+
+	await director.wait(200);
+	await director.click(look.header);
+	await director.look(look.expanded, zoom);
+	await running;
+	await director.wait(800);
+	await director.look(null);
+}

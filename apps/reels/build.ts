@@ -6,18 +6,16 @@
  *   pnpm run reels:build
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
 	build_client,
 	bundle_script,
 	stylesheet,
 } from '@svarness/web/build';
-
-// A folder called `build`: ignored by git (apps/site/.gitignore) and
-// by the checks.
-const out = fileURLToPath(
-	new URL('../site/static/reels/build/', import.meta.url),
-);
+import { build_view, frame_document } from '@svarness/web/views';
+import { built as out, demo_file } from './serve.ts';
+import { template } from './src/scenes/views/template.ts';
 
 const stage = await bundle_script(
 	fileURLToPath(new URL('./src/stage/main.ts', import.meta.url)),
@@ -55,5 +53,12 @@ writeFileSync(`${out}stage.js`, stage);
 writeFileSync(`${out}app.js`, await build_client());
 
 writeFileSync(`${out}app.css`, await stylesheet());
+
+// The browser twin always loads its sandboxed view frames from /views/.
+const { html } = frame_document(await build_view(template));
+
+mkdirSync(dirname(demo_file), { recursive: true });
+
+writeFileSync(demo_file, html);
 
 console.log(`Reels: ${out}`);

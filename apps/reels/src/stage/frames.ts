@@ -14,13 +14,16 @@ export const frames: Record<
 
 export const shapes: readonly Shape[] = ['wide', 'tall'];
 
-/** The reels there are, in the order the site shows them. */
+/** Every playable reel, starting with the landing page demos. */
 export const reel_names = [
+	'twin',
 	'showreel',
+	'widgets',
+	'views',
+	'agents',
 	'components',
 	'thinking',
 	'shell',
-	'widgets',
 	'queue',
 	'skills',
 ] as const;
