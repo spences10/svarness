@@ -19,7 +19,6 @@
 	import { onMount } from 'svelte';
 	import AgentHistory from './agent-history.svelte';
 	import AgentsPanel from './agents-panel.svelte';
-	import Approvals from './approvals.svelte';
 	import { is_image_file, rejected_message } from './attach.ts';
 	import Composer from './composer.svelte';
 	import { set_app } from './context.ts';
@@ -28,6 +27,7 @@
 	import ObservabilityPage from './observability/page.svelte';
 	import { is_observability_hash } from './observability/report.ts';
 	import { web_primitives } from './primitives/index.ts';
+	import SettingsPage from './settings-page.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte.ts';
 	import { apply_theme } from './theme.ts';
@@ -36,9 +36,12 @@
 	import Transcript from './transcript.svelte';
 	import UsagePage from './usage-page.svelte';
 
-	set_primitives(web_primitives());
-
 	const session = new Session();
+	const reduce_motion = $derived(session.reduce_motion === 'on');
+
+	const { reduced_motion } = set_primitives(
+		web_primitives(() => reduce_motion),
+	);
 
 	set_app({
 		now: () => session.now,
@@ -160,8 +163,8 @@
 		session.tab_title
 			? tab_title({
 					state: tab,
-					// Read only while working, so the interval stops when idle.
-					tick: tab === 'working' ? tick() : 0,
+					tick,
+					reduced_motion: reduced_motion(),
 					spinner: session.tab_title.spinner,
 					name: session.session_name,
 					project: session.tab_title.project,
@@ -204,7 +207,7 @@
 		model={session.model}
 	/>
 	{#if route === 'approvals'}
-		<Approvals {session} />
+		<SettingsPage {session} />
 	{:else if route === 'history'}
 		<AgentHistory />
 	{:else if route === 'observability'}
@@ -220,6 +223,7 @@
 					messages={session.messages}
 					peer={session.peer_notice}
 					compact={session.activity_display === 'compact'}
+					{reduce_motion}
 					{busy}
 					splash={session.splash}
 					theme={session.theme}

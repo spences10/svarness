@@ -1,7 +1,7 @@
 import type { AppServices } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
-import { ticker } from '@svarness/ui';
+import { get_primitives, ticker } from '@svarness/ui';
 import { tab_state, tab_title } from '@svarness/view';
 import { getRenderer } from 'opentui-svelte';
 import type { MountedExtensions } from './extensions/index.ts';
@@ -37,6 +37,7 @@ type App = {
 // title). Call while the app component starts.
 export function sync_tab_title(app: () => App) {
 	const renderer = getRenderer();
+	const primitives = get_primitives();
 
 	// OpenTUI refuses control writes outside a live session: test
 	// renderers, and the moment the app quits.
@@ -65,8 +66,8 @@ export function sync_tab_title(app: () => App) {
 		set(
 			tab_title({
 				state,
-				// Read only while working, so the interval stops when idle.
-				tick: state === 'working' ? tick() : 0,
+				tick,
+				reduced_motion: primitives.reduced_motion(),
 				spinner: settings.title_spinner,
 				name: services?.session_name?.() ?? '',
 				project: settings.project,

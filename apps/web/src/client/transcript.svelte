@@ -24,8 +24,10 @@
 		peer,
 		splash = null,
 		compact = true,
+		reduce_motion = false,
 		theme,
 	}: {
+		reduce_motion?: boolean;
 		peer?: string;
 		compact?: boolean;
 		messages: readonly WireMessage[];
@@ -38,7 +40,9 @@
 	// Read while the component starts: a context cannot be read in a click.
 	const app = get_app();
 
-	set_primitives(web_primitives());
+	const { reduced_motion } = set_primitives(
+		web_primitives(() => reduce_motion),
+	);
 
 	track_messages(() => messages);
 
@@ -93,13 +97,9 @@
 		stuck = bottom_gap(box) < 1;
 	}
 
-	// Jumps the user asks for glide, unless the system asks for reduced
-	// motion. Following new output stays instant, so a smooth scroll never
-	// races the text as it streams.
+	// Following new output stays instant, so a smooth scroll never races the stream.
 	const motion = (): ScrollBehavior =>
-		matchMedia('(prefers-reduced-motion: reduce)').matches
-			? 'auto'
-			: 'smooth';
+		reduced_motion() ? 'auto' : 'smooth';
 
 	function jump_to_bottom() {
 		stuck = true;

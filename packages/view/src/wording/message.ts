@@ -20,5 +20,16 @@ export const activity_field = {
 	],
 } as const;
 
+export const reduce_motion_field = {
+	key: 'reduce_motion',
+	label: 'Reduce motion',
+	kind: 'choice',
+	hint: 'Skip animations on both screens without changing the splash or spinner settings. The browser also follows your system preference.',
+	options: [
+		{ value: 'off', label: 'Off' },
+		{ value: 'on', label: 'On' },
+	],
+} as const;
+
 export const read_label = (path: string, failed: boolean) =>
 	`${failed ? 'Read failed' : 'Read'} ${path}`;

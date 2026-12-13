@@ -1,5 +1,5 @@
 // Chromium regression for a connected browser twin: F2 must not discard the
-// draft, and an Approvals choice made in the page is saved at once.
+// draft, and settings changed on the page must be saved at once.
 import { sample_image } from '@svarness/app/demo/images';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
@@ -77,6 +77,14 @@ try {
 		assert.equal(await message.inputValue(), draft);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.keyboard.press('F2');
+		const motion = page.getByLabel('Reduce motion');
+		assert.equal(await motion.inputValue(), 'off');
+		await motion.selectOption('on');
+		await motion
+			.locator('option:checked')
+			.filter({ hasText: 'On' })
+			.waitFor({ state: 'attached' });
+		assert.equal(settings.reduce_motion, 'on');
 		await branch.selectOption('off');
 		await branch
 			.locator('option:checked')

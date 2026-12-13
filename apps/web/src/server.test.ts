@@ -203,6 +203,19 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	s.settings.activity_display = 'compact';
 	await until((x) => x.activity_display === 'compact');
 
+	expect(state.reduce_motion).toBe('off');
+	expect(
+		(await s.post({ action: 'set_reduce_motion', value: 'compact' }))
+			.ok,
+	).toBe(false);
+	expect(
+		(await s.post({ action: 'set_reduce_motion', value: 'on' })).ok,
+	).toBe(true);
+	await until((x) => x.reduce_motion === 'on');
+	expect(s.settings.reduce_motion).toBe('on');
+	s.settings.reduce_motion = 'off';
+	await until((x) => x.reduce_motion === 'off');
+
 	// The theme follows the terminal's setting.
 	s.settings.active_theme = {
 		...s.settings.active_theme,

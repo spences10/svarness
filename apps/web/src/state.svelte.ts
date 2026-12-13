@@ -25,7 +25,8 @@ export type WireSettings = {
 	policy_changed?(): void;
 	set_approval?(key: ApprovalKey, value: string): Promise<void>;
 	readonly activity_display: string;
-	set(key: 'activity_display', value: string): void;
+	readonly reduce_motion: string;
+	set(key: 'activity_display' | 'reduce_motion', value: string): void;
 	readonly active_theme: WebTheme;
 	readonly check: string;
 	readonly enter_reply: string;
@@ -126,6 +127,7 @@ export function create_state_reader(
 		const scalars: WireScalars = {
 			phase: chat.phase,
 			activity_display: settings.activity_display,
+			reduce_motion: settings.reduce_motion,
 			run_started_at: chat.run_started_at ?? null,
 			error: chat.error ?? null,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),

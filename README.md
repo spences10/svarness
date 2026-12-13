@@ -118,8 +118,8 @@ defined in
 
 - Keys: [docs/keys.md](docs/keys.md)
 - Commands: [docs/commands.md](docs/commands.md)
-- Settings (F2), including the prompt switches in both the terminal
-  and browser, personal role and themes:
+- Settings (F2), including Reduce motion and the prompt switches in
+  both the terminal and browser, personal role and themes:
   [docs/settings.md](docs/settings.md)
 - Shell: [docs/shell.md](docs/shell.md)
 - All pages: [docs/](docs/)

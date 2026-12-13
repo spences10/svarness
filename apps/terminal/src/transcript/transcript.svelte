@@ -1,11 +1,9 @@
 <script lang="ts">
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { ChatMessage, Conversation } from '@svarness/core';
-	import { set_primitives } from '@svarness/ui';
 	import Messages from '@svarness/ui/messages.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
 	import { splash_facts, type Theme } from '@svarness/view';
-	import { terminal_primitives } from '../primitives/index.ts';
 	import { version } from '../version.ts';
 
 	let {
@@ -32,8 +30,6 @@
 			'activity_display' | 'diff_lines' | 'splash' | 'project'
 		>;
 	} = $props();
-
-	set_primitives(terminal_primitives());
 
 	const max_lines = $derived(Number(settings.diff_lines) || Infinity);
 

@@ -1,5 +1,6 @@
 import {
 	activity_field,
+	reduce_motion_field,
 	spinner_speeds,
 	spinners,
 	splash_choices,
@@ -20,6 +21,7 @@ export const theme_field = (palettes = themes) =>
 
 export const display_fields = [
 	activity_field,
+	reduce_motion_field,
 	{
 		key: 'splash',
 		label: 'Splash',

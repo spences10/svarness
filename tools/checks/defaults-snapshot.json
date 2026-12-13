@@ -21,6 +21,7 @@
 		"suggest": "off",
 		"auto_name": "on",
 		"activity_display": "compact",
+		"reduce_motion": "off",
 		"splash": "on",
 		"tab_title": "on",
 		"title_spinner": "quarters",

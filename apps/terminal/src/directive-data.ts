@@ -8,14 +8,19 @@ import { terminal_primitives } from './primitives/index.ts';
 // primitives, and the data the components in a reply may read (they never
 // touch services or stores). Called while the app component starts.
 export function provide_ui_contexts(
-	chat: () => Pick<Conversation, 'phase' | 'messages'>,
-	services: () => AppServices | undefined,
+	app: () => {
+		chat: Pick<Conversation, 'phase' | 'messages'>;
+		services: AppServices | undefined;
+		settings: { reduce_motion: string };
+	},
 ) {
-	set_primitives(terminal_primitives());
+	set_primitives(
+		terminal_primitives(() => app().settings.reduce_motion === 'on'),
+	);
 
 	set_directive_data({
 		usage(scope) {
-			const current = services();
+			const current = app().services;
 
 			if (!current) throw new Error('Usage history unavailable.');
 
@@ -23,7 +28,10 @@ export function provide_ui_contexts(
 		},
 		now,
 		// Changes when a turn starts or finishes, so usage totals are re-read.
-		revision: () =>
-			chat().phase === 'idle' ? chat().messages.length : undefined,
+		revision: () => {
+			const { chat } = app();
+
+			return chat.phase === 'idle' ? chat.messages.length : undefined;
+		},
 	});
 }

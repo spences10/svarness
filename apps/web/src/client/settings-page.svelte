@@ -3,7 +3,7 @@
 		activity_field,
 		approval_fields,
 		approval_title,
-		type ApprovalKey,
+		reduce_motion_field,
 	} from '@svarness/view';
 	import { onMount } from 'svelte';
 	import type { Session } from './store.svelte.ts';
@@ -14,11 +14,17 @@
 		void session.act({ action: 'refresh_approvals' });
 	});
 
-	type Choice = ApprovalKey | typeof activity_field.key;
+	const choices = [
+		...approval_fields,
+		activity_field,
+		reduce_motion_field,
+	];
+
+	type Choice = (typeof choices)[number]['key'];
 
 	const current = (key: Choice) =>
-		key === 'activity_display'
-			? session.activity_display
+		key === 'activity_display' || key === 'reduce_motion'
+			? session[key]
 			: session.approvals?.[key];
 
 	async function choose(key: Choice, select: HTMLSelectElement) {
@@ -28,16 +34,20 @@
 
 		if (key === 'activity_display')
 			await session.act({ action: 'set_activity', value });
+		else if (key === 'reduce_motion')
+			await session.act({ action: 'set_reduce_motion', value });
 		else await session.act({ action: 'set_approval', key, value });
 	}
 </script>
 
-<main class="approvals">
-	<h1>{approval_title} · {activity_field.label}</h1>
+<main class="settings">
+	<h1>
+		{approval_title} · {activity_field.label} · {reduce_motion_field.label}
+	</h1>
 	{#if !session.approvals}<p>
 			Approval settings are unavailable.
 		</p>{/if}
-	{#each [...approval_fields, activity_field] as field (field.key)}
+	{#each choices as field (field.key)}
 		{#if current(field.key) !== undefined}
 			<label
 				>{field.label}
@@ -56,7 +66,7 @@
 </main>
 
 <style>
-	.approvals {
+	.settings {
 		padding: 1rem;
 		overflow: auto;
 	}

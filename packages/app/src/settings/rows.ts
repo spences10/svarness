@@ -140,6 +140,30 @@ function with_headings(
 	});
 }
 
+// Start a section change and tell the panel whether to schedule steps.
+export function turn_section(
+	settings: Settings,
+	shown: readonly SettingsRow[],
+	id: string,
+	folded: boolean,
+) {
+	if (settings.reduce_motion === 'on') {
+		settings.folds.set(id, folded);
+
+		return false;
+	}
+
+	const sizes = new Map(
+		shown.flatMap((r) =>
+			r.kind === 'heading' ? [[r.id, r.count] as const] : [],
+		),
+	);
+
+	settings.folds.turn(id, folded, (key) => sizes.get(key) ?? 0);
+
+	return true;
+}
+
 // The keys line under the panel for the selected row.
 export function settings_key_hint(
 	row: SettingsRow | undefined,

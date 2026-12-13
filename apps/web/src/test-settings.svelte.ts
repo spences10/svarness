@@ -3,7 +3,8 @@ import { themes } from '@svarness/view';
 // Reactive settings for tests, like the terminal's Settings class.
 export class TestSettings {
 	activity_display = $state('compact');
-	set(key: 'activity_display', value: string) {
+	reduce_motion = $state('off');
+	set(key: 'activity_display' | 'reduce_motion', value: string) {
 		this[key] = value;
 	}
 	active_theme = $state.raw(themes[0]);

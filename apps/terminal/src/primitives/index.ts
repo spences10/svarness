@@ -14,7 +14,9 @@ import Span from './span.svelte';
 import Text from './text.svelte';
 
 // The terminal's drawing primitives for @svarness/ui: OpenTUI elements.
-export const terminal_primitives = (): Primitives => ({
+export const terminal_primitives = (
+	reduced_motion = () => false,
+): Primitives => ({
 	Box,
 	Text,
 	Span,
@@ -24,7 +26,7 @@ export const terminal_primitives = (): Primitives => ({
 	Pixels,
 	Scroll,
 	Input,
-	reduced_motion: () => false,
+	reduced_motion,
 	text_width: (text) => string_width(text),
 	link_href,
 	text_room: () => {

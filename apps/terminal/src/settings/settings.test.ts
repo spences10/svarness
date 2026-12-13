@@ -17,8 +17,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import {
-	render_settings,
 	settings_store as memory,
+	render_settings,
 } from '../test/settings.ts';
 
 async function open_panel(
@@ -205,6 +205,27 @@ test('F2 saves choices and a check command, which the header then shows', async 
 	expect(saved.branch_prompt).toBe('off');
 	expect(saved.check_argv).toEqual(['pnpm', 'test']);
 });
+
+test.each([48, 120])(
+	'F2 saves Reduce motion without replacing splash and spinner choices at %i columns',
+	async (width) => {
+		const store = memory();
+		const settings = new Settings(store);
+		settings.set('title_spinner', 'braille');
+		const { keys, wait } = await open_panel(settings, width);
+		await keys.typeText('motion');
+		expect(await wait('› Reduce motion')).toContain('‹ Off ›');
+		keys.pressEnter();
+		await wait('‹ On ›');
+		expect(new Settings(store).reduce_motion).toBe('on');
+		keys.pressArrow('left');
+		await wait('‹ Off ›');
+		const saved = new Settings(store);
+		expect(saved.reduce_motion).toBe('off');
+		expect(saved.splash).toBe('on');
+		expect(saved.title_spinner).toBe('braille');
+	},
+);
 
 test('the context sidecar follows the setting on each turn', async () => {
 	const store = memory();

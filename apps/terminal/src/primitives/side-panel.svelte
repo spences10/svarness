@@ -33,9 +33,9 @@
 			: dimensions.width,
 	);
 
-	const reduced = get_primitives().reduced_motion();
+	const { reduced_motion } = get_primitives();
 
-	const offset = new Tween(reduced ? 0 : 1, {
+	const offset = new Tween(reduced_motion() ? 0 : 1, {
 		duration: 180,
 		easing: cubicOut,
 	});
@@ -45,7 +45,7 @@
 	let pending = 0;
 
 	onMount(() => {
-		if (reduced) return;
+		if (reduced_motion()) return;
 		offset.target = 0;
 
 		return () => void offset.set(0, { duration: 0 });
@@ -55,7 +55,7 @@
 		if (closing) return;
 		closing = true;
 
-		if (!reduced)
+		if (!reduced_motion())
 			await offset.set(1, {
 				duration: 150 * (1 - offset.current),
 				easing: cubicIn,
@@ -81,7 +81,7 @@
 	function wheel(event: MouseEvent) {
 		const direction = event.scroll?.direction;
 
-		if (!scroll || reduced || event.modifiers.shift) return;
+		if (!scroll || reduced_motion() || event.modifiers.shift) return;
 
 		if (direction !== 'up' && direction !== 'down') return;
 		event.stopPropagation();
