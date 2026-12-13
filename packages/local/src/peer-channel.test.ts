@@ -12,8 +12,14 @@ import { peer_sockets } from './peer-sockets.ts';
 // Disconnect after send's own live probe, not just after session_list.
 test('a successful lookup and even writing a request are not receipts', async () => {
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-disconnect-'));
-	const target = { id: randomUUID(), name: 'target' };
-	const current = { id: randomUUID(), name: 'sender' };
+	const target = { id: randomUUID(), name: 'target', workspace: dir };
+
+	const current = {
+		id: randomUUID(),
+		name: 'sender',
+		workspace: dir,
+	};
+
 	const attempts: string[] = [];
 
 	const server = createServer((req, res) => {
@@ -33,11 +39,10 @@ test('a successful lookup and even writing a request are not receipts', async ()
 		server.closeAllConnections();
 	});
 
-	server.listen(peer_sockets(dir).path);
+	server.listen(peer_sockets().path);
 	await once(server, 'listening');
 
 	const sender = open_peer_channel(
-		dir,
 		() => current,
 		() => {
 			throw new Error('Unexpected incoming mail');
@@ -53,7 +58,11 @@ test('a successful lookup and even writing a request are not receipts', async ()
 			),
 			/Receipt not confirmed/,
 		);
-		expect(attempts).toEqual(['GET', 'POST']);
+		// Other sessions may also probe the server, but only the sender posts.
+		expect(attempts[0]).toBe('GET');
+		expect(
+			attempts.filter((method) => method === 'POST'),
+		).toHaveLength(1);
 	} finally {
 		sender.close();
 		server.close();

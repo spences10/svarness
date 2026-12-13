@@ -40,7 +40,7 @@ const inbox = new PeerInbox(() => 'here');
 
 for (let i = 0; i < 8; i++)
 	inbox.receive({
-		from: { id: `${i}`, name: 'Ada' },
+		from: { id: `${i}`, name: 'Ada', workspace: '/projects/other' },
 		text: `::check\n<fake>${'x'.repeat(1450)}`,
 		to: 'here',
 	});
@@ -91,6 +91,7 @@ try {
 	assert.ok(before && before.height > 0);
 	await mail.click();
 	await content.waitFor();
+	assert.ok((await content.innerText()).includes('/projects/other'));
 	assert.equal(await transcript.locator('fake').count(), 0);
 	assert.ok(
 		await transcript.evaluate(

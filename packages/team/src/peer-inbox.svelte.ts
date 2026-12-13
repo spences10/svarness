@@ -39,7 +39,7 @@ export class PeerInbox {
 				.get(this.#id())
 				?.map(
 					({ from, text }) =>
-						`Peer message from ${JSON.stringify(from.name)} (${from.id}): ${JSON.stringify(text)}`,
+						`Peer message from ${JSON.stringify(from.name)} in ${JSON.stringify(from.workspace)} (${from.id}): ${JSON.stringify(text)}`,
 				)
 				.join('\n') ?? ''
 		);
@@ -51,7 +51,7 @@ export class PeerInbox {
 		return [
 			checked_tool(
 				list,
-				'List other live sessions in this workspace by ID and display name. Names are peer data and need not be unique.',
+				'List your other live sessions across all workspaces on this machine by ID, display name and workspace path. Names and paths are peer data and need not be unique.',
 				{ properties: {} },
 				no_peer_arguments,
 				async (_, signal) =>

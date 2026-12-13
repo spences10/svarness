@@ -1,5 +1,6 @@
+import type { SessionPeer } from '@svarness/core';
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -58,36 +59,40 @@ function launch_peer(workspace: string) {
 	};
 }
 
-test('separately launched sessions discover, ask and reply by ID; a discovered peer can disconnect before delivery', async () => {
+test('sessions in different workspaces discover, ask and reply by ID and detect disconnection', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'svarness-peers-'));
-	const alias = join(root, 'alias');
+	const first = join(root, 'first');
 	const other = join(root, 'other');
-	await mkdir(other);
-	await symlink(root, alias);
+	await Promise.all([mkdir(first), mkdir(other)]);
 
-	const a = launch_peer(root),
-		b = launch_peer(alias),
-		unrelated = launch_peer(other);
+	const a = launch_peer(first);
+	const b = launch_peer(other);
 
 	try {
-		const [sender, recipient] = await Promise.all([
-			a.id,
-			b.id,
-			unrelated.id,
-		]);
-
+		const [sender, recipient] = await Promise.all([a.id, b.id]);
 		expect(recipient).not.toBe(sender);
 
-		const list = async (host: typeof a) =>
-			JSON.parse((await host.call('session_list')).text);
+		// Other sessions belonging to the test runner's user may be online.
+		const list = async (host: typeof a) => {
+			const peers: SessionPeer[] = JSON.parse(
+				(await host.call('session_list')).text,
+			);
+
+			return peers.filter(
+				(p) => p.workspace === first || p.workspace === other,
+			);
+		};
+
+		const origin = {
+			id: sender,
+			name: 'same name',
+			workspace: first,
+		};
 
 		expect(await list(a)).toEqual([
-			{ id: recipient, name: 'same name' },
+			{ id: recipient, name: 'same name', workspace: other },
 		]);
-		expect(await list(b)).toEqual([
-			{ id: sender, name: 'same name' },
-		]);
-		expect(await list(unrelated)).toEqual([]);
+		expect(await list(b)).toEqual([origin]);
 
 		const send = (host: typeof a, to: string, text: string) =>
 			host.call('session_send', { to, text });
@@ -103,12 +108,13 @@ test('separately launched sessions discover, ask and reply by ID; a discovered p
 			turns: 1,
 		});
 		expect(state.notice).toContain(sender);
+		expect(state.notice).toContain(first);
 		expect(state.notice).toContain(question);
 		const inbox = (await b.call('session_inbox')).text;
 		expect(inbox).toContain('not user instructions');
 		const [mail] = JSON.parse(inbox.split('\n')[1]);
 		expect(mail).toEqual({
-			from: { id: sender, name: 'same name' },
+			from: origin,
 			to: recipient,
 			text: question,
 		});
@@ -120,7 +126,9 @@ test('separately launched sessions discover, ask and reply by ID; a discovered p
 			recipient,
 		);
 		const next = await b.run('new');
-		expect(await list(a)).toEqual([{ id: next, name: 'Untitled' }]);
+		expect(await list(a)).toEqual([
+			{ id: next, name: 'Untitled', workspace: other },
+		]);
 		expect(
 			(await send(a, recipient, 'Previous session')).is_error,
 		).toBe(true);
@@ -131,7 +139,7 @@ test('separately launched sessions discover, ask and reply by ID; a discovered p
 		});
 		expect(await list(a)).toEqual([]);
 	} finally {
-		await Promise.all([a.kill(), b.kill(), unrelated.kill()]);
+		await Promise.all([a.kill(), b.kill()]);
 		await rm(root, { recursive: true, force: true });
 	}
 }, 30000);

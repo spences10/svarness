@@ -89,11 +89,10 @@ function serve_unix(
 // A receiver pulls a single outstanding letter from its sender's socket.
 // The offer cannot supply a display name, message body, or tool invocation.
 export function open_peer_channel(
-	workspace: string,
 	current: () => SessionPeer,
 	receive: (mail: PeerLetter) => void,
 ): PeerChannel {
-	const { instance, path, online, request } = peer_sockets(workspace);
+	const { instance, path, online, request } = peer_sockets();
 	const outbox = new Map<string, PeerLetter>();
 	let closed = false;
 
@@ -153,7 +152,7 @@ export function open_peer_channel(
 			);
 
 			if (!targets.length)
-				throw new Error('Recipient is not online in this workspace.');
+				throw new Error('Recipient is not online.');
 
 			if (targets.length !== 1 || to === mail.from.id)
 				throw new Error('This session ID is open more than once.');

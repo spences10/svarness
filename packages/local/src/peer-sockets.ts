@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { lstatSync, mkdirSync } from 'node:fs';
 import { readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { node_fetch } from '@svarness/http';
@@ -10,6 +10,7 @@ export const peer_id = v.pipe(v.string(), v.uuid());
 export const peer_identity = v.strictObject({
 	id: peer_id,
 	name: v.pipe(v.string(), v.maxLength(200)),
+	workspace: v.pipe(v.string(), v.minLength(1), v.maxLength(4096)),
 });
 
 // A short socket path (including on macOS), outside the repository. Do not
@@ -33,17 +34,10 @@ function peer_directory() {
 	return dir;
 }
 
-export function peer_sockets(workspace: string) {
+export function peer_sockets() {
 	const dir = peer_directory();
-
-	const prefix =
-		createHash('sha256')
-			.update(realpathSync(workspace))
-			.digest('hex')
-			.slice(0, 24) + '-';
-
 	const instance = randomUUID();
-	const socket = (key: string) => join(dir, prefix + key);
+	const socket = (key: string) => join(dir, key);
 
 	// One connection per request, closed after its reply.
 	const request = (
@@ -70,15 +64,9 @@ export function peer_sockets(workspace: string) {
 		);
 
 	async function online(signal: AbortSignal) {
-		const probes = (await readdir(dir)).flatMap((file) => {
-			const key = file.slice(prefix.length);
-
-			return file.startsWith(prefix) &&
-				key !== instance &&
-				v.is(peer_id, key)
-				? [probe(key, signal)]
-				: [];
-		});
+		const probes = (await readdir(dir))
+			.filter((key) => key !== instance && v.is(peer_id, key))
+			.map((key) => probe(key, signal));
 
 		const results = await Promise.all(probes);
 		signal.throwIfAborted();
