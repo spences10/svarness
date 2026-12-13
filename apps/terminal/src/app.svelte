@@ -426,7 +426,7 @@
 			{/if}
 			<ComposerExtras
 				{theme}
-				error={feedback.error}
+				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
 				queue={agents.viewed ? undefined : chat.queue}
 				onedit={(id) => composer.edit_queued(id)}

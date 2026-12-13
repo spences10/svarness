@@ -102,6 +102,7 @@ export function create_state_reader(
 	settings: WireSettings,
 	names?: {
 		session_name?(): string;
+		save_error?(): string | undefined;
 		agent_parent?(): string | undefined;
 		saved_agent_name?(): string | undefined;
 		peer_notice?(): string;
@@ -128,7 +129,7 @@ export function create_state_reader(
 			activity_display: settings.activity_display,
 			reduce_motion: settings.reduce_motion,
 			run_started_at: chat.run_started_at ?? null,
-			error: chat.error ?? null,
+			error: names?.save_error?.() ?? chat.error ?? null,
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),
 			theme: settings.active_theme,
 			model: names?.model_name?.() ?? '',

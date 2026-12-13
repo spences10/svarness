@@ -161,8 +161,15 @@ it is not given. Settings are global except the
   compacts the file by itself.
 - Stored text is not encrypted. A reply that quotes a file stores the
   quote.
-- Each turn's changes and check result are saved with the data needed
-  to undo them. Raw tool payloads and credentials are not recorded.
+- The session saves a completed reply and its edits while extensions
+  report on changed files. It saves any report when the turn ends.
+  Quitting during a reply saves the text so far marked _Stopped._ A
+  save failure shows in the terminal and browser twin. The next save
+  retries it. A failed final save prints an error on exit.
+  [session-services.svelte.ts](../packages/app/src/session-services.svelte.ts),
+  [open-app.ts](../apps/terminal/src/open-app.ts).
+- Older sessions can still display saved check results. Raw tool
+  payloads and credentials are not recorded in the transcript.
 - Each module owns its tables in `packages/<module>/src/schema.sql`
   and upgrades by ordered migrations
   ([packages/history/src/migrations.ts](../packages/history/src/migrations.ts)).
