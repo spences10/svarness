@@ -30,18 +30,19 @@ From the page you can: read the transcript (Markdown, code,
 directives, diffs, checks, widgets, views, compaction cards), send
 messages (Enter sends, Shift+Enter adds a line; there is no Send
 button; during a reply Enter steers and Ctrl+Enter queues, see queue),
-edit or remove queued messages, type `/` to pick and run the slash
-commands that print a message or change a setting (see commands; Up
-and Down move, Tab completes, Enter runs, Esc closes, and the message
-shows under the conversation until the next send), stop a reply (Esc),
-attach images (drop or paste), undo the last turn (Ctrl+Z on an empty
-composer), see pinned widgets in a column beside the conversation,
-open the thinking block, open a command's output, answer a list the
-model offers (see ask-user), the project trust question (see trust) or
-whether to merge an agent's branch (Merge, Not now), dictate (hold
-Space; see talk), and open the [agent picker](agents.md) with
-`/agents` or by clicking the team status. History (`#/history`) lists
-saved agent sessions under their coordinators, including hidden
+[mention files and folders](mentions.md) with `@` and preview files
+with Ctrl+G, edit or remove queued messages, type `/` to pick and run
+the slash commands that print a message or change a setting (see
+commands; Up and Down move, Tab completes, Enter runs, Esc closes, and
+the message shows under the conversation until the next send), stop a
+reply (Esc), attach images (drop or paste), undo the last turn (Ctrl+Z
+on an empty composer), see pinned widgets in a column beside the
+conversation, open the thinking block, open a command's output, answer
+a list the model offers (see ask-user), the project trust question
+(see trust) or whether to merge an agent's branch (Merge, Not now),
+dictate (hold Space; see talk), and open the [agent picker](agents.md)
+with `/agents` or by clicking the team status. History (`#/history`)
+lists saved agent sessions under their coordinators, including hidden
 agents. Opening one resumes it as the session, like `/history` in the
 terminal, and returns to the chat. `#/usage` shows totals and a
 tool-time chart; `#/observability` shows overview, session and tool
@@ -89,8 +90,8 @@ Security:
   the token, `Content-Type: application/json` and a same-origin
   `Origin` if sent.
 - Actions are a fixed, validated list. The page cannot write files or
-  run commands except through them; it reads files only through
-  `/file`.
+  run commands except through them. `/api/mentions` lists workspace
+  paths. File previews use `/file`.
 - One of those actions runs a slash command from a fixed list (see
   commands) in the terminal's process, with no approval step. That
   includes commands that change settings (`/suggest`), the session

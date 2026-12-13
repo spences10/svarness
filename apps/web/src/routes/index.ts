@@ -8,7 +8,7 @@ import {
 	type ObservabilityReports,
 	type UsageScope,
 } from '@svarness/core';
-import type { EndedAgent } from '@svarness/view';
+import type { EndedAgent, MentionSource } from '@svarness/view';
 import type {
 	Action,
 	ContextBreakdown,
@@ -47,7 +47,8 @@ export type WebServices = TraceServices &
 		// The svarness version, for the splash.
 		version?(): string;
 		// A workspace file's text, through the same read tool the model uses.
-		read_file(path: string): Promise<string>;
+		read_file(path: string, signal?: AbortSignal): Promise<string>;
+		list_files?: MentionSource['list_files'];
 		// What filled the last request's context. Absent in the offline demo.
 		context_breakdown?(): ContextBreakdown | undefined;
 		// Aggregates over the observability log. Absent when it is not recorded.
@@ -93,6 +94,7 @@ export function usage_route(
 export async function file_route(
 	services: Pick<WebServices, 'read_file'>,
 	path: string | null,
+	signal?: AbortSignal,
 ): Promise<Routed> {
 	if (!path) return fail('path is required.', 400);
 
@@ -100,7 +102,7 @@ export async function file_route(
 		return {
 			status: 200,
 			type: plain,
-			body: await services.read_file(path),
+			body: await services.read_file(path, signal),
 		};
 	} catch (error) {
 		return fail(
@@ -122,6 +124,7 @@ export const api_paths: readonly string[] = [
 	'/api/trace/span',
 	'/api/context',
 	'/api/usage',
+	'/api/mentions',
 	'/file',
 ];
 
@@ -129,14 +132,32 @@ export const api_paths: readonly string[] = [
 export async function api_route(
 	services: WebServices,
 	url: URL,
+	signal = new AbortController().signal,
 ): Promise<Routed> {
 	const get = (name: string) => url.searchParams.get(name);
+
+	if (url.pathname === '/api/mentions' && services.list_files) {
+		try {
+			const result = await services.list_files(
+				get('directory') || '.',
+				signal,
+			);
+
+			return {
+				status: 200,
+				type: 'application/json',
+				body: JSON.stringify(result),
+			};
+		} catch {
+			return fail('Cannot list this directory.', 404);
+		}
+	}
 
 	if (url.pathname === '/api/history')
 		return archive_route(services, url);
 
 	if (url.pathname === '/file')
-		return file_route(services, get('path'));
+		return file_route(services, get('path'), signal);
 
 	if (is_observability_path(url.pathname))
 		return observability_route(services.observability, url);

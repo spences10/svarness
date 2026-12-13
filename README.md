@@ -53,8 +53,8 @@ Each line links to the page that describes it.
 
 - Slash commands, workspace tools and codemode:
   [commands](docs/commands.md).
-- `@` mentions of workspace files and folders:
-  [mentions](docs/mentions.md).
+- [Search files and folders with `@`](docs/mentions.md) in either
+  composer. Ctrl+G previews a file, Enter inserts its path.
 - Streaming Markdown with components (callouts, charts, trees,
   progress, details): [components](docs/components.md).
 - Image attachments: [images](docs/images.md).
