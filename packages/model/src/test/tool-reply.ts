@@ -9,6 +9,7 @@ import type {
 	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/core';
+import type { AgentContext } from '../agent-context.ts';
 import { bind_model } from '../protocol.ts';
 
 export function tool_call(
@@ -26,12 +27,13 @@ type ToolReplyOptions = Pick<
 	calls?: ToolCall[];
 	tools?: WorkspaceTools;
 	capabilities?: string;
+	agent?: () => AgentContext;
 };
 
 // Ask for one round of tools, if supplied, then finish with the given text.
 export async function tool_reply(
 	text: string,
-	{ calls, tools, capabilities, ...ports }: ToolReplyOptions,
+	{ calls, tools, capabilities, agent, ...ports }: ToolReplyOptions,
 ) {
 	const info = {
 		api: 'openai-responses',
@@ -59,6 +61,8 @@ export async function tool_reply(
 		},
 		tools,
 		capabilities,
+		undefined,
+		agent,
 	);
 
 	await model.reply({
