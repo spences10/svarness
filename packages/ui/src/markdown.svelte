@@ -98,10 +98,14 @@
 					child,
 					link_href,
 				)}<Link href={link_href(href_of(child))} fg={colors.link}
-					>{@render inline(child.children, child, flat)}</Link
-				>{#if target}<Span fg={theme.muted}
-						>{' (' + target + ')'}</Span
-					>{/if}{:else if role === 'image'}<Span fg={theme.muted}
+					>{@render inline(
+						child.children,
+						child,
+						flat,
+					)}{#if target}<Span fg={theme.muted}
+							>{' (' + target + ')'}</Span
+						>{/if}</Link
+				>{:else if role === 'image'}<Span fg={theme.muted}
 					>{'[image: ' + plain_text(child) + ']'}</Span
 				>{:else if role === 'break' || role === 'soft_break'}{flat
 					? ' '

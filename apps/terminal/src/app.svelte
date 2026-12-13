@@ -69,6 +69,7 @@
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
 	import JumpPill from './transcript/jump-pill.svelte';
+	import { use_links } from './transcript/links.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
 	import Transcript from './transcript/transcript.svelte';
 	import PinnedColumn from './widgets/pinned-column.svelte';
@@ -95,13 +96,16 @@
 	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
 
+	const feedback = new Feedback();
 	let panel = $state.raw<AppPanel>();
+	const show = (next?: AppPanel) => (panel = next);
+	const report = (message: string) => (feedback.error = message);
 
 	const pick = new PickFlow({
 		settings: () => settings,
 		models: () => models,
-		show: (next) => (panel = next),
-		report: (message) => (feedback.error = message),
+		show,
+		report,
 		notice: (text) => (feedback.notice = text),
 		logout: (id) => void command('/logout ' + id, ''),
 	});
@@ -111,16 +115,10 @@
 		close: panel_closed,
 	});
 
-	const feedback = new Feedback();
-
-	// Queued slash commands run here; the queue waits while the panel one
-	// opened is up, and goes on when it closes.
+	// Queued slash commands wait until the panel they opened closes.
 	let hold = false;
-
-	const queued = new PanelQueue(
-		() => panel,
-		(next) => (panel = next),
-	);
+	const queued = new PanelQueue(() => panel, show);
+	const links = use_links(get_services, report);
 
 	untrack(() => {
 		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
@@ -140,7 +138,7 @@
 			scroll.bottom();
 		},
 		get_services,
-		(message) => (feedback.error = message),
+		report,
 	);
 
 	let idle = $derived(chat.phase === 'idle');
@@ -162,8 +160,8 @@
 		{
 			composer: () => input,
 			theme: () => theme,
-			report: (message) => (feedback.error = message),
-			open_panel: (opened) => queued.open(opened),
+			report,
+			open_panel: queued.open,
 		},
 	);
 
@@ -369,6 +367,7 @@
 		/>
 		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
 			<scrollbox
+				onMouse={links}
 				flexGrow={1}
 				flexBasis={0}
 				minHeight={1}

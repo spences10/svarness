@@ -157,6 +157,56 @@ async function mount(
 	return ui;
 }
 
+test.each([48, 120])(
+	'reply links open on click, not drag, at %i columns',
+	async (width) => {
+		const chat = new Conversation({ model: answer });
+		const opened: string[] = [];
+		const url = 'https://github.com/chalk/ansi-regex';
+		chat.restore([
+			{
+				role: 'assistant',
+				text: `[package](${url}) [bad](javascript:alert)`,
+			},
+		]);
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				open_url: async (href) => (opened.push(href), true),
+			}),
+		});
+
+		try {
+			const rows = (await frame_with(ui, 'package')).split('\n');
+			const y = rows.findIndex((line) => line.includes('package'));
+			const x = rows[y].indexOf('package');
+			ui.renderer.copyToClipboardOSC52 = () => true;
+			await ui.mockMouse.drag(x, y, x + 3, y);
+			const bad = rows.findIndex((line) => line.includes('bad'));
+			await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
+			expect(opened).toEqual([]);
+			await ui.mockMouse.click(x, y);
+			expect(opened).toEqual([url]);
+
+			const target = rows.findIndex((line) =>
+				line.includes('github'),
+			);
+
+			await ui.mockMouse.click(
+				rows[target].indexOf('github'),
+				target,
+				MouseButton.LEFT,
+				{ modifiers: { ctrl: true } },
+			);
+			expect(opened).toEqual([url, url]);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
 test('right-click pastes once at the caret without sending or opening a panel', async () => {
 	const chat = new Conversation({ model: answer });
 	let reads = 0;

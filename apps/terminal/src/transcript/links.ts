@@ -1,0 +1,31 @@
+import type { AppServices } from '@svarness/app/services';
+import { safe_href } from '@svarness/views/runtime';
+import { getRenderer } from 'opentui-svelte';
+import { on_text_click } from '../primitives/text-click.ts';
+
+// Mouse reporting sends the click here instead of to the terminal's link handler.
+export function use_links(
+	services: () => AppServices | undefined,
+	report: (message: string) => void,
+) {
+	const renderer = getRenderer();
+
+	return on_text_click(
+		(href) => {
+			const app = services();
+
+			if (!app) return;
+			// A plain press leaves an empty selection. OpenTUI would consume
+			// the next Ctrl+click to extend it instead of sending a press.
+			renderer.clearSelection();
+
+			const url = safe_href(href);
+
+			if (!url) return;
+			void app.open_url(url).then((opened) => {
+				if (!opened) report('Could not open the browser.');
+			});
+		},
+		(x, y) => renderer.getLinkAt(x, y),
+	);
+}
