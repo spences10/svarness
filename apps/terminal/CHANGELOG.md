@@ -1,5 +1,41 @@
 # svarness
 
+## 0.10.0
+
+### Minor Changes
+
+- c15d342: Add Reduce motion to F2 in the terminal and browser. It
+  defaults to Off and preserves the saved splash and title spinner
+  choices.
+- 0a21681: Remove automatic post-edit commands, `/check`, the Check
+  command setting, the launch-time check argument and the check
+  widget. Existing results remain readable. Add checks to `case.json`
+  after `/eval save`.
+- b93426d: Preview workspace files in a terminal side panel with
+  syntax highlighting and rendered Markdown.
+
+### Patch Changes
+
+- 07111b8: Close cached model connections on quit so Codex sessions no
+  longer keep the terminal running.
+- 60e4919: Show colours instead of raw ANSI codes in check output in
+  the terminal and browser twin.
+- 6d34bd2: Show direct MCP calls with expandable results and JSON
+  syntax highlighting in the terminal and browser twin.
+- 3e3b3de: Match the terminal file preview to the menus, with a
+  rounded frame and shortcuts below the file.
+- 0768c55: Show long reply times in minutes and hours instead of a
+  single count of seconds.
+- 2202b11: Save replies before extension reports finish, keep
+  interrupted replies on quit and report failed session saves.
+- 591d24b: Unfold the `/` menu when it opens in the terminal and
+  browser. Filtering, selection and dismissal stay instant. Reduce
+  motion skips the animation.
+- 7d62d6b: Click a web link or its displayed URL in the terminal to
+  open your browser.
+- 0dd458c: Open files with spaces correctly from reply links and make
+  successful Read rows clickable.
+
 ## 0.9.0
 
 ### Minor Changes
