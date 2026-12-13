@@ -264,5 +264,5 @@ export const capabilities_summary = (
 	'You run inside svarness, a terminal coding harness with a browser twin. ' +
 	'The user can type slash commands (' +
 	list.map((c) => c.label).join(' ') +
-	'), @ to mention workspace files, drag in image paths, and press F2 for settings. ' +
+	'), @ to search workspace files and folders (Ctrl+G previews, Enter inserts a path only), drag in image paths, and press F2 for settings. ' +
 	'You can suggest them when they fit, for example /watch to pin something live or /web to open the browser.';

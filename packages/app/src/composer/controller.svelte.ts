@@ -1,5 +1,5 @@
 import type { Conversation, ImageAttachment } from '@svarness/core';
-import { steers } from '@svarness/view';
+import { insert_mention, steers } from '@svarness/view';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { composer_hint, set_draft } from '../composer.ts';
@@ -11,9 +11,8 @@ import {
 	remove_chip_before,
 } from './attachments.ts';
 import { Completions } from './completions.svelte.ts';
-import { RecipientDrafts } from './recipient-drafts.svelte.ts';
-import { insert_mention } from './mentions.ts';
 import type { PromptHistory } from './prompt-history.ts';
+import { RecipientDrafts } from './recipient-drafts.svelte.ts';
 
 // The composer's text box as the behaviour sees it; the terminal's textarea
 // fits it.
@@ -35,31 +34,29 @@ export type ComposerEditor = {
 	insert: (text: string) => void;
 };
 
-export type ComposerDeps<
-	W extends { query: string },
-	L,
-> = ComposerEditor & {
-	chat: () => Conversation;
-	agents: AgentNav;
-	feedback: Feedback;
-	prompts: PromptHistory;
-	cwd: () => string;
-	// A panel is up: the composer does not send.
-	panel: () => boolean;
-	// What the draft completes to for `/watch` and agent names.
-	watch: (draft: string) => W | undefined;
-	list_files: (directory: string) => L | undefined;
-	// Runs a slash command; `original` is the text it came from.
-	run: (text: string, original: string) => Promise<void>;
-	scroll_bottom: () => void;
-	// The "Enter during a reply" setting is Queue, not Steer.
-	enter_queues: () => boolean;
-};
+export type ComposerDeps<W extends { query: string }> =
+	ComposerEditor & {
+		chat: () => Conversation;
+		agents: AgentNav;
+		feedback: Feedback;
+		prompts: PromptHistory;
+		cwd: () => string;
+		// A panel is up: the composer does not send.
+		panel: () => boolean;
+		// What the draft completes to for `/watch` and agent names.
+		watch: (draft: string) => W | undefined;
+		files: () => boolean;
+		// Runs a slash command; `original` is the text it came from.
+		run: (text: string, original: string) => Promise<void>;
+		scroll_bottom: () => void;
+		// The "Enter during a reply" setting is Queue, not Steer.
+		enter_queues: () => boolean;
+	};
 
 // The composer's behaviour: the draft and its caret, the images attached to
 // it, the pickers it opens, recalling and requeueing prompts, and sending.
 // It drives the text box through `ComposerInput` and draws nothing.
-export class Composer<W extends { query: string }, L> {
+export class Composer<W extends { query: string }> {
 	draft = $state('');
 	caret = $state(0);
 	// The draft a picker was dismissed on; it stays closed until it changes.
@@ -71,11 +68,11 @@ export class Composer<W extends { query: string }, L> {
 	get back() {
 		return this.#recipients.current.back;
 	}
-	readonly completions: Completions<W, L>;
+	readonly completions: Completions<W>;
 	readonly chips = $derived(this.attached.chips(this.draft));
-	readonly #deps: ComposerDeps<W, L>;
+	readonly #deps: ComposerDeps<W>;
 
-	constructor(deps: ComposerDeps<W, L>) {
+	constructor(deps: ComposerDeps<W>) {
 		this.#deps = deps;
 		this.#recipients = new RecipientDrafts(deps);
 
@@ -85,7 +82,7 @@ export class Composer<W extends { query: string }, L> {
 			dismissed: () => this.dismissed,
 			blocked: () => !!deps.feedback.busy || deps.panel(),
 			watch: deps.watch,
-			list_files: deps.list_files,
+			files: deps.files,
 		});
 	}
 
@@ -173,10 +170,10 @@ export class Composer<W extends { query: string }, L> {
 		set_draft(this.#input, text);
 	}
 
-	dismiss_picker() {
+	dismiss_picker = () => {
 		this.dismissed = this.draft;
 		this.#input.focus();
-	}
+	};
 
 	complete_command(option: Choice) {
 		const input = this.#input;
@@ -196,16 +193,16 @@ export class Composer<W extends { query: string }, L> {
 		this.#input.focus();
 	}
 
-	choose_file(option: Choice) {
+	choose_file = (path: string, browse: boolean) => {
 		const mention = this.completions.mention;
 
 		if (!mention) return;
-		const next = insert_mention(this.draft, mention, option.id);
+		const next = insert_mention(this.draft, mention, path, browse);
 		set_draft(this.#input, next.text, next.caret);
 
-		if (!option.id.endsWith('/')) this.dismissed = next.text;
+		if (!browse) this.dismissed = next.text;
 		this.#input.focus();
-	}
+	};
 
 	// A pasted or dropped path to an image becomes a chip instead of text.
 	paste(event: { bytes: Uint8Array; preventDefault(): void }) {

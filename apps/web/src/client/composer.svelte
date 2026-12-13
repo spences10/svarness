@@ -14,6 +14,7 @@
 	import type {
 		UploadImage,
 		WireCommand,
+		WireMessage,
 		WirePick,
 	} from '../wire/index.ts';
 	import { finalize, type Held } from './attach.ts';
@@ -23,10 +24,12 @@
 		client_extensions,
 		MountedClientExtensions,
 	} from './extensions/index.ts';
+	import FileMentions from './file-mentions.svelte';
 	import { textarea_hidden } from './textarea-hidden.ts';
 
 	let {
 		draft = new BrowserDraft(),
+		messages = [],
 		busy,
 		status,
 		suggestion,
@@ -46,6 +49,7 @@
 		onkey,
 	}: {
 		draft?: BrowserDraft;
+		messages?: readonly WireMessage[];
 		busy: boolean;
 		// What the app is doing, on the left of the top border as in the
 		// terminal (status_words); "Ready" shows nothing.
@@ -78,7 +82,8 @@
 		onpickclose: () => void;
 	} = $props();
 
-	let box: HTMLTextAreaElement | undefined;
+	let box = $state<HTMLTextAreaElement>();
+	let mentions = $state<FileMentions>();
 	let chosen = $state<ChosenListView>();
 
 	// The draft's lines the box cannot show.
@@ -288,6 +293,15 @@
 		close={onpickclose}
 		focus={() => box?.focus()}
 	/>
+	{#if !pick && !picking.open && box}
+		<FileMentions
+			bind:this={mentions}
+			{box}
+			text={draft.text}
+			{messages}
+			set={set_draft}
+		/>
+	{/if}
 	{#if picking.open && !pick}
 		<CommandPicker
 			title="Commands"
@@ -343,6 +357,7 @@
 				onbeforeinput={() => picking.edited()}
 				onkeydown={(event) => {
 					if (
+						(!event.isComposing && mentions?.key(event)) ||
 						extensions.key(event) ||
 						picker_key(event) ||
 						turn_key(event)

@@ -55,6 +55,7 @@ catalog:
   '@types/ws': ^8.18.1
   ansi-regex: ^6.6.0
   es-module-lexer: ^3.0.0
+  ignore: ^7.0.8
   mdsvex: ^1.1.0
   opentui-svelte: 0.0.2
   opentype.js: ^2.0.0

@@ -25,6 +25,9 @@ export const edit: Step = async (ctx) => {
 			? `Updated \`greet.ts\` to greet by name. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
 			: `${result}\n\n`,
 	);
+	await say(
+		'Try `@grt` in either composer. Ctrl+G previews the file, Enter inserts its path, and Esc closes the picker.\n\n',
+	);
 	await say(next());
 };
 

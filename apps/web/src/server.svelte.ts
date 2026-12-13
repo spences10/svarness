@@ -299,9 +299,9 @@ export async function start_web({
 		if (req.method !== 'GET') return text('Method not allowed.', 405);
 
 		if (api_paths.includes(url.pathname)) {
-			const { status, type, body } = await api_route(services, url);
+			const res = await api_route(services, url, req.signal);
 
-			return respond(body, status, type);
+			return respond(res.body, res.status, res.type);
 		}
 
 		switch (url.pathname) {

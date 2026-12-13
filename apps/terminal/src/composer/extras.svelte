@@ -4,6 +4,7 @@
 		type Attachment,
 	} from '@svarness/app/composer/attachments';
 	import type { Conversation } from '@svarness/core';
+	import MentionSummary from '@svarness/ui/mention-summary.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
 	import { queue_rows, type Theme } from '@svarness/view';
 	import { use_dimensions } from '../dimensions.ts';
@@ -13,10 +14,12 @@
 		theme,
 		error,
 		chips,
+		draft,
 		queue,
 		onedit,
 		onremove,
 	}: {
+		draft: string;
 		theme: Theme;
 		error: string;
 		chips: readonly Attachment[];
@@ -28,6 +31,11 @@
 	const dimensions = use_dimensions();
 </script>
 
+{#if draft}<MentionSummary
+		{draft}
+		width={dimensions.width}
+		{theme}
+	/>{/if}
 {#if error}<Text fg={theme.danger} content={error} />{/if}
 {#if queue}
 	<QueueList

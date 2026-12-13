@@ -38,13 +38,13 @@ export type WorktreeResult = {
 
 export type Git = (...args: string[]) => Promise<string>;
 
-export function git_in(cwd: string): Git {
+export function git_in(cwd: string, signal?: AbortSignal): Git {
 	return (...args) =>
 		new Promise((resolve, reject) => {
 			execFile(
 				'git',
 				args,
-				{ cwd, maxBuffer: 16_777_216, env: git_env() },
+				{ cwd, signal, maxBuffer: 16_777_216, env: git_env() },
 				(error, stdout, stderr) => {
 					if (error)
 						reject(new Error(stderr.trim() || error.message));

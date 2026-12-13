@@ -413,6 +413,16 @@ test('/api/usage returns session and workspace totals and rejects other scopes',
 	expect((await s.get('/api/usage?scope=all')).status).toBe(400);
 });
 
+test('mention discovery requires the twin cookie and scopes to the requested directory', async () => {
+	const s = await open();
+	const path = '/api/mentions?directory=my%20docs';
+	expect((await fetch(s.origin + path)).status).toBe(401);
+	expect(await (await s.get(path)).json()).toEqual({
+		entries: ['my docs/hello.ts'],
+		omitted: false,
+	});
+});
+
 test('/file serves a workspace file as plain text behind the token, and reports a denied read', async () => {
 	const s = await open(scripted('x'));
 	const ok = await s.get('/file?path=README.md');

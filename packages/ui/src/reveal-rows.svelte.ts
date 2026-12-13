@@ -3,8 +3,43 @@ import { Tween } from 'svelte/motion';
 import { get_primitives } from './primitives.ts';
 
 // Match Settings' pace, capped for long logs.
-export const row_duration = (rows: number) =>
-	Math.min(200, rows * 20);
+const row_duration = (rows: number) => Math.min(200, rows * 20);
+
+// Unfold a newly mounted picker once. Filtering or navigating finishes
+// the opening immediately, without delaying the selection or starting over.
+export function opening_rows(
+	eligible: () => boolean,
+	total: () => number,
+) {
+	const primitives = get_primitives();
+
+	const animate = $derived(
+		eligible() && !primitives.reduced_motion(),
+	);
+
+	let opening = $state.raw<Tween<number>>();
+
+	onMount(() => {
+		if (!animate || total() < 2) return;
+		let target = $state(1);
+
+		const count = Tween.of(() => target, {
+			get duration() {
+				return animate ? row_duration(target - 1) : 0;
+			},
+		});
+
+		opening = count;
+		target = total();
+
+		return () => void count.set(target, { duration: 0 });
+	});
+
+	return () =>
+		animate && opening && opening.current < opening.target
+			? Math.round(opening.current)
+			: total();
+}
 
 // Animate the disclosure, not the output stream. New lines in an open
 // command appear immediately.

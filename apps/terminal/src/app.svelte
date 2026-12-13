@@ -33,6 +33,7 @@
 		newest_in_reply,
 		pin_layout,
 	} from '@svarness/app/widgets/pins';
+	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import {
 		output_key,
 		panel_theme,
@@ -48,7 +49,6 @@
 	import ComposerBox from './composer/box.svelte';
 	import CommandPicker from './composer/command-picker.svelte';
 	import ComposerExtras from './composer/extras.svelte';
-	import MentionPicker from './composer/mention-picker.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import {
@@ -143,7 +143,6 @@
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
 	let listed = $derived(commands_now(idle));
-
 	let shown = $derived(agents.conversation ?? chat);
 
 	const clipboard = use_clipboard(get_services, () => ({
@@ -214,7 +213,7 @@
 		watch: (text) =>
 			completion_at(text, chat.sources) ??
 			agent_completion(text, agents.rows),
-		list_files: (dir) => services?.list_files(dir),
+		files: () => !!services,
 		run: command,
 		scroll_bottom: () => scroll.bottom(),
 		enter_queues: () => settings.enter_reply === 'queue',
@@ -297,7 +296,6 @@
 		if (!input.isDestroyed) input.focus();
 	}
 
-	// A panel that reports what it did, or why it failed.
 	function panel_closed(message?: string, failed?: boolean) {
 		panel = undefined;
 
@@ -402,7 +400,7 @@
 					theme={framed}
 					onchoose={choose}
 					oncomplete={(o) => composer.complete_command(o)}
-					onclose={() => composer.dismiss_picker()}
+					onclose={composer.dismiss_picker}
 				/>
 			{:else if composer.completions.watching}
 				<CommandPicker
@@ -412,20 +410,22 @@
 					theme={framed}
 					onchoose={(o) => composer.complete_watch(o)}
 					oncomplete={(o) => composer.complete_watch(o)}
-					onclose={() => composer.dismiss_picker()}
+					onclose={composer.dismiss_picker}
 				/>
-			{:else if composer.completions.mention && composer.completions.listing}
+			{:else if composer.completions.mention && services}
 				<MentionPicker
-					listing={composer.completions.listing}
-					directory={composer.completions.directory ?? ''}
-					query={composer.completions.mention.query}
+					mention={composer.completions.mention}
+					source={services}
+					messages={shown.messages}
+					{dimensions}
 					theme={framed}
-					onchoose={(o) => composer.choose_file(o)}
-					onclose={() => composer.dismiss_picker()}
+					onchoose={composer.choose_file}
+					onclose={composer.dismiss_picker}
 				/>
 			{/if}
 			<ComposerExtras
 				{theme}
+				draft={composer.completions.visible ? '' : composer.draft}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
 				queue={agents.viewed ? undefined : chat.queue}

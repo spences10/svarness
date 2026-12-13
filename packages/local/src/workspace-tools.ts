@@ -35,6 +35,7 @@ import {
 	write_bytes,
 } from './file-checks.ts';
 import { file_text, read_file } from './file-read.ts';
+import { mention_files } from './mention-files.ts';
 import { for_model, fs_error } from './read-failure.ts';
 
 // The names in a folder, sorted, folders with a trailing slash. A symlink
@@ -117,13 +118,6 @@ export async function create_workspace_tools(
 		}
 	}
 
-	const list_files = (path: string, signal: AbortSignal) =>
-		plain(() => {
-			signal.throwIfAborted();
-
-			return list_directory(locate(path), signal);
-		});
-
 	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
 		read: (path, signal) =>
 			for_model('read', path, signal, () =>
@@ -134,7 +128,12 @@ export async function create_workspace_tools(
 				'list',
 				path,
 				signal,
-				() => list_files(path, signal),
+				() =>
+					plain(() => {
+						signal.throwIfAborted();
+
+						return list_directory(locate(path), signal);
+					}),
 			);
 
 			if (omitted) entries.push('[listing truncated]');
@@ -285,7 +284,9 @@ export async function create_workspace_tools(
 	return {
 		...files,
 		writer,
-		list_files,
+		// Only the composer needs recursive search. The list tool stays shallow.
+		list_files: (directory: string, signal: AbortSignal) =>
+			mention_files(root, locate(directory), signal),
 		codemode: run_codemode.bind(undefined, files),
 		// Same limits as codemode; resolves to the script's JSON return value.
 		view_script: (code: string, signal: AbortSignal) =>

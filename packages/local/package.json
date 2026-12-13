@@ -8,6 +8,7 @@
 		"@earendil-works/pi-codemode": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/http": "workspace:*",
+		"ignore": "catalog:",
 		"valibot": "catalog:",
 		"which": "catalog:"
 	},

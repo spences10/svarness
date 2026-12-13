@@ -806,30 +806,50 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	}
 });
 
-test.each([48, 120])(
-	'the slash menu unfolds only on opening and respects Reduce motion at %i columns',
-	async (width) => {
+test.each(
+	[48, 120].flatMap((width) => [
+		{
+			width,
+			key: '/',
+			first: '/help',
+			second: '/settings',
+			last: '/resume ·',
+		},
+		{ width, key: '@', first: 'a.ts', second: 'b.ts', last: 'h.ts' },
+	]),
+)(
+	'$key unfolds only on opening and respects Reduce motion at $width columns',
+	async ({ width, key, first, second, last }) => {
 		const chat = new Conversation({ model: answer });
 		const settings = new Settings();
-		const ui = await mount(chat, { width, settings });
+
+		const ui = await mount(chat, {
+			width,
+			settings,
+			services: services({
+				async list_files() {
+					return {
+						entries: Array.from('abcdefgh', (name) => name + '.ts'),
+						omitted: false,
+					};
+				},
+			}),
+		});
+
 		const keys = ui.mockInput;
 
 		try {
-			await keys.typeText('/');
-			expect(await frame_with(ui, '› /help')).not.toContain(
-				'/resume ·',
-			);
+			await keys.typeText(key);
+			expect(await frame_with(ui, '› ' + first)).not.toContain(last);
 			keys.pressArrow('down');
-			expect(await frame_with(ui, '› /settings')).toContain(
-				'/resume ·',
-			);
+			expect(await frame_with(ui, '› ' + second)).toContain(last);
 			keys.pressEscape();
-			await ui.waitForFrame((s) => !s.includes('/help ·'));
+			await ui.waitForFrame((s) => !s.includes(last));
 			keys.pressBackspace();
 			await ui.renderOnce();
 			settings.set('reduce_motion', 'on');
-			await keys.typeText('/');
-			expect(await frame_with(ui, '› /help')).toContain('/resume ·');
+			await keys.typeText(key);
+			expect(await frame_with(ui, '› ' + first)).toContain(last);
 		} finally {
 			await ui.dispose();
 			chat.dispose();
@@ -984,6 +1004,66 @@ test('Tab completes /eval without running it; Enter shows usage', async () => {
 		chat.dispose();
 	}
 });
+
+test.each([48, 132])(
+	'fuzzy file picker previews only on request at %i columns',
+	async (width) => {
+		const chat = new Conversation({ model: answer });
+		const reads: string[] = [];
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				async list_files() {
+					return {
+						entries: [
+							'src/command-picker.ts',
+							'docs/command-picker.md',
+						],
+						omitted: false,
+					};
+				},
+				async read_file(path) {
+					reads.push(path);
+
+					return 'const preview = true;';
+				},
+			}),
+		});
+
+		const keys = ui.mockInput;
+
+		try {
+			await keys.typeText('@cmdpick');
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('› command-picker.ts') && s.includes('src/'),
+			);
+			expect(reads).toEqual([]);
+			keys.pressKey('g', { ctrl: true });
+			await ui.waitForFrame((s) =>
+				s.includes('const preview = true;'),
+			);
+			keys.pressArrow('down');
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('› command-picker.md') &&
+					!s.includes('const preview'),
+			);
+			keys.pressEnter();
+			await ui.waitForFrame(
+				(s) =>
+					s.includes('@docs/command-picker.md') &&
+					!s.includes('Workspace files'),
+			);
+			expect(reads).toEqual(['src/command-picker.ts']);
+			expect(chat.messages).toHaveLength(0);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
 
 test('file picker navigates folders and inserts a quoted reference without sending', async () => {
 	const directories: string[] = [],

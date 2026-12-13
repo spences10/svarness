@@ -50,6 +50,10 @@ export async function open_test_web(
 		...routes,
 		services: {
 			usage: () => test_usage,
+			list_files: async (dir) => ({
+				entries: [dir + '/hello.ts'],
+				omitted: false,
+			}),
 			read_file: async (path) => {
 				if (path.includes('secret'))
 					throw new Error('Denied: ' + path);

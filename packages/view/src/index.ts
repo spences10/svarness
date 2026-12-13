@@ -1,6 +1,10 @@
 // Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
 export { bar, sparkline } from './bars.ts';
 
+export * from './mentions.ts';
+
+export * from './mention-search.ts';
+
 export {
 	reply_activity,
 	type ActivityChange,

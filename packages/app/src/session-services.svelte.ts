@@ -146,9 +146,14 @@ function tool_services(
 	desktop: Desktop,
 	signal: AbortSignal,
 ): Desktop & Pick<AppServices, 'list_files' | 'read_file'> {
+	const until_closed = (request?: AbortSignal) =>
+		request ? AbortSignal.any([signal, request]) : signal;
+
 	return {
-		list_files: (dir) => tools.list_files(dir, signal),
-		read_file: (path) => tools.read(path, signal),
+		list_files: (dir, request) =>
+			tools.list_files(dir, until_closed(request)),
+		read_file: (path, request) =>
+			tools.read(path, until_closed(request)),
 		...desktop,
 	};
 }

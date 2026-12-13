@@ -74,6 +74,7 @@ export type AppServices = {
 	new_session(): void;
 	list_files(
 		directory: string,
+		signal?: AbortSignal,
 	): Promise<{ entries: string[]; omitted: boolean }>;
 	// The context files and skills the model gets. Absent in the offline demo.
 	agent_info?(): AgentInfo;
@@ -82,8 +83,8 @@ export type AppServices = {
 	// What filled the last request's context, scaled to its real size. Absent
 	// in the offline demo, and before the first request.
 	context_breakdown?(): ContextBreakdown | undefined;
-	// A workspace file's text for the browser twin.
-	read_file(path: string): Promise<string>;
+	// Text for transcript links and explicit previews on either screen.
+	read_file(path: string, signal?: AbortSignal): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
 	web(): Promise<string>;
 	// The browser twin's private URL while it is running; absent before /web.

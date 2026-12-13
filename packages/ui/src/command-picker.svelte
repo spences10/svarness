@@ -4,10 +4,8 @@
 		type PickerOption,
 		type ThemeColors,
 	} from '@svarness/view';
-	import { onMount } from 'svelte';
-	import { Tween } from 'svelte/motion';
 	import { get_primitives } from './primitives.ts';
-	import { row_duration } from './reveal-rows.svelte.ts';
+	import { opening_rows } from './reveal-rows.svelte.ts';
 
 	let {
 		options,
@@ -43,36 +41,14 @@
 		onclose?: () => void;
 	} = $props();
 
-	const { Box, Text, Span, reduced_motion } = get_primitives();
+	const { Box, Text, Span } = get_primitives();
 
-	const animate = $derived(
-		animate_open && selected === 0 && !reduced_motion(),
+	const count = opening_rows(
+		() => animate_open && selected === 0,
+		() => options.length,
 	);
 
-	let opening = $state.raw<Tween<number>>();
-
-	onMount(() => {
-		if (!animate || options.length < 2) return;
-		let target = $state(1);
-
-		const count = Tween.of(() => target, {
-			// Typing or moving the selection finishes the reveal immediately.
-			get duration() {
-				return animate ? row_duration(target - 1) : 0;
-			},
-		});
-
-		opening = count;
-		target = options.length;
-
-		return () => void count.set(target, { duration: 0 });
-	});
-
-	const visible = $derived(
-		opening && opening.current < opening.target
-			? options.slice(0, Math.round(opening.current))
-			: options,
-	);
+	const visible = $derived(options.slice(0, count()));
 </script>
 
 {#snippet rows()}

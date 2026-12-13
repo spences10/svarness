@@ -250,6 +250,7 @@
 				/>
 				<Composer
 					bind:this={composer}
+					messages={session.messages}
 					panel_hint={session.viewing ? agent_view_hint_text : ''}
 					agent_name={viewing_row?.name ??
 						session.viewing ??
