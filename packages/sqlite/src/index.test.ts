@@ -139,6 +139,26 @@ test('a failing schema leaves nothing recorded', () => {
 	apply_schema(db, 'a', 1, 'CREATE TABLE a (x)');
 });
 
+test('a failed commit rolls back and a retry can still nest writes', () => {
+	using db = open_database(':memory:');
+	db.exec(`
+		CREATE TABLE parent (id INTEGER PRIMARY KEY);
+		CREATE TABLE child (id INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED);
+	`);
+
+	const insert = db.transaction(() =>
+		db.exec('INSERT INTO child VALUES (1)'),
+	);
+
+	const save = db.transaction(insert);
+
+	expect(save).toThrow('FOREIGN KEY constraint failed');
+	expect(db.prepare('SELECT id FROM child').values()).toEqual([]);
+	db.exec('INSERT INTO parent VALUES (1)');
+	save();
+	expect(db.prepare('SELECT id FROM child').values()).toEqual([[1]]);
+});
+
 test('a write waits for another process holding the write lock', async () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-sqlite-'));
 	const path = join(dir, 'state.db');
