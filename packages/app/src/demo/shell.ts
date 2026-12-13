@@ -32,7 +32,7 @@ export const shell: Step = async (ctx) => {
 
 	await say(
 		[
-			'Each command stays in place as it finishes. Click it for output, or press Ctrl+O for the newest output. Click the output to close it, or drag to select text. F2 → Appearance → Reduce motion opens and closes rows without animation.',
+			'Each command stays in place as it finishes. Click it for output, or press Ctrl+O for the newest output. Click the output to close it, or drag to select text. F2 → Appearance → Reduce motion skips the animation here and when you open the / menu.',
 			'',
 			'- A command runs at once, as you, with your network access. Esc stops the turn.',
 			'- Hidden env vars (F2) lists the variables taken out of its environment, such as tokens and keys.',
