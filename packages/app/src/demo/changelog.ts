@@ -9,13 +9,13 @@ export function make_changelog(versions = 130) {
 		'`/history` search across saved sessions',
 		'a copy action on code blocks',
 		'themes can be switched while a reply streams',
-		'a progress bar for long checks',
+		'a progress bar for long tasks',
 	];
 
 	const fixed = [
 		'the composer lost its draft after a theme change',
 		'a long diff line pushed the scrollbar off screen',
-		'a failed check kept showing the previous output',
+		'a failed command kept showing the previous output',
 		'the file picker skipped folders with spaces in the name',
 		'a queued message was sent twice after a stop',
 		'the usage line showed a stale count after resume',
@@ -24,12 +24,12 @@ export function make_changelog(versions = 130) {
 	];
 
 	const changed = [
-		'check output keeps the last 40 lines',
+		'command output keeps the last 40 lines',
 		'settings are saved after every change',
 		'the settings panel opens on the last changed row',
 		'directives render while their body is still streaming',
 		'file reads accept larger files',
-		'the status bar shows the check command',
+		'the status bar shows the current model',
 	];
 
 	const pick = (list: string[], i: number, k: number) =>

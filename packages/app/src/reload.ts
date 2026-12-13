@@ -72,9 +72,13 @@ export async function until_stopped(
 // /reload, as a command result: once the app has cleared the command line it
 // stops waiting, and main() builds the app again in the same terminal.
 export function reload_command(
-	services: Pick<AppServices, 'current_session'> | undefined,
+	services:
+		| Pick<AppServices, 'current_session' | 'flush_session'>
+		| undefined,
 ): Extract<ExtensionResult, { kind: 'done' }> {
 	if (!services) throw new Error('/reload is unavailable.');
+	// A failed save must not tear down the only copy of the conversation.
+	services.flush_session?.();
 
 	return {
 		kind: 'done',

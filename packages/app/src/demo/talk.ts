@@ -37,7 +37,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 			`::progress(value=1, max=${num('providers')}, label="Tour steps")`,
 			'',
 			':::details(summary="How the tour works")',
-			'Only the model is scripted. Files, checks, widgets and storage are real, in a temporary folder.',
+			'Only the model is scripted. Files, widgets and storage are real, in a temporary folder.',
 			':::',
 			'',
 			'Usage so far, read live from telemetry:',

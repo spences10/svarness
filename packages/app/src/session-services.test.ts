@@ -11,16 +11,16 @@ import {
 import { memory_writer } from '@svarness/core/testing';
 import { open_history } from '@svarness/history';
 import { open_settings } from '@svarness/settings';
-import { Settings } from './settings/settings.svelte.ts';
-import { choose_model } from './model-choices.ts';
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { bind_session_services } from './session-services.svelte.ts';
+import { choose_model } from './model-choices.ts';
 import { capture_reload, reopen_session } from './reload.ts';
+import { bind_session_services } from './session-services.svelte.ts';
+import { Settings } from './settings/settings.svelte.ts';
 
 function open_stores(path: string) {
 	const db = open_database(path);
@@ -435,7 +435,134 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 	});
 });
 
-test('a resumed session shows its edits and check where they happened', async () => {
+function recording_session(
+	model: ChatModel,
+	report?: () => Promise<string>,
+) {
+	const stores = open_stores(':memory:');
+	const { writer } = memory_writer();
+	const chat = new Conversation({ model, writer, report });
+
+	const session = bind_session_services(
+		chat,
+		stores,
+		'/project',
+		tools,
+	);
+
+	const id = session.services.current_session();
+	const saved = () => stores.history.load('/project', id);
+	let closed = false;
+
+	function close() {
+		if (closed) return;
+		closed = true;
+
+		try {
+			session.dispose();
+		} finally {
+			chat.dispose();
+		}
+	}
+
+	onTestFinished(() => {
+		try {
+			close();
+		} finally {
+			stores.db.close();
+		}
+	});
+
+	return {
+		chat,
+		close,
+		saved,
+		db: stores.db,
+		services: session.services,
+	};
+}
+
+test('a reply and its steered edit are saved while the extension report is still pending', async () => {
+	const started = Promise.withResolvers<void>();
+	const report = Promise.withResolvers<string>();
+
+	const { chat, saved } = recording_session(
+		{
+			async reply({ on_change, on_event, steer }) {
+				await on_change!({ path: 'a.ts', contents: 'new' });
+				steer!();
+				on_event({ type: 'text', delta: 'Finished.' });
+			},
+		},
+		() => {
+			started.resolve();
+
+			return report.promise;
+		},
+	);
+
+	const turn = chat.send('edit');
+	chat.enqueue('also this', undefined, 'steer');
+	await started.promise;
+	expect(saved()?.map((m) => m.text)).toEqual([
+		'edit',
+		'_Created `a.ts`._',
+		'also this',
+		'Finished.',
+	]);
+	report.resolve('No diagnostics.');
+	await turn;
+	expect(saved()?.at(-1)?.text).toContain('No diagnostics.');
+});
+
+test('quitting mid-reply saves the visible text as stopped without waiting for the model', async () => {
+	const gate = Promise.withResolvers<void>();
+
+	const { chat, close, saved } = recording_session({
+		async reply({ on_event }) {
+			on_event({ type: 'text', delta: 'Partial' });
+			await gate.promise;
+			on_event({ type: 'text', delta: 'late' });
+		},
+	});
+
+	const turn = chat.send('hello');
+	close();
+	gate.resolve();
+	await turn;
+	expect(saved()?.map((m) => m.text)).toEqual([
+		'hello',
+		'Partial\n\n_Stopped._',
+	]);
+});
+
+const answered: ChatModel = {
+	async reply({ on_event }) {
+		on_event({ type: 'text', delta: 'answer' });
+	},
+};
+
+test('a failed autosave is visible, prevents switching and is retried without losing the turn', async () => {
+	const { chat, db, saved, services } = recording_session(answered);
+	db.exec('PRAGMA query_only = ON');
+	await chat.send('hello');
+	expect(services.save_error?.()).toContain('Session save failed');
+	expect(() => services.new_session()).toThrow('Session save failed');
+	expect(chat.messages).toHaveLength(2);
+	db.exec('PRAGMA query_only = OFF');
+	services.list_sessions();
+	expect(services.save_error?.()).toBeUndefined();
+	expect(saved()?.at(-1)?.text).toBe('answer');
+});
+
+test('a failed final save reaches the caller even after a failed autosave', async () => {
+	const { chat, db, close } = recording_session(answered);
+	db.exec('PRAGMA query_only = ON');
+	await chat.send('hello');
+	expect(() => close()).toThrow('Session save failed');
+});
+
+test('a resumed session shows edits where they happened, including a saved check from an older session', async () => {
 	const stores = open_stores(':memory:');
 	const { writer } = memory_writer({ 'a.ts': 'one' });
 
@@ -447,16 +574,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 		},
 	};
 
-	const chat = new Conversation({
-		model,
-		writer,
-		checker: async () => ({
-			command: 'pnpm test',
-			exitCode: 0,
-			output: '',
-		}),
-		check: () => ['pnpm', 'test'],
-	});
+	const chat = new Conversation({ model, writer });
 
 	const session = bind_session_services(
 		chat,
@@ -467,7 +585,10 @@ test('a resumed session shows its edits and check where they happened', async ()
 
 	try {
 		await chat.send('go');
-		const original = chat.messages.at(-1)!.text;
+		const legacy = chat.messages.at(-1)!;
+		legacy.check = { command: 'pnpm test', exitCode: 0, output: '' };
+		legacy.text += '\n\n::check\n\n';
+		const original = legacy.text;
 		const [{ id }] = session.services.list_sessions();
 		session.services.new_session();
 		expect(chat.messages).toEqual([]);

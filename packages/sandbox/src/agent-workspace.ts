@@ -11,10 +11,7 @@ import type { BoxCopy, BoxPlace } from '@svarness/model';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
-import {
-	create_sandbox_checker,
-	create_sandbox_runner,
-} from './runner.ts';
+import { create_sandbox_runner } from './runner.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_sandbox_tools } from './tools.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
@@ -33,7 +30,7 @@ export type SandboxOpenOptions = {
 
 /**
  * The ports of a conversation whose tools run in `sandbox`: the file
- * tools, writer, shell, check and views. `sandbox: true` tells the team
+ * tools, writer, shell and views. `sandbox: true` tells the team
  * that none of them runs on this machine.
  */
 export function create_sandbox_ports(sandbox: Sandbox) {
@@ -42,7 +39,6 @@ export function create_sandbox_ports(sandbox: Sandbox) {
 	return {
 		writer: tools.writer,
 		shell: create_sandbox_runner(sandbox),
-		checker: create_sandbox_checker(sandbox),
 		views: { run: tools.view_script },
 		tools: {
 			read: tools.read,

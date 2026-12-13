@@ -50,6 +50,9 @@ export type AppServices = {
 	// The current session's title, or '' before it has one. Reactive: it
 	// follows /name, automatic naming and a change of session.
 	session_name?(): string;
+	// The most recent failed session save, until the next successful save.
+	save_error?(): string | undefined;
+	flush_session?(): void;
 	peer_notice?(): string;
 	session_title(): { title: string; source: TitleSource } | undefined;
 	// Names the current session, so later saves keep the name. Returns the name

@@ -11,7 +11,6 @@ export type {
 	ChangeStatus,
 	ChatMessage,
 	ChatModel,
-	Checker,
 	CheckResult,
 	CommandRecord,
 	CommandRequest,

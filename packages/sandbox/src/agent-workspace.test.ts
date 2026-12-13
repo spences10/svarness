@@ -75,9 +75,6 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	});
 
 	expect(ran.exit_code).toBe(0);
-	expect(
-		(await ports.checker(['cat', 'src/new.ts'], signal)).output,
-	).toBe('new\n');
 
 	const result = await workspace.close();
 

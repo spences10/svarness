@@ -33,7 +33,6 @@ export const doc_groups: readonly {
 			'file-edits',
 			'shell',
 			'sandboxes',
-			'check',
 			'lsp',
 			'mcp',
 			'trust',

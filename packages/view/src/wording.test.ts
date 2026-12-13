@@ -59,7 +59,7 @@ describe('wording is what the logic shows', () => {
 		);
 		expect(
 			status_words({ ...idle, phase: 'checking', elapsed_ms: 4000 }),
-		).toBe('Running check… 4s · Esc to stop');
+		).toBe('Reviewing changes… 4s · Esc to stop');
 	});
 
 	test('queue, thinking and usage scope', () => {

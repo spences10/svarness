@@ -17,10 +17,7 @@ export {
 
 export { create_sandbox_tools } from './tools.ts';
 
-export {
-	create_sandbox_checker,
-	create_sandbox_runner,
-} from './runner.ts';
+export { create_sandbox_runner } from './runner.ts';
 
 export {
 	hand_in,

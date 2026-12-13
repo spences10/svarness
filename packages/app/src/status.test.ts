@@ -33,7 +33,7 @@ test('the composer title carries the running turn time, in step with the clock',
 
 	expect(
 		status_text(chat({ phase: 'checking' }), '', at(3_000)),
-	).toBe('Running check… 2s · Esc to stop');
+	).toBe('Reviewing changes… 2s · Esc to stop');
 });
 
 test('the time is left off when idle or reverting', () => {

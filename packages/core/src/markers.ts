@@ -1,10 +1,7 @@
 import type { ChatMessage, ReplyEvent } from './contracts.ts';
 
-// Where a reply shows its edits, commands and check. The conversation appends
-// one at the moment the change, command or check result is recorded; the model
-// never writes them. A marker only counts when the message has that change (or
-// a check), so a marker the model writes itself renders as nothing. Each
-// counts once.
+// Where a reply shows its edits, commands and, in saved sessions, checks.
+// A marker counts once and only when the message has the matching record.
 export const change_marker = (index: number) =>
 	`\n\n::change(index=${index})\n\n`;
 

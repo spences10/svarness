@@ -99,8 +99,18 @@ export function save_telemetry(
 }
 
 // What is saved of the conversation, as plain data.
-export function snapshot_messages(chat: Conversation): ChatMessage[] {
-	return chat.messages.map((message) => ({
+export function snapshot_messages(
+	chat: Conversation,
+	interrupted = false,
+): ChatMessage[] {
+	const last = chat.messages.at(-1);
+
+	const messages =
+		interrupted && last?.role === 'assistant'
+			? chat.messages.with(-1, interrupted_reply(last))
+			: chat.messages;
+
+	return messages.map((message) => ({
 		role: message.role,
 		// A user message's commands are kept apart from its text.
 		text:
@@ -207,18 +217,104 @@ function session_identity(
 	};
 }
 
-// Only completed conversation turns go to disk. Hydration is deliberately not
-// a turn: it cannot re-run a tool or restore a pending approval.
+// A quit can interrupt a reply. Keep the visible work, not a running
+// command or a reply that looks as though it finished normally.
+function interrupted_reply(reply: ChatMessage): ChatMessage {
+	const commands = reply.commands?.map((run) =>
+		run.status === 'running'
+			? { ...run, status: 'stopped' as const, exit_code: null }
+			: run,
+	);
+
+	return {
+		...reply,
+		commands,
+		text: [reply.text, '_Stopped._'].filter(Boolean).join('\n\n'),
+	};
+}
+
+// Only the last successful snapshot counts for deduplication. If a write
+// fails, the next save (including quit) retries the whole outstanding change.
+function session_writer(
+	chat: Conversation,
+	{ history, telemetry, session_model }: SessionStores,
+	workspace: string,
+	current: () => string,
+) {
+	let saved = '';
+	let saved_messages: ChatMessage[] = [];
+	let saved_pins = '[]';
+	let error = $state<string>();
+	const hooks: (() => void)[] = [];
+
+	function write(closing: boolean) {
+		const messages = snapshot_messages(
+			chat,
+			closing && chat.phase === 'replying',
+		);
+
+		if (!messages.length) return;
+		const id = current();
+		const key = JSON.stringify(messages);
+		const pinned = chat.pins();
+		const pins = JSON.stringify(pinned);
+
+		if (key !== saved) {
+			history.save(workspace, id, messages);
+			session_model?.persist();
+			save_telemetry(
+				telemetry,
+				workspace,
+				id,
+				saved_messages,
+				messages,
+			);
+			hooks.forEach((hook) => hook());
+			saved = key;
+			saved_messages = messages;
+		}
+
+		if (pins !== saved_pins) {
+			history.save_pins(workspace, id, pinned);
+			saved_pins = pins;
+		}
+	}
+
+	return {
+		flush: (closing = false) => {
+			if (
+				!closing &&
+				chat.phase !== 'idle' &&
+				chat.phase !== 'checking'
+			)
+				return;
+
+			try {
+				write(closing);
+				error = undefined;
+			} catch (cause) {
+				const reason =
+					cause instanceof Error ? cause.message : String(cause);
+
+				const message = `Session save failed: ${reason}`;
+				error = message;
+				throw new Error(message, { cause });
+			}
+		},
+		restored: () => {
+			saved_messages = snapshot_messages(chat);
+			saved = JSON.stringify(saved_messages);
+			saved_pins = JSON.stringify(chat.pins());
+		},
+		save_error: () => error,
+		on_saved: (hook: () => void) => void hooks.push(hook),
+	};
+}
+
+// Hydration is not a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
 	chat: Conversation,
-	{
-		history,
-		telemetry,
-		context,
-		observability,
-		auto_name,
-		session_model,
-	}: SessionStores,
+	stores: SessionStores,
 	workspace: string,
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
@@ -229,14 +325,19 @@ export function bind_session_services(
 	// Opens URLs and accesses the desktop clipboard; tests pass stubs.
 	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
+	const { history, telemetry, session_model } = stores;
+
 	const controller = new AbortController();
 	const initial_id = randomUUID();
 	let id = $state<string>(initial_id);
-	let saved = '';
-	let saved_messages: ChatMessage[] = [];
-	let saved_pins = '[]';
 	session_model?.enter(history, workspace, initial_id);
-	const saved_hooks: (() => void)[] = [];
+
+	const { flush, restored, save_error, on_saved } = session_writer(
+		chat,
+		stores,
+		workspace,
+		() => id,
+	);
 
 	// What the composer shows; follows every change of the title.
 	let name = $state('');
@@ -250,61 +351,24 @@ export function bind_session_services(
 		history,
 		workspace,
 		current: () => id,
-		enabled: () => auto_name?.() ?? false,
+		enabled: () => stores.auto_name?.() ?? false,
 		on_named: show_name,
 	});
 
-	const flush = () => {
-		if (chat.phase !== 'idle') return;
-		const messages = snapshot_messages(chat);
-
-		if (!messages.length) return;
-		const key = JSON.stringify(messages);
-		const pins = JSON.stringify(chat.pins());
-
-		if (key === saved && pins === saved_pins) return;
-
-		if (key === saved) {
-			history.save_pins(workspace, id, chat.pins());
-			saved_pins = pins;
-
-			return;
-		}
-
-		history.save(workspace, id, messages);
-		session_model?.persist();
-		history.save_pins(workspace, id, chat.pins());
-		saved_pins = pins;
-		save_telemetry(
-			telemetry,
-			workspace,
-			id,
-			saved_messages,
-			messages,
-		);
-		saved = key;
-		saved_messages = messages;
-		saved_hooks.forEach((hook) => hook());
-	};
-
-	// Save each completed turn. Reading phase first means streaming deltas
-	// don't re-run this until the turn settles.
+	// Save the reply while extensions report on changed files, then save
+	// any report when idle. Streaming deltas never reach the writer.
 	const stop_saving = $effect.root(() => {
 		$effect(() => {
-			if (chat.phase !== 'idle') return;
-			snapshot_messages(chat);
-			// A pin or unpin is saved too.
-			chat.pins();
-
-			// Do not throw into the reactive graph. If storage is busy, retry
-			// on the next completed turn, switch or exit.
 			try {
 				flush();
-				show_name();
-				namer.consider(chat.messages);
 			} catch {
-				/* surfaced if the explicit flush also fails */
+				// Both screens show save_error until a write succeeds.
+				return;
 			}
+
+			if (chat.phase !== 'idle') return;
+			show_name();
+			namer.consider(chat.messages);
 		});
 	});
 
@@ -323,9 +387,7 @@ export function bind_session_services(
 		show_name();
 
 		if (messages.length) namer.skip(next);
-		saved_messages = snapshot_messages(chat);
-		saved = JSON.stringify(saved_messages);
-		saved_pins = JSON.stringify(chat.pins());
+		restored();
 	}
 
 	const services: AppServices = {
@@ -345,6 +407,8 @@ export function bind_session_services(
 		new_session: () => switch_to(randomUUID(), [], [], false),
 		...session_identity(history, workspace, () => id),
 		session_name: () => name,
+		save_error,
+		flush_session: flush,
 		session_title: () => history.title(workspace, id),
 		rename_session(title) {
 			const stored = history.set_title(
@@ -376,7 +440,7 @@ export function bind_session_services(
 		...tool_services(tools, desktop, controller.signal),
 		web: () => twin.open(),
 		web_url: () => twin.url(),
-		...observability_services(observability, () => id),
+		...observability_services(stores.observability, () => id),
 		usage: (scope) =>
 			session_usage(
 				{ history, telemetry },
@@ -390,16 +454,16 @@ export function bind_session_services(
 
 	return {
 		services,
-		on_saved: (hook: () => void) => void saved_hooks.push(hook),
+		on_saved,
 		// The sidecar for the current session; it changes on /new and resume.
-		context: () => context.store(workspace, id),
+		context: () => stores.context.store(workspace, id),
 		dispose() {
 			stop_saving();
 			stop_recording();
 			namer.cancel();
 			controller.abort();
 			twin.stop();
-			flush();
+			flush(true);
 		},
 	};
 }

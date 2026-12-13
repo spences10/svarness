@@ -24,16 +24,14 @@
 		<div class="m-ok m-pre">{'+   return `Hello, ${name}!`;'}</div>
 	</div>
 	<BarChart title="Tests per package" rows={chart} />
-	<div class="m-ok m-line">
-		● live · check pnpm test · passed 2s ago
-	</div>
+	<div class="m-ok m-line">● run_command pnpm test · exit 0</div>
 {/snippet}
 
 <div class="twin" aria-hidden="true">
 	<div class="terminal">
 		<Pane
 			kind="terminal"
-			title="svarness · Auto-apply edits · check pnpm test"
+			title="svarness · Auto-apply edits"
 			aside="OpenAI"
 		>
 			{@render turn()}

@@ -9,7 +9,7 @@ export const esc_to_stop_text = 'Esc to stop';
 
 export const reverting_text = 'Reverting files…';
 
-export const checking_text = 'Running check…';
+export const checking_text = 'Reviewing changes…';
 
 export const compacting_text = 'Compacting the conversation…';
 

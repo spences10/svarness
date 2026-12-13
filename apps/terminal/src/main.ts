@@ -4,16 +4,16 @@ import {
 	until_stopped,
 	type ReloadSession,
 } from '@svarness/app/reload';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { route_warnings } from '@svarness/app/warnings';
-import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { realpath } from 'node:fs/promises';
 import {
-	type Cover,
 	draw_cover,
 	open_app,
+	type Cover,
 	type OpenApp,
 } from './open-app.ts';
 
@@ -89,7 +89,12 @@ async function main() {
 
 			if (stop === 'reload') resume = app.session();
 
-			await app.close();
+			try {
+				await app.close();
+			} catch (error) {
+				if (!renderer.isDestroyed) renderer.destroy();
+				throw error;
+			}
 
 			if (stop === 'closed') break;
 

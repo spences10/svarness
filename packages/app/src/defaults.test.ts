@@ -5,7 +5,6 @@ test('records each setting by key with its starting value', () => {
 	const { settings, lists } = current_defaults();
 
 	expect(settings.branch_prompt).toBe('on');
-	expect(settings.check).toBe('');
 	expect(lists.hidden_env?.length).toBeGreaterThan(0);
 });
 

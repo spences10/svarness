@@ -26,11 +26,8 @@ import {
 	undo_command,
 	web_command,
 } from './session-commands.ts';
+import { suggest_command } from './setting-commands.ts';
 import { storage_notice } from './storage-command.ts';
-import {
-	check_command,
-	suggest_command,
-} from './setting-commands.ts';
 import {
 	pin_command,
 	unwatch_command,
@@ -116,8 +113,6 @@ export async function run_command<Panel = never>(
 		case 'logout':
 			return logout_command(args, models);
 
-		case 'check':
-			return check_command(args, chat, settings);
 		case 'suggest':
 			return suggest_command(args, settings);
 
@@ -141,7 +136,7 @@ export async function run_command<Panel = never>(
 		case 'rewind':
 			return rewind_command(chat);
 		case 'eval':
-			return eval_command(args, chat, settings, services);
+			return eval_command(args, chat, services);
 		case 'usage':
 			return message(usage_notice(needed(services, 'Usage history')));
 		case 'observability':

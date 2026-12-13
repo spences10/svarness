@@ -163,7 +163,6 @@ export type WireScalars = {
 	// The header's model name, as the terminal's header shows it; empty when
 	// the terminal does not say.
 	model: string;
-	check: string;
 	queue: WireQueued[];
 	// The prompt the user is most likely to send next, offered as ghost text
 	// in the composer. Empty when there is none.

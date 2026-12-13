@@ -84,7 +84,6 @@ export const queue_modes = (choices: {
 
 // Conversation options read at each turn, so they follow the settings.
 export const turn_options_of = (settings: Settings) => ({
-	check: () => settings.check_argv,
 	compaction: () =>
 		compaction_settings(
 			settings.compaction,

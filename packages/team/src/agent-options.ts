@@ -57,7 +57,7 @@ export type ReadTools = Pick<
 /** The ports an agent's own checkout replaces; the rest stay the parent's. */
 export type WorkspacePorts = Pick<
 	ConversationOptions,
-	'writer' | 'shell' | 'checker' | 'views'
+	'writer' | 'shell' | 'views'
 > & {
 	/** Read, list and codemode in the checkout, for the agent's model. */
 	tools?: ReadTools;
@@ -84,7 +84,7 @@ export function agent_options(
 	// A sandbox has no fallback: a port it lacks would run on this machine.
 	const base = { ...parent };
 
-	for (const key of ['writer', 'shell', 'checker', 'views'] as const)
+	for (const key of ['writer', 'shell', 'views'] as const)
 		if (parent[key] && (workspace?.[key] || workspace?.sandbox))
 			Object.assign(base, { [key]: workspace[key] });
 
@@ -116,7 +116,6 @@ export function agent_options(
 				})
 			: parent.model,
 		writer: keep.has('write') ? base.writer : undefined,
-		checker: keep.has('write') ? base.checker : undefined,
 		shell: keep.has('shell') ? base.shell : undefined,
 		views: keep.has('views') ? base.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,

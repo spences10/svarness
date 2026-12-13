@@ -5,7 +5,6 @@
 		"project_trust": "ask",
 		"ask_user": "on",
 		"sandbox_prompt": "on",
-		"check": "",
 		"diff_lines": "12",
 		"agent_limit": "4",
 		"context_window": "",

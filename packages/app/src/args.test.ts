@@ -1,34 +1,29 @@
 import { Conversation } from '@svarness/core';
-import { run_check } from '@svarness/local';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { parse_argv, parse_launch } from './args.ts';
+import { parse_launch } from './args.ts';
 import { create_demo, make_changelog, tour } from './demo.ts';
 
-test('live chat starts without a check; --workspace and -- CHECK are optional', () => {
+test('live chat accepts an optional --workspace but no trailing command', () => {
 	expect(parse_launch([], '/project')).toEqual({
 		kind: 'live',
 		cwd: '/project',
 		approve: undefined,
-		check: undefined,
 		extensions: [],
 	});
 	expect(parse_launch(['--demo'], '/project')).toEqual({
 		kind: 'demo',
 	});
-	expect(
-		parse_launch(
-			['--workspace', 'repo', '--', 'pnpm', 'test', 'a b.ts'],
-			'/project',
-		),
-	).toEqual({
+	expect(parse_launch(['--workspace', 'repo'], '/project')).toEqual({
 		kind: 'live',
 		cwd: '/project/repo',
 		approve: undefined,
-		check: ['pnpm', 'test', 'a b.ts'],
 		extensions: [],
 	});
+	expect(() =>
+		parse_launch(['--', 'pnpm', 'test'], '/project'),
+	).toThrow('Usage');
 	expect(() => parse_launch(['--ask'], '/project')).toThrow('Usage');
 	expect(() => parse_launch(['a.ts'], '/project')).toThrow('Usage');
 	expect(() => parse_launch(['--'], '/project')).toThrow('Usage');
@@ -49,26 +44,12 @@ test('--approve and --no-approve decide project trust for the run', () => {
 	).toThrow('Usage');
 });
 
-test('/check arguments stay literal without shell expansion', () => {
-	expect(parse_argv(`pnpm test "a b.test.ts" '$HOME' ''`)).toEqual([
-		'pnpm',
-		'test',
-		'a b.test.ts',
-		'$HOME',
-		'',
-	]);
-	expect(parse_argv('  ')).toEqual([]);
-	expect(() => parse_argv('pnpm "check')).toThrow('Unfinished');
-});
-
-test('demo recalls a turn, then edits a real file and runs its check', async () => {
+test('demo recalls a turn, then edits a real file', async () => {
 	const demo = await create_demo();
 
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
-		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
-		check: () => demo.check,
 	});
 
 	try {
@@ -80,7 +61,7 @@ test('demo recalls a turn, then edits a real file and runs its check', async () 
 		await chat.send('fix the greeting');
 		const reply = chat.messages.at(-1)!;
 		expect(reply.changes?.map((c) => c.status)).toEqual(['applied']);
-		expect(reply.check?.exitCode).toBe(0);
+		expect(reply.check).toBeUndefined();
 		expect(
 			await readFile(join(demo.cwd, 'greet.ts'), 'utf8'),
 		).toContain('Hello, ${name}!');

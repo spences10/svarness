@@ -493,8 +493,3 @@ export type ChatModel = {
 		input: SummarizeInput,
 	): Promise<{ summary: string; tokens: number }>;
 };
-
-export type Checker = (
-	argv: readonly string[],
-	signal: AbortSignal,
-) => Promise<CheckResult>;

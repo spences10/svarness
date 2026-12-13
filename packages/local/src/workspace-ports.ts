@@ -3,7 +3,6 @@ import type {
 	WorkspaceTools,
 } from '@svarness/core';
 import { realpath } from 'node:fs/promises';
-import { run_check } from './check.ts';
 import { create_command_runner } from './shell.ts';
 import { create_workspace_tools } from './workspace-tools.ts';
 import { open_worktree, type WorktreeResult } from './worktree.ts';
@@ -16,7 +15,7 @@ export type WorkspacePortsOptions = {
 };
 
 export type CheckoutPorts = Required<
-	Pick<ConversationOptions, 'writer' | 'shell' | 'checker' | 'views'>
+	Pick<ConversationOptions, 'writer' | 'shell' | 'views'>
 > & {
 	/** Read, list and codemode in the checkout, for the model. */
 	tools: Pick<WorkspaceTools, 'read' | 'list' | 'codemode'>;
@@ -25,7 +24,7 @@ export type CheckoutPorts = Required<
 /**
  * The ports of a conversation working in `cwd`, built as the app builds
  * them for the user's own checkout: the read tools and writer, the shell
- * with its hidden environment, the check, and the view runner.
+ * with its hidden environment, and the view runner.
  */
 export async function create_workspace_ports(
 	cwd: string,
@@ -46,16 +45,12 @@ export async function create_workspace_ports(
 	};
 }
 
-/**
- * The check and the shell for `root`: what the app also builds for the
- * user's own checkout, so the two cannot differ.
- */
+/** The shell for `root`, also used for the user's own checkout. */
 export function create_command_ports(
 	root: string,
 	options: Omit<WorkspacePortsOptions, 'worktrees'> = {},
-): Pick<CheckoutPorts, 'checker' | 'shell'> {
+): Pick<CheckoutPorts, 'shell'> {
 	return {
-		checker: (argv, signal) => run_check(root, argv, signal),
 		shell: create_command_runner({
 			cwd: root,
 			hidden_env: options.hidden_env,

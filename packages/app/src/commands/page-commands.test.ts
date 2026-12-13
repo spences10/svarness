@@ -34,8 +34,8 @@ test('the page lists the core commands declared for it, in the terminal order', 
 
 	const listed = page_commands(chat);
 	expect(listed.map((c) => c.id)).toEqual(declared);
-	expect(listed.find((c) => c.id === 'check')).toMatchObject({
-		label: '/check',
+	expect(listed.find((c) => c.id === 'name')).toMatchObject({
+		label: '/name',
 		args: true,
 	});
 	expect(listed.find((c) => c.id === 'tools')?.args).toBe(false);

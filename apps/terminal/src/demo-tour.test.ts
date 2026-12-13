@@ -28,7 +28,6 @@ async function with_step(
 		sources: create_local_sources({
 			cwd: demo.cwd,
 			read: demo.tools.read,
-			check: () => demo.check,
 		}),
 		shell: create_command_runner({ cwd: demo.cwd }),
 	});

@@ -76,7 +76,7 @@ does, and `close()` takes it away again.
 turn changed and an abort signal, and resolves to markdown or
 undefined.
 [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts)
-runs it after the check command, and adds the text to the reply, which
+runs it at the end of the turn and adds the text to the reply, which
 shows on both screens and goes to the model with the reply. A throw is
 shown as a line in the reply. `state` is what `start` returned;
 `LiveContext` also gives `cwd`, the workspace folder.

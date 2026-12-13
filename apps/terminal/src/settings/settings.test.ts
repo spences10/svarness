@@ -65,13 +65,11 @@ async function open_subpanel(
 	return { ...panel, frame };
 }
 
-test('preferences survive changing workspace but the check command stays local', () => {
+test('preferences survive changing workspace', () => {
 	const store = memory();
 	store.setSetting('theme', 'No such theme');
-	store.setSetting('check:/a', 'pnpm test');
 	const a = new Settings(store, '/a');
 	expect(a.theme).toBe(themes[0].name);
-	expect(a.check_argv).toEqual(['pnpm', 'test']);
 	expect(a.activity_display).toBe('compact');
 	expect(a.auto_name).toBe('on');
 	a.set('activity_display', 'expanded');
@@ -79,11 +77,6 @@ test('preferences survive changing workspace but the check command stays local',
 	const b = new Settings(store, '/b');
 	expect(b.activity_display).toBe('expanded');
 	expect(b.auto_name).toBe('off');
-	expect(b.check_argv).toBeUndefined();
-	a.set('check', '');
-	expect(store.getSetting('check:/a')).toBeUndefined();
-	expect(() => a.set('check', 'pnpm "x')).toThrow('Unfinished');
-	expect(a.check).toBe('');
 });
 
 test('compaction uses the saved token budget only while enabled', () => {
@@ -162,7 +155,7 @@ test('Hidden env vars adds to the default list, and !entry removes a default', (
 	expect(saved.hidden_env).not.toContain('*TOKEN*');
 });
 
-test('F2 saves choices and a check command, which the header then shows', async () => {
+test('F2 saves choices and text fields', async () => {
 	const store = memory();
 
 	const { keys, wait, ui } = await open_panel(
@@ -188,22 +181,20 @@ test('F2 saves choices and a check command, which the header then shows', async 
 	await wait('› Finished branch');
 	keys.pressArrow('right');
 	await wait('Keep the branch');
-	await keys.typeText('check');
-	await wait('› Check command');
+	await keys.typeText('hidden');
+	await wait('› Hidden env vars');
 	keys.pressEnter();
 	await wait('Enter save');
-	await keys.typeText('pnpm test');
+	await keys.typeText('MY_KEY');
 	keys.pressEnter();
-	await wait('  pnpm test');
+	await wait('  MY_KEY');
 	keys.pressEscape();
 	keys.pressEscape();
-	await ui.waitForFrame(
-		(s) => !s.includes('Settings') && s.includes('check pnpm test'),
-	);
+	await ui.waitForFrame((s) => !s.includes('Settings'));
 	const saved = new Settings(store, '/w');
 	expect(saved.theme).toBe(themes[1].name);
 	expect(saved.branch_prompt).toBe('off');
-	expect(saved.check_argv).toEqual(['pnpm', 'test']);
+	expect(saved.shell_env).toBe('MY_KEY');
 });
 
 test.each([48, 120])(

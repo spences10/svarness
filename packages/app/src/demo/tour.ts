@@ -79,7 +79,7 @@ export const tour_list = tour
 export const welcome = [
 	'**Welcome to the offline tour**',
 	'',
-	'Only the model is scripted. Files, checks, widgets, views, storage and the web page are real, in a scratch folder.',
+	'Only the model is scripted. Files, widgets, views, storage and the web page are real, in a scratch folder.',
 	'',
 	'Type a number, the words in brackets, or `next`:',
 	'',

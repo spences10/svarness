@@ -17,7 +17,6 @@ import type {
 	ChangeRequest,
 	ChatMessage,
 	ChatModel,
-	Checker,
 	CommandRequest,
 	CommandRun,
 	CommandRunner,
@@ -49,7 +48,7 @@ import {
 import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
 import { anchored } from './transcript.ts';
-import { applied_paths, run_turn_checks } from './turn-checks.ts';
+import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
 import { view_port } from './view-run.ts';
@@ -87,13 +86,10 @@ export class Conversation {
 	// Runs a queued slash command when its turn comes. Set by the app.
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
-	readonly can_check: boolean;
 	readonly can_run: boolean;
 
 	#model: ChatModel;
 	#writer?: WorkspaceWriter;
-	#checker?: Checker;
-	#check: () => readonly string[] | undefined;
 	#report: ConversationOptions['report'];
 	#context: () => ContextStore | undefined;
 	#turn?: AbortController;
@@ -130,9 +126,7 @@ export class Conversation {
 			this.side.recorder('suggestion'),
 		);
 		this.#writer = options.writer;
-		this.#checker = options.checker;
 		this.queue = new MessageQueue(options.queue_modes);
-		this.#check = options.check ?? (() => undefined);
 		this.#report = options.report;
 		this.#context = options.context ?? (() => undefined);
 		this.#sources = options.sources ?? [];
@@ -143,7 +137,6 @@ export class Conversation {
 		this.#hooks = options.hooks ?? (() => undefined);
 		this.#compaction = options.compaction ?? (() => undefined);
 		this.can_write = !!options.writer;
-		this.can_check = !!options.checker;
 		this.can_run = !!options.shell;
 	}
 
@@ -212,20 +205,14 @@ export class Conversation {
 		if (!live()) return;
 		this.activity = undefined;
 
-		await run_turn_checks(
-			{
-				check: this.#check,
-				checker: this.#checker,
-				report: this.#report,
-				on_check: (o) =>
-					this.#model.outcome?.(this.turns.length - 1, o),
-			},
-			applied_paths(replies),
-			reply,
-			signal,
-			live,
-			() => (this.phase = 'checking'),
-		);
+		const files = applied_paths(replies);
+
+		if (this.#report && files.length && !signal.aborted) {
+			// The model's reply can be saved while extensions report.
+			this.phase = 'checking';
+			await append_report(this.#report, files, reply, signal, live);
+		}
+
 		this.#settle(turn);
 	}
 

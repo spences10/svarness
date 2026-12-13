@@ -11,7 +11,6 @@ import {
 	type ApprovalValues,
 } from '@svarness/view';
 import { basename } from 'node:path';
-import { parse_argv } from '../args.ts';
 import {
 	thinking_levels,
 	type ModelCatalog,
@@ -104,7 +103,6 @@ export type Field =
 	| {
 			key:
 				| 'context_window'
-				| 'check'
 				| 'shell_env'
 				| RequestText
 				| SandboxText
@@ -133,13 +131,6 @@ const comma_list = (text: string) =>
 export const fields: readonly Field[] = [
 	theme_field(),
 	...approval_fields,
-	{
-		key: 'check',
-		label: 'Check command',
-		hint: 'Runs after each turn that changed files, in this workspace. Not a shell: arguments only.',
-		kind: 'text',
-		placeholder: 'none',
-	},
 	{
 		key: 'diff_lines',
 		label: 'Inline diff',
@@ -251,7 +242,7 @@ export const fields: readonly Field[] = [
 	...storage_fields,
 ];
 
-// Preferences, saved as they change. The check command is per workspace.
+// Preferences, saved as they change.
 export class Settings {
 	#chosen = $state(themes[0].name);
 	get theme() {
@@ -260,7 +251,6 @@ export class Settings {
 	set theme(name: string) {
 		this.#chosen = name;
 	}
-	check = $state('');
 	activity_display = $state('compact');
 	diff_lines = $state('12');
 	enter_reply = $state('steer');
@@ -359,15 +349,6 @@ export class Settings {
 	// Conversation options read at each turn, so they follow these settings.
 	turn_options = turn_options_of(this);
 	requests = () => request_settings(this);
-	check_argv = $derived.by(() => {
-		try {
-			const argv = parse_argv(this.check);
-
-			return argv.length ? argv : undefined;
-		} catch {
-			return undefined;
-		}
-	});
 
 	// Tells the panel which database is open and what path is saved for it.
 	use_database(view: DatabaseView) {
@@ -407,7 +388,7 @@ export class Settings {
 		for (const field of fields) {
 			if (is_model_field(field.key) || field.key === 'context_window')
 				continue;
-			const saved = store?.getSetting(this.#key(field.key));
+			const saved = store?.getSetting(field.key);
 
 			if (saved === undefined) continue;
 
@@ -426,13 +407,7 @@ export class Settings {
 		return basename(this.#workspace);
 	}
 
-	#key(key: Field['key']) {
-		return key === 'check' ? `check:${this.#workspace}` : key;
-	}
-
 	set(key: Field['key'], value: string) {
-		if (key === 'check') parse_argv(value); // throws on unfinished quotes
-
 		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
 
 		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
@@ -453,7 +428,7 @@ export class Settings {
 		if (is_model_field(key))
 			return this.session_model.select({ [key]: value });
 		this[key] = value;
-		this.#store?.setSetting(this.#key(key), value || undefined);
+		this.#store?.setSetting(key, value || undefined);
 	}
 
 	get(key: Field['key']): string {

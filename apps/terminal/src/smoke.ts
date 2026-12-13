@@ -1,7 +1,7 @@
 // `svarness --smoke`: a check that an installed package works, without a
 // terminal. Deliberately left out of --help. It runs tour steps 1, 3, 4, 5 and 9 of
 // the offline demo through the real app in OpenTUI's test renderer
-// (components, pins, thinking, an edit and its check, a model-written view compiled at run
+// (components, pins, thinking, an edit, a model-written view compiled at run
 // time), then builds the browser twin's client and a view frame. Prints an OK
 // line per step and exits 0, or throws. Run it with SVARNESS_DB_PATH=:memory:
 // to leave no database behind.
@@ -9,7 +9,7 @@ import { create_demo, tour_view } from '@svarness/app/demo';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
-import { create_local_sources, run_check } from '@svarness/local';
+import { create_local_sources } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { pinned_widgets_text } from '@svarness/view';
@@ -66,12 +66,9 @@ export async function smoke() {
 		const chat = new Conversation({
 			model: demo.model,
 			writer: demo.tools.writer,
-			checker: (argv, signal) => run_check(demo.cwd, argv, signal),
-			check: () => demo.check,
 			sources: create_local_sources({
 				cwd: demo.cwd,
 				read: demo.tools.read,
-				check: () => demo.check,
 			}),
 			views: { run: demo.tools.view_script },
 			context: () => context,
@@ -134,16 +131,12 @@ export async function smoke() {
 			await pins_and_thinking(chat, ask, shows);
 
 			await ask('5');
-			await until(
-				() => chat.messages.at(-1)?.check !== undefined,
-				'check',
-			);
-			await shows('Edited greet.ts', 'Check passed');
+			await shows('Edited greet.ts');
 			const fixed = await readFile(`${demo.cwd}/greet.ts`, 'utf8');
 
 			if (!fixed.includes('Hello, ${name}!'))
 				throw new Error('greet.ts was not edited');
-			console.log('OK step 5: edit applied, check passed');
+			console.log('OK step 5: edit applied');
 
 			await ask('9');
 			await shows('workspace-files', 'files under 100 lines');

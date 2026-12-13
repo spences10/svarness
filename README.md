@@ -64,8 +64,6 @@ Each line links to the page that describes it.
 - Your own extensions: themes, tools, and handlers that can block or
   rewrite a tool call:
   [extensions](docs/extensions.md#your-own-extensions).
-- A command run after every turn that changed files:
-  [check](docs/check.md).
 - Undo, rewind and branch:
   [undo-rewind-branch](docs/undo-rewind-branch.md).
 - [Context window per model](docs/settings.md#context-and-compaction)
@@ -108,10 +106,9 @@ npx svarness --demo        # from source: pnpm run start --demo
 ```
 
 A guided tour in a temporary workspace with a scripted model. Only the
-model is simulated: files, edits, the check, widgets, views, the
-context sidecar and storage are real. It opens with a welcome that
-lists the steps; type a step's phrase, its number or `next`. Steps are
-defined in
+model is simulated: files, edits, widgets, views, the context sidecar
+and storage are real. It opens with a welcome that lists the steps;
+type a step's phrase, its number or `next`. Steps are defined in
 [packages/app/src/demo/tour.ts](packages/app/src/demo/tour.ts).
 
 ## Reference
@@ -130,9 +127,7 @@ Live chat sends conversation history and tool results to the model.
 svarness does not restrict the model's tools: they read and write any
 path your account can and run commands as you
 ([shell](docs/shell.md)). To add a restriction, write an extension
-([extensions](docs/extensions.md#your-own-extensions)). The check
-command is not sandboxed: it inherits the process environment and runs
-as your account, so use a trusted project and check command.
+([extensions](docs/extensions.md#your-own-extensions)).
 
 ## Layout
 

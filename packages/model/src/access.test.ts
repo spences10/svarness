@@ -3,11 +3,11 @@ import {
 	fauxProvider,
 	fauxText,
 	fauxThinking,
+	registerSessionResourceCleanup,
 	type AuthInteraction,
 	type Provider,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	mkdtempSync,
 	readFileSync,
@@ -18,6 +18,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+	afterEach,
+	expect,
+	onTestFinished,
+	test,
+} from 'vite-plus/test';
 import { login_methods, open_model_access } from './access.ts';
 import { create_live_model, env_selection } from './index.ts';
 import { mask, redact } from './secrets.ts';
@@ -165,6 +171,106 @@ test('an API key login is stored 0600 in svarness’s file and removed by logout
 		await failure(access.login('anthropic', 'oauth', typing())),
 	).toMatch(/does not offer/);
 	await access.close();
+});
+
+function cleanup_log() {
+	const log: (string | undefined)[] = [];
+	onTestFinished(
+		registerSessionResourceCleanup((id) => log.push(id)),
+	);
+
+	return log;
+}
+
+test('close releases cached sessions once, without closing a session still in use', async () => {
+	const cleaned = cleanup_log();
+	const first = await open_model_access({ auth_path: auth_path() });
+	const next = await open_model_access({ auth_path: auth_path() });
+	const faux = fauxProvider();
+	first.register(faux.provider);
+	next.register(faux.provider);
+
+	function ask(access: typeof first, session?: string) {
+		faux.appendResponses([fauxAssistantMessage('hello')]);
+		const options = { sessionId: session };
+
+		return access
+			.stream(faux.getModel(), { messages: [] }, options)
+			.result();
+	}
+
+	await Promise.all([
+		ask(first, 'parent'),
+		ask(first, 'agent'),
+		ask(first, 'agent'),
+		ask(first),
+		ask(next, 'parent'),
+	]);
+	expect(cleaned).toEqual([]);
+	await Promise.all([first.close(), first.close()]);
+	expect(cleaned).toEqual(['agent']);
+	await next.close();
+	expect(cleaned).toEqual(['agent', 'parent']);
+});
+
+test('close does not wait for a provider that ignores abort and cleans up a late result', async () => {
+	const access = await open_model_access({ auth_path: auth_path() });
+	const faux = fauxProvider();
+	const started = Promise.withResolvers<void>();
+	const finish = Promise.withResolvers<void>();
+	const cleaned = cleanup_log();
+	access.register(faux.provider);
+	faux.setResponses([
+		async () => {
+			started.resolve();
+			await finish.promise;
+
+			return fauxAssistantMessage('late');
+		},
+	]);
+
+	const options = {
+		sessionId: 'agent',
+		signal: new AbortController().signal,
+	};
+
+	const result = access
+		.stream(faux.getModel(), { messages: [] }, options)
+		.result();
+
+	await started.promise;
+	await access.close();
+	expect(cleaned).toEqual(['agent']);
+	finish.resolve();
+	expect((await result).stopReason).toBe('aborted');
+	expect(cleaned).toEqual(['agent', 'agent']);
+});
+
+test('a failing cleanup does not skip the next session', async () => {
+	const access = await open_model_access({ auth_path: auth_path() });
+	const faux = fauxProvider();
+	const cleaned = cleanup_log();
+	onTestFinished(
+		registerSessionResourceCleanup((id) => {
+			if (id === 'parent') throw new Error('cleanup failed');
+		}),
+	);
+	access.register(faux.provider);
+	faux.setResponses([
+		fauxAssistantMessage('a'),
+		fauxAssistantMessage('b'),
+	]);
+
+	for (const id of ['parent', 'agent']) {
+		const options = { sessionId: id };
+
+		await access
+			.stream(faux.getModel(), { messages: [] }, options)
+			.result();
+	}
+
+	await access.close();
+	expect(cleaned).toEqual(['parent', 'agent']);
 });
 
 test('a refused credential file is not used, but environment keys still work', async () => {

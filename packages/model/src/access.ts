@@ -1,5 +1,6 @@
 import {
 	clampThinkingLevel,
+	cleanupSessionResources,
 	getSupportedThinkingLevels,
 	InMemoryCredentialStore,
 	type Api,
@@ -93,6 +94,78 @@ function model_info(model: Model<Api>): ModelInfo {
 		thinking: model.reasoning
 			? getSupportedThinkingLevels(model)
 			: [],
+	};
+}
+
+// Pi's session cache is process-wide. Two open runtimes can share a key.
+const session_owners = new Map<string, number>();
+
+function cleanup_if_unused(id: string) {
+	if (session_owners.has(id)) return;
+
+	try {
+		cleanupSessionResources(id);
+	} catch {
+		// One provider's cleanup must not skip other sessions or token writes.
+	}
+}
+
+function model_streams(runtime: ModelRuntime) {
+	const sessions = new Set<string>();
+	const stop = new AbortController();
+	let closing: Promise<void> | undefined;
+
+	function close() {
+		stop.abort();
+
+		for (const id of sessions) {
+			const remaining = session_owners.get(id)! - 1;
+
+			if (remaining) session_owners.set(id, remaining);
+			else {
+				session_owners.delete(id);
+				cleanup_if_unused(id);
+			}
+		}
+
+		return runtime.settleCredentialWrites();
+	}
+
+	return {
+		stream(
+			model: Model<Api>,
+			context: Context,
+			options: SimpleStreamOptions,
+		) {
+			stop.signal.throwIfAborted();
+			const { sessionId: id, signal } = options;
+
+			if (!id || options.cacheRetention === 'none')
+				return runtime.streamSimple(model, context, options);
+
+			const events = runtime.streamSimple(model, context, {
+				...options,
+				signal: signal
+					? AbortSignal.any([signal, stop.signal])
+					: stop.signal,
+			});
+
+			if (!sessions.has(id)) {
+				sessions.add(id);
+				session_owners.set(id, (session_owners.get(id) ?? 0) + 1);
+			}
+
+			// Don't wait for providers that ignore abort. A late finish can
+			// put a socket back in Pi's cache after close or reload.
+			const settled = () => {
+				if (stop.signal.aborted) cleanup_if_unused(id);
+			};
+
+			void events.result().then(settled, settled);
+
+			return events;
+		},
+		close: () => (closing ??= close()),
 	};
 }
 
@@ -275,20 +348,10 @@ export async function open_model_access({
 					model.reasoning && level !== 'off' ? level : undefined,
 			};
 		},
-		stream(
-			model: Model<Api>,
-			context: Context,
-			options: SimpleStreamOptions,
-		) {
-			return runtime.streamSimple(model, context, options);
-		},
+		...model_streams(runtime),
 		// Tests register a fake provider here.
 		register(provider: Provider) {
 			runtime.registerNativeProvider(provider);
-		},
-		// Wait for token refreshes in flight so a rotated token is not lost.
-		close() {
-			return runtime.settleCredentialWrites();
 		},
 	};
 }

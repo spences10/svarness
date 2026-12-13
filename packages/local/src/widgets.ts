@@ -2,20 +2,15 @@ import type { WidgetSource, WidgetValue } from '@svarness/core';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import { describe_command, run_check } from './check.ts';
 
 export type LocalSourceOptions = {
 	// The workspace root.
 	cwd: string;
 	// The read tool.
 	read: (path: string, signal: AbortSignal) => Promise<string>;
-	// The user's configured check command, read each time it runs. Never
-	// supplied by the model.
-	check?: () => readonly string[] | undefined;
 };
 
 export const file_display_lines = 200;
-export const check_tail_lines = 40;
 const git_entries = 200;
 const git_listed = 100;
 
@@ -80,9 +75,6 @@ function relevant(name: string | null) {
 
 	return !/(^|\/)\.svarness-[\w-]+\.tmp$/.test(path);
 }
-
-const last_lines = (text: string, count: number) =>
-	text.trimEnd().split('\n').slice(-count).join('\n');
 
 function read_error(error: unknown) {
 	const message = error instanceof Error ? error.message : '';
@@ -347,91 +339,8 @@ function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 	};
 }
 
-function check_source({
-	cwd,
-	check,
-}: LocalSourceOptions): WidgetSource {
-	return {
-		name: 'check',
-		description:
-			"The user's configured check command, re-run when workspace files change. The command is the user's setting; you cannot choose it.",
-		args: {},
-		start(_args, emit, signal) {
-			let current: AbortController | undefined;
-			let generation = 0;
-			// One run at a time: a new run waits for the aborted one to end.
-			let queue: Promise<void> = Promise.resolve();
-
-			const run = () => {
-				current?.abort();
-				const mine = (current = new AbortController());
-				const id = ++generation;
-				const argv = check?.();
-
-				if (!argv?.length)
-					return emit({
-						status: 'error',
-						text: 'No check configured (/check)',
-					});
-				const command = describe_command(argv);
-				const stop = AbortSignal.any([signal, mine.signal]);
-				emit({ status: 'running', text: `Running ${command}…` });
-				queue = queue.then(async () => {
-					if (stop.aborted) return;
-
-					try {
-						const result = await run_check(cwd, argv, stop);
-
-						if (stop.aborted || id !== generation) return;
-
-						const output = last_lines(
-							result.output,
-							check_tail_lines,
-						);
-
-						const passed = result.exitCode === 0;
-
-						emit({
-							status: passed ? 'ok' : 'error',
-							text: `Check ${passed ? 'passed' : 'failed'}: ${command} (${result.exitCode === null ? 'no exit code' : `exit ${result.exitCode}`})${output ? '\n' + output : ''}`,
-							data: {
-								command,
-								exit_code: result.exitCode,
-								output,
-								ran_at: Date.now(),
-							},
-						});
-					} catch {
-						if (stop.aborted || id !== generation) return;
-						emit({
-							status: 'error',
-							text: 'The check could not run.',
-						});
-					}
-				});
-			};
-
-			signal.addEventListener('abort', () => current?.abort(), {
-				once: true,
-			});
-			run();
-			const rerun = debounced(500, run, signal);
-			watch_path(
-				cwd,
-				true,
-				(name) => relevant(name) && rerun(),
-				signal,
-			);
-		},
-	};
-}
-
 export function create_local_sources(
 	options: LocalSourceOptions,
 ): WidgetSource[] {
-	return [
-		file_source(options),
-		git_source(options),
-		check_source(options),
-	];
+	return [file_source(options), git_source(options)];
 }

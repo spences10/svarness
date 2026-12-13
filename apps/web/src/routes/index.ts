@@ -9,17 +9,17 @@ import {
 	type UsageScope,
 } from '@svarness/core';
 import type { EndedAgent } from '@svarness/view';
+import type {
+	Action,
+	ContextBreakdown,
+	UsageSummary,
+} from '../wire/index.ts';
 import { archive_route, type ArchiveServices } from './history.ts';
 import {
 	is_observability_path,
 	observability_route,
 } from './observability.ts';
 import { trace_route, type TraceServices } from './trace.ts';
-import type {
-	Action,
-	ContextBreakdown,
-	UsageSummary,
-} from '../wire/index.ts';
 
 export type Routed = { status: number; type: string; body: string };
 
@@ -37,6 +37,7 @@ export type WebServices = TraceServices &
 		usage(scope: UsageScope): UsageSummary;
 		// The current session's title, or ''. Reactive in the terminal.
 		session_name?(): string;
+		save_error?(): string | undefined;
 		// The parent session's id while a saved agent session is resumed.
 		agent_parent?(): string | undefined;
 		saved_agent_name?(): string | undefined;
