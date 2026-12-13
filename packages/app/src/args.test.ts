@@ -1,9 +1,9 @@
 import { Conversation } from '@svarness/core';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { parse_launch } from './args.ts';
-import { create_demo, make_changelog, tour } from './demo.ts';
+import { create_demo, tour } from './demo.ts';
 
 test('live chat accepts an optional --workspace but no trailing command', () => {
 	expect(parse_launch([], '/project')).toEqual({
@@ -44,63 +44,53 @@ test('--approve and --no-approve decide project trust for the run', () => {
 	).toThrow('Usage');
 });
 
-test('demo recalls a turn, then edits a real file', async () => {
+async function demo_chat() {
 	const demo = await create_demo();
+	onTestFinished(demo.cleanup);
 
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
 	});
 
-	try {
-		await chat.send('hello');
-		await chat.send('what did I just ask?');
-		expect(chat.messages.at(-1)?.text).toBe(
-			'Your previous message was: hello',
-		);
-		await chat.send('fix the greeting');
-		const reply = chat.messages.at(-1)!;
-		expect(reply.changes?.map((c) => c.status)).toEqual(['applied']);
-		expect(reply.check).toBeUndefined();
-		expect(
-			await readFile(join(demo.cwd, 'greet.ts'), 'utf8'),
-		).toContain('Hello, ${name}!');
-		expect(chat.phase).toBe('idle');
-	} finally {
-		chat.dispose();
-		await demo.cleanup();
-	}
+	onTestFinished(() => chat.dispose());
+
+	const read = (path: string) =>
+		readFile(join(demo.cwd, path), 'utf8');
+
+	return { chat, read, welcome: demo.welcome };
+}
+
+test('demo recalls a turn, then edits a real file', async () => {
+	const { chat, read } = await demo_chat();
+	await chat.send('hello');
+	await chat.send('what did I just ask?');
+	expect(chat.messages.at(-1)?.text).toBe(
+		'Your previous message was: hello',
+	);
+	await chat.send('fix the greeting');
+	const reply = chat.messages.at(-1)!;
+	expect(reply.changes?.map((c) => c.status)).toEqual(['applied']);
+	expect(reply.check).toBeUndefined();
+	expect(await read('greet.ts')).toContain('Hello, ${name}!');
+	expect(chat.phase).toBe('idle');
 });
 
 test('demo lists the tour on help and tour, and the changelog is over the sidecar limit', async () => {
-	const demo = await create_demo();
+	const { chat, read, welcome } = await demo_chat();
+	expect(welcome).toContain('1. Markdown and components');
 
-	const chat = new Conversation({
-		model: demo.model,
-		writer: demo.tools.writer,
-	});
+	for (const prompt of ['help', 'tour', 'something else']) {
+		await chat.send(prompt);
+		const text = chat.messages.at(-1)!.text;
 
-	try {
-		expect(demo.welcome).toContain('1. Markdown and components');
-
-		for (const prompt of ['help', 'tour', 'something else']) {
-			await chat.send(prompt);
-			const text = chat.messages.at(-1)!.text;
-
-			for (const [i, step] of tour.entries())
-				expect(text).toContain(`${i + 1}. ${step.title}`);
-		}
-
-		await chat.send('make a file called a.md');
-		expect(chat.messages.at(-1)!.text).toContain('Created a.md');
-		expect(make_changelog().length).toBeGreaterThan(40_000);
-		expect(
-			(await readFile(join(demo.cwd, 'CHANGELOG.md'), 'utf8')).length,
-		).toBeGreaterThan(40_000);
-	} finally {
-		chat.dispose();
-		await demo.cleanup();
+		for (const [i, step] of tour.entries())
+			expect(text).toContain(`${i + 1}. ${step.title}`);
 	}
+
+	await chat.send('make a file called a.md');
+	expect(chat.messages.at(-1)!.text).toContain('Created a.md');
+	expect((await read('CHANGELOG.md')).length).toBeGreaterThan(40_000);
 });
 
 test('--demo and --help combine with the default --workspace from pnpm run start', () => {
