@@ -21,6 +21,7 @@ import { copy_text, open_url, read_clipboard } from './system.ts';
 import { create_twin, type TwinLauncher } from './twin.ts';
 
 export type SessionStores = {
+	transaction: <T>(write: () => T) => T;
 	session_model?: SessionModel;
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
@@ -242,7 +243,7 @@ function interrupted_reply(reply: ChatMessage): ChatMessage {
 // fails, the next save (including quit) retries the whole outstanding change.
 function session_writer(
 	chat: Conversation,
-	{ history, telemetry, session_model }: SessionStores,
+	{ transaction, history, telemetry, session_model }: SessionStores,
 	workspace: string,
 	current: () => string,
 ) {
@@ -264,24 +265,38 @@ function session_writer(
 		const pinned = chat.pins();
 		const pins = JSON.stringify(pinned);
 
-		if (key !== saved) {
-			history.save(workspace, id, messages);
-			session_model?.persist();
-			save_telemetry(
-				telemetry,
-				workspace,
-				id,
-				saved_messages,
-				messages,
-			);
-			hooks.forEach((hook) => hook());
+		const changed = key !== saved;
+
+		if (!changed && pins === saved_pins) return;
+
+		const mark_model_saved = transaction(() => {
+			let mark_saved;
+
+			if (changed) {
+				history.save(workspace, id, messages);
+				mark_saved = session_model?.write_pending();
+				save_telemetry(
+					telemetry,
+					workspace,
+					id,
+					saved_messages,
+					messages,
+				);
+			}
+
+			if (pins !== saved_pins)
+				history.save_pins(workspace, id, pinned);
+
+			return mark_saved;
+		});
+
+		mark_model_saved?.();
+		saved_pins = pins;
+
+		if (changed) {
 			saved = key;
 			saved_messages = messages;
-		}
-
-		if (pins !== saved_pins) {
-			history.save_pins(workspace, id, pinned);
-			saved_pins = pins;
+			hooks.forEach((hook) => hook());
 		}
 	}
 

@@ -50,12 +50,20 @@ export class SessionModel {
 		if (resume) this.persist();
 	}
 
-	// First transcript save (or rename), even if the default was never changed.
-	persist() {
-		if (!this.#saved && this.#save) {
-			this.#save(this.value);
+	// Write the initial choice even if the default never changed. Only
+	// acknowledge it once the enclosing transaction has committed.
+	write_pending() {
+		if (this.#saved || !this.#save) return;
+		this.#save(this.value);
+
+		return () => {
 			this.#saved = true;
-		}
+		};
+	}
+
+	persist() {
+		const mark_saved = this.write_pending();
+		mark_saved?.();
 	}
 
 	select(change: Partial<SavedModel>) {

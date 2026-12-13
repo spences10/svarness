@@ -165,9 +165,12 @@ it is not given. Settings are global except the
   quote.
 - The session saves a completed reply and its edits while extensions
   report on changed files. It saves any report when the turn ends.
-  Quitting during a reply saves the text so far marked _Stopped._ A
-  save failure shows in the terminal and browser twin. The next save
-  retries it. A failed final save prints an error on exit.
+  Quitting during a reply saves the text so far marked _Stopped._ Each
+  save writes changes to the transcript, initial model selection, turn
+  usage and pinned widgets in one transaction. If it fails, the
+  previous snapshot stays intact. Both screens show the error and the
+  next save retries the changes. A failed final save prints an error
+  on exit.
   [session-services.svelte.ts](../packages/app/src/session-services.svelte.ts),
   [open-app.ts](../apps/terminal/src/open-app.ts).
 - Older sessions can still display saved check results. Raw tool

@@ -1,4 +1,3 @@
-import { open_context } from '@svarness/context';
 import {
 	Conversation,
 	context_meter,
@@ -10,17 +9,17 @@ import {
 	type WidgetSource,
 } from '@svarness/core';
 import { memory_writer } from '@svarness/core/testing';
-import { open_history } from '@svarness/history';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { open_telemetry } from '@svarness/telemetry';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { choose_model } from './model-choices.ts';
+import { open_session_stores } from './open-stores.ts';
 import { capture_reload, reopen_session } from './reload.ts';
 import { bind_session_services } from './session-services.svelte.ts';
+import { SessionModel } from './settings/session-model.svelte.ts';
 import { Settings } from './settings/settings.svelte.ts';
 
 function open_stores(path: string) {
@@ -28,9 +27,11 @@ function open_stores(path: string) {
 
 	return {
 		db,
-		history: open_history(db),
-		telemetry: open_telemetry(db),
-		context: open_context(db),
+		...open_session_stores(
+			db,
+			() => false,
+			(text) => text,
+		),
 	};
 }
 
@@ -345,6 +346,7 @@ function tracked_session() {
 
 	const session = recording_session({
 		writer,
+		sources: [note],
 		model: {
 			async reply({ messages, on_change, on_event }) {
 				await on_change!({
@@ -420,10 +422,11 @@ function recording_session(options: ConversationOptions) {
 	const stores = open_stores(':memory:');
 	onTestFinished(() => stores.db.close());
 	const chat = new Conversation(options);
+	const session_model = new SessionModel();
 
 	const session = bind_session_services(
 		chat,
-		stores,
+		{ ...stores, session_model },
 		'/project',
 		tools,
 	);
@@ -450,6 +453,9 @@ function recording_session(options: ConversationOptions) {
 		chat,
 		close,
 		saved,
+		session_model,
+		on_saved: session.on_saved,
+		telemetry: stores.telemetry,
 		history: stores.history,
 		db: stores.db,
 		services: session.services,
@@ -661,27 +667,100 @@ test('an inline widget saves its last value on a session switch and resumes as e
 	expect(chat.widgets).toEqual([]);
 });
 
-test('pinned widgets are saved with the session and start again on resume', async () => {
-	const sources: WidgetSource[] = [
-		{
-			name: 'note',
-			description: 'A test source.',
-			args: {
-				text: {
-					type: 'string',
-					required: true,
-					description: 'Text.',
-				},
-			},
-			start(args, emit) {
-				emit({ text: args.text, status: 'ok' });
-			},
+const note: WidgetSource = {
+	name: 'note',
+	description: 'A test source.',
+	args: {
+		text: {
+			type: 'string',
+			required: true,
+			description: 'Text.',
 		},
-	];
+	},
+	start(args, emit) {
+		emit({ text: args.text, status: 'ok' });
+	},
+};
 
+const reject_pins = `
+	CREATE TEMP TRIGGER reject_pins AFTER UPDATE OF pins_json ON sessions
+	BEGIN SELECT RAISE(ABORT, 'pin write failed'); END;
+`;
+
+test('a failed pin write rolls back the whole save and retry notifies hooks once after commit', async () => {
+	const {
+		chat,
+		db,
+		history,
+		on_saved,
+		saved,
+		services,
+		session_model,
+		telemetry,
+	} = tracked_session();
+
+	const id = services.current_session();
+	const selection = () => history.selection.load('/project', id);
+	const usage = () => telemetry.usage('/project', id).totals;
+	let saves = 0;
+
+	on_saved(() => {
+		saves++;
+		// A new top-level transaction can only begin after the save commits.
+		db.exec('BEGIN; COMMIT');
+	});
+
+	db.exec(reject_pins);
+	chat.watch('note', { text: 'keep' });
+	await chat.send('hello');
+	expect(services.save_error?.()).toContain('pin write failed');
+	db.exec('DROP TRIGGER reject_pins');
+	expect(saved()).toBeUndefined();
+	expect(selection()).toBeUndefined();
+	expect(usage()).toMatchObject({ requests: 0, tools: 0 });
+	expect(history.load_pins('/project', id)).toEqual([]);
+	expect(saves).toBe(0);
+
+	services.flush_session!();
+	expect(services.save_error?.()).toBeUndefined();
+	expect(saved()?.at(-1)?.text).toContain('answer');
+	expect(selection()).toEqual(session_model.value);
+	expect(usage()).toMatchObject({ requests: 1, tools: 1 });
+	expect(history.load_pins('/project', id)).toEqual(chat.pins());
+	expect(saves).toBe(1);
+	services.flush_session!();
+	expect(saves).toBe(1);
+});
+
+test('retrying a failed rewrite drops usage relative to the last committed transcript', async () => {
+	const { chat, db, history, saved, services, telemetry } =
+		tracked_session();
+
+	const id = services.current_session();
+	const widget = chat.watch('note', { text: 'original' });
+	await chat.send('hello');
+	const original = saved();
+	const pins = chat.pins();
+
+	db.exec(reject_pins);
+	chat.messages[1] = { role: 'assistant', text: 'replacement' };
+	chat.unwatch(widget.id);
+	expect(() => services.flush_session!()).toThrow('pin write failed');
+	db.exec('DROP TRIGGER reject_pins');
+	expect(saved()).toEqual(original);
+	expect(history.load_pins('/project', id)).toEqual(pins);
+	expect(telemetry.usage('/project', id).totals.requests).toBe(1);
+
+	services.flush_session!();
+	expect(saved()?.at(-1)?.text).toBe('replacement');
+	expect(history.load_pins('/project', id)).toEqual([]);
+	expect(telemetry.usage('/project', id).totals.requests).toBe(0);
+});
+
+test('pinned widgets are saved with the session and start again on resume', async () => {
 	const { chat, services, history } = recording_session({
 		model: answered,
-		sources,
+		sources: [note],
 	});
 
 	chat.watch('note', { text: 'first' });
