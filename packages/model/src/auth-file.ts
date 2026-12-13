@@ -78,7 +78,7 @@ export function secure_auth_file(path: string) {
 	fix_mode(path, file, 0o600);
 }
 
-// What masking needs from pi's auth.json: provider -> { key } for an API
+// What masking needs from auth.json: provider -> { key } for an API
 // key, { access, refresh } for a sign-in. Other fields are ignored.
 const secret_fields = v.fallback(
 	v.object({

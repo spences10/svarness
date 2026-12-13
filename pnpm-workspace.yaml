@@ -51,6 +51,7 @@ catalog:
   '@twinkleplop/yaml': ^0.1.10
   '@types/node': ^26.0.0
   '@types/opentype.js': ^1.3.10
+  '@types/proper-lockfile': ^4.1.4
   '@types/which': ^3.0.4
   '@types/ws': ^8.18.1
   ansi-regex: ^6.6.0
@@ -60,6 +61,7 @@ catalog:
   opentui-svelte: 0.0.2
   opentype.js: ^2.0.0
   playwright: ^1.65.2
+  proper-lockfile: 4.1.2
   schema-dts: 2.1.0
   string-width: 9.0.0
   svead: 0.2.0

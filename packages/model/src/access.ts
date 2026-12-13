@@ -8,16 +8,14 @@ import {
 	type AuthType,
 	type Context,
 	type Model,
+	type Models,
 	type ModelThinkingLevel,
 	type Provider,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { ModelRuntime } from '@earendil-works/pi-coding-agent';
-import {
-	AuthFileError,
-	default_auth_path,
-	secure_auth_file,
-} from './auth-file.ts';
+import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+import { AuthFileError, default_auth_path } from './auth-file.ts';
+import { file_credentials } from './credentials.ts';
 import { ConfigurationError } from './protocol.ts';
 
 // Subscription sign-ins we offer: only where the provider's terms allow
@@ -110,7 +108,7 @@ function cleanup_if_unused(id: string) {
 	}
 }
 
-function model_streams(runtime: ModelRuntime) {
+function model_streams(runtime: Models, settle: () => Promise<void>) {
 	const sessions = new Set<string>();
 	const stop = new AbortController();
 	let closing: Promise<void> | undefined;
@@ -128,7 +126,7 @@ function model_streams(runtime: ModelRuntime) {
 			}
 		}
 
-		return runtime.settleCredentialWrites();
+		return settle();
 	}
 
 	return {
@@ -173,7 +171,7 @@ export type ModelAccess = Awaited<
 	ReturnType<typeof open_model_access>
 >;
 
-// pi's model runtime with svarness's own credential file. A file that fails
+// pi-ai's built-in providers with svarness's credential file. A file that fails
 // the permission checks is not used: environment keys still work, and
 // /login reports why it cannot store anything.
 export async function open_model_access({
@@ -184,9 +182,10 @@ export async function open_model_access({
 	allowed?: ReadonlySet<string>;
 } = {}) {
 	let auth_error: string | undefined;
+	let file: ReturnType<typeof file_credentials> | undefined;
 
 	try {
-		secure_auth_file(auth_path);
+		file = file_credentials(auth_path);
 	} catch (error) {
 		auth_error =
 			error instanceof AuthFileError
@@ -194,13 +193,8 @@ export async function open_model_access({
 				: `Cannot prepare ${auth_path}.`;
 	}
 
-	const runtime = await ModelRuntime.create({
-		...(auth_error
-			? { credentials: new InMemoryCredentialStore() }
-			: { authPath: auth_path }),
-		modelsPath: null,
-		refreshOnCreate: false,
-	});
+	const credentials = file?.store ?? new InMemoryCredentialStore();
+	const runtime = builtinModels({ credentials });
 
 	const usable = (p: Provider) =>
 		p.getModels().length > 0 && !!(p.auth.apiKey || allowed_oauth(p));
@@ -215,14 +209,12 @@ export async function open_model_access({
 
 	async function source(
 		id: string,
+		accounts = credentials.list(),
 	): Promise<CredentialSource | undefined> {
 		const provider = runtime.getProvider(id);
+		const stored = (await accounts).find((c) => c.providerId === id);
 
 		if (!provider) return undefined;
-
-		const stored = (await runtime.listCredentials()).find(
-			(c) => c.providerId === id,
-		);
 
 		if (stored) {
 			// A stored subscription sign-in we no longer offer is not used.
@@ -269,13 +261,14 @@ export async function open_model_access({
 
 			return model && model_info(model);
 		},
-		source,
+		source: (id: string) => source(id),
 		// Providers that can make requests now: stored or environment credentials.
 		async configured(): Promise<CredentialSource[]> {
 			const out: CredentialSource[] = [];
+			const accounts = credentials.list();
 
 			for (const p of runtime.getProviders().filter(usable)) {
-				const found = await source(p.id);
+				const found = await source(p.id, accounts);
 
 				if (found) out.push(found);
 			}
@@ -283,9 +276,7 @@ export async function open_model_access({
 			return out;
 		},
 		async stored() {
-			return (await runtime.listCredentials()).map(
-				(c) => c.providerId,
-			);
+			return (await credentials.list()).map((c) => c.providerId);
 		},
 		async login(
 			provider: string,
@@ -348,10 +339,10 @@ export async function open_model_access({
 					model.reasoning && level !== 'off' ? level : undefined,
 			};
 		},
-		...model_streams(runtime),
+		...model_streams(runtime, async () => file?.settle()),
 		// Tests register a fake provider here.
 		register(provider: Provider) {
-			runtime.registerNativeProvider(provider);
+			runtime.setProvider(provider);
 		},
 	};
 }
