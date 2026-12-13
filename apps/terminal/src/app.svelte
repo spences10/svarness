@@ -118,7 +118,7 @@
 	// Queued slash commands wait until the panel they opened closes.
 	let hold = false;
 	const queued = new PanelQueue(() => panel, show);
-	const links = use_links(get_services, report);
+	const links = use_links(get_services, queued.open, report);
 
 	untrack(() => {
 		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
