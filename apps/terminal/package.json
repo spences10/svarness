@@ -60,7 +60,6 @@
 		"@svarness/ask-user": "workspace:*",
 		"@svarness/context": "workspace:*",
 		"@svarness/core": "workspace:*",
-		"@svarness/directives": "workspace:*",
 		"@svarness/eval": "workspace:*",
 		"@svarness/history": "workspace:*",
 		"@svarness/local": "workspace:*",
