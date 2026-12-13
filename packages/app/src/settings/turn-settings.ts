@@ -7,8 +7,7 @@ import type {
 import type { Caching, RequestSettings } from '@svarness/model';
 import type { Settings } from './settings.svelte.ts';
 
-// When to compact by itself and how much recent text stays; Pi's default
-// fills in what a choice leaves out.
+// The persisted 'pi' choice leaves the size to the model layer.
 export function compaction_settings(
 	choice: string,
 	keep = 'pi',

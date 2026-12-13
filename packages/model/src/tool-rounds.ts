@@ -2,8 +2,8 @@ import type {
 	AssistantMessage,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import { estimateTokens } from '@earendil-works/pi-coding-agent';
 import type { ChatMessage } from '@svarness/core';
+import { content_tokens } from './token-estimates.ts';
 
 export type RoundMessage = AssistantMessage | ToolResultMessage;
 
@@ -23,13 +23,13 @@ export function round_tokens(messages: readonly ChatMessage[]) {
 			if (part.role === 'toolResult') {
 				results.push({
 					name: part.toolName,
-					tokens: estimateTokens(part),
+					tokens: content_tokens(part.content),
 				});
 				continue;
 			}
 
 			for (const block of part.content) {
-				const tokens = estimateTokens({ ...part, content: [block] });
+				const tokens = content_tokens([block]);
 
 				if (block.type === 'toolCall') calls += tokens;
 				else if (block.type === 'thinking') thinking += tokens;

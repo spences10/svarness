@@ -11,25 +11,24 @@ Compaction replaces the turns before the recent ones with a summary
 the model writes. Only what is sent to the model changes: the
 transcript, `/history`, search and `/rewind` still have every turn.
 
-- **Automatic:** after a turn, once fewer tokens of the model's window
+- _Automatic:_ after a turn, once fewer tokens of the model's window
   are left than the Compact automatically setting (F2), the
   conversation compacts before the next message goes. The default is
-  Pi's `DEFAULT_COMPACTION_SETTINGS`: 16,384 tokens left. Off turns it
-  off.
-- **`/compact [focus]`:** compacts now. Text after the command tells
-  the summary what to focus on.
+  16,384 tokens left. Off disables automatic compaction.
+- _`/compact [focus]`:_ compacts now. Text after the command tells the
+  summary what to focus on.
 
 What happens:
 
-- The cut is at a user message, so a turn is never split. The latest
-  turns, about 20,000 tokens by default (Pi's `keepRecentTokens`; Keep
-  when compacting in F2 sets it), stay as they are. If nothing older
-  is left, nothing happens. In a live conversation, each tool call
-  stays with its results. Pi counts both when choosing the cut and
-  includes them in the summary request, truncating long results.
-- The current model writes the summary with Pi's
-  `generateSummaryWithUsage`, without thinking. A later compaction
-  updates the earlier summary instead of starting over.
+- The cut is at a user message, so a turn is never split. Keep when
+  compacting in F2 sets how much recent conversation stays as it is
+  (about 20,000 tokens by default). If nothing older is left, nothing
+  happens. In a live conversation, each tool call stays with its
+  results. Both count towards the cut.
+- The current model gets a text transcript with tool calls and the
+  first 2,000 characters of each result, without thinking blocks or
+  image data. It writes a structured summary without a thinking
+  request. A later compaction updates the earlier summary.
 - Kept beside the summary whatever it says: the files the summarised
   turns edited, the skills they read, the widgets pinned at the time,
   and files reverted with `/undo` since.
@@ -55,4 +54,5 @@ raw tool rounds already summarised are not restored.
 
 Source:
 [packages/core/src/compaction.ts](../packages/core/src/compaction.ts),
-[packages/model/src/compaction.ts](../packages/model/src/compaction.ts).
+[packages/model/src/compaction.ts](../packages/model/src/compaction.ts),
+[packages/model/src/summary-prompt.ts](../packages/model/src/summary-prompt.ts).

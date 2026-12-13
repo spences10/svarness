@@ -39,7 +39,7 @@ export function breakdown_text(found: ContextBreakdown) {
 		window
 			? `Context · ${compact(used)} of ${compact(window)} tokens · ${Math.round((used / window) * 100)}%`
 			: `Context · ${compact(used)} tokens`,
-		`By part, estimated with Pi's chars-over-four count (${compact(estimated)}) and scaled to the real ${compact(used)} the last request sent.`,
+		`Estimated by part (${compact(estimated)}) and scaled to the ${compact(used)} input tokens sent in the last request.`,
 		...parts.map(({ tokens, label }) => {
 			const share = used > 0 ? `${bar(tokens / used, 12)} ` : '';
 

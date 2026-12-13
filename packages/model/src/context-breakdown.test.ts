@@ -1,7 +1,14 @@
+import {
+	fauxAssistantMessage,
+	fauxText,
+	fauxThinking,
+	fauxToolCall,
+} from '@earendil-works/pi-ai';
 import type { ChatMessage, RequestRecord } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import {
 	build_breakdown,
+	conversation_parts,
 	create_context_view,
 	scale_parts,
 	type PromptSnapshot,
@@ -171,6 +178,57 @@ test('only the biggest tool results are named', () => {
 	expect(labels).toContain('Tool result · c');
 	expect(labels).toContain('Other tool results · 2');
 	expect(labels).not.toContain('Tool result · d');
+});
+
+test('live tool rounds count each block separately and use a fixed size for images', () => {
+	const image = {
+		name: 'shot.png',
+		data: 'data',
+		mime: 'image/png',
+		bytes: 3,
+	};
+
+	const call = fauxToolCall('read', { path: 'a' });
+
+	const messages = [
+		fauxAssistantMessage([fauxText('a'), fauxThinking('b'), call]),
+		{
+			role: 'toolResult',
+			toolName: call.name,
+			toolCallId: call.id,
+			content: [
+				fauxText('abc'),
+				{ type: 'image', data: 'data', mimeType: image.mime },
+			],
+		},
+	];
+
+	const parts = conversation_parts([
+		{
+			role: 'user',
+			text: 'hello',
+			images: [image, { ...image, omitted: true }],
+		},
+		{
+			role: 'assistant',
+			text: '',
+			tool_context: { messages, text_end: 0 },
+			telemetry: { requests: [request()], tools: [] },
+		},
+	]);
+
+	expect(
+		Object.fromEntries(
+			parts.map(({ label, tokens }) => [label, tokens]),
+		),
+	).toMatchObject({
+		'Your messages': 2,
+		Replies: 1,
+		'Thinking in tool rounds': 1,
+		'Tool calls': 4,
+		Images: 1200,
+		'Tool result · read': 1201,
+	});
 });
 
 test('no request means no breakdown, and none before a reply', () => {

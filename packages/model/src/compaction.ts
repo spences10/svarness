@@ -1,22 +1,15 @@
-// Compaction with Pi's functions: when it is due (shouldCompact), where to
-// cut (findCutPoint) and the summary (generateSummaryWithUsage).
-import type {
-	Api,
-	AssistantMessage,
-	Model,
+import {
+	contentText,
+	uuidv7,
+	type Api,
+	type AssistantMessage,
+	type Model,
 } from '@earendil-works/pi-ai';
 import {
-	DEFAULT_COMPACTION_SETTINGS,
-	estimateTokens,
-	findCutPoint,
-	generateSummaryWithUsage,
-	shouldCompact,
-	type SessionMessageEntry,
-} from '@earendil-works/pi-coding-agent';
-import type {
-	CompactionPlan,
-	CompactionPlanInput,
-	SummarizeInput,
+	last_compaction,
+	type CompactionPlan,
+	type CompactionPlanInput,
+	type SummarizeInput,
 } from '@svarness/core';
 import type { ModelAccess } from './access.ts';
 import { replay, replay_message } from './protocol.ts';
@@ -24,6 +17,8 @@ import {
 	failed_request,
 	finished_request,
 } from './request-events.ts';
+import { summary_context } from './summary-prompt.ts';
+import { content_tokens, text_tokens } from './token-estimates.ts';
 
 // Only for estimates: replayed text does not depend on the model.
 const any_model = {
@@ -32,13 +27,6 @@ const any_model = {
 	id: 'unknown',
 };
 
-const text_tokens = (text: string) =>
-	estimateTokens({ role: 'user', content: text, timestamp: 0 });
-
-// Where to compact. Undefined when it is not due (unless forced), or the
-// kept turns already reach back to the last compaction. The cut is always
-// at a user message, so a turn is never split and a tool call never leaves
-// its result.
 export function compaction_plan({
 	messages,
 	settings,
@@ -46,128 +34,78 @@ export function compaction_plan({
 	window,
 	force,
 }: CompactionPlanInput): CompactionPlan | undefined {
-	const pi_settings = {
-		enabled: settings.enabled,
-		reserveTokens:
-			settings.reserve_tokens ??
-			DEFAULT_COMPACTION_SETTINGS.reserveTokens,
-		keepRecentTokens:
-			settings.keep_recent_tokens ??
-			DEFAULT_COMPACTION_SETTINGS.keepRecentTokens,
-	};
+	const reserve = settings.reserve_tokens ?? 16_384;
+	const keep = settings.keep_recent_tokens ?? 20_000;
 
 	if (
 		!force &&
-		!(used && window && shouldCompact(used, window, pi_settings))
+		(!settings.enabled ||
+			!used ||
+			!window ||
+			used <= window - reserve)
 	)
 		return undefined;
 
-	const from = Math.max(
-		0,
-		messages.findLastIndex((m) => m.compaction),
-	);
+	const from = Math.max(0, last_compaction(messages));
+	let total = text_tokens(messages[from]?.compaction?.summary ?? '');
+	let turn = { at: from, tokens_removed: total };
+	const cuts = [];
 
-	// Pi cuts between individual provider messages. A single transcript
-	// reply can span many of those, so retain its original index.
-	const entries: (SessionMessageEntry & { source: number })[] = [];
+	// Track each provider message's end and the start of its whole turn.
+	// A tool result counts towards the budget but cannot begin a kept range.
+	for (let at = from; at < messages.length; at++) {
+		if (messages[at].role === 'user')
+			turn = { at, tokens_removed: total };
 
-	for (let source = from; source < messages.length; source++) {
-		for (const message of replay_message(
-			messages[source],
-			any_model,
-		)) {
-			const i = entries.length;
-			entries.push({
-				type: 'message',
-				id: String(i),
-				parentId: i ? String(i - 1) : null,
-				timestamp: '',
-				message,
-				source,
-			});
+		for (const part of replay_message(messages[at], any_model)) {
+			total += content_tokens(part.content);
+
+			if (part.role !== 'toolResult') cuts.push({ end: total, turn });
 		}
 	}
 
-	const cut = findCutPoint(
-		entries,
-		0,
-		entries.length,
-		pi_settings.keepRecentTokens,
-	);
+	// When the budget lands inside a result, use the next eligible message
+	// (or the final call if there isn't one), then keep its turn intact.
+	const boundary = total - Math.max(1, keep);
+	const cut = cuts.find(({ end }) => end > boundary) ?? cuts.at(-1);
 
-	const kept = cut.isSplitTurn
-		? cut.turnStartIndex
-		: cut.firstKeptEntryIndex;
+	if (!cut || cut.turn.at <= from) return undefined;
 
-	const at = entries[kept]?.source;
-
-	if (at === undefined || at <= from || messages[at].role !== 'user')
-		return undefined;
-
-	const estimate = (end: number) =>
-		entries
-			.slice(0, end)
-			.reduce((n, e) => n + estimateTokens(e.message), 0);
-
-	const previous = messages[from].compaction;
-	const summary = previous ? text_tokens(previous.summary) : 0;
-
-	return {
-		from,
-		at,
-		tokens_before: used ?? summary + estimate(entries.length),
-		tokens_removed: summary + estimate(kept),
-	};
+	return { from, ...cut.turn, tokens_before: used ?? total };
 }
 
-// The usage Pi reports, as the record of one finished request.
-const summary_request = (
-	chosen: Model<Api>,
-	usage: AssistantMessage['usage'],
-	started_at: number,
-) => {
-	const { type: _, ...record } = finished_request(
-		{
-			role: 'assistant',
-			content: [],
-			api: chosen.api,
-			provider: chosen.provider,
-			model: chosen.id,
-			usage,
-			stopReason: 'stop',
-			timestamp: Date.now(),
-			context_window: chosen.contextWindow,
-		},
-		started_at,
-	);
-
-	return record;
-};
-
-// A summary from the chosen model, with no thinking, recorded however it
-// ended. Provider errors may hold prompt data, so they are not passed on.
+// A summary is one separate request without reasoning or prompt caching.
+// Provider errors may hold prompt data, so they are not passed on.
 export async function summarize_turns(
 	models: Pick<ModelAccess, 'stream'>,
 	chosen: Model<Api>,
 	{ messages, previous, focus, signal, record }: SummarizeInput,
 ): Promise<{ summary: string; tokens: number }> {
 	const started_at = Date.now();
-	let result: Awaited<ReturnType<typeof generateSummaryWithUsage>>;
+	let reply: AssistantMessage;
 
 	try {
-		result = await generateSummaryWithUsage(
+		const context = summary_context(
 			replay(messages, chosen),
-			chosen,
-			undefined,
-			undefined,
-			undefined,
-			signal,
-			focus,
 			previous,
-			undefined,
-			(model, context, options) =>
-				models.stream(model, context, options ?? {}),
+			focus,
 		);
+
+		reply = await models
+			.stream(chosen, context, {
+				signal,
+				cacheRetention: 'none',
+				sessionId: uuidv7(),
+			})
+			.result();
+
+		signal.throwIfAborted();
+
+		if (
+			reply.stopReason !== 'stop' ||
+			reply.content.some((block) => block.type === 'toolCall')
+		)
+			throw new Error('Incomplete summary.');
 	} catch {
 		const { type: _, ...failed } = failed_request(
 			started_at,
@@ -182,8 +120,18 @@ export async function summarize_turns(
 		);
 	}
 
-	record?.(summary_request(chosen, result.usage, started_at));
-	const summary = result.text.trim();
+	const { type: _, ...finished } = finished_request(
+		{
+			...reply,
+			provider: chosen.provider,
+			model: chosen.id,
+			context_window: chosen.contextWindow,
+		},
+		started_at,
+	);
+
+	record?.(finished);
+	const summary = contentText(reply.content).trim();
 
 	if (!summary) throw new Error('The model wrote an empty summary.');
 

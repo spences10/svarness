@@ -1,14 +1,14 @@
 // Compaction: the turns before a cut reach the model as a summary it wrote.
 // The messages stay for display and history; only what is sent changes.
-import { args_text, transcript_text } from './transcript.ts';
+import { context_meter, last_request } from './context-meter.ts';
 import type {
 	ChatMessage,
 	ChatModel,
 	SideRecorder,
 } from './contracts.ts';
-import { context_meter, last_request } from './context-meter.ts';
 import { loaded_skills } from './markers.ts';
 import type { SideRequests } from './side-requests.ts';
+import { args_text, transcript_text } from './transcript.ts';
 import { build_turns } from './turns.ts';
 
 // What replaced the turns before a message when the conversation was
@@ -31,7 +31,7 @@ export type Compaction = {
 	focus?: string;
 };
 
-// When to compact by itself. A size left absent is Pi's default.
+// Absent sizes use the model layer's compaction defaults.
 export type CompactionSettings = {
 	enabled: boolean;
 	// Compact once fewer than this many tokens of the window are left.

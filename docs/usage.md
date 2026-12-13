@@ -84,11 +84,11 @@ what was sent, not of the model’s whole window:
   rounds;
 - tool results: the three largest by name, the rest together.
 
-Each part is an estimate from Pi's `estimateTokens` (characters over
-four; a fixed size per image), then scaled so the parts add up to the
-real input count of the last request. The line above the list shows
-the estimate before scaling. Live requests include completed tool
-rounds from earlier turns until [compaction](compaction.md). The
+Each part is [estimated](../packages/model/src/token-estimates.ts)
+from its character count and a fixed size per image, then scaled to
+the real input count of the last request. The line above the list
+shows the estimate before scaling. Live requests include completed
+tool rounds from earlier turns until [compaction](compaction.md). The
 breakdown names the tool, not its arguments or output
 ([context-breakdown.ts](../packages/model/src/context-breakdown.ts)).
 
