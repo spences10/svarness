@@ -1,5 +1,5 @@
 // Sandbox providers' keys, in sandboxes.json beside the model
-// credentials (auth.json, which pi owns), as talk.json is. Same rules:
+// credentials (auth.json), as talk.json is. Same rules:
 // directory 0700, file 0600, owned by this user and not a symlink. Keys
 // go only into the provider's own API requests, never into a sandbox.
 import { secure_auth_file } from '@svarness/model/auth-file';

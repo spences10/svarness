@@ -37,7 +37,14 @@ their cache breakpoints. Off sends neither.
 
 Credentials live in `$XDG_CONFIG_HOME/svarness/auth.json` (default
 `~/.config`). The directory is 0700 and the file 0600, fixed on every
-start; a symlinked or foreign-owned file is refused.
+start; a symlinked or foreign-owned file is refused. Login, logout and
+OAuth refresh share an `auth.json.lock` directory. Each write replaces
+`auth.json` atomically. If the file cannot be opened at startup,
+environment keys still work.
+
+Stored API keys can reference `$NAME` or `${NAME}`. A key starting
+with `!` runs the rest as a shell command at request time and uses its
+output. Use `$!` for a literal leading `!` and `$$` for a literal `$`.
 
 Sign-ins are offered only where the provider allows third-party tools
 (see `allowed_subscription_sign_ins`).
@@ -45,4 +52,5 @@ Sign-ins are offered only where the provider allows third-party tools
 Source:
 [packages/model/src/access.ts](../packages/model/src/access.ts),
 [packages/model/src/auth-file.ts](../packages/model/src/auth-file.ts),
+[packages/model/src/credentials.ts](../packages/model/src/credentials.ts),
 [packages/model/src/index.ts](../packages/model/src/index.ts).

@@ -1,4 +1,3 @@
-import { afterEach, expect, test } from 'vite-plus/test';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -7,6 +6,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { inspect_boundaries, type Manifest } from './boundaries.ts';
 
 const roots: string[] = [];
@@ -328,12 +328,12 @@ test('the web app cannot reach past view into the database package', () => {
 	);
 });
 
-test('keeps the Pi packages inside the model package and the app', () => {
+test('keeps pi-ai and its providers inside the model package and the app', () => {
 	const root = fixture({
 		'packages/core/src/index.ts':
 			"import {} from '@earendil-works/pi-ai/providers/openai';",
 		'apps/web/src/index.ts':
-			"import {} from '@earendil-works/pi-coding-agent';",
+			"import {} from '@earendil-works/pi-ai';",
 	});
 
 	const found = messages(root).filter((message) =>

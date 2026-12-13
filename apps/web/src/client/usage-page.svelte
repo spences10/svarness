@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { get_app } from './context.ts';
+	import type { ContextBreakdown } from '@svarness/core';
 	import {
 		type UsageSummary,
+		agent_usage_text,
 		compact,
 		meter_text,
-		agent_usage_text,
 		money,
 		observability_title,
 		scope_label,
@@ -13,7 +13,7 @@
 		usage_scopes,
 		usage_unavailable,
 	} from '@svarness/view';
-	import type { ContextBreakdown } from '@svarness/core';
+	import { get_app } from './context.ts';
 	import ToolBars from './tool-bars.svelte';
 
 	const app = get_app();
@@ -64,9 +64,9 @@
 							),
 							warn: false,
 						})
-					: `${compact(context.used)} tokens`} at the last request. By part,
-				estimated with Pi's count ({compact(context.estimated)}) and
-				scaled to what was sent.
+					: `${compact(context.used)} tokens`} at the last request. The
+				breakdown scales the estimate ({compact(context.estimated)}
+				tokens) to the actual input count.
 			</p>
 			<ul class="context-parts">
 				{#each context.parts as part (part.label)}

@@ -1,0 +1,107 @@
+{
+	"repository": "earendil-works/pi",
+	"baseline": {
+		"tag": "v1.10.0",
+		"commit": "23b38e60d3506a7fefc2b31db65e680f4d7a8350",
+		"reason": "Version used before removing the coding agent in https://github.com/spences10/svarness/issues/556."
+	},
+	"areas": [
+		{
+			"area": "Providers and credentials",
+			"upstream": [
+				"packages/coding-agent/src/core/model-runtime.ts",
+				"packages/coding-agent/src/core/auth-storage.ts",
+				"packages/coding-agent/src/core/runtime-credentials.ts",
+				"packages/coding-agent/src/core/resolve-config-value.ts",
+				"packages/ai/src/auth/resolve.ts",
+				"packages/ai/src/models.ts",
+				"packages/ai/src/providers/all.ts"
+			],
+			"local": [
+				"packages/model/src/access.ts",
+				"packages/model/src/credentials.ts",
+				"packages/model/src/auth-file.ts"
+			],
+			"check": "Concurrent refresh, cancellation, logout and permissions. pi-ai handles provider flows; svarness owns the subscription allowlist and its own auth.json."
+		},
+		{
+			"area": "Compaction and estimates",
+			"upstream": [
+				"packages/coding-agent/src/core/compaction/compaction.ts"
+			],
+			"local": [
+				"packages/model/src/compaction.ts",
+				"packages/model/src/token-estimates.ts",
+				"packages/model/src/context-breakdown.ts",
+				"packages/model/src/tool-rounds.ts",
+				"packages/core/src/compaction.ts"
+			],
+			"check": "Test the reserve boundary, tool results, image costs and repeated compaction. Svarness keeps whole turns rather than summarising a split turn."
+		},
+		{
+			"area": "Summary requests",
+			"upstream": [
+				"packages/coding-agent/src/core/compaction/compaction.ts",
+				"packages/coding-agent/src/core/compaction/utils.ts"
+			],
+			"local": [
+				"packages/model/src/summary-prompt.ts",
+				"packages/model/src/compaction.test.ts"
+			],
+			"check": "Compare SUMMARIZATION_SYSTEM_PROMPT, SUMMARIZATION_PROMPT, UPDATE_SUMMARIZATION_INSTRUCTIONS and serializeConversation. Svarness shares one outline across initial and updated summaries. Check focus, tool excerpts and exclusions, not verbatim wording."
+		},
+		{
+			"area": "Instructions and skills",
+			"upstream": [
+				"packages/coding-agent/src/core/resource-loader.ts",
+				"packages/coding-agent/src/core/skills.ts",
+				"packages/coding-agent/src/utils/frontmatter.ts"
+			],
+			"local": [
+				"packages/model/src/instruction-files.ts",
+				"packages/model/src/agent-skills.ts",
+				"packages/model/src/agent-context.ts",
+				"packages/model/src/box-context.ts"
+			],
+			"check": "Check parent order, symlinks, worktrees, ignore rules, hidden skills and sandbox paths. Svarness reads .agents and uses its Project context setting."
+		},
+		{
+			"area": "Project trust",
+			"upstream": [
+				"packages/coding-agent/src/core/project-trust.ts",
+				"packages/coding-agent/src/core/trust-manager.ts"
+			],
+			"local": [
+				"packages/model/src/trust.ts",
+				"packages/model/src/context-paths.ts",
+				"packages/app/src/trust.ts"
+			],
+			"check": "Check canonical paths, closest parent, explicit denial, malformed files and locking. Compare saved decisions separately from what trust permits in svarness."
+		},
+		{
+			"area": "Image resizing",
+			"upstream": [
+				"packages/coding-agent/src/utils/image-resize.ts",
+				"packages/coding-agent/src/utils/image-resize-core.ts",
+				"packages/coding-agent/src/utils/image-resize-worker.ts"
+			],
+			"local": [
+				"packages/model/src/images.ts",
+				"packages/model/src/resize-image.ts",
+				"packages/model/src/image-orientation.ts",
+				"packages/model/src/resize-worker.ts",
+				"apps/terminal/build.ts"
+			],
+			"check": "Compare orientation, dimensions, encoded size, invalid input and worker fallback in the packed CLI."
+		},
+		{
+			"area": "File mention matching",
+			"upstream": ["packages/tui/src/fuzzy.ts"],
+			"local": [
+				"packages/view/src/mention-search.ts",
+				"packages/view/src/mentions.test.ts"
+			],
+			"check": "Compare matching and highlighting edge cases, not Pi's renderer. Svarness owns filename and path ranking."
+		}
+	]
+}

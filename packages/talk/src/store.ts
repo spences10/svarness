@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import * as v from 'valibot';
 
 // Talk's choices and keys, in talk.json beside the model credentials
-// (auth.json, which pi owns). Same rules: directory 0700, file 0600,
+// (auth.json). Same rules: directory 0700, file 0600,
 // owned by this user and not a symlink.
 
 const choice_schema = v.object({

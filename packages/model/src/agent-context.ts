@@ -1,22 +1,10 @@
-// Project instructions and skills, loaded the way Pi loads them: pi's own
-// loaders and prompt formatter, pointed at the `.agents` folders.
 import type { ToolCall } from '@earendil-works/pi-ai';
-import {
-	formatSkillsForPrompt,
-	loadProjectContextFiles,
-	loadSkillsFromDir,
-	type Skill,
-} from '@earendil-works/pi-coding-agent';
 import type { AgentInfo, ReplyEvent } from '@svarness/core';
 import { homedir } from 'node:os';
-import {
-	dirname,
-	isAbsolute,
-	join,
-	relative,
-	resolve,
-} from 'node:path';
+import { join, resolve } from 'node:path';
+import { folder_skills, type AgentSkill } from './agent-skills.ts';
 import type { ExtensionsInfo } from './extensions-prompt.ts';
+import { instruction_files } from './instruction-files.ts';
 import { role_path } from './role-file.ts';
 import { workspace_input } from './tools/workspace.ts';
 
@@ -29,17 +17,11 @@ export type AgentContext = {
 	// The user's own extensions, when the app has them (docs/extensions.md).
 	extensions?: ExtensionsInfo;
 	files: { path: string; content: string }[];
-	skills: Skill[];
+	skills: AgentSkill[];
 	warnings: string[];
 	// To resolve the paths the model reads.
 	cwd: string;
 	home: string;
-};
-
-const inside = (parent: string, path: string) => {
-	const rel = relative(parent, path);
-
-	return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 };
 
 // Read only the documented places: `~/.agents/{AGENTS.md,CLAUDE.md,skills}` for
@@ -53,30 +35,13 @@ export function load_agent_context(options: {
 	project: boolean;
 }): AgentContext {
 	const { cwd, home, project } = options;
-	const agent_dir = join(home, '.agents');
+	const agent_dir = resolve(home, '.agents');
 	const warnings: string[] = [];
-
-	const files = loadProjectContextFiles({
-		cwd,
-		agentDir: agent_dir,
-	}).filter((file) => {
-		const dir = dirname(file.path);
-
-		if (dir === agent_dir) return true;
-
-		// Parents above home are not the user's project.
-		return project && (!inside(home, cwd) || inside(home, dir));
-	});
-
-	const found = new Map<string, Skill>();
+	const files = instruction_files(agent_dir, cwd, home, project);
+	const found = new Map<string, AgentSkill>();
 
 	const add = (dir: string, source: 'user' | 'project') => {
-		const result = loadSkillsFromDir({ dir, source });
-
-		for (const d of result.diagnostics)
-			warnings.push(`${d.path ?? dir}: ${d.message}`);
-
-		for (const skill of result.skills) {
+		for (const skill of folder_skills(dir, source, warnings)) {
 			const earlier = found.get(skill.name);
 
 			if (earlier && source === 'user') continue;
@@ -91,7 +56,7 @@ export function load_agent_context(options: {
 
 	add(join(agent_dir, 'skills'), 'user');
 
-	if (project) add(join(cwd, '.agents', 'skills'), 'project');
+	if (project) add(resolve(cwd, '.agents', 'skills'), 'project');
 
 	return { files, skills: [...found.values()], warnings, cwd, home };
 }
@@ -107,7 +72,7 @@ export function agent_info(context: AgentContext): AgentInfo {
 			name: s.name,
 			description: s.description,
 			path: s.filePath,
-			scope: s.sourceInfo.scope === 'user' ? 'user' : 'project',
+			scope: s.sourceInfo.scope,
 			hidden: s.disableModelInvocation,
 		})),
 		warnings: context.warnings,
@@ -134,24 +99,47 @@ export function create_agent_source(
 export const skills_for_model = (context: AgentContext) =>
 	context.skills.filter((s) => !s.disableModelInvocation);
 
-// Pi's wording, from pi's own formatter: project files wrapped in
-// <project_instructions>, then <available_skills>. The model loads a skill by
-// reading the SKILL.md path listed there with its read tool, as in Pi, which
-// lists skills only when it has a read tool.
+// Escape metadata, not the Markdown instructions inside the wrapper.
+const prompt_xml = (text: string) =>
+	text
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&apos;');
+
 export const file_block = ({
 	path,
 	content,
 }: AgentContext['files'][number]) =>
-	`<project_instructions${path ? ` path="${path}"` : ''}>\n${content}\n</project_instructions>`;
+	`<project_instructions${path ? ` path="${prompt_xml(path)}"` : ''}>\n${content}\n</project_instructions>`;
 
 // The skill list as the model reads it; empty when it cannot read files.
-export const skills_block = (
+export function skills_block(
 	context: AgentContext,
 	can_read: boolean,
-) =>
-	can_read
-		? formatSkillsForPrompt(skills_for_model(context), 'read').trim()
-		: '';
+) {
+	if (!can_read) return '';
+	const skills = skills_for_model(context);
+
+	if (!skills.length) return '';
+
+	const entries = skills.map(
+		(skill) => `  <skill>
+    <name>${prompt_xml(skill.name)}</name>
+    <description>${prompt_xml(skill.description)}</description>
+    <location>${prompt_xml(skill.filePath)}</location>
+  </skill>`,
+	);
+
+	return `The following skills provide specialized instructions for specific tasks.
+Use the read tool to load a skill's file when the task matches its description.
+Resolve relative paths against the skill's directory (parent of SKILL.md). Use absolute paths in tool calls.
+
+<available_skills>
+${entries.join('\n')}
+</available_skills>`;
+}
 
 export function agent_prompt(
 	context: AgentContext,

@@ -6,14 +6,11 @@ packages:
 minimumReleaseAge: 2880
 
 minimumReleaseAgeExclude:
-  - '@earendil-works/pi-agent-core@1.10.0'
   - '@earendil-works/pi-ai@1.10.0'
   - '@earendil-works/pi-codemode@1.10.0'
-  - '@earendil-works/pi-coding-agent@1.10.0'
   - '@earendil-works/pi-mcp@1.10.0'
   - '@earendil-works/pi-schema@1.10.0'
   - '@earendil-works/pi-telemetry@1.10.0'
-  - '@earendil-works/pi-tui@1.10.0'
 
 overrides:
   vite@*: 'catalog:'
@@ -23,7 +20,6 @@ catalog:
   '@changesets/cli': ^3.1.0
   '@earendil-works/pi-ai': 1.10.0
   '@earendil-works/pi-codemode': 1.10.0
-  '@earendil-works/pi-coding-agent': 1.10.0
   '@earendil-works/pi-mcp': 1.10.0
   '@fontsource-variable/jetbrains-mono': ^5.3.0
   '@fontsource-variable/space-grotesk': ^5.3.0
@@ -32,6 +28,7 @@ catalog:
   '@oxlint/plugins': 1.97.0
   '@resvg/resvg-js': ^2.6.2
   '@resvg/resvg-wasm': 2.6.2
+  '@silvia-odwyer/photon-node': 0.3.4
   '@sveltejs/adapter-static': ^4.0.1
   '@sveltejs/kit': ^3.4.1
   '@sveltejs/vite-plugin-svelte': ^7.3.1
@@ -51,6 +48,7 @@ catalog:
   '@twinkleplop/yaml': ^0.1.10
   '@types/node': ^26.0.0
   '@types/opentype.js': ^1.3.10
+  '@types/proper-lockfile': ^4.1.4
   '@types/which': ^3.0.4
   '@types/ws': ^8.18.1
   ansi-regex: ^6.6.0
@@ -60,6 +58,7 @@ catalog:
   opentui-svelte: 0.0.2
   opentype.js: ^2.0.0
   playwright: ^1.65.2
+  proper-lockfile: 4.1.2
   schema-dts: 2.1.0
   string-width: 9.0.0
   svead: 0.2.0
@@ -72,6 +71,7 @@ catalog:
   vitest: 5.1.2
   which: ^7.0.0
   ws: ^8.23.1
+  yaml: 2.9.1
 
 catalogs:
   typescript6:

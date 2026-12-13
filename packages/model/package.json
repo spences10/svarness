@@ -10,12 +10,18 @@
 	"scripts": {},
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
-		"@earendil-works/pi-coding-agent": "catalog:",
+		"@silvia-odwyer/photon-node": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/http": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/views": "workspace:*",
-		"valibot": "catalog:"
+		"ignore": "catalog:",
+		"proper-lockfile": "catalog:",
+		"valibot": "catalog:",
+		"yaml": "catalog:"
+	},
+	"devDependencies": {
+		"@types/proper-lockfile": "catalog:"
 	}
 }

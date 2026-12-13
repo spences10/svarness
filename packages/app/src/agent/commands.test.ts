@@ -104,7 +104,7 @@ test('/context shows what fills the context, largest first, above the file list'
 	);
 
 	expect(text).toStartWith('Context · 42k of 200k tokens · 21%\n');
-	expect(text).toContain('estimated with Pi');
+	expect(text).toContain('scaled to the 42k input tokens');
 	expect(text).toContain('(38k)');
 	expect(text).toContain('██████░░░░░░    20k  Tool result · read');
 	expect(text.indexOf('Your messages')).toBeLessThan(

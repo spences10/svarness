@@ -1,6 +1,10 @@
 import {
 	fauxAssistantMessage,
+	fauxText,
+	fauxThinking,
+	fauxToolCall,
 	type Context,
+	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import type { ChatMessage, RequestRecord } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
@@ -39,6 +43,37 @@ test('not due while more than the reserve is left, unless forced', () => {
 			settings: { enabled: false },
 			used: 199_000,
 			force: false,
+		}),
+	).toBeUndefined();
+});
+
+test('the default reserve is strict and the recent budget counts whole messages', () => {
+	const messages: ChatMessage[] = [
+		{ role: 'user', text: 'old' },
+		{ role: 'assistant', text: 'reply' },
+		{ role: 'user', text: 'keep' },
+		{ role: 'assistant', text: 'a'.repeat(19_999 * 4) },
+	];
+
+	const input = {
+		messages,
+		settings: on,
+		force: false,
+		window: 100_000,
+	};
+
+	expect(compaction_plan({ ...input, used: 83_616 })).toBeUndefined();
+	expect(compaction_plan({ ...input, used: 83_617 })).toEqual({
+		from: 0,
+		at: 2,
+		tokens_before: 83_617,
+		tokens_removed: 3,
+	});
+	expect(
+		compaction_plan({
+			...input,
+			used: 83_617,
+			settings: { ...on, reserve_tokens: 100 },
 		}),
 	).toBeUndefined();
 });
@@ -110,17 +145,68 @@ test('a later compaction starts at the last one and counts its summary', () => {
 		force: true,
 	})!;
 
-	expect(plan.from).toBe(20);
-	expect(plan.at).toBeGreaterThan(20);
-	expect(messages[plan.at].role).toBe('user');
+	// 1000 summary tokens, plus 1006 tokens per turn for turns 10..29.
+	expect(plan).toEqual({
+		from: 20,
+		at: 50,
+		tokens_before: 21_120,
+		tokens_removed: 16_090,
+	});
+});
+
+function with_tool(): ChatMessage[] {
+	const call = fauxToolCall('read', { path: 'a' });
+
+	const round = fauxAssistantMessage(
+		[fauxThinking('secret'), fauxText('Reading'), call],
+		{ stopReason: 'toolUse' },
+	);
+
+	const result = {
+		role: 'toolResult',
+		toolCallId: call.id,
+		toolName: call.name,
+		content: [fauxText('a'.repeat(1999) + '🌍tail')],
+	};
+
+	return [
+		{ role: 'user', text: 'go' },
+		{
+			role: 'assistant',
+			text: '',
+			tool_context: { text_end: 0, messages: [round, result] },
+		},
+		{ role: 'user', text: 'next' },
+	];
+}
+
+test('a budget inside a trailing tool result advances to the next turn, never the result', () => {
+	const input = {
+		messages: with_tool(),
+		settings: { ...on, keep_recent_tokens: 2 },
+		force: true,
+	};
+
+	// 1 user token, 8 for the call with text and thinking, 502 for its result.
+	expect(compaction_plan(input)).toEqual({
+		from: 0,
+		at: 2,
+		tokens_before: 512,
+		tokens_removed: 511,
+	});
+	input.messages[1].text = 'done';
+	input.settings.keep_recent_tokens = 3;
+	expect(compaction_plan(input)).toBeUndefined();
 });
 
 test('the summary comes from the chosen model and its request is reported', async () => {
 	const sent: Context[] = [];
+	let options: SimpleStreamOptions | undefined;
 
 	const model = await faux_model([
-		(context) => {
+		(context, request) => {
 			sent.push(context);
+			options = request;
 
 			return fauxAssistantMessage('## Goal\nFix the slow query.');
 		},
@@ -129,7 +215,7 @@ test('the summary comes from the chosen model and its request is reported', asyn
 	const records: RequestRecord[] = [];
 
 	const result = await model.summarize!({
-		messages: turns(2, 10),
+		messages: [...turns(2, 10), ...with_tool()],
 		previous: 'Earlier: indexes.',
 		focus: 'the query',
 		signal: new AbortController().signal,
@@ -137,7 +223,11 @@ test('the summary comes from the chosen model and its request is reported', asyn
 	});
 
 	expect(result.summary).toBe('## Goal\nFix the slow query.');
-	expect(result.tokens).toBeGreaterThan(0);
+	expect(result.tokens).toBe(7);
+	expect(options?.cacheRetention).toBe('none');
+	expect(options?.sessionId).toBeTruthy();
+	expect(options?.reasoning).toBeUndefined();
+	expect(records[0].input_tokens).toBeGreaterThan(0);
 	expect(records).toHaveLength(1);
 	expect(records[0]).toMatchObject({
 		provider: 'fake',
@@ -149,5 +239,74 @@ test('the summary comes from the chosen model and its request is reported', asyn
 
 	expect(prompt).toContain('question 0');
 	expect(prompt).toContain('Earlier: indexes.');
-	expect(prompt).toContain('the query');
+	expect(prompt).toContain('Additional focus: the query');
+	expect(prompt).toContain('[Assistant]: Reading');
+	expect(prompt).toContain('read(path=\\"a\\")');
+	expect(prompt).toContain('[... 5 more characters truncated]');
+	expect(prompt).not.toMatch(/secret|\btail\b|🌍|\\ud83c/);
+});
+
+test('failed, incomplete and tool-calling summaries report a single failure without provider detail', async () => {
+	const model = await faux_model([
+		fauxAssistantMessage('', {
+			stopReason: 'error',
+			errorMessage: 'private',
+		}),
+		fauxAssistantMessage('unfinished', { stopReason: 'length' }),
+		fauxAssistantMessage([
+			fauxText('partial'),
+			fauxToolCall('read', {}),
+		]),
+	]);
+
+	const records: RequestRecord[] = [];
+
+	for (let i = 1; i <= 3; i++) {
+		const result = model.summarize!({
+			messages: turns(1),
+			signal: new AbortController().signal,
+			record: (r) => records.push(r),
+		});
+
+		await expect(result).rejects.toThrow(
+			'The summary request failed.',
+		);
+		await expect(result).rejects.not.toThrow('private');
+		expect(records).toHaveLength(i);
+		expect(records.at(-1)?.error).toBe('Request failed.');
+	}
+});
+
+test('an empty summary still records usage; an interrupted one records a stop', async () => {
+	const controller = new AbortController();
+
+	const model = await faux_model([
+		fauxAssistantMessage('   '),
+		() => {
+			controller.abort();
+
+			return fauxAssistantMessage('partial');
+		},
+	]);
+
+	const records: RequestRecord[] = [];
+
+	const input = {
+		messages: turns(1),
+		signal: controller.signal,
+		record: (r: RequestRecord) => records.push(r),
+	};
+
+	await expect(model.summarize!(input)).rejects.toThrow(
+		'empty summary',
+	);
+	expect(records[0].input_tokens).toBeGreaterThan(0);
+	await expect(model.summarize!(input)).rejects.toMatchObject({
+		name: 'AbortError',
+	});
+	expect(records[1].error).toBe('Request stopped.');
+	await expect(model.summarize!(input)).rejects.toMatchObject({
+		name: 'AbortError',
+	});
+	expect(records).toHaveLength(2);
 });

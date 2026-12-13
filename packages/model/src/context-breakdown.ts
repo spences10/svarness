@@ -1,13 +1,12 @@
 // What filled the context of the last request: an estimate for each part,
 // scaled so the parts add up to the real input count the provider reported.
 import type { Tool } from '@earendil-works/pi-ai';
-import { estimateTokens } from '@earendil-works/pi-coding-agent';
 import {
 	last_compaction,
 	last_request,
 	model_message,
-	summary_text,
 	request_context,
+	summary_text,
 	type ChatMessage,
 	type ContextBreakdown,
 	type ContextPart,
@@ -18,6 +17,11 @@ import {
 	type AgentContext,
 } from './agent-context.ts';
 import { prompt_sections, type PromptParts } from './prompt.ts';
+import {
+	image_tokens,
+	size_tokens,
+	text_tokens,
+} from './token-estimates.ts';
 import { round_tokens } from './tool-rounds.ts';
 
 // What a reply sent as its system prompt and tools, kept for the breakdown.
@@ -26,21 +30,6 @@ export type PromptSnapshot = {
 	tools: readonly Tool[];
 	agent?: AgentContext;
 };
-
-// Pi's estimate (characters over four) of a piece of text.
-const text_tokens = (text: string) =>
-	estimateTokens({ role: 'user', content: text, timestamp: 0 });
-
-// Pi counts an image as a fixed size, whatever it shows.
-const image_tokens = () =>
-	estimateTokens({
-		role: 'user',
-		content: [{ type: 'image', data: '', mimeType: 'image/png' }],
-		timestamp: 0,
-	});
-
-// Tool results are recorded by size, not text: Pi's characters over four.
-const bytes_tokens = (bytes: number) => Math.ceil(bytes / 4);
 
 const biggest_results = 3;
 
@@ -132,7 +121,7 @@ export function conversation_parts(
 	const results = tools
 		.map((t) => ({
 			name: t.name,
-			tokens: bytes_tokens(t.result_bytes),
+			tokens: size_tokens(t.result_bytes),
 		}))
 		.concat(rounds.results)
 		.sort((a, b) => b.tokens - a.tokens);
@@ -159,7 +148,7 @@ export function conversation_parts(
 			label: 'Thinking this turn',
 			tokens: tools.length ? sum([turn.thinking?.text ?? '']) : 0,
 		},
-		{ label: 'Images', tokens: images * image_tokens() },
+		{ label: 'Images', tokens: images * image_tokens },
 		...results.slice(0, biggest_results).map((r) => ({
 			label: `Tool result · ${r.name}`,
 			tokens: r.tokens,

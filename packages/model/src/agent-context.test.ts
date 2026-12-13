@@ -8,11 +8,12 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	agent_info,
 	agent_prompt,
@@ -31,11 +32,12 @@ const skill = (name: string, description: string, body = 'Do it.') =>
 
 // A home with user files and a project under it.
 function fixture() {
-	const home = mkdtempSync(join(tmpdir(), 'svarness-agent-'));
+	const root = mkdtempSync(join(tmpdir(), 'svarness-agent-'));
+	const home = join(root, 'home');
 	const cwd = join(home, 'work', 'app');
 	mkdirSync(cwd, { recursive: true });
 
-	return { home, cwd, done: () => rmSync(home, { recursive: true }) };
+	return { home, cwd, done: () => rmSync(root, { recursive: true }) };
 }
 
 test('context files come from ~/.agents, parents up to home and the workspace', () => {
@@ -62,22 +64,51 @@ test('context files come from ~/.agents, parents up to home and the workspace', 
 	done();
 });
 
-test('files above home are not read', () => {
+function project_fixture() {
 	const { home, cwd, done } = fixture();
+	onTestFinished(done);
+
+	return {
+		home,
+		cwd,
+		skills: join(cwd, '.agents', 'skills'),
+		load: () => load_agent_context({ cwd, home, project: true }),
+	};
+}
+
+test('the walk includes home but not its parent and injects a linked file only once', () => {
+	const { home, cwd, load } = project_fixture();
 	write(join(dirname(home), 'AGENTS.md'), 'outside');
+	write(join(home, 'CLAUDE.MD'), 'home');
+	const personal = join(home, '.agents', 'AGENTS.MD');
+	write(personal, '\uFEFFpersonal');
+	symlinkSync(personal, join(dirname(cwd), 'AGENTS.md'));
+	write(join(cwd, 'AGENTS.md'), 'regular');
+	write(join(cwd, 'AGENTS.override.md'), 'override');
 
-	try {
-		const { files } = load_agent_context({
-			cwd,
-			home,
-			project: true,
-		});
+	const files = load().files;
+	expect(files.map((file) => file.content)).toEqual([
+		'personal',
+		'home',
+		'override',
+	]);
+	expect(dirname(files[0].path)).toBe(dirname(personal));
+});
 
-		expect(files).toEqual([]);
-	} finally {
-		rmSync(join(dirname(home), 'AGENTS.md'));
-		done();
-	}
+test('a nested worktree shadows the main checkout only for the same filename', () => {
+	const { home, cwd, load } = project_fixture();
+	const git = join(home, '.git', 'worktrees', 'app');
+	write(join(git, 'HEAD'), 'ref: refs/heads/app');
+	write(join(git, 'commondir'), '../..');
+	write(join(cwd, '.git'), `gitdir: ${git}\n`);
+	write(join(home, 'AGENTS.md'), 'main');
+	write(join(cwd, 'CLAUDE.md'), 'other');
+	expect(load().files.map((f) => f.content)).toEqual([
+		'main',
+		'other',
+	]);
+	write(join(cwd, 'AGENTS.md'), 'nested');
+	expect(load().files.map((f) => f.content)).toEqual(['nested']);
 });
 
 test('turning project context off leaves only the user files and skills', () => {
@@ -156,6 +187,93 @@ test('a project skill replaces a user skill of the same name', () => {
 	done();
 });
 
+test('only root Markdown and skill folders are discovered, respecting ignores and symlinks', () => {
+	const { home, skills, load } = project_fixture();
+	write(join(skills, 'extra.md'), skill('extra', 'Loose file.'));
+	write(join(skills, 'README.md'), 'No metadata');
+	write(join(skills, '.gitignore'), 'ignored/\nextra.md\n!extra.md');
+	write(join(skills, '.ignore'), 'skip/');
+	write(join(skills, 'tools', '.fdignore'), '/old/');
+	write(
+		join(skills, 'tools', 'note.md'),
+		skill('note', 'Not a root file.'),
+	);
+	write(
+		join(skills, 'tools', 'build', 'SKILL.md'),
+		skill('build', 'Build.'),
+	);
+
+	for (const folder of [
+		'.hidden',
+		'node_modules',
+		'ignored',
+		'skip',
+		'tools/old',
+		'tools/build/support',
+	])
+		write(
+			join(skills, folder, 'SKILL.md'),
+			skill('omitted', 'Not offered.'),
+		);
+	write(
+		join(home, 'dotfiles', 'SKILL.md'),
+		skill('linked', 'Linked folder.'),
+	);
+	symlinkSync(join(home, 'dotfiles'), join(skills, 'link'));
+	symlinkSync(skills, join(skills, 'cycle'));
+	symlinkSync(join(home, 'missing'), join(skills, 'broken'));
+
+	const context = load();
+	expect(context.skills.map((s) => s.name).sort()).toEqual([
+		'build',
+		'extra',
+		'linked',
+	]);
+	expect(context.warnings).toEqual([]);
+});
+
+test('YAML metadata keeps folded lines, escapes XML and warns without discarding an unusual name', () => {
+	const { skills, load } = project_fixture();
+	write(
+		join(skills, 'a&b', 'SKILL.md'),
+		[
+			'\uFEFF---',
+			'name: "a&b"',
+			'description: >-',
+			'  Read <this>',
+			`  "quote" & 'note'.`,
+			'disable-model-invocation: "true"',
+			'---',
+			'Private body.',
+		].join('\r\n'),
+	);
+	const context = load();
+	const prompt = agent_prompt(context, true);
+
+	expect(context.warnings.join('\n')).toContain(
+		'name contains invalid characters',
+	);
+	expect(prompt).toContain('<name>a&amp;b</name>');
+	expect(prompt).toContain(
+		'<description>Read &lt;this&gt; &quot;quote&quot; &amp; &apos;note&apos;.</description>',
+	);
+	expect(prompt).toContain(
+		`<location>${join(skills, 'a&amp;b', 'SKILL.md')}</location>`,
+	);
+	expect(prompt).not.toContain('Private body.');
+});
+
+test('malformed YAML warns for declared skills but not unrelated loose Markdown', () => {
+	const { skills, load } = project_fixture();
+	const bad = join(skills, 'bad', 'SKILL.md');
+
+	for (const path of [bad, join(skills, 'notes.md')])
+		write(path, '---\ndescription: [\n---\n');
+	const context = load();
+	expect(context.skills).toEqual([]);
+	expect(context.warnings).toEqual([expect.stringContaining(bad)]);
+});
+
 test('the prompt wraps context files and lists skills with name and description only', () => {
 	const { home, cwd, done } = fixture();
 	write(join(cwd, 'AGENTS.md'), 'Use tabs.');
@@ -188,7 +306,7 @@ test('the prompt wraps context files and lists skills with name and description 
 	expect(prompt).toContain(
 		`<location>${join(cwd, '.agents', 'skills', 'release', 'SKILL.md')}</location>`,
 	);
-	// Without a read tool Pi lists no skills.
+	// Without a read tool the model gets no skill list.
 	const loaded = load_agent_context({ cwd, home, project: true });
 	expect(agent_prompt(loaded, false)).not.toContain(
 		'available_skills',

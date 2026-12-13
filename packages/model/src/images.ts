@@ -1,13 +1,12 @@
-// What happens to images before a request: left out while images are
-// blocked, or shrunk with Pi's resizer. The conversation keeps the
-// originals.
+// Image settings change the request. The conversation keeps the originals.
 import type {
 	Context,
 	ImageContent,
 	Message,
 	TextContent,
 } from '@earendil-works/pi-ai';
-import { resizeImage } from '@earendil-works/pi-coding-agent';
+import { Worker } from 'node:worker_threads';
+import { fit_image } from './resize-image.ts';
 
 export const blocked_note = '[Image not sent: images are blocked.]';
 
@@ -51,27 +50,44 @@ export type ResizeCache = Map<string, Part>;
 const image_key = (image: ImageContent) =>
 	`${image.mimeType}:${image.data}`;
 
-async function resized(image: ImageContent): Promise<Part> {
-	try {
-		const result = await resizeImage(
-			Buffer.from(image.data, 'base64'),
-			image.mimeType,
-		);
+// Keep the terminal responsive while Photon decodes and encodes. The
+// published worker sits next to main.js (apps/terminal/build.ts).
+async function resize_in_worker(image: ImageContent) {
+	const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
 
-		return result
-			? {
-					type: 'image',
-					data: result.data,
-					mimeType: result.mimeType,
-				}
-			: note(too_big_note);
-	} catch {
-		return note(too_big_note);
+	const url = new URL(
+		`./resize-worker.${extension}`,
+		import.meta.url,
+	);
+
+	const worker = new Worker(url, { workerData: image, execArgv: [] });
+
+	try {
+		return await new Promise<ImageContent | null>(
+			(resolve, reject) => {
+				worker.on('message', (reply) => {
+					if ('resized' in reply) resolve(reply.resized);
+				});
+				worker.once('error', reject);
+				worker.once('exit', () =>
+					reject(new Error('No resize result.')),
+				);
+			},
+		);
+	} finally {
+		await worker.terminate();
 	}
 }
 
-// The context with each image fitted to 2000 by 2000 pixels and Pi's
-// size limit. An image that cannot be fitted becomes a note.
+async function resized(image: ImageContent): Promise<Part> {
+	const result = await resize_in_worker(image).catch(() =>
+		fit_image(image),
+	);
+
+	return result ?? note(too_big_note);
+}
+
+// An image that cannot be fitted becomes a note.
 export async function with_resized_images(
 	context: Context,
 	cache: ResizeCache,
