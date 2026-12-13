@@ -2,6 +2,8 @@
 	import { brand } from '#lib/brand.ts';
 	import SiteFrame from '#lib/components/site-frame.svelte';
 	import { chrome_copy } from '#lib/messaging.ts';
+	import { onNavigate } from '$app/navigation';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import '@fontsource-variable/space-grotesk';
 	import '@fontsource-variable/victor-mono';
 	import '@fontsource-variable/victor-mono/wght-italic.css';
@@ -9,6 +11,26 @@
 	import './layout.css';
 
 	let { data, children }: LayoutProps = $props();
+
+	onNavigate(({ from, to, complete }) => {
+		if (
+			!document.startViewTransition ||
+			prefersReducedMotion.current ||
+			from?.url.pathname === to?.url.pathname
+		)
+			return;
+
+		// Let SvelteKit swap pages between the browser's two snapshots.
+		return new Promise<void>((resume) => {
+			const transition = document.startViewTransition(async () => {
+				resume();
+				await complete;
+			});
+
+			// A second navigation can skip an in-flight animation.
+			transition.ready.catch(() => {});
+		});
+	});
 </script>
 
 <svelte:head>

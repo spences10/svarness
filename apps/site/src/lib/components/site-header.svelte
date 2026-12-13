@@ -17,6 +17,16 @@
 	import ThemePicker from './theme-picker.svelte';
 	import Button from './ui/button/button.svelte';
 
+	const sections = [
+		{ path: '/docs', label: chrome_copy.docs, current: 'location' },
+		{
+			path: '/changelog',
+			label: chrome_copy.changelog,
+			current: 'page',
+		},
+		{ path: '/about', label: 'About', current: 'page' },
+	] as const;
+
 	let { themes }: { themes: readonly SiteTheme[] } = $props();
 	let palette: CommandPalette;
 	let modifier = $state('Ctrl');
@@ -36,7 +46,7 @@
 </script>
 
 <header
-	class="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-md"
+	class="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-md [view-transition-name:site-header]"
 >
 	<div
 		class="mx-auto flex h-(--header-height) max-w-page items-center gap-[clamp(1rem,2.5vw,2.25rem)] px-gutter font-mono text-sm leading-[normal] font-medium whitespace-nowrap max-[42rem]:gap-3 max-[42rem]:text-[0.8125rem] max-[31rem]:gap-1 max-[22rem]:px-1.5"
@@ -47,28 +57,30 @@
 			aria-label={chrome_copy.home}><Logo /></a
 		>
 		<nav
-			class="ms-auto flex items-center gap-[clamp(1rem,2.5vw,2.25rem)] max-[42rem]:gap-3 max-[22rem]:gap-2 [&_a]:py-2.5 [&_a]:text-secondary-foreground [&_a]:no-underline [&_a:hover]:text-foreground [&_a[aria-current]]:text-foreground [&_a[aria-current]]:inset-shadow-[0_-2px_var(--accent)]"
+			class="ms-auto flex items-center gap-[clamp(1rem,2.5vw,2.25rem)] max-[42rem]:gap-3 max-[22rem]:gap-2 [&_a]:py-2.5 [&_a]:text-secondary-foreground [&_a]:no-underline [&_a:hover]:text-foreground [&_a[aria-current]]:text-foreground"
 			aria-label={chrome_copy.nav_label}
 		>
-			<a
-				href={resolve('/docs')}
-				aria-current={page.url.pathname.startsWith('/docs')
-					? 'location'
-					: undefined}>{chrome_copy.docs}</a
-			>
-			<a
-				href={resolve('/changelog')}
-				aria-current={page.url.pathname === '/changelog'
-					? 'page'
-					: undefined}>{chrome_copy.changelog}</a
-			>
-			<a
-				class="max-[60rem]:hidden"
-				href={resolve('/about')}
-				aria-current={page.url.pathname === '/about'
-					? 'page'
-					: undefined}>About</a
-			>
+			{#each sections as section (section.path)}
+				{@const active =
+					page.url.pathname === section.path ||
+					page.url.pathname.startsWith(`${section.path}/`)}
+				<a
+					class={[
+						'relative',
+						section.path === '/about' && 'max-[60rem]:hidden',
+					]}
+					href={resolve(section.path)}
+					aria-current={active ? section.current : undefined}
+				>
+					{section.label}
+					{#if active}
+						<span
+							aria-hidden="true"
+							class="absolute inset-x-0 bottom-0 h-0.5 bg-primary [view-transition-name:nav-cursor]"
+						></span>
+					{/if}
+				</a>
+			{/each}
 			<a class="max-[42rem]:hidden" href={site.repository}
 				>{chrome_copy.github} <Icon name="external" size={14} /></a
 			>
