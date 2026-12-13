@@ -1,5 +1,6 @@
 import { MarkdownNode, type MarkdownChild } from '@svarness/markdown';
 import type { ActivityFold } from '@svarness/view';
+import { reply_children } from './reply-containers.ts';
 
 export type BlockDisplay = ReadonlyMap<number, false | ActivityFold>;
 
@@ -49,7 +50,10 @@ export function markdown_groups(
 		run = [];
 	};
 
-	for (const child of node.children) {
+	// Only reply roots have a display map. Leave literal file previews alone.
+	const children = display ? reply_children(node) : node.children;
+
+	for (const child of children) {
 		if (
 			!(child instanceof MarkdownNode) ||
 			inline_kinds.has(child.kind)

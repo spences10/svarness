@@ -12,7 +12,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 			'}',
 			'```',
 			'',
-			'Components are _directives_ the model writes inline. They only carry data, never code.',
+			'Components are _directives_ the model writes inline. They only carry data, never code. If the model opens a chart with `::chart` instead of `:::chart`, the closing `:::` still turns it into a chart.',
 			'',
 			':::callout(kind=tip)',
 			'This callout, the chart, tree and progress bar below are all live components.',

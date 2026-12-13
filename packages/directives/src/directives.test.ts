@@ -49,11 +49,23 @@ test('validate reports the first problem', () => {
 	);
 });
 
-test('the prompt lists every public directive and no internal one', () => {
+test('the prompt groups public examples by colon count and omits internal ones', () => {
+	const [containers, leaves] = directives_prompt.split(
+		'Leaves (two colons)',
+	);
+
+	expect(containers).toContain('Containers (three colons)');
+
 	for (const spec of specs) {
-		const listed = directives_prompt.includes(`${spec.name}(`);
-		expect(listed).toBe(!spec.internal);
-		expect(true).toBe(true);
+		if (spec.internal) {
+			expect(directives_prompt).not.toContain(`${spec.name}(`);
+			continue;
+		}
+
+		const container = spec.kind === 'container';
+		const section = container ? containers : leaves;
+		const marker = container ? ':::' : '::';
+		expect(section).toContain(`\n    ${marker}${spec.name}(`);
 	}
 
 	expect(directives_prompt).toContain(

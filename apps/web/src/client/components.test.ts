@@ -263,6 +263,27 @@ test('directives render as DOM: callout, chart, tree, progress, details', () => 
 	expect(out).toContain('::nope');
 });
 
+test('saved replies recover missing opener colons without consuming following text', () => {
+	for (const text of [
+		'::chart(type=bar)\n- Web: 21\n:::\nNext',
+		'::tree(title=Files)\n- src/\n  - app.ts\n:::',
+		'::callout(kind=tip)\nRead *this*.\n:::\n\nDone',
+		'::details(summary="More")\nBody\n:::',
+	]) {
+		expect(reply({ text })).toBe(reply({ text: ':' + text }));
+	}
+});
+
+test('a missing close cannot borrow a fenced example or cross another directive', () => {
+	const out = reply({
+		text: '::chart\n- Web: 21\n\n```text\n:::\n```\n\n::progress(value=50)\n:::',
+	});
+
+	expect(out).toContain('is a container directive');
+	expect(out).toContain('Web: 21');
+	expect(out).toContain('50%');
+});
+
 test('a sparkline chart draws block characters and skips non-numbers', () => {
 	const out = markdown(
 		':::chart(type=sparkline)\n- a: 1\n- b: 5\n- c: x\n:::',

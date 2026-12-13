@@ -22,6 +22,11 @@ place small live components with directives. A leaf is one line,
 | `:::details(summary)`                         | starts collapsed, left click opens                |
 | `::usage(scope=session\|workspace)`           | live totals, re-read after each turn              |
 
+- If the model opens a container with two colons instead of three,
+  both screens recover it when a `:::` line arrives before the next
+  directive. The saved text stays unchanged. Without a closing line,
+  the warning appears when the reply ends
+  ([reply-containers.ts](../packages/ui/src/reply-containers.ts)).
 - Bad arguments or an unknown name show `⚠ ::name: <error>` and the
   body, never a crash.
 - Components receive data only, never code or HTML.

@@ -18,14 +18,20 @@ function line(spec: DirectiveSpec) {
 	);
 }
 
+function group(kind: DirectiveSpec['kind']) {
+	return specs
+		.filter((spec) => !spec.internal && spec.kind === kind)
+		.map(line)
+		.join('\n');
+}
+
 // Generated from the specs, so the prompt and the validator cannot disagree.
 export const directives_prompt =
-	'You can place small components in a reply with directives. A leaf is one line: ::name(key=value, ...). ' +
-	'A container is :::name(key=value, ...) on its own line, the body, then ::: on its own line. ' +
+	'You can place small components in a reply with directives. ' +
 	'Quote values that contain spaces. Arguments in [brackets] are optional. ' +
-	'Components only show data: never put code or HTML in them. Use them when they make the answer clearer, not on every reply. Directives:\n' +
-	specs
-		.filter((spec) => !spec.internal)
-		.map(line)
-		.join('\n') +
+	'Components only show data: never put code or HTML in them. Use them when they make the answer clearer, not on every reply.\n' +
+	'Containers (three colons): :::name(key=value, ...) on its own line, the body, then ::: on its own line. Never open a container with only two colons.\n' +
+	group('container') +
+	'\nLeaves (two colons): ::name(key=value, ...) on one line, no body or closing marker.\n' +
+	group('leaf') +
 	'\nNever write ::change, ::check, ::widget, ::skill or ::view; the app inserts them where edits, checks, watched widgets, loaded skills and views happen.';
