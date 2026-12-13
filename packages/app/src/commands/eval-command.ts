@@ -7,7 +7,6 @@ import {
 } from '@svarness/eval-case';
 import { relative } from 'node:path';
 import type { AppServices } from '../services.ts';
-import type { Settings } from '../settings/settings.svelte.ts';
 
 const usage = [
 	'/eval save [name] saves the latest turn that changed files as an eval case in .svarness/evals/<name>/.',
@@ -30,18 +29,15 @@ const was_written = (status: string) =>
 
 const untracked_shown = 8;
 
-const no_check_note = `No check is set, so case.json has "checks": [] and svarness eval run rejects it until you add one: { "name": "...", "argv": [...] } (or set /check and save again as another name). --case runs the others meanwhile.`;
-
 /**
  * /eval save: the latest turn that changed files becomes a case: its
- * prompt, the repository's HEAD, a patch of what differed from HEAD
- * when the turn began, and the /check command as the check. It writes
- * files under .svarness/evals/ and runs nothing.
+ * prompt, the repository's HEAD and a patch of what differed from HEAD
+ * when the turn began. It writes files under .svarness/evals/ and runs
+ * nothing.
  */
 export async function eval_command(
 	args: string,
 	chat: Conversation,
-	settings: Pick<Settings, 'check' | 'check_argv'>,
 	services?: Pick<AppServices, 'workspace' | 'session_title'>,
 ) {
 	const [sub, ...rest] = args.trim().split(/\s+/);
@@ -74,9 +70,7 @@ export async function eval_command(
 	const body: CaseFile = {
 		prompt: turn.user_text,
 		base: { commit, ...(patch.length && { patch: 'start.patch' }) },
-		checks: settings.check_argv
-			? [{ name: settings.check, argv: [...settings.check_argv] }]
-			: [],
+		checks: [],
 	};
 
 	const { dir } = await write_case(
@@ -98,7 +92,7 @@ export async function eval_command(
 				(patch.length
 					? `start.patch with ${files} file${files === 1 ? '' : 's'}`
 					: 'no start.patch (the tree matched HEAD)'),
-			!body.checks.length && no_check_note,
+			'Add a check to "checks": [] in case.json before running the case, e.g. { "name": "test", "argv": ["pnpm", "test"] }.',
 			turn.user_images.length &&
 				'The prompt is the message text; its attached images are not saved.',
 			commands &&

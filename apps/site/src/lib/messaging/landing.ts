@@ -49,7 +49,7 @@ export const landing_copy = {
 			id: 'widgets',
 			reel: 'widgets',
 			title: 'Pinned widgets',
-			body: 'A widget is a tool result that stays live: a file, git status, your check command, usage. Pin one and it stays beside the conversation as it scrolls, in both apps.',
+			body: 'A widget is a tool result that stays live: a file, git status or usage. Pin one and it stays beside the conversation as it scrolls, in both apps.',
 			doc: 'widgets',
 		},
 		{

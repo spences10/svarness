@@ -435,7 +435,7 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 	});
 });
 
-test('a resumed session shows its edits and check where they happened', async () => {
+test('a resumed session shows edits where they happened, including a saved check from an older session', async () => {
 	const stores = open_stores(':memory:');
 	const { writer } = memory_writer({ 'a.ts': 'one' });
 
@@ -447,16 +447,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 		},
 	};
 
-	const chat = new Conversation({
-		model,
-		writer,
-		checker: async () => ({
-			command: 'pnpm test',
-			exitCode: 0,
-			output: '',
-		}),
-		check: () => ['pnpm', 'test'],
-	});
+	const chat = new Conversation({ model, writer });
 
 	const session = bind_session_services(
 		chat,
@@ -467,7 +458,10 @@ test('a resumed session shows its edits and check where they happened', async ()
 
 	try {
 		await chat.send('go');
-		const original = chat.messages.at(-1)!.text;
+		const legacy = chat.messages.at(-1)!;
+		legacy.check = { command: 'pnpm test', exitCode: 0, output: '' };
+		legacy.text += '\n\n::check\n\n';
+		const original = legacy.text;
 		const [{ id }] = session.services.list_sessions();
 		session.services.new_session();
 		expect(chat.messages).toEqual([]);

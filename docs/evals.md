@@ -166,10 +166,10 @@ cases/defaults.json optional: setup every case runs first
   what every case needs, such as
   `["pnpm", "install", "--frozen-lockfile"]` (`load_cases` in
   `packages/eval/src/cases.ts`).
-- Each check is one criterion: an argv list (no shell, like `/check`)
-  run in the temp directory; exit code 0 passes. Prefer checks that
-  cannot be met by editing the test: a second check that the tests are
-  unchanged, or one that runs the code itself.
+- Each check is one criterion: an argv list (no shell) run in the temp
+  directory; exit code 0 passes. Prefer checks that cannot be met by
+  editing the test: a second check that the tests are unchanged, or
+  one that runs the code itself.
 - `setup` is optional: argv lists run in order in the copy before the
   turn, for what a fixture cannot ship (a `.git` directory, so a check
   can see what the model changed). A setup command that fails ends the
@@ -242,11 +242,10 @@ writing are in `packages/eval-case`, which `packages/eval` reads cases
 with.
 
 - `case.json`: `prompt` is that turn's message, `base.commit` is the
-  repository's `HEAD` now, `base.patch` is `start.patch`, and `checks`
-  is the `/check` command as one check named after it. A case only
-  measures something if that check fails at the start state and passes
-  after the work; the command runs nothing, so it does not verify
-  this.
+  repository's `HEAD` now and `base.patch` names `start.patch` if
+  present. Add a check to `"checks": []` that fails at the start and
+  passes after the work, for example
+  `{"name": "tests pass", "argv": ["pnpm", "test"]}`.
 - `start.patch` is what differed from `HEAD` when the turn began, as a
   patch `git apply` accepts at the repository's root: tracked changes
   and untracked files that are not ignored, with every change the
@@ -278,10 +277,8 @@ with.
   ([undo-rewind-branch](undo-rewind-branch.md)), the name is not one
   lowercase word, or a case of that name exists. A turn still running
   waits: the command is queued after the reply.
-- With no `/check` set, `case.json` is written with `"checks": []`.
-  `load_cases` rejects a case with no check, so `svarness eval run`
-  fails naming that case until you add one under `checks`;
-  `--case other` skips it. The result says so.
+- `svarness eval run` rejects the case until you add a check to
+  `case.json`. Use `--case other` to run a different case.
 - The result names the folder and
   `svarness eval run --case <name> --model <provider/model>`. A run's
   directory has no `node_modules`: add install commands to the case's

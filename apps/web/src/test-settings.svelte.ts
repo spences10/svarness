@@ -8,7 +8,6 @@ export class TestSettings {
 		this[key] = value;
 	}
 	active_theme = $state.raw(themes[0]);
-	check = $state('pnpm test');
 	enter_reply = $state('steer');
 	splash = $state('on');
 	tab_title = $state('on');

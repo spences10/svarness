@@ -37,8 +37,7 @@ their cache breakpoints. Off sends neither.
 
 Credentials live in `$XDG_CONFIG_HOME/svarness/auth.json` (default
 `~/.config`). The directory is 0700 and the file 0600, fixed on every
-start; a symlinked or foreign-owned file is refused. The check command
-does not receive them.
+start; a symlinked or foreign-owned file is refused.
 
 Sign-ins are offered only where the provider allows third-party tools
 (see `allowed_subscription_sign_ins`).

@@ -25,13 +25,11 @@ import {
 
 let root: string;
 let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
-let check: readonly string[] | undefined;
 let running: Widget[] = [];
 
 beforeEach(async () => {
 	root = await mkdtemp(join(tmpdir(), 'svarness-widgets-'));
 	tools = await create_workspace_tools(root);
-	check = undefined;
 });
 
 afterEach(async () => {
@@ -44,7 +42,6 @@ function source(name: string): WidgetSource {
 	return create_local_sources({
 		cwd: root,
 		read: tools.read,
-		check: () => check,
 	}).find((s) => s.name === name)!;
 }
 
@@ -62,17 +59,13 @@ const wait_for = (
 	test: (v: WidgetValue) => boolean,
 ) => until(() => test(widget.value));
 
-test('the sources are file, git_status and check, with documented arguments', () => {
+test('the sources are file and git_status, with documented arguments', () => {
 	const sources = create_local_sources({
 		cwd: root,
 		read: tools.read,
 	});
 
-	expect(sources.map((s) => s.name)).toEqual([
-		'file',
-		'git_status',
-		'check',
-	]);
+	expect(sources.map((s) => s.name)).toEqual(['file', 'git_status']);
 	expect(Object.keys(sources[0].args)).toEqual(['path']);
 	expect(sources[0].args.path.required).toBe(true);
 });
@@ -235,69 +228,3 @@ git_test(
 		});
 	},
 );
-
-test('check without a configured command is an error, and picks up one set later', async () => {
-	const widget = start('check');
-	await widget.ready();
-	expect(widget.value).toEqual({
-		status: 'error',
-		text: 'No check configured (/check)',
-	});
-	check = [process.execPath, '-e', 'console.log("ok")'];
-	await writeFile(join(root, 'x.ts'), 'x');
-	await wait_for(widget, (v) => v.status === 'ok');
-	expect(data(widget)).toMatchObject({ exit_code: 0, output: 'ok' });
-});
-
-test('check runs the configured argv on start and again after a change, keeping the output tail', async () => {
-	await writeFile(join(root, 'count.txt'), '0');
-	check = [
-		process.execPath,
-		'-e',
-		'for (let i = 0; i < 60; i++) console.log("line " + i); process.exit(require("node:fs").readFileSync("count.txt", "utf8") === "0" ? 1 : 0)',
-	];
-	const widget = start('check');
-	await widget.ready();
-	expect(widget.value.status).toBe('error');
-	expect(data(widget).exit_code).toBe(1);
-	const output = data(widget).output.split('\n');
-	expect(output).toHaveLength(40);
-	expect(output.at(-1)).toBe('line 59');
-	expect(widget.value.text).toStartWith('Check failed:');
-	await sleep(100);
-	await writeFile(join(root, 'count.txt'), '1');
-	await wait_for(widget, (v) => (v.data as any)?.exit_code === 0);
-	expect(widget.value.status).toBe('ok');
-	expect(widget.value.text).toStartWith('Check passed:');
-	expect(data(widget).command).toContain('-e');
-});
-
-test('a change during a run aborts it and only the new run reports', async () => {
-	await writeFile(join(root, 'mode.txt'), 'slow');
-	check = [
-		process.execPath,
-		'-e',
-		'const m = require("node:fs").readFileSync("mode.txt", "utf8"); if (m === "slow") setTimeout(() => {}, 30000); else console.log(m)',
-	];
-	const widget = start('check');
-	await wait_for(widget, (v) => v.status === 'running');
-	await sleep(100);
-	await writeFile(join(root, 'mode.txt'), 'fast');
-	const started = Date.now();
-	await wait_for(widget, (v) => v.status === 'ok');
-	expect(Date.now() - started).toBeLessThan(5000);
-	expect(data(widget).output).toBe('fast');
-});
-
-test('a check that cannot start is an error, and stopping aborts a running check', async () => {
-	check = ['/nonexistent/svarness-check'];
-	const failed = start('check');
-	await wait_for(failed, (v) => v.status === 'error');
-	expect(failed.value.text).toBe('The check could not run.');
-	failed.stop();
-	check = [process.execPath, '-e', 'setTimeout(() => {}, 30000)'];
-	const slow = start('check');
-	await wait_for(slow, (v) => v.status === 'running');
-	slow.stop();
-	expect(slow.live).toBe(false);
-});

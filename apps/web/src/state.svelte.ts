@@ -28,7 +28,6 @@ export type WireSettings = {
 	readonly reduce_motion: string;
 	set(key: 'activity_display' | 'reduce_motion', value: string): void;
 	readonly active_theme: WebTheme;
-	readonly check: string;
 	readonly enter_reply: string;
 	readonly splash: string;
 	readonly tab_title: string;
@@ -133,7 +132,6 @@ export function create_state_reader(
 			widgets: viewed ? [] : chat.widgets.map(wire_widget),
 			theme: settings.active_theme,
 			model: names?.model_name?.() ?? '',
-			check: settings.check,
 			approvals: settings.approval_values?.(),
 			queue: viewed ? [] : chat.queue.items.map(wire_queued),
 			suggestion: viewed ? '' : chat.suggestion,

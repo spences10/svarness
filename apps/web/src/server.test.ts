@@ -170,7 +170,6 @@ test('events start with a snapshot, then deliver an update after a send', async 
 	expect(state).toMatchObject({
 		phase: 'idle',
 		widgets: [],
-		check: 'pnpm test',
 	});
 	expect(state.theme.name).toBe('Midnight');
 
@@ -275,9 +274,9 @@ test('actions are validated strictly', async () => {
 		{ action: 'pin', id: 0 },
 		{ action: 'command' },
 		{ action: 'command', text: 5 },
-		{ action: 'command', text: 'check' },
-		{ action: 'command', text: '/check ' },
-		{ action: 'command', text: '/check', extra: true },
+		{ action: 'command', text: 'name' },
+		{ action: 'command', text: '/name ' },
+		{ action: 'command', text: '/name', extra: true },
 		{ action: 'command', text: '/' + 'x'.repeat(100_000) },
 		{ action: 'pick' },
 		{ action: 'pick', pick: 'model' },
@@ -930,9 +929,9 @@ test('the page runs the commands the terminal lists, and only those', async () =
 
 	const list: WireCommand[] = [
 		{
-			id: 'check',
-			label: '/check',
-			description: 'Set the check',
+			id: 'name',
+			label: '/name',
+			description: 'Name this session',
 			args: true,
 		},
 		{ id: 'boom', label: '/boom', description: 'Fails', args: false },
@@ -960,9 +959,9 @@ test('the page runs the commands the terminal lists, and only those', async () =
 
 				if (text === '/boom') throw new Error('It failed.');
 
-				return text === '/check'
+				return text === '/name'
 					? { kind: 'done' }
-					: { kind: 'message', notice: [[{ text: 'Check set.' }]] };
+					: { kind: 'message', notice: [[{ text: 'Name set.' }]] };
 			},
 		},
 	});
@@ -970,7 +969,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	const { state } = await events(s);
 	expect(state.commands).toEqual(list);
 
-	const done = await s.post({ action: 'command', text: '/check' });
+	const done = await s.post({ action: 'command', text: '/name' });
 	expect(done.status).toBe(200);
 	expect(await done.json()).toEqual({
 		ok: true,
@@ -979,12 +978,12 @@ test('the page runs the commands the terminal lists, and only those', async () =
 
 	const message = await s.post({
 		action: 'command',
-		text: '/check npm test',
+		text: '/name new title',
 	});
 
 	expect(await message.json()).toEqual({
 		ok: true,
-		outcome: { kind: 'message', notice: [[{ text: 'Check set.' }]] },
+		outcome: { kind: 'message', notice: [[{ text: 'Name set.' }]] },
 	});
 
 	const failed = await s.post({ action: 'command', text: '/boom' });
@@ -994,7 +993,7 @@ test('the page runs the commands the terminal lists, and only those', async () =
 	const refused = await s.post({ action: 'command', text: '/model' });
 	expect(refused.status).toBe(409);
 	expect(await refused.text()).toContain('runs in the terminal');
-	expect(ran).toEqual(['/check', '/check npm test', '/boom']);
+	expect(ran).toEqual(['/name', '/name new title', '/boom']);
 
 	const chosen = await s.post({
 		action: 'pick',
@@ -1034,7 +1033,7 @@ test('without commands from the terminal the page has none and the action is ref
 	expect(state.commands).toEqual([]);
 
 	expect(
-		(await s.post({ action: 'command', text: '/check' })).status,
+		(await s.post({ action: 'command', text: '/name' })).status,
 	).toBe(409);
 
 	expect(

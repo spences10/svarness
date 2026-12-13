@@ -12,7 +12,7 @@ import {
 	type ReplyInput,
 	type WidgetSource,
 } from '@svarness/core';
-import { create_local_sources, run_check } from '@svarness/local';
+import { create_local_sources } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
 import { until } from '@svarness/test-support';
 import { ended_agent, themes } from '@svarness/view';
@@ -398,12 +398,9 @@ async function with_demo(
 	const chat = new Conversation({
 		model: demo.model,
 		writer: demo.tools.writer,
-		checker: (argv, signal) => run_check(demo.cwd, argv, signal),
-		check: () => demo.check,
 		sources: create_local_sources({
 			cwd: demo.cwd,
 			read: demo.tools.read,
-			check: () => demo.check,
 		}),
 		views: { run: demo.tools.view_script },
 		context: () => context,
@@ -456,39 +453,27 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 	}
 });
 
-test('a demo edit applies at once, shows the inline diff and the check result', () =>
+test('a demo edit applies at once and shows the inline diff', () =>
 	with_demo(async (ui, chat, cwd) => {
 		const frame = await fix_greeting(ui, chat);
 		const summary = '▸ Edited greet.ts';
 		expect(frame).toContain(summary);
 		expect(frame.split('Edited greet.ts')).toHaveLength(2);
-		expect(frame).toMatch(
-			/Edited greet\.ts.*Updated greet\.ts to greet by name\..*Check passed/s,
-		);
+		expect(frame).toMatch(/Edited greet\.ts.*Updated greet\.ts/s);
 		expect(frame).not.toContain('return "Hello";');
-		// Open the diff without also opening the check log below it.
 		const rows = frame.split('\n');
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return `Hello, ${name}!`;');
 		expect(details.split('\n')[row]).toContain('▾ Edited greet.ts');
-		// The anchored diff pushes the check below the viewport.
+		expect(details).toContain('return "Hello";');
+		// The anchored diff pushes the reply below the viewport.
 		ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End
-		expect(await frame_with(ui, 'Check passed')).toContain(
-			'▸ Check passed',
-		);
-
-		for (const value of [
-			'Edited greet.ts',
-			'return "Hello";',
-			'return `Hello, ${name}!`;',
-			'Updated greet.ts to greet by name.',
-		])
-			expect(details).toContain(value);
+		await frame_with(ui, 'Updated greet.ts to greet by name.');
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
 			'Hello, ${name}!',
 		);
-	}));
+	}, 18));
 
 test('a usage directive in a reply shows live totals from the app services', async () => {
 	let turns = 0;
@@ -976,39 +961,23 @@ test('Tab takes a suggestion only into an empty draft and leaves the caret at th
 	}
 });
 
-test('Tab completes /check without running it; Enter sets the check', async () => {
-	const chat = new Conversation({
-		model: answer,
-		checker: async () => ({ command: '', exitCode: 0, output: '' }),
-	});
-
-	const settings = new Settings();
-	const ui = await mount(chat, { settings });
+test('Tab completes /eval without running it; Enter shows usage', async () => {
+	const chat = new Conversation({ model: answer });
+	const ui = await mount(chat);
 	const keys = ui.mockInput;
 
 	try {
-		await keys.typeText('/ch');
-		await ui.waitForFrame((s) => s.includes('› /check'));
+		await keys.typeText('/ev');
+		await ui.waitForFrame((s) => s.includes('› /eval'));
 		keys.pressTab();
-		await ui.waitForFrame(
-			(s) => s.includes('/check') && !s.includes('› /check'),
+
+		const frame = await ui.waitForFrame(
+			(s) => s.includes('/eval') && !s.includes('› /eval'),
 		);
-		expect(settings.check_argv).toBeUndefined();
-		await keys.typeText('pnpm test "a b.ts"');
+
+		expect(frame).not.toContain('/eval save [name]');
 		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Check after edits · pnpm test "a b.ts"') &&
-				s.includes('check pnpm test "a b.ts"'),
-		);
-		expect(settings.check_argv).toEqual(['pnpm', 'test', 'a b.ts']);
-		// Enter on the picker completes /check; Enter again runs it empty.
-		await keys.typeText('/check');
-		keys.pressEnter();
-		await ui.waitForFrame((s) => !s.includes('› /check'));
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Check cleared.'));
-		expect(settings.check_argv).toBeUndefined();
+		await ui.waitForFrame((s) => s.includes('/eval save [name]'));
 		expect(chat.messages).toEqual([]);
 	} finally {
 		await ui.dispose();
@@ -1280,10 +1249,9 @@ async function fix_greeting(
 	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 	await ui.mockInput.typeText('fix the greeting');
 	ui.mockInput.pressEnter();
-	await until(() => chat.messages.at(-1)?.check !== undefined);
 
 	return ui.waitForFrame(
-		(s) => s.includes('Check passed') && chat.phase === 'idle',
+		(s) => s.includes('Updated greet.ts') && chat.phase === 'idle',
 	);
 }
 
@@ -1592,24 +1560,16 @@ test('the guided tour runs end to end, step by step', async () => {
 			await ask('next');
 			await until(
 				() =>
-					chat.messages.at(-1)?.check !== undefined &&
 					chat.phase === 'idle' &&
 					chat.widgets[0].value.text.includes('Hello, ${name}!'),
 				20_000,
 			);
-			await frame_with(ui, 'Check passed', 20_000);
 			frame = await settled('Next: step 6, Undo, rewind and branch');
 			expect(frame).toContain('▸ Edited greet.ts');
 			keys.pressKey('t', { ctrl: true });
 			frame = await frame_with(ui, 'return `Hello, ${name}!`;');
 			expect(frame).toContain('▾ Edited greet.ts');
 
-			for (const value of [
-				'Edited greet.ts',
-				'Check passed',
-				'return `Hello, ${name}!`;',
-			])
-				expect(frame).toContain(value);
 			const original = 'return "Hello";';
 			expect(await file('greet.ts')).toContain('Hello, ${name}!');
 

@@ -87,9 +87,8 @@ export type Extension<State = unknown> = {
 	// Names this extension owns even while those tools are unavailable.
 	owns_tool?(name: string): boolean;
 	// After a turn that applied file changes: markdown for the reply about the
-	// changed files (paths), or undefined for nothing to say. Runs after the
-	// check command. `state` is undefined in the offline demo, where it is
-	// not called.
+	// changed files (paths), or undefined for nothing to say. `state` is
+	// undefined in the offline demo, where it is not called.
 	report?(state: State): ChangeReporter;
 	// Its part in the browser twin, or why it has none. Required, so an
 	// extension that only works in the terminal says why.

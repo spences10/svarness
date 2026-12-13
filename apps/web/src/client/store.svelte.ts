@@ -51,7 +51,6 @@ export class Session {
 	approvals = $state.raw<WireScalars['approvals']>();
 	widgets = $state.raw<WidgetRecord[]>([]);
 	theme = $state.raw<WebTheme>(empty_theme);
-	check = $state('');
 	queue = $state.raw<WireQueued[]>([]);
 	suggestion = $state('');
 	enter_queues = $state(false);
@@ -127,7 +126,6 @@ export class Session {
 		if (this.theme.name !== state.theme.name)
 			this.theme = state.theme;
 
-		this.check = state.check;
 		this.approvals = state.approvals;
 		this.queue = state.queue ?? [];
 		this.suggestion = state.suggestion ?? '';

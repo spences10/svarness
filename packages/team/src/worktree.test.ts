@@ -1,3 +1,4 @@
+import { memory_writer } from '@svarness/core/testing';
 import { until } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
@@ -7,7 +8,6 @@ import {
 	Team,
 	type TeamOptions,
 } from './index.ts';
-import { memory_writer } from '@svarness/core/testing';
 import { held } from './test/fixtures.ts';
 
 const kept = {
@@ -99,7 +99,12 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 	const parent = {
 		model: held().model,
 		writer: memory_writer().writer,
-		checker: async () => ({ command: '', exitCode: 0, output: '' }),
+		shell: {
+			cwd: '/parent',
+			async run() {
+				throw new Error('Unexpected parent command');
+			},
+		},
 	};
 
 	const options = agent_options(
@@ -114,8 +119,8 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 	);
 
 	expect(options.writer).toBe(own.writer);
-	// The sandbox gave no checker: the parent's would run on this machine.
-	expect(options.checker).toBeUndefined();
+	// The sandbox gave no shell: the parent's would run on this machine.
+	expect(options.shell).toBeUndefined();
 	expect(asked).toEqual([tools]);
 	expect(options.extra_tools?.()).toEqual([]);
 });

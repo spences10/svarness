@@ -12,10 +12,11 @@ machine. It stops working when you exit. F2 or the Approvals link
 opens [Approvals, Activity and Reduce motion](settings.md). These
 settings apply to both screens. Click a command for its output or an
 edited file for its diff. Ctrl+O toggles the newest shell or codemode
-output. Click inside expanded shell, codemode or foldable check output
-to close it. Drag to select text without closing it. When Reduce
-motion is On or the browser requests reduced motion, rows and scroll
-jumps are instant, and the splash and title spinner stay still.
+output. Click inside expanded shell or codemode output to close it.
+This also works for foldable check output in saved replies. Drag to
+select text without closing it. When Reduce motion is On or the
+browser requests reduced motion, rows and scroll jumps are instant,
+and the splash and title spinner stay still.
 
 The page draws Markdown with the same component as the terminal, so
 each piece carries an ARIA role: headings (with their level), lists
@@ -92,13 +93,12 @@ Security:
   `/file`.
 - One of those actions runs a slash command from a fixed list (see
   commands) in the terminal's process, with no approval step. That
-  includes commands that change settings (`/check` sets the command
-  run after edits, `/suggest`), the session (`/new`, `/name`,
-  `/compact`, `/undo`) or widgets. Anyone holding the link can run
-  them, as they can already send a message or change approvals. Text
-  that starts with `/` is always a command and is never sent to the
-  model: one the list lacks is refused, as an unknown command or as
-  one that runs only in the terminal.
+  includes commands that change settings (`/suggest`), the session
+  (`/new`, `/name`, `/compact`, `/undo`) or widgets. Anyone holding
+  the link can run them, as they can already send a message or change
+  approvals. Text that starts with `/` is always a command and is
+  never sent to the model: one the list lacks is refused, as an
+  unknown command or as one that runs only in the terminal.
 - Another action applies a choice from a list such as `/model` opens,
   and `resume` switches sessions. So the page can change the model and
   the theme, remove a provider's stored login (`/logout`) and switch

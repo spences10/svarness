@@ -192,42 +192,6 @@ test('a stale write is reported and not retried', async () => {
 	expect(model.results[0]).toContain('changed on disk');
 });
 
-test('the check runs only after turns that applied changes', async () => {
-	const { writer } = memory_writer({ a: 'old' });
-
-	const checker = vi.fn(async (argv: readonly string[]) => ({
-		command: argv.join(' '),
-		exitCode: 1,
-		output: 'fail',
-	}));
-
-	const chat = new Conversation({
-		model: {
-			async reply({ messages, on_change, on_event }) {
-				if (messages.at(-1)!.text === 'edit')
-					await on_change!({ path: 'a', contents: 'new' });
-				else on_event({ type: 'text', delta: 'just talk' });
-			},
-		},
-		writer,
-		checker,
-		check: () => ['pnpm', 'test'],
-	});
-
-	await chat.send('hello');
-	expect(checker).not.toHaveBeenCalled();
-	await chat.send('edit');
-	expect(checker).toHaveBeenCalledTimes(1);
-	expect(chat.messages.at(-1)!.check).toEqual({
-		command: 'pnpm test',
-		exitCode: 1,
-		output: 'fail',
-	});
-	expect(transcript_text(chat.messages.at(-1)!)).toContain(
-		'_Check `pnpm test`: exit code 1._',
-	);
-});
-
 test('restore replaces the transcript only when idle', async () => {
 	const chat = new Conversation({ model: scripted('x') });
 	chat.restore([{ role: 'user', text: 'old' }]);
@@ -337,7 +301,7 @@ test('reads the context getter at the start of each turn and passes it to the mo
 	]);
 });
 
-test('the report of the changed files follows the check, once, after a turn that applied changes', async () => {
+test('extensions get each changed path once after a turn that applied changes', async () => {
 	const { writer } = memory_writer({ a: 'old' });
 	const seen: (readonly string[])[] = [];
 
@@ -352,16 +316,11 @@ test('the report of the changed files follows the check, once, after a turn that
 			},
 		},
 		writer,
-		checker: async (argv) => ({
-			command: argv.join(' '),
-			exitCode: 0,
-			output: '',
-		}),
-		check: () => ['pnpm', 'test'],
-		report: async (files) => (
-			seen.push(files),
-			'Diagnostics: 1 clean.'
-		),
+		report: async (files) => {
+			seen.push(files);
+
+			return 'Diagnostics: 1 clean.';
+		},
 	});
 
 	await chat.send('talk');
@@ -369,23 +328,44 @@ test('the report of the changed files follows the check, once, after a turn that
 	await chat.send('edit');
 	expect(seen).toEqual([['a', 'b']]);
 	expect(chat.messages.at(-1)!.text).toEndWith(
-		'::check\n\nDiagnostics: 1 clean.\n\n',
+		'::change(index=2)\n\nDiagnostics: 1 clean.\n\n',
 	);
 	expect(transcript_text(chat.messages.at(-1)!)).toContain(
 		'Diagnostics: 1 clean.',
 	);
 });
 
-test('the report runs without a check command, and a failing report is shown, not thrown', async () => {
-	const { writer } = memory_writer({});
+test('while an extension reports, the reply is complete and stopping discards a late report', async () => {
+	const started = Promise.withResolvers<void>();
+	const report = Promise.withResolvers<string>();
 
 	const chat = new Conversation({
-		model: {
-			async reply({ on_change }) {
-				await on_change!({ path: 'a', contents: 'x' });
-			},
+		model: scripted('Done.', { path: 'a', contents: 'x' }),
+		writer: memory_writer().writer,
+		report: () => {
+			started.resolve();
+
+			return report.promise;
 		},
-		writer,
+	});
+
+	const sent = chat.send('edit');
+	await started.promise;
+	expect(chat.phase).toBe('checking');
+	const reply = chat.messages.at(-1)!;
+	expect(reply.text).toContain('Done.');
+	expect(reply.changes?.[0].status).toBe('applied');
+	chat.stop();
+	report.resolve('Late report');
+	await sent;
+	expect(chat.phase).toBe('idle');
+	expect(reply.text).not.toContain('Late report');
+});
+
+test('a failing report is shown, not thrown', async () => {
+	const chat = new Conversation({
+		model: scripted('', { path: 'a', contents: 'x' }),
+		writer: memory_writer().writer,
 		report: async () => {
 			throw new Error('server died');
 		},
@@ -398,7 +378,7 @@ test('the report runs without a check command, and a failing report is shown, no
 	);
 });
 
-test('edits and the check are marked in the text where they happened', async () => {
+test('edits are marked where they happened without a trailing check', async () => {
 	const { writer } = memory_writer({ a: 'old' });
 
 	const chat = new Conversation({
@@ -412,21 +392,16 @@ test('edits and the check are marked in the text where they happened', async () 
 			},
 		},
 		writer,
-		checker: async (argv) => ({
-			command: argv.join(' '),
-			exitCode: 0,
-			output: '',
-		}),
-		check: () => ['pnpm', 'test'],
 	});
 
 	await chat.send('go');
 	const reply = chat.messages.at(-1)!;
+	expect(reply.check).toBeUndefined();
 	expect(reply.text).toBe(
-		'Before.\n\n::change(index=0)\n\nBetween.\n\n::change(index=1)\n\nAfter.\n\n::check\n\n',
+		'Before.\n\n::change(index=0)\n\nBetween.\n\n::change(index=1)\n\nAfter.',
 	);
 	expect(transcript_text(reply)).toBe(
-		'Before.\n\n_Edited `a`._\n\nBetween.\n\n_Created `b`._\n\nAfter.\n\n_Check `pnpm test`: exit code 0._',
+		'Before.\n\n_Edited `a`._\n\nBetween.\n\n_Created `b`._\n\nAfter.',
 	);
 });
 

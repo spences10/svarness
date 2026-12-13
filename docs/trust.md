@@ -76,8 +76,6 @@ These load whatever the decision, because they do not start programs:
 - The language servers are fixed commands in
   [packages/lsp/src/servers.ts](../packages/lsp/src/servers.ts), not
   set by a project file.
-- The check command comes from you (`/check`, F2, or `-- CHECK`), not
-  from a file in the folder.
 
 ## Code
 

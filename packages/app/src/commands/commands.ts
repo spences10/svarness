@@ -34,19 +34,13 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'settings',
 		label: '/settings',
-		description: 'Theme, check, provider, model, approvals… (F2)',
+		description: 'Theme, provider, model, approvals… (F2)',
 		web: { action: 'set_approval' },
 	},
 	{
 		id: 'theme',
 		label: '/theme',
 		description: 'Choose a color theme',
-		web: { action: 'command' },
-	},
-	{
-		id: 'check',
-		label: '/check',
-		description: 'Set the check run after edits; empty clears',
 		web: { action: 'command' },
 	},
 	{
@@ -238,7 +232,7 @@ export const command_of = (text: string) =>
 
 // Commands that need arguments: choosing one completes it instead.
 export const takes_args = (id: string) =>
-	['check', 'watch', 'pin', 'unwatch', 'name', 'eval'].includes(id) ||
+	['watch', 'pin', 'unwatch', 'name', 'eval'].includes(id) ||
 	extension_commands.some((c) => c.id === id && c.takes_args);
 
 // While a turn runs, commands that change the conversation say they wait.

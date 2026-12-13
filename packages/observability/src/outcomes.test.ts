@@ -321,7 +321,7 @@ const files = (): WorkspaceWriter => {
 	};
 };
 
-test('a conversation records its check, undo and rewind through the observed model', async () => {
+test('a conversation records undo and rewind through the observed model', async () => {
 	const db = open_database(':memory:');
 	const store = open_observability(db, { redact });
 	let n = 0;
@@ -348,12 +348,6 @@ test('a conversation records its check, undo and rewind through the observed mod
 			},
 		),
 		writer: files(),
-		checker: async (argv) => ({
-			command: argv.join(' '),
-			exitCode: n === 1 ? 0 : 1,
-			output: '',
-		}),
-		check: () => ['pnpm', 'test'],
 	});
 
 	await chat.send('one');
@@ -367,8 +361,8 @@ test('a conversation records its check, undo and rewind through the observed mod
 			'SELECT turn_ordinal, check_outcome, reverted FROM turn_spans ORDER BY turn_ordinal',
 		),
 	).toEqual([
-		{ turn_ordinal: 0, check_outcome: 'passed', reverted: 1 },
-		{ turn_ordinal: 1, check_outcome: 'failed', reverted: 1 },
+		{ turn_ordinal: 0, check_outcome: 'none', reverted: 1 },
+		{ turn_ordinal: 1, check_outcome: 'none', reverted: 1 },
 	]);
 
 	expect(

@@ -6,17 +6,10 @@
 <Pane kind="terminal" title="svarness · Auto-apply edits">
 	<div class="layout">
 		<div class="transcript">
-			<div class="m-user">watch the tests while I refactor</div>
-			<div>
-				Pinned your check. It re-runs when a file in the workspace
-				changes.
-			</div>
+			<div class="m-user">watch git status and greet.ts</div>
+			<div>Pinned both. They update as you edit.</div>
 		</div>
 		<div class="column">
-			<div class="m-box">
-				<div class="m-ok m-line">● live · check</div>
-				<div class="m-muted m-line">pnpm test · passed</div>
-			</div>
 			<div class="m-box">
 				<div class="m-ok m-line">● live · git_status</div>
 				<div class="m-muted m-line">main · 3 changed</div>

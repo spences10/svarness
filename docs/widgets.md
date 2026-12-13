@@ -43,7 +43,6 @@ and arguments. Source:
 | ------------ | --------- | ------------------------------------------------------- |
 | `file`       | `path`    | The file, re-read on change (100 ms debounce)           |
 | `git_status` | none      | Branch and changed files (300 ms)                       |
-| `check`      | none      | Your configured check, re-run on changes (500 ms)       |
 | `usage`      | `scope`   | `session` or `workspace` totals, refreshed after a turn |
 
 `/watch` also takes a short source name when only one source starts
@@ -52,23 +51,15 @@ In the terminal, Tab after `/watch ` completes source names, then the
 `key=` arguments the source takes. Source:
 [packages/app/src/watch-completion.ts](../packages/app/src/watch-completion.ts).
 
-Check widgets in replies follow the [check display](check.md). A pin
-in a column uses the compact preview; click the check result to see
-more. The one-line strip shows the verdict and exit code. Source:
-[packages/ui/src/widget-box.svelte](../packages/ui/src/widget-box.svelte),
-[apps/terminal/src/widgets/pinned-strip.svelte](../apps/terminal/src/widgets/pinned-strip.svelte).
-
 Limits:
 
 - No model-supplied commands. `git_status` runs one fixed
-  `git status`; `check` runs only what `/check` set.
+  `git status`.
 - Only workspace files are watched for changes.
 - Text the model reads is at most 16 KiB. `file` keeps 200 lines (the
-  terminal draws 40); `check` keeps the last 40.
+  terminal draws 40).
 - Changes under `.git` (except `HEAD`, `index`) and `node_modules` do
-  not refresh. A check that writes into the workspace re-triggers
-  itself. A new change aborts a running check; one check runs at a
-  time.
+  not refresh `git_status`.
 - Widgets end on new session, rewind past them, or quit. A resumed
   session shows a reply's widgets as `● ended` with their last value.
 

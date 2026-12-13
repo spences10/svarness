@@ -145,7 +145,7 @@ function describe_images(
 	);
 }
 
-// Only the model is simulated. File reads and writes, the check, widgets,
+// Only the model is simulated. File reads and writes, widgets,
 // views and the context sidecar are real.
 // The demo's model: `respond` plays the tour and reports scripted usage, so
 // the usage line and ::usage have numbers to show. `next` is the next step
@@ -377,7 +377,6 @@ export async function create_demo() {
 
 	return {
 		cwd,
-		check: ['node', '--test'],
 		model,
 		tools,
 		welcome: welcome,

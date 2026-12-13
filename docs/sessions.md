@@ -137,9 +137,8 @@ F2 shows the path in use and which of the three it came from. A change
 takes effect on `/reload` or the next start. The existing file is not
 moved or copied, so the new path starts empty unless the file is
 copied there first. `svarness eval --db` follows the same order when
-it is not given. Settings are global except the workspace check
-command and the [session model selection](providers.md); history is
-per workspace.
+it is not given. Settings are global except the
+[session model selection](providers.md); history is per workspace.
 
 - Retention: by default no session is ever deleted. F2 settings,
   Storage, hold two limits, `session_days` and `undo_days`, counted in

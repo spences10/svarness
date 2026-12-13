@@ -1,7 +1,6 @@
 import type { CompactionSettings } from './compaction.ts';
 import type {
 	ChatModel,
-	Checker,
 	CommandRunner,
 	ContextStore,
 	RecallPort,
@@ -19,9 +18,6 @@ export type ConversationOptions = {
 	// Masks secrets before a tool's script or result enters the transcript.
 	redact?: (text: string) => string;
 	writer?: WorkspaceWriter;
-	checker?: Checker;
-	// Read at the end of each turn, so it can follow a setting.
-	check?: () => readonly string[] | undefined;
 	// Read at the start of each turn, so it can follow a setting.
 	context?: () => ContextStore | undefined;
 	// Live sources a widget can watch. The array is read each time, so the

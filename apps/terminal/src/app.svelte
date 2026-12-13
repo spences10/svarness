@@ -33,7 +33,6 @@
 		newest_in_reply,
 		pin_layout,
 	} from '@svarness/app/widgets/pins';
-	import { describe_command } from '@svarness/local';
 	import {
 		output_key,
 		panel_theme,
@@ -358,13 +357,7 @@
 		height="100%"
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
-		<Header
-			{theme}
-			check={settings.check_argv
-				? describe_command(settings.check_argv)
-				: undefined}
-			label={header_label(models, settings, mode)}
-		/>
+		<Header {theme} label={header_label(models, settings, mode)} />
 		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
 			<scrollbox
 				onMouse={links}

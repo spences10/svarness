@@ -1,31 +1,24 @@
-import { Conversation, type WidgetValue } from '@svarness/core';
+import type { WidgetRecord } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';
 
 const output =
 	'setup\ncompile\nassertion\nexpected 1\n\x1b[31mgot 2\x1b[39m\n\n';
 
-function failure(
-	command: string,
-	status: WidgetValue['status'],
-): WidgetValue {
-	return {
-		status,
-		text: `Check failed: ${command} (exit 2)`,
-		data: { command, exit_code: 2, output },
-	};
-}
-
 test.each([44, 110])(
 	'saved checks expand independently and Ctrl+T shows both logs at %i columns',
 	async (width) => {
-		const widget = {
+		const widget: WidgetRecord = {
 			id: 1,
 			source: 'check',
 			args: {},
 			updated_at: 0,
 			// A saved widget can say 'ok' despite the failing exit code.
-			value: failure('test', 'ok'),
+			value: {
+				status: 'ok',
+				text: 'Check failed: test (exit 2)',
+				data: { command: 'test', exit_code: 2, output },
+			},
 		};
 
 		await using ui = await render_transcript({
@@ -66,51 +59,5 @@ test.each([44, 110])(
 				output,
 			},
 		);
-	},
-);
-
-test.each([44, 110])(
-	'a pinned check refreshes and unpins at %i columns',
-	async (width) => {
-		let publish: (value: WidgetValue) => void;
-
-		const chat = new Conversation({
-			model: { async reply() {} },
-			sources: [
-				{
-					name: 'check',
-					args: {},
-					description: 'fixture',
-					start(_args, emit) {
-						publish = emit;
-						emit({ status: 'running', text: 'Running job' });
-					},
-				},
-			],
-		});
-
-		chat.watch('check');
-		await using ui = await render_transcript({ chat, width });
-		await ui.frame('Running job');
-		publish!(failure('job', 'error'));
-
-		const failed = await ui.frame('Check failed · exit 2');
-		expect(failed).not.toContain('setup');
-
-		if (width === 110) {
-			expect(failed).toContain('got 2');
-			await click_on(ui, failed, '▸ Check failed');
-			await ui.frame('setup');
-		}
-
-		publish!({
-			status: 'ok',
-			text: 'Check passed: job (exit 0)',
-			data: { command: 'job', exit_code: 0, output: '' },
-		});
-		const passed = await ui.frame('Check passed · exit 0');
-		await click_on(ui, passed, '×');
-		await ui.gone('Check passed');
-		expect(chat.widgets).toHaveLength(0);
 	},
 );

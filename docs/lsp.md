@@ -62,9 +62,8 @@ summary, and never treated as a pass.
 
 ## After a turn that changed files
 
-When a turn applied changes (`edit_file`, `write_file`), svarness runs
-the [check command](check.md) if one is set, then asks the language
-servers about the changed files that have one. With
+When a turn applies changes (`edit_file`, `write_file`), svarness asks
+the language servers about the changed files that have one. With
 [compact activity](settings.md#appearance), click Diagnostics to see
 the per-file report in either screen, including in saved sessions.
 Expanded shows it inline. The model reads the full report in both

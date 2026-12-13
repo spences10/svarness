@@ -20,13 +20,12 @@ export const settings_sections = [
 	{
 		id: 'turns',
 		title: 'Turns and agents',
-		hint: 'Agents, message queue, check command and extra requests.',
+		hint: 'Agents, message queue and extra requests.',
 		keys: [
 			'agent_limit',
 			'enter_reply',
 			'steering_mode',
 			'follow_up_mode',
-			'check',
 			'suggest',
 			'auto_name',
 		],

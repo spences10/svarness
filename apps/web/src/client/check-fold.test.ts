@@ -65,7 +65,7 @@ test('a single long failure line folds, but a short one has no empty toggle', ()
 	expect(transcript(message, false)).toContain(line);
 });
 
-function live_widget(
+function widget_record(
 	source: string,
 	value: WidgetValue,
 ): WidgetRecord {
@@ -74,11 +74,11 @@ function live_widget(
 
 const check_widget = (value: WidgetValue) => ({
 	text: '::widget(id=1)',
-	widgets: [live_widget('check', value)],
+	widgets: [{ ...widget_record('check', value), live: false }],
 });
 
 test.each(['ok', 'error'] as const)(
-	'a failed check with status %s is red, not a generic error',
+	'a saved failed check with status %s shows the verdict and log',
 	(status) => {
 		const message = check_widget({
 			status,
@@ -87,10 +87,10 @@ test.each(['ok', 'error'] as const)(
 		});
 
 		const card = transcript(message);
-		expect(card).toContain('border-left:1px solid var(--danger)');
+		expect(card).toContain('var(--danger)');
 		expect(card).not.toContain('var(--success)');
 		expect(card).toContain('▸ Check failed · exit 4');
-		expect(card).toContain('pin ^P');
+		expect(card).not.toContain('pin ^P');
 		expect(card).toContain(tail);
 		expect(card).not.toContain('before');
 		expect(card).not.toContain('raw receipt');
@@ -107,7 +107,7 @@ test('a check widget without a result shows the error text', () => {
 test('a live usage widget draws the emitted totals without reading usage again', () => {
 	const usage = vi.fn();
 
-	const widget = live_widget('usage', {
+	const widget = widget_record('usage', {
 		status: 'ok',
 		text: 'Session · emitted totals',
 	});

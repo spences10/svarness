@@ -25,9 +25,9 @@ place small live components with directives. A leaf is one line,
 - Bad arguments or an unknown name show `⚠ ::name: <error>` and the
   body, never a crash.
 - Components receive data only, never code or HTML.
-- `::change` and `::check` are internal: the conversation inserts them
-  where a file change or check result happened. Model-written ones
-  render as nothing.
+- `::change` marks a file change. In saved replies, `::check` marks a
+  recorded check result. Both are internal; model-written ones render
+  as nothing.
 - The model's prompt for these is generated from the specs, so the two
   cannot disagree.
 

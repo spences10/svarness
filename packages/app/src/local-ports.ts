@@ -9,12 +9,9 @@ import {
 } from '@svarness/local';
 import type { Settings } from './settings/settings.svelte.ts';
 
-export type LocalPorts = Required<
-	Pick<ConversationOptions, 'checker' | 'shell'>
->;
+export type LocalPorts = Required<Pick<ConversationOptions, 'shell'>>;
 
-// What the conversation runs on this machine: the check and the model's
-// shell commands, both in the workspace and following the settings.
+// The model's shell commands run in the workspace and follow the settings.
 // Built by the same function as an agent's worktree ports.
 export function local_ports(
 	cwd: string,
@@ -35,10 +32,4 @@ export const command_options = (
 export const local_sources = (
 	cwd: string,
 	tools: Pick<LocalSourceOptions, 'read'>,
-	settings: Pick<Settings, 'check_argv'>,
-): WidgetSource[] =>
-	create_local_sources({
-		cwd,
-		read: tools.read,
-		check: () => settings.check_argv,
-	});
+): WidgetSource[] => create_local_sources({ cwd, read: tools.read });

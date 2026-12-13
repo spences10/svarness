@@ -71,20 +71,13 @@ async function project(commit = true) {
 	return root;
 }
 
-const with_check = {
-	check: 'pnpm test',
-	check_argv: ['pnpm', 'test'],
-};
-
-const no_check = { check: '', check_argv: undefined };
-
 const at = (workspace: string, title?: string) => ({
 	workspace,
 	session_title: () =>
 		title ? { title, source: 'manual' as const } : undefined,
 });
 
-test('it saves the latest turn that changed files, with the /check command as its check', async () => {
+test('it saves the latest turn that changed files and prompts for checks', async () => {
 	const root = await project();
 	await writeFile(join(root, 'a.txt'), 'two\n');
 
@@ -97,8 +90,11 @@ test('it saves the latest turn that changed files, with the /check command as it
 	const result = await eval_command(
 		'save',
 		chat,
-		with_check,
 		at(root, 'My session'),
+	);
+
+	expect(result.text).toContain(
+		'Add a check to "checks": [] in case.json',
 	);
 
 	expect(result.text).toStartWith(
@@ -120,7 +116,7 @@ test('it saves the latest turn that changed files, with the /check command as it
 			patch: 'start.patch',
 		},
 		setup: [],
-		checks: [{ name: 'pnpm test', argv: ['pnpm', 'test'] }],
+		checks: [],
 	});
 
 	// The start is what the turn began with: `one`, the first turn's text.
@@ -128,30 +124,6 @@ test('it saves the latest turn that changed files, with the /check command as it
 		'+one',
 	);
 	expect(await readFile(join(root, 'a.txt'), 'utf8')).toBe('two\n');
-});
-
-test('with no /check set the case has no checks, and the result says to add one', async () => {
-	const root = await project();
-	await writeFile(join(root, 'a.txt'), 'new\n');
-
-	const result = await eval_command(
-		'save named',
-		session(['Change it', [change('old\n', 'new\n')]]),
-		no_check,
-		at(root),
-	);
-
-	expect(result.text).toContain('"checks": []');
-	expect(result.text).toContain('rejects it until you add one');
-
-	expect(
-		JSON.parse(
-			await readFile(
-				join(root, '.svarness', 'evals', 'named', 'case.json'),
-				'utf8',
-			),
-		).checks,
-	).toEqual([]);
 });
 
 test('a reverted change still counts as written, and an undone turn is not saved', async () => {
@@ -163,7 +135,7 @@ test('a reverted change still counts as written, and an undone turn is not saved
 	]);
 
 	await expect(
-		eval_command('save', reverted, with_check, at(root)),
+		eval_command('save', reverted, at(root)),
 	).rejects.toThrow('No turn has changed files');
 
 	const later = session(
@@ -174,7 +146,7 @@ test('a reverted change still counts as written, and an undone turn is not saved
 	await writeFile(join(root, 'a.txt'), 'new\n');
 
 	expect(
-		(await eval_command('save x', later, with_check, at(root))).text,
+		(await eval_command('save x', later, at(root))).text,
 	).toContain('turn 1');
 });
 
@@ -186,7 +158,6 @@ test('it refuses outside a repository, with no turn that changed files, over a c
 		eval_command(
 			'save',
 			session(['x', [change('a', 'b')]]),
-			with_check,
 			at(plain),
 		),
 	).rejects.toThrow('not in a git repository');
@@ -194,14 +165,13 @@ test('it refuses outside a repository, with no turn that changed files, over a c
 	const root = await project();
 
 	await expect(
-		eval_command('save', session(['talk', []]), with_check, at(root)),
+		eval_command('save', session(['talk', []]), at(root)),
 	).rejects.toThrow('No turn has changed files yet.');
 
 	await expect(
 		eval_command(
 			'save',
 			session(['x', [{ ...change('', ''), omitted: true }]]),
-			with_check,
 			at(root),
 		),
 	).rejects.toThrow('256 KiB');
@@ -212,10 +182,10 @@ test('it refuses outside a repository, with no turn that changed files, over a c
 	).toEqual([]);
 
 	const chat = session(['x', [change('old\n', 'new\n')]]);
-	await eval_command('save once', chat, with_check, at(root));
+	await eval_command('save once', chat, at(root));
 
 	await expect(
-		eval_command('save once', chat, with_check, at(root)),
+		eval_command('save once', chat, at(root)),
 	).rejects.toThrow('already exists');
 });
 
@@ -226,7 +196,6 @@ test('it refuses a repository with no commits, and a turn still running', async 
 		eval_command(
 			'save',
 			session(['x', [change('old\n', 'new\n')]]),
-			with_check,
 			at(root),
 		),
 	).rejects.toThrow('no commits yet');
@@ -234,9 +203,9 @@ test('it refuses a repository with no commits, and a turn still running', async 
 	const busy = session(['x', [change('old\n', 'new\n')]]);
 	busy.phase = 'replying';
 
-	await expect(
-		eval_command('save', busy, with_check, at(root)),
-	).rejects.toThrow('Finish the current turn');
+	await expect(eval_command('save', busy, at(root))).rejects.toThrow(
+		'Finish the current turn',
+	);
 });
 
 test('other arguments get the usage', async () => {
@@ -248,7 +217,6 @@ test('other arguments get the usage', async () => {
 				await eval_command(
 					args,
 					session(['x', [change('a', 'b')]]),
-					with_check,
 					at(root),
 				)
 			).text,
@@ -270,13 +238,12 @@ test('it names the untracked files copied into start.patch, and prints no line w
 	const chat = session(['Change it', [change('old\n', 'new\n')]]);
 
 	expect(
-		(await eval_command('save plain', chat, no_check, at(root))).text,
+		(await eval_command('save plain', chat, at(root))).text,
 	).not.toContain('Untracked files');
 
 	await writeFile(join(root, '.env'), 'SECRET=1\n');
 
 	expect(
-		(await eval_command('save with-env', chat, no_check, at(root)))
-			.text,
+		(await eval_command('save with-env', chat, at(root))).text,
 	).toContain('Untracked files copied into start.patch: .env.');
 });

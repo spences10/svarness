@@ -32,10 +32,7 @@ import {
 } from '@svarness/app/storage';
 import { create_usage_source } from '@svarness/app/usage-source.svelte';
 import type { ContextStore } from '@svarness/core';
-import {
-	create_workspace_tools,
-	describe_command,
-} from '@svarness/local';
+import { create_workspace_tools } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { database_location, open_database } from '@svarness/sqlite';
@@ -145,14 +142,12 @@ function purge_old_context(stores: SessionStores, workspace: string) {
 	}
 }
 
-// The settings and stores of this workspace, with the check from the command
-// line, which wins over the saved one.
+// The settings and stores of this workspace.
 function open_state(
 	db: ReturnType<typeof open_database>,
 	workspace: string,
 	access: ModelAccess | undefined,
 	live: typeof import('@svarness/model') | undefined,
-	check: string[] | undefined,
 	resume: string | undefined,
 ) {
 	const settings = new Settings(
@@ -171,8 +166,6 @@ function open_state(
 			events: Number(settings.retention_events),
 		},
 	);
-
-	if (check) settings.set('check', describe_command(check));
 
 	purge_old_context(stores, workspace);
 
@@ -235,7 +228,7 @@ function start_app({
 	let current: (() => string) | undefined;
 	const slots = live ? live.extensions : offline_extensions();
 	const run_label = input.demo ? 'Offline demo' : 'Live';
-	const sources = local_sources(input.cwd, tools, settings);
+	const sources = local_sources(input.cwd, tools);
 
 	const conversation = open_conversation(
 		live,
@@ -347,7 +340,6 @@ export async function open_app({
 			workspace,
 			access,
 			input.live,
-			input.flags?.check ?? input.demo?.check,
 			resume?.id,
 		);
 
