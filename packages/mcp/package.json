@@ -4,7 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./testing": "./src/fake-oauth-server.ts"
+		"./testing": "./src/test/oauth.ts"
 	},
 	"scripts": {},
 	"dependencies": {

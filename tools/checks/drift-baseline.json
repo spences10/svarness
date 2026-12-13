@@ -55,9 +55,7 @@
 		"Validation": 2,
 		"within": 2
 	},
-	"test_copies": {
-		"276ee0e016380e729639": 2
-	},
+	"test_copies": {},
 	"raw_tags": {
 		"apps/terminal/src/app.svelte": 5,
 		"apps/terminal/src/composer/box.svelte": 3,
