@@ -1,12 +1,11 @@
 export const product = {
 	name: 'svarness',
 	tagline:
-		'Yes, another coding harness. This one is built with Svelte.',
-	/** The line under the lockup, as the README hero has it. */
+		'An open-source coding agent for your terminal and browser',
 	summary:
-		'A coding harness built with Svelte, for your terminal and your browser.',
+		'Start in your terminal. Pick up the same session in your browser. Inspect diffs, pin live tools and send work to background agents.',
 	description:
-		'svarness is a small coding harness built with Svelte 5 and OpenTUI, in your terminal and your browser, on any model you bring. A side project that grew; it borrows a lot from Pi.',
+		'svarness is an open-source coding agent. Share a session between terminal and browser, watch files change and delegate work to background agents.',
 	install: 'npx svarness',
 	demo: 'npx svarness --demo',
 } as const;

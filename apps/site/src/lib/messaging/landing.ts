@@ -1,76 +1,161 @@
-/**
- * The landing page's words. Each feature links to the doc that
- * describes it; check a claim against that doc and the code before
- * changing it.
- */
+import type { ReelName } from '#lib/reels.ts';
+
 export const landing_copy = {
-	lead: 'There are plenty of good coding agents. This one exists because Svelte turned out to be a nice way to draw one: replies are live components, and the same session runs in your terminal and your browser. It is young, it runs on Node 26.4 or later, and it leans on Pi for models and logins.',
-	reel_label: 'One task in svarness, from question to passing test',
-	/** The play button on every reel. */
-	reel_controls: { play: 'Play the reel', pause: 'Pause the reel' },
-	reel_note:
-		'These are the browser twin’s real components, played by a script with made-up data.',
+	headline: [
+		'One coding agent.',
+		'Two interfaces.',
+		'One conversation.',
+	],
 	manager_label: 'Package manager',
-	install_label: 'Run it in your project',
-	demo_note: 'No account yet? The guided tour uses a scripted model:',
-	read_docs: 'Read the docs',
-	features_title: 'What it does',
-	read_more: 'Read about',
-	features: [
+	start: 'Get started',
+	examples: 'See examples',
+	demo: 'Try the guided tour',
+	demo_note: 'Temporary files. No account or API key.',
+	run: 'Start a live session',
+	run_note: 'Your model, in your current folder.',
+	reel_label: 'Choose a demo',
+	reel_controls: {
+		play: 'Play demo',
+		pause: 'Pause demo',
+		replay: 'Replay demo',
+		expand: 'Full screen',
+		shrink: 'Exit full screen',
+	},
+	reel_note: 'Scripted demo · Sample data',
+	demos: [
 		{
-			id: 'components',
-			reel: 'components',
-			title: 'Live components in replies',
-			body: 'Replies are Markdown with small components the model places: callouts, bar charts and sparklines, file trees, progress and collapsible details. Each one gets data only, never code.',
-			doc: 'components',
-		},
-		{
-			id: 'web',
-			reel: 'shell',
-			title: 'A browser twin of the session',
-			body: '/web opens the same conversation in a local page. Read, send, queue and watch pinned widgets there while the terminal stays in charge. It listens on 127.0.0.1 behind a random token.',
+			name: 'twin',
+			label: 'Terminal + browser',
+			caption:
+				'Start in the terminal. Open /web and continue the same conversation in your browser.',
 			doc: 'web',
 		},
 		{
-			id: 'models',
-			reel: null,
-			title: 'Bring your own model',
-			body: 'Any provider in the pi-ai catalogue. /login stores a key, or signs in where the provider allows it, and /model picks the model. A provider’s API key in the environment works too.',
-			doc: 'providers',
+			name: 'showreel',
+			label: 'Code',
+			caption:
+				'Add a function, inspect the diff and run its tests without leaving the conversation.',
+			doc: 'file-edits',
 		},
 		{
-			id: 'queue',
-			reel: 'queue',
-			title: 'Queue and steer',
-			body: 'Keep typing while it works. Enter steers the running turn at its next tool step; Ctrl+Enter queues a message for when the turn ends. Edit or drop queued items before they go.',
-			doc: 'queue',
-		},
-		{
-			id: 'widgets',
-			reel: 'widgets',
-			title: 'Pinned widgets',
-			body: 'A widget is a tool result that stays live: a file, git status or usage. Pin one and it stays beside the conversation as it scrolls, in both apps.',
+			name: 'widgets',
+			label: 'Widgets',
+			caption:
+				'Pin a file and Git status to keep an eye on changes as the conversation scrolls.',
 			doc: 'widgets',
 		},
 		{
-			id: 'skills',
-			reel: 'skills',
-			title: 'Skills and project instructions',
-			body: 'AGENTS.md and agent skills load the way Pi loads them: the model sees each skill’s name and description and reads the whole skill when a task matches.',
-			doc: 'skills',
+			name: 'views',
+			label: 'Views',
+			caption:
+				'Ask for a custom view of your project, drawn from the files in your workspace.',
+			doc: 'views',
 		},
 		{
-			id: 'thinking',
-			reel: 'thinking',
-			title: 'Thinking you can open',
-			body: 'Reasoning shows as a collapsed block with its latest line and how long it took. Open it to read the rest. Pick the level, from Off to Max, where the model offers it.',
-			doc: 'thinking',
+			name: 'agents',
+			label: 'Agents',
+			caption:
+				'Send work to a background agent and get the result in the same conversation.',
+			doc: 'agents',
+		},
+	] satisfies {
+		name: ReelName;
+		label: string;
+		caption: string;
+		doc: string;
+	}[],
+	features: [
+		{
+			subject: 'watch',
+			title: 'Watch the work',
+			body: 'Pin a file or Git status beside the conversation. Ask for a chart of test timings or a custom view of your project.',
+			links: [
+				['Live widgets', 'widgets'],
+				['Custom views', 'views'],
+				['Tool traces', 'observability'],
+			],
+		},
+		{
+			subject: 'parallel',
+			title: 'Work in parallel',
+			body: 'Have one agent investigate a failure while another works on a fix. Give each its own Git worktree or a remote sandbox.',
+			links: [
+				['Agents', 'agents'],
+				['Sandboxes', 'sandboxes'],
+				['Queue and steer', 'queue'],
+			],
+		},
+		{
+			subject: 'branch',
+			title: 'Change your mind',
+			body: 'Undo the latest file edits, rewind to an earlier message or branch the conversation to try a different approach.',
+			links: [
+				['Undo and rewind', 'undo-rewind-branch'],
+				['Session history', 'sessions'],
+			],
 		},
 	],
-	closing: {
-		title: 'Try it in the project you are in',
-		body: 'The workspace is the current folder. Type / to browse commands.',
-	},
+	tools: [
+		['Models', 'providers'],
+		['Skills', 'skills'],
+		['Extensions', 'custom-extensions'],
+		['MCP servers', 'mcp'],
+		['Language servers', 'lsp'],
+		['Themes', 'settings'],
+	],
+	steps: [
+		[
+			'/login',
+			'Connect a provider',
+			'Sign in or paste an API key. If you already set a provider key in your environment, skip this step.',
+		],
+		[
+			'/model',
+			'Choose a model',
+			'Pick a model, then try “Find the tests for this project and tell me how to run them.”',
+		],
+		[
+			'/web',
+			'Open the browser twin',
+			'Follow the local link. Send your next message from the browser and watch it arrive in the terminal.',
+		],
+	],
+	questions: [
+		[
+			'What does it cost?',
+			'svarness is open source under the MIT licence. The guided tour uses a scripted model. For live work, your model provider and any remote sandbox you choose may charge you.',
+			'Usage and costs',
+			'usage',
+		],
+		[
+			'Which models can I use?',
+			'Choose a model from the pi-ai catalogue with /model. Connect your provider with an API key, or sign in where that option is available.',
+			'Providers and login',
+			'providers',
+		],
+		[
+			'What stays on my machine?',
+			'The terminal stores session history locally. The browser twin connects to the terminal on this machine. Live requests send conversation context, including relevant file contents and tool results, to your chosen model provider.',
+			'Session storage',
+			'sessions',
+		],
+		[
+			'Will it ask before changing files?',
+			'File edits apply immediately and shell commands can run without a prompt. Open a changed file to inspect its diff. An extension can intercept a tool call before it runs.',
+			'Writing extensions',
+			'custom-extensions',
+		],
+		[
+			'What do I need to run it?',
+			'Use a terminal with a supported Node.js version. The launcher starts Node with the native renderer flags it needs. The browser is optional.',
+			'Installation and troubleshooting',
+			'getting-started',
+		],
+		[
+			'Why another coding agent?',
+			'svarness is built with Svelte and OpenTUI so the terminal and browser can share UI components. It uses pi-ai for model access. The conversation, tools and session storage belong to svarness.',
+			'Components in replies',
+			'components',
+		],
+	],
 } as const;
-
-export type Feature = (typeof landing_copy.features)[number];

@@ -1,30 +1,25 @@
 <script lang="ts">
-	import FeatureRow from '#lib/components/landing/feature-row.svelte';
-	import PackageManagerPicker from '#lib/components/landing/package-manager-picker.svelte';
-	import InstallLine from '#lib/components/landing/install-line.svelte';
-	import '#lib/components/landing/mock.css';
-	import ComponentsMock from '#lib/components/landing/mocks/components.svelte';
-	import ModelsMock from '#lib/components/landing/mocks/models.svelte';
-	import QueueMock from '#lib/components/landing/mocks/queue.svelte';
-	import ThinkingMock from '#lib/components/landing/mocks/thinking.svelte';
-	import WebMock from '#lib/components/landing/mocks/web.svelte';
-	import WidgetsMock from '#lib/components/landing/mocks/widgets.svelte';
-	import Twin from '#lib/components/landing/twin.svelte';
+	import Icon from '#lib/components/icon.svelte';
+	import Illustration from '#lib/components/landing/illustration.svelte';
+	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
-	import { landing_copy, product } from '#lib/messaging.ts';
-	import { site } from '#lib/site.ts';
+	import { doc_path } from '#lib/docs/links.ts';
+	import {
+		landing_copy as copy,
+		launch_command,
+		product,
+	} from '#lib/messaging.ts';
+	import { package_manager } from '#lib/package-manager.svelte.ts';
 	import {
 		software_data,
 		website_data,
 	} from '#lib/structured-data.ts';
-	import { brand } from '#lib/brand.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const copy = landing_copy;
+	const start = doc_path('getting-started');
 </script>
 
 <Seo
@@ -33,85 +28,92 @@
 	data={[website_data, software_data]}
 />
 
-{#snippet mock(id: string)}
-	{#if id === 'components'}
-		<ComponentsMock progress={data.progress} />
-	{:else if id === 'web'}
-		<WebMock />
-	{:else if id === 'models'}
-		<ModelsMock />
-	{:else if id === 'queue'}
-		<QueueMock />
-	{:else if id === 'widgets'}
-		<WidgetsMock />
-	{:else if id === 'thinking'}
-		<ThinkingMock />
-	{/if}
-{/snippet}
-
 <main>
-	<!-- The README hero's lockup, then the showreel on the first screen. -->
-	<section class="hero">
-		<div class="pitch">
-			<h1 class="lockup">
-				<img src={brand.icon} alt="" width="96" height="96" />
-				<span><span class="sv">sv</span>arness</span>
+	<section class="hero" aria-labelledby="pitch">
+		<div>
+			<a class="version" href={resolve('/changelog')}
+				><Icon name="tag" size={16} />svarness v{data.version}</a
+			>
+			<h1 id="pitch">
+				{#each copy.headline as line (line)}<span
+						>{line}
+					</span>{/each}
 			</h1>
 			<p class="summary">{product.summary}</p>
+			<div class="actions">
+				<a class="primary" href={start}
+					><Icon name="book" />{copy.start}</a
+				>
+				<a href={doc_path('examples')}
+					><Icon name="code" />{copy.examples}</a
+				>
+			</div>
 		</div>
-		<div class="start">
-			<div class="install">
-				<p class="label">{copy.install_label}</p>
-				<PackageManagerPicker />
-				<InstallLine />
-			</div>
-			<div class="demo">
-				<p>{copy.demo_note}</p>
-				<InstallLine args="--demo" size="small" />
-			</div>
-			<p class="links">
-				<a href={resolve('/docs')}>{copy.read_docs}</a>
-				<a href={site.repository}>GitHub</a>
-				<a href={site.npm}>npm</a>
+		<QuickStart node={data.minimum_node} />
+	</section>
+
+	<LiveReel />
+
+	<section class="band" aria-labelledby="why">
+		<h2 id="why">Why svarness?</h2>
+		<div class="columns">
+			{#each copy.features as feature (feature.title)}
+				<div>
+					<Illustration subject={feature.subject} />
+					<h3>{feature.title}</h3>
+					<p>{feature.body}</p>
+					<div class="links">
+						{#each feature.links as [title, slug] (slug)}
+							<a href={doc_path(slug)}>{title}</a>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+		<nav class="links tools" aria-label="Customise svarness">
+			<strong>Make it yours</strong>
+			{#each copy.tools as [title, slug] (slug)}
+				<a href={doc_path(slug)}>{title}</a>
+			{/each}
+		</nav>
+	</section>
+
+	<section class="band split" aria-labelledby="first">
+		<div>
+			<h2 id="first">Your first session</h2>
+			<p>
+				Run <code>{launch_command(package_manager.current)}</code> in your
+				project, then try these commands inside svarness.
 			</p>
+			<a class="guide" href={start}
+				><Icon name="book" />Getting started guide</a
+			>
 		</div>
+		<ol>
+			{#each copy.steps as [command, title, body] (command)}
+				<li>
+					<code>{command}</code>
+					<div>
+						<h3>{title}</h3>
+						<p>{body}</p>
+					</div>
+				</li>
+			{/each}
+		</ol>
 	</section>
 
-	<section class="showreel" aria-label={copy.reel_label}>
-		<LiveReel name="showreel" label={copy.reel_label}>
-			{#snippet fallback()}
-				<Twin chart={data.chart} />
-			{/snippet}
-		</LiveReel>
-		<p class="note">{copy.reel_note}</p>
-	</section>
-
-	<section class="intro" aria-labelledby="intro-title">
-		<h2 id="intro-title">{product.tagline}</h2>
-		<p class="lead">{copy.lead}</p>
-	</section>
-
-	<section class="features" aria-labelledby="features-title">
-		<h2 id="features-title">{copy.features_title}</h2>
-		{#each copy.features as feature, index (feature.id)}
-			<FeatureRow {feature} doc={data.feature_docs[index]}>
-				{#if feature.reel}
-					<LiveReel name={feature.reel} label={feature.title}>
-						{#snippet fallback()}
-							{@render mock(feature.id)}
-						{/snippet}
-					</LiveReel>
-				{:else}
-					{@render mock(feature.id)}
-				{/if}
-			</FeatureRow>
-		{/each}
-	</section>
-
-	<section class="closing" aria-labelledby="closing-title">
-		<h2 id="closing-title">{copy.closing.title}</h2>
-		<p>{copy.closing.body}</p>
-		<InstallLine />
+	<section class="band split" aria-labelledby="questions">
+		<h2 id="questions">Common questions</h2>
+		<div>
+			{#each copy.questions as [question, answer, title, slug] (question)}
+				<details>
+					<summary
+						>{question}<Icon name="disclose" size={20} /></summary
+					>
+					<p>{answer} <a href={doc_path(slug)}>{title}</a></p>
+				</details>
+			{/each}
+		</div>
 	</section>
 </main>
 
@@ -120,163 +122,210 @@
 		max-width: var(--page-width);
 		margin-inline: auto;
 		padding-inline: var(--gutter);
+		--space: clamp(2.5rem, 4.5vw, 4rem);
 	}
-
 	.hero {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: end;
-		gap: 2rem clamp(2rem, 5vw, 4rem);
-		padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(2rem, 4vw, 3rem);
-	}
-
-	@media (max-width: 52rem) {
-		.hero {
-			grid-template-columns: minmax(0, 1fr);
-			align-items: start;
-		}
-	}
-
-	.showreel {
-		padding-bottom: clamp(3rem, 7vw, 6rem);
-	}
-
-	.note {
-		margin-top: 0.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.8125rem;
-		color: var(--muted);
-	}
-
-	.lockup {
-		display: flex;
 		align-items: center;
-		gap: clamp(1rem, 2.5vw, 1.75rem);
-		font-family: var(--font-mono);
-		font-size: clamp(3rem, 8vw, 5.5rem);
-		font-weight: 800;
-		line-height: 1;
-		letter-spacing: -0.05em;
-		color: var(--text);
+		grid-template-columns: 1.35fr minmax(24rem, 1fr);
+		gap: 2rem var(--space);
+		padding-block: var(--space);
 	}
-
-	.lockup img {
-		width: 1.1em;
-		height: 1.1em;
-		flex-shrink: 0;
-		/* The SVG draws its own tile: glow its shape, never clip it. */
-		filter: drop-shadow(
-			0 0 0.75rem color-mix(in srgb, var(--border) 55%, transparent)
-		);
+	.version,
+	.links,
+	.actions,
+	.guide {
+		font: 500 0.875rem/1.5 var(--font-mono);
 	}
-
-	.sv {
+	.version,
+	.guide,
+	.actions a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		text-decoration: none;
+	}
+	.version:hover,
+	.guide:hover,
+	.actions a:not(.primary):hover {
+		text-decoration: underline;
+	}
+	h1 {
+		font-size: clamp(2rem, 5.05vw, 4.5rem);
+		line-height: 1.035;
+		letter-spacing: -0.06em;
+		margin-block: 1.125rem;
+	}
+	h1 span {
+		display: block;
+	}
+	h1 span:last-child {
 		color: var(--accent);
-		text-shadow: 0 0 0.25em
-			color-mix(in srgb, var(--accent) 70%, transparent);
 	}
-
 	.summary {
-		margin-top: 1.5rem;
-		max-width: 32ch;
-		font-size: clamp(1.25rem, 2.4vw, 1.75rem);
-		line-height: 1.35;
-		color: var(--text);
+		max-width: 49ch;
+		font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
+		line-height: 1.5;
+		color: var(--secondary);
 	}
-
-	.intro {
-		display: grid;
-		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-		gap: 1.5rem clamp(2rem, 5vw, 4rem);
-		padding-block: clamp(3rem, 7vw, 5rem);
-		border-top: 1px solid
-			color-mix(in srgb, var(--border) 35%, transparent);
-	}
-
-	@media (max-width: 52rem) {
-		.intro {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-
-	.intro h2 {
-		max-width: 20ch;
-		font-family: var(--font-mono);
-		font-size: clamp(1.75rem, 3.4vw, 2.75rem);
-		font-weight: 700;
-		line-height: 1.1;
-		letter-spacing: -0.04em;
-		color: var(--text);
-		text-wrap: balance;
-	}
-
-	.lead {
-		max-width: 46ch;
-		font-size: 1.125rem;
-		line-height: 1.6;
-		color: var(--muted);
-	}
-
-	.label,
-	.demo p {
-		margin-bottom: 0.5rem;
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		color: var(--muted);
-	}
-
-	.demo {
-		margin-top: 1.25rem;
-	}
-
+	.actions,
 	.links {
 		display: flex;
+		align-items: center;
 		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
+		gap: 0.5rem 1rem;
+	}
+	.actions {
 		margin-top: 1.5rem;
-		font-family: var(--font-mono);
-		font-size: 0.875rem;
+		gap: 1.5rem;
 	}
-
-	.links a {
-		color: var(--muted);
+	.actions a {
+		min-height: 2.875rem;
 	}
-
-	.links a:first-child {
+	.primary {
+		padding-inline: 1.25rem;
+		border-radius: var(--radius);
+		background: var(--accent);
+		color: var(--bg);
+		font-weight: 700;
+	}
+	.primary:hover {
+		background: var(--link);
+	}
+	.band {
+		border-top: 1px solid var(--hairline);
+		padding-block: var(--space);
+	}
+	h2 {
+		font-size: clamp(1.875rem, 3.25vw, 2.625rem);
+		letter-spacing: -0.045em;
+		line-height: 1.1;
+	}
+	h3 {
+		font-size: 1.375rem;
+		letter-spacing: -0.025em;
+		line-height: 1.35;
+	}
+	.band p {
+		color: var(--secondary);
+		font-size: 1.0625rem;
+		margin-top: 0.5rem;
+	}
+	code {
+		color: var(--code);
+	}
+	.columns {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 2rem clamp(1.5rem, 4vw, 4rem);
+		margin-block: 2rem;
+	}
+	.columns .links {
+		margin-top: 1rem;
+	}
+	.tools {
+		border-top: 1px dashed var(--hairline);
+		padding-top: 1.75rem;
+		gap: 0.75rem 1.75rem;
+	}
+	.split {
+		display: grid;
+		grid-template-columns: 1fr 1.65fr;
+		gap: var(--space);
+	}
+	.guide {
+		margin-top: 1.5rem;
+	}
+	ol {
+		list-style: none;
+		padding: 0;
+	}
+	li {
+		display: grid;
+		grid-template-columns: 7rem 1fr;
+		align-items: baseline;
+		position: relative;
+	}
+	li:not(:last-child) {
+		padding-bottom: 2rem;
+	}
+	li:not(:last-child)::before {
+		content: '';
+		position: absolute;
+		inset: 2.6rem auto 0.5rem 2.5rem;
+		border-left: 1px dashed var(--border);
+	}
+	li code {
+		justify-self: start;
+		text-align: center;
+		width: 5rem;
+		padding: 0.375rem;
+		background: var(--surface);
+		border-radius: 0.5rem;
+	}
+	details {
+		border-bottom: 1px solid var(--hairline);
+	}
+	summary {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		cursor: pointer;
+		font-size: 1.1875rem;
+		font-weight: 600;
+		padding-block: 1rem;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary :global(svg) {
+		color: var(--link);
+		transition: transform 160ms ease;
+	}
+	details[open] summary :global(svg) {
+		transform: rotate(180deg);
+	}
+	summary:hover {
 		color: var(--link);
 	}
-
-	.links a:hover {
-		color: var(--text);
+	details p {
+		margin: 0 0 1.25rem;
+		max-width: var(--measure);
 	}
-
-	.features > h2,
-	.closing h2 {
-		font-family: var(--font-mono);
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: var(--muted);
-		padding-bottom: 1rem;
+	@media (max-width: 56rem) {
+		.hero,
+		.columns,
+		.split {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.hero {
+			max-width: 38rem;
+			margin: auto;
+		}
+		h1 {
+			font-size: clamp(2rem, 10vw, 4rem);
+		}
+		.columns p {
+			max-width: var(--measure);
+		}
 	}
-
-	.closing {
-		display: grid;
-		justify-items: start;
-		gap: 1rem;
-		padding-block: clamp(3rem, 7vw, 5rem);
-		border-top: 1px solid
-			color-mix(in srgb, var(--border) 35%, transparent);
-	}
-
-	.closing h2 {
-		padding: 0;
-		font-size: clamp(1.5rem, 3vw, 2.25rem);
-		font-weight: 500;
-		letter-spacing: -0.03em;
-		color: var(--text);
-	}
-
-	.closing p {
-		color: var(--muted);
+	@media (max-width: 30rem) {
+		.hero {
+			padding-block: 2rem 2.5rem;
+		}
+		.actions {
+			gap: 1rem;
+			font-size: 0.8125rem;
+		}
+		.primary {
+			padding-inline: 0.875rem;
+		}
+		li {
+			grid-template-columns: 5.75rem 1fr;
+		}
+		li h3 {
+			font-size: 1.125rem;
+		}
 	}
 </style>

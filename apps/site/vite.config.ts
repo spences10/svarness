@@ -51,8 +51,7 @@ export default defineConfig({
 					: undefined,
 		}),
 		sveltekit({
-			// Every page is built ahead as a file; Cloudflare Pages serves
-			// the folder.
+			// The Worker serves the prerendered site as static assets.
 			adapter: adapter({ strict: true }),
 			preprocess: vitePreprocess(),
 			prerender: {

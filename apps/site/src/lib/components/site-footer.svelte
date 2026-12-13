@@ -37,7 +37,7 @@
 		border-top: 1px solid
 			color-mix(in srgb, var(--border) 40%, transparent);
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		color: var(--muted);
 	}
 

@@ -7,10 +7,9 @@
 	type Props = {
 		/** What follows `svarness`, such as `--demo`. */
 		args?: string;
-		size?: 'large' | 'small';
 	};
 
-	let { args = '', size = 'large' }: Props = $props();
+	let { args = '' }: Props = $props();
 
 	/** How a shell colours a word: the program, a flag, or plain. */
 	function kind_of(text: string, index: number) {
@@ -32,18 +31,17 @@
 	);
 </script>
 
-<div class="line {size}">
+<div class="line">
 	<span class="prompt" aria-hidden="true">$</span>
 	<code
-		>{#each words as word, index (index)}{#if index > 0}{' '}{/if}<span
-				class={word.kind}>{word.text}</span
+		>{#each words as word, index (index)}<span class={word.kind}
+				>{index ? ` ${word.text}` : word.text}</span
 			>{/each}</code
 	>
 	<CopyButton value={command} />
 </div>
 
 <style>
-	/* As the README hero draws it: one quiet box, the copy inside it. */
 	.line {
 		display: flex;
 		align-items: center;
@@ -54,16 +52,9 @@
 		border: 1px solid
 			color-mix(in srgb, var(--border) 55%, transparent);
 		border-radius: var(--radius);
-		background: var(--surface);
+		background: var(--bg);
 		font-family: var(--font-mono);
-	}
-
-	.large {
-		font-size: 1.125rem;
-	}
-
-	.small {
-		font-size: 0.9375rem;
+		font-size: clamp(0.9375rem, 1.35vw, 1.0625rem);
 	}
 
 	.prompt {
@@ -82,8 +73,16 @@
 		flex: 1;
 		font-size: 1em;
 		color: var(--text);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 24rem) {
+		.line {
+			padding-left: 0.625rem;
+			gap: 0.375rem;
+		}
+		.prompt {
+			display: none;
+		}
 	}
 </style>
