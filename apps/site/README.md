@@ -56,12 +56,18 @@ the generated files before replacing local variants. Dependencies in
   manifest (`src/routes/+page.server.ts`). The release notes at
   `/changelog` come from `apps/terminal/CHANGELOG.md` and local Git
   tags (`src/routes/changelog/+page.server.ts`).
-- `src/lib/messaging/landing.ts` lists the demos. The selected one
-  plays in `src/lib/components/live-reel.svelte` when visible. With
-  reduced motion it shows a still until the visitor presses play.
-  `build` builds the reels first; run `pnpm run reels:build` from the
-  repository root before `dev`, and `pnpm run reels:stills` to refresh
-  the images after a scene or browser UI change.
+- `src/routes/layout.css` sets Victor Mono with ligatures;
+  `src/routes/syntax.css` maps mdsvex tokens to the app’s syntax
+  colours and styles.
+- The homepage and `/browser` use
+  `src/lib/components/live-reel.svelte`. Each page lists its scenes in
+  `src/lib/messaging/landing.ts`. When visible, the selected scene
+  runs the browser twin’s real client against the scripted server in
+  `apps/reels`. With reduced motion it shows a still until the visitor
+  presses play. `build` builds the reels first; run
+  `pnpm run reels:build` from the repository root before `dev`, and
+  `pnpm run reels:stills` to refresh the images after a scene or
+  browser UI change.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
   (`src/lib/server/machine-files.ts`). Every page links to `/llms.txt`

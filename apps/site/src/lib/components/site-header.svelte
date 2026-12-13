@@ -62,6 +62,13 @@
 					? 'page'
 					: undefined}>{chrome_copy.changelog}</a
 			>
+			<a
+				class="max-[60rem]:hidden"
+				href={resolve('/about')}
+				aria-current={page.url.pathname === '/about'
+					? 'page'
+					: undefined}>About</a
+			>
 			<a class="max-[42rem]:hidden" href={site.repository}
 				>{chrome_copy.github} <Icon name="external" size={14} /></a
 			>

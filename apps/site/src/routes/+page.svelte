@@ -1,18 +1,11 @@
 <script lang="ts">
 	import Icon from '#lib/components/icon.svelte';
-	import Illustration from '#lib/components/landing/illustration.svelte';
 	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
-	import * as Accordion from '#lib/components/ui/accordion/index.ts';
-	import Button from '#lib/components/ui/button/button.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
-	import {
-		landing_copy as copy,
-		launch_command,
-		product,
-	} from '#lib/messaging.ts';
-	import { package_manager } from '#lib/package-manager.svelte.ts';
+	import { landing_copy, product } from '#lib/messaging.ts';
+	import { site } from '#lib/site.ts';
 	import {
 		software_data,
 		website_data,
@@ -21,10 +14,6 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const start = doc_path('getting-started');
-
-	const split =
-		'grid grid-cols-[1fr_1.65fr] gap-(--space) border-t border-border py-(--space) max-[56rem]:grid-cols-1';
 </script>
 
 <Seo
@@ -33,157 +22,139 @@
 	data={[website_data, software_data]}
 />
 
-{#snippet heading(id: string, title: string)}
+{#snippet entry(title: string)}
 	<h2
-		{id}
-		class="text-[clamp(1.875rem,3.25vw,2.625rem)] leading-[1.1] font-bold tracking-[-0.045em]"
+		class="font-mono text-[clamp(1.25rem,2.4vw,1.625rem)] leading-snug font-bold tracking-tight"
 	>
 		{title}
 	</h2>
 {/snippet}
 
-<main
-	class="mx-auto max-w-page px-gutter [--space:clamp(2.5rem,4.5vw,4rem)]"
->
+<main class="mx-auto max-w-page px-gutter">
 	<section
-		class="grid grid-cols-[1.35fr_minmax(24rem,1fr)] items-center gap-x-(--space) gap-y-8 py-(--space) max-[56rem]:mx-auto max-[56rem]:max-w-[38rem] max-[56rem]:grid-cols-1 max-[30rem]:pt-8 max-[30rem]:pb-10"
-		aria-labelledby="pitch"
+		class="grid items-center gap-x-[clamp(3rem,8vw,8rem)] gap-y-7 py-[clamp(2rem,4vw,3.75rem)] min-[53rem]:grid-cols-[1.4fr_minmax(21rem,1fr)]"
+		aria-label="Introduction"
 	>
 		<div>
-			<a
-				class="inline-flex items-center gap-2.5 font-mono text-sm leading-normal font-medium no-underline hover:underline"
-				href={resolve('/changelog')}
-				><Icon name="tag" size={16} />svarness v{data.version}</a
-			>
-			<h1
-				id="pitch"
-				class="my-4.5 text-[clamp(2rem,5.05vw,4.5rem)] leading-[1.035] font-bold tracking-[-0.06em] max-[56rem]:text-[clamp(2rem,10vw,4rem)]"
-			>
-				{#each copy.headline as line (line)}
-					<span class="block last:text-primary">{line} </span>
-				{/each}
-			</h1>
+			<div class="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+				<h1
+					class="font-mono text-[clamp(2.5rem,7.5vw,6rem)] leading-none font-bold tracking-[-0.045em] max-[53rem]:text-[clamp(2.5rem,12vw,4.5rem)]"
+				>
+					{product.name}
+				</h1>
+				<a
+					href={resolve('/changelog')}
+					class="inline-flex items-center gap-1.5 font-mono text-sm text-muted-foreground no-underline hover:text-link hover:underline"
+					><Icon name="tag" size={15} />v{data.version}</a
+				>
+			</div>
 			<p
-				class="max-w-[49ch] text-[clamp(1.0625rem,1.55vw,1.25rem)] leading-normal text-secondary-foreground"
+				class="mt-5 font-mono text-[clamp(1rem,1.7vw,1.375rem)] leading-relaxed text-(--syntax-keyword) [font-style:var(--syntax-comment-style)]"
+			>
+				<span aria-hidden="true" class="me-[1ch]">//</span
+				>{landing_copy.headline}
+			</p>
+			<p
+				class="mt-3 max-w-[50ch] text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-normal text-secondary-foreground"
 			>
 				{product.summary}
 			</p>
-			<div
-				class="mt-6 flex flex-wrap items-center gap-6 max-[30rem]:gap-4"
+			<a
+				class="mt-4 inline-block font-mono text-sm"
+				href={doc_path('getting-started')}>Getting started</a
 			>
-				<Button
-					href={start}
-					class="max-[30rem]:px-3.5 max-[30rem]:text-[0.8125rem]"
-				>
-					<Icon name="book" />{copy.start}
-				</Button>
-				<Button
-					variant="link"
-					href={doc_path('examples')}
-					class="max-[30rem]:text-[0.8125rem]"
-				>
-					<Icon name="code" />{copy.examples}
-				</Button>
-			</div>
 		</div>
 		<QuickStart node={data.minimum_node} />
 	</section>
 
-	<LiveReel />
+	<LiveReel home />
 
-	<section
-		class="border-t border-border py-(--space)"
-		aria-labelledby="why"
+	<div
+		class="mx-auto max-w-[68rem] divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
 	>
-		{@render heading('why', 'Why svarness?')}
-		<div
-			class="my-8 grid grid-cols-3 gap-x-[clamp(1.5rem,4vw,4rem)] gap-y-8 max-[56rem]:grid-cols-1"
-		>
-			{#each copy.features as feature (feature.title)}
-				<div>
-					<Illustration subject={feature.subject} />
-					<h3
-						class="text-[1.375rem] leading-[1.35] font-bold tracking-tight"
-					>
-						{feature.title}
-					</h3>
-					<p
-						class="mt-2 text-[1.0625rem] text-secondary-foreground max-[56rem]:max-w-measure"
-					>
-						{feature.body}
-					</p>
-					<div
-						class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-sm leading-normal font-medium"
-					>
-						{#each feature.links as [title, slug] (slug)}
-							<a href={doc_path(slug)}>{title}</a>
-						{/each}
-					</div>
-				</div>
-			{/each}
-		</div>
-		<nav
-			class="flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-dashed border-border pt-7 font-mono text-sm leading-normal font-medium"
-			aria-label="Customise svarness"
-		>
-			<strong>Make it yours</strong>
-			{#each copy.tools as [title, slug] (slug)}
-				<a href={doc_path(slug)}>{title}</a>
-			{/each}
-		</nav>
-	</section>
-
-	<section class={split} aria-labelledby="first">
-		<div>
-			{@render heading('first', 'Your first session')}
-			<p class="mt-2 text-[1.0625rem] text-secondary-foreground">
-				Run <code class="text-code"
-					>{launch_command(package_manager.current)}</code
-				> in your project, then try these commands inside svarness.
-			</p>
-			<Button variant="link" class="mt-6 h-auto" href={start}>
-				<Icon name="book" />Getting started guide
-			</Button>
-		</div>
-		<ol>
-			{#each copy.steps as [command, title, body] (command)}
-				<li
-					class="relative grid grid-cols-[7rem_1fr] items-baseline not-last:pb-8 before:absolute before:top-[2.6rem] before:bottom-2 before:left-10 before:border-l before:border-dashed before:border-input last:before:hidden max-[30rem]:grid-cols-[5.75rem_1fr]"
+		<section>
+			{@render entry('Try the edit yourself')}
+			<div>
+				<p>
+					Start the <a
+						href={doc_path('getting-started') +
+							'#try-the-offline-demo'}>offline tour</a
+					>. The model is scripted, but it edits real files in a
+					temporary folder. Type these in svarness, one at a time.
+				</p>
+				<dl
+					class="my-6 grid items-baseline gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr] sm:gap-y-4 [&_dt]:font-mono [&_dt]:text-base [&_dt]:text-code [&_dd]:max-sm:mb-3"
 				>
-					<code
-						class="w-20 justify-self-start rounded-[0.5rem] bg-card p-1.5 text-center text-code"
-						>{command}</code
+					<dt>/watch file greet.ts</dt>
+					<dd>
+						Pin the file. The function takes a name but ignores it.
+					</dd>
+					<dt>fix the greeting</dt>
+					<dd>
+						Watch the return value change. Click the edited file in
+						the reply to open the diff.
+					</dd>
+					<dt>/undo</dt>
+					<dd>The original line comes back in the pinned file.</dd>
+				</dl>
+				<p>
+					For a live project, start without <code>--demo</code>. Use
+					<a href={doc_path('providers')}><code>/login</code></a>
+					to connect a provider and <code>/model</code> to choose a
+					model.
+					<a href={doc_path('examples') + '#fix-a-failing-test'}
+						>Try it on a failing test</a
+					>.
+				</p>
+			</div>
+		</section>
+		<section>
+			{@render entry('What can a reply do?')}
+			<div>
+				<p>
+					Try <code>make a view</code> in the tour. A read-only script
+					counts the lines in each file. A small Svelte template turns
+					those numbers into a
+					<a href={doc_path('views')}>chart in the terminal</a>.
+				</p>
+				<p>
+					A <a href={doc_path('widgets')}>widget</a> keeps updating
+					after the reply ends. Pin Git status, for example, and you
+					can see which files change while a
+					<a href={doc_path('agents')}>background agent</a> works.
+				</p>
+				<p>
+					You can also <a href={doc_path('custom-extensions')}
+						>write a TypeScript extension</a
+					> to add a tool, change the colours or ask before a shell command
+					runs.
+				</p>
+			</div>
+		</section>
+		<section>
+			{@render entry('A second screen, if you want it')}
+			<div>
+				<p>
+					Type <code>/web</code> for a local browser tab with the same session.
+					It’s handy for a wide diff or a closer look at a tool call. Close
+					the tab and carry on in the terminal.
+				</p>
+				<p><a href={resolve('/browser')}>See the browser twin</a></p>
+			</div>
+		</section>
+		<section>
+			{@render entry('Svelte + harness')}
+			<div>
+				<p>
+					I wanted to see how far I could push Svelte in a terminal. A
+					coding agent gave me a good excuse to find out.
+				</p>
+				<p class="flex flex-wrap gap-x-6 gap-y-2">
+					<a href={resolve('/about')}>Why I built svarness</a><a
+						href={`${site.repository}/issues`}>Issues on GitHub</a
 					>
-					<div>
-						<h3
-							class="text-[1.375rem] leading-[1.35] font-bold tracking-tight max-[30rem]:text-[1.125rem]"
-						>
-							{title}
-						</h3>
-						<p
-							class="mt-2 text-[1.0625rem] text-secondary-foreground"
-						>
-							{body}
-						</p>
-					</div>
-				</li>
-			{/each}
-		</ol>
-	</section>
-
-	<section class={split} aria-labelledby="questions">
-		{@render heading('questions', 'Common questions')}
-		<Accordion.Root type="multiple">
-			{#each copy.questions as [question, answer, title, slug] (question)}
-				<Accordion.Item value={question}>
-					<Accordion.Trigger>{question}</Accordion.Trigger>
-					<Accordion.Content>
-						<p class="max-w-measure">
-							{answer} <a href={doc_path(slug)}>{title}</a>
-						</p>
-					</Accordion.Content>
-				</Accordion.Item>
-			{/each}
-		</Accordion.Root>
-	</section>
+				</p>
+			</div>
+		</section>
+	</div>
 </main>

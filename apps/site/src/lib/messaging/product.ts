@@ -1,11 +1,10 @@
 export const product = {
 	name: 'svarness',
-	tagline:
-		'An open-source coding agent for your terminal and browser',
+	tagline: 'An open-source coding agent for the terminal',
 	summary:
-		'Start in your terminal. Pick up the same session in your browser. Inspect diffs, pin live tools and send work to background agents.',
+		'A terminal coding agent built with Svelte and OpenTUI. Pin a file beside the chat and watch the agent edit it.',
 	description:
-		'svarness is an open-source coding agent. Share a session between terminal and browser, watch files change and delegate work to background agents.',
+		'svarness is a terminal coding agent built with Svelte and OpenTUI. Inspect diffs, pin files and ask for custom views of your project right in the terminal.',
 	install: 'npx svarness',
 	demo: 'npx svarness --demo',
 } as const;

@@ -104,7 +104,7 @@
 			>
 				{#if item.kind === 'theme'}
 					<span
-						class="grid size-[18px] shrink-0 place-items-center rounded-full border-2 border-current"
+						class="grid size-4.5 shrink-0 place-items-center rounded-full border-2 border-current"
 						style:background={item.theme.background}
 						style:color={item.theme.accent}
 					>

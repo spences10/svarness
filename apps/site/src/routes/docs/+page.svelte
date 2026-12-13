@@ -2,6 +2,7 @@
 	import SearchField from '#lib/components/docs/search-field.svelte';
 	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { docs_copy } from '#lib/messaging.ts';
 	import { docs_card } from '#lib/og/cards.ts';
@@ -89,3 +90,22 @@
 		</section>
 	{/each}
 </nav>
+
+<section
+	class="mt-12 grid gap-5 border-t pt-8 md:grid-cols-[1fr_2fr]"
+	aria-labelledby="questions"
+>
+	<h2 id="questions" class="text-2xl font-semibold">
+		Common questions
+	</h2>
+	<Accordion.Root type="multiple">
+		{#each docs_copy.questions as [question, answer, title, slug] (question)}
+			<Accordion.Item value={question}>
+				<Accordion.Trigger>{question}</Accordion.Trigger>
+				<Accordion.Content>
+					<p>{answer} <a href={doc_path(slug)}>{title}</a></p>
+				</Accordion.Content>
+			</Accordion.Item>
+		{/each}
+	</Accordion.Root>
+</section>

@@ -56,6 +56,13 @@ const pages: PaletteEntry[] = [
 		href: '/changelog',
 	},
 	{
+		label: 'Why I built svarness',
+		detail: 'About',
+		kind: 'page',
+		icon: 'book',
+		href: '/about',
+	},
+	{
 		label: 'svarness',
 		detail: 'Home',
 		kind: 'page',
@@ -80,11 +87,17 @@ export function palette_actions(
 				command,
 			};
 		}),
-		...landing_copy.demos.map(({ name, label }) => ({
+		...landing_copy.home_demos.map(({ name, label }) => ({
 			kind: 'demo' as const,
 			label: `${label} demo`,
-			detail: 'Showcase',
+			detail: 'Home',
 			href: `/?demo=${name}#showcase`,
+		})),
+		...landing_copy.browser_demos.map(({ name, label }) => ({
+			kind: 'demo' as const,
+			label: `${label} demo`,
+			detail: 'Browser',
+			href: `/browser?demo=${name}#showcase`,
 		})),
 		...themes.map((theme) => ({
 			kind: 'theme' as const,

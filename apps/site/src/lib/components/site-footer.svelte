@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { chrome_copy, product } from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
+	import { resolve } from '$app/paths';
 </script>
 
 <footer class="border-t font-mono text-sm text-muted-foreground">
@@ -11,6 +12,7 @@
 		<ul
 			class="flex flex-wrap gap-x-5 gap-y-2 [&_a]:text-inherit [&_a:hover]:text-foreground"
 		>
+			<li><a href={resolve('/about')}>About</a></li>
 			<li>
 				<a href={site.repository}>{chrome_copy.footer.source}</a>
 			</li>

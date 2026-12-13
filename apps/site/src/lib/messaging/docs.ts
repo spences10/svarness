@@ -13,6 +13,38 @@ export const docs_copy = {
 	markdown: 'Markdown',
 	/** Read out after a link to another site. */
 	new_tab: ' (opens in a new tab)',
+	questions: [
+		[
+			'What does it cost?',
+			'svarness is open source under the MIT licence. The offline tour uses a scripted model. Your provider and any remote sandbox you choose may charge for live work.',
+			'Usage and costs',
+			'usage',
+		],
+		[
+			'Which models can I use?',
+			'Choose a model from the pi-ai catalogue with /model. Connect your provider with an API key, or sign in where that option is available.',
+			'Providers and login',
+			'providers',
+		],
+		[
+			'What stays on my machine?',
+			'The terminal stores session history locally. Live requests send conversation context, including relevant file contents and tool results, to your chosen model provider.',
+			'Session storage',
+			'sessions',
+		],
+		[
+			'Will it ask before changing files?',
+			'File edits apply immediately and shell commands can run without a prompt. Open a changed file to inspect its diff. An extension can intercept a tool call before it runs.',
+			'Writing extensions',
+			'custom-extensions',
+		],
+		[
+			'Do I need a browser?',
+			'No. The terminal runs the session. If you want a second screen on the same computer, use /web to open a local page.',
+			'Browser twin',
+			'web',
+		],
+	],
 	search: {
 		title: 'Search docs',
 		submit: 'Search',

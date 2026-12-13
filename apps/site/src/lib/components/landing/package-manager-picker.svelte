@@ -5,6 +5,7 @@
 		choose_package_manager,
 		package_manager,
 	} from '#lib/package-manager.svelte.ts';
+	import SelectionPill from './selection-pill.svelte';
 
 	const selected = $derived(
 		launchers.findIndex(({ id }) => id === package_manager.current),
@@ -13,13 +14,12 @@
 
 <fieldset
 	class="inline-grid auto-cols-fr gap-(--gap) rounded-lg border border-input/55 p-0.75 font-mono text-[0.8125rem] [--gap:0.25rem] [--pill:calc(var(--radius)-0.1875rem)]"
-	style:--selected={selected}
 >
 	<legend class="sr-only">{landing_copy.manager_label}</legend>
-	<span
-		aria-hidden="true"
-		class="pointer-events-none col-start-1 row-start-1 translate-x-[calc(var(--selected)*(100%+var(--gap)))] rounded-(--pill) bg-card inset-ring inset-ring-primary transition-transform duration-220 ease-[cubic-bezier(0.22,1,0.36,1)]"
-	></span>
+	<SelectionPill
+		{selected}
+		class="rounded-(--pill) bg-card inset-ring-primary"
+	/>
 	{#each launchers as manager, index (manager.id)}
 		<label
 			class="group relative row-start-1 cursor-pointer text-center"

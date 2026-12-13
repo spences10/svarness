@@ -13,12 +13,6 @@ import {
 export const scene: Scene = {
 	name: 'showreel',
 	async play(director) {
-		director.title(
-			'One coding agent. Two interfaces. One conversation.',
-		);
-		await director.wait(2400);
-		director.title(null);
-
 		await director.ask(
 			'add a farewell function next to greet, and test it',
 		);

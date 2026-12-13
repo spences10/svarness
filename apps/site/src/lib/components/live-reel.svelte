@@ -15,11 +15,18 @@
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import Icon from './icon.svelte';
+	import SelectionPill from './landing/selection-pill.svelte';
 	import Button from './ui/button/button.svelte';
 	import * as Tabs from './ui/tabs/index.ts';
 
-	const { demos, reel_controls: controls } = landing_copy;
-	let selected = $state<string>(demos[0].name);
+	let { home = false }: { home?: boolean } = $props();
+	const { reel_controls: controls } = landing_copy;
+
+	const demos = $derived(
+		home ? landing_copy.home_demos : landing_copy.browser_demos,
+	);
+
+	let selected = $state('');
 
 	const scene = $derived(
 		demos.find((demo) => demo.name === selected) ?? demos[0],
@@ -58,13 +65,18 @@
 	const playing = $derived(live && wanted);
 	const still = $derived(reel_still(scene.name, shape, theme));
 
+	function select(name: string) {
+		selected = name;
+		chosen = null;
+	}
+
 	afterNavigate(({ to }) => {
 		const name = to?.url.searchParams.get('demo');
 
-		if (name && demos.some((demo) => demo.name === name)) {
-			selected = name;
-			chosen = null;
-		}
+		// Earlier homepage links used the pinned file as the edit demo.
+		if (home && name === 'widgets') select('showreel');
+		else if (name && demos.some((demo) => demo.name === name))
+			select(name);
 	});
 
 	function playback() {
@@ -152,22 +164,38 @@
 		fullscreen ? 'flex flex-col' : 'mb-(--space) rounded-lg border',
 	]}
 >
-	<Tabs.Root bind:value={selected} class="h-full">
+	<Tabs.Root value={scene.name} onValueChange={select} class="h-full">
 		<div
 			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-card px-4 py-2.5 max-[44rem]:gap-2 max-[44rem]:p-2"
 		>
 			<Tabs.List
 				aria-label={landing_copy.reel_label}
-				class="max-[44rem]:w-full max-[44rem]:justify-center"
+				class={home
+					? 'grid grid-cols-4 gap-(--gap) [--gap:0.25rem] max-sm:w-full max-sm:[--gap:0.125rem]'
+					: 'max-[44rem]:w-full max-[44rem]:justify-center'}
 			>
-				{#each demos as demo (demo.name)}
+				{#if home}
+					<SelectionPill
+						selected={demos.findIndex(
+							(demo) => demo.name === scene.name,
+						)}
+						class="rounded-[0.625rem] bg-background inset-ring-link"
+					/>
+				{/if}
+				{#each demos as demo, index (demo.name)}
 					<Tabs.Trigger
 						value={demo.name}
-						class="max-[44rem]:px-2 max-[44rem]:text-[0.8125rem] max-[55rem]:[&_svg]:hidden"
+						style={home ? `grid-column: ${index + 1}` : undefined}
+						class={home
+							? 'relative row-start-1 hover:bg-transparent aria-selected:border-transparent aria-selected:bg-transparent max-sm:px-0 max-sm:text-[clamp(0.625rem,3.3vw,0.875rem)]'
+							: 'max-[44rem]:px-2 max-[44rem]:text-[0.8125rem] max-[55rem]:[&_svg]:hidden'}
 					>
-						<Icon
-							name={demo.name === 'showreel' ? 'code' : demo.name}
-						/>{demo.label}
+						{#if !home && demo.name !== 'components'}
+							<Icon
+								name={demo.name === 'showreel' ? 'code' : demo.name}
+							/>
+						{/if}
+						{demo.label}
 					</Tabs.Trigger>
 				{/each}
 			</Tabs.List>
@@ -189,17 +217,17 @@
 		</div>
 		<div
 			class={fullscreen
-				? 'grid flex-1 place-items-center [container-type:size]'
+				? 'grid flex-1 place-items-center @container-size'
 				: ''}
 			bind:clientWidth={available}
 			{@attach watch_view}
 		>
 			{#each demos as demo (demo.name)}
 				<Tabs.Content value={demo.name}>
-					{#if selected === demo.name}
+					{#if scene.name === demo.name}
 						<div
 							class={[
-								'relative aspect-(--ratio) overflow-hidden',
+								'relative aspect-(--ratio) overflow-hidden select-none',
 								fullscreen
 									? 'w-[min(100cqw,calc(100cqh*var(--ratio)))]'
 									: 'w-full',
