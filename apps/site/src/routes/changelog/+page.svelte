@@ -19,7 +19,7 @@
 />
 
 <main
-	class="mx-auto max-w-5xl px-gutter py-[clamp(2rem,6vw,5rem)] font-mono text-sm/[1.5]"
+	class="mx-auto max-w-page px-gutter py-[clamp(2rem,6vw,5rem)] font-mono text-sm/[1.5]"
 >
 	<header
 		class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2"

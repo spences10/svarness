@@ -13,7 +13,9 @@
 	description="Scott Spence on rendering Svelte components in a terminal, and why a terminal coding agent has a browser twin."
 />
 
-<main class="mx-auto max-w-3xl px-gutter py-[clamp(2.5rem,6vw,5rem)]">
+<main
+	class="mx-auto max-w-page px-gutter py-[clamp(2.5rem,6vw,5rem)]"
+>
 	<article class="prose">
 		<h1>{title}</h1>
 		<p class="font-mono text-muted-foreground italic">Scott Spence</p>
