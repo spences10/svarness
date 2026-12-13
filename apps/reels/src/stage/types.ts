@@ -74,8 +74,6 @@ export type Director = {
 	finish(): Promise<void>;
 	/** Clicks what `selector` finds, once it is drawn. */
 	click(selector: string): Promise<void>;
-	/** A caption over the reel, or none. */
-	title(text: string | null): void;
 	/** Moves the camera onto what `selector` finds, or back out. */
 	look(selector: string | null, zoom?: number): Promise<void>;
 	wait(ms: number): Promise<void>;

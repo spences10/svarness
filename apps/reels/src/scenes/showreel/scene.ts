@@ -41,12 +41,7 @@ export const scene: Scene = {
 		await director.wait(1400);
 		await director.look(null);
 
-		director.title(
-			'Commands run at once, and their output folds into the reply.',
-		);
-
 		await run_tests(director);
-		director.title(null);
 
 		await director.reply(
 			[
@@ -67,12 +62,6 @@ export const scene: Scene = {
 		);
 		await director.finish();
 		await director.pin(status);
-		director.title('A live widget, pinned beside the chat.');
-		await director.wait(2200);
-		director.title(
-			'The same session in the terminal and the browser.',
-		);
 		await director.wait(3000);
-		director.title(null);
 	},
 };

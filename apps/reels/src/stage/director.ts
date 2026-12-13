@@ -360,8 +360,6 @@ export function create_director(
 			await sleep(300);
 		},
 
-		title: (text) => camera.title(text),
-
 		async look(selector, zoom) {
 			camera.look(selector ? await drawn(selector) : null, zoom);
 			await sleep(camera.move_ms);
@@ -371,7 +369,6 @@ export function create_director(
 
 		clear() {
 			camera.look(null);
-			camera.title(null);
 			next_widget = 1;
 			chat.reset();
 		},

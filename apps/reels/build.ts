@@ -52,7 +52,14 @@ writeFileSync(`${out}stage.js`, stage);
 
 writeFileSync(`${out}app.js`, await build_client());
 
-writeFileSync(`${out}app.css`, await stylesheet());
+// The stage scrolls the transcript from code. Hide the scrollbar and
+// the seam its scrolling layer would leave when the iframe is scaled.
+const stage_css = `
+html, body { overflow: hidden; }
+.transcript { overflow-y: hidden; }
+`;
+
+writeFileSync(`${out}app.css`, (await stylesheet()) + stage_css);
 
 // The browser twin always loads its sandboxed view frames from /views/.
 const { html } = frame_document(await build_view(template));
