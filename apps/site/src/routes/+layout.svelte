@@ -2,8 +2,9 @@
 	import { brand } from '#lib/brand.ts';
 	import SiteFrame from '#lib/components/site-frame.svelte';
 	import { chrome_copy } from '#lib/messaging.ts';
-	import '@fontsource-variable/jetbrains-mono';
 	import '@fontsource-variable/space-grotesk';
+	import '@fontsource-variable/victor-mono';
+	import '@fontsource-variable/victor-mono/wght-italic.css';
 	import type { LayoutProps } from './$types';
 	import './layout.css';
 

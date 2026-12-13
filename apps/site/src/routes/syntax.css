@@ -1,0 +1,43 @@
+@layer components {
+	/* mdsvex emits Twinkleplop tokens. Group them as in packages/view/src/highlight.ts. */
+	.prose pre.twinkleplop .tok {
+		&:is(.keyword, .builtin, .decorator, .boolean, .null) {
+			color: var(--syntax-keyword);
+			font-style: var(--syntax-keyword-style);
+		}
+
+		&:is(.string, .template, .string_escape, .regex, .url) {
+			color: var(--syntax-string);
+		}
+
+		&:is(.number, .constant, .unit) {
+			color: var(--syntax-number);
+		}
+
+		&.comment {
+			color: var(--syntax-comment);
+			font-style: var(--syntax-comment-style);
+		}
+
+		&.function {
+			color: var(--syntax-function);
+			font-weight: var(--syntax-function-weight);
+		}
+
+		&:is(.type, .class_name, .namespace, .label) {
+			color: var(--syntax-type);
+		}
+
+		&.punctuation {
+			color: var(--syntax-punctuation);
+		}
+
+		&.operator {
+			color: var(--syntax-operator);
+		}
+
+		&:is(.variable, .identifier, .property, .parameter, .expression) {
+			color: var(--syntax-variable);
+		}
+	}
+}

@@ -195,11 +195,11 @@ catalogs:
     '@earendil-works/pi-mcp':
       specifier: 1.10.0
       version: 1.10.0
-    '@fontsource-variable/jetbrains-mono':
-      specifier: ^5.3.0
-      version: 5.3.1
     '@fontsource-variable/space-grotesk':
       specifier: ^5.3.0
+      version: 5.3.1
+    '@fontsource-variable/victor-mono':
+      specifier: ^5.3.1
       version: 5.3.1
     '@internationalized/date':
       specifier: ^3.12.4
@@ -459,10 +459,10 @@ importers:
         specifier: workspace:*
         version: link:../../packages/view
     devDependencies:
-      '@fontsource-variable/jetbrains-mono':
+      '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
         version: 5.3.1
-      '@fontsource-variable/space-grotesk':
+      '@fontsource-variable/victor-mono':
         specifier: 'catalog:'
         version: 5.3.1
       '@internationalized/date':
@@ -1346,11 +1346,11 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/jetbrains-mono@5.3.1':
-    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
-
   '@fontsource-variable/space-grotesk@5.3.1':
     resolution: {integrity: sha512-GhwnT6YFaclGwj/9pICM7l1TIXxlV1SH4m2hc0dFkkrmonervA/Hl88sMblYVYMFxfDVLaUQ7Hr4xw8lqM4+Dg==}
+
+  '@fontsource-variable/victor-mono@5.3.1':
+    resolution: {integrity: sha512-qUkk7/SsiSnyy7o+y7+P3TYg5RrlaujQXcwdNd24ktZbLP6wEycyhcZ6OvHqH0pWkPkZxfTSsmxvZUcYaTj9Tw==}
 
   '@google/genai@3.6.1':
     resolution: {integrity: sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg==}
@@ -3880,9 +3880,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/jetbrains-mono@5.3.1': {}
-
   '@fontsource-variable/space-grotesk@5.3.1': {}
+
+  '@fontsource-variable/victor-mono@5.3.1': {}
 
   '@google/genai@3.6.1':
     dependencies:

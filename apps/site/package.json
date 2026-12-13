@@ -19,8 +19,8 @@
 		"@svarness/view": "workspace:*"
 	},
 	"devDependencies": {
-		"@fontsource-variable/jetbrains-mono": "catalog:",
 		"@fontsource-variable/space-grotesk": "catalog:",
+		"@fontsource-variable/victor-mono": "catalog:",
 		"@internationalized/date": "catalog:",
 		"@lucide/svelte": "catalog:",
 		"@resvg/resvg-wasm": "catalog:",

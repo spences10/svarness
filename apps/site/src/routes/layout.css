@@ -1,5 +1,6 @@
 @import 'tailwindcss' source('../');
 @import 'tw-animate-css';
+@import './syntax.css';
 
 /* Map shadcn's tokens to the active app palette from lib/server/themes.ts. */
 @theme inline {
@@ -40,7 +41,7 @@
 
 @theme {
 	--font-mono:
-		'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo,
+		'Victor Mono Variable', ui-monospace, 'SFMono-Regular', Menlo,
 		monospace;
 }
 
@@ -73,6 +74,7 @@
 	body {
 		line-height: 1.6;
 		text-rendering: optimizeLegibility;
+		font-variant-ligatures: common-ligatures contextual;
 	}
 
 	a {
