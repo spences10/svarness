@@ -1,55 +1,26 @@
-import { execFileSync } from 'node:child_process';
 import {
 	chmod,
 	mkdir,
-	mkdtemp,
 	readdir,
 	readFile,
-	realpath,
 	rm,
 	writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { start_patch } from './start-patch.ts';
+import {
+	eval_workspace,
+	fixture_git as git,
+	write_files as put,
+} from './test/repo.ts';
 
-const scratch = await realpath(
-	await mkdtemp(join(tmpdir(), 'svarness-start-patch-')),
-);
-
-afterAll(() => rm(scratch, { recursive: true, force: true }));
-
-const git = (cwd: string, ...args: string[]) =>
-	execFileSync(
-		'git',
-		['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
-		{ cwd, encoding: 'utf8' },
-	);
+const { scratch, repo } = await eval_workspace();
 
 const in_git = (path: string) =>
 	path === '.git' || path.startsWith('.git/');
 
 let count = 0;
-
-// A repository with one commit holding the given files.
-async function repo(files: Record<string, string>) {
-	const root = join(scratch, `repo-${count++}`);
-	await mkdir(root);
-	git(root, 'init', '-q');
-	await put(root, files);
-	git(root, 'add', '-A');
-	git(root, 'commit', '-qm', 'first');
-
-	return root;
-}
-
-async function put(root: string, files: Record<string, string>) {
-	for (const [path, text] of Object.entries(files)) {
-		await mkdir(join(root, path, '..'), { recursive: true });
-		await writeFile(join(root, path), text);
-	}
-}
 
 // Everything git can say about the repository's state, which saving must
 // leave alone.
@@ -101,7 +72,7 @@ test('a clean tree gives the text before the turn and leaves the repository alon
 	]);
 
 	expect(result.patch.length).toBe(0);
-	expect(result.commit).toBe(git(root, 'rev-parse', 'HEAD').trim());
+	expect(result.commit).toBe(git(root, 'rev-parse', 'HEAD'));
 	expect(await state(root)).toEqual(was);
 });
 
@@ -111,14 +82,11 @@ test('a turn started on a dirty tree keeps what differed from HEAD and takes the
 		'b.txt': 'b0\n',
 		'gone.txt': 'gone\n',
 		'run.sh': '#!/bin/sh\n',
+		'.gitignore': 'ignored.txt\n',
 	});
 
 	await chmod(join(root, 'run.sh'), 0o755);
-	git(root, 'add', 'run.sh');
-	git(root, 'commit', '-qm', 'exec');
-	await put(root, { '.gitignore': 'ignored.txt\n' });
-	git(root, 'add', '.gitignore');
-	git(root, 'commit', '-qm', 'ignore');
+	git(root, 'commit', '-qam', 'exec');
 	// Before the turn: a.txt edited, gone.txt removed, scratch.txt untracked
 	// (and ignored.txt, which is not).
 	await rm(join(root, 'gone.txt'));

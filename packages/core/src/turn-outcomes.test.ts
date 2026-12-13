@@ -4,33 +4,8 @@ import {
 	type ChatModel,
 	type CheckResult,
 	type TurnOutcome,
-	type WorkspaceWriter,
 } from './index.ts';
-
-function memory_writer(files: Record<string, string>) {
-	const writer: WorkspaceWriter = {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot(path) {
-			return files[path] ?? null;
-		},
-		async write(path, before, after) {
-			if ((files[path] ?? null) !== before) return 'stale';
-			files[path] = after;
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files[path] !== expected) return 'stale';
-			delete files[path];
-
-			return 'applied';
-		},
-	};
-
-	return writer;
-}
+import { memory_writer } from './test/memory-writer.ts';
 
 // A model that edits a.ts to the prompt's text and records what the
 // conversation tells it about each turn's outcome.
@@ -58,12 +33,12 @@ function worked(
 	checker?: (signal: AbortSignal) => Promise<CheckResult>,
 	check: () => string[] | undefined = () => ['pnpm', 'test'],
 ) {
-	const files = { 'a.ts': 'zero' };
+	const { files, writer } = memory_writer({ 'a.ts': 'zero' });
 	const { model, outcomes } = recording(files);
 
 	const chat = new Conversation({
 		model,
-		writer: memory_writer(files),
+		writer,
 		...(checker && {
 			checker: (_, signal) => checker(signal),
 			check,

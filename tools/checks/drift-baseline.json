@@ -56,11 +56,7 @@
 		"within": 2
 	},
 	"test_copies": {
-		"276ee0e016380e729639": 2,
-		"954efa5365397bbd6116": 3,
-		"ad08b27e89cc595c59ad": 2,
-		"bee168da97d8493b4563": 2,
-		"c35bd7ba18e320fb1ef2": 2
+		"276ee0e016380e729639": 2
 	},
 	"raw_tags": {
 		"apps/terminal/src/app.svelte": 5,

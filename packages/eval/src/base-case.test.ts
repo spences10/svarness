@@ -1,47 +1,29 @@
-import { afterAll, expect, test } from 'vite-plus/test';
-import { execFileSync } from 'node:child_process';
 import {
-	mkdir,
-	mkdtemp,
-	readFile,
-	realpath,
-	rm,
-	writeFile,
-} from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+	eval_workspace,
+	fixture_git as git,
+	write_files,
+} from '@svarness/eval-case/testing';
+import { expect, test } from 'vite-plus/test';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { load_cases } from './cases.ts';
 import { run_attempt, repo_tokens } from './run.ts';
 import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
 
-const scratch = await realpath(
-	await mkdtemp(join(tmpdir(), 'svarness-base-case-')),
-);
+const { scratch, repo: create_repo } = await eval_workspace();
 
-afterAll(() => rm(scratch, { recursive: true, force: true }));
+// A base case must start at the requested commit, not HEAD.
+const project = await create_repo({ 'answer.txt': 'old\n' });
 
-const git = (cwd: string, ...args: string[]) =>
-	execFileSync(
-		'git',
-		['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
-		{ cwd, encoding: 'utf8' },
-	).trim();
+const repo = {
+	root: project,
+	first: git(project, 'rev-parse', 'HEAD'),
+};
 
-// A repository whose first commit says `old` and a later one `later`.
-const repo = await (async () => {
-	const root = join(scratch, 'project');
-	await mkdir(root);
-	git(root, 'init', '-q');
-	await writeFile(join(root, 'answer.txt'), 'old\n');
-	git(root, 'add', '.');
-	git(root, 'commit', '-qm', 'first');
-	const first = git(root, 'rev-parse', 'HEAD');
-	await writeFile(join(root, 'answer.txt'), 'later\n');
-	git(root, 'commit', '-qam', 'second');
+await writeFile(join(project, 'answer.txt'), 'later\n');
 
-	return { root, first };
-})();
+git(project, 'commit', '-qam', 'second');
 
 const says = (text: string) => ({
 	name: `says ${text}`,
@@ -67,19 +49,11 @@ async function cases_dir(
 ) {
 	const root = await mkdtemp(join(scratch, 'cases-'));
 
-	for (const [name, body] of Object.entries(cases)) {
-		await mkdir(join(root, name), { recursive: true });
-
-		await writeFile(
-			join(root, name, 'case.json'),
-			JSON.stringify(body),
-		);
-	}
-
-	for (const [path, text] of Object.entries(files)) {
-		await mkdir(join(root, path, '..'), { recursive: true });
-		await writeFile(join(root, path), text);
-	}
+	for (const [name, body] of Object.entries(cases))
+		await write_files(root, {
+			[`${name}/case.json`]: JSON.stringify(body),
+		});
+	await write_files(root, files);
 
 	return root;
 }
@@ -295,13 +269,11 @@ test('defaults.json setup runs before each case setup', async () => {
 });
 
 test('a project in a subfolder of the repository runs its turn, setup and checks in that subfolder', async () => {
-	const root = join(scratch, 'mono');
-	await mkdir(join(root, 'apps', 'site'), { recursive: true });
-	git(root, 'init', '-q');
-	await writeFile(join(root, 'apps', 'site', 'answer.txt'), 'old\n');
-	await writeFile(join(root, 'top.txt'), 'top\n');
-	git(root, 'add', '.');
-	git(root, 'commit', '-qm', 'first');
+	const root = await create_repo({
+		'apps/site/answer.txt': 'old\n',
+		'top.txt': 'top\n',
+	});
+
 	const commit = git(root, 'rev-parse', 'HEAD');
 
 	const cases = await cases_dir({

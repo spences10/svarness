@@ -7,41 +7,8 @@ import {
 	type ChatModel,
 	type ContextStore,
 	type ReplyInput,
-	type WorkspaceWriter,
 } from './index.ts';
-
-function memory_writer(files: Record<string, string> = {}) {
-	const writes: [string, string | null, string][] = [];
-	const removals: string[] = [];
-
-	const writer: WorkspaceWriter = {
-		// Absolute paths stand for outside the workspace; ~/ resolves to one.
-		async resolve(path) {
-			if (path === 'unreadable') throw new Error('permission denied');
-
-			return { path: path.replace(/^~\//, '/home/me/') };
-		},
-		async snapshot(path) {
-			return files[path] ?? null;
-		},
-		async write(path, before, after) {
-			if ((files[path] ?? null) !== before) return 'stale';
-			writes.push([path, before, after]);
-			files[path] = after;
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files[path] !== expected) return 'stale';
-			removals.push(path);
-			delete files[path];
-
-			return 'applied';
-		},
-	};
-
-	return { files, writes, removals, writer };
-}
+import { memory_writer } from './test/memory-writer.ts';
 
 // A model that streams, then performs the given change requests in order.
 function scripted(
@@ -144,7 +111,8 @@ test('edits and writes apply at once, reporting results to the model', async () 
 });
 
 test('an ambiguous old_text is rejected without writing', async () => {
-	const { writes, writer } = memory_writer({ 'a.ts': 'x x' });
+	const { files, writer } = memory_writer({ 'a.ts': 'x x' });
+	const write = vi.spyOn(writer, 'write');
 
 	const model = scripted('', {
 		path: 'a.ts',
@@ -154,11 +122,17 @@ test('an ambiguous old_text is rejected without writing', async () => {
 
 	await new Conversation({ model, writer }).send('go');
 	expect(model.results[0]).toContain('matches 2 places');
-	expect(writes).toEqual([]);
+	expect(write).not.toHaveBeenCalled();
+	expect(files).toEqual({ 'a.ts': 'x x' });
 });
 
 test('a write outside the workspace applies at once, under its resolved path', async () => {
 	const { files, writer } = memory_writer();
+	writer.resolve = async (path) => {
+		if (path === 'unreadable') throw new Error('permission denied');
+
+		return { path: path.replace(/^~\//, '/home/me/') };
+	};
 
 	const model = scripted(
 		'',
@@ -580,14 +554,13 @@ test('turns list each user message with its applied changes', async () => {
 });
 
 test('undo reverts the latest turn with changes, newest first, and tells the model', async () => {
-	const { chat, files, removals } = await worked();
+	const { chat, files } = await worked();
 	expect(await chat.undo()).toEqual({
 		reverted: 2,
 		stale: [],
 		failed: [],
 	});
 	expect(files).toEqual({ 'a.ts': 'two' });
-	expect(removals).toEqual(['b.ts']);
 	expect(chat.phase).toBe('idle');
 	expect(chat.messages[3].changes?.map((c) => c.status)).toEqual([
 		'reverted',

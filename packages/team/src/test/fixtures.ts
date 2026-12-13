@@ -1,8 +1,4 @@
-import type {
-	ChatModel,
-	ReplyInput,
-	WorkspaceWriter,
-} from '@svarness/core';
+import type { ChatModel, ReplyInput } from '@svarness/core';
 
 // A turn stays open until the test ends it or the conversation aborts it.
 export function held(initial?: string) {
@@ -34,29 +30,4 @@ export function held(initial?: string) {
 	};
 
 	return { model, turns };
-}
-
-export function writer_of(): WorkspaceWriter {
-	const files = new Map<string, string>();
-
-	return {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot(path) {
-			return files.get(path) ?? null;
-		},
-		async write(path, before, after) {
-			if ((files.get(path) ?? null) !== before) return 'stale';
-			files.set(path, after);
-
-			return 'applied';
-		},
-		async remove(path, expected) {
-			if (files.get(path) !== expected) return 'stale';
-			files.delete(path);
-
-			return 'applied';
-		},
-	};
 }

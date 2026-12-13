@@ -2,14 +2,15 @@ import { expect, test } from 'vite-plus/test';
 import type { ConversationOptions } from '@svarness/core';
 import { until } from '@svarness/test-support';
 import { Team, type AgentTool } from './index.ts';
-import { held, writer_of } from './test/fixtures.ts';
+import { memory_writer } from '@svarness/core/testing';
+import { held } from './test/fixtures.ts';
 
 function make(
 	options: Pick<ConversationOptions, 'shell'> = {},
 	limit?: number,
 ) {
 	const parent_model = held('ok');
-	const writer = writer_of();
+	const { writer } = memory_writer();
 
 	const team = new Team({
 		parent: { model: parent_model.model, ...options, writer },

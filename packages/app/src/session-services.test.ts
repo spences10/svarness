@@ -8,6 +8,7 @@ import {
 	type ChatModel,
 	type WidgetSource,
 } from '@svarness/core';
+import { memory_writer } from '@svarness/core/testing';
 import { open_history } from '@svarness/history';
 import { open_settings } from '@svarness/settings';
 import { Settings } from './settings/settings.svelte.ts';
@@ -17,7 +18,7 @@ import { open_telemetry } from '@svarness/telemetry';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { bind_session_services } from './session-services.svelte.ts';
 import { capture_reload, reopen_session } from './reload.ts';
 
@@ -337,10 +338,18 @@ test('/reload keeps the live request and replays its rounds once, without saving
 	}
 });
 
-test('saves telemetry with the turn and usage() reads it back for the session and workspace', async () => {
+// Each turn writes its prompt to a.ts and reports one request and one read.
+function tracked_session() {
+	const { files, writer } = memory_writer();
+
 	const chat = new Conversation({
+		writer,
 		model: {
-			async reply({ on_event }) {
+			async reply({ messages, on_change, on_event }) {
+				await on_change!({
+					path: 'a.ts',
+					contents: messages.at(-1)!.text,
+				});
 				on_event({ type: 'text', delta: 'answer' });
 				on_event({
 					type: 'request',
@@ -374,82 +383,61 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 		tools,
 	);
 
-	try {
-		await chat.send('hello');
-
-		for (const scope of ['session', 'workspace'] as const) {
-			const { totals, tools: top } = session.services.usage(scope);
-			expect(totals).toMatchObject({
-				turns: 1,
-				requests: 1,
-				tools: 1,
-				input_tokens: 10,
-				cost_usd: 0.5,
-			});
-			expect(top).toEqual([
-				{ name: 'read', calls: 1, errors: 0, avg_ms: 1 },
-			]);
-		}
-	} finally {
+	onTestFinished(() => {
 		session.dispose();
-		stores.db.close();
 		chat.dispose();
+		stores.db.close();
+	});
+
+	return {
+		chat,
+		files,
+		services: session.services,
+		history: stores.history,
+	};
+}
+
+test('saves telemetry with the turn and usage() reads it back for the session and workspace', async () => {
+	const { chat, services } = tracked_session();
+	await chat.send('hello');
+
+	for (const scope of ['session', 'workspace'] as const) {
+		const { totals, tools: top } = services.usage(scope);
+		expect(totals).toMatchObject({
+			turns: 1,
+			requests: 1,
+			tools: 1,
+			input_tokens: 10,
+			cost_usd: 0.5,
+		});
+		expect(top).toEqual([
+			{ name: 'read', calls: 1, errors: 0, avg_ms: 1 },
+		]);
 	}
 });
 
 test('rewriting earlier messages drops the telemetry of the discarded turns', async () => {
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				on_event({ type: 'text', delta: 'answer' });
-				on_event({
-					type: 'request',
-					started_at: 1,
-					ended_at: 2,
-					input_tokens: 10,
-					output_tokens: 5,
-					cache_read_tokens: 0,
-					cache_write_tokens: 0,
-					cost_usd: 0.5,
-				});
-			},
-		},
-	});
-
-	const stores = open_stores(':memory:');
-
-	const session = bind_session_services(
-		chat,
-		stores,
-		'/project',
-		tools,
+	const { chat, services } = tracked_session();
+	await chat.send('one');
+	await chat.send('two');
+	expect(services.usage('session').totals.turns).toBe(2);
+	// Keep the first turn, replace the second.
+	chat.messages.splice(
+		2,
+		2,
+		{ role: 'user', text: 'changed' },
+		{ role: 'assistant', text: 'no telemetry' },
 	);
-
-	try {
-		await chat.send('one');
-		await chat.send('two');
-		expect(session.services.usage('session').totals.turns).toBe(2);
-		// Keep the first turn, replace the second.
-		chat.messages.splice(
-			2,
-			2,
-			{ role: 'user', text: 'changed' },
-			{ role: 'assistant', text: 'no telemetry' },
-		);
-		expect(session.services.usage('session').totals).toMatchObject({
-			turns: 1,
-			requests: 1,
-		});
-	} finally {
-		session.dispose();
-		stores.db.close();
-		chat.dispose();
-	}
+	expect(services.usage('session').totals).toMatchObject({
+		turns: 1,
+		requests: 1,
+		tools: 1,
+	});
 });
 
 test('a resumed session shows its edits and check where they happened', async () => {
 	const stores = open_stores(':memory:');
-	const files: Record<string, string> = { 'a.ts': 'one' };
+	const { writer } = memory_writer({ 'a.ts': 'one' });
 
 	const model: ChatModel = {
 		async reply({ on_event, on_change }) {
@@ -461,24 +449,7 @@ test('a resumed session shows its edits and check where they happened', async ()
 
 	const chat = new Conversation({
 		model,
-		writer: {
-			async resolve(path) {
-				return { path };
-			},
-			async snapshot(path) {
-				return files[path] ?? null;
-			},
-			async write(path, _before, after) {
-				files[path] = after;
-
-				return 'applied';
-			},
-			async remove(path) {
-				delete files[path];
-
-				return 'applied';
-			},
-		},
+		writer,
 		checker: async () => ({
 			command: 'pnpm test',
 			exitCode: 0,
@@ -521,97 +492,42 @@ test('a resumed session shows its edits and check where they happened', async ()
 });
 
 test('rewinding forgets the telemetry of the dropped turns; a branch starts clean and leaves its parent alone', async () => {
-	const files: Record<string, string> = { 'a.ts': 'one' };
+	const { chat, files, services, history } = tracked_session();
 
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event, on_change }) {
-				await on_change!({ path: 'a.ts', contents: 'two' });
-				on_event({ type: 'text', delta: 'answer' });
-				on_event({
-					type: 'request',
-					started_at: 1,
-					ended_at: 2,
-					input_tokens: 10,
-					output_tokens: 5,
-					cache_read_tokens: 0,
-					cache_write_tokens: 0,
-					cost_usd: 0.5,
-				});
-			},
-		},
-		writer: {
-			async resolve(path) {
-				return { path };
-			},
-			async snapshot(path) {
-				return files[path] ?? null;
-			},
-			async write(path, before, after) {
-				if ((files[path] ?? null) !== before) return 'stale';
-				files[path] = after;
-
-				return 'applied';
-			},
-			async remove(path) {
-				delete files[path];
-
-				return 'applied';
-			},
-		},
+	for (const text of ['one', 'two', 'three']) await chat.send(text);
+	const parent = services.current_session();
+	expect(services.usage('session').totals.turns).toBe(3);
+	expect(services.branch_session(1)).toEqual({
+		draft: 'two',
+		images: [],
 	});
+	const branch = services.current_session();
+	expect(branch).not.toBe(parent);
+	expect(chat.messages.map((m) => m.role)).toEqual([
+		'user',
+		'assistant',
+	]);
+	expect(chat.messages[1].changes?.[0].status).toBe('applied');
+	expect(services.usage('session').totals.turns).toBe(0);
+	expect(history.load('/project', parent)).toHaveLength(6);
+	expect(
+		services.list_sessions().find((s) => s.id === branch),
+	).toMatchObject({ parent_id: parent, parent_turn: 1 });
+	expect(files['a.ts']).toBe('three');
 
-	const stores = open_stores(':memory:');
-
-	const session = bind_session_services(
-		chat,
-		stores,
-		'/project',
-		tools,
-	);
-
-	try {
-		await chat.send('one');
-		files['a.ts'] = 'one';
-		await chat.send('two');
-		await chat.send('three');
-		const parent = session.services.current_session();
-		expect(session.services.usage('session').totals.turns).toBe(3);
-		expect(session.services.branch_session(1)).toEqual({
-			draft: 'two',
-			images: [],
-		});
-		const branch = session.services.current_session();
-		expect(branch).not.toBe(parent);
-		expect(chat.messages.map((m) => m.role)).toEqual([
-			'user',
-			'assistant',
-		]);
-		expect(chat.messages[1].changes?.[0].status).toBe('applied');
-		expect(session.services.usage('session').totals.turns).toBe(0);
-		expect(stores.history.load('/project', parent)).toHaveLength(6);
-		expect(
-			session.services.list_sessions().find((s) => s.id === branch),
-		).toMatchObject({ parent_id: parent, parent_turn: 1 });
-		session.services.resume_session(parent);
-		expect(session.services.usage('session').totals.turns).toBe(3);
-		// Rewind two turns of the parent: their telemetry goes, the first stays.
-		const { draft } = await chat.rewind(1, { files: true });
-		expect(draft).toBe('two');
-		expect(chat.messages).toHaveLength(2);
-		expect(session.services.usage('session').totals).toMatchObject({
-			turns: 1,
-			requests: 1,
-		});
-		expect(stores.history.load('/project', parent)).toHaveLength(2);
-		expect(() => session.services.branch_session(5)).toThrow(
-			'No turn',
-		);
-	} finally {
-		session.dispose();
-		stores.db.close();
-		chat.dispose();
-	}
+	services.resume_session(parent);
+	expect(services.usage('session').totals.turns).toBe(3);
+	const { draft } = await chat.rewind(1, { files: true });
+	expect(draft).toBe('two');
+	expect(files['a.ts']).toBe('one');
+	expect(chat.messages).toHaveLength(2);
+	expect(services.usage('session').totals).toMatchObject({
+		turns: 1,
+		requests: 1,
+		tools: 1,
+	});
+	expect(history.load('/project', parent)).toHaveLength(2);
+	expect(() => services.branch_session(5)).toThrow('No turn');
 });
 
 test('a pinned widget saves its last value on a session switch and resumes as ended', async () => {

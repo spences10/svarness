@@ -4,13 +4,7 @@ import {
 	load_agent_context,
 	type AgentContext,
 } from '@svarness/model';
-import {
-	mkdir,
-	mkdtemp,
-	rm,
-	symlink,
-	writeFile,
-} from 'node:fs/promises';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
@@ -19,6 +13,7 @@ import {
 	type SandboxWorkspace,
 } from './agent-workspace.ts';
 import { run_git } from './git.ts';
+import { init_repo, put } from './testing/repo.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-box-context-'));
@@ -34,11 +29,6 @@ const signal = new AbortController().signal;
 
 const skill = (name: string) =>
 	`---\nname: ${name}\ndescription: The ${name} skill.\n---\nSteps of ${name}.\n`;
-
-async function write(path: string, text: string) {
-	await mkdir(join(path, '..'), { recursive: true });
-	await writeFile(path, text);
-}
 
 const provider = create_offline_test_provider({ folder: boxes });
 
@@ -56,53 +46,30 @@ let host: AgentContext;
 const in_box = () => box_context(host, workspace.ports.place).context;
 
 beforeAll(async () => {
-	await mkdir(repo, { recursive: true });
-	await run_git(repo, ['init', '-q', '-b', 'main']);
-
-	for (const [key, value] of [
-		['user.name', 'Test'],
-		['user.email', 'test@example.com'],
-		['commit.gpgsign', 'false'],
-	])
-		await run_git(repo, ['config', key, value]);
-	await write(join(repo, 'AGENTS.md'), 'Project rules.\n');
-	await write(
-		join(repo, '.agents/skills/release/SKILL.md'),
+	await init_repo(repo);
+	await put(repo, 'AGENTS.md', 'Project rules.\n');
+	await put(
+		repo,
+		'.agents/skills/release/SKILL.md',
 		skill('release'),
 	);
-	await write(join(home, 'work/AGENTS.md'), 'Rules for every app.\n');
+	await put(home, 'work/AGENTS.md', 'Rules for every app.\n');
+	await put(home, 'config/role.md', 'You are terse.\n');
+	const deploy = join(home, '.agents/skills/deploy');
+	await put(deploy, 'SKILL.md', skill('deploy'));
+	await put(deploy, 'references/steps.md', 'Step one.\n');
+	await put(deploy, '.env', 'TOKEN=beside-the-skill\n');
+	await symlink(join(home, 'nowhere'), join(deploy, 'gone'));
+
 	// A dotfiles layout: the user's files are links into another folder.
-	await write(join(home, 'dotfiles/AGENTS.md'), 'My own rules.\n');
-	await mkdir(join(home, '.agents/skills'), { recursive: true });
-	await symlink(
-		join(home, 'dotfiles/AGENTS.md'),
-		join(home, '.agents/AGENTS.md'),
-	);
-	await write(
-		join(home, 'dotfiles/skills/stowed/SKILL.md'),
-		skill('stowed'),
-	);
-	await symlink(
-		join(home, 'dotfiles/skills/stowed'),
-		join(home, '.agents/skills/stowed'),
-	);
-	await write(
-		join(home, '.agents/skills/deploy/SKILL.md'),
-		skill('deploy'),
-	);
-	await write(
-		join(home, '.agents/skills/deploy/references/steps.md'),
-		'Step one.\n',
-	);
-	await write(
-		join(home, '.agents/skills/deploy/.env'),
-		'TOKEN=beside-the-skill\n',
-	);
-	await symlink(
-		join(home, 'nowhere'),
-		join(home, '.agents/skills/deploy/gone'),
-	);
-	await write(join(home, 'config/role.md'), 'You are terse.\n');
+	await put(home, 'dotfiles/AGENTS.md', 'My own rules.\n');
+	await put(home, 'dotfiles/skills/stowed/SKILL.md', skill('stowed'));
+
+	for (const path of ['AGENTS.md', 'skills/stowed'])
+		await symlink(
+			join(home, 'dotfiles', path),
+			join(home, '.agents', path),
+		);
 	await run_git(repo, ['add', '-A']);
 	await run_git(repo, ['commit', '-q', '-m', 'first']);
 
@@ -256,14 +223,8 @@ test('the coordinator is told what was copied, by item, and what was left out', 
 });
 
 test('a skill added after the sandbox opened is not named, and an instruction file keeps its key', async () => {
-	await write(
-		join(home, '.agents/skills/late/SKILL.md'),
-		skill('late'),
-	);
-	await write(
-		join(home, 'AGENTS.md'),
-		'Rules for the home folder.\n',
-	);
+	await put(home, '.agents/skills/late/SKILL.md', skill('late'));
+	await put(home, 'AGENTS.md', 'Rules for the home folder.\n');
 
 	const later = {
 		...load_agent_context({ cwd: repo, home, project: true }),

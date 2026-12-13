@@ -3,34 +3,18 @@ import {
 	start_patch,
 	write_case,
 } from '@svarness/eval-case';
-import { execFileSync } from 'node:child_process';
 import {
-	mkdir,
-	mkdtemp,
-	realpath,
-	rm,
-	writeFile,
-} from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+	eval_workspace,
+	write_files,
+} from '@svarness/eval-case/testing';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { load_cases } from './cases.ts';
 import { repo_tokens, run_attempt } from './run.ts';
 import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
 
-const scratch = await realpath(
-	await mkdtemp(join(tmpdir(), 'svarness-save-case-')),
-);
-
-afterAll(() => rm(scratch, { recursive: true, force: true }));
-
-const git = (cwd: string, ...args: string[]) =>
-	execFileSync(
-		'git',
-		['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
-		{ cwd, encoding: 'utf8' },
-	).trim();
+const { repo } = await eval_workspace();
 
 const says = (name: string, file: string, text: string) => ({
 	name,
@@ -44,20 +28,18 @@ const says = (name: string, file: string, text: string) => ({
 });
 
 test('a case saved from a turn on a dirty tree, in a workspace below the repository root, loads and passes a scripted run', async () => {
-	const root = join(scratch, 'project');
-	const workspace = join(root, 'pkg');
-	await mkdir(workspace, { recursive: true });
-	git(root, 'init', '-q');
-	await writeFile(join(workspace, 'answer.txt'), 'old\n');
-	await writeFile(join(workspace, 'user.txt'), 'committed\n');
-	git(root, 'add', '-A');
-	git(root, 'commit', '-qm', 'first');
+	const root = await repo({
+		'pkg/answer.txt': 'old\n',
+		'pkg/user.txt': 'committed\n',
+	});
 
-	// Before the turn: the user had edited user.txt and made a new file.
-	await writeFile(join(workspace, 'user.txt'), 'mine\n');
-	await writeFile(join(workspace, 'draft.txt'), 'draft\n');
-	// The turn rewrote answer.txt, as the session recorded.
-	await writeFile(join(workspace, 'answer.txt'), 'new\n');
+	const workspace = join(root, 'pkg');
+	// Only the change to answer.txt belongs to the turn.
+	await write_files(workspace, {
+		'user.txt': 'mine\n',
+		'draft.txt': 'draft\n',
+		'answer.txt': 'new\n',
+	});
 
 	const saved = await start_patch(workspace, [
 		{ path: 'answer.txt', before: 'old\n' },
@@ -117,12 +99,7 @@ test('a case saved from a turn on a dirty tree, in a workspace below the reposit
 });
 
 test('a case saved with no check does not load until one is added', async () => {
-	const root = join(scratch, 'bare-project');
-	await mkdir(root);
-	git(root, 'init', '-q');
-	await writeFile(join(root, 'a.txt'), 'a\n');
-	git(root, 'add', '-A');
-	git(root, 'commit', '-qm', 'first');
+	const root = await repo({ 'a.txt': 'a\n' });
 	const saved = await start_patch(root, []);
 	const cases = cases_folder(root);
 

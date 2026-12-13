@@ -7,7 +7,8 @@ import {
 	Team,
 	type TeamOptions,
 } from './index.ts';
-import { held, writer_of } from './test/fixtures.ts';
+import { memory_writer } from '@svarness/core/testing';
+import { held } from './test/fixtures.ts';
 
 const kept = {
 	branch: 'agents/a',
@@ -19,7 +20,7 @@ const kept = {
 // An agent's own checkout whose close the test watches.
 function checkout() {
 	const { branch } = kept;
-	const writer = writer_of();
+	const { writer } = memory_writer();
 	const closed: string[] = [];
 
 	const opened = {
@@ -39,7 +40,7 @@ function checkout() {
 
 function make() {
 	const parent_model = held();
-	const parent_writer = writer_of();
+	const { writer: parent_writer } = memory_writer();
 	const own = checkout();
 	const asked: string[] = [];
 
@@ -97,7 +98,7 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 
 	const parent = {
 		model: held().model,
-		writer: writer_of(),
+		writer: memory_writer().writer,
 		checker: async () => ({ command: '', exitCode: 0, output: '' }),
 	};
 
@@ -205,7 +206,7 @@ test('an agent in its own checkout has no extension tools, the parent has', () =
 	).toHaveLength(1);
 	expect(
 		agent_options(parent, { name: 'a' }, undefined, {
-			writer: writer_of(),
+			writer: memory_writer().writer,
 		}).extra_tools!(),
 	).toEqual([]);
 });
@@ -292,7 +293,7 @@ function failing(
 					throw new Error('Model request failed');
 				},
 			},
-			writer: writer_of(),
+			writer: memory_writer().writer,
 		},
 		open_workspace: async () => own.opened,
 		...options,

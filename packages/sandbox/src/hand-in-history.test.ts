@@ -6,16 +6,10 @@ import {
 	test,
 } from 'vite-plus/test';
 import { randomBytes } from 'node:crypto';
-import {
-	chmod,
-	mkdir,
-	mkdtemp,
-	rm,
-	symlink,
-	writeFile,
-} from 'node:fs/promises';
+import { chmod, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
+import { init_repo, put } from './testing/repo.ts';
 import { run_git } from './git.ts';
 import { hand_back } from './hand-back.ts';
 import { hand_in } from './hand-in.ts';
@@ -29,15 +23,6 @@ afterAll(() => rm(base, { recursive: true, force: true }));
 
 async function git(repo: string, ...args: string[]) {
 	return (await run_git(repo, args)).trim();
-}
-
-async function put(
-	repo: string,
-	path: string,
-	text: string | Buffer,
-) {
-	await mkdir(dirname(join(repo, path)), { recursive: true });
-	await writeFile(join(repo, path), text);
 }
 
 async function commit(repo: string, message: string, who = 'Test') {
@@ -58,16 +43,7 @@ async function commit(repo: string, message: string, who = 'Test') {
 async function new_repo(branch = 'main') {
 	const repo = join(base, `repo-${count++}`);
 
-	await mkdir(repo);
-	await git(repo, 'init', '-q', '-b', branch);
-
-	for (const [key, value] of [
-		['user.name', 'Test'],
-		['user.email', 'test@example.com'],
-		['commit.gpgsign', 'false'],
-		['core.hooksPath', '/dev/null'],
-	])
-		await git(repo, 'config', key, value);
+	await init_repo(repo, branch);
 
 	return repo;
 }

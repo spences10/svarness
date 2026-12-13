@@ -21,6 +21,7 @@ import {
 	test,
 } from 'vite-plus/test';
 import { commit_index, run_git } from './git.ts';
+import { init_repo, put } from './testing/repo.ts';
 import { hand_back, return_changes } from './hand-back.ts';
 import { hand_in, type HandIn } from './hand-in.ts';
 import { create_sandbox_runner } from './runner.ts';
@@ -38,10 +39,7 @@ const signal = new AbortController().signal;
 // Longer than a tar header holds, and not ASCII.
 const long_name = `deep/${'ü'.repeat(40)}/${'n'.repeat(90)}.md`;
 
-async function write(path: string, text: string) {
-	await mkdir(join(repo, path, '..'), { recursive: true });
-	await writeFile(join(repo, path), text);
-}
+const write = (path: string, text: string) => put(repo, path, text);
 
 // Every file under `dir`, symlinks not followed, as path → contents.
 async function walk(
@@ -72,16 +70,7 @@ const user_state = async () => ({
 });
 
 beforeAll(async () => {
-	await mkdir(repo);
-	await run_git(repo, ['init', '-q', '-b', 'main']);
-
-	for (const [key, value] of [
-		['user.name', 'Test'],
-		['user.email', 'test@example.com'],
-		['commit.gpgsign', 'false'],
-		['core.hooksPath', '/dev/null'],
-	])
-		await run_git(repo, ['config', key, value]);
+	await init_repo(repo);
 
 	await write('.gitignore', 'dist/\n');
 	await write('README.md', 'readme\n');

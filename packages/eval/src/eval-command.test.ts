@@ -1,15 +1,15 @@
-import { afterAll, expect, test } from 'vite-plus/test';
-import { execFileSync } from 'node:child_process';
+import {
+	eval_workspace,
+	fixture_git as git,
+} from '@svarness/eval-case/testing';
+import { expect, test } from 'vite-plus/test';
 import {
 	mkdir,
 	mkdtemp,
 	readdir,
 	readFile,
-	realpath,
-	rm,
 	writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bundled_checks_dir } from './command.ts';
 import { run_eval, type EvalDefaults } from './eval-command.ts';
@@ -19,33 +19,7 @@ import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
 import * as v from 'valibot';
 
-const scratch = await realpath(
-	await mkdtemp(join(tmpdir(), 'svarness-eval-command-')),
-);
-
-const git = (cwd: string, ...args: string[]) =>
-	execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-
-/** A project: a git repository with one commit, and cases outside it. */
-async function project() {
-	const root = await mkdtemp(join(scratch, 'project-'));
-	await writeFile(join(root, 'answer.txt'), 'old\n');
-	git(root, 'init', '-q');
-	git(root, 'add', '.');
-
-	git(
-		root,
-		'-c',
-		'user.name=t',
-		'-c',
-		'user.email=t@t',
-		'commit',
-		'-qm',
-		'start',
-	);
-
-	return { root, commit: git(root, 'rev-parse', 'HEAD') };
-}
+const { scratch, repo } = await eval_workspace();
 
 const defaults = (
 	workspace_cases: string,
@@ -63,7 +37,8 @@ const defaults = (
 });
 
 test('eval run, with a scripted model and cases outside the project, writes results there', async () => {
-	const { root, commit } = await project();
+	const root = await repo({ 'answer.txt': 'old\n' });
+	const commit = git(root, 'rev-parse', 'HEAD');
 	const cases = await mkdtemp(join(scratch, 'cases-'));
 	const dir = join(cases, 'change-answer');
 	await mkdir(dir);
@@ -163,5 +138,3 @@ test('trust is checked before any cases load', async () => {
 		),
 	).rejects.toThrow(/--approve|not trusted/);
 });
-
-afterAll(() => rm(scratch, { recursive: true, force: true }));

@@ -1,6 +1,6 @@
 import { rejects } from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
@@ -11,6 +11,7 @@ import {
 import { run_git } from './git.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
+import { init_repo } from './testing/repo.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');
@@ -33,15 +34,7 @@ const refs = async () =>
 		.filter(Boolean);
 
 beforeAll(async () => {
-	await mkdir(repo);
-	await run_git(repo, ['init', '-q', '-b', 'main']);
-
-	for (const [key, value] of [
-		['user.name', 'Test'],
-		['user.email', 'test@example.com'],
-		['commit.gpgsign', 'false'],
-	])
-		await run_git(repo, ['config', key, value]);
+	await init_repo(repo);
 	await writeFile(join(repo, 'README.md'), 'readme\n');
 	await run_git(repo, ['add', 'README.md']);
 	await run_git(repo, ['commit', '-q', '-m', 'first']);
@@ -50,6 +43,7 @@ beforeAll(async () => {
 afterAll(() => rm(base, { recursive: true, force: true }));
 
 test('an agent works in its sandbox, and its changes come back on a branch before it is deleted', async () => {
+	const before = await refs();
 	const workspace = await open('ada');
 	const { ports } = workspace;
 
@@ -99,10 +93,10 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 		'readme\nmore\n',
 	);
 	expect(existsSync(sandbox_folder('ada'))).toBe(false);
-	expect(await refs()).toEqual([
-		'refs/heads/agents/ada',
-		'refs/heads/main',
-	]);
+	expect(await refs()).toEqual(
+		[...before, 'refs/heads/agents/ada'].sort(),
+	);
+	expect(await branch_file('main', 'README.md')).toBe('readme\n');
 	// Closing again returns the same result.
 	expect(await workspace.close()).toBe(result);
 });
@@ -170,8 +164,9 @@ test('a sandbox with no record of its base is kept by clean-up', async () => {
 test('no sandbox opens when the branch exists or an earlier one is left', async () => {
 	await run_git(repo, ['branch', 'agents/eve', 'main']);
 	await rejects(open('eve'), /The branch agents\/eve already exists/);
+	await provider.open(sandbox_name(repo, 'earlier'));
 	await rejects(
-		open('dee'),
+		open('earlier'),
 		/still at offline-test\. \/sandbox clean brings its changes back/,
 	);
 	expect(existsSync(sandbox_folder('eve'))).toBe(false);
