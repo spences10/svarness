@@ -67,7 +67,26 @@ export const compaction_label = (c: Compaction) =>
 export const money = (usd: number) =>
 	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
 
-export const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+// Live timers count completed seconds. Finished spans keep tenths under a minute.
+export function format_elapsed(ms: number) {
+	const total = Math.floor(ms / 1000);
+	const minutes = Math.floor(total / 60);
+
+	if (minutes < 1) return `${total}s`;
+
+	const hours = Math.floor(minutes / 60);
+	const rest = `${minutes % 60}m ${total % 60}s`;
+
+	return hours ? `${hours}h ${rest}` : rest;
+}
+
+export function seconds(ms: number) {
+	const tenths = Math.round(ms / 100);
+
+	if (tenths >= 600) return format_elapsed(tenths * 100);
+
+	return `${(tenths / 10).toFixed(1)}s`;
+}
 
 export function bar_widths(values: readonly number[]) {
 	const high = Math.max(0, ...values);
@@ -147,7 +166,7 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 		)
 		.join(', ');
 
-// "reviewer · 4 requests · 1.2k in / 85 out · $0.0012 · sandbox 62.0s": one agent of the
+// "reviewer · 4 requests · 1.2k in / 85 out · $0.0012 · sandbox 1m 2s": one agent of the
 // session, whose usage is already in the totals.
 export const agent_usage_text = (agent: AgentUsage) =>
 	`${agent.name} · ${requests_text(agent.requests)} · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +

@@ -39,6 +39,9 @@ test('a reply took from its first start to its last end, as /usage sums it', () 
 
 	expect(reply_ms(telemetry)).toBe(4_500);
 	expect(usage_line(telemetry)).toEndWith('4.5s');
+	expect(
+		usage_line({ requests: [request(0, 1_458_100)], tools: [] }),
+	).toEndWith('24m 18s');
 	expect(reply_ms({ requests: [], tools: [] })).toBe(0);
 });
 
@@ -111,7 +114,14 @@ test('compact rolls over to the next suffix when rounding reaches 1000', () => {
 	]);
 });
 
-test('a share reads as a percent and a duration as ms or seconds', () => {
+test('finished durations roll over without showing 60 seconds or 60 minutes', () => {
+	expect(duration_text(59_949)).toBe('59.9s');
+	expect(duration_text(59_950)).toBe('1m 0s');
+	expect(duration_text(3_600_000)).toBe('1h 0m 0s');
+	expect(duration_text(3_723_000)).toBe('1h 2m 3s');
+});
+
+test('a share reads as a percent and a short duration as ms or seconds', () => {
 	expect(percent_text(0)).toBe('0%');
 	expect(percent_text(0.052)).toBe('5.2%');
 	expect(percent_text(0.5)).toBe('50%');
@@ -135,5 +145,5 @@ test('an agent line ends with its sandbox time when it had a sandbox', () => {
 	expect(agent_usage_text(agent)).not.toContain('sandbox');
 	expect(
 		agent_usage_text({ ...agent, sandbox_ms: 62_000 }),
-	).toEndWith(' · sandbox 62.0s');
+	).toEndWith(' · sandbox 1m 2s');
 });

@@ -1,4 +1,4 @@
-import { format_elapsed } from './thinking.ts';
+import { format_elapsed } from './format.ts';
 import {
 	checking_text,
 	compacting_text,

@@ -1,5 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { format_elapsed, thinking_header } from './thinking.ts';
+import { format_elapsed } from './format.ts';
+import { thinking_header } from './thinking.ts';
 
 test('collapsed shows the time and the latest non-empty line, cut to the width', () => {
 	expect(format_elapsed(4200)).toBe('4s');

@@ -42,7 +42,8 @@ See it:
   most-used tools for this session and workspace.
 - A one-line summary after each finished reply, ending in how long it
   took (first request or tool start to last end, the span /usage
-  sums).
+  sums). The [timer](../packages/view/src/format.ts) shows `4.5s`,
+  `24m 18s` or `1h 2m 3s`.
 - While a turn runs, its elapsed time since you sent it: in the
   composer title (status line in the browser twin). It spans retries,
   tool rounds and steering; the next queued message starts its own.

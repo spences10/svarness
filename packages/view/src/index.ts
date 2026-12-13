@@ -99,6 +99,7 @@ export {
 	compact,
 	compaction_label,
 	duration_text,
+	format_elapsed,
 	meter_text,
 	money,
 	percent_text,
@@ -148,7 +149,6 @@ export {
 export { queue_rows, queue_when, steers } from './queue.ts';
 
 export {
-	format_elapsed,
 	latest_line,
 	thinking_header,
 	thinking_label,
