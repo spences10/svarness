@@ -77,6 +77,14 @@ try {
 		assert.equal(await message.inputValue(), draft);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.keyboard.press('F2');
+		const motion = page.getByLabel('Reduce motion');
+		assert.equal(await motion.inputValue(), 'off');
+		await motion.selectOption('on');
+		await motion
+			.locator('option:checked')
+			.filter({ hasText: 'On' })
+			.waitFor({ state: 'attached' });
+		assert.equal(settings.reduce_motion, 'on');
 		await branch.selectOption('off');
 		await branch
 			.locator('option:checked')

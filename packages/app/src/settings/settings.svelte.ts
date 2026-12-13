@@ -78,6 +78,7 @@ export type Field =
 				| 'project_context'
 				| 'suggest'
 				| 'auto_name'
+				| 'reduce_motion'
 				| 'splash'
 				| 'tab_title'
 				| 'title_spinner'
@@ -298,6 +299,7 @@ export class Settings {
 	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
 	auto_name = $state('on');
+	reduce_motion = $state('off');
 	splash = $state('on');
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);

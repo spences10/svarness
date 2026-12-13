@@ -196,8 +196,8 @@ export async function start_web({
 				settings.policy_changed?.();
 
 				return json({ ok: true });
-
 			case 'set_activity':
+			case 'set_reduce_motion':
 			case 'set_approval':
 				return settings_response(settings, action);
 

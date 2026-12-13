@@ -8,6 +8,7 @@
 		settings_key_hint,
 		settings_label_width,
 		settings_rows,
+		turn_section,
 		type SectionRow,
 		type SettingsRow,
 		type SettingsSection,
@@ -215,15 +216,11 @@
 
 	// Folds or unfolds a section, a row every few milliseconds.
 	function turn(head: SectionRow, folded: boolean) {
-		const sizes = new Map(
-			shown.flatMap((r) =>
-				r.kind === 'heading' ? [[r.id, r.count] as const] : [],
-			),
-		);
-
-		settings.folds.turn(head.id, folded, (id) => sizes.get(id) ?? 0);
-		stay(head.key);
 		clearInterval(unfolding);
+		const animate = turn_section(settings, shown, head.id, folded);
+		stay(head.key);
+
+		if (!animate) return;
 
 		unfolding = setInterval(() => {
 			const key = field?.key;

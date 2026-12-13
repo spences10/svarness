@@ -108,12 +108,14 @@ export async function settings_response(
 	settings: WebOptions['settings'],
 	action: Extract<
 		Action,
-		{ action: 'set_approval' | 'set_activity' }
+		{ action: 'set_approval' | 'set_activity' | 'set_reduce_motion' }
 	>,
 ) {
 	try {
 		if (action.action === 'set_activity')
 			settings.set('activity_display', action.value);
+		else if (action.action === 'set_reduce_motion')
+			settings.set('reduce_motion', action.value);
 		else if (settings.set_approval)
 			await settings.set_approval(action.key, action.value);
 		else return text('Settings unavailable.', 409);

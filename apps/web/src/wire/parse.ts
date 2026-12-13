@@ -5,7 +5,11 @@ import {
 	max_attachment_bytes,
 	max_images,
 } from '@svarness/core/image-limits';
-import { activity_field, approval_field } from '@svarness/view';
+import {
+	activity_field,
+	approval_field,
+	reduce_motion_field,
+} from '@svarness/view';
 import type { Action, UploadImage } from './index.ts';
 
 export const max_text = 100_000;
@@ -159,15 +163,18 @@ export function parse_action(body: unknown): ParsedAction {
 
 	if (name === 'pick') return parse_pick(record);
 
-	if (name === 'set_activity') {
+	if (name === 'set_activity' || name === 'set_reduce_motion') {
 		const value = record.value;
+
+		const field =
+			name === 'set_activity' ? activity_field : reduce_motion_field;
 
 		if (
 			extra(record, ['action', 'value']) ||
 			typeof value !== 'string' ||
-			!activity_field.options.some((o) => o.value === value)
+			!field.options.some((o) => o.value === value)
 		)
-			return { ok: false, error: 'Unknown activity setting.' };
+			return { ok: false, error: `Unknown ${field.label} setting.` };
 
 		return { ok: true, action: { action: name, value } };
 	}

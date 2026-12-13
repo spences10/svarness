@@ -10,6 +10,7 @@ const empty = (theme: ThemeData): ReelSnapshot => ({
 	messages: [],
 	phase: 'idle',
 	activity_display: 'compact',
+	reduce_motion: 'off',
 	run_started_at: null,
 	error: null,
 	widgets: [],
