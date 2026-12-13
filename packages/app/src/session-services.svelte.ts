@@ -12,7 +12,7 @@ import type { open_observability } from '@svarness/observability';
 import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
-import { session_usage } from './agent/usage.ts';
+import { usage_services } from './agent/usage.ts';
 import { bind_side_requests } from './naming.ts';
 import type { AppServices } from './services.ts';
 import { observability_services } from './session-trace.ts';
@@ -461,13 +461,7 @@ export function bind_session_services(
 		web: () => twin.open(),
 		web_url: () => twin.url(),
 		...observability_services(stores.observability, () => id),
-		usage: (scope) =>
-			session_usage(
-				{ history, telemetry },
-				workspace,
-				scope === 'session' ? id : undefined,
-				flush,
-			),
+		...usage_services(stores, workspace, () => id, flush),
 	};
 
 	const twin = create_twin(chat, services, web);

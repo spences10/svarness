@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import { notice_parts, type NoticePart } from '@svarness/view';
+import { notice_parts, type NoticeLine } from '@svarness/view';
 import { choose_model, model_options } from '../model-choices.ts';
 import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { AppServices, ModelServices } from '../services.ts';
@@ -12,7 +12,7 @@ import {
 	type Choice,
 } from './commands.ts';
 import { logout_command } from './provider-commands.ts';
-import { run_command } from './run.ts';
+import { run_command, split_slash } from './run.ts';
 
 // A command the browser page may run. The page's own type of it is
 // WireCommand in apps/web/src/wire/index.ts; this package never imports the
@@ -41,7 +41,7 @@ export type PageChoice = Pick<
 
 // What running a command gave the page.
 export type PageOutcome =
-	| { kind: 'message'; notice: NoticePart[][] }
+	| { kind: 'message'; notice: NoticeLine[] }
 	// It changes the conversation and a reply is running: it runs after.
 	| { kind: 'queued' }
 	// It ran and has nothing to show.
@@ -117,10 +117,7 @@ export async function run_page_command(
 	if (!command || !ids.has(command.id))
 		throw new Error(page_refusal(text));
 
-	const [, , args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
-		text.trim(),
-	)!;
-
+	const { args } = split_slash(text);
 	const lists_only = lists.has(command.id) && !args.trim();
 
 	// It would change the conversation under the turn: run it after.

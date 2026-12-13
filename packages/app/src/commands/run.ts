@@ -82,6 +82,14 @@ type CommandParts<Panel> = {
 	agents?: AgentNav;
 };
 
+export function split_slash(text: string) {
+	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
+		text.trim(),
+	)!;
+
+	return { name, args };
+}
+
 export async function run_command<Panel = never>(
 	text: string,
 	chat: Conversation,
@@ -90,10 +98,7 @@ export async function run_command<Panel = never>(
 	models?: ModelServices,
 	parts: CommandParts<Panel> = {},
 ): Promise<Result<Panel>> {
-	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
-		text.trim(),
-	)!;
-
+	const { name, args } = split_slash(text);
 	const own = parts.extensions?.run(name, args);
 
 	if (own) return own;
@@ -137,8 +142,12 @@ export async function run_command<Panel = never>(
 			return rewind_command(chat);
 		case 'eval':
 			return eval_command(args, chat, services);
-		case 'usage':
-			return message(usage_notice(needed(services, 'Usage history')));
+		case 'usage': {
+			const source = needed(services, 'Usage history');
+
+			return message(usage_notice(source, chat.messages));
+		}
+
 		case 'observability':
 			return message(
 				observability_notice(needed(services, 'Observability'), args),

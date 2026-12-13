@@ -213,6 +213,8 @@ export {
 	notice_parts,
 	notice_text,
 	type NoticeContent,
+	type NoticeDirective,
+	type NoticeLine,
 	type NoticePart,
 	type StartupNotice,
 } from './notice.ts';

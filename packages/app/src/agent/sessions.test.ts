@@ -194,6 +194,9 @@ test('a session’s usage includes its agents, a line each', async () => {
 
 		const text = notice_text(usage_notice(s.session.services));
 		expect(text).toContain('Agent · scout · 1 request · 2.0k in');
+		expect(s.session.services.usage_models?.()).toMatchObject([
+			{ provider: 'p', model: 'm', cost_usd: 3 },
+		]);
 	} finally {
 		s.close();
 	}

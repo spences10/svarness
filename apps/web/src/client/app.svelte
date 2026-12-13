@@ -231,7 +231,7 @@
 				{#if session.command_notice}
 					<NoticeBox
 						notice={session.command_notice}
-						theme={css_theme}
+						theme={css_code_colors}
 						margin_top={1}
 					/>
 				{/if}

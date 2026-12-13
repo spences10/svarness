@@ -5,8 +5,8 @@ import type {
 	UsageSummary,
 	UsageTotals,
 } from '@svarness/core';
-import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
 import { side_store } from './side.ts';
 import { turn_store } from './turns.ts';
 
@@ -23,6 +23,13 @@ const side_requests = read_sql(
 );
 
 export type TelemetryStore = ReturnType<typeof open_telemetry>;
+
+export type ModelUsage = {
+	provider: string | null;
+	model: string | null;
+	cache_write_tokens: number;
+	cost_usd: number;
+};
 
 const totals_sql = `
 	SELECT count(*) AS turns,
@@ -49,6 +56,19 @@ export function open_telemetry(db: Database) {
 		[string, string | null]
 	>(totals_sql);
 
+	// Only /usage needs this breakdown, not each live totals refresh.
+	const models = db.prepare<ModelUsage, [string, string]>(`
+		WITH sessions AS (SELECT value FROM json_each(?2)), requests AS (
+			SELECT provider, model, cache_write_tokens, cost_usd FROM model_requests
+			WHERE workspace = ?1 AND session_id IN sessions
+			UNION ALL
+			SELECT provider, model, cache_write_tokens, cost_usd FROM side_requests
+			WHERE workspace = ?1 AND session_id IN sessions
+		)
+		SELECT provider, model, sum(cache_write_tokens) AS cache_write_tokens,
+			sum(cost_usd) AS cost_usd
+		FROM requests GROUP BY provider, model ORDER BY cost_usd DESC, provider, model`);
+
 	const usage_tools = db.prepare<ToolUsage, [string, string | null]>(`
 		SELECT name, count(*) AS calls, sum(is_error) AS errors,
 			avg(ended_at - started_at) AS avg_ms
@@ -74,6 +94,8 @@ export function open_telemetry(db: Database) {
 		): void {
 			side.add(workspace, session_id, request);
 		},
+		by_model: (workspace: string, sessions: string[]) =>
+			models.all(workspace, JSON.stringify(sessions)),
 		// Totals and the five most-called tools; one session or the whole
 		// workspace. Token and cost totals include side requests, which are
 		// also listed by kind.

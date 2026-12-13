@@ -194,6 +194,7 @@ test('titles, failed counts and failure rows carry the theme roles', () => {
 
 	const roles = (text: string) =>
 		rows
+			.filter(Array.isArray)
 			.flat()
 			.filter((p) => p.text.includes(text))
 			.map((p) => p.role);

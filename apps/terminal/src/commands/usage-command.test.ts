@@ -110,8 +110,14 @@ test('the usage directive reads once, the live and restored widgets render their
 test('the usage notice labels totals and marks failed tools', () => {
 	const lines = usage_notice({ usage });
 	expect(notice_text(lines)).toStartWith(summary);
-	expect(lines[0][0].role).toBe('heading');
-	expect(lines[1][1].role).toBe('failure');
+	expect(lines.flat()).toContainEqual({
+		text: 'This session',
+		role: 'heading',
+	});
+	expect(lines.flat()).toContainEqual({
+		text: 'read x1 (1 failed) 12ms',
+		role: 'failure',
+	});
 });
 
 for (const width of [44, 110]) {
@@ -123,7 +129,43 @@ for (const width of [44, 110]) {
 		});
 
 		const notice = [
-			...usage_notice({ usage }),
+			...usage_notice(
+				{
+					usage: () => ({
+						...usage(),
+						totals: { ...totals, cache_read_tokens: 1500 },
+					}),
+					session_name: () => 'Review',
+					usage_models: () => [
+						{
+							provider: 'p',
+							model: 'small',
+							cache_write_tokens: 300,
+							cost_usd: 0.012,
+						},
+					],
+				},
+				[
+					{
+						role: 'assistant',
+						text: '',
+						telemetry: {
+							tools: [],
+							requests: [
+								{
+									...totals,
+									model: 'small',
+									provider: 'p',
+									started_at: 0,
+									ended_at: 1,
+									context_window: 4800,
+									cache_write_tokens: 0,
+								},
+							],
+						},
+					},
+				],
+			),
 			...notice_parts(context),
 		];
 
@@ -135,11 +177,34 @@ for (const width of [44, 110]) {
 
 		try {
 			await ui.renderOnce();
-			const frame = ui.captureCharFrame().replace(/\s+/g, ' ');
+			const rows = ui.captureCharFrame().split('\n');
+
+			const columns = rows
+				.map((row) => row.search(/[█░]{20}/))
+				.filter((cell) => cell >= 0);
+
+			expect(columns).toHaveLength(8);
+			expect(new Set(columns).size).toBe(1);
+			const frame = rows.join(' ').replace(/\s+/g, ' ');
 			expect(frame).toContain(summary);
-			expect(frame).toContain('This workspace');
-			expect(frame).toContain('Top tools · read x1 (1 failed) 12ms');
+			expect(frame).toContain('Review · p/small');
+			expect(frame).toMatch(/Context .*25%/);
+			expect(frame).toContain('Cache hits ██████████░░░░░░░░░░ 50%');
+			expect(frame).toContain('p/small ████████████████████ 0.012');
+			expect(frame).toContain('read ████████████████████ 1');
+			expect(frame).toContain('read x1 (1 failed) 12ms');
 			expect(frame).toContain('████████████ 400 Replies');
+			expect(frame).toContain('▸ This workspace');
+			expect(frame).not.toContain('Top tools · read x1');
+
+			const row = rows.findIndex((line) =>
+				line.includes('This workspace'),
+			);
+
+			await ui.mockMouse.click(3, row);
+			await ui.renderOnce();
+			expect(ui.captureCharFrame()).toContain('▾ This workspace');
+			expect(ui.captureCharFrame()).toContain('Top tools · read x1');
 		} finally {
 			await ui.dispose();
 		}

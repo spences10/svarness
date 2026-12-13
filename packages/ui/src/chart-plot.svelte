@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Bar } from '@svarness/directives';
 	import { bar, sparkline, type ThemeColors } from '@svarness/view';
+	import { bar_cells, bar_label } from './bar-labels.ts';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -21,6 +22,7 @@
 	} = $props();
 
 	const { Box, Text, Span, text_width } = get_primitives();
+	const label = bar_label();
 	const values = $derived(bars.map((b) => b.value));
 	const high = $derived(Math.max(0, ...values));
 
@@ -45,11 +47,9 @@
 	{:else if bars.length || note}
 		<Text fg={theme.text} pre
 			>{#each bars as b, i (i)}<Span fg={theme.muted}
-					>{b.label +
-						' '.repeat(Math.max(0, width - text_width(b.label))) +
-						' '}</Span
+					>{label(b.label, width + 1)}</Span
 				><Span fg={theme.accent}
-					>{bar(high > 0 ? b.value / high : 0, 20)}</Span
+					>{bar(high > 0 ? b.value / high : 0, bar_cells)}</Span
 				>{' ' + b.value}{i + 1 < bars.length ? '\n' : ''}{/each}</Text
 		>
 	{:else}

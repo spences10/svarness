@@ -1324,6 +1324,36 @@ test('the key line names "/ commands" only when the page has commands', () => {
 	).not.toContain('/ commands');
 });
 
+test('commands opt in to public directives without interpreting literal output or reply markers', () => {
+	const out = html(NoticeHost, {
+		notice: [
+			[{ text: '::usage(scope=session)' }],
+			{
+				directive: 'progress',
+				args: { label: 'Capacity', value: 25 },
+			},
+			{
+				directive: 'chart',
+				args: { title: 'Calls' },
+				body: ['read_file: 7'],
+			},
+			{
+				directive: 'details',
+				args: { summary: 'More' },
+				body: 'Hidden',
+			},
+			{ directive: 'skill', args: { name: 'private-marker' } },
+		],
+	});
+
+	expect(out).toContain('::usage(scope=session)');
+	expect(out).toContain('25%');
+	expect(out).toContain('read_file');
+	expect(out).toContain('▸ More');
+	expect(out).not.toContain('Hidden');
+	expect(out).not.toContain('private-marker');
+});
+
 test('a command notice draws its lines with headings, failures and links', () => {
 	const out = html(NoticeHost, {
 		notice: [

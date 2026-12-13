@@ -36,6 +36,17 @@ place small live components with directives. A leaf is one line,
 - The model's prompt for these is generated from the specs, so the two
   cannot disagree.
 
+## Built-in commands
+
+Both screens render the same public directives in command results. A
+[notice](../packages/view/src/notice.ts) can mix text lines with
+blocks containing `directive`, `args` and an optional `body` (literal
+text or a list of strings).
+[The renderer](../packages/ui/src/notice-node.ts) does not parse names
+or command output as Markdown. See
+[`/usage`](../packages/app/src/usage-text.ts) for charts, progress
+bars and expandable details.
+
 Source:
 [packages/directives/src/specs.ts](../packages/directives/src/specs.ts),
 [packages/markdown/src/policy.ts](../packages/markdown/src/policy.ts),

@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import { bar, type ThemeColors } from '@svarness/view';
+	import { bar_cells, bar_label } from './bar-labels.ts';
 	import { get_primitives } from './primitives.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
 		$props();
 
 	const { Text, Span } = get_primitives();
+	const padded = bar_label();
 
 	const value = $derived(Number(args.value));
 	const max = $derived(Number(args.max));
@@ -19,8 +21,8 @@
 </script>
 
 <Text fg={theme.text} pre
-	>{#if label}<Span fg={theme.muted}>{label + '  '}</Span>{/if}<Span
+	><Span fg={theme.muted}>{padded(label)}</Span><Span
 		fg={fraction >= 1 ? theme.success : theme.accent}
-		>{bar(fraction, 20)}</Span
+		>{bar(fraction, bar_cells)}</Span
 	>{' ' + Math.round(fraction * 100) + '%'}</Text
 >

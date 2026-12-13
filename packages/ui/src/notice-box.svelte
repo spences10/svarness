@@ -1,9 +1,12 @@
 <script lang="ts">
 	import {
 		notice_parts,
+		type CodeColors,
 		type NoticeContent,
-		type ThemeColors,
 	} from '@svarness/view';
+	import { notice_column, set_bar_column } from './bar-labels.ts';
+	import Directive from './directive.svelte';
+	import { notice_node } from './notice-node.ts';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -12,29 +15,41 @@
 		margin_top = 0,
 	}: {
 		notice: NoticeContent;
-		theme: ThemeColors;
+		theme: CodeColors;
 		margin_top?: number;
 	} = $props();
 
-	const { Box, Text, Span, Link, link_href } = get_primitives();
+	const { Box, Text, Span, Link, link_href, block_room, text_width } =
+		get_primitives();
 
+	const room = block_room();
 	const lines = $derived(notice_parts(notice));
+	const column = $derived(notice_column(lines, room(), text_width));
+
+	set_bar_column(() => column);
 </script>
 
 {#if lines.length}
 	<Box marginTop={margin_top} flexShrink={0} scroll_x>
 		{#each lines as parts, l (l)}
-			<Text fg={theme.text} pre>
-				{#each parts as part, i (i)}{#if part.href}<Link
-							href={link_href(part.href)}
-							fg={theme.accent}>{part.text}</Link
-						>{:else if part.role === 'heading'}<Span
-							bold
-							fg={theme.accent}>{part.text}</Span
-						>{:else if part.role === 'failure'}<Span fg={theme.danger}
-							>{part.text}</Span
-						>{:else}{part.text}{/if}{/each}
-			</Text>
+			{#if Array.isArray(parts)}
+				<Text fg={theme.text} pre>
+					{#each parts as part, i (i)}{#if part.href}<Link
+								href={link_href(part.href)}
+								fg={theme.accent}>{part.text}</Link
+							>{:else if part.role === 'heading'}<Span
+								bold
+								fg={theme.accent}>{part.text}</Span
+							>{:else if part.role === 'failure'}<Span
+								fg={theme.danger}>{part.text}</Span
+							>{:else}{part.text}{/if}{/each}
+				</Text>
+			{:else}
+				{@const node = notice_node(parts)}
+				{#if node}
+					{#key node}<Directive {node} {theme} />{/key}
+				{/if}
+			{/if}
 		{/each}
 	</Box>
 {/if}

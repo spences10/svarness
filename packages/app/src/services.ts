@@ -1,5 +1,6 @@
 import type { TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
+import type { ModelUsage } from '@svarness/telemetry';
 import type { AgentArchive, EndedAgent } from '@svarness/view';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
@@ -94,6 +95,8 @@ export type AppServices = {
 	copy_text(text: string): Promise<boolean>;
 	read_clipboard(): Promise<string | undefined>;
 	usage(scope: UsageScope): UsageSummary;
+	// The current session, including its agents and side requests.
+	usage_models?(): ModelUsage[];
 	// The database's size and row counts, and compacting it, for /storage.
 	// Absent in the offline demo.
 	storage?: StorageServices;

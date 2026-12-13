@@ -3,6 +3,8 @@ import type {
 	UsageSummary,
 	UsageTotals,
 } from '@svarness/core';
+import type { AppServices } from '../services.ts';
+import type { SessionStores } from '../session-services.svelte.ts';
 
 const add_totals = (a: UsageTotals, b: UsageTotals): UsageTotals => ({
 	turns: a.turns + b.turns,
@@ -46,38 +48,37 @@ export function with_agents(
 	};
 }
 
-// The usage of a session with its agents, or of the whole workspace when
-// no session is given (it counts each agent as the session it is).
-export function session_usage(
+// Session totals and model costs cover the same agents. The workspace
+// already counts each agent as a session of its own.
+export function usage_services(
 	{
 		history,
 		telemetry,
-	}: {
-		history: {
-			agents(
-				workspace: string,
-				id: string,
-			): { id: string; name: string }[];
-		};
-		telemetry: {
-			usage(workspace: string, id?: string): UsageSummary;
-		};
-	},
+	}: Pick<SessionStores, 'history' | 'telemetry'>,
 	workspace: string,
-	id?: string,
-	// Called first, to save what the totals read.
-	before?: () => void,
-): UsageSummary {
-	before?.();
-	const own = telemetry.usage(workspace, id);
+	current: () => string,
+	flush: () => void,
+): Pick<AppServices, 'usage' | 'usage_models'> {
+	const agents = () => history.agents(workspace, current());
 
-	if (id === undefined) return own;
+	return {
+		usage(scope) {
+			flush();
 
-	return with_agents(
-		own,
-		history.agents(workspace, id).map((agent) => ({
-			name: agent.name,
-			totals: telemetry.usage(workspace, agent.id).totals,
-		})),
-	);
+			if (scope === 'workspace') return telemetry.usage(workspace);
+
+			return with_agents(
+				telemetry.usage(workspace, current()),
+				agents().map((agent) => ({
+					name: agent.name,
+					totals: telemetry.usage(workspace, agent.id).totals,
+				})),
+			);
+		},
+		usage_models: () =>
+			telemetry.by_model(workspace, [
+				current(),
+				...agents().map((a) => a.id),
+			]),
+	};
 }

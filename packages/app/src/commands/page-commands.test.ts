@@ -61,7 +61,9 @@ test('a message result becomes notice parts', async () => {
 
 	if (outcome.kind !== 'message') throw new Error('Not a message.');
 	expect(outcome.notice.length).toBeGreaterThan(1);
-	expect(outcome.notice[0][0].text).toContain('Tools the model');
+	expect(outcome.notice[0]).toMatchObject([
+		{ text: expect.stringContaining('Tools the model') },
+	]);
 });
 
 test('a command that fails throws its message', async () => {

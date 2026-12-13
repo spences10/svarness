@@ -38,8 +38,12 @@ attribute their requests to one reply.
 
 See it:
 
-- `/usage`: totals, side requests by kind, a line per agent and
-  most-used tools for this session and workspace.
+- `/usage` shows a [snapshot](../packages/app/src/usage-text.ts) in
+  the terminal or browser. It names the session and last model when
+  available, charts tokens, recorded cost by model and the most-used
+  tools, and shows context use and cache hits. The cache percentage is
+  reads divided by input plus cache reads and writes. Click _Agents_
+  or _This workspace_ to expand their figures.
 - A one-line summary after each finished reply, ending in how long it
   took (first request or tool start to last end, the span /usage
   sums). The [timer](../packages/view/src/format.ts) shows `4.5s`,

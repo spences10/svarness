@@ -56,6 +56,38 @@ test('side requests add to token and cost totals, are listed by kind and survive
 	expect(store.usage('w', 'none').side).toBeUndefined();
 });
 
+test('model costs and cache writes group main and side requests only in the selected sessions', () => {
+	using db = open_database(':memory:');
+	const store = open_telemetry(db);
+	store.record('w', 's', 0, {
+		requests: [
+			request(1, { cache_write_tokens: 7 }),
+			request(2, { provider: 'other' }),
+		],
+		tools: [],
+	});
+	store.record_side('w', 'agent', {
+		...side('naming'),
+		cache_write_tokens: 5,
+	});
+	store.record_side('w', 'unrelated', side('suggestion'));
+	store.record_side('elsewhere', 's', side('naming'));
+	expect(store.by_model('w', ['s', 'agent'])).toEqual([
+		{
+			provider: 'openai',
+			model: 'm',
+			cost_usd: 0.26,
+			cache_write_tokens: 12,
+		},
+		{
+			provider: 'other',
+			model: 'm',
+			cost_usd: 0.25,
+			cache_write_tokens: 0,
+		},
+	]);
+});
+
 test('a version 2 database upgrades to keep its rows and gains side requests', () => {
 	using db = open_database(':memory:');
 	open_telemetry(db).record('w', 's', 0, {

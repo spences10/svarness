@@ -82,7 +82,7 @@ export const usage: Step = async ({ say, head, next }) => {
 			'',
 			"The footer shows how full the context is: the last request's input against the model's window, here a scripted 128k. It turns to the warning colour from 80%. With a real model, F2 → Context and compaction sets the window per model. Each `/context` bar shows one part’s share of the last request.",
 			'',
-			'`/usage` shows session and workspace totals, including failed tool calls. `/watch usage scope=workspace` pins the workspace totals shown here:',
+			'`/usage` charts tokens and tool calls. Expand This workspace for totals and failures. `/watch usage scope=workspace` pins the workspace totals shown here:',
 			'',
 			'::usage(scope=workspace)',
 			'',

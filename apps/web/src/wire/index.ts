@@ -23,6 +23,7 @@ import type {
 	AgentRow,
 	ApprovalKey,
 	ApprovalValues,
+	NoticeLine,
 	SplashFact,
 	ThemeData,
 } from '@svarness/view';
@@ -127,11 +128,7 @@ export type WireChoice = {
 export type CommandOutcome =
 	| {
 			kind: 'message';
-			notice: {
-				text: string;
-				href?: string;
-				role?: 'heading' | 'failure';
-			}[][];
+			notice: NoticeLine[];
 	  }
 	// It changes the conversation and a reply is running: it runs after.
 	| { kind: 'queued' }
