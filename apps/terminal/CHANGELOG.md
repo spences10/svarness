@@ -1,5 +1,27 @@
 # svarness
 
+## 0.11.0
+
+### Minor Changes
+
+- a04ab9a: Find and message live sessions across workspaces on the
+  same machine under your user account. Session lists and messages
+  show the workspace path.
+- 9aa8a70: Search workspace files and folders with `@` in the terminal
+  and browser twin. Tab opens a folder, Enter inserts a path and
+  Ctrl+G previews a file without adding its contents to the prompt.
+
+### Patch Changes
+
+- 0a36630: Add bundled guides for getting started, trying practical
+  examples and writing custom extensions.
+- 1cc6381: Group directive instructions by colon count. In terminal
+  and browser replies, render charts, trees, callouts and details
+  missing one opening colon when the closing marker is present.
+- 359106d: Use pi-ai directly for model requests without installing
+  Pi's coding agent, agent core or terminal UI. Existing logins and
+  saved project trust decisions stay in their current files.
+
 ## 0.10.0
 
 ### Minor Changes
