@@ -14,7 +14,6 @@
 	"dependencies": {
 		"@svarness/ask-user": "workspace:*",
 		"@svarness/core": "workspace:*",
-		"@svarness/directives": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/talk": "workspace:*",
 		"@svarness/ui": "workspace:*",

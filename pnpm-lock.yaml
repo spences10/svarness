@@ -499,9 +499,6 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@svarness/directives':
-        specifier: workspace:*
-        version: link:../../packages/directives
       '@svarness/eval':
         specifier: workspace:*
         version: link:../../packages/eval
@@ -583,9 +580,6 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@svarness/directives':
-        specifier: workspace:*
-        version: link:../../packages/directives
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -644,9 +638,6 @@ importers:
       '@svarness/local':
         specifier: workspace:*
         version: link:../local
-      '@svarness/markdown':
-        specifier: workspace:*
-        version: link:../markdown
       '@svarness/mcp':
         specifier: workspace:*
         version: link:../mcp
