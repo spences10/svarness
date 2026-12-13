@@ -1,76 +1,75 @@
-/**
- * The landing page's words. Each feature links to the doc that
- * describes it; check a claim against that doc and the code before
- * changing it.
- */
-export const landing_copy = {
-	lead: 'There are plenty of good coding agents. This one exists because Svelte turned out to be a nice way to draw one: replies are live components, and the same session runs in your terminal and your browser. It is young, it runs on Node 26.4 or later, and it leans on Pi for models and logins.',
-	reel_label: 'One task in svarness, from question to passing test',
-	/** The play button on every reel. */
-	reel_controls: { play: 'Play the reel', pause: 'Pause the reel' },
-	reel_note:
-		'These are the browser twin’s real components, played by a script with made-up data.',
-	manager_label: 'Package manager',
-	install_label: 'Run it in your project',
-	demo_note: 'No account yet? The guided tour uses a scripted model:',
-	read_docs: 'Read the docs',
-	features_title: 'What it does',
-	read_more: 'Read about',
-	features: [
-		{
-			id: 'components',
-			reel: 'components',
-			title: 'Live components in replies',
-			body: 'Replies are Markdown with small components the model places: callouts, bar charts and sparklines, file trees, progress and collapsible details. Each one gets data only, never code.',
-			doc: 'components',
-		},
-		{
-			id: 'web',
-			reel: 'shell',
-			title: 'A browser twin of the session',
-			body: '/web opens the same conversation in a local page. Read, send, queue and watch pinned widgets there while the terminal stays in charge. It listens on 127.0.0.1 behind a random token.',
-			doc: 'web',
-		},
-		{
-			id: 'models',
-			reel: null,
-			title: 'Bring your own model',
-			body: 'Any provider in the pi-ai catalogue. /login stores a key, or signs in where the provider allows it, and /model picks the model. A provider’s API key in the environment works too.',
-			doc: 'providers',
-		},
-		{
-			id: 'queue',
-			reel: 'queue',
-			title: 'Queue and steer',
-			body: 'Keep typing while it works. Enter steers the running turn at its next tool step; Ctrl+Enter queues a message for when the turn ends. Edit or drop queued items before they go.',
-			doc: 'queue',
-		},
-		{
-			id: 'widgets',
-			reel: 'widgets',
-			title: 'Pinned widgets',
-			body: 'A widget is a tool result that stays live: a file, git status or usage. Pin one and it stays beside the conversation as it scrolls, in both apps.',
-			doc: 'widgets',
-		},
-		{
-			id: 'skills',
-			reel: 'skills',
-			title: 'Skills and project instructions',
-			body: 'AGENTS.md and agent skills load the way Pi loads them: the model sees each skill’s name and description and reads the whole skill when a task matches.',
-			doc: 'skills',
-		},
-		{
-			id: 'thinking',
-			reel: 'thinking',
-			title: 'Thinking you can open',
-			body: 'Reasoning shows as a collapsed block with its latest line and how long it took. Open it to read the rest. Pick the level, from Off to Max, where the model offers it.',
-			doc: 'thinking',
-		},
-	],
-	closing: {
-		title: 'Try it in the project you are in',
-		body: 'The workspace is the current folder. Type / to browse commands.',
-	},
+import type { ReelName } from '#lib/reels.ts';
+
+type SiteDemo = {
+	name: ReelName;
+	label: string;
+	caption: string;
+	doc: string;
+};
+
+const edits_demo = {
+	name: 'showreel',
+	label: 'File edits',
+	caption:
+		'Open the diff for a new function and check the test output.',
+	doc: 'file-edits',
 } as const;
 
-export type Feature = (typeof landing_copy.features)[number];
+const views_demo = {
+	name: 'views',
+	label: 'Views',
+	caption: 'Compare the timings from two CI runs in a chart.',
+	doc: 'views',
+} as const;
+
+const agents_demo = {
+	name: 'agents',
+	label: 'Agents',
+	caption: 'Follow two background agents as they report back.',
+	doc: 'agents',
+} as const;
+
+export const landing_copy = {
+	headline: 'Yes, another coding harness.',
+	manager_label: 'Package manager',
+	demo: 'Offline tour, no API key',
+	run: 'In your project',
+	reel_label: 'Choose a demo',
+	reel_controls: {
+		play: 'Play demo',
+		pause: 'Pause demo',
+		replay: 'Replay demo',
+		expand: 'Full screen',
+		shrink: 'Exit full screen',
+	},
+	reel_note: 'Scripted demo · Sample data',
+	home_demos: [
+		edits_demo,
+		{
+			name: 'components',
+			label: 'Components',
+			caption: 'See a file tree, chart and tip appear in a reply.',
+			doc: 'components',
+		},
+		views_demo,
+		agents_demo,
+	] satisfies SiteDemo[],
+	browser_demos: [
+		{
+			name: 'twin',
+			label: 'Terminal + browser',
+			caption:
+				'Send a message from the browser and see the reply in the terminal.',
+			doc: 'web',
+		},
+		{ ...edits_demo, label: 'Code' },
+		{
+			name: 'widgets',
+			label: 'Widgets',
+			caption: 'Pin a file and Git status beside the conversation.',
+			doc: 'widgets',
+		},
+		views_demo,
+		agents_demo,
+	] satisfies SiteDemo[],
+} as const;

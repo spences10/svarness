@@ -5,6 +5,9 @@
  */
 import type { ReelSnapshot } from './types.ts';
 
+// A reserved hash for the one sandboxed view prebuilt by build.ts.
+export const demo_hash = '0'.repeat(64);
+
 type Listener = (event: MessageEvent) => void;
 
 /** The streams the page opens; the stage pushes through the last. */
@@ -88,6 +91,10 @@ export function install_fake_server(
 		init?: RequestInit,
 	) => {
 		const url = String(input instanceof Request ? input.url : input);
+
+		// The real client probes the bundle before loading the frame,
+		// which already includes it inline.
+		if (url === `/views/${demo_hash}.js`) return new Response();
 
 		if (new URL(url, location.href).pathname.endsWith('/action')) {
 			on_action(await new Request(url, init).json());

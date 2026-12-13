@@ -1,43 +1,16 @@
-<!-- A code fence in a markdown document, with a button to copy it. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import CopyButton from './copy-button.svelte';
 
-	type Props = {
-		/** The code as written. */
-		code: string;
-		/** The highlighted `<pre>`. */
-		children: Snippet;
-	};
-
-	let { code, children }: Props = $props();
+	let { code, children }: { code: string; children: Snippet } =
+		$props();
 </script>
 
-<div class="fence">
+<div class="group relative">
 	{@render children()}
-	<CopyButton value={code} label="Copy code" class="fence-copy" />
+	<CopyButton
+		value={code}
+		label="Copy code"
+		class="absolute end-2 top-2 bg-card opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+	/>
 </div>
-
-<style>
-	.fence {
-		position: relative;
-	}
-
-	.fence :global(.fence-copy) {
-		position: absolute;
-		inset-block-start: 0.5rem;
-		inset-inline-end: 0.5rem;
-		opacity: 0;
-	}
-
-	.fence:hover :global(.fence-copy),
-	.fence:focus-within :global(.fence-copy) {
-		opacity: 1;
-	}
-
-	@media (pointer: coarse) {
-		.fence :global(.fence-copy) {
-			opacity: 1;
-		}
-	}
-</style>

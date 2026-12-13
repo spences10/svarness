@@ -1,54 +1,47 @@
-/**
- * The groups the docs are listed in, and their order: the sidebar,
- * search, the docs index and llms.txt. Every published doc is in one
- * (src/lib/server/docs.test.ts).
- */
+/** Reading order for the index, sidebar, adjacent pages, search and llms.txt. */
 export const doc_groups: readonly {
 	readonly title: string;
 	readonly slugs: readonly string[];
 }[] = [
 	{
-		title: 'Start',
-		slugs: ['providers', 'commands', 'keys', 'settings'],
+		title: 'Start here',
+		slugs: ['getting-started', 'examples'],
 	},
 	{
-		title: 'The conversation',
+		title: 'Set up your workspace',
+		slugs: ['providers', 'settings', 'trust', 'web', 'keys'],
+	},
+	{
+		title: 'Send a request',
+		slugs: ['commands', 'mentions', 'images', 'talk', 'queue'],
+	},
+	{
+		title: 'Manage a session',
 		slugs: [
-			'components',
-			'mentions',
-			'images',
-			'talk',
-			'ask-user',
-			'agents',
-			'thinking',
-			'queue',
 			'sessions',
-			'undo-rewind-branch',
+			'agents',
+			'ask-user',
 			'compaction',
+			'context-sidecar',
+			'usage',
 		],
 	},
 	{
-		title: 'Changes',
-		slugs: [
-			'file-edits',
-			'shell',
-			'sandboxes',
-			'lsp',
-			'mcp',
-			'trust',
-		],
+		title: 'Review changes',
+		slugs: ['file-edits', 'shell', 'sandboxes', 'undo-rewind-branch'],
 	},
 	{
-		title: 'Live and beside',
+		title: 'Inspect replies',
 		slugs: [
+			'thinking',
+			'components',
 			'widgets',
 			'views',
-			'web',
-			'skills',
-			'usage',
 			'observability',
-			'evals',
-			'context-sidecar',
 		],
+	},
+	{
+		title: 'Extend svarness',
+		slugs: ['skills', 'custom-extensions', 'mcp', 'lsp', 'evals'],
 	},
 ];

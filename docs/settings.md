@@ -209,6 +209,6 @@ controls its own font and ligatures.
 ### Personal themes
 
 Ask the harness to make a
-[theme extension](extensions.md#register-a-theme), then run `/reload`
-in the terminal and choose its name in `/theme`. If the saved theme is
-unavailable, both screens display `Midnight`.
+[theme extension](custom-extensions.md#register-a-theme), then run
+`/reload` in the terminal and choose its name in `/theme`. If the
+saved theme is unavailable, both screens display `Midnight`.

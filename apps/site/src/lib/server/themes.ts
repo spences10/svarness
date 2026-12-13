@@ -3,8 +3,8 @@
  * the site looks like the app and follows it when a theme changes.
  * Server only: the page gets the CSS text, not the theme module.
  */
-import { is_light, theme_vars, themes } from '@svarness/view';
 import { theme_slug, type SiteTheme } from '#lib/themes.ts';
+import { is_light, theme_vars, themes } from '@svarness/view';
 
 const declarations = (vars: Record<string, string>) =>
 	Object.entries(vars)
@@ -17,6 +17,15 @@ export const theme_css = themes
 		(theme) =>
 			`:root[data-theme='${theme_slug(theme.name)}']{${declarations({
 				...theme_vars(theme),
+				'--syntax-keyword-style': theme.styles?.keyword?.italic
+					? 'italic'
+					: 'normal',
+				'--syntax-comment-style': theme.styles?.comment?.italic
+					? 'italic'
+					: 'normal',
+				'--syntax-function-weight': theme.styles?.function?.bold
+					? '700'
+					: 'normal',
 				'color-scheme': is_light(theme.background) ? 'light' : 'dark',
 			})}}`,
 	)

@@ -68,6 +68,8 @@ async function play() {
 	do {
 		director.clear();
 		await scene.play(director);
+
+		if (still) await director.look(null);
 		ended();
 	} while (!still);
 }

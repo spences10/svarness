@@ -1,5 +1,6 @@
 import { load_doc } from '#lib/docs/documents.ts';
 import { doc_groups } from '#lib/docs/groups.ts';
+import { search_docs } from '#lib/docs/search.ts';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vite-plus/test';
 import {
@@ -33,9 +34,8 @@ describe('docs', () => {
 		const grouped = doc_groups.flatMap((group) => group.slugs);
 
 		expect(grouped.length).toBe(new Set(grouped).size);
-		expect(docs.map((doc) => doc.slug).sort()).toEqual(
-			[...doc_slugs].sort(),
-		);
+		expect([...grouped].sort()).toEqual([...doc_slugs].sort());
+		expect(docs.map((doc) => doc.slug)).toEqual(grouped);
 	});
 
 	it('leave out pages without a description, as the docs tool does', () => {
@@ -67,6 +67,22 @@ describe('docs', () => {
 	it('give search every heading with an id to open', () => {
 		for (const section of doc_sections)
 			expect(Boolean(section.heading)).toBe(Boolean(section.id));
+	});
+});
+
+describe('docs search', () => {
+	const install = 'installation-with-npx-and-nodejs';
+
+	it.each([
+		['install', 'getting-started', install],
+		['npx', 'getting-started', install],
+		['--demo', 'getting-started', 'try-the-offline-demo'],
+		['node 26.4', 'getting-started', install],
+		['approvals', 'settings', 'approvals'],
+	])('ranks the relevant section first for %s', (query, slug, id) => {
+		const [first] = search_docs(doc_sections, query, 1);
+
+		expect(first?.section).toMatchObject({ slug, id });
 	});
 });
 

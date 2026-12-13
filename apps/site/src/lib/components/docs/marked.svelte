@@ -8,12 +8,5 @@
 </script>
 
 {#each parts as part, index (index)}{#if part.found}<mark
-			>{part.text}</mark
+			class="bg-(--warning)/35 text-inherit">{part.text}</mark
 		>{:else}{part.text}{/if}{/each}
-
-<style>
-	mark {
-		background: color-mix(in srgb, var(--warning) 35%, transparent);
-		color: inherit;
-	}
-</style>

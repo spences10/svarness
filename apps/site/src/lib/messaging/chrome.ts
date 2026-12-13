@@ -4,6 +4,7 @@ export const chrome_copy = {
 	home: 'svarness home',
 	nav_label: 'Site',
 	docs: 'Docs',
+	changelog: 'What’s new',
 	github: 'GitHub',
 	npm: 'npm',
 	theme: {
@@ -23,7 +24,7 @@ export const chrome_copy = {
 	},
 	/** The small line above a share card's title. */
 	card: {
-		site: 'a coding harness',
+		site: 'svarness',
 		docs: 'docs',
 		domain: 'svarness.com',
 	},

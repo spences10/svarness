@@ -4,8 +4,11 @@ The browser twin's real client (`apps/web`, built by
 `@svarness/web/build`) played by a script, for the site to show in an
 iframe. No terminal and no model: a fake server stands in for both.
 
-- `src/scenes/<name>/scene.ts` exports `scene: Scene`
-  (`src/stage/types.ts`): a script that asks and replies.
+- `src/scenes/index.ts` lists the scenes. Each script implements
+  `Scene` from `src/stage/types.ts`. The `twin` scene mirrors the
+  scripted conversation into a terminal illustration beside the real
+  browser client. The `views` scene loads a prebuilt view from
+  `apps/site/static/views/` (`build.ts`).
 - `src/stage/fake-server.ts` replaces the page's `EventSource` and
   `fetch`: the page's `/events` stream and `POST /action`.
 - `src/stage/director.ts` is what a script can do: `ask` (types into
@@ -24,5 +27,7 @@ The site's `build` runs it first. Open
 `/reels/build/index.html?scene=components&theme=midnight` on the
 site's dev or preview server to watch one.
 
-The snapshot types in `src/stage/types.ts` mirror `Snapshot` in
-`apps/web/src/wire/index.ts`, which `@svarness/web` does not export.
+`src/stage/types.ts` uses the browser snapshot from
+`@svarness/web/wire`. From the repository root, `pnpm run reels:play`
+checks playback, and `pnpm run reels:stills` writes the scene images
+for both shapes and all built-in themes to `apps/site/src/lib/reels/`.

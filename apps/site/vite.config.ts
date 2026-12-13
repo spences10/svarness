@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
 import { doc_href, has_description } from './src/lib/docs/links.ts';
@@ -35,6 +36,7 @@ export default defineConfig({
 		},
 	},
 	plugins: [
+		tailwindcss(),
 		// The docs compile to Svelte components. Their links between
 		// docs become site addresses; links to code lead to GitHub.
 		mdsvex({
@@ -51,8 +53,7 @@ export default defineConfig({
 					: undefined,
 		}),
 		sveltekit({
-			// Every page is built ahead as a file; Cloudflare Pages serves
-			// the folder.
+			// The Worker serves the prerendered site as static assets.
 			adapter: adapter({ strict: true }),
 			preprocess: vitePreprocess(),
 			prerender: {

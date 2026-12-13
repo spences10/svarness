@@ -1,8 +1,10 @@
 <script lang="ts">
 	import DocOutline from '#lib/components/docs/outline.svelte';
+	import DocPager from '#lib/components/docs/pager.svelte';
+	import DocSidebar from '#lib/components/docs/sidebar.svelte';
+	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
-	import { doc_card } from '#lib/og/cards.ts';
-	import { doc_data } from '#lib/structured-data.ts';
+	import Button from '#lib/components/ui/button/button.svelte';
 	import { highlight_search } from '#lib/docs/highlight.ts';
 	import {
 		doc_file,
@@ -10,7 +12,11 @@
 		find_parameter,
 	} from '#lib/docs/links.ts';
 	import { docs_copy } from '#lib/messaging.ts';
+	import { doc_card } from '#lib/og/cards.ts';
 	import { site } from '#lib/site.ts';
+	import { doc_data } from '#lib/structured-data.ts';
+	import { beforeNavigate } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
@@ -18,10 +24,52 @@
 
 	const path = $derived(doc_path(data.doc.slug));
 	const markdown = $derived(`${path}.md`);
+	const has_outline = $derived(data.headings.length > 1);
+
+	const group = $derived(
+		data.groups.find(({ docs }) =>
+			docs.some((doc) => doc.slug === data.doc.slug),
+		),
+	);
 
 	const source = $derived(
 		`${site.repository}/blob/main/${doc_file(data.doc.slug)}`,
 	);
+
+	const panel_layout =
+		'top-[calc(var(--header-height)+1.5rem)] max-h-[calc(100dvh-var(--header-height)-3rem)] self-start overflow-y-auto p-1 [scrollbar-width:thin]';
+
+	let open = $state<'docs' | 'outline' | null>(null);
+
+	beforeNavigate(() => (open = null));
+
+	/** Keep source lists in the document and visible to full-text searches. */
+	function fold_sources(article: HTMLElement) {
+		if (page.url.searchParams.has(find_parameter)) return;
+
+		const folded: HTMLDetailsElement[] = [];
+
+		for (const paragraph of article.querySelectorAll(':scope > p')) {
+			if (
+				!/^Sources?:/.test(paragraph.textContent.trimStart()) ||
+				!paragraph.querySelector('a')
+			)
+				continue;
+
+			const details = document.createElement('details');
+			const summary = document.createElement('summary');
+
+			summary.textContent = 'Source files';
+			paragraph.replaceWith(details);
+			details.append(summary, paragraph);
+			folded.push(details);
+		}
+
+		return () => {
+			for (const details of folded)
+				details.replaceWith(details.lastElementChild!);
+		};
+	}
 
 	/** Shows what a search found here, until the next page. */
 	function show_found(article: Element) {
@@ -44,74 +92,92 @@
 	data={doc_data(data.doc)}
 />
 
-<div class="doc">
-	<div class="body">
-		<!-- A new doc is a new article, so its marks are its own. -->
-		{#key data.doc.slug}
-			<article class="prose" {@attach show_found}>
-				<data.document />
-			</article>
-		{/key}
-		<p class="after">
-			<a href={source}>{docs_copy.source}</a>
-			<!-- A file, not a page: the browser loads it itself. -->
-			<a href={markdown} data-sveltekit-reload>{docs_copy.markdown}</a
-			>
-		</p>
+<div
+	class="grid grid-cols-1 gap-x-[clamp(2rem,3.5vw,3rem)] gap-y-5 min-[52rem]:grid-cols-[14rem_minmax(0,1fr)] min-[72rem]:grid-cols-[14rem_minmax(0,1fr)_13rem]"
+>
+	<div
+		class={[
+			'flex justify-between min-[72rem]:hidden',
+			!has_outline && 'min-[52rem]:hidden',
+		]}
+	>
+		{#each ['docs', 'outline'] as const as panel (panel)}
+			{#if panel === 'docs' || has_outline}
+				<Button
+					variant="ghost"
+					class="group h-auto gap-2 rounded-none border-b border-border px-0 py-3 text-[0.8125rem] font-normal leading-[normal] text-foreground hover:bg-transparent hover:text-primary aria-expanded:text-primary min-[52rem]:aria-[controls=docs]:hidden"
+					type="button"
+					aria-expanded={open === panel}
+					aria-controls={panel}
+					onclick={() => (open = open === panel ? null : panel)}
+				>
+					{panel === 'docs'
+						? docs_copy.open_menu
+						: docs_copy.on_this_page}
+					<span class="text-primary group-aria-expanded:rotate-180"
+						><Icon name="disclose" size={16} /></span
+					>
+				</Button>
+			{/if}
+		{/each}
 	</div>
-	{#if data.headings.length > 1}
-		<aside>
+	<aside
+		id="docs"
+		class={[
+			panel_layout,
+			'min-[52rem]:sticky min-[52rem]:max-[72rem]:row-[1/span_3]',
+			open !== 'docs' && 'max-[52rem]:hidden',
+		]}
+	>
+		<DocSidebar groups={data.groups} current={data.doc.slug} />
+	</aside>
+	{#if has_outline}
+		<aside
+			id="outline"
+			class={[
+				panel_layout,
+				'min-[72rem]:sticky',
+				open !== 'outline' && 'max-[72rem]:hidden',
+			]}
+		>
 			{#key data.doc.slug}
 				<DocOutline headings={data.headings} />
 			{/key}
 		</aside>
 	{/if}
+	<div
+		class="min-w-0 max-w-measure min-[72rem]:col-start-2 min-[72rem]:row-start-1"
+	>
+		<p
+			class="mb-4 flex flex-wrap gap-3 font-mono text-[0.8125rem]/[1.5] text-muted-foreground"
+		>
+			<a
+				class="text-inherit hover:text-primary"
+				href={resolve('/docs')}>{docs_copy.index}</a
+			>
+			{#if group}<span aria-hidden="true">/</span>{group.title}{/if}
+		</p>
+		{#key data.doc.slug}
+			<article
+				class="prose"
+				{@attach fold_sources}
+				{@attach show_found}
+			>
+				<data.document />
+			</article>
+		{/key}
+		<p
+			class="mt-12 flex flex-wrap gap-6 border-t border-border pt-5 font-mono text-[0.8125rem]/[1.5] text-muted-foreground"
+		>
+			<a class="text-inherit hover:text-primary" href={source}
+				>{docs_copy.source}</a
+			>
+			<a
+				class="text-inherit hover:text-primary"
+				href={markdown}
+				data-sveltekit-reload>{docs_copy.markdown}</a
+			>
+		</p>
+		<DocPager groups={data.groups} current={data.doc.slug} />
+	</div>
 </div>
-
-<style>
-	.doc {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 13rem;
-		gap: 3rem;
-	}
-
-	.body {
-		min-width: 0;
-	}
-
-	aside {
-		position: sticky;
-		top: calc(var(--header-height) + 1.5rem);
-		align-self: start;
-	}
-
-	.after {
-		display: flex;
-		gap: 1.5rem;
-		max-width: var(--measure);
-		margin-top: 3rem;
-		padding-top: 1.25rem;
-		border-top: 1px solid
-			color-mix(in srgb, var(--border) 40%, transparent);
-		font-family: var(--font-mono);
-		font-size: 0.8125rem;
-	}
-
-	.after a {
-		color: var(--muted);
-	}
-
-	.after a:hover {
-		color: var(--text);
-	}
-
-	@media (max-width: 72rem) {
-		.doc {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		aside {
-			display: none;
-		}
-	}
-</style>

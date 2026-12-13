@@ -95,149 +95,17 @@ title above the composer, a button beside it, and a form above it
 
 ## Your own extensions
 
-svarness itself restricts nothing: no approvals, no file rules, no
-sandbox around the model's tools. To add a restriction, or any other
-behaviour, write an extension of your own, as in Pi. Code:
-[apps/terminal/src/extensions/user/](../apps/terminal/src/extensions/user/index.ts)
-(`index.ts`, `registry.ts`, `load.ts`). Three examples to copy are in
-[examples/](../apps/terminal/src/extensions/user/examples/):
-`confirm-destructive.ts` asks before a command that may destroy work,
-`redact.ts` masks likely secrets in every tool result, and
-`coding-preferences.ts` blocks commands and new file text that match a
-list of rules you edit at the top of the file.
-
-The `guardrails.json` files of versions 0.4.0 and 0.5.0
-(`~/.config/svarness/guardrails.json` and a project's
-`.svarness/guardrails.json`) are not read; extensions replaced them.
-
-Where they load from:
-
-- `$XDG_CONFIG_HOME/svarness/extensions/`
-  (`~/.config/svarness/extensions/` when unset): every project.
-- `.svarness/extensions/` in a project: only once the folder is
-  trusted, which asks the project trust question (see
-  [trust](trust.md)).
-- `-e FILE` on the command line: that file, for this run.
-
-A file is `.ts`, `.mts`, `.js` or `.mjs`, or a folder with an
-`index.ts` or `index.js`. Its default export is a function that gets
-the API:
-
-| Call                                | What it does                                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `on('tool_call', handler)`          | Runs before any tool, built-in ones included. Return `{ block: true, reason }` to stop the call; the model reads it. |
-| `on('tool_result', handler)`        | Runs after a tool. Return `{ text }` to replace what the model reads.                                                |
-| `register_tool(tool)`               | Adds a tool the model may call: `name`, `description`, `parameters` (JSON Schema) and `run(args, signal)`.           |
-| `register_theme(theme)`             | Adds a named palette to `/theme` in the terminal and browser twin.                                                   |
-| `helpers.text(value)`               | An argument as text: the value when it is a string, otherwise `''`.                                                  |
-| `helpers.redact(text)`              | The text with likely secrets replaced by `[REDACTED:…]`.                                                             |
-| `helpers.destructive(command, cwd)` | Resolves to why a shell command may destroy work Git cannot restore, or undefined.                                   |
-
-The types are the types of the `svarness` package
-([api.ts](../apps/terminal/src/extensions/user/api.ts)), so a
-TypeScript file imports them with `import type`. Node drops that line
-when it loads the file, so nothing needs installing to run it; your
-editor shows the types where it can resolve `svarness`.
-
-A handler gets the call (`name`, `input`; a result also has `text` and
-`is_error`) and a context: `cwd`, `signal` (aborts when the turn is
-stopped), `ui.confirm(question, detail)`, which asks yes or no on the
-same question channel as `ask_user` and returns false on No, a
-dismissal or a stopped turn, and `ui.notify(text)`, which shows a line
-under the composer. The first handler that blocks wins; each
-`tool_result` handler sees the text the one before it left.
-
-```ts
-// ~/.config/svarness/extensions/confirm-rm.ts
-import type { ExtensionApi } from 'svarness';
-
-export default function (svarness: ExtensionApi) {
-	svarness.on('tool_call', async (call, ctx) => {
-		if (call.name !== 'run_command') return;
-		const command = svarness.helpers.text(call.input.command);
-
-		if (
-			command.startsWith('rm ') &&
-			!(await ctx.ui.confirm('Run it?', command))
-		)
-			return { block: true, reason: 'The user declined.' };
-	});
-}
-```
-
-`/extensions` lists what loaded and what failed, with the reason. Tool
-names and theme names must each be unique, including the built-ins. A
-file that fails to load leaves none of its tools, hooks or themes
-installed, and the other files still load. `/reload` picks up changes.
-
-An extension of your own cannot add slash commands or panels yet.
+See [Custom extensions](custom-extensions.md) for extension files,
+confirmations, tool handlers and the public API. The folder contract
+above is for extensions built into the terminal app.
 
 ### Register a theme
 
-Ask the harness to make a theme, or write an extension yourself:
-
-```ts
-// ~/.config/svarness/extensions/desk.ts
-import type { ExtensionApi } from 'svarness';
-
-export default function (svarness: ExtensionApi) {
-	svarness.register_theme({
-		name: 'Desk',
-		base: 'Midnight',
-		background: '#182024',
-		accent: '#86d5bd',
-		syntax: { keyword: '#ebbd88' },
-		styles: { keyword: { bold: true }, comment: { italic: true } },
-		typography: {
-			family: 'Victor Mono',
-			weight: 400,
-			ligatures: true,
-		},
-	});
-}
-```
-
-Run `/reload` in the terminal, then pick `Desk` in `/theme` on either
-screen. Only `name` is required. Omitted fields come from `base`, a
-built-in theme (`Midnight` by default). Colours are `#RRGGBB`.
-
-`styles` uses the same token names as `syntax`. Each token can set
-`bold` and `italic` independently on both screens. In the browser
-twin, `typography` can override the local font family, weight (1
-to 1000) or ligatures independently. If `family` is omitted or
-unavailable, the browser uses its monospace font. Set `ligatures` to
-`false` to disable ligatures. Otherwise the font's
-[default ligatures](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-variant-ligatures)
-apply. The terminal emulator chooses its own font and ligatures. The
-font's italic face determines whether italic text looks cursive.
-
-See `ExtensionTheme` in
-[api.ts](../apps/terminal/src/extensions/user/api.ts) and the
-[theme validator](../packages/app/src/settings/registered-theme.ts).
+[Add a theme to both screens](custom-extensions.md#register-a-theme).
 
 ### Ask the agent to change one
 
-Say "fix this guardrail" or "amend this coding preference". The system
-prompt names the folders extensions load from and the file of each one
-that loaded or failed
-([packages/model/src/extensions-prompt.ts](../packages/model/src/extensions-prompt.ts)),
-so the agent finds the file and changes it with `edit_file` or
-`write_file`; those write any path the process may, the extension
-folder included. There is no approval step for that write beyond your
-edit mode.
-
-- A line under the composer names the file that changed.
-- The running session keeps the version it loaded. `/reload` applies
-  the change, as it rebuilds the whole app and is yours to run.
-- The agent's tool result says whether the edited file still loads,
-  and the error when it does not.
-- A call an extension blocks comes back to the agent with the
-  extension's file in the reason. The agent says which extension
-  blocked it and asks, rather than editing the file to get past it;
-  that part is an instruction in the prompt, not something svarness
-  enforces.
-- An agent that works in a sandbox is not told about extensions, as
-  they are files on your machine.
+[Change an extension and check that it loads](custom-extensions.md#change-or-troubleshoot-an-extension).
 
 ## Boundaries
 

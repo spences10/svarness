@@ -1,18 +1,24 @@
 <!-- Copies a value and says so for two seconds. -->
 <script lang="ts">
 	import { chrome_copy } from '#lib/messaging.ts';
+	import { onDestroy } from 'svelte';
+	import Icon from './icon.svelte';
+	import Button from './ui/button/button.svelte';
 
-	type Props = {
-		value: string;
-		/** What is copied, for a screen reader: `Copy npx svarness`. */
-		label?: string;
-		class?: string;
-	};
-
-	let { value, label, class: class_name = '' }: Props = $props();
+	let {
+		value,
+		label,
+		class: class_name = '',
+	}: { value: string; label?: string; class?: string } = $props();
 
 	let said = $state<'' | 'done' | 'failed'>('');
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	const caption = $derived(
+		said ? chrome_copy.copy[said] : chrome_copy.copy.label,
+	);
+
+	onDestroy(() => clearTimeout(timer));
 
 	async function copy() {
 		try {
@@ -27,33 +33,17 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="copy {class_name}"
+<Button
+	variant="ghost"
+	size="sm"
+	class="text-muted-foreground {class_name}"
+	title={caption}
 	onclick={copy}
 	aria-label={label ?? `${chrome_copy.copy.label} ${value}`}
 >
-	<span aria-live="polite">
-		{said ? chrome_copy.copy[said] : chrome_copy.copy.label}
-	</span>
-</button>
-
-<style>
-	.copy {
-		font: inherit;
-		font-family: var(--font-mono);
-		font-size: 0.8125rem;
-		color: var(--muted);
-		background: transparent;
-		border: 0;
-		/* Nested in a box: its radius less the box's padding. */
-		border-radius: calc(var(--radius) - 0.375rem);
-		padding: 0.5rem 0.75rem;
-		cursor: pointer;
-	}
-
-	.copy:hover {
-		color: var(--text);
-		background: color-mix(in srgb, var(--text) 8%, transparent);
-	}
-</style>
+	<Icon name={said === 'done' ? 'check' : 'copy'} size={17} />
+	<span
+		class={said === 'failed' ? '' : 'max-[36rem]:sr-only'}
+		aria-live="polite">{caption}</span
+	>
+</Button>
