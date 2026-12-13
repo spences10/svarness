@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { BrowserDraft } from './browser-draft.svelte.ts';
 	import CommandPicker from '@svarness/ui/command-picker.svelte';
 	import {
 		after_reply_text,
@@ -18,6 +17,7 @@
 		WirePick,
 	} from '../wire/index.ts';
 	import { finalize, type Held } from './attach.ts';
+	import { BrowserDraft } from './browser-draft.svelte.ts';
 	import ChosenListView from './chosen-list.svelte';
 	import {
 		client_extensions,
@@ -291,6 +291,7 @@
 	{#if picking.open && !pick}
 		<CommandPicker
 			title="Commands"
+			animate_open={draft.text === '/'}
 			options={picking.rows}
 			selected={picking.selected - picking.first}
 			theme={css_theme}

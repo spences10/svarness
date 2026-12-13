@@ -816,6 +816,37 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	}
 });
 
+test.each([48, 120])(
+	'the slash menu unfolds only on opening and respects Reduce motion at %i columns',
+	async (width) => {
+		const chat = new Conversation({ model: answer });
+		const settings = new Settings();
+		const ui = await mount(chat, { width, settings });
+		const keys = ui.mockInput;
+
+		try {
+			await keys.typeText('/');
+			expect(await frame_with(ui, '› /help')).not.toContain(
+				'/resume ·',
+			);
+			keys.pressArrow('down');
+			expect(await frame_with(ui, '› /settings')).toContain(
+				'/resume ·',
+			);
+			keys.pressEscape();
+			await ui.waitForFrame((s) => !s.includes('/help ·'));
+			keys.pressBackspace();
+			await ui.renderOnce();
+			settings.set('reduce_motion', 'on');
+			await keys.typeText('/');
+			expect(await frame_with(ui, '› /help')).toContain('/resume ·');
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
 test('slash discovery filters without losing focus, accepts mouse and keyboard choices, and runs a command locally', async () => {
 	const chat = new Conversation({ model: answer });
 

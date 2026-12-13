@@ -2,8 +2,12 @@ import { onMount } from 'svelte';
 import { Tween } from 'svelte/motion';
 import { get_primitives } from './primitives.ts';
 
+// Match Settings' pace, capped for long logs.
+export const row_duration = (rows: number) =>
+	Math.min(200, rows * 20);
+
 // Animate the disclosure, not the output stream. New lines in an open
-// command appear immediately. Match Settings' pace, capped for long logs.
+// command appear immediately.
 export function reveal_rows(
 	open: () => boolean,
 	total: () => number,
@@ -13,9 +17,7 @@ export function reveal_rows(
 
 	onMount(() => {
 		const duration = (from: number, to: number) =>
-			from === to
-				? 0
-				: Math.min(200, total() * 20) * Math.abs(to - from);
+			from === to ? 0 : row_duration(total()) * Math.abs(to - from);
 
 		progress = Tween.of(() => Number(open()), {
 			// Numeric zero snaps even an in-flight disclosure to its target.

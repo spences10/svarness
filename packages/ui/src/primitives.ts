@@ -280,10 +280,14 @@ const primitives_key = Symbol('primitives');
 export const set_primitives = (primitives: Primitives) =>
 	setContext(primitives_key, primitives);
 
-export function get_primitives(): Primitives {
+export function get_primitives(
+	fallback?: () => Primitives,
+): Primitives {
 	const primitives = getContext<Primitives | undefined>(
 		primitives_key,
 	);
+
+	if (!primitives && fallback) return set_primitives(fallback());
 
 	if (!primitives)
 		throw new Error(
