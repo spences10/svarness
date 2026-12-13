@@ -23,6 +23,10 @@ pnpm run --filter @svarness/site test
 - Links in the docs: to another published doc become `/docs/<page>`;
   to any other file lead to `github.com/spences10/svarness/blob/main/`
   (`src/lib/docs/links.ts`).
+- Ctrl+K or Cmd+K opens the command palette on every page. Its actions
+  (`src/lib/palette.ts`) include pages, command copying, demos and
+  themes. It shares `/docs/search.json` and section ranking with
+  `/docs/search` (`src/lib/docs/search.ts`).
 - Images: `assets/` at the repository root (`src/lib/brand.ts`).
 - Share cards: one per page and doc, drawn at build time with WASM
   Resvg in JetBrains Mono and Neon Afterglow (`src/lib/og/cards.ts`,
@@ -31,12 +35,16 @@ pnpm run --filter @svarness/site test
 - Colours: the app's themes from `@svarness/view`
   (`src/lib/server/themes.ts`); the picker in the header switches
   them.
-- Landing copy: `src/lib/messaging/landing.ts`. The showreel and most
-  features play a live reel (`apps/reels`); each shows its still, or
-  an HTML mock (`src/lib/components/landing/`) before stills exist,
-  until the reel loads, and plays only while near the screen. `build`
-  builds the reels first; run
-  `pnpm run --filter @svarness/reels build` once before `dev`.
+- The homepage reads its version and Node requirement from the CLI
+  manifest (`src/routes/+page.server.ts`). The release notes at
+  `/changelog` come from `apps/terminal/CHANGELOG.md` and local Git
+  tags (`src/routes/changelog/+page.server.ts`).
+- `src/lib/messaging/landing.ts` lists the demos. The selected one
+  plays in `src/lib/components/live-reel.svelte` when visible. With
+  reduced motion it shows a still until the visitor presses play.
+  `build` builds the reels first; run `pnpm run reels:build` from the
+  repository root before `dev`, and `pnpm run reels:stills` to refresh
+  the images after a scene or browser UI change.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
   (`src/lib/server/machine-files.ts`). Every page links to `/llms.txt`

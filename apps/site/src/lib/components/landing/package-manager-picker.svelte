@@ -4,11 +4,7 @@
 	import {
 		choose_package_manager,
 		package_manager,
-		restore_package_manager,
 	} from '#lib/package-manager.svelte.ts';
-	import { onMount } from 'svelte';
-
-	onMount(restore_package_manager);
 
 	const selected = $derived(
 		launchers.findIndex(({ id }) => id === package_manager.current),

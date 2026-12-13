@@ -1,28 +1,17 @@
 <!-- The app's themes as swatches; picking one re-colours the site. -->
 <script lang="ts">
 	import { chrome_copy } from '#lib/messaging.ts';
-	import {
-		current_theme,
-		default_theme,
-		use_theme,
-		type SiteTheme,
-	} from '#lib/themes.ts';
-	import { onMount } from 'svelte';
+	import type { SiteTheme } from '#lib/themes.ts';
 
-	let { themes }: { themes: readonly SiteTheme[] } = $props();
-
-	// The page is built in the default theme; app.html may have
-	// applied another before it loaded.
-	let chosen = $state(default_theme);
-
-	onMount(() => {
-		chosen = current_theme();
-	});
-
-	function pick(slug: string) {
-		chosen = slug;
-		use_theme(slug);
-	}
+	let {
+		themes,
+		chosen,
+		pick,
+	}: {
+		themes: readonly SiteTheme[];
+		chosen: string;
+		pick: (slug: string) => void;
+	} = $props();
 </script>
 
 <fieldset class="picker" title={chrome_copy.theme.hint}>
@@ -30,6 +19,7 @@
 	{#each themes as theme (theme.slug)}
 		<label
 			class="swatch"
+			title={theme.name}
 			style:--swatch-bg={theme.background}
 			style:--swatch-accent={theme.accent}
 		>
@@ -48,7 +38,7 @@
 <style>
 	.picker {
 		display: flex;
-		gap: 0.375rem;
+		gap: 0.125rem;
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -56,7 +46,15 @@
 
 	.swatch {
 		position: relative;
-		display: block;
+		display: grid;
+		place-items: center;
+		width: clamp(1.625rem, 3.5vw, 2rem);
+		height: 2.5rem;
+		cursor: pointer;
+	}
+
+	.swatch::before {
+		content: '';
 		width: 1.125rem;
 		height: 1.125rem;
 		border-radius: 3px;
@@ -69,12 +67,12 @@
 		cursor: pointer;
 	}
 
-	.swatch:has(input:checked) {
+	.swatch:has(input:checked)::before {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
 
-	.swatch:has(input:focus-visible) {
+	.swatch:has(input:focus-visible)::before {
 		outline: 2px solid var(--text);
 		outline-offset: 2px;
 	}
@@ -82,6 +80,8 @@
 	input {
 		position: absolute;
 		inset: 0;
+		width: 100%;
+		height: 100%;
 		margin: 0;
 		opacity: 0;
 		cursor: pointer;
