@@ -38,9 +38,10 @@
 		<div>
 			<div class="flex flex-wrap items-baseline gap-x-5 gap-y-2">
 				<h1
-					class="font-mono text-[clamp(2.5rem,7.5vw,6rem)] leading-none font-bold tracking-[-0.045em] max-[53rem]:text-[clamp(2.5rem,12vw,4.5rem)]"
+					class="font-mono text-[clamp(2.5rem,7.5vw,6rem)] leading-none font-bold tracking-[-0.045em] drop-shadow-[0_0_0.75rem_color-mix(in_srgb,var(--border)_55%,transparent)] max-[53rem]:text-[clamp(2.5rem,12vw,4.5rem)]"
 				>
-					{product.name}
+					<span class="text-primary">{product.name.slice(0, 2)}</span
+					>{product.name.slice(2)}
 				</h1>
 				<a
 					href={resolve('/changelog')}
