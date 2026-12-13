@@ -40,7 +40,7 @@
 	}
 </script>
 
-<main class="approvals">
+<main class="settings">
 	<h1>
 		{approval_title} · {activity_field.label} · {reduce_motion_field.label}
 	</h1>
@@ -66,7 +66,7 @@
 </main>
 
 <style>
-	.approvals {
+	.settings {
 		padding: 1rem;
 		overflow: auto;
 	}

@@ -1,5 +1,5 @@
 // Chromium regression for a connected browser twin: F2 must not discard the
-// draft, and an Approvals choice made in the page is saved at once.
+// draft, and settings changed on the page must be saved at once.
 import { sample_image } from '@svarness/app/demo/images';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';

@@ -19,7 +19,6 @@
 	import { onMount } from 'svelte';
 	import AgentHistory from './agent-history.svelte';
 	import AgentsPanel from './agents-panel.svelte';
-	import Approvals from './approvals.svelte';
 	import { is_image_file, rejected_message } from './attach.ts';
 	import Composer from './composer.svelte';
 	import { set_app } from './context.ts';
@@ -28,6 +27,7 @@
 	import ObservabilityPage from './observability/page.svelte';
 	import { is_observability_hash } from './observability/report.ts';
 	import { web_primitives } from './primitives/index.ts';
+	import SettingsPage from './settings-page.svelte';
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte.ts';
 	import { apply_theme } from './theme.ts';
@@ -207,7 +207,7 @@
 		model={session.model}
 	/>
 	{#if route === 'approvals'}
-		<Approvals {session} />
+		<SettingsPage {session} />
 	{:else if route === 'history'}
 		<AgentHistory />
 	{:else if route === 'observability'}
