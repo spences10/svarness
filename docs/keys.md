@@ -23,6 +23,8 @@ Handler: `onKeyPress` in
 | Esc while replying           | Stop the turn; queue sends                                                       |
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
+| Click / Ctrl+click a link    | Open a web link in the default browser or preview a workspace file               |
+| Click a successful Read row  | Preview the file; PgUp/PgDn scroll, Esc closes                                   |
 | Drag to select text          | Copy the selection to the clipboard                                              |
 | Right-click                  | Paste clipboard text into the focused input without sending                      |
 | Left-click outside a panel   | Esc: settings, pickers and the other panels float over the conversation          |
@@ -43,6 +45,15 @@ Handler: `onKeyPress` in
 | Ctrl+End                     | Jump to the end of the log and follow new output                                 |
 | Ctrl+Home                    | Jump to the top of the log                                                       |
 | Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
+
+[Transcript links](../apps/terminal/src/transcript/links.ts) open on
+release, not on drag. Web links use the browser on the machine running
+svarness. The
+[read-only preview](../apps/terminal/src/transcript/file-preview.svelte)
+slides in and out on the right and fills a narrow terminal. Scroll
+with the wheel, arrows or PgUp/PgDn. Files use syntax colours by
+extension. Markdown opens rendered; Tab switches between the rendered
+view and highlighted source.
 
 Right-click reads text from the desktop running svarness via
 `pbpaste`, `wl-paste`, `xclip` or `xsel`. For a remote session, use

@@ -82,10 +82,11 @@ test('inline nodes become elements, and unsafe links lose their href', () => {
 
 test('relative links point at the server file view, other schemes get no href', () => {
 	const out = markdown(
-		'[a](docs/web.md#x) [b](file:///etc/passwd) [c](#top)',
+		'[a](docs/web.md#x) [b](file:///etc/passwd) [c](#top) [d](docs/a%20b.md#section)',
 	);
 
 	expect(out).toContain('href="/file?path=docs%2Fweb.md"');
+	expect(out).toContain('href="/file?path=docs%2Fa%20b.md"');
 	expect(out).not.toContain('href="file:');
 	expect(out).not.toContain('href="#top"');
 });
@@ -527,6 +528,8 @@ test('read paths and failures stay visible where they occurred', () => {
 	};
 
 	const compact = transcript(message);
+	expect(compact).toContain('href="/file?path=before.ts"');
+	expect(compact).not.toContain('href="/file?path=missing.ts"');
 	expect(compact).toMatch(
 		/Read before.ts.*pnpm run lint.*Read failed missing.ts.*Done\./s,
 	);

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { BoxProps } from '@svarness/ui';
-	import { MouseButton, type MouseEvent } from 'opentui-svelte/core';
+	import { MouseButton } from 'opentui-svelte/core';
+	import { on_text_click } from './text-click.ts';
 
 	// scroll_x is the page's: OpenTUI has no sideways scroll. So are the props
 	// for assistive technology; none may reach the element.
@@ -27,24 +28,7 @@
 		return border ? [...border] : undefined;
 	});
 
-	// OpenTUI starts a selection even on a plain text click. Wait for
-	// release in the same cell, and cancel on any intervening drag.
-	let press: MouseEvent | undefined;
-
-	function text_click(event: MouseEvent) {
-		if (event.button !== MouseButton.LEFT) return;
-
-		if (event.type === 'down') press = event;
-
-		if (event.type === 'drag') press = undefined;
-
-		if (event.type !== 'up') return;
-
-		const start = press;
-		press = undefined;
-
-		if (start?.x === event.x && start.y === event.y) ontextclick?.();
-	}
+	const text_click = on_text_click(() => ontextclick?.());
 </script>
 
 <box

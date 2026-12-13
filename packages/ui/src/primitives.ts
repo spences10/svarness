@@ -256,7 +256,8 @@ export type Primitives = {
 	text_width(text: string): number;
 	// Where a link in a reply goes: its URL, or for a workspace path the
 	// address the app opens it at. An empty string for a link that goes nowhere.
-	link_href(href: string): string;
+	// 'path' is a literal filename, not URL-encoded Markdown.
+	link_href(href: string, kind?: 'path'): string;
 	// Call as a component starts. The function it returns gives the cells a
 	// card's text has to fit in; the page fits text with CSS and gives none.
 	text_room(): () => number | undefined;

@@ -42,7 +42,7 @@
 <script lang="ts">
 	let { node, theme, streaming = false }: DirectiveProps = $props();
 
-	const { Text, View } = get_primitives();
+	const { Text, Link, View, link_href } = get_primitives();
 	const parts = reply_parts();
 
 	const { name, spec, container, checked, record } = $derived(
@@ -58,11 +58,11 @@
 {:else if checked.ok && visible && name === 'read'}
 	{@const read = parts?.read?.(Number(checked.args.index))}
 	{#if read}
-		<Text
-			fg={read.failed ? theme.danger : theme.muted}
-			content={read_label(read.path, read.failed)}
-			wrap
-		/>
+		{@const href = read.failed ? '' : link_href(read.path, 'path')}
+		{@const label = read_label(read.path, read.failed)}
+		<Text fg={read.failed ? theme.danger : theme.muted} wrap
+			>{#if href}<Link {href}>{label}</Link>{:else}{label}{/if}</Text
+		>
 	{/if}
 {:else if checked.ok && visible && Draw}
 	<Draw {node} args={checked.args} {theme} {streaming} />

@@ -4,7 +4,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 	await head();
 	await say(
 		[
-			'Replies are Markdown: _emphasis_, *strong*, `inline code`, links like <https://svelte.dev> and highlighted code.',
+			'Replies are Markdown: _emphasis_, *strong*, `inline code` and highlighted code. Click [Svelte](https://svelte.dev) to open the browser or [greet.ts](greet.ts) to preview a file. In the terminal, [README.md](README.md) opens rendered; Tab shows its source.',
 			'',
 			'```ts',
 			'export function greet(name: string) {',

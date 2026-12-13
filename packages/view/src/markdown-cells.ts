@@ -72,17 +72,15 @@ export function cell_pieces(
 				});
 				break;
 			case 'link': {
-				next({
-					fg: colors.link,
-					href: resolve(href_of(child)) || undefined,
-				});
+				const href = resolve(href_of(child)) || undefined;
+				next({ fg: colors.link, href });
 
 				const target = link_target(child, resolve);
 
 				if (target)
 					out.push({
 						text: ` (${target})`,
-						style: { ...style, fg: colors.muted },
+						style: { ...style, fg: colors.muted, href },
 					});
 				break;
 			}

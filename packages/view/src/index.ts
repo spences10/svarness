@@ -235,6 +235,7 @@ export {
 	has_scheme,
 	href_of,
 	link_target,
+	linked_path,
 	shown_text,
 	type LinkResolver,
 	type TextWidth,

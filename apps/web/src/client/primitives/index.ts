@@ -28,7 +28,7 @@ export const web_primitives = (): Primitives => ({
 			.matches ?? false,
 	// Monospace, so a cell is a character.
 	text_width: (text) => Array.from(text).length,
-	link_href: (href) => link_href(href) ?? '',
+	link_href: (href, kind) => link_href(href, kind) ?? '',
 	text_room: () => () => undefined,
 	block_room: () => () => undefined,
 	on_key,

@@ -24,6 +24,20 @@ const scheme = /^[a-z][a-z0-9+.-]*:/i;
 // Whether a link starts with a scheme (https:, mailto:, file:), so it is not a path.
 export const has_scheme = (href: string) => scheme.test(href);
 
+// Markdown targets are URLs. Read rows already have the literal filename.
+export function linked_path(href: string, kind?: 'path') {
+	if (kind === 'path') return href;
+
+	if (has_scheme(href) || href.startsWith('//')) return '';
+	const path = href.replace(/[?#].*$/, '');
+
+	try {
+		return decodeURIComponent(path);
+	} catch {
+		return path;
+	}
+}
+
 // A link shows its text, then the target in muted text, unless they match or
 // the link is a file the text already names.
 export function link_target(

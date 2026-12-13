@@ -51,7 +51,8 @@ terminal's does. Both build the key line from one list, in one order:
 the twin leaves out the keys it does not have (`^T thinking`,
 `^C ^C quit`, `^X unpin`). The header's links to Usage, History and
 Trace (and Approvals, F2) are the twin's way to the pages the terminal
-opens with `/usage`, `/history` and F2; the terminal has no links.
+opens with `/usage`, `/history` and F2.
+
 Your own message shows as you typed it in both apps, except that
 backtick fences and code spans are drawn as code; nothing else in it
 is read as Markdown, so it can start no directive or link. Copying it
@@ -72,9 +73,9 @@ work wherever focus is: Page Up/Down scroll the transcript, Ctrl+Home
 goes to the top. It follows the terminal theme. When a turn settles
 with nothing queued, both composers offer the prompt the model expects
 next as dim text over an empty composer; Tab takes it into the
-composer and Enter still sends. See commands. Relative links in
-replies open a read-only text view of that workspace file
-(`/file?path=`), read through the same tool the model uses.
+composer and Enter still sends. See commands. Relative file links in
+replies and successful Read rows open a read-only text view of the
+file (`/file?path=`), read through the same tool the model uses.
 
 Security:
 

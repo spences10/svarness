@@ -3,6 +3,7 @@
 	import {
 		inline_role,
 		plain_text,
+		type InlineRole,
 		type MarkdownChild,
 		type MarkdownNode,
 	} from '@svarness/markdown';
@@ -84,34 +85,59 @@
 	flat = false,
 )}
 	{#each items as child, i (typeof child === 'string' ? 's' + i : child.id)}
-		{#if typeof child === 'string'}{child}{:else}
-			{@const role = inline_role(child, parent)}
-			{#if role === 'strong'}<Span bold
-					>{@render inline(child.children, child, flat)}</Span
-				>{:else if role === 'emphasis'}<Span italic
-					>{@render inline(child.children, child, flat)}</Span
-				>{:else if role === 'strikethrough'}<Span strike
-					>{@render inline(child.children, child, flat)}</Span
-				>{:else if role === 'code'}<Span role="code" fg={colors.code}
-					>{plain_text(child)}</Span
-				>{:else if role === 'link'}{@const target = link_target(
-					child,
-					link_href,
-				)}<Link href={link_href(href_of(child))} fg={colors.link}
-					>{@render inline(child.children, child, flat)}</Link
-				>{#if target}<Span fg={theme.muted}
-						>{' (' + target + ')'}</Span
-					>{/if}{:else if role === 'image'}<Span fg={theme.muted}
-					>{'[image: ' + plain_text(child) + ']'}</Span
-				>{:else if role === 'break' || role === 'soft_break'}{flat
-					? ' '
-					: '\n'}{:else if role === 'literal'}{plain_text(
-					child,
-				)}{:else if child.kind === 'html_comment'}{:else if child.kind === 'footnote_reference'}<Span
-					fg={theme.muted}>{'[^' + child.attrs.label + ']'}</Span
-				>{:else}{@render inline(child.children, child, flat)}{/if}
+		{#if typeof child === 'string'}
+			{child}
+		{:else}
+			{@render inline_node(child, inline_role(child, parent), flat)}
 		{/if}
 	{/each}
+{/snippet}
+
+{#snippet inline_node(
+	n: MarkdownNode,
+	role: InlineRole,
+	flat: boolean,
+)}
+	{#if role === 'strong' || role === 'emphasis' || role === 'strikethrough'}
+		{@render styled_text(n, role, flat)}
+	{:else if role === 'link'}
+		{@render inline_link(n, flat)}
+	{:else if role === 'code'}
+		<Span role="code" fg={colors.code}>{plain_text(n)}</Span>
+	{:else if role === 'image'}
+		<Span fg={theme.muted}>{'[image: ' + plain_text(n) + ']'}</Span>
+	{:else if role === 'break' || role === 'soft_break'}
+		{flat ? ' ' : '\n'}
+	{:else if role === 'literal'}
+		{plain_text(n)}
+	{:else if n.kind === 'footnote_reference'}
+		<Span fg={theme.muted}>{'[^' + n.attrs.label + ']'}</Span>
+	{:else if n.kind !== 'html_comment'}
+		{@render inline(n.children, n, flat)}
+	{/if}
+{/snippet}
+
+{#snippet styled_text(
+	n: MarkdownNode,
+	role: InlineRole,
+	flat: boolean,
+)}
+	<Span
+		bold={role === 'strong'}
+		italic={role === 'emphasis'}
+		strike={role === 'strikethrough'}
+	>
+		{@render inline(n.children, n, flat)}
+	</Span>
+{/snippet}
+
+{#snippet inline_link(n: MarkdownNode, flat: boolean)}
+	{@const target = link_target(n, link_href)}
+	<Link href={link_href(href_of(n))} fg={colors.link}>
+		{@render inline(n.children, n, flat)}{#if target}
+			<Span fg={theme.muted}>{' (' + target + ')'}</Span>
+		{/if}
+	</Link>
 {/snippet}
 
 {#snippet table_row(

@@ -1,6 +1,8 @@
-import { has_scheme } from '@svarness/view';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { inside } from '@svarness/local';
+import { has_scheme, linked_path } from '@svarness/view';
+import { realpath } from 'node:fs/promises';
+import { relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Where relative links in replies resolve from; set once at start.
 let link_root = '';
@@ -9,27 +11,28 @@ export function set_link_root(root: string) {
 	link_root = root;
 }
 
-// The URL a link opens: a relative or workspace path becomes an absolute file:// URL.
-// An empty string for a link that goes nowhere.
-export function link_href(href: string): string {
-	if (!href) return '';
+// Keep the terminal's native hyperlink target absolute, even on remote sessions.
+export function link_href(href: string, kind?: 'path'): string {
+	const path = linked_path(href, kind);
 
-	if (has_scheme(href)) return href;
+	if (!path) return has_scheme(href) ? href : '';
 
-	if (!link_root || href.startsWith('#') || href.startsWith('//'))
-		return '';
+	if (!link_root || path.startsWith('~/')) return '';
+	const file = resolve(link_root, path);
 
-	const path = href.replace(/[?#].*$/, '');
+	return inside(file, link_root) ? pathToFileURL(file).href : '';
+}
 
-	if (!path) return '';
+// Resolve symlinks before handing the workspace path to the normal reader.
+export async function preview_path(href: string) {
+	const path = fileURLToPath(href);
+	const outside = 'Only workspace files can be previewed.';
 
-	let decoded = path;
+	if (!link_root || !inside(path, link_root))
+		throw new Error(outside);
+	const file = await realpath(path);
 
-	try {
-		decoded = decodeURIComponent(path);
-	} catch {
-		/* keep the raw path */
-	}
+	if (!inside(file, link_root)) throw new Error(outside);
 
-	return pathToFileURL(resolve(link_root, decoded)).href;
+	return { file, label: relative(link_root, path) };
 }

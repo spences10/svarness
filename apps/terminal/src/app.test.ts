@@ -4,6 +4,7 @@ import { take_reload } from '@svarness/app/reload';
 import { revert_text } from '@svarness/app/revert-text';
 import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { set_link_root } from '@svarness/app/transcript/link-href';
 import { open_context } from '@svarness/context';
 import {
 	Conversation,
@@ -26,6 +27,7 @@ import which from 'which';
 import App from './app.svelte';
 import { frame_with, retry_frame_waits } from './test/frames.ts';
 import { image_files, png } from './test/image.ts';
+import { click_on } from './transcript/test-transcript.ts';
 
 const answer: ChatModel = {
 	async reply({ on_event }) {
@@ -156,6 +158,188 @@ async function mount(
 
 	return ui;
 }
+
+test.each([48, 120])(
+	'reply links open on click, not drag, at %i columns',
+	async (width) => {
+		const chat = new Conversation({ model: answer });
+		const opened: string[] = [];
+		const url = 'https://github.com/chalk/ansi-regex';
+		chat.restore([
+			{
+				role: 'assistant',
+				text: `[package](${url}) [bad](javascript:alert)`,
+			},
+		]);
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				open_url: async (href) => (opened.push(href), true),
+			}),
+		});
+
+		try {
+			const rows = (await frame_with(ui, 'package')).split('\n');
+			const y = rows.findIndex((line) => line.includes('package'));
+			const x = rows[y].indexOf('package');
+			ui.renderer.copyToClipboardOSC52 = () => true;
+			await ui.mockMouse.drag(x, y, x + 3, y);
+			const bad = rows.findIndex((line) => line.includes('bad'));
+			await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
+			expect(opened).toEqual([]);
+			await ui.mockMouse.click(x, y);
+			expect(opened).toEqual([url]);
+
+			const target = rows.findIndex((line) =>
+				line.includes('github'),
+			);
+
+			await ui.mockMouse.click(
+				rows[target].indexOf('github'),
+				target,
+				MouseButton.LEFT,
+				{ modifiers: { ctrl: true } },
+			);
+			expect(opened).toEqual([url, url]);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
+test.each([48, 120])(
+	'workspace links and read rows preview files at %i columns',
+	async (width) => {
+		set_link_root(process.cwd());
+		onTestFinished(() => set_link_root(''));
+
+		const chat = new Conversation({
+			model: {
+				async reply({ on_event }) {
+					on_event({
+						type: 'read',
+						path: 'package.json',
+						failed: false,
+					});
+					on_event({
+						type: 'text',
+						delta: '[manifest](package.json)',
+					});
+				},
+			},
+		});
+
+		await chat.send('show file');
+		const paths: string[] = [];
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				async read_file(path) {
+					paths.push(path);
+
+					return JSON.stringify(
+						[
+							'Preview text',
+							42,
+							...Array.from({ length: 24 }, (_, i) => `row ${i}`),
+							'Last row',
+						],
+						null,
+						2,
+					);
+				},
+			}),
+		});
+
+		try {
+			for (const label of ['manifest', 'Read package.json']) {
+				await click_on(ui, await frame_with(ui, label), label);
+
+				// The text appears before the panel finishes sliding in.
+				const frame = await ui.waitForFrame(
+					(s) => s.includes('Preview text') && s.includes('─┐'),
+				);
+
+				expect(frame.includes('manifest')).toBe(width === 120);
+
+				const number = ui
+					.captureSpans()
+					.lines.flatMap((line) => line.spans)
+					.find((span) => span.text.trim() === '42');
+
+				expect(number?.fg.toInts()).toEqual(
+					RGBA.fromHex(themes[0].syntax.number).toInts(),
+				);
+
+				for (let i = 0; i < 6; i++)
+					await ui.mockMouse.scroll(width - 8, 8, 'down');
+
+				const scrolled = await ui.waitForFrame((s) =>
+					s.includes('row 20'),
+				);
+
+				expect(scrolled).not.toContain('Preview text');
+				ui.mockInput.pressKey('\x1b[6~'); // PgDn
+				await frame_with(ui, 'Last row');
+				ui.mockInput.pressEscape();
+				// The heading slides out of view before the panel's left edge.
+				await ui.waitForFrame((s) => !s.includes('┌─'));
+			}
+
+			expect(paths).toEqual(
+				Array(2).fill(join(process.cwd(), 'package.json')),
+			);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
+test('Tab switches a rendered Markdown preview to source and back without rereading', async () => {
+	set_link_root(process.cwd());
+	onTestFinished(() => set_link_root(''));
+	const chat = new Conversation({ model: answer });
+	chat.restore([{ role: 'assistant', text: '[guide](README.md)' }]);
+	let reads = 0;
+
+	const ui = await mount(chat, {
+		width: 120,
+		services: services({
+			async read_file() {
+				reads++;
+
+				return '# Welcome\n\nA **short** guide.\n\n```ts\nconst n = 42;\n```';
+			},
+		}),
+	});
+
+	try {
+		await click_on(ui, await frame_with(ui, 'guide'), 'guide');
+
+		const rendered = await ui.waitForFrame(
+			(s) => s.includes('A short guide.') && s.includes('─┐'),
+		);
+
+		expect(rendered).not.toContain('# Welcome');
+		expect(rendered).toContain('const n = 42;');
+		ui.mockInput.pressTab();
+		const source = await frame_with(ui, 'A **short** guide.');
+		expect(source).toContain('# Welcome');
+		expect(source).toContain('```ts');
+		ui.mockInput.pressTab();
+		await frame_with(ui, 'A short guide.');
+		expect(reads).toBe(1);
+		await ui.mockMouse.click(2, 3, MouseButton.LEFT);
+		await ui.waitForFrame((s) => !s.includes('┌─'));
+	} finally {
+		await ui.dispose();
+		chat.dispose();
+	}
+});
 
 test('right-click pastes once at the caret without sending or opening a panel', async () => {
 	const chat = new Conversation({ model: answer });
