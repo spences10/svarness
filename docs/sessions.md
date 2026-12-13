@@ -8,8 +8,12 @@ description:
 
 ## Messages between live sessions
 
-Start two live svarness processes under your account on the same
-machine and ask one to find the other. `session_list` returns each
+Run [`/session`](../packages/app/src/commands/session-commands.ts) in
+the receiving session. Copy the ID shown on its own line. In another
+workspace on the same machine under the same account, ask: “Send ‘What
+did you find?’ to session `<ID>`.” Both sessions must be open.
+
+To find a recipient without its ID, `session_list` returns each
 responding session’s ID, display name and workspace path, including
 sessions in other repositories. It does not search saved history.
 Names need not be unique. `session_send` takes the recipient ID and a

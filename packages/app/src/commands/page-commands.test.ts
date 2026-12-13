@@ -1,6 +1,8 @@
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
+import { notice_text } from '@svarness/view';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { Settings } from '../settings/settings.svelte.ts';
+import { open_test_session } from '../test/session.ts';
 import { core_commands } from './commands.ts';
 import { page_commands, run_page_command } from './page-commands.ts';
 
@@ -49,6 +51,43 @@ test('a command that changes the conversation says it waits while a reply runs',
 	const compact = page_commands(chat).find((c) => c.id === 'compact');
 	expect(compact?.description).toContain('after the reply');
 	await finish();
+});
+
+test('/session puts the current messaging ID on its own line, even before the first turn', async () => {
+	const {
+		chat,
+		session: { services },
+		close,
+	} = open_test_session();
+
+	onTestFinished(close);
+	const settings = new Settings();
+
+	async function identity() {
+		const result = await run_page_command('/session', {
+			chat,
+			settings,
+			services,
+		});
+
+		if (result.kind !== 'message')
+			throw new Error('Expected a session ID.');
+
+		return notice_text(result.notice).split('\n');
+	}
+
+	const id = services.current_session();
+	expect(await identity()).toContain(id);
+	services.rename_session('Review');
+	expect(await identity()).toEqual([
+		'Session ID',
+		id,
+		'Name · Review',
+		'Workspace · /project',
+	]);
+	services.new_session();
+	expect(await identity()).not.toContain(id);
+	expect(await identity()).toContain(services.current_session());
 });
 
 test('a message result becomes notice parts', async () => {

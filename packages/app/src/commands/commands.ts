@@ -79,6 +79,12 @@ export const core_commands: readonly CoreCommand[] = [
 		web: { action: 'command' },
 	},
 	{
+		id: 'session',
+		label: '/session',
+		description: 'Show this session’s ID, name and workspace',
+		web: { action: 'command' },
+	},
+	{
 		id: 'name',
 		label: '/name',
 		description: 'Name this session; empty shows the current name',

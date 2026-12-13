@@ -23,6 +23,7 @@ import {
 	name_command,
 	new_session_command,
 	rewind_command,
+	session_command,
 	undo_command,
 	web_command,
 } from './session-commands.ts';
@@ -128,6 +129,8 @@ export async function run_command<Panel = never>(
 			return history_command(services);
 		case 'new':
 			return new_session_command(services);
+		case 'session':
+			return session_command(needed(services, 'Session storage'));
 		case 'name':
 			return name_command(args, services);
 		case 'reload':

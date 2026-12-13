@@ -74,6 +74,21 @@ export function new_session_command(services?: AppServices) {
 	};
 }
 
+// Keep the full address on a line of its own for selection on either screen.
+export function session_command(services: AppServices) {
+	const name = services.session_name?.() || 'Untitled';
+
+	return {
+		kind: 'message' as const,
+		text: [
+			[{ text: 'Session ID', role: 'heading' as const }],
+			[{ text: services.current_session() }],
+			[{ text: `Name · ${name}` }],
+			[{ text: `Workspace · ${services.workspace}` }],
+		],
+	};
+}
+
 // /name: names this session, or says what its name is and where it came from.
 export function name_command(args: string, services?: AppServices) {
 	if (!services) throw new Error('Session storage unavailable.');

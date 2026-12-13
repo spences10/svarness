@@ -19,15 +19,15 @@ at once.
 The [browser twin](web.md) lists the commands that only print a
 message or change a setting or the session, and runs them in the
 terminal's process with the same code: `/suggest`, `/tools`, `/new`,
-`/name`, `/undo`, `/eval`, `/compact`, `/usage`, `/observability`,
-`/storage`, `/skills`, `/context`, `/watch`, `/widgets`, `/unwatch`
-and `/pin`. The page shows the message; one that changes the
-conversation is queued while a reply runs, as above. `/model`,
-`/logout`, `/history`, `/resume` and `/theme` answer with a list
-instead: the page opens the same picker above the composer, what you
-type filters it, Up and Down move, Enter chooses and Esc closes. With
-no matches, Enter leaves the filter in place instead of sending it as
-a message
+`/session`, `/name`, `/undo`, `/eval`, `/compact`, `/usage`,
+`/observability`, `/storage`, `/skills`, `/context`, `/watch`,
+`/widgets`, `/unwatch` and `/pin`. The page shows the message; one
+that changes the conversation is queued while a reply runs, as above.
+`/model`, `/logout`, `/history`, `/resume` and `/theme` answer with a
+list instead: the page opens the same picker above the composer, what
+you type filters it, Up and Down move, Enter chooses and Esc closes.
+With no matches, Enter leaves the filter in place instead of sending
+it as a message
 ([chosen-list.svelte.ts](../apps/web/src/client/chosen-list.svelte.ts)).
 The choice is applied in the terminal's process with the code the
 terminal runs when you choose a row: a model sets the provider and
@@ -50,6 +50,7 @@ terminal. The page opens its own [agents picker](agents.md) for
 | `/history`       | Resume a saved session in this workspace                              | sessions           |
 | `/resume`        | Same as `/history`                                                    | sessions           |
 | `/new`           | Start a fresh workspace session                                       | sessions           |
+| `/session`       | Show this session’s ID, name and workspace                            | sessions           |
 | `/name`          | Name this session; empty shows the current name                       | sessions           |
 | `/reload`        | Build the app again in place, reopening this session                  | sessions           |
 | `/undo`          | Revert the last turn's file changes (Ctrl+Z)                          | undo-rewind-branch |
