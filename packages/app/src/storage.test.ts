@@ -3,17 +3,18 @@ import { open_database, type Database } from '@svarness/sqlite';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_session_stores } from './open-stores.ts';
 import {
 	prune_old_sessions,
 	prune_sessions,
 	storage_services,
+	type SessionRetention,
 } from './storage.ts';
 
 const day = 24 * 60 * 60 * 1000;
-const now = Date.UTC(2026, 5, 1);
 const w = 'work';
+const month = { session_days: 30, undo_days: 30 };
 
 const telemetry: Telemetry = {
 	requests: [
@@ -55,44 +56,58 @@ const diff: ChatMessage = {
 	],
 };
 
-// A session saved `age` days before `now`, with a turn, a reply that
-// changed a file, and telemetry.
-function save(
-	db: Database,
-	stores: ReturnType<typeof open_session_stores>,
-	id: string,
-	age: number,
-) {
-	stores.history.save(w, id, [
-		{ role: 'user', text: `question ${id}` },
-		diff,
-	]);
-	stores.telemetry.record(w, id, 0, telemetry);
-	stores.telemetry.record_side(w, id, {
-		kind: 'naming',
-		started_at: 1,
-		ended_at: 2,
-		input_tokens: 1,
-		output_tokens: 1,
-		cache_read_tokens: 0,
-		cache_write_tokens: 0,
-		cost_usd: 0.01,
-	});
-	db.prepare(
-		'UPDATE sessions SET updated = ? WHERE workspace = ? AND id = ?',
-	).run(now - age * day, w, id);
-}
-
-function setup() {
-	const db = open_database(':memory:');
-
-	const stores = open_session_stores(
+const stores_for = (db: Database) =>
+	open_session_stores(
 		db,
 		() => false,
 		(t) => t,
 	);
 
-	return { db, stores };
+// Each session has one turn, an undoable edit and telemetry. Ages are in days.
+function setup(ages: Record<string, number>) {
+	const db = open_database(':memory:');
+	onTestFinished(() => db.close());
+	const stores = stores_for(db);
+	const { history } = stores;
+	const now = Date.now();
+
+	const updated = db.prepare(
+		'UPDATE sessions SET updated = ? WHERE workspace = ? AND id = ?',
+	);
+
+	for (const [id, age] of Object.entries(ages)) {
+		history.save(w, id, [
+			{ role: 'user', text: `question ${id}` },
+			diff,
+		]);
+		stores.telemetry.record(w, id, 0, telemetry);
+		stores.telemetry.record_side(w, id, {
+			kind: 'naming',
+			started_at: 1,
+			ended_at: 2,
+			input_tokens: 1,
+			output_tokens: 1,
+			cache_read_tokens: 0,
+			cache_write_tokens: 0,
+			cost_usd: 0.01,
+		});
+		updated.run(now - age * day, w, id);
+	}
+
+	function agent(parent: string, id: string, age: number) {
+		history.save_agent(w, parent, id, id, [
+			{ role: 'user', text: 'task' },
+		]);
+		updated.run(now - age * day, w, id);
+	}
+
+	function prune(retention: SessionRetention, ...open: string[]) {
+		const keep = open.map((id) => ({ workspace: w, id }));
+
+		return prune_sessions(db, stores, retention, keep, now);
+	}
+
+	return { db, stores, history, agent, prune };
 }
 
 const ids = (db: Database) =>
@@ -108,285 +123,155 @@ const rows = (db: Database, table: string) =>
 		.prepare<{ n: number }, []>(`SELECT count(*) AS n FROM ${table}`)
 		.get()!.n;
 
-test('the defaults delete no session and no undo data, however old', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'ancient', 5000);
-	save(db, stores, 'recent', 0);
-	const before = stores.history.load(w, 'ancient');
+test.each([0, -1, Number.NaN])(
+	'a retention of %s days keeps sessions and their undo data',
+	(days) => {
+		const { db, history, prune } = setup({
+			ancient: 5000,
+			recent: 0,
+		});
 
-	expect(
-		prune_sessions(
-			db,
-			stores,
-			{ session_days: 0, undo_days: 0 },
-			[],
-			now,
-		),
-	).toEqual({ sessions: 0, undo: 0 });
-	expect(ids(db)).toEqual(['ancient', 'recent']);
-	expect(stores.history.load(w, 'ancient')).toEqual(before);
-	expect(rows(db, 'turns')).toBe(2);
-	expect(rows(db, 'messages')).toBe(4);
-	expect(rows(db, 'model_requests')).toBe(2);
-});
+		const before = history.load(w, 'ancient');
+		expect(prune({ session_days: days, undo_days: days })).toEqual({
+			sessions: 0,
+			undo: 0,
+		});
+		expect(ids(db)).toEqual(['ancient', 'recent']);
+		expect(history.load(w, 'ancient')).toEqual(before);
+		expect(rows(db, 'turns')).toBe(2);
+		expect(rows(db, 'messages')).toBe(4);
+		expect(rows(db, 'model_requests')).toBe(2);
+	},
+);
 
-test('settings values that are not a positive number delete nothing', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'ancient', 5000);
+test('only sessions past the limit go with their turns, messages and telemetry', () => {
+	const { db, prune } = setup({ old: 91, fresh: 90 });
 
-	for (const days of [Number.NaN, -1, 0])
-		prune_sessions(
-			db,
-			stores,
-			{ session_days: days, undo_days: days },
-			[],
-			now,
-		);
+	const indexed = db.prepare<{ n: number }, [string]>(
+		'SELECT count(*) AS n FROM message_fts WHERE message_fts MATCH ?',
+	);
 
-	expect(ids(db)).toEqual(['ancient']);
-});
-
-test('a session past the limit goes with its turns, messages and telemetry', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'old', 100);
-	save(db, stores, 'fresh', 10);
-
-	expect(
-		prune_sessions(
-			db,
-			stores,
-			{ session_days: 90, undo_days: 0 },
-			[],
-			now,
-		),
-	).toEqual({ sessions: 1, undo: 0 });
+	expect(indexed.get('old')!.n).toBe(1);
+	expect(prune({ session_days: 90, undo_days: 0 })).toEqual({
+		sessions: 1,
+		undo: 0,
+	});
 	expect(ids(db)).toEqual(['fresh']);
 	expect(rows(db, 'turns')).toBe(1);
 	expect(rows(db, 'messages')).toBe(2);
 	expect(rows(db, 'model_requests')).toBe(1);
 	expect(rows(db, 'tool_calls')).toBe(1);
 	expect(rows(db, 'side_requests')).toBe(1);
-	expect(
-		db
-			.prepare<{ n: number }, []>(
-				"SELECT count(*) AS n FROM message_fts WHERE message_fts MATCH 'old'",
-			)
-			.get()!.n,
-	).toBe(0);
+	expect(indexed.get('old')!.n).toBe(0);
+	expect(indexed.get('fresh')!.n).toBe(1);
 });
 
-test('an open session is kept however old it is', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'open', 400);
-	save(db, stores, 'old', 400);
-
-	prune_sessions(
-		db,
-		stores,
-		{ session_days: 30, undo_days: 30 },
-		[{ workspace: w, id: 'open' }],
-		now,
-	);
-
+test('an open session keeps its telemetry and undo data however old it is', () => {
+	const { db, history, prune } = setup({ open: 400, old: 400 });
+	prune(month, 'open');
 	expect(ids(db)).toEqual(['open']);
 	expect(rows(db, 'model_requests')).toBe(1);
-	// Its undo data stays too.
-	expect(
-		stores.history.load(w, 'open')?.[1].changes?.[0],
-	).toMatchObject({
-		before: 'old',
-		after: 'new',
-	});
+	expect(history.load(w, 'open')?.[1]).toMatchObject(diff);
 });
 
-test('a session with a pinned widget is kept', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'pinned', 400);
-	save(db, stores, 'plain', 400);
-	stores.history.save_pins(w, 'pinned', [
+test('a pinned widget protects its session and undo data', () => {
+	const { db, history, prune } = setup({ pinned: 400, plain: 400 });
+	history.save_pins(w, 'pinned', [
 		{ source: 'git_status', args: {} },
 	]);
-	db.prepare('UPDATE sessions SET updated = ? WHERE id = ?').run(
-		now - 400 * day,
-		'pinned',
-	);
-
-	prune_sessions(
-		db,
-		stores,
-		{ session_days: 30, undo_days: 0 },
-		[],
-		now,
-	);
-
+	prune(month);
 	expect(ids(db)).toEqual(['pinned']);
+	expect(history.load(w, 'pinned')?.[1]).toMatchObject(diff);
 });
 
-test('a session is kept while one of its agents was used inside the limit, and agents go with their session', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'running', 400);
-	save(db, stores, 'gone', 400);
-	stores.history.save_agent(w, 'running', 'agent-a', 'a', [
-		{ role: 'user', text: 'task' },
-	]);
-	stores.history.save_agent(w, 'gone', 'agent-b', 'b', [
-		{ role: 'user', text: 'task' },
-	]);
+test('a recent agent keeps its coordinator, and expired agents go with theirs', () => {
+	const { db, stores, agent, prune } = setup({
+		running: 400,
+		gone: 400,
+	});
+
+	agent('running', 'agent-a', 30);
+	agent('gone', 'agent-b', 31);
 	stores.telemetry.record(w, 'agent-b', 0, telemetry);
-	// agent-a was saved just now; agent-b long ago.
-	db.prepare('UPDATE sessions SET updated = ? WHERE id = ?').run(
-		now - 400 * day,
-		'agent-b',
-	);
-	db.prepare('UPDATE sessions SET updated = ? WHERE id = ?').run(
-		now,
-		'agent-a',
-	);
-
-	prune_sessions(
-		db,
-		stores,
-		{ session_days: 30, undo_days: 0 },
-		[],
-		now,
-	);
-
+	prune({ session_days: 30, undo_days: 0 });
 	expect(ids(db)).toEqual(['agent-a', 'running']);
 	expect(rows(db, 'model_requests')).toBe(1);
 });
 
-test('an open agent keeps its coordinator', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'boss', 400);
-	stores.history.save_agent(w, 'boss', 'agent-a', 'a', [
-		{ role: 'user', text: 'task' },
-	]);
-	db.prepare('UPDATE sessions SET updated = ?').run(now - 400 * day);
-
-	prune_sessions(
-		db,
-		stores,
-		{ session_days: 30, undo_days: 0 },
-		[{ workspace: w, id: 'agent-a' }],
-		now,
-	);
-
+test('an open agent protects its coordinator and undo data', () => {
+	const { db, history, agent, prune } = setup({ boss: 400 });
+	agent('boss', 'agent-a', 400);
+	prune(month, 'agent-a');
 	expect(ids(db)).toEqual(['agent-a', 'boss']);
+	expect(history.load(w, 'boss')?.[1]).toMatchObject(diff);
 });
 
 test('undo data goes before the session, which stays and still reads', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'middle', 50);
-	save(db, stores, 'fresh', 1);
-
-	expect(
-		prune_sessions(
-			db,
-			stores,
-			{ session_days: 0, undo_days: 30 },
-			[],
-			now,
-		),
-	).toEqual({ sessions: 0, undo: 1 });
+	const { db, history, prune } = setup({ middle: 31, fresh: 30 });
+	expect(prune({ session_days: 0, undo_days: 30 })).toEqual({
+		sessions: 0,
+		undo: 1,
+	});
 	expect(ids(db)).toEqual(['fresh', 'middle']);
-	expect(stores.history.load(w, 'middle')?.[1]).toMatchObject({
+	expect(history.load(w, 'middle')?.[1]).toMatchObject({
 		text: 'done',
 		changes: [{ path: 'a.ts', status: 'applied', omitted: true }],
 	});
-	expect(
-		stores.history.load(w, 'fresh')?.[1].changes?.[0],
-	).toMatchObject({
-		before: 'old',
-		after: 'new',
-	});
+	expect(history.load(w, 'fresh')?.[1]).toMatchObject(diff);
 });
 
-test('a failing prune leaves the sessions as they were', () => {
-	const { db, stores } = setup();
-	save(db, stores, 'old', 100);
-	const { remove } = stores.history;
-	stores.history.remove = () => {
-		throw new Error('boom');
-	};
-
-	expect(() =>
-		prune_sessions(
-			db,
-			stores,
-			{ session_days: 30, undo_days: 0 },
-			[],
-			now,
-		),
-	).toThrow('boom');
+test('failed deletion rolls back telemetry too, and only startup swallows the error', () => {
+	const { db, stores, prune } = setup({ old: 100 });
+	db.exec(`CREATE TEMP TRIGGER fail_delete BEFORE DELETE ON sessions
+		BEGIN SELECT RAISE(ABORT, 'delete failed'); END`);
+	expect(() => prune(month)).toThrow('delete failed');
 	expect(ids(db)).toEqual(['old']);
 	expect(rows(db, 'model_requests')).toBe(1);
-	stores.history.remove = remove;
-	// The start-up prune swallows the same failure.
-	stores.history.remove = () => {
-		throw new Error('boom');
-	};
 
-	expect(() =>
-		prune_old_sessions(
-			db,
-			stores,
-			{ session_days: 30, undo_days: 0 },
-			[],
-		),
-	).not.toThrow();
+	const startup = () => prune_old_sessions(db, stores, month, []);
+	expect(startup).not.toThrow();
+	expect(ids(db)).toEqual(['old']);
+	expect(rows(db, 'model_requests')).toBe(1);
+	db.exec('DROP TRIGGER fail_delete');
+	startup();
+	expect(ids(db)).toEqual([]);
 });
 
 test('the report counts each kind and compacting makes the file smaller', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-storage-'));
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+	const file = join(dir, 'state.db');
+	using db = open_database(file);
+	const stores = stores_for(db);
 
-	try {
-		const file = join(dir, 'state.db');
-		using db = open_database(file);
-
-		const stores = open_session_stores(
-			db,
-			() => false,
-			(t) => t,
-		);
-
-		for (let i = 0; i < 40; i++) {
-			stores.history.save(w, `s${i}`, [
-				{ role: 'user', text: 'x'.repeat(20_000) },
-				{ role: 'assistant', text: 'y'.repeat(20_000) },
-			]);
-			stores.telemetry.record(w, `s${i}`, 0, telemetry);
-		}
-
-		const storage = storage_services(
-			db,
-			{ path: file, source: 'default' },
-			stores,
-		);
-
-		const report = storage.report();
-		expect(report.location).toEqual({
-			path: file,
-			source: 'default',
-		});
-		expect(report.rows).toContainEqual({
-			label: 'Sessions',
-			count: 40,
-		});
-		expect(report.rows).toContainEqual({
-			label: 'Messages',
-			count: 80,
-		});
-		expect(report.rows).toContainEqual({
-			label: 'Model requests',
-			count: 40,
-		});
-		expect(report.bytes).toBeGreaterThan(1_000_000);
-
-		db.exec('DELETE FROM sessions');
-		const { before, after } = storage.compact();
-		expect(after).toBeLessThan(before / 10);
-		expect(statSync(file).size).toBe(after);
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
+	for (let i = 0; i < 40; i++) {
+		stores.history.save(w, `s${i}`, [
+			{ role: 'user', text: 'x'.repeat(20_000) },
+			{ role: 'assistant', text: 'y'.repeat(20_000) },
+		]);
+		stores.telemetry.record(w, `s${i}`, 0, telemetry);
 	}
+
+	const location = { path: file, source: 'default' } as const;
+	const storage = storage_services(db, location, stores);
+	const report = storage.report();
+	expect(report.location).toEqual(location);
+	expect(report.rows).toContainEqual({
+		label: 'Sessions',
+		count: 40,
+	});
+	expect(report.rows).toContainEqual({
+		label: 'Messages',
+		count: 80,
+	});
+	expect(report.rows).toContainEqual({
+		label: 'Model requests',
+		count: 40,
+	});
+	expect(report.bytes).toBeGreaterThan(1_000_000);
+
+	db.exec('DELETE FROM sessions');
+	const { before, after } = storage.compact();
+	expect(after).toBeLessThan(before / 10);
+	expect(statSync(file).size).toBe(after);
 });
