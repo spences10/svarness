@@ -1,15 +1,52 @@
-/*
- * The colours are the app's themes (src/lib/server/themes.ts writes a
- * rule per theme on <html data-theme>). Everything here reads them.
- */
-:root {
+@import 'tailwindcss' source('../');
+@import 'tw-animate-css';
+
+/* Map shadcn's tokens to the active app palette from lib/server/themes.ts. */
+@theme inline {
+	--color-background: var(--bg);
+	--color-foreground: var(--text);
+	--color-card: var(--surface);
+	--color-card-foreground: var(--text);
+	--color-popover: var(--bg);
+	--color-popover-foreground: var(--text);
+	--color-primary: var(--accent);
+	--color-primary-foreground: var(--bg);
+	--color-secondary: var(--surface);
+	--color-secondary-foreground: var(--secondary);
+	--color-muted: var(--surface);
+	--color-muted-foreground: var(--muted);
+	--color-accent: var(--surface);
+	--color-accent-foreground: var(--link);
+	--color-destructive: var(--danger);
+	--color-border: var(--hairline);
+	--color-input: var(--border);
+	--color-ring: var(--accent);
+	--color-launcher: color-mix(in srgb, var(--surface) 40%, var(--bg));
+	--shadow-launcher:
+		0 0.6rem 0 -0.2rem var(--bg), 0 0.6rem 0 -0.14rem var(--hairline);
+	--background-image-dot-grid: radial-gradient(
+		var(--border) 0.9px,
+		transparent 1px
+	);
+	--color-link: var(--link);
+	--color-heading: var(--heading);
+	--color-code: var(--code);
+	--font-sans: var(--font-text);
+	--spacing-gutter: var(--gutter);
+	--container-page: var(--page-width);
+	--container-measure: var(--measure);
+	--radius-lg: var(--radius);
+}
+
+@theme {
 	--font-mono:
 		'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo,
 		monospace;
+}
+
+:root {
 	--font-text:
 		'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-	/* One cell of the terminal grid the page is laid out on. */
-	--cell: 0.5rem;
 	--measure: 68ch;
 	--radius: 0.75rem;
 	--header-height: 4rem;
@@ -20,83 +57,45 @@
 	--gutter: clamp(1rem, 4vw, 2.5rem);
 }
 
-*,
-*::before,
-*::after {
-	box-sizing: border-box;
-	/*
-	 * Smoother corners wherever a radius is set, as werkerai has them.
-	 * Browsers without corner-shape keep the plain round corner.
-	 */
-	corner-shape: squircle;
-}
+@layer base {
+	*,
+	*::before,
+	*::after {
+		@apply border-border;
+		corner-shape: squircle;
+	}
 
-html {
-	background: var(--bg);
-	color: var(--text);
-	-webkit-text-size-adjust: 100%;
-	scroll-padding-top: calc(var(--header-height) + 1rem);
-}
+	html {
+		@apply bg-background text-foreground font-sans;
+		scroll-padding-top: calc(var(--header-height) + 1rem);
+	}
 
-body {
-	margin: 0;
-	font-family: var(--font-text);
-	font-size: 1rem;
-	line-height: 1.6;
-	text-rendering: optimizeLegibility;
-}
+	body {
+		line-height: 1.6;
+		text-rendering: optimizeLegibility;
+	}
 
-h1,
-h2,
-h3,
-p,
-ul,
-ol,
-figure,
-pre {
-	margin: 0;
-}
+	a {
+		@apply text-link underline;
+		text-underline-offset: 0.2em;
+	}
 
-a {
-	color: var(--link);
-	text-underline-offset: 0.2em;
-}
-
-code,
-kbd,
-pre {
-	font-family: var(--font-mono);
-	font-size: 0.875em;
-}
-
-:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
-}
-
-::selection {
-	background: var(--accent);
-	color: var(--bg);
-}
-
-.visually-hidden:not(:focus):not(:active) {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-.skip {
-	position: absolute;
-	inset-block-start: 0.5rem;
-	inset-inline-start: 0.5rem;
-	z-index: 30;
-	padding: 0.5rem 0.75rem;
-	background: var(--surface);
-	color: var(--text);
-	border: 1px solid var(--accent);
+	code,
+	kbd,
+	pre {
+		@apply font-mono;
+		font-size: 0.875em;
+	}
+	button:not(:disabled),
+	summary {
+		cursor: pointer;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-ring;
+	}
+	::selection {
+		@apply bg-primary text-primary-foreground;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -108,139 +107,147 @@ pre {
 	}
 }
 
-/*
- * A doc rendered from markdown. The documents are plain elements with
- * no classes, so they are styled from here.
- */
-.prose {
-	max-width: var(--measure);
-	overflow-wrap: anywhere;
-	font-size: 1.0625rem;
-	line-height: 1.7;
+/* Markdown defaults sit below Tailwind utilities, including release notes. */
+@layer components {
+	.prose {
+		max-width: var(--measure);
+		overflow-wrap: anywhere;
+		font-size: 1.0625rem;
+		line-height: 1.7;
+	}
+
+	.prose > * + * {
+		margin-top: 1.1em;
+	}
+
+	.prose :is(h1, h2, h3) {
+		font-family: var(--font-mono);
+		color: var(--heading);
+		line-height: 1.25;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	.prose h1 {
+		font-size: 2rem;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	.prose h2 {
+		margin-top: 2.25em;
+		font-size: 1.375rem;
+		font-weight: 600;
+	}
+
+	.prose h3 {
+		margin-top: 1.75em;
+		font-size: 1.125rem;
+		font-weight: 600;
+	}
+
+	.prose h2 + *,
+	.prose h3 + * {
+		margin-top: 0.6em;
+	}
+
+	.prose strong {
+		font-weight: 650;
+	}
+
+	.prose :is(ul, ol) {
+		padding-left: 1.4em;
+	}
+
+	.prose ol {
+		list-style: decimal;
+	}
+	.prose ul {
+		list-style: disc;
+	}
+
+	.prose li + li {
+		margin-top: 0.35em;
+	}
+
+	.prose li::marker {
+		color: var(--list);
+	}
+
+	.prose :not(pre) > code {
+		padding: 0.1em 0.35em;
+		border-radius: 3px;
+		background: var(--surface);
+		color: var(--code);
+		font-size: 0.8125em;
+		overflow-wrap: anywhere;
+	}
+
+	.prose pre {
+		padding: 1rem 1.25rem;
+		overflow-x: auto;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		line-height: 1.6;
+	}
+
+	.prose summary {
+		cursor: pointer;
+		font: 500 0.9375rem/2 var(--font-mono);
+		color: var(--secondary);
+	}
+
+	.prose summary:hover {
+		color: var(--link);
+	}
+
+	.prose blockquote {
+		margin-inline: 0;
+		padding-left: 1em;
+		border-left: 2px solid var(--quote);
+		color: var(--muted);
+	}
+
+	.prose hr {
+		border: 0;
+		border-top: 1px solid var(--border);
+	}
+
+	/* A table wider than the column scrolls on its own. */
+	.prose table {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+		border-collapse: collapse;
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+
+	.prose :is(th, td) {
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px solid
+			color-mix(in srgb, var(--border) 50%, transparent);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.prose th {
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--muted);
+		border-bottom-color: var(--border);
+	}
+
+	/* A section a search opened the doc at, and the words it found. */
+	.prose [data-found] {
+		background: color-mix(in srgb, var(--warning) 8%, transparent);
+		box-shadow: -0.75rem 0 0
+			color-mix(in srgb, var(--warning) 8%, transparent);
+	}
 }
 
-.prose > * + * {
-	margin-top: 1.1em;
-}
-
-.prose :is(h1, h2, h3) {
-	font-family: var(--font-mono);
-	color: var(--heading);
-	line-height: 1.25;
-	scroll-margin-top: calc(var(--header-height) + 1rem);
-}
-
-.prose h1 {
-	font-size: 2rem;
-	font-weight: 600;
-	letter-spacing: -0.02em;
-}
-
-.prose h2 {
-	margin-top: 2.25em;
-	font-size: 1.375rem;
-	font-weight: 600;
-}
-
-.prose h3 {
-	margin-top: 1.75em;
-	font-size: 1.125rem;
-	font-weight: 600;
-}
-
-.prose h2 + *,
-.prose h3 + * {
-	margin-top: 0.6em;
-}
-
-.prose strong {
-	font-weight: 650;
-}
-
-.prose :is(ul, ol) {
-	padding-left: 1.4em;
-}
-
-.prose li + li {
-	margin-top: 0.35em;
-}
-
-.prose li::marker {
-	color: var(--list);
-}
-
-.prose :not(pre) > code {
-	padding: 0.1em 0.35em;
-	border-radius: 3px;
-	background: var(--surface);
-	color: var(--code);
-	font-size: 0.8125em;
-	overflow-wrap: anywhere;
-}
-
-.prose pre {
-	padding: 1rem 1.25rem;
-	overflow-x: auto;
-	border: 1px solid var(--border);
-	border-radius: var(--radius);
-	background: var(--surface);
-	line-height: 1.6;
-}
-
-.prose summary {
-	cursor: pointer;
-	font: 500 0.9375rem/2 var(--font-mono);
-	color: var(--secondary);
-}
-
-.prose summary:hover {
-	color: var(--link);
-}
-
-.prose blockquote {
-	margin-inline: 0;
-	padding-left: 1em;
-	border-left: 2px solid var(--quote);
-	color: var(--muted);
-}
-
-.prose hr {
-	border: 0;
-	border-top: 1px solid var(--border);
-}
-
-/* A table wider than the column scrolls on its own. */
-.prose table {
-	display: block;
-	max-width: 100%;
-	overflow-x: auto;
-	border-collapse: collapse;
-	font-size: 0.875rem;
-	line-height: 1.5;
-}
-
-.prose :is(th, td) {
-	padding: 0.5rem 0.75rem;
-	border-bottom: 1px solid
-		color-mix(in srgb, var(--border) 50%, transparent);
-	text-align: left;
-	vertical-align: top;
-}
-
-.prose th {
-	font-family: var(--font-mono);
-	font-size: 0.8125rem;
-	font-weight: 600;
-	color: var(--muted);
-	border-bottom-color: var(--border);
-}
-
-/* A section a search opened the doc at, and the words it found. */
-.prose [data-found] {
-	background: color-mix(in srgb, var(--warning) 8%, transparent);
-	box-shadow: -0.75rem 0 0
-		color-mix(in srgb, var(--warning) 8%, transparent);
-}
+@custom-variant commit (& a[href*='/commit/']);
 
 ::highlight(doc-search) {
 	background: color-mix(in srgb, var(--warning) 40%, transparent);

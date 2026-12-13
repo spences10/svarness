@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Input from '#lib/components/ui/input/input.svelte';
 	import { docs_copy } from '#lib/messaging.ts';
 	import { resolve } from '$app/paths';
 
@@ -12,12 +14,14 @@
 </script>
 
 <form
+	class="flex rounded-lg border border-input bg-card p-1.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/24"
 	role="search"
 	action={resolve('/docs/search')}
 	data-sveltekit-replacestate={onquery ? '' : undefined}
 	data-sveltekit-reset={onquery ? 'false' : undefined}
 >
-	<input
+	<Input
+		class="h-auto flex-1 border-0 p-2 font-mono placeholder:text-secondary-foreground focus-visible:ring-0"
 		id={onquery ? 'search' : 'docs-query'}
 		type="search"
 		name="q"
@@ -26,50 +30,10 @@
 		aria-label={copy.title}
 		oninput={(event) => onquery?.(event.currentTarget.value)}
 	/>
-	<button type="submit">{copy.submit}</button>
+	<Button
+		type="submit"
+		class="h-[42px] rounded-[calc(var(--radius)-0.25rem)] px-4 font-semibold hover:bg-heading"
+	>
+		{copy.submit}
+	</Button>
 </form>
-
-<style>
-	form {
-		display: flex;
-		padding: 0.375rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	form:focus-within {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px
-			color-mix(in srgb, var(--accent) 24%, transparent);
-	}
-
-	input {
-		flex: 1;
-		min-width: 0;
-		padding: 0.5rem;
-		border: 0;
-		background: transparent;
-		color: var(--text);
-		font: 1rem var(--font-mono);
-		outline: none;
-	}
-
-	input::placeholder {
-		color: var(--secondary);
-	}
-
-	button {
-		padding: 0.75rem 1rem;
-		border: 0;
-		border-radius: calc(var(--radius) - 0.25rem);
-		background: var(--accent);
-		color: var(--bg);
-		font: 600 0.875rem var(--font-mono);
-		cursor: pointer;
-	}
-
-	button:hover {
-		background: var(--heading);
-	}
-</style>

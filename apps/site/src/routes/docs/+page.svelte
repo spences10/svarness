@@ -20,150 +20,72 @@
 	path="/docs"
 />
 
-<div class="intro">
+<div
+	class="mt-3 mb-8 grid grid-cols-1 items-center gap-[clamp(1rem,3vw,2.5rem)] sm:grid-cols-2"
+>
 	<div>
-		<h1>{docs_copy.title}</h1>
-		<p>{docs_copy.description}</p>
+		<h1
+			class="text-[clamp(2.5rem,5vw,3.5rem)] font-bold leading-none tracking-[-0.045em] text-heading"
+		>
+			{docs_copy.title}
+		</h1>
+		<p
+			class="mt-3.5 max-w-[46ch] text-[1.125rem] text-secondary-foreground"
+		>
+			{docs_copy.description}
+		</p>
 	</div>
 	<SearchField />
 </div>
 
 {#if intro}
-	<nav class="guides" aria-label={intro.title}>
+	<nav
+		class="grid grid-cols-1 gap-[clamp(1rem,3vw,2.5rem)] sm:grid-cols-2"
+		aria-label={intro.title}
+	>
 		{#each intro.docs as doc (doc.slug)}
-			<a href={doc_path(doc.slug)}>
+			<a
+				class="rounded-lg border border-border bg-card p-[clamp(1.125rem,2.5vw,1.75rem)] text-secondary-foreground no-underline hover:border-primary"
+				href={doc_path(doc.slug)}
+			>
 				<strong
-					><span
-						><Icon
+					class="mb-2 flex items-center gap-3 text-[1.375rem] leading-[1.3] text-heading"
+				>
+					<span class="flex text-link">
+						<Icon
 							size={25}
 							name={doc.slug === 'examples' ? 'code' : 'terminal'}
-						/></span
-					>{doc.title}</strong
-				>
+						/>
+					</span>
+					{doc.title}
+				</strong>
 				{doc.description}
 			</a>
 		{/each}
 	</nav>
 {/if}
 
-<nav class="topics" aria-label={docs_copy.nav_label}>
+<nav
+	class="mt-[clamp(2rem,4vw,3rem)] grid grid-cols-1 gap-[clamp(1rem,3vw,2.5rem)] sm:grid-cols-2 min-[56rem]:grid-cols-3"
+	aria-label={docs_copy.nav_label}
+>
 	{#each topics as group (group.title)}
-		<section>
-			<h2>{group.title}</h2>
-			<ul>
+		<section class="border-t border-border pt-5">
+			<h2 class="font-mono text-base font-semibold text-heading">
+				{group.title}
+			</h2>
+			<ul class="mt-2">
 				{#each group.docs as doc (doc.slug)}
-					<li><a href={doc_path(doc.slug)}>{doc.title}</a></li>
+					<li>
+						<a
+							class="block py-2.5 text-foreground no-underline hover:text-link hover:underline sm:py-1.5"
+							href={doc_path(doc.slug)}
+						>
+							{doc.title}
+						</a>
+					</li>
 				{/each}
 			</ul>
 		</section>
 	{/each}
 </nav>
-
-<style>
-	.intro,
-	nav {
-		display: grid;
-		gap: clamp(1rem, 3vw, 2.5rem);
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.intro {
-		align-items: center;
-		margin-block: 0.75rem 2rem;
-	}
-
-	h1 {
-		color: var(--heading);
-		font-size: clamp(2.5rem, 5vw, 3.5rem);
-		line-height: 1;
-		letter-spacing: -0.045em;
-	}
-
-	p {
-		max-width: 46ch;
-		margin-top: 0.875rem;
-		font-size: 1.125rem;
-		color: var(--secondary);
-	}
-
-	a {
-		display: block;
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	.guides a {
-		padding: clamp(1.125rem, 2.5vw, 1.75rem);
-		border: var(--rule);
-		border-radius: var(--radius);
-		background: var(--surface);
-		color: var(--secondary);
-	}
-
-	.guides a:hover {
-		border-color: var(--accent);
-	}
-
-	strong {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 0.5rem;
-		font-size: 1.375rem;
-		line-height: 1.3;
-		color: var(--heading);
-	}
-
-	span {
-		display: flex;
-		color: var(--link);
-	}
-
-	.topics {
-		margin-top: clamp(2rem, 4vw, 3rem);
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-
-	section {
-		border-top: var(--rule);
-		padding-top: 1.25rem;
-	}
-
-	h2 {
-		font: 600 1rem/1.5 var(--font-mono);
-		color: var(--heading);
-	}
-
-	ul {
-		list-style: none;
-		padding: 0;
-		margin-top: 0.5rem;
-	}
-
-	li a {
-		padding-block: 0.375rem;
-	}
-
-	li a:hover {
-		text-decoration: underline;
-		color: var(--link);
-	}
-
-	@media (max-width: 56rem) {
-		.topics {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	@media (max-width: 40rem) {
-		.intro,
-		.guides,
-		.topics {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		li a {
-			padding-block: 0.625rem;
-		}
-	}
-</style>

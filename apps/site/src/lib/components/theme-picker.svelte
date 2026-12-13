@@ -1,4 +1,3 @@
-<!-- The app's themes as swatches; picking one re-colours the site. -->
 <script lang="ts">
 	import { chrome_copy } from '#lib/messaging.ts';
 	import type { SiteTheme } from '#lib/themes.ts';
@@ -14,76 +13,27 @@
 	} = $props();
 </script>
 
-<fieldset class="picker" title={chrome_copy.theme.hint}>
-	<legend class="visually-hidden">{chrome_copy.theme.label}</legend>
+<fieldset class="flex gap-0.5" title={chrome_copy.theme.hint}>
+	<legend class="sr-only">{chrome_copy.theme.label}</legend>
 	{#each themes as theme (theme.slug)}
 		<label
-			class="swatch"
+			class="relative grid h-10 w-[clamp(1.625rem,3.5vw,2rem)] cursor-pointer place-items-center"
 			title={theme.name}
-			style:--swatch-bg={theme.background}
-			style:--swatch-accent={theme.accent}
 		>
 			<input
+				class="peer absolute inset-0 size-full cursor-pointer opacity-0"
 				type="radio"
 				name="theme"
 				value={theme.slug}
 				checked={chosen === theme.slug}
 				onchange={() => pick(theme.slug)}
 			/>
-			<span class="visually-hidden">{theme.name}</span>
+			<span
+				class="size-4.5 rounded-[3px] border border-input outline-offset-2 peer-checked:outline-2 peer-checked:outline-primary peer-focus-visible:outline-2 peer-focus-visible:outline-foreground"
+				style:background="linear-gradient(135deg, {theme.background} 50%,
+				{theme.accent} 50%)"
+			></span>
+			<span class="sr-only">{theme.name}</span>
 		</label>
 	{/each}
 </fieldset>
-
-<style>
-	.picker {
-		display: flex;
-		gap: 0.125rem;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	.swatch {
-		position: relative;
-		display: grid;
-		place-items: center;
-		width: clamp(1.625rem, 3.5vw, 2rem);
-		height: 2.5rem;
-		cursor: pointer;
-	}
-
-	.swatch::before {
-		content: '';
-		width: 1.125rem;
-		height: 1.125rem;
-		border-radius: 3px;
-		border: 1px solid var(--border);
-		background: linear-gradient(
-			135deg,
-			var(--swatch-bg) 50%,
-			var(--swatch-accent) 50%
-		);
-		cursor: pointer;
-	}
-
-	.swatch:has(input:checked)::before {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-
-	.swatch:has(input:focus-visible)::before {
-		outline: 2px solid var(--text);
-		outline-offset: 2px;
-	}
-
-	input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-</style>

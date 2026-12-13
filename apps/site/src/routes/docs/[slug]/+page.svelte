@@ -4,6 +4,7 @@
 	import DocSidebar from '#lib/components/docs/sidebar.svelte';
 	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
 	import { highlight_search } from '#lib/docs/highlight.ts';
 	import {
 		doc_file,
@@ -34,6 +35,9 @@
 	const source = $derived(
 		`${site.repository}/blob/main/${doc_file(data.doc.slug)}`,
 	);
+
+	const panel_layout =
+		'top-[calc(var(--header-height)+1.5rem)] max-h-[calc(100dvh-var(--header-height)-3rem)] self-start overflow-y-auto p-1 [scrollbar-width:thin]';
 
 	let open = $state<'docs' | 'outline' | null>(null);
 
@@ -88,11 +92,20 @@
 	data={doc_data(data.doc)}
 />
 
-<div class="doc">
-	<div class="toggles">
+<div
+	class="grid grid-cols-1 gap-x-[clamp(2rem,3.5vw,3rem)] gap-y-5 min-[52rem]:grid-cols-[14rem_minmax(0,1fr)] min-[72rem]:grid-cols-[14rem_minmax(0,1fr)_13rem]"
+>
+	<div
+		class={[
+			'flex justify-between min-[72rem]:hidden',
+			!has_outline && 'min-[52rem]:hidden',
+		]}
+	>
 		{#each ['docs', 'outline'] as const as panel (panel)}
 			{#if panel === 'docs' || has_outline}
-				<button
+				<Button
+					variant="ghost"
+					class="group h-auto gap-2 rounded-none border-b border-border px-0 py-3 text-[0.8125rem] font-normal leading-[normal] text-foreground hover:bg-transparent hover:text-primary aria-expanded:text-primary min-[52rem]:aria-[controls=docs]:hidden"
 					type="button"
 					aria-expanded={open === panel}
 					aria-controls={panel}
@@ -101,24 +114,47 @@
 					{panel === 'docs'
 						? docs_copy.open_menu
 						: docs_copy.on_this_page}
-					<span><Icon name="disclose" size={16} /></span>
-				</button>
+					<span class="text-primary group-aria-expanded:rotate-180"
+						><Icon name="disclose" size={16} /></span
+					>
+				</Button>
 			{/if}
 		{/each}
 	</div>
-	<aside id="docs" class={{ open: open === 'docs' }}>
+	<aside
+		id="docs"
+		class={[
+			panel_layout,
+			'min-[52rem]:sticky min-[52rem]:max-[72rem]:row-[1/span_3]',
+			open !== 'docs' && 'max-[52rem]:hidden',
+		]}
+	>
 		<DocSidebar groups={data.groups} current={data.doc.slug} />
 	</aside>
 	{#if has_outline}
-		<aside id="outline" class={{ open: open === 'outline' }}>
+		<aside
+			id="outline"
+			class={[
+				panel_layout,
+				'min-[72rem]:sticky',
+				open !== 'outline' && 'max-[72rem]:hidden',
+			]}
+		>
 			{#key data.doc.slug}
 				<DocOutline headings={data.headings} />
 			{/key}
 		</aside>
 	{/if}
-	<div class="body">
-		<p class="path">
-			<a href={resolve('/docs')}>{docs_copy.index}</a>
+	<div
+		class="min-w-0 max-w-measure min-[72rem]:col-start-2 min-[72rem]:row-start-1"
+	>
+		<p
+			class="mb-4 flex flex-wrap gap-3 font-mono text-[0.8125rem]/[1.5] text-muted-foreground"
+		>
+			<a
+				class="text-inherit hover:text-primary"
+				href={resolve('/docs')}>{docs_copy.index}</a
+			>
 			{#if group}<span aria-hidden="true">/</span>{group.title}{/if}
 		</p>
 		{#key data.doc.slug}
@@ -130,139 +166,18 @@
 				<data.document />
 			</article>
 		{/key}
-		<p class="after">
-			<a href={source}>{docs_copy.source}</a>
-			<a href={markdown} data-sveltekit-reload>{docs_copy.markdown}</a
+		<p
+			class="mt-12 flex flex-wrap gap-6 border-t border-border pt-5 font-mono text-[0.8125rem]/[1.5] text-muted-foreground"
+		>
+			<a class="text-inherit hover:text-primary" href={source}
+				>{docs_copy.source}</a
+			>
+			<a
+				class="text-inherit hover:text-primary"
+				href={markdown}
+				data-sveltekit-reload>{docs_copy.markdown}</a
 			>
 		</p>
 		<DocPager groups={data.groups} current={data.doc.slug} />
 	</div>
 </div>
-
-<style>
-	.doc {
-		display: grid;
-		grid-template-columns: 14rem minmax(0, 1fr) 13rem;
-		column-gap: clamp(2rem, 3.5vw, 3rem);
-	}
-
-	.body {
-		grid-area: 1 / 2;
-		min-width: 0;
-		max-width: var(--measure);
-	}
-
-	aside {
-		position: sticky;
-		top: calc(var(--header-height) + 1.5rem);
-		align-self: start;
-		max-height: calc(100dvh - var(--header-height) - 3rem);
-		overflow-y: auto;
-		scrollbar-width: thin;
-		padding: 0.25rem;
-	}
-
-	.path,
-	.after {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		font: 0.8125rem/1.5 var(--font-mono);
-		color: var(--muted);
-	}
-
-	.path {
-		margin-bottom: 1rem;
-	}
-
-	.after {
-		gap: 1.5rem;
-		margin-top: 3rem;
-		padding-top: 1.25rem;
-		border-top: var(--rule);
-	}
-
-	a {
-		color: inherit;
-	}
-
-	a:hover {
-		color: var(--accent);
-	}
-
-	.toggles {
-		display: none;
-	}
-
-	@media (max-width: 72rem) {
-		.doc {
-			grid-template-columns: 14rem minmax(0, 1fr);
-			row-gap: 1.25rem;
-		}
-
-		#docs {
-			grid-row: 1 / span 3;
-		}
-
-		.body {
-			grid-area: auto;
-		}
-
-		.toggles:has([aria-controls='outline']) {
-			display: flex;
-		}
-
-		button {
-			padding: 0.75rem 0;
-			background: transparent;
-			color: var(--text);
-			border: 0;
-			border-bottom: var(--rule);
-			font: 0.8125rem var(--font-mono);
-			cursor: pointer;
-		}
-
-		button span,
-		button:hover,
-		button[aria-expanded='true'] {
-			color: var(--accent);
-		}
-
-		button[aria-expanded='true'] :global(svg) {
-			transform: rotate(180deg);
-		}
-
-		[aria-controls='docs'],
-		#outline:not(.open) {
-			display: none;
-		}
-
-		#outline {
-			position: static;
-		}
-	}
-
-	@media (max-width: 52rem) {
-		.doc {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.toggles {
-			display: flex;
-			justify-content: space-between;
-		}
-
-		[aria-controls='docs'] {
-			display: block;
-		}
-
-		#docs {
-			grid-row: auto;
-			position: static;
-		}
-
-		#docs:not(.open) {
-			display: none;
-		}
-	}
-</style>

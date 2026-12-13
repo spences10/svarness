@@ -12,77 +12,30 @@
 	let { args = '' }: Props = $props();
 
 	/** How a shell colours a word: the program, a flag, or plain. */
-	function kind_of(text: string, index: number) {
-		if (index === 0) return 'program';
+	function word_colour(text: string, index: number) {
+		if (index === 0) return 'text-(--syntax-function)';
 
-		if (text.startsWith('-')) return 'flag';
+		if (text.startsWith('-')) return 'text-(--syntax-keyword)';
 
-		return 'word';
+		return 'text-foreground';
 	}
 
 	const command = $derived(
 		launch_command(package_manager.current, args),
 	);
-
-	const words = $derived(
-		command
-			.split(' ')
-			.map((text, index) => ({ text, kind: kind_of(text, index) })),
-	);
 </script>
 
-<div class="line">
-	<span class="prompt" aria-hidden="true">$</span>
-	<code
-		>{#each words as word, index (index)}<span class={word.kind}
-				>{index ? ` ${word.text}` : word.text}</span
+<div
+	class="flex min-h-12 w-full items-center gap-3 rounded-lg border border-input/55 bg-background p-1.5 pl-4.5 font-mono text-[clamp(0.9375rem,1.35vw,1.0625rem)] max-[24rem]:gap-1.5 max-[24rem]:pl-2.5"
+>
+	<span class="text-link max-[24rem]:hidden" aria-hidden="true"
+		>$</span
+	>
+	<code class="flex-1 text-[1em] wrap-anywhere"
+		>{#each command.split(' ') as word, index (index)}<span
+				class={word_colour(word, index)}
+				>{index ? ` ${word}` : word}</span
 			>{/each}</code
 	>
 	<CopyButton value={command} />
 </div>
-
-<style>
-	.line {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		width: 100%;
-		min-height: 3rem;
-		padding: 0.375rem 0.375rem 0.375rem 1.125rem;
-		border: 1px solid
-			color-mix(in srgb, var(--border) 55%, transparent);
-		border-radius: var(--radius);
-		background: var(--bg);
-		font-family: var(--font-mono);
-		font-size: clamp(0.9375rem, 1.35vw, 1.0625rem);
-	}
-
-	.prompt {
-		color: var(--link);
-	}
-
-	.program {
-		color: var(--syntax-function);
-	}
-
-	.flag {
-		color: var(--syntax-keyword);
-	}
-
-	code {
-		flex: 1;
-		font-size: 1em;
-		color: var(--text);
-		overflow-wrap: anywhere;
-	}
-
-	@media (max-width: 24rem) {
-		.line {
-			padding-left: 0.625rem;
-			gap: 0.375rem;
-		}
-		.prompt {
-			display: none;
-		}
-	}
-</style>

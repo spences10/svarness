@@ -1,5 +1,4 @@
-<!-- One scene at a time. No iframe until the showcase is visible, and
-     no autoplay for visitors who prefer reduced motion. -->
+<!-- Only the selected demo mounts its frame. Reduced motion starts on the still. -->
 <script lang="ts">
 	import { doc_path } from '#lib/docs/links.ts';
 	import { landing_copy } from '#lib/messaging.ts';
@@ -16,9 +15,16 @@
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import Icon from './icon.svelte';
+	import Button from './ui/button/button.svelte';
+	import * as Tabs from './ui/tabs/index.ts';
 
 	const { demos, reel_controls: controls } = landing_copy;
-	let scene = $state(demos[0]);
+	let selected = $state<string>(demos[0].name);
+
+	const scene = $derived(
+		demos.find((demo) => demo.name === selected) ?? demos[0],
+	);
+
 	let theme = $state(default_theme);
 	let available = $state(0);
 	let width = $state(0);
@@ -54,10 +60,9 @@
 
 	afterNavigate(({ to }) => {
 		const name = to?.url.searchParams.get('demo');
-		const selected = demos.find((demo) => demo.name === name);
 
-		if (selected) {
-			scene = selected;
+		if (name && demos.some((demo) => demo.name === name)) {
+			selected = name;
 			chosen = null;
 		}
 	});
@@ -68,6 +73,11 @@
 		};
 
 		iframe?.contentWindow?.postMessage(message, location.origin);
+	}
+
+	function toggle() {
+		chosen = playing ? 'pause' : 'play';
+		playback();
 	}
 
 	function restart() {
@@ -107,7 +117,6 @@
 			if (fullscreen) await document.exitFullscreen();
 			else await showcase.requestFullscreen();
 		} catch {
-			// The embedding browser may forbid full screen.
 			can_expand = false;
 		}
 	}
@@ -118,264 +127,135 @@
 		(fullscreen = document.fullscreenElement === showcase)}
 />
 
-<figure id="showcase" bind:this={showcase}>
-	<div class="toolbar">
-		<fieldset>
-			<legend class="visually-hidden"
-				>{landing_copy.reel_label}</legend
-			>
-			{#each demos as demo (demo.name)}
-				<label>
-					<input
-						type="radio"
-						name="scene"
-						value={demo.name}
-						checked={scene.name === demo.name}
-						onchange={() => (scene = demo)}
-					/>
-					<span
-						><Icon
-							name={demo.name === 'showreel' ? 'code' : demo.name}
-						/>{demo.label}</span
-					>
-				</label>
-			{/each}
-		</fieldset>
-		<div class="controls">
-			<button
-				type="button"
-				aria-label={playing ? controls.pause : controls.play}
-				title={playing ? controls.pause : controls.play}
-				onclick={() => {
-					chosen = playing ? 'pause' : 'play';
-					playback();
-				}}
-			>
-				<Icon name={playing ? 'pause' : 'play'} size={20} />
-			</button>
-			<button
-				type="button"
-				aria-label={controls.replay}
-				title={controls.replay}
-				onclick={restart}
-			>
-				<Icon name="replay" size={20} />
-			</button>
-			{#if can_expand}
-				<button
-					type="button"
-					aria-label={fullscreen ? controls.shrink : controls.expand}
-					title={fullscreen ? controls.shrink : controls.expand}
-					onclick={expand}
-				>
-					<Icon name={fullscreen ? 'shrink' : 'expand'} size={20} />
-				</button>
-			{/if}
-		</div>
-	</div>
-	<div
-		class="stage"
-		bind:clientWidth={available}
-		{@attach watch_view}
+{#snippet control(
+	label: string,
+	icon: 'play' | 'pause' | 'replay' | 'shrink' | 'expand',
+	action: () => void,
+)}
+	<Button
+		variant="ghost"
+		size="icon"
+		class="hover:bg-background"
+		aria-label={label}
+		title={label}
+		onclick={action}
 	>
+		<Icon name={icon} size={20} />
+	</Button>
+{/snippet}
+
+<figure
+	id="showcase"
+	bind:this={showcase}
+	class={[
+		'overflow-hidden bg-background',
+		fullscreen ? 'flex flex-col' : 'mb-(--space) rounded-lg border',
+	]}
+>
+	<Tabs.Root bind:value={selected} class="h-full">
 		<div
-			class="screen"
-			bind:clientWidth={width}
-			style:--ratio={frame.width / frame.height}
+			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-card px-4 py-2.5 max-[44rem]:gap-2 max-[44rem]:p-2"
 		>
-			{#if still && width > 0 && !ready}
-				<img
-					src={still}
-					alt=""
-					width={frame.width}
-					height={frame.height}
-				/>
-			{/if}
-			{#if live}
-				{#key key}
-					<iframe
-						bind:this={iframe}
-						{src}
-						title={scene.caption}
-						tabindex="-1"
-						aria-hidden="true"
-						width={frame.width}
-						height={frame.height}
-						class={{ ready }}
-						style:transform="scale({width / frame.width})"
-						onload={() => {
-							loaded = key;
-							playback();
-						}}
-					></iframe>
-				{/key}
-			{/if}
+			<Tabs.List
+				aria-label={landing_copy.reel_label}
+				class="max-[44rem]:w-full max-[44rem]:justify-center"
+			>
+				{#each demos as demo (demo.name)}
+					<Tabs.Trigger
+						value={demo.name}
+						class="max-[44rem]:px-2 max-[44rem]:text-[0.8125rem] max-[55rem]:[&_svg]:hidden"
+					>
+						<Icon
+							name={demo.name === 'showreel' ? 'code' : demo.name}
+						/>{demo.label}
+					</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
+			<div class="ms-auto flex">
+				{@render control(
+					playing ? controls.pause : controls.play,
+					playing ? 'pause' : 'play',
+					toggle,
+				)}
+				{@render control(controls.replay, 'replay', restart)}
+				{#if can_expand}
+					{@render control(
+						fullscreen ? controls.shrink : controls.expand,
+						fullscreen ? 'shrink' : 'expand',
+						expand,
+					)}
+				{/if}
+			</div>
 		</div>
-	</div>
-	<figcaption>
+		<div
+			class={fullscreen
+				? 'grid flex-1 place-items-center [container-type:size]'
+				: ''}
+			bind:clientWidth={available}
+			{@attach watch_view}
+		>
+			{#each demos as demo (demo.name)}
+				<Tabs.Content value={demo.name}>
+					{#if selected === demo.name}
+						<div
+							class={[
+								'relative aspect-(--ratio) overflow-hidden',
+								fullscreen
+									? 'w-[min(100cqw,calc(100cqh*var(--ratio)))]'
+									: 'w-full',
+							]}
+							bind:clientWidth={width}
+							style:--ratio={frame.width / frame.height}
+						>
+							{#if still && width > 0 && (!live || !ready)}
+								<img
+									class="size-full"
+									src={still}
+									alt=""
+									width={frame.width}
+									height={frame.height}
+								/>
+							{/if}
+							{#if live}
+								{#key key}
+									<iframe
+										bind:this={iframe}
+										{src}
+										title={scene.caption}
+										tabindex="-1"
+										aria-hidden="true"
+										width={frame.width}
+										height={frame.height}
+										class={[
+											'pointer-events-none absolute inset-0 origin-top-left',
+											!ready && 'opacity-0',
+										]}
+										style:transform="scale({width / frame.width})"
+										onload={() => {
+											loaded = key;
+											playback();
+										}}
+									></iframe>
+								{/key}
+							{/if}
+						</div>
+					{/if}
+				</Tabs.Content>
+			{/each}
+		</div>
+	</Tabs.Root>
+	<figcaption
+		class={[
+			'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-5 py-4 text-secondary-foreground max-[44rem]:p-3.5',
+			fullscreen && 'max-[44rem]:hidden',
+		]}
+	>
 		<span
 			>{scene.caption}
 			<a href={doc_path(scene.doc)}>{scene.label} docs</a></span
 		>
-		<small>{landing_copy.reel_note}</small>
+		<small class="font-mono text-[0.8125rem] text-muted-foreground"
+			>{landing_copy.reel_note}</small
+		>
 	</figcaption>
 </figure>
-
-<style>
-	figure {
-		margin-bottom: var(--space);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius);
-		background: var(--bg);
-		overflow: hidden;
-	}
-	.toolbar,
-	fieldset,
-	.controls,
-	figcaption {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-	}
-	.toolbar,
-	figcaption {
-		justify-content: space-between;
-		padding: 0.625rem 1rem;
-		gap: 0.5rem 1rem;
-	}
-	.toolbar {
-		background: var(--surface);
-		border-bottom: 1px solid var(--hairline);
-	}
-	fieldset {
-		border: 0;
-		padding: 0;
-		gap: 0.25rem;
-		margin: 0;
-		min-width: 0;
-	}
-	label {
-		position: relative;
-		cursor: pointer;
-	}
-	input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-	label span {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-		padding: 0.625rem 0.875rem;
-		border-radius: 0.625rem;
-		font: 500 0.875rem var(--font-mono);
-		color: var(--secondary);
-	}
-	input:checked + span {
-		background: var(--bg);
-		color: var(--link);
-		box-shadow: inset 0 0 0 1px var(--link);
-	}
-	input:focus-visible + span {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-	button {
-		display: grid;
-		place-items: center;
-		width: 2.5rem;
-		height: 2.5rem;
-		border: none;
-		border-radius: 0.625rem;
-		background: transparent;
-		color: var(--text);
-		cursor: pointer;
-	}
-	button:hover,
-	label:hover span {
-		background: var(--bg);
-		color: var(--link);
-	}
-	@media (max-width: 55rem) {
-		label span :global(svg) {
-			display: none;
-		}
-	}
-	.screen {
-		aspect-ratio: var(--ratio);
-		position: relative;
-		overflow: hidden;
-		width: 100%;
-	}
-	img {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-	iframe {
-		position: absolute;
-		inset: 0;
-		border: 0;
-		transform-origin: 0 0;
-		pointer-events: none;
-		opacity: 0;
-	}
-	iframe.ready {
-		opacity: 1;
-	}
-	figcaption {
-		font-size: 1rem;
-		color: var(--secondary);
-		border-top: 1px solid var(--hairline);
-		padding: 1rem 1.25rem;
-	}
-	small {
-		font: 0.8125rem var(--font-mono);
-		color: var(--muted);
-	}
-	figure:fullscreen {
-		display: flex;
-		flex-direction: column;
-		border: 0;
-		border-radius: 0;
-	}
-	:fullscreen .stage {
-		display: grid;
-		place-items: center;
-		flex: 1;
-		container-type: size;
-	}
-	:fullscreen .screen {
-		width: min(100cqw, calc(100cqh * var(--ratio)));
-	}
-	@media (max-width: 44rem) {
-		.toolbar {
-			padding: 0.5rem;
-		}
-		fieldset {
-			display: contents;
-		}
-		label span {
-			padding: 0.625rem;
-			font-size: 0.8125rem;
-		}
-		.toolbar {
-			gap: 0.25rem;
-			justify-content: start;
-		}
-		.controls {
-			margin-left: auto;
-		}
-		figcaption {
-			padding: 0.875rem;
-		}
-		:fullscreen figcaption {
-			display: none;
-		}
-	}
-</style>

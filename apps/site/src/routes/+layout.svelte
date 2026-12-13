@@ -13,11 +13,13 @@
 <svelte:head>
 	<link rel="icon" href={brand.favicon} type="image/svg+xml" />
 	<link rel="apple-touch-icon" href={brand.apple_touch_icon} />
-	<!-- The app's themes: one rule per <html data-theme>. -->
-	{@html `<style>${data.theme_css}</style>`}
+	<link rel="stylesheet" href="/themes.css" />
 </svelte:head>
 
-<a class="skip visually-hidden" href="#content">{chrome_copy.skip}</a>
+<a
+	class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-30 focus:border focus:border-primary focus:bg-card focus:px-3 focus:py-2 focus:text-foreground"
+	href="#content">{chrome_copy.skip}</a
+>
 <SiteFrame themes={data.themes}>
 	{@render children()}
 </SiteFrame>

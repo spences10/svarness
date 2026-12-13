@@ -25,11 +25,16 @@
 
 <nav aria-label={docs_copy.nav_label}>
 	{#each groups as group (group.title)}
-		<h2>{group.title}</h2>
-		<ul>
+		<h2
+			class="mb-2 font-mono text-[0.8125rem] font-semibold text-heading not-first:mt-6"
+		>
+			{group.title}
+		</h2>
+		<ul class="border-s border-border">
 			{#each group.docs as doc (doc.slug)}
 				<li>
 					<a
+						class="-ms-px block border-s-2 border-transparent px-3 py-1.5 text-sm/[1.4] text-foreground no-underline hover:bg-primary/7 hover:text-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/7 aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[52rem]:py-3 max-[52rem]:text-base/[1.4]"
 						href={doc_path(doc.slug)}
 						aria-current={current === doc.slug ? 'page' : undefined}
 						{@attach current === doc.slug ? reveal : undefined}
@@ -41,52 +46,3 @@
 		</ul>
 	{/each}
 </nav>
-
-<style>
-	h2 {
-		margin-bottom: 0.5rem;
-		font-family: var(--font-mono);
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--heading);
-	}
-
-	ul {
-		padding: 0;
-		list-style: none;
-		border-inline-start: var(--rule);
-	}
-
-	ul + h2 {
-		margin-top: 1.5rem;
-	}
-
-	a {
-		display: block;
-		margin-inline-start: -1px;
-		padding: 0.375rem 0.75rem;
-		border-inline-start: 2px solid transparent;
-		font-size: 0.875rem;
-		line-height: 1.4;
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	a:hover,
-	a[aria-current] {
-		color: var(--accent);
-		background: color-mix(in srgb, var(--accent) 7%, transparent);
-	}
-
-	a[aria-current] {
-		font-weight: 600;
-		border-inline-start-color: var(--accent);
-	}
-
-	@media (max-width: 52rem) {
-		a {
-			padding-block: 0.75rem;
-			font-size: 1rem;
-		}
-	}
-</style>

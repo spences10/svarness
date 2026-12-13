@@ -60,25 +60,45 @@
 	path="/docs/search"
 />
 
-<div class="search">
-	<a class="index" href={resolve('/docs')}
-		><Icon name="previous" size={16} /> {docs_copy.index}</a
+<div class="mx-auto grid max-w-3xl grid-cols-1 gap-5">
+	<a
+		class="flex items-center justify-self-start gap-2 font-mono text-sm leading-[normal] text-secondary-foreground hover:text-link"
+		href={resolve('/docs')}
 	>
-	<h1>{copy.title}</h1>
+		<Icon name="previous" size={16} />
+		{docs_copy.index}
+	</a>
+	<h1
+		class="text-[clamp(2rem,4vw,2.75rem)] font-bold leading-[1.2] tracking-[-0.04em] text-heading"
+	>
+		{copy.title}
+	</h1>
 	<SearchField {query} onquery={(value) => (query = value)} />
-	<p class="summary" role="status">{summary}</p>
+	<p class="text-[0.9375rem] text-secondary-foreground" role="status">
+		{summary}
+	</p>
 	{#if !query.trim() && doc_search_sections.progress !== 'failed'}
-		<div class="suggestions">
+		<div class="flex flex-wrap gap-3">
 			{#each copy.suggestions as suggestion (suggestion)}
-				<a href={search_href(suggestion)}>{suggestion}</a>
+				<a
+					class="rounded-lg border border-border p-3 font-mono text-sm leading-[normal] text-link no-underline hover:border-primary hover:bg-card"
+					href={search_href(suggestion)}
+				>
+					{suggestion}
+				</a>
 			{/each}
 		</div>
 	{:else if hits.length}
 		<ol>
 			{#each hits.slice(0, most_hits) as { section, excerpt } (section.slug)}
 				<li>
-					<a href={section_href(section, query)}>
-						<strong>
+					<a
+						class="group block border-t border-border py-5 text-secondary-foreground no-underline"
+						href={section_href(section, query)}
+					>
+						<strong
+							class="mb-1.5 block font-mono text-base font-semibold text-heading group-hover:text-link group-hover:underline"
+						>
 							<Marked text={section.title} {query} />
 							{#if section.heading}
 								› <Marked text={section.heading} {query} />
@@ -91,76 +111,3 @@
 		</ol>
 	{/if}
 </div>
-
-<style>
-	.search {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.25rem;
-		max-width: 48rem;
-		margin-inline: auto;
-	}
-
-	.index {
-		justify-self: start;
-		font: 0.875rem var(--font-mono);
-		color: var(--secondary);
-	}
-
-	h1 {
-		font-size: clamp(2rem, 4vw, 2.75rem);
-		letter-spacing: -0.04em;
-		line-height: 1.2;
-		color: var(--heading);
-	}
-
-	.summary {
-		font-size: 0.9375rem;
-		color: var(--secondary);
-	}
-
-	.suggestions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-	}
-
-	.suggestions a {
-		padding: 0.75rem;
-		border: var(--rule);
-		border-radius: var(--radius);
-		font: 0.875rem var(--font-mono);
-		text-decoration: none;
-	}
-
-	.suggestions a:hover {
-		background: var(--surface);
-		border-color: var(--accent);
-	}
-
-	ol {
-		padding: 0;
-		list-style: none;
-	}
-
-	li a {
-		display: block;
-		padding-block: 1.25rem;
-		border-top: var(--rule);
-		color: var(--secondary);
-		text-decoration: none;
-	}
-
-	strong {
-		display: block;
-		margin-bottom: 0.375rem;
-		font: 600 1rem/1.5 var(--font-mono);
-		color: var(--heading);
-	}
-
-	li a:hover strong,
-	.index:hover {
-		color: var(--link);
-		text-decoration: underline;
-	}
-</style>

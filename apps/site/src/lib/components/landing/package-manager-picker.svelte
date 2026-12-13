@@ -11,81 +11,32 @@
 	);
 </script>
 
-<fieldset class="picker" style:--selected={selected}>
-	<legend class="visually-hidden">{landing_copy.manager_label}</legend
-	>
+<fieldset
+	class="inline-grid auto-cols-fr gap-(--gap) rounded-lg border border-input/55 p-0.75 font-mono text-[0.8125rem] [--gap:0.25rem] [--pill:calc(var(--radius)-0.1875rem)]"
+	style:--selected={selected}
+>
+	<legend class="sr-only">{landing_copy.manager_label}</legend>
+	<span
+		aria-hidden="true"
+		class="pointer-events-none col-start-1 row-start-1 translate-x-[calc(var(--selected)*(100%+var(--gap)))] rounded-(--pill) bg-card inset-ring inset-ring-primary transition-transform duration-220 ease-[cubic-bezier(0.22,1,0.36,1)]"
+	></span>
 	{#each launchers as manager, index (manager.id)}
-		<label class="option" style:grid-column={index + 1}>
+		<label
+			class="group relative row-start-1 cursor-pointer text-center"
+			style:grid-column={index + 1}
+		>
 			<input
+				class="peer absolute inset-0 size-full cursor-pointer opacity-0"
 				type="radio"
 				name="package-manager"
 				value={manager.id}
 				checked={package_manager.current === manager.id}
 				onchange={() => choose_package_manager(manager.id)}
 			/>
-			<span>{manager.id}</span>
+			<span
+				class="block rounded-(--pill) px-[clamp(0.3125rem,1.5vw,0.625rem)] py-1.5 text-muted-foreground transition-colors group-hover:text-foreground peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground"
+				>{manager.id}</span
+			>
 		</label>
 	{/each}
 </fieldset>
-
-<style>
-	.picker {
-		--gap: 0.25rem;
-		display: inline-grid;
-		grid-auto-columns: 1fr;
-		gap: var(--gap);
-		margin: 0;
-		padding: 0.1875rem;
-		border: 1px solid
-			color-mix(in srgb, var(--border) 55%, transparent);
-		border-radius: var(--radius);
-		font-family: var(--font-mono);
-		font-size: 0.8125rem;
-	}
-
-	.picker::before {
-		content: '';
-		grid-area: 1 / 1;
-		border-radius: calc(var(--radius) - 0.1875rem);
-		background: var(--surface);
-		box-shadow: inset 0 0 0 1px var(--accent);
-		transform: translateX(
-			calc(var(--selected) * (100% + var(--gap)))
-		);
-		transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-		pointer-events: none;
-	}
-
-	.option {
-		position: relative;
-		grid-row: 1;
-		text-align: center;
-	}
-
-	.option span {
-		display: block;
-		padding: 0.375rem clamp(0.3125rem, 1.5vw, 0.625rem);
-		border-radius: calc(var(--radius) - 0.1875rem);
-		color: var(--muted);
-		transition: color 150ms ease;
-		cursor: pointer;
-	}
-
-	.option:hover span,
-	input:checked + span {
-		color: var(--text);
-	}
-
-	input:focus-visible + span {
-		outline: 2px solid var(--text);
-		outline-offset: 2px;
-	}
-
-	input {
-		position: absolute;
-		inset: 0;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-</style>

@@ -34,12 +34,22 @@
 	}
 </script>
 
-<nav aria-labelledby="on-this-page" {@attach follow_headings}>
-	<h2 id="on-this-page">{docs_copy.on_this_page}</h2>
-	<ul>
+<nav
+	class="text-[0.8125rem]"
+	aria-labelledby="on-this-page"
+	{@attach follow_headings}
+>
+	<h2
+		id="on-this-page"
+		class="mb-3 font-mono text-[0.75rem] font-medium text-muted-foreground max-[72rem]:hidden"
+	>
+		{docs_copy.on_this_page}
+	</h2>
+	<ul class="border-s border-border">
 		{#each headings as heading (heading.id)}
-			<li class={{ nested: heading.depth > 2 }}>
+			<li class={{ 'ps-3': heading.depth > 2 }}>
 				<a
+					class="-ms-px block border-s-2 border-transparent py-1 ps-3 text-muted-foreground no-underline hover:text-foreground aria-[current=location]:border-primary aria-[current=location]:text-foreground max-[72rem]:py-2.5 max-[72rem]:text-[0.9375rem] max-[72rem]:text-foreground"
 					href={`#${heading.id}`}
 					aria-current={active === heading.id
 						? 'location'
@@ -51,58 +61,3 @@
 		{/each}
 	</ul>
 </nav>
-
-<style>
-	nav {
-		font-size: 0.8125rem;
-	}
-
-	h2 {
-		margin: 0 0 0.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		font-weight: 500;
-		color: var(--muted);
-	}
-
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		border-inline-start: var(--rule);
-	}
-
-	.nested {
-		padding-inline-start: 0.75rem;
-	}
-
-	a {
-		display: block;
-		margin-inline-start: -1px;
-		padding: 0.25rem 0 0.25rem 0.75rem;
-		border-inline-start: 2px solid transparent;
-		color: var(--muted);
-		text-decoration: none;
-	}
-
-	a:hover {
-		color: var(--text);
-	}
-
-	a[aria-current='location'] {
-		color: var(--text);
-		border-inline-start-color: var(--accent);
-	}
-
-	@media (max-width: 72rem) {
-		h2 {
-			display: none;
-		}
-
-		a {
-			padding-block: 0.625rem;
-			font-size: 0.9375rem;
-			color: var(--text);
-		}
-	}
-</style>

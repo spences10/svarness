@@ -17,67 +17,38 @@
 
 	const previous = $derived(docs[position - 1]);
 	const next = $derived(docs[position + 1]);
+
+	const link =
+		'rounded-lg border border-border px-4 py-3.5 font-semibold leading-[1.4] text-heading no-underline hover:border-primary hover:bg-card';
+
+	const label =
+		'mb-1.5 flex items-center gap-2 font-mono text-[0.8125rem] font-normal leading-[normal] text-primary';
 </script>
 
-<nav aria-label={docs_copy.adjacent}>
+<nav
+	class="mt-6 grid grid-cols-1 gap-3 min-[30rem]:grid-cols-2"
+	aria-label={docs_copy.adjacent}
+>
 	{#if previous}
-		<a href={doc_path(previous.slug)} rel="prev">
-			<span
-				><Icon name="previous" size={15} /> {docs_copy.previous}</span
-			>
+		<a class={link} href={doc_path(previous.slug)} rel="prev">
+			<span class={label}>
+				<Icon name="previous" size={15} />
+				{docs_copy.previous}
+			</span>
 			{previous.title}
 		</a>
 	{/if}
 	{#if next}
-		<a href={doc_path(next.slug)} rel="next">
-			<span>{docs_copy.next} <Icon name="next" size={15} /></span>
+		<a
+			class={[link, 'text-right min-[30rem]:col-start-2']}
+			href={doc_path(next.slug)}
+			rel="next"
+		>
+			<span class={[label, 'justify-end']}>
+				{docs_copy.next}
+				<Icon name="next" size={15} />
+			</span>
 			{next.title}
 		</a>
 	{/if}
 </nav>
-
-<style>
-	nav {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
-		margin-top: 1.5rem;
-	}
-
-	a {
-		padding: 0.875rem 1rem;
-		border: var(--rule);
-		border-radius: var(--radius);
-		color: var(--heading);
-		text-decoration: none;
-		font-weight: 600;
-		line-height: 1.4;
-	}
-
-	a:hover {
-		background: var(--surface);
-		border-color: var(--accent);
-	}
-
-	a[rel='next'] {
-		grid-column: 2;
-		text-align: right;
-	}
-
-	span {
-		display: block;
-		margin-bottom: 0.375rem;
-		font: 0.8125rem var(--font-mono);
-		color: var(--accent);
-	}
-
-	@media (max-width: 30rem) {
-		nav {
-			grid-template-columns: 1fr;
-		}
-
-		a[rel='next'] {
-			grid-column: 1;
-		}
-	}
-</style>

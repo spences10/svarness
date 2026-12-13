@@ -5,6 +5,7 @@
 </script>
 
 <svg
+	class="mb-5 block w-full max-w-100"
 	viewBox="0 0 320 112"
 	fill="none"
 	stroke-width="1.5"
@@ -149,12 +150,3 @@
 		<path stroke="var(--code)" stroke-width="2" d="M282 24v12" />
 	{/if}
 </svg>
-
-<style>
-	svg {
-		display: block;
-		width: 100%;
-		max-width: 25rem;
-		margin-bottom: 1.25rem;
-	}
-</style>

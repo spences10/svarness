@@ -18,26 +18,57 @@
 	path="/changelog"
 />
 
-<main>
-	<header>
-		<h1>{chrome_copy.changelog}</h1>
+<main
+	class="mx-auto max-w-5xl px-gutter py-[clamp(2rem,6vw,5rem)] font-mono text-sm/[1.5]"
+>
+	<header
+		class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2"
+	>
+		<h1
+			class="text-[clamp(2rem,5vw,3rem)] font-bold tracking-[-0.04em] text-heading"
+		>
+			{chrome_copy.changelog}
+		</h1>
 		<a href={`${site.repository}/releases`}>GitHub releases</a>
 	</header>
-	<nav aria-label="Jump to version">
+	<nav
+		class="-mx-1 flex gap-2 overflow-x-auto px-1 py-4"
+		aria-label="Jump to version"
+	>
 		{#each data.releases as release (release.version)}
-			<a href={`#v${release.version}`}>{release.version}</a>
+			<a
+				class="rounded-[0.4rem] bg-card px-[0.6rem] py-1 text-[0.8125rem] text-heading no-underline hover:text-primary"
+				href={`#v${release.version}`}
+			>
+				{release.version}
+			</a>
 		{/each}
 	</nav>
 
 	{#each data.releases as release, i (release.version)}
-		<article id={`v${release.version}`}>
-			<div class="version">
-				<h2>
-					<a href={`#v${release.version}`}>v{release.version}</a>
-					{#if i === 0}<span>Latest</span>{/if}
+		<article
+			class="group grid grid-cols-1 gap-4 border-t border-border py-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-6 md:py-10"
+			id={`v${release.version}`}
+		>
+			<div
+				class="flex flex-wrap items-center gap-x-4 gap-y-2 self-start text-muted-foreground md:sticky md:top-[calc(var(--header-height)+1.5rem)] md:block"
+			>
+				<h2
+					class="flex flex-wrap items-center gap-2.5 text-[1.5em] font-semibold"
+				>
+					<a
+						class="text-heading no-underline group-target:text-primary hover:text-primary"
+						href={`#v${release.version}`}>v{release.version}</a
+					>
+					{#if i === 0}
+						<span
+							class="rounded-[0.4rem] bg-card px-[0.6rem] py-1 text-[0.8125rem] text-primary"
+							>Latest</span
+						>
+					{/if}
 				</h2>
 				{#if release.date}
-					<time datetime={release.date}>
+					<time class="my-2 block" datetime={release.date}>
 						{date_format.format(new Date(release.date))}
 					</time>
 				{/if}
@@ -48,136 +79,12 @@
 					{chrome_copy.npm}
 				</a>
 			</div>
-			<div class="prose">
+			<div
+				class="prose font-sans [&_h3]:text-base [&_h3:first-child]:mt-[0.4rem] [&_li+li]:mt-3 commit:font-mono commit:text-[0.8125rem] commit:text-muted-foreground commit:no-underline commit:hover:text-link commit:hover:underline"
+			>
 				<!-- The server checks the rendered tags before publishing. -->
 				{@html release.html}
 			</div>
 		</article>
 	{/each}
 </main>
-
-<style>
-	main {
-		max-width: 64rem;
-		margin-inline: auto;
-		padding: clamp(2rem, 6vw, 5rem) var(--gutter);
-		font: 0.875rem/1.5 var(--font-mono);
-	}
-
-	header,
-	h2 {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.5rem 1rem;
-	}
-
-	header {
-		justify-content: space-between;
-	}
-
-	h1 {
-		color: var(--heading);
-		font-size: clamp(2rem, 5vw, 3rem);
-		letter-spacing: -0.04em;
-	}
-
-	nav {
-		display: flex;
-		gap: 0.5rem;
-		overflow-x: auto;
-		padding: 1rem 0.25rem;
-		margin-inline: -0.25rem;
-	}
-
-	nav a,
-	h2 span {
-		padding: 0.25rem 0.6rem;
-		border-radius: 0.4rem;
-		background: var(--surface);
-		font-size: 0.8125rem;
-	}
-
-	nav a,
-	h2 a {
-		color: var(--heading);
-		text-decoration: none;
-	}
-
-	nav a:hover,
-	h2 a:hover,
-	article:target h2 a,
-	h2 span {
-		color: var(--accent);
-	}
-
-	article {
-		display: grid;
-		grid-template-columns: 13rem minmax(0, 1fr);
-		gap: 1.5rem;
-		padding-block: 2.5rem;
-		border-top: 1px solid var(--hairline);
-	}
-
-	.version {
-		position: sticky;
-		top: calc(var(--header-height) + 1.5rem);
-		align-self: start;
-		color: var(--muted);
-	}
-
-	h2 {
-		align-items: center;
-		font-weight: 600;
-		gap: 0.625rem;
-	}
-
-	time {
-		display: block;
-		margin-block: 0.5rem;
-	}
-
-	.prose {
-		font-family: var(--font-text);
-		overflow-wrap: anywhere;
-	}
-
-	.prose :global(h3) {
-		font-size: 1rem;
-	}
-
-	.prose :global(h3:first-child) {
-		margin-top: 0.4rem;
-	}
-
-	.prose :global(li + li) {
-		margin-top: 0.75rem;
-	}
-
-	.prose :global(a[href*='/commit/']) {
-		color: var(--muted);
-		font: 0.8125rem var(--font-mono);
-		text-decoration: none;
-	}
-
-	.prose :global(a:hover) {
-		color: var(--link);
-		text-decoration: underline;
-	}
-
-	@media (max-width: 48rem) {
-		article {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 1rem;
-			padding-block: 1.5rem;
-		}
-
-		.version {
-			position: static;
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem 1rem;
-		}
-	}
-</style>

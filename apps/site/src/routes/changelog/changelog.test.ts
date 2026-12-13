@@ -18,7 +18,9 @@ it('renders every release in changelog order without Git tags', () => {
 
 	expect(versions.length).toBeGreaterThan(0);
 	expect(
-		[...body.matchAll(/<article id="v([^"]+)"/g)].map(([, v]) => v),
+		[...body.matchAll(/<article\b[^>]*\sid="v([^"]+)"/g)].map(
+			([, v]) => v,
+		),
 	).toEqual(versions);
 	expect(body).not.toContain('<time');
 	expect(body).toContain(`${site.npm}/v/${versions[0]}`);

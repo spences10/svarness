@@ -15,6 +15,7 @@
 	import Icon from './icon.svelte';
 	import Logo from './logo.svelte';
 	import ThemePicker from './theme-picker.svelte';
+	import Button from './ui/button/button.svelte';
 
 	let { themes }: { themes: readonly SiteTheme[] } = $props();
 	let palette: CommandPalette;
@@ -34,12 +35,21 @@
 	}
 </script>
 
-<header>
-	<div class="bar">
-		<a href={resolve('/')} class="home" aria-label={chrome_copy.home}
-			><Logo /></a
+<header
+	class="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-md"
+>
+	<div
+		class="mx-auto flex h-(--header-height) max-w-page items-center gap-[clamp(1rem,2.5vw,2.25rem)] px-gutter font-mono text-sm leading-[normal] font-medium whitespace-nowrap max-[42rem]:gap-3 max-[42rem]:text-[0.8125rem] max-[31rem]:gap-1 max-[22rem]:px-1.5"
+	>
+		<a
+			href={resolve('/')}
+			class="flex no-underline"
+			aria-label={chrome_copy.home}><Logo /></a
 		>
-		<nav aria-label={chrome_copy.nav_label}>
+		<nav
+			class="ms-auto flex items-center gap-[clamp(1rem,2.5vw,2.25rem)] max-[42rem]:gap-3 max-[22rem]:gap-2 [&_a]:py-2.5 [&_a]:text-secondary-foreground [&_a]:no-underline [&_a:hover]:text-foreground [&_a[aria-current]]:text-foreground [&_a[aria-current]]:inset-shadow-[0_-2px_var(--accent)]"
+			aria-label={chrome_copy.nav_label}
+		>
 			<a
 				href={resolve('/docs')}
 				aria-current={page.url.pathname.startsWith('/docs')
@@ -52,12 +62,14 @@
 					? 'page'
 					: undefined}>{chrome_copy.changelog}</a
 			>
-			<a class="github" href={site.repository}
+			<a class="max-[42rem]:hidden" href={site.repository}
 				>{chrome_copy.github} <Icon name="external" size={14} /></a
 			>
 		</nav>
-		<button
-			type="button"
+		<Button
+			variant="outline"
+			size="sm"
+			class="gap-2.5 bg-transparent font-normal max-[54rem]:border-0 max-[54rem]:px-2.5 max-[22rem]:px-1.25"
 			aria-label="Open command palette"
 			title="Search docs and commands"
 			aria-haspopup="dialog"
@@ -65,115 +77,13 @@
 			onclick={() => palette.show()}
 		>
 			<Icon name="search" />
-			<span>Search or run</span><kbd>{modifier} K</kbd>
-		</button>
+			<span class="max-[54rem]:hidden">Search or run</span>
+			<kbd
+				class="ms-4 rounded-md bg-card px-1.5 py-0.5 text-xs max-[54rem]:hidden"
+				>{modifier} K</kbd
+			>
+		</Button>
 		<ThemePicker {themes} {chosen} {pick} />
 	</div>
 </header>
 <CommandPalette bind:this={palette} {themes} {chosen} {pick} />
-
-<style>
-	header {
-		position: sticky;
-		top: 0;
-		z-index: 20;
-		background: color-mix(in srgb, var(--bg) 94%, transparent);
-		backdrop-filter: blur(10px);
-		border-bottom: 1px solid var(--hairline);
-	}
-	.bar,
-	nav,
-	button,
-	.home {
-		display: flex;
-		align-items: center;
-	}
-	.bar {
-		gap: clamp(1rem, 2.5vw, 2.25rem);
-		max-width: var(--page-width);
-		height: var(--header-height);
-		margin-inline: auto;
-		padding-inline: var(--gutter);
-		font: 500 0.875rem var(--font-mono);
-		white-space: nowrap;
-	}
-	a {
-		text-decoration: none;
-		color: var(--secondary);
-	}
-	a:hover,
-	a[aria-current] {
-		color: var(--text);
-	}
-	nav {
-		gap: clamp(1rem, 2.5vw, 2.25rem);
-		margin-inline-start: auto;
-	}
-	nav a {
-		padding-block: 0.6rem;
-	}
-	nav a[aria-current] {
-		box-shadow: inset 0 -2px var(--accent);
-	}
-	button {
-		gap: 0.625rem;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius);
-		font: 0.8125rem var(--font-mono);
-		color: var(--secondary);
-		background: transparent;
-		cursor: pointer;
-	}
-	button:hover {
-		border-color: var(--link);
-		color: var(--link);
-	}
-	kbd {
-		color: var(--secondary);
-		font-size: 0.75rem;
-		padding: 0.125rem 0.375rem;
-		border-radius: 0.375rem;
-		background: var(--surface);
-		margin-left: 1rem;
-	}
-	@media (max-width: 54rem) {
-		button span,
-		kbd {
-			display: none;
-		}
-		button {
-			padding: 0.625rem;
-			border: 0;
-		}
-	}
-	@media (max-width: 42rem) {
-		.github {
-			display: none;
-		}
-		.bar,
-		nav {
-			gap: 0.75rem;
-			font-size: 0.8125rem;
-		}
-	}
-	@media (max-width: 31rem) {
-		.home :global(.name) {
-			display: none;
-		}
-		.bar {
-			gap: 0.25rem;
-		}
-	}
-	@media (max-width: 22rem) {
-		.bar {
-			padding-inline: 0.375rem;
-		}
-		button {
-			padding-inline: 0.3125rem;
-		}
-		nav {
-			gap: 0.5rem;
-		}
-	}
-</style>

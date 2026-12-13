@@ -8,116 +8,42 @@
 	let { node }: { node: string } = $props();
 </script>
 
-<div class="launcher">
-	<div class="bar">
-		<span><Icon name="terminal" size={21} /> Run locally</span>
+{#snippet choice(title: string, note: string, args = '')}
+	<div class="px-(--inset) pt-[1.35rem] max-[30rem]:pt-4.5">
+		<h2 class="text-lg leading-[1.3] font-bold">{title}</h2>
+		<p
+			class="mt-1 mb-2.5 text-secondary-foreground max-[30rem]:text-[0.9375rem]"
+		>
+			{note}
+		</p>
+		<InstallLine {args} />
+	</div>
+{/snippet}
+
+<div
+	class="relative rounded-[1.25rem] border border-input/65 bg-launcher shadow-launcher [--inset:clamp(1rem,2vw,1.75rem)] max-[30rem]:[--inset:0.875rem]"
+>
+	<div
+		aria-hidden="true"
+		class="absolute inset-x-[max(-2rem,-3vw)] -inset-y-12 -z-10 bg-dot-grid bg-size-[14px_14px] bg-center opacity-50 mask-y-from-82% max-[30rem]:hidden"
+	></div>
+	<div
+		class="flex flex-wrap items-center justify-between gap-2.5 border-b border-border px-(--inset) py-3 font-mono text-sm leading-[normal] font-semibold max-[30rem]:text-[0.8125rem]"
+	>
+		<span
+			class="flex items-center gap-2.5 [&_svg]:text-link max-[22rem]:[&_svg]:hidden"
+			><Icon name="terminal" size={21} /> Run locally</span
+		>
 		<PackageManagerPicker />
 	</div>
-	<div class="choice">
-		<h2>{copy.demo}</h2>
-		<p>{copy.demo_note}</p>
-		<InstallLine args="--demo" />
-	</div>
-	<div class="choice">
-		<h2>{copy.run}</h2>
-		<p>{copy.run_note}</p>
-		<InstallLine />
-	</div>
-	<div class="requirement">
-		Requires <a href={doc_path('getting-started')}
-			>Node.js {node} or later</a
+	{@render choice(copy.demo, copy.demo_note, '--demo')}
+	{@render choice(copy.run, copy.run_note)}
+	<div
+		class="px-(--inset) py-5 font-mono text-[0.8125rem] leading-normal text-secondary-foreground max-[30rem]:py-4"
+	>
+		Requires <a
+			class="text-inherit hover:text-link"
+			href={doc_path('getting-started')}>Node.js {node} or later</a
 		>
 	</div>
 </div>
-
-<style>
-	.launcher {
-		--inset: clamp(1rem, 2vw, 1.75rem);
-		position: relative;
-		border: 1px solid
-			color-mix(in srgb, var(--border) 65%, transparent);
-		border-radius: 1.25rem;
-		background: color-mix(in srgb, var(--surface) 40%, var(--bg));
-		box-shadow:
-			0 0.6rem 0 -0.2rem var(--bg),
-			0 0.6rem 0 -0.14rem var(--hairline);
-	}
-	.launcher::before {
-		content: '';
-		position: absolute;
-		inset: -3rem max(-2rem, -3vw);
-		background: radial-gradient(var(--border) 0.9px, transparent 1px)
-			center / 14px 14px;
-		mask-image: linear-gradient(
-			transparent,
-			black 18%,
-			black 82%,
-			transparent
-		);
-		opacity: 0.5;
-		z-index: -1;
-	}
-	.bar,
-	.bar span {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-	}
-	.bar {
-		justify-content: space-between;
-		flex-wrap: wrap;
-		padding: 0.75rem var(--inset);
-		border-bottom: 1px solid var(--hairline);
-		font: 600 0.875rem var(--font-mono);
-	}
-	.bar :global(svg) {
-		color: var(--link);
-	}
-	.choice {
-		padding: 1.35rem var(--inset) 0;
-	}
-	h2 {
-		font-size: 1.125rem;
-		line-height: 1.3;
-	}
-	p {
-		color: var(--secondary);
-		margin: 0.25rem 0 0.625rem;
-	}
-	.requirement {
-		font: 0.8125rem/1.5 var(--font-mono);
-		padding: 1.25rem var(--inset);
-		color: var(--secondary);
-	}
-	.requirement a {
-		color: inherit;
-	}
-	.requirement a:hover {
-		color: var(--link);
-	}
-	@media (max-width: 30rem) {
-		.launcher {
-			--inset: 0.875rem;
-		}
-		.launcher::before {
-			display: none;
-		}
-		.bar {
-			font-size: 0.8125rem;
-		}
-		.choice {
-			padding-top: 1.125rem;
-		}
-		p {
-			font-size: 0.9375rem;
-		}
-		.requirement {
-			padding-block: 1rem;
-		}
-	}
-	@media (max-width: 22rem) {
-		.bar :global(svg) {
-			display: none;
-		}
-	}
-</style>
