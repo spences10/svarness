@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import { set_primitives } from '@svarness/ui';
+	import { get_primitives } from '@svarness/ui';
 	import SharedPicker from '@svarness/ui/command-picker.svelte';
 	import {
 		matching_options,
@@ -44,11 +44,7 @@
 		empty?: string;
 	} = $props();
 
-	const primitives = terminal_primitives();
-
-	set_primitives(primitives);
-
-	const { Input } = primitives;
+	const { Input } = get_primitives(terminal_primitives);
 
 	const dimensions = use_dimensions();
 	let filter = $state('');
@@ -133,6 +129,7 @@
 		/>
 	{/if}
 	<SharedPicker
+		animate_open={query === '/'}
 		options={visible}
 		selected={index - start}
 		{theme}

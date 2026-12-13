@@ -5,8 +5,9 @@ description: Every slash command, what it does and where it lives.
 
 # Slash commands
 
-Type `/` in the composer to filter. Tab completes without running;
-Enter runs. Registry and handlers:
+Type `/` in the composer to open the command list. The rows unfold
+unless [Reduce motion](settings.md) is on. Typing filters immediately.
+Tab completes without running; Enter runs. Registry and handlers:
 [packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts).
 
 While a reply runs, these commands wait until it ends and are then run

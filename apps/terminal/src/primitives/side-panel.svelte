@@ -2,6 +2,7 @@
 	import { scroll_options } from '@svarness/app/scroll-bar';
 	import { pin_layout } from '@svarness/app/widgets/pins';
 	import { get_primitives } from '@svarness/ui';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import type { Theme } from '@svarness/view';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
@@ -16,12 +17,14 @@
 	let {
 		theme,
 		onclose,
-		heading,
+		title,
+		footer,
 		children,
 	}: {
 		theme: Theme;
 		onclose: () => void;
-		heading: Snippet;
+		title: string;
+		footer: string;
 		children: Snippet<[number]>;
 	} = $props();
 
@@ -109,24 +112,21 @@
 	top={0}
 	{width}
 	height="100%"
-	paddingX={1}
-	border
-	borderColor={theme.border}
-	backgroundColor={theme.background}
 >
-	{@render heading()}
-	<scrollbox
-		flexGrow={1}
-		minHeight={1}
-		scrollX={false}
-		scrollbarOptions={scroll_options(theme, theme.background)}
-		{@attach (el) => {
-			scroll = el.renderable;
-		}}
-	>
-		<box flexShrink={0} onMouseScroll={wheel}>
-			<!-- Two borders, two padding cells and the scrollbar. -->
-			{@render children(Math.max(1, width - 5))}
-		</box>
-	</scrollbox>
+	<PickerFrame {title} {theme} {width} height="100%" {footer}>
+		<scrollbox
+			flexGrow={1}
+			minHeight={1}
+			scrollX={false}
+			scrollbarOptions={scroll_options(theme)}
+			{@attach (el) => {
+				scroll = el.renderable;
+			}}
+		>
+			<box flexShrink={0} onMouseScroll={wheel}>
+				<!-- Two borders, four padding cells and the scrollbar. -->
+				{@render children(Math.max(1, width - 7))}
+			</box>
+		</scrollbox>
+	</PickerFrame>
 </box>
