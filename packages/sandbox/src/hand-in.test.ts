@@ -21,25 +21,22 @@ import {
 	test,
 } from 'vite-plus/test';
 import { commit_index, run_git } from './git.ts';
-import { init_repo, put } from './testing/repo.ts';
 import { hand_back, return_changes } from './hand-back.ts';
 import { hand_in, type HandIn } from './hand-in.ts';
 import { create_sandbox_runner } from './runner.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
+import { init_repo, put } from './testing/repo.ts';
 import { create_sandbox_tools } from './tools.ts';
 import type { Sandbox } from './types.ts';
 
 const env_text = 'KEY=in-the-repository\n';
 const outside_text = 'outside the repository, never sent';
 const base = await mkdtemp(join(tmpdir(), 'svarness-hand-in-'));
-const repo = join(base, 'repo');
 const outside = join(base, 'outside.txt');
 const signal = new AbortController().signal;
 
 // Longer than a tar header holds, and not ASCII.
 const long_name = `deep/${'ü'.repeat(40)}/${'n'.repeat(90)}.md`;
-
-const write = (path: string, text: string) => put(repo, path, text);
 
 // Every file under `dir`, symlinks not followed, as path → contents.
 async function walk(
@@ -63,13 +60,19 @@ async function walk(
 	return found;
 }
 
-const user_state = async () => ({
+const user_state = async (repo: string) => ({
 	status: await run_git(repo, ['status', '--porcelain=v1', '-z']),
 	index: await readFile(join(repo, '.git', 'index')),
 	head: await run_git(repo, ['rev-parse', 'HEAD']),
 });
 
-beforeAll(async () => {
+beforeAll(() => writeFile(outside, outside_text));
+
+afterAll(() => rm(base, { recursive: true, force: true }));
+
+async function checkout() {
+	const repo = await mkdtemp(join(base, 'repo-'));
+	const write = (path: string, text: string) => put(repo, path, text);
 	await init_repo(repo);
 
 	await write('.gitignore', 'dist/\n');
@@ -95,7 +98,6 @@ beforeAll(async () => {
 	// Ignored.
 	await write('dist/out.js', 'built\n');
 	// Symlinks, to a file in the repository and to one outside it.
-	await writeFile(outside, outside_text);
 	await symlink('.env', join(repo, 'env-link'));
 	await symlink(outside, join(repo, 'deep/outside-link'));
 	// A second name for a file.
@@ -103,21 +105,35 @@ beforeAll(async () => {
 	// A tracked path that is no longer a regular file.
 	await rm(join(repo, 'was-file.txt'));
 	execFileSync('mkfifo', [join(repo, 'was-file.txt')]);
-});
 
-afterAll(() => rm(base, { recursive: true, force: true }));
+	return repo;
+}
+
+async function handoff(
+	repo: string,
+	name: string,
+	transfer: 'api' | 'shell' = 'api',
+) {
+	const sandbox = await create_offline_test_provider({
+		folder: await mkdtemp(join(base, 'sandboxes-')),
+		transfer,
+	}).open(name);
+
+	const input = { repo, sandbox, name, signal };
+
+	return { ...input, hand_in: await hand_in(input) };
+}
 
 describe('hand-in', () => {
+	let repo: string;
 	let sandbox: Sandbox;
 	let handed: HandIn;
 	let before: Awaited<ReturnType<typeof user_state>>;
 
 	beforeAll(async () => {
-		before = await user_state();
-		sandbox = await create_offline_test_provider({
-			folder: join(base, 'sandboxes'),
-		}).open('alpha');
-		handed = await hand_in({ repo, sandbox, name: 'alpha', signal });
+		repo = await checkout();
+		before = await user_state(repo);
+		({ sandbox, hand_in: handed } = await handoff(repo, 'alpha'));
 	});
 
 	test('uploads tracked and untracked files with uncommitted changes', async () => {
@@ -196,9 +212,11 @@ describe('hand-in', () => {
 			'Test <test@example.com> / Test <test@example.com>',
 		);
 
-		// What an agent's own `git commit` in the sandbox would use.
-		const own = await sandbox.shell(
-			'git commit -q --allow-empty -m x && git log -1 --format=%ae && git reset -q --hard HEAD^',
+		// Keep the shared baseline untouched when the agent makes a commit.
+		const { sandbox: agent } = await handoff(repo, 'identity');
+
+		const own = await agent.shell(
+			'git commit -q --allow-empty -m x && git log -1 --format=%ae',
 		);
 
 		expect(own.stdout.trim()).toBe('test@example.com');
@@ -235,15 +253,22 @@ describe('hand-in', () => {
 	});
 
 	test('leaves the user checkout and index alone', async () => {
-		expect(await user_state()).toEqual(before);
+		expect(await user_state(repo)).toEqual(before);
 	});
+});
 
-	describe('hand-back', () => {
-		test('a rejected patch removes the temporary index and its folder', async () => {
-			let folder = '';
+describe('hand-back', () => {
+	test('a rejected patch removes the temporary index and its folder', async () => {
+		const repo = await checkout();
+		const before = await user_state(repo);
+		let folder = '';
 
-			await expect(
-				commit_index(repo, handed.base, 'bad patch', async (env) => {
+		await expect(
+			commit_index(
+				repo,
+				before.head.trim(),
+				'bad patch',
+				async (env) => {
 					folder = dirname(env.GIT_INDEX_FILE);
 					expect((await lstat(env.GIT_INDEX_FILE)).isFile()).toBe(
 						true,
@@ -252,151 +277,138 @@ describe('hand-in', () => {
 						env,
 						input: 'not a patch',
 					});
-				}),
-			).rejects.toThrow('git apply failed');
-			await expect(lstat(folder)).rejects.toMatchObject({
-				code: 'ENOENT',
-			});
-			expect(await user_state()).toEqual(before);
-		});
-
-		test('a failed diff identifies the step, exit code and Git error', async () => {
-			await expect(
-				hand_back({
-					repo,
-					sandbox,
-					hand_in: { ...handed, baseline: 'missing-ref' },
-					name: 'alpha',
-				}),
-			).rejects.toThrow(
-				/could not make the diff \(exit \d+\): .*missing-ref/,
-			);
-		});
-
-		test('brings the agent changes back on agents/<name>', async () => {
-			const tools = create_sandbox_tools(sandbox);
-			const runner = create_sandbox_runner(sandbox);
-
-			await tools.writer.write(
-				'README.md',
-				'readme, edited\n',
-				'by agent\n',
-				signal,
-			);
-			await tools.writer.write('src/new.ts', null, 'new\n', signal);
-			await runner.run(
-				'rm src/app.ts && printf "\\0\\1\\377" > bin.dat && mkdir -p dist && echo x > dist/ignored.js',
-				{
-					timeout_ms: 5000,
-					signal,
-					on_output: () => {},
 				},
-			);
+			),
+		).rejects.toThrow('git apply failed');
+		await expect(lstat(folder)).rejects.toMatchObject({
+			code: 'ENOENT',
+		});
+		expect(await user_state(repo)).toEqual(before);
+	});
 
-			const back = await hand_back({
-				repo,
-				sandbox,
-				hand_in: handed,
-				name: 'alpha',
+	test('a failed diff identifies the step, exit code and Git error', async () => {
+		const input = await handoff(await checkout(), 'alpha');
+		await expect(
+			hand_back({
+				...input,
+				hand_in: { ...input.hand_in, baseline: 'missing-ref' },
+			}),
+		).rejects.toThrow(
+			/could not make the diff \(exit \d+\): .*missing-ref/,
+		);
+	});
+
+	test('brings the agent changes back on agents/<name>', async () => {
+		const repo = await checkout();
+		const before = await user_state(repo);
+		const input = await handoff(repo, 'alpha');
+		const { sandbox, hand_in: handed } = input;
+		const tools = create_sandbox_tools(sandbox);
+		const runner = create_sandbox_runner(sandbox);
+
+		await tools.writer.write(
+			'README.md',
+			'readme, edited\n',
+			'by agent\n',
+			signal,
+		);
+		await tools.writer.write('src/new.ts', null, 'new\n', signal);
+		await runner.run(
+			'rm src/app.ts && printf "\\0\\1\\377" > bin.dat && mkdir -p dist && echo x > dist/ignored.js',
+			{
+				timeout_ms: 5000,
 				signal,
-			});
+				on_output: () => {},
+			},
+		);
 
-			expect(back.branch).toBe('agents/alpha');
-			expect(back.changed).toBe(true);
-			expect(
-				(
-					await run_git(repo, [
-						'log',
-						'-1',
-						'--format=%an <%ae> / %cn <%ce>',
-						'agents/alpha',
-					])
-				).trim(),
-			).toBe('Test <test@example.com> / Test <test@example.com>');
-			expect(
-				(await run_git(repo, ['rev-parse', 'agents/alpha^'])).trim(),
-			).toBe(handed.base);
-			expect(
+		const back = await hand_back(input);
+
+		expect(back.branch).toBe('agents/alpha');
+		expect(back.changed).toBe(true);
+		expect(
+			(
 				await run_git(repo, [
-					'diff',
-					'--name-status',
-					handed.base,
+					'log',
+					'-1',
+					'--format=%an <%ae> / %cn <%ce>',
 					'agents/alpha',
-				]),
-			).toBe(
-				'M\tREADME.md\nA\tbin.dat\nD\tsrc/app.ts\nA\tsrc/new.ts\n',
-			);
-			expect(
-				await run_git(repo, ['show', 'agents/alpha:README.md']),
-			).toBe('by agent\n');
-			expect(
-				execFileSync('git', ['show', 'agents/alpha:bin.dat'], {
-					cwd: repo,
-				}),
-			).toEqual(Buffer.from([0, 1, 255]));
-			expect(await user_state()).toEqual(before);
+				])
+			).trim(),
+		).toBe('Test <test@example.com> / Test <test@example.com>');
+		expect(
+			(await run_git(repo, ['rev-parse', 'agents/alpha^'])).trim(),
+		).toBe(handed.base);
+		expect(
+			await run_git(repo, [
+				'diff',
+				'--name-status',
+				handed.base,
+				'agents/alpha',
+			]),
+		).toBe(
+			'M\tREADME.md\nA\tbin.dat\nD\tsrc/app.ts\nA\tsrc/new.ts\n',
+		);
+		expect(
+			await run_git(repo, ['show', 'agents/alpha:README.md']),
+		).toBe('by agent\n');
+		expect(
+			execFileSync('git', ['show', 'agents/alpha:bin.dat'], {
+				cwd: repo,
+			}),
+		).toEqual(Buffer.from([0, 1, 255]));
+		expect(await user_state(repo)).toEqual(before);
+	});
+
+	test('a failed hand-back keeps the sandbox and says why', async () => {
+		const repo = await checkout();
+		const input = await handoff(repo, 'alpha');
+		await put(input.sandbox.root, 'work.txt', 'keep me\n');
+		await run_git(repo, ['branch', 'agents/alpha']);
+		const head = await run_git(repo, ['rev-parse', 'HEAD']);
+
+		const result = await return_changes(input);
+		expect(result).toMatchObject({
+			ok: false,
+			error: expect.stringContaining('agents/alpha'),
 		});
+		expect(await run_git(repo, ['rev-parse', 'agents/alpha'])).toBe(
+			head,
+		);
+		expect(
+			await readFile(join(input.sandbox.root, 'work.txt'), 'utf8'),
+		).toBe('keep me\n');
+	});
 
-		test('a failed hand-back keeps the sandbox and says why', async () => {
-			const result = await return_changes({
-				repo,
-				sandbox,
-				hand_in: handed,
-				name: 'alpha',
-				signal,
-			});
+	test('the sandbox is deleted once the branch exists', async () => {
+		const repo = await checkout();
+		const before = await user_state(repo);
+		const input = await handoff(repo, 'beta');
+		await put(input.sandbox.root, 'work.txt', 'returned\n');
 
-			expect(result.ok).toBe(false);
-			expect(result.ok || result.error).toContain('agents/alpha');
-			expect((await lstat(sandbox.root)).isDirectory()).toBe(true);
+		const result = await return_changes(input);
+		expect(result).toMatchObject({
+			ok: true,
+			branch: 'agents/beta',
+			changed: true,
 		});
-
-		test('the sandbox is deleted once the branch exists', async () => {
-			const result = await return_changes({
-				repo,
-				sandbox,
-				hand_in: handed,
-				name: 'beta',
-				signal,
-			});
-
-			expect(result).toMatchObject({
-				ok: true,
-				branch: 'agents/beta',
-				changed: true,
-			});
-			expect(await lstat(sandbox.root).catch(() => 'gone')).toBe(
-				'gone',
-			);
-			expect(await user_state()).toEqual(before);
+		expect(
+			await run_git(repo, ['show', 'agents/beta:work.txt']),
+		).toBe('returned\n');
+		await expect(lstat(input.sandbox.root)).rejects.toMatchObject({
+			code: 'ENOENT',
 		});
+		expect(await user_state(repo)).toEqual(before);
 	});
 });
 
 test('no changes: the branch is the base', async () => {
-	const sandbox = await create_offline_test_provider({
-		folder: join(base, 'shell'),
-		transfer: 'shell',
-	}).open('gamma');
-
-	const handed = await hand_in({
-		repo,
-		sandbox,
-		name: 'gamma',
-		signal,
-	});
-
-	const back = await hand_back({
-		repo,
-		sandbox,
-		hand_in: handed,
-		name: 'gamma',
-		signal,
-	});
+	const input = await handoff(await checkout(), 'gamma', 'shell');
+	const back = await hand_back(input);
 
 	expect(back).toEqual({
 		branch: 'agents/gamma',
-		commit: handed.base,
+		commit: input.hand_in.base,
 		changed: false,
 	});
 });
@@ -426,16 +438,7 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 		// Uncommitted, so the sandbox makes a baseline commit of its own.
 		await writeFile(join(bare, 'b.txt'), 'b\n');
 
-		const sandbox = await create_offline_test_provider({
-			folder: join(base, 'bare-sandboxes'),
-		}).open('delta');
-
-		const handed = await hand_in({
-			repo: bare,
-			sandbox,
-			name: 'delta',
-			signal,
-		});
+		const { sandbox, hand_in: handed } = await handoff(bare, 'delta');
 
 		expect(handed.note).toMatch(/svarness@localhost/);
 
