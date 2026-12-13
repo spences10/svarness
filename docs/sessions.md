@@ -8,13 +8,14 @@ description:
 
 ## Messages between live sessions
 
-Start two live svarness processes in the same workspace and ask one to
-find the other. `session_list` returns the current session IDs and
-names of responding peers, not saved history. Names need not be
-unique. `session_send` takes the recipient ID and a question or reply;
-its receipt means the other session accepted the message, not that
-anyone read or answered it. If a connection is lost before the
-receipt, delivery is not confirmed.
+Start two live svarness processes under your account on the same
+machine and ask one to find the other. `session_list` returns each
+responding session’s ID, display name and workspace path, including
+sessions in other repositories. It does not search saved history.
+Names need not be unique. `session_send` takes the recipient ID and a
+question or reply. Its receipt means the other session accepted the
+message, not that anyone read or answered it. If a connection is lost
+before the receipt, delivery is not confirmed.
 
 Click the unread peer count below the conversation in the terminal or
 browser twin to read messages as plain text. Opening the row does not
@@ -28,8 +29,9 @@ settings.
 
 Inboxes stay in memory, keyed by session ID across `/new` and
 `/resume` in the same process. `/reload` and quit close them.
-Discovery uses private, same-user Unix sockets scoped to the
-workspace’s real path; it is not available in the offline demo. See
+Discovery uses a private Unix socket directory per user, not per
+workspace. It is not available in the offline demo. See
+[peer-sockets.ts](../packages/local/src/peer-sockets.ts),
 [peer-channel.ts](../packages/local/src/peer-channel.ts) and
 [peer-inbox.svelte.ts](../packages/team/src/peer-inbox.svelte.ts).
 

@@ -1,5 +1,9 @@
 // A live conversation's history ID is its address; its title is only a label.
-export type SessionPeer = { id: string; name: string };
+export type SessionPeer = {
+	id: string;
+	name: string;
+	workspace: string;
+};
 
 export type PeerLetter = {
 	from: SessionPeer;

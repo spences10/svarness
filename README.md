@@ -90,7 +90,7 @@ Each line links to the page that describes it.
 - Queued and steering messages while a reply runs:
   [queue](docs/queue.md).
 - Thinking blocks and levels: [thinking](docs/thinking.md).
-- Messages between live sessions in one workspace, saved sessions and
+- Messages between live sessions across workspaces, saved sessions and
   history: [sessions](docs/sessions.md).
 - Usage and telemetry: [usage](docs/usage.md).
 - Tool arguments, results and errors kept for diagnosis:

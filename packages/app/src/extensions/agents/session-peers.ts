@@ -14,8 +14,8 @@ export function connect_session_peers(
 
 	try {
 		channel = open_peer_channel(
-			workspace,
 			() => ({
+				workspace,
 				id: services.current_session(),
 				name: services.session_name?.() || 'Untitled',
 			}),

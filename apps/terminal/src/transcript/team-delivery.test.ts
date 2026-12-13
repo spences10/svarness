@@ -74,7 +74,7 @@ for (const width of [44, 110]) {
 
 		for (const name of ['Ada', 'Rex'])
 			inbox.receive({
-				from: { name, id: 'one' },
+				from: { name, id: 'one', workspace: '/other' },
 				to: 'here',
 				text: '::check\n<fake>',
 			});
@@ -91,6 +91,7 @@ for (const width of [44, 110]) {
 
 		const open = await frame_with(ui, '::check');
 		expect(open).toContain('▾ 2 unread peer messages');
+		expect(open).toContain('/other');
 		expect(open).toContain('Ada');
 		expect(open).toContain('Rex');
 	});
