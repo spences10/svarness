@@ -1,12 +1,11 @@
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import { run_command } from '@svarness/app/commands/run';
+import { open_session_stores } from '@svarness/app/open-stores';
 import { bind_session_services } from '@svarness/app/session-services.svelte';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
-import { open_telemetry } from '@svarness/telemetry';
 import { themes } from '@svarness/view';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
@@ -29,11 +28,11 @@ function open_session(with_web = true) {
 
 	const session = bind_session_services(
 		chat,
-		{
-			history: open_history(db),
-			telemetry: open_telemetry(db),
-			context: open_context(db),
-		},
+		open_session_stores(
+			db,
+			() => false,
+			(text) => text,
+		),
 		'/project',
 		{
 			async list_files() {
