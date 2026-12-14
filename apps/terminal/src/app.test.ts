@@ -1,6 +1,5 @@
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import { create_demo } from '@svarness/app/demo';
-import { history_options } from '@svarness/app/history-options';
 import { take_reload } from '@svarness/app/reload';
 import { revert_text } from '@svarness/app/revert-text';
 import type { AppServices } from '@svarness/app/services';
@@ -1135,91 +1134,77 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 	}
 });
 
-test('history searches message bodies, recovers from no matches and resumes by id; /new starts fresh', async () => {
-	const chat = new Conversation({ model: answer });
-	const resumed: string[] = [];
-	const queries: string[] = [];
+async function history_app() {
+	const { chat, stores, session, close } = open_test_session(answer);
+	onTestFinished(close);
+	const { services } = session;
+	const ui = await mount(chat, { services });
+	onTestFinished(() => ui.dispose());
+	const keys = ui.mockInput;
 
-	const sessions = [
-		{ id: 'a', title: 'First question', updated: 1, body: 'Hello' },
-		{
-			id: 'b',
-			title: 'Earlier thread',
-			updated: 2,
-			body: 'Look for the needle',
-		},
-	];
-
-	const ui = await mount(chat, {
-		services: services({
-			list_sessions(query = '') {
-				queries.push(query);
-
-				return sessions.flatMap(({ id, title, body, updated }) =>
-					title.includes(query) || body.includes(query)
-						? [
-								{
-									id,
-									title,
-									updated,
-									parent_id: null,
-									parent_turn: null,
-								},
-							]
-						: [],
-				);
-			},
-			resume_session(id) {
-				resumed.push(id);
-				chat.restore([{ role: 'user', text: 'Restored note' }]);
-			},
-			new_session() {
-				chat.restore([]);
-			},
-		}),
-	});
-
-	try {
-		await ui.mockInput.typeText('/history');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Workspace history') &&
-				s.includes('First question') &&
-				s.includes('Earlier thread'),
-		);
-		expect(resumed).toEqual([]);
-		await ui.mockInput.typeText('needlex');
-		await ui.waitForFrame((s) => s.includes('No matches'));
-		expect(queries.at(-1)).toBe('needlex');
-		ui.mockInput.pressEnter();
-		expect(resumed).toEqual([]);
-		ui.mockInput.pressBackspace();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('› Earlier thread') &&
-				!s.includes('First question'),
-		);
-		expect(queries.at(-1)).toBe('needle');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Restored note') &&
-				!s.includes('Workspace history'),
-		);
-		expect(resumed).toEqual(['b']);
-		await ui.mockInput.typeText('/new');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Started a new workspace session') &&
-				!s.includes('Restored note'),
-		);
-		expect(chat.messages).toEqual([]);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
+	async function submit(text: string) {
+		await keys.typeText(text);
+		keys.pressEnter();
 	}
+
+	return {
+		chat,
+		history: stores.history,
+		services,
+		ui,
+		keys,
+		submit,
+	};
+}
+
+test('/history and /resume search saved replies; /new starts fresh', async () => {
+	const { chat, history, services, ui, keys, submit } =
+		await history_app();
+
+	const { workspace } = services;
+	const initial = services.current_session();
+	history.save(workspace, 'a', [
+		{ role: 'user', text: 'First question' },
+	]);
+	history.save(workspace, 'b', [
+		{ role: 'user', text: 'Earlier thread' },
+		{ role: 'assistant', text: 'Look for the needle' },
+	]);
+
+	async function open_list(command: string) {
+		await submit(command);
+		const list = await frame_with(ui, 'Workspace history');
+		expect(list).toContain('First question');
+		expect(list).toContain('Earlier thread');
+		expect(services.current_session()).toBe(initial);
+	}
+
+	await open_list('/resume');
+	keys.pressEscape();
+	await ui.waitForFrame((s) => !s.includes('Workspace history'));
+	await open_list('/history');
+	await keys.typeText('needlex');
+	await frame_with(ui, 'No matches');
+	keys.pressEnter();
+	expect(services.current_session()).toBe(initial);
+	keys.pressBackspace();
+	const match = await frame_with(ui, '› Earlier thread');
+	expect(match).not.toContain('First question');
+	keys.pressEnter();
+	const resumed = await frame_with(ui, 'Look for the needle');
+	expect(resumed).not.toContain('Workspace history');
+	expect(services.current_session()).toBe('b');
+
+	await submit('/new');
+
+	const fresh = await frame_with(
+		ui,
+		'Started a new workspace session',
+	);
+
+	expect(fresh).not.toContain('Look for the needle');
+	expect(services.current_session()).not.toBe('b');
+	expect(chat.messages).toEqual([]);
 });
 
 test('a failed chat request restores the unsent draft without replacing newer typing', async () => {
@@ -1448,65 +1433,61 @@ test('rewinding with files reverts the edit, and Esc Esc opens the panel', () =>
 	);
 });
 
-test('branching from the panel switches sessions and fills the draft', async () => {
-	const chat = new Conversation({ model: answer });
-	const branched: number[] = [];
+test.each([
+	{ turn: 1, earlier: [], kept: [] },
+	{ turn: 2, earlier: ['intro'], kept: ['intro', 'ok'] },
+])(
+	'branching at turn $turn restores the draft and leaves the parent intact',
+	async ({ turn, earlier, kept }) => {
+		const { chat, history, services, ui, keys, submit } =
+			await history_app();
 
-	const ui = await mount(chat, {
-		services: services({
-			branch_session(turn) {
-				branched.push(turn);
-				chat.restore([]);
+		const { workspace } = services;
+		const parent = services.current_session();
 
-				return { draft: 'first question', images: [] };
-			},
-		}),
-	});
+		for (const text of earlier) await chat.send(text);
+		await chat.send('question');
+		services.rename_session('Original');
+		await submit('/rewind');
+		await frame_with(ui, 'Branch from here');
+		keys.pressKey('b');
+		await frame_with(ui, `Branched from turn ${turn}`);
+		expect(services.current_session()).not.toBe(parent);
+		expect(chat.messages.map((m) => m.text)).toEqual(kept);
 
-	try {
-		await chat.send('first question');
-		await ui.mockInput.typeText('/rewind');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Branch from here'));
-		ui.mockInput.pressKey('b');
-		await ui.waitForFrame((s) => s.includes('Branched from turn 1'));
-		expect(branched).toEqual([0]);
-		expect(chat.messages).toEqual([]);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
-});
+		await submit(' revised');
+		await until(
+			() =>
+				chat.phase === 'idle' && chat.messages.length > kept.length,
+		);
+		expect(chat.messages.map((m) => m.text)).toEqual([
+			...kept,
+			'question revised',
+			'ok',
+		]);
+		expect(
+			history.load(workspace, parent)?.map((m) => m.text),
+		).toEqual([...kept, 'question', 'ok']);
 
-test('history shows branches under their parent and marks the current session', () => {
-	const row = (
-		id: string,
-		title: string,
-		parent_id: string | null = null,
-		parent_turn: number | null = null,
-	) => ({ id, title, updated: 1, parent_id, parent_turn });
+		services.rename_session('Try again');
+		history.save(workspace, 'other', [
+			{ role: 'user', text: 'Other' },
+		]);
+		await submit('/history');
+		const list = await frame_with(ui, 'Workspace history');
+		const label = `Try again (from turn ${turn})`;
+		expect(list).toMatch(/› Other.*Original.*↳ Try again/s);
+		expect(list).toContain(`↳ ${label}`);
+		expect(
+			list.split('\n').filter((line) => line.includes(' · current')),
+		).toEqual([expect.stringContaining(label)]);
 
-	const options = history_options(
-		services({
-			current_session: () => 'b',
-			list_sessions: () => [
-				row('b', 'Try again', 'a', 1),
-				row('x', 'Other'),
-				row('a', 'Original'),
-				row('c', 'Orphan branch', 'gone', 0),
-			],
-		}),
-	);
-
-	expect(options.map((o) => o.label)).toEqual([
-		'Other',
-		'Original',
-		'↳ Try again (from turn 2)',
-		'Orphan branch (from turn 1)',
-	]);
-	expect(options[2].description).toContain('current');
-	expect(options[0].description).not.toContain('current');
-});
+		// A search can leave just the branch, without its parent.
+		await keys.typeText('revised');
+		const filtered = await frame_with(ui, `› ${label}`);
+		expect(filtered).not.toContain('Original');
+	},
+);
 
 test('the undo notice names skipped and failed files', () => {
 	expect(
