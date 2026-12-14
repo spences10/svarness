@@ -3,6 +3,7 @@ import {
 	fixture_git as git,
 	write_files,
 } from '@svarness/eval-case/testing';
+import { existsSync } from 'node:fs';
 import { mkdtemp, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
@@ -81,6 +82,53 @@ test('setup and command errors are not useful failures and do not stop later cas
 		'ready: fails at start: answer exists',
 	]);
 });
+
+test.each(['setup', 'check'])(
+	'cancelling a running %s rejects and removes the worktree',
+	async (stage) => {
+		const repo = await create_repo({ 'input.txt': 'start' });
+		const tmp = await mkdtemp(join(scratch, 'cancel-'));
+		const controller = new AbortController();
+		const started = join(repo, 'started');
+		const later = join(repo, 'later');
+
+		const wait = [
+			'sh',
+			'-c',
+			'touch "$1" && exec sleep 30',
+			'sh',
+			started,
+		];
+
+		const item: EvalCase = {
+			...ready,
+			start: { kind: 'base', commit: 'HEAD' },
+			setup: stage === 'setup' ? [wait] : [],
+			checks: [
+				{ name: 'first', argv: stage === 'check' ? wait : ['true'] },
+				{ name: 'later', argv: ['touch', later] },
+			],
+		};
+
+		const result = verify_cases([item], {
+			...default_run_options,
+			repo,
+			tmp,
+			signal: controller.signal,
+		});
+
+		try {
+			await expect.poll(() => existsSync(started)).toBe(true);
+		} finally {
+			controller.abort();
+			await expect(result).rejects.toBe(controller.signal.reason);
+		}
+
+		expect(existsSync(later)).toBe(false);
+		expect(await readdir(tmp)).toEqual([]);
+		expect(git(repo, 'worktree', 'list').split('\n')).toHaveLength(1);
+	},
+);
 
 test('verification checks a patched base and removes the worktree', async () => {
 	const repo = await create_repo({ 'input.txt': 'first\n' });

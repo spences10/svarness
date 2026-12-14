@@ -56,6 +56,9 @@ export type EvalDefaults = {
 	trust?: { setting: string };
 	// The models to run; real ones from their names unless a test says.
 	sources?: typeof live_sources;
+	// Live chat owns its output and cancellation, unlike a standalone CLI.
+	report?: (text: string) => void;
+	signal?: AbortSignal;
 };
 
 export const run_help = (command: string) => `Options for run:
@@ -157,6 +160,8 @@ async function run_target(
 
 	const options = {
 		...default_run_options,
+		signal: defaults.signal,
+		notice: defaults.report,
 		repo: workspace,
 		tokens: defaults.tokens(workspace),
 		...(values.rounds && { rounds: Number(values.rounds) }),
@@ -220,15 +225,9 @@ function validate_options(
 		throw new Error('--cheaper needs --optimize.');
 }
 
-async function write_results(
-	results: Results,
-	out: string,
-	table: string,
-) {
+async function write_results(results: Results, out: string) {
 	await mkdir(dirname(out), { recursive: true });
 	await writeFile(out, JSON.stringify(results, null, '\t') + '\n');
-	console.log(table);
-	console.log(`Results: ${out}`);
 }
 
 /**
@@ -242,12 +241,14 @@ export async function run_eval(
 	help: string,
 	command: 'run' | 'verify' = 'run',
 ) {
+	const report = defaults.report ?? console.log;
+	defaults.signal?.throwIfAborted();
 	const values = parse_run(args);
 	validate_options(values, command, help);
 	const target = await run_target(values, start, defaults);
 
 	if (command === 'verify') {
-		console.log(await verify_cases(target.cases, target.options));
+		report(await verify_cases(target.cases, target.options));
 
 		return;
 	}
@@ -260,10 +261,8 @@ export async function run_eval(
 
 	const plan = await experiment_plan(start, target.workspace, values);
 
-	if (skill) console.log(`Skill: ${skill_label(skill)}`);
-	console.log(
-		preview_plan(plan, cases.length * Number(values.attempts)),
-	);
+	if (skill) report(`Skill: ${skill_label(skill)}`);
+	report(preview_plan(plan, cases.length * Number(values.attempts)));
 
 	if (values.preview) return;
 	await run_prepared({
@@ -287,11 +286,25 @@ type PreparedTrial = {
 	values: RunValues;
 };
 
+function results_path(
+	{ values, start, defaults, target }: PreparedTrial,
+	started_at: string,
+) {
+	return values.out
+		? from_start(start, values.out)
+		: join(
+				defaults.results(target.workspace),
+				`${started_at.replaceAll(':', '-')}.json`,
+			);
+}
+
 async function run_prepared(trial: PreparedTrial) {
 	const { target, cases, skill, plan, start, defaults, values } =
 		trial;
 
 	const { workspace, cases_dir } = target;
+	const report = defaults.report ?? console.log;
+	const progress = defaults.report ?? console.error;
 	const attempts = Number(values.attempts);
 	const models = plan.labels;
 
@@ -310,7 +323,7 @@ async function run_prepared(trial: PreparedTrial) {
 		: undefined;
 
 	if (!defaults.sources)
-		console.error('Real model calls bill your providers.');
+		progress('Real model calls bill your providers.');
 
 	// The same file the terminal writes, unless --db names another. The
 	// events are redacted as the terminal's are.
@@ -319,7 +332,7 @@ async function run_prepared(trial: PreparedTrial) {
 	const store = open_observability(db, {
 		redact: eval_redactor(default_auth_path()),
 		on_error: (message) =>
-			console.error(`Observability write failed: ${message}`),
+			progress(`Observability write failed: ${message}`),
 	});
 
 	const options = {
@@ -338,19 +351,13 @@ async function run_prepared(trial: PreparedTrial) {
 		attempts,
 		options,
 		(run) =>
-			console.error(
+			progress(
 				`${run.model} ${run.case}#${run.attempt}: ${run.passed ? 'pass' : 'fail'}${run.error ? ` (${run.error})` : ''}`,
 			),
 	);
 
-	const out = values.out
-		? from_start(start, values.out)
-		: join(
-				defaults.results(workspace),
-				`${started_at.replaceAll(':', '-')}.json`,
-			);
-
-	const summaries = summarize_runs(runs);
+	const out = results_path(trial, started_at);
+	defaults.signal?.throwIfAborted();
 	await write_results(
 		{
 			version: 1,
@@ -366,21 +373,28 @@ async function run_prepared(trial: PreparedTrial) {
 			}),
 		},
 		out,
-		summary_table(summaries),
 	);
+	const summaries = summarize_runs(runs);
+	report(summary_table(summaries));
+	report(`Results: ${out}`);
 
-	if (values['save-best'])
-		await save_choice(
-			workspace,
-			values['save-best'],
-			plan,
-			summaries,
-			values.skill,
+	if (values['save-best']) {
+		defaults.signal?.throwIfAborted();
+		report(
+			await save_choice(
+				workspace,
+				values['save-best'],
+				plan,
+				summaries,
+				values.skill,
+			),
 		);
+	}
 
-	console.log(
-		`Events: ${db.filename} (run ${options.observation.eval_run_id})`,
-	);
+	if (!defaults.report)
+		report(
+			`Events: ${db.filename} (run ${options.observation.eval_run_id})`,
+		);
 }
 
 /** `eval compare baseline.json candidate.json`. */

@@ -6,6 +6,7 @@ import { expect, test } from 'vite-plus/test';
 import type { EvalCase } from './cases.ts';
 import {
 	default_run_options,
+	run_all,
 	run_attempt,
 	type ModelSource,
 } from './run.ts';
@@ -59,6 +60,31 @@ function step(role: ActiveStep['role'], ...script: ScriptStep[]) {
 const report = (text: string): ScriptStep => ({ type: 'text', text });
 const draft = () => step('implement', writes(['answer', '41']), done);
 const stamp = writes(['reviewed', 'yes']);
+
+test('cancellation stops the active request, later roles and further attempts', async () => {
+	const controller = new AbortController();
+	const reason = new Error('Stopped by user');
+	const requests: AbortSignal[] = [];
+	const review = step('review', done);
+	const implement = step('implement');
+
+	implement.source.create = () => ({
+		async reply({ signal }) {
+			requests.push(signal);
+			controller.abort(reason);
+			signal.throwIfAborted();
+		},
+	});
+
+	const result = run_all([task], [team(implement, review)], 2, {
+		...default_run_options,
+		signal: controller.signal,
+	});
+
+	await expect(result).rejects.toBe(reason);
+	expect(requests.map((signal) => signal.aborted)).toEqual([true]);
+	expect(review.inputs).toHaveLength(0);
+});
 
 test('roles share files, not conversations or permissions; a passing review is checked once', async () => {
 	const plan = step('plan', report('Use arithmetic.'));

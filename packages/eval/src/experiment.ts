@@ -106,7 +106,7 @@ export async function save_choice(
 ) {
 	const { choice } = observed_pick(summaries);
 
-	if (!choice) return console.log('No clear winner. No skill saved.');
+	if (!choice) return 'No clear winner. No skill saved.';
 
 	const selected: Strategy = plan.strategies.find(
 		(s) => s.name === choice.model,
@@ -132,9 +132,7 @@ export async function save_choice(
 		name,
 	);
 
-	console.log(
-		`Saved ${choice.model} as ${path}. Ask to use ${name}.`,
-	);
+	return `Saved ${choice.model} as ${path}. Ask to use ${name}.`;
 }
 
 export function preview_plan(plan: TrialPlan, trials: number) {

@@ -14,6 +14,8 @@ async function verify_case(eval_case: EvalCase, options: RunOptions) {
 
 		return `fails at start: ${failed.map((check) => check.name).join(', ')}`;
 	} catch (error) {
+		options.signal?.throwIfAborted();
+
 		const message =
 			error instanceof Error ? error.message : String(error);
 
@@ -34,6 +36,8 @@ export async function verify_cases(
 			`${eval_case.name}: ${result}`.replace(/[\r\n]+/g, ' '),
 		);
 	}
+
+	options.signal?.throwIfAborted();
 
 	return lines.join('\n');
 }

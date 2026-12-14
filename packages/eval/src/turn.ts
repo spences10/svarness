@@ -30,6 +30,8 @@ export const request_totals = (
 });
 
 export type TurnOptions = {
+	signal?: AbortSignal;
+	notice?: (text: string) => void;
 	tools?: 'read' | 'edit' | 'full';
 	on_round?: (round: readonly unknown[]) => string | undefined;
 	// Tool rounds the turn may make before it is ended.
@@ -58,7 +60,7 @@ export type TurnResult = {
 function recording(
 	model: ChatModel,
 	requests: RequestReply[],
-	{ rounds, on_round }: TurnOptions,
+	{ rounds, on_round, notice = console.error }: TurnOptions,
 ): ChatModel {
 	return {
 		reply: (input) => {
@@ -74,12 +76,12 @@ function recording(
 					try {
 						const saved = on_round(round);
 
-						if (saved) console.error(`Saved checkpoint: ${saved}`);
+						if (saved) notice(`Saved checkpoint: ${saved}`);
 					} catch (error) {
-						console.error(
-							'Checkpoint not saved:',
-							error instanceof Error ? error.message : String(error),
-						);
+						const message =
+							error instanceof Error ? error.message : String(error);
+
+						notice(`Checkpoint not saved: ${message}`);
 					}
 				},
 				on_event: (event) => {
@@ -113,8 +115,11 @@ export async function headless_turn(
 	source: ModelSource,
 	options: TurnOptions,
 ): Promise<TurnResult> {
+	const { signal } = options;
+	signal?.throwIfAborted();
 	const requests: RequestReply[] = [];
 	const tools = await create_workspace_tools(dir);
+	signal?.throwIfAborted();
 
 	const conversation: Conversation = new Conversation({
 		model: recording(
@@ -139,14 +144,19 @@ export async function headless_turn(
 	});
 
 	let timed_out = false;
+	const stop = () => conversation.stop();
+	signal?.addEventListener('abort', stop, { once: true });
 
 	const timer = setTimeout(() => {
 		timed_out = true;
-		conversation.stop();
+		stop();
 	}, options.timeout_ms);
 
 	try {
+		signal?.throwIfAborted();
 		await conversation.send(prompt);
+		// Conversation handles a stopped reply; the eval must still reject.
+		signal?.throwIfAborted();
 		const error = timed_out ? 'Turn timed out.' : conversation.error;
 
 		return {
@@ -156,6 +166,7 @@ export async function headless_turn(
 		};
 	} finally {
 		clearTimeout(timer);
+		signal?.removeEventListener('abort', stop);
 		conversation.dispose();
 	}
 }

@@ -134,8 +134,11 @@ test('a scripted attempt snapshots before the next round and keeps accounting ev
 		done,
 	]);
 
+	const notices: string[] = [];
+
 	const options = {
 		...default_run_options,
+		notice: (text: string) => notices.push(text),
 		checkpoint: create_checkpoints(output, [item]),
 	};
 
@@ -156,6 +159,10 @@ test('a scripted attempt snapshots before the next round and keeps accounting ev
 	await write_files(collision, { sentinel: 'original' });
 	const refused = await run_attempt(item, 2, source, options);
 	expect(await readdir(collision)).toEqual(['sentinel']);
+	expect(notices).toEqual([
+		`Saved checkpoint: ${replay.name}`,
+		expect.stringMatching(/^Checkpoint not saved: /),
+	]);
 
 	for (const result of [saved, refused]) {
 		expect(result.error).toBeUndefined();

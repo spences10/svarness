@@ -65,11 +65,14 @@ export async function strategy_turn(
 	const result: AttemptResult = { reply: '', requests: [], steps };
 
 	for (const step of source.strategy) {
+		options.signal?.throwIfAborted();
+
 		try {
 			let failures: string[] = [];
 
 			if (step.role === 'rescue') {
 				const checks = await check(result.reply);
+				options.signal?.throwIfAborted();
 				failures = checks.filter((c) => !c.passed).map((c) => c.name);
 
 				if (!failures.length) return { ...result, checked: checks };
@@ -107,6 +110,8 @@ export async function strategy_turn(
 			if (turn.error !== undefined)
 				return { ...result, error: `${step.role}: ${turn.error}` };
 		} catch (cause) {
+			options.signal?.throwIfAborted();
+
 			return {
 				...result,
 				error: `${step.role}: ${cause instanceof Error ? cause.message : String(cause)}`,

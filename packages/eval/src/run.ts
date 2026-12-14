@@ -27,9 +27,12 @@ export type EvalObservation = {
 };
 
 export type RunOptions = {
+	// Cancel the entire run, not just the current command or turn.
+	signal?: AbortSignal;
 	// Record each attempt's events and label its session.
 	observation?: EvalObservation;
 	checkpoint?: CheckpointRecorder;
+	notice?: (text: string) => void;
 	// Tool rounds a turn may make before it is ended.
 	rounds: number;
 	// Wall-clock limit for the turn, and for each check.
@@ -83,21 +86,27 @@ const expand_tokens = (
 		.replaceAll('{checks}', tokens.checks)
 		.replaceAll('{bin}', tokens.bin);
 
+function command_signal({ timeout_ms, signal }: RunOptions) {
+	const timeout = AbortSignal.timeout(timeout_ms);
+
+	return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 async function run_checks(
 	dir: string,
 	eval_case: EvalCase,
-	timeout_ms: number,
+	options: RunOptions,
 	env: Readonly<Record<string, string>>,
-	tokens: CheckTokens,
 ): Promise<CheckOutcome[]> {
 	const outcomes: CheckOutcome[] = [];
+	const tokens = options.tokens ?? repo_tokens;
 
 	for (const { name, argv } of eval_case.checks) {
 		try {
 			const result = await run_check(
 				dir,
 				argv.map((arg) => expand_tokens(arg, eval_case, tokens)),
-				AbortSignal.timeout(timeout_ms),
+				command_signal(options),
 				env,
 			);
 
@@ -110,6 +119,9 @@ async function run_checks(
 			// The command could not start.
 			outcomes.push({ name, passed: false, exit_code: null });
 		}
+
+		// A killed command resolves with a null exit code. Cancellation rejects.
+		options.signal?.throwIfAborted();
 	}
 
 	return outcomes;
@@ -118,17 +130,15 @@ async function run_checks(
 async function must_run(
 	dir: string,
 	argv: readonly string[],
-	timeout_ms: number,
+	options: RunOptions,
 	what: string,
 ) {
-	const result = await run_check(
-		dir,
-		argv,
-		AbortSignal.timeout(timeout_ms),
-	);
+	const result = await run_check(dir, argv, command_signal(options));
 
 	if (result.exitCode !== 0)
 		throw new Error(`${what}: ${result.command}\n${result.output}`);
+
+	return result.output;
 }
 
 /**
@@ -141,21 +151,23 @@ async function must_run(
 async function check_out_base(
 	tree: string,
 	start: Extract<CaseStart, { kind: 'base' }>,
-	repo: string | undefined,
-	timeout_ms: number,
+	options: RunOptions,
 ) {
+	const { repo } = options;
+
 	if (!repo) throw new Error('A base case needs a project folder.');
 
-	const prefix = await run_check(
+	const prefix = await must_run(
 		repo,
 		['git', 'rev-parse', '--show-prefix'],
-		AbortSignal.timeout(timeout_ms),
+		options,
+		'Checkout failed',
 	);
 
 	await must_run(
 		repo,
 		['git', 'worktree', 'add', '-q', '--detach', tree, start.commit],
-		timeout_ms,
+		options,
 		'Checkout failed',
 	);
 
@@ -164,11 +176,11 @@ async function check_out_base(
 		await must_run(
 			tree,
 			['git', 'apply', start.patch],
-			timeout_ms,
+			options,
 			'Patch failed',
 		);
 
-	return join(tree, prefix.output.trim());
+	return join(tree, prefix.trim());
 }
 
 /**
@@ -188,22 +200,26 @@ async function prepare_workspace(
 	let dir = join(root, 'workspace');
 
 	if (start.kind === 'fixture') {
-		await cp(start.dir, dir, { recursive: true });
+		await cp(start.dir, dir, {
+			recursive: true,
+			filter:
+				options.signal &&
+				(() => {
+					options.signal?.throwIfAborted();
+
+					return true;
+				}),
+		});
 		made(dir);
 	} else {
 		const tree = join(root, 'tree');
 		made(tree, tree);
-		dir = await check_out_base(
-			tree,
-			start,
-			options.repo,
-			options.timeout_ms,
-		);
+		dir = await check_out_base(tree, start, options);
 		made(dir, tree);
 	}
 
 	for (const argv of eval_case.setup)
-		await must_run(dir, argv, options.timeout_ms, 'Setup failed');
+		await must_run(dir, argv, options, 'Setup failed');
 
 	return dir;
 }
@@ -212,19 +228,15 @@ async function prepare_workspace(
 async function run_checks_on_turn(
 	dir: string,
 	eval_case: EvalCase,
-	timeout_ms: number,
+	options: RunOptions,
 	reply: { path: string; text: string },
-	tokens: CheckTokens,
 ) {
+	options.signal?.throwIfAborted();
 	await writeFile(reply.path, reply.text);
 
-	return run_checks(
-		dir,
-		eval_case,
-		timeout_ms,
-		{ [reply_env]: reply.path },
-		tokens,
-	);
+	return run_checks(dir, eval_case, options, {
+		[reply_env]: reply.path,
+	});
 }
 
 /** Unregisters the worktree from the repository; a no-op when it never was made. */
@@ -233,6 +245,8 @@ async function remove_worktree(repo: string, dir: string) {
 		'git',
 		'worktree',
 		'remove',
+		'--force',
+		// An interrupted `worktree add` can leave our temporary tree locked.
 		'--force',
 		dir,
 	]).catch(() => undefined);
@@ -247,6 +261,9 @@ export async function run_case(
 		check: (reply: string) => Promise<CheckOutcome[]>,
 	) => ReturnType<typeof strategy_turn>,
 ) {
+	const { signal } = options;
+	signal?.throwIfAborted();
+
 	const root = await mkdtemp(
 		join(options.tmp ?? tmpdir(), `svarness-eval-${eval_case.name}-`),
 	);
@@ -257,13 +274,10 @@ export async function run_case(
 
 	// Keep the reply outside the workspace, so checks on the files do not see it.
 	const check = (text: string) =>
-		run_checks_on_turn(
-			dir,
-			eval_case,
-			options.timeout_ms,
-			{ path: join(root, 'reply.txt'), text },
-			options.tokens ?? repo_tokens,
-		);
+		run_checks_on_turn(dir, eval_case, options, {
+			path: join(root, 'reply.txt'),
+			text,
+		});
 
 	const started = Date.now();
 	let turn: Awaited<ReturnType<typeof strategy_turn>> | undefined;
@@ -280,9 +294,12 @@ export async function run_case(
 					worktree = tree;
 				},
 			);
+			signal?.throwIfAborted();
 			turn = await run_turn?.(dir, check);
 			error = turn?.error;
 		} catch (thrown) {
+			signal?.throwIfAborted();
+
 			// A run scores what was left. Verification needs a valid start.
 			if (!run_turn) throw thrown;
 			error =
@@ -294,13 +311,16 @@ export async function run_case(
 
 		return { turn, checks, duration_ms, error };
 	} finally {
-		if (options.keep) options.kept?.({ dir, worktree });
+		if (options.keep && !signal?.aborted)
+			options.kept?.({ dir, worktree });
 		else {
 			if (worktree && options.repo)
 				await remove_worktree(options.repo, worktree);
 
 			await rm(root, { recursive: true, force: true });
 		}
+
+		signal?.throwIfAborted();
 	}
 }
 
@@ -334,6 +354,8 @@ export async function run_attempt(
 				{
 					rounds: options.rounds,
 					timeout_ms: options.timeout_ms,
+					signal: options.signal,
+					notice: options.notice,
 					session_id,
 					...(observation && { store: observation.store }),
 					...(checkpoint && {
@@ -392,6 +414,8 @@ export async function run_all(
 				records.push(record);
 				on_run?.(record);
 			}
+
+	options.signal?.throwIfAborted();
 
 	return records;
 }
