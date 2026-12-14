@@ -1,13 +1,13 @@
 import ts from 'typescript6';
-import type { DriftFinding } from './drift.ts';
 import * as v from 'valibot';
+import type { DriftFinding } from './drift.ts';
 import { line_of, markup_nodes, script_regions } from './source.ts';
 
 /** Text at least this long, written in both apps, is reported. */
 export const shared_text_length = 12;
 
-/** The two apps that show the same features (docs/web.md). */
-export const twin_apps = [
+/** Terminal and dashboard share wording for traces and reports. */
+const wording_roots = [
 	'apps/terminal/src/',
 	'apps/web/src/',
 ] as const;
@@ -141,9 +141,8 @@ export function text_pieces(
 	});
 }
 
-/** Which of the twin apps a repository-relative path is in, if any. */
-export const twin_app_of = (path: string) =>
-	twin_apps.find((app) => path.startsWith(app));
+export const wording_root = (path: string) =>
+	wording_roots.find((app) => path.startsWith(app));
 
 /**
  * Text written in both apps: one finding for each file that writes it,
@@ -156,7 +155,7 @@ export function shared_text_findings(
 	const by_text = new Map<string, Map<string, number>>();
 
 	for (const { file, text, line } of pieces) {
-		if (exempt.has(text) || !twin_app_of(file)) continue;
+		if (exempt.has(text) || !wording_root(file)) continue;
 		const files = by_text.get(text) ?? new Map<string, number>();
 
 		if (!files.has(file)) files.set(file, line);
@@ -164,7 +163,7 @@ export function shared_text_findings(
 	}
 
 	return [...by_text].flatMap(([text, files]) => {
-		const apps = new Set([...files.keys()].map(twin_app_of));
+		const apps = new Set([...files.keys()].map(wording_root));
 
 		if (apps.size < 2) return [];
 

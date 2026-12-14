@@ -47,7 +47,7 @@ export const package_policy = {
 		],
 		runtime_agnostic: true,
 	},
-	// Svelte components shared by both renderers.
+	// Svelte components drawn with the terminal's primitives.
 	'@svarness/ui': {
 		packages: [
 			'@svarness/core',
@@ -120,7 +120,7 @@ export const package_policy = {
 		],
 	},
 
-	// The ask_user tool: the question the model waits on and its socket.
+	// The ask_user tool and its queue of questions.
 	'@svarness/ask-user': {
 		packages: ['@svarness/core'],
 		runtime_agnostic: true,
@@ -149,7 +149,7 @@ export const package_policy = {
 	},
 
 	// What the app does, with no renderer: settings, commands, status and
-	// session handling that the terminal draws and the browser twin calls.
+	// session handling for the terminal.
 	'@svarness/app': {
 		packages: [
 			'@svarness/ask-user',
@@ -173,19 +173,9 @@ export const package_policy = {
 		],
 	},
 
-	// Apps stay thin: they wire packages together.
-	// The browser twin of the terminal, started by the terminal.
+	// Read-only observability dashboard launched from the terminal.
 	'@svarness/web': {
-		packages: [
-			'@svarness/ask-user',
-			'@svarness/core',
-			'@svarness/directives',
-			'@svarness/markdown',
-			'@svarness/talk',
-			'@svarness/ui',
-			'@svarness/view',
-			'@svarness/views',
-		],
+		packages: ['@svarness/core', '@svarness/view'],
 	},
 	// svarness.com: the landing page and the docs, built ahead as
 	// static files. Reads the themes and text bars from @svarness/view.
@@ -193,12 +183,8 @@ export const package_policy = {
 		packages: ['@svarness/reels', '@svarness/view'],
 		apps: ['@svarness/reels'],
 	},
-	// The site's live reels: the browser twin's client, played by a
-	// script against a fake server (apps/reels/README.md).
-	'@svarness/reels': {
-		packages: ['@svarness/core', '@svarness/view', '@svarness/web'],
-		apps: ['@svarness/web'],
-	},
+	// Canvas playback of recorded OpenTUI frames, with site themes.
+	'@svarness/reels': { packages: ['@svarness/view'] },
 	// The published terminal app.
 	svarness: {
 		packages: [
@@ -315,11 +301,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'flexShrink',
 	'alignItems',
 	'justifyContent',
-	// The page's KeyboardEvent (packages/view/src/keys.ts)
-	'ctrlKey',
-	'shiftKey',
-	'altKey',
-	'metaKey',
 	// The component names a view's template uses as tags
 	// (packages/ui/src/primitives.ts)
 	'Box',
@@ -359,13 +340,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	// packages/lsp/src/fake-server.ts
 	'textDocument',
 	'contentChanges',
-	// The EventSource the reels stage stands in for
-	// (apps/reels/src/stage/fake-server.ts)
-	'CONNECTING',
-	'OPEN',
-	'CLOSED',
-	'readyState',
-	'addEventListener',
 ]);
 
 /**
@@ -379,14 +353,6 @@ export const effect_exempt: readonly {
 	readonly reason: string;
 }[] = [
 	{
-		path: 'apps/web/src/client/app.svelte',
-		reason: 'applies the theme to the document element',
-	},
-	{
-		path: 'apps/web/src/client/usage-page.svelte',
-		reason: 'reloads usage when the conversation changes',
-	},
-	{
 		path: 'apps/web/src/client/observability/page.svelte',
 		reason:
 			'keeps the last report visible while the dashboard refreshes it over HTTP',
@@ -395,16 +361,6 @@ export const effect_exempt: readonly {
 		path: 'apps/web/src/client/trace/page.svelte',
 		reason:
 			'reads the trace over the network when the conversation changes, and the selected span when it is chosen',
-	},
-	{
-		path: 'apps/web/src/client/directives/view-frame.svelte',
-		reason:
-			'loads the view bundle, and posts data and theme to its frame',
-	},
-	{
-		path: 'apps/web/src/events.svelte.ts',
-		reason:
-			'watches the conversation outside any component and schedules a push to the browser',
 	},
 	{
 		path: 'packages/ui/src/reply.svelte',
@@ -428,21 +384,6 @@ export const effect_exempt: readonly {
 		path: 'packages/ui/src/usage.svelte',
 		reason:
 			'keeps the last value on screen while a refresh is pending',
-	},
-];
-
-/**
- * Buttons kept in the browser composer or an extension's page half
- * (tools/checks/buttons.ts), each with why no key does the same.
- */
-export const composer_button_exempt: readonly {
-	readonly path: string;
-	readonly reason: string;
-}[] = [
-	{
-		path: 'apps/web/src/client/composer.svelte',
-		reason:
-			"the × on an attached image's thumbnail; deleting its [Image #n] from the draft also removes it, so this one is under review",
 	},
 ];
 

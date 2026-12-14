@@ -13,11 +13,6 @@ import {
 } from 'node:path';
 import * as v from 'valibot';
 import {
-	button_lines,
-	in_composer_scope,
-	no_button_message,
-} from './buttons.ts';
-import {
 	collect_drift,
 	drift_findings,
 	type DriftSources,
@@ -38,7 +33,6 @@ import {
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
-	composer_button_exempt,
 	effect_exempt,
 	package_policy,
 	vendored_paths,
@@ -381,15 +375,6 @@ function inspect_file(
 	) {
 		for (const line of effect_lines(file, text))
 			report(line, no_effect_message);
-	}
-
-	if (
-		in_composer_scope(name) &&
-		!test_support(name) &&
-		!composer_button_exempt.some((entry) => entry.path === name)
-	) {
-		for (const line of button_lines(text))
-			report(line, no_button_message);
 	}
 
 	if (!test_support(name))

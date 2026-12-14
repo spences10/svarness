@@ -2,10 +2,11 @@
 
 Guidance for coding agents working in this repository.
 
-svarness is a coding harness built with Svelte: a terminal app
-(`apps/terminal`, OpenTUI) and a browser twin (`apps/web`) over shared
-packages (`packages/*`). Start with `README.md` and `docs/*.md`; treat
-them as descriptions, not rules (`docs-not-rules`).
+svarness is a terminal coding harness built with Svelte and OpenTUI
+(`apps/terminal`). `apps/web` serves the read-only observability
+dashboard. `apps/reels` plays recorded terminal frames on `apps/site`.
+Start with `README.md` and `docs/*.md`; treat them as descriptions,
+not rules (`docs-not-rules`).
 
 ## Checks
 
@@ -13,9 +14,8 @@ them as descriptions, not rules (`docs-not-rules`).
 checks in `tools/checks` (file and symbol naming, nested ternaries,
 `$effect` use, size limits, package boundaries) and the drift checks:
 
-- every `<button>` in `apps/web/src/client` names its key with
-  `aria-keyshortcuts`, and the composer and extension page halves have
-  none (`buttons.ts`);
+- every dashboard `<button>` in `apps/web/src` names its key with
+  `aria-keyshortcuts` (`buttons.ts`);
 - no text of 12 or more characters written in both `apps/terminal` and
   `apps/web` (`shared-text.ts`); words both apps show go in
   `packages/view/src/wording/`;
@@ -64,7 +64,7 @@ skill before the work:
 | Commit work                                          | `commit-groups`   |
 | Brief subagents, open, review or rebase PRs          | `subagent-prs`    |
 | Propose or change a feature, tool, setting or policy | `harness-design`  |
-| Build or change terminal or browser-twin UI          | `ui-check`        |
+| Change terminal UI, dashboard or website reels       | `ui-check`        |
 | Add, review or exempt a Svelte `$effect`             | `svelte-effects`  |
 | Read or write docs                                   | `docs-not-rules`  |
 | Improve the harness from traces and evals            | `harness-evals`   |

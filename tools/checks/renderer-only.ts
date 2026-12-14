@@ -77,7 +77,7 @@ const app_scopes = [
 ] as const;
 
 export const renderer_only_message = (app: string) =>
-	`This ${app === 'terminal' ? 'terminal' : 'browser'} file touches no renderer or host code, so it is logic both apps could share. Move it to the package that owns it (packages/*) and import it; startup a file must hold goes in renderer_only_exempt with the reason.`;
+	`This ${app === 'terminal' ? 'terminal' : 'browser'} file touches no renderer or host code, so it is application logic. Move it to the package that owns it (packages/*) and import it; startup a file must hold goes in renderer_only_exempt with the reason.`;
 
 /** Which app's scope a path is in, if it is a file this check reads. */
 export function renderer_only_app(path: string) {

@@ -30,7 +30,7 @@ import {
 import {
 	shared_text_findings,
 	text_pieces,
-	twin_app_of,
+	wording_root,
 	type TextPiece,
 } from './shared-text.ts';
 import {
@@ -238,7 +238,7 @@ export type DriftSources = {
 	buttons: DriftFinding[];
 	/** Raw renderer elements and renderer-free app files, likewise. */
 	apps: DriftFinding[];
-	/** Text the twin apps write, compared across them afterwards. */
+	/** Text from the terminal and dashboard, compared afterwards. */
 	texts: (TextPiece & { file: string })[];
 	/** Top-level names, compared across packages afterwards. */
 	declared: (Declared & { file: string; owner: string })[];
@@ -299,7 +299,7 @@ export function collect_drift(
 			message: renderer_only_message(app),
 		});
 
-	if (twin_app_of(file)) {
+	if (wording_root(file)) {
 		for (const piece of text_pieces(file, text))
 			into.texts.push({ ...piece, file });
 	}

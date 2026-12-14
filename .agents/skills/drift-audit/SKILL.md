@@ -15,7 +15,7 @@ is not. Report first; fix what the user picks.
 `pnpm run check` fails on exact copies: the same text in both apps
 (`tools/checks/shared-text.ts`), the same name declared in two
 packages or exported from two files (`tools/checks/declarations.ts`),
-browser-twin buttons without a key (`tools/checks/buttons.ts`), raw
+dashboard buttons without a key (`tools/checks/buttons.ts`), raw
 OpenTUI or HTML elements outside an app's `primitives/` folder
 (`tools/checks/raw-tags.ts`), app `.ts` files with no renderer or host
 code in them (`tools/checks/renderer-only.ts`), copied test statements
@@ -29,10 +29,9 @@ in that baseline and in `tools/checks/drift-policy.ts`.
 
 - **Comments admitting a copy:** "keep in step", "same as", "mirrors",
   "duplicated because".
-- **Terminal and browser twin:** the same limit, label, key or
-  behaviour written separately in `apps/terminal` and `apps/web` (for
-  example, image size and type limits in `apps/web/src/client/` beside
-  `packages/core/src/images.ts`).
+- **Terminal and dashboard:** compare the same trace filters, labels
+  and report figures in `apps/terminal` and `apps/web` with the shared
+  logic in `packages/view/src/`.
 - **What the model is told versus what the code does:** tool
   descriptions in `packages/model/src/tools/*.ts`, the system prompt
   in `packages/model/src/prompt.ts`, and capability text against the

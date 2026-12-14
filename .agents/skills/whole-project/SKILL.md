@@ -49,12 +49,9 @@ with what you would do instead.
   boundaries.
 - **Replace, don't sit beside.** If it supersedes something, remove
   that or name it in the plan as staying.
-- **Both screens.** A feature in the terminal has its browser-twin
-  counterpart, and the other way round
-  (`.agents/skills/ui-check/SKILL.md`). A core command declares its
-  twin way in `commands.ts`, and
-  `apps/terminal/src/commands/parity.test.ts` fails without it
-  (`docs/extensions.md`).
+- **Terminal first.** The terminal owns the session and its commands.
+  `/observability` is a separate, read-only dashboard. Check the UI
+  that changed (`.agents/skills/ui-check/SKILL.md`).
 - **Follow it to the edges.** Find what lists or describes the thing
   you changed and update it: `docs/*.md`
   (`apps/terminal/src/docs.test.ts` checks commands, settings and
@@ -71,6 +68,6 @@ on the way past.
 - Read the diff as the person who maintains it next. Remove what is
   not needed.
 - Follow the testing guidance in `AGENTS.md`.
-- For UI, check the terminal at narrow and wide widths and `/web` at
-  desktop widths.
+- Check changed terminal UI at narrow and wide widths. For browser
+  changes, check the affected dashboard or website pages.
 - Say what was not done or not checked.
