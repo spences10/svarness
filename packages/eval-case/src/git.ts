@@ -15,7 +15,7 @@ export function git_output(
 	options: {
 		// Set over the process environment, such as `GIT_INDEX_FILE`.
 		env?: Readonly<Record<string, string>>;
-		input?: string;
+		input?: string | Buffer;
 		// `check-ignore` exits 1 when none of the paths are ignored.
 		allow_no_match?: boolean;
 	} = {},

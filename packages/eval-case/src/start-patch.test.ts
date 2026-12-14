@@ -264,6 +264,35 @@ test('recorded writes cannot put ignored secrets or earlier cases back into the 
 	});
 });
 
+test('an ignored .svarness directory does not block saving the turn', async () => {
+	const root = await repo({
+		'.gitignore': '.svarness/\n',
+		'a.txt': 'old\n',
+	});
+
+	await put(root, {
+		'.svarness/eval-results/latest.json': 'private\n',
+		'a.txt': 'fixed\n',
+		'note[1].txt': 'keep\n',
+		'staged.txt': 'also keep\n',
+	});
+	git(root, 'add', 'staged.txt');
+	const before = await state(root);
+
+	const result = await start_patch(root, [
+		{ path: 'a.txt', before: 'old\n' },
+	]);
+
+	expect(await state(root)).toEqual(before);
+	expect(result.untracked).toEqual(['note[1].txt']);
+	expect(await start_of(root, result.commit, result.patch)).toEqual({
+		'.gitignore': '.svarness/\n',
+		'a.txt': 'old\n',
+		'note[1].txt': 'keep\n',
+		'staged.txt': 'also keep\n',
+	});
+});
+
 test('no untracked files gives an empty list', async () => {
 	const root = await repo({ 'a.txt': 'a\n' });
 

@@ -131,6 +131,43 @@ async function exclude_paths(
 	return count - starts.size;
 }
 
+// `git add -A` treats even a negative pathspec under an ignored
+// .svarness as an explicit request to add it. Update tracked paths
+// separately and let ls-files select only non-ignored additions.
+async function stage_workspace(
+	top: string,
+	kept: string,
+	env: Record<string, string>,
+) {
+	const paths = ['--', ':/', `:(exclude,top,literal)${kept}`];
+
+	const list = [
+		'ls-files',
+		'-o',
+		'--exclude-standard',
+		'-z',
+		...paths,
+	];
+
+	await git_output(top, ['add', '-u', ...paths], { env });
+	const additions = await git_output(top, list, { env });
+
+	if (!additions.length) return additions;
+	await git_output(
+		top,
+		[
+			'--literal-pathspecs',
+			'add',
+			'--pathspec-from-file=-',
+			'--pathspec-file-nul',
+		],
+		{ env, input: additions },
+	);
+
+	// Files staged by the user are new to HEAD, but not untracked.
+	return git_output(top, list);
+}
+
 /**
  * Reconstruct the start of a turn as a patch from the current `HEAD`:
  * the working tree (tracked changes and non-ignored untracked files)
@@ -185,27 +222,12 @@ export async function start_patch(
 
 	const kept = forward(relative(top, cases_folder(real)));
 	const excluded = await exclude_paths(top, kept, starts);
-	const skip = [`:(exclude,top,literal)${kept}`];
-
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-start-'));
 	const env = { GIT_INDEX_FILE: join(dir, 'index') };
 
 	try {
-		const others = await git_output(top, [
-			'ls-files',
-			'-o',
-			'--exclude-standard',
-			'-z',
-			'--',
-			':/',
-			...skip,
-		]);
-
 		await git_output(top, ['read-tree', commit], { env });
-
-		await git_output(top, ['add', '-A', '--', ':/', ...skip], {
-			env,
-		});
+		const others = await stage_workspace(top, kept, env);
 
 		for (const [rel, before] of starts)
 			await set_start_text(top, rel, before, env);
