@@ -1,4 +1,3 @@
-// When a queued message goes, as the queue list in either app words it.
 import type { QueuedItem, QueueKind } from '@svarness/core';
 import {
 	after_reply_text,
@@ -13,7 +12,6 @@ export const queue_when = (kind: QueueKind) =>
 export const steers = (ctrl_enter: boolean, enter_queues: boolean) =>
 	ctrl_enter === enter_queues;
 
-// A queued message as the queue list draws it: its images as a count, which
-// is all the page is sent.
+// The queue list shows a count rather than the image data.
 export const queue_rows = (items: readonly QueuedItem[]) =>
 	items.map((item) => ({ ...item, images: item.images.length }));

@@ -1,5 +1,4 @@
-// The addresses of the browser twin's observability and trace pages,
-// built here so the web client and the terminal print the same ones.
+// Dashboard addresses used in terminal reports and the browser.
 // Parsing stays with the pages (apps/web/src/client).
 import type { ObservabilityRangeName } from '@svarness/core';
 

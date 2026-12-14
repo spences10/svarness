@@ -1,4 +1,3 @@
-// How a model's reasoning is labelled in the terminal and the browser twin.
 import { inline_plain } from '@svarness/markdown';
 import { cut_to } from './command.ts';
 import { format_elapsed } from './format.ts';

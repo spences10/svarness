@@ -51,7 +51,6 @@
 	<Text
 		fg={theme.muted}
 		content={header}
-		expanded={shown}
 		onclick={() => (flipped = !flipped)}
 	/>
 	{#if shown}

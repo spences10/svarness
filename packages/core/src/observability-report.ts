@@ -1,5 +1,4 @@
-// What the observability views of the browser twin and the terminal
-// carry: aggregates over the events log (packages/observability).
+// Aggregates over the events log for the dashboard and terminal reports.
 
 // A span of time in ms since the epoch: `from` included, `to` not.
 // `offset_ms` is the viewer's offset from UTC, used to cut days.

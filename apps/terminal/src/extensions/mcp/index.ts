@@ -62,8 +62,4 @@ export const mcp: Extension<McpSlot> = {
 		},
 		dispose: () => void slot?.session.stop(),
 	}),
-	web: {
-		terminal_only:
-			'/mcp prints text and tool results are text in the reply, which both screens show; sign-in waits for the browser redirect on this machine, so it runs in the terminal',
-	},
 };

@@ -39,7 +39,6 @@ async function confirm(
 			options: [{ label: yes }, { label: no }],
 			multiple: false,
 			free_text: false,
-			dismissed: 'counts as No',
 		},
 		signal,
 	);
@@ -270,9 +269,5 @@ export const user: Extension<UserSlot> = {
 				return { kind: 'message', text: slot.describe() };
 			},
 		};
-	},
-	web: {
-		terminal_only:
-			'Extensions are files on this machine, loaded by the terminal app.',
 	},
 };

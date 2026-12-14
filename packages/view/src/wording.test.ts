@@ -85,76 +85,17 @@ describe('wording is what the logic shows', () => {
 	});
 });
 
-describe('key hints', () => {
-	const states = [
-		{ idle: true },
-		{ idle: true, suggestion: true, pins: true },
-		{ idle: false },
-		{ idle: false, pins: true },
-	];
-
-	test('the terminal names every key, in the order it always has', () => {
-		expect(key_hints('terminal', { idle: true })).toBe(
-			'/ commands · ^T thinking · ^Z undo · F2 settings · ^C ^C quit',
-		);
-
-		expect(
-			key_hints('terminal', {
-				idle: true,
-				suggestion: true,
-				pins: true,
-			}),
-		).toStartWith('Tab take suggestion · ^X unpin · / commands');
-
-		expect(key_hints('terminal', { idle: false })).toBe(
-			'Enter steer · ^Enter queue · Esc stop · / commands · ^T thinking · F2 settings',
-		);
-
-		expect(
-			key_hints('terminal', { idle: false, enter_queues: true }),
-		).toBe(
-			'Enter queue · ^Enter steer · Esc stop · / commands · ^T thinking · F2 settings',
-		);
-	});
-
-	test('the browser twin names the keys it has, worded and ordered as the terminal does', () => {
-		expect(key_hints('web', { idle: true })).toBe(
-			'^Z undo · F2 settings',
-		);
-
-		expect(key_hints('web', { idle: false })).toBe(
-			'Enter steer · ^Enter queue · Esc stop · F2 settings',
-		);
-
-		expect(
-			key_hints('web', { idle: false, enter_queues: true }),
-		).toBe('Enter queue · ^Enter steer · Esc stop · F2 settings');
-
-		for (const state of states) {
-			const terminal = key_hints('terminal', state).split(' · ');
-			let from = 0;
-
-			// Every hint the twin shows is the terminal's, in its order.
-			for (const hint of key_hints('web', state)
-				.split(' · ')
-				.filter(Boolean)) {
-				const at = terminal.indexOf(hint, from);
-
-				expect(at).toBeGreaterThanOrEqual(from);
-				from = at + 1;
-			}
-		}
-	});
-});
-
-describe('the command key hint', () => {
-	test('the page names "/ commands" only when it has commands to list', () => {
-		expect(key_hints('web', { idle: true, commands: true })).toBe(
-			'/ commands · ^Z undo · F2 settings',
-		);
-
-		expect(key_hints('web', { idle: true, commands: false })).toBe(
-			'^Z undo · F2 settings',
-		);
-	});
+test('the composer hints follow the current turn and Enter setting', () => {
+	expect(key_hints({ idle: true })).toBe(
+		'/ commands · ^T thinking · ^Z undo · F2 settings · ^C ^C quit',
+	);
+	expect(
+		key_hints({ idle: true, suggestion: true, pins: true }),
+	).toStartWith('Tab take suggestion · ^X unpin · / commands');
+	expect(key_hints({ idle: false })).toBe(
+		'Enter steer · ^Enter queue · Esc stop · / commands · ^T thinking · F2 settings',
+	);
+	expect(key_hints({ idle: false, enter_queues: true })).toBe(
+		'Enter queue · ^Enter steer · Esc stop · / commands · ^T thinking · F2 settings',
+	);
 });

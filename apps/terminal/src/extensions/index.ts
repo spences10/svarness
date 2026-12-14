@@ -8,7 +8,6 @@ import type {
 import type { AppServices } from '@svarness/app/services';
 import type { ChangeReporter, ExtraTool } from '@svarness/core';
 import { with_ended } from '@svarness/view';
-import type { WebExtension } from '@svarness/web';
 import { untrack } from 'svelte';
 import { agents, TeamSlot } from './agents/index.ts';
 import { ask_user } from './ask-user/index.ts';
@@ -112,14 +111,6 @@ export function bind_team(
 	for (const { state } of slots)
 		if (state instanceof TeamSlot) state.bind(...args);
 }
-
-// The browser twin's parts of the extensions that have one.
-export const web_extensions = (
-	slots: readonly ExtensionSlot[],
-): WebExtension[] =>
-	slots.flatMap(({ extension, state }) =>
-		'part' in extension.web ? [extension.web.part(state)] : [],
-	);
 
 // The tools the extensions offer the model, for each turn.
 export const extension_tools = (

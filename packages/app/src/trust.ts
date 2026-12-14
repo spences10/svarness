@@ -1,7 +1,6 @@
 // Project trust: whether files in the workspace that start programs may
 // load (docs/trust.md). Today that is servers added by .svarness/mcp.json.
-// The decision is asked once per folder, in a question both screens show,
-// and saved by folder; the closest saved parent decides for a folder below.
+// Ask once per folder. The closest saved parent decides for a folder below.
 import type { AskOption, Questions } from '@svarness/ask-user';
 import {
 	decide_trust,
@@ -115,8 +114,6 @@ export class ProjectTrust {
 					})),
 					multiple: false,
 					free_text: false,
-					dismissed:
-						'nothing more loads and it asks again next start',
 				},
 				new AbortController().signal,
 			)

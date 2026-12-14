@@ -643,33 +643,15 @@ importers:
 
   apps/web:
     dependencies:
-      '@svarness/ask-user':
-        specifier: workspace:*
-        version: link:../../packages/ask-user
       '@svarness/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@svarness/markdown':
-        specifier: workspace:*
-        version: link:../../packages/markdown
-      '@svarness/talk':
-        specifier: workspace:*
-        version: link:../../packages/talk
-      '@svarness/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@svarness/view':
         specifier: workspace:*
         version: link:../../packages/view
-      '@svarness/views':
-        specifier: workspace:*
-        version: link:../../packages/views
       bits-ui:
         specifier: 'catalog:'
         version: 2.24.1(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.60.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.60.2)(typescript@6.0.3))(svelte@5.60.2)
-      es-module-lexer:
-        specifier: 'catalog:'
-        version: 3.0.5
       layerchart:
         specifier: 'catalog:'
         version: 2.16.0(svelte@5.60.2)
@@ -679,13 +661,7 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@6.0.3)
-      ws:
-        specifier: 'catalog:'
-        version: 8.23.2
     devDependencies:
-      '@types/ws':
-        specifier: 'catalog:'
-        version: 8.18.2
       svelte-check:
         specifier: 'catalog:'
         version: 4.8.0(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)

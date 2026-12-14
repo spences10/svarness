@@ -37,7 +37,6 @@
 	backgroundColor={theme.surface}
 	border={['left']}
 	borderColor={theme.border}
-	scroll_x
 >
 	{#if label}<Text fg={theme.muted} content={label} />{/if}
 	<Text fg={theme.text} pre

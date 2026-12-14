@@ -1,5 +1,4 @@
 <script lang="ts" generics="T extends string">
-	// The site's shadcn-svelte Tabs, styled by data-slot in the twin's app.css.
 	import { Tabs as TabsPrimitive } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 

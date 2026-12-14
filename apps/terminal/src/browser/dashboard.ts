@@ -6,7 +6,6 @@ import { start_dashboard } from '@svarness/web/dashboard';
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 
-// No twin launcher: a dependency on /web would fail here.
 const finish = Promise.withResolvers<void>();
 
 const { chat, stores, session, close } = open_test_session(
@@ -75,6 +74,7 @@ async function verify_read_only(page: Page) {
 async function verify_live_trace(page: Page) {
 	const timeline = page.locator('.trace-prompt');
 	await timeline.getByText('read', { exact: true }).waitFor();
+	await timeline.locator('.trace-span .trace-bar.open').waitFor();
 	const elapsed = timeline.locator('.trace-elapsed');
 	const initial = await elapsed.innerText();
 	await elapsed.filter({ hasNotText: initial }).waitFor();
@@ -95,6 +95,75 @@ async function verify_live_trace(page: Page) {
 	assert.equal(await elapsed.innerText(), paused);
 
 	return timeline;
+}
+
+async function verify_trace_controls(page: Page) {
+	const trace = page.locator('.trace-page');
+	const read = trace.getByRole('link', { name: /read/ });
+	await trace.locator('summary').click();
+	await read.waitFor({ state: 'hidden' });
+	await trace.getByRole('button', { name: /Expand all/ }).click();
+	await read.waitFor();
+	const search = trace.getByRole('searchbox');
+	await search.fill('pf');
+	await trace.getByText('No matching spans.').waitFor();
+	await search.fill('READ');
+	await read.waitFor();
+	const type = trace.getByRole('combobox', { name: 'Type' });
+	await type.selectOption('request');
+	await read.waitFor({ state: 'hidden' });
+	await type.selectOption('tool');
+	await read.waitFor();
+	await trace
+		.getByRole('combobox', { name: 'Sort' })
+		.selectOption('duration');
+	await read.click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByText('tool call').waitFor();
+	await page.keyboard.press('Escape');
+	await sheet.waitFor({ state: 'hidden' });
+	await trace.getByRole('tab', { name: /Turns/ }).click();
+	await trace.getByRole('table', { name: 'turns' }).waitFor();
+	await page.keyboard.press('ArrowRight');
+	const tools = trace.getByRole('table', { name: 'tool calls' });
+	await tools.getByRole('link', { name: 'read' }).click();
+	await sheet.getByText('tool call').waitFor();
+	assert.match(page.url(), /tab=tools&span=/);
+	await sheet.getByRole('button', { name: /Close/ }).click();
+}
+
+async function verify_context(page: Page) {
+	const trace = page.locator('.trace-page');
+	stores.observability.record(where, 0, {
+		type: 'request',
+		provider: 'local',
+		model: 'test-model',
+		stop_reason: 'stop',
+		started_at: Date.now() - 100,
+		ended_at: Date.now(),
+		input_tokens: 100,
+		output_tokens: 20,
+		cache_read_tokens: 30,
+		cache_write_tokens: 0,
+		cost_usd: 0.05,
+	});
+	await trace.getByText('$0.05').waitFor();
+	await trace.getByRole('tab', { name: /Context/ }).click();
+	await trace.getByRole('link', { name: 'test-model' }).waitFor();
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await page.reload();
+	await trace
+		.getByRole('table')
+		.getByText('30', { exact: true })
+		.waitFor();
+	assert.ok(
+		await trace.evaluate((el) => el.scrollWidth === el.clientWidth),
+	);
+	await page.getByText(/First user prompt/).click();
+	await page
+		.locator('pre')
+		.getByText(/Inspect this session/)
+		.waitFor();
 }
 
 try {
@@ -138,11 +207,21 @@ try {
 	});
 	await page.keyboard.press('p');
 	await timeline.locator('.failed').first().waitFor();
+	await timeline
+		.locator('.trace-span .trace-bar.open')
+		.waitFor({ state: 'hidden' });
+	await verify_trace_controls(page);
 	await page.getByRole('tab', { name: /Events/ }).click();
+	const table = page.getByRole('table');
+	await table.getByText('tool_end').waitFor();
+	const types = page.getByRole('combobox', { name: 'event types' });
+	await types.selectOption('tool_start');
+	assert.equal(await table.getByText('tool_end').count(), 0);
+	await table.getByText('tool_start').waitFor();
+	await types.selectOption({ index: 0 });
 	await page
 		.getByRole('searchbox')
 		.fill('json:arguments.path=report.txt');
-	const table = page.getByRole('table');
 	await table.getByText('tool_end').waitFor();
 	await table.getByText('tool_start').waitFor({ state: 'hidden' });
 	await table.getByText(/JSON #/).click();
@@ -152,12 +231,8 @@ try {
 		.first()
 		.waitFor();
 	await page.keyboard.press('Escape');
-	await page.getByRole('tab', { name: /Context/ }).click();
-	await page.getByText(/First user prompt/).click();
-	await page
-		.locator('pre')
-		.getByText(/Inspect this session/)
-		.waitFor();
+	await verify_context(page);
+	await page.setViewportSize({ width: 1440, height: 900 });
 	assert.equal(chat.phase, 'replying');
 	finish.resolve();
 	await reply;

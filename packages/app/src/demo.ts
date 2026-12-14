@@ -22,7 +22,7 @@ import { providers } from './demo/providers.ts';
 import { shell } from './demo/shell.ts';
 import { sidecar } from './demo/sidecar.ts';
 import type { Say, Step, StepContext, Tools } from './demo/step.ts';
-import { components, usage, web } from './demo/talk.ts';
+import { components, usage } from './demo/talk.ts';
 import { thinking } from './demo/thinking.ts';
 import {
 	next_line,
@@ -50,7 +50,6 @@ const steps: readonly Step[] = [
 	sidecar,
 	view,
 	shell,
-	web,
 	usage,
 	providers,
 ];

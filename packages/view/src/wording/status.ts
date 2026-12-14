@@ -1,5 +1,4 @@
-// The words on the composer's top border, as both screens show them.
-// The keys they name (Esc, Enter) work in both.
+// The words on the composer's top border.
 
 export const ready_text = 'Ready';
 

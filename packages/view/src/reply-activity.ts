@@ -1,18 +1,9 @@
 import {
 	diagnostics_warning,
 	read_diagnostics_summary,
-	type FileChange,
 } from '@svarness/core';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 import { read_directive } from './directive-data.ts';
-
-// The terminal computes a diff locally; the twin receives it from the server.
-export type ActivityChange =
-	| FileChange
-	| (Pick<FileChange, 'path' | 'status' | 'error' | 'omitted'> & {
-			created: boolean;
-			diff: readonly string[];
-	  });
 
 export type ActivityFold = {
 	summary?: string;

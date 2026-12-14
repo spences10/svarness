@@ -29,8 +29,7 @@ export type Theme = {
 	>;
 };
 
-// The colours shared components read. The terminal passes a real theme; the
-// page passes css_theme, whose values are CSS variables.
+// The subset of theme colours used by terminal components.
 export type ThemeColors = Pick<
 	Theme,
 	| 'surface'
@@ -56,17 +55,6 @@ export const panel_theme = (theme: Theme): Theme => ({
 	background: theme.surface,
 });
 
-export const css_theme: ThemeColors = {
-	surface: 'var(--surface)',
-	text: 'var(--text)',
-	muted: 'var(--muted)',
-	accent: 'var(--accent)',
-	border: 'var(--border)',
-	success: 'var(--success)',
-	warning: 'var(--warning)',
-	danger: 'var(--danger)',
-};
-
 // What code and typed text read: the colours above plus the syntax table, the
 // user's colour and the Markdown code colour.
 export type CodeColors = ThemeColors &
@@ -85,24 +73,6 @@ export const syntax_tokens = [
 ] as const;
 
 export type SyntaxToken = (typeof syntax_tokens)[number];
-
-// css_theme with the syntax, user and code colours as CSS variables.
-export const css_code_colors: CodeColors = {
-	...css_theme,
-	user: 'var(--user)',
-	markup: { code: 'var(--code)' },
-	syntax: {
-		keyword: 'var(--syntax-keyword)',
-		string: 'var(--syntax-string)',
-		number: 'var(--syntax-number)',
-		comment: 'var(--syntax-comment)',
-		function: 'var(--syntax-function)',
-		type: 'var(--syntax-type)',
-		punctuation: 'var(--syntax-punctuation)',
-		operator: 'var(--syntax-operator)',
-		variable: 'var(--syntax-variable)',
-	},
-};
 
 // Colours used by the Markdown renderer, with the palette as the fallback.
 export function markup_colors(

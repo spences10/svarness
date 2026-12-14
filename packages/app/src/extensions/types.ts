@@ -39,8 +39,7 @@ export type LiveContext = {
 	// Whether to open the panel for sandboxes left over from an earlier
 	// session at start (F2 Approvals), read once at start. Absent: open it.
 	sandbox_prompt?: () => boolean;
-	// The one question waiting for the user, shown on both screens by the
-	// ask-user extension. Absent in tests.
+	// The question waiting for the user in the ask-user extension. Absent in tests.
 	questions?: Questions;
 	// Whether the model is offered ask_user (F2 Approvals), read each turn.
 	// Absent in tests: offered.

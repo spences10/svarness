@@ -26,9 +26,7 @@
 
 	const { Box, Text, Span } = get_primitives();
 
-	// A function, not $derived: the page's server render reads it before and
-	// after a click, and a derived value would keep its first answer.
-	const shown = () => open !== flipped;
+	const shown = $derived(open !== flipped);
 
 	function toggle() {
 		flipped = !flipped;
@@ -38,24 +36,23 @@
 {#if brief}
 	<Text
 		fg={fg ?? theme.accent}
-		content={`${shown() ? '▾' : '▸'} ${summary}`}
+		content={`${shown ? '▾' : '▸'} ${summary}`}
 		onclick={toggle}
-		expanded={shown()}
 		wrap
 	/>
-	{#if shown()}{@render children?.()}{/if}
+	{#if shown}{@render children?.()}{/if}
 {:else}
 	<Box flexShrink={0}>
-		<Box flexShrink={0} onclick={toggle} expanded={shown()}>
+		<Box flexShrink={0} onclick={toggle}>
 			<Text fg={fg ?? theme.accent}
-				>{shown() ? '▾ ' : '▸ '}{summary}<Span fg={theme.muted}
-					>{shown()
+				>{shown ? '▾ ' : '▸ '}{summary}<Span fg={theme.muted}
+					>{shown
 						? ' (click to collapse)'
 						: ' (click to expand)'}</Span
 				></Text
 			>
 		</Box>
-		{#if shown() && children}
+		{#if shown && children}
 			<Box
 				flexShrink={0}
 				border={['left']}

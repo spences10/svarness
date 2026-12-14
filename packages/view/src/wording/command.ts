@@ -1,4 +1,3 @@
-// How a shell command or a file change is worded in both apps.
 import type { ChangeStatus } from '@svarness/core';
 
 // The heading word of a command, by its status. Pending, declined and

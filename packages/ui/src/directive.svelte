@@ -20,7 +20,7 @@
 	import Usage from './usage.svelte';
 	import WidgetView from './widget-view.svelte';
 
-	// A view is different: each app supplies its own isolated host.
+	// The View primitive hosts model-written views.
 	const directive_renderers = new Map<
 		string,
 		Component<DirectiveProps & { args: DirectiveArgs }>
@@ -68,7 +68,6 @@
 	<Draw {node} args={checked.args} {theme} {streaming} />
 {:else if !spec?.internal}
 	<Text
-		role="paragraph"
 		fg={theme.muted}
 		wrap
 		content={`⚠ ::${name}: ${checked.ok ? 'no component' : checked.error}`}

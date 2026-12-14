@@ -1,4 +1,4 @@
-// The terminal tab's and the browser tab's title: a state glyph, the
+// The terminal tab's title: a state glyph, the
 // session name and the project, e.g. "◑ Fix the login - svarness".
 
 import {

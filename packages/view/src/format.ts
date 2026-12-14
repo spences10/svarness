@@ -88,12 +88,6 @@ export function seconds(ms: number) {
 	return `${(tenths / 10).toFixed(1)}s`;
 }
 
-export function bar_widths(values: readonly number[]) {
-	const high = Math.max(0, ...values);
-
-	return values.map((v) => (high > 0 ? Math.max(0, v) / high : 0));
-}
-
 // Points of a sparkline in a `width` x `height` box.
 export function sparkline_points(
 	values: readonly number[],

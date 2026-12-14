@@ -18,7 +18,7 @@
 	import Sessions from './sessions.svelte';
 	import Tools from './tools.svelte';
 
-	let { hash, revision = 0 }: { hash: string; revision?: number } =
+	let { hash, revision }: { hash: string; revision: number } =
 		$props();
 
 	const where = $derived(parse_hash(hash));
@@ -69,7 +69,7 @@
 	});
 </script>
 
-<main class="usage-page observability">
+<main class="observability">
 	<h1>{observability_title}</h1>
 	<nav class="tabs" aria-label="Observability views">
 		{#each observability_views as v (v.id)}

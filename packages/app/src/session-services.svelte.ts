@@ -19,7 +19,6 @@ import { session_context } from './session-context.ts';
 import { observability_services } from './session-trace.ts';
 import type { SessionModel } from './settings/session-model.svelte.ts';
 import { copy_text, open_url, read_clipboard } from './system.ts';
-import { create_twin, type TwinLauncher } from './twin.ts';
 
 export type SessionStores = {
 	transaction: <T>(write: () => T) => T;
@@ -344,8 +343,6 @@ export function bind_session_services(
 		Awaited<ReturnType<typeof create_workspace_tools>>,
 		'list_files' | 'codemode' | 'read'
 	>,
-	// Starts the browser twin. Absent: /web is unavailable.
-	web?: TwinLauncher,
 	// Opens URLs and accesses the desktop clipboard; tests pass stubs.
 	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
@@ -385,7 +382,7 @@ export function bind_session_services(
 			try {
 				flush();
 			} catch {
-				// Both screens show save_error until a write succeeds.
+				// The terminal shows save_error until a write succeeds.
 				return;
 			}
 
@@ -462,12 +459,9 @@ export function bind_session_services(
 			return draft;
 		},
 		...tool_services(tools, desktop, controller.signal),
-		web: () => twin.open(),
 		...observability_services(stores.observability, () => id),
 		...usage_services(stores, workspace, () => id, flush),
 	};
-
-	const twin = create_twin(chat, services, web);
 
 	return {
 		services,
@@ -479,7 +473,6 @@ export function bind_session_services(
 			stop_recording();
 			namer.cancel();
 			controller.abort();
-			twin.stop();
 			flush(true);
 		},
 	};

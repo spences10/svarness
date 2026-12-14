@@ -10,7 +10,7 @@
 	const count = $derived(peer.split('\n').length);
 </script>
 
-<Box role="status" marginTop={1} flexShrink={0}>
+<Box marginTop={1} flexShrink={0}>
 	<ClickRow summary={peer_unread_text(count)} {theme}>
 		<Text fg={theme.text} content={peer} pre wrap />
 	</ClickRow>

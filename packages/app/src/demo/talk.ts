@@ -51,29 +51,6 @@ export const components: Step = async ({ say, head, next, num }) => {
 	);
 };
 
-export const web: Step = async ({ say, head, next }) => {
-	await head();
-	await say(
-		[
-			'`/web` starts a page on `127.0.0.1` that mirrors this session. I do not start it for you.',
-			'',
-			'- The same conversation, live: send messages, stop a reply, undo, answer a question.',
-			'- The page follows `/theme`, including extension colours, fonts and syntax styles. Type to filter the list. Enter chooses a match, never sends the filter. Esc closes it.',
-			'- Built-in themes italicise keywords and comments and show function names in bold.',
-			'- The composer grows with a long draft, up to a third of the window, and its top border counts the lines out of view.',
-			'- Pinned widgets sit in a panel at the top right, and the Thinking block opens with a click.',
-			'- Relative links in replies, like [greet.ts](greet.ts), open a read-only view of that workspace file.',
-			'- Views draw in sandboxed frames that cannot read the page or its token.',
-			'- `#/usage` on that page charts usage and tool time.',
-			'- In a live session, select a tool call in Trace to see its arguments highlighted as JSON.',
-			'',
-			'Try: type `/web`, open the link on this machine, and send `usage` from the browser.',
-			'',
-			next(),
-		].join('\n'),
-	);
-};
-
 export const usage: Step = async ({ say, head, next }) => {
 	await head();
 	await say(

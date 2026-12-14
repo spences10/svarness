@@ -1,8 +1,3 @@
-// The limits and checks for image attachments, shared by the terminal's path
-// attach and the browser twin's upload so both accept the same files.
-import type { ImageAttachment } from './contracts.ts';
-import { image_mimes, max_attachment_bytes } from './image-limits.ts';
-
 // The mime type the bytes really have, from their magic numbers.
 export function image_mime(bytes: Uint8Array): string | undefined {
 	const at = (i: number, ...values: number[]) =>
@@ -24,41 +19,4 @@ export function image_mime(bytes: Uint8Array): string | undefined {
 		return 'image/webp';
 
 	return undefined;
-}
-
-// Checks an uploaded image: a known type, base64 data within the size limit,
-// and bytes that are the type claimed. Returns the attachment or the reason.
-export function check_image(upload: {
-	name: string;
-	mime: string;
-	data: string;
-}):
-	| { ok: true; image: ImageAttachment }
-	| { ok: false; error: string } {
-	const { name, mime, data } = upload;
-
-	if (!(image_mimes as readonly string[]).includes(mime))
-		return { ok: false, error: `${name}: unsupported image type.` };
-
-	if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(data))
-		return { ok: false, error: `${name}: data is not base64.` };
-
-	// Reject on the encoded length before decoding anything large.
-	if ((data.length / 4) * 3 > max_attachment_bytes + 2)
-		return { ok: false, error: `${name}: image is too large.` };
-	const bytes = Buffer.from(data, 'base64');
-
-	if (!bytes.length)
-		return { ok: false, error: `${name}: image is empty.` };
-
-	if (bytes.length > max_attachment_bytes)
-		return { ok: false, error: `${name}: image is too large.` };
-
-	if (image_mime(bytes) !== mime)
-		return { ok: false, error: `${name}: not a valid ${mime}.` };
-
-	return {
-		ok: true,
-		image: { name, mime, data, bytes: bytes.length },
-	};
 }

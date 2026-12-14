@@ -1,8 +1,6 @@
 import type { JsonValue } from './extra-tools.ts';
 
-// A session's trace, as the observability log reads it back and the browser
-// twin shows it. Types only, like the usage summary: the log's package
-// builds them and the page reads them.
+// A session's trace, read by the terminal and the observability dashboard.
 
 export type TraceSpanKind = 'request' | 'tool' | 'check';
 

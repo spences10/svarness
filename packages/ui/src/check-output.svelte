@@ -28,7 +28,7 @@
 
 	const { Box, Text, Span, text_width, text_room } = get_primitives();
 	const room = text_room();
-	const cells = $derived(width ?? room() ?? 100);
+	const cells = $derived(width ?? room());
 	const passed = $derived(exit_code === 0);
 	const fg = $derived(passed ? theme.success : theme.danger);
 	const heading = $derived(check_heading(exit_code));

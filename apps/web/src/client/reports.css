@@ -1,10 +1,5 @@
 .observability {
-	--line: color-mix(in srgb, var(--border) 48%, transparent);
 	--panel: color-mix(in srgb, var(--surface) 45%, var(--bg));
-	flex: 1;
-	min-height: 0;
-	padding: 0 clamp(1rem, 3vw, 4rem) 2rem;
-	font-variant-numeric: tabular-nums;
 }
 .observability h1 {
 	font-size: 1.35rem;
@@ -90,7 +85,6 @@
 }
 .observability .data-table :is(th, td) {
 	padding: 0.45rem 0.55rem;
-	border-color: var(--line);
 }
 .observability .data-table thead,
 .observability .data-table tbody tr:hover,
@@ -130,8 +124,6 @@
 	list-style: none;
 	margin: 0;
 	padding: 0;
-}
-.observability .failures {
 	max-height: 23rem;
 	overflow-y: auto;
 }

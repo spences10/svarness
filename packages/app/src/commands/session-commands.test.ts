@@ -3,8 +3,39 @@ import {
 	type ChatMessage,
 	type ChatModel,
 } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
-import { compact_command, rewind_to } from './session-commands.ts';
+import { notice_text } from '@svarness/view';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { open_test_session } from '../test/session.ts';
+import {
+	compact_command,
+	rewind_to,
+	session_command,
+} from './session-commands.ts';
+
+test('/session puts the current messaging ID on its own line, even before the first turn', () => {
+	const {
+		session: { services },
+		close,
+	} = open_test_session();
+
+	onTestFinished(close);
+
+	const identity = () =>
+		notice_text(session_command(services).text).split('\n');
+
+	const id = services.current_session();
+	expect(identity()).toContain(id);
+	services.rename_session('Review');
+	expect(identity()).toEqual([
+		'Session ID',
+		id,
+		'Name · Review',
+		'Workspace · /project',
+	]);
+	services.new_session();
+	expect(identity()).not.toContain(id);
+	expect(identity()).toContain(services.current_session());
+});
 
 const turn = (n: number): ChatMessage[] => [
 	{ role: 'user', text: `question ${n}` },

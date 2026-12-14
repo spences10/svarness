@@ -12,7 +12,7 @@ export const theme_field = (palettes = themes) =>
 	({
 		key: 'theme',
 		label: 'Theme',
-		hint: 'Colours and syntax styles on both screens, and the browser font.',
+		hint: 'Colours and syntax styles.',
 		kind: 'choice',
 		options: palettes.map(({ name }) => ({
 			value: name,
@@ -43,7 +43,7 @@ export const display_fields = [
 	{
 		key: 'tab_title',
 		label: 'Tab title',
-		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
+		hint: 'Set the terminal tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },

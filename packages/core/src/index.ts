@@ -166,8 +166,6 @@ export {
 } from './observability-report.ts';
 
 export {
-	is_usage_scope,
-	usage_scopes,
 	usage_unavailable,
 	type AgentUsage,
 	type SideUsage,
@@ -182,14 +180,13 @@ export {
 	max_view_data_bytes,
 } from '@svarness/views';
 
-export { check_image, image_mime } from './images.ts';
+export { image_mime } from './images.ts';
 
 export {
 	chip_at_end,
 	chip_label,
 	chip_pattern,
 	chip_token,
-	image_mimes,
 	image_too_many,
 	max_attachment_bytes,
 	max_attachment_label,

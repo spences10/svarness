@@ -39,7 +39,6 @@
 	<Text
 		fg={theme.muted}
 		content={`${shown ? '▾' : '▸'} ${compaction_label(compaction)}${shown ? '' : ' · click to read the summary'}`}
-		expanded={shown}
 		onclick={() => (flipped = !flipped)}
 	/>
 	{#if doc}

@@ -9,10 +9,10 @@
 		type SessionTab,
 		type TraceActivity,
 	} from '@svarness/view';
-	import { get_app } from '../context.ts';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import ContextParts from '../primitives/context-parts.svelte';
 	import EventDrawer from '../primitives/event-drawer.svelte';
+	import { trace_client } from './client.ts';
 
 	let {
 		tab,
@@ -26,14 +26,13 @@
 		activity: TraceActivity;
 	} = $props();
 
-	const app = get_app();
 	const last_request = $derived(activity.requests.at(-1)?.span.id);
 
 	const context = $derived.by(() => {
 		if (session || tab !== 'context') return;
 		void last_request;
 
-		return app.context?.();
+		return trace_client.context();
 	});
 
 	const link = (span: number) => trace_hash({ session, span, tab });
@@ -169,7 +168,7 @@
 {:else if tab === 'events'}
 	<ActivityTable
 		label="events"
-		search={app.dashboard ? search_events : undefined}
+		search={search_events}
 		category="event types"
 		headings={['ID', 'Recorded', 'Prompt', 'Type', 'Name', 'Failure']}
 		rows={trace.events.map((event) => ({
@@ -179,10 +178,9 @@
 			cells: [
 				{
 					value: event.id,
-					text: app.dashboard ? `JSON #${event.id}` : undefined,
-					inspect: app.dashboard
-						? () => (selected = { session: source, id: event.id })
-						: undefined,
+					text: `JSON #${event.id}`,
+					inspect: () =>
+						(selected = { session: source, id: event.id }),
 				},
 				time(event.ts),
 				{ value: event.ordinal + 1 },

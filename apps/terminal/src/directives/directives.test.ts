@@ -441,9 +441,7 @@ test('a command shows its status, command and the end of its output; one saved w
 	).toContain('Awaiting review $ pnpm test');
 });
 
-// Callout and chart are the shared @svarness/ui components; the web test in
-// apps/web/src/client/components.test.ts draws the same source as DOM.
-test('callout and chart from @svarness/ui draw the same frame as before they were shared', async () => {
+test('callout and chart from @svarness/ui render in the transcript', async () => {
 	expect(
 		await frame_of(
 			[

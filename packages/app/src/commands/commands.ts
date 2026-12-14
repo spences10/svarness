@@ -1,6 +1,5 @@
 import { built_in_tool_names } from '@svarness/model';
 import { extension_commands } from '../extensions/commands.ts';
-import type { TwinWay } from './parity.ts';
 
 export type Choice = {
 	id: string;
@@ -17,44 +16,32 @@ export type Choice = {
 	search?: string;
 };
 
-// A command of the app itself. Extension commands are covered by their
-// extension's `web` part instead. `web` says how the browser twin does it;
-// parity.test.ts checks it against the page's actions and routes.
-export type CoreCommand = Choice & { web: TwinWay };
-
-const only = (terminal_only: string): TwinWay => ({ terminal_only });
-
-export const core_commands: readonly CoreCommand[] = [
+export const commands: readonly Choice[] = [
 	{
 		id: 'help',
 		label: '/help',
 		description: 'Browse commands',
-		web: { action: 'command' },
 	},
 	{
 		id: 'settings',
 		label: '/settings',
 		description: 'Theme, provider, model, approvals… (F2)',
-		web: { action: 'set_approval' },
 	},
 	{
 		id: 'theme',
 		label: '/theme',
 		description: 'Choose a color theme',
-		web: { action: 'command' },
 	},
 	{
 		id: 'suggest',
 		label: '/suggest',
 		description:
 			'Next-prompt suggestion: on, off, or empty to show it',
-		web: { action: 'command' },
 	},
 	{
 		id: 'tools',
 		label: '/tools',
 		description: 'Show workspace tools and limits',
-		web: { action: 'command' },
 	},
 	{
 		id: 'history',
@@ -62,33 +49,28 @@ export const core_commands: readonly CoreCommand[] = [
 		description:
 			'Resume a workspace session or read an agent transcript',
 		changes: true,
-		web: { action: 'command' },
 	},
 	{
 		id: 'resume',
 		label: '/resume',
 		description: 'Same as /history',
 		changes: true,
-		web: { action: 'command' },
 	},
 	{
 		id: 'new',
 		label: '/new',
 		description: 'Start a fresh workspace session',
 		changes: true,
-		web: { action: 'command' },
 	},
 	{
 		id: 'session',
 		label: '/session',
 		description: 'Show this session’s ID, name and workspace',
-		web: { action: 'command' },
 	},
 	{
 		id: 'name',
 		label: '/name',
 		description: 'Name this session; empty shows the current name',
-		web: { action: 'command' },
 	},
 	{
 		id: 'reload',
@@ -96,21 +78,18 @@ export const core_commands: readonly CoreCommand[] = [
 		description:
 			'Build the app again in place, reopening this session',
 		changes: true,
-		web: only('the page cannot restart the terminal'),
 	},
 	{
 		id: 'undo',
 		label: '/undo',
 		description: "Revert the last turn's file changes (^Z)",
 		changes: true,
-		web: { action: 'command' },
 	},
 	{
 		id: 'rewind',
 		label: '/rewind',
 		description: 'Go back to an earlier turn, or branch (Esc Esc)',
 		changes: true,
-		web: only('the page has no rewind'),
 	},
 	{
 		id: 'compact',
@@ -118,7 +97,6 @@ export const core_commands: readonly CoreCommand[] = [
 		description:
 			'Summarise older turns to free context; text after it is the focus',
 		changes: true,
-		web: { action: 'command' },
 	},
 	{
 		id: 'eval',
@@ -126,109 +104,84 @@ export const core_commands: readonly CoreCommand[] = [
 		description:
 			'Turn the latest turn that changed files into an eval case · save',
 		changes: true,
-		web: { action: 'command' },
 	},
 	{
 		id: 'usage',
 		label: '/usage',
 		description: 'Show model and tool usage',
-		web: { action: 'command' },
 	},
 	{
 		id: 'observability',
 		label: '/observability',
 		description:
 			'Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports',
-		web: { action: 'command' },
 	},
 	{
 		id: 'storage',
 		label: '/storage',
 		description:
 			'Show the database file, its size and row counts; compact shrinks it',
-		web: { action: 'command' },
 	},
 	{
 		id: 'skills',
 		label: '/skills',
 		description: 'List agent skills and which were loaded',
-		web: { action: 'command' },
 	},
 	{
 		id: 'context',
 		label: '/context',
 		description:
 			'Show what fills the context, and its AGENTS.md files',
-		web: { action: 'command' },
 	},
 	{
 		id: 'trust',
 		label: '/trust',
 		description:
 			'Decide whether this folder may start its own MCP servers',
-		web: only('the page answers the question it asks, not starts it'),
 	},
 	{
 		id: 'watch',
 		label: '/watch',
 		description: 'Pin a live widget; Tab lists the sources',
-		web: { action: 'command' },
 	},
 	{
 		id: 'widgets',
 		label: '/widgets',
 		description: 'List live widgets',
-		web: { action: 'command' },
 	},
 	{
 		id: 'pin',
 		label: '/pin',
 		description: 'Move a live widget from a reply to the pinned area',
-		web: { action: 'command' },
 	},
 	{
 		id: 'unwatch',
 		label: '/unwatch',
 		description: 'Stop and unpin a widget by id (^X: the newest pin)',
-		web: { action: 'command' },
 	},
 	{
 		id: 'agents',
 		label: '/agents',
 		description: 'Browse agents, or open one by name',
-		web: { action: 'agent_view' },
-	},
-	{
-		id: 'web',
-		label: '/web',
-		description: 'Open this session in your browser',
-		web: only('it starts the page'),
 	},
 	{
 		id: 'model',
 		label: '/model',
 		description:
 			'Choose a session model; /model default saves it for new sessions',
-		web: { action: 'command' },
 	},
 	{
 		id: 'login',
 		label: '/login',
 		description: 'Add an API key or sign in to a provider',
 		changes: true,
-		web: only('credentials stay in the terminal'),
 	},
 	{
 		id: 'logout',
 		label: '/logout',
 		description: 'Remove stored provider credentials',
 		changes: true,
-		web: { action: 'command' },
 	},
-];
-
-export const commands: readonly Choice[] = [
-	...core_commands,
 	...extension_commands,
 ];
 
@@ -267,8 +220,8 @@ export const tools_help = [
 export const capabilities_summary = (
 	list: readonly Choice[] = commands,
 ) =>
-	'You run inside svarness, a terminal coding harness with a browser twin. ' +
+	'You run inside svarness, a terminal coding harness. ' +
 	'The user can type slash commands (' +
 	list.map((c) => c.label).join(' ') +
 	'), @ to search workspace files and folders (Ctrl+G previews, Enter inserts a path only), drag in image paths, and press F2 for settings. ' +
-	'You can suggest them when they fit, for example /watch to pin something live or /web to open the browser.';
+	'You can suggest them when they fit, for example /watch to pin something live or /observability to open the dashboard.';

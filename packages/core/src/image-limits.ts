@@ -1,17 +1,8 @@
-// Image limits and the `[Image #n]` chips in a draft. No runtime built-ins, so
-// the browser twin imports this module as @svarness/core/image-limits.
-
+// Image limits and the `[Image #n]` chips in a draft.
 export const max_attachment_bytes = 5 * 1024 * 1024;
 
 // Most images one message carries.
 export const max_images = 4;
-
-export const image_mimes = [
-	'image/png',
-	'image/jpeg',
-	'image/gif',
-	'image/webp',
-] as const;
 
 export const image_too_many = `At most ${max_images} images per message.`;
 

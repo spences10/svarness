@@ -3,13 +3,10 @@ import { key_hints } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
 import { key_hint, status_text } from './status.ts';
 
-test('the key line is the shared list for the terminal', () => {
-	expect(key_hint(true, false)).toBe(
-		key_hints('terminal', { idle: true }),
-	);
-
+test('the key line follows the composer state', () => {
+	expect(key_hint(true, false)).toBe(key_hints({ idle: true }));
 	expect(key_hint(false, true)).toBe(
-		key_hints('terminal', { idle: false, pins: true }),
+		key_hints({ idle: false, pins: true }),
 	);
 
 	expect(key_hint(true, false, true)).toStartWith(

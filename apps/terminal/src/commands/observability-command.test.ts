@@ -90,7 +90,7 @@ const observability_text = (
 		observability_notice({ observability }, range, at, columns),
 	);
 
-test('an empty log says nothing was recorded and how to open the twin', () => {
+test('an empty log says nothing was recorded and how to open the dashboard', () => {
 	const text = observability_text(store(), '');
 
 	expect(text).toBe(
@@ -246,15 +246,18 @@ function busy_week(log = store()) {
 	return log;
 }
 
-const twin_url = 'http://127.0.0.1:9/#token=t';
+const dashboard_url = 'http://127.0.0.1:9/#token=t';
 
 for (const [range, query] of [
 	['30d', '?range=30d'],
 	['', ''],
 ]) {
-	test(`the twin links target the selected range (${range || 'default'}) and full session IDs`, async () => {
+	test(`the dashboard links target the selected range (${range || 'default'}) and full session IDs`, async () => {
 		const notice = observability_notice(
-			{ observability: busy_week(), dashboard_url: () => twin_url },
+			{
+				observability: busy_week(),
+				dashboard_url: () => dashboard_url,
+			},
 			range,
 			now + 24,
 		);
@@ -268,15 +271,18 @@ for (const [range, query] of [
 		try {
 			await ui.renderOnce();
 			const rows = ui.captureCharFrame().split('\n');
-			const tools_href = `${twin_url}#/observability/tools${query}`;
+			const tools_href = `${dashboard_url}#/observability/tools${query}`;
 
 			for (const [label, href] of [
-				['Live trace', `${twin_url}#/session`],
-				['Overview', `${twin_url}#/observability/overview${query}`],
+				['Live trace', `${dashboard_url}#/session`],
+				[
+					'Overview',
+					`${dashboard_url}#/observability/overview${query}`,
+				],
 				['Tools', tools_href],
 				...['4', '3', '2'].map((i) => [
 					`Trace session${i}`,
-					`${twin_url}#/session/session${i}-full-id`,
+					`${dashboard_url}#/session/session${i}-full-id`,
 				]),
 				['+19 more → Tools in dashboard', tools_href],
 			]) {
@@ -312,7 +318,7 @@ for (const [width, height] of [
 				welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
 				services: {
 					...s.session.services,
-					dashboard_url: () => twin_url,
+					dashboard_url: () => dashboard_url,
 				},
 			},
 		});

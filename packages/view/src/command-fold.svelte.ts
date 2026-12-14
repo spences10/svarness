@@ -35,19 +35,6 @@ export function flip(run: CommandRun) {
 	fold_for(run).current = !is_open(run);
 }
 
-// Commands are append-only within a reply. Wire updates replace their objects.
-export function carry_command_folds(
-	previous: WithCommands,
-	next: WithCommands,
-) {
-	previous.commands?.forEach((run, index) => {
-		const fold = folds.get(run);
-		const replacement = next.commands?.[index];
-
-		if (fold && replacement) folds.set(replacement, fold);
-	});
-}
-
 // The same row opens the output before and after the command finishes.
 export function output_toggle(
 	run: CommandRun,

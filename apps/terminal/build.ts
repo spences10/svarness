@@ -11,18 +11,12 @@
 // - dist/docs/: the user docs pages, read by the svarness_docs tool.
 // - dist/eval-checks/: the shared check scripts of `svarness eval`, which a
 //   case's `{checks}` names (packages/eval/checks).
-// - dist/web/: the browser twin's client, its stylesheet and the view frame
-//   runtime, built ahead of time; the web server reads them from here.
+// - dist/web/: the observability dashboard and its stylesheet.
 //
 // Model-written views are still compiled at run time, with the installed
 // svelte compiler, and linked against the modules main.js already loaded
 // (see @svarness/views/link), so they need no files from the workspace.
-import {
-	build_client,
-	build_dashboard,
-	build_frame_runtime,
-	stylesheet,
-} from '@svarness/web/build';
+import { build_dashboard, stylesheet } from '@svarness/web/build';
 import {
 	chmod,
 	copyFile,
@@ -163,16 +157,9 @@ const web_dist = join(dist, 'web');
 
 await mkdir(web_dist, { recursive: true });
 
-await writeFile(join(web_dist, 'client.js'), await build_client());
-
 await writeFile(
 	join(web_dist, 'dashboard.js'),
 	await build_dashboard(),
-);
-
-await writeFile(
-	join(web_dist, 'frame.js'),
-	await build_frame_runtime(),
 );
 
 await writeFile(join(web_dist, 'app.css'), await stylesheet());

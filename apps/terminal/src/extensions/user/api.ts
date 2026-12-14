@@ -34,8 +34,7 @@ export type ExtensionContext = {
 	// Aborts when the turn is stopped.
 	signal: AbortSignal;
 	ui: {
-		// Asks the user yes or no, on both screens. False when they say no,
-		// dismiss it, or the turn stops.
+		// False when the user says no, dismisses the question or the turn stops.
 		confirm(question: string, detail?: string): Promise<boolean>;
 		// Shows a line under the composer.
 		notify(text: string): void;
@@ -98,7 +97,7 @@ export type ExtensionTheme = {
 	styles?: Partial<
 		Record<ExtensionSyntaxToken, { bold?: boolean; italic?: boolean }>
 	>;
-	// Browser twin only. The terminal emulator chooses its own font.
+	// The terminal emulator chooses its own font.
 	typography?: {
 		family?: string;
 		ligatures?: boolean;

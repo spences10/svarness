@@ -59,10 +59,10 @@ async function with_step(
 
 test('steps past nine are matched by number, "step N" and phrase', () => {
 	expect(tour.length).toBeGreaterThan(9);
-	expect(numbered_step('12')).toBe(12);
-	expect(numbered_step('Step 13.')).toBe(13);
+	expect(numbered_step(String(tour.length))).toBe(tour.length);
+	expect(numbered_step(`Step ${tour.length}.`)).toBe(tour.length);
 	expect(numbered_step('step 10)')).toBe(10);
-	expect(numbered_step('14')).toBeUndefined();
+	expect(numbered_step(String(tour.length + 1))).toBeUndefined();
 	expect(numbered_step('0')).toBeUndefined();
 	expect(numbered_step('1 2')).toBeUndefined();
 

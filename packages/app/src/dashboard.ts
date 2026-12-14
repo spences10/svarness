@@ -8,9 +8,9 @@ import {
 	dashboard_response,
 	dashboard_trace,
 } from './dashboard-response.ts';
+import { local_server, type LocalServer } from './local-server.ts';
 import type { AppServices } from './services.ts';
 import type { SessionStores } from './session-services.svelte.ts';
-import { local_server, type TwinServer } from './twin.ts';
 
 // The log does not own session names. Search the same masked labels shown
 // on screen; do not expose derived titles cut out of unredacted prompts.
@@ -113,7 +113,7 @@ export function bind_dashboard(
 	stores: SessionStores,
 	launch: (
 		readers: ReturnType<typeof dashboard_readers>,
-	) => Promise<TwinServer>,
+	) => Promise<LocalServer>,
 ) {
 	const dashboard = local_server(async () =>
 		launch(dashboard_readers(chat, services, stores)),

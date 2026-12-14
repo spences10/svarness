@@ -1,7 +1,3 @@
-// The question the model has put to the user, and the one answer it waits
-// for. Both screens read `pending` and answer it; whichever answers first
-// wins, and the other sees it clear.
-
 export type AskOption = { label: string; description?: string };
 
 // A question as the model wrote it, or as the app asks one (project trust).
@@ -12,9 +8,6 @@ export type AskSpec = {
 	multiple: boolean;
 	// The user may type an answer instead of, or as well as, picking.
 	free_text: boolean;
-	// What dismissing it means, for the page's hint. The model's questions
-	// leave it out: the model carries on without an answer.
-	dismissed?: string;
 };
 
 // A question waiting for an answer. `id` tells a late answer from the

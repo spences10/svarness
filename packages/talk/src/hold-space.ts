@@ -1,5 +1,5 @@
 // Hold Space to talk; a quick tap is still a space. Terminals with the
-// kitty keyboard protocol (and browsers) report repeat and release, so
+// kitty keyboard protocol report repeat and release, so
 // release stops. Others send only presses: a held key is a run of
 // presses, and recording stops once the run ends.
 

@@ -1,9 +1,11 @@
+import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import { create_demo } from '@svarness/app/demo';
 import { history_options } from '@svarness/app/history-options';
 import { take_reload } from '@svarness/app/reload';
 import { revert_text } from '@svarness/app/revert-text';
 import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_test_session } from '@svarness/app/test/session';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { open_context } from '@svarness/context';
 import {
@@ -37,29 +39,22 @@ const answer: ChatModel = {
 
 for (const width of [48, 120])
 	test(`history resumes an agent's session like any other at ${width} columns`, async () => {
-		const chat = new Conversation({ model: answer });
-		const resumed: string[] = [];
-
-		const ui = await mount(chat, {
-			width,
-			services: services({
-				list_sessions: () => [
-					{
-						id: 'parent',
-						title: 'Coordinator',
-						updated: 0,
-						parent_id: null,
-						parent_turn: null,
-					},
-				],
-				agent_archive: {
-					list: () => [
-						{ id: 'child', name: 'scout', status: 'idle' },
-					],
-				},
-				resume_session: (id) => void resumed.push(id),
-			}),
-		});
+		const { chat, stores, session, close } = open_test_session();
+		onTestFinished(close);
+		const { services } = session;
+		const { workspace } = services;
+		const { history } = stores;
+		history.save(workspace, 'parent', [
+			{ role: 'user', text: 'Coordinator' },
+		]);
+		history.save_agent(workspace, 'parent', 'child', 'scout', [
+			{ role: 'user', text: 'Find the bug' },
+		]);
+		track_ended_agents(services, history, workspace);
+		services.resume_session('parent');
+		expect(services.ended_agents?.()[0].hide?.()).toBe(true);
+		expect(services.ended_agents?.()).toEqual([]);
+		const ui = await mount(chat, { width, services });
 
 		try {
 			await ui.mockInput.typeText('/history');
@@ -68,10 +63,14 @@ for (const width of [48, 120])
 			ui.mockInput.pressArrow('down');
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((s) => !s.includes('Workspace history'));
-			expect(resumed).toEqual(['child']);
+			expect(services.current_session()).toBe('child');
+			expect(services.saved_agent_name?.()).toBe('scout');
+			expect(services.agent_parent?.()).toBe('parent');
+			expect(chat.messages.map((m) => m.text)).toEqual([
+				'Find the bug',
+			]);
 		} finally {
 			await ui.dispose();
-			chat.dispose();
 		}
 	});
 
@@ -90,9 +89,6 @@ function services(overrides: Partial<AppServices> = {}): AppServices {
 		},
 		async read_file() {
 			return '';
-		},
-		async web() {
-			return 'http://127.0.0.1:1/?token=test';
 		},
 		open_url: async () => false,
 		copy_text: async () => true,
@@ -1684,14 +1680,10 @@ test('the guided tour runs end to end, step by step', async () => {
 			await ask('next');
 			frame = await settled('Shell commands is not available');
 			expect(frame).toMatch(/Step 10 of \d+ · Shell commands/);
-			expect(frame).toContain('step 11, Browser twin');
+			expect(frame).toContain('step 11, Usage');
 
 			await ask('next');
-			frame = await settled('Next: step 12, Usage');
-			expect(frame).toContain('/web');
-
-			await ask('next');
-			frame = await settled('Next: step 13, Real models');
+			frame = await settled('Next: step 12, Real models');
 			expect(frame).toContain('This workspace');
 
 			await ask('next');

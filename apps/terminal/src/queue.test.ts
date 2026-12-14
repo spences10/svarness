@@ -246,7 +246,6 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 			branch_session: () => ({ draft: '', images: [] }),
 			list_files: async () => ({ entries: [], omitted: false }),
 			read_file: async () => '',
-			web: async () => 'http://127.0.0.1:1/?token=test',
 			open_url: async () => false,
 			copy_text: async () => true,
 			read_clipboard: async () => undefined,

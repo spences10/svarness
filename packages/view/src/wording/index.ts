@@ -1,5 +1,3 @@
-// Every user-facing string both apps show. The logic that picks between
-// them stays beside the code that uses it.
 export * from './agents.ts';
 
 export * from './approvals.ts';

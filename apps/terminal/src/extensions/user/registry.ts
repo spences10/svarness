@@ -1,5 +1,5 @@
 // What svarness keeps of the user's own extension files: the handlers
-// and tools for the conversation, and palettes for both screens.
+// and tools for the conversation, and theme palettes.
 // api.ts has the API a file is given.
 import { registered_theme } from '@svarness/app/settings/registered-theme';
 import type { ExtraTool, ToolHooks } from '@svarness/core';

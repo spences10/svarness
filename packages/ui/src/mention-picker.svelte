@@ -31,8 +31,7 @@
 
 	const { Box, Text, on_key } = get_primitives();
 
-	// Only crossing a directory boundary starts another walk. Filtering the
-	// current list is local, including on the browser twin.
+	// Only crossing a directory boundary starts another walk.
 	const directory = $derived(mention.directory);
 
 	const listing = $derived(
@@ -41,8 +40,7 @@
 
 	let results = $state<MentionResults>();
 
-	// The browser's textarea forwards its own keys; OpenTUI uses on_key.
-	export function key(press: Keystroke) {
+	function key(press: Keystroke) {
 		if (press.shift || press.alt) return false;
 
 		if (press.ctrl) {

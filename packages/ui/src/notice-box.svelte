@@ -30,7 +30,7 @@
 </script>
 
 {#if lines.length}
-	<Box marginTop={margin_top} flexShrink={0} scroll_x>
+	<Box marginTop={margin_top} flexShrink={0}>
 		{#each lines as parts, l (l)}
 			{#if Array.isArray(parts)}
 				<Text fg={theme.text} pre>

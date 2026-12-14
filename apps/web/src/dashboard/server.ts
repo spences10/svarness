@@ -1,18 +1,17 @@
-// Read-only observability server. A dedicated loopback listener, token, client
-// bundle and event stream; never instantiate the conversation server here.
+// Read-only observability server with a private loopback listener and event stream.
 import type {
 	ContextBreakdown,
 	DashboardContext,
 	ObservabilityReports,
 	TraceRawEvent,
 } from '@svarness/core';
-import { randomUUID } from 'node:crypto';
+import type { ThemeData } from '@svarness/view';
 import * as v from 'valibot';
 import { create_access } from '../access.ts';
 import { build_dashboard, stylesheet } from '../build.ts';
 import { listen } from '../node-http.ts';
 import {
-	is_observability_path,
+	observability_api_prefix,
 	observability_route,
 } from '../routes/observability.ts';
 import {
@@ -20,16 +19,10 @@ import {
 	trace_route,
 	type TraceServices,
 } from '../routes/trace.ts';
-import {
-	json,
-	respond,
-	route_response,
-	text,
-} from '../server-http.ts';
+import { json, respond, text } from '../server-http.ts';
 import { shell_html } from '../shell.ts';
-import type { WebTheme } from '../wire/index.ts';
 
-export type DashboardReaders = Required<TraceServices> & {
+export type DashboardReaders = TraceServices & {
 	current(): string;
 	name(): string;
 	revision(): number;
@@ -129,16 +122,14 @@ async function search(req: Request, readers: DashboardReaders) {
 }
 
 function dashboard_read(readers: DashboardReaders, url: URL) {
-	if (is_observability_path(url.pathname))
-		return route_response(
-			observability_route(readers.observability, url),
-		);
+	if (url.pathname.startsWith(observability_api_prefix))
+		return observability_route(readers.observability, url);
 
 	if (
 		url.pathname === '/api/trace' ||
 		url.pathname === '/api/trace/span'
 	)
-		return route_response(trace_route(readers, url));
+		return trace_route(readers, url);
 
 	const session =
 		url.searchParams.get('session') || readers.current();
@@ -168,21 +159,16 @@ function dashboard_read(readers: DashboardReaders, url: URL) {
 export async function start_dashboard(
 	readers: DashboardReaders,
 	settings: {
-		readonly active_theme: WebTheme;
+		readonly active_theme: ThemeData;
 		readonly reduce_motion: string;
 	},
 ) {
-	const access = create_access('svarness_observe_' + randomUUID());
+	const access = create_access();
 	const stream = revisions(readers);
-	let port: number | undefined;
 	let bundle: Promise<string> | undefined;
 
 	async function route(req: Request) {
-		const check = access.check(req, port);
 		const url = new URL(req.url);
-
-		if ('refused' in check && check.status === 403)
-			return text(check.refused, check.status);
 
 		// Only static assets can load before the browser exchanges the URL
 		// fragment for a private, HttpOnly dashboard cookie.
@@ -203,11 +189,14 @@ export async function start_dashboard(
 			}
 		}
 
-		if ('refused' in check || check.from_query)
+		if (url.searchParams.has('token') || !access.admitted(req))
 			return text('Unauthorized.', 401);
 		const origin = req.headers.get('origin');
 
-		if (origin && origin !== `http://${check.host}`)
+		if (
+			origin &&
+			origin !== `http://${req.headers.get('host')?.toLowerCase()}`
+		)
 			return text('Forbidden origin.', 403);
 
 		if (
@@ -239,18 +228,13 @@ export async function start_dashboard(
 		return dashboard_read(readers, url);
 	}
 
-	const server = await listen(route, {
-		hostname: '127.0.0.1',
-		max_frame: 0,
-	});
-
-	port = server.port;
+	const server = await listen(route);
 
 	return {
-		url: `http://127.0.0.1:${port}/#token=${access.token}`,
+		url: `http://127.0.0.1:${server.port}/#token=${access.token}`,
 		stop() {
 			stream.stop();
-			void server.stop();
+			server.stop();
 		},
 	};
 }

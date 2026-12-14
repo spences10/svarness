@@ -2,13 +2,11 @@ import { default_hidden_env, merge_list } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
 import {
-	approval_field,
 	approval_fields,
 	spinners,
 	theme_named,
 	themes,
 	type ApprovalKey,
-	type ApprovalValues,
 } from '@svarness/view';
 import { basename } from 'node:path';
 import {
@@ -309,22 +307,6 @@ export class Settings {
 	branch_prompt = $state('on');
 	ask_user = $state('on');
 	sandbox_prompt = $state('on');
-	// The Approvals values, as the browser twin's page reads them.
-	approval_values(): ApprovalValues {
-		return {
-			branch_prompt: this.branch_prompt,
-			project_trust: this.project_trust,
-			ask_user: this.ask_user,
-			sandbox_prompt: this.sandbox_prompt,
-		};
-	}
-	// Saves an Approvals choice the browser twin sent; throws for a value
-	// the field does not offer.
-	async set_approval(key: ApprovalKey, value: string) {
-		if (!approval_field(key)?.options.some((o) => o.value === value))
-			throw new Error('Unknown approval option.');
-		this.set(key, value);
-	}
 	// The folded sections of the panel's first screen.
 	folds = new SectionFolds();
 	shell_env = $state('');
@@ -365,7 +347,7 @@ export class Settings {
 	add_themes(registered: typeof themes) {
 		this.palettes = [...this.palettes, ...registered];
 	}
-	// Browsing changes both screens without replacing the saved name.
+	// Browsing previews the theme without replacing the saved name.
 	preview_theme = $state<string>();
 	get active_theme() {
 		return theme_named(

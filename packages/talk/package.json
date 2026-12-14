@@ -6,8 +6,7 @@
 		".": "./src/index.ts",
 		"./hold-space": "./src/hold-space.ts",
 		"./live-transcript": "./src/live-transcript.ts",
-		"./level": "./src/level.ts",
-		"./socket": "./src/socket.ts"
+		"./level": "./src/level.ts"
 	},
 	"scripts": {},
 	"dependencies": {

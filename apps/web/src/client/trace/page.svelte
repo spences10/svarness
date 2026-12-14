@@ -6,8 +6,8 @@
 	} from '@svarness/core';
 	import {
 		TraceExplorer,
-		live_trace,
 		failures_only_text,
+		live_trace,
 		next_failure_text,
 		no_failed_spans_text,
 		no_trace_matches,
@@ -24,7 +24,6 @@
 		type SessionTab,
 	} from '@svarness/view';
 	import { untrack } from 'svelte';
-	import { get_app } from '../context.ts';
 	import ListControls from '../primitives/list-controls.svelte';
 	import SessionContext from '../primitives/session-context.svelte';
 	import SessionHeading from '../primitives/session-heading.svelte';
@@ -32,6 +31,7 @@
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import Tabs from '../primitives/tabs.svelte';
 	import TurnChart from '../primitives/turn-chart.svelte';
+	import { trace_client } from './client.ts';
 	import TraceDetail from './detail.svelte';
 	import type { TraceRoute } from './model.ts';
 	import Records from './records.svelte';
@@ -39,13 +39,18 @@
 
 	let {
 		route,
-		name,
-		paused = $bindable(false),
-	}: { route: TraceRoute; name: string; paused?: boolean } = $props();
+		now,
+		revision,
+		paused,
+	}: {
+		route: TraceRoute;
+		now: number;
+		revision: number;
+		paused: boolean;
+	} = $props();
 
 	const tab = $derived(route.tab ?? 'trace');
 	const session = $derived(route.session);
-	const app = get_app();
 	const refresh_ms = 400;
 	let trace = $state.raw<SessionTrace>();
 	let detail = $state.raw<TraceSpanDetail>();
@@ -58,7 +63,7 @@
 
 		return live_trace(
 			trace,
-			paused || failed ? untrack(app.now) : app.now(),
+			paused || failed ? untrack(() => now) : now,
 		);
 	});
 
@@ -97,33 +102,14 @@
 			dirty = false;
 
 			try {
-				const value = await app.trace?.(session);
+				const value = await trace_client.trace(session);
 
 				if (stopped) return;
+				const data = await trace_client.info(value.session_id);
 
-				if (app.dashboard && value) {
-					const params = new URLSearchParams({
-						session: value.session_id,
-					});
-
-					const response = await fetch(`/api/session?${params}`);
-
-					const data: DashboardContext | null = response.ok
-						? await response.json()
-						: null;
-
-					if (stopped) return;
-					info = data ?? undefined;
-				}
-
-				if (
-					app.dashboard ||
-					value?.session_id !== trace?.session_id ||
-					value?.active_turn !== trace?.active_turn ||
-					value?.last_event !== trace?.last_event ||
-					value?.events.length !== trace?.events.length
-				)
-					trace = value;
+				if (stopped) return;
+				info = data ?? undefined;
+				trace = value;
 				failed = false;
 			} catch {
 				if (stopped) return;
@@ -136,7 +122,7 @@
 		timer = setTimeout(refresh, 0);
 		$effect(() => {
 			if (frozen) return;
-			app.pulse?.();
+			void revision;
 			dirty = true;
 			timer ??= setTimeout(refresh, refresh_ms);
 		});
@@ -159,16 +145,8 @@
 			return;
 		}
 
-		const current = untrack(() => detail);
-
-		if (
-			!app.dashboard &&
-			current?.id === id &&
-			current.ended_at !== null
-		)
-			return;
 		let cancelled = false;
-		app.trace_span?.(source, id).then(
+		trace_client.trace_span(source, id).then(
 			(value) => {
 				if (cancelled) return;
 				detail = value;
@@ -205,8 +183,6 @@
 		)
 			return;
 
-		if (event.key === 'p' && !app.dashboard) paused = !paused;
-
 		if (tab !== 'trace') return;
 
 		if (event.key === 'n') next();
@@ -234,13 +210,9 @@
 
 <main class="trace-page">
 	<SessionHeading
-		name={info?.title ?? name}
-		dashboard={app.dashboard}
 		{info}
 		id={trace?.session_id}
 		workspace={info?.workspace ?? trace?.workspace}
-		bind:paused
-		{failed}
 	/>
 	{#if failed}<p class="danger">{trace_unavailable_text}</p>{/if}
 	{#if trace && !trace.events.length}
@@ -301,9 +273,7 @@
 						</p>
 					{/each}
 				{:else}
-					{#if id === 'context' && app.dashboard}<SessionContext
-							{info}
-						/>{/if}
+					{#if id === 'context'}<SessionContext {info} />{/if}
 					<Records tab={id} {session} trace={snapshot} {activity} />
 				{/if}
 			{/snippet}

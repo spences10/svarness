@@ -4,10 +4,8 @@ import { Talk } from '@svarness/talk';
 import { extension_panel, type Extension } from '../extension.ts';
 import { Dictation } from './dictation.svelte.ts';
 import TalkPanel from './panel.svelte';
-import { talk_web } from './web.ts';
 
-// Voice input: /talk, hold Space to dictate, and the setup panel in the
-// terminal; hold Space in the browser twin too.
+// Voice input: /talk, hold Space to dictate, and the setup panel.
 export const talk: Extension<Talk> = {
 	id: 'talk',
 	commands: talk_commands,
@@ -33,5 +31,4 @@ export const talk: Extension<Talk> = {
 			dispose: () => dictation.cancel(),
 		};
 	},
-	web: { part: talk_web },
 };

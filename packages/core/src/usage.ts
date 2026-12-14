@@ -1,14 +1,6 @@
-// What the usage readouts of the terminal and the browser twin carry.
+// Usage totals for the session and workspace.
 
 export type UsageScope = 'session' | 'workspace';
-
-export const usage_scopes = [
-	'session',
-	'workspace',
-] as const satisfies readonly UsageScope[];
-
-export const is_usage_scope = (value: string): value is UsageScope =>
-	value === 'session' || value === 'workspace';
 
 export const usage_unavailable = 'Usage is not available.';
 

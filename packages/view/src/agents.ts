@@ -5,7 +5,7 @@ import {
 	needs_input_text,
 } from './wording/index.ts';
 
-// What both screens read of an agent: the team's Agent has these.
+// The fields the agent picker reads from a team member.
 export type AgentSource = {
 	readonly name: string;
 	readonly status: string;
@@ -24,7 +24,7 @@ export type AgentSource = {
 	readonly saved_id?: string;
 };
 
-/** What both apps need of a team: the team's `Team` has these. */
+/** The team operations used by the terminal. */
 export type AgentsPort = {
 	/** The agents the panel shows, in the order they started. */
 	readonly listed: readonly (AgentSource & {
@@ -80,17 +80,6 @@ export const agent_rows = (
 				Number(b.status === needs_input_text) -
 				Number(a.status === needs_input_text),
 		);
-
-/** One row as text for a screen reader's label. */
-export const agent_row_text = (row: AgentRow) =>
-	[
-		row.name,
-		row.status,
-		row.detail,
-		row.branch && `branch ${row.branch}`,
-	]
-		.filter(Boolean)
-		.join(' · ');
 
 /** Agent names that start with what the user typed after /agents. */
 export const agent_completions = (

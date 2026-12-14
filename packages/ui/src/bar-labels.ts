@@ -9,7 +9,7 @@ const column = Symbol('notice-bar-column');
 // One label column per command, with room for the bar and its value.
 export function notice_column(
 	lines: NoticeLine[],
-	room: number | undefined,
+	room: number,
 	measure: (text: string) => number,
 ) {
 	let labels = 0;
@@ -38,7 +38,7 @@ export function notice_column(
 
 	return Math.min(
 		labels + 1,
-		Math.max(0, (room ?? Infinity) - bar_cells - values - 1),
+		Math.max(0, room - bar_cells - values - 1),
 	);
 }
 

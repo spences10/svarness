@@ -84,11 +84,9 @@ export type AppServices = {
 	// What filled the last request's context, scaled to its real size. Absent
 	// in the offline demo, and before the first request.
 	context_breakdown?(): ContextBreakdown | undefined;
-	// Text for transcript links and explicit previews on either screen.
+	// Text for transcript links and explicit previews.
 	read_file(path: string, signal?: AbortSignal): Promise<string>;
-	// Starts the browser twin on first use and returns its private URL.
-	web(): Promise<string>;
-	// Separate, read-only observability dashboard. Never starts the browser twin.
+	// Starts the read-only observability dashboard on first use.
 	dashboard?(): Promise<string>;
 	dashboard_url?(): string | undefined;
 	// Desktop helpers; false when no opener/clipboard tool is available.
@@ -101,8 +99,7 @@ export type AppServices = {
 	// The database's size and row counts, and compacting it, for /storage.
 	// Absent in the offline demo.
 	storage?: StorageServices;
-	// Aggregates over the observability log, for the browser twin and the
-	// terminal's own views. Absent when it is not recorded.
+	// Aggregates over the observability log. Absent when it is not recorded.
 	observability?: ObservabilityReports;
 	// The observability log's trace of a session of any workspace (the
 	// current one without an id), and one of its spans. Absent when the log

@@ -1,6 +1,3 @@
-// The line that opens and closes the hidden part of a long message of your
-// own: "38 more lines". The terminal puts an arrow before it; the twin's
-// <summary> draws its own.
 import { output_line_nouns } from './command.ts';
 
 export const more_lines_text = (count: number) =>
@@ -24,7 +21,7 @@ export const reduce_motion_field = {
 	key: 'reduce_motion',
 	label: 'Reduce motion',
 	kind: 'choice',
-	hint: 'Skip animations on both screens without changing the splash or spinner settings. The browser also follows your system preference.',
+	hint: 'Skip animations without changing the splash or spinner settings.',
 	options: [
 		{ value: 'off', label: 'Off' },
 		{ value: 'on', label: 'On' },

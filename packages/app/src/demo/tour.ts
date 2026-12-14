@@ -34,7 +34,6 @@ export const tour = [
 	},
 	{ key: 'view', title: 'Model-written view', phrase: 'make a view' },
 	{ key: 'shell', title: 'Shell commands', phrase: 'run a command' },
-	{ key: 'web', title: 'Browser twin', phrase: 'browser twin' },
 	{ key: 'usage', title: 'Usage', phrase: 'usage' },
 	{
 		key: 'providers',
@@ -61,7 +60,6 @@ export const step_words: readonly [StepKey, RegExp][] = [
 	['context', /\b(context|sidecar|changelog)\b/i],
 	['view', /\bviews?\b/i],
 	['shell', /\b(shell|commands?|run_command)\b/i],
-	['web', /\b(browser|web|twin)\b/i],
 	['usage', /\busage\b/i],
 	[
 		'providers',
@@ -79,7 +77,7 @@ export const tour_list = tour
 export const welcome = [
 	'**Welcome to the offline tour**',
 	'',
-	'Only the model is scripted. Files, widgets, views, storage and the web page are real, in a scratch folder.',
+	'Only the model is scripted. Files, widgets, views and storage are real, in a scratch folder.',
 	'',
 	'Type a number, the words in brackets, or `next`:',
 	'',

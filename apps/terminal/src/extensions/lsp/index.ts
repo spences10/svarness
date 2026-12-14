@@ -13,8 +13,4 @@ export const lsp: Extension<LspSession> = {
 	mount: (_host, session) => ({
 		dispose: () => void session?.stop(),
 	}),
-	web: {
-		terminal_only:
-			'it has no screen of its own: tool results and the turn-end diagnostics are text in the reply, which both screens show',
-	},
 };

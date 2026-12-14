@@ -246,8 +246,7 @@ export class Composer<W extends { query: string }> {
 
 		if (this.#deps.panel() || feedback.busy) return;
 
-		// The browser twin may have dismissed a finished agent since we last
-		// navigated. Restore the coordinator draft, never send the agent's.
+		// If the recipient changed, restore its draft before sending.
 		if (this.switch_recipient()) return;
 		const original = input.plainText;
 		const text = original.trim();

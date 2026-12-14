@@ -4,12 +4,12 @@ import {
 	type AskSpec,
 } from '@svarness/ask-user';
 import { Conversation, type ChatModel } from '@svarness/core';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
 import { ask_user } from './index.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 const quiet: ChatModel = { async reply() {} };
 const question = 'Which package?';
@@ -20,10 +20,14 @@ const options = [
 	{ label: 'web' },
 ];
 
-function put(questions: Questions, more: Partial<AskSpec> = {}) {
+function put(
+	questions: Questions,
+	more: Partial<AskSpec> = {},
+	signal = new AbortController().signal,
+) {
 	return questions.ask(
 		{ question, options, multiple: false, free_text: true, ...more },
-		new AbortController().signal,
+		signal,
 	);
 }
 
@@ -186,27 +190,24 @@ test('Esc dismisses', async () => {
 	await closed();
 });
 
-test('an answer from the other screen closes the panel', async () => {
+test('stopping the turn closes the question panel', async () => {
 	const { questions, frame, closed } = await screen();
-	const answer = put(questions);
+	const turn = new AbortController();
+	const answer = put(questions, {}, turn.signal);
 	await frame(question);
-	questions.answer(questions.pending!.id, {
-		kind: 'answered',
-		picked: ['web'],
-	});
-
-	expect(await answer).toEqual({ kind: 'answered', picked: ['web'] });
+	turn.abort();
+	expect(await answer).toEqual({ kind: 'stopped' });
 	await closed();
 });
 
-async function behind_settings() {
+async function behind_settings(signal?: AbortSignal) {
 	const screen_state = await screen();
 	const { keys, frame, questions } = screen_state;
 	await keys.typeText('/settings');
 	keys.pressEnter();
 	await frame('Settings');
 
-	return { ...screen_state, answer: put(questions) };
+	return { ...screen_state, answer: put(questions, {}, signal) };
 }
 
 test('a question that arrives while settings is open waits for it to close', async () => {
@@ -225,10 +226,11 @@ test('a question that arrives while settings is open waits for it to close', asy
 	});
 });
 
-test('answered elsewhere while it waits, it never opens', async () => {
-	const { ui, keys, questions, answer } = await behind_settings();
-	questions.answer(questions.pending!.id, { kind: 'dismissed' });
-	await answer;
+test('a stopped question never opens after settings closes', async () => {
+	const turn = new AbortController();
+	const { ui, keys, answer } = await behind_settings(turn.signal);
+	turn.abort();
+	expect(await answer).toEqual({ kind: 'stopped' });
 
 	keys.pressEscape();
 	await ui.waitForFrame((f) => !f.includes('Settings'));

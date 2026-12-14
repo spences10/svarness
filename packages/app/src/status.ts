@@ -36,14 +36,13 @@ export function clip_label(label: string, width: number): string {
 	return out + '…';
 }
 
-// The key line under the composer; the
-// browser twin builds its own from the same list.
+// The key line under the composer.
 export const key_hint = (
 	idle: boolean,
 	pins: boolean,
 	suggestion = false,
 	enter_queues = false,
-) => key_hints('terminal', { idle, pins, suggestion, enter_queues });
+) => key_hints({ idle, pins, suggestion, enter_queues });
 
 // Tab in the composer: take the suggested prompt. It fills the composer and
 // never sends, and does nothing when there is no suggestion or the user has

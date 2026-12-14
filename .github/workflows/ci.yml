@@ -38,7 +38,7 @@ jobs:
       - name: Run tests
         run: pnpm run test
 
-      - name: Test browser approvals
+      - name: Test the observability dashboard
         working-directory: apps/terminal
         run: |
           pnpm exec playwright install --with-deps --only-shell chromium

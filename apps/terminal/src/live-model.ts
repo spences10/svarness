@@ -55,8 +55,7 @@ const extension_settings = (settings: Settings) => ({
 
 // The folder's trust and the extensions that start with the session. The
 // app's questions (project trust, merging an agent's branch) and the
-// model's (ask_user) share one channel, so only one waits at a time on
-// both screens.
+// model's (ask_user) share one channel, so only one waits at a time.
 function start_session(
 	live: typeof import('@svarness/model'),
 	session: {
@@ -189,7 +188,6 @@ export function open_live_model(
 
 // Adds to the session's own services what only a live session has: its
 // context files and skills, and each agent's sandbox time in /usage.
-// The browser twin reads the same object, so it sees them too.
 export function bind_live_services(
 	{
 		services,

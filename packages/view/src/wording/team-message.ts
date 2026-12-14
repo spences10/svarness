@@ -1,5 +1,5 @@
 // How a team message shows in the conversation: one row naming who sent it
-// and what it is, before the text. The terminal and the page word it alike.
+// and what it is, before the text.
 
 export const team_kind_titles = {
 	result: 'Result',

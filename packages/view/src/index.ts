@@ -7,7 +7,6 @@ export * from './mention-search.ts';
 
 export {
 	reply_activity,
-	type ActivityChange,
 	type ActivityFold,
 } from './reply-activity.ts';
 
@@ -16,7 +15,6 @@ export { AgentPicker } from './agent-picker.svelte.ts';
 export {
 	agent_completions,
 	agent_row,
-	agent_row_text,
 	agent_rows,
 	ended_agent,
 	with_ended,
@@ -50,7 +48,6 @@ export { check_log } from './check-log.ts';
 export { clip_unbroken } from './clip-unbroken.ts';
 
 export {
-	carry_command_folds,
 	flip,
 	is_open,
 	output_key,
@@ -65,19 +62,13 @@ export {
 	type SourceRow,
 } from './command-source.ts';
 
-export { CommandPicking } from './command-picking.svelte.ts';
-
 export {
 	clip_line,
 	rewind_actions,
 	type RewindChoice,
 } from './rewind.ts';
 
-export {
-	keystroke_from_dom,
-	type DomKey,
-	type Keystroke,
-} from './keys.ts';
+export type { Keystroke } from './keys.ts';
 
 export {
 	check_box,
@@ -99,7 +90,6 @@ export {
 	agent_usage_text,
 	ago,
 	ago_short,
-	bar_widths,
 	compact,
 	compaction_label,
 	duration_text,
@@ -126,8 +116,6 @@ export {
 } from './highlight.ts';
 
 export {
-	css_code_colors,
-	css_theme,
 	is_light,
 	markup_colors,
 	panel_theme,
@@ -143,7 +131,6 @@ export {
 } from './theme.ts';
 
 export {
-	usage_scopes,
 	usage_unavailable,
 	type UsageScope,
 	type UsageSummary,

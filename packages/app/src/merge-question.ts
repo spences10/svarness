@@ -46,7 +46,6 @@ export function merge_question(branch: MergeQuestion): AskSpec {
 		],
 		multiple: false,
 		free_text: false,
-		dismissed: 'the branch is kept and nothing is merged',
 	};
 }
 
