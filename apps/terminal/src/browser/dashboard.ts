@@ -72,6 +72,31 @@ async function verify_read_only(page: Page) {
 	return base;
 }
 
+async function verify_live_trace(page: Page) {
+	const timeline = page.locator('.trace-prompt');
+	await timeline.getByText('read', { exact: true }).waitFor();
+	const elapsed = timeline.locator('.trace-elapsed');
+	const initial = await elapsed.innerText();
+	await elapsed.filter({ hasNotText: initial }).waitFor();
+	await page.locator('.turn-plot').hover();
+	await page
+		.locator('.lc-tooltip-container')
+		.filter({ hasText: 'Turn 1 · Running' })
+		.waitFor();
+	await timeline.locator('.trace-span').hover();
+	await page
+		.getByRole('tooltip')
+		.filter({ hasText: /read/ })
+		.waitFor();
+	await page.keyboard.press('p');
+	await page.getByText(/Paused:/).waitFor();
+	const paused = await elapsed.innerText();
+	await page.waitForTimeout(1100);
+	assert.equal(await elapsed.innerText(), paused);
+
+	return timeline;
+}
+
 try {
 	await using browser = await chromium.launch();
 
@@ -98,10 +123,7 @@ try {
 		type: 'tool_start',
 		...call,
 	});
-	const timeline = page.locator('.trace-prompt');
-	await timeline.getByText('read', { exact: true }).waitFor();
-	await page.keyboard.press('p');
-	await page.getByText(/Paused:/).waitFor();
+	const timeline = await verify_live_trace(page);
 	stores.observability.record(where, 0, {
 		type: 'tool_end',
 		...call,
@@ -139,6 +161,9 @@ try {
 	assert.equal(chat.phase, 'replying');
 	finish.resolve();
 	await reply;
+	stores.observability.end_turn(where);
+	await page.getByRole('tab', { name: 'Trace', exact: true }).click();
+	await timeline.getByText('Running').waitFor({ state: 'hidden' });
 	await page
 		.getByRole('link', { name: 'Observability', exact: true })
 		.first()

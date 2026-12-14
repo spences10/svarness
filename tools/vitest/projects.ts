@@ -52,6 +52,11 @@ const web_project: TestProjectInlineConfiguration = {
 	test: {
 		name: 'apps/web',
 		root: 'apps/web',
+		server: {
+			deps: {
+				inline: ['bits-ui', 'layerchart', 'runed', 'svelte-toolbelt'],
+			},
+		},
 		include: ['src/**/*.test.ts'],
 		setupFiles: setup,
 	},

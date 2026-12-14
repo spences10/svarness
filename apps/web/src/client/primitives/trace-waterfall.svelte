@@ -10,13 +10,17 @@
 		type VisiblePrompt,
 	} from '@svarness/view';
 
+	import Tooltips from './tooltips.svelte';
+
 	let {
 		prompt,
 		run,
 		session,
 		selected,
 		by_cost,
+		running,
 	}: {
+		running: boolean;
 		prompt: VisiblePrompt;
 		run: TraceRun;
 		session: string | undefined;
@@ -52,68 +56,85 @@
 		>{by_cost ? 'Cost / time' : 'Duration'}</span
 	>
 </section>
-<ul class="trace-spans">
-	{#each run.spans as span (span.id)}
-		{@const current = span.id === selected}
-		{@const place = time_bar(
-			span.started_at,
-			span.ended_at ?? run.ended_at,
-			prompt.from,
-			prompt.to,
-		)}
-		<li>
-			<a
-				{@attach current && reveal}
-				class={[
-					'trace-span',
-					span.kind,
-					{ failed: span.failed, selected: current },
-				]}
-				href={trace_hash({ session, span: span.id })}
-				aria-current={current ? 'true' : undefined}
-				title="{span.name} · {clock_text(span.started_at)}"
-			>
-				<span class="trace-name">
-					<small
-						>{span.parent_id !== undefined
-							? '└─ '
-							: ''}{span.kind}</small
+<Tooltips>
+	{#snippet children(Trigger)}
+		<ul class="trace-spans">
+			{#each run.spans as span (span.id)}
+				{@const current = span.id === selected}
+				{@const place = time_bar(
+					span.started_at,
+					span.ended_at ?? run.ended_at,
+					prompt.from,
+					prompt.to,
+				)}
+				<li>
+					<Trigger
+						payload="{span.name} · {clock_text(span.started_at)}"
 					>
-					<span>{span.failed ? '✗ ' : ''}{span.name}</span>
-					{#if span.interrupted}<small class="warning"
-							>Interrupted</small
-						>{/if}
-				</span>
-				<span class="trace-track" aria-hidden="true">
-					<span
-						class={['trace-bar', { open: span.ended_at === null }]}
-						style:left="{place.left}%"
-						style:width="{place.width}%"
-					></span>
-				</span>
-				<span class="trace-time muted">
-					{#if span.ended_at === null}No end
-					{:else if by_cost && span.cost_usd !== null}{money(
-							span.cost_usd,
-						)}
-					{:else if span.duration_ms === null}Unknown
-					{:else}{span_time_text(span.duration_ms)}{/if}
-				</span>
-			</a>
-			{#if span.child_sessions.length}
-				<ul
-					class="trace-children"
-					aria-label="Sessions started by {span.name}"
-				>
-					{#each span.child_sessions as child (child)}
-						<li>
-							<a href={trace_hash({ session: child })}
-								>Child session {child}</a
+						{#snippet child({ props })}
+							<a
+								{...props}
+								{@attach current && reveal}
+								class={[
+									'trace-span',
+									span.kind,
+									{ failed: span.failed, selected: current },
+								]}
+								href={trace_hash({ session, span: span.id })}
+								aria-current={current ? 'true' : undefined}
 							>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</li>
-	{/each}
-</ul>
+								<span class="trace-name">
+									<small
+										>{span.parent_id !== undefined
+											? '└─ '
+											: ''}{span.kind}</small
+									>
+									<span>{span.failed ? '✗ ' : ''}{span.name}</span>
+									{#if span.interrupted}<small class="warning"
+											>Interrupted</small
+										>{/if}
+								</span>
+								<span class="trace-track" aria-hidden="true">
+									<span
+										class={[
+											'trace-bar',
+											{ open: span.ended_at === null },
+										]}
+										style:left="{place.left}%"
+										style:width="{place.width}%"
+									></span>
+								</span>
+								<span class="trace-time muted">
+									{#if running && span.ended_at === null}
+										{span_time_text(
+											Math.max(0, run.ended_at - span.started_at),
+										)}
+									{:else if span.ended_at === null}No end
+									{:else if by_cost && span.cost_usd !== null}{money(
+											span.cost_usd,
+										)}
+									{:else if span.duration_ms === null}Unknown
+									{:else}{span_time_text(span.duration_ms)}{/if}
+								</span>
+							</a>
+						{/snippet}
+					</Trigger>
+					{#if span.child_sessions.length}
+						<ul
+							class="trace-children"
+							aria-label="Sessions started by {span.name}"
+						>
+							{#each span.child_sessions as child (child)}
+								<li>
+									<a href={trace_hash({ session: child })}
+										>Child session {child}</a
+									>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/snippet}
+</Tooltips>

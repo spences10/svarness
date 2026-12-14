@@ -1,6 +1,8 @@
 import type { SessionTrace, TraceSpan } from '@svarness/core';
 import {
 	failure_after,
+	live_trace,
+	trace_activity,
 	output_language,
 	span_time_text,
 	time_bar,
@@ -56,6 +58,17 @@ const trace = (...prompts: TraceSpan[][]): SessionTrace => ({
 			},
 		],
 	})),
+});
+
+test('only the active run advances between events without changing recorded totals', () => {
+	const saved = trace([span(1)], [span(2)]);
+	expect(live_trace(saved, 500)).toBe(saved);
+	const live = live_trace({ ...saved, active_turn: 't1' }, 500);
+	const activity = trace_activity(live);
+	expect(activity.turns.map((t) => t.elapsed_ms)).toEqual([0, 500]);
+	expect(activity.turns[1].tool_ms).toBe(5);
+	expect(saved.prompts[1].runs[0].ended_at).toBe(0);
+	expect(live.ended_at).toBe(500);
 });
 
 test('the address names a session and a span', () => {

@@ -59,6 +59,7 @@ catalog:
   clsx: ^2.1.1
   es-module-lexer: ^3.0.0
   ignore: ^7.0.8
+  layerchart: ^2.16.0
   mdsvex: ^1.1.0
   opentui-svelte: 0.0.2
   opentype.js: ^2.0.0

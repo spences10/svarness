@@ -99,12 +99,20 @@
 		]}
 		initial={1}
 		rows={activity.turns.map(
-			({ label, run, interrupted, unfinished, elapsed_ms: ms }) => {
+			({
+				label,
+				run,
+				interrupted,
+				unfinished,
+				running,
+				elapsed_ms: ms,
+			}) => {
 				const first = run.spans.find((s) => s.failed) ?? run.spans[0];
 				const state = [
 					run.reverted,
 					interrupted && 'interrupted',
-					unfinished && 'open',
+					running && 'running',
+					!running && unfinished && 'open',
 				]
 					.filter(Boolean)
 					.join(' · ');

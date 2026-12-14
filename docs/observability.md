@@ -276,9 +276,14 @@ On the Trace tab:
   rewound responses are omitted. `Esc` clears the selection.
 - A tool call with a `tool_start` and no `tool_end` is drawn open: it
   is running, or never finished.
-- Live: the page refreshes on changes from `/events`, at most once
-  every 0.4 s, even while a reply streams continuously. Tool calls
-  appear as they start. `p` pauses and resumes updates.
+- Live: the [dashboard](../apps/web/src/dashboard/server.ts) checks
+  for changes every 0.8 s. The
+  [trace page](../apps/web/src/client/trace/page.svelte) refreshes on
+  `/events` notifications, at most once every 0.4 s. After the first
+  recorded event, the browser advances elapsed time once a second for
+  [runs active in this process](../packages/observability/src/index.ts).
+  Completed calls keep their recorded durations. `p` pauses and
+  resumes both the clock and incoming updates.
 - Calls inside a codemode script appear beneath their parent. The log
   records their names, timing and results (success or failure), not
   their arguments or returned content. The dashboard links agent

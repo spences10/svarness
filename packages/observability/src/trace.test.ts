@@ -235,8 +235,10 @@ test('a tool call with no end row is an open span that keeps its id when it ends
 	store.record(where, 0, start('c1', 'run_command'));
 
 	// What the page reads mid-turn.
-	const running = store.trace(where.session_id).prompts[0].runs[0]
-		.spans[0];
+	const trace = store.trace(where.session_id);
+	const run = trace.prompts[0].runs[0];
+	expect(trace.active_turn).toBe(run.turn_id);
+	const running = run.spans[0];
 
 	expect(running.ended_at).toBeNull();
 	expect(running.duration_ms).toBeNull();
@@ -251,6 +253,10 @@ test('a tool call with no end row is an open span that keeps its id when it ends
 	expect(done).toHaveLength(1);
 	expect(done[0].id).toBe(running.id);
 	expect(done[0].ended_at).toBe(300);
+	const revision = store.revision();
+	store.end_turn(where);
+	expect(store.revision()).toBeGreaterThan(revision);
+	expect(store.trace(where.session_id).active_turn).toBeUndefined();
 });
 
 test('a session opens from any workspace, and an unknown id is empty', () => {

@@ -19,6 +19,7 @@
 	let revision = $state(0);
 	let paused = $state(false);
 	let connected = $state(false);
+	let now = $state(Date.now());
 	const route = $derived(parse_trace_route(hash));
 
 	set_primitives(web_primitives(() => reduced));
@@ -26,7 +27,7 @@
 	set_app({
 		dashboard: true,
 		...trace_client,
-		now: Date.now,
+		now: () => now,
 		revision: () => revision,
 		pulse: () => revision,
 		usage: async () => {
@@ -39,20 +40,33 @@
 		stream.onmessage = () => {
 			connected = true;
 
-			if (!paused) revision++;
+			if (!paused) {
+				now = Date.now();
+				revision++;
+			}
 		};
 
 		stream.onerror = () => {
 			connected = false;
 		};
 
-		return () => stream.close();
+		const clock = setInterval(() => {
+			if (connected && !paused && route) now = Date.now();
+		}, 1000);
+
+		return () => {
+			clearInterval(clock);
+			stream.close();
+		};
 	});
 
 	function toggle() {
 		paused = !paused;
 
-		if (!paused) revision++;
+		if (!paused) {
+			now = Date.now();
+			revision++;
+		}
 	}
 
 	function shortcut(event: KeyboardEvent) {

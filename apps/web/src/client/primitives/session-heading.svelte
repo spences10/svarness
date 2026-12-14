@@ -7,6 +7,8 @@
 		trace_title_text,
 	} from '@svarness/view';
 
+	import Tooltips from './tooltips.svelte';
+
 	let {
 		name,
 		id,
@@ -48,16 +50,26 @@
 		</nav>
 		<h1>
 			{name || trace_title_text}
-			{#if id}<button
-					type="button"
-					title={id}
-					aria-label="Copy session ID"
-					aria-keyshortcuts="Enter"
-					onclick={copy_id}
-					onblur={() => (copied = false)}
-					><small>{copied ? 'Copied' : id.slice(0, 8) + ' ⧉'}</small
-					></button
-				>{/if}
+			{#if id}
+				{@const session_id = id}
+				<Tooltips>
+					{#snippet children(Trigger)}
+						<Trigger
+							payload={session_id}
+							aria-label="Copy session ID"
+							aria-keyshortcuts="Enter"
+							onclick={copy_id}
+							onblur={() => (copied = false)}
+						>
+							<small
+								>{copied
+									? 'Copied'
+									: session_id.slice(0, 8) + ' ⧉'}</small
+							>
+						</Trigger>
+					{/snippet}
+				</Tooltips>
+			{/if}
 		</h1>
 		{#if workspace}<small>{workspace}</small>{/if}
 		{#if info?.model}<small> · {info.model}</small>{/if}

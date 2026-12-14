@@ -1,4 +1,10 @@
+/* LayerChart's scoped component styles use this layer order. */
+@layer theme, base, components, utilities;
 :root {
+	--color-surface-100: var(--surface);
+	--color-surface-200: var(--border);
+	--color-surface-300: var(--surface);
+	--color-surface-content: var(--text);
 	--bg: #101724;
 	--surface: #1b2638;
 	--text: #eef3fa;
@@ -828,11 +834,29 @@ textarea {
 	gap: 0.8rem;
 	margin: 0 0 1rem;
 }
+[data-slot='tooltip-content'] {
+	z-index: 50;
+	max-width: min(32rem, 90vw);
+	overflow-wrap: anywhere;
+	background: var(--text);
+	color: var(--bg);
+	font-size: 0.8rem;
+	padding: 0.3rem 0.65rem;
+	border-radius: 0.4rem;
+	corner-shape: squircle;
+}
+.observability .card,
+.trace-page .card,
+.stat-tiles > div,
+.turn-chart,
+.trace-prompt {
+	border-radius: 0.75rem;
+	corner-shape: squircle;
+}
 .stat-tiles > div,
 .turn-chart,
 .trace-prompt {
 	border: 1px solid var(--line);
-	border-radius: 0.7rem;
 	background: color-mix(in srgb, var(--surface) 45%, var(--bg));
 	padding: 0.8rem 1rem;
 }

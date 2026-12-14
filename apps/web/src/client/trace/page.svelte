@@ -6,6 +6,7 @@
 	} from '@svarness/core';
 	import {
 		TraceExplorer,
+		live_trace,
 		failures_only_text,
 		next_failure_text,
 		no_failed_spans_text,
@@ -52,11 +53,20 @@
 	let missing = $state(false);
 	let info = $state.raw<DashboardContext>();
 
-	const view = new TraceExplorer(() => trace?.prompts ?? [], {
+	const display = $derived.by(() => {
+		if (!trace?.active_turn) return trace;
+
+		return live_trace(
+			trace,
+			paused || failed ? untrack(app.now) : app.now(),
+		);
+	});
+
+	const view = new TraceExplorer(() => display?.prompts ?? [], {
 		newest_first: true,
 	});
 
-	const activity = $derived(trace && trace_activity(trace));
+	const activity = $derived(display && trace_activity(display));
 
 	const items = $derived.by(() => {
 		const counts = {
@@ -109,6 +119,7 @@
 				if (
 					app.dashboard ||
 					value?.session_id !== trace?.session_id ||
+					value?.active_turn !== trace?.active_turn ||
 					value?.last_event !== trace?.last_event ||
 					value?.events.length !== trace?.events.length
 				)
@@ -277,6 +288,7 @@
 					{#each view.prompts as prompt (prompt.ordinal)}
 						<TraceTimeline
 							{prompt}
+							active_turn={snapshot.active_turn}
 							{session}
 							selected={route.span}
 							{view}
