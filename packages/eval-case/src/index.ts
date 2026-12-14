@@ -12,4 +12,8 @@ export {
 	type StartPatch,
 } from './start-patch.ts';
 
-export { write_case, type WrittenCase } from './write-case.ts';
+export {
+	case_name_pattern,
+	write_case,
+	type WrittenCase,
+} from './write-case.ts';

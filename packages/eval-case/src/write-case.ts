@@ -5,7 +5,7 @@ import { draft_schema, type CaseFile } from './case-schema.ts';
 
 export type WrittenCase = { dir: string };
 
-const case_name_pattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+export const case_name_pattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 /**
  * Writes a case folder `<cases>/<name>/` holding `case.json` and, when

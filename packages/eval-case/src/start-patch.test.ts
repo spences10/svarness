@@ -240,6 +240,30 @@ test('untracked files that are not ignored are named; a file the turn created is
 	]);
 });
 
+test('recorded writes cannot put ignored secrets or earlier cases back into the patch', async () => {
+	const root = await repo({ 'pkg/tracked.txt': 'base\n' });
+	const previous = 'pkg/.svarness/evals/other/case.json';
+	await put(root, {
+		'.gitignore': '*.txt\n',
+		'pkg/tracked.txt': 'edited\n',
+		'pkg/ignored.txt': 'private\n',
+		[previous]: 'case\n',
+	});
+
+	const result = await start_patch(join(root, 'pkg'), [
+		{ path: 'tracked.txt', before: 'mine\n' },
+		{ path: 'ignored.txt', before: 'secret\n' },
+		{ path: 'gone.txt', before: 'deleted secret\n' },
+		{ path: '.svarness/evals/other/case.json', before: 'earlier\n' },
+	]);
+
+	expect(result.excluded).toBe(3);
+	expect(await start_of(root, result.commit, result.patch)).toEqual({
+		'.gitignore': '*.txt\n',
+		'pkg/tracked.txt': 'mine\n',
+	});
+});
+
 test('no untracked files gives an empty list', async () => {
 	const root = await repo({ 'a.txt': 'a\n' });
 
