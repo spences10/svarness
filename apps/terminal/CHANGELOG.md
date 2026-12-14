@@ -1,5 +1,38 @@
 # svarness
 
+## 0.13.0
+
+### Minor Changes
+
+- 80eb07c: Show status badges, keyboard shortcuts and clickable
+  workspace files inline in terminal replies.
+- 5e0bb42: Choose and preview Solid, Padded, Soft or Quiet status
+  badges in F2 → Appearance.
+- 3f980ec: Answer independent questions in tabs, review your choices
+  and submit them together.
+- 3343963: Remove `/web` and the browser twin. `/observability` still
+  opens the read-only dashboard. For `/web`, run
+  `npx svarness@0.12.0`.
+- 2077e39: Ask in chat to inspect failures, save a replay, compare
+  workflows or remember a winning approach as a project skill.
+  `/eval recommend` shows the evidence without running trials.
+
+### Patch Changes
+
+- 1a17dfb: Fix an error when pressing Esc to close a file preview in
+  the terminal.
+- 2b31e68: Save MCP toggles in the active configuration file and
+  remove trusted overrides when trust is revoked.
+- cc6fe2e: Fix the last character of the startup text gradient so it
+  reaches the theme’s final colour.
+- b4cfa4e: Match the terminal background to the active theme and
+  restore the original colour on exit in terminals that support
+  OSC 11.
+- f468bc6: Reject file changes that undo could not read back,
+  including oversized UTF-8 text.
+- af37463: Remove the extra blank row above a widget and the gap it
+  left in the reply when pinned.
+
 ## 0.12.0
 
 ### Minor Changes
