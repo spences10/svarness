@@ -5,6 +5,7 @@
 	import { chrome_copy } from '#lib/messaging.ts';
 	import { resolve } from '$app/paths';
 	import Comparison from './comparison.md';
+	import Features from './features.md';
 </script>
 
 <Seo
@@ -106,9 +107,33 @@
 			<a href={doc_path('custom-extensions')}>extensions</a> live in your
 			config, outside the project.
 		</p>
+	</article>
+
+	<section
+		class="prose mx-auto max-w-none"
+		aria-labelledby="harnesses"
+	>
+		<h2 id="harnesses">How coding harnesses compare</h2>
+		<p class="max-w-measure">
+			Compare how five terminal harnesses handle common tasks. Follow
+			the links for setup details and examples.
+			<span class="max-[69rem]:block min-[69rem]:hidden"
+				>Scroll across to see all five.</span
+			>
+		</p>
+		<div
+			class={[
+				'relative scroll-ps-28 overflow-x-auto rounded-lg border',
+				'[&_table]:table [&_table]:w-full [&_table]:min-w-[64rem] [&_table]:table-fixed [&_table]:overflow-visible',
+				'[&_thead]:bg-card [&_th]:text-foreground [&_tr>:nth-child(2)]:bg-primary/5',
+				'[&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:w-28 [&_tr>:first-child]:bg-card [&_tr>:first-child]:font-semibold',
+			]}
+		>
+			<Features />
+		</div>
 		<p>
 			<a href={doc_path('getting-started')}>Try the offline demo</a> without
 			an API key.
 		</p>
-	</article>
+	</section>
 </main>
