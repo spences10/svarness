@@ -42,6 +42,17 @@ export function open_titles(db: Database) {
 	);
 
 	return {
+		// Resolve a report's names in one query, without loading any transcripts.
+		names: (keys: readonly [string, string][]) => {
+			const rows = db
+				.prepare<{ position: number; title: string }>(`
+				SELECT k.key AS position, s.title FROM json_each(?) k
+				JOIN sessions s ON s.workspace=json_extract(k.value,'$[0]') AND s.id=json_extract(k.value,'$[1]')
+				WHERE s.title_source <> 'derived'`)
+				.all(JSON.stringify(keys));
+
+			return new Map(rows.map((row) => [row.position, row.title]));
+		},
 		// The title a save writes: a name that is not derived outlives the
 		// message the title first came from, so only a derived title follows
 		// the transcript.

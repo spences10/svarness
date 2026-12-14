@@ -43,6 +43,23 @@ const totals_sql = `
 		coalesce(sum(duration_ms), 0) AS duration_ms
 	FROM turn_usage WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)`;
 
+// History has no boundaries between requests in one assistant reply.
+function single_request_reader(db: Database) {
+	const saved = db.prepare<{
+		started_at: number;
+		ended_at: number;
+		model: string | null;
+		provider: string | null;
+	}>(`SELECT started_at, ended_at, model, provider FROM model_requests
+		WHERE workspace = ? AND session_id = ? AND turn_ordinal = ? LIMIT 2`);
+
+	return (workspace: string, session: string, turn: number) => {
+		const rows = saved.all(workspace, session, turn);
+
+		return rows.length === 1 ? rows[0] : undefined;
+	};
+}
+
 export function open_telemetry(db: Database) {
 	apply_schema(db, 'telemetry', 3, telemetry_schema, [
 		{ version: 2, sql: command_runs },
@@ -86,6 +103,7 @@ export function open_telemetry(db: Database) {
 		): void {
 			turns.record(workspace, session_id, turn_ordinal, telemetry);
 		},
+		only_request: single_request_reader(db),
 		// A request made beside the conversation, for the session it was made in.
 		record_side(
 			workspace: string,
