@@ -14,6 +14,7 @@ import {
 	agent_prompt,
 	create_agent_source,
 	load_agent_context,
+	workflow_preference_hint,
 } from './agent-context.ts';
 import { tool_call, tool_reply } from './test/tool-reply.ts';
 
@@ -113,6 +114,23 @@ test('turning project context off leaves only the user files and skills', () => 
 	const loaded = load(false);
 	expect(loaded.files.map((f) => f.content)).toEqual(['user rules']);
 	expect(loaded.skills.map((s) => s.name)).toEqual(['mine']);
+
+	const hint = workflow_preference_hint(loaded);
+	expect(hint).toContain('Project context is off');
+	expect(hint).toContain('F2');
+	expect(hint).not.toContain(home);
+});
+
+test('a workspace at home cannot offer a personal skill as a project preference', () => {
+	const { home } = project_fixture();
+
+	const context = load_agent_context({
+		cwd: home,
+		home,
+		project: true,
+	});
+
+	expect(workflow_preference_hint(context)).not.toContain(home);
 });
 
 test('skills are found in the project and the user folder with their frontmatter', () => {
@@ -371,17 +389,32 @@ test('the prompt lists the skill and reading its SKILL.md announces it, by any p
 	expect(skill_names(tilde.events)).toEqual(['deploy']);
 });
 
-test('a workflow saved during a session is discoverable on the next turn without a reload', async () => {
-	const { home, cwd, skills } = project_fixture();
+test('a project migration preference is discoverable on the next turn without a reload', async () => {
+	const { home, cwd, skills, user_skills } = project_fixture();
 	const agent = create_agent_source(cwd, () => true, home);
 	expect(agent.info().skills).toEqual([]);
-	const path = join(skills, 'check-fix', 'SKILL.md');
-	write(path, skill('check-fix', 'Use when fixing a failing test.'));
+	const hint = workflow_preference_hint(agent.context());
+	expect(hint).toContain(join(skills, '<name>', 'SKILL.md'));
+	expect(hint).not.toContain(user_skills);
+
+	const path = join(skills, 'migrations', 'SKILL.md');
+	const description = 'Use when writing database migrations.';
+	const procedure = 'Check the rollback on a disposable database.';
+	write(path, skill('migrations', description, procedure));
+
 	const { requests, events } = await read_turn(agent, path);
-	expect(requests[0].systemPrompt).toContain(
-		'<name>check-fix</name>',
+	const prompt = requests[0].systemPrompt;
+	expect(prompt).toContain(
+		`<description>${description}</description>`,
 	);
-	expect(skill_names(events)).toEqual(['check-fix']);
+	expect(prompt).not.toContain(procedure);
+	expect(skill_names(events)).toEqual(['migrations']);
+
+	const explicit = 'Use when explicitly requested by name.';
+	write(path, skill('migrations', explicit, procedure));
+	const updated = agent_prompt(agent.context(), true);
+	expect(updated).not.toContain(description);
+	expect(updated).toContain(`<description>${explicit}</description>`);
 });
 
 test('other reads, failed reads and hidden skills show no marker', async () => {

@@ -1,6 +1,10 @@
 // The tools of a team: the coordinator's agent_* tools, and post and
 // agent_read for each agent.
-import type { ExtraTool, JsonObject } from '@svarness/domain';
+import {
+	workflow_tool_name,
+	type ExtraTool,
+	type JsonObject,
+} from '@svarness/domain';
 import * as v from 'valibot';
 import { agent_tools } from './agent-options.ts';
 import {
@@ -20,6 +24,7 @@ import type { Team } from './team.svelte.ts';
 /** Tools only the coordinator has; an agent cannot start agents. */
 export const coordinator_tool_names: ReadonlySet<string> = new Set([
 	...peer_tool_names,
+	workflow_tool_name,
 	'agent_spawn',
 	'agent_send',
 	'agent_wait',

@@ -1,4 +1,8 @@
-import type { PickerOption } from '@svarness/domain';
+import {
+	workflow_advice_name,
+	workflow_tool_name,
+	type PickerOption,
+} from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
 import { extension_commands } from '../extensions/commands.ts';
 
@@ -202,6 +206,7 @@ export const commands_now = (idle: boolean): readonly Choice[] =>
 
 export const tools_help = [
 	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
+	`Live workflows · ${workflow_advice_name} reads existing results. ${workflow_tool_name} can inspect, capture, verify, preview or run a replay.`,
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
 	'codemode · Run bounded JavaScript with read/list. No shell, network or writes of its own; it can call the tools of connected MCP servers (docs/mcp.md).',

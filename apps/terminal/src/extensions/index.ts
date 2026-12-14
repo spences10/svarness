@@ -25,11 +25,14 @@ import { sandbox } from './sandbox/index.ts';
 import { talk } from './talk/index.ts';
 import { user, UserSlot } from './user/index.ts';
 
-const workflow: Extension<ExtraTool | undefined> = {
+const workflow: Extension<ExtraTool[]> = {
 	id: 'workflow',
 	commands: [],
-	start: ({ advice }) => advice && workflow_tool(advice),
-	tools: (tool) => (tool ? [tool] : []),
+	start: ({ advice, experiment }) => [
+		...(advice ? [workflow_tool(advice)] : []),
+		...(experiment ? [experiment] : []),
+	],
+	tools: (tools) => tools ?? [],
 	mount: () => ({}),
 };
 

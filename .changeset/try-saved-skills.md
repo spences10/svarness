@@ -2,6 +2,6 @@
 'svarness': minor
 ---
 
-Save and replay selected turns, compare models and workflows, test
-simpler variants and save a winning setup as a project skill. Ask for
-a recommendation or use `/eval recommend` to see the evidence.
+Ask in chat to inspect failures, save a replay, compare workflows or
+remember a winning approach as a project skill. `/eval recommend`
+shows the evidence without running trials.

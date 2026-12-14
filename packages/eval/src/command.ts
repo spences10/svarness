@@ -1,5 +1,6 @@
 // Project evals. The repository-only `improve` command stays in cli.ts.
 import { cases_folder } from '@svarness/eval-case';
+import type { ModelAccess } from '@svarness/model';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -7,7 +8,9 @@ import {
 	run_eval,
 	run_help,
 } from './eval-command.ts';
+import { live_sources } from './live.ts';
 import { project_results } from './project-advice.ts';
+import { experiment_tool, type WorkflowHost } from './workflow.ts';
 
 export { project_advice } from './project-advice.ts';
 
@@ -38,7 +41,7 @@ export function bundled_checks_dir(
 	);
 }
 
-const project_defaults = (setting: string) => ({
+const project_defaults = () => ({
 	cases: cases_folder,
 	results: project_results,
 	tokens: (workspace: string) => {
@@ -49,8 +52,19 @@ const project_defaults = (setting: string) => ({
 
 		return { checks, bin: join(workspace, 'node_modules', '.bin') };
 	},
-	trust: { setting },
 });
+
+// Chat checks the session's live project trust before handing the selected
+// case to the same runner. No provider credentials or CLI switches in chat.
+export function session_workflow(
+	host: WorkflowHost,
+	access: ModelAccess,
+) {
+	return experiment_tool(host, {
+		...project_defaults(),
+		sources: (ids, thinking) => live_sources(ids, thinking, access),
+	});
+}
 
 /** Runs `svarness eval <args>`; rejects with what to print. */
 export async function eval_main(
@@ -67,7 +81,7 @@ export async function eval_main(
 		await run_eval(
 			rest,
 			start,
-			project_defaults(trust_setting),
+			{ ...project_defaults(), trust: { setting: trust_setting } },
 			eval_usage,
 			command,
 		);

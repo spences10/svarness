@@ -66,6 +66,7 @@ test('a live model can find recommendations without needing the user to type /ev
 			on_change: async () => 'ok',
 			extra_tools: [
 				{ ...tool('advice', 'also', ''), name: 'workflow_advice' },
+				{ ...tool('workflow', 'also', ''), name: 'workflow' },
 			],
 		},
 		{ tools: true, docs: true },

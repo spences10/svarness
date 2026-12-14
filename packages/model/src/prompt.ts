@@ -1,12 +1,17 @@
 import { directives_prompt } from '@svarness/directives/prompt';
 import {
 	workflow_advice_name,
+	workflow_tool_name,
 	type ExtraTool,
 	type ReplyInput,
 } from '@svarness/domain';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
-import { agent_prompt, type AgentContext } from './agent-context.ts';
+import {
+	agent_prompt,
+	workflow_preference_hint,
+	type AgentContext,
+} from './agent-context.ts';
 import { extensions_text } from './extensions-prompt.ts';
 import { default_role, read_role } from './role-file.ts';
 import { docs_tool_name } from './tools/docs.ts';
@@ -27,6 +32,8 @@ export type PromptParts = {
 	recall: boolean;
 	capabilities?: string;
 	workflow_advice?: boolean;
+	workflow_actions?: boolean;
+	preference_hint?: string;
 	docs: boolean;
 	// Groups of tools only codemode scripts call, such as MCP servers.
 	script_groups?: readonly ScriptGroup[];
@@ -57,7 +64,11 @@ function workflow_hint(parts: PromptParts) {
 		? ` For model or workflow choices, call ${workflow_advice_name} without arguments first. Use relevant measured results, not guesses or unrelated session history.`
 		: '';
 
-	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${advice} For replay, optimization or experiments read "evals". Use the simplest matching case and show the user any /eval command they need to type. Only run paid trials when requested. `;
+	const actions = parts.workflow_actions
+		? ` Use ${workflow_tool_name} directly for replays, trace failures, comparisons and optimization. Inspect for actual turn, case, strategy and model IDs instead of searching the shell. Preview without running; run paid trials only when requested. Read "workflows" for examples and "evals" for strategy details. `
+		: '';
+
+	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${advice}${actions}${parts.preference_hint ?? ''} `;
 }
 
 // The prompt in its pieces, in order. Project files and the skill list are
@@ -246,6 +257,11 @@ export function reply_parts(
 			loaded?.role ??
 			(loaded?.role_file ? read_role(loaded.role_file) : undefined),
 		change: !!input.on_change,
+		preference_hint: loaded && workflow_preference_hint(loaded),
+		workflow_actions: input.extra_tools?.some(
+			(tool) =>
+				tool.name === workflow_tool_name && tool.codemode !== 'only',
+		),
 		workflow_advice: input.extra_tools?.some(
 			(tool) =>
 				tool.name === workflow_advice_name &&

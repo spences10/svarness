@@ -1,4 +1,5 @@
 import type { Questions } from '@svarness/ask-user';
+import type { ExtraTool } from '@svarness/domain';
 import type { Theme } from '@svarness/presentation';
 import type { SandboxSettings } from '@svarness/sandbox';
 import type { Choice } from '../commands/commands.ts';
@@ -37,6 +38,7 @@ export type LiveContext = {
 	cwd: string;
 	// Read-only evidence for workflow recommendations in this workspace.
 	advice?: AdviceServices;
+	experiment?: ExtraTool;
 	// The sandbox settings (F2), read at each use. Absent in tests.
 	sandbox?: () => SandboxSettings;
 	// Whether to open the panel for sandboxes left over from an earlier

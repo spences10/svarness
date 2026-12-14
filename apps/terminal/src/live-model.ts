@@ -5,6 +5,11 @@ import {
 import { team_models } from '@svarness/app/agent/team-models';
 import { context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
+import {
+	capture_turn,
+	replay_turns,
+} from '@svarness/app/commands/eval-command';
+import { workflow_trace } from '@svarness/app/commands/workflow-trace';
 import { command_options } from '@svarness/app/local-ports';
 import { merge_asker } from '@svarness/app/merge-question';
 import type {
@@ -22,6 +27,10 @@ import {
 	type ConversationOptions,
 } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
+import {
+	project_advice,
+	session_workflow,
+} from '@svarness/eval/command';
 import {
 	create_branch_lander,
 	create_worktree_opener,
@@ -50,6 +59,11 @@ import {
 type AgentSessionsSlot = {
 	saves?: ReturnType<typeof create_agent_sessions>;
 	session?: () => string | undefined;
+};
+
+type WorkflowSession = {
+	chat?: Conversation;
+	trace?: AppServices['trace'];
 };
 
 // What the extensions read of the settings (F2), at each use.
@@ -83,13 +97,57 @@ function start_session(
 		setting: () => settings.project_trust,
 	});
 
-	const advice = eval_services(cwd);
+	const advice: AdviceServices = {
+		eval_advice: (name) => project_advice(cwd, name),
+	};
+
+	const context: WorkflowSession = {};
+
+	const experiment = session_workflow(
+		{
+			workspace: cwd,
+			current: () => {
+				const { provider, model } =
+					settings.model_override ?? settings.session_model.value;
+
+				return provider && model ? `${provider}/${model}` : undefined;
+			},
+			models: (query) => available_models(access, query),
+			inspect(turn) {
+				const trace = context.trace?.();
+
+				return [
+					trace && workflow_trace(trace, turn),
+					context.chat && replay_turns(context.chat),
+				]
+					.filter(Boolean)
+					.join('\n');
+			},
+			async capture(options) {
+				if (!context.chat?.can_write)
+					throw new Error('Cannot capture changes in this session.');
+
+				return capture_turn(context.chat, cwd, options);
+			},
+			async allow(signal) {
+				if (!context.chat?.can_run) return false;
+
+				return trust.allow(
+					'Replay setup and checks run commands as you.',
+					signal,
+				);
+			},
+			redact: (text) => context.chat?.redact?.(text) ?? text,
+		},
+		access,
+	);
 
 	// Extensions' keys sit beside the model's.
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
 		advice,
+		experiment,
 		session: session.id,
 		questions,
 		...extension_settings(settings),
@@ -98,19 +156,29 @@ function start_session(
 		extension_files: flags?.extensions,
 	});
 
-	return { trust, extensions, questions, advice };
+	return { trust, extensions, questions, advice, context };
 }
 
-// The conversation adds workspace history if it has an observability log.
-function eval_services(workspace: string): AdviceServices {
-	return {
-		async eval_advice(case_name) {
-			const { project_advice } =
-				await import('@svarness/eval/command');
+async function available_models(access: ModelAccess, query: string) {
+	const terms = query.toLowerCase().split(/\s+/);
+	const configured = await access.configured();
 
-			return project_advice(workspace, case_name);
-		},
-	};
+	const matches = configured.flatMap(({ provider }) =>
+		access
+			.models(provider)
+			.filter((model) => {
+				const text =
+					`${provider}/${model.id} ${model.name}`.toLowerCase();
+
+				return terms.every((t) => text.includes(t));
+			})
+			.map((model) => `${model.name}: ${provider}/${model.id}`),
+	);
+
+	return [
+		`${matches.length} matching configured models. Narrow model_query for more.`,
+		...matches.slice(0, 20),
+	].join('\n');
 }
 
 // The model for a live session, and the source of its context files and
@@ -170,16 +238,14 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	const { trust, extensions, questions, advice } = start_session(
-		live,
-		{
+	const { trust, extensions, questions, advice, context } =
+		start_session(live, {
 			cwd,
 			access,
 			settings,
 			flags,
 			id: () => agent_sessions.session?.(),
-		},
-	);
+		});
 
 	user_extensions = () => user_extensions_of(extensions);
 
@@ -192,6 +258,7 @@ export function open_live_model(
 	return {
 		model,
 		advice,
+		context,
 		agent,
 		extensions,
 		trust,
@@ -225,6 +292,7 @@ export function bind_live_services(
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;
 	Object.assign(services, opened.advice);
+	opened.context.trace = services.trace?.bind(services);
 	const usage = services.usage.bind(services);
 
 	services.usage = (scope) => {
@@ -270,6 +338,7 @@ export function open_conversation(
 	const chat: Conversation = new Conversation(parent);
 
 	if (opened) {
+		opened.context.chat = chat;
 		const log = record.stores.observability;
 
 		if (log)
