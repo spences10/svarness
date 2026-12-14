@@ -1,19 +1,16 @@
-import { commands_now } from '@svarness/app/commands/commands';
-import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Conversation } from '@svarness/core';
+import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { retry_frame_waits } from './test/frames.ts';
+import { click_on } from './transcript/test-transcript.ts';
 
 // Leave the first reply running. Each tool step takes steering messages;
 // releasing the reply lets the app send the next queued message.
-async function replying(
-	options: { services?: AppServices; settings?: Settings } = {},
-) {
+async function replying(settings = new Settings()) {
 	const sent: string[] = [];
 	const steered: string[] = [];
 	let release!: () => void;
@@ -37,7 +34,8 @@ async function replying(
 		},
 	};
 
-	const chat = new Conversation({ model });
+	const { chat, session, close } = open_test_session(model);
+	onTestFinished(close);
 
 	const ui = retry_frame_waits(
 		await testRender(App, {
@@ -47,26 +45,23 @@ async function replying(
 			props: {
 				conversation: chat,
 				mode: 'Offline fixture',
-				services: options.services,
-				settings: options.settings ?? new Settings(),
+				services: session.services,
+				settings,
 			},
 		}),
 	);
 
-	onTestFinished(async () => {
-		await ui.dispose();
-		chat.dispose();
-	});
+	onTestFinished(() => ui.dispose());
 
 	const keys = ui.mockInput;
 	await keys.typeText('first');
-	keys.pressEnter();
+	keys.pressEnter({ ctrl: true });
 	await ui.waitForFrame((s) => s.includes('Reply 1'));
 
 	return {
 		ui,
 		keys,
-		chat,
+		services: session.services,
 		sent,
 		steered,
 		release: () => release(),
@@ -87,46 +82,44 @@ test('click and ↑ edit queued messages in place; × removes one before deliver
 	);
 
 	expect(frame).toContain('^Enter queue');
-	const rows = frame.split('\n');
-
-	const row = rows.findIndex((r) =>
-		r.includes('after the reply · third'),
-	);
-
-	await ui.mockMouse.click(rows[row].indexOf('third'), row);
+	await click_on(ui, frame, 'third');
 	await ui.waitForFrame((s) => !s.includes('reply · third'));
 	await keys.typeText(' edited');
 	keys.pressEnter({ ctrl: true });
 	await ui.waitForFrame((s) => s.includes('reply · third edited'));
 
+	// The next message must not inherit the edited item's position.
+	await keys.typeText('fifth');
+	keys.pressEnter({ ctrl: true });
+	await ui.waitForFrame((s) => s.includes('reply · fifth'));
 	keys.pressArrow('up');
-	await ui.waitForFrame((s) => !s.includes('reply · fourth'));
+	await ui.waitForFrame((s) => !s.includes('reply · fifth'));
 	await keys.typeText(' edited');
 	keys.pressEnter({ ctrl: true });
 
 	const edited = await ui.waitForFrame((s) =>
-		s.includes('reply · fourth edited'),
+		s.includes('reply · fifth edited'),
 	);
 
 	expect(edited).toMatch(
-		/reply · second.*reply · third edited.*reply · fourth edited/s,
+		/reply · second.*reply · third edited.*reply · fourth.*reply · fifth edited/s,
 	);
-	const lines = edited.split('\n');
-
-	const second = lines.findIndex((line) =>
-		line.includes('after the reply · second'),
-	);
-
-	await ui.mockMouse.click(lines[second].indexOf('×'), second);
+	await click_on(ui, edited, '× after the reply · second');
 	await ui.waitForFrame((s) => !s.includes('reply · second'));
 
-	release();
-	await until(() => sent.length === 2);
-	release();
-	await until(() => sent.length === 3);
+	for (const count of [2, 3, 4]) {
+		release();
+		await until(() => sent.length === count);
+	}
+
 	release();
 	await ui.waitForFrame((s) => s.includes('Ask a question'));
-	expect(sent).toEqual(['first', 'third edited', 'fourth edited']);
+	expect(sent).toEqual([
+		'first',
+		'third edited',
+		'fourth',
+		'fifth edited',
+	]);
 });
 
 test('Enter steers at the next tool step or waits for the next reply if none follows', async () => {
@@ -171,9 +164,8 @@ test('the Queue setting makes Enter queue and Ctrl+Enter steer', async () => {
 	const settings = new Settings();
 	settings.set('enter_reply', 'queue');
 
-	const { ui, keys, sent, steered, step, release } = await replying({
-		settings,
-	});
+	const { ui, keys, sent, steered, step, release } =
+		await replying(settings);
 
 	await keys.typeText('later');
 	keys.pressEnter();
@@ -230,31 +222,8 @@ test('Esc stops the reply and the queue goes out', async () => {
 });
 
 test('mid-turn, safe commands run at once and conversation commands wait in the queue', async () => {
-	let fresh = 0;
-
-	const { ui, keys, chat, release } = await replying({
-		services: {
-			workspace: '/work',
-			list_sessions: () => [],
-			resume_session() {},
-			new_session() {
-				if (chat.phase !== 'idle') throw new Error('busy');
-				fresh++;
-			},
-			current_session: () => 'current',
-			session_title: () => undefined,
-			rename_session: (title) => title,
-			branch_session: () => ({ draft: '', images: [] }),
-			list_files: async () => ({ entries: [], omitted: false }),
-			read_file: async () => '',
-			open_url: async () => false,
-			copy_text: async () => true,
-			read_clipboard: async () => undefined,
-			usage: () => {
-				throw new Error('unused');
-			},
-		},
-	});
+	const { ui, keys, services, release } = await replying();
+	const original = services.current_session();
 
 	await keys.typeText('/ne');
 	await ui.waitForFrame((s) =>
@@ -272,39 +241,12 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 	await keys.typeText('/widgets');
 	keys.pressEnter();
 	await ui.waitForFrame((s) => s.includes('No live widgets.'));
-	expect(fresh).toBe(0);
+	expect(services.current_session()).toBe(original);
+	expect(services.session_title()?.title).toBe('First draft');
 	release();
 	await ui.waitForFrame((s) =>
 		s.includes('Started a new workspace session.'),
 	);
-	expect(fresh).toBe(1);
-});
-
-test('commands that change the conversation are flagged and marked while a turn runs', () => {
-	const flagged = commands_now(true)
-		.filter((c) => c.changes)
-		.map((c) => c.id);
-
-	expect(flagged).toEqual([
-		'history',
-		'resume',
-		'new',
-		'reload',
-		'undo',
-		'rewind',
-		'compact',
-		'eval',
-		'login',
-		'logout',
-	]);
-
-	for (const c of commands_now(false))
-		expect(c.description.endsWith('after the reply')).toBe(
-			!!c.changes,
-		);
-	expect(
-		commands_now(true).some((c) =>
-			c.description.includes('after the reply'),
-		),
-	).toBe(false);
+	expect(services.current_session()).not.toBe(original);
+	expect(services.session_title()).toBeUndefined();
 });

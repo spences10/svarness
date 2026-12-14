@@ -52,7 +52,9 @@ test('a late paste, caret, attachments and queue position stay with the original
 		expect(
 			drafts.current.attached.chips(input.plainText)[0]?.name,
 		).toBe('one.png');
+		expect(drafts.current.back.pending).toBe(true);
 		expect(drafts.current.back.take()).toBe(7);
+		expect(drafts.current.back.pending).toBe(false);
 	} finally {
 		agent.dispose();
 	}

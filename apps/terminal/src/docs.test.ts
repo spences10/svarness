@@ -1,6 +1,7 @@
 import {
 	capabilities_summary,
 	commands,
+	commands_now,
 	tools_help,
 } from '@svarness/app/commands/commands';
 import {
@@ -71,7 +72,14 @@ test('docs/commands.md lists exactly the commands that wait for a reply', () => 
 		.filter((c) => c.changes)
 		.map((c) => c.label);
 
+	const marked = (idle: boolean) =>
+		commands_now(idle)
+			.filter((c) => c.description.endsWith('after the reply'))
+			.map((c) => c.label);
+
 	expect(listed.toSorted()).toEqual(waiting.toSorted());
+	expect(marked(false)).toEqual(waiting);
+	expect(marked(true)).toEqual([]);
 });
 
 test('every command with a feature page is described there', () => {

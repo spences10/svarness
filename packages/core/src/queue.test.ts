@@ -1,11 +1,10 @@
 import type {
+	ChatMessage,
 	ChatModel,
-	QueueMode,
+	QueueModes,
 	ReplyInput,
 } from '@svarness/domain';
-import { until } from '@svarness/test-support';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { Conversation, MessageQueue } from './index.ts';
 
 const image = {
@@ -15,331 +14,179 @@ const image = {
 	bytes: 1,
 };
 
-// A model that waits for release() on each reply, and records what it got.
-function held() {
-	const inputs: ReplyInput[] = [];
-	let release: () => void = () => {};
+const other = { ...image, name: 'b.png', data: 'AQ==' };
+const together: QueueModes = { steering: 'all', follow_up: 'all' };
 
-	const model: ChatModel = {
-		reply(input) {
-			inputs.push(input);
-			input.on_event({ type: 'text', delta: 'ok' });
+// Run queued work to a standstill, including any unintended retries.
+function conversation(reply: ChatModel['reply'], modes?: QueueModes) {
+	vi.useFakeTimers();
+	onTestFinished(() => void vi.useRealTimers());
 
-			return new Promise<void>((resolve, reject) => {
-				release = resolve;
-				input.signal.addEventListener('abort', () =>
-					reject(input.signal.reason),
-				);
-			});
-		},
-	};
+	const chat = new Conversation({
+		model: { reply },
+		queue_modes: modes && (() => modes),
+	});
 
-	return { model, inputs, release: () => release() };
+	onTestFinished(() => chat.dispose());
+
+	return chat;
 }
 
-const users = (chat: Conversation) =>
-	chat.messages.filter((m) => m.role === 'user').map((m) => m.text);
-
-test('the queue keeps order, takes the newest or a chosen item, and keeps images', () => {
+test('an edit goes to the front if the message after it has already gone out', () => {
 	const queue = new MessageQueue();
-	const a = queue.add('first', [image])!;
+	const first = queue.add('first', [image])!;
 	queue.add('  ');
-	const b = queue.add('second')!;
+	queue.add('second');
 	queue.add('third');
 
-	expect(queue.items.map((i) => i.text)).toEqual([
-		'first',
-		'second',
-		'third',
-	]);
-	expect(queue.take()?.text).toBe('third');
-	expect(queue.take(b.id)?.text).toBe('second');
-	expect(queue.take(99)).toBeUndefined();
-	expect(queue.shift()).toEqual([{ ...a, images: [image] }]);
-	expect(queue.items).toEqual([]);
-});
-
-test('an item taken to edit goes back to its place, or the front if the rest went out', () => {
-	const queue = new MessageQueue();
-	queue.add('a');
-	const b = queue.add('b')!;
-	queue.add('c');
-
-	const taken = queue.take(b.id)!;
-	expect(taken.before).toBe(b.id + 1);
-	queue.add('b edited', [], 'message', taken.before);
-	expect(queue.items.map((i) => i.text)).toEqual([
-		'a',
-		'b edited',
-		'c',
-	]);
-
-	// The newest has nothing after it: it goes back to the end.
-	const last = queue.take()!;
-	expect(last.before).toBeUndefined();
-	queue.add('c edited', [], 'message', last.before);
-	expect(queue.items.at(-1)?.text).toBe('c edited');
-
-	// The item it stood before has been sent: it goes first.
-	const first = queue.take(queue.items[0].id)!;
-	queue.shift();
-	queue.add('a edited', [], 'message', first.before);
-	expect(queue.items.map((i) => i.text)).toEqual([
-		'a edited',
-		'c edited',
+	const edit = queue.take(first.id)!;
+	expect(queue.take(first.id)).toBeUndefined();
+	expect(queue.shift().map((item) => item.text)).toEqual(['second']);
+	queue.add('edited', edit.images, 'message', edit.before);
+	expect(queue.items).toMatchObject([
+		{ text: 'edited', images: [image] },
+		{ text: 'third' },
 	]);
 });
 
-test('queued messages go out in order after the turn, with their images', async () => {
-	const { model, inputs, release } = held();
-	const chat = new Conversation({ model });
+test.each([
+	{
+		steering: 'one-at-a-time',
+		steps: [['a'], ['b'], []],
+		transcript: ['look', 'Looking', 'a', '', 'b', 'Done'],
+	},
+	{
+		steering: 'all',
+		steps: [['a\n\nb'], [], []],
+		transcript: ['look', 'Looking', 'a\n\nb', 'Done'],
+	},
+] as const)(
+	'steering $steering delivers each message once across tool steps',
+	async ({ steering, steps, transcript }) => {
+		const pending = Promise.withResolvers<void>();
+		let input!: ReplyInput;
 
-	void chat.send('one');
-	chat.enqueue('two', [image]);
-	chat.enqueue('three');
-	expect(chat.queue.items).toHaveLength(2);
-	release();
-	await until(() => inputs.length === 2);
-	expect(chat.queue.items.map((i) => i.text)).toEqual(['three']);
-	expect(chat.messages.at(-2)?.images).toEqual([image]);
-	release();
-	await until(() => inputs.length === 3);
-	release();
-	await until(
-		() => chat.phase === 'idle' && !chat.queue.items.length,
-	);
-	expect(users(chat)).toEqual(['one', 'two', 'three']);
-	chat.dispose();
-});
+		const chat = conversation(
+			(request) => {
+				input = request;
 
-test('a steering message joins the running turn at the next tool step', async () => {
-	let steered: unknown;
-	let tool_step!: () => void;
-
-	const model: ChatModel = {
-		async reply(input) {
-			input.on_event({ type: 'text', delta: 'Looking' });
-			await new Promise<void>((resolve) => (tool_step = resolve));
-			steered = input.steer?.() ?? [];
-			input.on_event({ type: 'text', delta: 'Done' });
-		},
-	};
-
-	const chat = new Conversation({ model });
-	const sent = chat.send('look');
-	chat.enqueue('also the tests', [image], 'steer');
-	expect(chat.queue.items[0].kind).toBe('steer');
-	tool_step();
-	await sent;
-
-	expect(steered).toEqual([
-		{ role: 'user', text: 'also the tests', images: [image] },
-	]);
-	expect(chat.messages.map((m) => [m.role, m.text])).toEqual([
-		['user', 'look'],
-		['assistant', 'Looking'],
-		['user', 'also the tests'],
-		['assistant', 'Done'],
-	]);
-	expect(chat.queue.items).toEqual([]);
-	expect(chat.turns).toHaveLength(2);
-	chat.dispose();
-});
-
-test('steering with no further tool step waits in the queue for the next turn', async () => {
-	const { model, inputs, release } = held();
-	const chat = new Conversation({ model });
-
-	void chat.send('one');
-	chat.enqueue('steer me', [], 'steer');
-	release();
-	await until(() => inputs.length === 2);
-	expect(users(chat)).toEqual(['one', 'steer me']);
-	release();
-	await until(() => chat.phase === 'idle');
-	chat.dispose();
-});
-
-test('steering while idle sends at once', async () => {
-	const { model, inputs, release } = held();
-	const chat = new Conversation({ model });
-
-	chat.enqueue('now', [], 'steer');
-	await until(() => inputs.length === 1);
-	expect(users(chat)).toEqual(['now']);
-	release();
-	chat.dispose();
-});
-
-test('stopping a reply sends the queue next', async () => {
-	const { model, inputs, release } = held();
-	const chat = new Conversation({ model });
-
-	void chat.send('long');
-	chat.enqueue('after');
-	chat.stop();
-	await until(() => inputs.length === 2);
-	expect(chat.messages[1].text).toContain('Stopped.');
-	expect(users(chat)).toEqual(['long', 'after']);
-	release();
-	chat.dispose();
-});
-
-test('queued commands run in order between messages through the app', async () => {
-	const { model, inputs, release } = held();
-	const chat = new Conversation({ model });
-	const ran: string[] = [];
-
-	chat.run_queued_command = async (text) => {
-		ran.push(`${text} after ${users(chat).length}`);
-	};
-
-	void chat.send('one');
-	chat.enqueue('/new', [], 'command');
-	chat.enqueue('two');
-	release();
-	await until(() => inputs.length === 2);
-	expect(ran).toEqual(['/new after 1']);
-	release();
-	await until(() => chat.phase === 'idle');
-	chat.dispose();
-});
-
-test('the queue waits while the app holds it, and goes on when resumed', async () => {
-	const { model, inputs, release } = held();
-	const chat = new Conversation({ model });
-	let holding = false;
-
-	chat.run_queued_command = () => {
-		holding = true;
-	};
-
-	chat.queue_paused = () => holding;
-	void chat.send('one');
-	chat.enqueue('/rewind', [], 'command');
-	chat.enqueue('two');
-	release();
-	await until(() => holding);
-	await sleep(30);
-	expect(inputs).toHaveLength(1);
-	expect(chat.queue.items.map((i) => i.text)).toEqual(['two']);
-
-	holding = false;
-	chat.resume_queue();
-	await until(() => inputs.length === 2);
-	release();
-	chat.dispose();
-});
-
-test('a queued message whose send fails stays queued until a turn succeeds', async () => {
-	let fail = true;
-
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				if (fail) throw new Error('offline');
-				on_event({ type: 'text', delta: 'ok' });
+				return pending.promise;
 			},
-		},
-	});
+			{ steering, follow_up: 'one-at-a-time' },
+		);
 
-	chat.enqueue('first');
-	await until(() => !!chat.error);
-	await sleep(20);
-	expect(chat.queue.items.map((i) => i.text)).toEqual(['first']);
-	fail = false;
-	await chat.send('retry');
-	await until(
-		() => !chat.queue.items.length && chat.phase === 'idle',
-	);
-	expect(users(chat)).toEqual(['retry', 'first']);
-	chat.dispose();
-});
+		const sent = chat.send('look');
+		input.on_event({ type: 'text', delta: 'Looking' });
+		chat.enqueue('a', [image], 'steer');
+		chat.enqueue('b', [], 'steer');
 
-test('steering one at a time takes the oldest per tool step; all takes every one', async () => {
-	const cases: [QueueMode, string[][]][] = [
-		['one-at-a-time', [['a'], ['b'], []]],
-		['all', [['a\n\nb'], [], []]],
-	];
+		const deliveries = steps.map(() => input.steer!());
 
-	for (const [steering, expected] of cases) {
-		const steps: string[][] = [];
-		let tool_step!: () => void;
+		input.on_event({ type: 'text', delta: 'Done' });
+		pending.resolve();
+		await sent;
 
-		const model: ChatModel = {
-			async reply(input) {
-				await new Promise<void>((resolve) => (tool_step = resolve));
+		expect(deliveries.map((step) => step.map((m) => m.text))).toEqual(
+			steps,
+		);
+		expect(deliveries[0][0]).toMatchObject({
+			role: 'user',
+			images: [image],
+		});
+		expect(chat.messages.map((m) => m.text)).toEqual(transcript);
+		expect(chat.turns.map((turn) => turn.user_text)).toEqual([
+			'look',
+			...steps.flat(),
+		]);
+		expect(chat.queue.items).toEqual([]);
+	},
+);
 
-				for (let i = 0; i < 3; i++)
-					steps.push((input.steer?.() ?? []).map((m) => m.text));
-			},
+test.each([
+	{
+		mode: 'default',
+		modes: undefined,
+		expected: [
+			{ text: 'two', images: [image] },
+			{ text: 'three', images: [other] },
+		],
+	},
+	{
+		mode: 'all',
+		modes: together,
+		expected: [{ text: 'two\n\nthree', images: [image, other] }],
+	},
+])(
+	'follow-ups ($mode) deliver images in order and wait at a queued command',
+	async ({ modes, expected }) => {
+		const sent: (ChatMessage | string)[] = [];
+		let paused = false;
+
+		const chat = conversation(async ({ messages }) => {
+			sent.push(messages.at(-1)!);
+		}, modes);
+
+		chat.queue_paused = () => paused;
+		chat.run_queued_command = (text) => {
+			sent.push(text);
+			paused = true;
 		};
 
-		const chat = new Conversation({
-			model,
-			queue_modes: () => ({ steering, follow_up: 'one-at-a-time' }),
-		});
+		const first = chat.send('one');
+		chat.enqueue('two', [image]);
+		chat.enqueue('three', [other]);
+		chat.enqueue('/rewind', [], 'command');
+		chat.enqueue('four');
+		await first;
+		await vi.runAllTimersAsync();
+		expect(sent).toMatchObject([
+			{ text: 'one' },
+			...expected,
+			'/rewind',
+		]);
+		expect(chat.queue.items).toMatchObject([{ text: 'four' }]);
 
-		const sent = chat.send('go');
-		chat.enqueue('a', [], 'steer');
-		chat.enqueue('b', [], 'steer');
-		tool_step();
-		await sent;
-		expect(steps).toEqual(expected);
-		chat.dispose();
-	}
-});
+		paused = false;
+		chat.resume_queue();
+		await vi.runAllTimersAsync();
+		expect(sent.at(-1)).toEqual({ role: 'user', text: 'four' });
+		expect(chat.queue.items).toEqual([]);
+		expect(chat.phase).toBe('idle');
+	},
+);
 
-test('follow-ups all together go out as one message with every image, and stop at a command', async () => {
-	const { model, inputs, release } = held();
-	const ran: string[] = [];
+test.each([
+	{ mode: 'single', modes: undefined, texts: ['a'], request: 'a' },
+	{
+		mode: 'joined',
+		modes: together,
+		texts: ['a', 'b'],
+		request: 'a\n\nb',
+	},
+])(
+	'a failed $mode send keeps the original items and waits for a successful turn',
+	async ({ modes, texts, request }) => {
+		const attempts: string[] = [];
 
-	const chat = new Conversation({
-		model,
-		queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
-	});
+		const chat = conversation(async ({ messages }) => {
+			attempts.push(messages.at(-1)!.text);
 
-	chat.run_queued_command = async (text) => {
-		ran.push(text);
-	};
+			if (attempts.length === 1) throw new Error('offline');
+		}, modes);
 
-	void chat.send('one');
-	chat.enqueue('two', [image]);
-	chat.enqueue('three', [image]);
-	chat.enqueue('/new', [], 'command');
-	chat.enqueue('four');
-	release();
-	await until(() => inputs.length === 2);
-	expect(users(chat)).toEqual(['one', 'two\n\nthree']);
-	expect(chat.messages.at(-2)?.images).toEqual([image, image]);
-	release();
-	await until(() => inputs.length === 3);
-	expect(ran).toEqual(['/new']);
-	expect(users(chat)).toEqual(['one', 'two\n\nthree', 'four']);
-	release();
-	chat.dispose();
-});
+		for (const text of texts) chat.enqueue(text);
+		await vi.runAllTimersAsync();
+		expect(chat.error).toBe('offline');
+		expect(attempts).toEqual([request]);
+		expect(chat.queue.items.map((item) => item.text)).toEqual(texts);
 
-test('a joined follow-up whose send fails goes back as the messages it was', async () => {
-	let fail = false;
-
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				if (fail) throw new Error('offline');
-				on_event({ type: 'text', delta: 'ok' });
-			},
-		},
-		queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
-	});
-
-	await chat.send('first');
-	fail = true;
-	chat.queue.add('a');
-	chat.queue.add('b');
-	chat.resume_queue();
-	await until(() => !!chat.error);
-	await sleep(20);
-	expect(chat.queue.items.map((i) => i.text)).toEqual(['a', 'b']);
-	chat.dispose();
-});
+		await chat.send('retry');
+		await vi.runAllTimersAsync();
+		expect(attempts).toEqual([request, 'retry', request]);
+		expect(chat.turns.map((turn) => turn.user_text)).toEqual([
+			'retry',
+			request,
+		]);
+		expect(chat.queue.items).toEqual([]);
+	},
+);

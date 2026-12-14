@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import type { Attachment } from './attachments.ts';
-import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
+import { DraftImages } from './draft-images.svelte.ts';
 
 const chip = (n: number): Attachment => ({
 	token: `[Image #${n}]`,
@@ -28,15 +28,4 @@ test('take spends the attachments and put_back returns them', () => {
 	expect(images.list).toEqual([]);
 	images.put_back(sent.held);
 	expect(images.list).toHaveLength(1);
-});
-
-test('a requeued item goes back to its place once', () => {
-	const place = new RequeuePlace();
-	expect(place.pending).toBe(false);
-	place.set({ before: 4 });
-	expect(place.pending).toBe(true);
-	expect(place.take()).toBe(4);
-	expect(place.take()).toBeUndefined();
-	place.set(undefined);
-	expect(place.pending).toBe(false);
 });
