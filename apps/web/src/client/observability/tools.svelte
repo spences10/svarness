@@ -13,6 +13,7 @@
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';
+	import Tooltips from '../primitives/tooltips.svelte';
 	import { project_label } from './report.ts';
 
 	let { data }: { data: ObservabilityTools } = $props();
@@ -135,39 +136,51 @@
 					bind:value={query}
 				/>
 			</header>
-			<ul class="failures">
-				{#each failures as f (f.span_id)}
-					<li>
-						<a
-							href={trace_hash({
-								session: f.session_id,
-								span: f.span_id,
-							})}
-						>
-							<strong>{f.tool_name}</strong>
-							{#if f.exit_code !== null}<span class="danger"
-									>exit {f.exit_code}</span
-								>{/if}
-							<time title={new Date(f.ts).toLocaleString()}
-								>{ago(f.ts, Date.now())}</time
-							>
-							<small class="muted" title={f.workspace}
-								>{project_label(f.workspace)} · session {f.session_id.slice(
-									0,
-									8,
-								)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}</small
-							>
-							<pre>{f.error_text || 'No error output recorded.'}</pre>
-						</a>
-					</li>
-				{:else}
-					<li class="muted">
-						{data.failures.length
-							? 'No matching failures.'
-							: no_failures_text}
-					</li>
-				{/each}
-			</ul>
+			<Tooltips>
+				{#snippet children(Trigger)}
+					<ul class="failures">
+						{#each failures as f (f.span_id)}
+							<li>
+								<Trigger
+									payload="{f.workspace} · {new Date(
+										f.ts,
+									).toLocaleString()}"
+								>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={trace_hash({
+												session: f.session_id,
+												span: f.span_id,
+											})}
+										>
+											<strong>{f.tool_name}</strong>
+											{#if f.exit_code !== null}<span class="danger"
+													>exit {f.exit_code}</span
+												>{/if}
+											<time>{ago(f.ts, Date.now())}</time>
+											<small class="muted"
+												>{project_label(f.workspace)} · session {f.session_id.slice(
+													0,
+													8,
+												)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}</small
+											>
+											<pre>{f.error_text ||
+													'No error output recorded.'}</pre>
+										</a>
+									{/snippet}
+								</Trigger>
+							</li>
+						{:else}
+							<li class="muted">
+								{data.failures.length
+									? 'No matching failures.'
+									: no_failures_text}
+							</li>
+						{/each}
+					</ul>
+				{/snippet}
+			</Tooltips>
 		</section>
 		<section class="card">
 			<h2>Slowest tools · p95</h2>

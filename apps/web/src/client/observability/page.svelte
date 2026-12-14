@@ -8,6 +8,7 @@
 		observability_views,
 	} from '@svarness/view';
 	import { getAbortSignal } from 'svelte';
+	import Tooltips from '../primitives/tooltips.svelte';
 	import Overview from './overview.svelte';
 	import {
 		load_report,
@@ -79,13 +80,22 @@
 			>
 		{/each}
 		<span class="spacer"></span>
-		{#each observability_ranges as r (r)}
-			<a
-				href={observability_hash({ ...where, range: r })}
-				aria-current={where.range === r ? 'true' : undefined}
-				title={observability_range_labels[r]}>{r}</a
-			>
-		{/each}
+		<Tooltips>
+			{#snippet children(Trigger)}
+				{#each observability_ranges as r (r)}
+					<Trigger payload={observability_range_labels[r]}>
+						{#snippet child({ props })}
+							<a
+								{...props}
+								href={observability_hash({ ...where, range: r })}
+								aria-current={where.range === r ? 'true' : undefined}
+								>{r}</a
+							>
+						{/snippet}
+					</Trigger>
+				{/each}
+			{/snippet}
+		</Tooltips>
 	</nav>
 	{#if failed}
 		<p role="alert" class="danger">{observability_unavailable}</p>

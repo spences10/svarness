@@ -12,6 +12,7 @@
 		observability_hash,
 		trace_hash,
 	} from '@svarness/view';
+	import Tooltips from '../primitives/tooltips.svelte';
 	import { project_label } from './report.ts';
 
 	let {
@@ -64,61 +65,77 @@
 	</header>
 {/if}
 {#if sessions.length}
-	<div class="table-scroll">
-		<table
-			class="data-table session-report"
-			aria-label={recent ? 'Recent sessions' : 'Sessions'}
-		>
-			<thead>
-				<tr>
-					{#each headings as heading, i (heading)}
-						<th class={{ num: i > 0 }}>{heading}</th>
-					{/each}
-				</tr>
-			</thead>
-			<tbody>
-				{#each sorted as s (`${s.workspace}:${s.session_id}`)}
-					<tr>
-						<td>
-							<a
-								title={s.session_id}
-								href={trace_hash({ session: s.session_id })}
-								>{s.title ?? s.session_id.slice(0, 8)}</a
-							>
-							<a
-								class="project"
-								title={s.workspace}
-								href={observability_hash({
-									view: 'sessions',
-									range,
-									workspace: s.workspace,
-								})}
-								>{project_label(s.workspace)}{s.model
-									? ' · ' + s.model
-									: ''}</a
-							>
-						</td>
-						<td class="num">{s.turns}</td>
-						<td class={['num', { danger: s.tool_errors > 0 }]}
-							>{s.tool_errors} / {s.tool_calls}</td
-						>
-						<td class="num"
-							>{compact(s.input_tokens + s.output_tokens)}</td
-						>
-						<td class="num">{money(s.cost_usd)}</td>
-						{#if !recent}<td class="num"
-								>{duration_text(s.last_at - s.first_at)}</td
-							>{/if}
-						<td
-							class="num"
-							title={new Date(s.last_at).toLocaleString()}
-							>{ago(s.last_at, Date.now())}</td
-						>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+	<Tooltips>
+		{#snippet children(Trigger)}
+			<div class="table-scroll">
+				<table
+					class="data-table session-report"
+					aria-label={recent ? 'Recent sessions' : 'Sessions'}
+				>
+					<thead>
+						<tr>
+							{#each headings as heading, i (heading)}
+								<th class={{ num: i > 0 }}>{heading}</th>
+							{/each}
+						</tr>
+					</thead>
+					<tbody>
+						{#each sorted as s (`${s.workspace}:${s.session_id}`)}
+							<tr>
+								<td>
+									<Trigger payload={s.session_id}>
+										{#snippet child({ props })}
+											<a
+												{...props}
+												href={trace_hash({ session: s.session_id })}
+												>{s.title ?? s.session_id.slice(0, 8)}</a
+											>
+										{/snippet}
+									</Trigger>
+									<Trigger payload={s.workspace}>
+										{#snippet child({ props })}
+											<a
+												{...props}
+												class="project"
+												href={observability_hash({
+													view: 'sessions',
+													range,
+													workspace: s.workspace,
+												})}
+												>{project_label(s.workspace)}{s.model
+													? ' · ' + s.model
+													: ''}</a
+											>
+										{/snippet}
+									</Trigger>
+								</td>
+								<td class="num">{s.turns}</td>
+								<td class={['num', { danger: s.tool_errors > 0 }]}
+									>{s.tool_errors} / {s.tool_calls}</td
+								>
+								<td class="num"
+									>{compact(s.input_tokens + s.output_tokens)}</td
+								>
+								<td class="num">{money(s.cost_usd)}</td>
+								{#if !recent}<td class="num"
+										>{duration_text(s.last_at - s.first_at)}</td
+									>{/if}
+								<Trigger
+									payload={new Date(s.last_at).toLocaleString()}
+								>
+									{#snippet child({ props })}
+										<td {...props} class="num"
+											>{ago(s.last_at, Date.now())}</td
+										>
+									{/snippet}
+								</Trigger>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/snippet}
+	</Tooltips>
 {:else}
 	<p class="muted">{no_sessions_text}</p>
 {/if}

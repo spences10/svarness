@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Tooltips from './tooltips.svelte';
+
 	let {
 		label,
 		stats,
@@ -14,15 +16,23 @@
 </script>
 
 <dl class="stat-tiles" aria-label={label}>
-	{#each stats as stat (stat.label)}
-		<div>
-			<dt>{stat.label}</dt>
-			<dd>
-				{stat.value}<small
-					class={{ danger: stat.danger }}
-					title={stat.detail}>{stat.detail}</small
-				>
-			</dd>
-		</div>
-	{/each}
+	<Tooltips>
+		{#snippet children(Trigger)}
+			{#each stats as stat (stat.label)}
+				<div>
+					<dt>{stat.label}</dt>
+					<dd>
+						{stat.value}
+						<Trigger payload={stat.detail}>
+							{#snippet child({ props })}
+								<small {...props} class={{ danger: stat.danger }}
+									>{stat.detail}</small
+								>
+							{/snippet}
+						</Trigger>
+					</dd>
+				</div>
+			{/each}
+		{/snippet}
+	</Tooltips>
 </dl>

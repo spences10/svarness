@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import { getAbortSignal } from 'svelte';
+	import Tooltips from './tooltips.svelte';
 
 	let {
 		search,
@@ -143,51 +144,55 @@
 
 {#snippet results(filtered: ActivityRow[])}
 	<span class="muted">{filtered.length} / {rows.length}</span>
-	<div class="table-scroll">
-		<table class="data-table" aria-label={label}>
-			<thead
-				><tr>
-					{#each headings as heading, i (heading)}
-						{@const direction = descending
-							? 'descending'
-							: 'ascending'}
-						<th aria-sort={sort === i ? direction : undefined}
-							>{heading}{#if sort === i}{descending
-									? ' ↓'
-									: ' ↑'}{/if}</th
-						>
-					{/each}
-				</tr></thead
-			>
-			<tbody>
-				{#each filtered.slice(0, limit) as row (row.id)}
-					<tr>
-						{#each row.cells as cell, i (headings[i])}
-							<td class={{ danger: cell.danger }}>
-								{#if cell.href}<a href={cell.href}
-										>{cell.text ?? cell.value}</a
-									>
-								{:else if cell.inspect}<button
-										type="button"
-										aria-keyshortcuts="Enter Space"
-										onclick={cell.inspect}
-										title="Open JSON (Enter)"
-										>{cell.text ?? cell.value}</button
-									>
-								{:else}{cell.text ?? cell.value}{/if}
-							</td>
-						{/each}
-					</tr>
-				{:else}
-					<tr
-						><td colspan={headings.length} class="muted"
-							>No matching {label}.</td
-						></tr
+	<Tooltips>
+		{#snippet children(Trigger)}
+			<div class="table-scroll">
+				<table class="data-table" aria-label={label}>
+					<thead
+						><tr>
+							{#each headings as heading, i (heading)}
+								{@const direction = descending
+									? 'descending'
+									: 'ascending'}
+								<th aria-sort={sort === i ? direction : undefined}
+									>{heading}{#if sort === i}{descending
+											? ' ↓'
+											: ' ↑'}{/if}</th
+								>
+							{/each}
+						</tr></thead
 					>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+					<tbody>
+						{#each filtered.slice(0, limit) as row (row.id)}
+							<tr>
+								{#each row.cells as cell, i (headings[i])}
+									<td class={{ danger: cell.danger }}>
+										{#if cell.href}<a href={cell.href}
+												>{cell.text ?? cell.value}</a
+											>
+										{:else if cell.inspect}
+											<Trigger
+												payload="Open JSON (Enter)"
+												aria-keyshortcuts="Enter Space"
+												onclick={cell.inspect}
+												>{cell.text ?? cell.value}</Trigger
+											>
+										{:else}{cell.text ?? cell.value}{/if}
+									</td>
+								{/each}
+							</tr>
+						{:else}
+							<tr
+								><td colspan={headings.length} class="muted"
+									>No matching {label}.</td
+								></tr
+							>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/snippet}
+	</Tooltips>
 	{#if filtered.length > batch}
 		<label
 			>Rows <select bind:value={limit}>
