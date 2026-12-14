@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@svarness/core';
+	import type { WidgetRecord } from '@svarness/domain';
 	import type { CodeColors } from '@svarness/view';
 	import { get_primitives } from './primitives.ts';
 	import WidgetBox from './widget-box.svelte';

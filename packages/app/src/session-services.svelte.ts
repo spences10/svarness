@@ -1,11 +1,10 @@
 import type { open_context } from '@svarness/context';
-import {
-	transcript_text,
-	type ChatMessage,
-	type Conversation,
-	type PinnedWidget,
-	type Telemetry,
-} from '@svarness/core';
+import { transcript_text, type Conversation } from '@svarness/core';
+import type {
+	ChatMessage,
+	PinnedWidget,
+	Telemetry,
+} from '@svarness/domain';
 import type { open_history } from '@svarness/history';
 import type { create_workspace_tools } from '@svarness/local';
 import type { open_observability } from '@svarness/observability';

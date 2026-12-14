@@ -2,27 +2,41 @@ import type {
 	ChangeStatus,
 	CommandRun,
 	FileChange,
-} from '@svarness/core';
-import { duration_text, seconds } from './format.ts';
-import {
-	change_labels,
-	command_failed_label,
-	command_ran_label,
-	command_status_labels,
-	created_label,
-	output_label,
-	output_line_nouns,
-	output_live_text,
-} from './wording/index.ts';
+} from '@svarness/domain';
+import { duration_text, line_noun, seconds } from './format.ts';
+
+// Only sessions saved while commands and edits were reviewed use these.
+const review_labels = {
+	pending: 'Awaiting review',
+	declined: 'Declined',
+	blocked: 'Blocked by a rule',
+} as const;
+
+const command_status_labels = {
+	...review_labels,
+	running: 'Running',
+	timed_out: 'Timed out',
+	stopped: 'Stopped',
+	failed: 'Could not start',
+} as const;
+
+const change_labels: Record<ChangeStatus, string> = {
+	...review_labels,
+	applying: 'Writing',
+	applied: 'Edited',
+	stale: 'Changed on disk, not written',
+	failed: 'Failed',
+	reverted: 'Reverted',
+};
+
+export const diff_not_saved_text = 'diff not saved';
 
 export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
 
 // The heading word: what happened to the command.
 export function command_label(run: CommandRun) {
 	if (run.status === 'done')
-		return run.exit_code === 0
-			? command_ran_label
-			: command_failed_label;
+		return run.exit_code === 0 ? 'Ran' : 'Failed';
 
 	return command_status_labels[run.status];
 }
@@ -47,9 +61,7 @@ export const change_label = (
 	status: ChangeStatus,
 	created: boolean,
 ) =>
-	status === 'applied' && created
-		? created_label
-		: change_labels[status];
+	status === 'applied' && created ? 'Created' : change_labels[status];
 
 // The command as a line: after a prompt, or a tool call's name and
 // arguments as they are.
@@ -99,14 +111,10 @@ export function output_line_count(output: string) {
 export function output_summary(
 	run: Pick<CommandRun, 'output' | 'status'>,
 ) {
-	if (run.status === 'running')
-		return `${output_label} (${output_live_text})`;
+	if (run.status === 'running') return 'Output (live)';
 	const count = output_line_count(run.output);
 
-	const noun =
-		count === 1 ? output_line_nouns.one : output_line_nouns.other;
-
-	return `${output_label} (${count} ${noun})`;
+	return `Output (${count} ${line_noun(count)})`;
 }
 
 // A command on one line: a multi-line one has its breaks turned into

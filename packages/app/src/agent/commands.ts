@@ -1,9 +1,9 @@
-import {
-	loaded_skills,
-	type AgentInfo,
-	type ChatMessage,
-	type ContextBreakdown,
-} from '@svarness/core';
+import { loaded_skills } from '@svarness/core';
+import type {
+	AgentInfo,
+	ChatMessage,
+	ContextBreakdown,
+} from '@svarness/domain';
 import { bar, compact } from '@svarness/view';
 
 const none =

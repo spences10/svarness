@@ -1,8 +1,5 @@
-import {
-	transcript_text,
-	type Conversation,
-	type TraceSpanDetail,
-} from '@svarness/core';
+import { transcript_text, type Conversation } from '@svarness/core';
+import type { TraceSpanDetail } from '@svarness/domain';
 import {
 	matched_response,
 	max_payload_chars,

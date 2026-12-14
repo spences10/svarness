@@ -171,7 +171,9 @@ the same token as every other route
 answers 503 when the log cannot be read. The queries are in
 [queries.ts](../packages/observability/src/queries.ts), returned by
 `open_observability` beside `record`, and typed in
-[observability-report.ts](../packages/core/src/observability-report.ts).
+[observability-report.ts](../packages/domain/src/observability-report.ts).
+The terminal and dashboard share the
+[time range calculation](../packages/rules/src/observability-range.ts).
 Events still held in memory (see Writes) are not counted until they
 are written.
 

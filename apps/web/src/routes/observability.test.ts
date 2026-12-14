@@ -2,7 +2,7 @@ import type {
 	ObservabilityRange,
 	ObservabilityReports,
 	SessionsFilter,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { open_dashboard } from '../dashboard/test.ts';
 import { observability_route } from './observability.ts';

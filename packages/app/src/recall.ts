@@ -1,4 +1,4 @@
-import type { RecallPort } from '@svarness/core';
+import type { RecallPort } from '@svarness/domain';
 import type { open_history } from '@svarness/history';
 
 // The model's search of earlier sessions in this workspace. `current` is the

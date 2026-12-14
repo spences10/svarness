@@ -6,12 +6,12 @@ import type {
 	Telemetry,
 	UsageScope,
 	UsageTotals,
-} from '@svarness/core';
+} from '@svarness/domain';
 
-import {
-	this_session_text,
-	this_workspace_text,
-} from './wording/index.ts';
+export const usage_unavailable = 'Usage is not available.';
+
+export const line_noun = (count: number) =>
+	count === 1 ? 'line' : 'lines';
 
 // 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {
@@ -88,36 +88,8 @@ export function seconds(ms: number) {
 	return `${(tenths / 10).toFixed(1)}s`;
 }
 
-// Points of a sparkline in a `width` x `height` box.
-export function sparkline_points(
-	values: readonly number[],
-	width: number,
-	height: number,
-) {
-	if (!values.length) return '';
-	const low = Math.min(...values);
-	const high = Math.max(...values);
-
-	return values
-		.map((v, i) => {
-			const x =
-				values.length === 1
-					? width / 2
-					: (i / (values.length - 1)) * width;
-
-			const y =
-				high === low
-					? height / 2
-					: height - ((v - low) / (high - low)) * height;
-
-			return `${x.toFixed(1)},${y.toFixed(1)}`;
-		})
-		.join(' ');
-}
-
-// "This session" / "This workspace" for a usage scope.
 export const scope_label = (scope: UsageScope) =>
-	scope === 'session' ? this_session_text : this_workspace_text;
+	scope === 'session' ? 'This session' : 'This workspace';
 
 // The totals a usage line shows.
 export type ShownTotals = Pick<

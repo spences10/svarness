@@ -1,4 +1,4 @@
-import type { SessionTrace, TraceSpanDetail } from '@svarness/core';
+import type { SessionTrace, TraceSpanDetail } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { open_dashboard } from '../dashboard/test.ts';
 

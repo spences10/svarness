@@ -1,14 +1,35 @@
 import type { Conversation } from '@svarness/core';
-import {
-	agent_ended_status_text,
-	agent_ended_text,
-	needs_input_text,
-} from './wording/index.ts';
+import type { AgentStatus } from '@svarness/domain';
+
+export const agents_title_text = 'Agents';
+export const untitled_session_text = 'Untitled session';
+
+export const no_agents_text =
+	'No agents yet. The model starts them with agent_spawn.';
+
+export const agent_parent_text = 'Back to parent session';
+
+export const agent_view_hint_text =
+	'Enter sends to the agent · Esc agents';
+
+export const agents_usage_text = 'Usage: /agents [name]';
+
+export const agent_unknown_text = (name: string) =>
+	`There is no agent named ${name}.`;
+
+export const agent_finished_text = (name: string, status: string) =>
+	`Agent ${name} is ${status}; it cannot be messaged.`;
+
+export const agent_ended_text = (name: string) =>
+	`Agent ${name} ended with its session; resume its session to continue it.`;
+
+export const agent_ended_status_text = 'ended';
+const needs_input_text = 'needs input';
 
 // The fields the agent picker reads from a team member.
 export type AgentSource = {
 	readonly name: string;
-	readonly status: string;
+	readonly status: AgentStatus | typeof agent_ended_status_text;
 	/** The workspace tool it is running, if any. */
 	readonly tool?: string;
 	/** What it last posted as its status. */
@@ -81,6 +102,22 @@ export const agent_rows = (
 				Number(a.status === needs_input_text),
 		);
 
+/** A short tally beside the command; an empty team takes no space. */
+export function agents_status_text(rows: readonly AgentRow[]) {
+	if (!rows.length) return '';
+	const counts = new Map<string, number>();
+
+	for (const row of rows)
+		counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+
+	const totals = Array.from(
+		counts,
+		([status, count]) => count + ' ' + status,
+	);
+
+	return 'Agents: ' + totals.join(' · ') + ' · /agents';
+}
+
 /** Agent names that start with what the user typed after /agents. */
 export const agent_completions = (
 	rows: readonly AgentRow[],
@@ -95,7 +132,7 @@ export const agent_completions = (
 export type AgentArchive = {
 	list(
 		parent: string,
-	): { id: string; name: string; status: string }[];
+	): { id: string; name: string; status: AgentSource['status'] }[];
 };
 
 /** An agent of a coordinator session that has ended: a row for its saved session. */

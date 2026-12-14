@@ -4,11 +4,12 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./image-limits": "./src/image-limits.ts",
 		"./testing": "./src/test/memory-writer.ts"
 	},
 	"scripts": {},
 	"dependencies": {
+		"@svarness/domain": "workspace:*",
+		"@svarness/rules": "workspace:*",
 		"@svarness/views": "workspace:*",
 		"svelte": "catalog:"
 	},

@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import type { TitleSource } from '@svarness/history';
 import { setImmediate } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';

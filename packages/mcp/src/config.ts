@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { JsonValue } from '@svarness/core';
+import type { JsonValue } from '@svarness/domain';
 import {
 	validateMcpServerConfig,
 	type McpHttpServerConfig,

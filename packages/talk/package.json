@@ -2,12 +2,7 @@
 	"name": "@svarness/talk",
 	"private": true,
 	"type": "module",
-	"exports": {
-		".": "./src/index.ts",
-		"./hold-space": "./src/hold-space.ts",
-		"./live-transcript": "./src/live-transcript.ts",
-		"./level": "./src/level.ts"
-	},
+	"exports": "./src/index.ts",
 	"scripts": {},
 	"dependencies": {
 		"@svarness/model": "workspace:*",

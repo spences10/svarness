@@ -1,9 +1,6 @@
+import type { ChatModel, TurnOutcome } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import {
-	Conversation,
-	type ChatModel,
-	type TurnOutcome,
-} from './index.ts';
+import { Conversation } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
 // A model that edits a.ts to the prompt's text and records what the

@@ -1,18 +1,17 @@
 import { expect, test } from 'vite-plus/test';
 import {
 	check_box,
-	completed_command,
 	is_command_start,
 	matching_options,
+	picker_footer,
 	picker_start,
 	step_picker,
 } from './command-picker.ts';
-import { picker_footer } from './wording/picker.ts';
 
 const commands = [
-	{ id: 'help', label: '/help', description: 'Browse', args: false },
-	{ id: 'model', label: '/model', description: 'Pick', args: true },
-	{ id: 'mcp', label: '/mcp', description: 'Servers', args: false },
+	{ id: 'help', label: '/help', description: 'Browse' },
+	{ id: 'model', label: '/model', description: 'Pick' },
+	{ id: 'mcp', label: '/mcp', description: 'Servers' },
 ];
 
 test('a typed / filters commands by the start of their name', () => {
@@ -62,11 +61,6 @@ test('check boxes show for checkable choices only', () => {
 	expect(check_box(true)).toBe('[x] ');
 	expect(check_box(false)).toBe('[ ] ');
 	expect(check_box(undefined)).toBe('');
-});
-
-test('a command completes to its name, with a space when it takes arguments', () => {
-	expect(completed_command(commands[0])).toBe('/help');
-	expect(completed_command(commands[1])).toBe('/model ');
 });
 
 test('a draft starts a command name only while it is / and no space', () => {

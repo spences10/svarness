@@ -1,4 +1,4 @@
-import type { ContextStore } from '@svarness/core';
+import type { ContextStore } from '@svarness/domain';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
 import { createHash, randomUUID } from 'node:crypto';

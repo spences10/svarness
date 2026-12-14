@@ -1,4 +1,4 @@
-import type { PeerChannel } from '@svarness/core';
+import type { PeerChannel } from '@svarness/domain';
 import { open_peer_channel } from '@svarness/local';
 import { PeerInbox } from '@svarness/team';
 import type { AppServices } from '../../services.ts';

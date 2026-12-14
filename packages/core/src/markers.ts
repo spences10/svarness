@@ -1,4 +1,4 @@
-import type { ChatMessage, ReplyEvent } from './contracts.ts';
+import type { ChatMessage, ReplyEvent } from '@svarness/domain';
 
 // Where a reply shows its edits, commands and, in saved sessions, checks.
 // A marker counts once and only when the message has the matching record.

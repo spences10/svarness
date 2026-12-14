@@ -2,7 +2,7 @@ import type {
 	AssistantMessage,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import { content_tokens } from './token-estimates.ts';
 
 export type RoundMessage = AssistantMessage | ToolResultMessage;

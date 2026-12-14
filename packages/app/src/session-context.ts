@@ -1,10 +1,10 @@
-import {
-	last_request,
-	type ChatMessage,
-	type Conversation,
-	type JsonValue,
-	type RequestRecord,
-} from '@svarness/core';
+import type { Conversation } from '@svarness/core';
+import type {
+	ChatMessage,
+	JsonValue,
+	RequestRecord,
+} from '@svarness/domain';
+import { last_request } from '@svarness/rules';
 import { redact_text } from '@svarness/local';
 import type { Redact } from '@svarness/observability';
 import * as v from 'valibot';

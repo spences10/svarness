@@ -9,7 +9,7 @@ const source = {
 	name: 'fixer',
 	status: 'running',
 	finished: false,
-};
+} as const;
 
 test('a row shows the tool, else the latest status, else nothing', () => {
 	expect(agent_row({ ...source, tool: 'read' }).detail).toBe('read');

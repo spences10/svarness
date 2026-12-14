@@ -7,12 +7,22 @@ import {
 } from '@svarness/directives';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 import { nodes_of as nodes } from './markdown-cells.ts';
-import {
-	unknown_directive_text,
-	wrong_directive_kind_text,
-} from './wording/directive.ts';
 
-// Both renderers and the activity fold must accept the same markers.
+export const skill_loaded_text = 'Skill loaded';
+
+export const read_label = (path: string, failed: boolean) =>
+	`${failed ? 'Read failed' : 'Read'} ${path}`;
+
+export const view_not_available_text = 'not available';
+
+export const invalid_view_template_text = (
+	error: string | undefined,
+) => `Invalid view template: ${error}`;
+
+export const view_cut_text =
+	'View cut short: it had too many rows to show.';
+
+// The transcript and activity fold must accept the same markers.
 export function read_directive(node: MarkdownNode) {
 	const name =
 		typeof node.attrs.name === 'string' ? node.attrs.name : '';
@@ -21,12 +31,12 @@ export function read_directive(node: MarkdownNode) {
 	const container = node.kind === 'directive_container';
 	let checked: Validation;
 
-	if (!spec) checked = { ok: false, error: unknown_directive_text };
+	if (!spec) checked = { ok: false, error: 'unknown directive' };
 	else if (spec.kind !== (container ? 'container' : 'leaf')) {
 		const marker = spec.kind === 'leaf' ? '::' : ':::';
 		checked = {
 			ok: false,
-			error: wrong_directive_kind_text(spec.kind, marker, name),
+			error: `is a ${spec.kind} directive; write it as ${marker}${name}`,
 		};
 	} else {
 		// SAFETY: the Markdown parser supplies a record; validate checks each field.

@@ -1,4 +1,4 @@
-import type { WorkspaceWriter } from '../contracts.ts';
+import type { WorkspaceWriter } from '@svarness/domain';
 
 // Tests can edit files between a snapshot and a write to simulate a stale change.
 export function memory_writer(files: Record<string, string> = {}) {

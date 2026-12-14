@@ -1,4 +1,5 @@
-import type { ShownTotals, UsageScope } from '@svarness/view';
+import type { UsageScope } from '@svarness/domain';
+import type { ShownTotals } from '@svarness/view';
 import { getContext, setContext } from 'svelte';
 
 // Data the shared components read. The app sets it once; components import no

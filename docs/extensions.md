@@ -45,7 +45,7 @@ The type is in
 ## Tools for the model
 
 `tools(state)` returns `ExtraTool`s
-([packages/core/src/contracts.ts](../packages/core/src/contracts.ts)):
+([packages/domain/src/extra-tools.ts](../packages/domain/src/extra-tools.ts)):
 a `name`, a `description`, a JSON Schema object for `parameters`, and
 `run(args, signal)`. `args` is what the model sent, unchecked, so
 `run` parses it. `run` resolves to

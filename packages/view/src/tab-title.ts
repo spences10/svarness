@@ -1,11 +1,27 @@
 // The terminal tab's title: a state glyph, the
 // session name and the project, e.g. "◑ Fix the login - svarness".
 
-import {
-	spinners,
-	still_glyphs,
-	title_separator,
-} from './wording/index.ts';
+export const brand_text = 'SVARNESS';
+
+// The Title spinner setting's choices. One frame never animates.
+export const spinners = [
+	{ value: 'quarters', label: '◔ ◑ ◕', frames: ['◔', '◑', '◕'] },
+	{
+		value: 'braille',
+		label: '⠋ ⠙ ⠹',
+		frames: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
+	},
+	{ value: 'line', label: '/ - \\', frames: ['|', '/', '-', '\\'] },
+	{ value: 'still', label: 'No animation', frames: ['●'] },
+] as const;
+
+export const spinner_speeds = [
+	{ value: '250', label: '250ms' },
+	{ value: '500', label: '500ms' },
+	{ value: '1000', label: '1s' },
+] as const;
+
+const still_glyphs = { idle: '○', waiting: '◉' } as const;
 
 // working: the model or a command is running; waiting: a question needs
 // the user; idle: nothing to do.
@@ -54,7 +70,7 @@ export function tab_title({
 
 	const label = [printable(name), printable(project)]
 		.filter(Boolean)
-		.join(title_separator);
+		.join(' - ');
 
 	return `${glyph} ${label}`;
 }

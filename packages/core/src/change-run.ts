@@ -5,7 +5,7 @@ import type {
 	ChatMessage,
 	FileChange,
 	WorkspaceWriter,
-} from './contracts.ts';
+} from '@svarness/domain';
 import { change_marker } from './markers.ts';
 
 // A settings control builds its proposal from the same snapshot the writer checks.

@@ -1,9 +1,11 @@
 import {
-	is_observability_range,
-	observability_range,
 	observability_ranges,
 	type ObservabilityReports,
-} from '@svarness/core';
+} from '@svarness/domain';
+import {
+	is_observability_range,
+	observability_range,
+} from '@svarness/rules';
 import { json, text } from '../server-http.ts';
 
 export const observability_api_prefix = '/api/observability/';

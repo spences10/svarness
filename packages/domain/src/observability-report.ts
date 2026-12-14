@@ -19,30 +19,6 @@ export const observability_ranges = [
 export type ObservabilityRangeName =
 	(typeof observability_ranges)[number];
 
-export const is_observability_range = (
-	value: string,
-): value is ObservabilityRangeName =>
-	observability_ranges.some((range) => range === value);
-
-const range_ms = {
-	'24h': 86_400_000,
-	'7d': 604_800_000,
-	'30d': 2_592_000_000,
-};
-
-// The window a range name stands for at `now`.
-export function observability_range(
-	name: ObservabilityRangeName,
-	now: number,
-	offset_ms = 0,
-): ObservabilityRange {
-	return {
-		from: name === 'all' ? 0 : now - range_ms[name],
-		to: now + 1,
-		offset_ms,
-	};
-}
-
 export type ObservabilityTotals = {
 	cost_usd: number;
 	sessions: number;
@@ -113,7 +89,8 @@ export type ObservabilityOverview = {
 };
 
 export type SessionsFilter = {
-	// Matches the session id or the workspace path, case-insensitively.
+	// Matches the masked session name, ID, workspace path or model,
+	// ignoring case.
 	search?: string;
 	workspace?: string;
 	limit?: number;
@@ -130,7 +107,7 @@ export type ObservabilityTools = {
 	failures: ObservabilityFailure[];
 };
 
-// The queries the views run; implemented by packages/observability.
+// The dashboard's read-only report queries.
 export type ObservabilityReports = {
 	overview(range: ObservabilityRange): ObservabilityOverview;
 	sessions(

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ContextBreakdown } from '@svarness/core';
+	import type { ContextBreakdown } from '@svarness/domain';
 	import { compact, meter_text } from '@svarness/view';
 
 	let { context }: { context: ContextBreakdown } = $props();

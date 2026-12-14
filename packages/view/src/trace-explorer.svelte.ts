@@ -2,7 +2,7 @@ import type {
 	TracePrompt,
 	TraceRun,
 	TraceSpan,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { SvelteMap } from 'svelte/reactivity';
 import { trace_run_status } from './trace-activity.ts';
 import { failure_after } from './trace.ts';

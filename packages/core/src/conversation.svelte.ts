@@ -1,3 +1,28 @@
+import type {
+	ChangeRequest,
+	ChatMessage,
+	ChatModel,
+	CommandRequest,
+	CommandRun,
+	CommandRunner,
+	CompactionSettings,
+	ContextStore,
+	ConversationPhase,
+	ExtraTool,
+	ImageAttachment,
+	PinnedWidget,
+	QueueKind,
+	RecallPort,
+	ReplyEvent,
+	ToolHooks,
+	UserInput,
+	ViewRunner,
+	WidgetRecord,
+	WidgetSource,
+	WidgetSourceInfo,
+	WorkspaceWriter,
+} from '@svarness/domain';
+import { last_request } from '@svarness/rules';
 import {
 	revert_all,
 	run_change,
@@ -11,33 +36,11 @@ import {
 	plan_compaction,
 	sent_messages,
 	write_compaction,
-	type CompactionSettings,
 } from './compaction.ts';
-import { last_request } from './context-meter.ts';
-import type {
-	ChangeRequest,
-	ChatMessage,
-	ChatModel,
-	CommandRequest,
-	CommandRun,
-	CommandRunner,
-	ContextStore,
-	ImageAttachment,
-	PinnedWidget,
-	RecallPort,
-	ReplyEvent,
-	ToolHooks,
-	UserInput,
-	ViewRunner,
-	WidgetRecord,
-	WidgetSource,
-	WidgetSourceInfo,
-	WorkspaceWriter,
-} from './contracts.ts';
 import type { ConversationOptions } from './conversation-options.ts';
-import { reply_tools, type ExtraTool } from './extra-tools.ts';
+import { reply_tools } from './extra-tools.ts';
 import { record_read } from './markers.ts';
-import { MessageQueue, type QueueKind } from './queue.svelte.ts';
+import { MessageQueue } from './queue.svelte.ts';
 import { record_telemetry } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
 import {
@@ -66,16 +69,13 @@ const error_text = (error: unknown) =>
 
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
-	phase = $state<
-		'idle' | 'replying' | 'checking' | 'reverting' | 'compacting'
-	>('idle');
+	phase = $state<ConversationPhase>('idle');
 	// Name of the workspace tool currently running, if any.
 	activity = $state<string>();
 	error = $state<string>();
 	// When the running turn was sent; undefined while idle. It spans retries,
 	// tool rounds and steering, and ends where the turn settles.
 	run_started_at = $state<number>();
-	// One entry per user message, with what its replies changed and kept.
 	turns = $derived(build_turns(this.messages));
 	// Live widgets of this session, newest last.
 	widgets = $state.raw<Widget[]>([]);

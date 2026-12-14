@@ -7,7 +7,7 @@ import type {
 	SessionTrace,
 	TraceRawEvent,
 	TraceSpanDetail,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 const base_headers = {
 	'cache-control': 'no-store',

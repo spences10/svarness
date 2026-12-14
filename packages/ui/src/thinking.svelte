@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Thinking } from '@svarness/core';
+	import type { Thinking } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { thinking_header, type CodeColors } from '@svarness/view';
 	import Markdown from './markdown.svelte';

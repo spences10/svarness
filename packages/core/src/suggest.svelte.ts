@@ -3,7 +3,7 @@ import type {
 	ChatModel,
 	SideRecorder,
 	SuggestInput,
-} from './contracts.ts';
+} from '@svarness/domain';
 
 // The prompt the user is most likely to send next, offered as ghost text in
 // the composer. Asked once per exchange, and only while the caller says the

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@svarness/core';
+	import type { WidgetRecord } from '@svarness/domain';
 	import {
 		ago_short,
 		check_widget_data,

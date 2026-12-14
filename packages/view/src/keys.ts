@@ -9,3 +9,5 @@ export type Keystroke = {
 	// The character as typed: 'B' with Shift, not 'b'.
 	text?: string;
 };
+
+export const quit_again_text = 'Press Ctrl+C again to quit';

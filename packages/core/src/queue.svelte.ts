@@ -1,39 +1,15 @@
 // What the user sent while a turn was running. Messages and commands wait
 // for the turn to end; a steering message joins the running turn at its
 // next tool step, or waits like a message if the turn has none.
-import type { CommandRun, ImageAttachment } from './contracts.ts';
-
-export type QueueKind = 'message' | 'steer' | 'command';
-
-// How queued messages are delivered: one per turn or step, or every one
-// waiting joined into a single message.
-export type QueueMode = 'one-at-a-time' | 'all';
-
-export type QueueModes = {
-	steering: QueueMode;
-	follow_up: QueueMode;
-};
-
-export type QueuedItem = {
-	id: number;
-	text: string;
-	images: ImageAttachment[];
-	kind: QueueKind;
-	// Only set for a delivery from the mailbox, not a user edit.
-	team?: boolean;
-	// A teammate's command history, shown beside the text, not in it.
-	commands?: CommandRun[];
-};
-
-// A taken item, with the id of the item that followed it (none: it was
-// last), so it can go back to its place.
-export type TakenItem = QueuedItem & { before?: number };
-
-// Steering joins every message waiting; follow-ups go one per turn.
-export const default_queue_modes: QueueModes = {
-	steering: 'all',
-	follow_up: 'one-at-a-time',
-};
+import {
+	default_queue_modes,
+	type CommandRun,
+	type ImageAttachment,
+	type QueuedItem,
+	type QueueKind,
+	type QueueModes,
+	type TakenItem,
+} from '@svarness/domain';
 
 export class MessageQueue {
 	items = $state<QueuedItem[]>([]);

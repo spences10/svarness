@@ -1,4 +1,4 @@
-import { mention_at } from '@svarness/view';
+import { is_command_start, mention_at } from '@svarness/view';
 
 export type CompletionSources<W> = {
 	draft: () => string;
@@ -24,7 +24,7 @@ export class Completions<W> {
 			!from.blocked() && from.draft() !== from.dismissed(),
 		);
 
-		this.commands = $derived(open && /^\/\S*$/.test(from.draft()));
+		this.commands = $derived(open && is_command_start(from.draft()));
 		this.watching = $derived(
 			open ? from.watch(from.draft()) : undefined,
 		);

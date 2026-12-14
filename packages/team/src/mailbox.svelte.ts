@@ -1,10 +1,7 @@
 // The team's mailbox: what agents post to the coordinator and each other.
 // In memory; saving it with the team's session is #129.
-import {
-	commands_summary,
-	team_header,
-	type CommandRun,
-} from '@svarness/core';
+import { commands_summary, team_header } from '@svarness/core';
+import type { CommandRun } from '@svarness/domain';
 
 /** The coordinator's name as a sender or recipient. */
 export const coordinator = 'coordinator';

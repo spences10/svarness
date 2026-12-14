@@ -1,7 +1,8 @@
 import { commands_now } from '@svarness/app/commands/commands';
 import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Conversation, type ChatModel } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';

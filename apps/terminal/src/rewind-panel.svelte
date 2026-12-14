@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Turn } from '@svarness/core';
+	import type { Turn } from '@svarness/domain';
 	import { set_primitives } from '@svarness/ui';
 	import RewindPanel from '@svarness/ui/rewind-panel.svelte';
 	import type { RewindChoice, Theme } from '@svarness/view';

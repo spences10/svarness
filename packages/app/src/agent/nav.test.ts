@@ -14,7 +14,7 @@ const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
 });
 
 type FakeAgent = AgentSource & {
-	status: string;
+	status: AgentSource['status'];
 	tool?: string;
 	finished: boolean;
 	conversation: Conversation;

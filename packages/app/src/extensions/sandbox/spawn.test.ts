@@ -7,7 +7,7 @@ import type {
 	CommandRunner,
 	ReplyInput,
 	WorkspaceWriter,
-} from '@svarness/core';
+} from '@svarness/domain';
 import {
 	claim_owner,
 	parse_sandbox_settings,

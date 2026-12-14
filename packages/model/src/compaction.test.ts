@@ -6,7 +6,7 @@ import {
 	type Context,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import type { ChatMessage, RequestRecord } from '@svarness/core';
+import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { compaction_plan } from './compaction.ts';
 import { faux_model } from './test/live-model.ts';

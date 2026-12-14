@@ -8,12 +8,12 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { open_context } from '@svarness/context';
-import {
-	Conversation,
-	type ChatModel,
-	type ReplyInput,
-	type WidgetSource,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type {
+	ChatModel,
+	ReplyInput,
+	WidgetSource,
+} from '@svarness/domain';
 import { create_local_sources } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
 import { until } from '@svarness/test-support';

@@ -1,8 +1,5 @@
-import type {
-	ChatModel,
-	ConversationOptions,
-	WorkspaceTools,
-} from '@svarness/core';
+import type { ConversationOptions } from '@svarness/core';
+import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 
 /** What an agent can be given of the parent's ports. */
 export const agent_tools = [

@@ -6,7 +6,8 @@ import type {
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import type { AppServices } from '@svarness/app/services';
-import type { ChangeReporter, ExtraTool } from '@svarness/core';
+import type { ChangeReporter } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { with_ended } from '@svarness/view';
 import { untrack } from 'svelte';
 import { agents, TeamSlot } from './agents/index.ts';

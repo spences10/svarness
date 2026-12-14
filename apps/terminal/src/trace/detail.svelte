@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AppServices } from '@svarness/app/services';
-	import type { TraceSpan } from '@svarness/core';
+	import type { TraceSpan } from '@svarness/domain';
 	import { get_primitives } from '@svarness/ui';
 	import {
 		clock_text,

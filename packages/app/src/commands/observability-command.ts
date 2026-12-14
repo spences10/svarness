@@ -1,12 +1,14 @@
+import type { Conversation } from '@svarness/core';
 import {
-	is_observability_range,
-	observability_range,
 	observability_ranges,
-	type Conversation,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
 	type ObservabilityTools,
-} from '@svarness/core';
+} from '@svarness/domain';
+import {
+	is_observability_range,
+	observability_range,
+} from '@svarness/rules';
 import type { NoticeContent, NoticePart } from '@svarness/view';
 import {
 	ago,

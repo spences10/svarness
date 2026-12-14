@@ -1,7 +1,5 @@
-import type {
-	ConversationOptions,
-	WorkspaceTools,
-} from '@svarness/core';
+import type { ConversationOptions } from '@svarness/core';
+import type { WorkspaceTools } from '@svarness/domain';
 import { realpath } from 'node:fs/promises';
 import { create_command_runner } from './shell.ts';
 import { create_workspace_tools } from './workspace-tools.ts';

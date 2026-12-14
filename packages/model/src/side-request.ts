@@ -1,5 +1,5 @@
 import type { Api, Context, Model } from '@earendil-works/pi-ai';
-import type { ChatModel, SideRecorder } from '@svarness/core';
+import type { ChatModel, SideRecorder } from '@svarness/domain';
 import type { ModelAccess } from './access.ts';
 import { summarize_turns } from './compaction.ts';
 import {

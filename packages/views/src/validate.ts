@@ -1,10 +1,10 @@
+import { max_template_bytes } from '@svarness/domain';
 import { parse } from 'svelte/compiler';
 
 // A view template is a small Svelte fragment that only lays out data. It is
 // validated against an allowlist before it is compiled, so rendering it can
 // only read `data` and call a few pure string/number/array methods.
 
-export const max_template_bytes = 8 * 1024;
 export const max_template_depth = 32;
 
 // {#each} inside {#each} inside {#each} is refused.

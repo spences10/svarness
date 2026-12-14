@@ -1,6 +1,6 @@
 // The tools that list and read the resources of the connected MCP servers,
 // as Pi offers them: one set for all servers, naming the server in each call.
-import type { ExtraTool, ExtraToolResult } from '@svarness/core';
+import type { ExtraTool, ExtraToolResult } from '@svarness/domain';
 import * as v from 'valibot';
 import {
 	McpHttpError,

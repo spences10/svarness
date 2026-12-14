@@ -1,4 +1,5 @@
 import { ToolFailure } from '@svarness/core';
+import { max_output_chars, max_script_chars } from '@svarness/domain';
 import { path_exists } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -312,16 +313,17 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 });
 
 test('sandbox bounds source, output, VM memory, call count and computation time', async () => {
-	await rejects(tools.codemode(' '.repeat(16_385), signal), {
-		message: /16384/,
-	});
+	await rejects(
+		tools.codemode(' '.repeat(max_script_chars + 1), signal),
+		{ message: new RegExp(String(max_script_chars)) },
+	);
 
 	const output = await tools.codemode(
-		'return "x".repeat(20000)',
+		`return "x".repeat(${max_output_chars + 1})`,
 		signal,
 	);
 
-	expect(output.length).toBe(16_384);
+	expect(output).toHaveLength(max_output_chars);
 	expect(output.endsWith('[output truncated]')).toBe(true);
 	await rejects(
 		tools.codemode(

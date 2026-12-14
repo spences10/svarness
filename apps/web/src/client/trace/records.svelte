@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SessionTrace, TraceSpan } from '@svarness/core';
+	import type { SessionTrace, TraceSpan } from '@svarness/domain';
 	import {
 		clock_text,
 		duration_text,

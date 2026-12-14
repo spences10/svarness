@@ -31,7 +31,7 @@ import type {
 	TraceSpanDetail,
 	UsageScope,
 	UsageSummary,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 export type AppServices = {
 	// The workspace folder the session runs in.

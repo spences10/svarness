@@ -3,7 +3,8 @@ import {
 	Questions,
 	type AskSpec,
 } from '@svarness/ask-user';
-import { Conversation, type ChatModel } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';

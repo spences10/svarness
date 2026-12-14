@@ -1,6 +1,6 @@
 import { user_commands } from '@svarness/app/extensions/commands';
 import type { Questions } from '@svarness/ask-user';
-import type { HookedCall, ToolHooks } from '@svarness/core';
+import type { HookedCall, ToolHooks } from '@svarness/domain';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import * as v from 'valibot';

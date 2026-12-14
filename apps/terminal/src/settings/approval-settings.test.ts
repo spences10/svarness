@@ -2,9 +2,9 @@ import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import {
 	approval_fields,
-	themes,
 	type ApprovalKey,
-} from '@svarness/view';
+} from '@svarness/app/settings/approval-fields';
+import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import { settings_store } from '../test/settings.ts';

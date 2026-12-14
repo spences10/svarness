@@ -1,8 +1,8 @@
-import {
-	Conversation,
-	type WidgetSource,
-	type WidgetSourceInfo,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type {
+	WidgetSource,
+	WidgetSourceInfo,
+} from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';

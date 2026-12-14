@@ -1,4 +1,4 @@
-import type { JsonObject } from '@svarness/core';
+import type { JsonObject } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { Questions, type Answer } from './questions.ts';
 import { ask_user_tool } from './tool.ts';

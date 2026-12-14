@@ -1,8 +1,8 @@
+import { max_template_bytes } from '@svarness/domain';
 import { max_items, max_render_items } from './runtime.ts';
 import {
 	max_each_depth,
 	max_pad,
-	max_template_bytes,
 	view_components,
 	view_methods,
 } from './validate.ts';

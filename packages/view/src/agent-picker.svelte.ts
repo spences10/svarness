@@ -1,10 +1,4 @@
 import type { AgentRow } from './agents.ts';
-import {
-	agent_back_hint_text,
-	agent_parent_hint_text,
-	agent_select_ended_hint_text,
-	agent_select_hint_text,
-} from './wording/agents.ts';
 
 const identity = (row: AgentRow) => row.saved_id ?? row.name;
 
@@ -41,15 +35,19 @@ export class AgentPicker {
 	}
 
 	get hint() {
-		if (this.parent_selected) return agent_parent_hint_text;
+		const cancel = 'Esc cancel';
+
+		if (this.parent_selected)
+			return `Enter return to parent · ${cancel}`;
 		const index = this.selected;
 
-		if (index === undefined) return agent_back_hint_text;
+		if (index === undefined) return cancel;
 		const row = this.#rows()[index];
 
-		return row.ended
-			? agent_select_ended_hint_text
-			: agent_select_hint_text(row.finished);
+		if (row.ended)
+			return `↑↓ choose · Enter resume · h hide · ${cancel}`;
+
+		return `↑↓ choose · Enter open · ${row.finished ? '' : 'x stop · '}${cancel}`;
 	}
 
 	#select(index: number) {

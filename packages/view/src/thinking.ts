@@ -1,15 +1,9 @@
 import { inline_plain } from '@svarness/markdown';
 import { cut_to } from './command.ts';
 import { format_elapsed } from './format.ts';
-import {
-	thinking_active_prefix,
-	thinking_done_prefix,
-} from './wording/index.ts';
 
-// "Thinking… 4s" while it runs, "Thought for 4s" after.
 export const thinking_label = (active: boolean, ms: number) =>
-	(active ? thinking_active_prefix : thinking_done_prefix) +
-	format_elapsed(ms);
+	(active ? 'Thinking… ' : 'Thought for ') + format_elapsed(ms);
 
 // The last non-empty line of the reasoning, on one line, without its inline markdown.
 export function latest_line(text: string) {

@@ -2,7 +2,7 @@
 	import type {
 		ObservabilityOverview,
 		ObservabilityRangeName,
-	} from '@svarness/core';
+	} from '@svarness/domain';
 	import {
 		compact,
 		duration_text,

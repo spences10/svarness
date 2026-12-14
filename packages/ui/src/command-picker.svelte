@@ -1,9 +1,6 @@
 <script lang="ts" generics="T extends PickerOption">
-	import {
-		check_box,
-		type PickerOption,
-		type ThemeColors,
-	} from '@svarness/view';
+	import type { PickerOption } from '@svarness/domain';
+	import { check_box, type ThemeColors } from '@svarness/view';
 	import { get_primitives } from './primitives.ts';
 	import { opening_rows } from './reveal-rows.svelte.ts';
 

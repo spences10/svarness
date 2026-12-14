@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { clip_label } from '@svarness/app/status';
-	import type { TraceSpan } from '@svarness/core';
+	import type { TraceSpan } from '@svarness/domain';
 	import { get_primitives } from '@svarness/ui';
 	import {
 		money,

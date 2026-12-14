@@ -1,4 +1,4 @@
-import type { WidgetRecord } from '@svarness/core';
+import type { WidgetRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';
 

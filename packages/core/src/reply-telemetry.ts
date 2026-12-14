@@ -1,10 +1,11 @@
+import {
+	max_output_chars,
+	max_script_chars,
+	type ChatMessage,
+	type ReplyEvent,
+	type ToolDetail,
+} from '@svarness/domain';
 import { append_command } from './command-run.ts';
-import type {
-	ChatMessage,
-	ReplyEvent,
-	ToolDetail,
-} from './contracts.ts';
-import { max_output_chars, max_script_chars } from './limits.ts';
 
 function tool_display(
 	detail: ToolDetail,

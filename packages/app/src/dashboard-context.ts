@@ -1,11 +1,9 @@
-import {
-	last_request,
-	request_context,
-	type Conversation,
-	type DashboardContext,
-	type SessionTrace,
-	type TraceSpan,
-} from '@svarness/core';
+import type { Conversation } from '@svarness/core';
+import type {
+	DashboardContext,
+	SessionTrace,
+} from '@svarness/domain';
+import { last_request, request_context } from '@svarness/rules';
 import { clean_title } from '@svarness/history';
 import {
 	max_error_chars,
@@ -13,11 +11,6 @@ import {
 } from '@svarness/observability';
 import { thinking_levels } from './model-catalog.ts';
 import type { SessionStores } from './session-services.svelte.ts';
-
-const span_input = (span: TraceSpan) =>
-	(span.input_tokens ?? 0) +
-	(span.cache_read_tokens ?? 0) +
-	(span.cache_write_tokens ?? 0);
 
 // A resumed conversation has no in-memory telemetry. Use one successful
 // request from the retained runs, not the session's cumulative totals.
@@ -27,7 +20,8 @@ function retained_request(trace: SessionTrace) {
 		.filter((run) => run.reverted !== 'rewind')
 		.flatMap((run) => run.spans)
 		.findLast(
-			(s) => s.kind === 'request' && !s.failed && span_input(s) > 0,
+			(s) =>
+				s.kind === 'request' && !s.failed && request_context(s) > 0,
 		);
 
 	if (!span || span.ended_at === null) return;
@@ -35,7 +29,7 @@ function retained_request(trace: SessionTrace) {
 	return {
 		provider: span.provider,
 		model: span.model,
-		used: span_input(span),
+		used: request_context(span),
 		window: span.context_window,
 		timestamp: span.ended_at,
 	};

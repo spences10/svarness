@@ -174,7 +174,7 @@ test('an agent resumes as a session, unless it is still running', () => {
 	};
 
 	track_ended_agents(services, history, 'w', (id) =>
-		running && id === 'a1' ? 'working' : undefined,
+		running && id === 'a1' ? 'running' : undefined,
 	);
 	expect(() => services.resume_session('a1')).toThrow(
 		'Agent reviewer is still running.',
@@ -210,7 +210,7 @@ test('a live agent of the same name hides the ended one; ended agents stay when 
 
 	const live = {
 		name: 'reviewer',
-		status: 'running',
+		status: 'running' as const,
 		finished: false,
 		conversation: new Conversation({
 			model: { reply: async () => {} },

@@ -1,16 +1,4 @@
-// What a picker of choices shows and how its selection moves; each app only
-// supplies the keys.
-
-export type PickerOption = {
-	id: string;
-	label: string;
-	description: string;
-	group?: string;
-	hint?: string;
-	marker?: string;
-	legend?: string;
-	search?: string;
-};
+import type { PickerOption } from '@svarness/domain';
 
 // The options a typed filter matches. A command (label starting with /)
 // matches by the start of its name; any other choice by its words anywhere.
@@ -59,13 +47,21 @@ export function check_box(on: boolean | undefined): string {
 	return on ? '[x] ' : '[ ] ';
 }
 
-// What the command picker completes a choice to: the name, then a space
-// where it takes arguments.
-export const completed_command = (option: {
-	label: string;
-	args?: boolean;
-}) => (option.args ? option.label + ' ' : option.label);
-
 // Whether a draft is the start of a command name: a / and no space yet.
 export const is_command_start = (draft: string) =>
 	/^\/\S*$/.test(draft);
+
+export const answer_length_hint = (length: number, limit: number) =>
+	length > limit ? `Shorten your answer · ${length}/${limit}` : '';
+
+// The line under a picker's rows.
+export const picker_footer = (state: {
+	toggle?: boolean;
+	complete?: boolean;
+	legend?: string;
+}) =>
+	'↑/↓ browse · ' +
+	(state.toggle ? 'Space toggle · ' : '') +
+	(state.complete ? 'Tab complete · ' : '') +
+	'Enter choose · Esc close' +
+	(state.legend ? ' · ' + state.legend : '');

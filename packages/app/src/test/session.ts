@@ -1,8 +1,5 @@
-import {
-	Conversation,
-	type ChatModel,
-	type WidgetSource,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel, WidgetSource } from '@svarness/domain';
 import { open_database } from '@svarness/sqlite';
 import { open_session_stores } from '../open-stores.ts';
 import { bind_session_services } from '../session-services.svelte.ts';

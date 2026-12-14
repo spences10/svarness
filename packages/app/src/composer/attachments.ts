@@ -3,13 +3,15 @@
 import {
 	chip_at_end,
 	chip_token,
-	image_mime,
 	image_too_many,
+	renumber_chips,
+} from '@svarness/core';
+import {
 	max_attachment_bytes,
 	max_images,
-	renumber_chips,
 	type ImageAttachment,
-} from '@svarness/core';
+} from '@svarness/domain';
+import { image_mime } from '@svarness/rules';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';

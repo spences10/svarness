@@ -10,7 +10,7 @@ import type {
 	ExtraToolImage,
 	ExtraToolResult,
 	JsonObject,
-} from '@svarness/core';
+} from '@svarness/domain';
 import * as v from 'valibot';
 import { json_object } from './config.ts';
 

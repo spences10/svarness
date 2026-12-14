@@ -1,12 +1,14 @@
+import type {
+	ObservabilityDay,
+	ObservabilityOverview,
+	ObservabilityRangeName,
+	ObservabilitySessions,
+	ObservabilityTools,
+} from '@svarness/domain';
 import {
 	is_observability_range,
 	observability_range,
-	type ObservabilityDay,
-	type ObservabilityOverview,
-	type ObservabilityRangeName,
-	type ObservabilitySessions,
-	type ObservabilityTools,
-} from '@svarness/core';
+} from '@svarness/rules';
 import {
 	default_observability_range,
 	observability_views,

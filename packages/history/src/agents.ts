@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { clean_title } from './titles.ts';
 

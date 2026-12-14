@@ -1,4 +1,4 @@
-import type { ChatModel } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import type { Selection } from '@svarness/model';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';

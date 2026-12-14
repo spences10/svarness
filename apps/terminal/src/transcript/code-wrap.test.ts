@@ -1,8 +1,5 @@
-import {
-	Widget,
-	type FileChange,
-	type WidgetSource,
-} from '@svarness/core';
+import { Widget } from '@svarness/core';
+import type { FileChange, WidgetSource } from '@svarness/domain';
 import { MarkdownDocument } from '@svarness/markdown';
 import { themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';

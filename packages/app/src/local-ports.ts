@@ -1,7 +1,5 @@
-import type {
-	ConversationOptions,
-	WidgetSource,
-} from '@svarness/core';
+import type { ConversationOptions } from '@svarness/core';
+import type { WidgetSource } from '@svarness/domain';
 import {
 	create_command_ports,
 	create_local_sources,

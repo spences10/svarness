@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { commands_summary, type CommandRun } from '@svarness/core';
+	import { commands_summary } from '@svarness/core';
+	import type { CommandRun } from '@svarness/domain';
 	import {
 		command_one_line,
 		command_outcome,

@@ -3,7 +3,7 @@ import type {
 	DashboardContext,
 	SessionTrace,
 	TraceSpanDetail,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 async function get<T>(
 	path: string,

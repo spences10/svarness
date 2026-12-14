@@ -11,7 +11,7 @@ import { run_command } from '@svarness/app/commands/run';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { string_width } from '@svarness/app/string-width';
 import { open_test_session } from '@svarness/app/test/session';
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { notice_parts, notice_text, themes } from '@svarness/view';

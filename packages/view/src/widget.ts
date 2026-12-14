@@ -1,5 +1,13 @@
-import type { WidgetRecord, WidgetValue } from '@svarness/core';
+import type { WidgetRecord, WidgetValue } from '@svarness/domain';
 import * as v from 'valibot';
+
+export const pinned_widgets_text = 'Pinned widgets';
+
+export const no_live_widget_text = (id: number) =>
+	`No live widget ${id}.`;
+
+export const no_live_widgets_text =
+	'No live widgets. /watch <source> starts one.';
 
 export type Tone = 'muted' | 'success' | 'warning' | 'danger';
 

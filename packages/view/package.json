@@ -11,6 +11,7 @@
 	"dependencies": {
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
+		"@svarness/domain": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@twinkleplop/bash": "catalog:",
 		"@twinkleplop/core": "catalog:",

@@ -1,5 +1,5 @@
 // Output stays closed unless the user opens it or the command fails.
-import type { ChatMessage, CommandRun } from '@svarness/core';
+import type { ChatMessage, CommandRun } from '@svarness/domain';
 import { fromStore, writable } from 'svelte/store';
 import {
 	command_detail,

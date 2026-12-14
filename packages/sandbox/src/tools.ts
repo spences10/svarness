@@ -3,7 +3,7 @@
 // (packages/local/src/workspace-tools.ts), with the same limits, result
 // text and compare-and-swap writes. The file scripts reach the sandbox's
 // root only (files.ts), so a path outside it is refused.
-import type { WorkspaceTools } from '@svarness/core';
+import type { WorkspaceTools } from '@svarness/domain';
 import {
 	bounded_output,
 	coded,

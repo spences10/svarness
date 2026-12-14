@@ -1,4 +1,5 @@
-import { team_header, type ChatMessage } from '@svarness/core';
+import { team_header } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';
 

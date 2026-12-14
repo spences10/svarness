@@ -1,6 +1,6 @@
 // Tools extensions add: how they are offered and how a call runs.
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { tool_result } from './workspace.ts';
 
 // The most an extension tool may send back to the model.

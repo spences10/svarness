@@ -4,7 +4,7 @@ import {
 	fauxThinking,
 	fauxToolCall,
 } from '@earendil-works/pi-ai';
-import type { ChatMessage, RequestRecord } from '@svarness/core';
+import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
 	build_breakdown,

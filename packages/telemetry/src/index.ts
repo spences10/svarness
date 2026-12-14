@@ -4,7 +4,7 @@ import type {
 	ToolUsage,
 	UsageSummary,
 	UsageTotals,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { side_store } from './side.ts';

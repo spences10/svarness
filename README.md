@@ -131,9 +131,13 @@ path your account can and run commands as you
 
 ## Layout
 
-Workspace packages live in [`packages/`](packages), the terminal app
-in [`apps/terminal`](apps/terminal) and the observability dashboard in
-[`apps/web`](apps/web). Package boundaries are enforced by
+The [terminal](apps/terminal) runs conversations through
+[core](packages/core) and connects services through
+[app](packages/app). [Domain](packages/domain/src/index.ts) defines
+the shared contracts and limits. [Rules](packages/rules/src/index.ts)
+makes decisions over those values without a renderer, database or
+model. For example, the terminal and [dashboard](apps/web) use the
+same time range calculation. Package boundaries are enforced by
 `pnpm run check`; see [AGENTS.md](AGENTS.md). The published package is
 built by [build.ts](apps/terminal/build.ts); see
 [docs/releases.md](docs/releases.md) for publishing. Terminal

@@ -2,7 +2,7 @@ import type {
 	SideRequest,
 	SideUsage,
 	UsageTotals,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 // Side requests: recorded one by one, summed by kind, and folded into the

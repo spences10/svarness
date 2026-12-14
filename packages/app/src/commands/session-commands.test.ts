@@ -1,8 +1,5 @@
-import {
-	Conversation,
-	type ChatMessage,
-	type ChatModel,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatMessage, ChatModel } from '@svarness/domain';
 import { notice_text } from '@svarness/view';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_test_session } from '../test/session.ts';

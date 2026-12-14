@@ -4,7 +4,7 @@ import type {
 	ExtraTool,
 	ExtraToolResult,
 	JsonObject,
-} from '@svarness/core';
+} from '@svarness/domain';
 import * as v from 'valibot';
 import {
 	check_files,

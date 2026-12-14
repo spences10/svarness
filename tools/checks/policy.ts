@@ -54,12 +54,13 @@ export const package_policy = {
 	'@svarness/test-support': { packages: [] },
 	// Model-written view source and its validation. Reads files, so it
 	// is not runtime-agnostic.
-	'@svarness/views': { packages: [] },
+	'@svarness/views': { packages: ['@svarness/domain'] },
 	// Rendering helpers shared by the terminal and the browser.
 	'@svarness/view': {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/markdown',
 		],
 		runtime_agnostic: true,
@@ -69,6 +70,7 @@ export const package_policy = {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/markdown',
 			'@svarness/view',
 			'@svarness/views',
@@ -77,22 +79,27 @@ export const package_policy = {
 	},
 	// Persistence over @svarness/sqlite.
 	'@svarness/history': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	'@svarness/settings': { packages: ['@svarness/sqlite'] },
 	'@svarness/telemetry': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	'@svarness/observability': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: [
+			'@svarness/core',
+			'@svarness/domain',
+			'@svarness/sqlite',
+		],
 	},
 	'@svarness/context': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	// Tools that run on the user's machine.
 	'@svarness/local': {
 		packages: [
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/http',
 			'@svarness/test-support',
 		],
@@ -103,6 +110,7 @@ export const package_policy = {
 	'@svarness/sandbox': {
 		packages: [
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/http',
 			'@svarness/local',
 			'@svarness/model',
@@ -113,8 +121,10 @@ export const package_policy = {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/http',
 			'@svarness/markdown',
+			'@svarness/rules',
 			'@svarness/views',
 		],
 	},
@@ -129,6 +139,7 @@ export const package_policy = {
 	'@svarness/eval': {
 		packages: [
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/model',
@@ -139,25 +150,29 @@ export const package_policy = {
 
 	// The ask_user tool and its queue of questions.
 	'@svarness/ask-user': {
-		packages: ['@svarness/core'],
+		packages: ['@svarness/domain'],
 		runtime_agnostic: true,
 	},
 
 	// Agents: each one a conversation built from the parent's ports.
 	'@svarness/team': {
-		packages: ['@svarness/core', '@svarness/test-support'],
+		packages: [
+			'@svarness/core',
+			'@svarness/domain',
+			'@svarness/test-support',
+		],
 		runtime_agnostic: true,
 	},
 
 	// Language-server client, and the tools and report built on it.
 	'@svarness/lsp': {
-		packages: ['@svarness/core'],
+		packages: ['@svarness/core', '@svarness/domain'],
 	},
 
 	// MCP client: config files, connections, and the tools built on them.
 	// Its sign-ins file follows @svarness/model's credential-file rules.
 	'@svarness/mcp': {
-		packages: ['@svarness/core', '@svarness/model'],
+		packages: ['@svarness/domain', '@svarness/model'],
 	},
 
 	// Voice input: speech-provider adapters, their keys and the recorder.
@@ -172,6 +187,7 @@ export const package_policy = {
 			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/eval-case',
 			'@svarness/history',
 			'@svarness/local',
@@ -179,11 +195,12 @@ export const package_policy = {
 			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
+			'@svarness/rules',
 			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
-			'@svarness/team',
 			'@svarness/talk',
+			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/view',
@@ -192,7 +209,11 @@ export const package_policy = {
 
 	// Read-only observability dashboard launched from the terminal.
 	'@svarness/web': {
-		packages: ['@svarness/core', '@svarness/view'],
+		packages: [
+			'@svarness/domain',
+			'@svarness/rules',
+			'@svarness/view',
+		],
 	},
 	// svarness.com: the landing page and the docs, built ahead as
 	// static files. Reads the themes and text bars from @svarness/view.
@@ -210,20 +231,20 @@ export const package_policy = {
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/eval',
-			'@svarness/history',
 			'@svarness/local',
 			'@svarness/lsp',
 			'@svarness/markdown',
 			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
+			'@svarness/rules',
 			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',
 			'@svarness/team',
-			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/ui',
 			'@svarness/view',
@@ -343,7 +364,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'isDestroyed',
 	// opentui's key event (apps/terminal/src/extensions/talk/dictation.svelte.ts)
 	'eventType',
-	// The process result of a command (packages/core/src/contracts.ts)
+	// The process result of a command (packages/domain/src/command-contracts.ts)
 	'exitCode',
 	// opentype.js 2's variable font API (scripts/logo-kit.ts)
 	'getTransform',

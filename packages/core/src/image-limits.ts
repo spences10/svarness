@@ -1,8 +1,4 @@
-// Image limits and the `[Image #n]` chips in a draft.
-export const max_attachment_bytes = 5 * 1024 * 1024;
-
-// Most images one message carries.
-export const max_images = 4;
+import { max_attachment_bytes, max_images } from '@svarness/domain';
 
 export const image_too_many = `At most ${max_images} images per message.`;
 

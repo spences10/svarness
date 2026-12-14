@@ -1,8 +1,5 @@
-import {
-	Widget,
-	type WidgetSource,
-	type WidgetValue,
-} from '@svarness/core';
+import { Widget } from '@svarness/core';
+import type { WidgetSource, WidgetValue } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import {

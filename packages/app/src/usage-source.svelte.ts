@@ -1,4 +1,5 @@
-import type { Conversation, WidgetSource } from '@svarness/core';
+import type { Conversation } from '@svarness/core';
+import type { WidgetSource } from '@svarness/domain';
 import {
 	scope_label,
 	usage_totals_text,

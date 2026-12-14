@@ -2,7 +2,7 @@ import {
 	peer_text_limit,
 	type PeerChannel,
 	type PeerLetter,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { SvelteMap } from 'svelte/reactivity';
 import * as v from 'valibot';
 import { checked_tool, string_parameter } from './checked-tool.ts';

@@ -1,19 +1,11 @@
+import type { PickerOption } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
 import { extension_commands } from '../extensions/commands.ts';
 
-export type Choice = {
-	id: string;
-	label: string;
-	description: string;
+export type Choice = PickerOption & {
 	// Changes or reads the conversation as it stands, so it waits for the
 	// turn to end.
 	changes?: boolean;
-	// Optional picker details, used by model_options.
-	group?: string;
-	hint?: string;
-	marker?: string;
-	legend?: string;
-	search?: string;
 };
 
 export const commands: readonly Choice[] = [

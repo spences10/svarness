@@ -95,7 +95,6 @@ export default defineConfig({
 					'packages/app/src/composer/attachments.ts',
 					'packages/app/src/session-services.test.ts',
 					'packages/core/src/widget.test.ts',
-					'packages/local/src/guardrails.test.ts',
 					'packages/telemetry/src/index.ts',
 					'packages/view/src/diff.ts',
 					'packages/view/src/highlight.ts',
@@ -172,7 +171,7 @@ export default defineConfig({
 				// Functions that return unknown for untrusted data. Return a
 				// parsed type, then remove the file from this list.
 				files: [
-					'packages/core/src/contracts.ts',
+					'packages/domain/src/contracts.ts',
 					'packages/local/src/codemode.ts',
 					'packages/ui/src/data.ts',
 				],

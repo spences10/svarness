@@ -1,5 +1,5 @@
 import { Questions } from '@svarness/ask-user';
-import type { HookedCall } from '@svarness/core';
+import type { HookedCall } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
 import {
 	mkdirSync,

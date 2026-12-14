@@ -1,7 +1,7 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { newest_in_reply } from '@svarness/app/widgets/pins';
-import type { ChatModel, WidgetSource } from '@svarness/core';
+import type { ChatModel, WidgetSource } from '@svarness/domain';
 import { open_settings } from '@svarness/settings';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';

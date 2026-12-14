@@ -1,4 +1,4 @@
-import type { Telemetry } from '@svarness/core';
+import type { Telemetry } from '@svarness/domain';
 import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_telemetry } from './index.ts';

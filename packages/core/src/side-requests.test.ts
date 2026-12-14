@@ -1,11 +1,11 @@
-import { until } from '@svarness/test-support';
-import { describe, expect, test } from 'vite-plus/test';
 import type {
 	ChatMessage,
 	ChatModel,
 	RequestRecord,
 	SideRequest,
-} from './contracts.ts';
+} from '@svarness/domain';
+import { until } from '@svarness/test-support';
+import { describe, expect, test } from 'vite-plus/test';
 import { Conversation } from './conversation.svelte.ts';
 import { SideRequests } from './side-requests.ts';
 

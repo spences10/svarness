@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { ChatMessage } from '@svarness/core';
-	import { chip_label } from '@svarness/core/image-limits';
+	import { chip_label } from '@svarness/core';
+	import type { ChatMessage } from '@svarness/domain';
 	import {
 		usage_line,
 		user_message_parts,

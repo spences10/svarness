@@ -1,12 +1,23 @@
 // How full the context was at the last request, from numbers already recorded.
-import type { ChatMessage, RequestRecord } from './contracts.ts';
+import type {
+	ChatMessage,
+	ContextMeter,
+	TraceSpan,
+} from '@svarness/domain';
 
 // From this share of the window the meter turns to the warning colour.
 export const warn_percent = 80;
 
-// What a request sent: input, cache read and cache write.
-export const request_context = (r: RequestRecord) =>
-	r.input_tokens + r.cache_read_tokens + r.cache_write_tokens;
+// Live requests have all three counts. A saved trace may lack one.
+export const request_context = (
+	r: Pick<
+		TraceSpan,
+		'input_tokens' | 'cache_read_tokens' | 'cache_write_tokens'
+	>,
+) =>
+	(r.input_tokens ?? 0) +
+	(r.cache_read_tokens ?? 0) +
+	(r.cache_write_tokens ?? 0);
 
 // The latest request that finished and sent something.
 export function last_request(
@@ -25,13 +36,6 @@ export function last_request(
 
 	return undefined;
 }
-
-export type ContextMeter = {
-	used: number;
-	window: number;
-	percent: number;
-	warn: boolean;
-};
 
 // Undefined when there is no request yet or the window is unknown.
 export function context_meter(
@@ -59,20 +63,3 @@ export function context_meter(
 		warn: (used / window) * 100 >= warn_percent,
 	};
 }
-
-// One part of what fills the context, as an estimate scaled to the last
-// request's real input count.
-export type ContextPart = {
-	label: string;
-	tokens: number;
-};
-
-export type ContextBreakdown = {
-	// The last request's input tokens: input, cache read and cache write.
-	used: number;
-	window?: number;
-	// What the estimates added up to before they were scaled to `used`.
-	estimated: number;
-	// Largest first.
-	parts: ContextPart[];
-};

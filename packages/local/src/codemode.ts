@@ -4,15 +4,15 @@ import {
 	type CodemodeJsonSchema,
 	type CodemodeTool,
 } from '@earendil-works/pi-codemode';
+import { ToolFailure } from '@svarness/core';
 import {
 	max_output_chars,
 	max_script_chars,
 	max_view_data_bytes,
-	ToolFailure,
 	type ExtraTool,
 	type JsonObject,
 	type WorkspaceTools,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 
@@ -31,7 +31,7 @@ export function bounded_output(value: string) {
 
 	return value.length <= max_output_chars
 		? value
-		: value.slice(0, max_script_chars - marker.length) + marker;
+		: value.slice(0, max_output_chars - marker.length) + marker;
 }
 
 function tool_path(args: unknown, optional: boolean) {

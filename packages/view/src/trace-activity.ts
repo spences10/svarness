@@ -1,4 +1,4 @@
-import type { SessionTrace, TraceRun } from '@svarness/core';
+import type { SessionTrace, TraceRun } from '@svarness/domain';
 import { compact, duration_text, money } from './format.ts';
 
 // Only show quarter ticks if they have distinct millisecond labels.

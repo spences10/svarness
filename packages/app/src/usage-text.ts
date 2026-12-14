@@ -1,11 +1,10 @@
-import {
-	context_meter,
-	last_request,
-	type ChatMessage,
-	type ToolUsage,
-	type UsageSummary,
-	type UsageTotals,
-} from '@svarness/core';
+import type {
+	ChatMessage,
+	ToolUsage,
+	UsageSummary,
+	UsageTotals,
+} from '@svarness/domain';
+import { context_meter, last_request } from '@svarness/rules';
 import {
 	agent_usage_text,
 	compact,

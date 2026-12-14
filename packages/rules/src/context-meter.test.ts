@@ -1,6 +1,20 @@
+import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import { context_meter, last_request } from './context-meter.ts';
-import type { ChatMessage, RequestRecord } from './contracts.ts';
+import {
+	context_meter,
+	last_request,
+	request_context,
+} from './context-meter.ts';
+
+test('a saved span can have missing cache counts', () => {
+	expect(
+		request_context({
+			input_tokens: 12,
+			cache_read_tokens: null,
+			cache_write_tokens: 3,
+		}),
+	).toBe(15);
+});
 
 const request = (
 	over: Partial<RequestRecord> = {},
@@ -61,15 +75,14 @@ test('it warns from 80 percent, before the rounded figure shows it', () => {
 	expect(at(7960)).toMatchObject({ percent: 80, warn: false });
 });
 
-test('the last request that finished is the one measured', () => {
-	const failed = request({
-		input_tokens: 0,
-		error: 'Request failed.',
-	});
+test('the meter skips failed requests and requests with no input', () => {
+	const failed = request({ error: 'Request failed.' });
+	const empty = request({ input_tokens: 0 });
 
 	const messages = [
 		reply(request({ input_tokens: 2000 })),
 		reply(request({ input_tokens: 3000 }), failed),
+		reply(empty),
 	];
 
 	expect(last_request(messages)?.input_tokens).toBe(3000);

@@ -5,7 +5,7 @@ import type {
 	FileChange,
 	ViewRecord,
 	WidgetRecord,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { getContext, setContext } from 'svelte';
 
 // Only the display gets read markers. Neither file paths nor markers enter

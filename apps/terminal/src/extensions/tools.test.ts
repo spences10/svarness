@@ -1,5 +1,5 @@
 import { extension_commands } from '@svarness/app/extensions/commands';
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { expect, test } from 'vite-plus/test';
 import type { Extension } from './extension.ts';

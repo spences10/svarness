@@ -132,7 +132,7 @@ const diff_colors = {
 
 const diff_tokens = new Set(Object.keys(diff_colors));
 
-// Both renderers accept the same inline attributes. Plain text inherits them.
+// Plain text inherits the enclosing text attributes.
 export function token_style(
 	token: string | undefined,
 	theme: CodeColors,

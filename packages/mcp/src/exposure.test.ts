@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import type { JsonObject } from '@svarness/core';
+import type { JsonObject } from '@svarness/domain';
 import * as v from 'valibot';
 import { exposure_fields, tool_exposure } from './exposure.ts';
 

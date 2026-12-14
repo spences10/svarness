@@ -1,5 +1,5 @@
 // Highlight complete JSON tool results and shell output from one source file.
-import { max_output_chars, type CommandRun } from '@svarness/core';
+import { max_output_chars, type CommandRun } from '@svarness/domain';
 import { code_lines, path_language } from './code-lines.ts';
 import type { Segment } from './highlight.ts';
 

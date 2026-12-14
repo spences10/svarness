@@ -1,4 +1,5 @@
-import { Conversation, type RequestRecord } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { RequestRecord } from '@svarness/domain';
 import {
 	max_payload_chars,
 	observe_model,

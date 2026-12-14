@@ -1,8 +1,19 @@
 // The lines under the splash sign: facts about this start, typed out one
 // after another once the sign is lit.
 import type { ThemeData } from '../theme.ts';
-import { splash_labels } from '../wording/splash.ts';
 import { gradient } from './color.ts';
+
+export const splash_choices = [
+	{ value: 'on', label: 'On' },
+	{ value: 'still', label: 'No animation' },
+	{ value: 'off', label: 'Off' },
+] as const;
+
+export const splash_labels = {
+	version: 'version',
+	runtime: 'runtime',
+	workspace: 'workspace',
+} as const;
 
 // One line: a label and its value.
 export type SplashFact = { label: string; value: string };

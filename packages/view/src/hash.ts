@@ -1,6 +1,6 @@
 // Dashboard addresses used in terminal reports and the browser.
 // Parsing stays with the pages (apps/web/src/client).
-import type { ObservabilityRangeName } from '@svarness/core';
+import type { ObservabilityRangeName } from '@svarness/domain';
 
 export type ObservabilityViewId = 'overview' | 'sessions' | 'tools';
 

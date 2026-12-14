@@ -4,7 +4,7 @@ import type {
 	WidgetPort,
 	WidgetRecord,
 	WidgetSource,
-} from './contracts.ts';
+} from '@svarness/domain';
 import type { Conversation } from './conversation.svelte.ts';
 import { widget_marker } from './markers.ts';
 import { args_text } from './transcript.ts';

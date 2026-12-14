@@ -1,5 +1,4 @@
-// New reports keep the counts in the Markdown heading. Both screens can
-// use them as the fold label without parsing or repeating the per-file text.
+// New reports keep counts in the Markdown heading for the fold label.
 const report_title =
 	'Language server diagnostics for the changed files';
 

@@ -55,9 +55,9 @@ opened by a queued command is up, the rest of the queue waits; it goes
 on when the panel closes (`queue_paused` in
 [apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte)).
 
-Source:
-[packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)
-(the queue and its delivery modes),
+Source: [queue.svelte.ts](../packages/core/src/queue.svelte.ts)
+(delivery), [queue.ts](../packages/domain/src/queue.ts) (modes and
+defaults),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts)
 (`enqueue`, sending after a turn, steering into a turn),
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts)

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpHttpError } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { JsonObject } from '@svarness/core';
+import type { JsonObject } from '@svarness/domain';
 import * as v from 'valibot';
 import { json_object, type McpServer } from './config.ts';
 import { resource_tools, type ResourceServer } from './resources.ts';

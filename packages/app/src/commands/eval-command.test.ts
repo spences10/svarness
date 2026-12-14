@@ -1,9 +1,9 @@
-import {
-	Conversation,
-	type ChatMessage,
-	type ChatModel,
-	type FileChange,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type {
+	ChatMessage,
+	ChatModel,
+	FileChange,
+} from '@svarness/domain';
 import { execFileSync } from 'node:child_process';
 import {
 	mkdir,

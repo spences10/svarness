@@ -3,6 +3,15 @@ import { clip_segments } from './code-lines.ts';
 import type { TextWidth } from './markdown-text.ts';
 import type { ThemeColors } from './theme.ts';
 
+export function check_heading(exit_code: number | null) {
+	const label = exit_code === 0 ? 'Check passed' : 'Check failed';
+
+	const exit =
+		exit_code === null ? 'no exit code' : `exit ${exit_code}`;
+
+	return `${label} · ${exit}`;
+}
+
 function log_body(spans: CheckSpan[]) {
 	const text = spans.map((span) => span.text).join('');
 

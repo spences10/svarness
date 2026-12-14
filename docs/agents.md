@@ -219,10 +219,7 @@ footer. The picker shows each agent's name, status, current tool or
 latest update, and branch. Agents waiting for user input appear first.
 The rows come from `Team.listed`
 ([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
-through `agent_row`
-([packages/view/src/agents.ts](../packages/view/src/agents.ts)); the
-words are in
-[packages/view/src/wording/agents.ts](../packages/view/src/wording/agents.ts).
+through [agent_row](../packages/view/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,

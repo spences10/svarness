@@ -1,10 +1,6 @@
+import type { ChatModel, ViewRunner } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import {
-	Conversation,
-	transcript_text,
-	type ChatModel,
-	type ViewRunner,
-} from './index.ts';
+import { Conversation, transcript_text } from './index.ts';
 
 const lines_template = '<Text>{data.lines} lines</Text>';
 

@@ -1,7 +1,7 @@
 // Runs the model's shell commands: `bash -c` (or `sh -c`) in the workspace
 // root, in its own process group, with no stdin and a scrubbed environment.
 // Stopping (Esc, the turn ending, the timeout) ends the whole group.
-import type { CommandResult, CommandRunner } from '@svarness/core';
+import type { CommandResult, CommandRunner } from '@svarness/domain';
 import { spawn } from 'node:child_process';
 import which from 'which';
 

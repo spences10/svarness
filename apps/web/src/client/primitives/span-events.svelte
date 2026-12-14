@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TraceSpanDetail } from '@svarness/core';
+	import type { TraceSpanDetail } from '@svarness/domain';
 	import { trace_hash } from '@svarness/view';
 	import EventJson from './event-json.svelte';
 

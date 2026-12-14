@@ -2,7 +2,7 @@ import type {
 	TracePrompt,
 	TraceSpan,
 	TraceSpanDetail,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { trace_activity, TraceExplorer } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';

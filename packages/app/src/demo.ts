@@ -1,8 +1,5 @@
-import {
-	chip_label,
-	type ChatModel,
-	type ReplyInput,
-} from '@svarness/core';
+import { chip_label } from '@svarness/core';
+import type { ChatModel, ReplyInput } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';

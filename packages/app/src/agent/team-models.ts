@@ -1,4 +1,4 @@
-import type { ChatModel } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import type { ModelAccess, Selection } from '@svarness/model';
 import type {
 	ModelFor,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
-	import type { ChatMessage, Conversation } from '@svarness/core';
+	import type { Conversation } from '@svarness/core';
+	import type { ChatMessage } from '@svarness/domain';
 	import Messages from '@svarness/ui/messages.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
 	import { splash_facts, type Theme } from '@svarness/view';

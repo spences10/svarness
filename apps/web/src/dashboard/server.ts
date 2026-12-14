@@ -4,7 +4,7 @@ import type {
 	DashboardContext,
 	ObservabilityReports,
 	TraceRawEvent,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { ThemeData } from '@svarness/view';
 import * as v from 'valibot';
 import { create_access } from '../access.ts';

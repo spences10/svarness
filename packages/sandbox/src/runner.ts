@@ -1,6 +1,6 @@
 // The model's shell commands in a sandbox: the `CommandRunner` a
 // Conversation takes, run in the sandbox's root.
-import type { CommandRunner } from '@svarness/core';
+import type { CommandRunner } from '@svarness/domain';
 import { max_command_output } from '@svarness/local';
 import { quote } from './files.ts';
 import type { Sandbox } from './types.ts';

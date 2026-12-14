@@ -1,19 +1,21 @@
+import {
+	default_agent_limit,
+	default_queue_modes,
+} from '@svarness/domain';
 import { default_hidden_env, merge_list } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
-import {
-	approval_fields,
-	spinners,
-	theme_named,
-	themes,
-	type ApprovalKey,
-} from '@svarness/view';
+import { spinners, theme_named, themes } from '@svarness/view';
 import { basename } from 'node:path';
 import {
 	thinking_levels,
 	type ModelCatalog,
 } from '../model-catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
+import {
+	approval_fields,
+	type ApprovalKey,
+} from './approval-fields.ts';
 import {
 	compaction_fields,
 	type CompactionChoice,
@@ -254,9 +256,9 @@ export class Settings {
 	diff_lines = $state('12');
 	widget_width = $state('60');
 	enter_reply = $state('steer');
-	steering_mode = $state('all');
-	follow_up_mode = $state('one-at-a-time');
-	agent_limit = $state('4');
+	steering_mode = $state<string>(default_queue_modes.steering);
+	follow_up_mode = $state<string>(default_queue_modes.follow_up);
+	agent_limit = $state(String(default_agent_limit));
 	readonly windows: ReturnType<typeof context_windows>;
 	get context_window() {
 		return this.windows.shown(

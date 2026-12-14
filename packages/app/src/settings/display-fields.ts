@@ -1,6 +1,4 @@
 import {
-	activity_field,
-	reduce_motion_field,
 	spinner_speeds,
 	spinners,
 	splash_choices,
@@ -21,7 +19,16 @@ export const theme_field = (palettes = themes) =>
 	}) as const;
 
 export const display_fields = [
-	activity_field,
+	{
+		key: 'activity_display',
+		label: 'Activity',
+		kind: 'choice',
+		hint: 'Show diffs, checks and diagnostics in full or open them individually. Commands, reads and skills stay visible.',
+		options: [
+			{ value: 'compact', label: 'Compact' },
+			{ value: 'expanded', label: 'Expanded' },
+		],
+	},
 	{
 		key: 'widget_width',
 		label: 'Widget width',
@@ -32,7 +39,16 @@ export const display_fields = [
 			label: width + ' cols',
 		})),
 	},
-	reduce_motion_field,
+	{
+		key: 'reduce_motion',
+		label: 'Reduce motion',
+		kind: 'choice',
+		hint: 'Skip animations without changing the splash or spinner settings.',
+		options: [
+			{ value: 'off', label: 'Off' },
+			{ value: 'on', label: 'On' },
+		],
+	},
 	{
 		key: 'splash',
 		label: 'Splash',

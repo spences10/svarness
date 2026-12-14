@@ -2,7 +2,7 @@
 	import type {
 		ObservabilityRangeName,
 		ObservabilitySession,
-	} from '@svarness/core';
+	} from '@svarness/domain';
 	import {
 		ago,
 		compact,

@@ -8,7 +8,7 @@ import type {
 	ReplyEvent,
 	ReplyInput,
 	WorkspaceTools,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { AgentContext } from '../agent-context.ts';
 import { bind_model } from '../protocol.ts';
 

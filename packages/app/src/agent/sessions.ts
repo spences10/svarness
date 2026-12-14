@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatModel } from '@svarness/core';
+import type { ChatMessage, ChatModel } from '@svarness/domain';
 import type { SavedModel } from '@svarness/history';
 import { observe_model } from '@svarness/observability';
 import type { Agent, ModelFor } from '@svarness/team';

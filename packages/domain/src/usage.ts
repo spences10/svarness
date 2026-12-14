@@ -2,8 +2,6 @@
 
 export type UsageScope = 'session' | 'workspace';
 
-export const usage_unavailable = 'Usage is not available.';
-
 export type UsageTotals = {
 	turns: number;
 	requests: number;

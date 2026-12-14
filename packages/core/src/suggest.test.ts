@@ -1,6 +1,6 @@
+import type { ChatMessage, ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
-import type { ChatMessage, ChatModel } from './contracts.ts';
 import { Conversation } from './conversation.svelte.ts';
 import { Suggestion } from './suggest.svelte.ts';
 

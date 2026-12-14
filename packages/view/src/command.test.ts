@@ -1,6 +1,8 @@
-import type { CommandRun } from '@svarness/core';
+import type { CommandRun } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
+	change_label,
+	command_label,
 	command_one_line,
 	cut_to,
 	opens_failed,
@@ -15,6 +17,22 @@ const run = (over: Partial<CommandRun>): CommandRun => ({
 	exit_code: 0,
 	output: '',
 	...over,
+});
+
+test('command labels distinguish exit codes and saved review states', () => {
+	expect(command_label(run({ status: 'pending' }))).toBe(
+		'Awaiting review',
+	);
+	expect(command_label(run({ status: 'declined' }))).toBe('Declined');
+	expect(command_label(run({}))).toBe('Ran');
+	expect(command_label(run({ exit_code: 1 }))).toBe('Failed');
+});
+
+test('change labels distinguish new files, edits and saved review states', () => {
+	expect(change_label('applied', true)).toBe('Created');
+	expect(change_label('applied', false)).toBe('Edited');
+	expect(change_label('declined', false)).toBe('Declined');
+	expect(change_label('blocked', true)).toBe('Blocked by a rule');
 });
 
 test('the output fold counts lines, not the closing newline, and says live while running', () => {

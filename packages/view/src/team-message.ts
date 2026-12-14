@@ -2,15 +2,17 @@
 import {
 	team_header_pattern,
 	transcript_lines,
-	type ChatMessage,
 } from '@svarness/core';
-import {
-	team_changes_text,
-	team_from_agent_text,
-	team_from_coordinator_text,
-	team_from_system_text,
-	team_kind_titles,
-} from './wording/team-message.ts';
+import type { ChatMessage } from '@svarness/domain';
+
+const team_kind_titles = {
+	result: 'Result',
+	question: 'Question',
+	status: 'Status',
+} as const;
+
+export const peer_unread_text = (count: number) =>
+	`${count} unread peer ${count === 1 ? 'message' : 'messages'}`;
 
 export type TeamSender =
 	| { kind: 'agent'; name: string }
@@ -118,15 +120,12 @@ export function team_message_title(message: TeamMessage, max = 80) {
 	const { sender } = message;
 
 	if (sender.kind === 'agent')
-		return team_from_agent_text(
-			team_kind_titles[message.kind],
-			sender.name,
-		);
+		return `${team_kind_titles[message.kind]} from agent ${sender.name}`;
 
 	const who =
 		sender.kind === 'system'
-			? team_from_system_text
-			: team_from_coordinator_text;
+			? 'From the system'
+			: 'From the coordinator';
 
 	const first = message.body.split('\n', 1)[0].trim();
 
@@ -136,5 +135,8 @@ export function team_message_title(message: TeamMessage, max = 80) {
 }
 
 /** What follows the title in the closed row: the changes the result made. */
-export const team_message_changes = (message: TeamMessage) =>
-	message.changes ? team_changes_text(message.changes) : '';
+export function team_message_changes({ changes }: TeamMessage) {
+	if (!changes) return '';
+
+	return `${changes} ${changes === 1 ? 'change' : 'changes'}`;
+}

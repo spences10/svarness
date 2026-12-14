@@ -36,6 +36,7 @@ const packages = [
 	'packages/mcp',
 	'packages/model',
 	'packages/observability',
+	'packages/rules',
 	'packages/sandbox',
 	'packages/settings',
 	'packages/sqlite',

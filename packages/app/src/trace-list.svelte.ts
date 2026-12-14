@@ -1,4 +1,4 @@
-import type { SessionTrace, TraceSpan } from '@svarness/core';
+import type { SessionTrace, TraceSpan } from '@svarness/domain';
 import {
 	TraceExplorer,
 	trace_kinds,

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ObservabilityTools } from '@svarness/core';
+	import type { ObservabilityTools } from '@svarness/domain';
 	import {
 		ago,
 		compact,

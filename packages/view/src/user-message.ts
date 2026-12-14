@@ -12,6 +12,13 @@
 // terminal would act on (progress bars redraw a line with it), is shown as a
 // visible mark and never passed on.
 
+import { line_noun } from './format.ts';
+
+export const more_lines_text = (count: number) =>
+	`${count} more ${line_noun(count)}`;
+
+export const more_lines_hint = ' · click or ^T';
+
 // What a lone carriage return is shown as.
 export const carriage_return_mark = '␍';
 

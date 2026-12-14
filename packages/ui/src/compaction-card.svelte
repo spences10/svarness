@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Compaction } from '@svarness/core';
+	import type { Compaction } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { compaction_label, type CodeColors } from '@svarness/view';
 	import Markdown from './markdown.svelte';

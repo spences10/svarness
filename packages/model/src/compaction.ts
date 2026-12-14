@@ -5,12 +5,12 @@ import {
 	type AssistantMessage,
 	type Model,
 } from '@earendil-works/pi-ai';
-import {
-	last_compaction,
-	type CompactionPlan,
-	type CompactionPlanInput,
-	type SummarizeInput,
-} from '@svarness/core';
+import { last_compaction } from '@svarness/core';
+import type {
+	CompactionPlan,
+	CompactionPlanInput,
+	SummarizeInput,
+} from '@svarness/domain';
 import type { ModelAccess } from './access.ts';
 import { replay, replay_message } from './protocol.ts';
 import {

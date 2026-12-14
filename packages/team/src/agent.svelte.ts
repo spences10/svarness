@@ -2,18 +2,10 @@ import {
 	Conversation,
 	report_text,
 	type ConversationOptions,
-	type UserInput,
 } from '@svarness/core';
+import type { AgentStatus, UserInput } from '@svarness/domain';
 import type { BranchLanding } from './branch-review.ts';
 import type { Mail } from './mailbox.svelte.ts';
-
-export type AgentStatus =
-	| 'queued'
-	| 'running'
-	| 'idle'
-	| 'done'
-	| 'failed'
-	| 'stopped';
 
 /** What an agent's own checkout leaves behind when it is closed. */
 export type WorkspaceResult = {

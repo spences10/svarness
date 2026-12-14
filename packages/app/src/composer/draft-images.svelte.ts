@@ -1,4 +1,4 @@
-import type { ImageAttachment } from '@svarness/core';
+import type { ImageAttachment } from '@svarness/domain';
 import {
 	attach_images,
 	finalize,

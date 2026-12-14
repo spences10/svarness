@@ -1,4 +1,4 @@
-import { approval_fields } from '@svarness/view';
+import { approval_fields } from './approval-fields.ts';
 
 // The sections of the settings panel's first screen (rows.ts):
 // most used first. Each row key belongs to exactly one section; the

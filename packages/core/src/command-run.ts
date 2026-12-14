@@ -1,13 +1,13 @@
 // The run_command flow: record the command in the reply, run it, and keep
 // its output tail live for display.
-import type {
-	ChatMessage,
-	CommandRequest,
-	CommandResult,
-	CommandRun,
-	CommandRunner,
-} from './contracts.ts';
-import { max_output_chars } from './limits.ts';
+import {
+	max_output_chars,
+	type ChatMessage,
+	type CommandRequest,
+	type CommandResult,
+	type CommandRun,
+	type CommandRunner,
+} from '@svarness/domain';
 
 // How often live output reaches the reply.
 const flush_ms = 100;

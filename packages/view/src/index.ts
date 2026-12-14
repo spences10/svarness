@@ -1,4 +1,5 @@
-// Browser-safe. The line diff is its own '@svarness/view/diff' entry point.
+// Browser-safe rendering helpers. Line diffs and reel recordings have
+// their own entry points so the dashboard need not load them.
 export { bar, sparkline } from './bars.ts';
 
 export * from './mentions.ts';
@@ -12,38 +13,11 @@ export {
 
 export { AgentPicker } from './agent-picker.svelte.ts';
 
-export {
-	agent_completions,
-	agent_row,
-	agent_rows,
-	ended_agent,
-	with_ended,
-	type AgentArchive,
-	type AgentRow,
-	type AgentSource,
-	type AgentsPort,
-	type EndedAgent,
-} from './agents.ts';
+export * from './agents.ts';
 
-export {
-	change_label,
-	command_detail,
-	command_label,
-	command_line,
-	command_one_line,
-	command_outcome,
-	command_tone,
-	cut_to,
-	fit_command,
-	is_created,
-	opens_failed,
-	output_line_count,
-	output_summary,
-	output_tail,
-	type CommandTone,
-} from './command.ts';
+export * from './command.ts';
 
-export { check_log } from './check-log.ts';
+export { check_heading, check_log } from './check-log.ts';
 
 export { clip_unbroken } from './clip-unbroken.ts';
 
@@ -68,23 +42,11 @@ export {
 	type RewindChoice,
 } from './rewind.ts';
 
-export type { Keystroke } from './keys.ts';
+export { quit_again_text, type Keystroke } from './keys.ts';
 
-export {
-	check_box,
-	completed_command,
-	is_command_start,
-	matching_options,
-	picker_start,
-	step_picker,
-	type PickerOption,
-} from './command-picker.ts';
+export * from './command-picker.ts';
 
-export {
-	chart_rows,
-	read_directive,
-	tree_entries,
-} from './directive-data.ts';
+export * from './directive-data.ts';
 
 export {
 	agent_usage_text,
@@ -97,14 +59,13 @@ export {
 	meter_text,
 	money,
 	percent_text,
-	reply_ms,
 	scope_label,
 	seconds,
 	side_usage_text,
-	sparkline_points,
 	tokens_text,
 	usage_line,
 	usage_totals_text,
+	usage_unavailable,
 	type ShownTotals,
 } from './format.ts';
 
@@ -130,23 +91,12 @@ export {
 	type ThemeData,
 } from './theme.ts';
 
-export {
-	usage_unavailable,
-	type UsageScope,
-	type UsageSummary,
-	type UsageTotals,
-} from '@svarness/core';
+export * from './queue.ts';
 
-export { queue_rows, queue_when, steers } from './queue.ts';
+export { thinking_header } from './thinking.ts';
 
 export {
-	latest_line,
-	thinking_header,
-	thinking_label,
-} from './thinking.ts';
-
-export {
-	parse_team_message,
+	peer_unread_text,
 	team_message_changes,
 	team_message_title,
 	user_message_parts,
@@ -157,23 +107,14 @@ export {
 export {
 	block_lines,
 	cap_message,
+	more_lines_hint,
+	more_lines_text,
 	split_message,
 	type MessageBlock,
 	type MessagePiece,
 } from './user-message.ts';
 
-export {
-	check_widget_data,
-	file_widget_data,
-	git_tone,
-	git_widget_data,
-	widget_args_text,
-	widget_file_lines,
-	widget_git_entries,
-	widget_text_lines,
-	widget_tone,
-	type Tone,
-} from './widget.ts';
+export * from './widget.ts';
 
 export {
 	clip_segments,
@@ -184,14 +125,7 @@ export {
 	type DiffRow,
 } from './code-lines.ts';
 
-export { status_words, type StatusInput } from './status.ts';
-
-export {
-	spinner_frames,
-	tab_state,
-	tab_title,
-	type TabState,
-} from './tab-title.ts';
+export * from './tab-title.ts';
 
 export * from './splash/index.ts';
 
@@ -211,8 +145,6 @@ export * from './trace.ts';
 export * from './trace-activity.ts';
 
 export * from './trace-explorer.svelte.ts';
-
-export * from './wording/index.ts';
 
 export * from './hash.ts';
 

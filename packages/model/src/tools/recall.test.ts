@@ -1,4 +1,4 @@
-import type { RecallHit, RecallPort } from '@svarness/core';
+import type { RecallHit, RecallPort } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { tool_call, tool_reply } from '../test/tool-reply.ts';
 import { recall_line, run_recall } from './recall.ts';

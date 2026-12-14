@@ -10,7 +10,7 @@ import type {
 	ReplyEvent,
 	ReplyInput,
 	WorkspaceTools,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { Conversation, transcript_text } from '@svarness/core';
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';

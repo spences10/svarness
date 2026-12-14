@@ -1,4 +1,4 @@
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent } from '@svarness/domain';
 import {
 	clip,
 	max_error_chars,

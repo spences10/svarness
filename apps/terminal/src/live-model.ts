@@ -17,8 +17,8 @@ import { Questions } from '@svarness/ask-user';
 import {
 	Conversation,
 	type ConversationOptions,
-	type WorkspaceTools,
 } from '@svarness/core';
+import type { WorkspaceTools } from '@svarness/domain';
 import {
 	create_branch_lander,
 	create_worktree_opener,

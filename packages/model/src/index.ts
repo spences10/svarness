@@ -1,4 +1,4 @@
-import type { ChatModel, WorkspaceTools } from '@svarness/core';
+import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 import {
 	open_model_access,
 	type ModelAccess,

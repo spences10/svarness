@@ -7,7 +7,7 @@ import {
 	meter_text,
 	percent_text,
 	reply_ms,
-	sparkline_points,
+	scope_label,
 	tokens_text,
 	usage_line,
 } from './format.ts';
@@ -45,10 +45,14 @@ test('a reply took from its first start to its last end, as /usage sums it', () 
 	expect(reply_ms({ requests: [], tools: [] })).toBe(0);
 });
 
-test('small helpers', () => {
+test('age uses elapsed seconds or whole minutes', () => {
 	expect(ago(0, 3000)).toBe('3s ago');
 	expect(ago(0, 125_000)).toBe('2m ago');
-	expect(sparkline_points([1, 3], 10, 10)).toBe('0.0,10.0 10.0,0.0');
+});
+
+test('usage identifies the scope of the totals', () => {
+	expect(scope_label('session')).toBe('This session');
+	expect(scope_label('workspace')).toBe('This workspace');
 });
 
 test('the context meter reads used, window and percent', () => {

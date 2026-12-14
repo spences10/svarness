@@ -1,5 +1,4 @@
-import { fact_colors } from './splash/facts.ts';
-import { splash_labels } from './wording/splash.ts';
+import { fact_colors, splash_labels } from './splash/facts.ts';
 
 // The capture and the Canvas player use the same pixel and cell grid.
 export const reel_viewports = {

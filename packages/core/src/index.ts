@@ -1,79 +1,3 @@
-export {
-	peer_text_limit,
-	type PeerChannel,
-	type PeerLetter,
-	type SessionPeer,
-} from './peer-mail.ts';
-
-export type {
-	AgentInfo,
-	ChangeRequest,
-	ChangeStatus,
-	ChatMessage,
-	ChatModel,
-	CheckResult,
-	CommandRecord,
-	CommandRequest,
-	CommandResult,
-	CommandRun,
-	CommandRunner,
-	CommandStatus,
-	ContextStore,
-	FileChange,
-	HookedCall,
-	ImageAttachment,
-	ImagePolicy,
-	NameInput,
-	PinnedWidget,
-	RecallHit,
-	RecallPort,
-	ReplyEvent,
-	ReplyInput,
-	RequestRecord,
-	SideKind,
-	SideRecorder,
-	SideRequest,
-	SteerMessage,
-	SuggestInput,
-	Telemetry,
-	Thinking,
-	ToolDetail,
-	ToolHooks,
-	ToolRecord,
-	TurnOutcome,
-	UserInput,
-	ViewPort,
-	ViewRecord,
-	ViewRunner,
-	WidgetArgSpec,
-	WidgetPort,
-	WidgetRecord,
-	WidgetSource,
-	WidgetSourceInfo,
-	WidgetStatus,
-	WidgetValue,
-	WorkspaceTools,
-	WorkspaceWriter,
-} from './contracts.ts';
-
-export {
-	context_meter,
-	last_request,
-	request_context,
-	warn_percent,
-	type ContextBreakdown,
-	type ContextMeter,
-	type ContextPart,
-} from './context-meter.ts';
-
-export type {
-	ExtraTool,
-	ExtraToolImage,
-	ExtraToolResult,
-	JsonObject,
-	JsonValue,
-} from './extra-tools.ts';
-
 export type { ChangeReporter } from './turn-checks.ts';
 
 export {
@@ -103,14 +27,7 @@ export {
 	model_message,
 	sent_messages,
 	summary_text,
-	type Compaction,
-	type CompactionPlan,
-	type CompactionPlanInput,
-	type CompactionSettings,
-	type SummarizeInput,
 } from './compaction.ts';
-
-export type { DashboardContext } from './dashboard-context.ts';
 
 export { Conversation } from './conversation.svelte.ts';
 
@@ -124,18 +41,11 @@ export {
 
 export { run_change, type RevertSummary } from './change-run.ts';
 
-export { build_turns, type Turn } from './turns.ts';
+export { build_turns } from './turns.ts';
 
 export type { SideRequests } from './side-requests.ts';
 
-export {
-	MessageQueue,
-	type QueuedItem,
-	type QueueKind,
-	type QueueMode,
-	type QueueModes,
-	type TakenItem,
-} from './queue.svelte.ts';
+export { MessageQueue } from './queue.svelte.ts';
 
 export {
 	bound_text,
@@ -143,44 +53,7 @@ export {
 	widget_text_bytes,
 } from './widget.svelte.ts';
 
-export { max_output_chars, max_script_chars } from './limits.ts';
-
 export { ToolFailure } from './tool-failure.ts';
-
-export {
-	is_observability_range,
-	observability_range,
-	observability_ranges,
-	type ObservabilityDay,
-	type ObservabilityFailure,
-	type ObservabilityOverview,
-	type ObservabilityRange,
-	type ObservabilityRangeName,
-	type ObservabilityReports,
-	type ObservabilitySession,
-	type ObservabilitySessions,
-	type ObservabilityTool,
-	type ObservabilityTools,
-	type ObservabilityTotals,
-	type SessionsFilter,
-} from './observability-report.ts';
-
-export {
-	usage_unavailable,
-	type AgentUsage,
-	type SideUsage,
-	type ToolUsage,
-	type UsageScope,
-	type UsageSummary,
-	type UsageTotals,
-} from './usage.ts';
-
-export {
-	max_template_bytes,
-	max_view_data_bytes,
-} from '@svarness/views';
-
-export { image_mime } from './images.ts';
 
 export {
 	chip_at_end,
@@ -188,20 +61,8 @@ export {
 	chip_pattern,
 	chip_token,
 	image_too_many,
-	max_attachment_bytes,
 	max_attachment_label,
-	max_images,
 	renumber_chips,
 } from './image-limits.ts';
-
-export type {
-	SessionTrace,
-	TracePrompt,
-	TraceRawEvent,
-	TraceRun,
-	TraceSpan,
-	TraceSpanDetail,
-	TraceSpanKind,
-} from './trace.ts';
 
 export { team_header, team_header_pattern } from './team-header.ts';

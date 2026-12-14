@@ -1,4 +1,4 @@
-import type { JsonValue, TraceRawEvent } from '@svarness/core';
+import type { JsonValue, TraceRawEvent } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import * as v from 'valibot';
 import { parse_stored, type Redact } from './payload.ts';

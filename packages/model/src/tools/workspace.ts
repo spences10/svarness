@@ -4,15 +4,15 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
+import { ToolFailure } from '@svarness/core';
 import {
 	max_output_chars,
 	max_script_chars,
-	ToolFailure,
 	type ChangeRequest,
 	type ContextStore,
 	type ReplyInput,
 	type WorkspaceTools,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 const path_limit = 4096;
 const contents_limit = 262_144;

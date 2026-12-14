@@ -1,4 +1,5 @@
-import { Conversation, type ChatModel } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import { themes } from '@svarness/view';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';

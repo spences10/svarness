@@ -1,6 +1,6 @@
+import type { ChatMessage } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { model_message } from './compaction.ts';
-import type { ChatMessage } from './contracts.ts';
 import { diagnostics_report } from './diagnostics-report.ts';
 import { loaded_skills } from './markers.ts';
 import {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { observability_ranges } from '@svarness/core';
+	import { observability_ranges } from '@svarness/domain';
 	import {
 		observability_hash,
 		observability_range_labels,

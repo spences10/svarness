@@ -1,4 +1,4 @@
-import type { ChatModel, RequestRecord } from '@svarness/core';
+import type { ChatModel, RequestRecord } from '@svarness/domain';
 import { Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { notice_text } from '@svarness/view';

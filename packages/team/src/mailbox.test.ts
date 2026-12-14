@@ -2,9 +2,8 @@ import {
 	Conversation,
 	transcript_text,
 	type ConversationOptions,
-	type ExtraTool,
-	type JsonObject,
 } from '@svarness/core';
+import type { ExtraTool, JsonObject } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import {

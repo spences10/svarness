@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ObservabilitySessions } from '@svarness/core';
+	import type { ObservabilitySessions } from '@svarness/domain';
 	import {
 		project_label,
 		type ObservabilityLocation,

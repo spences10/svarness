@@ -1,4 +1,4 @@
-import type { WidgetSourceInfo } from '@svarness/core';
+import type { WidgetSourceInfo } from '@svarness/domain';
 import type { Choice } from './commands/commands.ts';
 import { range_completion } from './commands/observability-command.ts';
 import { storage_completion } from './commands/storage-command.ts';

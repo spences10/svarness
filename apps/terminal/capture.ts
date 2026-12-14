@@ -1,7 +1,8 @@
 /// <reference lib="es2024.promise" />
 // Regenerate the homepage tapes offline with the real terminal app.
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Conversation, type ReplyInput } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ReplyInput } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import {
 	reel_viewports,

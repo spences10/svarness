@@ -3,7 +3,7 @@
 		DashboardContext,
 		SessionTrace,
 		TraceSpanDetail,
-	} from '@svarness/core';
+	} from '@svarness/domain';
 	import {
 		TraceExplorer,
 		failures_only_text,

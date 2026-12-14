@@ -1,4 +1,4 @@
-import type { SessionTrace, TraceSpanDetail } from '@svarness/core';
+import type { SessionTrace, TraceSpanDetail } from '@svarness/domain';
 import { json, text } from '../server-http.ts';
 
 const trace_unavailable =

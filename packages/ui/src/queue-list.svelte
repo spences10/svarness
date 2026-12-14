@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { QueueKind } from '@svarness/core';
+	import type { QueueKind } from '@svarness/domain';
 	import {
 		queue_hint,
 		queue_when,

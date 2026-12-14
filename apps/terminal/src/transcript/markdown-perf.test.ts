@@ -1,5 +1,6 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Conversation, type ReplyInput } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ReplyInput } from '@svarness/domain';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';

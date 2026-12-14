@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Turn } from '@svarness/core';
+	import type { Turn } from '@svarness/domain';
 	import {
 		clip_line,
 		rewind_actions,

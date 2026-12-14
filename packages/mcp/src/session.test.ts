@@ -1,5 +1,5 @@
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { JsonObject, JsonValue } from '@svarness/core';
+import type { JsonObject, JsonValue } from '@svarness/domain';
 import {
 	mkdirSync,
 	mkdtempSync,

@@ -8,7 +8,7 @@ import type {
 	ObservabilityTool,
 	ObservabilityTotals,
 	SessionsFilter,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 const day_ms = 86_400_000;

@@ -1,4 +1,5 @@
-import { transcript_text, type JsonObject } from '@svarness/core';
+import { transcript_text } from '@svarness/core';
+import type { JsonObject } from '@svarness/domain';
 import { check_files, summarize } from './diagnostics.ts';
 import { expect, test } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';

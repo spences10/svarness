@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ChatMessage } from '@svarness/core';
+	import type { ChatMessage } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { reply_activity, type CodeColors } from '@svarness/view';
 	import { untrack } from 'svelte';

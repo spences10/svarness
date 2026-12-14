@@ -1,4 +1,5 @@
-import type { Conversation, ImageAttachment } from '@svarness/core';
+import type { Conversation } from '@svarness/core';
+import type { ImageAttachment } from '@svarness/domain';
 import type { TitleSource } from '@svarness/history';
 import { compaction_label, type RewindChoice } from '@svarness/view';
 import { history_options } from '../history-options.ts';

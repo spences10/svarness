@@ -1,4 +1,5 @@
-import { Conversation, type ChatModel } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import {
 	Talk,
 	type Recorder,

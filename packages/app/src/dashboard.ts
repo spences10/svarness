@@ -1,8 +1,8 @@
+import type { Conversation } from '@svarness/core';
 import type {
-	Conversation,
 	ObservabilityReports,
 	ObservabilitySession,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { dashboard_context } from './dashboard-context.ts';
 import {
 	dashboard_response,

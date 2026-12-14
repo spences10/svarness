@@ -31,7 +31,7 @@ import {
 	type StorageServices,
 } from '@svarness/app/storage';
 import { create_usage_source } from '@svarness/app/usage-source.svelte';
-import type { ContextStore } from '@svarness/core';
+import type { ContextStore } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
