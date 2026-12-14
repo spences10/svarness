@@ -305,7 +305,7 @@ function start_app(built: Built) {
 	sidecar = session.context;
 	current = () => services.current_session();
 
-	if (live) bind_live_services(session, live, conversation);
+	if (live) bind_live_services(session, live);
 
 	track_agents(services, stores, workspace, live);
 	sources.push(create_usage_source(conversation, services));

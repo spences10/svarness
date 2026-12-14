@@ -70,9 +70,12 @@ full the model's context was at the last request, for example
   for that request.
 - It turns the warning colour from 80% of the window. The threshold is
   fixed, not a setting.
-- It is hidden before the first request, when the model's window is
-  unknown, and after `/resume` until the next request. An in-place
-  [`/reload`](sessions.md#saved-sessions) keeps the last request.
+- [Reopening a session](sessions.md#saved-sessions) restores the last
+  request's meter and `/context` breakdown when saved. A later
+  [compaction](compaction.md) replaces the meter reading with its
+  estimate until the next request. No meter appears without a recorded
+  request and a known window.
+  [context-meter.ts](../packages/core/src/context-meter.ts).
 - On a narrow terminal the key hints are cut short; the meter stays.
 
 ## What fills the context

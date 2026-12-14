@@ -12,6 +12,7 @@ import type {
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
 import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type { ToolContext } from './steering.ts';
 import type { TraceSubcall } from './workspace-contracts.ts';
 
 export type {
@@ -201,8 +202,10 @@ export type ChatMessage = {
 	commands?: CommandRun[];
 	// Live display only. Read paths and contents stay out of saved transcripts.
 	reads?: { at: number; path: string; failed: boolean }[];
-	// Model-owned rounds and the display text they cover. Live only.
-	tool_context?: { messages: unknown[]; text_end: number };
+	// Completed model rounds not yet replaced by a compaction summary.
+	tool_context?: ToolContext;
+	// A resumed request is context, not new telemetry to bill to a branch.
+	saved_request?: RequestRecord & { breakdown?: ContextBreakdown };
 	// Display thinking is never used to reconstruct model messages.
 	thinking?: Thinking;
 	// Assistant messages only. Never part of transcript_text().

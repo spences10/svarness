@@ -233,11 +233,13 @@ test('a new launch reloads the theme and can resume completed turns, without rep
 	}
 });
 
-test('/reload keeps the live request and replays its rounds once, without saving them', async () => {
-	const stores = open_stores(':memory:');
-	using _db = stores.db;
+test('a fresh launch restores the request and replays completed rounds once', async () => {
+	const dir = await mkdtemp(join(tmpdir(), 'svarness-replay-'));
+	onTestFinished(() => rm(dir, { recursive: true, force: true }));
+	const database = join(dir, 'state.db');
 
 	const open = (model: ChatModel) => {
+		const stores = open_stores(database);
 		const conversation = new Conversation({ model });
 
 		const session = bind_session_services(
@@ -250,76 +252,81 @@ test('/reload keeps the live request and replays its rounds once, without saving
 		return {
 			conversation,
 			services: session.services,
-			database: 'state.db',
+			database,
+			history: stores.history,
 			close() {
 				session.dispose();
 				conversation.dispose();
+				stores.db.close();
 			},
 		};
 	};
 
+	const breakdown = { used: 364_774, estimated: 360_000, parts: [] };
+
+	const request = {
+		type: 'request' as const,
+		started_at: 1,
+		ended_at: 2,
+		input_tokens: 1284,
+		output_tokens: 162,
+		cache_read_tokens: 363_490,
+		cache_write_tokens: 0,
+		cost_usd: 0,
+		context_window: 872_000,
+	};
+
 	const first = open({
+		breakdown: () => breakdown,
 		async reply({ on_event, on_round }) {
 			on_event({ type: 'text', delta: view_marker(0) + 'Checking.' });
 			on_round!([
-				{ role: 'assistant', content: 'Checking.' },
-				{ role: 'toolResult', content: 'private result' },
+				{
+					role: 'assistant',
+					content: [
+						{ type: 'text', text: 'Checking.' },
+						{
+							type: 'toolCall',
+							id: 'a',
+							name: 'read',
+							arguments: { path: 'a.ts' },
+						},
+					],
+				},
+				{
+					role: 'toolResult',
+					toolCallId: 'a',
+					toolName: 'read',
+					content: [{ type: 'text', text: 'private result' }],
+				},
 			]);
 			on_event({ type: 'text', delta: '\n\nDone.' });
-			on_event({
-				type: 'request',
-				started_at: 1,
-				ended_at: 2,
-				input_tokens: 30,
-				output_tokens: 1,
-				cache_read_tokens: 10,
-				cache_write_tokens: 0,
-				cost_usd: 0,
-				context_window: 100,
-			});
+			on_event(request);
 		},
 	});
 
 	await first.conversation.send('inspect');
 	const reply = first.conversation.messages[1];
 	reply.views = [{ name: 'example', template: 'test', data: null }];
-	const breakdown = { used: 40, estimated: 39, parts: [] };
-	first.services.context_breakdown = () => breakdown;
-	const resume = capture_reload(first);
+	const id = first.services.current_session();
 	first.close();
-	const saved = stores.history.load('/project', resume.id)!;
-	expect(saved[1].tool_context).toBeUndefined();
-	expect(JSON.stringify(saved)).not.toContain('private result');
 
 	let seen: readonly ChatMessage[] = [];
 
 	const next = open({
-		async reply({ messages }) {
+		async reply({ messages, on_event }) {
 			seen = messages;
+			on_event({ ...request, input_tokens: 10_000, ended_at: 3 });
 		},
 	});
 
 	try {
-		// A copied database or a rewritten turn can have the same session id.
-		for (const other of [
-			{ ...resume, database: 'another.db' },
-			{
-				...resume,
-				messages: [{ ...resume.messages[0], text: 'other' }, reply],
-			},
-		]) {
-			expect(reopen_session(other, stores.history, next)).toBe(true);
-			expect(
-				next.conversation.messages[1].tool_context,
-			).toBeUndefined();
-			expect(
-				context_meter(next.conversation.messages),
-			).toBeUndefined();
-		}
-
-		expect(reopen_session(resume, stores.history, next)).toBe(true);
+		next.services.resume_session(id);
+		expect(next.services.list_sessions('private result')).toEqual([]);
 		expect(context_meter(next.conversation.messages)).toMatchObject({
-			percent: 40,
+			used: 364_774,
+			window: 872_000,
+			percent: 42,
 		});
 		expect(next.services.context_breakdown?.()).toEqual(breakdown);
 		expect(next.services.usage('session').totals.requests).toBe(1);
@@ -328,16 +335,100 @@ test('/reload keeps the live request and replays its rounds once, without saving
 		expect(seen[1]).toEqual(model_message(reply));
 		expect(seen[1].text).toContain('Done.');
 		expect(seen[1].text).not.toContain('Checking.');
+		const resume = capture_reload(next);
 		next.services.new_session();
 		expect(next.services.context_breakdown?.()).toBeUndefined();
-		next.services.resume_session(resume.id);
-		expect(
-			next.conversation.messages[1].tool_context,
-		).toBeUndefined();
 		expect(context_meter(next.conversation.messages)).toBeUndefined();
+		expect(reopen_session(resume, next.history, next)).toBe(true);
+		expect(context_meter(next.conversation.messages)?.used).toBe(
+			373_490,
+		);
+		expect(next.services.usage('session').totals.requests).toBe(2);
+		expect(model_message(next.conversation.messages[1])).toEqual(
+			seen[1],
+		);
 	} finally {
 		next.close();
 	}
+});
+
+test('resume keeps only uncompacted rounds, with secrets masked on disk', async () => {
+	let sent: readonly ChatMessage[] = [];
+
+	const { chat, services, saved } = recording_session({
+		model: {
+			async reply({ messages, on_round, on_event }) {
+				sent = messages;
+				const id = messages.at(-1)!.text;
+				on_round!([
+					{
+						role: 'assistant',
+						content: [
+							{
+								type: 'toolCall',
+								id,
+								name: 'inspect',
+								arguments: { api_key: 'argument-credential' },
+							},
+						],
+					},
+					{
+						role: 'toolResult',
+						toolCallId: id,
+						toolName: 'inspect',
+						content: [
+							{
+								type: 'text',
+								text: `${id} evidence\npassword=result-credential`,
+							},
+						],
+					},
+				]);
+				on_event({ type: 'text', delta: 'Done.' });
+				on_event({
+					type: 'request',
+					started_at: 10,
+					ended_at: 11,
+					input_tokens: 800,
+					cache_read_tokens: 0,
+					cache_write_tokens: 0,
+					output_tokens: 1,
+					context_window: 1000,
+					cost_usd: 0,
+				});
+			},
+			plan_compaction: () => ({
+				from: 0,
+				at: 2,
+				tokens_before: 800,
+				tokens_removed: 600,
+			}),
+			async summarize() {
+				return { summary: 'Earlier findings', tokens: 10 };
+			},
+		},
+	});
+
+	const id = services.current_session();
+	await chat.send('old');
+	await chat.send('recent');
+	services.flush_session!();
+	expect(JSON.stringify(saved())).toContain('old evidence');
+	expect(JSON.stringify(saved())).not.toContain('-credential');
+	expect(JSON.stringify(chat.messages[1].tool_context)).toContain(
+		'result-credential',
+	);
+	await chat.compact();
+	services.new_session();
+	expect(JSON.stringify(saved())).not.toContain('old evidence');
+	services.resume_session(id);
+	expect(context_meter(chat.messages)?.used).toBe(210);
+	await chat.send('continue');
+	expect(sent[0].text).toContain('Earlier findings');
+	expect(JSON.stringify(sent)).toContain('recent evidence');
+	expect(JSON.stringify(sent)).not.toMatch(
+		/old evidence|-credential/,
+	);
 });
 
 // Each turn writes its prompt to a.ts and reports one request and one read.

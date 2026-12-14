@@ -11,9 +11,12 @@ export const request_context = (r: RequestRecord) =>
 // The latest request that finished and sent something.
 export function last_request(
 	messages: readonly ChatMessage[],
-): RequestRecord | undefined {
+): ChatMessage['saved_request'] {
 	for (let i = messages.length - 1; i >= 0; i--) {
-		const requests = messages[i].telemetry?.requests ?? [];
+		const { telemetry, saved_request } = messages[i];
+
+		if (saved_request) return saved_request;
+		const requests = telemetry?.requests ?? [];
 
 		for (let j = requests.length - 1; j >= 0; j--)
 			if (!requests[j].error && request_context(requests[j]) > 0)

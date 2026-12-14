@@ -30,8 +30,16 @@ export function joined_message(
 	return user;
 }
 
+// text_end indexes the original marker text, not the readable notes in
+// the searchable transcript. Only the saved copy needs marker_text.
+export type ToolContext = {
+	messages: unknown[];
+	text_end: number;
+	marker_text?: string;
+};
+
 // Attach a complete round to the reply it belongs to before steering
-// advances to a new one. No provider data goes into the transcript.
+// advances to a new one.
 export function record_round(
 	reply: ChatMessage,
 	round: readonly unknown[],

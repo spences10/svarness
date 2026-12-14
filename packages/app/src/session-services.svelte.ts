@@ -15,6 +15,7 @@ import { untrack } from 'svelte';
 import { usage_services } from './agent/usage.ts';
 import { bind_side_requests } from './naming.ts';
 import type { AppServices } from './services.ts';
+import { session_context } from './session-context.ts';
 import { observability_services } from './session-trace.ts';
 import type { SessionModel } from './settings/session-model.svelte.ts';
 import { copy_text, open_url, read_clipboard } from './system.ts';
@@ -111,7 +112,10 @@ export function snapshot_messages(
 			? chat.messages.with(-1, interrupted_reply(last))
 			: chat.messages;
 
+	const context = session_context(chat, messages);
+
 	return messages.map((message) => ({
+		...context(message),
 		role: message.role,
 		// A user message's commands are kept apart from its text.
 		text:
@@ -346,7 +350,6 @@ export function bind_session_services(
 	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
 	const { history, telemetry, session_model } = stores;
-
 	const controller = new AbortController();
 	const initial_id = randomUUID();
 	let id = $state<string>(initial_id);
@@ -429,6 +432,7 @@ export function bind_session_services(
 		session_name: () => name,
 		save_error,
 		flush_session: flush,
+		context_breakdown: () => chat.context_breakdown(),
 		session_title: () => history.title(workspace, id),
 		rename_session(title) {
 			const stored = history.set_title(
