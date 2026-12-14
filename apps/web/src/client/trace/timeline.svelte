@@ -18,7 +18,9 @@
 		session,
 		selected,
 		view,
+		active_turn,
 	}: {
+		active_turn?: string;
 		prompt: VisiblePrompt;
 		session: string | undefined;
 		selected: number | undefined;
@@ -50,6 +52,7 @@
 	</h2>
 	{#each prompt.runs as run (run.turn_id)}
 		{@const open = view.open(run, selected)}
+		{@const running = run.turn_id === active_turn}
 		{@const note = notes(run.reverted, run.number > 1)}
 		<details class="trace-run" {open}>
 			<summary
@@ -66,9 +69,11 @@
 				{#if run.interrupted}<span class="trace-badge warning"
 						>Interrupted</span
 					>{/if}
-				{#if run.unfinished}<span class="trace-badge muted"
-						>No end event</span
-					>{/if}
+				{#if running || run.unfinished}
+					<span class={['trace-badge', running ? 'success' : 'muted']}
+						>{running ? 'Running' : 'No end event'}</span
+					>
+				{/if}
 				{#if note}<span class="warning">{note}</span>{/if}
 				<span class="muted"
 					>{run.requests} requests · {run.tools} tool calls</span
@@ -90,6 +95,7 @@
 					{run}
 					{session}
 					{selected}
+					{running}
 					by_cost={view.order === 'cost'}
 				/>
 			{/if}

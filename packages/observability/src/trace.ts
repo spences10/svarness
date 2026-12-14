@@ -13,6 +13,7 @@ import type { Database } from '@svarness/sqlite';
 import * as v from 'valibot';
 import type { Redact } from './payload.ts';
 import { raw_event, search_events } from './raw-events.ts';
+import type { Where } from './rows.ts';
 
 // The most events one trace reads, newest kept.
 export const max_trace_events = 5000;
@@ -399,6 +400,7 @@ export function trace_reader(
 	db: Database,
 	flush: () => void,
 	redact: Redact,
+	active: (where: Where) => string | undefined,
 ) {
 	const revision = db.prepare<{ revision: number }>(
 		'SELECT data_version + total_changes() AS revision FROM pragma_data_version',
@@ -432,7 +434,20 @@ export function trace_reader(
 		) {
 			flush();
 
-			return session_trace(db, session_id, max_trace_events, agents);
+			const trace = session_trace(
+				db,
+				session_id,
+				max_trace_events,
+				agents,
+			);
+
+			if (trace.workspace !== null) {
+				const id = active({ session_id, workspace: trace.workspace });
+
+				if (id) trace.active_turn = id;
+			}
+
+			return trace;
 		},
 		span(session_id: string, id: number) {
 			flush();

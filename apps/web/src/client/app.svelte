@@ -49,7 +49,7 @@
 		usage: (scope) => session.usage(scope),
 		...trace_client,
 		revision: () => session.revision,
-		pulse: () => session.messages,
+		pulse: () => [session.messages, session.run_started_at],
 		theme: () => session.theme,
 		pin: (id) => void session.act({ action: 'pin', id }),
 		async resume(id) {

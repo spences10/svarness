@@ -65,6 +65,33 @@ function trace_coverage(run: TraceRun) {
 	};
 }
 
+// Project only the confirmed live run onto the browser clock. The stored
+// intervals and completed-call totals stay unchanged.
+export function live_trace(
+	trace: SessionTrace,
+	now: number,
+): SessionTrace {
+	if (!trace.active_turn) return trace;
+
+	const end = Math.max(now, trace.ended_at ?? 0);
+
+	const prompts = trace.prompts.map((prompt) => {
+		if (!prompt.runs.some((run) => run.turn_id === trace.active_turn))
+			return prompt;
+
+		return {
+			...prompt,
+			runs: prompt.runs.map((run) =>
+				run.turn_id === trace.active_turn
+					? { ...run, ended_at: end }
+					: run,
+			),
+		};
+	});
+
+	return { ...trace, ended_at: end, prompts };
+}
+
 // Session totals sum completed calls; the chart shows elapsed time.
 export function trace_activity(trace: SessionTrace) {
 	const turns = trace.prompts.flatMap(({ ordinal, runs }) =>
@@ -87,6 +114,7 @@ export function trace_activity(trace: SessionTrace) {
 
 			return {
 				run,
+				running: run.turn_id === trace.active_turn,
 				label,
 				model_ms,
 				tool_ms,

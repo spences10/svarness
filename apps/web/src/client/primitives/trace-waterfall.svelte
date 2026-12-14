@@ -18,7 +18,9 @@
 		session,
 		selected,
 		by_cost,
+		running,
 	}: {
+		running: boolean;
 		prompt: VisiblePrompt;
 		run: TraceRun;
 		session: string | undefined;
@@ -103,7 +105,11 @@
 									></span>
 								</span>
 								<span class="trace-time muted">
-									{#if span.ended_at === null}No end
+									{#if running && span.ended_at === null}
+										{span_time_text(
+											Math.max(0, run.ended_at - span.started_at),
+										)}
+									{:else if span.ended_at === null}No end
 									{:else if by_cost && span.cost_usd !== null}{money(
 											span.cost_usd,
 										)}

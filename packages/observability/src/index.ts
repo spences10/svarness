@@ -142,6 +142,7 @@ function active_runs() {
 		`${where.workspace}\0${where.session_id}`;
 
 	return {
+		current: (where: Where) => turns.get(key(where))?.id,
 		next(where: Where, ordinal: number) {
 			const session = key(where);
 			let turn = turns.get(session);
@@ -199,6 +200,9 @@ export function open_observability(
 		if (rows.length) write(rows);
 	}
 
+	const reader = trace_reader(db, flush, redact, runs.current);
+	let ended = 0;
+
 	const record_outcome = outcome_recorder(
 		db,
 		redact,
@@ -248,8 +252,13 @@ export function open_observability(
 			flush();
 
 			runs.end(where);
+			// The last event may already have been read before the reply ended.
+			ended++;
+
+			if (where) changed(where.session_id);
 		},
-		...trace_reader(db, flush, redact),
+		...reader,
+		revision: () => reader.revision() + ended,
 		// Drops events past the age or count limit. Returns how many.
 		prune,
 	};

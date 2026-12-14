@@ -64,6 +64,9 @@ export type TracePrompt = {
 
 export type SessionTrace = {
 	session_id: string;
+	// Known only to the process recording this run. An unmatched start
+	// in a saved trace is not evidence that the run is still active.
+	active_turn?: string;
 	// The workspace that recorded it; null when nothing is recorded.
 	workspace: string | null;
 	started_at: number | null;

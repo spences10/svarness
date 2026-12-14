@@ -39,7 +39,8 @@
 				[
 					`Turn ${turn.label}`,
 					turn.interrupted && 'Interrupted',
-					turn.unfinished && 'No end event',
+					turn.running && 'Running',
+					!turn.running && turn.unfinished && 'No end event',
 					`${duration_text(turn.elapsed_ms)} elapsed`,
 				]
 					.filter(Boolean)
