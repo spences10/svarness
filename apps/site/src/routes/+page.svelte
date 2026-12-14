@@ -1,16 +1,13 @@
 <script lang="ts">
 	import { brand } from '#lib/brand.ts';
+	import HarnessHeadline from '#lib/components/harness-headline.svelte';
 	import Icon from '#lib/components/icon.svelte';
 	import ModelComparison from '#lib/components/landing/model-comparison.svelte';
 	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
-	import {
-		chrome_copy,
-		landing_copy,
-		product,
-	} from '#lib/messaging.ts';
+	import { chrome_copy, product } from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
 	import {
 		software_data,
@@ -67,12 +64,7 @@
 					><Icon name="tag" size={15} />v{data.version}</a
 				>
 			</div>
-			<p
-				class="mt-5 font-mono text-[clamp(1rem,1.7vw,1.375rem)] leading-relaxed text-(--syntax-keyword) [font-style:var(--syntax-comment-style)]"
-			>
-				<span aria-hidden="true" class="me-[1ch]">//</span
-				>{landing_copy.headline}
-			</p>
+			<HarnessHeadline />
 			<p
 				class="mt-3 max-w-[50ch] text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-normal text-secondary-foreground"
 			>

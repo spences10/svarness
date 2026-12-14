@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HarnessHeadline from '#lib/components/harness-headline.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { chrome_copy } from '#lib/messaging.ts';
@@ -22,6 +23,7 @@
 			model, describe a change and inspect the edits and test results
 			right in the conversation.
 		</p>
+		<HarnessHeadline />
 		<p>
 			You can also use the work you’ve just done to answer questions
 			like “Could a cheaper model have fixed that?” or “Did adding a
