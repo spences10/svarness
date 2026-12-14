@@ -1,6 +1,8 @@
 import {
+	ask_user_tool,
 	max_text,
 	Questions,
+	type AskOption,
 	type AskSpec,
 } from '@svarness/ask-user';
 import { Conversation } from '@svarness/core';
@@ -15,7 +17,7 @@ import { ask_user } from './index.ts';
 const quiet: ChatModel = { async reply() {} };
 const question = 'Which package?';
 
-const options = [
+const options: AskOption[] = [
 	{ label: 'core', description: 'Conversation state' },
 	{ label: 'model' },
 	{ label: 'web' },
@@ -67,6 +69,132 @@ async function screen(questions = new Questions()) {
 
 	return { ui, questions, keys, frame, closed, other };
 }
+
+const group = {
+	questions: [
+		{ title: 'Package', question, options },
+		{
+			title: 'Checks',
+			question: 'Which checks?',
+			multi_select: true,
+			options: [{ label: 'Lint' }, { label: 'Tests' }],
+		},
+	],
+} as const;
+
+test.each([40, 110])(
+	'answer tabs out of order, edit and submit together at %i columns',
+	async (width) => {
+		const { ui, questions, keys, frame, closed, other } =
+			await screen();
+
+		ui.resize(width, 24);
+
+		const result = ask_user_tool(questions).run(
+			group,
+			new AbortController().signal,
+		);
+
+		expect(await frame('1/2')).toContain('Checks');
+		await keys.typeText('mod');
+		await frame('› model');
+		keys.pressTab();
+		await frame('[ ] Lint');
+		keys.pressKey(' ');
+		await frame('[x] Lint');
+		await other();
+		await keys.typeText('Build');
+		keys.pressTab({ shift: true });
+		expect(await frame('› model')).not.toContain(
+			'Conversation state',
+		);
+		keys.pressTab();
+		await frame('Build');
+		keys.pressEnter();
+		expect(await frame('› model')).toContain('✓ Checks');
+		keys.pressEnter();
+		const review = await frame('Review answers');
+		expect(review).toContain('Lint; Build');
+		expect(questions.pending).toBeDefined();
+		keys.pressTab();
+		await frame('› model');
+
+		for (let i = 0; i < 3; i++) keys.pressBackspace();
+		await frame('Conversation state');
+		keys.pressArrow('down');
+		keys.pressEnter();
+		expect(await frame('Review answers')).toContain('web');
+		keys.pressEnter();
+		const done = await result;
+		expect(JSON.parse(done.text)).toEqual([
+			{ question, picked: ['web'] },
+			{ question: 'Which checks?', picked: ['Lint'], text: 'Build' },
+		]);
+		expect(done.shown).toContain('Lint; Build');
+		await closed();
+	},
+);
+
+test('click a tab or review row to edit, then dismiss without sending drafts', async () => {
+	const { ui, questions, keys, frame } = await screen();
+
+	async function click(label: string) {
+		const rows = (await frame(label)).split('\n');
+		const y = rows.findIndex((line) => line.includes(label));
+		await ui.mockMouse.click(rows[y].indexOf(label), y);
+	}
+
+	const result = ask_user_tool(questions).run(
+		group,
+		new AbortController().signal,
+	);
+
+	await click('Checks');
+	await frame('2/2');
+	keys.pressEnter();
+	await frame('1/2');
+	keys.pressEnter();
+	await frame('Review answers');
+	await click('Which checks?');
+	await frame('2/2');
+	keys.pressEnter();
+	await frame('Review answers');
+	keys.pressEscape();
+	const done = await result;
+	expect(done.text).toContain('dismissed');
+	expect(done.shown).not.toMatch(/core|Lint/);
+	expect(questions.pending).toBeUndefined();
+});
+
+test('a full set of tabs can be reviewed on a short screen', async () => {
+	const { ui, questions, frame, keys } = await screen();
+	ui.resize(40, 16);
+
+	const items = Array.from({ length: 8 }, (_, i) => ({
+		question: `Package ${i + 1}?`,
+		options,
+		multiple: false,
+		free_text: false,
+	}));
+
+	const result = questions.ask(items, new AbortController().signal);
+
+	for (const item of items) {
+		await frame(item.question);
+		keys.pressEnter();
+	}
+
+	const first = await frame('Review answers');
+	expect(first).toContain('Package 1?');
+	expect(first).not.toContain('Package 8?');
+	keys.pressKey('\x1b[F'); // End
+	await frame('Package 8?');
+	keys.pressEnter();
+	expect(await result).toMatchObject({
+		kind: 'submitted',
+		answers: items.map(() => ({ picked: ['core'] })),
+	});
+});
 
 test('a question opens a picker, and Enter on a choice answers it', async () => {
 	const { questions, keys, frame, closed } = await screen();

@@ -1,13 +1,19 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
+	import { clip_label } from '@svarness/app/status';
 	import {
+		answer_fits,
+		answer_label,
 		max_text,
-		type Answer,
 		type Ask,
 		type Questions,
+		type SelectionAnswer,
 	} from '@svarness/ask-user';
+	import {
+		answer_length_hint,
+		step_picker,
+	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
-	import { answer_length_hint } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -21,8 +27,38 @@
 		theme,
 	}: { questions: Questions; ask: Ask } & PanelProps = $props();
 
-	// A panel is made for one question; the app makes another for the next.
-	const { question, options } = untrack(() => ask);
+	const { Box, Text, Input, Scroll, text_width } = get_primitives();
+	const dimensions = use_dimensions();
+	const width = $derived(Math.min(78, dimensions.width));
+
+	// One panel per request. Keep drafts here, not in the focused picker:
+	// switching tabs remounts the input without discarding the user's work.
+	const { items, id } = untrack(() => ask);
+	const grouped = items.length > 1;
+
+	type Draft = {
+		filter: string;
+		ticked: SvelteSet<string>;
+		typing: boolean;
+		text: string;
+		answer?: SelectionAnswer;
+	};
+
+	const drafts = $state<Draft[]>(
+		items.map(() => ({
+			filter: '',
+			ticked: new SvelteSet<string>(),
+			typing: false,
+			text: '',
+		})),
+	);
+
+	let index = $state(0);
+	const review = $derived(index === items.length);
+	const complete = $derived(drafts.every((d) => d.answer));
+	const current = $derived(items[index]);
+	const draft = $derived(drafts[index]);
+	const tab_width = $derived(Math.floor(width / items.length));
 
 	const other: Choice = {
 		id: 'other',
@@ -30,84 +66,117 @@
 		description: 'type your own answer',
 	};
 
-	const listed: Choice[] = options.map((option, i) => ({
-		id: String(i),
-		label: option.label,
-		description: option.description ?? '',
-	}));
+	const listed = $derived(
+		current.options.map((option, i) => ({
+			id: String(i),
+			label: option.label,
+			description: option.description ?? '',
+		})),
+	);
 
-	let filter = $state('');
-	const ticked = new SvelteSet<string>();
-	let typing = $state(false);
-
-	let shown = $derived([
+	const shown = $derived([
 		...listed.filter((o) =>
 			`${o.label} ${o.description}`
 				.toLowerCase()
-				.includes(filter.toLowerCase()),
+				.includes(draft.filter.toLowerCase()),
 		),
-		...(ask.free_text ? [other] : []),
+		...(current.free_text ? [other] : []),
 	]);
 
-	let checked = $derived<ReadonlyMap<string, boolean>>(
-		new Map(listed.map((o) => [o.id, ticked.has(o.id)])),
+	const checked = $derived(
+		new Map(listed.map((o) => [o.id, draft.ticked.has(o.id)])),
 	);
 
 	const picked = $derived(
-		listed.flatMap((o) => (ticked.has(o.id) ? [o.label] : [])),
+		listed.flatMap((o) => (draft.ticked.has(o.id) ? [o.label] : [])),
 	);
 
-	// Questions validates the answer and notifies the panel host on success.
-	// A rejected answer must leave the editor and ticks in place.
-	function finish(answer: Answer) {
-		questions.answer(ask.id, answer);
-	}
-
-	const { Box, Text, Input, text_width } = get_primitives();
-	let text = $state('');
+	const selected_id = $derived(
+		listed.find((o) => o.label === draft.answer?.picked[0])?.id,
+	);
 
 	const error = $derived(
-		answer_length_hint(text.trim().length, max_text),
+		answer_length_hint(draft.text.trim().length, max_text),
 	);
 
 	function toggle(option: Choice) {
-		if (!ticked.delete(option.id)) ticked.add(option.id);
+		draft.answer = undefined;
+
+		if (!draft.ticked.delete(option.id)) draft.ticked.add(option.id);
+	}
+
+	function confirm_answer(answer: SelectionAnswer) {
+		if (!grouped) {
+			questions.answer(id, { kind: 'answered', ...answer });
+
+			return;
+		}
+
+		if (!answer_fits(current, answer)) return;
+		draft.answer = answer;
+		// Advance to the next unanswered question, wrapping if the user
+		// started in the middle. A completed form always goes to review.
+		const next = drafts.findIndex((d, i) => i > index && !d.answer);
+
+		if (complete) index = items.length;
+		else index = next < 0 ? drafts.findIndex((d) => !d.answer) : next;
 	}
 
 	function choose(option: Choice) {
-		if (option === other) {
-			text = '';
-			typing = true;
-		} else
-			finish({
-				kind: 'answered',
+		if (option === other) draft.typing = true;
+		else
+			confirm_answer({
 				picked: picked.length ? picked : [option.label],
 			});
 	}
 
 	function typed() {
-		const words = text.trim();
+		const text = draft.text.trim();
 
-		if (words) finish({ kind: 'answered', picked, text: words });
-		else typing = false;
+		if (text) confirm_answer({ picked, text });
+		else draft.typing = false;
 	}
 
+	function submit() {
+		const answers = drafts.flatMap((d) =>
+			d.answer ? [d.answer] : [],
+		);
+
+		questions.answer(id, { kind: 'submitted', answers });
+	}
+
+	const dismiss = () => questions.answer(id, { kind: 'dismissed' });
+
 	onKeyPress((key) => {
-		if (!typing || key.name !== 'escape') return;
-		typing = false;
+		if (key.defaultPrevented || key.ctrl || key.meta) return;
+
+		if (grouped && key.name === 'tab') {
+			index = step_picker(
+				index,
+				key.shift ? -1 : 1,
+				items.length + Number(complete),
+			);
+		} else if (key.name === 'escape') {
+			if (review) dismiss();
+			else if (draft.typing) draft.typing = false;
+			else return; // The picker dismisses the form.
+		} else if (
+			review &&
+			(key.name === 'return' || key.name === 'kpenter')
+		)
+			submit();
+		else return;
 		key.preventDefault();
 	});
 
-	// OpenTUI sizes a picker to its rows, not its title. Give both views
-	// the same width and reserve a corner, rule and space at each end.
-	const dimensions = use_dimensions();
-	const width = $derived(Math.min(78, dimensions.width));
-
 	const fits = $derived(
-		!question.includes('\n') && text_width(question) <= width - 6,
+		!current.question.includes('\n') &&
+			text_width(current.question) <= width - 6,
 	);
 
-	const title = $derived(fits ? ` ${question} ` : ' Question ');
+	const title = $derived(
+		fits ? ` ${current.question} ` : ' Question ',
+	);
 
 	const frame = $derived({
 		border: true,
@@ -119,43 +188,129 @@
 </script>
 
 <Box {width} flexShrink={0}>
-	{#if !fits}
-		<Box {...frame}>
-			<Text pre wrap fg={theme.text} content={question} />
+	{#if grouped}
+		<Box flexDirection="row" backgroundColor={theme.surface}>
+			{#each items as item, i (i)}
+				{@const label =
+					tab_width < 8
+						? String(i + 1)
+						: clip_label(item.title || item.question, tab_width - 3)}
+				<Box
+					width={tab_width}
+					backgroundColor={i === index ? theme.accent : theme.surface}
+					onclick={() => (index = i)}
+				>
+					<Text
+						pre
+						bold={i === index}
+						fg={i === index ? theme.background : theme.text}
+						content={`${drafts[i].answer ? '✓' : ' '} ${label}`}
+					/>
+				</Box>
+			{/each}
 		</Box>
 	{/if}
-	{#if typing}
-		<Box {...frame} {title} titleColor={theme.accent}>
-			<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
-			<Input
+	{#if review}
+		<Box
+			{...frame}
+			title=" Review answers "
+			titleColor={theme.accent}
+		>
+			<Scroll
 				focused
-				value={text}
-				max_length={Number.MAX_SAFE_INTEGER}
-				oninput={(value) => (text = value)}
-				placeholder="Your answer…"
-				fg={theme.text}
-				bg={theme.surface}
-				onsubmit={typed}
-			/>
-			<Text
-				wrap
-				fg={error ? theme.danger : theme.muted}
-				content={`${error || 'Enter answer'} · Esc back to the list`}
-			/>
+				height={Math.min(
+					items.length * 3,
+					Math.max(3, dimensions.height - 6),
+				)}
+			>
+				{#each items as item, i (i)}
+					<Box
+						flexShrink={0}
+						marginTop={i ? 1 : 0}
+						onclick={() => (index = i)}
+					>
+						<Text fg={theme.muted} wrap content={item.question} />
+						<Text
+							fg={theme.text}
+							wrap
+							bold
+							content={answer_label(drafts[i].answer!)}
+						/>
+					</Box>
+				{/each}
+			</Scroll>
+			<Box flexDirection="row" gap={1}>
+				<Text
+					fg={theme.accent}
+					bold
+					onclick={submit}
+					content="Enter submit"
+				/>
+				<Text
+					fg={theme.muted}
+					onclick={() => (index = 0)}
+					content="Tab edit"
+				/>
+				<Text
+					fg={theme.muted}
+					onclick={dismiss}
+					content="Esc dismiss"
+				/>
+			</Box>
 		</Box>
 	{:else}
-		<CommandPicker
-			{title}
-			options={shown}
-			{theme}
-			checked={ask.multiple ? checked : undefined}
-			ontoggle={ask.multiple ? toggle : undefined}
-			onfilter={(text) => (filter = text)}
-			placeholder={ask.multiple
-				? 'Type to filter · Space ticks, Enter answers'
-				: 'Type to filter…'}
-			onchoose={choose}
-			onclose={() => finish({ kind: 'dismissed' })}
-		/>
+		{#if !fits}
+			<Box {...frame}>
+				<Text pre wrap fg={theme.text} content={current.question} />
+			</Box>
+		{/if}
+		{#key index}
+			{#if draft.typing}
+				<Box {...frame} {title} titleColor={theme.accent}>
+					<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
+					<Input
+						focused
+						value={draft.text}
+						max_length={Number.MAX_SAFE_INTEGER}
+						oninput={(value) => {
+							draft.text = value;
+							draft.answer = undefined;
+						}}
+						placeholder="Your answer…"
+						fg={theme.text}
+						bg={theme.surface}
+						onsubmit={typed}
+					/>
+					<Text
+						wrap
+						fg={error ? theme.danger : theme.muted}
+						content={`${error || 'Enter answer'} · Esc back to the list`}
+					/>
+				</Box>
+			{:else}
+				<CommandPicker
+					{title}
+					options={shown}
+					{theme}
+					checked={current.multiple ? checked : undefined}
+					ontoggle={current.multiple ? toggle : undefined}
+					initial_filter={draft.filter}
+					{selected_id}
+					onfilter={(text) => (draft.filter = text)}
+					placeholder={current.multiple
+						? 'Type to filter · Space ticks, Enter answers'
+						: 'Type to filter…'}
+					onchoose={choose}
+					onclose={dismiss}
+				/>
+			{/if}
+		{/key}
+		{#if grouped}
+			<Text
+				fg={theme.muted}
+				bg={theme.surface}
+				content={` ${index + 1}/${items.length} · Tab next · Shift+Tab back`}
+			/>
+		{/if}
 	{/if}
 </Box>

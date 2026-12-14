@@ -75,21 +75,21 @@ test('it waits behind a question that is up, and only Merge merges', async () =>
 	const merged = ask(branch);
 	const kept = ask({ ...branch, agent: 'bo' });
 
-	expect(questions.pending?.question).toBe('Which?');
+	expect(questions.pending?.items[0].question).toBe('Which?');
 	questions.answer(questions.pending!.id, {
 		kind: 'answered',
 		picked: ['a'],
 	});
 	await first;
 	await Promise.resolve();
-	expect(questions.pending?.question).toContain('agent ada');
+	expect(questions.pending?.items[0].question).toContain('agent ada');
 	questions.answer(questions.pending!.id, {
 		kind: 'answered',
 		picked: ['Merge'],
 	});
 	expect(await merged).toBe(true);
 	await Promise.resolve();
-	expect(questions.pending?.question).toContain('agent bo');
+	expect(questions.pending?.items[0].question).toContain('agent bo');
 	questions.answer(questions.pending!.id, {
 		kind: 'answered',
 		picked: ['Not now'],

@@ -219,7 +219,7 @@ test('the shipped examples load and do what they say', async () => {
 		const ask = questions.pending;
 
 		if (!ask) return;
-		asked.push(ask.question);
+		asked.push(ask.items[0].question);
 		questions.answer(ask.id, { kind: 'answered', picked: ['No'] });
 	});
 

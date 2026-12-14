@@ -6,9 +6,11 @@ export {
 	type Ask,
 	type AskOption,
 	type AskSpec,
+	type SelectionAnswer,
 } from './questions.ts';
 
 export {
+	answer_label,
 	ask_result,
 	ask_user_name,
 	ask_user_tool,

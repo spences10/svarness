@@ -1,15 +1,15 @@
 ---
 title: Ask the user (ask_user)
 description:
-  The model offers a short list to choose from in the terminal.
+  Answer a single choice or review several independent questions
+  together in the terminal.
 ---
 
 # ask_user
 
-The model calls `ask_user` to offer a short list when it needs a
-choice only you can make, such as which package to change. It is not
-an approval step: Esc dismisses it, the tool result says so, and the
-model carries on.
+The model calls `ask_user` when it needs a choice only you can make,
+such as which package to change. It is not an approval step. You can
+dismiss the question and the model carries on.
 
 ## What the model sends
 
@@ -18,6 +18,11 @@ model carries on.
 - `multi_select`: let you pick more than one. Default false.
 - `free_text`: let you type an answer that is not listed. Default
   true.
+
+For 2 to 8 independent choices, the model can send `questions`
+instead. Each entry takes the fields above and an optional `title` for
+its tab. A follow-up that depends on an earlier answer belongs in a
+separate call.
 
 The tool call waits for your answer. Stopping the turn cancels it. The
 Questions from the model setting (F2 Approvals) turns it off: the
@@ -43,11 +48,27 @@ Enter.
 The reply shows the question and the answer as a quote. The model gets
 the chosen labels and any typed text.
 
+## Answering several questions
+
+Tab and Shift+Tab switch questions. Click a tab to jump to it. Each
+keeps its filter, ticks and typed answer. Enter confirms the current
+answer and moves to the next unanswered question. A tick on the tab
+marks a confirmed answer.
+
+After the last answer, review the list. Click an answer or use Tab to
+edit it. Enter on the review sends all answers in the original
+question order. Esc in a list or on the review dismisses the whole
+form. No partial answers are sent. See the
+[panel](../apps/terminal/src/extensions/ask-user/panel.svelte) and
+[tool result](../packages/ask-user/src/tool.ts).
+
+## Other prompts
+
 The project trust question (see trust) and the question whether to
 merge an agent's branch (see [agents](agents.md#landing-a-branch)) use
-the same panel, so only one question waits at a time. While one waits,
-a question from the model fails and the model is told why; the merge
-question and an extension's `ui.confirm` wait their turn instead.
+the same panel. Only one request can wait at a time. A second request
+from the model fails and the model is told why; the merge question and
+an extension's `ui.confirm` wait their turn instead.
 
 ## Code
 

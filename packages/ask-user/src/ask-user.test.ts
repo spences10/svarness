@@ -30,8 +30,8 @@ test('a single choice comes back as the tool result, and the reply shows both', 
 	const questions = new Questions();
 	const result = asked(questions, args);
 
-	expect(questions.pending?.question).toBe('Which package?');
-	expect(questions.pending?.multiple).toBe(false);
+	expect(questions.pending?.items[0].question).toBe('Which package?');
+	expect(questions.pending?.items[0].multiple).toBe(false);
 
 	expect(
 		questions.answer(questions.pending!.id, {
@@ -123,6 +123,41 @@ test('an answer that does not fit, or is late, changes nothing', async () => {
 	expect(questions.answer(id, { kind: 'dismissed' })).toBe(false);
 });
 
+test('a form waits for one valid answer per tab and releases no answers if stopped', async () => {
+	const questions = new Questions();
+	const turn = live();
+
+	const result = asked(
+		questions,
+		{
+			questions: [
+				args,
+				{ ...args, question: 'Also?', free_text: false },
+			],
+		},
+		turn.signal,
+	);
+
+	const id = questions.pending!.id;
+	const first = { picked: ['core'] };
+	expect(questions.answer(id, { kind: 'answered', ...first })).toBe(
+		false,
+	);
+	expect(
+		questions.answer(id, { kind: 'submitted', answers: [first] }),
+	).toBe(false);
+	expect(
+		questions.answer(id, {
+			kind: 'submitted',
+			answers: [first, { picked: [], text: 'other' }],
+		}),
+	).toBe(false);
+	expect(questions.pending?.id).toBe(id);
+	turn.abort();
+	expect((await result).text).toContain('stopped');
+	expect(questions.pending).toBeUndefined();
+});
+
 test('bad arguments are an error to the model, not a question', async () => {
 	const questions = new Questions();
 	const tool = ask_user_tool(questions);
@@ -133,6 +168,10 @@ test('bad arguments are an error to the model, not a question', async () => {
 		{ question: 'q', options: [] },
 		{ question: 'q', options: [{ label: '' }] },
 		{ question: 'q', options: [{ label: 'a' }, { label: 'a' }] },
+		{ questions: [args] },
+		{ questions: Array(9).fill(args) },
+		{ questions: [args, { ...args, options: [] }] },
+		{ ...args, questions: [args, args] },
 	];
 
 	for (const bad of cases) {
@@ -161,7 +200,7 @@ test('ask_in_turn waits behind the question that is waiting, in the order asked'
 	const third = questions.ask_in_turn(spec('three'), live().signal);
 
 	await settled();
-	expect(questions.pending?.question).toBe('one');
+	expect(questions.pending?.items[0].question).toBe('one');
 	// `ask` itself still refuses while one is waiting.
 	expect(() => questions.ask(spec('four'), live().signal)).toThrow(
 		'Another question',
@@ -172,11 +211,11 @@ test('ask_in_turn waits behind the question that is waiting, in the order asked'
 	questions.answer(questions.pending!.id, yes);
 	expect(await first).toEqual(yes);
 	await settled();
-	expect(questions.pending?.question).toBe('two');
+	expect(questions.pending?.items[0].question).toBe('two');
 	questions.answer(questions.pending!.id, { kind: 'dismissed' });
 	expect(await second).toEqual({ kind: 'dismissed' });
 	await settled();
-	expect(questions.pending?.question).toBe('three');
+	expect(questions.pending?.items[0].question).toBe('three');
 	questions.answer(questions.pending!.id, yes);
 	expect(await third).toEqual(yes);
 	expect(questions.pending).toBeUndefined();
@@ -191,7 +230,7 @@ test('ask_in_turn stopped while it waits its turn is never put', async () => {
 	await settled();
 	turn.abort();
 	expect(await second).toEqual({ kind: 'stopped' });
-	expect(questions.pending?.question).toBe('one');
+	expect(questions.pending?.items[0].question).toBe('one');
 	questions.answer(questions.pending!.id, { kind: 'dismissed' });
 	await first;
 	expect(questions.pending).toBeUndefined();

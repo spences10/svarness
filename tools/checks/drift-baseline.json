@@ -2,7 +2,6 @@
 	"button_keys": {},
 	"declarations": {
 		"aliases": 2,
-		"args_schema": 2,
 		"blank": 2,
 		"check_member": 2,
 		"check_node": 2,

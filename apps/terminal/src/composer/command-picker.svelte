@@ -1,7 +1,5 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import { get_primitives } from '@svarness/ui';
-	import SharedPicker from '@svarness/ui/command-picker.svelte';
 	import {
 		matching_options,
 		picker_footer,
@@ -9,7 +7,10 @@
 		step_picker,
 		type Theme,
 	} from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
+	import SharedPicker from '@svarness/ui/command-picker.svelte';
 	import { onKeyPress } from 'opentui-svelte';
+	import { untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import { terminal_primitives } from '../primitives/index.ts';
 
@@ -22,6 +23,8 @@
 		onclose,
 		oncomplete,
 		onfilter,
+		initial_filter = '',
+		selected_id,
 		checked,
 		ontoggle,
 		placeholder = 'Type to filter…',
@@ -35,6 +38,8 @@
 		onclose: () => void;
 		oncomplete?: (option: Choice) => void;
 		onfilter?: (filter: string) => void;
+		initial_filter?: string;
+		selected_id?: string;
 		// Whether each checkable choice (by id) is checked, shown as [x] and
 		// [ ]; others have no box. Space toggles one through `ontoggle` while
 		// the filter is empty.
@@ -47,13 +52,22 @@
 	const { Input } = get_primitives(terminal_primitives);
 
 	const dimensions = use_dimensions();
-	let filter = $state('');
+	let filter = $state(untrack(() => initial_filter));
 
 	let matches = $derived(
 		onfilter ? options : matching_options(options, query ?? filter),
 	);
 
-	let index = $derived(matches.length ? 0 : -1);
+	let index = $derived.by(() => {
+		if (!matches.length) return -1;
+
+		if (!selected_id) return 0;
+
+		return Math.max(
+			0,
+			matches.findIndex((option) => option.id === selected_id),
+		);
+	});
 
 	let can_complete = $derived(
 		!!oncomplete ||

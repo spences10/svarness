@@ -138,6 +138,7 @@ export type PixelsProps = {
 // to fill what its parent leaves. The transcript has its own scroll container
 // to follow new output and jump to the bottom.
 export type ScrollProps = {
+	focused?: boolean;
 	width?: number | `${number}%`;
 	height?: number | `${number}%`;
 	flexGrow?: number;

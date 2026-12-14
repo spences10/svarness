@@ -2,6 +2,7 @@ export type AskOption = { label: string; description?: string };
 
 // A question as the model wrote it, or as the app asks one (project trust).
 export type AskSpec = {
+	title?: string;
 	question: string;
 	options: AskOption[];
 	// Several options may be picked.
@@ -10,12 +11,17 @@ export type AskSpec = {
 	free_text: boolean;
 };
 
-// A question waiting for an answer. `id` tells a late answer from the
-// answer to the current one.
-export type Ask = AskSpec & { id: number };
+// One pending panel, one id, even when the model asks several questions.
+export type Ask = { id: number; items: readonly AskSpec[] };
+
+export type SelectionAnswer = {
+	picked: readonly string[];
+	text?: string;
+};
 
 export type Answer =
-	| { kind: 'answered'; picked: readonly string[]; text?: string }
+	| ({ kind: 'answered' } & SelectionAnswer)
+	| { kind: 'submitted'; answers: readonly SelectionAnswer[] }
 	// Esc: the user chose to talk instead.
 	| { kind: 'dismissed' }
 	// The turn was stopped before anyone answered.
@@ -26,8 +32,10 @@ export const max_text = 2000;
 
 // Whether `answer` fits `ask`: picked labels are options, one for a single
 // choice, and something was chosen or typed.
-export function answer_fits(ask: AskSpec, answer: Answer): boolean {
-	if (answer.kind !== 'answered') return answer.kind === 'dismissed';
+export function answer_fits(
+	ask: AskSpec,
+	answer: SelectionAnswer,
+): boolean {
 	const { picked, text } = answer;
 
 	if (
@@ -46,6 +54,20 @@ export function answer_fits(ask: AskSpec, answer: Answer): boolean {
 		return false;
 
 	return picked.length > 0 || !!text?.trim();
+}
+
+function submission_fits({ items }: Ask, answer: Answer) {
+	if (answer.kind === 'dismissed') return true;
+
+	if (answer.kind === 'answered')
+		return items.length === 1 && answer_fits(items[0], answer);
+
+	return (
+		answer.kind === 'submitted' &&
+		items.length > 1 &&
+		answer.answers.length === items.length &&
+		items.every((item, i) => answer_fits(item, answer.answers[i]))
+	);
 }
 
 export class Questions {
@@ -70,7 +92,10 @@ export class Questions {
 	}
 
 	// Puts the question to the user and waits. A stopped turn ends the wait.
-	ask(spec: AskSpec, signal: AbortSignal): Promise<Answer> {
+	ask(
+		spec: AskSpec | AskSpec[],
+		signal: AbortSignal,
+	): Promise<Answer> {
 		if (signal.aborted) return Promise.resolve({ kind: 'stopped' });
 
 		if (this.#current)
@@ -79,7 +104,10 @@ export class Questions {
 			);
 
 		return new Promise((resolve) => {
-			const ask: Ask = { ...spec, id: this.#next++ };
+			const ask: Ask = {
+				items: Array.isArray(spec) ? spec : [spec],
+				id: this.#next++,
+			};
 
 			const settle = (answer: Answer) => {
 				signal.removeEventListener('abort', stop);
@@ -124,7 +152,10 @@ export class Questions {
 	answer(id: number, answer: Answer): boolean {
 		const current = this.#current;
 
-		if (current?.ask.id !== id || !answer_fits(current.ask, answer))
+		if (
+			current?.ask.id !== id ||
+			!submission_fits(current.ask, answer)
+		)
 			return false;
 		current.settle(answer);
 

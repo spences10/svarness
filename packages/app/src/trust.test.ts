@@ -47,7 +47,10 @@ function trust_with(
 // Answers the waiting question with the option that starts with `label`.
 function answer(questions: Questions, label: string) {
 	const ask = questions.pending!;
-	const option = ask.options.find((o) => o.label.startsWith(label))!;
+
+	const option = ask.items[0].options.find((o) =>
+		o.label.startsWith(label),
+	)!;
 
 	questions.answer(ask.id, {
 		kind: 'answered',
@@ -85,10 +88,12 @@ test('asks once when undecided; the answer is saved and announced', async () => 
 	trust.listen(() => changes++);
 
 	expect(trust.ask('x adds servers.')).toBe(true);
-	expect(questions.pending?.question).toBe(
+	expect(questions.pending?.items[0].question).toBe(
 		'Trust this folder? x adds servers.',
 	);
-	expect(questions.pending?.options.map((o) => o.label)).toEqual([
+	expect(
+		questions.pending?.items[0].options.map((o) => o.label),
+	).toEqual([
 		'Trust',
 		'Trust the parent folder',
 		'Trust this session only',
