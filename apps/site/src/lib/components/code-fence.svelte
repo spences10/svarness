@@ -17,6 +17,6 @@
 	<CopyButton
 		value={command}
 		label="Copy code"
-		class="absolute end-2 top-2 bg-card opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+		class="absolute inset-e-2 top-2 bg-card opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
 	/>
 </div>
