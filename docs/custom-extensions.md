@@ -40,9 +40,9 @@ npx svarness@latest -e confirm-shell.mts
 
 1. Run `/extensions` in the terminal and check that the file loaded.
 2. Ask the model: `Use run_command to run node --version once.`
-3. Choose `No` on either screen. The call stops and the model gets the
-   reason and extension path. Dismissing the question or stopping the
-   turn also counts as No.
+3. Choose `No`. The call stops and the model gets the reason and
+   extension path. Dismissing the question or stopping the turn also
+   counts as No.
 
 This checks `run_command` only. It doesn't restrict file tools, other
 programs or the extension itself. For narrower rules, see the examples
@@ -103,8 +103,7 @@ install. Editors that can resolve `svarness` can use its
 ## Register a theme
 
 Save a second extension as `desk.mts` in your personal extension
-folder. Run `/reload` in the terminal, then choose `Desk` in `/theme`
-on either screen.
+folder. Run `/reload`, then choose `Desk` in `/theme`.
 
 ```ts
 import type { ExtensionApi } from 'svarness';
@@ -117,21 +116,14 @@ export default function (api: ExtensionApi) {
 		accent: '#86d5bd',
 		syntax: { keyword: '#ebbd88' },
 		styles: { keyword: { bold: true }, comment: { italic: true } },
-		typography: {
-			family: 'Victor Mono',
-			weight: 400,
-			ligatures: true,
-		},
 	});
 }
 ```
 
 Only `name` is required. Other fields inherit from a built-in `base`
 (`Midnight` by default). Colours use `#RRGGBB`. `styles` can set
-`bold` and `italic` for each `syntax` token. `typography` affects only
-the browser twin: a local font family, weight from 1 to 1000 and
-`ligatures: false` to turn off the font's default ligatures. The
-browser falls back to monospace. The terminal uses its own font.
+`bold` and `italic` for each `syntax` token. The terminal uses its own
+font.
 
 Source:
 [extension folders and confirmations](../apps/terminal/src/extensions/user/index.ts),

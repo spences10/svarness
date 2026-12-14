@@ -46,9 +46,8 @@ undecided. Removing a decision deletes that key. Reads and writes use
 
 When the session starts, `.svarness/mcp.json` adds servers or
 `.svarness/extensions/` holds extensions and nothing has decided yet,
-svarness asks once. The question shows in the terminal and in the
-browser twin, the same way as a question from the model (see
-ask-user); either answers it.
+svarness asks once. It uses the same picker as a
+[question from the model](ask-user.md).
 
 | Choice                  | Effect                                          |
 | ----------------------- | ----------------------------------------------- |

@@ -15,14 +15,12 @@ You start one with `/watch <source> [key=value …]`, for example
 `/watch file greet.ts`; it is pinned straight away. `/pin <id>` moves
 a widget out of a reply, `/widgets` lists them, `/unwatch <id>` stops
 and unpins one. With no id, `/unwatch` and Ctrl+X unpin the newest
-pin; the `×` on a pinned widget does the same in the terminal and the
-browser.
+pin. Click `×` on a pinned widget to unpin it.
 
-A live widget in a reply has a `pin` control in its header (`pin ^P`
-in the terminal; click it in either app). Ctrl+P pins the newest live
-widget still in its reply. A widget in a reply stays live until it is
-pinned, unwatched by you or the model, or the conversation is rewound
-past it.
+Click `pin ^P` in a live widget's header to pin it from a reply.
+Ctrl+P pins the newest live widget still in its reply. A widget in a
+reply stays live until it is pinned, unwatched by you or the model, or
+the conversation is rewound past it.
 
 ## Pinned widgets
 
@@ -33,10 +31,9 @@ live trace. Set the column width in
 shrinks if needed to leave 63 columns for chat plus padding and a gap.
 Resizing leaves the saved choice unchanged. Below 110 columns, widgets
 move to a strip above the composer (three rows, then
-`+N more pinned`). The browser twin shows them in a column beside the
-conversation, below it on a narrow screen. A widget a reply started
-stays in that reply until pinned. Pins are saved with the session;
-resuming starts them again from their source and arguments. Source:
+`+N more pinned`). A widget a reply started stays in that reply until
+pinned. Pins are saved with the session; resuming starts them again
+from their source and arguments. Source:
 [packages/app/src/widgets/pins.ts](../packages/app/src/widgets/pins.ts),
 [apps/terminal/src/widgets/pins.svelte](../apps/terminal/src/widgets/pins.svelte).
 

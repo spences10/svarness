@@ -63,9 +63,10 @@ Packing runs `pack.ts` around it (`prepack` and `postpack` in
 `@svarness/*` workspace packages are bundled into `dist/`, so they are
 left out of the published `package.json`, then the file is restored.
 
-`--smoke` is a hidden flag: it runs tour steps 1, 3 and 7 headlessly
-and builds the browser twin's client and a view frame, printing an
-`OK` line for each and exiting 0.
+The hidden [`--smoke` flag](../apps/terminal/src/smoke.ts) runs tour
+steps 1, 3, 4, 5 and 9 headlessly, then loads the observability
+dashboard script and stylesheet. It prints an `OK` line for each check
+and exits 0 on success.
 
 ## Publish
 

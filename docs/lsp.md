@@ -65,9 +65,8 @@ summary, and never treated as a pass.
 When a turn applies changes (`edit_file`, `write_file`), svarness asks
 the language servers about the changed files that have one. With
 [compact activity](settings.md#appearance), click Diagnostics to see
-the per-file report in either screen, including in saved sessions.
-Expanded shows it inline. The model reads the full report in both
-modes.
+the per-file report, including in saved sessions. Expanded shows it
+inline. The model reads the full report in both modes.
 
 Each path counts once. A server that cannot start has one warning
 listing all the files it could not check. If a turn has only
@@ -89,4 +88,3 @@ changed file that has a server shows nothing.
   [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts).
 - Transcript display:
   [packages/view/src/reply-activity.ts](../packages/view/src/reply-activity.ts).
-- It has no browser part of its own; see `web` in the extension.

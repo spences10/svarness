@@ -42,9 +42,8 @@ selection again.
 - _This session:_ `/model` lists models grouped by provider, only for
   providers with credentials. Filter by name, provider or model ID.
   `◆` marks models that support [thinking](thinking.md).
-- _Thinking level:_ in the terminal, open F2 →
-  [Model](settings.md#model) to set Provider, Model and Thinking. The
-  terminal and its [browser twin](web.md) share the selection.
+- _Thinking level:_ open F2 → [Model](settings.md#model) to set
+  Provider, Model and Thinking.
 - _New sessions:_ `/model default` or F2 → Model → Save as default
   saves all three choices. Other open sessions keep their selections.
 - _Saved sessions:_ [resuming](sessions.md) restores the selection;

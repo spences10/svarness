@@ -22,8 +22,8 @@ place small live components with directives. A leaf is one line,
 | `:::details(summary)`                         | starts collapsed, left click opens                |
 | `::usage(scope=session\|workspace)`           | live totals, re-read after each turn              |
 
-- If the model opens a container with two colons instead of three,
-  both screens recover it when a `:::` line arrives before the next
+- If the model opens a container with two colons instead of three, the
+  renderer recovers it when a `:::` line arrives before the next
   directive. The saved text stays unchanged. Without a closing line,
   the warning appears when the reply ends
   ([reply-containers.ts](../packages/ui/src/reply-containers.ts)).
@@ -38,7 +38,7 @@ place small live components with directives. A leaf is one line,
 
 ## Built-in commands
 
-Both screens render the same public directives in command results. A
+Command results can use the same public directives as replies. A
 [notice](../packages/view/src/notice.ts) can mix text lines with
 blocks containing `directive`, `args` and an optional `body` (literal
 text or a list of strings).

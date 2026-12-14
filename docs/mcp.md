@@ -8,9 +8,8 @@ description:
 # MCP servers
 
 The terminal app connects to the MCP servers in two config files and
-offers their tools to the model. It is terminal only: the browser twin
-has no screen for it. Tools are offered in a live session, not in the
-offline demo.
+offers their tools to the model in a live session, not in the offline
+demo.
 
 ## Config files
 

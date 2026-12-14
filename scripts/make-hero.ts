@@ -91,8 +91,8 @@ function left_column() {
 	);
 
 	const headline = [
-		'A coding harness built with Svelte,',
-		'for your terminal and your browser.',
+		'A terminal coding agent built',
+		'with Svelte and OpenTUI.',
 	];
 
 	headline.forEach((words, i) => {

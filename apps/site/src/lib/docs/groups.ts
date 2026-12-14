@@ -9,7 +9,7 @@ export const doc_groups: readonly {
 	},
 	{
 		title: 'Set up your workspace',
-		slugs: ['providers', 'settings', 'trust', 'web', 'keys'],
+		slugs: ['providers', 'settings', 'trust', 'keys'],
 	},
 	{
 		title: 'Send a request',

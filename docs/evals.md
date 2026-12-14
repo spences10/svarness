@@ -233,8 +233,7 @@ lint can still fail.
 ## Save a case from a session
 
 `/eval save [name]` turns the latest turn that changed files into a
-case in `.svarness/evals/<name>/`. It writes files and runs nothing;
-the browser twin runs it the same way (`/eval save` in the composer).
+case in `.svarness/evals/<name>/`. It writes files and runs nothing.
 With no name, one is made from the session name, or from the prompt.
 The code is `eval_command` in
 `packages/app/src/commands/eval-command.ts`; the case format and the

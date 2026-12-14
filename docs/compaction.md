@@ -32,11 +32,10 @@ What happens:
 - Kept beside the summary whatever it says: the files the summarised
   turns edited, the skills they read, the widgets pinned at the time,
   and files reverted with `/undo` since.
-- A card above the first kept message, in the terminal and the browser
-  twin, says how many turns it covers and the context before and after
-  (an estimate). Click it, or press Ctrl+T in the terminal, to read
-  the summary. The context meter drops to the estimate until the next
-  request.
+- A card above the first kept message says how many turns it covers
+  and the context before and after (an estimate). Click it or press
+  Ctrl+T to read the summary. The context meter drops to the estimate
+  until the next request.
 - A successful compaction replaces the covered tool rounds with the
   summary. [Reopening the session](sessions.md#saved-sessions) keeps
   the summary and the more recent rounds.

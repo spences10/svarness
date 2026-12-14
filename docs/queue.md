@@ -55,15 +55,6 @@ opened by a queued command is up, the rest of the queue waits; it goes
 on when the panel closes (`queue_paused` in
 [apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte)).
 
-## Browser twin
-
-The page shows the same queue, drawn by the same component
-([packages/ui/src/queue-list.svelte](../packages/ui/src/queue-list.svelte)):
-a click on an item's text takes it and its images back into the
-composer, and × removes it. Enter and Ctrl+Enter steer and queue as in
-the terminal, by the same setting, with no button. The page has no ↑
-key for the last item.
-
 Source:
 [packages/core/src/queue.svelte.ts](../packages/core/src/queue.svelte.ts)
 (the queue and its delivery modes),
