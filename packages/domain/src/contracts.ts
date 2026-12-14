@@ -178,6 +178,17 @@ export type ImageAttachment = {
 	omitted?: boolean;
 };
 
+// Requested thinking levels. A model clamps the selection to one it supports.
+export const thinking_values = [
+	'off',
+	'minimal',
+	'low',
+	'medium',
+	'high',
+	'xhigh',
+	'max',
+] as const;
+
 // What the model reasoned before and between its replies. `ms` is the time
 // until its first text, and is absent while the model is still thinking.
 // `text` is empty when the provider sends no reasoning.
