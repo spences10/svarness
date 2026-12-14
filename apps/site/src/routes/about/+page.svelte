@@ -1,75 +1,112 @@
 <script lang="ts">
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
-	import { site } from '#lib/site.ts';
-
-	const title = 'Why I built svarness';
+	import { chrome_copy } from '#lib/messaging.ts';
+	import { resolve } from '$app/paths';
+	import Comparison from './comparison.md';
 </script>
 
 <Seo
-	{title}
+	title={chrome_copy.about}
 	path="/about"
-	description="Scott Spence on using Svelte and OpenTUI to draw charts and show live files inside a terminal coding agent."
+	description="svarness is an open-source terminal coding agent. Inspect changes in live replies, coordinate agents and compare models on your own code and tests."
 />
 
 <main
 	class="mx-auto max-w-page px-gutter py-[clamp(2.5rem,6vw,5rem)]"
 >
-	<article class="prose">
-		<h1>{title}</h1>
-		<p class="font-mono text-muted-foreground italic">Scott Spence</p>
-
-		<p>
-			I wanted to know what a Svelte component could do in a terminal.
-			A coding agent is a good way to find out, because you never
-			quite know what it’s going to have to display next.
+	<article class="prose mx-auto">
+		<h1>{chrome_copy.about}</h1>
+		<p class="text-xl leading-relaxed">
+			svarness is an open-source coding agent for the terminal. Pick a
+			model, describe a change and inspect the edits and test results
+			right in the conversation.
 		</p>
-
 		<p>
-			Take a question like “Which files in this project are the
-			longest?” I could have the model write out a list. But I’ve got
-			a component that draws a chart, so why not let the model use it?
-		</p>
-
-		<p>
-			The name is a contraction of <strong>Sv</strong>elte and h<strong
-				>arness</strong
-			>.
+			You can also use the work you’ve just done to answer questions
+			like “Could a cheaper model have fixed that?” or “Did adding a
+			reviewer help?” Replay the task with different agents and judge
+			the results against your own tests.
 		</p>
 
 		<h2>What a reply can do</h2>
+		<div
+			class="[&_table]:w-full [&_td:first-child]:w-1/3 [&_thead]:bg-card [&_th]:text-foreground max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
+		>
+			<Comparison />
+		</div>
 		<p>
-			The part I find interesting is what happens after the agent
-			answers. Ask it to watch a file, pin the result and carry on
-			with something else. When the file changes, the copy you’re
-			looking at changes too. You don’t need to ask the agent to read
-			it again.
+			svarness uses <a href="https://mdsvex.com/">mdsvex</a> to parse
+			Penguin-Flavoured Markdown (PFM) as the model streams its reply.
+			<a href={doc_path('components')}>Directives</a> turn short
+			pieces of Markdown into components. For example,
+			<code>:status[Passed](kind=success)</code> produces the badge in the
+			table above.
+		</p>
+		<p>
+			For a custom <a href={doc_path('views')}>view</a>, the model can
+			combine charts, trees and progress bars in a restricted Svelte
+			template. A read-only script supplies the data. OpenTUI draws
+			the result in your terminal.
 		</p>
 
+		<h2>Compare models and workflows</h2>
 		<p>
-			A <a href={doc_path('views')}>custom view</a> goes a step
-			further. The model can describe a layout using a small set of
-			Svelte components. A read-only script supplies the data. In the
-			offline tour, type <code>make a view</code> to see that file-size
-			chart made from the files in the demo folder.
+			Ask in chat to <a href={doc_path('workflows')}>save a replay</a>
+			with a test that fails before the fix. Try another model or run the
+			same task with and without a review step. Compare pass rates, cost
+			per pass and time per attempt. Save the approach that works as an
+			editable <a href={doc_path('skills')}>project skill</a>.
 		</p>
+		<aside class="rounded-lg border bg-card p-5">
+			<strong>Was a second agent worth it?</strong>
+			<p class="mt-2">
+				In a <a href={`${resolve('/')}?demo=workflows#showcase`}
+					>TypeScript rename across several files</a
+				>, both approaches passed the same checks. The solo run took
+				7.1 seconds and cost 88% less than the 11.7-second run with a
+				reviewer. One attempt each, on that task.
+			</p>
+		</aside>
 
-		<h2>Under the hood</h2>
+		<h2>Work across sessions and projects</h2>
 		<p>
-			<a href="https://svelte.dev/">Svelte</a> handles the components
-			and <a href="https://opentui.com/">OpenTUI</a> draws them in the
-			terminal. I’ve borrowed a lot from
-			<a href="https://pi.dev/">Pi</a>, including the idea that you
-			can use your own extensions to change how the agent works.
-			svarness uses <code>pi-ai</code> to talk to models.
+			Search <a href={doc_path('sessions')}>past sessions</a> for a decision
+			in the current project, or send a handoff to another open session
+			on the same machine, even in a different repository.
 		</p>
-
 		<p>
-			If you’re curious, start with <a
-				href={`${site.repository}/tree/main/packages/ui/src`}
-				>the shared components</a
+			Delegate work to <a href={doc_path('agents')}
+				>background agents</a
 			>
-			or <a href={doc_path('getting-started')}>try the tour</a>.
+			locally or in a
+			<a href={doc_path('sandboxes')}
+				>Daytona or Docker Cloud sandbox</a
+			>. Sandbox changes come back on a separate Git branch. Follow
+			the live trace in the terminal or inspect tool calls, timings
+			and costs in the read-only
+			<a href={doc_path('observability')}>observability dashboard</a>.
+		</p>
+
+		<h2>Make it yours</h2>
+		<p>
+			<a href={doc_path('talk')}>Dictate with Deepgram</a>, choose
+			whether Enter queues a message or steers the current reply, and
+			edit your part of the system prompt in
+			<a href={doc_path('settings')}>settings</a>.
+		</p>
+		<p>
+			svarness uses Pi’s <code>pi-ai</code> to connect to model
+			providers and takes inspiration from
+			<a href="https://pi.dev/">Pi</a>’s extensions. Ask it to make a
+			theme to match your editor, add a tool or require confirmation
+			before a command runs. Personal
+			<a href={doc_path('custom-extensions')}>extensions</a> live in your
+			config, outside the project.
+		</p>
+		<p>
+			<a href={doc_path('getting-started')}>Try the offline demo</a> without
+			an API key.
 		</p>
 	</article>
 </main>

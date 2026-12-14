@@ -4,6 +4,7 @@ export const chrome_copy = {
 	home: 'svarness home',
 	nav_label: 'Site',
 	docs: 'Docs',
+	about: 'About svarness',
 	changelog: 'What’s new',
 	github: 'GitHub',
 	npm: 'npm',

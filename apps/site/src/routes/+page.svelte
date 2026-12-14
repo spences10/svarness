@@ -6,7 +6,11 @@
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
-	import { landing_copy, product } from '#lib/messaging.ts';
+	import {
+		chrome_copy,
+		landing_copy,
+		product,
+	} from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
 	import {
 		software_data,
@@ -207,7 +211,7 @@
 					coding agent gave me a good excuse to find out.
 				</p>
 				<p class="flex flex-wrap gap-x-6 gap-y-2">
-					<a href={resolve('/about')}>Why I built svarness</a><a
+					<a href={resolve('/about')}>{chrome_copy.about}</a><a
 						href={`${site.repository}/issues`}>Issues on GitHub</a
 					>
 				</p>

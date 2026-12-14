@@ -56,8 +56,8 @@ const pages: PaletteEntry[] = [
 		href: '/changelog',
 	},
 	{
-		label: 'Why I built svarness',
-		detail: 'About',
+		label: chrome_copy.about,
+		detail: 'Overview',
 		kind: 'page',
 		icon: 'book',
 		href: '/about',
