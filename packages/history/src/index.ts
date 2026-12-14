@@ -8,13 +8,13 @@ import {
 	type CommandRun,
 	type FileChange,
 	type ImageAttachment,
-	type Thinking,
 	type PinnedWidget,
+	type Thinking,
 	type ViewRecord,
 	type WidgetRecord,
 } from '@svarness/core';
-import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { migrations } from './migrations.ts';
 import { open_model_selection } from './model-selection.ts';
@@ -39,7 +39,7 @@ export {
 
 export type { MessageHit } from './search.ts';
 
-export type { TitleSource } from './titles.ts';
+export { clean_title, type TitleSource } from './titles.ts';
 
 type StoredMessage = ChatMessage & {
 	parts_json: string | null;
@@ -434,10 +434,10 @@ export function open_history(db: Database) {
 		agents: agents.list,
 		// Deletes a session with its agents. True when it existed.
 		remove: agents.remove,
-		// Names a session, and every later save keeps the name.
+		// A saved name persists across turns; batch reads omit derived titles.
 		set_title: titles.set,
-		// The name and where it came from, or undefined until it is saved.
 		title: titles.get,
+		names: titles.names,
 		// The widgets pinned in a session. Needs the session to be saved first.
 		save_pins: pins.save,
 		load_pins(workspace: string, id: string): PinnedWidget[] {
@@ -473,13 +473,9 @@ export function open_history(db: Database) {
 		// each with an excerpt, best match first.
 		search_messages: finder.search_messages,
 		// User prompts from other sessions in the workspace, oldest first.
-		prompts(
-			workspace: string,
-			except_session: string,
-			limit = 200,
-		): string[] {
-			return finder.user_prompts(workspace, except_session, limit);
-		},
+		prompts: finder.user_prompts,
+		prompt_context: finder.prompt_context,
+		assistant_text: finder.assistant_text,
 		load(workspace: string, id: string): ChatMessage[] | undefined {
 			const found = rows.all(workspace, id);
 

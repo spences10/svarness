@@ -23,6 +23,8 @@ Handler: `onKeyPress` in
 | Backspace after `[Image #n]` | Remove that image attachment                                                     |
 | Hold Space (Talk on)         | Dictate at the caret; release to stop, Esc cancels (see talk)                    |
 | Esc while replying           | Stop the turn; queue sends                                                       |
+| In `/observability tui`      | ↑/↓ select, Enter expand/inspect, `/` search, `s` sort, `t` type, `?` all keys   |
+| Ctrl+P in the trace          | Pin or unpin the live trace and return to the composer                           |
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
 | Click / Ctrl+click a link    | Open a web link in the default browser or preview a workspace file               |
@@ -40,7 +42,7 @@ Handler: `onKeyPress` in
 | Ctrl+T                       | Toggle all activity, thinking blocks, compaction summaries and long user prompts |
 | Ctrl+O                       | Open or close the newest shell or codemode output                                |
 | Ctrl+P                       | Pin the newest live widget still in its reply                                    |
-| Ctrl+X                       | Unpin the newest pinned widget                                                   |
+| Ctrl+X                       | Unpin the trace if pinned, otherwise the newest pinned widget                    |
 | F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                     |
 | F6                           | Theme selector: ↓/↑ or j/k preview one row, Shift+↓/↑ jumps five                 |
 | PgUp / PgDn                  | Scroll                                                                           |

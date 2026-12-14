@@ -4,8 +4,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookie_value } from './routes/index.ts';
 
-const cookie_name = 'svarness_web';
-
 export type Admitted = {
 	url: URL;
 	// The Host header, lowercased: 127.0.0.1:<port> or localhost:<port>.
@@ -14,12 +12,12 @@ export type Admitted = {
 	from_query: boolean;
 };
 
-export function create_access() {
+export function create_access(cookie_name = 'svarness_web') {
 	const token = randomBytes(32).toString('hex');
 
 	const same = (given: string | null | undefined) =>
 		!!given &&
-		given.length === token.length &&
+		/^[a-f0-9]{64}$/.test(given) &&
 		timingSafeEqual(Buffer.from(given), Buffer.from(token));
 
 	return {

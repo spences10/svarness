@@ -64,15 +64,15 @@ function exit_code(name: string, output: string) {
 // thinking and skill markers are the reply itself, which history keeps.
 export function event_columns(
 	event: ReplyEvent,
-	redact: Redact,
+	mask: Redact,
 	now = Date.now(),
 ): EventColumns | undefined {
 	if (event.type === 'tool_start') {
 		const payload = stored_payload(
-			{ name: event.name },
+			{ name: event.name, parent_call_id: event.parent_call_id },
 			undefined,
 			undefined,
-			redact,
+			mask,
 		);
 
 		return {
@@ -87,6 +87,8 @@ export function event_columns(
 
 	if (event.type === 'tool_end') {
 		const { type: _, detail, ...record } = event;
+		// Metadata-only script calls need no credential-file read.
+		const redact = detail ? (mask.snapshot?.() ?? mask) : mask;
 
 		const payload = stored_payload(
 			record,
@@ -115,35 +117,40 @@ export function event_columns(
 		};
 	}
 
-	if (event.type === 'request') {
-		const { type: _, ...record } = event;
+	if (event.type !== 'request') return;
+	const redact = mask.snapshot?.() ?? mask;
+	const { type: _, ...record } = event;
+	const provider = record.provider && redact(record.provider);
+	const model = record.model && redact(record.model);
 
-		const payload = stored_payload(
-			record,
-			undefined,
-			undefined,
-			redact,
-		);
+	const error =
+		record.error && clip(redact(record.error), max_error_chars);
 
-		return {
-			...no_values,
-			ts: record.ended_at,
-			type: 'request',
-			provider: record.provider ?? null,
-			model: record.model ?? null,
-			payload_json: payload.json,
-			is_error: record.error ? 1 : 0,
-			error_text: record.error
-				? clip(redact(record.error), max_error_chars)
-				: null,
-			duration_ms: record.ended_at - record.started_at,
-			input_tokens: record.input_tokens,
-			output_tokens: record.output_tokens,
-			cache_read_tokens: record.cache_read_tokens,
-			cache_write_tokens: record.cache_write_tokens,
-			cost_usd: record.cost_usd,
-		};
-	}
+	const response_model =
+		record.response_model &&
+		redact(record.response_model).slice(0, 500);
 
-	return undefined;
+	const payload = stored_payload(
+		{ ...record, provider, model, response_model, error },
+		undefined,
+		undefined,
+		redact,
+	);
+
+	return {
+		...no_values,
+		ts: record.ended_at,
+		type: 'request',
+		provider: provider ?? null,
+		model: model ?? null,
+		payload_json: payload.json,
+		is_error: record.error ? 1 : 0,
+		error_text: error ?? null,
+		duration_ms: record.ended_at - record.started_at,
+		input_tokens: record.input_tokens,
+		output_tokens: record.output_tokens,
+		cache_read_tokens: record.cache_read_tokens,
+		cache_write_tokens: record.cache_write_tokens,
+		cost_usd: record.cost_usd,
+	};
 }

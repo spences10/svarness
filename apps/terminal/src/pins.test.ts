@@ -1,10 +1,8 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_test_session } from '@svarness/app/test/session';
 import { newest_in_reply } from '@svarness/app/widgets/pins';
-import {
-	Conversation,
-	type ChatModel,
-	type WidgetSource,
-} from '@svarness/core';
+import type { ChatModel, WidgetSource } from '@svarness/core';
+import { open_settings } from '@svarness/settings';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from './app.svelte';
@@ -27,24 +25,29 @@ const answer: ChatModel = {
 };
 
 async function mount(width: number, model: ChatModel = answer) {
-	const chat = new Conversation({ model, sources: [note] });
-	onTestFinished(() => chat.dispose());
+	const s = open_test_session(model);
+	onTestFinished(s.close);
+	s.sources.push(note);
+	const store = open_settings(s.db);
+	const settings = new Settings(store);
+	settings.set('reduce_motion', 'on');
 
 	const ui = await testRender(App, {
 		width,
 		height: 30,
 		kittyKeyboard: true,
 		props: {
-			conversation: chat,
+			conversation: s.chat,
 			mode: 'Offline fixture',
-			settings: new Settings(),
+			services: s.session.services,
+			settings,
 		},
 	});
 
 	onTestFinished(() => ui.dispose());
 	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 
-	return { chat, ui };
+	return { chat: s.chat, ui, store };
 }
 
 async function two_pins(width: number) {
@@ -74,6 +77,85 @@ async function two_pins(width: number) {
 		reply: row('A reply to read.'),
 	};
 }
+
+// Both headers start two cells inside the column; the app has two
+// cells of right padding, so the remaining line length is the width.
+function check_width(frame: string, width: number) {
+	const lines = frame.split('\n');
+
+	for (const header of ['Session trace', '● live · note']) {
+		const line = lines.find((l) => l.includes(header))!;
+		expect(line.length - line.indexOf(header)).toBe(width);
+	}
+}
+
+test('F2 sets a shared width for pins and trace that survives a narrow resize', async () => {
+	const { chat, ui, store } = await mount(200);
+	await chat.send('hello');
+	chat.watch('note', { text: 'alpha' });
+
+	const see = (text: string) =>
+		ui.waitForFrame((f) => f.includes(text));
+
+	const keys = ui.mockInput;
+	await see('text=alpha');
+	await keys.typeText('/observability trace');
+	keys.pressEnter();
+	await see('Session trace · Live');
+	keys.pressKey('p', { ctrl: true });
+	check_width(await see('Ctrl+X ×'), 60);
+	keys.pressKey('F2');
+	await see('Settings');
+	await keys.typeText('widget');
+	expect(await see('› Widget width')).toContain('‹ 60 cols ›');
+	keys.pressArrow('right');
+	await see('‹ 72 cols ›');
+	keys.pressEscape();
+	keys.pressEscape();
+	check_width(
+		await ui.waitForFrame((f) => !f.includes('Settings')),
+		72,
+	);
+
+	ui.resize(140, 30);
+	await ui.renderOnce();
+	check_width(ui.captureCharFrame(), 72);
+	ui.resize(110, 30);
+	await ui.renderOnce();
+	check_width(ui.captureCharFrame(), 42);
+	ui.resize(80, 30);
+	await ui.renderOnce();
+	const strip = ui.captureCharFrame();
+	expect(strip).toMatch(
+		/A reply to read\..+Session trace.+text=alpha/s,
+	);
+	ui.resize(200, 30);
+	await ui.renderOnce();
+	check_width(ui.captureCharFrame(), 72);
+	expect(new Settings(store).widget_width).toBe('72');
+});
+
+test('a reply table wraps instead of losing its right edge behind a pin', async () => {
+	const { chat, ui } = await mount(110, {
+		async reply({ on_event }) {
+			on_event({
+				type: 'text',
+				delta: `| Name | Description |\n|---|---|\n| Alpha | ${'data '.repeat(14)}end |`,
+			});
+		},
+	});
+
+	await chat.send('table');
+	await ui.waitForFrame((f) => f.includes('end │'));
+	chat.watch('note', { text: 'pinned' });
+
+	const frame = await ui.waitForFrame((f) =>
+		f.includes('text=pinned'),
+	);
+
+	expect(frame).toMatch(/end +│/);
+	expect(frame).toMatch(/└─+┴─+┘/);
+});
 
 test('at 110 columns pins stack to the right of the reply', async () => {
 	const { lines, first, second, reply } = await two_pins(110);

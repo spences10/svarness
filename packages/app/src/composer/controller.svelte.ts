@@ -175,23 +175,22 @@ export class Composer<W extends { query: string }> {
 		this.#input.focus();
 	};
 
-	complete_command(option: Choice) {
+	complete_command = (option: Choice) => {
 		const input = this.#input;
-		input.clear();
-		this.#deps.insert(option.label + ' ');
+		const args = this.completions.watching;
+
+		if (args)
+			set_draft(
+				input,
+				apply_completion(this.draft, args.query, option),
+			);
+		else {
+			input.clear();
+			this.#deps.insert(option.label + ' ');
+		}
+
 		input.focus();
-	}
-
-	complete_watch(option: Choice) {
-		const watching = this.completions.watching;
-
-		if (!watching) return;
-		set_draft(
-			this.#input,
-			apply_completion(this.draft, watching.query, option),
-		);
-		this.#input.focus();
-	}
+	};
 
 	choose_file = (path: string, browse: boolean) => {
 		const mention = this.completions.mention;

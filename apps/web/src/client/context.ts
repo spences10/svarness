@@ -13,6 +13,7 @@ import type {
 // Components receive data through contexts the app sets; they import no stores.
 
 export type AppData = {
+	dashboard?: boolean;
 	// The clock the "updated Xs ago" headers read.
 	now(): number;
 	usage(scope: UsageScope): Promise<UsageSummary>;

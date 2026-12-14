@@ -1,17 +1,16 @@
 <script lang="ts">
 	import type { TraceSpanDetail } from '@svarness/core';
 	import {
+		clock_text,
 		compact,
 		money,
+		output_language,
 		span_output_cut_text,
+		span_time_text,
 		span_unfinished_text,
 	} from '@svarness/view';
 	import HighlightedCode from '../highlighted-code.svelte';
-	import {
-		clock_text,
-		output_language,
-		span_time_text,
-	} from './model.ts';
+	import SpanEvents from '../primitives/span-events.svelte';
 
 	// What one span stored: arguments, error text, exit code, tokens, cost
 	// and output.
@@ -35,7 +34,7 @@
 </script>
 
 <article class="trace-detail" aria-label="Span {span.name}">
-	<h2 class:danger={span.failed}>
+	<h2 class={{ danger: span.failed }}>
 		{span.failed ? '✗ ' : ''}{span.name}
 		<span class="muted">{kind_text[span.kind]}</span>
 	</h2>
@@ -51,15 +50,21 @@
 		{#if span.exit_code !== null}
 			<div>
 				<dt>Exit code</dt>
-				<dd class:danger={span.exit_code !== 0}>{span.exit_code}</dd>
+				<dd class={{ danger: span.exit_code !== 0 }}>
+					{span.exit_code}
+				</dd>
 			</div>
 		{/if}
-		{#if span.provider}
-			<div>
-				<dt>Model</dt>
-				<dd>{span.provider} / {span.model}</dd>
-			</div>
-		{/if}
+		{#each [['Requested model', [span.provider, span.model]
+					.filter(Boolean)
+					.join(' / ')], ['Responding model', span.response_model]] as [label, value] (label)}
+			{#if value}
+				<div>
+					<dt>{label}</dt>
+					<dd>{value}</dd>
+				</div>
+			{/if}
+		{/each}
 		{#if span.stop_reason}
 			<div>
 				<dt>Stopped</dt>
@@ -100,6 +105,7 @@
 				{language}
 			/></pre>
 	{/if}
+	<SpanEvents {span} />
 	{#if span.truncated}
 		<p class="muted">{span_output_cut_text}</p>
 	{/if}

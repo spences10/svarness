@@ -110,6 +110,8 @@ export {
 	type SummarizeInput,
 } from './compaction.ts';
 
+export type { DashboardContext } from './dashboard-context.ts';
+
 export { Conversation } from './conversation.svelte.ts';
 
 export type { ConversationOptions } from './conversation-options.ts';
@@ -198,6 +200,7 @@ export {
 export type {
 	SessionTrace,
 	TracePrompt,
+	TraceRawEvent,
 	TraceRun,
 	TraceSpan,
 	TraceSpanDetail,

@@ -69,6 +69,7 @@ export type Field =
 				| ApprovalKey
 				| 'activity_display'
 				| 'diff_lines'
+				| 'widget_width'
 				| QueueChoice
 				| 'agent_limit'
 				| CompactionChoice
@@ -253,6 +254,7 @@ export class Settings {
 	}
 	activity_display = $state('compact');
 	diff_lines = $state('12');
+	widget_width = $state('60');
 	enter_reply = $state('steer');
 	steering_mode = $state('all');
 	follow_up_mode = $state('one-at-a-time');

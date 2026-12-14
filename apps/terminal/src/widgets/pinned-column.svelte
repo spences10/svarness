@@ -1,8 +1,5 @@
 <script lang="ts">
-	import {
-		pin_column_text_width,
-		pin_column_width,
-	} from '@svarness/app/widgets/pins';
+	import { pin_column_text_width } from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
 	import { set_primitives } from '@svarness/ui';
 	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
@@ -11,10 +8,12 @@
 
 	let {
 		widgets,
+		width,
 		theme,
 		onclose,
 	}: {
 		widgets: readonly Widget[];
+		width: number;
 		theme: Theme;
 		onclose: (id: number) => void;
 	} = $props();
@@ -27,7 +26,7 @@
 	{theme}
 	{onclose}
 	background={theme.background}
-	width={pin_column_width}
-	text_width={pin_column_text_width}
+	{width}
+	text_width={pin_column_text_width(width)}
 	indent={1}
 />

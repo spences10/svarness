@@ -18,6 +18,7 @@ import { notice_parts, notice_text, themes } from '@svarness/view';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../app.svelte';
+import { frame_with, retry_frame_waits } from '../test/frames.ts';
 import NoticeBox from '../transcript/notice-box.svelte';
 
 const now = Date.UTC(2026, 0, 10, 12);
@@ -96,7 +97,7 @@ test('an empty log says nothing was recorded and how to open the twin', () => {
 		[
 			'Observability · Last 7 days',
 			'Nothing was recorded in this range.',
-			'Browser twin: /web starts it.',
+			'Live trace: /observability tui · Browser: /observability',
 		].join('\n'),
 	);
 });
@@ -119,7 +120,7 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toMatch(/run_command\s+1\s+1\s+5\.0s\s+5\.0s\s+5\.0s/);
 	expect(text).toMatch(/read\s+1\s+0\s+100ms/);
 	expect(text).toContain('59m ago · run_command · Exit code 1. boom');
-	expect(text).toContain('Browser twin: /web starts it.');
+	expect(text).toContain('Live trace: /observability tui');
 });
 
 const long_error =
@@ -245,7 +246,7 @@ function busy_week(log = store()) {
 	return log;
 }
 
-const twin_url = 'http://127.0.0.1:9/?token=t';
+const twin_url = 'http://127.0.0.1:9/#token=t';
 
 for (const [range, query] of [
 	['30d', '?range=30d'],
@@ -253,7 +254,7 @@ for (const [range, query] of [
 ]) {
 	test(`the twin links target the selected range (${range || 'default'}) and full session IDs`, async () => {
 		const notice = observability_notice(
-			{ observability: busy_week(), web_url: () => twin_url },
+			{ observability: busy_week(), dashboard_url: () => twin_url },
 			range,
 			now + 24,
 		);
@@ -270,13 +271,14 @@ for (const [range, query] of [
 			const tools_href = `${twin_url}#/observability/tools${query}`;
 
 			for (const [label, href] of [
+				['Live trace', `${twin_url}#/session`],
 				['Overview', `${twin_url}#/observability/overview${query}`],
 				['Tools', tools_href],
 				...['4', '3', '2'].map((i) => [
 					`Trace session${i}`,
 					`${twin_url}#/session/session${i}-full-id`,
 				]),
-				['+19 more → Tools in browser twin', tools_href],
+				['+19 more → Tools in dashboard', tools_href],
 			]) {
 				const y = rows.findIndex((row) => row.includes(label));
 				expect(y).toBeGreaterThanOrEqual(0);
@@ -308,7 +310,10 @@ for (const [width, height] of [
 				conversation: s.chat,
 				mode: 'Offline fixture',
 				welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
-				services: { ...s.session.services, web_url: () => twin_url },
+				services: {
+					...s.session.services,
+					dashboard_url: () => twin_url,
+				},
 			},
 		});
 
@@ -333,7 +338,7 @@ for (const [width, height] of [
 				expect(frame).toContain(label);
 
 			if (width === 140) {
-				expect(frame).toContain('+19 more → Tools in browser twin');
+				expect(frame).toContain('+19 more → Tools in dashboard');
 				expect(frame).toContain(
 					'Failure 0: the requested file was not found.',
 				);
@@ -348,11 +353,136 @@ for (const [width, height] of [
 	});
 }
 
+for (const width of [40, 120]) {
+	test(`at ${width} columns the terminal follows the current trace without stopping the turn`, async () => {
+		const finish = Promise.withResolvers<void>();
+		const s = open_test_session({ reply: () => finish.promise });
+		const { services } = s.session;
+		const log = s.stores.observability;
+
+		const where = {
+			workspace: services.workspace,
+			session_id: services.current_session(),
+		};
+
+		const ui = await testRender(App, {
+			width,
+			height: 24,
+			kittyKeyboard: true,
+			props: {
+				conversation: s.chat,
+				mode: 'Offline fixture',
+				services,
+			},
+		});
+
+		const turn = s.chat.send('go');
+		const keys = ui.mockInput;
+		const see = (text: string) => frame_with(ui, text, 2000);
+
+		try {
+			await ui.renderOnce();
+			await keys.typeText('/observability tui');
+			keys.pressEnter();
+			await see('Session trace · Live');
+			log.record(where, 0, request(now));
+			await see('request');
+			log.record(where, 0, {
+				type: 'tool_start',
+				call_id: `read-${now}`,
+				name: 'read',
+			});
+			await see('running');
+			await keys.typeText('p');
+			await see('Session trace · Paused');
+			log.record(where, 0, tool('read', now, 500, 'File missing'));
+			await ui.renderOnce();
+			expect(ui.captureCharFrame()).toContain('running');
+			await keys.typeText('p');
+			const frame = await see('✗ read');
+			expect(frame).toContain('500ms');
+			expect(frame).not.toContain('running');
+			await keys.typeText('f');
+			expect(await see('f all')).not.toContain('request');
+			keys.pressEnter();
+			await see('File missing');
+			keys.pressEscape();
+			await see('Session trace · Live');
+			await keys.typeText('f');
+			await see('request');
+			keys.pressArrow('left');
+			keys.pressEnter();
+			expect(await see('▸ Prompt 1')).not.toContain('✗ read');
+			await keys.typeText('n');
+			expect(await see('✗ read')).toContain('▾ Prompt 1');
+			await keys.typeText('t');
+			expect(await see('t request')).not.toContain('✗ read');
+			await keys.typeText('ttt');
+			await see('✗ read');
+			await keys.typeText('/');
+			await see('Search names and errors');
+			await keys.typeText('missing');
+			await see('missing');
+			keys.pressEnter();
+			expect(await see('/ missing')).not.toContain('request');
+			keys.pressEscape();
+			await see('request');
+			await keys.typeText('s');
+			await see('s duration');
+			log.record(where, 0, tool('slow', now + 5000, 4000));
+			const sorted = await see('slow');
+			expect(sorted.indexOf('slow')).toBeLessThan(
+				sorted.indexOf('request'),
+			);
+			expect(sorted).toContain('━');
+			keys.pressKey('p', { ctrl: true });
+			await see('Ctrl+X ×');
+			log.record(where, 0, tool('live_pin', now + 6000, 10));
+			await see('live_pin');
+			await keys.typeText('pf');
+			await see('pf');
+			keys.pressKey('x', { ctrl: true });
+			await retry_frame_waits(ui, 2000).waitForFrame(
+				(frame) => !frame.includes('Session trace'),
+			);
+			expect(s.chat.phase).toBe('replying');
+			keys.pressBackspace();
+			keys.pressBackspace();
+			finish.resolve();
+			await turn;
+			await keys.typeText('/observability trace');
+			keys.pressEnter();
+			await see('✗ read');
+
+			for (let i = 1; i <= 25; i++)
+				log.record(where, 1, tool(`step_${i}`, now + 7000 + i, 1));
+			const tail = await see('step_25');
+			expect(tail).toContain('▾ Prompt 2');
+			expect(tail).not.toContain('step_2 ');
+			await keys.typeText('a');
+			const folded = await see('▸ Prompt 2');
+			expect(folded).toContain('▸ Prompt 1');
+			expect(folded).not.toContain('step_25');
+			await keys.typeText('n');
+			await see('✗ read');
+			keys.pressEscape();
+			await ui.waitForFrame(
+				(frame) => !frame.includes('Session trace'),
+			);
+		} finally {
+			finish.resolve();
+			await turn;
+			await ui.dispose();
+			s.close();
+		}
+	});
+}
+
 test('the range argument is parsed and a bad one is refused', () => {
 	expect(parse_range('')).toBe('7d');
 	expect(parse_range(' all ')).toBe('all');
 	expect(() => parse_range('1y')).toThrow(
-		'Usage: /observability [24h|7d|30d|all]',
+		'Usage: /observability [tui|trace|24h|7d|30d|all]',
 	);
 });
 
@@ -360,7 +490,7 @@ test('Tab completes the ranges after the command', () => {
 	expect(range_completion('/observability')).toBeUndefined();
 	expect(
 		range_completion('/observability ')?.options.map((o) => o.id),
-	).toEqual(['24h', '7d', '30d', 'all']);
+	).toEqual(['tui', 'trace', '24h', '7d', '30d', 'all']);
 	expect(
 		range_completion('/observability 2')?.options.map((o) => o.id),
 	).toEqual(['24h']);

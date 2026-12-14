@@ -12,10 +12,19 @@ export function provide_dimensions(): TerminalDimensions {
 	return dimensions;
 }
 
-// Columns for diff or output text inside a card: the terminal width less app
-// padding, scrollbar, left border and card padding.
-export const text_room = (dimensions: TerminalDimensions) =>
-	Math.max(10, dimensions.width - 9);
+// The transcript and its tables and cards share what is left after pins.
+const pin_space = Symbol('pin-space');
+
+export function reserve_pin_space(width: () => number) {
+	setContext(pin_space, width);
+}
+
+export function use_chat_width() {
+	const dimensions = use_dimensions();
+	const reserved = getContext<(() => number) | undefined>(pin_space);
+
+	return () => dimensions.width - 4 - (reserved?.() ?? 0);
+}
 
 // One empty row between the transcript and the composer, kept only while
 // the terminal is tall enough that it does not cost the transcript much.

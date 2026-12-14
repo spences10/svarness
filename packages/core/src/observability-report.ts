@@ -77,6 +77,8 @@ export type ObservabilityTool = {
 
 export type ObservabilitySession = {
 	session_id: string;
+	title?: string;
+	model?: string | null;
 	workspace: string;
 	turns: number;
 	tool_calls: number;

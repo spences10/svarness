@@ -1,52 +1,119 @@
 <script lang="ts">
-	import type { ObservabilitySession } from '@svarness/core';
+	import type {
+		ObservabilityRangeName,
+		ObservabilitySession,
+	} from '@svarness/core';
 	import {
 		ago,
 		compact,
+		duration_text,
 		money,
 		no_sessions_text,
+		observability_hash,
 		trace_hash,
 	} from '@svarness/view';
+	import { project_label } from './report.ts';
 
-	let { sessions }: { sessions: readonly ObservabilitySession[] } =
-		$props();
+	let {
+		sessions,
+		range,
+		recent = false,
+	}: {
+		sessions: readonly ObservabilitySession[];
+		range: ObservabilityRangeName;
+		recent?: boolean;
+	} = $props();
 
-	const now = Date.now();
+	const orders = {
+		last_at: 'Most recent',
+		turns: 'Most turns',
+		tool_errors: 'Most tool errors',
+		cost_usd: 'Highest cost',
+	};
+
+	let order = $state<keyof typeof orders>('last_at');
+
+	const sorted = $derived(
+		sessions.toSorted((a, b) => b[order] - a[order]),
+	);
+
+	const cost = $derived(
+		sessions.reduce((sum, s) => sum + s.cost_usd, 0),
+	);
+
+	const headings = $derived([
+		'Session',
+		'Turns',
+		'Tool errors',
+		'Tokens',
+		'Cost',
+		...(recent ? [] : ['Elapsed']),
+		'Last active',
+	]);
 </script>
 
+{#if !recent}
+	<header>
+		<h2>Sessions</h2>
+		<span class="muted">{sessions.length} shown · {money(cost)}</span>
+		<select aria-label="Sort sessions" bind:value={order}>
+			{#each Object.entries(orders) as [value, label] (value)}
+				<option {value}>{label}</option>
+			{/each}
+		</select>
+	</header>
+{/if}
 {#if sessions.length}
 	<div class="table-scroll">
-		<table class="data-table">
+		<table
+			class="data-table session-report"
+			aria-label={recent ? 'Recent sessions' : 'Sessions'}
+		>
 			<thead>
 				<tr>
-					<th>Session</th>
-					<th>Workspace</th>
-					<th class="num">Turns</th>
-					<th class="num">Tool errors</th>
-					<th class="num">Tokens</th>
-					<th class="num">Cost</th>
-					<th>Last active</th>
+					{#each headings as heading, i (heading)}
+						<th class={{ num: i > 0 }}>{heading}</th>
+					{/each}
 				</tr>
 			</thead>
 			<tbody>
-				{#each sessions as s (s.workspace + s.session_id)}
+				{#each sorted as s (`${s.workspace}:${s.session_id}`)}
 					<tr>
-						<td title={s.session_id}
-							><a href={trace_hash({ session: s.session_id })}
-								>{s.session_id.slice(0, 8)}</a
-							></td
-						>
-						<td class="path" title={s.workspace}>{s.workspace}</td>
+						<td>
+							<a
+								title={s.session_id}
+								href={trace_hash({ session: s.session_id })}
+								>{s.title ?? s.session_id.slice(0, 8)}</a
+							>
+							<a
+								class="project"
+								title={s.workspace}
+								href={observability_hash({
+									view: 'sessions',
+									range,
+									workspace: s.workspace,
+								})}
+								>{project_label(s.workspace)}{s.model
+									? ' · ' + s.model
+									: ''}</a
+							>
+						</td>
 						<td class="num">{s.turns}</td>
-						<td class="num" class:danger={s.tool_errors > 0}
-							>{s.tool_errors}</td
+						<td class={['num', { danger: s.tool_errors > 0 }]}
+							>{s.tool_errors} / {s.tool_calls}</td
 						>
 						<td class="num"
 							>{compact(s.input_tokens + s.output_tokens)}</td
 						>
-						<td class="num">{s.cost_usd ? money(s.cost_usd) : '–'}</td
+						<td class="num">{money(s.cost_usd)}</td>
+						{#if !recent}<td class="num"
+								>{duration_text(s.last_at - s.first_at)}</td
+							>{/if}
+						<td
+							class="num"
+							title={new Date(s.last_at).toLocaleString()}
+							>{ago(s.last_at, Date.now())}</td
 						>
-						<td>{ago(s.last_at, now)}</td>
 					</tr>
 				{/each}
 			</tbody>

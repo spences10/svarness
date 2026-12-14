@@ -88,8 +88,9 @@ export type AppServices = {
 	read_file(path: string, signal?: AbortSignal): Promise<string>;
 	// Starts the browser twin on first use and returns its private URL.
 	web(): Promise<string>;
-	// The browser twin's private URL while it is running; absent before /web.
-	web_url?(): string | undefined;
+	// Separate, read-only observability dashboard. Never starts the browser twin.
+	dashboard?(): Promise<string>;
+	dashboard_url?(): string | undefined;
 	// Desktop helpers; false when no opener/clipboard tool is available.
 	open_url(url: string): Promise<boolean>;
 	copy_text(text: string): Promise<boolean>;

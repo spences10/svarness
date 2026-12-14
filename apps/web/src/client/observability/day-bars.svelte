@@ -14,43 +14,30 @@
 
 	const values = $derived(days.map((d) => d[field]));
 	const heights = $derived(bar_widths(values));
-	const slot = 22;
-	const chart_height = 60;
+	const dense = $derived(days.length > 8);
+	const peak = $derived(heights.indexOf(1));
 
 	const shown = (value: number) =>
 		field === 'cost_usd' ? money(value) : String(value);
 </script>
 
-<svg
-	class="day-bars"
-	style:width="{Math.max(6, days.length) * 26}px"
-	viewBox="0 0 {Math.max(1, days.length) * slot} {chart_height + 16}"
-	role="img"
+<div
+	class={['day-bars', { dense, turns: field === 'turns' }]}
+	role="group"
 	aria-label={label}
 >
 	{#each days as d, i (d.day)}
-		<rect
-			x={i * slot + 3}
-			y={chart_height - heights[i] * chart_height}
-			width={slot - 6}
-			height={Math.max(1, heights[i] * chart_height)}
-			rx="2"
-			fill="var(--accent)"
-		>
-			<title>{d.day}: {shown(values[i])}</title>
-		</rect>
+		{@const title = `${d.day}: ${shown(values[i])}`}
+		<div role="img" aria-label={title} {title}>
+			<span style:height="{heights[i] * 100}%"></span>
+			{#if !dense || i === peak}
+				<small>{shown(values[i])}</small>
+			{/if}
+			{#if !dense || i === 0 || i === days.length - 1 || (i % 7 === 0 && i < days.length - 4)}
+				<time datetime={d.day}>{d.day.slice(5)}</time>
+			{/if}
+		</div>
+	{:else}
+		No daily activity.
 	{/each}
-	{#if days.length}
-		<text x="0" y={chart_height + 12} class="svg-muted"
-			>{days[0].day.slice(5)}</text
-		>
-		{#if days.length > 1}
-			<text
-				x={days.length * slot}
-				y={chart_height + 12}
-				text-anchor="end"
-				class="svg-muted">{days[days.length - 1].day.slice(5)}</text
-			>
-		{/if}
-	{/if}
-</svg>
+</div>

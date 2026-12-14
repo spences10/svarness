@@ -1,7 +1,13 @@
-import type { TraceSpan, TraceSpanDetail } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
+import type {
+	TracePrompt,
+	TraceSpan,
+	TraceSpanDetail,
+} from '@svarness/core';
+import { trace_activity, TraceExplorer } from '@svarness/view';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
+import { expect, test } from 'vite-plus/test';
+import TurnChart from '../primitives/turn-chart.svelte';
 import TraceDetail from './detail.svelte';
 import TraceTimeline from './timeline.svelte';
 
@@ -43,11 +49,11 @@ const run = (
 	reverted: 'undo' | 'rewind' | null = null,
 ) => ({
 	turn_id,
-	started_at: spans[0].started_at,
-	ended_at: spans.at(-1)!.ended_at ?? 0,
+	started_at: Math.min(...spans.map((s) => s.started_at)),
+	ended_at: Math.max(...spans.map((s) => s.ended_at ?? s.started_at)),
 	spans,
-	requests: 0,
-	tools: spans.length,
+	requests: spans.filter((s) => s.kind === 'request').length,
+	tools: spans.filter((s) => s.kind === 'tool').length,
 	failures: spans.filter((s) => s.failed).length,
 	reverted,
 	input_tokens: 0,
@@ -60,13 +66,181 @@ const prompt = {
 	runs: [run('t1', [span(1), span(2, { failed: true })])],
 };
 
-test('a failed span is marked and every span links to itself in the address', () => {
-	const out = html(TraceTimeline, {
-		prompt,
-		session: 'abc',
-		selected: 2,
-		failures_only: false,
+function timeline(
+	source: TracePrompt,
+	failures = false,
+	session?: string,
+	selected?: number,
+) {
+	const view = new TraceExplorer(() => [source], {
+		newest_first: true,
 	});
+
+	view.failures = failures;
+
+	return html(TraceTimeline, {
+		view,
+		prompt: view.prompts[0]!,
+		session,
+		selected,
+	});
+}
+
+function activity(...spans: TraceSpan[]) {
+	const turn = run('t1', spans);
+
+	return trace_activity({
+		session_id: 'test',
+		workspace: null,
+		prompts: [{ ordinal: 0, runs: [turn] }],
+		started_at: turn.started_at,
+		ended_at: turn.ended_at,
+		failures: turn.failures,
+		events: [],
+		last_event: 0,
+		capped: false,
+	});
+}
+
+test('the newest run leads the browser after a rewind without reordering terminal prompts', () => {
+	const rerun = run('again', [span(5)]);
+	const middle = run('middle', [span(3, { failed: true })]);
+
+	const source = () => [
+		{ ordinal: 0, runs: [...prompt.runs, rerun] },
+		{ ordinal: 1, runs: [middle] },
+		{ ordinal: 2, runs: [run('later', [span(4, { failed: true })])] },
+	];
+
+	const view = new TraceExplorer(source, { newest_first: true });
+
+	expect(view.prompts.map((p) => p.ordinal)).toEqual([0, 2, 1]);
+	expect(view.open(rerun)).toBe(true);
+	expect(view.next_failure(2)).toBe(4);
+	expect(view.next_failure(3)).toBe(2);
+	const terminal = new TraceExplorer(source);
+	expect(terminal.prompts.map((p) => p.ordinal)).toEqual([0, 1, 2]);
+	expect(terminal.next_failure(2)).toBe(3);
+});
+
+test('bulk folds in the browser cover arrivals, allow exceptions and keep search independent', () => {
+	const prompts = [prompt];
+
+	const view = new TraceExplorer(() => prompts, {
+		newest_first: true,
+	});
+
+	const terminal = new TraceExplorer(() => prompts);
+	const incoming = run('new', [span(3, { failed: true })]);
+	view.toggle_all();
+	terminal.toggle_all();
+	prompts.push({ ordinal: 1, runs: [incoming] });
+	expect(terminal.open(incoming)).toBe(true);
+	expect(view.open(incoming)).toBe(false);
+	view.failures = true;
+	expect(view.open(incoming)).toBe(true);
+	view.failures = false;
+	expect(view.open(incoming)).toBe(false);
+	view.next_failure();
+	expect(view.open(incoming)).toBe(true);
+	view.set_open(incoming, false);
+	view.toggle_all();
+	const next = run('next', [span(4)]);
+	prompts.push(
+		{ ordinal: 2, runs: [next] },
+		{ ordinal: 3, runs: [run('last', [span(5)])] },
+	);
+	expect(view.open(next)).toBe(true);
+	expect(view.open(incoming)).toBe(true);
+});
+
+test('duration sort keeps child calls under their script and filters can show a child alone', () => {
+	const calls = [
+		span(1, { name: 'codemode' }),
+		span(2, { parent_id: 1, name: 'nested', duration_ms: 45 }),
+		span(3, { duration_ms: 48 }),
+	];
+
+	const view = new TraceExplorer(() => [
+		{ ordinal: 0, runs: [run('tools', calls)] },
+	]);
+
+	view.order = 'duration';
+	const ids = () => view.prompts[0].runs[0].spans.map((s) => s.id);
+	expect(ids()).toEqual([1, 2, 3]);
+	view.query = 'nested';
+	expect(ids()).toEqual([2]);
+});
+
+test('recorded child sessions link from the launching span, not from other calls', () => {
+	const out = timeline({
+		ordinal: 0,
+		runs: [
+			run('a', [span(1, { child_sessions: ['a/b', 'c'] }), span(2)]),
+		],
+	});
+
+	expect(out).toMatch(
+		/tool1<.*Sessions started by tool1.*href="#\/session\/a%2Fb".*href="#\/session\/c".*tool2</,
+	);
+	expect(out).not.toContain('Sessions started by tool2');
+});
+
+test('elapsed chart separates parallel work from gaps and keeps completed call totals', () => {
+	const { turns } = activity(
+		span(1, { ended_at: 1300, duration_ms: 200 }),
+		span(2),
+		span(3, { kind: 'request', started_at: 1275, duration_ms: 75 }),
+		span(4, { kind: 'check', interrupted: true }),
+	);
+
+	expect(turns[0]).toMatchObject({
+		elapsed_ms: 350,
+		tool_ms: 250,
+		model_ms: 75,
+		tool_elapsed_ms: 175,
+		model_elapsed_ms: 50,
+		check_elapsed_ms: 50,
+		overlap_ms: 25,
+		unattributed_ms: 50,
+	});
+	const out = html(TurnChart, { turns });
+	expect(out).toContain('Turn 1 · Interrupted · 350ms elapsed');
+	expect(out).toContain('Overlap 25ms · Unattributed 50ms');
+});
+
+test('an unmatched start has no measured duration and does not prove interruption', () => {
+	const open = span(1, { ended_at: null, duration_ms: null });
+	const out = html(TurnChart, { turns: activity(open).turns });
+	expect(out).toContain('No end event · 0ms elapsed');
+	expect(out).not.toMatch(/Interrupted|NaN|Infinity/);
+	expect(
+		timeline({ ordinal: 0, runs: [run('a', [open])] }),
+	).toContain('No end event');
+});
+
+test('filtering preserves the full time axis and interruption of a hidden span', () => {
+	const out = timeline(
+		{
+			ordinal: 0,
+			runs: [
+				run('a', [
+					span(1, { failed: true }),
+					span(2, { kind: 'request', interrupted: true }),
+				]),
+			],
+		},
+		true,
+	);
+
+	expect(out).toContain('Interrupted');
+	expect(out).toContain('150ms elapsed');
+	expect(out).toContain('75ms');
+	expect(out).not.toContain('tool2');
+});
+
+test('a failed span is marked and every span links to itself in the address', () => {
+	const out = timeline(prompt, false, 'abc', 2);
 
 	expect(out).toContain('href="#/session/abc?span=1"');
 	expect(out).toContain('href="#/session/abc?span=2"');
@@ -76,12 +250,7 @@ test('a failed span is marked and every span links to itself in the address', ()
 });
 
 test('failures only hides spans that did not fail', () => {
-	const out = html(TraceTimeline, {
-		prompt,
-		session: undefined,
-		selected: undefined,
-		failures_only: true,
-	});
+	const out = timeline(prompt, true);
 
 	expect(out).toContain('tool2');
 	expect(out).not.toContain('tool1<');
@@ -89,39 +258,32 @@ test('failures only hides spans that did not fail', () => {
 });
 
 test('a prompt run again after a rewind says so', () => {
-	const out = html(TraceTimeline, {
-		prompt: {
-			ordinal: 3,
-			runs: [run('a', [span(1)]), run('b', [span(5)])],
-		},
-		session: undefined,
-		selected: undefined,
-		failures_only: false,
+	const out = timeline({
+		ordinal: 3,
+		runs: [run('a', [span(1)]), run('b', [span(5)])],
 	});
+
+	expect(out).not.toContain('tool1<');
+	expect(out).toContain('tool5');
 
 	expect(out).toContain('Prompt 4');
 	expect(out).toContain('Run again after a rewind');
 });
 
 test('a check span is drawn like a tool, red when it failed, and a reverted run says how', () => {
-	const out = html(TraceTimeline, {
-		prompt: {
-			ordinal: 0,
-			runs: [
-				run(
-					'a',
-					[
-						span(1),
-						span(2, { kind: 'check', name: 'check', failed: true }),
-					],
-					'undo',
-				),
-				run('b', [span(5)], 'rewind'),
-			],
-		},
-		session: undefined,
-		selected: undefined,
-		failures_only: false,
+	const out = timeline({
+		ordinal: 0,
+		runs: [
+			run(
+				'a',
+				[
+					span(1),
+					span(2, { kind: 'check', name: 'check', failed: true }),
+				],
+				'undo',
+			),
+			run('b', [span(5)], 'rewind'),
+		],
 	});
 
 	expect(out).toMatch(/class="trace-span check failed"/);

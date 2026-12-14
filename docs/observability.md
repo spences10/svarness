@@ -11,8 +11,8 @@ The numbers behind `/usage` are in [usage](usage.md) and say that a
 tool failed. This log says what it was given and what it returned. It
 is a table, `events`, in the same `state.db` as sessions and telemetry
 ([packages/observability/src/schema.sql](../packages/observability/src/schema.sql)).
-The browser twin reads it (see Views below); query it directly with
-`sqlite3`.
+`/observability` opens its standalone browser dashboard. The browser
+twin and terminal can also read the log.
 
 ## What is recorded
 
@@ -22,7 +22,11 @@ One row per event, for the terminal and the browser twin alike:
 - `tool_end`: the tool's arguments and result text, its error flag,
   start and end time. For `run_command` the exit code is read from the
   `Exit code N.` line the result starts with.
-- `request`: provider, model, stop reason, tokens, cost, error.
+- `request`: provider, requested model, responding model when
+  reported, stop reason, tokens, context capacity when available, cost
+  and error. For visible response text the log can also hold a
+  [range and fingerprint](../packages/observability/src/response.ts)
+  in the masked transcript, not the text itself.
 - `revert`: a turn's changes were taken back
   ([undo, rewind and branch](undo-rewind-branch.md)). Its payload has
   `kind` (`undo`: the file changes of one turn were reverted, written
@@ -38,7 +42,7 @@ prompt with no run in the log gets no `revert` row.
 
 Older runs may also have a `check` row with the command, status
 (`passed`, `failed` or `aborted`), exit code, start and end time, and
-output. See [session trace](#session-trace-in-the-browser-twin).
+output. See [session trace](#session-trace-in-the-browser).
 
 Not recorded: the text and thinking of the reply (sessions keep them),
 side requests (suggestions, names, summaries), and the messages sent
@@ -75,31 +79,77 @@ sqlite3 ~/.local/state/svarness/state.db \
 
 ## Views
 
-The browser twin shows aggregates over the log at `#/observability`
-(linked from `#/usage`). The terminal shows the overview and tools
-with `/observability`.
+`/observability` opens a
+[read-only dashboard](../apps/web/src/dashboard/server.ts) in the
+default browser. It opens the current session during a reply, or the
+overview when idle. Current session opens the live trace. The terminal
+prints the private link if a browser cannot open.
+
+The dashboard has its own loopback port, client and access token. It
+does not start `/web` and has no chat, settings or tool actions. The
+[client](../apps/web/src/dashboard/main.ts) removes the token from the
+URL fragment and exchanges it for an HttpOnly cookie. The server stops
+on exit or reload. A change to the local database refreshes the open
+report or trace. `p` pauses or resumes updates.
+
+The browser twin also shows reports at `#/observability` (linked from
+`#/usage`). Both use these addresses:
 
 - `#/observability/overview`: cost, turns, tool calls, tool error
   rate, tokens and model request latency (p50, p95); cost and turns
   per day; tools by total time; recent sessions.
 - `#/observability/sessions`: each session with turns, tool errors,
-  tokens and cost. `q` searches the session id and workspace path;
-  `workspace` filters to one.
+  tokens and cost. `q` searches the session ID and workspace path; the
+  dashboard also searches assigned names and model IDs. `workspace`
+  filters to one.
 - `#/observability/tools`: calls, errors, p50, p95, max and total time
   per tool, and the 50 most recent failures with their error text,
   session, turn and call ID. The IDs are what a link to the span will
   use.
 
-### In the terminal
+### Live trace in the terminal
 
-`/observability [24h|7d|30d|all]` (default `7d`; Tab completes the
-range) prints, from the same queries as the browser pages:
+`/observability tui` opens the current session’s trace in the terminal
+without starting a browser. `/observability trace` is an alias.
+
+Each prompt has one or more runs. The latest run, unfinished calls and
+runs with failures open automatically. Bars show when requests, tools
+and checks ran relative to the other calls in the prompt. Sorting or
+filtering leaves the time axis in place.
+
+- ↑/↓ or the mouse wheel moves the selection. Enter or a click toggles
+  a run or opens a call’s details. ← goes to the run heading, then
+  collapses it. → opens a run. `a` folds or expands all runs.
+- `s` cycles through start time, longest duration and highest cost
+  within each run. `t` cycles through all, requests, tools and checks.
+- `/` searches names, kinds, providers and errors. Enter keeps the
+  filter; Esc clears it. `f` shows only failures; `n` selects the
+  next.
+- `p` pauses or resumes updates. End follows the newest matching call.
+  `?` shows the keys. Esc backs out without stopping the reply.
+- Ctrl+P pins the latest activity and returns focus to the composer.
+  The [pin](../apps/terminal/src/trace/pinned.svelte) sits beside the
+  transcript at 110 columns or more, above the composer otherwise. F2
+  → Widget width sets the preferred column width for the trace and
+  [pinned widgets](widgets.md). Click it or use `/observability trace`
+  to inspect. Ctrl+X removes it.
+
+[The panel](../apps/terminal/src/trace/panel.svelte) reads the log
+through [session-trace.ts](../packages/app/src/session-trace.ts).
+Svelte subscribes to the current session’s trace events while the list
+is live. Text deltas do not trigger a read.
+
+### Summary report
+
+`/observability 24h|7d|30d|all` prints a terminal report without
+starting the dashboard. Tab completes the argument. The report
+includes:
 
 - the overview: turns, requests, tool calls, failures and error rate,
   cost, tokens, and model request latency (p50, p95);
-- links to Overview and Tools for the same range and to the traces for
-  up to three sessions with recent failures. When the twin is not
-  running, the report shows how to start it with `/web`;
+- a Live trace link for the current session, Overview and Tools links
+  for the same range, and traces for up to three sessions with recent
+  failures when the dashboard is running;
 - calls, errors, p50, p95 and max for the five most-called tools. A
   `+K more` line points to the full Tools page;
 - the five most recent failures, with the tool, age and an error
@@ -165,15 +215,43 @@ table labels their sessions with the eval run ID, suite, case, attempt
 and model; see [evals](evals.md#trace-a-run). Its rows are deleted
 with the age limit above (not when it is No limit).
 
-## Session trace in the browser twin
+## Session trace in the browser
 
-`#/session` in the browser twin shows the current session's trace;
-`#/session/<session id>` another session, from any workspace; adding
-`?span=<span id>` selects a span, so the address can be shared or
-reloaded. Header link: Trace. The sessions table links each session to
-its trace, and each failure on the tools page to its span.
+`#/session` in the dashboard or browser twin shows the current
+session's trace; `#/session/<session id>` another session, from any
+workspace; adding `?span=<span id>` selects a span, so the address can
+be shared or reloaded. Header link: Trace. The sessions table links
+each session to its trace, and each failure on the tools page to its
+span.
 
-- Each prompt (a turn ordinal) is a block of runs. A run is one
+[Session totals](../packages/view/src/trace-activity.ts) and the chart
+include the retained runs, even when the timeline is filtered. Totals
+sum completed calls. The chart counts parallel work once and shows
+elapsed time outside recorded calls as unattributed.
+
+The [session tabs](../apps/web/src/client/trace/records.svelte) keep
+their selection in the URL, for example `#/session?tab=tools`. Turns
+lists each run, Tools lists calls, and Events lists log rows,
+including tool starts, ends and reverts. Context shows token counts
+per request, including cache reads and writes. Only the current
+session shows the last request's context breakdown when available.
+Search and sort apply to the open table. Select a call to inspect it;
+Esc closes its details.
+
+In the standalone dashboard,
+[Events](../packages/observability/src/raw-events.ts) searches stored
+JSON, for example `type:tool_end tool:read` or
+`json:arguments.path=README.md`. Open a row's JSON to see its masked
+payload. [Context](../packages/app/src/dashboard-context.ts) shows
+available model and reasoning settings, the context snapshot and a
+masked preview of the first user prompt. The
+[log service](../packages/observability/src/index.ts) keeps up to 16
+masked initial system prompt previews in memory, 8,000 characters
+each. These previews are not written to the database.
+
+On the Trace tab:
+
+- Prompts appear newest first. Each is a block of runs. A run is one
   `turn_id`: a row for the turn, then its model requests and tool
   calls as bars on one time axis, in start order. A turn rewound and
   sent again is a second run of the same prompt. A steering message
@@ -183,26 +261,34 @@ its trace, and each failure on the tools page to its span.
   selecting it shows the command, exit code and output. A failed check
   is red like a failed tool; an aborted one is not. A run whose
   changes were undone, or that was rewound, is labelled in its row.
+- Click a run heading to expand or collapse it. `a` toggles all runs.
+  Search, Type and Sort use the same
+  [filters and ordering](../packages/view/src/trace-explorer.svelte.ts)
+  as the terminal.
 - A failed span is red with a `✗`. `f` (or the checkbox) shows failed
-  spans only; `n` selects the next failed span, wrapping.
+  spans only; `n` selects the next matching failure, wrapping.
 - Selecting a span shows its start, time, exit code, model, stop
   reason, tokens, cost, error text, arguments and output, read from
   `payload_json`. Tool arguments use JSON syntax highlighting. The
-  reply text is not in the log (see above), so a request shows its
-  record, not its text. `Esc` clears the selection.
+  dashboard
+  [matches visible responses](../packages/app/src/dashboard-response.ts)
+  against the current or saved transcript. Missing, ambiguous and
+  rewound responses are omitted. `Esc` clears the selection.
 - A tool call with a `tool_start` and no `tool_end` is drawn open: it
   is running, or never finished.
-- Live: the page re-reads the trace when the terminal pushes a change
-  over `/events` (at most every 0.4 s), so spans appear as tool calls
-  end. `p` pauses and resumes; paused, the page reads nothing.
-- Nesting: a span has `child_sessions`, always empty now. Events carry
-  no link between sessions, so agents started by a spawn call will
-  nest once that link exists.
+- Live: the page refreshes on changes from `/events`, at most once
+  every 0.4 s, even while a reply streams continuously. Tool calls
+  appear as they start. `p` pauses and resumes updates.
+- Calls inside a codemode script appear beneath their parent. The log
+  records their names, timing and results (success or failure), not
+  their arguments or returned content. The dashboard links agent
+  sessions under the call that started them when history identifies
+  it.
 
-Routes, both behind the token like `/api/usage`:
-`GET /api/trace?session=` and `GET /api/trace/span?session=&id=`
-(without `session`, the current one). The trace has no payloads; a
-span fetch returns one. A trace reads at most 5,000 events, newest
-kept. Sources: [trace.ts](../packages/observability/src/trace.ts),
+Authenticated routes: `GET /api/trace?session=` and
+`GET /api/trace/span?session=&id=` (without `session`, the current
+one). The trace has no payloads; a span fetch returns one. A trace
+reads at most 5,000 events, newest kept. Sources:
+[trace.ts](../packages/observability/src/trace.ts),
 [trace.ts](../apps/web/src/routes/trace.ts),
 [trace-page.svelte](../apps/web/src/client/trace/page.svelte).

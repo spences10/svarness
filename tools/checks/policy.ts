@@ -387,6 +387,11 @@ export const effect_exempt: readonly {
 		reason: 'reloads usage when the conversation changes',
 	},
 	{
+		path: 'apps/web/src/client/observability/page.svelte',
+		reason:
+			'keeps the last report visible while the dashboard refreshes it over HTTP',
+	},
+	{
 		path: 'apps/web/src/client/trace/page.svelte',
 		reason:
 			'reads the trace over the network when the conversation changes, and the selected span when it is chosen',

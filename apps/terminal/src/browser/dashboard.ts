@@ -1,0 +1,167 @@
+import { run_command } from '@svarness/app/commands/run';
+import { bind_dashboard } from '@svarness/app/dashboard';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_test_session } from '@svarness/app/test/session';
+import { start_dashboard } from '@svarness/web/dashboard';
+import assert from 'node:assert/strict';
+import { chromium, type Page } from 'playwright';
+
+// No twin launcher: a dependency on /web would fail here.
+const finish = Promise.withResolvers<void>();
+
+const { chat, stores, session, close } = open_test_session(
+	{
+		async reply() {
+			await finish.promise;
+		},
+	},
+	() => false,
+);
+
+const { services } = session;
+const settings = new Settings();
+const opened: string[] = [];
+
+services.open_url = async (url) => {
+	opened.push(url);
+
+	return true;
+};
+
+const stop = bind_dashboard(chat, services, stores, (readers) =>
+	start_dashboard(readers, settings),
+);
+
+const command = () =>
+	run_command('/observability', chat, settings, services);
+
+const where = {
+	session_id: services.current_session(),
+	workspace: services.workspace,
+};
+
+async function verify_read_only(page: Page) {
+	await command();
+	const base = opened[0];
+	assert.match(base, /\/#token=[a-f0-9]{64}$/);
+	const api = new URL('/api/trace', base);
+	assert.equal((await fetch(api)).status, 401);
+	await page.goto(base);
+	await page
+		.getByRole('heading', { name: 'Observability' })
+		.waitFor();
+	assert.ok(!page.url().includes('token'));
+	assert.equal((await page.request.get(api.href)).status(), 200);
+
+	for (const path of [
+		'/action',
+		'/api/history',
+		'/api/files',
+		'/api/usage',
+		'/ext/unknown',
+	]) {
+		const url = new URL(path, base).href;
+		assert.equal((await page.request.get(url)).status(), 404);
+	}
+
+	assert.equal(
+		(await page.request.post(new URL('/action', base).href)).status(),
+		405,
+	);
+
+	return base;
+}
+
+try {
+	await using browser = await chromium.launch();
+
+	const page = await browser.newPage({
+		viewport: { width: 1440, height: 900 },
+	});
+
+	page.setDefaultTimeout(8000);
+	page.setDefaultNavigationTimeout(30000);
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const base = await verify_read_only(page);
+	const reply = chat.send('Inspect this session');
+	await command();
+	assert.equal(opened[1], base + '#/session');
+	await page.goto('about:blank');
+	await page.goto(opened[1]);
+	await page
+		.getByText(/Nothing is recorded for this session/)
+		.waitFor();
+	const call = { name: 'read', call_id: 'a' };
+	const started_at = Date.now();
+	stores.observability.record(where, 0, {
+		type: 'tool_start',
+		...call,
+	});
+	const timeline = page.locator('.trace-prompt');
+	await timeline.getByText('read', { exact: true }).waitFor();
+	await page.keyboard.press('p');
+	await page.getByText(/Paused:/).waitFor();
+	stores.observability.record(where, 0, {
+		type: 'tool_end',
+		...call,
+		started_at,
+		ended_at: Date.now(),
+		result_bytes: 5,
+		is_error: true,
+		detail: {
+			arguments: '{"path":"report.txt"}',
+			output: 'missing file',
+		},
+	});
+	await page.keyboard.press('p');
+	await timeline.locator('.failed').first().waitFor();
+	await page.getByRole('tab', { name: /Events/ }).click();
+	await page
+		.getByRole('searchbox')
+		.fill('json:arguments.path=report.txt');
+	const table = page.getByRole('table');
+	await table.getByText('tool_end').waitFor();
+	await table.getByText('tool_start').waitFor({ state: 'hidden' });
+	await table.getByText(/JSON #/).click();
+	await page
+		.getByRole('dialog')
+		.getByText(/report.txt/)
+		.first()
+		.waitFor();
+	await page.keyboard.press('Escape');
+	await page.getByRole('tab', { name: /Context/ }).click();
+	await page.getByText(/First user prompt/).click();
+	await page
+		.locator('pre')
+		.getByText(/Inspect this session/)
+		.waitFor();
+	assert.equal(chat.phase, 'replying');
+	finish.resolve();
+	await reply;
+	await page
+		.getByRole('link', { name: 'Observability', exact: true })
+		.first()
+		.click();
+	await page
+		.getByRole('link', { name: 'Sessions', exact: true })
+		.first()
+		.click();
+	await page
+		.getByText(where.session_id.slice(0, 8), { exact: true })
+		.first()
+		.waitFor();
+	services.rename_session('Sample run');
+	await page.getByRole('link', { name: 'Sample run' }).waitFor();
+	const search = page.getByRole('searchbox');
+	await search.fill('sample');
+	await search.press('Enter');
+	await page.waitForURL(/q=sample/);
+	await page.getByRole('link', { name: 'Sample run' }).click();
+	await page.getByRole('heading', { name: /Sample run/ }).waitFor();
+	assert.deepEqual(errors, []);
+} finally {
+	finish.resolve();
+	stop();
+	close();
+}

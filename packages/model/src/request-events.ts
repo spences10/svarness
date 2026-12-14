@@ -4,6 +4,7 @@ import type {
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
 import type { ReplyEvent, RequestRecord } from '@svarness/core';
+import * as v from 'valibot';
 import { workspace_input } from './tools/workspace.ts';
 
 type RequestEvent = { type: 'request' } & RequestRecord;
@@ -32,6 +33,10 @@ export const finished_request = (
 	type: 'request',
 	provider: reply.provider,
 	model: reply.model,
+	...(v.is(v.string(), reply.responseModel) &&
+		reply.responseModel && {
+			response_model: reply.responseModel,
+		}),
 	started_at,
 	ended_at: Date.now(),
 	stop_reason: reply.stopReason,

@@ -6,6 +6,7 @@ import {
 	splash_choices,
 	themes,
 } from '@svarness/view';
+import { widget_widths } from '../widgets/pins.ts';
 
 export const theme_field = (palettes = themes) =>
 	({
@@ -21,6 +22,16 @@ export const theme_field = (palettes = themes) =>
 
 export const display_fields = [
 	activity_field,
+	{
+		key: 'widget_width',
+		label: 'Widget width',
+		hint: 'Preferred width of the terminal column for pinned widgets and the live trace. It shrinks to leave room for chat.',
+		kind: 'choice',
+		options: widget_widths.map((width) => ({
+			value: String(width),
+			label: width + ' cols',
+		})),
+	},
 	reduce_motion_field,
 	{
 		key: 'splash',

@@ -154,14 +154,10 @@ function dispatch(
 	if (extra) return run_extra(call, extra, signal, on_tool);
 
 	if (tools)
-		return run_tool(
-			tools,
-			call,
-			signal,
-			on_tool,
-			context,
-			scriptable(extra_tools ?? []),
-		);
+		return run_tool(tools, call, signal, on_tool, context, {
+			extra_tools: scriptable(extra_tools ?? []),
+			trace_script: input.trace_script,
+		});
 
 	return tool_result(call, 'No workspace tools available.', true);
 }

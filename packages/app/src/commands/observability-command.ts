@@ -2,10 +2,12 @@ import {
 	is_observability_range,
 	observability_range,
 	observability_ranges,
+	type Conversation,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
 	type ObservabilityTools,
 } from '@svarness/core';
+import type { NoticeContent, NoticePart } from '@svarness/view';
 import {
 	ago,
 	compact,
@@ -24,7 +26,6 @@ import {
 	trace_hash,
 	wrap_pieces,
 } from '@svarness/view';
-import type { NoticeContent, NoticePart } from '@svarness/view';
 import type { AppServices } from '../services.ts';
 import { clip_label } from '../status.ts';
 import { string_width } from '../string-width.ts';
@@ -32,10 +33,16 @@ import type { Choice } from './commands.ts';
 
 export type ObservabilityServices = Pick<
 	AppServices,
-	'observability' | 'web_url'
+	'observability' | 'dashboard_url'
 >;
 
-const range_usage = `Usage: /observability [${observability_ranges.join('|')}]`;
+const report_options = [
+	'tui',
+	'trace',
+	...observability_ranges,
+] as const;
+
+const range_usage = `Usage: /observability [${report_options.join('|')}]`;
 const tools_shown = 5;
 const failures_shown = 5;
 const traces_shown = 3;
@@ -93,13 +100,16 @@ export function range_completion(draft: string) {
 	if (!match) return undefined;
 	const query = match[1];
 
-	const options: Choice[] = observability_ranges
-		.filter((name) => name.startsWith(query) && name !== query)
-		.map((name) => ({
-			id: name,
-			label: name,
-			description: observability_range_labels[name],
-		}));
+	const options: Choice[] = report_options.flatMap((name) => {
+		if (!name.startsWith(query) || name === query) return [];
+
+		const description =
+			name === 'tui' || name === 'trace'
+				? 'Follow this session in the terminal'
+				: observability_range_labels[name];
+
+		return [{ id: name, label: name, description }];
+	});
 
 	return options.length
 		? { query, options, title: '/observability' }
@@ -173,7 +183,7 @@ function tools_table(
 	if (more)
 		table.push([
 			{
-				text: `+${more} more → Tools in browser twin`,
+				text: `+${more} more → Tools in dashboard`,
 				href: tools_url,
 			},
 		]);
@@ -181,13 +191,16 @@ function tools_table(
 	return table;
 }
 
-function twin_links(
+function dashboard_links(
 	base: string | undefined,
 	range: ObservabilityRangeName,
 	tools_url: string | undefined,
 	failures: ObservabilityTools['failures'],
 ): NoticePart[] {
-	if (!base) return report_row('Browser twin: /web starts it.');
+	if (!base)
+		return report_row(
+			'Live trace: /observability tui · Browser: /observability',
+		);
 
 	const ids = [...new Set(failures.map((f) => f.session_id))].slice(
 		0,
@@ -195,7 +208,9 @@ function twin_links(
 	);
 
 	return [
-		{ text: 'Browser twin: ', role: 'heading' },
+		{ text: 'Dashboard: ', role: 'heading' },
+		{ text: 'Live trace', href: base + trace_hash({}) },
+		{ text: ' · ' },
 		{
 			text: 'Overview',
 			href: base + observability_hash({ view: 'overview', range }),
@@ -245,6 +260,39 @@ function overview_lines({
 	return lines;
 }
 
+export async function observability_command(
+	services: AppServices | undefined,
+	args: string,
+	phase: Conversation['phase'],
+) {
+	if (!services) throw new Error('Observability unavailable.');
+
+	if (args === 'trace' || args === 'tui')
+		return { kind: 'trace' } as const;
+
+	if (!args) {
+		if (!services.dashboard)
+			throw new Error('The observability dashboard is unavailable.');
+		const base = await services.dashboard();
+		const url = phase === 'idle' ? base : base + trace_hash({});
+		const opened = await services.open_url(url).catch(() => false);
+
+		const label = opened
+			? 'Opened observability'
+			: 'Open observability in your browser';
+
+		return {
+			kind: 'message',
+			text: `${label} · ${url}\nPrivate link · closes when you exit. Terminal trace: /observability tui`,
+		} as const;
+	}
+
+	return {
+		kind: 'message',
+		text: observability_notice(services, args),
+	} as const;
+}
+
 export function observability_notice(
 	services: ObservabilityServices,
 	args: string,
@@ -264,7 +312,7 @@ export function observability_notice(
 
 	const overview = reports.overview(range);
 	const { totals: t } = overview;
-	const base = services.web_url?.();
+	const base = services.dashboard_url?.();
 
 	const tools_url =
 		base &&
@@ -279,14 +327,14 @@ export function observability_notice(
 		return [
 			header,
 			report_row(observability_empty),
-			twin_links(base, range_name, tools_url, []),
+			dashboard_links(base, range_name, tools_url, []),
 		];
 	const { tools, failures } = reports.tools(range);
 
 	return [
 		header,
 		...overview_lines(overview),
-		twin_links(base, range_name, tools_url, failures),
+		dashboard_links(base, range_name, tools_url, failures),
 		report_row('Tools, failing first', 'heading'),
 		...tools_table(tools, tools_url),
 		report_row(failures_title, 'heading'),

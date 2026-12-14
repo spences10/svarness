@@ -1,28 +1,28 @@
 <script lang="ts">
-	import type { TracePrompt, TraceRun } from '@svarness/core';
+	import type { TraceRun } from '@svarness/core';
 	import {
+		clock_text,
 		compact,
 		money,
-		trace_hash,
+		span_time_text,
 		trace_rerun_text,
 		trace_rewound_text,
 		trace_undone_text,
+		type TraceExplorer,
+		type VisiblePrompt,
 	} from '@svarness/view';
-	import { time_bar, clock_text, span_time_text } from './model.ts';
+	import TraceWaterfall from '../primitives/trace-waterfall.svelte';
 
-	// One prompt: each run as a row for the turn, then its model requests
-	// and tool calls on the prompt's own time axis.
 	let {
 		prompt,
 		session,
 		selected,
-		failures_only,
+		view,
 	}: {
-		prompt: TracePrompt;
-		// The address's session: the link keeps the address as it is.
+		prompt: VisiblePrompt;
 		session: string | undefined;
 		selected: number | undefined;
-		failures_only: boolean;
+		view: TraceExplorer;
 	} = $props();
 
 	const reverted_text = {
@@ -30,19 +30,10 @@
 		rewind: trace_rewound_text,
 	};
 
-	// What to say about a run: how it was taken back, and that it ran again.
 	const notes = (reverted: TraceRun['reverted'], again: boolean) =>
 		[reverted && reverted_text[reverted], again && trace_rerun_text]
 			.filter(Boolean)
 			.join(' · ');
-
-	const from = $derived(
-		Math.min(...prompt.runs.map((run) => run.started_at)),
-	);
-
-	const to = $derived(
-		Math.max(...prompt.runs.map((run) => run.ended_at)),
-	);
 </script>
 
 <section
@@ -52,79 +43,56 @@
 	<h2>
 		Prompt {prompt.ordinal + 1}
 		<span class="muted"
-			>{clock_text(from)} · {span_time_text(to - from)}</span
+			>{clock_text(prompt.from)} · {span_time_text(
+				prompt.to - prompt.from,
+			)}</span
 		>
 	</h2>
-	{#each prompt.runs as run, index (run.turn_id)}
-		{@const whole = time_bar(run.started_at, run.ended_at, from, to)}
-		<div class="trace-run">
-			<p class="trace-run-head">
-				<strong>Turn</strong>
-				<span class="muted">
-					{run.requests} requests · {run.tools} tool calls
-				</span>
-				{#if run.failures}<span class="danger"
+	{#each prompt.runs as run (run.turn_id)}
+		{@const open = view.open(run, selected)}
+		{@const note = notes(run.reverted, run.number > 1)}
+		<details class="trace-run" {open}>
+			<summary
+				class="trace-run-head"
+				onclick={(event) => {
+					event.preventDefault();
+					view.set_open(run, !open);
+				}}
+			>
+				<strong>{open ? '▾' : '▸'} Run {run.number}</strong>
+				{#if run.failures}<span class="trace-badge danger"
 						>{run.failures} failed</span
 					>{/if}
-				<span class="muted">
-					{compact(run.input_tokens)} in · {compact(
+				{#if run.interrupted}<span class="trace-badge warning"
+						>Interrupted</span
+					>{/if}
+				{#if run.unfinished}<span class="trace-badge muted"
+						>No end event</span
+					>{/if}
+				{#if note}<span class="warning">{note}</span>{/if}
+				<span class="muted"
+					>{run.requests} requests · {run.tools} tool calls</span
+				>
+				<span class="muted"
+					>{compact(run.input_tokens)} in · {compact(
 						run.output_tokens,
-					)} out{run.cost_usd ? ` · ${money(run.cost_usd)}` : ''}
-				</span>
-				{#if notes(run.reverted, prompt.runs.length > 1 && index > 0)}
-					<span class="warning"
-						>{notes(
-							run.reverted,
-							prompt.runs.length > 1 && index > 0,
-						)}</span
-					>
-				{/if}
-			</p>
-			<div class="trace-track turn" aria-hidden="true">
-				<span
-					class="trace-bar"
-					style:left="{whole.left}%"
-					style:width="{whole.width}%"
-				></span>
-			</div>
-			<ul class="trace-spans">
-				{#each run.spans as span (span.id)}
-					{#if !failures_only || span.failed}
-						{@const place = time_bar(
-							span.started_at,
-							span.ended_at,
-							from,
-							to,
-						)}
-						<li>
-							<a
-								class="trace-span {span.kind}"
-								class:failed={span.failed}
-								class:selected={span.id === selected}
-								href={trace_hash({ session, span: span.id })}
-								aria-current={span.id === selected
-									? 'true'
-									: undefined}
-							>
-								<span class="trace-name">
-									{span.failed ? '✗ ' : ''}{span.name}
-								</span>
-								<span class="trace-track">
-									<span
-										class="trace-bar"
-										class:open={span.ended_at === null}
-										style:left="{place.left}%"
-										style:width="{place.width}%"
-									></span>
-								</span>
-								<span class="trace-time muted"
-									>{span_time_text(span.duration_ms)}</span
-								>
-							</a>
-						</li>
-					{/if}
-				{/each}
-			</ul>
-		</div>
+					)} out{run.cost_usd
+						? ` · ${money(run.cost_usd)}`
+						: ''}</span
+				>
+				<span class="trace-elapsed"
+					>{span_time_text(run.ended_at - run.started_at)} elapsed</span
+				>
+			</summary>
+			{#if open}
+				<TraceWaterfall
+					{prompt}
+					{run}
+					{session}
+					{selected}
+					by_cost={view.order === 'cost'}
+				/>
+			{/if}
+		</details>
 	{/each}
 </section>

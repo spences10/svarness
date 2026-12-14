@@ -4,7 +4,6 @@
 		type UsageSummary,
 		agent_usage_text,
 		compact,
-		meter_text,
 		money,
 		observability_title,
 		scope_label,
@@ -14,6 +13,7 @@
 		usage_unavailable,
 	} from '@svarness/view';
 	import { get_app } from './context.ts';
+	import ContextParts from './primitives/context-parts.svelte';
 	import ToolBars from './tool-bars.svelte';
 
 	const app = get_app();
@@ -51,37 +51,7 @@
 	<h1>Usage</h1>
 	<p><a href="#/observability">{observability_title}</a></p>
 	{#if failed}<p class="danger">{usage_unavailable}</p>{/if}
-	{#if context}
-		<section class="card">
-			<h2>Context</h2>
-			<p class="muted">
-				{context.window
-					? meter_text({
-							used: context.used,
-							window: context.window,
-							percent: Math.round(
-								(context.used / context.window) * 100,
-							),
-							warn: false,
-						})
-					: `${compact(context.used)} tokens`} at the last request. The
-				breakdown scales the estimate ({compact(context.estimated)}
-				tokens) to the actual input count.
-			</p>
-			<ul class="context-parts">
-				{#each context.parts as part (part.label)}
-					<li>
-						<span class="amount">{compact(part.tokens)}</span>
-						<span
-							class="share"
-							style:width="{(part.tokens / context.used) * 12}rem"
-						></span>
-						<span class="label">{part.label}</span>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+	{#if context}<ContextParts {context} />{/if}
 	{#each scopes as scope (scope)}
 		{@const usage = data[scope]}
 		<section class="card">

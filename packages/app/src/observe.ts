@@ -18,20 +18,22 @@ export const known_secrets = (
 	...stored_mcp_tokens(access.auth_path),
 ];
 
-// Masks what the observability log stores: the log is kept on disk, so
-// likely secrets and the stored keys are left out of it. The model still
-// reads tool output as it is. The
-// stored keys are read afresh at each call; the offline demo has none.
-export const log_redactor =
-	(
-		live: typeof import('@svarness/model') | undefined,
-		access: Pick<ModelAccess, 'auth_path'> | undefined,
-	): Redact =>
-	(text) =>
-		redact_text(
-			text,
-			live && access ? known_secrets(live, access) : [],
-		).text;
+// Read credentials afresh per operation, not per log field. The snapshot
+// stays local to one write or search. The offline demo has no keys.
+export function log_redactor(
+	live: typeof import('@svarness/model') | undefined,
+	access: Pick<ModelAccess, 'auth_path'> | undefined,
+): Redact {
+	function snapshot() {
+		const keys = live && access ? known_secrets(live, access) : [];
+
+		return (text: string) => redact_text(text, keys).text;
+	}
+
+	return Object.assign((text: string) => snapshot()(text), {
+		snapshot,
+	});
+}
 
 // Drops events past the retention limits. Best effort, like the context
 // sidecar's purge.

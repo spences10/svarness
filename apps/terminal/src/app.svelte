@@ -29,10 +29,7 @@
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { completion_at } from '@svarness/app/watch-completion';
-	import {
-		newest_in_reply,
-		pin_layout,
-	} from '@svarness/app/widgets/pins';
+	import { newest_in_reply } from '@svarness/app/widgets/pins';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import {
 		output_key,
@@ -67,12 +64,12 @@
 	import SettingsPanel from './settings/panel.svelte';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import ThemeSelector from './theme-selector.svelte';
+	import TracePanel from './trace/panel.svelte';
 	import JumpPill from './transcript/jump-pill.svelte';
 	import { use_links } from './transcript/links.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
 	import Transcript from './transcript/transcript.svelte';
-	import PinnedColumn from './widgets/pinned-column.svelte';
-	import PinnedStrip from './widgets/pinned-strip.svelte';
+	import Pins from './widgets/pins.svelte';
 
 	let {
 		conversation: chat,
@@ -180,9 +177,8 @@
 	const dimensions = provide_dimensions();
 	const pinned = $derived(chat.pinned);
 
-	const pins_beside = $derived(
-		pin_layout(dimensions.width) === 'column',
-	);
+	let trace_pinned = $state(false);
+	const has_pins = $derived(trace_pinned || pinned.length > 0);
 
 	function unpin(id: number) {
 		chat.unwatch(id);
@@ -320,7 +316,7 @@
 			ready,
 			idle,
 			draft: composer.draft,
-			pins: pinned.length > 0,
+			pins: has_pins,
 		});
 
 		if (action === 'pass') return;
@@ -331,6 +327,7 @@
 		else if (action === 'thinking') thinking_open = !thinking_open;
 		else if (action === 'pin')
 			chat.pin(newest_in_reply(chat.widgets));
+		else if (action === 'unpin' && trace_pinned) trace_pinned = false;
 		else if (action === 'unpin') unpin(pinned[pinned.length - 1].id);
 		else if (action === 'stop') chat.stop();
 		else if (action === 'escape') {
@@ -356,7 +353,15 @@
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
 		<Header {theme} label={header_label(models, settings, mode)} />
-		<box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1}>
+		<Pins
+			widgets={pinned}
+			preferred={Number(settings.widget_width)}
+			{theme}
+			{services}
+			bind:trace={trace_pinned}
+			onopen={() => show('trace')}
+			onclose={unpin}
+		>
 			<scrollbox
 				onMouse={links}
 				flexGrow={1}
@@ -372,7 +377,6 @@
 					{theme}
 					{welcome}
 					{thinking_open}
-					width={dimensions.width - 4}
 					{settings}
 				/>
 				<NoticeBox
@@ -383,33 +387,18 @@
 					error={shown.error}
 				/>
 			</scrollbox>
-			{#if pins_beside && pinned.length}
-				<PinnedColumn widgets={pinned} {theme} onclose={unpin} />
-			{/if}
-		</box>
-		{#if !pins_beside && pinned.length}
-			<PinnedStrip widgets={pinned} {theme} onclose={unpin} />
-		{/if}
+		</Pins>
 		<JumpPill {theme} {scroll} />
 		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
-			{#if composer.completions.commands}
+			{#if composer.completions.commands || composer.completions.watching}
+				{@const args = composer.completions.watching}
 				<CommandPicker
-					title="Commands"
-					options={listed}
-					query={composer.draft}
+					title={args ? (args.title ?? '/watch') : 'Commands'}
+					options={args?.options ?? listed}
+					query={args?.query ?? composer.draft}
 					theme={framed}
-					onchoose={choose}
-					oncomplete={(o) => composer.complete_command(o)}
-					onclose={composer.dismiss_picker}
-				/>
-			{:else if composer.completions.watching}
-				<CommandPicker
-					title={composer.completions.watching.title ?? '/watch'}
-					options={composer.completions.watching.options}
-					query={composer.completions.watching.query}
-					theme={framed}
-					onchoose={(o) => composer.complete_watch(o)}
-					oncomplete={(o) => composer.complete_watch(o)}
+					onchoose={args ? composer.complete_command : choose}
+					oncomplete={composer.complete_command}
 					onclose={composer.dismiss_picker}
 				/>
 			{:else if composer.completions.mention && services}
@@ -457,7 +446,7 @@
 			{agents}
 			messages={shown.messages}
 			clipboard_notice={clipboard.notice}
-			hint={composer.keys(idle, pinned.length > 0)}
+			hint={composer.keys(idle, has_pins)}
 		/>
 	</box>
 	{#if panel || agents.picking}
@@ -499,6 +488,14 @@
 					initial={pick.settings_focus}
 					onpick={(key) => pick.from_settings(key)}
 					onclose={() => pick.close_settings()}
+				/>
+			{:else if panel === 'trace'}
+				<TracePanel
+					bind:pinned={trace_pinned}
+					{services}
+					{theme}
+					phase={chat.phase}
+					onclose={panel_closed}
 				/>
 			{:else if panel === 'rewind'}
 				<RewindPanel

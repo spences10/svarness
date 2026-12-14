@@ -214,6 +214,18 @@ function image_checked(
 	};
 }
 
+// Text and thinking from separate hops stay in separate paragraphs.
+function reply_streams(
+	on_event: Parameters<ChatModel['reply']>[0]['on_event'],
+) {
+	return {
+		text: paragraphs((delta) => on_event({ type: 'text', delta })),
+		thinking: paragraphs((delta) =>
+			on_event({ type: 'thinking', delta }),
+		),
+	};
+}
+
 export function bind_model(
 	transport: Request,
 	tools?: WorkspaceTools,
@@ -273,6 +285,7 @@ export function bind_model(
 			const parts = reply_parts(input, app, loaded);
 
 			const prompt = system_prompt(parts);
+			input.on_prompt?.(prompt);
 			view.record({ parts, tools: offered, agent: loaded });
 
 			const hops: Message[] = [];
@@ -280,14 +293,7 @@ export function bind_model(
 			// Reuse the exact prefix across hops.
 			let base: Message[] | undefined;
 
-			// Text and thinking from separate hops stay in separate paragraphs.
-			const text = paragraphs((delta) =>
-				on_event({ type: 'text', delta }),
-			);
-
-			const thinking = paragraphs((delta) =>
-				on_event({ type: 'thinking', delta }),
-			);
+			const { text, thinking } = reply_streams(on_event);
 
 			for (;;) {
 				const started_at = Date.now();

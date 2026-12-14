@@ -33,6 +33,57 @@ export function match_expression(query: string) {
 const per_session = 2;
 const excerpt_words = 24;
 
+// No reply, image, summary or thinking text leaves these queries.
+function prompt_reader(db: Database) {
+	const first_prompt = db.prepare<
+		{ text: string },
+		[string, string]
+	>(`
+		SELECT m.text FROM turns t JOIN messages m ON m.turn_id = t.id
+		WHERE t.workspace = ? AND t.session_id = ? AND m.role = 'user'
+		ORDER BY t.ordinal, m.ordinal LIMIT 1`);
+
+	const compacted = db.prepare<
+		{ tokens_after: number; created_at: number },
+		[string, string]
+	>(`
+		SELECT json_extract(m.parts_json, '$.compaction.tokens_after') AS tokens_after,
+			json_extract(m.parts_json, '$.compaction.created_at') AS created_at
+		FROM turns t JOIN messages m ON m.turn_id = t.id
+		WHERE t.workspace = ? AND t.session_id = ? AND m.role = 'user'
+			AND m.parts_json IS NOT NULL AND created_at IS NOT NULL
+		ORDER BY t.ordinal DESC, m.ordinal DESC LIMIT 1`);
+
+	// A user's own prompts: an agent's task is not one.
+	const prompts = db.prepare<
+		{ text: string },
+		[string, string, number]
+	>(`SELECT m.text FROM messages m
+		JOIN turns t ON t.id = m.turn_id
+		JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
+		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
+			AND s.agent_of IS NULL
+		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
+		LIMIT ?`);
+
+	return {
+		prompt_context: (workspace: string, id: string) => ({
+			prompt: first_prompt.get(workspace, id)?.text,
+			compaction: compacted.get(workspace, id) ?? undefined,
+		}),
+		// Oldest first, from sessions other than `except_session`.
+		user_prompts: (
+			workspace: string,
+			except_session: string,
+			limit = 200,
+		) =>
+			prompts
+				.all(workspace, except_session, limit)
+				.map((row) => row.text)
+				.reverse(),
+	};
+}
+
 // Finds messages by their words, best match first, in one workspace.
 export function open_search(db: Database) {
 	const find = db.prepare<
@@ -56,18 +107,6 @@ export function open_search(db: Database) {
 		FROM sessions WHERE workspace = ? AND agent_of IS NULL
 		ORDER BY updated DESC, rowid DESC LIMIT 100`);
 
-	// A user's own prompts: an agent's task is not one.
-	const prompts = db.prepare<
-		{ text: string },
-		[string, string, number]
-	>(`SELECT m.text FROM messages m
-		JOIN turns t ON t.id = m.turn_id
-		JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
-		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
-			AND s.agent_of IS NULL
-		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
-		LIMIT ?`);
-
 	const titled = db.prepare<
 		SessionSummary,
 		[string, string, string, string]
@@ -84,16 +123,22 @@ export function open_search(db: Database) {
 
 	return {
 		recent: (workspace: string) => latest.all(workspace),
-		// Oldest first, from sessions other than `except_session`.
-		user_prompts: (
+		...prompt_reader(db),
+		// A single saved reply, never thinking or other message parts.
+		assistant_text: (
 			workspace: string,
-			except_session: string,
-			limit: number,
-		) =>
-			prompts
-				.all(workspace, except_session, limit)
-				.map((row) => row.text)
-				.reverse(),
+			session: string,
+			turn: number,
+		) => {
+			const rows = db
+				.prepare<{ text: string }>(`
+				SELECT m.text FROM turns t JOIN messages m ON m.turn_id = t.id
+				WHERE t.workspace = ? AND t.session_id = ? AND t.ordinal = ?
+				AND m.role = 'assistant' LIMIT 2`)
+				.all(workspace, session, turn);
+
+			return rows.length === 1 ? rows[0].text : undefined;
+		},
 		// Sessions whose title or any message matches, newest first.
 		sessions: (workspace: string, needle: string) =>
 			titled.all(

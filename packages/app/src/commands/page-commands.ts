@@ -41,6 +41,7 @@ export type PageChoice = Pick<
 
 // What running a command gave the page.
 export type PageOutcome =
+	| { kind: 'trace' }
 	| { kind: 'message'; notice: NoticeLine[] }
 	// It changes the conversation and a reply is running: it runs after.
 	| { kind: 'queued' }
@@ -134,6 +135,8 @@ export async function run_page_command(
 		services,
 		models,
 	);
+
+	if (result.kind === 'trace') return { kind: 'trace' };
 
 	if (result.kind === 'message')
 		return { kind: 'message', notice: notice_parts(result.text) };

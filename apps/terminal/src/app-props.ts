@@ -16,6 +16,7 @@ export type AppPanel =
 	| 'help'
 	| 'settings'
 	| 'rewind'
+	| 'trace'
 	| 'login'
 	| 'pick'
 	| ExtensionPanel;

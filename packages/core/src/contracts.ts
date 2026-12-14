@@ -12,6 +12,12 @@ import type {
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
 import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type { TraceSubcall } from './workspace-contracts.ts';
+
+export type {
+	ImagePolicy,
+	WorkspaceTools,
+} from './workspace-contracts.ts';
 
 export type {
 	CommandRecord,
@@ -57,6 +63,8 @@ export type FileChange = {
 export type RequestRecord = {
 	provider?: string;
 	model?: string;
+	// The provider's concrete model ID, when returned for a requested alias.
+	response_model?: string;
 	started_at: number;
 	ended_at: number;
 	stop_reason?: string;
@@ -208,23 +216,6 @@ export type ChangeRequest =
 	| { path: string; contents: string }
 	| { path: string; old_text: string; new_text: string };
 
-export type WorkspaceTools = {
-	read: (path: string, signal: AbortSignal) => Promise<string>;
-	list: (path: string, signal: AbortSignal) => Promise<string>;
-	// `tools`: extension tools the script may call besides read and list.
-	codemode: (
-		code: string,
-		signal: AbortSignal,
-		tools?: readonly ExtraTool[],
-	) => Promise<string>;
-	// What happens to images before a request: all left out, or any over
-	// 2000 by 2000 pixels shrunk. Read at each request. Absent: sent as
-	// they are.
-	images?: () => ImagePolicy;
-};
-
-export type ImagePolicy = { block: boolean; resize: boolean };
-
 export type WorkspaceWriter = {
 	// Where a model-supplied path points: `path` to pass to the methods below
 	// (workspace-relative inside the workspace, absolute outside it).
@@ -278,7 +269,12 @@ export type ContextStore = {
 export type ReplyEvent =
 	| { type: 'text'; delta: string }
 	| { type: 'thinking'; delta: string }
-	| { type: 'tool_start'; call_id: string; name: string }
+	| {
+			type: 'tool_start';
+			call_id: string;
+			name: string;
+			parent_call_id?: string;
+	  }
 	// A skill load replaces the read of its SKILL.md.
 	| { type: 'skill'; name: string }
 	| { type: 'read'; path: string; failed: boolean }
@@ -286,6 +282,8 @@ export type ReplyEvent =
 	| ({ type: 'request' } & RequestRecord);
 
 export type ReplyInput = {
+	// The assembled system prompt, before the first request of a reply.
+	on_prompt?: (prompt: string) => void;
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
@@ -310,6 +308,8 @@ export type ReplyInput = {
 	extra_tools?: readonly ExtraTool[];
 	// What extensions do before and after every tool call. Absent: nothing.
 	hooks?: ToolHooks;
+	// Nested calls are trace-only, separate from on_event and extension hooks.
+	trace_script?: (parent_call_id: string) => TraceSubcall;
 	// Called after each round of tool results, before the next request:
 	// user messages sent meanwhile, to append to the turn. Usually empty.
 	steer?: () => readonly SteerMessage[];

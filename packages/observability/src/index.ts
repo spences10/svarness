@@ -1,6 +1,6 @@
 import type { ReplyEvent } from '@svarness/core';
-import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';
 import { outcome_recorder } from './outcomes.ts';
 import type { Redact } from './payload.ts';
@@ -9,7 +9,6 @@ import { event_count, pruner } from './retention.ts';
 import {
 	label_writer,
 	row_writer,
-	type EvalLabel,
 	type LoggedEvent,
 	type Where,
 } from './rows.ts';
@@ -38,6 +37,8 @@ export { observe_model, type ObservedScope } from './observe.ts';
 export { max_error_chars, max_payload_chars } from './payload.ts';
 
 export { percentile } from './queries.ts';
+
+export { matched_response } from './response.ts';
 
 export type { Redact } from './payload.ts';
 
@@ -86,6 +87,83 @@ function recorded_columns(
 	}
 }
 
+// The log is best effort: a failed write must not stop the reply.
+function log_writer<T>(
+	write: (value: T) => void,
+	on_error: ObservabilityOptions['on_error'],
+) {
+	return (value: T) => {
+		try {
+			write(value);
+		} catch (error) {
+			on_error?.(
+				error instanceof Error ? error.message : String(error),
+			);
+		}
+	};
+}
+
+// Keep only masked previews in memory, never a copy of the system prompt in SQLite.
+// Limit memory even when many short-lived agent sessions share a store.
+export const prompt_preview_limit = 8000;
+
+function prompt_previews(redact: Redact) {
+	const previews = new Map<string, string>();
+	const capacity = 16;
+
+	return {
+		preview_prompt(session: string, prompt: string) {
+			previews.delete(session);
+
+			if (!session) return;
+
+			try {
+				const preview = redact(prompt).slice(0, prompt_preview_limit);
+
+				if (previews.size >= capacity)
+					previews.delete(previews.keys().next().value!);
+				previews.set(session, preview);
+			} catch {
+				// Missing a preview is preferable to leaking the original or blocking the model.
+			}
+		},
+		prompt_preview: (session: string) => previews.get(session),
+	};
+}
+
+// Coordinator and agent replies can interleave in the same store.
+function active_runs() {
+	const turns = new Map<
+		string,
+		{ ordinal: number; id: string; sequence: number }
+	>();
+
+	const key = (where: Where) =>
+		`${where.workspace}\0${where.session_id}`;
+
+	return {
+		next(where: Where, ordinal: number) {
+			const session = key(where);
+			let turn = turns.get(session);
+
+			if (turn?.ordinal !== ordinal) {
+				turn = { ordinal, id: crypto.randomUUID(), sequence: 0 };
+				turns.set(session, turn);
+			}
+
+			return {
+				turn_id: turn.id,
+				turn_ordinal: ordinal,
+				sequence: turn.sequence++,
+			};
+		},
+		end(where?: Where) {
+			if (where) turns.delete(key(where));
+			else turns.clear();
+		},
+	};
+}
+
 export function open_observability(
 	db: Database,
 	{
@@ -102,28 +180,23 @@ export function open_observability(
 		{ version: 4, sql: turn_span_times },
 	]);
 
-	const write_label = label_writer(db, now);
+	const listeners = new Set<(session: string) => void>();
 
-	const write = row_writer(db);
+	function changed(session: string) {
+		for (const notify of listeners) notify(session);
+	}
+
+	const write = log_writer(row_writer(db), on_error);
 	const prune = pruner(db, days, events, now);
 	let buffer: LoggedEvent[] = [];
-	// The run of the turn being recorded.
-	let turn: { key: string; id: string; sequence: number } | undefined;
 
-	// A log that cannot be written must not stop a reply.
+	const runs = active_runs();
+
 	function flush() {
 		const rows = buffer;
 		buffer = [];
 
-		if (!rows.length) return;
-
-		try {
-			write(rows);
-		} catch (error) {
-			on_error?.(
-				error instanceof Error ? error.message : String(error),
-			);
-		}
+		if (rows.length) write(rows);
 	}
 
 	const record_outcome = outcome_recorder(
@@ -136,6 +209,14 @@ export function open_observability(
 
 	return {
 		...observability_queries(db),
+		...prompt_previews(redact),
+		redact,
+		// Only trace events, not streamed text. A reader flushes buffered starts.
+		on_trace_change(notify: (session: string) => void) {
+			listeners.add(notify);
+
+			return () => listeners.delete(notify);
+		},
 		// How many events are stored.
 		event_total: () => event_count(db),
 		// Buffers the event; a finished tool call writes everything held.
@@ -143,43 +224,32 @@ export function open_observability(
 			const columns = recorded_columns(event, redact, now, on_error);
 
 			if (!columns) return;
-			const key = `${where.workspace}\0${where.session_id}\0${turn_ordinal}`;
-
-			if (turn?.key !== key)
-				turn = { key, id: crypto.randomUUID(), sequence: 0 };
 			buffer.push({
 				...where,
 				...columns,
-				turn_id: turn.id,
-				turn_ordinal,
-				sequence: turn.sequence++,
+				...runs.next(where, turn_ordinal),
 			});
 
 			if (columns.type === 'tool_end' || buffer.length >= flush_at)
 				flush();
+			changed(where.session_id);
 		},
 		flush,
-		// What became of a turn after its reply ended: the check's result, or
-		// that it was undone or rewound (see outcome_recorder).
-		record_outcome,
-		// Names the session as one attempt of an eval run. Labels are not
-		// secret: the runner writes them from its own arguments.
-		label_eval_run(eval_label: EvalLabel) {
-			try {
-				write_label(eval_label);
-			} catch (error) {
-				on_error?.(
-					error instanceof Error ? error.message : String(error),
-				);
-			}
+		// Checks and reversions update the original run.
+		record_outcome(...args: Parameters<typeof record_outcome>) {
+			record_outcome(...args);
+			changed(args[0].session_id);
 		},
+		// Names the session as one attempt of an eval run.
+		label_eval_run: log_writer(label_writer(db, now), on_error),
 		// The turn is over: write what is held, and start a new run next time.
 		// The same ordinal after a rewind is a different run.
-		end_turn() {
+		end_turn(where?: Where) {
 			flush();
-			turn = undefined;
+
+			runs.end(where);
 		},
-		...trace_reader(db, flush),
+		...trace_reader(db, flush, redact),
 		// Drops events past the age or count limit. Returns how many.
 		prune,
 	};
