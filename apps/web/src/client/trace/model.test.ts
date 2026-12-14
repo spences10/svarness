@@ -36,6 +36,7 @@ const trace = (...prompts: TraceSpan[][]): SessionTrace => ({
 	ended_at: 0,
 	failures: 0,
 	last_event: 0,
+	events: [],
 	capped: false,
 	prompts: prompts.map((spans, ordinal) => ({
 		ordinal,

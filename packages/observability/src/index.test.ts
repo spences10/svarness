@@ -185,6 +185,40 @@ test('a secret in arguments and in the result is not stored', () => {
 	expect(String(row.payload_json)).toContain('[redacted]');
 	expect(String(row.error_text)).toContain('[redacted]');
 	expect(() => payload_of(row)).not.toThrow();
+	expect(store.search_events('s1', 'sk-live-123456')).toEqual([]);
+	expect(store.search_events('s1', '[redacted]')).toEqual([1]);
+	expect(JSON.stringify(store.event('s1', 1))).not.toContain(
+		'plain-secret',
+	);
+});
+
+test('a search reads credentials once across pages and masks legacy request errors', () => {
+	let reads = 0;
+
+	const mask = Object.assign((text: string) => redact(text), {
+		snapshot: () => {
+			reads++;
+
+			return redact;
+		},
+	});
+
+	const { db, store } = open({ redact: mask });
+
+	for (let i = 0; i < 130; i++) store.record(where, 0, request());
+	store.end_turn();
+	db.prepare('UPDATE events SET payload_json = ? WHERE id = 1').run(
+		JSON.stringify({ error: 'sk-live-123456' }),
+	);
+	reads = 0;
+	expect(store.search_events('s1', 'json:error=[redacted]')).toEqual([
+		1,
+	]);
+	expect(reads).toBe(1);
+	expect(store.search_events('s1', 'sk-live-123456')).toEqual([]);
+	expect(JSON.stringify(store.event('s1', 1))).not.toContain(
+		'sk-live-123456',
+	);
 });
 
 test('a payload over the cap is cut and marked, keeping the arguments', () => {

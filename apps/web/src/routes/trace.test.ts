@@ -43,6 +43,7 @@ const trace = (session_id: string): SessionTrace => ({
 	ended_at: 250,
 	failures: 1,
 	last_event: 8,
+	events: [],
 	capped: false,
 	prompts: [
 		{

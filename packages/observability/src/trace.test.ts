@@ -78,6 +78,20 @@ function record_run(
 	store.end_turn();
 }
 
+test('an interleaved agent reply cannot split a coordinator tool call into two runs', () => {
+	const { store } = open();
+	const agent = { ...where, session_id: 'agent' };
+	store.record(where, 0, start('same', 'read'));
+	store.record(agent, 0, tool('same', 'list', 0, 20));
+	store.end_turn(agent);
+	store.record(where, 0, tool('same', 'read', 0, 45));
+	const { runs } = store.trace(where.session_id).prompts[0];
+	expect(runs).toHaveLength(1);
+	expect(runs[0].spans).toMatchObject([
+		{ name: 'read', duration_ms: 45 },
+	]);
+});
+
 test('reads a session as prompts with their spans in time order', () => {
 	const { db, store, clock } = open();
 
@@ -94,6 +108,24 @@ test('reads a session as prompts with their spans in time order', () => {
 
 	expect(trace.session_id).toBe('s1');
 	expect(trace.prompts.map((p) => p.ordinal)).toEqual([0, 1]);
+	expect(trace.events.map((event) => event.type)).toEqual([
+		'request',
+		'tool_start',
+		'tool_end',
+		'request',
+		'request',
+	]);
+	expect(trace.events[2]).toEqual({
+		id: 3,
+		ts: 1700,
+		ordinal: 0,
+		type: 'tool_end',
+		name: 'read',
+		failed: false,
+	});
+	expect(
+		span_detail(db, where.session_id, trace.events[2].id)?.output,
+	).toBe('ok');
 	const [first] = trace.prompts[0].runs;
 
 	expect(first.spans.map((s) => [s.kind, s.name])).toEqual([
@@ -309,6 +341,82 @@ test('span_detail returns the arguments, output and record of a span', () => {
 	expect(model?.input_tokens).toBe(100);
 	expect(model?.cost_usd).toBe(0.01);
 	expect(model?.output).toBeNull();
+});
+
+test('either tool event opens the same run’s pair, never a reused call ID', () => {
+	const { store, clock } = open();
+	const revision = store.revision();
+	store.record(where, 0, start('c', 'read'));
+	expect(store.revision()).toBeGreaterThan(revision);
+	expect(store.span('s1', 1)?.events).toHaveLength(1);
+	store.end_turn();
+	record_run(store, clock, 0, [
+		[10, start('c', 'read')],
+		[20, tool('c', 'read', 10, 20)],
+	]);
+	expect(store.span('s1', 1)?.events).toHaveLength(1);
+	const events = [store.event('s1', 2), store.event('s1', 3)];
+	expect(store.span('s1', 2)?.events).toEqual(events);
+	expect(store.span('s1', 3)).toMatchObject({ id: 3, events });
+	expect(store.event('another', 2)).toBeUndefined();
+});
+
+test('search combines free text, type, tool and nested JSON filters on redacted rows only', () => {
+	const { store } = open();
+	store.record(
+		where,
+		0,
+		tool('c', 'read', 0, 10, {
+			detail: {
+				arguments: '{"names":["Apple","Pear"]}',
+				output: 'Found',
+			},
+		}),
+	);
+
+	const query =
+		'found tool:READ type:end json:arguments.names.1=pear json:is_error=false';
+
+	expect(store.search_events('s1', query)).toEqual([1]);
+	expect(
+		store.search_events('s1', 'json:arguments.names.0=pear'),
+	).toEqual([]);
+	expect(store.search_events('s1', 'json:constructor')).toEqual([]);
+	expect(store.search_events('s2', query)).toEqual([]);
+	store.record_outcome(where, 0, {
+		type: 'revert',
+		kind: 'rewind',
+		files: false,
+		reverted: 0,
+		stale: 0,
+		failed: 0,
+	});
+	expect(store.search_events('s1', 'json:kind=rewind')).toEqual([2]);
+	expect(store.event('s1', 2)?.type).toBe('revert');
+	expect(store.span('s1', 2)).toBeUndefined();
+});
+
+test('a request records its responding model separately and a stopped request reports interruption', () => {
+	const { store } = open();
+	store.record(
+		where,
+		0,
+		request(0, 1, {
+			response_model: 'revision',
+			context_window: 123,
+		}),
+	);
+	store.record(
+		where,
+		0,
+		request(2, 3, { error: 'Request stopped.' }),
+	);
+	expect(store.span('s1', 1)).toMatchObject({
+		model: 'gpt',
+		response_model: 'revision',
+		context_window: 123,
+	});
+	expect(store.span('s1', 2)?.interrupted).toBe(true);
 });
 
 test('span_detail finds nothing for another session, a missing id or a corrupt payload', () => {

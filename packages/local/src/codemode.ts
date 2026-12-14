@@ -14,6 +14,8 @@ import {
 	type WorkspaceTools,
 } from '@svarness/core';
 
+type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
+
 const max_tool_calls = 16;
 const max_workers = 2;
 
@@ -140,6 +142,42 @@ const describe_global = (
 	},
 });
 
+// The sandbox aborts unawaited calls when a script exits. Never report
+// their eventual completion as work done by a later script.
+function traced_tool(
+	tool: CodemodeTool,
+	trace: NonNullable<ScriptTrace>,
+): CodemodeTool {
+	return {
+		...tool,
+		async execute(args, context) {
+			let finish: ReturnType<typeof trace>;
+
+			try {
+				if (!context.signal.aborted) finish = trace(tool.name);
+			} catch {
+				// Trace failures must not change what runs or what the script sees.
+				return tool.execute(args, context);
+			}
+
+			let failed = true;
+
+			try {
+				const value = await tool.execute(args, context);
+				failed = false;
+
+				return value;
+			} finally {
+				try {
+					if (!context.signal.aborted) finish?.(failed);
+				} catch {
+					// Never replace the tool's result or error with a trace error.
+				}
+			}
+		},
+	};
+}
+
 // The tools one script calls, and the clock that is its deadline. Past
 // the call limit or the deadline, `quota` aborts with the reason.
 function sandbox_tools(
@@ -197,6 +235,7 @@ async function execute(
 	code: string,
 	signal: AbortSignal,
 	extra: readonly ExtraTool[] = [],
+	trace?: ScriptTrace,
 ): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
 
@@ -228,7 +267,9 @@ async function execute(
 				workers--;
 			};
 		},
-		tools,
+		tools: trace
+			? tools.map((tool) => traced_tool(tool, trace))
+			: tools,
 		globals: extra.length > 0 ? [describe_global(tools)] : [],
 	});
 
@@ -288,8 +329,15 @@ export async function run_codemode(
 	code: string,
 	signal: AbortSignal,
 	tools?: readonly ExtraTool[],
+	trace?: ScriptTrace,
 ) {
-	const { output, value } = await execute(files, code, signal, tools);
+	const { output, value } = await execute(
+		files,
+		code,
+		signal,
+		tools,
+		trace,
+	);
 
 	if (value !== undefined)
 		output.push(

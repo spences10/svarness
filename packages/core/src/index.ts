@@ -198,6 +198,7 @@ export {
 export type {
 	SessionTrace,
 	TracePrompt,
+	TraceRawEvent,
 	TraceRun,
 	TraceSpan,
 	TraceSpanDetail,

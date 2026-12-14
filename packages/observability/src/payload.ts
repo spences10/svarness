@@ -1,6 +1,9 @@
 // Masks likely secrets in a string. Supplied by the app, so this package
 // does not depend on the tools that own the masking rules.
-export type Redact = (text: string) => string;
+export type Redact = ((text: string) => string) & {
+	// Read today's credentials once for a batch of strings.
+	snapshot?: () => (text: string) => string;
+};
 
 // The most characters of a stored payload, redacted and serialized.
 export const max_payload_chars = 32_000;
@@ -29,7 +32,7 @@ export function clip(text: string, max: number) {
 		: `${text.slice(0, keep)}\n[truncated ${text.length - keep} characters]`;
 }
 
-function parse_stored(text: string): StoredJson | undefined {
+export function parse_stored(text: string): StoredJson | undefined {
 	try {
 		// SAFETY: the text is JSON, and JSON.parse returns only StoredJson values.
 		return JSON.parse(text) as StoredJson;

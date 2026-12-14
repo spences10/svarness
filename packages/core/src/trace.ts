@@ -1,3 +1,5 @@
+import type { JsonValue } from './extra-tools.ts';
+
 // A session's trace, as the observability log reads it back and the browser
 // twin shows it. Types only, like the usage summary: the log's package
 // builds them and the page reads them.
@@ -10,6 +12,8 @@ export type TraceSpan = {
 	// Stable while a call runs and after it ends: the id of its first row.
 	id: number;
 	kind: TraceSpanKind;
+	// A script's nested call links to the recorded codemode start row.
+	parent_id?: number;
 	// The tool's name, the model's, or `check`.
 	name: string;
 	started_at: number;
@@ -17,17 +21,19 @@ export type TraceSpan = {
 	ended_at: number | null;
 	duration_ms: number | null;
 	failed: boolean;
+	// Only a reported stop or abort; an unmatched tool start is not proof.
+	interrupted?: boolean;
 	error_text: string | null;
 	exit_code: number | null;
 	provider: string | null;
 	model: string | null;
+	context_window?: number;
 	input_tokens: number | null;
 	output_tokens: number | null;
 	cache_read_tokens: number | null;
 	cache_write_tokens: number | null;
 	cost_usd: number | null;
-	// Sessions of agents this span started. Nothing fills it yet: events
-	// carry no link between sessions, which team mode will supply.
+	// Agent sessions linked to this tool call by history, when available.
 	child_sessions: readonly string[];
 };
 
@@ -63,6 +69,15 @@ export type SessionTrace = {
 	started_at: number | null;
 	ended_at: number | null;
 	prompts: readonly TracePrompt[];
+	// Individual log rows, including unpaired starts/ends and reverts. No payloads.
+	events: readonly {
+		id: number;
+		ts: number;
+		ordinal: number;
+		type: 'tool_start' | 'tool_end' | 'request' | 'check' | 'revert';
+		name: string;
+		failed: boolean;
+	}[];
 	failures: number;
 	// The newest event read; a changed value means the log grew.
 	last_event: number;
@@ -70,9 +85,28 @@ export type SessionTrace = {
 	capped: boolean;
 };
 
+// One log entry, read on demand. No history or provider message objects.
+export type TraceRawEvent = {
+	id: number;
+	ts: number;
+	type: SessionTrace['events'][number]['type'];
+	turn_id: string;
+	turn_ordinal: number;
+	sequence: number;
+	call_id: string | null;
+	failed: boolean;
+	truncated: boolean;
+	payload: JsonValue;
+};
+
 // A span with what its row stored: the arguments and the output of a
 // tool call, or a request's record. Text is already redacted and capped.
 export type TraceSpanDetail = TraceSpan & {
+	workspace?: string;
+	events?: readonly TraceRawEvent[];
+	response_model?: string;
+	// Only supplied by the dashboard from a matching saved reply.
+	assistant_response?: string;
 	turn_id: string;
 	turn_ordinal: number;
 	call_id: string | null;

@@ -22,7 +22,11 @@ One row per event, for the terminal and the browser twin alike:
 - `tool_end`: the tool's arguments and result text, its error flag,
   start and end time. For `run_command` the exit code is read from the
   `Exit code N.` line the result starts with.
-- `request`: provider, model, stop reason, tokens, cost, error.
+- `request`: provider, requested model, responding model when
+  reported, stop reason, tokens, context capacity when available, cost
+  and error. For visible response text the log can also hold a
+  [range and fingerprint](../packages/observability/src/response.ts)
+  in the masked transcript, not the text itself.
 - `revert`: a turn's changes were taken back
   ([undo, rewind and branch](undo-rewind-branch.md)). Its payload has
   `kind` (`undo`: the file changes of one turn were reverted, written

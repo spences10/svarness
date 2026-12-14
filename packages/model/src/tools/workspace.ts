@@ -10,7 +10,7 @@ import {
 	ToolFailure,
 	type ChangeRequest,
 	type ContextStore,
-	type ExtraTool,
+	type ReplyInput,
 	type WorkspaceTools,
 } from '@svarness/core';
 
@@ -117,8 +117,7 @@ export async function run_tool(
 	signal: AbortSignal,
 	on_tool?: (name: string) => void,
 	context?: ContextStore,
-	// Extension tools a codemode script may call.
-	script_tools?: readonly ExtraTool[],
+	script?: Pick<ReplyInput, 'extra_tools' | 'trace_script'>,
 ) {
 	const { name } = call;
 
@@ -140,7 +139,12 @@ export async function run_tool(
 
 	try {
 		const output = await (name === 'codemode'
-			? tools.codemode(input, signal, script_tools)
+			? tools.codemode(
+					input,
+					signal,
+					script?.extra_tools,
+					script?.trace_script?.(call.id),
+				)
 			: tools[name](input, signal));
 
 		signal.throwIfAborted();

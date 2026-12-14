@@ -76,6 +76,10 @@ function tool_stats(rows: readonly ToolRow[]): ObservabilityTool[] {
 
 const session_columns = `
 	session_id, workspace,
+	(SELECT request.model FROM events request
+	 WHERE request.session_id = events.session_id AND request.workspace = events.workspace
+	 AND request.model IS NOT NULL AND ${in_range('request.ts')}
+	 ORDER BY request.id DESC LIMIT 1) AS model,
 	count(DISTINCT CASE WHEN type NOT IN ('check', 'revert') THEN turn_id END) AS turns,
 	coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
 	coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,
