@@ -13,6 +13,7 @@
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
 	import { use_dimensions } from '../dimensions.ts';
+	import { smooth_wheel, vertical_tick } from './smooth-wheel.ts';
 
 	let {
 		theme,
@@ -50,7 +51,6 @@
 
 	let closing = false;
 	let scroll: ScrollBoxRenderable | undefined;
-	let pending = 0;
 
 	onMount(() => {
 		if (reduced_motion()) return;
@@ -71,40 +71,12 @@
 		onclose();
 	}
 
-	// Terminals can deliver several wheel ticks between paints. Spread a
-	// burst across frames, but keep a single tick as precise as an arrow.
-	function step() {
-		if (!pending || !scroll) return;
+	function move_selection(event: MouseEvent) {
+		const delta = vertical_tick(event);
 
-		const rows =
-			Math.sign(pending) * Math.ceil(Math.abs(pending) / 3);
-
-		const before = scroll.scrollTop;
-		scroll.scrollBy(rows);
-		pending = scroll.scrollTop === before ? 0 : pending - rows;
-
-		if (pending) scroll.afterLayout(step);
-	}
-
-	function wheel(event: MouseEvent) {
-		const direction = event.scroll?.direction;
-
-		if (event.modifiers.shift) return;
-
-		if (direction !== 'up' && direction !== 'down') return;
-		const delta = direction === 'up' ? -1 : 1;
-
-		if (onmove) {
-			event.stopPropagation();
-
-			return onmove(delta);
-		}
-
-		if (!scroll || reduced_motion()) return;
+		if (!delta) return;
 		event.stopPropagation();
-
-		if (!pending) scroll.afterLayout(step);
-		pending = pending * delta < 0 ? delta : pending + delta;
+		onmove?.(delta);
 	}
 
 	onKeyPress((key) => {
@@ -116,7 +88,7 @@
 		else if (key.name === 'up') scroll?.scrollBy(-1);
 		else if (key.name === 'down') scroll?.scrollBy(1);
 		else return;
-		pending = 0;
+		scroll?.scrollAcceleration.reset();
 		key.preventDefault();
 	});
 </script>
@@ -130,7 +102,7 @@
 >
 	<PickerFrame {title} {theme} {width} height="100%" {footer}>
 		{#if onmove}
-			<box flexGrow={1} minHeight={1} onMouseScroll={wheel}>
+			<box flexGrow={1} minHeight={1} onMouseScroll={move_selection}>
 				{@render children(Math.max(1, width - 6))}
 			</box>
 		{:else}
@@ -141,9 +113,10 @@
 				scrollbarOptions={scroll_options(theme)}
 				{@attach (el) => {
 					scroll = el.renderable;
+					smooth_wheel(scroll, reduced_motion);
 				}}
 			>
-				<box flexShrink={0} onMouseScroll={wheel}>
+				<box flexShrink={0}>
 					<!-- Two borders, four padding cells and the scrollbar. -->
 					{@render children(Math.max(1, width - 7))}
 				</box>

@@ -1962,6 +1962,55 @@ test('the demo reports dimensions for the tour image and a user image', () =>
 		expect(frame).toContain('[Image #2] shot.png: image/png');
 	}));
 
+test.each([48, 120])(
+	'transcript wheel bursts move in steps unless motion is reduced at %i columns',
+	async (width) => {
+		const chat = new Conversation({ model: answer });
+		const settings = new Settings();
+
+		const welcome = Array.from(
+			{ length: 80 },
+			(_, i) => `- Line ${i}`,
+		).join('\n');
+
+		const ui = await mount(chat, { width, settings, welcome });
+
+		const first = (frame: string) =>
+			Number(/Line (\d+)/.exec(frame)?.[1]);
+
+		const burst = async () => {
+			for (let i = 0; i < 12; i++)
+				await ui.mockMouse.scroll(8, 8, 'up');
+		};
+
+		try {
+			const start = first(await frame_with(ui, 'Line 79'));
+			await burst();
+			const moving = await ui.waitForFrame((s) => first(s) < start);
+			expect(first(moving)).toBeGreaterThan(start - 12);
+			await ui.waitForFrame((s) => first(s) === start - 12);
+
+			await burst();
+			await ui.mockMouse.scroll(8, 8, 'down');
+			await ui.waitForFrame((s) => first(s) === start - 11);
+
+			await burst();
+			ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End cancels pending steps.
+			await frame_with(ui, 'Line 79');
+			await ui.renderOnce();
+			expect(first(ui.captureCharFrame())).toBe(start);
+
+			settings.set('reduce_motion', 'on');
+			await burst();
+			await ui.renderOnce();
+			expect(first(ui.captureCharFrame())).toBe(start - 12);
+		} finally {
+			await ui.dispose();
+			chat.dispose();
+		}
+	},
+);
+
 test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Home move the log', async () => {
 	const chat = new Conversation({
 		model: {
