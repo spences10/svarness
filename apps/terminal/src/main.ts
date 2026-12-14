@@ -6,7 +6,10 @@ import {
 } from '@svarness/app/reload';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { set_link_root } from '@svarness/app/transcript/link-href';
-import { route_warnings } from '@svarness/app/warnings';
+import {
+	route_warnings,
+	warn_unused_guardrails,
+} from '@svarness/app/warnings';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { realpath } from 'node:fs/promises';
@@ -61,6 +64,8 @@ async function main() {
 
 		// Checks and fixes the credential file's permissions on every start.
 		const live = demo ? undefined : await import('@svarness/model');
+
+		if (live) warn_unused_guardrails(live.default_auth_path(), cwd);
 		set_link_root(cwd);
 
 		let renderer: OpenApp['renderer'] | undefined;
