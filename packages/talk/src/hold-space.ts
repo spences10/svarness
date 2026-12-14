@@ -1,7 +1,6 @@
-// Hold Space to talk; a quick tap is still a space. Terminals with the
-// kitty keyboard protocol report repeat and release, so
-// release stops. Others send only presses: a held key is a run of
-// presses, and recording stops once the run ends.
+// Hold Space to talk; a quick tap is still a space. Ghostty can send
+// repeats as plain spaces but still report release. Detect each hold
+// from its own events and honour release even during a run of presses.
 
 export const hold_ms = 300;
 
@@ -37,8 +36,6 @@ type State =
 
 export class HoldSpace {
 	#state: State = { name: 'idle' };
-	// Seen a repeat or release: this input reports them.
-	#reports = false;
 
 	readonly #on: {
 		// Starts recording. `typed`: how many spaces the hold already put
@@ -66,17 +63,19 @@ export class HoldSpace {
 	// A Space event. Returns true when the event is consumed, so the space
 	// is not typed.
 	space(event: SpaceEvent): boolean {
-		if (event.kind !== 'press') this.#reports = true;
 		const state = this.#state;
 
 		switch (state.name) {
 			case 'holding':
-				if (event.kind === 'release') this.#stop();
-
-				return true;
 			case 'run':
-				state.cancel();
-				state.cancel = this.#schedule(() => this.#stop(), repeat_ms);
+				if (event.kind === 'release') this.#stop();
+				else if (state.name === 'run') {
+					state.cancel();
+					state.cancel = this.#schedule(
+						() => this.#stop(),
+						repeat_ms,
+					);
+				}
 
 				return true;
 			case 'toggled':
@@ -125,7 +124,6 @@ export class HoldSpace {
 
 		return (
 			event.kind === 'press' &&
-			!this.#reports &&
 			event.at - state.last <=
 				(state.typed === 1 ? first_repeat_ms : repeat_ms)
 		);
@@ -138,9 +136,11 @@ export class HoldSpace {
 		state.last = event.at;
 
 		// Without repeat events a double tap must stay text: wait for a run.
+		const repeat = event.kind === 'repeat';
+
 		const held =
 			event.at - state.since >= hold_ms &&
-			(this.#reports || state.typed >= 2);
+			(repeat || state.typed >= 2);
 
 		if (!held) {
 			state.typed += 1;
@@ -154,7 +154,7 @@ export class HoldSpace {
 			return false;
 		}
 
-		this.#state = this.#reports
+		this.#state = repeat
 			? { name: 'holding' }
 			: {
 					name: 'run',

@@ -59,6 +59,21 @@ describe('with repeat and release events', () => {
 	});
 });
 
+test('Ghostty sends plain spaces and a release on each successive hold', () => {
+	const { calls, space, fire } = setup();
+
+	for (const at of [0, 1000]) {
+		expect(space('press', at)).toBe(false);
+		expect(space('press', at + 500)).toBe(false);
+		expect(space('press', at + 530)).toBe(true);
+		expect(space('release', at + 600)).toBe(true);
+		expect(calls.at(-1)).toBe('stop');
+		fire();
+	}
+
+	expect(calls).toEqual(['start 2', 'stop', 'start 2', 'stop']);
+});
+
 describe('with presses only', () => {
 	test('a run of presses starts, and stops when the run ends', () => {
 		const { calls, space, fire } = setup();
