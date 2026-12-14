@@ -5,6 +5,7 @@ export {
 	frames,
 	type ReelControl,
 	type ReelName,
+	type ReelStatus,
 	type Shape,
 } from '@svarness/reels/frames';
 

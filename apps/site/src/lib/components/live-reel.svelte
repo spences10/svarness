@@ -8,12 +8,14 @@
 		reel_still,
 		tall_below_px,
 		type ReelControl,
+		type ReelStatus,
 		type Shape,
 	} from '#lib/reels.ts';
 	import { current_theme, default_theme } from '#lib/themes.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 	import Icon from './icon.svelte';
 	import SelectionPill from './landing/selection-pill.svelte';
 	import Button from './ui/button/button.svelte';
@@ -29,8 +31,12 @@
 	let near = $state(false);
 	let chosen = $state<'play' | 'pause' | null>(null);
 	let replay = $state(0);
-	let loaded = $state('');
+	let painted = $state<HTMLIFrameElement>();
+	let failed = $state('');
 	let iframe = $state<HTMLIFrameElement>();
+	let cover: HTMLCanvasElement;
+	let previous = $state.raw<(typeof demos)[number]>();
+	const duration = $derived(prefersReducedMotion.current ? 0 : 220);
 	let showcase: HTMLElement;
 	let fullscreen = $state(false);
 	let can_expand = $state(false);
@@ -42,7 +48,7 @@
 	const frame = $derived(frames[shape]);
 	const src = $derived(reel_page(scene.name, shape, theme));
 	const key = $derived(`${src}:${replay}`);
-	const ready = $derived(loaded === key);
+	const ready = $derived(iframe && painted === iframe);
 
 	const wanted = $derived(
 		chosen === 'play' ||
@@ -50,15 +56,45 @@
 	);
 
 	const live = $derived(
-		near && width > 0 && (wanted || (ready && chosen === 'pause')),
+		near &&
+			width > 0 &&
+			failed !== key &&
+			(wanted || chosen === 'pause'),
 	);
 
 	const playing = $derived(live && wanted);
 	const still = $derived(reel_still(scene.name, shape, theme));
+	const caption = $derived(live && previous ? previous : scene);
+
+	// Freeze the outgoing canvas, not its end-of-reel poster. Keep that
+	// snapshot across successive clicks until a replacement actually draws.
+	function freeze() {
+		if (!ready || !duration) return;
+		const canvas = iframe?.contentDocument?.querySelector('canvas');
+		const context = cover.getContext('2d');
+
+		if (!canvas || !context) return;
+
+		if (
+			cover.width !== canvas.width ||
+			cover.height !== canvas.height
+		) {
+			cover.width = canvas.width;
+			cover.height = canvas.height;
+		}
+
+		// A second click can interrupt a crossfade. Capture the blend.
+		context.globalAlpha = 1 - Number(getComputedStyle(cover).opacity);
+		context.drawImage(canvas, 0, 0);
+		previous = scene;
+	}
 
 	function select(name: string) {
 		const index = demos.findIndex((demo) => demo.name === name);
 
+		if (index === selected) return;
+		freeze();
+		failed = '';
 		selected = index < 0 ? 0 : index;
 		chosen = null;
 	}
@@ -77,12 +113,31 @@
 		iframe?.contentWindow?.postMessage(message, location.origin);
 	}
 
+	function status(event: MessageEvent<ReelStatus | null>) {
+		if (
+			event.origin !== location.origin ||
+			event.source !== iframe?.contentWindow
+		)
+			return;
+
+		if (event.data?.reel_status === 'ready') {
+			painted = iframe;
+			previous = undefined;
+			playback();
+		} else if (event.data?.reel_status === 'failed') {
+			failed = key;
+			previous = undefined;
+		}
+	}
+
 	function toggle() {
 		chosen = playing ? 'pause' : 'play';
+		failed = '';
 		playback();
 	}
 
 	function restart() {
+		freeze();
 		chosen = 'play';
 		replay++;
 	}
@@ -91,7 +146,10 @@
 		const observer = new IntersectionObserver(([entry]) => {
 			near = entry?.isIntersecting ?? false;
 
-			if (!near) loaded = '';
+			if (!near) {
+				painted = undefined;
+				previous = undefined;
+			}
 		});
 
 		observer.observe(box);
@@ -123,6 +181,8 @@
 		}
 	}
 </script>
+
+<svelte:window onmessage={status} />
 
 <svelte:document
 	onfullscreenchange={() =>
@@ -199,54 +259,53 @@
 			bind:clientWidth={available}
 			{@attach watch_view}
 		>
-			{#each demos as demo (demo.name)}
-				<Tabs.Content value={demo.name}>
-					{#if scene.name === demo.name}
-						<div
-							class={[
-								'relative aspect-(--ratio) overflow-hidden select-none',
-								fullscreen
-									? 'w-[min(100cqw,calc(100cqh*var(--ratio)))]'
-									: 'w-full',
-							]}
-							bind:clientWidth={width}
-							style:--ratio={frame.width / frame.height}
-						>
-							{#if still && width > 0 && (!live || !ready)}
-								<img
-									class="size-full"
-									src={still}
-									alt=""
-									width={frame.width}
-									height={frame.height}
-								/>
-							{/if}
-							{#if live}
-								{#key key}
-									<iframe
-										bind:this={iframe}
-										{src}
-										title={scene.caption}
-										tabindex="-1"
-										aria-hidden="true"
-										width={frame.width}
-										height={frame.height}
-										class={[
-											'pointer-events-none absolute inset-0 origin-top-left',
-											!ready && 'opacity-0',
-										]}
-										style:transform="scale({width / frame.width})"
-										onload={() => {
-											loaded = key;
-											playback();
-										}}
-									></iframe>
-								{/key}
-							{/if}
-						</div>
-					{/if}
-				</Tabs.Content>
-			{/each}
+			<div
+				class={[
+					'relative aspect-(--ratio) overflow-hidden select-none',
+					fullscreen
+						? 'w-[min(100cqw,calc(100cqh*var(--ratio)))]'
+						: 'w-full',
+				]}
+				bind:clientWidth={width}
+				style:--ratio={frame.width / frame.height}
+			>
+				{#if still && width > 0 && (!live || (!ready && !previous))}
+					<img
+						class="pointer-events-none absolute inset-0 size-full"
+						src={still}
+						alt=""
+						width={frame.width}
+						height={frame.height}
+					/>
+				{/if}
+				{#each demos as demo (demo.name)}
+					<Tabs.Content value={demo.name} class="size-full">
+						{#if live && scene.name === demo.name}
+							{#key key}
+								<iframe
+									bind:this={iframe}
+									{src}
+									title={scene.caption}
+									tabindex="-1"
+									aria-hidden="true"
+									class={[
+										'pointer-events-none absolute inset-0 size-full',
+										!ready && 'opacity-0',
+									]}
+									onload={playback}
+								></iframe>
+							{/key}
+						{/if}
+					</Tabs.Content>
+				{/each}
+				<canvas
+					bind:this={cover}
+					aria-hidden="true"
+					class="pointer-events-none absolute inset-0 size-full transition-opacity"
+					style:opacity={previous && live ? 1 : 0}
+					style:transition-duration={`${previous ? 0 : duration}ms`}
+				></canvas>
+			</div>
 		</div>
 	</Tabs.Root>
 	<figcaption
@@ -255,10 +314,17 @@
 			fullscreen && 'max-[44rem]:hidden',
 		]}
 	>
-		<span
-			>{scene.caption}
-			<a href={doc_path(scene.doc)}>{scene.label} docs</a></span
-		>
+		<div class="grid">
+			{#key caption.name}
+				<span
+					class="col-start-1 row-start-1"
+					transition:fade={{ duration }}
+				>
+					{caption.caption}
+					<a href={doc_path(caption.doc)}>{caption.label} docs</a>
+				</span>
+			{/key}
+		</div>
 		<small class="font-mono text-[0.8125rem] text-muted-foreground"
 			>{landing_copy.reel_note}</small
 		>

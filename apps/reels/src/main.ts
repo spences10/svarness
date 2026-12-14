@@ -1,5 +1,9 @@
 import type { ReelRecording } from '@svarness/presentation/reels';
-import { reel_names, type ReelControl } from './frames.ts';
+import {
+	reel_names,
+	type ReelControl,
+	type ReelStatus,
+} from './frames.ts';
 import type { ReelPalette } from './palette.ts';
 import { pictures } from './recording.ts';
 import { renderer } from './render.ts';
@@ -81,7 +85,29 @@ async function play() {
 		document.fonts.load('800 16px ReelMono'),
 	]);
 
-	const draw = renderer(ctx, recording, theme, reel_themes[0], logo);
+	// The site sizes the iframe to the recording's aspect ratio. A direct
+	// player URL can have a different viewport, so keep its original shape.
+	const { canvas } = ctx;
+
+	if (parent === window)
+		canvas.style.aspectRatio = `${recording.width} / ${recording.height}`;
+	else canvas.style.height = '100vh';
+
+	const fit = () => {
+		const box = canvas.getBoundingClientRect();
+		canvas.width = Math.max(
+			1,
+			Math.round(box.width * devicePixelRatio),
+		);
+		canvas.height = Math.max(
+			1,
+			Math.round(box.height * devicePixelRatio),
+		);
+
+		return renderer(ctx, recording, theme, reel_themes[0], logo);
+	};
+
+	let draw = fit();
 	const frames = pictures(recording);
 
 	// The parent shows a WebP for reduced motion and only mounts this
@@ -123,9 +149,47 @@ async function play() {
 		animation = requestAnimationFrame(update);
 	};
 
+	// A paused reel still needs a fresh raster when its window changes.
+	watch_size(() => {
+		draw = fit();
+		draw(last);
+	});
 	draw(last);
+	notify('ready');
 
 	if (!paused) resume();
 }
 
-void play();
+function watch_size(redraw: () => void) {
+	addEventListener('resize', redraw);
+
+	// Moving to another display can change pixel density without a resize.
+	function watch_density() {
+		const density = matchMedia(
+			`(resolution: ${devicePixelRatio}dppx)`,
+		);
+
+		density.addEventListener(
+			'change',
+			() => {
+				watch_density();
+				redraw();
+			},
+			{ once: true },
+		);
+	}
+
+	watch_density();
+}
+
+function notify(reel_status: ReelStatus['reel_status']) {
+	if (parent !== window) {
+		const message: ReelStatus = { reel_status };
+		parent.postMessage(message, location.origin);
+	}
+}
+
+void play().catch((error) => {
+	notify('failed');
+	throw error;
+});

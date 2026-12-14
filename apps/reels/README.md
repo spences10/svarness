@@ -6,14 +6,18 @@ and cursor positions for each scene in `src/frames.ts`. Capture and
 playback share the
 [recording format and sizes](../../packages/presentation/src/reels.ts).
 
-`src/main.ts` loads one recording and loops it in a canvas.
-`src/render.ts` draws the cells using the selected palette from
-`src/palette.ts`. At build time `vite.config.ts` renders the
-terminal’s `SplashScene` at twice the display resolution for each
-theme and shape. The recording’s block characters remain the fallback
-if the image fails to load. The site posts `ReelControl` to pause or
-resume. For reduced motion it displays the last frame as a WebP until
-the visitor presses play.
+`src/main.ts` loops one recording and sizes the canvas to the
+displayed area in device pixels. Resizing redraws the current frame
+even when paused. `src/render.ts` draws the cells using the selected
+palette from `src/palette.ts`. At build time `vite.config.ts` renders
+the terminal’s `SplashScene` at twice the recording resolution for
+each theme and shape. The recording’s block characters remain the
+fallback if the image fails to load. The site posts `ReelControl` to
+pause or resume. On a tab change, the
+[homepage player](../site/src/lib/components/live-reel.svelte) keeps a
+snapshot of the outgoing canvas until `src/main.ts` sends `ReelStatus`
+after the first draw. For reduced motion it displays the last frame as
+a WebP until the visitor presses play.
 
 From the repository root:
 

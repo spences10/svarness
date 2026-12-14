@@ -114,34 +114,50 @@ function draw_pointer(
 	ctx.restore();
 }
 
+// Fractional cell sizes are normal in fullscreen and at browser zoom.
+// Round shared edges, not individual widths, to avoid seams in solid bars.
 function cell_painter(
 	ctx: CanvasRenderingContext2D,
-	{ cw, ch }: ReelRecording,
-	ratio: number,
+	{ width, height, cw, ch }: ReelRecording,
 	baseline: number,
 ) {
-	const mid_x = Math.round((cw * ratio) / 2) / ratio;
-	const mid_y = Math.round((ch * ratio) / 2) / ratio;
+	const sx = ctx.canvas.width / width;
+	const sy = ctx.canvas.height / height;
+	ctx.setTransform(sx, 0, 0, sy, 0, 0);
+	const snap_x = (x: number) => Math.round(x * sx) / sx;
+	const snap_y = (y: number) => Math.round(y * sy) / sy;
 
-	return (char: string, left: number, top: number) => {
+	function fill(x: number, y: number, w: number, h: number) {
+		const left = snap_x(x);
+		const top = snap_y(y);
+		ctx.fillRect(
+			left,
+			top,
+			snap_x(x + w) - left,
+			snap_y(y + h) - top,
+		);
+	}
+
+	function draw_char(char: string, left: number, top: number) {
 		if (char === ' ') return;
 		const mask = blocks.get(char);
 
 		if (!mask) {
-			ctx.fillText(char, left, top + baseline);
+			ctx.fillText(char, snap_x(left), snap_y(top + baseline));
 
 			return;
 		}
 
-		if (mask & 1) ctx.fillRect(left, top, mid_x, mid_y);
+		if (mask & 1) fill(left, top, cw / 2, ch / 2);
 
-		if (mask & 2) ctx.fillRect(left + mid_x, top, cw - mid_x, mid_y);
+		if (mask & 2) fill(left + cw / 2, top, cw / 2, ch / 2);
 
-		if (mask & 4) ctx.fillRect(left, top + mid_y, mid_x, ch - mid_y);
+		if (mask & 4) fill(left, top + ch / 2, cw / 2, ch / 2);
 
-		if (mask & 8)
-			ctx.fillRect(left + mid_x, top + mid_y, cw - mid_x, ch - mid_y);
-	};
+		if (mask & 8) fill(left + cw / 2, top + ch / 2, cw / 2, ch / 2);
+	}
+
+	return { draw_char, fill };
 }
 
 export function renderer(
@@ -167,11 +183,7 @@ export function renderer(
 		font: `${attr & 4 ? 'italic ' : ''}${attr & 1 ? 800 : 400} ${size}px ReelMono, monospace`,
 	}));
 
-	const ratio = Math.max(1, Math.ceil(devicePixelRatio));
-	ctx.canvas.width = width * ratio;
-	ctx.canvas.height = height * ratio;
-	ctx.scale(ratio, ratio);
-	const draw_char = cell_painter(ctx, recording, ratio, baseline);
+	const { draw_char, fill } = cell_painter(ctx, recording, baseline);
 
 	function draw_row(row: ReelRow, index: number) {
 		let left = x;
@@ -181,7 +193,7 @@ export function renderer(
 			const [key, text, cells] = span;
 			const { fg, bg, attr, font } = styles[key];
 			ctx.fillStyle = bg;
-			ctx.fillRect(left, top, cells * cw, ch);
+			fill(left, top, cells * cw, ch);
 			ctx.fillStyle = fact_ink.get(span) ?? fg;
 			ctx.font = font;
 
@@ -215,7 +227,7 @@ export function renderer(
 			const [cx, cy, color] = picture.cursor;
 			ctx.fillStyle = paint(color);
 			ctx.globalAlpha = 0.81;
-			ctx.fillRect(x + (cx - 1) * cw, y + (cy - 1) * ch, cw, ch);
+			fill(x + (cx - 1) * cw, y + (cy - 1) * ch, cw, ch);
 			ctx.globalAlpha = 1;
 		}
 
