@@ -37,6 +37,11 @@ import { frame_with } from './src/test/frames.ts';
 
 const scenes = [
 	{
+		name: 'workflows',
+		prompt: 'Was a second agent worth it for this rename?',
+		play: compare_review,
+	},
+	{
 		name: 'showreel',
 		prompt: 'Fix the empty cart failure. Run the tests.',
 		play: cart_edit,
@@ -101,6 +106,31 @@ function test_runner(cwd: string) {
 			return { ...result, output };
 		},
 	};
+}
+
+// Cross-file TypeScript rename, one attempt each. Fireworks reported
+// $0.019145976 with a reviewer and $0.002234136 without one.
+async function compare_review({
+	input,
+	stream,
+	hold,
+}: ScriptedReply) {
+	await stream('Same rename. Same checks. One run each.\n\n');
+	await hold(10);
+
+	for (const block of [
+		':::chart(type=bar, title="Cost per pass · US cents")\n- With review: 1.91\n- Solo: 0.22\n:::',
+		':::chart(type=bar, title="Time · seconds")\n- With review: 11.7\n- Solo: 7.1\n:::',
+	]) {
+		input.on_event({ type: 'text', delta: `${block}\n\n` });
+		await hold(22);
+	}
+
+	await stream(
+		':status[Both passed](kind=success) Solo cost *88% less*.\n\n',
+	);
+	await hold(10);
+	await stream('I’d skip review for this rename.');
 }
 
 async function cart_edit(reply: ScriptedReply) {

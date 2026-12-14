@@ -15,6 +15,7 @@ it('offers the current launcher, demo scenes and each theme as commands', () => 
 	expect(
 		matches('demo').filter((item) => item.kind === 'demo'),
 	).toMatchObject([
+		{ label: 'Workflows demo', href: '/?demo=workflows#showcase' },
 		{ label: 'File edits demo', href: '/?demo=showreel#showcase' },
 		{ label: 'Components demo', href: '/?demo=components#showcase' },
 		{ label: 'Views demo', href: '/?demo=views#showcase' },

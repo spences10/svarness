@@ -15,6 +15,7 @@ export const reel_names = [
 	'components',
 	'views',
 	'agents',
+	'workflows',
 ] as const;
 
 export type ReelName = (typeof reel_names)[number];

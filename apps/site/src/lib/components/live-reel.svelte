@@ -220,7 +220,7 @@
 		>
 			<Tabs.List
 				aria-label={landing_copy.reel_label}
-				class="grid grid-cols-4 gap-(--gap) [--gap:0.25rem] max-sm:w-full max-sm:[--gap:0.125rem]"
+				class="grid auto-cols-fr grid-flow-col gap-(--gap) [--gap:0.25rem] max-sm:w-full max-sm:[--gap:0.125rem]"
 			>
 				<SelectionPill
 					{selected}
@@ -232,7 +232,8 @@
 						style={`grid-column: ${index + 1}`}
 						class="relative row-start-1 hover:bg-transparent aria-selected:border-transparent aria-selected:bg-transparent max-sm:px-0 max-sm:text-[clamp(0.625rem,3.3vw,0.875rem)]"
 					>
-						{demo.label}
+						<span class="max-sm:hidden">{demo.label}</span>
+						<span class="sm:hidden">{demo.compact}</span>
 					</Tabs.Trigger>
 				{/each}
 			</Tabs.List>
@@ -326,7 +327,9 @@
 			{/key}
 		</div>
 		<small class="font-mono text-[0.8125rem] text-muted-foreground"
-			>{landing_copy.reel_note}</small
+			>{caption.name === 'workflows'
+				? landing_copy.workflow_note
+				: landing_copy.reel_note}</small
 		>
 	</figcaption>
 </figure>
