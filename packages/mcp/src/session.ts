@@ -30,12 +30,12 @@ import {
 	widest,
 	type McpExposure,
 } from './exposure.ts';
+import { forget_mcp_sign_in } from './oauth-store.ts';
 import {
 	mcp_auth_provider,
 	sign_in_mcp,
 	type McpSignInUi,
 } from './oauth.ts';
-import { forget_mcp_sign_in } from './oauth-store.ts';
 import { resource_tools } from './resources.ts';
 import { save_mcp_enabled } from './save.ts';
 import { mcp_tool } from './tools.ts';
@@ -160,6 +160,18 @@ export class McpSession {
 				.filter((server) => server.enabled)
 				.map((server) => this.#connect(server)),
 		).then(() => undefined));
+	}
+
+	async trust_changed() {
+		if (this.#untrusted.length) return this.restart();
+
+		for (const { server } of this.#servers.values()) {
+			if (
+				server.source === 'project' ||
+				server.project_override === 'requires_trust'
+			)
+				return this.restart();
+		}
 	}
 
 	// Closes every server and starts again from the config files, for when
@@ -305,7 +317,12 @@ export class McpSession {
 	// (save_mcp_enabled). Resolves to that file's path.
 	async set_enabled(name: string, enabled: boolean) {
 		const live = this.#live(name);
-		const path = save_mcp_enabled(this.#options.files, name, enabled);
+
+		const path = save_mcp_enabled(
+			this.#options.files,
+			live.server,
+			enabled,
+		);
 
 		if (enabled) await this.reconnect(name);
 		else {

@@ -33,13 +33,7 @@ export const mcp: Extension<McpSlot> = {
 		void session.start();
 
 		// A changed decision reloads the servers when it changes which load.
-		live.trust?.listen(() => {
-			if (
-				session.untrusted.length > 0 ||
-				session.status().some((s) => s.source === 'project')
-			)
-				void session.restart();
-		});
+		live.trust?.listen(() => void session.trust_changed());
 
 		if (session.untrusted.length > 0)
 			live.trust?.ask('.svarness/mcp.json adds MCP servers.');

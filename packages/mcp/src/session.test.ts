@@ -446,12 +446,40 @@ test('session: a restart after trust connects the project servers', async () => 
 	expect(s.tools().map((t) => t.name)).toEqual(['mcp__u__sum']);
 
 	trusted = true;
-	await s.restart();
+	await s.trust_changed();
 	expect(s.untrusted).toEqual([]);
 	expect(s.tools().map((t) => t.name)).toEqual([
 		'mcp__u__sum',
 		'mcp__p__sum',
 	]);
+	await s.stop();
+});
+
+test('revoking trust removes a project override on a user server', async () => {
+	write(files.user, {
+		mcpServers: { docs: { command: 'unused', exposure: 'hidden' } },
+	});
+	write(files.project, {
+		mcpServers: { docs: { exposure: 'direct' } },
+	});
+	let trusted = true;
+
+	const s = new McpSession({
+		cwd: dir,
+		files,
+		trusted: () => trusted,
+		create_transport: () =>
+			fake_server([sum_tool], () => ({ content: [] })),
+	});
+
+	await s.start();
+	expect(s.tools().map((tool) => tool.name)).toEqual([
+		'mcp__docs__sum',
+	]);
+	trusted = false;
+	await s.trust_changed();
+	expect(s.untrusted).toEqual(['docs']);
+	expect(s.tools()).toEqual([]);
 	await s.stop();
 });
 
@@ -608,26 +636,46 @@ test('session: set_enabled turns a server off and on, saved in its mcp.json', as
 	await s.stop();
 });
 
+test('disable persists on the user server when its project replacement was skipped', async () => {
+	const s = session({
+		docs: () => fake_server([sum_tool], () => ({ content: [] })),
+	});
+
+	const project = { mcpServers: { docs: { command: 'project' } } };
+	write(files.project, project);
+	await s.start();
+	expect(await s.set_enabled('docs', false)).toBe(files.user);
+	await s.restart();
+	expect(s.status()[0].state).toBe('disabled');
+	expect(JSON.parse(readFileSync(files.project, 'utf8'))).toEqual(
+		project,
+	);
+	await s.stop();
+});
+
 test('save: a project entry for the server is the one that changes', () => {
 	write(files.user, {
 		mcpServers: { docs: { url: 'https://x.test' } },
 	});
 	write(files.project, {
 		other: 1,
-		mcpServers: { docs: { enabled: false } },
+		mcpServers: { docs: { enabled: false }, malformed: null },
 	});
 
-	expect(save_mcp_enabled(files, 'docs', true)).toBe(files.project);
+	const [server] = load_mcp(files, dir).servers;
+	expect(save_mcp_enabled(files, server, true)).toBe(files.project);
 	expect(JSON.parse(readFileSync(files.project, 'utf8'))).toEqual({
 		other: 1,
-		mcpServers: { docs: { enabled: true } },
+		mcpServers: { docs: { enabled: true }, malformed: null },
 	});
 	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
 		mcpServers: { docs: { url: 'https://x.test' } },
 	});
-	expect(() => save_mcp_enabled(files, 'nope', true)).toThrow(
-		'No mcp.json has a server named nope.',
+	rmSync(files.project);
+	expect(() => save_mcp_enabled(files, server, false)).toThrow(
+		/No usable entry/,
 	);
+	expect(load_mcp(files, dir).servers[0].enabled).toBe(true);
 });
 
 test('save: keeps the indentation; turning a full entry back on drops enabled', () => {
@@ -640,11 +688,12 @@ test('save: keeps the indentation; turning a full entry back on drops enabled', 
 		),
 	);
 
-	save_mcp_enabled(files, 'docs', false);
+	const [server] = load_mcp(files, dir).servers;
+	save_mcp_enabled(files, server, false);
 	expect(readFileSync(files.user, 'utf8')).toBe(
 		'{\n\t"mcpServers": {\n\t\t"docs": {\n\t\t\t"command": "srv",\n\t\t\t"enabled": false\n\t\t}\n\t}\n}\n',
 	);
-	save_mcp_enabled(files, 'docs', true);
+	save_mcp_enabled(files, server, true);
 	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
 		mcpServers: { docs: { command: 'srv' } },
 	});

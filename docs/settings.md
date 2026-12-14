@@ -23,8 +23,8 @@ row opens a panel of the sandbox fields (Sandbox providers to Sandbox
 probe below), titled Settings · Sandbox, with each image's probe
 result; Esc goes back. The MCP servers row opens Settings · MCP
 servers: each server with its state and tool count; Enter or Left /
-Right turns it on or off and saves `enabled` in the `mcp.json` that
-defines it (see mcp). Fields:
+Right turns it on or off and saves `enabled` in the file that supplied
+the active entry or override (see [MCP](mcp.md)). Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).

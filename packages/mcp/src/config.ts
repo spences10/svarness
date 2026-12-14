@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import type { JsonValue } from '@svarness/domain';
 import {
 	validateMcpServerConfig,
 	type McpHttpServerConfig,
 	type McpStdioServerConfig,
 } from '@earendil-works/pi-mcp';
 import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
+import type { JsonValue } from '@svarness/domain';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import * as v from 'valibot';
 import { exposure_fields, type Exposures } from './exposure.ts';
 
@@ -17,7 +17,9 @@ export type McpSource = 'user' | 'project';
 
 type Common = {
 	name: string;
+	// A project override changes settings, not where the server was defined.
 	source: McpSource;
+	project_override?: 'basic' | 'requires_trust';
 	enabled: boolean;
 	// Per-request timeout in milliseconds, when the entry sets one.
 	timeout_ms: number | undefined;
@@ -71,9 +73,7 @@ export const json_object = v.record(v.string(), json_value);
 
 // A file is an object with `mcpServers`; each entry is checked on its own
 // so one bad server does not stop the others.
-const mcp_file_schema = v.object({
-	mcpServers: v.record(v.string(), json_value),
-});
+const mcp_file_schema = v.looseObject({ mcpServers: json_object });
 
 type ConfigEnv = Readonly<Record<string, string | undefined>>;
 
@@ -250,7 +250,10 @@ function server_of(
 
 // The entries of one file, or why it could not be read. A missing file has
 // no entries and is not a problem.
-function read_entries(path: string): Made<Record<string, JsonValue>> {
+export function read_mcp_file(path: string): Made<{
+	text: string;
+	file: v.InferOutput<typeof mcp_file_schema>;
+}> {
 	let text: string;
 
 	try {
@@ -259,7 +262,7 @@ function read_entries(path: string): Made<Record<string, JsonValue>> {
 		return error instanceof Error &&
 			'code' in error &&
 			error.code === 'ENOENT'
-			? { ok: true, value: {} }
+			? { ok: true, value: { text: '', file: { mcpServers: {} } } }
 			: {
 					ok: false,
 					error: `${path}: ${error instanceof Error ? error.message : String(error)}`,
@@ -280,7 +283,7 @@ function read_entries(path: string): Made<Record<string, JsonValue>> {
 	const parsed = v.safeParse(mcp_file_schema, json);
 
 	return parsed.success
-		? { ok: true, value: parsed.output.mcpServers }
+		? { ok: true, value: { text, file: parsed.output } }
 		: {
 				ok: false,
 				error: `${path}: expected an object with "mcpServers"`,
@@ -319,8 +322,9 @@ function override_of(
 	if (!user) return { ok: false, error: project_trust };
 
 	const parsed = v.safeParse(trusted_override_schema, raw);
+	const basic = v.is(override_schema, raw);
 
-	if (!parsed.success || (!trusted && !v.is(override_schema, raw)))
+	if (!parsed.success || (!trusted && !basic))
 		return {
 			ok: false,
 			error: `a project entry may only set enabled and timeout; ${project_trust}`,
@@ -334,6 +338,7 @@ function override_of(
 		ok: true,
 		value: {
 			...user,
+			project_override: basic ? 'basic' : 'requires_trust',
 			enabled: enabled ?? user.enabled,
 			timeout_ms:
 				timeout === undefined ? user.timeout_ms : timeout * 1000,
@@ -384,14 +389,16 @@ export function load_mcp(
 	const untrusted: string[] = [];
 
 	for (const source of ['user', 'project'] as const) {
-		const entries = read_entries(files[source]);
+		const read = read_mcp_file(files[source]);
 
-		if (!entries.ok) {
-			problems.push(entries.error);
+		if (!read.ok) {
+			problems.push(read.error);
 			continue;
 		}
 
-		for (const [name, raw] of Object.entries(entries.value)) {
+		for (const [name, raw] of Object.entries(
+			read.value.file.mcpServers,
+		)) {
 			const user = servers.get(name);
 
 			const override =
