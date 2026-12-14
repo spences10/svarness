@@ -1,7 +1,12 @@
 import type { ReplyEvent } from '@svarness/domain';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
-import { open_observability, percentile } from './index.ts';
+import {
+	model_history_text,
+	open_observability,
+	percentile,
+	type ModelHistory,
+} from './index.ts';
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -33,7 +38,7 @@ const request = (
 	ended_at: number,
 	duration: number,
 	cost: number,
-): ReplyEvent => ({
+): Extract<ReplyEvent, { type: 'request' }> => ({
 	type: 'request',
 	provider: 'p',
 	model: 'm',
@@ -238,6 +243,154 @@ test('sessions: counts per session, workspace filter and limit', () => {
 
 	expect(only({ workspace: '/w1' })).toEqual(['aaa']);
 	expect(only({ limit: 1 })).toEqual(['bbb']);
+});
+
+test('workspace history counts checked and reverted runs, not requests or successful tools', () => {
+	const store = open();
+	const where = { workspace: '/w', session_id: 's' };
+	const ask = request(base, 100, 0.25);
+	store.record(where, 0, ask);
+	store.record(where, 0, {
+		...ask,
+		response_model: 'snapshot',
+		ended_at: base + 50,
+	});
+	store.end_turn();
+
+	const check = {
+		type: 'check',
+		command: 'private command',
+		output: 'private output',
+		started_at: base + day,
+		ended_at: base + day + 50,
+	} as const;
+
+	store.record_outcome(where, 0, {
+		...check,
+		status: 'passed',
+		exit_code: 0,
+	});
+	store.record_outcome(where, 0, {
+		type: 'revert',
+		kind: 'rewind',
+		files: false,
+		reverted: 0,
+		stale: 0,
+		failed: 0,
+	});
+	store.record(where, 0, ask);
+	store.record_outcome(where, 0, {
+		...check,
+		status: 'failed',
+		exit_code: 1,
+	});
+	store.record(where, 1, ask);
+	store.record_outcome(where, 1, {
+		...check,
+		status: 'aborted',
+		exit_code: null,
+	});
+	store.record(where, 2, ask);
+	store.record(where, 2, tool('run_command', base + 50, 40));
+	store.end_turn();
+
+	expect(store.model_history('/w')).toEqual([
+		{
+			provider: 'p',
+			model: 'm',
+			turns: 4,
+			passed: 1,
+			failed: 1,
+			reverted: 1,
+			cost_usd: 1.25,
+			duration_ms: 500,
+		},
+	]);
+});
+
+test('history excludes evals, other workspaces, mixed or unidentified requests and pruned runs', () => {
+	const db = open_database(':memory:');
+	let now = base - 1;
+
+	const store = open_observability(db, {
+		redact: (text) =>
+			now >= base ? text.replace('secret', '[masked]') : text,
+		now: () => now,
+		days: 1,
+	});
+
+	const where = { workspace: '/w', session_id: 's' };
+	const ask = request(base, 10, 1);
+	store.record({ ...where, workspace: '/other' }, 0, ask);
+	store.record({ ...where, session_id: 'eval' }, 0, ask);
+	store.label_eval_run({
+		session_id: 'eval',
+		eval_run_id: 'e',
+		suite: 'suite',
+		case_name: 'case',
+		attempt: 1,
+		model: 'p/m',
+	});
+	const { provider: _, ...unnamed } = ask;
+
+	for (const [i, other] of [
+		{ ...ask, provider: 'other' },
+		{ ...ask, model: 'other' },
+		unnamed,
+	].entries()) {
+		store.record(where, i, other);
+		store.record(where, i, ask);
+	}
+
+	store.record(where, 3, { ...ask, model: 'secret' });
+	store.end_turn();
+	// The eval started before the cutoff but its request is still here.
+	now = base + day;
+	store.prune();
+	expect(store.model_history('/other')).toMatchObject([{ turns: 1 }]);
+	expect(store.model_history('/w')).toEqual([]);
+	db.exec(
+		'DELETE FROM events WHERE turn_ordinal = 1 AND sequence = 0',
+	);
+	expect(store.model_history('/w')).toEqual([]);
+});
+
+const history: ModelHistory = {
+	provider: 'p',
+	model: 'a',
+	turns: 10,
+	passed: 4,
+	failed: 1,
+	reverted: 0,
+	cost_usd: 0.5,
+	duration_ms: 1500,
+};
+
+test('model advice compares finished checks, with counts and totals for context', () => {
+	const advice = model_history_text([
+		{ ...history, model: 'b', passed: 6, failed: 4, reverted: 1 },
+		history,
+	]);
+
+	expect(advice).toContain('p/a had the highest check pass rate');
+	expect(advice).toContain(
+		'p/a: 10 turns; checks: 4 passed, 1 failed; 0 reverted; $0.50, 1.5s total',
+	);
+	expect(advice).toContain(
+		'p/b: 10 turns; checks: 6 passed, 4 failed; 1 reverted',
+	);
+});
+
+test('no leader from unchecked turns, one model or a tie', () => {
+	const other = { ...history, model: 'b' };
+
+	for (const rows of [
+		[],
+		[history],
+		[history, other],
+		[history, { ...other, passed: 0, failed: 0, turns: 500 }],
+	])
+		expect(model_history_text(rows)).toContain('No clear leader');
 });
 
 test('an empty database gives zeros and empty lists', () => {

@@ -2,6 +2,7 @@ import type { ReplyEvent } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';
+import { model_history } from './model-history.ts';
 import { outcome_recorder } from './outcomes.ts';
 import type { Redact } from './payload.ts';
 import { observability_queries } from './queries.ts';
@@ -41,6 +42,11 @@ export { percentile } from './queries.ts';
 export { matched_response } from './response.ts';
 
 export type { Redact } from './payload.ts';
+
+export {
+	model_history_text,
+	type ModelHistory,
+} from './model-history.ts';
 
 export type ObservabilityStore = ReturnType<
 	typeof open_observability
@@ -213,6 +219,8 @@ export function open_observability(
 
 	return {
 		...observability_queries(db),
+		model_history: (workspace: string) =>
+			model_history(db, workspace, redact.snapshot?.() ?? redact),
 		...prompt_previews(redact),
 		redact,
 		// Only trace events, not streamed text. A reader flushes buffered starts.

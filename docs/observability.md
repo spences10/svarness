@@ -214,8 +214,10 @@ write events without pruning the log.
 
 Eval attempts (`packages/eval`) write the same events. The `eval_runs`
 table labels their sessions with the eval run ID, suite, case, attempt
-and model; see [evals](evals.md#trace-a-run). Its rows are deleted
-with the age limit above (not when it is No limit).
+and model or strategy; see [evals](evals.md#trace-a-run). Each role
+gets its own prompt in the same trace. An old label stays until the
+last event for that attempt expires, so eval traffic does not enter
+workspace recommendations.
 
 ## Session trace in the browser
 
