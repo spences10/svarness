@@ -21,6 +21,8 @@ export const reel_palettes = themes.map((theme) => ({
 	slug: theme.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
 	background: theme.background,
 	accent: theme.accent,
+	success: theme.success,
+	warning: theme.warning,
 	text: theme.text,
 	swatches: swatches(theme),
 }));

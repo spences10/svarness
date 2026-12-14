@@ -36,12 +36,10 @@ export function gradient(
 		const at =
 			count > 1 ? (i / (count - 1)) * (colors.length - 1) : 0;
 
-		const from = colors[Math.min(Math.floor(at), colors.length - 2)];
-
-		const to =
-			colors[Math.min(Math.floor(at) + 1, colors.length - 1)];
-
-		const part = at - Math.floor(at);
+		const index = Math.min(Math.floor(at), colors.length - 2);
+		const from = colors[index];
+		const to = colors[index + 1];
+		const part = at - index;
 
 		return hex([
 			from[0] + (to[0] - from[0]) * part,

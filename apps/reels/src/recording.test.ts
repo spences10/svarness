@@ -1,4 +1,7 @@
-import type { ReelRecording } from '@svarness/view/reels';
+import {
+	reel_fact_colors,
+	type ReelRecording,
+} from '@svarness/view/reels';
 import { expect, test } from 'vite-plus/test';
 import { frames, reel_names, shapes } from './frames.ts';
 import { pictures } from './recording.ts';
@@ -34,6 +37,29 @@ for (const scene of reel_names) {
 		});
 	}
 }
+
+test('the three startup values share a theme gradient and finish on the last stop', () => {
+	const tape = recordings['../recordings/showreel-wide.json'];
+
+	const colors = reel_fact_colors(tape, {
+		accent: '#ff00cc',
+		success: '#ccff00',
+		warning: '#ffb000',
+	});
+
+	const lines = pictures(tape)[0].rows.flatMap((row) => {
+		const values = row.flatMap((span) => colors.get(span) ?? []);
+
+		return values.length ? [values] : [];
+	});
+
+	expect(lines).toHaveLength(3);
+	const [version, runtime, workspace] = lines;
+	expect(version[0]).toBe('#ff00cc');
+	expect(version.at(-1)).toBe('#ffb000');
+	expect(runtime).toEqual(version.slice(0, runtime.length));
+	expect(workspace).toEqual(version.slice(0, workspace.length));
+});
 
 test('graphemes stay together and wide glyphs advance by two cells', () => {
 	expect(glyphs('e\u0301界👩‍💻!', 6)).toEqual([

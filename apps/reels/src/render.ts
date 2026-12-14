@@ -1,4 +1,8 @@
-import type { ReelRecording, ReelRow } from '@svarness/view/reels';
+import {
+	reel_fact_colors,
+	type ReelRecording,
+	type ReelRow,
+} from '@svarness/view/reels';
 import type { ReelPalette } from './palette.ts';
 import type { ReelPicture } from './recording.ts';
 
@@ -154,6 +158,7 @@ export function renderer(
 	const baseline = Math.round(ch / 2 + size * 0.36);
 	const { background, accent } = theme;
 	const paint = painter(original, theme);
+	const fact_ink = reel_fact_colors(recording, theme);
 
 	const styles = recording.styles.map(([fg, bg, attr]) => ({
 		fg: paint(fg),
@@ -172,11 +177,12 @@ export function renderer(
 		let left = x;
 		const top = y + index * ch;
 
-		for (const [key, text, cells] of row) {
+		for (const span of row) {
+			const [key, text, cells] = span;
 			const { fg, bg, attr, font } = styles[key];
 			ctx.fillStyle = bg;
 			ctx.fillRect(left, top, cells * cw, ch);
-			ctx.fillStyle = fg;
+			ctx.fillStyle = fact_ink.get(span) ?? fg;
 			ctx.font = font;
 
 			if (text.trim()) {
