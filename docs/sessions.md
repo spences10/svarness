@@ -87,11 +87,8 @@ workspace. It is not available in the offline demo. See
   callout confirms the conversation was restored or warns that a new
   one started because no saved conversation was found. `AGENTS.md`,
   skills and the role file are read at each reply anyway. It waits for
-  a running turn to end and saves the session first. When the same
-  transcript reopens from the same database, `/reload` carries the
-  unsummarised tool rounds, context meter and `/context` breakdown in
-  memory ([reload.ts](../packages/app/src/reload.ts)). The browser
-  twin stops with the old app, so `/web` starts a new one. Code is not
+  a running turn to end and saves the session first. The browser twin
+  stops with the old app, so `/web` starts a new one. Code is not
   reloaded: a new version of svarness, or an edit to its own source,
   needs a restart.
   [apps/terminal/src/open-app.ts](../apps/terminal/src/open-app.ts).
@@ -177,8 +174,14 @@ it is not given. Settings are global except the
   on exit.
   [session-services.svelte.ts](../packages/app/src/session-services.svelte.ts),
   [open-app.ts](../apps/terminal/src/open-app.ts).
-- Older sessions can still display saved check results. Raw tool
-  payloads and credentials are not recorded in the transcript.
+- `/resume`, `/history` and `/reload` restore completed tool calls and
+  results that [compaction](compaction.md) has not summarised. The
+  next request includes them without running the tools again. The
+  session stores these rounds outside the searchable text, with
+  detected secrets masked. Tool output can still contain sensitive
+  data. Sessions saved without these rounds cannot recover them.
+  [session-context.ts](../packages/app/src/session-context.ts),
+  [transcript.ts](../packages/core/src/transcript.ts).
 - Each module owns its tables in `packages/<module>/src/schema.sql`
   and upgrades by ordered migrations
   ([packages/history/src/migrations.ts](../packages/history/src/migrations.ts)).
