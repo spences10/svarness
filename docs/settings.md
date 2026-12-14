@@ -159,6 +159,7 @@ The Sandbox row opens these; the MCP servers row is described above.
 | Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                  |
 | Activity      | Compact, Expanded                  | Compact  | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
 | Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds (the twin folds at 40, with no setting)  |
+| Widget width  | 42, 60, 72, 90 cols                | 60 cols  | Preferred width of the terminal column for [pinned widgets](widgets.md#pinned-widgets) and the live trace.                          |
 | Reduce motion | Off, On                            | Off      | Skip animations on both screens without changing the saved Splash or Title spinner choices.                                         |
 | Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |
 | Tab title     | On, Off                            | On       | Terminal and browser tab title: state, session name, project (see below)                                                            |

@@ -129,8 +129,9 @@ filtering leaves the time axis in place.
   `?` shows the keys. Esc backs out without stopping the reply.
 - Ctrl+P pins the latest activity and returns focus to the composer.
   The [pin](../apps/terminal/src/trace/pinned.svelte) sits beside the
-  transcript at 110 columns or more, above the composer otherwise.
-  Click it or use `/observability trace`
+  transcript at 110 columns or more, above the composer otherwise. F2
+  → Widget width sets the preferred column width for the trace and
+  [pinned widgets](widgets.md). Click it or use `/observability trace`
   to inspect. Ctrl+X removes it.
 
 [The panel](../apps/terminal/src/trace/panel.svelte) reads the log

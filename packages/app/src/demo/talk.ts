@@ -88,7 +88,7 @@ export const usage: Step = async ({ say, head, next }) => {
 			'',
 			'::usage(scope=workspace)',
 			'',
-			'Try: `/observability` opens the standalone dashboard. Choose Current session to inspect turns, tools, events and context. `/observability tui` opens the terminal timeline. Ctrl+P pins it. `/observability 7d` shows the weekly report.',
+			'Try: `/observability` opens the standalone dashboard. Choose Current session to inspect turns, tools, events and context. `/observability tui` opens the terminal timeline. Ctrl+P pins it. F2 → Widget width adjusts the column. `/observability 7d` shows the weekly report.',
 			'',
 			next(),
 		].join('\n'),

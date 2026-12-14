@@ -27,15 +27,18 @@ past it.
 ## Pinned widgets
 
 Pinned widgets stay visible while the conversation scrolls. A terminal
-at least 110 columns wide stacks them in a column on the right; a
-narrower one shows a strip above the composer (three rows, then
+at least 110 columns wide stacks them on the right with the pinned
+live trace. Set the column width in
+[F2 → Appearance → Widget width](settings.md#appearance). The column
+shrinks if needed to leave 63 columns for chat plus padding and a gap.
+Resizing leaves the saved choice unchanged. Below 110 columns, widgets
+move to a strip above the composer (three rows, then
 `+N more pinned`). The browser twin shows them in a column beside the
-conversation, as the terminal does, below it on a narrow screen. A
-widget a reply started stays in that reply until pinned. Pins are
-saved with the session; resuming starts them again from their source
-and arguments. Source:
+conversation, below it on a narrow screen. A widget a reply started
+stays in that reply until pinned. Pins are saved with the session;
+resuming starts them again from their source and arguments. Source:
 [packages/app/src/widgets/pins.ts](../packages/app/src/widgets/pins.ts),
-[apps/terminal/src/widgets/pinned-column.svelte](../apps/terminal/src/widgets/pinned-column.svelte).
+[apps/terminal/src/widgets/pins.svelte](../apps/terminal/src/widgets/pins.svelte).
 
 ## Sources and limits
 

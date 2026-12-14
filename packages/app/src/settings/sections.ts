@@ -83,11 +83,12 @@ export const settings_sections = [
 	{
 		id: 'appearance',
 		title: 'Appearance',
-		hint: 'Theme, activity, diff length, motion, the splash and the tab title.',
+		hint: 'Theme, activity, diff length, widget width, motion, splash and tab title.',
 		keys: [
 			'theme',
 			'activity_display',
 			'diff_lines',
+			'widget_width',
 			'reduce_motion',
 			'splash',
 			'tab_title',

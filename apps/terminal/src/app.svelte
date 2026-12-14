@@ -355,7 +355,7 @@
 		<Header {theme} label={header_label(models, settings, mode)} />
 		<Pins
 			widgets={pinned}
-			preferred={42}
+			preferred={Number(settings.widget_width)}
 			{theme}
 			{services}
 			bind:trace={trace_pinned}
