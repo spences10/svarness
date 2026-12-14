@@ -86,12 +86,6 @@ See [Custom extensions](custom-extensions.md) for extension files,
 confirmations, tool handlers and the public API. The folder contract
 above is for extensions built into the terminal app.
 
-Svarness ignores `guardrails.json` in the user config folder and
-`.svarness/guardrails.json` in the project. At startup it logs each
-path in `warnings.log` without changing the file
-([warnings.ts](../packages/app/src/warnings.ts)). Use a
-[custom extension](custom-extensions.md) to enforce those rules.
-
 ### Register a theme
 
 [Add a theme](custom-extensions.md#register-a-theme).
