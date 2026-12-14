@@ -1,8 +1,9 @@
 import type { ChatModel, RequestRecord } from '@svarness/core';
+import { until } from '@svarness/test-support';
 import { notice_text } from '@svarness/view';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { expect, test } from 'vite-plus/test';
-import { open_test_session as open } from './test/session.ts';
+import { setImmediate } from 'node:timers/promises';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { open_test_session } from './test/session.ts';
 import { usage_notice } from './usage-text.ts';
 
 const side_record = (cost_usd: number): RequestRecord => ({
@@ -20,211 +21,159 @@ const side_record = (cost_usd: number): RequestRecord => ({
 
 const reply_record = { ...side_record(0.5), input_tokens: 1000 };
 
-const answering = (extra: Partial<ChatModel>): ChatModel => ({
-	async reply({ on_event }) {
-		on_event({ type: 'text', delta: 'the query is unbounded' });
-		on_event({ type: 'request', ...reply_record });
-	},
-	...extra,
-});
-
-test('a suggestion and a name are recorded in usage, apart from the turn', async () => {
-	const s = open(
-		answering({
-			async suggest({ record }) {
-				record?.(side_record(0.01));
-
-				return 'add an index';
+function answering(
+	extra: Pick<ChatModel, 'name' | 'suggest'>,
+	enabled?: () => boolean,
+) {
+	const { chat, session, close } = open_test_session(
+		{
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'the query is unbounded' });
+				on_event({ type: 'request', ...reply_record });
 			},
-			async name({ record }) {
-				record?.(side_record(0.02));
-
-				return 'slow-query';
-			},
-		}),
+			...extra,
+		},
+		enabled,
 	);
 
-	try {
-		await s.chat.send('why is it slow');
-		await sleep(30);
+	onTestFinished(close);
 
-		const { totals, side } = s.session.services.usage('session');
-		expect(totals.requests).toBe(1);
-		expect(totals.input_tokens).toBe(1000 + 40 + 40);
-		expect(totals.cost_usd).toBeCloseTo(0.53);
-		expect(side?.map((k) => [k.kind, k.requests])).toEqual([
-			['naming', 1],
-			['suggestion', 1],
-		]);
-		expect(s.session.services.usage('workspace').side).toHaveLength(
-			2,
-		);
+	return { chat, services: session.services };
+}
 
-		// The reply's own usage and the context meter do not see them.
-		expect(s.chat.messages.at(-1)?.telemetry?.requests).toHaveLength(
-			1,
-		);
+test('a suggestion and a name are recorded in usage, apart from the turn', async () => {
+	const { chat, services } = answering({
+		async suggest({ record }) {
+			record?.(side_record(0.01));
 
-		const text = notice_text(usage_notice(s.session.services));
-		expect(text).toContain('1 turn · 1 request · 0 tool calls');
-		expect(text).toContain('Side requests · naming x1 $0.02');
-		expect(text).toContain('suggestion x1 $0.01');
-	} finally {
-		s.close();
-	}
+			return 'add an index';
+		},
+		async name({ record }) {
+			record?.(side_record(0.02));
+
+			return 'slow-query';
+		},
+	});
+
+	await chat.send('why is it slow');
+	await until(() => services.usage('session').side?.length === 2);
+	const { totals, side } = services.usage('session');
+	expect(totals.requests).toBe(1);
+	expect(totals.input_tokens).toBe(1000 + 40 + 40);
+	expect(totals.cost_usd).toBeCloseTo(0.53);
+	expect(side?.map((k) => [k.kind, k.requests])).toEqual([
+		['naming', 1],
+		['suggestion', 1],
+	]);
+	expect(services.usage('workspace').side).toHaveLength(2);
+	expect(chat.messages.at(-1)?.telemetry?.requests).toHaveLength(1);
+
+	const text = notice_text(usage_notice(services));
+	expect(text).toContain('1 turn · 1 request · 0 tool calls');
+	expect(text).toContain('Side requests · naming x1 $0.02');
+	expect(text).toContain('suggestion x1 $0.01');
 });
 
-test('the first exchange names the session as auto, and a manual name is kept', async () => {
-	const s = open(answering({ name: async () => 'slow-query' }));
+test('the composer follows automatic and manual titles across turns and session switches', async () => {
+	const { chat, services } = answering({
+		name: async () => 'slow-query',
+	});
 
-	try {
-		await s.chat.send('why is it slow');
-		await sleep(30);
-		expect(s.session.services.session_title()).toEqual({
-			title: 'slow-query',
-			source: 'auto',
-		});
+	const name = () => services.session_name?.();
+	expect(name()).toBe('');
+	await chat.send('why is it slow');
+	await until(() => services.session_title()?.source === 'auto');
+	expect(name()).toBe('slow-query');
+	await chat.send('and the second query');
+	expect(services.session_title()).toEqual({
+		title: 'slow-query',
+		source: 'auto',
+	});
 
-		// A later save keeps the name.
-		await s.chat.send('and the second query');
-		expect(s.session.services.session_title()?.title).toBe(
-			'slow-query',
-		);
-
-		s.session.services.rename_session('mine');
-		await s.chat.send('one more');
-		expect(s.session.services.session_title()).toEqual({
-			title: 'mine',
-			source: 'manual',
-		});
-	} finally {
-		s.close();
-	}
+	services.rename_session('mine');
+	expect(name()).toBe('mine');
+	await chat.send('one more');
+	expect(services.session_title()).toEqual({
+		title: 'mine',
+		source: 'manual',
+	});
+	const [saved] = services.list_sessions();
+	services.new_session();
+	expect(name()).toBe('');
+	services.resume_session(saved.id);
+	expect(name()).toBe('mine');
 });
 
 test('a manual name set while the request runs is not overwritten', async () => {
+	const started = Promise.withResolvers<void>();
 	const gate = Promise.withResolvers<string>();
-	const s = open(answering({ name: () => gate.promise }));
 
-	try {
-		await s.chat.send('why is it slow');
-		s.session.services.rename_session('mine');
-		gate.resolve('slow-query');
-		await sleep(30);
+	const { chat, services } = answering({
+		name() {
+			started.resolve();
 
-		expect(s.session.services.session_title()?.title).toBe('mine');
-	} finally {
-		s.close();
-	}
+			return gate.promise;
+		},
+	});
+
+	await chat.send('why is it slow');
+	await started.promise;
+	services.rename_session('mine');
+	gate.resolve('slow-query');
+	// Let the resolved name and its write callback run before checking for a late overwrite.
+	await setImmediate();
+	expect(services.session_title()?.title).toBe('mine');
 });
 
 test('a failed name leaves the derived title, with the failure still recorded', async () => {
-	const s = open(
-		answering({
-			async name({ record }) {
-				record?.({ ...side_record(0), error: 'Request failed.' });
-				throw new Error('provider down');
-			},
-		}),
-	);
+	const { chat, services } = answering({
+		async name({ record }) {
+			record?.({ ...side_record(0), error: 'Request failed.' });
+			throw new Error('provider down');
+		},
+	});
 
-	try {
-		await s.chat.send('why is it slow');
-		await sleep(30);
-
-		expect(s.session.services.session_title()).toEqual({
-			title: 'why is it slow',
-			source: 'derived',
-		});
-		expect(
-			s.session.services.usage('session').side?.[0],
-		).toMatchObject({
-			kind: 'naming',
-			requests: 1,
-		});
-	} finally {
-		s.close();
-	}
+	await chat.send('why is it slow');
+	await setImmediate();
+	expect(services.session_title()).toEqual({
+		title: 'why is it slow',
+		source: 'derived',
+	});
+	expect(services.usage('session').side?.[0]).toMatchObject({
+		kind: 'naming',
+		requests: 1,
+	});
 });
 
-test('with the setting off no name is asked for', async () => {
-	let asked = 0;
+test('enabling naming skips the resumed session and names the next new one', async () => {
+	let enabled = false;
+	const asked: string[] = [];
 
-	const s = open(
-		answering({
-			async name() {
-				asked++;
+	const { chat, services } = answering(
+		{
+			async name({ messages }) {
+				asked.push(messages[0].text);
 
 				return 'slow-query';
 			},
-		}),
-		() => false,
+		},
+		() => enabled,
 	);
 
-	try {
-		await s.chat.send('why is it slow');
-		await sleep(30);
+	await chat.send('why is it slow');
+	await setImmediate();
+	expect(asked).toEqual([]);
+	expect(services.session_title()?.source).toBe('derived');
+	const [saved] = services.list_sessions();
+	enabled = true;
+	services.new_session();
+	services.resume_session(saved.id);
+	await setImmediate();
+	expect(asked).toEqual([]);
+	expect(services.session_title()?.source).toBe('derived');
 
-		expect(asked).toBe(0);
-		expect(s.session.services.session_title()?.source).toBe(
-			'derived',
-		);
-	} finally {
-		s.close();
-	}
-});
-
-test('a resumed session is not named', async () => {
-	let asked = 0;
-	let on = false;
-
-	const s = open(
-		answering({
-			async name() {
-				asked++;
-
-				return 'slow-query';
-			},
-		}),
-		() => on,
-	);
-
-	try {
-		await s.chat.send('why is it slow');
-		const [saved] = s.session.services.list_sessions();
-		on = true;
-		s.session.services.new_session();
-		s.session.services.resume_session(saved.id);
-		await sleep(30);
-
-		expect(asked).toBe(0);
-		expect(s.session.services.session_title()?.source).toBe(
-			'derived',
-		);
-	} finally {
-		s.close();
-	}
-});
-
-test('the composer name follows the title: none, auto, manual, another session', async () => {
-	const s = open(answering({ name: async () => 'slow-query' }));
-	const names = () => s.session.services.session_name?.();
-
-	try {
-		expect(names()).toBe('');
-		await s.chat.send('why is it slow');
-		await sleep(30);
-		expect(names()).toBe('slow-query');
-
-		s.session.services.rename_session('mine');
-		expect(names()).toBe('mine');
-
-		const [saved] = s.session.services.list_sessions();
-		s.session.services.new_session();
-		expect(names()).toBe('');
-		s.session.services.resume_session(saved.id);
-		expect(names()).toBe('mine');
-	} finally {
-		s.close();
-	}
+	services.new_session();
+	await chat.send('new question');
+	await until(() => services.session_title()?.source === 'auto');
+	expect(asked).toEqual(['new question']);
 });

@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@svarness/core';
 import type { TitleSource } from '@svarness/history';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { setImmediate } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { create_namer } from './naming.ts';
 
@@ -9,153 +9,110 @@ const exchange: ChatMessage[] = [
 	{ role: 'assistant', text: 'the query is unbounded' },
 ];
 
-function setup(
-	options: {
-		answer?: () => Promise<string | undefined>;
-		source?: TitleSource;
-		enabled?: boolean;
-		can_name?: boolean;
-	} = {},
-) {
+function setup(source?: TitleSource) {
 	const written: [string, string][] = [];
 	const asked: AbortSignal[] = [];
-	let id = 'one';
-	let source = options.source ?? 'derived';
-	let enabled = options.enabled ?? true;
+	const answer = Promise.withResolvers<string | undefined>();
+	const session = { id: 'one', enabled: true, can_name: true };
 
 	const namer = create_namer({
 		side: {
-			can_name: options.can_name ?? true,
-			async name(_messages, signal) {
+			get can_name() {
+				return session.can_name;
+			},
+			name(_messages, signal) {
 				asked.push(signal);
 
-				return (options.answer ?? (async () => 'slow-query'))();
+				return answer.promise;
 			},
 		},
-		current: () => id,
-		title: () => ({ source }),
+		current: () => session.id,
+		title: () => source && { source },
 		write: (target, name) => written.push([target, name]),
-		enabled: () => enabled,
+		enabled: () => session.enabled,
 	});
 
-	return {
-		namer,
-		written,
-		asked,
-		switch_to: (next: string) => (id = next),
-		set_source: (next: TitleSource) => (source = next),
-		set_enabled: (next: boolean) => (enabled = next),
-	};
+	return { namer, written, asked, session, answer };
 }
 
-const settle = () => sleep(5);
+test.each([undefined, 'derived'] as const)(
+	'names the first exchange once with title source %s',
+	async (source) => {
+		const s = setup(source);
+		s.namer.consider(exchange);
+		s.namer.consider(exchange);
+		s.answer.resolve('slow-query');
+		await setImmediate();
+		expect(s.written).toEqual([['one', 'slow-query']]);
+		expect(s.asked).toHaveLength(1);
+	},
+);
 
-test('names the session once, after its first exchange settles', async () => {
-	const s = setup();
-	s.namer.consider(exchange);
-	s.namer.consider(exchange);
-	await settle();
-
-	expect(s.written).toEqual([['one', 'slow-query']]);
-	expect(s.asked).toHaveLength(1);
-});
-
-test('waits for a reply: a question alone is not an exchange', async () => {
+test('a question alone, a pending follow-up and a later exchange cannot trigger naming', () => {
 	const s = setup();
 	s.namer.consider(exchange.slice(0, 1));
-	s.namer.consider([...exchange, { role: 'user', text: 'and now?' }]);
-	await settle();
 
-	expect(s.asked).toHaveLength(0);
-});
-
-test('names only the first exchange, not a later one', async () => {
-	const s = setup();
-	s.namer.consider([
+	const pending: ChatMessage[] = [
 		...exchange,
 		{ role: 'user', text: 'next' },
-		{ role: 'assistant', text: 'done' },
-	]);
-	await settle();
+	];
 
+	s.namer.consider(pending);
+	s.namer.consider([...pending, { role: 'assistant', text: 'done' }]);
 	expect(s.asked).toHaveLength(0);
 });
 
-test('never replaces a manual name, before or during the request', async () => {
-	const manual = setup({ source: 'manual' });
-	manual.namer.consider(exchange);
-	await settle();
-	expect(manual.asked).toHaveLength(0);
-
-	const gate = Promise.withResolvers<string>();
-	const racing = setup({ answer: () => gate.promise });
-	racing.namer.consider(exchange);
-	racing.set_source('manual');
-	gate.resolve('slow-query');
-	await settle();
-	expect(racing.asked).toHaveLength(1);
-	expect(racing.written).toEqual([]);
+test('a manual title prevents the request', () => {
+	const s = setup('manual');
+	s.namer.consider(exchange);
+	expect(s.asked).toHaveLength(0);
 });
 
-test('an empty answer or a failure leaves the title alone', async () => {
-	const empty = setup({ answer: async () => undefined });
+test('an empty answer or a failure leaves the title alone without retrying', async () => {
+	const empty = setup();
+	const failing = setup();
 	empty.namer.consider(exchange);
-
-	const failing = setup({
-		answer: async () => {
-			throw new Error('provider down');
-		},
-	});
-
 	failing.namer.consider(exchange);
-	await settle();
+	empty.answer.resolve(undefined);
+	failing.answer.reject(new Error('provider down'));
+	await setImmediate();
 
-	expect(empty.written).toEqual([]);
-	expect(failing.written).toEqual([]);
-	// Not asked again after a failure.
-	failing.namer.consider(exchange);
-	expect(failing.asked).toHaveLength(1);
+	for (const s of [empty, failing]) {
+		expect(s.written).toEqual([]);
+		s.namer.consider(exchange);
+		expect(s.asked).toHaveLength(1);
+	}
 });
 
-test('the setting off, or a model that cannot name, makes no request', async () => {
-	const off = setup({ enabled: false });
-	off.namer.consider(exchange);
-	const none = setup({ can_name: false });
-	none.namer.consider(exchange);
-	await settle();
-
-	expect(off.asked).toHaveLength(0);
-	expect(none.asked).toHaveLength(0);
-
-	off.set_enabled(true);
-	off.namer.consider(exchange);
-	expect(off.asked).toHaveLength(1);
+test('naming waits for both the setting and a capable model', () => {
+	const { namer, asked, session } = setup();
+	session.enabled = false;
+	namer.consider(exchange);
+	session.enabled = true;
+	session.can_name = false;
+	namer.consider(exchange);
+	expect(asked).toHaveLength(0);
+	session.can_name = true;
+	namer.consider(exchange);
+	expect(asked).toHaveLength(1);
 });
 
 test('a name that arrives in another session is dropped', async () => {
-	const gate = Promise.withResolvers<string>();
-	const s = setup({ answer: () => gate.promise });
+	const s = setup();
 	s.namer.consider(exchange);
-	s.switch_to('two');
-	gate.resolve('slow-query');
-	await settle();
-
+	s.session.id = 'two';
+	s.answer.resolve('slow-query');
+	await setImmediate();
+	expect(s.asked).toHaveLength(1);
 	expect(s.written).toEqual([]);
 });
 
-test('cancel aborts the request, and a loaded session is not named', async () => {
-	const gate = Promise.withResolvers<string>();
-	const s = setup({ answer: () => gate.promise });
+test('cancel aborts the request and ignores its late result', async () => {
+	const s = setup();
 	s.namer.consider(exchange);
 	s.namer.cancel();
 	expect(s.asked[0].aborted).toBe(true);
-	gate.resolve('slow-query');
-	await settle();
+	s.answer.resolve('slow-query');
+	await setImmediate();
 	expect(s.written).toEqual([]);
-
-	s.namer.skip('one');
-	s.switch_to('loaded');
-	s.namer.skip('loaded');
-	s.namer.consider(exchange);
-	expect(s.asked).toHaveLength(1);
 });
