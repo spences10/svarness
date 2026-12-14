@@ -129,7 +129,6 @@ export default defineConfig({
 					'packages/model/src/tools/widget.ts',
 					'packages/model/src/tools/workspace.ts',
 					'packages/ui/src/tree.svelte',
-					'packages/ui/src/usage.svelte',
 					'packages/ui/src/views.ts',
 					'packages/view/src/directive-data.ts',
 					'packages/view/src/format.ts',
@@ -173,7 +172,6 @@ export default defineConfig({
 				files: [
 					'packages/domain/src/contracts.ts',
 					'packages/local/src/codemode.ts',
-					'packages/ui/src/data.ts',
 				],
 				rules: { 'anti-slop/no-unknown-returns': 'off' },
 			},
@@ -217,7 +215,6 @@ export default defineConfig({
 					'packages/model/src/protocol.ts',
 					'packages/model/src/tools/widget.ts',
 					'packages/model/src/tools/workspace.ts',
-					'packages/ui/src/usage.svelte',
 					'packages/ui/src/views.ts',
 					'packages/view/src/highlight.ts',
 					'packages/view/src/theme.ts',

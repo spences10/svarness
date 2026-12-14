@@ -94,12 +94,6 @@ export type DirectiveProps = {
 	streaming?: boolean;
 };
 
-// An attachment chip such as `[Image #1] name.png`.
-export type ImageProps = {
-	label: string;
-	fg?: string;
-};
-
 // What a Pixels primitive draws and steps. A SplashScene is one.
 export type PixelSource = {
 	// The cells it fills and the pixels it is made of.
@@ -122,17 +116,15 @@ export type PixelSource = {
 	stir?(x: number, y: number): void;
 };
 
-// A surface of RGBA pixels, `columns` cells across at most. The app says how
-// many pixels one cell holds (`cell`, in the pixels of the source) and
-// `source` makes the frames for that; it returns undefined when they will
-// not fit. Called again if the cell changes.
+// The app tells `source` how many pixels one cell holds. The source
+// makes frames to fit or returns undefined if they won't fit. Called
+// again if the cell changes.
 // While `animate` the app steps the source from its own clock, until it is
 // done and `more` is false; once the source is done it calls `ontick` with
 // each step's seconds, so the caller can move its own parts on (the typed
 // lines). While `animate`, the pointer moving over it stirs the source.
 // Without `animate` the finished frame is drawn once.
 export type PixelsProps = {
-	columns: number;
 	source: (cell: {
 		width: number;
 		height: number;
@@ -190,7 +182,6 @@ export type Primitives = {
 	Span: Component<SpanProps>;
 	Link: Component<LinkProps>;
 	View: Component<{ index: number; theme: CodeColors }>;
-	Image: Component<ImageProps>;
 	Pixels: Component<PixelsProps>;
 	Scroll: Component<ScrollProps>;
 	Input: Component<InputProps>;

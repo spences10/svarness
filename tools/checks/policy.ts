@@ -418,11 +418,6 @@ export const effect_exempt: readonly {
 		reason:
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
 	},
-	{
-		path: 'packages/ui/src/usage.svelte',
-		reason:
-			'keeps the last value on screen while a refresh is pending',
-	},
 ];
 
 /**

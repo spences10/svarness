@@ -13,7 +13,6 @@
 	import { getRenderer, onAnimationTick } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 
-	// `columns` is the source's to fit: it sizes itself by it.
 	let { source, animate, more, ontick }: PixelsProps = $props();
 
 	const renderer = getRenderer();

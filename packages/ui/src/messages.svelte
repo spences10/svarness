@@ -41,7 +41,7 @@
 		empty?: Snippet;
 	} = $props();
 
-	const { Box, Text, Image } = get_primitives();
+	const { Box, Text } = get_primitives();
 </script>
 
 {#snippet body(text: string)}
@@ -84,7 +84,7 @@
 				{/if}
 			{/each}
 			{#each message.images ?? [] as image, n (n)}
-				<Image fg={theme.muted} label={chip_label(n, image.name)} />
+				<Text fg={theme.muted} content={chip_label(n, image.name)} />
 			{/each}
 		</Box>
 	{:else}

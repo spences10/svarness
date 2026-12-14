@@ -59,7 +59,6 @@
 	flexDirection="column"
 >
 	<Pixels
-		columns={width}
 		animate={moves}
 		more={typing < facts_typed_in(facts)}
 		ontick={(seconds) => (typing += seconds)}

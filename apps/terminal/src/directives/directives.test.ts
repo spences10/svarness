@@ -208,8 +208,17 @@ test('usage reads the app data from context and again when the revision changes'
 		await chat.send('hi');
 		await ui.renderOnce();
 		expect(frame()).toContain('1 turn · 2 requests');
+
+		data.usage = () => {
+			throw new Error('Usage history unavailable.');
+		};
+
+		await chat.send('again');
+		await ui.renderOnce();
+		expect(frame()).toBe('Usage is not available.');
 	} finally {
 		await ui.dispose();
+		chat.dispose();
 	}
 
 	expect(await frame_of('::usage(scope=session)\n')).toBe(
