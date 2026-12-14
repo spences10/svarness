@@ -25,7 +25,7 @@
 		indent: number;
 	} = $props();
 
-	const { Scroll } = get_primitives();
+	const { Box, Scroll } = get_primitives();
 </script>
 
 <Scroll
@@ -38,11 +38,13 @@
 	}}
 >
 	{#each widgets as widget (widget.id)}
-		<WidgetBox
-			{widget}
-			{theme}
-			width={text_width}
-			onclose={() => onclose(widget.id)}
-		/>
+		<Box marginTop={1} flexShrink={0}>
+			<WidgetBox
+				{widget}
+				{theme}
+				width={text_width}
+				onclose={() => onclose(widget.id)}
+			/>
+		</Box>
 	{/each}
 </Scroll>

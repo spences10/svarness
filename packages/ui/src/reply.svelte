@@ -41,7 +41,12 @@
 		untrack(() => doc.sync(current, done));
 	});
 
-	const activity = $derived(reply_activity(doc.blocks, compact));
+	const widget = (id: number) =>
+		message.widgets?.find((w) => w.id === id && !w.pinned);
+
+	const activity = $derived(
+		reply_activity(doc.blocks, compact, widget),
+	);
 
 	set_reply_parts({
 		changes: () => message.changes,
@@ -50,7 +55,7 @@
 		check: () => message.check,
 		compact: () => compact,
 		open: () => open,
-		widget: (id) => message.widgets?.find((w) => w.id === id),
+		widget,
 		view: (index) => message.views?.[index],
 		diff_lines: () => max_lines,
 		pin: (id) => onpin(id),

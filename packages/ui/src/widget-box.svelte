@@ -119,7 +119,6 @@
 </script>
 
 <Box
-	marginTop={1}
 	border={['left']}
 	borderColor={color}
 	paddingX={1}

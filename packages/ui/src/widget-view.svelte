@@ -11,7 +11,7 @@
 	const widget = $derived(parts?.widget(Number(args.id)));
 </script>
 
-{#if widget && !widget.pinned}
+{#if widget}
 	<WidgetBox
 		{widget}
 		{theme}

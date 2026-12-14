@@ -2,6 +2,7 @@ import {
 	diagnostics_warning,
 	read_diagnostics_summary,
 } from '@svarness/core';
+import type { WidgetRecord } from '@svarness/domain';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 import { read_directive } from './directive-data.ts';
 
@@ -62,11 +63,12 @@ function display_report(
 	});
 }
 
-// A receipt keeps its node for the entire reply. Only its own component
-// reads its changing status; the block list never depends on tool results.
+// Pinning changes which blocks take up space. Widget values and other
+// tool results are still read only by their own components.
 export function reply_activity(
 	blocks: readonly MarkdownNode[],
 	compact: boolean,
+	widget: (id: number) => WidgetRecord | undefined,
 ) {
 	const owners = new Set<number>();
 	const seen = new Set<string>();
@@ -77,12 +79,18 @@ export function reply_activity(
 			display_report(blocks, i, display, compact);
 
 		if (block.kind !== 'directive_leaf') continue;
-		const { record } = read_directive(block);
+		const { name, checked, record } = read_directive(block);
 
 		if (!record) continue;
 
-		if (seen.has(record)) display.set(block.id, false);
-		else {
+		if (
+			seen.has(record) ||
+			(name === 'widget' &&
+				checked.ok &&
+				!widget(Number(checked.args.id)))
+		) {
+			display.set(block.id, false);
+		} else {
 			seen.add(record);
 			owners.add(block.id);
 		}

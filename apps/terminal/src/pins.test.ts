@@ -50,6 +50,10 @@ async function mount(width: number, model: ChatModel = answer) {
 	return { chat: s.chat, ui, store };
 }
 
+function row(lines: string[], text: string) {
+	return lines.findIndex((line) => line.includes(text));
+}
+
 async function two_pins(width: number) {
 	const { chat, ui } = await mount(width);
 	await chat.send('hello');
@@ -65,16 +69,13 @@ async function two_pins(width: number) {
 
 	const lines = frame.split('\n');
 
-	const row = (text: string) =>
-		lines.findIndex((line) => line.includes(text));
-
 	return {
 		chat,
 		ui,
 		lines,
-		first: row('text=alpha'),
-		second: row('text=bravo'),
-		reply: row('A reply to read.'),
+		first: row(lines, 'text=alpha'),
+		second: row(lines, 'text=bravo'),
+		reply: row(lines, 'A reply to read.'),
 	};
 }
 
@@ -165,7 +166,8 @@ test('at 110 columns pins stack to the right of the reply', async () => {
 			'A reply to read.'.length,
 	);
 	expect(lines[second].indexOf('text=bravo')).toBe(x);
-	expect(second).toBeGreaterThan(first);
+	// A header and one line of content, then a blank row.
+	expect(second).toBe(first + 3);
 });
 
 test('below 110 columns pins sit between the reply and composer and fold after three', async () => {
@@ -188,50 +190,62 @@ test('below 110 columns pins sit between the reply and composer and fold after t
 	expect(folded).not.toContain('text=bravo');
 });
 
-test('/watch pins, /pin moves a reply widget, and /unwatch or Ctrl+X unpins', async () => {
-	const { ui } = await mount(140, {
-		async reply({ on_event, widgets }) {
-			on_event({ type: 'text', delta: 'Look:' });
-			await widgets!.watch('note', { text: 'inreply' });
-			on_event({ type: 'text', delta: ' done.' });
-		},
-	});
+test.each([84, 140])(
+	'/pin and /unwatch keep one blank row between reply blocks at %i columns',
+	async (width) => {
+		const { ui } = await mount(width, {
+			async reply({ on_event, widgets }) {
+				on_event({ type: 'text', delta: 'Look:' });
+				await widgets!.watch('note', { text: 'inreply' });
+				on_event({ type: 'text', delta: ' done.' });
+			},
+		});
 
-	await ui.mockInput.typeText('hello');
-	ui.mockInput.pressEnter();
-	// A widget a reply started stays in the reply, not in the column.
-	const shown = await ui.waitForFrame((s) => s.includes('inreply'));
-	expect(shown).not.toContain('^X unpin');
-	await ui.mockInput.typeText('/pin 1');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((s) => s.includes('Pinned widget 1.'));
-	const moved = await ui.waitForFrame((s) => s.includes('^X unpin'));
-	// Shown once, in the column, not also in the reply.
-	expect(moved.split('live · note')).toHaveLength(2);
-	// Ctrl+A must leave the pin alone; Ctrl+X removes only the newest.
-	ui.mockInput.pressKey('a', { ctrl: true });
-	await ui.mockInput.typeText('/watch note text=mine');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((s) => s.includes('live · note text=mine'));
-	ui.mockInput.pressKey('x', { ctrl: true });
+		await ui.mockInput.typeText('hello');
+		ui.mockInput.pressEnter();
+		// A widget a reply started stays in the reply, not in the column.
+		const shown = await ui.waitForFrame((s) => s.includes('inreply'));
+		expect(shown).not.toContain('^X unpin');
+		const inline = shown.split('\n');
+		expect(row(inline, 'live · note')).toBe(row(inline, 'Look:') + 2);
+		await ui.mockInput.typeText('/pin 1');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Pinned widget 1.'));
 
-	const remaining = await ui.waitForFrame(
-		(s) => !s.includes('live · note text=mine'),
-	);
+		const moved = await ui.waitForFrame((s) =>
+			s.includes('^X unpin'),
+		);
 
-	expect(remaining).toContain('^X unpin');
-	expect(remaining).toContain('live · note text=inreply');
-	await ui.mockInput.typeText('/unwatch 1');
-	ui.mockInput.pressEnter();
+		// Shown once, in the pinned area, not also in the reply.
+		expect(moved.split('live · note')).toHaveLength(2);
+		const pinned = moved.split('\n');
+		expect(row(pinned, 'done.')).toBe(row(pinned, 'Look:') + 2);
+		// Ctrl+A must leave the pin alone; Ctrl+X removes only the newest.
+		ui.mockInput.pressKey('a', { ctrl: true });
+		await ui.mockInput.typeText('/watch note text=mine');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('live · note text=mine'));
+		ui.mockInput.pressKey('x', { ctrl: true });
 
-	const gone = await ui.waitForFrame((s) =>
-		s.includes('Stopped widget 1.'),
-	);
+		const remaining = await ui.waitForFrame(
+			(s) => !s.includes('live · note text=mine'),
+		);
 
-	// Unpinned, it is back in its reply, ended.
-	expect(gone).toContain('ended · note');
-	expect(gone).not.toContain('^X unpin');
-});
+		expect(remaining).toContain('^X unpin');
+		expect(remaining).toContain('live · note text=inreply');
+		await ui.mockInput.typeText('/unwatch 1');
+		ui.mockInput.pressEnter();
+
+		const gone = await ui.waitForFrame((s) =>
+			s.includes('Stopped widget 1.'),
+		);
+
+		// Unpinned, it is back in its reply, ended.
+		const ended = gone.split('\n');
+		expect(row(ended, 'ended · note')).toBe(row(ended, 'Look:') + 2);
+		expect(gone).not.toContain('^X unpin');
+	},
+);
 
 test.each([140, 84])(
 	'clicking × stops only the selected pin at %i columns',
