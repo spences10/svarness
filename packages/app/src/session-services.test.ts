@@ -1,7 +1,6 @@
 import {
 	Conversation,
 	context_meter,
-	model_message,
 	view_marker,
 	type ChatMessage,
 	type ChatModel,
@@ -9,30 +8,26 @@ import {
 	type WidgetSource,
 } from '@svarness/core';
 import { memory_writer } from '@svarness/core/testing';
+import type { SavedModel } from '@svarness/history';
 import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { choose_model } from './model-choices.ts';
-import { open_session_stores } from './open-stores.ts';
 import { capture_reload, reopen_session } from './reload.ts';
 import { bind_session_services } from './session-services.svelte.ts';
-import { SessionModel } from './settings/session-model.svelte.ts';
 import { Settings } from './settings/settings.svelte.ts';
+import { test_stores } from './test/stores.ts';
 
-function open_stores(path: string) {
-	const db = open_database(path);
+function session_file() {
+	const dir = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-session-'),
+	);
 
-	return {
-		db,
-		...open_session_stores(
-			db,
-			() => false,
-			(text) => text,
-		),
-	};
+	onTestFinished(() => dir.remove());
+
+	return join(dir.path, 'state.sqlite');
 }
 
 const tools = {
@@ -47,46 +42,35 @@ const tools = {
 	},
 };
 
-function launch_models(file: string) {
-	const stores = open_stores(file);
-	const settings = new Settings(open_settings(stores.db));
-	const requests: (typeof settings.session_model.value)[] = [];
-
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				requests.push(settings.session_model.value);
-				on_event({ type: 'text', delta: 'answer' });
-			},
-		},
-	});
-
-	const session = bind_session_services(
-		chat,
-		{ ...stores, session_model: settings.session_model },
-		'/project',
-		tools,
-	);
+function launch(database: string, model: ChatModel) {
+	const session = recording_session({ model }, database);
 
 	return {
-		settings,
-		services: session.services,
-		requests,
-		chat,
-		close() {
-			session.dispose();
-			chat.dispose();
-			stores.db.close();
+		...session,
+		shutdown() {
+			session.close();
+			session.db.close();
 		},
 	};
 }
 
-test('restarting restores each session’s next request, not the most recently saved default', async () => {
-	const dir = await mkdtemp(
-		join(tmpdir(), 'svarness-model-session-'),
-	);
+function launch_models(file: string) {
+	const requests: SavedModel[] = [];
 
-	const file = join(dir, 'state.sqlite');
+	const model: ChatModel = {
+		async reply({ on_event }) {
+			requests.push(session.session_model.value);
+			on_event({ type: 'text', delta: 'answer' });
+		},
+	};
+
+	const session = launch(file, model);
+
+	return { ...session, requests };
+}
+
+test('restarting restores each session’s next request, not the most recently saved default', async () => {
+	const file = session_file();
 	const first = launch_models(file);
 	const other = launch_models(file);
 	const a = first.services.current_session();
@@ -99,168 +83,82 @@ test('restarting restores each session’s next request, not the most recently s
 		thinking: 'high',
 	};
 
-	try {
-		try {
-			choose_model(first.settings, 'first/a');
-			first.settings.set('thinking', 'low');
-			choose_model(other.settings, 'second/b');
-			other.settings.set('thinking', 'high');
-			other.settings.session_model.save_default();
-			await first.chat.send('still A');
-			expect(first.requests).toEqual([a_model]);
-			// The second session is switched away from before its first turn.
-			other.services.new_session();
-			expect(other.settings.session_model.value).toEqual(b_model);
-		} finally {
-			first.close();
-			other.close();
-		}
+	choose_model(first.settings, 'first/a');
+	first.settings.set('thinking', 'low');
+	choose_model(other.settings, 'second/b');
+	other.settings.set('thinking', 'high');
+	other.session_model.save_default();
+	await first.chat.send('still A');
+	expect(first.requests).toEqual([a_model]);
+	// The second session is switched away from before its first turn.
+	other.services.new_session();
+	expect(other.session_model.value).toEqual(b_model);
+	first.shutdown();
+	other.shutdown();
 
-		const reopened = launch_models(file);
-
-		try {
-			reopened.services.resume_session(a);
-			await reopened.chat.send('resumed A');
-			reopened.services.branch_session(0);
-			expect(reopened.settings.session_model.value).toEqual(a_model);
-			reopened.services.resume_session(b);
-			await reopened.chat.send('resumed B');
-			reopened.services.new_session();
-			await reopened.chat.send('new default');
-			expect(reopened.requests).toEqual([a_model, b_model, b_model]);
-		} finally {
-			reopened.close();
-		}
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+	const reopened = launch_models(file);
+	reopened.services.resume_session(a);
+	await reopened.chat.send('resumed A');
+	reopened.services.branch_session(0);
+	expect(reopened.session_model.value).toEqual(a_model);
+	reopened.services.resume_session(b);
+	await reopened.chat.send('resumed B');
+	reopened.services.new_session();
+	await reopened.chat.send('new default');
+	expect(reopened.requests).toEqual([a_model, b_model, b_model]);
 });
 
-test('a new launch reloads the theme and can resume completed turns, without replaying tools', async () => {
-	const dir = await mkdtemp(join(tmpdir(), 'svarness-history-test-'));
-	const file = join(dir, 'state.sqlite');
-	let id = '';
+test('only completed turns can be found and resumed on a fresh launch', async () => {
+	const file = session_file();
+	const gate = Promise.withResolvers<void>();
 
-	try {
-		{
-			const gate = Promise.withResolvers<void>();
+	const first = launch(file, {
+		async reply({ on_event }) {
+			on_event({ type: 'text', delta: 'partial' });
+			await gate.promise;
+			on_event({ type: 'text', delta: ' answer' });
+		},
+	});
 
-			const chat = new Conversation({
-				model: {
-					async reply({ on_event }) {
-						on_event({ type: 'text', delta: 'partial' });
-						await gate.promise;
-						on_event({ type: 'text', delta: ' answer' });
-					},
-				},
-			});
+	const turn = first.chat.send('hello');
+	expect(first.services.list_sessions()).toEqual([]);
+	gate.resolve();
+	await turn;
+	const [{ id }] = first.services.list_sessions();
+	first.shutdown();
 
-			const stores = open_stores(file);
+	let seen: readonly ChatMessage[] = [];
 
-			const session = bind_session_services(
-				chat,
-				stores,
-				'/project',
-				tools,
-			);
+	const { chat, services, history } = launch(file, {
+		async reply({ messages, on_event }) {
+			seen = messages;
+			on_event({ type: 'text', delta: 'second answer' });
+		},
+	});
 
-			try {
-				const turn = chat.send('hello');
-				expect(session.services.list_sessions()).toEqual([]);
-				gate.resolve();
-				await turn;
-				[id] = session.services
-					.list_sessions()
-					.map((item) => item.id);
-				expect(id).toBeTruthy();
-			} finally {
-				session.dispose();
-				chat.dispose();
-				stores.db.close();
-			}
-		}
-
-		{
-			const stores = open_stores(file);
-			let seen: readonly ChatMessage[] = [];
-
-			const model: ChatModel = {
-				async reply({ messages, on_event }) {
-					seen = messages;
-					on_event({ type: 'text', delta: 'second answer' });
-				},
-			};
-
-			const chat = new Conversation({ model });
-
-			const session = bind_session_services(
-				chat,
-				stores,
-				'/project',
-				tools,
-			);
-
-			try {
-				expect(chat.messages).toEqual([]);
-				expect(
-					session.services.list_sessions('partial').map((s) => s.id),
-				).toEqual([id]);
-				expect(session.services.list_sessions('notfound')).toEqual(
-					[],
-				);
-				session.services.resume_session(id);
-				expect(chat.messages.at(-1)?.text).toBe('partial answer');
-				expect(seen).toEqual([]);
-				await chat.send('follow-up');
-				expect(seen.map((message) => message.text)).toEqual([
-					'hello',
-					'partial answer',
-					'follow-up',
-				]);
-				expect(stores.history.load('/project', id)).toHaveLength(4);
-				session.services.new_session();
-				expect(chat.messages).toEqual([]);
-				expect(session.services.list_sessions()).toHaveLength(1);
-				expect(stores.history.list('/other')).toEqual([]);
-			} finally {
-				session.dispose();
-				chat.dispose();
-				stores.db.close();
-			}
-		}
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+	expect(chat.messages).toEqual([]);
+	expect(services.list_sessions('partial').map((s) => s.id)).toEqual([
+		id,
+	]);
+	expect(services.list_sessions('notfound')).toEqual([]);
+	services.resume_session(id);
+	expect(chat.messages.at(-1)?.text).toBe('partial answer');
+	expect(seen).toEqual([]);
+	await chat.send('follow-up');
+	expect(seen.map((message) => message.text)).toEqual([
+		'hello',
+		'partial answer',
+		'follow-up',
+	]);
+	expect(history.load('/project', id)).toHaveLength(4);
+	services.new_session();
+	expect(chat.messages).toEqual([]);
+	expect(services.list_sessions()).toHaveLength(1);
+	expect(history.list('/other')).toEqual([]);
 });
 
 test('a fresh launch restores the request and replays completed rounds once', async () => {
-	const dir = await mkdtemp(join(tmpdir(), 'svarness-replay-'));
-	onTestFinished(() => rm(dir, { recursive: true, force: true }));
-	const database = join(dir, 'state.db');
-
-	const open = (model: ChatModel) => {
-		const stores = open_stores(database);
-		const conversation = new Conversation({ model });
-
-		const session = bind_session_services(
-			conversation,
-			stores,
-			'/project',
-			tools,
-		);
-
-		return {
-			conversation,
-			services: session.services,
-			database,
-			history: stores.history,
-			close() {
-				session.dispose();
-				conversation.dispose();
-				stores.db.close();
-			},
-		};
-	};
+	const database = session_file();
 
 	const breakdown = { used: 364_774, estimated: 360_000, parts: [] };
 
@@ -276,80 +174,80 @@ test('a fresh launch restores the request and replays completed rounds once', as
 		context_window: 872_000,
 	};
 
-	const first = open({
+	const round = [
+		{
+			role: 'assistant',
+			content: [
+				{ type: 'text', text: 'Checking.' },
+				{
+					type: 'toolCall',
+					id: 'a',
+					name: 'read',
+					arguments: { path: 'a.ts' },
+				},
+			],
+		},
+		{
+			role: 'toolResult',
+			toolCallId: 'a',
+			toolName: 'read',
+			content: [{ type: 'text', text: 'private result' }],
+		},
+	];
+
+	const first = launch(database, {
 		breakdown: () => breakdown,
 		async reply({ on_event, on_round }) {
 			on_event({ type: 'text', delta: view_marker(0) + 'Checking.' });
-			on_round!([
-				{
-					role: 'assistant',
-					content: [
-						{ type: 'text', text: 'Checking.' },
-						{
-							type: 'toolCall',
-							id: 'a',
-							name: 'read',
-							arguments: { path: 'a.ts' },
-						},
-					],
-				},
-				{
-					role: 'toolResult',
-					toolCallId: 'a',
-					toolName: 'read',
-					content: [{ type: 'text', text: 'private result' }],
-				},
-			]);
+			on_round!(round);
 			on_event({ type: 'text', delta: '\n\nDone.' });
 			on_event(request);
 		},
 	});
 
-	await first.conversation.send('inspect');
-	const reply = first.conversation.messages[1];
-	reply.views = [{ name: 'example', template: 'test', data: null }];
+	await first.chat.send('inspect');
+	first.chat.messages[1].views = [
+		{ name: 'example', template: 'test', data: null },
+	];
 	const id = first.services.current_session();
-	first.close();
+	first.shutdown();
 
-	let seen: readonly ChatMessage[] = [];
+	const sent: (readonly ChatMessage[])[] = [];
 
-	const next = open({
+	const { chat, services, history } = launch(database, {
 		async reply({ messages, on_event }) {
-			seen = messages;
+			sent.push(messages);
 			on_event({ ...request, input_tokens: 10_000, ended_at: 3 });
 		},
 	});
 
-	try {
-		next.services.resume_session(id);
-		expect(next.services.list_sessions('private result')).toEqual([]);
-		expect(context_meter(next.conversation.messages)).toMatchObject({
-			used: 364_774,
-			window: 872_000,
-			percent: 42,
-		});
-		expect(next.services.context_breakdown?.()).toEqual(breakdown);
-		expect(next.services.usage('session').totals.requests).toBe(1);
-		expect(seen).toEqual([]);
-		await next.conversation.send('follow-up');
-		expect(seen[1]).toEqual(model_message(reply));
-		expect(seen[1].text).toContain('Done.');
-		expect(seen[1].text).not.toContain('Checking.');
-		const resume = capture_reload(next);
-		next.services.new_session();
-		expect(next.services.context_breakdown?.()).toBeUndefined();
-		expect(context_meter(next.conversation.messages)).toBeUndefined();
-		expect(reopen_session(resume, next.history, next)).toBe(true);
-		expect(context_meter(next.conversation.messages)?.used).toBe(
-			373_490,
-		);
-		expect(next.services.usage('session').totals.requests).toBe(2);
-		expect(model_message(next.conversation.messages[1])).toEqual(
-			seen[1],
-		);
-	} finally {
-		next.close();
-	}
+	services.resume_session(id);
+	expect(services.list_sessions('private result')).toEqual([]);
+	expect(context_meter(chat.messages)).toMatchObject({
+		used: 364_774,
+		window: 872_000,
+		percent: 42,
+	});
+	expect(services.context_breakdown?.()).toEqual(breakdown);
+	expect(services.usage('session').totals.requests).toBe(1);
+	expect(sent).toEqual([]);
+	await chat.send('follow-up');
+	expect(sent[0][1]).toMatchObject({
+		role: 'assistant',
+		text: expect.stringMatching(/^Done\.\s+_View "example"/),
+		tool_context: { messages: round },
+	});
+	expect(sent[0][1].text).not.toContain('Checking.');
+	const app = { database, conversation: chat, services };
+	const resume = capture_reload(app);
+	services.new_session();
+	expect(services.context_breakdown?.()).toBeUndefined();
+	expect(context_meter(chat.messages)).toBeUndefined();
+	expect(reopen_session(resume, history, app)).toBe(true);
+	expect(context_meter(chat.messages)?.used).toBe(373_490);
+	expect(services.usage('session').totals.requests).toBe(2);
+	await chat.send('after reload');
+	expect(sent[1][1]).toEqual(sent[0][1]);
 });
 
 test('resume keeps only uncompacted rounds, with secrets masked on disk', async () => {
@@ -384,7 +282,7 @@ test('resume keeps only uncompacted rounds, with secrets masked on disk', async 
 						],
 					},
 				]);
-				on_event({ type: 'text', delta: 'Done.' });
+				on_event({ type: 'text', delta: 'Findings.\n\nDone.' });
 				on_event({
 					type: 'request',
 					started_at: 10,
@@ -425,6 +323,9 @@ test('resume keeps only uncompacted rounds, with secrets masked on disk', async 
 	expect(context_meter(chat.messages)?.used).toBe(210);
 	await chat.send('continue');
 	expect(sent[0].text).toContain('Earlier findings');
+	expect(sent.find((m) => m.role === 'assistant')?.text).toBe(
+		'Findings.\n\nDone.',
+	);
 	expect(JSON.stringify(sent)).toContain('recent evidence');
 	expect(JSON.stringify(sent)).not.toMatch(
 		/old evidence|-credential/,
@@ -509,11 +410,14 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 	});
 });
 
-function recording_session(options: ConversationOptions) {
-	const stores = open_stores(':memory:');
-	onTestFinished(() => stores.db.close());
+function recording_session(
+	options: ConversationOptions,
+	database?: string,
+) {
+	const stores = test_stores({ database });
 	const chat = new Conversation(options);
-	const session_model = new SessionModel();
+	const settings = new Settings(open_settings(stores.db));
+	const { session_model } = settings;
 
 	const session = bind_session_services(
 		chat,
@@ -544,6 +448,7 @@ function recording_session(options: ConversationOptions) {
 		chat,
 		close,
 		saved,
+		settings,
 		session_model,
 		on_saved: session.on_saved,
 		telemetry: stores.telemetry,

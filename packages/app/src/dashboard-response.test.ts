@@ -3,13 +3,12 @@ import {
 	max_payload_chars,
 	observe_model,
 } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	dashboard_response,
 	dashboard_trace,
 } from './dashboard-response.ts';
-import { open_session_stores } from './open-stores.ts';
+import { test_stores } from './test/stores.ts';
 
 const where = { workspace: '/w', session_id: 's' };
 
@@ -27,16 +26,11 @@ const request: RequestRecord = {
 };
 
 function fixture(requests = [request]) {
-	const db = open_database(':memory:');
-	onTestFinished(() => db.close());
+	const stores = test_stores({
+		redact: (text) => text.replaceAll('secret', 'masked'),
+	});
 
-	const stores = open_session_stores(
-		db,
-		() => false,
-		(text) => text.replaceAll('secret', 'masked'),
-	);
-
-	const log = stores.observability!;
+	const log = stores.observability;
 	log.record(where, 0, { type: 'request', ...request });
 	log.end_turn();
 	stores.history.save('/w', 's', [

@@ -1,10 +1,9 @@
 import type { ChatMessage, RequestRecord } from '@svarness/core';
 import { redact_text } from '@svarness/local';
-import { open_database } from '@svarness/sqlite';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { dashboard_context } from './dashboard-context.ts';
-import { open_session_stores } from './open-stores.ts';
 import { SessionModel } from './settings/session-model.svelte.ts';
+import { test_stores } from './test/stores.ts';
 
 const secret = 'unique-credential-value';
 const saved = { workspace: '/another', session_id: 'older' };
@@ -23,16 +22,10 @@ const request: RequestRecord = {
 };
 
 function fixture() {
-	const db = open_database(':memory:');
-	onTestFinished(() => db.close());
+	const stores = test_stores({
+		redact: (text) => redact_text(text, [secret]).text,
+	});
 
-	const stores = open_session_stores(
-		db,
-		() => false,
-		(text) => redact_text(text, [secret]).text,
-	);
-
-	const log = stores.observability!;
 	const session_model = new SessionModel();
 	session_model.select({ model: 'current-model', thinking: 'high' });
 
@@ -43,7 +36,7 @@ function fixture() {
 	return {
 		messages,
 		history: stores.history,
-		log,
+		log: stores.observability,
 		read: (session = 'current') =>
 			dashboard_context(
 				{ messages },
