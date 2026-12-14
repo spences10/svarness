@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { peer_unread_text, type CodeColors } from '@svarness/view';
+	import {
+		peer_unread_text,
+		type CodeColors,
+	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
 	import { get_primitives } from './primitives.ts';
 

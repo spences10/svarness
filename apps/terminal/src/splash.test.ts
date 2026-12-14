@@ -4,7 +4,7 @@ import {
 	SplashScene,
 	themes,
 	typed_facts,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import PixelsHost from './test/pixels-host.svelte';

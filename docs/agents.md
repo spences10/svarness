@@ -206,7 +206,7 @@ time
   text ([steering.ts](../packages/core/src/steering.ts)). If a saved
   report has multiple paragraphs but no boundaries, the transcript
   shows the text instead of folding it
-  ([team-message.ts](../packages/view/src/team-message.ts)).
+  ([team-message.ts](../packages/presentation/src/team-message.ts)).
 
 The mailbox is kept in memory for the session; it is not saved yet.
 
@@ -219,7 +219,7 @@ footer. The picker shows each agent's name, status, current tool or
 latest update, and branch. Agents waiting for user input appear first.
 The rows come from `Team.listed`
 ([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
-through [agent_row](../packages/view/src/agents.ts).
+through [agent_row](../packages/presentation/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,
@@ -229,7 +229,7 @@ through [agent_row](../packages/view/src/agents.ts).
   stay when the user sends a message. A live agent of the same name
   hides the ended one. `with_ended` builds this port from the team and
   the ended agents
-  ([packages/view/src/agents.ts](../packages/view/src/agents.ts)).
+  ([packages/presentation/src/agents.ts](../packages/presentation/src/agents.ts)).
 
 From a live or resumed agent, `/agents` highlights
 `Back to parent session` above the agent rows. Press Enter or click

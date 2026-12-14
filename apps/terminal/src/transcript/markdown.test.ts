@@ -1,7 +1,7 @@
 import { string_width } from '@svarness/app/string-width';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { MarkdownDocument } from '@svarness/markdown';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';

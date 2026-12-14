@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { highlight } from '@svarness/view';
+	import { highlight } from '@svarness/presentation';
 
 	let { code, language }: { code: string; language?: string } =
 		$props();

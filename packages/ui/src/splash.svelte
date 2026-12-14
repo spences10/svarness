@@ -7,7 +7,7 @@
 		typed_facts,
 		type SplashFact,
 		type ThemeData,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let {

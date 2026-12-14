@@ -6,7 +6,7 @@
 	import type { Conversation } from '@svarness/core';
 	import MentionSummary from '@svarness/ui/mention-summary.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
-	import { queue_rows, type Theme } from '@svarness/view';
+	import { queue_rows, type Theme } from '@svarness/presentation';
 	import { use_dimensions } from '../dimensions.ts';
 	import Text from '../primitives/text.svelte';
 

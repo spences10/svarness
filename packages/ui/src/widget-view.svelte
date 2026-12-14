@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
-	import type { CodeColors } from '@svarness/view';
+	import type { CodeColors } from '@svarness/presentation';
 	import { reply_parts } from './reply-parts.ts';
 	import WidgetBox from './widget-box.svelte';
 

@@ -6,7 +6,7 @@ import {
 	agent_unknown_text,
 	agent_view_hint_text,
 	type AgentsPort,
-} from '@svarness/view';
+} from '@svarness/presentation';
 
 import type { AppServices } from '../services.ts';
 

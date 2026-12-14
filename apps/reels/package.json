@@ -11,7 +11,7 @@
 		"play": "node play.ts"
 	},
 	"dependencies": {
-		"@svarness/view": "workspace:*"
+		"@svarness/presentation": "workspace:*"
 	},
 	"devDependencies": {
 		"@silvia-odwyer/photon-node": "catalog:",

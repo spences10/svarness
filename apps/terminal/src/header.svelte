@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
-	import { brand_text, type Theme } from '@svarness/view';
+	import { brand_text, type Theme } from '@svarness/presentation';
 	import { use_dimensions } from './dimensions.ts';
 
 	let { theme, label }: { theme: Theme; label: string } = $props();

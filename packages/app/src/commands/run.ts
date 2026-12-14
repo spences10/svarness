@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { NoticeContent } from '@svarness/view';
+import type { NoticeContent } from '@svarness/presentation';
 import { context_text, skills_text } from '../agent/commands.ts';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import { agents_command } from '../agent/slash.ts';

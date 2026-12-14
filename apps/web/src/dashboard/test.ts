@@ -1,4 +1,4 @@
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { onTestFinished } from 'vite-plus/test';
 import { start_dashboard, type DashboardReaders } from './server.ts';
 

@@ -4,7 +4,7 @@
 		resume_text,
 		trace_live_text,
 		trace_paused_text,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { onMount } from 'svelte';
 	import Reports from '../client/observability/page.svelte';
 	import { parse_trace_route } from '../client/trace/model.ts';

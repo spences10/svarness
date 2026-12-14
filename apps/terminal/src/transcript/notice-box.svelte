@@ -8,7 +8,7 @@
 		type NoticeContent,
 		type StartupNotice,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {

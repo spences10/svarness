@@ -1,5 +1,5 @@
 import type { TreeEntry } from '@svarness/directives';
-import type { ThemeColors } from '@svarness/view';
+import type { ThemeColors } from '@svarness/presentation';
 import { max_items } from '@svarness/views/runtime';
 import { getContext, setContext } from 'svelte';
 

@@ -60,7 +60,7 @@ test('a terminal file with logic only is reported', () => {
 
 	assert.ok(
 		!touches(
-			"import { wrap } from '@svarness/view';\nexport const a = { process: 1 }.process;\nexport const b = 'process';",
+			"import { wrap } from '@svarness/presentation';\nexport const a = { process: 1 }.process;\nexport const b = 'process';",
 		),
 	);
 	assert.ok(!touches("import { s } from './store.svelte.ts';"));

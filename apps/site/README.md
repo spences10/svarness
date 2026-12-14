@@ -49,9 +49,10 @@ the generated files before replacing local variants. Dependencies in
   Resvg in JetBrains Mono and Neon Afterglow (`src/lib/og/cards.ts`,
   `src/lib/server/og/render.ts`) and served at `/og/<slug>.png`.
   `seo.svelte` writes the meta tags with svead.
-- Colours: `/themes.css` is prerendered from `@svarness/view` by
-  `src/routes/themes.css/+server.ts` and `src/lib/server/themes.ts`.
-  The header picker switches the `data-theme` attribute.
+- Colours: `/themes.css` is prerendered from `@svarness/presentation`
+  by `src/routes/themes.css/+server.ts` and
+  `src/lib/server/themes.ts`. The header picker switches the
+  `data-theme` attribute.
 - The homepage reads its version and Node requirement from the CLI
   manifest (`src/routes/+page.server.ts`). The release notes at
   `/changelog` come from `apps/terminal/CHANGELOG.md` and local Git

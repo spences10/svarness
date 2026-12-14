@@ -1,4 +1,4 @@
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import Host from '../test/view-test-host.svelte';

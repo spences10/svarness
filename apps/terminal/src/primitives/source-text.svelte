@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { highlight, token_style, type Theme } from '@svarness/view';
+	import {
+		highlight,
+		token_style,
+		type Theme,
+	} from '@svarness/presentation';
 	import {
 		createTextAttributes,
 		parseColor,

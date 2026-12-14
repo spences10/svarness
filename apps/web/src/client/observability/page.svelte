@@ -6,7 +6,7 @@
 		observability_title,
 		observability_unavailable,
 		observability_views,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import Tooltips from '../primitives/tooltips.svelte';
 	import Overview from './overview.svelte';

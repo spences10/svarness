@@ -8,7 +8,7 @@
 		trace_title_text,
 		trace_unavailable_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { use_dimensions } from '../dimensions.ts';
 	import Waterfall from './waterfall.svelte';
 

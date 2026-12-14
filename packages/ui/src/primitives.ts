@@ -1,5 +1,5 @@
 import type { MarkdownNode } from '@svarness/markdown';
-import type { CodeColors, Keystroke } from '@svarness/view';
+import type { CodeColors, Keystroke } from '@svarness/presentation';
 import {
 	getContext,
 	setContext,

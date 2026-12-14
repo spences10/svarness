@@ -6,7 +6,7 @@
 		type Mention,
 		type MentionMessage,
 		type MentionSource,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import MentionResults from './mention-results.svelte';
 	import { get_primitives } from './primitives.ts';

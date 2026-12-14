@@ -7,7 +7,7 @@ import { create_workspace_tools } from '@svarness/local';
 import {
 	reel_viewports,
 	type ReelViewport,
-} from '@svarness/view/reels';
+} from '@svarness/presentation/reels';
 import assert from 'node:assert/strict';
 import {
 	mkdir,

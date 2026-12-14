@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { DashboardContext } from '@svarness/domain';
-	import { trace_title_text } from '@svarness/view';
+	import { trace_title_text } from '@svarness/presentation';
 	import Tooltips from './tooltips.svelte';
 
 	let {

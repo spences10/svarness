@@ -42,8 +42,8 @@ with what you would do instead.
 ## While building
 
 - _Fit, don't bolt on._ Reuse the terminal components in `packages/ui`
-  and presentation helpers in `packages/view` where they fit. The
-  dashboard uses HTML and its own controls.
+  and presentation helpers in `packages/presentation` where they fit.
+  The dashboard uses HTML and its own controls.
 - _Put it where it belongs._ Look for a contract or limit in
   `packages/domain` and a pure decision in `packages/rules` before
   adding either to a caller. Keep renderer and host details out of

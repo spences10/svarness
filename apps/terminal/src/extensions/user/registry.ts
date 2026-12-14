@@ -5,7 +5,7 @@ import { registered_theme } from '@svarness/app/settings/registered-theme';
 import type { ExtraTool, ToolHooks } from '@svarness/domain';
 import { destructive_reason, redact_text } from '@svarness/local';
 import { built_in_tool_names } from '@svarness/model';
-import { themes, type Theme } from '@svarness/view';
+import { themes, type Theme } from '@svarness/presentation';
 import * as v from 'valibot';
 import type {
 	ExtensionApi,

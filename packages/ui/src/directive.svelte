@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
-	import { read_directive, read_label } from '@svarness/view';
+	import { read_directive, read_label } from '@svarness/presentation';
 	import type { Component } from 'svelte';
 	import Callout from './callout.svelte';
 	import ChangeView from './change-view.svelte';

@@ -35,6 +35,6 @@ narrowed by typing a directory. A path that isn't listed can still be
 typed: press Esc to keep the text.
 
 Sources: [discovery](../packages/local/src/mention-files.ts),
-[ranking](../packages/view/src/mention-search.ts),
-[paths](../packages/view/src/mentions.ts),
+[ranking](../packages/presentation/src/mention-search.ts),
+[paths](../packages/presentation/src/mentions.ts),
 [picker](../packages/ui/src/mention-picker.svelte).

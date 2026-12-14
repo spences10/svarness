@@ -1,4 +1,4 @@
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { scroll_options } from './scroll-bar.ts';
 

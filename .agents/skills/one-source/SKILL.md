@@ -16,8 +16,9 @@ name. Check the imports allowed by `tools/checks/policy.ts`.
   services or renderer. Pass time and settings in as values. Keep a
   decision with its feature if only that feature needs it.
 - `packages/core` runs the conversation. `packages/app` connects the
-  commands, settings and services. `packages/view` formats what users
-  see. Keep wording beside its owner, not in a second list of labels.
+  commands, settings and services. `packages/presentation` formats
+  what users see. Keep wording beside its owner, not in a second list
+  of labels.
 
 Reuse the owning export directly. If two callers need the same rule
 but take different inputs, adapt the inputs instead of copying the

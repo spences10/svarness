@@ -1,4 +1,4 @@
-import { quit_again_text } from '@svarness/view';
+import { quit_again_text } from '@svarness/presentation';
 
 // Ctrl+C quits on the second press. The first shows how for `wait`
 // milliseconds, and a press while it shows is the second.

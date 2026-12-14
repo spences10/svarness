@@ -1,5 +1,5 @@
 // The header a team message carries into a conversation (packages/team writes
-// it; packages/view reads it back to draw the message). One place, so the
+// it; packages/presentation reads it back to draw the message). One place, so the
 // two cannot drift.
 
 const not_the_user =

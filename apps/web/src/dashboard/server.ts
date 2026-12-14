@@ -5,7 +5,7 @@ import type {
 	ObservabilityReports,
 	TraceRawEvent,
 } from '@svarness/domain';
-import type { ThemeData } from '@svarness/view';
+import type { ThemeData } from '@svarness/presentation';
 import * as v from 'valibot';
 import { create_access } from '../access.ts';
 import { build_dashboard, stylesheet } from '../build.ts';

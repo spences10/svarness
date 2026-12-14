@@ -9,7 +9,7 @@
 		agents_status_text,
 		meter_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';

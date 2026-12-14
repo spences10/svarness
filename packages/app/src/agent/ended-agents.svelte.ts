@@ -4,7 +4,7 @@ import {
 	agent_ended_status_text,
 	ended_agent,
 	type EndedAgent,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from '../services.ts';
 
 type LiveStatus = (

@@ -1,5 +1,5 @@
 import { split_list_row } from '@svarness/directives';
-import type { NoticeLine } from '@svarness/view';
+import type { NoticeLine } from '@svarness/presentation';
 import { getContext, setContext } from 'svelte';
 import { get_primitives } from './primitives.ts';
 

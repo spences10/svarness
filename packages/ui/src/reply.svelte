@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { ChatMessage } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { reply_activity, type CodeColors } from '@svarness/view';
+	import {
+		reply_activity,
+		type CodeColors,
+	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';

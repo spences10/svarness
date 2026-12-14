@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { Compaction } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { compaction_label, type CodeColors } from '@svarness/view';
+	import {
+		compaction_label,
+		type CodeColors,
+	} from '@svarness/presentation';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 

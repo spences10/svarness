@@ -3,7 +3,7 @@
 	import {
 		view_not_available_text,
 		type CodeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { load_view } from '../views.ts';
 
 	let { index, theme }: { index: number; theme: CodeColors } =

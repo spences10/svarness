@@ -3,7 +3,10 @@ import type {
 	TraceSpan,
 	TraceSpanDetail,
 } from '@svarness/domain';
-import { trace_activity, TraceExplorer } from '@svarness/view';
+import {
+	trace_activity,
+	TraceExplorer,
+} from '@svarness/presentation';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';

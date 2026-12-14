@@ -7,7 +7,7 @@ import {
 	type SpaceEvent,
 	type Talk,
 } from '@svarness/talk';
-import type { Theme } from '@svarness/view';
+import type { Theme } from '@svarness/presentation';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import { start_meter } from './meter.ts';

@@ -87,4 +87,4 @@ changed file that has a server shows nothing.
 - The turn-end hook:
   [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts).
 - Transcript display:
-  [packages/view/src/reply-activity.ts](../packages/view/src/reply-activity.ts).
+  [packages/presentation/src/reply-activity.ts](../packages/presentation/src/reply-activity.ts).

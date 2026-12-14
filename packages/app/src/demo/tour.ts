@@ -1,4 +1,4 @@
-import { pinned_widgets_text } from '@svarness/view';
+import { pinned_widgets_text } from '@svarness/presentation';
 
 // The tour's steps in order: what each is called, the phrase that starts it
 // and the looser words that also do. `key` lets one step point at another by

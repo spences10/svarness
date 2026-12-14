@@ -11,7 +11,7 @@
 		no_sessions_text,
 		observability_hash,
 		trace_hash,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import Tooltips from '../primitives/tooltips.svelte';
 	import { project_label } from './report.ts';
 

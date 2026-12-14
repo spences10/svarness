@@ -8,7 +8,7 @@
 		trace_hash,
 		type SessionTab,
 		type TraceActivity,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import ContextParts from '../primitives/context-parts.svelte';
 	import EventDrawer from '../primitives/event-drawer.svelte';

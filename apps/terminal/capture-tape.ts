@@ -6,7 +6,7 @@ import type {
 	ReelRow,
 	ReelStyle,
 	ReelViewport,
-} from '@svarness/view/reels';
+} from '@svarness/presentation/reels';
 import assert from 'node:assert/strict';
 import type { testRender } from 'opentui-svelte';
 import { frame_with } from './src/test/frames.ts';

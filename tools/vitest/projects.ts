@@ -43,7 +43,7 @@ const packages = [
 	'packages/talk',
 	'packages/team',
 	'packages/telemetry',
-	'packages/view',
+	'packages/presentation',
 	'packages/views',
 	'apps/reels',
 ];

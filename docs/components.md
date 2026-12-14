@@ -39,9 +39,9 @@ place small live components with directives. A leaf is one line,
 ## Built-in commands
 
 Command results can use the same public directives as replies. A
-[notice](../packages/view/src/notice.ts) can mix text lines with
-blocks containing `directive`, `args` and an optional `body` (literal
-text or a list of strings).
+[notice](../packages/presentation/src/notice.ts) can mix text lines
+with blocks containing `directive`, `args` and an optional `body`
+(literal text or a list of strings).
 [The renderer](../packages/ui/src/notice-node.ts) does not parse names
 or command output as Markdown. See
 [`/usage`](../packages/app/src/usage-text.ts) for charts, progress

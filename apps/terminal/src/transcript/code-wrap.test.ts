@@ -1,7 +1,7 @@
 import { Widget } from '@svarness/core';
 import type { FileChange, WidgetSource } from '@svarness/domain';
 import { MarkdownDocument } from '@svarness/markdown';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';

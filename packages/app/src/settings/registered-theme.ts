@@ -1,4 +1,8 @@
-import { syntax_tokens, themes, type Theme } from '@svarness/view';
+import {
+	syntax_tokens,
+	themes,
+	type Theme,
+} from '@svarness/presentation';
 import * as v from 'valibot';
 
 const color = v.exactOptional(

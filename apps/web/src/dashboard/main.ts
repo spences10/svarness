@@ -1,4 +1,4 @@
-import type { ThemeData } from '@svarness/view';
+import type { ThemeData } from '@svarness/presentation';
 import { mount } from 'svelte';
 import { apply_theme } from '../client/theme.ts';
 import Dashboard from './dashboard.svelte';

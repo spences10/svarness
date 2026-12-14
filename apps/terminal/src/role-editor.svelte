@@ -2,7 +2,7 @@
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { default_role, save_role } from '@svarness/model';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 
 	let {
 		path,

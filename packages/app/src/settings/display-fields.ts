@@ -3,7 +3,7 @@ import {
 	spinners,
 	splash_choices,
 	themes,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { widget_widths } from '../widgets/pins.ts';
 
 export const theme_field = (palettes = themes) =>

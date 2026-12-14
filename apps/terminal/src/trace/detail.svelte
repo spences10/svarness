@@ -12,7 +12,7 @@
 		span_unfinished_text,
 		tokens_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
 

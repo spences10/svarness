@@ -8,7 +8,7 @@
 		trace_hash,
 		trace_ticks,
 		type VisiblePrompt,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 
 	import Tooltips from './tooltips.svelte';
 

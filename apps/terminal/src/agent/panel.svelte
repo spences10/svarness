@@ -11,7 +11,7 @@
 		agents_title_text,
 		no_agents_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import { use_dimensions } from '../dimensions.ts';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';

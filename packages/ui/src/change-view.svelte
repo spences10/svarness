@@ -9,8 +9,11 @@
 		path_language,
 		token_style,
 		type CodeColors,
-	} from '@svarness/view';
-	import { diff_lines, line_color } from '@svarness/view/diff';
+	} from '@svarness/presentation';
+	import {
+		diff_lines,
+		line_color,
+	} from '@svarness/presentation/diff';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 	import { reveal_rows } from './reveal-rows.svelte.ts';

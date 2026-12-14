@@ -4,7 +4,7 @@
 		queue_hint,
 		queue_when,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	type Item = {

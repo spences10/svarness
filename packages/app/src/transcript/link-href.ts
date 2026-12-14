@@ -1,5 +1,5 @@
 import { inside } from '@svarness/local';
-import { has_scheme, linked_path } from '@svarness/view';
+import { has_scheme, linked_path } from '@svarness/presentation';
 import { realpath } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

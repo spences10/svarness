@@ -32,7 +32,7 @@
 	import { image_report } from '@svarness/sandbox';
 	import { set_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import { type Theme } from '@svarness/view';
+	import { type Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';

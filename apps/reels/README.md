@@ -4,7 +4,7 @@
 app offline. `recordings/` contains the resulting OpenTUI cell changes
 and cursor positions for each scene in `src/frames.ts`. Capture and
 playback share the
-[recording format and sizes](../../packages/view/src/reels.ts).
+[recording format and sizes](../../packages/presentation/src/reels.ts).
 
 `src/main.ts` loads one recording and loops it in a canvas.
 `src/render.ts` draws the cells using the selected palette from

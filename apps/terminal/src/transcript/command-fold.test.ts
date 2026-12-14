@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';

@@ -1,6 +1,6 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';

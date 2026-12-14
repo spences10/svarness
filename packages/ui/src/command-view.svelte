@@ -14,7 +14,7 @@
 		token_style,
 		type CodeColors,
 		type SourceRow,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import Code from './code.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';

@@ -11,8 +11,8 @@
 	},
 	"dependencies": {
 		"@svarness/domain": "workspace:*",
+		"@svarness/presentation": "workspace:*",
 		"@svarness/rules": "workspace:*",
-		"@svarness/view": "workspace:*",
 		"bits-ui": "catalog:",
 		"layerchart": "catalog:",
 		"svelte": "catalog:",

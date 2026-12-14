@@ -1,6 +1,6 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { default_role, read_role, role_path } from '@svarness/model';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -9,7 +9,7 @@ import { chrome_copy, product } from '#lib/messaging.ts';
 import { card_height, card_width, type Card } from '#lib/og/cards.ts';
 import { xml_text } from '#lib/server/machine-files.ts';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
-import { markup_colors, themes } from '@svarness/view';
+import { markup_colors, themes } from '@svarness/presentation';
 import regular_font from './fonts/jetbrains-mono-400.ttf?inline';
 import bold_font from './fonts/jetbrains-mono-800.ttf?inline';
 
@@ -44,7 +44,9 @@ function neon_afterglow() {
 	const found = themes.find(({ name }) => name === 'Neon Afterglow');
 
 	if (!found)
-		throw new Error('No Neon Afterglow theme in @svarness/view');
+		throw new Error(
+			'No Neon Afterglow theme in @svarness/presentation',
+		);
 
 	return found;
 }

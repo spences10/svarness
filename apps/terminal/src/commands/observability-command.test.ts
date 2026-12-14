@@ -14,7 +14,11 @@ import { open_test_session } from '@svarness/app/test/session';
 import type { ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { notice_parts, notice_text, themes } from '@svarness/view';
+import {
+	notice_parts,
+	notice_text,
+	themes,
+} from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../app.svelte';

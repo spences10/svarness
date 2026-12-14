@@ -9,7 +9,10 @@ import {
 	is_observability_range,
 	observability_range,
 } from '@svarness/rules';
-import type { NoticeContent, NoticePart } from '@svarness/view';
+import type {
+	NoticeContent,
+	NoticePart,
+} from '@svarness/presentation';
 import {
 	ago,
 	compact,
@@ -27,7 +30,7 @@ import {
 	tokens_text,
 	trace_hash,
 	wrap_pieces,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from '../services.ts';
 import { clip_label } from '../status.ts';
 import { string_width } from '../string-width.ts';

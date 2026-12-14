@@ -3,7 +3,7 @@
 	import {
 		skill_loaded_text,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =

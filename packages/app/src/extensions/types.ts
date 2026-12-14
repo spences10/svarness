@@ -1,6 +1,6 @@
 import type { Questions } from '@svarness/ask-user';
 import type { SandboxSettings } from '@svarness/sandbox';
-import type { Theme } from '@svarness/view';
+import type { Theme } from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
 import type { ProjectTrust } from '../trust.ts';
 

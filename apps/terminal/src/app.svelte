@@ -36,7 +36,7 @@
 		panel_theme,
 		track_messages,
 		type RewindChoice,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';

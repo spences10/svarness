@@ -17,7 +17,7 @@ import type {
 import { create_local_sources } from '@svarness/local';
 import { open_database } from '@svarness/sqlite';
 import { until } from '@svarness/test-support';
-import { ended_agent, themes } from '@svarness/view';
+import { ended_agent, themes } from '@svarness/presentation';
 import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';

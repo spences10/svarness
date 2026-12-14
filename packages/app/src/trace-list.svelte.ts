@@ -4,7 +4,7 @@ import {
 	trace_kinds,
 	trace_orders,
 	type VisiblePrompt,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from './services.ts';
 
 export function current_trace(services?: AppServices) {

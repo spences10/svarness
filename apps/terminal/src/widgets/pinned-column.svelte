@@ -3,7 +3,7 @@
 	import type { Widget } from '@svarness/core';
 	import { set_primitives } from '@svarness/ui';
 	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {

@@ -13,7 +13,7 @@ import {
 	default_observability_range,
 	observability_views,
 	type ObservabilityViewId,
-} from '@svarness/view';
+} from '@svarness/presentation';
 
 // What the URL holds: the view, the range, and the sessions filters.
 export type ObservabilityLocation = {

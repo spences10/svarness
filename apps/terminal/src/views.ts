@@ -24,7 +24,7 @@ import 'svelte/internal/disclose-version';
 import 'svelte/internal/flags/custom-renderer';
 import * as svelte_client from 'svelte/internal/client';
 import { VERSION } from 'svelte/compiler';
-import { invalid_view_template_text } from '@svarness/view';
+import { invalid_view_template_text } from '@svarness/presentation';
 
 export type ViewComponent = Component<{ data: unknown }>;
 

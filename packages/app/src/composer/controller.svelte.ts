@@ -1,7 +1,7 @@
 import type { Conversation } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
 import { steers } from '@svarness/rules';
-import { insert_mention } from '@svarness/view';
+import { insert_mention } from '@svarness/presentation';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { composer_hint, set_draft } from '../composer.ts';

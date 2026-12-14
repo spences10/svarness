@@ -4,7 +4,7 @@ import {
 	approval_fields,
 	type ApprovalKey,
 } from '@svarness/app/settings/approval-fields';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import { settings_store } from '../test/settings.ts';

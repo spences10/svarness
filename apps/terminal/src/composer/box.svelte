@@ -7,7 +7,7 @@
 		hidden_lines,
 	} from '@svarness/app/composer';
 	import type { AppServices } from '@svarness/app/services';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		LineNumberRenderable,

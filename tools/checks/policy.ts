@@ -56,7 +56,7 @@ export const package_policy = {
 	// is not runtime-agnostic.
 	'@svarness/views': { packages: ['@svarness/domain'] },
 	// Rendering helpers shared by the terminal and the browser.
-	'@svarness/view': {
+	'@svarness/presentation': {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
@@ -72,7 +72,7 @@ export const package_policy = {
 			'@svarness/directives',
 			'@svarness/domain',
 			'@svarness/markdown',
-			'@svarness/view',
+			'@svarness/presentation',
 			'@svarness/views',
 		],
 		runtime_agnostic: true,
@@ -203,7 +203,7 @@ export const package_policy = {
 			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
-			'@svarness/view',
+			'@svarness/presentation',
 		],
 	},
 
@@ -212,17 +212,17 @@ export const package_policy = {
 		packages: [
 			'@svarness/domain',
 			'@svarness/rules',
-			'@svarness/view',
+			'@svarness/presentation',
 		],
 	},
 	// svarness.com: the landing page and the docs, built ahead as
-	// static files. Reads the themes and text bars from @svarness/view.
+	// static files. Reads the themes and text bars from @svarness/presentation.
 	'@svarness/site': {
-		packages: ['@svarness/reels', '@svarness/view'],
+		packages: ['@svarness/reels', '@svarness/presentation'],
 		apps: ['@svarness/reels'],
 	},
 	// Canvas playback of recorded OpenTUI frames, with site themes.
-	'@svarness/reels': { packages: ['@svarness/view'] },
+	'@svarness/reels': { packages: ['@svarness/presentation'] },
 	// The published terminal app.
 	svarness: {
 		packages: [
@@ -247,7 +247,7 @@ export const package_policy = {
 			'@svarness/team',
 			'@svarness/test-support',
 			'@svarness/ui',
-			'@svarness/view',
+			'@svarness/presentation',
 			'@svarness/views',
 			'@svarness/web',
 		],

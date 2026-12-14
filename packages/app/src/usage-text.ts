@@ -13,7 +13,7 @@ import {
 	usage_totals_text,
 	type NoticeLine,
 	type NoticePart,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from './services.ts';
 
 const tool_parts = (tools: ToolUsage[]): NoticePart[] =>

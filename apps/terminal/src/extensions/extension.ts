@@ -6,7 +6,7 @@ import type {
 } from '@svarness/app/extensions/types';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtraTool } from '@svarness/domain';
-import type { Theme } from '@svarness/view';
+import type { Theme } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
 

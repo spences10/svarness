@@ -2,7 +2,11 @@ import { breakdown_text } from '@svarness/app/agent/commands';
 import { open_test_session } from '@svarness/app/test/session';
 import { create_usage_source } from '@svarness/app/usage-source.svelte';
 import { usage_notice } from '@svarness/app/usage-text';
-import { notice_parts, notice_text, themes } from '@svarness/view';
+import {
+	notice_parts,
+	notice_text,
+	themes,
+} from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { flushSync } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';

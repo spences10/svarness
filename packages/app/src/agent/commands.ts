@@ -4,7 +4,7 @@ import type {
 	ChatMessage,
 	ContextBreakdown,
 } from '@svarness/domain';
-import { bar, compact } from '@svarness/view';
+import { bar, compact } from '@svarness/presentation';
 
 const none =
 	'Project context and skills are unavailable in this mode.';

@@ -5,7 +5,7 @@
 		usage_unavailable,
 		usage_totals_text,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { directive_data } from './data.ts';
 	import { get_primitives } from './primitives.ts';
 

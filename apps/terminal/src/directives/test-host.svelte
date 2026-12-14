@@ -9,7 +9,7 @@
 		type ReplyParts,
 	} from '@svarness/ui';
 	import Markdown from '@svarness/ui/markdown.svelte';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {

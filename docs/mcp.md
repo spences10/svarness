@@ -103,8 +103,8 @@ output row.
 
 Source:
 [packages/core/src/reply-telemetry.ts](../packages/core/src/reply-telemetry.ts),
-[packages/view/src/command-source.ts](../packages/view/src/command-source.ts),
-[packages/view/src/command-fold.svelte.ts](../packages/view/src/command-fold.svelte.ts).
+[packages/presentation/src/command-source.ts](../packages/presentation/src/command-source.ts),
+[packages/presentation/src/command-fold.svelte.ts](../packages/presentation/src/command-fold.svelte.ts).
 
 ## Exposure
 

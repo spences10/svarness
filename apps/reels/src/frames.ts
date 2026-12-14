@@ -1,4 +1,4 @@
-import { reel_viewports as frames } from '@svarness/view/reels';
+import { reel_viewports as frames } from '@svarness/presentation/reels';
 
 export { frames };
 

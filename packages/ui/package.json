@@ -14,7 +14,7 @@
 		"@svarness/directives": "workspace:*",
 		"@svarness/domain": "workspace:*",
 		"@svarness/markdown": "workspace:*",
-		"@svarness/view": "workspace:*",
+		"@svarness/presentation": "workspace:*",
 		"@svarness/views": "workspace:*",
 		"svelte": "catalog:"
 	},

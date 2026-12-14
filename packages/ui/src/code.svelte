@@ -4,7 +4,7 @@
 		language_of,
 		token_style,
 		type CodeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let {

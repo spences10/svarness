@@ -8,7 +8,7 @@
 		span_output_cut_text,
 		span_time_text,
 		span_unfinished_text,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import HighlightedCode from '../highlighted-code.svelte';
 	import SpanEvents from '../primitives/span-events.svelte';
 

@@ -4,7 +4,10 @@
 		type DirectiveArgs,
 	} from '@svarness/directives';
 	import type { MarkdownNode } from '@svarness/markdown';
-	import { chart_rows, type ThemeColors } from '@svarness/view';
+	import {
+		chart_rows,
+		type ThemeColors,
+	} from '@svarness/presentation';
 	import ChartPlot from './chart-plot.svelte';
 
 	let {

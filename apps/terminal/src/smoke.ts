@@ -12,7 +12,7 @@ import { Conversation } from '@svarness/core';
 import { create_local_sources } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { pinned_widgets_text } from '@svarness/view';
+import { pinned_widgets_text } from '@svarness/presentation';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';

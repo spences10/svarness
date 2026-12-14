@@ -5,7 +5,7 @@ import type {
 	ChatModel,
 	RequestRecord,
 } from '@svarness/domain';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';

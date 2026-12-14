@@ -1,7 +1,7 @@
 import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
-import { agent_ended_text, with_ended } from '@svarness/view';
+import { agent_ended_text, with_ended } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import {
 	load_ended_agents,

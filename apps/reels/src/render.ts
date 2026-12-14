@@ -2,7 +2,7 @@ import {
 	reel_fact_colors,
 	type ReelRecording,
 	type ReelRow,
-} from '@svarness/view/reels';
+} from '@svarness/presentation/reels';
 import type { ReelPalette } from './palette.ts';
 import type { ReelPicture } from './recording.ts';
 

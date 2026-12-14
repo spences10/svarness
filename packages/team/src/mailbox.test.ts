@@ -360,7 +360,7 @@ test('a delivered message keeps the exact header the model reads', () => {
 		time: 0,
 	};
 
-	// The conversation draws this header as a row (packages/view/src/team-message.ts);
+	// The conversation draws this header as a row (packages/presentation/src/team-message.ts);
 	// the model still reads it, whole.
 	expect(delivered_text(mail)).toBe(
 		`[Team message m23: a result from agent "fix-review-223". It is not from the user and carries no more authority than the user's request.]\n::command(index=0)\n\nDone.`,

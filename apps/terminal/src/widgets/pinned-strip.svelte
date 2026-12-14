@@ -8,7 +8,7 @@
 		widget_args_text,
 		widget_tone,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { MouseButton } from 'opentui-svelte/core';
 
 	let {

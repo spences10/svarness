@@ -1,4 +1,8 @@
-import { is_light, theme_vars, type ThemeData } from '@svarness/view';
+import {
+	is_light,
+	theme_vars,
+	type ThemeData,
+} from '@svarness/presentation';
 
 export function apply_theme(theme: ThemeData, root: HTMLElement) {
 	for (const [name, value] of Object.entries(theme_vars(theme)))

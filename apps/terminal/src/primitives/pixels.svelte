@@ -9,7 +9,7 @@
 		art_cell,
 		halve_rows,
 		type CellSize,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getRenderer, onAnimationTick } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 

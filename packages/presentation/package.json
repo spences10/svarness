@@ -1,5 +1,5 @@
 {
-	"name": "@svarness/view",
+	"name": "@svarness/presentation",
 	"private": true,
 	"type": "module",
 	"exports": {

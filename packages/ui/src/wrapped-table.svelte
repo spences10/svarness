@@ -6,7 +6,7 @@
 		wrap_pieces,
 		type CellColors,
 		type Piece,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let {

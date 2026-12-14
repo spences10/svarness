@@ -5,7 +5,7 @@ import {
 import type { ChatModel } from '@svarness/domain';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { until } from '@svarness/test-support';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';

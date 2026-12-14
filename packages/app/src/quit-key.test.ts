@@ -1,4 +1,4 @@
-import { quit_again_text } from '@svarness/view';
+import { quit_again_text } from '@svarness/presentation';
 import {
 	afterEach,
 	beforeEach,

@@ -1,7 +1,7 @@
 import {
 	reel_fact_colors,
 	type ReelRecording,
-} from '@svarness/view/reels';
+} from '@svarness/presentation/reels';
 import { expect, test } from 'vite-plus/test';
 import { frames, reel_names, shapes } from './frames.ts';
 import { pictures } from './recording.ts';

@@ -1,4 +1,7 @@
-import { session_tabs, type SessionTab } from '@svarness/view';
+import {
+	session_tabs,
+	type SessionTab,
+} from '@svarness/presentation';
 
 export type TraceRoute = {
 	session: string | undefined;

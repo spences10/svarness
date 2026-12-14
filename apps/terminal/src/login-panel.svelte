@@ -11,7 +11,7 @@
 	import { redact } from '@svarness/model/secrets';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './composer/command-picker.svelte';

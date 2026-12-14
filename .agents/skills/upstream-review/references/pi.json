@@ -98,8 +98,8 @@
 			"area": "File mention matching",
 			"upstream": ["packages/tui/src/fuzzy.ts"],
 			"local": [
-				"packages/view/src/mention-search.ts",
-				"packages/view/src/mentions.test.ts"
+				"packages/presentation/src/mention-search.ts",
+				"packages/presentation/src/mentions.test.ts"
 			],
 			"check": "Compare matching and highlighting edge cases, not Pi's renderer. Svarness owns filename and path ranking."
 		}

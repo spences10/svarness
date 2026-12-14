@@ -1,4 +1,4 @@
-import type { AgentRow } from '@svarness/view';
+import type { AgentRow } from '@svarness/presentation';
 import { clip_label } from '../status.ts';
 
 // Rows the panel shows at once; the window follows the selection.

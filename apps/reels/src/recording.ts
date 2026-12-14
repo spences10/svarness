@@ -1,4 +1,7 @@
-import type { ReelRecording, ReelRow } from '@svarness/view/reels';
+import type {
+	ReelRecording,
+	ReelRow,
+} from '@svarness/presentation/reels';
 
 // Only look for the block-art sign in the opening frame. Later replies
 // can contain block characters too, for example in a chart.

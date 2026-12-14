@@ -4,8 +4,8 @@ import {
 	splash_size,
 	themes,
 	type Theme,
-} from '@svarness/view';
-import type { ReelViewport } from '@svarness/view/reels';
+} from '@svarness/presentation';
+import type { ReelViewport } from '@svarness/presentation/reels';
 import { defineConfig } from 'vite';
 import { frames } from './src/frames.ts';
 import { reel_palettes } from './src/palette.ts';

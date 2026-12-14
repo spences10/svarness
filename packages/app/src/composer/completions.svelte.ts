@@ -1,4 +1,4 @@
-import { is_command_start, mention_at } from '@svarness/view';
+import { is_command_start, mention_at } from '@svarness/presentation';
 
 export type CompletionSources<W> = {
 	draft: () => string;

@@ -7,7 +7,7 @@ import {
 	time_bar,
 	trace_activity,
 	trace_hash,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { parse_trace_route } from './model.ts';
 

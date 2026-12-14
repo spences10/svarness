@@ -439,9 +439,9 @@ importers:
 
   apps/reels:
     dependencies:
-      '@svarness/view':
+      '@svarness/presentation':
         specifier: workspace:*
-        version: link:../../packages/view
+        version: link:../../packages/presentation
     devDependencies:
       '@silvia-odwyer/photon-node':
         specifier: 'catalog:'
@@ -455,12 +455,12 @@ importers:
 
   apps/site:
     dependencies:
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../../packages/presentation
       '@svarness/reels':
         specifier: workspace:*
         version: link:../reels
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
@@ -595,6 +595,9 @@ importers:
       '@svarness/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../../packages/presentation
       '@svarness/rules':
         specifier: workspace:*
         version: link:../../packages/rules
@@ -619,9 +622,6 @@ importers:
       '@svarness/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
       '@svarness/views':
         specifier: workspace:*
         version: link:../../packages/views
@@ -649,12 +649,12 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../../packages/presentation
       '@svarness/rules':
         specifier: workspace:*
         version: link:../../packages/rules
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
       bits-ui:
         specifier: 'catalog:'
         version: 2.24.1(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.60.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.60.2)(typescript@6.0.3))(svelte@5.60.2)
@@ -710,6 +710,9 @@ importers:
       '@svarness/observability':
         specifier: workspace:*
         version: link:../observability
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../presentation
       '@svarness/rules':
         specifier: workspace:*
         version: link:../rules
@@ -731,9 +734,6 @@ importers:
       '@svarness/telemetry':
         specifier: workspace:*
         version: link:../telemetry
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../view
       string-width:
         specifier: 'catalog:'
         version: 9.0.0
@@ -974,6 +974,72 @@ importers:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
 
+  packages/presentation:
+    dependencies:
+      '@svarness/core':
+        specifier: workspace:*
+        version: link:../core
+      '@svarness/directives':
+        specifier: workspace:*
+        version: link:../directives
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@svarness/markdown':
+        specifier: workspace:*
+        version: link:../markdown
+      '@twinkleplop/bash':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/core':
+        specifier: 'catalog:'
+        version: 0.4.1
+      '@twinkleplop/css':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/diff-basic':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/html':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/javascript':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/json':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/markdown':
+        specifier: 'catalog:'
+        version: 0.2.4
+      '@twinkleplop/python':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/rust':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/sql':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/svelte':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/typescript':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/yaml':
+        specifier: 'catalog:'
+        version: 0.1.10
+      ansi-regex:
+        specifier: 'catalog:'
+        version: 6.6.0
+      svelte:
+        specifier: 'catalog:'
+        version: 5.60.2
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
+
   packages/rules:
     dependencies:
       '@svarness/domain':
@@ -1083,9 +1149,9 @@ importers:
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../markdown
-      '@svarness/view':
+      '@svarness/presentation':
         specifier: workspace:*
-        version: link:../view
+        version: link:../presentation
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
@@ -1102,72 +1168,6 @@ importers:
       typescript:
         specifier: catalog:typescript6
         version: 6.0.3
-
-  packages/view:
-    dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../core
-      '@svarness/directives':
-        specifier: workspace:*
-        version: link:../directives
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@svarness/markdown':
-        specifier: workspace:*
-        version: link:../markdown
-      '@twinkleplop/bash':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/core':
-        specifier: 'catalog:'
-        version: 0.4.1
-      '@twinkleplop/css':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/diff-basic':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/html':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/javascript':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/json':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/markdown':
-        specifier: 'catalog:'
-        version: 0.2.4
-      '@twinkleplop/python':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/rust':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/sql':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/svelte':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/typescript':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/yaml':
-        specifier: 'catalog:'
-        version: 0.1.10
-      ansi-regex:
-        specifier: 'catalog:'
-        version: 6.6.0
-      svelte:
-        specifier: 'catalog:'
-        version: 5.60.2
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.0.2)
 
   packages/views:
     dependencies:

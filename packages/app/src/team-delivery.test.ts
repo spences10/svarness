@@ -9,7 +9,7 @@ import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
 import { delivered_text, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { user_message_parts } from '@svarness/view';
+import { user_message_parts } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { snapshot_messages } from './session-services.svelte.ts';
 

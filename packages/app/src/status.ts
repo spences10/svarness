@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import { format_elapsed } from '@svarness/view';
+import { format_elapsed } from '@svarness/presentation';
 import { now } from './clock.svelte.ts';
 import { string_width } from './string-width.ts';
 

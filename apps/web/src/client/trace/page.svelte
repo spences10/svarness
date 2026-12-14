@@ -22,7 +22,7 @@
 		trace_search_text,
 		trace_unavailable_text,
 		type SessionTab,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
 	import ListControls from '../primitives/list-controls.svelte';
 	import SessionContext from '../primitives/session-context.svelte';

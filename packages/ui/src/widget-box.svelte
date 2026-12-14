@@ -17,7 +17,7 @@
 		widget_tone,
 		type CodeColors,
 		type Segment,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import CheckOutput from './check-output.svelte';
 	import { directive_data } from './data.ts';
 	import { get_primitives } from './primitives.ts';

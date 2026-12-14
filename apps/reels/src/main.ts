@@ -1,4 +1,4 @@
-import type { ReelRecording } from '@svarness/view/reels';
+import type { ReelRecording } from '@svarness/presentation/reels';
 import { reel_names, type ReelControl } from './frames.ts';
 import type { ReelPalette } from './palette.ts';
 import { pictures } from './recording.ts';

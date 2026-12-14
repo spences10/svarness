@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tree_lines, type TreeEntry } from '@svarness/directives';
-	import type { ThemeColors } from '@svarness/view';
+	import type { ThemeColors } from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let {

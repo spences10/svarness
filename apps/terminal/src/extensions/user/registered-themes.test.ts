@@ -4,7 +4,7 @@ import {
 } from '@svarness/app/settings/settings.svelte';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import {
 	mkdirSync,
 	mkdtempDisposableSync,

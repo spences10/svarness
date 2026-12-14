@@ -16,7 +16,7 @@
 		table_layout,
 		table_rule,
 		type CodeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import CalloutBox from './callout-box.svelte';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';

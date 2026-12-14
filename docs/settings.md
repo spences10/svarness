@@ -175,25 +175,25 @@ reply length
 The tab title is `<glyph> <session name> - <project>`. The glyph is
 the spinner while the model or a command runs, `◉` while an `ask_user`
 question or another question waits for you, and `○` when idle
-([packages/view/src/tab-title.ts](../packages/view/src/tab-title.ts)).
+([packages/presentation/src/tab-title.ts](../packages/presentation/src/tab-title.ts)).
 The terminal sets it with OSC 0
 ([apps/terminal/src/tab-title.svelte.ts](../apps/terminal/src/tab-title.svelte.ts))
 and clears it on exit or when turned off.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
 Built-in themes are defined in
-[theme.ts](../packages/view/src/theme.ts); `/theme` or F6 lists them:
-the app takes each theme as you move to it, Enter or a click keeps it
-and Esc goes back to the one before. The choice is saved. The splash's
-icon is lit in the theme's colours (Neon Afterglow's are the icon's
-own); on a light theme its glow is the colour soaked into what is
-round it, since light does not show there. A scroll box's bar shares
-the palette: the thumb is `muted` and the track the colour of the box
-it scrolls, instead of OpenTUI's greys
+[theme.ts](../packages/presentation/src/theme.ts); `/theme` or F6
+lists them: the app takes each theme as you move to it, Enter or a
+click keeps it and Esc goes back to the one before. The choice is
+saved. The splash's icon is lit in the theme's colours (Neon
+Afterglow's are the icon's own); on a light theme its glow is the
+colour soaked into what is round it, since light does not show there.
+A scroll box's bar shares the palette: the thumb is `muted` and the
+track the colour of the box it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.
 
-All [built-in themes](../packages/view/src/theme.ts) italicise
+All [built-in themes](../packages/presentation/src/theme.ts) italicise
 keywords and comments and show function names in bold. The terminal
 emulator controls its own font and ligatures.
 

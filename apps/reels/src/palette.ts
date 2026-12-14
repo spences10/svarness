@@ -1,4 +1,8 @@
-import { themes, theme_vars, type Theme } from '@svarness/view';
+import {
+	themes,
+	theme_vars,
+	type Theme,
+} from '@svarness/presentation';
 import { theme_slug } from './frames.ts';
 
 /** The capture stores RGBA, not role names. Where syntax colours

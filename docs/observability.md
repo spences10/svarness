@@ -223,10 +223,10 @@ Adding `?span=<span id>` selects a span. The sessions table links each
 session to its trace, and the tools page links each failure to its
 span.
 
-[Session totals](../packages/view/src/trace-activity.ts) and the chart
-include the retained runs, even when the timeline is filtered. Totals
-sum completed calls. The chart counts parallel work once and shows
-elapsed time outside recorded calls as unattributed.
+[Session totals](../packages/presentation/src/trace-activity.ts) and
+the chart include the retained runs, even when the timeline is
+filtered. Totals sum completed calls. The chart counts parallel work
+once and shows elapsed time outside recorded calls as unattributed.
 
 The [session tabs](../apps/web/src/client/trace/records.svelte) keep
 their selection in the URL, for example `#/session?tab=tools`. Turns
@@ -262,7 +262,7 @@ On the Trace tab:
   changes were undone, or that was rewound, is labelled in its row.
 - Click a run heading to expand or collapse it. `a` toggles all runs.
   Search, Type and Sort use the same
-  [filters and ordering](../packages/view/src/trace-explorer.svelte.ts)
+  [filters and ordering](../packages/presentation/src/trace-explorer.svelte.ts)
   as the terminal.
 - A failed span is red with a `✗`. `f` (or the checkbox) shows failed
   spans only; `n` selects the next matching failure, wrapping.

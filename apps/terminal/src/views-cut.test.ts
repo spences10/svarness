@@ -1,4 +1,4 @@
-import { themes, view_cut_text } from '@svarness/view';
+import { themes, view_cut_text } from '@svarness/presentation';
 import { max_items, type ViewData } from '@svarness/views';
 import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';

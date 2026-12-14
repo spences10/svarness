@@ -3,7 +3,7 @@
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { get_primitives, set_directive_data } from '@svarness/ui';
 	import Markdown from '@svarness/ui/markdown.svelte';
-	import { path_language } from '@svarness/view';
+	import { path_language } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { PanelProps } from '../extensions/extension.ts';
 	import SidePanel from '../primitives/side-panel.svelte';

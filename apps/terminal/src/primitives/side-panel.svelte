@@ -3,7 +3,7 @@
 	import { pin_layout } from '@svarness/app/widgets/pins';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		MouseEvent,

@@ -5,7 +5,7 @@
 		rewind_actions,
 		type RewindChoice,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 	import PickerFrame from './picker-frame.svelte';
 

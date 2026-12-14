@@ -1,5 +1,5 @@
 import { Conversation } from '@svarness/core';
-import type { AgentSource, AgentsPort } from '@svarness/view';
+import type { AgentSource, AgentsPort } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { string_width } from '../string-width.ts';
 import { agent_line, window_start } from './line.ts';

@@ -8,7 +8,7 @@
 		picker_start,
 		step_picker,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import { terminal_primitives } from '../primitives/index.ts';

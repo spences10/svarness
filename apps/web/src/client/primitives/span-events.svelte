@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { TraceSpanDetail } from '@svarness/domain';
-	import { trace_hash } from '@svarness/view';
+	import { trace_hash } from '@svarness/presentation';
 	import EventJson from './event-json.svelte';
 
 	let { span }: { span: TraceSpanDetail } = $props();

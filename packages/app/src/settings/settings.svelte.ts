@@ -5,7 +5,11 @@ import {
 import { default_hidden_env, merge_list } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
-import { spinners, theme_named, themes } from '@svarness/view';
+import {
+	spinners,
+	theme_named,
+	themes,
+} from '@svarness/presentation';
 import { basename } from 'node:path';
 import {
 	thinking_levels,

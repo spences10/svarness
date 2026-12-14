@@ -10,7 +10,7 @@
 		trace_undone_text,
 		type TraceExplorer,
 		type VisiblePrompt,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import TraceWaterfall from '../primitives/trace-waterfall.svelte';
 
 	let {

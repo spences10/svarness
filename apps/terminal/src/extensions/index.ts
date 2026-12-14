@@ -8,7 +8,7 @@ import type {
 import type { AppServices } from '@svarness/app/services';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtraTool } from '@svarness/domain';
-import { with_ended } from '@svarness/view';
+import { with_ended } from '@svarness/presentation';
 import { untrack } from 'svelte';
 import { agents, TeamSlot } from './agents/index.ts';
 import { ask_user } from './ask-user/index.ts';

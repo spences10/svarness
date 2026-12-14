@@ -1,7 +1,10 @@
 import type { TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
 import type { ModelUsage } from '@svarness/telemetry';
-import type { AgentArchive, EndedAgent } from '@svarness/view';
+import type {
+	AgentArchive,
+	EndedAgent,
+} from '@svarness/presentation';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 

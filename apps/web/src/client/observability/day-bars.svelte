@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ObservabilityDay } from '@svarness/domain';
-	import { money } from '@svarness/view';
+	import { money } from '@svarness/presentation';
 	import { defaultChartPadding } from 'layerchart';
 	import { BarChart } from 'layerchart/svg';
 

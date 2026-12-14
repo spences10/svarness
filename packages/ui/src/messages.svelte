@@ -5,7 +5,7 @@
 		usage_line,
 		user_message_parts,
 		type CodeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';

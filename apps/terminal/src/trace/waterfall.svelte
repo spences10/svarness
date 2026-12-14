@@ -7,7 +7,7 @@
 		span_time_text,
 		time_bar,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 
 	let {
 		span,

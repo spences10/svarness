@@ -44,7 +44,8 @@ extension that handles `tool_call` (see
   with a known extension, a zero exit and under 16 KB of output. A
   `cat -n` line-number gutter is kept muted and is not coloured. A
   pipe, a redirect, a glob, a variable, several files or any other
-  command shows plain output (`packages/view/src/command-source.ts`).
+  command shows plain output
+  (`packages/presentation/src/command-source.ts`).
 - Telemetry (`command_runs`) keeps the command, status, exit code and
   timing, never output.
 

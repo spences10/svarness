@@ -4,7 +4,7 @@
 		check_log,
 		clip_segments,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
 	import { get_primitives } from './primitives.ts';
 
