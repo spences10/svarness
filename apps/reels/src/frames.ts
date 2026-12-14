@@ -2,6 +2,10 @@ import { reel_viewports as frames } from '@svarness/view/reels';
 
 export { frames };
 
+/** `neon-afterglow` from `Neon Afterglow`. */
+export const theme_slug = (name: string) =>
+	name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
 export type Shape = keyof typeof frames;
 
 export const shapes = Object.values(frames).map(({ shape }) => shape);

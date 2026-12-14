@@ -25,7 +25,6 @@ const recordings = import.meta.glob<ReelRecording>(
 );
 
 function ended() {
-	parent.postMessage({ reel: scene, ended: true }, location.origin);
 	console.info(`reel-ended:${scene}`);
 }
 
