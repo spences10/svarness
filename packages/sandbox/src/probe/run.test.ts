@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vite-plus/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -90,24 +91,39 @@ const settings = (images: string[]): SandboxSettings => ({
 });
 
 test('a probe in the offline provider finds git and tar, and deletes its sandbox', async () => {
+	// Run the real script without launching every optional runtime on the host.
+	const bin = folder();
+
+	for (const name of ['sh', 'git', 'tar']) {
+		const executable = execFileSync(
+			'sh',
+			['-c', `command -v ${name}`],
+			{
+				encoding: 'utf8',
+			},
+		);
+
+		symlinkSync(executable.trim(), join(bin, name));
+	}
+
 	const base = folder();
 
-	const found = await probe_image(fake, {
+	const provider = create_offline_test_provider({
 		folder: base,
-		image: 'anything',
+		path: bin,
 	});
+
+	const found = await probe_image(
+		{ ...fake, load: async () => () => provider },
+		{ folder: base, image: 'minimal' },
+	);
 
 	expect(found.error).toBeNull();
 	expect(found.missing).toEqual([]);
-	expect(found.contents).toContain('Tools:');
-
-	expect(
-		await create_offline_test_provider({ folder: base }).list(),
-	).toEqual([]);
-	// The real probe script starts python3, node, java, gcc and other
-	// runtimes the machine has, about 0.3 s alone and many times that on
-	// a loaded CI runner, so it gets more than the default 5 s.
-}, 30_000);
+	expect(found.contents).toContain('Languages: none found.');
+	expect(found.contents).toContain('Tools: git, tar.');
+	expect(await provider.list()).toEqual([]);
+});
 
 test('an image without git or tar is recorded with what it lacks', async () => {
 	const log: string[] = [];

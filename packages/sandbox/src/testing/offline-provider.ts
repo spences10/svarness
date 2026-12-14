@@ -33,11 +33,14 @@ export type OfflineTestOptions = ProviderOptions & {
 	 * not, so files move by shell commands, as on a shell-only provider.
 	 */
 	transfer?: 'api' | 'shell';
+	/** Restrict commands to a test image instead of probing the host. */
+	path?: string;
 };
 
 function run_offline(
 	root: string,
 	home: string,
+	path: string,
 	command: string,
 	options: ShellOptions = {},
 ): Promise<ShellResult> {
@@ -49,7 +52,7 @@ function run_offline(
 		const child = spawn('sh', ['-c', command], {
 			cwd: root,
 			env: {
-				PATH: process.env.PATH ?? '/usr/bin:/bin',
+				PATH: path,
 				HOME: home,
 				LANG: 'C.UTF-8',
 				GIT_CONFIG_NOSYSTEM: '1',
@@ -107,6 +110,7 @@ export function create_offline_test_provider(
 	options: OfflineTestOptions,
 ): SandboxProvider {
 	const { folder: base, transfer = 'api' } = options;
+	const path = options.path ?? process.env.PATH ?? '/usr/bin:/bin';
 
 	async function open(name: string): Promise<Sandbox> {
 		const folder = join(base, name);
@@ -120,7 +124,7 @@ export function create_offline_test_provider(
 			name,
 			root,
 			shell: (command, shell_options) =>
-				run_offline(root, home, command, shell_options),
+				run_offline(root, home, path, command, shell_options),
 			read_file: (path, max_bytes, signal) =>
 				shell_read_file(sandbox, path, max_bytes, signal),
 			stop: async () => {},
